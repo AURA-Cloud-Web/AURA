@@ -1,0 +1,669 @@
+from __future__ import annotations
+# Inference router for hosted LLM APIs (Gemini + Groq).
+#
+# Replaces the self-hosted vLLM pool. Both providers expose an OpenAI-compatible
+# chat.completions endpoint, so every call site keeps using the same
+# `InferenceRouter.call_with_rotation(fn)` + `client.chat.completions.create(...)`
+# shape it always had; only what sits behind the client changed.
+#
+# Candidate order for every call (first usable wins, the rest are failover):
+#   1. the signed-in user's own Gemini key   (saved in Settings)
+#   2. the signed-in user's own Groq key
+#   3. the platform Gemini key               (GEMINI_API_KEY)
+#   4. the platform Groq key                 (GROQ_API_KEY)
+# Gemini is tried before Groq inside each tier; LLM_PROVIDER_ORDER can flip that.
+# Tiers 3-4 are only used when the user has NO key of their own (or
+# LLM_USER_KEY_PLATFORM_FALLBACK=true): a user who brings a key never silently
+# spends the platform's.
+#
+# The `model=` a call site passes is ignored on purpose: each provider has its own
+# model id, and the provider is only known once failover has picked one. The
+# provider's configured model (GEMINI_MODEL / GROQ_MODEL) is substituted per call.
+#
+# Gemini 3.x is a reasoning model and differs from a plain chat model in ways every
+# call site would otherwise have to know about, so the Gemini client absorbs them
+# in one place (see _Completions.create):
+#   * thinking cannot be switched off, only lowered; "minimal" is not accepted by
+#     every 3.x model, so the level is chosen per model;
+#   * max_tokens also counts thinking tokens, so a thinking allowance is added to
+#     whatever output budget the call site asks for, and an empty reply that hit
+#     the limit is retried once with more room;
+#   * temperature / top_p / top_k are not recommended and are not sent;
+#   * a tool call carries a thought_signature that must be echoed back unchanged.
+# (Google Gemini API docs: Thinking, "What's new in Gemini 3.5 Flash", OpenAI
+# compatibility.)
+
+import hashlib
+import logging
+import os
+import random
+import re
+import threading
+import time
+from dataclasses import dataclass
+
+import httpx
+from openai import OpenAI, APIStatusError, APIConnectionError
+
+from pipeline.exceptions import RAGPipelineError
+from pipeline.llm_context import current_user_keys
+
+logger = logging.getLogger(__name__)
+
+
+def _env_float(name: str, default: float) -> float:
+    try:
+        return float((os.getenv(name) or "").strip() or default)
+    except (TypeError, ValueError):
+        return default
+
+
+def _env_int(name: str, default: int) -> int:
+    try:
+        return int((os.getenv(name) or "").strip() or default)
+    except (TypeError, ValueError):
+        return default
+
+
+def _env_bool(name: str, default: bool) -> bool:
+    val = (os.getenv(name) or "").strip().lower()
+    if not val:
+        return default
+    return val in ("1", "true", "yes", "on")
+
+
+# Call sites pass the wanted reasoning level inside `extra_body` under this key;
+# the provider client translates it to whatever that provider's API understands
+# (see _reasoning_params) and never sends the key itself.
+_REASONING_KEY = "aura_reasoning"
+_LEVELS = ("minimal", "low", "medium", "high")
+
+# Gemini models documented to accept thinking level "minimal". Google lists 3.7 and
+# 3.8 Flash (and the 3.1 / 3 Pro models) as rejecting it with a 400, and later
+# releases have followed that pattern, so an unlisted model gets "low" instead,
+# which every Gemini 3.x model accepts.
+_GEMINI_MINIMAL_PREFIXES = (
+    "gemini-3.6-flash",
+    "gemini-3.5-flash",
+    "gemini-3.1-flash-lite",
+    "gemini-3-flash",
+)
+
+# Thinking tokens count against max_tokens. This is added on top of the output
+# budget the call site asked for so reasoning cannot starve the visible answer; it
+# is only a ceiling, so unused headroom costs nothing. Per level, since a deeper
+# level can legitimately think much longer.
+_GEMINI_THINKING_HEADROOM = {"minimal": 512, "low": 1536, "medium": 4096, "high": 8192}
+_GEMINI_MAX_OUTPUT = 65536  # model output limit (Google model page)
+
+# Placeholder Google accepts for a tool call that has no real signature, e.g. a
+# conversation that started on another provider. It skips the check and costs some
+# reasoning continuity, which beats a 400 on the whole request.
+_GEMINI_SKIP_SIGNATURE = "skip_thought_signature_validator"
+
+
+@dataclass(frozen=True)
+class _Provider:
+    name: str
+    base_url: str
+    key_env: str
+    model_env: str
+    default_model: str
+
+
+# Google retires Gemini model ids on a schedule (2.5 Flash is slated for
+# 2026-10-16), so the default tracks the id Google's current OpenAI-compat docs
+# use. Always overridable with GEMINI_MODEL without a code change.
+GEMINI = _Provider(
+    name="gemini",
+    base_url="https://generativelanguage.googleapis.com/v1beta/openai",
+    key_env="GEMINI_API_KEY",
+    model_env="GEMINI_MODEL",
+    default_model="gemini-3.6-flash",
+)
+GROQ = _Provider(
+    name="groq",
+    base_url="https://api.groq.com/openai/v1",
+    key_env="GROQ_API_KEY",
+    model_env="GROQ_MODEL",
+    default_model="llama-3.3-70b-versatile",
+)
+_PROVIDERS = {GEMINI.name: GEMINI, GROQ.name: GROQ}
+
+
+def _model_for(provider: _Provider) -> str:
+    return (os.getenv(provider.model_env) or "").strip() or provider.default_model
+
+
+def _provider_order() -> list[_Provider]:
+    raw = (os.getenv("LLM_PROVIDER_ORDER") or "gemini,groq").lower()
+    order = [_PROVIDERS[n.strip()] for n in raw.split(",") if n.strip() in _PROVIDERS]
+    for p in (GEMINI, GROQ):  # an incomplete override must not drop a provider
+        if p not in order:
+            order.append(p)
+    return order
+
+
+@dataclass(frozen=True)
+class _Candidate:
+    provider: _Provider
+    api_key: str
+    source: str  # "user" | "platform"
+
+    @property
+    def label(self) -> str:
+        return f"{self.provider.name}/{self.source}"
+
+    @property
+    def model(self) -> str:
+        return _model_for(self.provider)
+
+
+def _gemini_supports_minimal(model: str) -> bool:
+    return model.lower().startswith(_GEMINI_MINIMAL_PREFIXES)
+
+
+def _reasoning_params(provider: _Provider, model: str, level: str | None) -> dict:
+    """Translate a reasoning level into the provider's own parameter.
+
+    Gemini 3.x cannot disable thinking; the lowest level is the closest to "off".
+    Without a level, the provider's default applies.
+    """
+    if level not in _LEVELS:
+        return {}
+    if provider.name == "gemini":
+        if level == "minimal" and not _gemini_supports_minimal(model):
+            level = "low"
+        return {"reasoning_effort": level}
+    if provider.name == "groq" and "gpt-oss" in model.lower():
+        return {"reasoning_effort": "low" if level == "minimal" else level}
+    return {}
+
+
+def _thinking_headroom(level: str | None) -> int:
+    override = (os.getenv("LLM_GEMINI_THINKING_HEADROOM") or "").strip()
+    if override.isdigit():
+        return int(override)
+    # No explicit level: Gemini 3.x defaults to "medium".
+    return _GEMINI_THINKING_HEADROOM.get(level or "medium", _GEMINI_THINKING_HEADROOM["medium"])
+
+
+def _prepare_tool_calls(provider: _Provider, messages):
+    """Make replayed assistant tool calls acceptable to the target provider.
+
+    Gemini 3.x returns `extra_content.google.thought_signature` on a tool call and
+    rejects the next request (400) if it is missing from the replayed assistant
+    message. Only the first call of a parallel batch carries one, and the first is
+    where Gemini checks. Groq does not know `extra_content` and may reject it.
+    Messages are copied, never mutated.
+    """
+    if not isinstance(messages, list):
+        return messages
+    out = []
+    for msg in messages:
+        calls = msg.get("tool_calls") if isinstance(msg, dict) else None
+        if not calls:
+            out.append(msg)
+            continue
+        fixed = []
+        for i, call in enumerate(calls):
+            call = dict(call)
+            if provider.name == "gemini":
+                google = dict((call.get("extra_content") or {}).get("google") or {})
+                if i == 0 and not google.get("thought_signature"):
+                    google["thought_signature"] = _GEMINI_SKIP_SIGNATURE
+                    call["extra_content"] = {**(call.get("extra_content") or {}), "google": google}
+            else:
+                call.pop("extra_content", None)
+            fixed.append(call)
+        out.append({**msg, "tool_calls": fixed})
+    return out
+
+
+def _hit_limit_without_output(response) -> bool:
+    """True for a reply that stopped at the token limit before saying anything, i.e.
+    reasoning used up the whole allowance."""
+    try:
+        choice = response.choices[0]
+        message = choice.message
+        return (
+            choice.finish_reason == "length"
+            and not (message.content or "").strip()
+            and not getattr(message, "tool_calls", None)
+        )
+    except (AttributeError, IndexError, TypeError):
+        return False
+
+
+class _Completions:
+    def __init__(self, raw: OpenAI, cand: _Candidate):
+        self._raw = raw
+        self._cand = cand
+
+    def create(self, **kwargs):
+        cand = self._cand
+        provider = cand.provider
+        kwargs["model"] = cand.model
+        extra = dict(kwargs.pop("extra_body", None) or {})
+        level = extra.pop(_REASONING_KEY, None)
+        extra.update(_reasoning_params(provider, cand.model, level))
+        if extra:
+            kwargs["extra_body"] = extra
+        if "messages" in kwargs:
+            kwargs["messages"] = _prepare_tool_calls(provider, kwargs["messages"])
+
+        if provider.name != "gemini":
+            return self._raw.chat.completions.create(**kwargs)
+
+        # Google recommends leaving sampling at its defaults for Gemini 3.x and
+        # getting determinism from the prompt instead.
+        if not _env_bool("LLM_GEMINI_SAMPLING_PARAMS", False):
+            for name in ("temperature", "top_p", "top_k"):
+                kwargs.pop(name, None)
+
+        headroom = _thinking_headroom(level)
+        for name in ("max_tokens", "max_completion_tokens"):
+            if kwargs.get(name):
+                kwargs[name] = min(kwargs[name] + headroom, _GEMINI_MAX_OUTPUT)
+
+        response = self._raw.chat.completions.create(**kwargs)
+        if kwargs.get("stream") or not _hit_limit_without_output(response):
+            return response
+
+        # Reasoning consumed the whole allowance. Give it room once rather than
+        # hand the caller an empty answer.
+        for name in ("max_tokens", "max_completion_tokens"):
+            if kwargs.get(name):
+                kwargs[name] = min(kwargs[name] * 2, _GEMINI_MAX_OUTPUT)
+        logger.warning(
+            "[InferenceRouter] %s reply was empty at the token limit (level=%s); retrying with %s tokens. "
+            "Raise LLM_GEMINI_THINKING_HEADROOM if this repeats.",
+            cand.label, level or "default", kwargs.get("max_tokens") or kwargs.get("max_completion_tokens"),
+        )
+        return self._raw.chat.completions.create(**kwargs)
+
+
+class _Chat:
+    def __init__(self, raw: OpenAI, cand: _Candidate):
+        self.completions = _Completions(raw, cand)
+
+
+class _ProviderClient:
+    """OpenAI-client lookalike pinned to one provider + key.
+
+    Only `.chat.completions.create` is intercepted; everything else is delegated.
+    `base_url` is the provider endpoint (never the key) so call sites that log it
+    for attribution stay safe.
+    """
+
+    def __init__(self, raw: OpenAI, cand: _Candidate):
+        self._raw = raw
+        self.provider = cand.provider.name
+        self.source = cand.source
+        self.base_url = cand.provider.base_url
+        self.chat = _Chat(raw, cand)
+
+    def __getattr__(self, name: str):
+        return getattr(self._raw, name)
+
+
+class InferenceRouter:
+    # Re-entrant: _raw_client() builds a client (which takes the lock again via
+    # _http_for) while already holding it.
+    _lock = threading.RLock()
+    _http: dict[str, httpx.Client] = {}                  # shared keep-alive pool per provider
+    _platform_clients: dict[tuple[str, str], OpenAI] = {}
+
+    # Circuit-breaker state exists for PLATFORM keys only. User keys are per-request
+    # and per-person; persisting state for them would grow without bound and let one
+    # person's bad key park a candidate for everyone else.
+    _fail_streak: dict[str, int] = {}
+    _cooldown_until: dict[str, float] = {}
+
+    _RETRYABLE_STATUS = (429, 500, 502, 503, 504)
+    _HEALTH_FAIL_STATUS = (500, 502, 503, 504)
+    # Key rejected / model retired: not transient, but another provider may work.
+    _ROTATE_STATUS = (401, 403, 404, 413)
+
+    # ── Tunables (read lazily: .env is often loaded after import) ────────────
+    @staticmethod
+    def _connect_timeout() -> float:
+        return _env_float("LLM_CONNECT_TIMEOUT", 5.0)
+
+    @staticmethod
+    def _read_timeout() -> float:
+        return _env_float("LLM_READ_TIMEOUT", 45.0)
+
+    # ── Candidate discovery ──────────────────────────────────────────────────
+    @classmethod
+    def _candidates(cls) -> list[_Candidate]:
+        order = _provider_order()
+        out: list[_Candidate] = []
+        keys = current_user_keys()
+        if keys:
+            for p in order:
+                k = getattr(keys, p.name, None)
+                if k:
+                    out.append(_Candidate(p, k, "user"))
+        # Someone who brought their own key is spending their own quota with the
+        # provider and gets the higher daily limit for it. Falling back to the
+        # shared platform key would quietly bill the platform for that traffic,
+        # so it is off unless LLM_USER_KEY_PLATFORM_FALLBACK=true.
+        if out and not _env_bool("LLM_USER_KEY_PLATFORM_FALLBACK", False):
+            return out
+        for p in order:
+            k = (os.getenv(p.key_env) or "").strip()
+            if k:
+                out.append(_Candidate(p, k, "platform"))
+        return out
+
+    @classmethod
+    def is_configured(cls) -> bool:
+        """True when a platform key exists (i.e. users need not bring their own)."""
+        return any((os.getenv(p.key_env) or "").strip() for p in _PROVIDERS.values())
+
+    @classmethod
+    def model_name(cls, env_var: str | None = None, default: str | None = None) -> str:
+        """Primary model id for this request. Kept for call sites that build a
+        `model=` argument; the provider client overrides it per attempt anyway."""
+        primary = _model_for(_provider_order()[0])
+        if env_var:
+            return os.getenv(env_var, default or primary)
+        cands = cls._candidates()
+        return cands[0].model if cands else primary
+
+    # ── Reasoning control ────────────────────────────────────────────────────
+    @classmethod
+    def minimal_reasoning(cls) -> dict:
+        """Lowest reasoning level, for short structured calls (guardrails,
+        classifier, planner, rewriter, tool selection). Translated per provider and
+        per model in _Completions.create."""
+        return {_REASONING_KEY: "minimal"}
+
+    @classmethod
+    def answer_extra_body(cls) -> dict:
+        """Reasoning level for the final answer: AURA_ANSWER_THINKING_LEVEL
+        (minimal | low | medium | high), default "low". "default" leaves the
+        provider's own default in place."""
+        level = (os.getenv("AURA_ANSWER_THINKING_LEVEL") or "low").strip().lower()
+        if level in ("default", "provider", "auto"):
+            return {}
+        return {_REASONING_KEY: level if level in _LEVELS else "low"}
+
+    # ── Clients ──────────────────────────────────────────────────────────────
+    @classmethod
+    def _http_for(cls, provider: _Provider) -> httpx.Client:
+        client = cls._http.get(provider.name)
+        if client is not None:
+            return client
+        with cls._lock:
+            client = cls._http.get(provider.name)
+            if client is None:
+                client = httpx.Client(
+                    timeout=httpx.Timeout(cls._read_timeout(), connect=cls._connect_timeout()),
+                    limits=httpx.Limits(
+                        max_connections=_env_int("LLM_MAX_CONNECTIONS", 256),
+                        max_keepalive_connections=_env_int("LLM_MAX_KEEPALIVE", 64),
+                    ),
+                )
+                cls._http[provider.name] = client
+            return client
+
+    @classmethod
+    def _raw_client(cls, cand: _Candidate) -> OpenAI:
+        def build() -> OpenAI:
+            return OpenAI(
+                base_url=cand.provider.base_url,
+                api_key=cand.api_key,
+                # We own retry/failover across providers; the SDK's own silent
+                # retries would re-hit the same rate-limited key first.
+                max_retries=0,
+                http_client=cls._http_for(cand.provider),
+            )
+
+        if cand.source == "user":
+            return build()  # cheap: shares the pooled httpx client
+        key = (cand.provider.name, hashlib.sha256(cand.api_key.encode()).hexdigest()[:16])
+        client = cls._platform_clients.get(key)
+        if client is None:
+            with cls._lock:
+                client = cls._platform_clients.get(key)
+                if client is None:
+                    client = build()
+                    cls._platform_clients[key] = client
+        return client
+
+    @classmethod
+    def _client_for(cls, cand: _Candidate) -> _ProviderClient:
+        return _ProviderClient(cls._raw_client(cand), cand)
+
+    @classmethod
+    def get_client(cls) -> _ProviderClient:
+        """Client for the highest-priority candidate. Prefer call_with_rotation on
+        request paths so failover applies per call."""
+        cands = cls._candidates()
+        if not cands:
+            raise RAGPipelineError(cls._no_provider_message())
+        return cls._client_for(cands[0])
+
+    # ── Platform-key health (circuit breaker) ────────────────────────────────
+    @classmethod
+    def _is_parked(cls, cand: _Candidate) -> bool:
+        if cand.source != "platform":
+            return False
+        return cls._cooldown_until.get(cand.provider.name, 0.0) > time.monotonic()
+
+    @classmethod
+    def _park(cls, cand: _Candidate, seconds: float) -> None:
+        if cand.source != "platform":
+            return
+        with cls._lock:
+            until = time.monotonic() + max(0.0, seconds)
+            name = cand.provider.name
+            cls._cooldown_until[name] = max(cls._cooldown_until.get(name, 0.0), until)
+
+    @classmethod
+    def _mark_success(cls, cand: _Candidate) -> None:
+        if cand.source != "platform":
+            return
+        with cls._lock:
+            cls._fail_streak[cand.provider.name] = 0
+            cls._cooldown_until[cand.provider.name] = 0.0
+
+    @classmethod
+    def _mark_health_failure(cls, cand: _Candidate) -> None:
+        if cand.source != "platform":
+            return
+        threshold = _env_int("LLM_BREAKER_THRESHOLD", 2)
+        base = _env_float("LLM_BREAKER_COOLDOWN", 5.0)
+        cap = _env_float("LLM_BREAKER_COOLDOWN_MAX", 60.0)
+        with cls._lock:
+            name = cand.provider.name
+            streak = cls._fail_streak.get(name, 0) + 1
+            cls._fail_streak[name] = streak
+            if streak >= threshold:
+                backoff = min(base * (2 ** (streak - threshold)), cap)
+                cls._cooldown_until[name] = max(
+                    cls._cooldown_until.get(name, 0.0), time.monotonic() + backoff
+                )
+
+    # ── Metrics ──────────────────────────────────────────────────────────────
+    @staticmethod
+    def _record_dispatch(cand: _Candidate) -> None:
+        try:
+            from api.metrics import INFERENCE_NODE_REQUESTS
+            INFERENCE_NODE_REQUESTS.labels(node=cand.label).inc()
+        except Exception:
+            pass
+
+    @staticmethod
+    def _record_failure(cand: _Candidate) -> None:
+        try:
+            from api.metrics import INFERENCE_NODE_FAILURES
+            INFERENCE_NODE_FAILURES.labels(node=cand.label).inc()
+        except Exception:
+            pass
+
+    # ── Helpers ──────────────────────────────────────────────────────────────
+    @staticmethod
+    def _no_provider_message() -> str:
+        return (
+            "No LLM providers configured: set GEMINI_API_KEY and/or GROQ_API_KEY on "
+            "the server, or save your own key in Settings."
+        )
+
+    @classmethod
+    def _redact(cls, text: str, cands: list[_Candidate]) -> str:
+        for c in cands:
+            if c.api_key and len(c.api_key) >= 8:
+                text = text.replace(c.api_key, "[redacted]")
+        return text
+
+    @staticmethod
+    def _retry_after(exc: Exception) -> float | None:
+        try:
+            raw = exc.response.headers.get("retry-after")  # type: ignore[attr-defined]
+            return min(float(raw), 60.0) if raw else None
+        except Exception:
+            return None
+
+    @staticmethod
+    def _backoff_delay(base_delay: float, error_msg: str) -> float:
+        # Honour an explicit "try again in Xs" hint; otherwise exponential base with
+        # equal jitter so simultaneously failed requests don't retry in lockstep.
+        match = re.search(r"try again in (\d+(?:\.\d+)?)s", error_msg.lower())
+        if match:
+            return min(float(match.group(1)) + 1.0, 30.0)
+        capped = min(base_delay, 30.0)
+        return capped / 2.0 + random.uniform(0.0, capped / 2.0)
+
+    # ── Core: call with provider failover ────────────────────────────────────
+    @classmethod
+    def call_with_rotation(cls, fn, max_retries=5, initial_retry_delay=2.0):
+        """Run fn(client) against the best available provider, failing over on
+        retryable errors.
+
+        Moving to a *different* provider is immediate. Backoff sleeps only happen
+        once every candidate has failed in the current round, so a rate-limited
+        Gemini key costs one fast hop to Groq, not a multi-second wait.
+
+        fn should CREATE the request (return a response or an open stream). A
+        failure after the first streamed token cannot be retried elsewhere.
+        """
+        cands = cls._candidates()
+        if not cands:
+            raise RAGPipelineError(cls._no_provider_message())
+
+        round_tried: set[int] = set()
+        retry_delay = initial_retry_delay
+        last_exc: Exception | None = None
+
+        for attempt in range(max_retries):
+            usable = [
+                i for i, c in enumerate(cands)
+                if i not in round_tried and not cls._is_parked(c)
+            ]
+            if not usable:
+                if round_tried:  # everyone failed this round -> back off, start over
+                    time.sleep(cls._backoff_delay(retry_delay, str(last_exc or "")))
+                    retry_delay *= 2
+                    round_tried.clear()
+                # Everything parked: probe in priority order (the half-open case).
+                usable = [i for i, c in enumerate(cands) if i not in round_tried and not cls._is_parked(c)] \
+                    or [i for i in range(len(cands)) if i not in round_tried]
+            idx = usable[0]
+            cand = cands[idx]
+
+            try:
+                result = fn(cls._client_for(cand))
+            except (APIStatusError, APIConnectionError) as e:
+                last_exc = e
+                round_tried.add(idx)
+                status = getattr(e, "status_code", None)
+                is_conn = isinstance(e, APIConnectionError)
+                cls._record_failure(cand)
+
+                if is_conn or status in cls._HEALTH_FAIL_STATUS:
+                    cls._mark_health_failure(cand)
+                elif status == 429:
+                    cls._park(cand, cls._retry_after(e) or _env_float("LLM_RATE_LIMIT_COOLDOWN", 10.0))
+                elif status in (401, 403, 404):
+                    cls._park(cand, _env_float("LLM_AUTH_COOLDOWN", 300.0))
+                    if cand.source == "user" and status in (401, 403):
+                        keys = current_user_keys()
+                        if keys is not None:
+                            keys.note_rejected(cand.provider.name)
+                    logger.error(
+                        "[InferenceRouter] %s rejected the request (HTTP %s); rotating. "
+                        "Check the key / model id (%s).", cand.label, status, cand.model,
+                    )
+
+                retryable = is_conn or status in cls._RETRYABLE_STATUS or status in cls._ROTATE_STATUS
+                if not retryable:
+                    raise RAGPipelineError(
+                        cls._redact(f"Inference request failed with unretryable status {status}: {e}", cands)
+                    ) from e
+                logger.warning("[InferenceRouter] %s failed (%s); attempt %d/%d",
+                               cand.label, status or "connection", attempt + 1, max_retries)
+                continue
+            except Exception:
+                cls._record_failure(cand)
+                raise
+            else:
+                cls._mark_success(cand)
+                cls._record_dispatch(cand)
+                return result
+
+        raise RAGPipelineError(
+            cls._redact(f"All LLM providers exhausted after {max_retries} attempts: {last_exc}", cands)
+        ) from last_exc
+
+    # ── Key validation (used by the Settings endpoint) ───────────────────────
+    @classmethod
+    def validate_key(cls, provider_name: str, api_key: str, timeout: float = 8.0) -> tuple[bool | None, str]:
+        """Cheap authenticated probe (GET /models). Returns (ok, detail):
+        True = accepted, False = rejected by the provider, None = couldn't tell."""
+        provider = _PROVIDERS.get(provider_name)
+        if provider is None:
+            return False, "Unknown provider."
+        try:
+            resp = httpx.get(
+                f"{provider.base_url}/models",
+                headers={"Authorization": f"Bearer {api_key}"},
+                timeout=timeout,
+            )
+        except httpx.HTTPError:
+            return None, "Could not reach the provider to verify the key."
+        if resp.status_code == 200:
+            return True, "Key accepted."
+        if resp.status_code in (400, 401, 403):
+            return False, "The provider rejected this key."
+        return None, f"Provider returned HTTP {resp.status_code}; key not verified."
+
+    # ── Introspection ────────────────────────────────────────────────────────
+    @classmethod
+    def stats(cls) -> dict[str, dict]:
+        now = time.monotonic()
+        with cls._lock:
+            return {
+                p.name: {
+                    "configured": bool((os.getenv(p.key_env) or "").strip()),
+                    "model": _model_for(p),
+                    "fail_streak": cls._fail_streak.get(p.name, 0),
+                    "cooling_down": cls._cooldown_until.get(p.name, 0.0) > now,
+                }
+                for p in _provider_order()
+            }
+
+    @classmethod
+    def _reset_for_tests(cls) -> None:
+        with cls._lock:
+            for client in cls._http.values():
+                try:
+                    client.close()
+                except Exception:
+                    pass
+            cls._http = {}
+            cls._platform_clients = {}
+            cls._fail_streak = {}
+            cls._cooldown_until = {}

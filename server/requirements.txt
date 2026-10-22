@@ -1,0 +1,53 @@
+# AURA backend (api/ + rag/ + db/) — install from server/:
+#   python -m venv .venv && .venv/bin/pip install -r requirements.txt
+#
+# gunicorn is production-only (Dockerfile CMD); uvicorn alone is enough for
+# local: uvicorn api.api:app --reload
+
+fastapi
+uvicorn
+pydantic
+# LLM calls go to Gemini and Groq through their OpenAI-compatible endpoints, so the
+# standard `openai` client is all that is needed (see pipeline/inference_router.py).
+openai
+# Vector store (see pipeline/retrieval/pinecone_client.py). Pinned to the major
+# version the adapter was written and tested against.
+pinecone>=10,<11
+langgraph
+sentence-transformers
+torch
+openai-whisper
+python-dotenv
+python-multipart
+PyYAML
+numpy
+transformers
+rapidfuzz>=3.5.0
+rank-bm25
+redis>=5.0.0
+
+# Auth, ERP integration, security
+requests
+beautifulsoup4
+cryptography
+PyJWT
+psycopg2-binary
+bcrypt
+
+# Timetable notifications
+redis
+pywebpush
+
+# Model Context Protocol SDK — agentic Google Calendar tools. v1.x is the
+# current stable API; v2 is pre-release and must not be selected implicitly.
+mcp>=1.26,<2
+
+# Observability (architecture doc §Containerization — aura-prometheus / aura-grafana)
+prometheus-client
+
+# Testing (CI unit suite — httpx backs FastAPI's TestClient)
+httpx
+pytest
+
+# Production WSGI (Dockerfile)
+gunicorn

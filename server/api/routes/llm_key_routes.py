@@ -1,0 +1,163 @@
+# GET    /user/llm-keys            — which providers the user has a key for (never the key),
+#                                    plus today's question limit and what is left of it.
+# PUT    /user/llm-keys/{provider} — verify, encrypt and save a Gemini or Groq key.
+# DELETE /user/llm-keys/{provider} — remove it.
+#
+# Called by the Next.js proxy at aura/app/api/settings/llm-keys/. Keys are used by
+# pipeline/inference_router.py ahead of the platform keys (Gemini first).
+import logging
+import threading
+import time
+from collections import defaultdict, deque
+
+from fastapi import APIRouter, Depends, HTTPException, Path
+from pydantic import BaseModel, Field
+
+from api.auth import Identity, require_identity
+from pipeline.inference_router import InferenceRouter
+from pipeline.rate_limiter import daily_limit, peek_remaining
+from pipeline.user_llm_keys import (
+    PROVIDERS,
+    InvalidKeyFormat,
+    VaultNotConfigured,
+    delete_key,
+    get_status,
+    load_keys,
+    normalize_key,
+    save_key,
+    vault_configured,
+)
+
+router = APIRouter(prefix="/user/llm-keys", tags=["llm-keys"])
+logger = logging.getLogger(__name__)
+
+# Saving a key makes the server call the provider with it, so cap attempts per user:
+# without this the endpoint doubles as a free key-checking oracle.
+_WINDOW_S = 600
+_MAX_ATTEMPTS = 10
+_attempts: dict[str, deque] = defaultdict(deque)
+_attempts_lock = threading.Lock()
+
+
+class SaveKeyBody(BaseModel):
+    apiKey: str = Field(..., min_length=16, max_length=512)
+
+
+def _require_member(identity: Identity) -> None:
+    # Guests only have an anonymous cookie id, which is too weak an anchor for a
+    # stored credential.
+    if identity.role == "guest":
+        raise HTTPException(status_code=403, detail="Sign in to save your own API key.")
+
+
+def _check_provider(provider: str) -> None:
+    if provider not in PROVIDERS:
+        raise HTTPException(status_code=404, detail="Unknown provider.")
+
+
+def _rate_limit(erp_id: str) -> None:
+    now = time.monotonic()
+    with _attempts_lock:
+        window = _attempts[erp_id]
+        while window and now - window[0] > _WINDOW_S:
+            window.popleft()
+        if len(window) >= _MAX_ATTEMPTS:
+            raise HTTPException(
+                status_code=429,
+                detail="Too many attempts. Please wait a few minutes and try again.",
+                headers={"Retry-After": str(_WINDOW_S)},
+            )
+        window.append(now)
+
+
+def _quota(identity: Identity) -> dict | None:
+    """Today's limit and what is left of it, computed exactly as chat_routes does
+    (same bucket key, same own-key test) so the UI can never disagree with the
+    server. None if it can't be worked out; the key list is still useful."""
+    try:
+        has_own_key = bool(load_keys(identity.erp_id))
+        return {
+            "limit": daily_limit(identity.role, has_own_key),
+            "remaining": peek_remaining(identity.email or identity.erp_id, identity.role, has_own_key),
+            "ownKey": has_own_key,
+            # Both tiers, so the UI can say "add a key to go from 3 to 20" from the
+            # server's own numbers instead of hard-coding them.
+            "limits": {
+                "noKey": daily_limit(identity.role, False),
+                "ownKey": daily_limit(identity.role, True),
+            },
+        }
+    except Exception as exc:
+        logger.warning("[llm-keys] quota lookup failed: %s", type(exc).__name__)
+        return None
+
+
+def _payload(identity: Identity) -> dict:
+    try:
+        keys = get_status(identity.erp_id)
+    except Exception as exc:
+        logger.error("[llm-keys] status lookup failed: %s", type(exc).__name__)
+        raise HTTPException(status_code=500, detail="Could not load your API key settings.")
+    return {
+        "keys": keys,
+        "quota": _quota(identity),
+        # Tells the UI whether chat works without the user's own key.
+        "platformFallback": InferenceRouter.is_configured(),
+        "storageReady": vault_configured(),
+    }
+
+
+@router.get("")
+def list_keys(identity: Identity = Depends(require_identity)):
+    _require_member(identity)
+    return _payload(identity)
+
+
+@router.put("/{provider}")
+def put_key(
+    body: SaveKeyBody,
+    provider: str = Path(..., min_length=1, max_length=16),
+    identity: Identity = Depends(require_identity),
+):
+    _require_member(identity)
+    _check_provider(provider)
+    if not vault_configured():
+        raise HTTPException(status_code=503, detail="Saving API keys is not enabled on this server.")
+    try:
+        key = normalize_key(provider, body.apiKey)
+    except InvalidKeyFormat as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+
+    _rate_limit(identity.erp_id)
+    ok, detail = InferenceRouter.validate_key(provider, key)
+    if ok is False:
+        raise HTTPException(status_code=422, detail=detail)
+
+    try:
+        save_key(identity.erp_id, provider, key)
+    except VaultNotConfigured:
+        raise HTTPException(status_code=503, detail="Saving API keys is not enabled on this server.")
+    except Exception as exc:
+        logger.error("[llm-keys] save failed: %s", type(exc).__name__)
+        raise HTTPException(status_code=500, detail="Could not save your API key.")
+
+    result = _payload(identity)
+    # ok is None when the provider couldn't be reached: saved, but unverified.
+    result["verified"] = ok is True
+    result["message"] = detail
+    return result
+
+
+@router.delete("/{provider}")
+def remove_key(
+    provider: str = Path(..., min_length=1, max_length=16),
+    identity: Identity = Depends(require_identity),
+):
+    _require_member(identity)
+    _check_provider(provider)
+    try:
+        delete_key(identity.erp_id, provider)
+    except Exception as exc:
+        logger.error("[llm-keys] delete failed: %s", type(exc).__name__)
+        raise HTTPException(status_code=500, detail="Could not remove your API key.")
+    return _payload(identity)

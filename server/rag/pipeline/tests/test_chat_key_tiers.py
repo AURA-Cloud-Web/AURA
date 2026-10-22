@@ -1,0 +1,230 @@
+"""Chat route wiring for bring-your-own-key: daily-limit tier selection, key
+binding for the request (including worker threads), and the rejected-key notice."""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import sys
+from pathlib import Path
+
+import pytest
+from fastapi import HTTPException
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
+from api.auth import Identity
+from api.routes import chat_routes
+from api.schemas import ChatRequest
+from pipeline import rate_limiter
+from pipeline.llm_context import ContextThreadPoolExecutor, UserLLMKeys, current_user_keys
+from pipeline.rate_limiter import InMemoryQuotaStore, reset_store_for_tests
+
+GEMINI_KEY = UserLLMKeys(gemini="user-gemini-key-0123456789")
+
+
+class _ScopeStub:
+    def resolve(self, identity, role):
+        return None
+
+
+class _MemResult:
+    history: list = []
+    summary = ""
+    summary_changed = False
+    folded_turns = 0
+    should_fork = False
+
+
+class _ConvMem:
+    summary_max_tokens = 512
+
+    def prepare(self, summary, history):
+        return _MemResult()
+
+
+class _UserMem:
+    def get(self, identity_dict, exclude_thread=None):
+        return ""
+
+    def merge(self, identity_dict, capture, thread_id=None):
+        return None
+
+
+@pytest.fixture(autouse=True)
+def _env(monkeypatch):
+    reset_store_for_tests(InMemoryQuotaStore())
+    for var in ("AURA_QUOTA_NO_KEY", "AURA_QUOTA_OWN_KEY", "AURA_QUOTA_UNLIMITED_ROLES"):
+        monkeypatch.delenv(var, raising=False)
+    monkeypatch.setattr(chat_routes, "resolve_effective_role", lambda identity: identity.role)
+    monkeypatch.setattr(chat_routes, "_scope_resolver", _ScopeStub())
+    monkeypatch.setattr(chat_routes, "get_conversation_memory", lambda: _ConvMem())
+    monkeypatch.setattr(chat_routes, "get_user_memory_store", lambda: _UserMem())
+    monkeypatch.setattr(chat_routes, "chat_queue_lock", asyncio.Semaphore(4))
+    yield
+    reset_store_for_tests(InMemoryQuotaStore())
+
+
+def _student(erp="stu-1"):
+    return Identity(erp_id=erp, role="student", email=f"{erp}@dau.ac.in")
+
+
+def _guest(erp="GUEST-anon-1"):
+    return Identity(erp_id=erp, role="guest")
+
+
+def _resolve(identity):
+    return chat_routes._resolve_request(ChatRequest(question="hi"), identity, req=object())
+
+
+def _asks(identity, n):
+    """Ask n questions; returns the last (remaining, limit)."""
+    out = None
+    for _ in range(n):
+        _, _, _, remaining, limit, _ = _resolve(identity)
+        out = (remaining, limit)
+    return out
+
+
+# -- tier selection ----------------------------------------------------------
+
+def test_user_without_a_key_gets_the_3_per_day_tier(monkeypatch):
+    monkeypatch.setattr(chat_routes, "load_keys", lambda erp_id: None)
+    assert _asks(_student(), 1) == (2, 3)
+
+
+def test_user_with_a_key_gets_the_20_per_day_tier(monkeypatch):
+    monkeypatch.setattr(chat_routes, "load_keys", lambda erp_id: GEMINI_KEY)
+    assert _asks(_student(), 1) == (19, 20)
+
+
+def test_guests_get_the_low_tier_without_a_key_lookup(monkeypatch):
+    def forbidden(erp_id):
+        raise AssertionError("guests must not trigger a DB key lookup")
+
+    monkeypatch.setattr(chat_routes, "load_keys", forbidden)
+    assert _asks(_guest(), 1) == (2, 3)
+
+
+def test_fourth_question_without_a_key_is_a_429_that_points_at_settings(monkeypatch):
+    monkeypatch.setattr(chat_routes, "load_keys", lambda erp_id: None)
+    _asks(_student(), 3)
+    with pytest.raises(HTTPException) as info:
+        _resolve(_student())
+    assert info.value.status_code == 429
+    assert "3/day" in info.value.detail and "Settings" in info.value.detail
+    assert int(info.value.headers["Retry-After"]) >= 1
+
+
+def test_guest_429_tells_them_to_sign_in_and_add_a_key(monkeypatch):
+    _asks(_guest(), 3)
+    with pytest.raises(HTTPException) as info:
+        _resolve(_guest())
+    assert "Sign in" in info.value.detail
+
+
+def test_21st_question_with_a_key_is_blocked_and_does_not_suggest_adding_a_key(monkeypatch):
+    monkeypatch.setattr(chat_routes, "load_keys", lambda erp_id: GEMINI_KEY)
+    _asks(_student(), 20)
+    with pytest.raises(HTTPException) as info:
+        _resolve(_student())
+    assert "20/day" in info.value.detail and "Settings" not in info.value.detail
+
+
+def test_a_key_that_cannot_be_read_degrades_to_the_no_key_tier(monkeypatch):
+    # load_keys() swallows DB/vault failures and returns None; the route must
+    # treat that as "no key", not as a reason to fail the chat.
+    monkeypatch.setattr(chat_routes, "load_keys", lambda erp_id: None)
+    assert _asks(_student(), 1)[1] == 3
+
+
+def test_saving_a_key_mid_day_unblocks_without_resetting_the_count(monkeypatch):
+    monkeypatch.setattr(chat_routes, "load_keys", lambda erp_id: None)
+    _asks(_student(), 3)
+    with pytest.raises(HTTPException):
+        _resolve(_student())
+    monkeypatch.setattr(chat_routes, "load_keys", lambda erp_id: GEMINI_KEY)
+    assert _asks(_student(), 1) == (16, 20)  # 4 asked in total (3 + this one)
+
+
+# -- key binding -------------------------------------------------------------
+
+class _Aura:
+    """Records which keys were visible in the request thread and in a worker pool."""
+
+    def __init__(self):
+        self.seen_in_thread = "unset"
+        self.seen_in_pool = "unset"
+
+    def ask(self, **kwargs):
+        self.seen_in_thread = current_user_keys()
+        with ContextThreadPoolExecutor(max_workers=1) as pool:
+            self.seen_in_pool = pool.submit(current_user_keys).result()
+        return {"answer": "hi", "sources": []}
+
+
+def _run_stream(identity, aura):
+    body = ChatRequest(question="hello", threadId="t1")
+
+    async def scenario():
+        response = await chat_routes.chat_stream(req=object(), body=body, identity=identity)
+        chunks = [c async for c in response.body_iterator]
+        return response, "".join(c if isinstance(c, str) else c.decode() for c in chunks)
+
+    return asyncio.run(scenario())
+
+
+def _events(raw):
+    return [json.loads(line[6:]) for line in raw.splitlines() if line.startswith("data: {")]
+
+
+def test_user_keys_reach_the_pipeline_thread_and_its_worker_pools(monkeypatch):
+    aura = _Aura()
+    monkeypatch.setattr(chat_routes, "load_keys", lambda erp_id: GEMINI_KEY)
+    monkeypatch.setattr(chat_routes, "get_aura", lambda: aura)
+    _run_stream(_student(), aura)
+    assert aura.seen_in_thread is GEMINI_KEY
+    assert aura.seen_in_pool is GEMINI_KEY
+
+
+def test_no_keys_are_bound_for_users_without_one_and_nothing_leaks_after(monkeypatch):
+    aura = _Aura()
+    monkeypatch.setattr(chat_routes, "load_keys", lambda erp_id: None)
+    monkeypatch.setattr(chat_routes, "get_aura", lambda: aura)
+    _run_stream(_student(), aura)
+    assert aura.seen_in_thread is None and aura.seen_in_pool is None
+    assert current_user_keys() is None
+
+
+def test_stream_reports_remaining_and_limit_to_the_client(monkeypatch):
+    monkeypatch.setattr(chat_routes, "load_keys", lambda erp_id: GEMINI_KEY)
+    monkeypatch.setattr(chat_routes, "get_aura", lambda: _Aura())
+    response, raw = _run_stream(_student(), None)
+    quota = [e for e in _events(raw) if e.get("type") == "quota"]
+    assert quota == [{"type": "quota", "remaining": 19, "limit": 20, "ownKey": True}]
+    assert response.headers["X-Quota-Remaining"] == "19" and response.headers["X-Quota-Limit"] == "20"
+
+
+def test_rejected_user_key_is_reported_in_the_streamed_answer(monkeypatch):
+    keys = UserLLMKeys(gemini="user-gemini-key-0123456789")
+
+    class _RejectingAura:
+        def ask(self, **kwargs):
+            current_user_keys().note_rejected("gemini")
+            return {"answer": "Here you go.", "sources": []}
+
+    monkeypatch.setattr(chat_routes, "load_keys", lambda erp_id: keys)
+    monkeypatch.setattr(chat_routes, "get_aura", lambda: _RejectingAura())
+    _, raw = _run_stream(_student(), None)
+    text = "".join(e.get("delta", "") for e in _events(raw) if e.get("type") == "text-delta")
+    assert "Here you go." in text and "Gemini API key was rejected" in text and "Settings" in text
+
+
+def test_no_notice_when_nothing_was_rejected():
+    assert chat_routes._key_notice(None) == ""
+    assert chat_routes._key_notice(UserLLMKeys(gemini="user-gemini-key-0123456789")) == ""
+    both = UserLLMKeys(gemini="user-gemini-key-0123456789", groq="user-groq-key-0123456789")
+    both.note_rejected("gemini")
+    both.note_rejected("groq")
+    assert "Gemini and Groq" in chat_routes._key_notice(both)
