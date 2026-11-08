@@ -1,0 +1,48 @@
+import { beforeEach, expect, it, vi } from 'vitest'
+
+const state = vi.hoisted(() => ({ session: null as unknown }))
+vi.mock('next-auth', () => ({ getServerSession: async () => state.session }))
+vi.mock('@/lib/auth/options', () => ({ authOptions: {} }))
+vi.mock('@/lib/auth/internal-jwt', () => ({ signInternalJwt: vi.fn(() => 'session-bound-token') }))
+
+import { GET, POST } from '../app/api/auth/history/route'
+import { signInternalJwt } from '../lib/auth/internal-jwt'
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  state.session = { user: { email: 'a@dau.ac.in', erpId: 'A', role: 'student' } }
+  global.fetch = vi.fn(async () => Response.json({ threads: [], ok: true }))
+})
+
+const post = (body: unknown) => POST(new Request('http://localhost/api/auth/history', { method: 'POST', body: JSON.stringify(body) }))
+
+it('binds history to the authenticated identity rather than body email', async () => {
+  expect((await post({ email: 'b@dau.ac.in', threads: [], clientSyncAt: 1 })).status).toBe(200)
+  expect(signInternalJwt).toHaveBeenCalledWith(expect.objectContaining({ email: 'a@dau.ac.in', erpId: 'A' }))
+  const [, init] = vi.mocked(fetch).mock.calls[0]
+  expect(JSON.parse(init!.body as string)).toEqual({ threads: [], clientSyncAt: 1 })
+})
+
+it.each([null, { user: { erpId: 'GUEST', role: 'guest' } }])('rejects unauthenticated history access', async session => {
+  state.session = session
+  expect((await GET()).status).toBe(401)
+  expect((await post({ threads: [] })).status).toBe(401)
+  expect(fetch).not.toHaveBeenCalled()
+})
+
+it('does not acknowledge a backend write failure', async () => {
+  global.fetch = vi.fn(async () => new Response(null, { status: 503 }))
+  expect((await post({ threads: [] })).status).toBe(503)
+})
+
+it('preserves stale-write rejection', async () => {
+  global.fetch = vi.fn(async () => new Response(null, { status: 409 }))
+  const response = await post({ threads: [], clientSyncAt: 1 })
+  expect(response.status).toBe(409)
+  expect(await response.json()).toEqual({ ok: false, reason: 'stale' })
+})
+
+it('rejects invalid snapshots before calling persistence', async () => {
+  expect((await post({ threads: [{ id: 'broken', title: 'invalid' }] })).status).toBe(400)
+  expect(fetch).not.toHaveBeenCalled()
+})

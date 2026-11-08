@@ -307,7 +307,9 @@ class ContextBuilder:
                 if start_line_val or end_line_val:
                     dedup_key = f"{url}#{start_line_val}-{end_line_val}"
                 else:
-                    dedup_key = f"{url}:idx{doc_id}"
+                    # Without line coordinates the URL is the document identity;
+                    # several chunks from that page should share one source card.
+                    dedup_key = url
             elif relative_path:
                 dedup_key = f"{relative_path}:{start_line_val}-{end_line_val}"
             elif title_str:

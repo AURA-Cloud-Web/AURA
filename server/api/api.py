@@ -37,6 +37,7 @@ from api.routes.calendar_routes import router as calendar_router
 from api.routes.timetable_routes import router as timetable_router, push_router, profile_router
 from api.routes.chat_routes import router as chat_router
 from api.routes.memory_routes import router as memory_router
+from api.routes.history_routes import router as history_router
 from api.routes.bug_report_routes import router as bug_report_router
 
 app = FastAPI(title="AURA API")
@@ -182,6 +183,7 @@ app.include_router(profile_router)
 # frontend gets 502 "Backend error" ("AURA temporarily unavailable").
 app.include_router(chat_router)
 app.include_router(memory_router)
+app.include_router(history_router)
 app.include_router(llm_key_router)
 app.include_router(bug_report_router)
 
@@ -363,6 +365,9 @@ async def get_document(
         content = candidate.read_text(encoding="utf-8")
     except UnicodeDecodeError as exc:
         raise HTTPException(status_code=500, detail="Could not read document") from exc
+
+    from api.document_access import require_document_access
+    await run_in_threadpool(require_document_access, identity, candidate, content)
 
     return {
         "path": normalised,

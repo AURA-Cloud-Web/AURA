@@ -1512,7 +1512,9 @@ class AuraChatGraph:
                 "summary": summary or "",
                 "result": None,
             }
-            final_state = self._graph.invoke(initial_state)
+            from pipeline.observability import trace_request
+            with trace_request():
+                final_state = self._graph.invoke(initial_state)
             result = final_state.get("result")
             if result is None:
                 # Should be unreachable — every path sets "result" before

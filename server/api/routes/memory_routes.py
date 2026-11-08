@@ -7,7 +7,8 @@
 # at aura/app/api/chat/memory/route.ts.
 import logging
 
-from fastapi import APIRouter, Depends, Path
+from fastapi import APIRouter, Depends, Path, HTTPException
+from starlette.concurrency import run_in_threadpool
 
 from api.auth import Identity, require_identity
 from pipeline.memory.user_memory import get_user_memory_store
@@ -23,11 +24,17 @@ async def delete_thread_memory(
 ):
     # Guests have no stored memory at all (_identity_key returns None), so the
     # store no-ops and this stays a successful, idempotent 200.
-    deleted = get_user_memory_store().delete(identity.as_dict(), thread_id)
+    try:
+        deleted = await run_in_threadpool(get_user_memory_store().delete, identity.as_dict(), thread_id)
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail="Memory deletion unavailable") from exc
     return {"ok": True, "deleted": deleted}
 
 
 @router.delete("")
 async def delete_all_memory(identity: Identity = Depends(require_identity)):
-    deleted = get_user_memory_store().delete_all(identity.as_dict())
+    try:
+        deleted = await run_in_threadpool(get_user_memory_store().delete_all, identity.as_dict())
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail="Memory deletion unavailable") from exc
     return {"ok": True, "deleted": deleted}

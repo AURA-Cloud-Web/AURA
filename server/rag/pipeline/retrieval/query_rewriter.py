@@ -1,6 +1,9 @@
 import logging
 from dotenv import load_dotenv
 from pipeline.inference_router import InferenceRouter
+from langchain_core.prompts import ChatPromptTemplate
+from langchain_core.output_parsers import StrOutputParser
+from pipeline.langchain_runtime import AuraChatModel
 
 logger = logging.getLogger(__name__)
 
@@ -72,23 +75,10 @@ Latest Question:
 {query}
 """
 
-        def _execute_rewrite(client):
-            return client.chat.completions.create(
-                model=self.model,
-                temperature=0,
-                max_tokens=_REWRITE_MAX_TOKENS,
-                messages=[
-                    {
-                        "role": "user",
-                        "content": prompt
-                    }
-                ],
-                extra_body=InferenceRouter.minimal_reasoning(),
-            )
-
         try:
-            response = InferenceRouter.call_with_rotation(_execute_rewrite, max_retries=3)
-            rewritten = (response.choices[0].message.content or "").strip().strip('"')
+            chain = (ChatPromptTemplate.from_template("{prompt}")
+                     | AuraChatModel(max_tokens=_REWRITE_MAX_TOKENS) | StrOutputParser())
+            rewritten = chain.invoke({"prompt": prompt}).strip().strip('"')
         except Exception as exc:
             # A rewriter outage must not fail the request; the original
             # question still retrieves reasonably for most follow-ups.

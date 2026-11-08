@@ -237,18 +237,24 @@ def resolve_identity(
     Resolve a Google institutional email to an ERP identity.
     Called by Next.js inside the NextAuth jwt() callback — not by browsers.
     """
+    return _resolve_identity(email)
+
+
+def _resolve_identity(email: str, allow_provision: bool = True):
     _validate_email_domain(email)
 
     rows = db_conn.query(
         """SELECT erp_id, role, dept, full_name, current_year, current_sem, current_sec,
-                  current_lab_group, faculty_initials
+                  current_lab_group, faculty_initials, is_active
            FROM user_identity_map
-           WHERE email = %s AND is_active = TRUE""",
+           WHERE email = %s""",
         (email.lower().strip(),),
     )
 
     if rows:
         row = rows[0]
+        if row.get("is_active") is False:
+            raise HTTPException(status_code=403, detail="This account is disabled.")
         yr = row.get("current_year")
         sem = row.get("current_sem")
         sec = row.get("current_sec")
@@ -286,6 +292,9 @@ def resolve_identity(
             "faculty_initials": fac_initials,
         }
 
+    if not allow_provision:
+        raise HTTPException(status_code=503, detail="Identity registration is temporarily unavailable.")
+
     # Fallback to dynamic classification
     inferred = _infer_role_and_cohort(email)
     role = inferred["role"]
@@ -303,22 +312,18 @@ def resolve_identity(
                        (email, erp_id, role, dept, current_year, current_sem, current_sec,
                         faculty_initials, is_active)
                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, TRUE)
-                   ON CONFLICT (email) DO UPDATE
-                   SET erp_id = EXCLUDED.erp_id, role = EXCLUDED.role,
-                       dept = EXCLUDED.dept,
-                       current_year = COALESCE(user_identity_map.current_year, EXCLUDED.current_year),
-                       current_sem = COALESCE(user_identity_map.current_sem, EXCLUDED.current_sem),
-                       current_sec = COALESCE(user_identity_map.current_sec, EXCLUDED.current_sec),
-                       faculty_initials = COALESCE(user_identity_map.faculty_initials, EXCLUDED.faculty_initials),
-                       is_active = TRUE""",
+                   ON CONFLICT (email) DO NOTHING""",
                 (email.lower().strip(), erp_id, role, dept, current_year, current_sem, current_sec,
                  faculty_initials),
             )
         except Exception as db_err:
             logger.warning("Failed to cache dynamic user in DB: %s", db_err)
+            raise HTTPException(status_code=503, detail="Identity registration is temporarily unavailable.") from db_err
 
-        # Scope tables FK user_identity_map — only after the map row exists.
-        _persist_student_scope(erp_id, role, dept)
+        # Re-read the authoritative row, including an account created or
+        # disabled concurrently with this first login. Never return the guess
+        # if the database did not accept it.
+        return _resolve_identity(email=email, allow_provision=False)
 
     return {
         "erp_id": erp_id,

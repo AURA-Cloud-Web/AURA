@@ -36,6 +36,15 @@ _scope_resolver = AcademicScopeResolver()
 logger = logging.getLogger(__name__)
 
 
+def _is_shared_cache_request(body: ChatRequest, identity: Identity) -> bool:
+    return (
+        identity.role == "guest"
+        and not body.history
+        and not (body.summary or "").strip()
+        and body.resolved_profile() is None
+    )
+
+
 def _env_int(name: str, default: int) -> int:
     try:
         return int((os.getenv(name) or "").strip() or default)
@@ -243,7 +252,7 @@ async def chat(
     history, display_profile, request_context, remaining, quota_limit, user_keys = _resolve_request(body, identity, req)
 
     # Cache lookup: guest public standalone queries only
-    is_guest_public = (identity.role == "guest" and len(history) == 0)
+    is_guest_public = _is_shared_cache_request(body, identity)
     if is_guest_public:
         cache = get_response_cache()
         cached = cache.get(body.question)
@@ -317,7 +326,7 @@ async def chat(
             is_personal_data=bool(result.get("is_personal_data")),
         )
         # Cache write: guest public standalone queries only (exclude error/rejection responses)
-        if is_guest_public and "answer" in result and "error" not in result:
+        if is_guest_public and "answer" in result and "error" not in result and not result.get("is_personal_data"):
             ans = result["answer"]
             if not _is_cacheable_error_answer(ans):
                 cache.set(body.question, {
@@ -416,7 +425,7 @@ async def chat_stream(
     history, display_profile, request_context, remaining, quota_limit, user_keys = _resolve_request(body, identity, req)
 
     # Cache lookup: guest public standalone queries only
-    is_guest_public = (identity.role == "guest" and len(history) == 0)
+    is_guest_public = _is_shared_cache_request(body, identity)
     if is_guest_public:
         cache = get_response_cache()
         cached = cache.get(body.question)
@@ -643,7 +652,7 @@ async def chat_stream(
                     yield _sse({"type": "quota", "remaining": remaining, "limit": quota_limit, "ownKey": bool(user_keys)})
 
                     # Cache write: guest public standalone queries only (exclude error/rejection responses)
-                    if is_guest_public and answer and "error" not in result:
+                    if is_guest_public and answer and "error" not in result and not result.get("is_personal_data"):
                         if not _is_cacheable_error_answer(answer):
                             get_response_cache().set(body.question, {
                                 "answer": answer,

@@ -8,6 +8,7 @@ import { FacultyDashboard } from "../components/features/chat-ui/FacultyDashboar
 import { ProfileModal } from "../components/features/chat-ui/ProfileModal"
 import { Sidebar } from "../components/features/chat-ui/Sidebar"
 import { useAuraChat } from "../hooks/use-aura-chat"
+import { chatStorageKeys } from "../lib/auth/chat-storage"
 
 vi.mock("next-auth/react", () => ({
   useSession: vi.fn(),
@@ -74,7 +75,7 @@ describe("chat feedback regressions", () => {
   it("shows the missing-name prompt immediately even when chat history exists", async () => {
     mockSession("student")
     localStorage.setItem(
-      "aura-threads-v2",
+      chatStorageKeys("account:202300001").threads,
       JSON.stringify([
         {
           id: "existing-chat",
@@ -93,7 +94,7 @@ describe("chat feedback regressions", () => {
   it("restores the selected conversation after hydration", async () => {
     mockSession(null)
     localStorage.setItem(
-      "aura-threads-v2",
+      chatStorageKeys("anonymous").threads,
       JSON.stringify([
         {
           id: "newer",
@@ -109,7 +110,7 @@ describe("chat feedback regressions", () => {
         },
       ]),
     )
-    localStorage.setItem("aura-active-thread-v2", "selected")
+    localStorage.setItem(chatStorageKeys("anonymous").active, "selected")
 
     const { result } = renderHook(() => useAuraChat())
 
@@ -121,7 +122,7 @@ describe("chat feedback regressions", () => {
   it("reuses the existing name prompt instead of creating another thread", async () => {
     mockSession(null)
     localStorage.setItem(
-      "aura-threads-v2",
+      chatStorageKeys("anonymous").threads,
       JSON.stringify([
         {
           id: "current",

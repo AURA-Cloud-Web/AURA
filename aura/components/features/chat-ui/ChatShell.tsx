@@ -52,7 +52,7 @@ export function ChatShell() {
 
   // Consume ?prompt= from dashboard quick actions once, then clear the URL.
   useEffect(() => {
-    if (promptHandled.current) return
+    if (!chat.hasHydrated || promptHandled.current) return
     const prompt = searchParams.get("prompt")?.trim()
     if (!prompt) return
     promptHandled.current = true
@@ -62,7 +62,7 @@ export function ChatShell() {
     })
     void chat.handleSendMessage(prompt)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- one-shot handoff
-  }, [searchParams, router])
+  }, [searchParams, router, chat.hasHydrated])
 
   useEffect(() => {
     if (!chat.hasHydrated) return

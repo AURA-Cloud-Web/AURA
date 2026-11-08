@@ -5,6 +5,7 @@ import re
 # pyrefly: ignore [missing-import]
 from dotenv import load_dotenv
 from pipeline.inference_router import InferenceRouter
+from pipeline.sampling import answer_top_p
 from pipeline.exceptions import ContextLengthExceeded, RAGPipelineError
 from pipeline.token_budget import TokenBudget, is_context_length_error
 
@@ -814,7 +815,7 @@ class AnswerGenerator:
                 return client.chat.completions.create(
                     model=self.model,
                     temperature=0.0,
-                    top_p=0.9,
+                    top_p=answer_top_p(),
                     max_tokens=answer_max_tokens,
                     messages=messages_payload,
                     extra_body=InferenceRouter.answer_extra_body(),
@@ -1024,7 +1025,7 @@ class AnswerGenerator:
             return client.chat.completions.create(
                 model=self.model,
                 temperature=0.0,
-                top_p=0.9,
+                top_p=answer_top_p(),
                 max_tokens=answer_max_tokens,
                 messages=stream_messages,
                 stream=True,

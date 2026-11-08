@@ -1512,6 +1512,19 @@ class RetrievalPipeline:
                     query, plan, allowed_roles=allowed_roles, academic_scope=academic_scope
                 )
 
+        from pipeline.retrieval.multi_query import generate_queries, merge_ranked
+        variants = generate_queries(standalone_query)
+        if len(variants) > 1:
+            pools = [results]
+            for variant in variants[1:]:
+                try:
+                    pools.append(self._retrieve_dual_path(
+                        variant, plan, allowed_roles=allowed_roles, academic_scope=academic_scope
+                    ))
+                except Exception as exc:
+                    logger.warning("Query variant retrieval failed (%s)", type(exc).__name__)
+            results = merge_ranked(pools)
+
         # ── Entity-based retrieval (professor's algorithm) ─────────────────
         # Merge entity-matched chunks (Step 2: Chunks→Triples→Entity) with
         # the vector/BM25 results into a unified chunk pool for reranking.
@@ -1634,6 +1647,10 @@ class RetrievalPipeline:
         if top_k_cap:
             final_top_k = min(final_top_k, top_k_cap)
 
+        from pipeline.retrieval.langchain_retrievers import diversify, compress_candidates
+        if not requires_complete_list:
+            reranked = diversify(s["standalone_query"], reranked, getattr(self, "retriever", None), final_top_k)
+
         # Fix C (source_match_analysis Root Cause 4): an explicitly named
         # document ("According to 'Director General', ...") is lifted to the
         # front so a thematically similar document can't displace it.
@@ -1662,10 +1679,12 @@ class RetrievalPipeline:
         final_chunks = reranked[:final_top_k]
         if expand_window is None:
             expand_window = 2 if retrieval_intent == "policy_version" else 1
-        return self._eligible_results(
+        expanded = self._eligible_results(
             self._expand_adjacent_chunks(final_chunks, window=expand_window),
             academic_scope,
         )
+        # Complete lists require every entry; extractive compression may omit rows.
+        return expanded if requires_complete_list else compress_candidates(s["standalone_query"], expanded)
 
     def _assemble_context(self, s, academic_scope=None):
         final_chunks = self._select_final_chunks(s, academic_scope)
@@ -1943,16 +1962,19 @@ class RetrievalPipeline:
             chunk_idx = int(chunk_idx)
             before = []
             after = []
+            source_ranges = [metadata]
             for offset in range(window, 0, -1):
                 key = (doc_id, chunk_idx - offset)
                 prev_chunk = self.chunk_by_coordinate.get(key)
                 if prev_chunk and key not in selected:
                     before.append(prev_chunk.get("text", ""))
+                    source_ranges.append(prev_chunk)
             for offset in range(1, window + 1):
                 key = (doc_id, chunk_idx + offset)
                 next_chunk = self.chunk_by_coordinate.get(key)
                 if next_chunk and key not in selected:
                     after.append(next_chunk.get("text", ""))
+                    source_ranges.append(next_chunk)
 
             core = metadata.get("text", "")
             new_cand = dict(cand)
@@ -1961,11 +1983,23 @@ class RetrievalPipeline:
             new_cand["metadata"]["context_before"] = "\n\n".join(filter(None, before))
             new_cand["metadata"]["context_after"] = "\n\n".join(filter(None, after))
             new_cand["metadata"]["text"] = "\n\n".join(filter(None, before + [core] + after))
+            starts = [m["start_line"] for m in source_ranges if isinstance(m.get("start_line"), (int, float))]
+            ends = [m["end_line"] for m in source_ranges if isinstance(m.get("end_line"), (int, float))]
+            if starts and ends:
+                new_cand["metadata"]["start_line"] = min(starts)
+                new_cand["metadata"]["end_line"] = max(ends)
             expanded_candidates.append(new_cand)
 
         return expanded_candidates
 
     def _retrieve_dual_path(self, query, plan, allowed_roles=None, academic_scope=None, _skip_recency=False):
+        from pipeline.retrieval.langchain_retrievers import ScopedSearchRetriever
+        search = ScopedSearchRetriever(search=lambda text: self._retrieve_dual_path_impl(
+            text, plan, allowed_roles, academic_scope, _skip_recency
+        ))
+        return [doc.metadata["aura_result"] for doc in search.invoke(query)]
+
+    def _retrieve_dual_path_impl(self, query, plan, allowed_roles=None, academic_scope=None, _skip_recency=False):
         """
         Runs dual-path retrieval: Entity Path (BM25 + Semantic fused via RRF) and
         Semantic Path (Top 50 cosine similarity). Norms both pools using Min-Max and

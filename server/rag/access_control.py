@@ -81,7 +81,9 @@ def resolve_effective_role(identity, db_module=None) -> str:
     if "faculty_convenor_pg" in bindings:                 return "faculty_convenor_pg"
     if any(b.startswith("faculty_coord:") for b in bindings): return "faculty_coord"
     if identity.role == "faculty":                        return "faculty_general"
-    if identity.role == "admin":                          return "admin_staff"
+    # The session's broad role can outlive a dashboard revocation. Only live
+    # bindings may grant administrative access; never elevate a stale claim.
+    if identity.role == "admin":                          return "public"
 
     return identity.role
 
@@ -116,7 +118,11 @@ def _fetch_bindings(erp_id: str, db) -> set[str]:
             """SELECT binding FROM role_bindings
                WHERE erp_id = %s
                  AND (expires_at IS NULL OR expires_at > NOW())
-                 AND revoked = FALSE""",
+                 AND revoked = FALSE
+                 AND EXISTS (
+                     SELECT 1 FROM user_identity_map uim
+                     WHERE uim.erp_id = role_bindings.erp_id AND uim.is_active = TRUE
+                 )""",
             (erp_id,),
         )
         return {r["binding"] for r in rows}

@@ -39,6 +39,7 @@ from metadata_extractors import (
     extract_program_list_category,
 )
 from program_names import canonicalize_program_value
+from line_splitter import LineTextSplitter
 
 logger = logging.getLogger(__name__)
 
@@ -553,7 +554,7 @@ def _adaptive_split_entity(entity_text, max_tokens=256):
     - Else split semantically preserving structure (Paragraphs -> Bullets -> Lines -> Token fallback).
     Every chunk is finally held under the embedding model's token limit.
     """
-    return _enforce_embed_limit(_split_entity_by_words(entity_text, max_tokens))
+    return _enforce_embed_limit(LineTextSplitter(max_words=max_tokens).split_text(entity_text))
 
 
 def _split_entity_by_words(entity_text, max_tokens):
@@ -964,6 +965,7 @@ def process_markdown_file(file_path):
                         INGESTION_METRICS["max_chunk_tokens"] = token_est
 
                     chunk_record = {
+                        "chunking_strategy": "heading_line_v1",
                         "chunk_id": chunk_id,
                         "text": chunk_text,
                         "title": metadata.get("title"),
