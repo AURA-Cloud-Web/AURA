@@ -92,6 +92,8 @@ def mock_db_store():
 
 @pytest.fixture(autouse=True)
 def patch_db_connection(monkeypatch, mock_db_store):
+    monkeypatch.setenv("INTERNAL_JWT_SECRET", SECRET)
+    monkeypatch.setattr("access_control._fetch_bindings", lambda erp_id, db: {"admin_staff"} if erp_id.startswith("ADMIN") else set())
     class FakeCursor:
         def __init__(self):
             self.last_results = []

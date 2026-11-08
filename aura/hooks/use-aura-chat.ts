@@ -10,6 +10,7 @@ import type {
 } from "@/lib/chat-types"
 import { useSession } from "next-auth/react"
 import { apiFetch } from "@/lib/auth-client"
+import { chatStorageKeys, chatStorageScope } from "@/lib/auth/chat-storage"
 import { getUserMessage, toastAppError, toastError, toastSuccess, appErrorFromResponse } from "@/lib/toast"
 import { AppError, ErrorCode, isAbortError, sanitizePublicMessage } from "@/lib/errors"
 import { toCalendarSyncAction } from "@/components/features/chat-ui/calendar-sync-presentation"
@@ -20,10 +21,6 @@ const SOFT_FAILURE_ANSWER =
 
 const STREAM_ERROR_FALLBACK =
   "Something went wrong while processing your request. Please try again."
-
-const STORAGE_KEY  = "aura-threads-v2"
-const PROFILE_KEY  = "aura-profile-v2"
-const ACTIVE_THREAD_KEY = "aura-active-thread-v2"
 
 interface StoredThread extends ChatThread {
   messages: ChatMessage[]
@@ -372,8 +369,14 @@ export function useAuraChat() {
   // Anonymous guests only: the daily limit the server last reported (or the
   // starting guess), used to persist the local mirror of their counter.
   const guestLimitRef = useRef(GUEST_DAILY_QUOTA)
-  const [hasHydrated, setHasHydrated] = useState(false)
+  const [hydratedScope, setHydratedScope] = useState<string | null>(null)
   const { data: session, status: sessionStatus } = useSession()
+  const storageScope = sessionStatus === "loading" ? null : chatStorageScope(session?.user)
+  const hasHydrated = storageScope !== null && hydratedScope === storageScope
+  const keys = chatStorageKeys(storageScope ?? "loading")
+  const STORAGE_KEY = keys.threads
+  const PROFILE_KEY = keys.profile
+  const ACTIVE_THREAD_KEY = keys.active
 
   // Daily question policy (enforced server-side, see rate_limiter.py): a low limit
   // without a personal API key, a higher one with one. Signed-in users' numbers
@@ -511,28 +514,37 @@ export function useAuraChat() {
   }, [])
 
   useEffect(() => {
+    abortRef.current?.abort()
+    abortRef.current = null
+    loadingRef.current = false
+    activeThreadIdRef.current = null
+    pendingContinuationRef.current = null
+    // A session switch must clear live data as well as select different disk keys.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setThreads([])
+    setMessages([])
+    setActiveThreadIdState(null)
+    setStudentProfile(DEFAULT_PROFILE)
+    setActiveCitations([])
+    setInputText("")
+    setErrorMessage(null)
+    setLoading(false)
+    setThinkingStep(undefined)
+    if (storageScope === null) return
     try {
       const rawThreads = localStorage.getItem(STORAGE_KEY)
       if (rawThreads) {
         const parsed = (JSON.parse(rawThreads) as StoredThread[]).map((t) => {
           const safeMessages = Array.isArray(t.messages) ? t.messages : []
-          return {
-            ...t,
-            messages: safeMessages,
-            updatedAt: t.updatedAt ?? threadUpdatedAt(safeMessages, 0),
-          }
+          return { ...t, messages: safeMessages, updatedAt: t.updatedAt ?? threadUpdatedAt(safeMessages, 0) }
         })
         const sorted = sortThreadsByRecency(parsed)
         const storedActiveId = localStorage.getItem(ACTIVE_THREAD_KEY)
-        const initialThread =
-          storedActiveId === ""
-            ? undefined
-            : storedActiveId
-              ? sorted.find((thread) => thread.id === storedActiveId) ?? sorted[0]
-              : sorted[0]
-        // eslint-disable-next-line react-hooks/set-state-in-effect
+        const initialThread = storedActiveId === "" ? undefined
+          : sorted.find((thread) => thread.id === storedActiveId) ?? sorted[0]
         setThreads(sorted)
         if (initialThread) {
+          activeThreadIdRef.current = initialThread.id
           setActiveThreadIdState(initialThread.id)
           setMessages(initialThread.messages)
         }
@@ -542,16 +554,18 @@ export function useAuraChat() {
     } catch {
       /* ignore corrupt storage */
     }
-    setHasHydrated(true)
-  }, [])
+    setHydratedScope(storageScope)
+  }, [storageScope, STORAGE_KEY, ACTIVE_THREAD_KEY, PROFILE_KEY])
 
   useEffect(() => {
-    // Fetch history from server to synchronize across devices
+    // Never merge a response that belonged to the account we just left.
+    if (!hasHydrated) return
+    let cancelled = false
     if (session?.user?.email) {
       apiFetch("/api/auth/history")
-        .then(res => res.json())
+        .then(res => { if (!res.ok) throw new Error("History unavailable"); return res.json() })
         .then(data => {
-          if (data.threads && Array.isArray(data.threads)) {
+          if (!cancelled && data.threads && Array.isArray(data.threads)) {
             setThreads(prev => {
               const map = new Map<string, StoredThread>()
               const activity = (t: StoredThread) =>
@@ -595,7 +609,8 @@ export function useAuraChat() {
         })
         .catch(() => {})
     }
-  }, [session?.user?.email])
+    return () => { cancelled = true }
+  }, [session?.user?.email, hasHydrated, storageScope])
 
   useEffect(() => {
     if (!hasHydrated) return
@@ -604,7 +619,7 @@ export function useAuraChat() {
     } catch {
       /* quota or unavailable */
     }
-  }, [threads, hasHydrated])
+  }, [threads, hasHydrated, STORAGE_KEY])
 
   useEffect(() => {
     if (!hasHydrated) return
@@ -613,7 +628,7 @@ export function useAuraChat() {
     } catch {
       /* unavailable */
     }
-  }, [activeThreadId, hasHydrated])
+  }, [activeThreadId, hasHydrated, ACTIVE_THREAD_KEY])
 
   // Auto-fill Program/Year from the student's verified ERP identity
   // (department + currentYear, resolved server-side from their ERP id at
@@ -644,7 +659,7 @@ export function useAuraChat() {
       }
       return next
     })
-  }, [hasHydrated, session?.user?.department, session?.user?.currentYear])
+  }, [hasHydrated, session?.user?.department, session?.user?.currentYear, PROFILE_KEY])
 
   useEffect(() => {
     return () => {
@@ -685,10 +700,10 @@ export function useAuraChat() {
   const syncThreadsToServer = useCallback(
     (next: StoredThread[]) => {
       const email = session?.user?.email
-      if (!email) return
+      if (!email || !hasHydrated) return
       saveHistoryToServer(email, redactPersonalDataMessages(next))
     },
-    [session?.user?.email],
+    [session?.user?.email, hasHydrated],
   )
 
   const setActiveThreadId = useCallback(
@@ -743,13 +758,14 @@ export function useAuraChat() {
   )
 
   const saveProfile = useCallback(async (p: StudentProfile) => {
+    if (!hasHydrated) return
     setStudentProfile(p)
     try {
       localStorage.setItem(PROFILE_KEY, JSON.stringify(p))
     } catch {
       /* ignore */
     }
-  }, [])
+  }, [PROFILE_KEY, hasHydrated])
 
   const insertGreeting = useCallback((text: string) => {
     const existing = threads.find(
@@ -779,6 +795,7 @@ export function useAuraChat() {
 
   const handleSendMessage = useCallback(
     async (text: string, options?: { regenerate?: boolean }) => {
+      if (!hasHydrated) return
       const trimmed = text.trim()
       if (!trimmed || loadingRef.current || remainingQuota === 0) return
 
@@ -1126,7 +1143,7 @@ export function useAuraChat() {
         }
       }
     },
-    [activeThreadId, messages, threads, persistMessages, studentProfile, session, remainingQuota, decrementQuota, syncQuotaFromServer, syncThreadsToServer],
+    [activeThreadId, messages, threads, persistMessages, studentProfile, session, remainingQuota, decrementQuota, syncQuotaFromServer, syncThreadsToServer, hasHydrated, PROFILE_KEY],
   )
 
   const handleClearChat = useCallback(() => {
@@ -1403,8 +1420,8 @@ export function useAuraChat() {
   }, [isRecording, transcribeAudio])
 
   return {
-    messages,
-    inputText,
+    messages: hasHydrated ? messages : [],
+    inputText: hasHydrated ? inputText : "",
     setInputText,
     loading,
     thinkingStep,
@@ -1413,23 +1430,23 @@ export function useAuraChat() {
     recordingVolume,
     errorMessage,
     setErrorMessage,
-    activeCitations,
+    activeCitations: hasHydrated ? activeCitations : [],
     remainingQuota,
     quotaHasOwnKey,
-    threads: threadSummaries,
+    threads: hasHydrated ? threadSummaries : [],
     activeThreadIsContinuation,
-    activeThreadId,
+    activeThreadId: hasHydrated ? activeThreadId : null,
     setActiveThreadId,
     startNewChat,
     deleteThread,
-    studentProfile,
+    studentProfile: hasHydrated ? studentProfile : DEFAULT_PROFILE,
     saveProfile,
     handleMicClick,
     handleSendMessage,
     handleRegenerate,
     handleClearChat,
     stopGeneration,
-    lastUserMessage,
+    lastUserMessage: hasHydrated ? lastUserMessage : "",
     insertGreeting,
     hasHydrated,
   }

@@ -1,0 +1,5 @@
+# Evaluation is an offline job, not a dependency of the serving container.
+-r ../../requirements.txt
+ragas>=0.4.3,<0.5
+# Ragas 0.4 imports VertexAI modules removed in later community releases.
+langchain-community==0.4.1

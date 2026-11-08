@@ -21,7 +21,8 @@ def _cache_version() -> str:
         prompt = hashlib.sha256(SYSTEM_PROMPT.encode()).hexdigest()[:8]
     except Exception:
         prompt = "noprompt"
-    return f"{corpus}-{prompt}"
+    # Invalidate answers written before cache isolation and LangChain retrieval.
+    return f"context-free-v3-langchain-{corpus}-{prompt}"
 
 
 class ResponseCache:

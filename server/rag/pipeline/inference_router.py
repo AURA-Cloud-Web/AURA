@@ -575,7 +575,13 @@ class InferenceRouter:
             cand = cands[idx]
 
             try:
-                result = fn(cls._client_for(cand))
+                from pipeline.langchain_runtime import invoke_provider
+                result = invoke_provider(fn, cls._client_for(cand))
+                usage = getattr(result, "usage", None)
+                if usage and isinstance(getattr(usage, "total_tokens", None), int):
+                    logger.debug("llm_usage provider=%s model=%s input=%d output=%d total=%d",
+                                 cand.provider.name, cand.model, usage.prompt_tokens,
+                                 usage.completion_tokens, usage.total_tokens)
             except (APIStatusError, APIConnectionError) as e:
                 last_exc = e
                 round_tried.add(idx)
