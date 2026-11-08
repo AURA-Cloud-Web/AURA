@@ -963,8 +963,10 @@ class RetrievalPipeline:
         assigns their real score), so any score-sorted cap would evict
         exactly the chunks the entity path exists to protect. The remaining
         slots go to the best of the rest by best-available retrieval score
-        (fusion_score for dual-path chunks, reranked_score for decomposed
-        sub-query survivors, then raw score/cosine_score).
+        (multi_query_score once query variants are fused, because per-variant
+        scores are normalized separately and are not comparable; fusion_score
+        for dual-path chunks, reranked_score for decomposed sub-query
+        survivors, then raw score/cosine_score).
         """
         if cap is None:
             cap = STAGE1_RERANK_POOL_CAP
@@ -972,7 +974,7 @@ class RetrievalPipeline:
             return results
 
         def best_score(item):
-            for key in ("fusion_score", "reranked_score", "entity_score", "score", "cosine_score"):
+            for key in ("multi_query_score", "fusion_score", "reranked_score", "entity_score", "score", "cosine_score"):
                 value = item.get(key)
                 if value is not None:
                     return float(value)

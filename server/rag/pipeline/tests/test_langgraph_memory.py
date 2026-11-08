@@ -71,6 +71,19 @@ def test_expiry_is_enforced_without_resurrecting_old_memory(tmp_path):
     assert "expired" not in store.get(IDENTITY)
 
 
+def test_read_is_not_blocked_by_a_writer_holding_the_lock(tmp_path):
+    path = tmp_path / "memory.db"
+    store = LangGraphUserMemoryStore(path)
+    store.merge(IDENTITY, "hostel question", "one")
+    writer = sqlite3.connect(path, isolation_level=None)
+    writer.execute("BEGIN IMMEDIATE")
+    try:
+        assert "hostel question" in store.get(IDENTITY)
+    finally:
+        writer.execute("ROLLBACK")
+        writer.close()
+
+
 def test_failed_transaction_rolls_back_and_deletion_reports_failure(tmp_path):
     path = tmp_path / "memory.db"
     store = LangGraphUserMemoryStore(path)

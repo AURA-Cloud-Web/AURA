@@ -52,3 +52,11 @@ def test_student_download_requires_matching_academic_scope(documents, monkeypatc
     for scope, expected in ((None, 403), (SimpleNamespace(document_is_eligible=lambda metadata: False), 403), (SimpleNamespace(document_is_eligible=lambda metadata: True), 200)):
         monkeypatch.setattr(document_access.AcademicScopeResolver, "resolve", lambda *args: SimpleNamespace(academic_scope=scope))
         assert client.get("/documents/programme.md").status_code == expected
+
+
+def test_student_scope_does_not_restrict_documents_open_to_guests(documents, monkeypatch):
+    app, client, root = documents
+    (root / "open.md").write_text('---\nauthorization: [guest]\napplicability_scope: programme\nprogramme_id: BTech-ICT\n---\nOpen content')
+    app.dependency_overrides[require_identity] = lambda: Identity("S1", "student")
+    monkeypatch.setattr(document_access.AcademicScopeResolver, "resolve", lambda *args: SimpleNamespace(academic_scope=None))
+    assert client.get("/documents/open.md").status_code == 200

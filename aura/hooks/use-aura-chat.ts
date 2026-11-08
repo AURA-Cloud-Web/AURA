@@ -10,7 +10,7 @@ import type {
 } from "@/lib/chat-types"
 import { useSession } from "next-auth/react"
 import { apiFetch } from "@/lib/auth-client"
-import { chatStorageKeys } from "@/lib/auth/chat-storage"
+import { chatStorageKeys, chatStorageScope } from "@/lib/auth/chat-storage"
 import { getUserMessage, toastAppError, toastError, toastSuccess, appErrorFromResponse } from "@/lib/toast"
 import { AppError, ErrorCode, isAbortError, sanitizePublicMessage } from "@/lib/errors"
 import { toCalendarSyncAction } from "@/components/features/chat-ui/calendar-sync-presentation"
@@ -371,13 +371,7 @@ export function useAuraChat() {
   const guestLimitRef = useRef(GUEST_DAILY_QUOTA)
   const [hydratedScope, setHydratedScope] = useState<string | null>(null)
   const { data: session, status: sessionStatus } = useSession()
-  const storageScope = sessionStatus === "loading"
-    ? null
-    : session?.user?.erpId
-      ? `${session.user.role === "guest" ? "guest" : "account"}:${session.user.erpId}`
-      : session?.user?.email
-        ? `account:${session.user.email.toLowerCase()}`
-        : "anonymous"
+  const storageScope = sessionStatus === "loading" ? null : chatStorageScope(session?.user)
   const hasHydrated = storageScope !== null && hydratedScope === storageScope
   const keys = chatStorageKeys(storageScope ?? "loading")
   const STORAGE_KEY = keys.threads

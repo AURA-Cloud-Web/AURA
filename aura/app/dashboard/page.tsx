@@ -1,5 +1,6 @@
 import { getServerSession } from "next-auth"
 import { authOptions } from "@/lib/auth/options"
+import { chatStorageScope } from "@/lib/auth/chat-storage"
 import { redirect } from "next/navigation"
 import { StudentAcademicDashboard } from "@/components/features/dashboard/StudentAcademicDashboard"
 import DashboardShell from "./dashboard-shell"
@@ -28,6 +29,7 @@ export default async function DashboardPage() {
       <StudentAcademicDashboard
         userName={user.name || "Student"}
         departmentName={user.department}
+        storageScope={chatStorageScope(user)}
       />
     )
   }

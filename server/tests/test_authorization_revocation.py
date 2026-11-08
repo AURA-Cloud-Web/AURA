@@ -1,10 +1,12 @@
 from unittest.mock import MagicMock
 
 import pytest
-from fastapi import HTTPException
+from fastapi import FastAPI, HTTPException
+from fastapi.testclient import TestClient
 
 from access_control import resolve_effective_role
-from api.auth import Identity
+from api import api as production_api
+from api.auth import Identity, require_identity
 from api.routes import admin_routes, identity_routes
 
 
@@ -20,6 +22,15 @@ def test_old_admin_claim_does_not_survive_binding_revocation(monkeypatch):
     assert exc.value.status_code == 403
     sql = database.query.call_args.args[0]
     assert "uim.is_active = TRUE" in sql
+
+
+@pytest.mark.parametrize("effective_role,expected", [("public", 403), ("superadmin", 200)])
+def test_health_detail_uses_live_admin_binding(monkeypatch, effective_role, expected):
+    monkeypatch.setattr(admin_routes, "resolve_effective_role", lambda who: effective_role)
+    app = FastAPI()
+    app.get("/health/detail")(production_api.health_detail)
+    app.dependency_overrides[require_identity] = lambda: Identity("ADMIN", "admin")
+    assert TestClient(app).get("/health/detail").status_code == expected
 
 
 @pytest.mark.parametrize("email,role", [("202301001@dau.ac.in", "student"), ("faculty@dau.ac.in", "faculty")])

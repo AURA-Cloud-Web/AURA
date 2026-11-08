@@ -551,71 +551,14 @@ def _adaptive_split_entity(entity_text, max_tokens=256):
     """
     Adaptive Chunking (max_tokens is a word budget):
     - If entity <= max_tokens words -> Return exactly 1 chunk.
-    - Else split semantically preserving structure (Paragraphs -> Bullets -> Lines -> Token fallback).
+    - Else split into overlapping line windows.
     Every chunk is finally held under the embedding model's token limit.
     """
+    # Only the first window carries the heading prefix and table header, so an
+    # entity that already fits must not be split on line count alone.
+    if 0 < len(entity_text.split()) <= max_tokens:
+        return _enforce_embed_limit([entity_text.strip()])
     return _enforce_embed_limit(LineTextSplitter(max_words=max_tokens).split_text(entity_text))
-
-
-def _split_entity_by_words(entity_text, max_tokens):
-    words = entity_text.split()
-    if len(words) <= max_tokens:
-        return [entity_text]
-
-    # 1. Split by Paragraph Boundaries (\n\n)
-    paragraphs = [p.strip() for p in entity_text.split("\n\n") if p.strip()]
-    if len(paragraphs) > 1:
-        chunks = []
-        current = []
-        curr_len = 0
-        for p in paragraphs:
-            p_len = len(p.split())
-            if curr_len + p_len <= max_tokens:
-                current.append(p)
-                curr_len += p_len
-            else:
-                if current:
-                    chunks.append("\n\n".join(current))
-                if p_len > max_tokens:
-                    chunks.extend(_split_by_lines_or_bullets(p, max_tokens))
-                    current = []
-                    curr_len = 0
-                else:
-                    current = [p]
-                    curr_len = p_len
-        if current:
-            chunks.append("\n\n".join(current))
-        return chunks
-
-    # 2. Line / Bullet splitting
-    return _split_by_lines_or_bullets(entity_text, max_tokens)
-
-
-def _split_by_lines_or_bullets(text, max_tokens=256):
-    """Splits large text blocks by bullet points or line boundaries."""
-    lines = text.split("\n")
-    chunks = []
-    current = []
-    curr_len = 0
-    for line in lines:
-        l_len = len(line.split())
-        if curr_len + l_len <= max_tokens:
-            current.append(line)
-            curr_len += l_len
-        else:
-            if current:
-                chunks.append("\n".join(current))
-            if l_len > max_tokens:
-                # Raw token fallback
-                chunks.extend(split_section(line))
-                current = []
-                curr_len = 0
-            else:
-                current = [line]
-                curr_len = l_len
-    if current:
-        chunks.append("\n".join(current))
-    return chunks
 
 
 _CANONICAL_FACULTY_NAMES = None

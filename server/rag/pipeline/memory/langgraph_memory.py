@@ -128,13 +128,17 @@ class LangGraphUserMemoryStore:
         fd = os.open(self.path, os.O_CREAT | os.O_RDWR, 0o600)
         os.close(fd)
         connection = sqlite3.connect(self.path, timeout=10, check_same_thread=False)
+        read_only = operation == "get"
         try:
             connection.execute("PRAGMA secure_delete=ON")
-            connection.execute("BEGIN IMMEDIATE")
+            # Every chat request reads memory, so reads must not queue on the
+            # write lock. WAL is avoided: it would keep deleted memory on disk.
+            connection.execute("BEGIN" if read_only else "BEGIN IMMEDIATE")
             connection.execute("CREATE TABLE IF NOT EXISTS memories ("
                                "namespace TEXT, key TEXT, value TEXT, updated REAL, expires REAL, "
                                "PRIMARY KEY(namespace,key))")
-            connection.execute("DELETE FROM memories WHERE expires<=?", (time.time(),))
+            if not read_only:
+                connection.execute("DELETE FROM memories WHERE expires<=?", (time.time(),))
             graph = StateGraph(MemoryState)
             graph.add_node("memory", _memory_node)
             graph.add_edge(START, "memory")

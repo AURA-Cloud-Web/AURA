@@ -65,6 +65,9 @@ def diversify(query, candidates, backend, k):
             return candidates
         selected = maximal_marginal_relevance(np.asarray(query_vector), vectors,
                                                lambda_mult=weight, k=k)
+        # MMR's relevance term is raw cosine, so without this it can drop the
+        # chunk the cross-encoder and boosts ranked first.
+        selected = [0] + [i for i in selected if i != 0][:k - 1]
         # Keep unselected candidates available for explicit document-title boosts.
         selected_set = set(selected)
         return [candidates[i] for i in selected] + [

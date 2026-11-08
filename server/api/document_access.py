@@ -27,7 +27,7 @@ def require_document_access(identity, path, content: str) -> None:
     if not required_roles.intersection(get_allowed_roles(effective_role)):
         raise HTTPException(status_code=403, detail="Document access denied")
 
-    if identity.role == "student":
+    if identity.role == "student" and "public" not in required_roles:
         applicability = extract_academic_applicability(metadata, path, body)
         if applicability.get("applicability_scope") == "global":
             return

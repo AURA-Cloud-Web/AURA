@@ -32,7 +32,7 @@ from api.auth import require_identity, Identity
 from api.middleware.security_headers import SecurityHeadersMiddleware
 from api.routes.identity_routes import router as identity_router
 from api.routes.llm_key_routes import router as llm_key_router
-from api.routes.admin_routes import router as admin_router
+from api.routes.admin_routes import router as admin_router, _require_admin
 from api.routes.calendar_routes import router as calendar_router
 from api.routes.timetable_routes import router as timetable_router, push_router, profile_router
 from api.routes.chat_routes import router as chat_router
@@ -376,10 +376,7 @@ async def get_document(
     }
 
 @app.get("/health/detail")
-async def health_detail(identity: Identity = Depends(require_identity)):
-    # Authenticated admins only
-    if identity.role != "admin":
-        raise HTTPException(status_code=403, detail="Forbidden")
+def health_detail(_identity: Identity = Depends(_require_admin)):
     return {
         "INTERNAL_JWT_SECRET":    bool(os.getenv("INTERNAL_JWT_SECRET")),
         "AUTH_DB_URL":            bool(os.getenv("AUTH_DB_URL")),

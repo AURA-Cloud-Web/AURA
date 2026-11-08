@@ -10,6 +10,7 @@ from pipeline.retrieval.langchain_retrievers import (
     HybridRetriever, compress_candidates, diversify,
 )
 from pipeline.retrieval.multi_query import generate_queries, merge_ranked
+from pipeline.retrieval.retrieval_pipeline import RetrievalPipeline
 from pipeline.sampling import answer_top_p
 
 
@@ -58,6 +59,20 @@ def test_mmr_selects_diverse_evidence(monkeypatch):
                               embed_documents=lambda _: [[1, 0], [.999, .001], [.7, .7]])
     candidates = [chunk("a"), chunk("duplicate"), chunk("diverse")]
     assert [c["id"] for c in diversify("fee", candidates, backend, 2)][:2] == ["a", "diverse"]
+
+
+def test_mmr_keeps_the_reranker_top_chunk(monkeypatch):
+    monkeypatch.setenv("AURA_MMR_ENABLED", "true")
+    backend = SimpleNamespace(embed_query=lambda _: [1, 0],
+                              embed_documents=lambda _: [[.6, .8], [1, 0], [.999, .001]])
+    candidates = [chunk("reranked-top"), chunk("highest-cosine"), chunk("near-duplicate")]
+    assert diversify("fee", candidates, backend, 2)[0]["id"] == "reranked-top"
+
+
+def test_stage1_trim_ranks_fused_variants_by_multi_query_score():
+    pool = [dict(chunk("consensus"), fusion_score=0.2, multi_query_score=0.05),
+            dict(chunk("weak-variant"), fusion_score=1.0, multi_query_score=0.016)]
+    assert [c["id"] for c in RetrievalPipeline._trim_stage1_pool(pool, cap=1)] == ["consensus"]
 
 
 def test_mmr_embedding_outage_keeps_rerank(monkeypatch):

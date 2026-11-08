@@ -6,10 +6,12 @@ import { useRouter } from "next/navigation"
 import { LayoutDashboard, ArrowLeft, Settings, ArrowRight, Eye, EyeOff } from "lucide-react"
 import { TimetableCard } from "@/components/features/dashboard/TimetableCard"
 import { InstallPromptBanner } from "@/components/features/chat-ui/InstallPromptBanner"
+import { chatStorageKeys } from "@/lib/auth/chat-storage"
 
 interface StudentAcademicDashboardProps {
   userName: string
   departmentName?: string
+  storageScope: string
 }
 
 const QUICK_PROMPTS = [
@@ -23,6 +25,7 @@ const QUICK_PROMPTS = [
 export function StudentAcademicDashboard({
   userName,
   departmentName = "Information & Communication Technology",
+  storageScope,
 }: StudentAcademicDashboardProps) {
   const router = useRouter()
   const [showTimetable, setShowTimetable] = useState(true)
@@ -37,7 +40,7 @@ export function StudentAcademicDashboard({
       setShowTimetable(saved === "true")
     }
     try {
-      const rawProfile = localStorage.getItem("aura-profile-v2")
+      const rawProfile = localStorage.getItem(chatStorageKeys(storageScope).profile)
       if (rawProfile) {
         const profile = JSON.parse(rawProfile)
         if (profile.name) {
@@ -47,7 +50,7 @@ export function StudentAcademicDashboard({
     } catch {
       // ignore parse errors
     }
-  }, [])
+  }, [storageScope])
 
   const handleToggleTimetable = () => {
     const next = !showTimetable
