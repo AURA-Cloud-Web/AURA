@@ -621,7 +621,7 @@ Set test values for `INTERNAL_JWT_SECRET` and `INTERNAL_RESOLVE_SECRET`. Also ru
 ## 14. Launch checklist
 
 - [ ] All new accounts created, section 5 complete, no old values in use, Supabase Data API off
-- [ ] Empty database migrates cleanly
+- [x] Empty database migrates cleanly
 - [ ] Backend runs under 512 MB
 - [ ] Corpus cleaned and ingested once
 - [ ] Citations open real documents
@@ -643,9 +643,9 @@ Set test values for `INTERNAL_JWT_SECRET` and `INTERNAL_RESOLVE_SECRET`. Also ru
 | P0-3 | Committed; local `main` merged | `011cf0b`, merge `0db9a68`; 41 focused tests passed before and after merge. Parth branches deliberately not merged |
 | P1-1 | Committed | `afeab36`; 26 tests passed, 2 optional Ragas tests skipped. Import smoke test exercises LangChain adapters because `AURA` itself imports lazily |
 | P1-2 | Verified in Postgres CI | Run `42677356636`: all four API-role scenarios passed; every migration ran twice, with role and table-privilege checks |
-| P1-3 | Implemented; container check pending | `ffe7023`; 10 layout/document tests passed. No local Docker build |
+| P1-3 | Verified inside the image | `ffe7023`; 10 local layout/document tests passed. CI run `42678424380` verified `/app/data` and a real authenticated document request returning HTTP 200 |
 | P1-4 | Committed and tested | `39bfe17`; 86 focused tests passed without local-model packages. Incremental sync defers the offline tokenizer import; actual changed-document chunking retains its existing ingestion-only tokenizer requirement |
-| P1-5 | Implemented; constrained-container CI pending | `.github/workflows/render-memory.yml` is manually dispatched. It chunks the complete corpus on the CI host, builds metadata/entity indexes without embeddings, and builds the lite image. An internal-only Docker network supplies disposable Postgres and Redis. The probe runs migrations twice, fully initializes the real graph and BM25/entity retrievers, checks `/health` and an authenticated document request, and records cgroup peak memory plus startup time. It fails at 450 MiB or above under `--memory=512m --memory-swap=512m --cpus=0.1`. Reports and OOM diagnostics are uploaded as `render-free-memory-results` |
+| P1-5 | Startup verified; memory target not met | Run `42678424380`: graph startup **37.793 s**, peak **510.94 MiB**, document HTTP **200** under `--memory=512m --memory-swap=512m --cpus=0.1`. The 450 MiB gate correctly failed. The workflow and `render-free-memory-results` artifacts are in place; Phase 1 is not complete |
 
 Phase 1 is not verified complete until the fresh-database and constrained-container checks pass in CI. No real service credentials or paid API calls are needed for those checks.
 
@@ -660,3 +660,7 @@ First CI run: `https://github.com/ParthAgrawal-07/AURA/actions/runs/42675945249`
 The memory fixture found that the production chunker emits no chunks for `data/academics/curriculum_guide_v2.md` despite its populated body, and that some sources contain malformed YAML front matter. These are newly verified corpus/chunking findings for Phase 2; production chunking and data were not changed. The CI-only memory fixture retains these documents in explicitly marked line chunks and reports `fallback_documents` and `fallback_reasons`, so the memory test includes their content. Other chunking exceptions and empty sources still fail the test. Phase 1's exit condition remains pending until both CI checks succeed.
 
 Run `42677356636` built the image and processed **27,961 chunks from 1,709 documents** (three zero-chunk fallbacks and one malformed-YAML fallback). The container was OOM-killed during startup at its 512 MiB limit (exit 137), so no passing memory peak was reported. Following Phase 1's first prescribed remedy, `AURA_SHARE_RETRIEVAL_METADATA=true` now lets faculty/entity lookups reuse BM25's parsed chunk objects. Only `Dockerfile.render` enables it by default. Standalone entity retrieval and non-free deployments retain their previous loading behavior. Local sharing/RBAC and related regressions: **58 passed**. The constrained-container check must be rerun.
+
+Latest CI: `https://github.com/ParthAgrawal-07/AURA/actions/runs/42678424380`, tested commit `0c51f89`. All **four** fresh-database jobs passed again, and **46** Linux Phase 1 regression tests passed. Metadata sharing allowed the full graph to initialize and the document request to succeed, without an OOM kill, but the cgroup peak remained **535,760,896 bytes (510.94 MiB)**. The memory step exited 1 because it exceeds the 450 MiB budget; startup took **37.793 seconds**. No provider keys or embedding/LLM calls were used. Downloaded diagnostic artifacts remain outside the repository.
+
+Owner decision requested after this run: follow the plan's next remedy, PostgreSQL keyword search (which changes retrieval ranking), or retain BM25 and investigate additional memory reductions. No PostgreSQL search implementation or later-phase work has started. The known corpus fallbacks are `academics/curriculum_guide_v2.md`, `academics/mtech_ec_2022_23_curriculum.md`, `academics/mtech_ict_2022_23_curriculum_changelog.md` (zero chunks), and `placements/placement_statistics_2025_26.md` (malformed YAML).
