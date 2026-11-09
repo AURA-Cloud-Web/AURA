@@ -61,7 +61,7 @@ def test_empty_database_migrates_twice():
                 cur.execute("""
                     SELECT tablename FROM pg_tables
                     WHERE schemaname = 'public'
-                      AND has_table_privilege(%s, format('public.%%I', tablename),
+                      AND has_table_privilege(%s, format('%%I.%%I', schemaname, tablename),
                           'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')
                 """, (role,))
                 assert cur.fetchall() == [], f"Data API role {role} retained table privileges"

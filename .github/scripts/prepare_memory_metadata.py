@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import sys
 import uuid
+import yaml
 
 
 def fallback_chunks(path, data_dir):
@@ -13,7 +14,10 @@ def fallback_chunks(path, data_dir):
     from pipeline.ingestion.chunking.line_splitter import LineTextSplitter
     from pipeline.ingestion.chunking.parser import extract_frontmatter
     raw = path.read_text(encoding="utf-8")
-    metadata, body = extract_frontmatter(raw)
+    try:
+        metadata, body = extract_frontmatter(raw)
+    except yaml.YAMLError:
+        metadata, body = {}, raw
     texts = LineTextSplitter().split_text(body.strip() or raw.strip())
     if not texts:
         raise ValueError(f"Empty source document: {path.relative_to(data_dir)}")
@@ -35,17 +39,25 @@ def build_chunks(data_dir, chunks_path, process_file=None):
         raise ValueError("Memory test requires source documents")
     chunks = []
     fallbacks = []
+    fallback_reasons = {}
     for path in files:
-        file_chunks = process_file(path)
+        reason = "no_chunks"
+        try:
+            file_chunks = process_file(path)
+        except yaml.YAMLError:
+            file_chunks = []
+            reason = "invalid_frontmatter"
         if not file_chunks:
             file_chunks = fallback_chunks(path, data_dir)
             fallbacks.append(path.relative_to(data_dir).as_posix())
+            fallback_reasons[fallbacks[-1]] = reason
         chunks.extend(file_chunks)
     from pipeline.ingestion.chunking.chunk_quality import annotate_duplicate_chunks
     chunks, _ = annotate_duplicate_chunks(chunks)
     chunks_path.parent.mkdir(parents=True, exist_ok=True)
     chunks_path.write_text(json.dumps(chunks, ensure_ascii=False), encoding="utf-8")
-    return {"source_documents": len(files), "fallback_documents": fallbacks}
+    return {"source_documents": len(files), "fallback_documents": fallbacks,
+            "fallback_reasons": fallback_reasons}
 
 
 def prepare(chunks_path, output_dir, coverage=None):

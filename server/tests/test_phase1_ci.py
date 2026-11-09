@@ -45,7 +45,8 @@ def test_chunk_preparation_covers_every_source_and_propagates_errors(tmp_path):
     assert seen == ["one.md", "two.md"]
     assert len(json.loads(output.read_text())) == 2
     coverage = script.build_chunks(data, output, lambda path: [])
-    assert coverage == {"source_documents": 2, "fallback_documents": ["one.md", "two.md"]}
+    assert coverage == {"source_documents": 2, "fallback_documents": ["one.md", "two.md"],
+                        "fallback_reasons": {"one.md": "no_chunks", "two.md": "no_chunks"}}
     fallback = json.loads(output.read_text())
     assert {c["text"] for c in fallback} == {"One", "Two"}
     assert all(c["memory_fixture_fallback"] for c in fallback)
@@ -56,6 +57,22 @@ def test_chunk_preparation_covers_every_source_and_propagates_errors(tmp_path):
         raise RuntimeError("Chunking failed")
     with pytest.raises(RuntimeError, match="Chunking failed"):
         script.build_chunks(data, output, broken)
+
+
+def test_malformed_frontmatter_is_preserved_in_reported_memory_fallback(tmp_path):
+    script = load_script("prepare_memory_metadata")
+    data = tmp_path / "data"
+    data.mkdir()
+    source = data / "broken.md"
+    source.write_text('---\ntitle: "unterminated\n---\nPolicy content', encoding="utf-8")
+    def process(path):
+        raise yaml.YAMLError("Malformed source front matter")
+    output = tmp_path / "chunks.json"
+    coverage = script.build_chunks(data, output, process)
+    assert coverage["fallback_reasons"] == {"broken.md": "invalid_frontmatter"}
+    chunks = json.loads(output.read_text())
+    assert "Policy content" in " ".join(c["text"] for c in chunks)
+    assert all(c["memory_fixture_fallback"] for c in chunks)
 
 
 @pytest.mark.parametrize("chunks", [[], {}, [{"chunk_id": "missing-text"}]])
