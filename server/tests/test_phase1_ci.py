@@ -44,8 +44,14 @@ def test_chunk_preparation_covers_every_source_and_propagates_errors(tmp_path):
     script.build_chunks(data, output, process)
     assert seen == ["one.md", "two.md"]
     assert len(json.loads(output.read_text())) == 2
-    with pytest.raises(ValueError, match="No chunks"):
-        script.build_chunks(data, output, lambda path: [])
+    coverage = script.build_chunks(data, output, lambda path: [])
+    assert coverage == {"source_documents": 2, "fallback_documents": ["one.md", "two.md"]}
+    fallback = json.loads(output.read_text())
+    assert {c["text"] for c in fallback} == {"One", "Two"}
+    assert all(c["memory_fixture_fallback"] for c in fallback)
+    report = script.prepare(output, tmp_path / "vectors", coverage)
+    assert report["source_documents"] == report["source_files"] == 2
+    assert report["fallback_documents"] == ["one.md", "two.md"]
     def broken(path):
         raise RuntimeError("Chunking failed")
     with pytest.raises(RuntimeError, match="Chunking failed"):

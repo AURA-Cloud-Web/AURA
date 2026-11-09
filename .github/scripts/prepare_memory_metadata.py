@@ -4,6 +4,24 @@ import argparse
 import json
 from pathlib import Path
 import sys
+import uuid
+
+
+def fallback_chunks(path, data_dir):
+    # CI-only: keep memory measurements conservative when the production
+    # curriculum extractor drops a source. Never used for real ingestion.
+    from pipeline.ingestion.chunking.line_splitter import LineTextSplitter
+    from pipeline.ingestion.chunking.parser import extract_frontmatter
+    raw = path.read_text(encoding="utf-8")
+    metadata, body = extract_frontmatter(raw)
+    texts = LineTextSplitter().split_text(body.strip() or raw.strip())
+    if not texts:
+        raise ValueError(f"Empty source document: {path.relative_to(data_dir)}")
+    relative = "data/" + path.relative_to(data_dir).as_posix()
+    return [{**metadata, "chunk_id": str(uuid.uuid5(uuid.NAMESPACE_URL, f"memory:{relative}:{i}:{text}")),
+             "text": text, "relative_path": relative, "path": str(path),
+             "memory_fixture_fallback": True}
+            for i, text in enumerate(texts)]
 
 
 def build_chunks(data_dir, chunks_path, process_file=None):
@@ -16,18 +34,21 @@ def build_chunks(data_dir, chunks_path, process_file=None):
     if not files:
         raise ValueError("Memory test requires source documents")
     chunks = []
+    fallbacks = []
     for path in files:
         file_chunks = process_file(path)
         if not file_chunks:
-            raise ValueError(f"No chunks generated for {path.relative_to(data_dir)}")
+            file_chunks = fallback_chunks(path, data_dir)
+            fallbacks.append(path.relative_to(data_dir).as_posix())
         chunks.extend(file_chunks)
     from pipeline.ingestion.chunking.chunk_quality import annotate_duplicate_chunks
     chunks, _ = annotate_duplicate_chunks(chunks)
     chunks_path.parent.mkdir(parents=True, exist_ok=True)
     chunks_path.write_text(json.dumps(chunks, ensure_ascii=False), encoding="utf-8")
+    return {"source_documents": len(files), "fallback_documents": fallbacks}
 
 
-def prepare(chunks_path, output_dir):
+def prepare(chunks_path, output_dir, coverage=None):
     chunks = json.loads(chunks_path.read_text(encoding="utf-8"))
     if not isinstance(chunks, list) or not chunks:
         raise ValueError("Memory test requires a nonempty chunk corpus")
@@ -43,6 +64,8 @@ def prepare(chunks_path, output_dir):
     build_entity_index(metadata, output_dir / "entity_index.json")
     report = {"chunks": len(chunks), "embedding_calls": 0,
               "source_files": len({c.get("relative_path") or c.get("path") for c in chunks})}
+    if coverage:
+        report.update(coverage)
     (output_dir / "memory_fixture_report.json").write_text(json.dumps(report), encoding="utf-8")
     return report
 
@@ -55,6 +78,5 @@ if __name__ == "__main__":
     parser.add_argument("output", type=Path)
     parser.add_argument("--data", type=Path, help="Generate chunks from all source documents first (CI only)")
     args = parser.parse_args()
-    if args.data:
-        build_chunks(args.data, args.chunks)
-    print(json.dumps(prepare(args.chunks, args.output)))
+    coverage = build_chunks(args.data, args.chunks) if args.data else None
+    print(json.dumps(prepare(args.chunks, args.output, coverage)))

@@ -24,6 +24,7 @@ jobs:
     name: Fresh database (API roles ${{ matrix.api-roles || 'absent' }})
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
         api-roles: ["", "anon", "authenticated", "anon,authenticated"]
     services:
