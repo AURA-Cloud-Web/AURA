@@ -636,7 +636,7 @@ Set test values for `INTERNAL_JWT_SECRET` and `INTERNAL_RESOLVE_SECRET`. Also ru
 - [ ] Least-privilege database role in use
 - [ ] Soft launch complete and approved
 
-## 15. Implementation progress (2026-11-09)
+## 15. Implementation progress
 
 | Task | State | Evidence / remaining check |
 |---|---|---|
@@ -644,6 +644,13 @@ Set test values for `INTERNAL_JWT_SECRET` and `INTERNAL_RESOLVE_SECRET`. Also ru
 | P1-1 | Committed | `afeab36`; 26 tests passed, 2 optional Ragas tests skipped. Import smoke test exercises LangChain adapters because `AURA` itself imports lazily |
 | P1-2 | Implemented; Postgres CI pending | `a943bc8`; 6 local tests passed, integration test skipped without Postgres. CI covers missing and existing Data API roles and runs migrations twice |
 | P1-3 | Implemented; container check pending | `ffe7023`; 10 layout/document tests passed. No local Docker build |
-| P1-4 | Implemented and tested | 86 focused tests passed without local-model packages. Incremental sync defers the offline tokenizer import; actual changed-document chunking retains its existing ingestion-only tokenizer requirement |
+| P1-4 | Committed and tested | `39bfe17`; 86 focused tests passed without local-model packages. Incremental sync defers the offline tokenizer import; actual changed-document chunking retains its existing ingestion-only tokenizer requirement |
+| P1-5 | Implemented; constrained-container CI pending | `.github/workflows/render-memory.yml` is manually dispatched. It chunks the complete corpus on the CI host, builds metadata/entity indexes without embeddings, and builds the lite image. An internal-only Docker network supplies disposable Postgres and Redis. The probe runs migrations twice, fully initializes the real graph and BM25/entity retrievers, checks `/health` and an authenticated document request, and records cgroup peak memory plus startup time. It fails at 450 MiB or above under `--memory=512m --memory-swap=512m --cpus=0.1`. Reports and OOM diagnostics are uploaded as `render-free-memory-results` |
 
 Phase 1 is not verified complete until the fresh-database and constrained-container checks pass in CI. No real service credentials or paid API calls are needed for those checks.
+
+Latest local verification (Python 3.11 virtual environment outside the repo, lite requirements plus pytest): **112 passed, 1 skipped** across the Phase 1 and related regression suites. The skipped test requires disposable Postgres. The import smoke test now fully constructs the chat graph while blocking external connections and local-model imports. The memory helpers are tested with tiny synthetic fixtures; no full corpus processing or Docker build ran on the laptop.
+
+A broader backend run stopped on the existing POSIX-mode assertion in `test_langgraph_memory.py::test_durable_memory_isolates_accounts_threads_and_guests`: **413 passed, 4 skipped, 1 failed** before stopping. Windows does not report Unix `0600` file permissions as that assertion expects. The broad run excluded the three modules listed in section 11 plus `test_chunker_boundaries.py` and `server/tests/test_chunk_text_preservation.py`, which import the unavailable offline tokenizer packages. The full Linux suite still needs CI.
+
+The earlier instruction against pushes/external changes remains in force: no branch was pushed and no workflow was dispatched. Once the code is available in GitHub, run the fresh-database CI job and the manual **Render free memory check** on this branch. Phase 1's exit condition remains pending until both succeed; a real peak-memory number cannot be claimed before that run.

@@ -34,6 +34,9 @@ import langchain
 import langsmith
 from pipeline.retrieval.langchain_retrievers import HybridRetriever
 from pipeline.ingestion.chunking.line_splitter import LineTextSplitter
+graph = AURA().chatbot
+assert graph.pipeline.retriever.model is None
+assert graph.pipeline.reranker.model is None
 assert not {'torch', 'transformers', 'sentence_transformers', 'whisper'} & sys.modules.keys()
 """], cwd=server, env=env, capture_output=True, text=True, timeout=60,
     )
