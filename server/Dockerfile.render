@@ -3,7 +3,7 @@
 # Differences from server/Dockerfile:
 #   - requirements-lite.txt: no torch / transformers / whisper, so the service
 #     must run with EMBEDDING_PROVIDER=pinecone, RERANKER_MODE=off and
-#     SPEECH_PROVIDER=groq (render.yaml sets them);
+#     SPEECH_PROVIDER=groq (defaults below);
 #   - a single uvicorn process: every worker would hold its own copy of the
 #     BM25 index, and 512 MB only fits one;
 #   - migrations run before the server starts, because free instances have no
@@ -14,16 +14,17 @@
 # add the two files with `git add -f` after running ingestion.
 #
 # Build from the repo root:
-#   docker build -f server/Dockerfile.render -t aura-backend-lite ./server
+#   docker build -f server/Dockerfile.render -t aura-backend-lite .
 
 FROM python:3.11-slim
 
 WORKDIR /app/server
 
-COPY requirements-lite.txt ./requirements-lite.txt
+COPY server/requirements-lite.txt ./requirements-lite.txt
 RUN pip install --no-cache-dir -r requirements-lite.txt
 
-COPY . .
+COPY server/ /app/server/
+COPY data/ /app/data/
 
 RUN addgroup --system aura && adduser --system --ingroup aura aura \
  && mkdir -p /var/lib/aura /var/log/aura \

@@ -13,11 +13,14 @@ services:
     plan: free
     region: virginia
     dockerfilePath: ./server/Dockerfile.render
-    dockerContext: ./server
+    dockerContext: .
     healthCheckPath: /health
     buildFilter:
       paths:
         - server/**
+        - data/**
+        - render.yaml
+        - .dockerignore
     envVars:
       - key: ENV
         value: production
