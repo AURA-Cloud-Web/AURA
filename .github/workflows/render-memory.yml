@@ -47,6 +47,7 @@ jobs:
           server/rag/pipeline/tests/test_free_models.py
           server/rag/pipeline/tests/test_free_deploy.py
           server/rag/pipeline/tests/test_shared_retrieval_metadata.py
+          server/rag/pipeline/tests/test_compact_bm25.py
         env:
           INTERNAL_JWT_SECRET: test-internal-secret-for-auth-middleware
           INTERNAL_RESOLVE_SECRET: test-resolve-secret
