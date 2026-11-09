@@ -111,6 +111,18 @@ def test_missing_peak_counter_fails_closed(tmp_path):
         load_script("render_memory_probe").peak_memory(tmp_path)
 
 
+def test_memory_profile_separates_process_memory_from_file_cache(tmp_path):
+    (tmp_path / "memory.current").write_text("4096")
+    (tmp_path / "memory.peak").write_text("8192")
+    (tmp_path / "memory.stat").write_text("anon 1024\nfile 2048\nslab 512\n")
+    status = tmp_path / "status"
+    status.write_text("Name:\tpython\nVmRSS:\t3 kB\nVmHWM:\t4 kB\n")
+    sample = load_script("render_memory_probe").memory_snapshot("bm25", tmp_path, status)
+    assert sample == {"stage": "bm25", "VmRSS": 3072, "VmHWM": 4096,
+                      "memory.current": 4096, "memory.peak": 8192,
+                      "anon": 1024, "file": 2048, "slab": 512}
+
+
 def test_memory_workflow_is_manual_limited_and_has_no_service_keys():
     workflow = yaml.safe_load((ROOT / ".github/workflows/render-memory.yml").read_text(encoding="utf-8"))
     # PyYAML's YAML 1.1 loader treats the GitHub Actions key `on` as True.
