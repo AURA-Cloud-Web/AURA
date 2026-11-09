@@ -124,6 +124,12 @@ def require_identity(
             algorithms=[ALGORITHM],
             audience=INTERNAL_JWT_AUDIENCE,
             issuer=INTERNAL_JWT_ISSUER,
+            # PyJWT only checks expiry when an "exp" claim happens to be
+            # present, so a token minted without one would be accepted
+            # forever. These are documented as short-lived (the Next.js
+            # minter always sets 15m), so enforce that here rather than
+            # trusting every possible minter to never omit it.
+            options={"require": ["exp"]},
         )
     except jwt.ExpiredSignatureError:
         raise HTTPException(status_code=401, detail="Session expired — please refresh the page")

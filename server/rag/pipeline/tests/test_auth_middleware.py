@@ -107,3 +107,21 @@ def test_camelcase_erpId_claim_is_read_correctly():
     res = client.get("/protected", headers=auth(token))
     assert res.status_code == 200
     assert res.json()["erp_id"] == "202399999"
+
+
+def test_token_without_exp_claim_is_rejected():
+    """PyJWT only validates expiry if an exp claim is present, so a token
+    minted without one used to be accepted forever. These are meant to be
+    short-lived (the Next.js minter always sets 15m)."""
+    from api.auth import INTERNAL_JWT_AUDIENCE, INTERNAL_JWT_ISSUER
+    token = jwt.encode(
+        {"erpId": "S1", "role": "student", "iss": INTERNAL_JWT_ISSUER, "aud": INTERNAL_JWT_AUDIENCE},
+        SECRET, algorithm="HS256",
+    )
+    res = client.get("/protected", headers=auth(token))
+    assert res.status_code == 401
+
+
+def test_token_with_exp_is_still_accepted_after_requiring_it():
+    token = make_token({"erpId": "S1", "role": "student"})
+    assert client.get("/protected", headers=auth(token)).status_code == 200

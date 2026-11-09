@@ -3,12 +3,43 @@ File-based JSON store for flexible key-value tracking of non-sensitive user fact
 (e.g., DOB, age, interests) as requested by the user.
 """
 
+import contextlib
 import json
 import os
+import threading
 import uuid
 import logging
 
+try:  # POSIX only; on other platforms the in-process lock alone is used
+    import fcntl
+except ImportError:  # pragma: no cover
+    fcntl = None
+
 logger = logging.getLogger(__name__)
+
+# update_tracking_flags is a read-modify-write of ONE shared JSON file
+# holding every user's flags. _write_store is atomic (tmp + rename) so the
+# file can't be corrupted, but two overlapping updates -- from different
+# users, or different gunicorn workers -- each read the old file and the
+# second writer silently discards the first's change. Serialize the whole
+# read-modify-write: a threading lock within the process plus an flock
+# across processes.
+_write_lock = threading.Lock()
+
+
+@contextlib.contextmanager
+def _exclusive_store_lock():
+    with _write_lock:
+        if fcntl is None:
+            yield
+            return
+        os.makedirs(os.path.dirname(_STORE_PATH), exist_ok=True)
+        with open(f"{_STORE_PATH}.lock", "w") as lock_file:
+            fcntl.flock(lock_file, fcntl.LOCK_EX)
+            try:
+                yield
+            finally:
+                fcntl.flock(lock_file, fcntl.LOCK_UN)
 
 # Store in server/data directory
 _STORE_PATH = os.path.join(
@@ -17,7 +48,11 @@ _STORE_PATH = os.path.join(
     "tracking_flags.json"
 )
 
-def _read_store() -> dict:
+def _read_store(strict: bool = False) -> dict:
+    """strict=True re-raises read errors instead of returning {}. Writers
+    must use it: treating an unreadable file as "empty" and then writing
+    back just the one user being updated would wipe every OTHER user's
+    flags from disk."""
     if not os.path.exists(_STORE_PATH):
         return {}
     try:
@@ -25,6 +60,8 @@ def _read_store() -> dict:
             return json.load(f)
     except Exception as e:
         logger.error("Failed to read tracking store: %s", e)
+        if strict:
+            raise
         return {}
 
 def _write_store(store: dict) -> None:
@@ -61,16 +98,24 @@ def update_tracking_flags(erp_id: str, new_flags: dict) -> dict:
     if not erp_id:
         return {}
         
-    store = _read_store()
-    user_flags = store.get(str(erp_id), {})
-    
-    # Merge
-    for k, v in new_flags.items():
-        if v is None:
-            user_flags.pop(k, None)
-        else:
-            user_flags[k] = v
-            
-    store[str(erp_id)] = user_flags
-    _write_store(store)
-    return user_flags
+    with _exclusive_store_lock():
+        try:
+            store = _read_store(strict=True)
+        except Exception:
+            logger.error(
+                "Tracking store is unreadable; refusing to overwrite it "
+                "(that would erase every user's flags). Update for %s dropped.", erp_id,
+            )
+            return {}
+        user_flags = store.get(str(erp_id), {})
+
+        # Merge
+        for k, v in new_flags.items():
+            if v is None:
+                user_flags.pop(k, None)
+            else:
+                user_flags[k] = v
+
+        store[str(erp_id)] = user_flags
+        _write_store(store)
+        return user_flags

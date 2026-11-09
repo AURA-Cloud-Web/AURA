@@ -14,6 +14,7 @@ Faculty get a read-only view of their teaching schedule.
 
 from dataclasses import dataclass
 from typing import Callable
+import datetime
 
 from . import service
 from ..google_calendar import timetable_sync
@@ -314,6 +315,53 @@ GET_FACULTY_TIMETABLE = Tool(
 )
 
 
+def _handle_check_my_schedule(identity, **kwargs):
+    kwargs.pop("request_context", None)
+    try:
+        return service.check_my_schedule(
+            identity, now=datetime.datetime.now(service._IST), **kwargs
+        )
+    except service.TimetableError as e:
+        return {"error": str(e)}
+
+
+CHECK_MY_SCHEDULE = Tool(
+    name="check_my_schedule",
+    description=(
+        "Check the requester's own schedule for ONE specific day, and optionally whether "
+        "they are free during a specific time window that day. Prefer this over "
+        "get_my_timetable/get_my_teaching_schedule for any question about a single day "
+        "(\"what do I have Wednesday\", \"today\", \"tomorrow\") or about being free/busy at "
+        "a specific time (\"am I free Friday 2-4pm\", \"is 3pm free on Monday\", \"can I meet "
+        "at noon tomorrow\") -- it computes the day and any time overlap in code, so the "
+        "answer is exact instead of worked out by hand. "
+        "day: a weekday name ('Friday'), 'today', or 'tomorrow' -- omit it to mean today. "
+        "start_time and end_time: 24-hour 'HH:MM' (e.g. '14:00'), always given TOGETHER to "
+        "get a free/busy verdict for that window; omit BOTH to just list that day's classes. "
+        "Convert a spoken time to 24-hour yourself (\"2 to 4\" in a class-timetable context "
+        "means 14:00-16:00, not 02:00-04:00)."
+    ),
+    parameters={
+        "type": "object",
+        "properties": {
+            "day": {
+                "type": "string",
+                "description": "Weekday name (e.g. 'Friday'), 'today', or 'tomorrow'. Defaults to today.",
+            },
+            "start_time": {
+                "type": "string",
+                "description": "24-hour HH:MM, e.g. '14:00'. Must be given together with end_time.",
+            },
+            "end_time": {
+                "type": "string",
+                "description": "24-hour HH:MM, e.g. '16:00'. Must be given together with start_time.",
+            },
+        },
+    },
+    category="derived", allowed_roles=["student", "faculty"], handler=_handle_check_my_schedule,
+)
+
+
 GET_AVAILABLE_ELECTIVES = Tool(
     name="get_available_electives",
     description=(
@@ -357,7 +405,7 @@ TOOL_REGISTRY: dict[str, Tool] = {
     t.name: t for t in [
         GET_MY_TIMETABLE, GET_COHORT_TIMETABLE, LIST_MY_TIMETABLE_CHANGES, UPDATE_MY_TIMETABLE,
         UNDO_TIMETABLE_CHANGE,
-        GET_FACULTY_TIMETABLE, GET_AVAILABLE_ELECTIVES, SAVE_MY_ELECTIVE_SELECTIONS,
+        GET_FACULTY_TIMETABLE, CHECK_MY_SCHEDULE, GET_AVAILABLE_ELECTIVES, SAVE_MY_ELECTIVE_SELECTIONS,
         SET_MY_COHORT,
     ]
 }

@@ -244,7 +244,10 @@ def calendar_oauth_callback(
     try:
         claims = jwt.decode(state, secret, algorithms=[ALGORITHM],
                             audience=GCAL_OAUTH_STATE_AUDIENCE,
-                            issuer=GCAL_OAUTH_STATE_ISSUER)
+                            issuer=GCAL_OAUTH_STATE_ISSUER,
+                            # A CSRF state token must be short-lived; without
+                            # "exp" required, PyJWT would accept one forever.
+                            options={"require": ["exp"]})
     except jwt.ExpiredSignatureError:
         raise HTTPException(status_code=400, detail="State token expired. Please reconnect.")
     except jwt.InvalidTokenError:
