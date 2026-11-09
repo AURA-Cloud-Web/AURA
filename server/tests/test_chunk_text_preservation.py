@@ -29,6 +29,10 @@ class TestChunkTextPreservation(unittest.TestCase):
         chunks = _adaptive_split_entity(row, max_tokens=256)
         self.assertTrue(all(_embed_token_len(c) <= _EMBED_TOKEN_LIMIT + 30 for c in chunks))
 
+    def test_short_entity_over_line_limit_stays_one_chunk(self):
+        table = "\n".join(f"| row {i} | value |" for i in range(40))
+        self.assertEqual(_adaptive_split_entity(table, max_tokens=256), [table])
+
     def test_advisor_names_are_not_split_inside_words(self):
         names = extract_faculty_from_text("Advisors: Prof. Zzanandq Kumar and Dr. Qqchandranx")
         self.assertNotIn("Zz", names)

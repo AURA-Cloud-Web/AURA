@@ -25,6 +25,11 @@ BAD_HEADERS  = {"X-Internal-Secret": "wrong-secret"}
 def _mock_db(rows):
     mock = MagicMock()
     mock.query.return_value = rows
+    def provision(sql, params=()):
+        if "INSERT INTO user_identity_map" in sql and not mock.query.return_value:
+            keys = ("email", "erp_id", "role", "dept", "current_year", "current_sem", "current_sec", "faculty_initials")
+            mock.query.return_value = [{**dict(zip(keys, params)), "is_active": True}]
+    mock.execute.side_effect = provision
     return mock
 
 

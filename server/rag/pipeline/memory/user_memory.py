@@ -11,8 +11,8 @@ Each block is a self-contained per-conversation capture, which is exactly the
 granularity Phase 2 (semantic recall over Qdrant) will embed: one point per
 thread block, namespaced per user.
 
-Redis is used when REDIS_URL is configured; local/dev falls back to process
-memory so tests and single-process runs keep working.
+LangGraph backed by SQLite is the default durable store. Redis and process
+memory remain explicit compatibility options via AURA_MEMORY_BACKEND.
 """
 
 from __future__ import annotations
@@ -329,9 +329,17 @@ def _env_int(name: str, default: int) -> int:
 
 
 def _build_store() -> UserMemoryStore:
+    backend = os.getenv("AURA_MEMORY_BACKEND", "langgraph").lower()
+    if backend == "langgraph":
+        from pipeline.memory.langgraph_memory import LangGraphUserMemoryStore
+        return LangGraphUserMemoryStore()
+    if backend not in {"redis", "memory"}:
+        raise ValueError("AURA_MEMORY_BACKEND must be langgraph, redis, or memory")
     redis_url = os.environ.get("REDIS_URL", "").strip()
-    if redis_url:
+    if backend == "redis" and redis_url:
         return RedisUserMemoryStore(redis_url)
+    if backend == "redis":
+        raise ValueError("REDIS_URL is required for Redis memory")
     return InMemoryUserMemoryStore()
 
 

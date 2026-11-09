@@ -86,3 +86,32 @@ def test_already_built_pool_never_touches_the_lock(monkeypatch):
         __exit__=lambda *a: None,
     ))
     assert db_conn.pool() is sentinel
+
+
+def test_exhaustion_retries_keep_one_pool_and_respect_capacity(monkeypatch):
+    from unittest.mock import MagicMock
+    import psycopg2.pool
+    existing = MagicMock()
+    existing.getconn.side_effect = psycopg2.pool.PoolError("connection pool exhausted")
+    monkeypatch.setattr(db_conn, "_pool", existing)
+    initialize = MagicMock()
+    monkeypatch.setattr(db_conn, "_init_pool", initialize)
+    monkeypatch.setattr(db_conn.time, "sleep", lambda seconds: None)
+    with pytest.raises(psycopg2.pool.PoolError):
+        db_conn.query("SELECT 1")
+    assert existing.getconn.call_count == 3
+    assert db_conn.pool() is existing
+    initialize.assert_not_called()
+
+
+def test_broken_connection_is_discarded_without_replacing_pool(monkeypatch):
+    from unittest.mock import MagicMock
+    import psycopg2
+    existing = MagicMock()
+    connection = existing.getconn.return_value
+    monkeypatch.setattr(db_conn, "_pool", existing)
+    with pytest.raises(psycopg2.InterfaceError):
+        with db_conn.get_conn():
+            raise psycopg2.InterfaceError("connection lost")
+    existing.putconn.assert_called_once_with(connection, close=True)
+    assert db_conn.pool() is existing

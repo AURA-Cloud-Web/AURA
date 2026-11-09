@@ -81,6 +81,23 @@ This is some content for registration.
         assert chunk["end_line"] is not None
 
 
+def test_heading_line_ingestion_preserves_evidence_and_access_metadata(tmp_path):
+    data_dir = tmp_path / "data" / "policies"
+    data_dir.mkdir(parents=True)
+    path = data_dir / "line_windows.md"
+    statements = [f"Rule number {i}: Preserve this exact source statement." for i in range(60)]
+    path.write_text("---\ntitle: Line Policy\nauthorization: [faculty]\n---\n"
+                    "# Policy\n" + "\n".join(statements) + "\n## Exceptions\nNo exemptions.\n")
+    chunks = process_markdown_file(path)
+    assert len(chunks) > 2
+    assert all(c["authorization"] == ["faculty"] for c in chunks)
+    assert all(c["chunking_strategy"] == "heading_line_v1" for c in chunks)
+    for statement in statements:
+        assert any(statement in c["text"] for c in chunks)
+    assert any("No exemptions." in c["text"] and c["h2"] == "Exceptions" for c in chunks)
+    assert all(1 <= c["start_line"] <= c["end_line"] <= len(path.read_text().splitlines()) for c in chunks)
+
+
 def test_club_roster_year_prefers_title_over_scraped_date(tmp_path):
     """Regression: Club Committee Data 24-25 must not become document_year=2026
     just because scraped_date is 2026-07-04 (the GDG convener hallucination)."""

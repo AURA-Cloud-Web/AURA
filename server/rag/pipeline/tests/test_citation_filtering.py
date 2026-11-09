@@ -79,6 +79,16 @@ def test_citation_map_falls_back_to_path_then_title():
     assert built["citation_map"] == {1: 0, 2: 1}
 
 
+def test_citation_map_preserves_distinct_line_locations_on_same_page():
+    first = _chunk("A", url="https://dau.ac.in/a")
+    second = _chunk("A", url="https://dau.ac.in/a")
+    first["metadata"].update(start_line=1, end_line=10)
+    second["metadata"].update(start_line=11, end_line=20)
+    built = ContextBuilder().build([first, second])
+    assert len(built["sources"]) == 2
+    assert built["citation_map"] == {1: 0, 2: 1}
+
+
 # ---------------------------------------------------------------------------
 # extract_cited_ids
 # ---------------------------------------------------------------------------

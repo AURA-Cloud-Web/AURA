@@ -185,6 +185,38 @@ class Retriever:
         return embedding
 
     def retrieve(
+        self, query, top_k=TOP_K, metadata_filter=None, allowed_roles=None
+    ):
+        from pipeline.retrieval.langchain_retrievers import HybridRetriever
+        retriever = HybridRetriever(backend=self, top_k=top_k,
+                                    metadata_filter=metadata_filter,
+                                    allowed_roles=allowed_roles)
+        return [doc.metadata["aura_result"] for doc in retriever.invoke(query)]
+
+    def embed_documents(self, texts: list[str]) -> list[list[float]]:
+        """Use the ingestion model without the query-only BGE instruction."""
+        url = os.getenv("EMBEDDING_SERVICE_URL")
+        if url:
+            try:
+                vectors = []
+                for start in range(0, len(texts), 32):
+                    response = _get_embed_session().post(
+                        f"{url.rstrip('/')}/embed",
+                        json={"texts": texts[start:start + 32], "normalize": True}, timeout=5,
+                    )
+                    response.raise_for_status()
+                    batch = response.json()["embeddings"]
+                    if len(batch) != len(texts[start:start + 32]):
+                        raise ValueError("embedding batch length mismatch")
+                    vectors.extend(batch)
+                return vectors
+            except Exception as exc:
+                logger.warning("MMR document embeddings failed (%s)", type(exc).__name__)
+                return []
+        return self._local_model().encode(texts, normalize_embeddings=True,
+                                         convert_to_numpy=True).tolist()
+
+    def _retrieve(
         self,
         query,
         top_k=TOP_K,

@@ -3,7 +3,7 @@ import { NextResponse } from "next/server"
 import { z } from "zod"
 
 import { authOptions } from "@/lib/auth/options"
-import { saveThreadsForUser } from "@/lib/db/chat-db"
+import { HistoryStoreError, saveThreadsForUser } from "@/lib/db/chat-db"
 
 const MAX_THREADS = 10
 const MAX_MESSAGES_PER_THREAD = 100
@@ -80,7 +80,7 @@ const historySchema = z.object({
 export async function POST(req: Request) {
   const session = await getServerSession(authOptions)
   const sessionEmail = session?.user?.email
-  if (!sessionEmail) {
+  if (!sessionEmail || !session?.user?.erpId || !session.user.role || session.user.role === "guest") {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   }
 
@@ -101,7 +101,7 @@ export async function POST(req: Request) {
 
   try {
     const result = await saveThreadsForUser(
-      sessionEmail,
+      { ...session.user, email: sessionEmail },
       parsed.data.threads,
       parsed.data.clientSyncAt,
     )
@@ -111,23 +111,23 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: true })
   } catch (err) {
     console.error("[history]", err)
-    return NextResponse.json({ error: "Internal server error" }, { status: 500 })
+    return NextResponse.json({ error: "Internal server error" }, { status: err instanceof HistoryStoreError ? err.status : 503 })
   }
 }
 
 export async function GET() {
   const session = await getServerSession(authOptions)
   const sessionEmail = session?.user?.email
-  if (!sessionEmail) {
+  if (!sessionEmail || !session?.user?.erpId || !session.user.role || session.user.role === "guest") {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   }
 
   try {
     const { getThreadsForUser } = await import("@/lib/db/chat-db")
-    const threads = await getThreadsForUser(sessionEmail)
+    const threads = await getThreadsForUser({ ...session.user, email: sessionEmail })
     return NextResponse.json({ threads })
   } catch (err) {
     console.error("[history GET]", err)
-    return NextResponse.json({ error: "Internal server error" }, { status: 500 })
+    return NextResponse.json({ error: "Internal server error" }, { status: err instanceof HistoryStoreError ? err.status : 503 })
   }
 }

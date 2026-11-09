@@ -63,20 +63,21 @@ def current_user_keys() -> UserLLMKeys | None:
 class ContextThreadPoolExecutor(ThreadPoolExecutor):
     """ThreadPoolExecutor whose tasks inherit the submitter's user keys.
 
-    Only the user-keys variable is propagated, deliberately not the whole context:
+    User keys and LangSmith tracing are propagated, not the whole context:
     other request-scoped state (e.g. the latency tracker) keeps its existing
     behaviour in worker threads.
     """
 
     def submit(self, fn, /, *args, **kwargs):
         keys = current_user_keys()
-        if keys is None:
-            return super().submit(fn, *args, **kwargs)
+        from langsmith.run_helpers import get_tracing_context, tracing_context
+        trace_context = get_tracing_context()
 
         def _with_keys():
             token = bind_user_keys(keys)
             try:
-                return fn(*args, **kwargs)
+                with tracing_context(**trace_context):
+                    return fn(*args, **kwargs)
             finally:
                 reset_user_keys(token)
 

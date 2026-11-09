@@ -52,11 +52,8 @@ def _with_retries(fn):
             return fn()
         except _RETRYABLE_ERRORS as e:
             last_err = e
-            global _pool
-            if isinstance(e, (psycopg2.pool.PoolError, psycopg2.InterfaceError)):
-                # A dead/exhausted pool won't self-heal by retrying against
-                # the same handle — force a fresh pool on the next attempt.
-                _pool = None
+            # Exhaustion is backpressure, not a broken pool. Replacing the
+            # pool here opens more connections while the old borrowers live.
             if attempt < _MAX_RETRIES:
                 time.sleep(_RETRY_BACKOFF_SECONDS * (attempt + 1))
                 continue
@@ -93,14 +90,24 @@ def get_conn():
     # commits on clean exit, rolls back on exception, returns to pool.
     p = pool()
     conn = p.getconn()
+    discard = False
     try:
         yield conn
         conn.commit()
+    except (psycopg2.OperationalError, psycopg2.InterfaceError):
+        discard = True
+        raise
     except Exception:
-        conn.rollback()
+        try:
+            conn.rollback()
+        except (psycopg2.OperationalError, psycopg2.InterfaceError):
+            discard = True
         raise
     finally:
-        p.putconn(conn)
+        if discard:
+            p.putconn(conn, close=True)
+        else:
+            p.putconn(conn)
 
 
 def query(sql: str, params: tuple = ()) -> list[dict]:
