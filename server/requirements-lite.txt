@@ -12,6 +12,11 @@ pydantic
 openai
 pinecone>=10,<11
 langgraph
+langchain>=1.4,<2
+langchain-core>=1.7,<2
+langchain-classic>=1.0.8,<2
+langchain-text-splitters>=1.1,<2
+langsmith>=0.14,<1
 python-dotenv
 python-multipart
 PyYAML
