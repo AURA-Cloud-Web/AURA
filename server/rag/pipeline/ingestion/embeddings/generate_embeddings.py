@@ -1,5 +1,6 @@
 import json
 import os
+import sys
 import time
 from pathlib import Path
 import numpy as np
@@ -10,6 +11,15 @@ load_dotenv()
 
 # Setup paths relative to script location
 SCRIPT_DIR = Path(__file__).resolve().parent
+sys.path.insert(0, str(SCRIPT_DIR.parents[2]))  # server/rag, so `pipeline.*` imports resolve
+
+from pipeline.retrieval.pinecone_client import (  # noqa: E402
+    PINECONE_EMBED_BATCH,
+    embed_texts,
+    embedding_provider,
+    pinecone_embed_model,
+)
+
 CHUNKS_FILE = SCRIPT_DIR / "../../../processed_chunks/chunks.json"
 VECTOR_STORE_DIR = SCRIPT_DIR / "../../vector_store"
 EMBEDDINGS_FILE = VECTOR_STORE_DIR / "embeddings.npy"
@@ -92,7 +102,39 @@ def post_embed(endpoint: str, batch_texts: list[str]) -> list:
     raise last_error
 
 
+def generate_pinecone_embeddings(texts):
+    model_name = pinecone_embed_model()
+    total = len(texts)
+    approx_tokens = sum(len(t) for t in texts) // 4
+    print(
+        f"Embedding {total} texts with Pinecone Inference ({model_name}), "
+        f"~{approx_tokens:,} tokens (Starter plan: 5M per model per month)..."
+    )
+    all_embeddings = []
+    for i in range(0, total, PINECONE_EMBED_BATCH):
+        batch_texts = texts[i:i + PINECONE_EMBED_BATCH]
+        for attempt in range(1, MAX_RETRIES + 1):
+            try:
+                all_embeddings.extend(embed_texts(batch_texts, "passage"))
+                break
+            except Exception as exc:
+                # Mostly 429s from the per-minute token limit, which clear
+                # within a minute.
+                if attempt == MAX_RETRIES:
+                    raise
+                wait = min(RETRY_BASE_SECONDS * (2 ** (attempt - 1)), 60)
+                print(f"  Pinecone embed failed ({exc}); retry {attempt}/{MAX_RETRIES} in {wait}s...")
+                time.sleep(wait)
+        print(f"  Processed {min(i + PINECONE_EMBED_BATCH, total)}/{total} chunks")
+    return np.array(all_embeddings, dtype="float32"), f"pinecone/{model_name}"
+
+
 def generate_embeddings(texts, embedding_url, batch_size=32):
+    if embedding_provider() == "pinecone":
+        embeddings, model_name = generate_pinecone_embeddings(texts)
+        norms = np.linalg.norm(embeddings, axis=1, keepdims=True)
+        return (embeddings / np.maximum(norms, 1e-12)).astype("float32"), model_name
+
     model_name = ensure_service_ready(embedding_url)
     endpoint = f"{embedding_url.rstrip('/')}/embed"
     all_embeddings = []
@@ -122,7 +164,7 @@ def main():
 
     texts = [chunk["text"] for chunk in chunks]
 
-    print("Generating embeddings via embedding-reranker service...")
+    print("Generating embeddings...")
     embeddings, model_name = generate_embeddings(texts, EMBEDDING_URL, BATCH_SIZE)
 
     print(f"\nEmbedding shape: {embeddings.shape}")

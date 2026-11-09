@@ -1,0 +1,38 @@
+# AURA backend without in-process ML models — for small hosts such as a Render
+# free instance (512 MB). Same as requirements.txt minus torch,
+# sentence-transformers, transformers and openai-whisper, so it only works with:
+#   EMBEDDING_PROVIDER=pinecone   (query embeddings from Pinecone Inference)
+#   RERANKER_MODE=off             (no cross-encoder pass)
+#   SPEECH_PROVIDER=groq          (Whisper on Groq instead of locally)
+# See server/Dockerfile.render and render.yaml.
+
+fastapi
+uvicorn
+pydantic
+openai
+pinecone>=10,<11
+langgraph
+python-dotenv
+python-multipart
+PyYAML
+numpy
+rapidfuzz>=3.5.0
+rank-bm25
+redis>=5.0.0
+
+requests
+beautifulsoup4
+cryptography
+PyJWT
+psycopg2-binary
+bcrypt
+
+pywebpush
+
+mcp>=1.26,<2
+
+prometheus-client
+
+httpx
+
+gunicorn

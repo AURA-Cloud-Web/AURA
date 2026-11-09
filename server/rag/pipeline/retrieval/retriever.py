@@ -11,7 +11,7 @@ from pipeline.ingestion.chunking.config import MODEL_NAME
 
 from pipeline.retrieval.bm25_retriever import BM25Retriever
 from pipeline.retrieval.rrf import fuse
-from pipeline.retrieval.pinecone_client import build_index_adapter
+from pipeline.retrieval.pinecone_client import build_index_adapter, embed_texts, embedding_provider
 
 _dbg_logger = logging.getLogger(__name__)
 
@@ -116,6 +116,15 @@ class Retriever:
     def embed_query(self, query: str) -> Optional[list[float]]:
         import time
         t0 = time.time()
+        if embedding_provider() == "pinecone":
+            # Hosted model, so there is no local fallback: a failure means this
+            # query runs on BM25 alone. Pinecone's models take the bare query
+            # (input_type="query"), not the bge instruction prefix below.
+            try:
+                return embed_texts([query], "query")[0]
+            except Exception as e:
+                logger.warning("Pinecone embedding failed: %s", e)
+                return None
         query_text = (
             "Represent this sentence for searching relevant passages: "
             + query

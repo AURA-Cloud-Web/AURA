@@ -1,0 +1,44 @@
+# AURA backend for a 512 MB host (Render free instance) — no in-process models.
+#
+# Differences from server/Dockerfile:
+#   - requirements-lite.txt: no torch / transformers / whisper, so the service
+#     must run with EMBEDDING_PROVIDER=pinecone, RERANKER_MODE=off and
+#     SPEECH_PROVIDER=groq (render.yaml sets them);
+#   - a single uvicorn process: every worker would hold its own copy of the
+#     BM25 index, and 512 MB only fits one;
+#   - migrations run before the server starts, because free instances have no
+#     shell or pre-deploy step; db/migrate.py skips files already applied.
+#
+# rag/pipeline/vector_store/{metadata.json,entity_index.json} must be in the
+# build context. The folder is gitignored, so on the branch Render builds from,
+# add the two files with `git add -f` after running ingestion.
+#
+# Build from the repo root:
+#   docker build -f server/Dockerfile.render -t aura-backend-lite ./server
+
+FROM python:3.11-slim
+
+WORKDIR /app/server
+
+COPY requirements-lite.txt ./requirements-lite.txt
+RUN pip install --no-cache-dir -r requirements-lite.txt
+
+COPY . .
+
+RUN addgroup --system aura && adduser --system --ingroup aura aura \
+ && mkdir -p /var/lib/aura /var/log/aura \
+ && chown -R aura:aura /app/server /var/lib/aura /var/log/aura
+USER aura
+
+# Render injects PORT (10000 by default).
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PORT=10000 \
+    HOME=/tmp \
+    EMBEDDING_PROVIDER=pinecone \
+    RERANKER_MODE=off \
+    SPEECH_PROVIDER=groq
+
+EXPOSE 10000
+
+CMD ["sh", "-c", "python db/migrate.py && exec uvicorn api.api:app --host 0.0.0.0 --port ${PORT} --timeout-keep-alive 5"]

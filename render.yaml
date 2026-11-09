@@ -1,0 +1,54 @@
+# Render Blueprint — AURA backend on the free plan.
+#
+# Only the backend runs on Render: the frontend (aura/) is on Vercel, Postgres on
+# Supabase and Redis on Upstash. The workspace's 750 free instance hours cover
+# ONE service running all month.
+#
+# virginia: Pinecone's free (Starter) indexes live in AWS us-east-1.
+
+services:
+  - type: web
+    name: aura-backend
+    runtime: docker
+    plan: free
+    region: virginia
+    dockerfilePath: ./server/Dockerfile.render
+    dockerContext: ./server
+    healthCheckPath: /health
+    buildFilter:
+      paths:
+        - server/**
+    envVars:
+      - key: ENV
+        value: production
+      # Must equal the Pinecone index dimension.
+      - key: PINECONE_EMBED_DIMENSION
+        value: "768"
+      # Supabase "Session pooler" string (Supabase > Connect). Render can't reach
+      # the direct db.<ref>.supabase.co host, which is IPv6-only.
+      - key: AUTH_DB_URL
+        sync: false
+      # Upstash rediss:// URL
+      - key: REDIS_URL
+        sync: false
+      # The Vercel URL, e.g. https://aura-yourname.vercel.app (no trailing slash)
+      - key: PROD_FRONTEND_ORIGIN
+        sync: false
+      # Both must equal the values set on Vercel.
+      - key: INTERNAL_JWT_SECRET
+        sync: false
+      - key: INTERNAL_RESOLVE_SECRET
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: PINECONE_API_KEY
+        sync: false
+      - key: PINECONE_INDEX
+        sync: false
+      - key: PINECONE_INDEX_HOST
+        sync: false
+      # Fernet key; enables Settings > API keys (users' own Gemini/Groq keys).
+      - key: LLM_KEY_VAULT_KEY
+        sync: false
