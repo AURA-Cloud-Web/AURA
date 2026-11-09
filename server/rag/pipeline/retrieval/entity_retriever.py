@@ -28,7 +28,7 @@ class EntityRetriever:
     # entity index.  Uses the same metadata store as BM25Retriever so no
     # extra I/O is needed at query time after initialisation.
 
-    def __init__(self, metadata_path: str):
+    def __init__(self, metadata_path: str, *, chunks=None):
         # Parameters
         # metadata_path : str
         # entity_index.json is expected in the same directory.
@@ -36,8 +36,9 @@ class EntityRetriever:
         entity_index_path = metadata_path.parent / "entity_index.json"
 
         # ── Load chunk metadata ────────────────────────────────────────────
-        with open(metadata_path, "r", encoding="utf-8") as f:
-            chunks = json.load(f)
+        if chunks is None:
+            with open(metadata_path, "r", encoding="utf-8") as f:
+                chunks = json.load(f)
 
         # Fast O(1) lookup: chunk_id → full chunk record
         self._chunk_map: dict[str, dict] = {
