@@ -1,0 +1,69 @@
+"""Integration checks against an explicitly configured, empty CI Postgres DB."""
+
+import os
+from pathlib import Path
+import subprocess
+import sys
+
+import psycopg2
+from psycopg2 import sql
+import pytest
+
+
+def test_empty_database_migrates_twice():
+    db_url = os.environ.get("AURA_TEST_POSTGRES_DSN")
+    if not db_url:
+        pytest.skip("Requires a disposable Postgres service (AURA_TEST_POSTGRES_DSN)")
+
+    server = Path(__file__).resolve().parents[1]
+    migrations = server / "db/migrations"
+    api_roles = [role for role in os.environ.get("AURA_TEST_API_ROLES", "").split(",") if role]
+    assert set(api_roles) <= {"anon", "authenticated"}
+    conn = psycopg2.connect(db_url)
+    try:
+        with conn, conn.cursor() as cur:
+            cur.execute("SELECT tablename FROM pg_tables WHERE schemaname = 'public'")
+            assert cur.fetchall() == [], "Test requires an empty disposable database"
+            for role in api_roles:
+                cur.execute(sql.SQL("CREATE ROLE {} NOLOGIN").format(sql.Identifier(role)))
+                # Model Supabase default grants, so the revoke is tested against
+                # real privileges on every table, including the tracking table.
+                cur.execute(sql.SQL(
+                    "ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO {}"
+                ).format(sql.Identifier(role)))
+            if len(api_roles) == 2:
+                cur.execute("CREATE ROLE aura_app NOLOGIN")
+
+        env = os.environ.copy()
+        env["AUTH_DB_URL"] = db_url
+        env["PYTHON_DOTENV_DISABLED"] = "1"
+        snapshots = []
+        for _ in range(2):
+            result = subprocess.run(
+                [sys.executable, "db/migrate.py"], cwd=server, env=env,
+                capture_output=True, text=True, timeout=60,
+            )
+            assert result.returncode == 0, result.stdout + result.stderr
+            with conn, conn.cursor() as cur:
+                cur.execute("SELECT filename, applied_at FROM _migrations ORDER BY filename")
+                snapshots.append(cur.fetchall())
+
+        assert snapshots[0] == snapshots[1]
+        assert [row[0] for row in snapshots[0]] == sorted(p.name for p in migrations.glob("*.sql"))
+        with conn, conn.cursor() as cur:
+            cur.execute("SELECT rolcanlogin FROM pg_roles WHERE rolname = 'aura_app'")
+            assert cur.fetchone() == (False,)
+            # Direct replay proves the bootstrap also tolerates an existing role.
+            cur.execute((migrations / "000_create_aura_app.sql").read_text(encoding="utf-8"))
+            cur.execute("SELECT has_table_privilege('aura_app', 'user_llm_keys', 'SELECT,INSERT,UPDATE,DELETE')")
+            assert cur.fetchone() == (True,)
+            for role in api_roles:
+                cur.execute("""
+                    SELECT tablename FROM pg_tables
+                    WHERE schemaname = 'public'
+                      AND has_table_privilege(%s, format('public.%I', tablename),
+                          'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')
+                """, (role,))
+                assert cur.fetchall() == [], f"Data API role {role} retained table privileges"
+    finally:
+        conn.close()
