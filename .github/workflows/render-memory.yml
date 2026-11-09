@@ -2,6 +2,7 @@ name: Render free memory check
 
 on:
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read

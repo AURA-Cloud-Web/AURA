@@ -91,7 +91,7 @@ def test_missing_peak_counter_fails_closed(tmp_path):
 def test_memory_workflow_is_manual_limited_and_has_no_service_keys():
     workflow = yaml.safe_load((ROOT / ".github/workflows/render-memory.yml").read_text(encoding="utf-8"))
     # PyYAML's YAML 1.1 loader treats the GitHub Actions key `on` as True.
-    assert set(workflow.get("on", workflow.get(True))) == {"workflow_dispatch"}
+    assert set(workflow.get("on", workflow.get(True))) == {"workflow_dispatch", "workflow_call"}
     job = workflow["jobs"]["memory"]
     steps = job["steps"]
     probe = next(s["run"] for s in steps if s.get("name") == "Force pipeline startup under Render free limits")
@@ -99,3 +99,14 @@ def test_memory_workflow_is_manual_limited_and_has_no_service_keys():
     assert "--network aura-memory-ci" in probe
     assert "secrets." not in json.dumps(workflow)
     assert {"postgres", "redis"} <= job["services"].keys()
+
+
+def test_existing_ci_workflow_can_dispatch_phase1_from_feature_branch():
+    workflow = yaml.safe_load((ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8"))
+    assert "workflow_dispatch" in workflow.get("on", workflow.get(True))
+    jobs = workflow["jobs"]
+    assert jobs["render-memory"]["uses"] == "./.github/workflows/render-memory.yml"
+    assert jobs["render-memory"]["if"] == "github.event_name == 'workflow_dispatch'"
+    assert "fresh-database" in jobs
+    for name in ("frontend", "backend"):
+        assert jobs[name]["if"] == "github.event_name != 'workflow_dispatch'"
