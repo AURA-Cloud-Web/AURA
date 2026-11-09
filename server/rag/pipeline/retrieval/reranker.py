@@ -25,7 +25,7 @@ RERANKER_LOCAL_BATCH_SIZE = max(1, int(os.getenv("RERANKER_LOCAL_BATCH_SIZE", "8
 # RetrievalPipeline._drop_irrelevant keeps.
 RERANKER_OFF = os.getenv("RERANKER_MODE", "").strip().lower() == "off"
 # Same precedence as RetrievalPipeline._trim_stage1_pool's best_score.
-_RETRIEVAL_SCORE_KEYS = ("fusion_score", "reranked_score", "entity_score", "score", "cosine_score")
+_RETRIEVAL_SCORE_KEYS = ("multi_query_score", "fusion_score", "reranked_score", "entity_score", "score", "cosine_score")
 
 # Fix LOAD-1 (mirrors retriever.py): the remote-reranker call used a bare
 # `requests.post` per call — a fresh TCP(+TLS) handshake every rerank. One
@@ -359,8 +359,17 @@ class Reranker:
                 logger.warning("Remote reranker service unavailable after %d attempt(s). Falling back to local model.", RERANKER_REMOTE_ATTEMPTS)
 
         if cross_scores is None:
+            try:
+                import torch
+            except ModuleNotFoundError as exc:
+                if exc.name != "torch":
+                    raise
+                logger.warning("Local reranker unavailable without torch; using retrieval ranking.")
+                cross_scores = [None] * len(results)
+                retrieval_strength = self._retrieval_rank_scores(results)
+
+        if cross_scores is None:
             self._ensure_local_model()
-            import torch
             # Mini-batched forward pass (RERANKER_LOCAL_BATCH_SIZE): running
             # the whole 60-90 pair pool as ONE padded batch made every pair
             # pay the longest pair's length and dominated CPU-fallback

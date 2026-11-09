@@ -635,3 +635,15 @@ Set test values for `INTERNAL_JWT_SECRET` and `INTERNAL_RESOLVE_SECRET`. Also ru
 - [ ] Smoke test passes on the live URL
 - [ ] Least-privilege database role in use
 - [ ] Soft launch complete and approved
+
+## 15. Implementation progress (2026-11-09)
+
+| Task | State | Evidence / remaining check |
+|---|---|---|
+| P0-3 | Committed; local `main` merged | `011cf0b`, merge `0db9a68`; 41 focused tests passed before and after merge. Parth branches deliberately not merged |
+| P1-1 | Committed | `afeab36`; 26 tests passed, 2 optional Ragas tests skipped. Import smoke test exercises LangChain adapters because `AURA` itself imports lazily |
+| P1-2 | Implemented; Postgres CI pending | `a943bc8`; 6 local tests passed, integration test skipped without Postgres. CI covers missing and existing Data API roles and runs migrations twice |
+| P1-3 | Implemented; container check pending | `ffe7023`; 10 layout/document tests passed. No local Docker build |
+| P1-4 | Implemented and tested | 86 focused tests passed without local-model packages. Incremental sync defers the offline tokenizer import; actual changed-document chunking retains its existing ingestion-only tokenizer requirement |
+
+Phase 1 is not verified complete until the fresh-database and constrained-container checks pass in CI. No real service credentials or paid API calls are needed for those checks.
