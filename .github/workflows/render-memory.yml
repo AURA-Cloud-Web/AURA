@@ -1,0 +1,100 @@
+name: Render free memory check
+
+on:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  memory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: aura_memory_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: test-only-password
+        options: >-
+          --health-cmd "pg_isready -U postgres -d aura_memory_test"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+      redis:
+        image: redis:7-alpine
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PYTHON_DOTENV_DISABLED: "1"
+      LANGSMITH_TRACING: "false"
+      LANGCHAIN_TRACING_V2: "false"
+      TOKENIZERS_PARALLELISM: "false"
+      PYTHONPATH: ${{ github.workspace }}/server:${{ github.workspace }}/server/rag
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install offline chunking and test dependencies (host only)
+        run: pip install -r server/requirements-lite.txt 'transformers>=4,<5' pytest
+      - name: Lightweight Phase 1 regression tests
+        run: >-
+          python -m pytest -q --tb=short
+          server/tests/test_lite_import.py server/tests/test_phase1_ci.py
+          server/tests/test_render_image.py server/tests/test_document_access.py
+          server/rag/pipeline/tests/test_free_models.py
+          server/rag/pipeline/tests/test_free_deploy.py
+          server/rag/pipeline/tests/test_shared_retrieval_metadata.py
+          server/rag/pipeline/tests/test_compact_bm25.py
+        env:
+          INTERNAL_JWT_SECRET: test-internal-secret-for-auth-middleware
+          INTERNAL_RESOLVE_SECRET: test-resolve-secret
+      - name: Chunk every document and prepare ephemeral metadata (no embeddings or uploads)
+        run: >-
+          python .github/scripts/prepare_memory_metadata.py
+          server/rag/processed_chunks/chunks.json server/rag/pipeline/vector_store --data data
+      - name: Build the Render image
+        run: docker build -f server/Dockerfile.render -t aura-memory-test .
+      - name: Isolate the probe and its disposable services
+        run: |
+          docker network create --internal aura-memory-ci
+          docker network connect --alias postgres aura-memory-ci '${{ job.services.postgres.id }}'
+          docker network connect --alias redis aura-memory-ci '${{ job.services.redis.id }}'
+      - name: Force pipeline startup under Render free limits
+        timeout-minutes: 15
+        run: |
+          docker run --name aura-memory --memory=512m --memory-swap=512m --cpus=0.1 \
+            --network aura-memory-ci \
+            --mount type=bind,src="$GITHUB_WORKSPACE/.github/scripts/render_memory_probe.py",dst=/tmp/render_memory_probe.py,readonly \
+            -e ENV=production -e PROD_FRONTEND_ORIGIN=http://127.0.0.1:3000 \
+            -e AUTH_DB_URL=postgresql://postgres:test-only-password@postgres:5432/aura_memory_test \
+            -e REDIS_URL=redis://redis:6379/0 \
+            -e INTERNAL_JWT_SECRET=test-internal-secret-for-auth-middleware \
+            -e INTERNAL_RESOLVE_SECRET=test-resolve-secret \
+            -e PYTHON_DOTENV_DISABLED=1 -e LANGSMITH_TRACING=false \
+            -e LANGCHAIN_TRACING_V2=false \
+            --entrypoint python aura-memory-test /tmp/render_memory_probe.py /tmp/memory.json
+      - name: Collect memory report and failure diagnostics
+        if: always()
+        run: |
+          mkdir -p memory-results
+          if docker container inspect aura-memory >/dev/null 2>&1; then
+            docker cp aura-memory:/tmp/memory.json memory-results/memory.json || true
+            docker inspect --format '{{json .State}}' aura-memory > memory-results/container-state.json
+            docker logs aura-memory > memory-results/container.log 2>&1
+          fi
+          cp server/rag/pipeline/vector_store/memory_fixture_report.json memory-results/ 2>/dev/null || true
+          if test -f memory-results/memory.json; then
+            cat memory-results/memory.json >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: render-free-memory-results
+          path: memory-results/
+      - name: Clean up probe containers
+        if: always()
+        run: |
+          docker rm -f aura-memory 2>/dev/null || true

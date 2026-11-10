@@ -2,6 +2,7 @@
 name: Aura CI workflow
 
 on:
+  workflow_dispatch:
   push:
     branches: [pwa-demo, main]
   pull_request:
@@ -15,7 +16,51 @@ permissions:
   contents: read
 
 jobs:
+  render-memory:
+    if: github.event_name == 'workflow_dispatch'
+    uses: ./.github/workflows/render-memory.yml
+
+  fresh-database:
+    name: Fresh database (API roles ${{ matrix.api-roles || 'absent' }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        api-roles: ["", "anon", "authenticated", "anon,authenticated"]
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: aura_migration_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: test-only-password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d aura_migration_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: server/requirements-lite.txt
+      - name: Install lightweight dependencies
+        run: pip install -r server/requirements-lite.txt pytest
+      - name: Migrate an empty database twice and check privileges
+        run: python -m pytest server/tests/test_fresh_migrations.py -q --tb=short
+        env:
+          AURA_TEST_POSTGRES_DSN: postgresql://postgres:test-only-password@127.0.0.1:5432/aura_migration_test
+          AURA_TEST_API_ROLES: ${{ matrix.api-roles }}
+          PYTHON_DOTENV_DISABLED: "1"
+
   frontend:
+    if: github.event_name != 'workflow_dispatch'
     name: Frontend (lint · types · test)
     runs-on: ubuntu-latest
     defaults:
@@ -57,6 +102,7 @@ jobs:
           NEXT_TELEMETRY_DISABLED: "1"
 
   backend:
+    if: github.event_name != 'workflow_dispatch'
     name: Backend (pytest)
     runs-on: ubuntu-latest
     defaults:
@@ -81,8 +127,9 @@ jobs:
         # Lightweight unit suite — skip modules that need full RAG stack
         # (Pinecone / torch / missing workflow tool packages).
         run: >
-          pytest pipeline/tests
-          -q
+          timeout --signal=INT --kill-after=15s 300s pytest pipeline/tests
+          -vv
+          -o faulthandler_timeout=90
           --tb=short
           --ignore=pipeline/tests/test_dls_pipeline.py
           --ignore=pipeline/tests/test_ingestion_metadata.py
