@@ -36,9 +36,11 @@ def service():
     index = Mock()
     index.describe_index_stats.side_effect = [{"total_vector_count": 0}, {"total_vector_count": 1}]
     embed = Mock(return_value={"data": [{"values": [0.5] * 768}]})
-    client = SimpleNamespace(Index=Mock(return_value=index), inference=SimpleNamespace(embed=embed),
-        describe_index=Mock(return_value={"dimension": 768, "metric": "cosine", "host": "aura.invalid",
-            "spec": {"serverless": {"cloud": "aws", "region": "us-east-1"}}, "status": {"ready": True}}))
+    client = SimpleNamespace(index=Mock(return_value=index), inference=SimpleNamespace(embed=embed),
+        indexes=SimpleNamespace(describe=Mock(return_value={"name": "aura", "host": "aura.invalid",
+            "schema": {"fields": {"_values": {"type": "dense_vector", "dimension": 768, "metric": "cosine"}}},
+            "deployment": {"deployment_type": "managed", "cloud": "aws", "region": "us-east-1"},
+            "deletion_protection": "enabled", "status": {"ready": True, "state": "Ready"}})))
     return client, index, Mock(return_value=client)
 
 
@@ -82,17 +84,21 @@ def test_invalid_review_never_constructs_a_service_client(uploader, tmp_path, ch
     factory.assert_not_called()
 
 
-@pytest.mark.parametrize("change", ["occupied", "dimension", "metric", "region", "host", "not_ready"])
+@pytest.mark.parametrize("change", ["occupied", "dimension", "metric", "region", "host", "not_ready", "document_index"])
 def test_wrong_or_nonempty_index_never_spends_embedding_quota(uploader, tmp_path, change):
     chunks, report = payload()
     client, index, factory = service()
-    description = client.describe_index.return_value
+    description = client.indexes.describe.return_value
     if change == "occupied":
         index.describe_index_stats.side_effect = [{"total_vector_count": 1}]
     elif change == "region":
-        description["spec"]["serverless"]["region"] = "wrong"
+        description["deployment"]["region"] = "wrong"
     elif change == "not_ready":
         description["status"]["ready"] = False
+    elif change in {"dimension", "metric"}:
+        description["schema"]["fields"]["_values"][change] = "wrong"
+    elif change == "document_index":
+        description["schema"]["fields"] = {"embedding": description["schema"]["fields"]["_values"]}
     else:
         description[change] = "wrong"
     with pytest.raises(uploader.IngestionError):
@@ -125,11 +131,22 @@ def test_eventual_count_mismatch_never_creates_a_success_artifact(uploader, tmp_
 def test_temporary_failure_retries_without_logging_exception_details(uploader, tmp_path, capsys):
     chunks, report = payload()
     client, index, factory = service()
-    class TemporaryError(Exception):
-        status = 429
-    client.inference.embed.side_effect = [TemporaryError("sensitive-placeholder"), client.inference.embed.return_value]
+    from pinecone import ApiError
+    client.inference.embed.side_effect = [ApiError("sensitive-placeholder", 429), client.inference.embed.return_value]
     sleep = Mock()
     result = uploader.execute(chunks, report, tmp_path, uploader.APPROVAL, factory, sleep)
     assert result["embedding_calls"] == 2
     sleep.assert_called_once_with(10)
     assert "sensitive-placeholder" not in capsys.readouterr().out
+
+
+def test_current_sdk_model_and_normalized_host_pass_preflight(uploader, tmp_path):
+    import msgspec
+    from pinecone.models.indexes.index import IndexModel
+    chunks, report = payload()
+    client, index, factory = service()
+    description = msgspec.convert(client.indexes.describe.return_value, type=IndexModel)
+    assert description.host == "https://aura.invalid"
+    client.indexes.describe.return_value = description
+    result = uploader.execute(chunks, report, tmp_path, uploader.APPROVAL, factory, Mock())
+    assert result["pinecone_count"] == 1

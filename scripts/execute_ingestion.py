@@ -53,16 +53,19 @@ def execute(chunks, report, output_dir, approval, client_factory=None, sleep=tim
         from pinecone import Pinecone
         client_factory = Pinecone
     client = client_factory(api_key=os.environ["PINECONE_API_KEY"])
-    description = client.describe_index("aura")
-    spec = _get(_get(description, "spec"), "serverless")
-    if (_get(description, "dimension") != EMBEDDING_DIMENSION or _get(description, "metric") != "cosine"
-            or _get(spec, "cloud") != "aws" or _get(spec, "region") != "us-east-1"
+    description = client.indexes.describe("aura")
+    fields = _get(_get(description, "schema"), "fields", {})
+    vector = fields.get("_values")
+    deployment = _get(description, "deployment")
+    if (set(fields) != {"_values"} or _get(vector, "dimension") != EMBEDDING_DIMENSION or _get(vector, "metric") != "cosine"
+            or _get(deployment, "cloud") != "aws" or _get(deployment, "region") != "us-east-1"
             or not _get(_get(description, "status"), "ready", False)):
-        raise IngestionError("Index must be ready, 768-dimensional cosine, AWS us-east-1")
+        raise IngestionError("Index must be a ready vector index, 768-dimensional cosine, AWS us-east-1")
     configured_host = os.environ["PINECONE_INDEX_HOST"].removeprefix("https://").rstrip("/")
-    if configured_host != _get(description, "host"):
+    described_host = (_get(description, "host") or "").removeprefix("https://").rstrip("/")
+    if configured_host != described_host:
         raise IngestionError("Index host does not match index aura in the supplied account")
-    index = client.Index(host=configured_host)
+    index = client.index(host=configured_host)
     if _get(index.describe_index_stats(), "total_vector_count") != 0:
         raise IngestionError("Index is not empty; refusing another full ingestion")
     adapter = PineconeIndexAdapter(index)
@@ -78,7 +81,7 @@ def execute(chunks, report, output_dir, approval, client_factory=None, sleep=tim
                 )
                 break
             except Exception as exc:
-                if getattr(exc, "status", None) not in {429, 503} or attempt == 3:
+                if getattr(exc, "status_code", None) not in {429, 503} or attempt == 3:
                     raise
                 # Do not log provider exception strings, headers or credentials.
                 print(f"Temporary embedding failure; retry {attempt + 1}/3")
