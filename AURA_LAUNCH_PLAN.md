@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | **Phase 2 corpus ingested once, count verified and constrained runtime passed.** The live baseline still needs separate quota approval. Sections 15–16 record evidence |
+| Status | **Phase 2 corpus ingested, runtime passed, three-turn smoke completed.** Smoke exposed an incorrect vision answer, citation-format mismatch and rate limits. Full baseline still needs preparation and separate quota approval. Sections 15–16 record evidence |
 | Code analysed | `main` at `18b4596`, plus Parth's unmerged `origin/parth/uploaded-rag-fixes` (`6d64212`) |
 | Written | 2026-11-09 |
 | Audience | Any developer or AI coding agent, with no earlier context |
@@ -131,7 +131,7 @@ Collect these before Phase 1. Everything is free. Store values in a password man
 | `PINECONE_API_KEY` | Pinecone > API Keys | Render, GitHub | Yes | Fresh GitHub secret verified by approved index setup; Render pending |
 | `PINECONE_INDEX` | The value `aura` | Render, GitHub | Yes | Approved ingestion verified 27,638 vectors; workflows set name directly; Render pending |
 | `PINECONE_INDEX_HOST` | Pinecone > index page > Host | Render, GitHub | Yes | Fresh GitHub secret verified by ingestion preflight; Render pending |
-| `GROQ_API_KEY` | console.groq.com > API Keys | Render, GitHub | Yes | Fresh GitHub secret name confirmed; provider validity untested; Render pending |
+| `GROQ_API_KEY` | console.groq.com > API Keys | Render, GitHub | Yes | Fresh key authenticated successfully in the approved Groq smoke; Render pending |
 | `GOOGLE_CLIENT_ID` | Google Cloud > APIs & Services > Credentials > OAuth client (Web). Redirect URI: `https://<your-vercel-url>/api/auth/callback/google`. Prefer an **Internal** consent screen on DAU's Workspace; a university admin may need to do this, otherwise apps in testing are limited to 100 users | Vercel | Yes for student login | Need |
 | `GOOGLE_CLIENT_SECRET` | Same OAuth client | Vercel | Yes for student login | Need |
 | `BACKEND_URL` | Render service URL, known after P7-1 | Vercel | Yes | Later |
@@ -751,3 +751,13 @@ The [Groq deprecation notice](https://console.groq.com/docs/deprecations) retire
 **106 focused local tests passed**, using the external lite environment with external connections and local-model imports blocked: model override/reasoning request shaping, image configuration, fixture/scoring, approval/workflow and smoke-budget tests. A three-question, one-repeat smoke mode is prepared before risking the full 180-turn baseline. It requires separate `RUN_BASELINE_SMOKE_3_TURNS` approval, stops after three turns or the first provider failure, records the selected model, and never marks the full baseline complete. The registered CI selector supports quota-free validation with no approval or provider secrets; actual smoke/full evaluation remains unrun and unapproved. The full baseline may require batching to fit the fresh organization's token/request limits; model selection alone does not authorize quota use.
 
 Quota-free validation [42814696466](https://github.com/ParthAgrawal-07/AURA/actions/runs/42814696466), implementation `c11dfab`, passed **106 tests and all four fresh-database scenarios** on Linux. The live evaluation job was skipped. A fresh fetch still found `origin/main` at `81b0dd1`. No PR, merge, deployment or further provider call was performed.
+
+### Approved three-question smoke result
+
+The owner explicitly approved only three single questions once. [Run 42815248702](https://github.com/ParthAgrawal-07/AURA/actions/runs/42815248702), implementation `e57dc5b`, completed all three turns using `openai/gpt-oss-120b` on Groq; **106 regression tests and all four fresh-database scenarios passed**. Raw evaluation evidence is `reports/phase2/smoke-result.json`; the reviewed limitations and diagnostics are in `smoke-review.json`. No second ingestion, full baseline or additional live retry was started.
+
+Workflow completion is not an answer-quality pass. The university-vision answer incorrectly used the sports programme's vision, verified against `data/academics/about_us.md` and `data/infrastructure/sports_complex*.md`. Campus size (50 acres) and airport time (about 30 minutes) matched the retained expected facts. Automated lexical scoring counted only **1/3**: the longer correct campus-size answer scored F1 0.235, below the existing 0.3 threshold. Manual expected-fact review found **2/3**, not a replacement model-judged baseline. Expected-source URL hits were **0/3**. Consistency is not measured by this one-repeat smoke; its reported zero is the incomplete-repeat sentinel.
+
+The two numeric answers contain Unicode `【1】` citations. An offline check of the actual citation regex literals confirms `answer_generator.py` recognizes ASCII `[1]` but not this observed Unicode form. Context-builder sources do use the `url` key expected by the evaluation adapter. This citation-format mismatch likely contributes to the source failures, but returned source lists/intermediate candidates were not saved, so the precise citation/retrieval path cannot be reconstructed. Completed-run HTTP logs contain **20 Groq POST 200 responses and 8 POST 429 responses**; these are logged response counts, not token billing or complete provider usage. Pinecone requests were not captured by that HTTP log pattern. The free-tier rate limit is already relevant at three turns.
+
+P2-7 remains incomplete. Before requesting further quota, review citation-format compatibility and evaluation evidence capture offline, and prepare a full-baseline execution strategy that accounts for rate limits. Do not alter retrieval/scoring to inflate this saved smoke score. No protected graph/timetable files or later-phase behavior changed.

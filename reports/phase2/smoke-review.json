@@ -1,0 +1,58 @@
+{
+  "run_id": "42815248702",
+  "implementation": "e57dc5beccc09caebd023a3ea46defc3ba50fe3d",
+  "run_url": "https://github.com/ParthAgrawal-07/AURA/actions/runs/42815248702",
+  "approved_scope": "Three single questions once; not the full baseline or another ingestion",
+  "workflow_conclusion": "success",
+  "regression_tests_passed": 106,
+  "fresh_database_scenarios_passed": 4,
+  "completed_chat_turns": 3,
+  "full_baseline_complete": false,
+  "manual_review": [
+    {
+      "group": "single-01",
+      "expected_fact_correct": false,
+      "finding": "The answer attributes the sports programme vision to the university.",
+      "expected_source": "data/academics/about_us.md",
+      "matching_wrong_fact_sources": [
+        "data/infrastructure/sports_complex.md",
+        "data/infrastructure/sports_complex_v2.md"
+      ]
+    },
+    {
+      "group": "single-02",
+      "expected_fact_correct": true,
+      "finding": "The answer gives 50 acres. The lexical scorer rejects the longer answer at F1 0.235, below its 0.3 threshold."
+    },
+    {
+      "group": "single-03",
+      "expected_fact_correct": true,
+      "finding": "The answer gives about 30 minutes, matching the retained corpus expectation."
+    }
+  ],
+  "manual_expected_fact_hits": 2,
+  "automated_expected_fact_hits": 1,
+  "expected_source_url_hits": 0,
+  "citation_diagnostic": {
+    "observed_answer_format": "Unicode brackets around numeric citations",
+    "code": "server/rag/pipeline/generation/answer_generator.py",
+    "ascii_citation_recognized": true,
+    "observed_unicode_citation_recognized": false,
+    "internal_sources_marker_recognized": true,
+    "method": "Offline check of the actual regex literals parsed from the source AST; no model call or application import.",
+    "limitation": "The runner saved source-hit booleans, not returned source lists. The parser mismatch is a likely explanation for the missing expected-source hits, not a complete reconstruction of retrieval or citation filtering."
+  },
+  "provider_http_log_counts": {
+    "groq_post_200": 20,
+    "groq_post_429": 8,
+    "method": "Aggregate HTTP request status entries from completed Actions logs; no credentials or request bodies retained.",
+    "limitation": "These are logged HTTP response counts, not billed tokens or complete provider usage. Pinecone SDK requests were not captured by this log pattern."
+  },
+  "not_verified": [
+    "Full 180-turn baseline and repeated-answer consistency",
+    "Actual token usage and account-specific remaining quota",
+    "Exact returned source lists and intermediate retrieval candidates",
+    "Student authorization, durable memory and deployed application behavior"
+  ],
+  "next_step": "Review citation-format compatibility and evaluation evidence capture offline; prepare a quota-aware full-baseline strategy before seeking further live quota approval."
+}
