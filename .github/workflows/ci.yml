@@ -127,8 +127,9 @@ jobs:
         # Lightweight unit suite — skip modules that need full RAG stack
         # (Pinecone / torch / missing workflow tool packages).
         run: >
-          pytest pipeline/tests
-          -q
+          timeout --signal=INT --kill-after=15s 300s pytest pipeline/tests
+          -vv
+          -o faulthandler_timeout=90
           --tb=short
           --ignore=pipeline/tests/test_dls_pipeline.py
           --ignore=pipeline/tests/test_ingestion_metadata.py
