@@ -1,0 +1,138 @@
+"""Validate corpus metadata and prepare a quota-free ingestion report.
+
+Use --documents-only for a lightweight source audit. Full chunking belongs in CI.
+No embedding or vector-service client is imported by this script.
+"""
+
+import argparse
+from collections import Counter
+import hashlib
+import json
+from pathlib import Path
+import sys
+
+from audit_corpus import authorization, parse_document
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.append(str(ROOT / "server"))
+sys.path.append(str(ROOT / "server/rag"))
+from api.academic_scope_persist import _DEPT_TO_PROGRAMME  # noqa: E402
+from pipeline.ingestion.chunking.metadata_extractors import extract_academic_applicability  # noqa: E402
+
+EMBEDDING_MODEL = "llama-text-embed-v2"
+EMBEDDING_DIMENSION = 768
+TOKEN_BUDGET = 4_000_000
+
+
+def student_accessible(roles):
+    return bool(set(roles) & {"public", "student"})
+
+
+def summarize_records(records):
+    scopes, programmes, missing = Counter(), Counter(), Counter()
+    for record in records:
+        scope = record.get("applicability_scope") or "missing"
+        scopes[scope] += 1
+        programmes[record.get("programme_id") or "none"] += 1
+        if scope in {"curriculum", "programme"}:
+            for field in ("admission_year_from", "admission_year_to"):
+                if not isinstance(record.get(field), int) or isinstance(record.get(field), bool):
+                    missing[field] += 1
+    return {"applicability_scope": dict(sorted(scopes.items())),
+            "programme_id": dict(sorted(programmes.items())),
+            "missing_required_admission_years": dict(missing)}
+
+
+def prepare(data_dir, process_file=None, documents_only=False):
+    files = sorted(data_dir.rglob("*.md"))
+    if not files:
+        raise ValueError("No source documents")
+    sources, digest = [], hashlib.sha256()
+    for path in files:
+        raw = path.read_bytes()
+        relative = "data/" + path.relative_to(data_dir).as_posix()
+        digest.update(relative.encode() + b"\0" + raw)
+        metadata, body, problem = parse_document(raw.decode("utf-8"))
+        if problem or not authorization(metadata):
+            raise ValueError(f"Invalid front matter or authorization: {relative}")
+        if not body.strip():
+            raise ValueError(f"Empty source: {relative}")
+        sources.append({"relative_path": relative, "authorization": authorization(metadata),
+                        **extract_academic_applicability(metadata, Path(relative), body)})
+
+    required = sorted({programme for programme, _ in _DEPT_TO_PROGRAMME.values()})
+    coverage = {programme: {"documents": [], "student_accessible_documents": []} for programme in required}
+    for source in sources:
+        programme = source.get("programme_id")
+        if programme in coverage:
+            coverage[programme]["documents"].append(source["relative_path"])
+            if student_accessible(source["authorization"]):
+                coverage[programme]["student_accessible_documents"].append(source["relative_path"])
+    report = {
+        "corpus_sha256": digest.hexdigest(), "source_documents": len(files),
+        "embedding_model": EMBEDDING_MODEL, "embedding_dimension": EMBEDDING_DIMENSION,
+        "embedding_calls": 0, "vector_writes": 0, "documents_only": documents_only,
+        "documents": summarize_records(sources), "programme_coverage": coverage,
+        "missing_programmes": [p for p, c in coverage.items() if not c["documents"]],
+        "programmes_without_student_access": [p for p, c in coverage.items() if not c["student_accessible_documents"]],
+        "superadmin_only_documents": [s["relative_path"] for s in sources if s["authorization"] == ["superadmin"]],
+        "token_budget": TOKEN_BUDGET, "estimated_tokens": None,
+        "token_estimation_method": "Sum ceil(chunk Unicode characters / 4); heuristic, not provider billing tokens",
+        "chunks": None, "errors": [],
+    }
+    if documents_only:
+        return report, []
+    if process_file is None:
+        # The production tokenizer is an offline ingestion dependency, never a
+        # runtime dependency and never loaded for a metadata-only audit.
+        sys.path.append(str(ROOT / "server/rag/pipeline/ingestion/chunking"))
+        from process_corpus import process_markdown_file
+        process_file = process_markdown_file
+    chunks, seen = [], set()
+    for path, source in zip(files, sources):
+        file_chunks = process_file(path)
+        if not file_chunks:
+            raise ValueError(f"Source generated no chunks: {source['relative_path']}")
+        for chunk in file_chunks:
+            chunk_id = chunk.get("chunk_id")
+            if not chunk_id or chunk_id in seen:
+                raise ValueError(f"Missing or duplicate chunk ID: {source['relative_path']}")
+            if not isinstance(chunk.get("text"), str) or not chunk["text"].strip():
+                raise ValueError(f"Empty chunk: {source['relative_path']}")
+            if authorization(chunk) != source["authorization"]:
+                raise ValueError(f"Chunk authorization differs from source: {source['relative_path']}")
+            seen.add(chunk_id)
+        chunks.extend(file_chunks)
+    report["chunks"] = len(chunks)
+    report["chunk_metadata"] = summarize_records(chunks)
+    report["estimated_tokens"] = sum((len(chunk["text"]) + 3) // 4 for chunk in chunks)
+    if report["estimated_tokens"] >= TOKEN_BUDGET:
+        report["errors"].append("estimated_tokens_at_or_above_budget")
+    if report["missing_programmes"]:
+        report["errors"].append("missing_programmes")
+    if report["programmes_without_student_access"]:
+        report["errors"].append("programmes_without_student_access")
+    if report["chunk_metadata"]["missing_required_admission_years"]:
+        report["errors"].append("missing_required_admission_years")
+    return report, chunks
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--data-dir", type=Path, default=Path("data"))
+    parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--chunks-output", type=Path)
+    parser.add_argument("--documents-only", action="store_true")
+    args = parser.parse_args()
+    report, chunks = prepare(args.data_dir, documents_only=args.documents_only)
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    args.output.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    if args.chunks_output and not report["errors"] and not args.documents_only:
+        args.chunks_output.parent.mkdir(parents=True, exist_ok=True)
+        args.chunks_output.write_text(json.dumps(chunks, ensure_ascii=False), encoding="utf-8")
+    print(json.dumps({key: report[key] for key in ("source_documents", "chunks", "estimated_tokens", "errors")}))
+    return int(bool(report["errors"]))
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

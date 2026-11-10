@@ -777,8 +777,11 @@ def process_markdown_file(file_path):
 
     chunks = []
 
-    # Check if custom curriculum extraction will generate chunks for this document
-    has_curriculum_chunks = ("curriculum" in relative_path.lower() or "syllabus" in relative_path.lower())
+    # Only suppress raw curriculum sections when custom extraction replaces them.
+    curriculum_chunks = extract_curriculum_chunks(body, metadata, file_path)
+    has_curriculum_chunks = bool(curriculum_chunks) and (
+        "curriculum" in relative_path.lower() or "syllabus" in relative_path.lower()
+    )
 
     for section in sections:
         section_type = extract_section_type(section, subclusters)
@@ -967,7 +970,6 @@ def process_markdown_file(file_path):
                     chunks.append(chunk_record)
 
     # Add custom curriculum chunks (Preserved intact)
-    curriculum_chunks = extract_curriculum_chunks(body, metadata, file_path)
     for custom in curriculum_chunks:
         start_line, end_line = find_line_range_in_file(
             custom["text"],

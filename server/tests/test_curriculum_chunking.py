@@ -1,0 +1,55 @@
+"""Exercise real section processing without downloading an offline tokenizer."""
+
+import importlib.util
+from pathlib import Path
+import re
+import sys
+from types import SimpleNamespace
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[2]
+CHUNKING = ROOT / "server/rag/pipeline/ingestion/chunking"
+
+
+@pytest.fixture
+def processor(monkeypatch):
+    def tokenize(text, **kwargs):
+        offsets = [match.span() for match in re.finditer(r"\S+", text)]
+        return {"input_ids": list(range(len(offsets))), "offset_mapping": offsets}
+
+    monkeypatch.setitem(sys.modules, "chunker", SimpleNamespace(
+        tokenizer=tokenize, split_section=lambda text: [text]))
+    for name in ("parser", "section_extracter", "chunk_id_generator", "metadata_extractors",
+                 "program_names", "line_splitter", "process_corpus"):
+        spec = importlib.util.spec_from_file_location(name, CHUNKING / f"{name}.py")
+        module = importlib.util.module_from_spec(spec)
+        monkeypatch.setitem(sys.modules, name, module)
+        spec.loader.exec_module(module)
+    monkeypatch.setattr(module, "_CANONICAL_FACULTY_NAMES", [])
+    return module
+
+
+def document(tmp_path, body):
+    path = tmp_path / "data/academics/btech_ict_curriculum.md"
+    path.parent.mkdir(parents=True)
+    path.write_text('---\ntitle: B.Tech ICT Curriculum\nauthorization: [student, faculty]\n---\n' + body)
+    return path
+
+
+def test_narrative_curriculum_is_not_dropped(processor, tmp_path):
+    path = document(tmp_path, "# Curriculum\nStudents must complete the required credits before graduation.\n")
+    chunks = processor.process_markdown_file(path)
+    assert chunks
+    assert any("required credits before graduation" in chunk["text"] for chunk in chunks)
+    assert all(chunk["authorization"] == ["student", "faculty"] for chunk in chunks)
+    assert all(chunk["programme_id"] == "btech-ict" for chunk in chunks)
+
+
+def test_structured_courses_keep_custom_chunks_without_raw_duplicates(processor, tmp_path):
+    path = document(tmp_path, "# Curriculum\n## Semester I\n| Course Code | Course Name | Credits |\n"
+                    "| --- | --- | --- |\n| IT101 | Computing | 4 |\n")
+    chunks = processor.process_markdown_file(path)
+    assert len(chunks) == 2  # One course and its semester overview.
+    assert sum(chunk.get("course_code") == "IT101" for chunk in chunks) == 1
+    assert all("| Course Code |" not in chunk["text"] for chunk in chunks)
