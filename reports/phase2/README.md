@@ -36,3 +36,5 @@ The dry run verifies metadata presence and programme coverage. It does not indep
 Expanded verification: CI `42770054147` on `4a2022a` passed 96 tests and all four database scenarios, reproduced the same dry-run counts, and skipped both live jobs. The owner subsequently requested help creating fresh service accounts. No provider quota approval or real ingestion has happened.
 
 The installed Pinecone SDK 10.3 uses `schema.fields['_values']` and `deployment` for vector-index settings, normalizes returned hosts with `https://`, and exposes API HTTP errors through `status_code`. The launch executor is tested against that SDK's real response model, including host normalization. Create the vector/bring-your-own-vectors index described in section 5 of the plan; Pinecone's newer document-index UI is a different data-plane API.
+
+Final post-correction CI `42771186772` on `d1d819b` passed **98 tests, all four database scenarios and the complete corpus dry run**; real ingestion and live baseline remained skipped. See `SESSION_REPORT.md` for the per-task file changes, executed checks, plan corrections and unverified items.
