@@ -42,8 +42,6 @@ services:
         sync: false
       - key: INTERNAL_RESOLVE_SECRET
         sync: false
-      - key: GEMINI_API_KEY
-        sync: false
       - key: GROQ_API_KEY
         sync: false
       - key: PINECONE_API_KEY
