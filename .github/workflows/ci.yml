@@ -3,6 +3,20 @@ name: Aura CI workflow
 
 on:
   workflow_dispatch:
+    inputs:
+      check:
+        description: Manual verification suite
+        type: choice
+        options: [phase1, corpus]
+        default: phase1
+      corpus_dry_run:
+        description: Stop before corpus embedding and upload
+        type: boolean
+        default: true
+      corpus_approval:
+        description: Real ingestion only - owner types INGEST_CORPUS_ONCE
+        type: string
+        default: ""
   push:
     branches: [pwa-demo, main]
   pull_request:
@@ -10,15 +24,25 @@ on:
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
 
 permissions:
   contents: read
 
 jobs:
   render-memory:
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' && inputs.check != 'corpus'
     uses: ./.github/workflows/render-memory.yml
+
+  corpus:
+    if: github.event_name == 'workflow_dispatch' && inputs.check == 'corpus'
+    uses: ./.github/workflows/ingest-corpus.yml
+    with:
+      dry_run: ${{ inputs.corpus_dry_run }}
+      approval: ${{ inputs.corpus_approval }}
+    secrets:
+      PINECONE_API_KEY: ${{ inputs.corpus_dry_run == false && secrets.PINECONE_API_KEY || '' }}
+      PINECONE_INDEX_HOST: ${{ inputs.corpus_dry_run == false && secrets.PINECONE_INDEX_HOST || '' }}
 
   fresh-database:
     name: Fresh database (API roles ${{ matrix.api-roles || 'absent' }})

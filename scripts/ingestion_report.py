@@ -104,6 +104,7 @@ def prepare(data_dir, process_file=None, documents_only=False):
             seen.add(chunk_id)
         chunks.extend(file_chunks)
     report["chunks"] = len(chunks)
+    report["chunks_sha256"] = hashlib.sha256(json.dumps(chunks, ensure_ascii=False).encode()).hexdigest()
     report["chunk_metadata"] = summarize_records(chunks)
     report["estimated_tokens"] = sum((len(chunk["text"]) + 3) // 4 for chunk in chunks)
     if report["estimated_tokens"] >= TOKEN_BUDGET:
