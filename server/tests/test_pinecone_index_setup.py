@@ -84,7 +84,7 @@ def test_rerun_verifies_matching_empty_index_without_creating_or_modifying_it(se
     assert not hasattr(client.indexes, "configure")
 
 
-@pytest.mark.parametrize("change", ["dimension", "metric", "region", "document_index", "not_ready", "no_host", "occupied"])
+@pytest.mark.parametrize("change", ["dimension", "metric", "region", "document_index", "not_ready", "no_host", "occupied", "deletion_protection"])
 def test_existing_wrong_or_occupied_index_is_never_changed(setup_script, change):
     client, factory, payload = service(setup_script, existing=True)
     if change in {"dimension", "metric"}:
@@ -97,6 +97,8 @@ def test_existing_wrong_or_occupied_index_is_never_changed(setup_script, change)
         payload["status"]["ready"] = False
     elif change == "no_host":
         payload["host"] = None
+    elif change == "deletion_protection":
+        payload["deletion_protection"] = "disabled"
     else:
         client.index.return_value.describe_index_stats.return_value = {"total_vector_count": 1}
     client.indexes.describe.return_value = payload
@@ -141,3 +143,27 @@ def test_workflow_default_is_credential_free_preview_with_separate_live_gate():
     inputs = caller.get("on", caller.get(True))["workflow_dispatch"]["inputs"]
     assert inputs["index_setup_apply"]["default"] is False
     assert inputs["check"]["default"] == "phase1"
+
+
+def test_real_sdk_serializes_the_reserved_vector_creation_request(setup_script, monkeypatch):
+    from pinecone import Pinecone
+    client, _, payload = service(setup_script)
+    sdk = Pinecone(api_key="synthetic-test-credential")
+    try:
+        indexes = sdk.indexes
+        monkeypatch.setattr(indexes, "list", Mock(return_value=[]))
+        post = Mock(return_value=SimpleNamespace(content=json.dumps(payload).encode()))
+        monkeypatch.setattr(indexes._http, "post", post)
+        monkeypatch.setattr(indexes, "_poll_until_ready", Mock(return_value=msgspec.convert(payload, type=IndexModel)))
+        monkeypatch.setattr(sdk, "index", client.index)
+        result = setup_script.setup(True, setup_script.APPROVAL, Mock(return_value=sdk))
+        request = json.loads(post.call_args.kwargs["content"])
+        assert post.call_args.args == ("/indexes",)
+        assert request["name"] == "aura"
+        assert request["schema"] == setup_script.SCHEMA
+        assert request["deployment"] == setup_script.DEPLOYMENT
+        assert request["read_capacity"] == {"mode": "OnDemand"}
+        assert request["deletion_protection"] == "enabled"
+        assert result["vector_count"] == 0
+    finally:
+        sdk.close()

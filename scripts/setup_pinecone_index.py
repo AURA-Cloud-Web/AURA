@@ -35,7 +35,8 @@ def check_index(description):
     deployment = get(description, "deployment")
     if (get(description, "name") != INDEX_NAME or set(fields) != {"_values"}
             or get(vector, "dimension") != 768 or get(vector, "metric") != "cosine"
-            or get(deployment, "cloud") != "aws" or get(deployment, "region") != "us-east-1"):
+            or get(deployment, "cloud") != "aws" or get(deployment, "region") != "us-east-1"
+            or get(description, "deletion_protection") != "enabled"):
         raise SetupError("Index settings do not match the launch configuration; no reconfiguration or deletion was attempted")
     if not get(get(description, "status"), "ready", False) or not get(description, "host"):
         raise SetupError("Index is not ready; wait and rerun setup without recreating it")
