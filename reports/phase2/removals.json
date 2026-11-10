@@ -1,0 +1,500 @@
+{
+  "base_commit": "81b0dd1396a7f2e437963e52f0d71fc1b97fbb90",
+  "removed_documents": 34,
+  "removals": [
+    {
+      "removed": "academics/about_us_v2.md",
+      "kept": "academics/about_us.md",
+      "reason": "Same scrape date and source; retain curated structured copy, which includes every source URL in the raw copy plus additional resources.",
+      "removed_sha256": "ef436f87331a73561d9316a6364915627271be036a8d31ac108c8cef25df108a",
+      "kept_sha256": "b9a5037ced6020dbe51f453b785ba093df5dfc68e74920a6f1613649e38e68eb"
+    },
+    {
+      "removed": "academics/accreditation/nirf_v2.md",
+      "kept": "academics/accreditation/nirf.md",
+      "reason": "Retain 2026-08-09 curated snapshot over 2026-05-31 raw snapshot; retained copy includes all normalized resource links and additional older reports.",
+      "removed_sha256": "3ba4418750d8df9691fa951cc845303c261d9aac37506c2246dc39c745480858",
+      "kept_sha256": "5a6eb267948c4eb655a8add4768ecb6930deeeb127f71c4dd8ba11c9b01812f6"
+    },
+    {
+      "removed": "achievements/aayush_raval_is_a_b_tech_first_year_student_who_chose_aiesec_global_volunteer_ex.md",
+      "kept": "achievements/aayush_raval_is_a_b_tech_first_year_student_who_chose_aiesec_global_volunteer_exchange_program_in_eg.md",
+      "reason": "Identical normalized body and recorded date; retain the descriptive canonical path and all existing access restrictions.",
+      "removed_sha256": "a4e0afd9389625f806bc427b2ca70f508f339845beeab902ea91f107ef17b8a3",
+      "kept_sha256": "a4e0afd9389625f806bc427b2ca70f508f339845beeab902ea91f107ef17b8a3",
+      "body_sha256": "7be72e381d19a0c8c3cf023df2fed89a678000ba91041fa6ab6a4910e2d94666",
+      "kept_authorization": null,
+      "removed_dates": {
+        "scraped_date": "2026-06-01"
+      },
+      "kept_dates": {
+        "scraped_date": "2026-06-01"
+      }
+    },
+    {
+      "removed": "achievements/abhijeet_ghodgaonkar_got_2nd_rank_on_multiple_blind_folded_category_in_the_cubin.md",
+      "kept": "achievements/abhijeet_ghodgaonkar_got_2nd_rank_on_multiple_blind_folded_category_in_the_cubing_competition_scmu_2.md",
+      "reason": "Identical normalized body and recorded date; retain the descriptive canonical path and all existing access restrictions.",
+      "removed_sha256": "f215fb024f6f7610476cde65e6e629ac1e57bf347b4595f41aa442167fda135b",
+      "kept_sha256": "f215fb024f6f7610476cde65e6e629ac1e57bf347b4595f41aa442167fda135b",
+      "body_sha256": "cdd94ca62fa93509ccf247d5990e6ffdec7e0756f7d107e30d3640aff6c4425d",
+      "kept_authorization": null,
+      "removed_dates": {
+        "scraped_date": "2026-06-01"
+      },
+      "kept_dates": {
+        "scraped_date": "2026-06-01"
+      }
+    },
+    {
+      "removed": "achievements/an_achievement_of_recent_btech_graduate_chaitanya_sheth.md",
+      "kept": "achievements/an_achievement_of_recent_b_tech_graduate_chaitanya_sheth.md",
+      "reason": "Identical normalized body; preserve explicit restrictions and newest recorded provenance, then stable canonical path.",
+      "removed_sha256": "06d387fddd501d62061476629ebdc45d3a2c13aecbbd3b81cf84a6201d446a18",
+      "kept_sha256": "06d387fddd501d62061476629ebdc45d3a2c13aecbbd3b81cf84a6201d446a18",
+      "body_sha256": "1fe6696ff3258fa1b47f40db76d0bd30e4acc6f8be0c3300b2380df386ff4ea9",
+      "kept_authorization": null,
+      "removed_dates": {
+        "scraped_date": "2026-06-01"
+      },
+      "kept_dates": {
+        "scraped_date": "2026-06-01"
+      }
+    },
+    {
+      "removed": "achievements/an_achievement_of_recent_btech_graduates_shashank_upadhyay_and_natvar_prajapati.md",
+      "kept": "achievements/an_achievement_of_recent_b_tech_graduates_shashank_upadhyay_and_natvar_prajapati.md",
+      "reason": "Identical normalized body; preserve explicit restrictions and newest recorded provenance, then stable canonical path.",
+      "removed_sha256": "eed26321990ace29ecb78cfb949024f3859a1c5f2b8f4e90820483be361bdea0",
+      "kept_sha256": "eed26321990ace29ecb78cfb949024f3859a1c5f2b8f4e90820483be361bdea0",
+      "body_sha256": "2b1b8cc8f4903b4fefc8bc57ae5cb7085b734f650942071de5b2fe2799a69090",
+      "kept_authorization": null,
+      "removed_dates": {
+        "scraped_date": "2026-06-01"
+      },
+      "kept_dates": {
+        "scraped_date": "2026-06-01"
+      }
+    },
+    {
+      "removed": "achievements/da_iict_team_selected_for_level_i_ideation_to_level_ii_proof_of_concept_of_india.md",
+      "kept": "achievements/da-iict_team_selected_for_level_i_ideation_to_level_ii_proof_of_concept_of_indias_biggest_robotics_c.md",
+      "reason": "Identical normalized body; preserve explicit restrictions and newest recorded provenance, then stable canonical path.",
+      "removed_sha256": "c2a9561ec5832590d4f99c888b8761ea73dcbdfd369d0d38ccdd723012e1b847",
+      "kept_sha256": "c2a9561ec5832590d4f99c888b8761ea73dcbdfd369d0d38ccdd723012e1b847",
+      "body_sha256": "776fad79c54a2fc70207b646b003702b3d4a092176d7c1fd49c0fcd6a39d03a8",
+      "kept_authorization": null,
+      "removed_dates": {
+        "scraped_date": "2026-06-01"
+      },
+      "kept_dates": {
+        "scraped_date": "2026-06-01"
+      }
+    },
+    {
+      "removed": "achievements/daiict_team_comprising_of_ganeshsai_garikipati_roshani_anish_mathuria_and_priyan.md",
+      "kept": "achievements/daiict_team_comprising_of_ganeshsai_garikipati_roshani_anish_mathuria_and_priyanka_singh_won_the_bes.md",
+      "reason": "Identical normalized body and recorded date; retain the descriptive canonical path and all existing access restrictions.",
+      "removed_sha256": "5e8b814dc67eacea121667317d483a1855acb58546dc5fc864e53fba563e147e",
+      "kept_sha256": "5e8b814dc67eacea121667317d483a1855acb58546dc5fc864e53fba563e147e",
+      "body_sha256": "c1957bfa871f398ac3e46f4696da46455933195ab2a53d45558d2670e1f81028",
+      "kept_authorization": null,
+      "removed_dates": {
+        "scraped_date": "2026-06-01"
+      },
+      "kept_dates": {
+        "scraped_date": "2026-06-01"
+      }
+    },
+    {
+      "removed": "achievements/dau_rated_best_engineering_institutes_2025.md",
+      "kept": "achievements/dhirubhai_ambani_university_rated_among_indias_best_engineering_institutes_2025.md",
+      "reason": "Identical normalized body and recorded date; retain the descriptive canonical path and all existing access restrictions.",
+      "removed_sha256": "f85876c7f30b6a254cc59c1d49413075b5acf4751b0c6a80e5bc2d0f98c6cd2b",
+      "kept_sha256": "97c3b84d8fd6ce25d7485667fa9ed8d7fc84a1646a2f9080a13a4473e4080c9f",
+      "body_sha256": "5a334db34df2a8258eeee8fda5631a10b80c53210bdce3285cc14373eca056a6",
+      "kept_authorization": null,
+      "removed_dates": {
+        "scraped_date": "2026-05-30"
+      },
+      "kept_dates": {
+        "scraped_date": "2026-05-30"
+      }
+    },
+    {
+      "removed": "achievements/in_a_recent_competition_held_on_hackerrank_to_determine_the_best_universities_in.md",
+      "kept": "achievements/in_a_recent_competition_held_on_hackerrank_to_determine_the_best_universities_in_terms_of_coders_stu.md",
+      "reason": "Identical normalized body and recorded date; retain the descriptive canonical path and all existing access restrictions.",
+      "removed_sha256": "84e9a718d7179a523e4fc72b98df2871632a7671fc0d52399f477913732c4a89",
+      "kept_sha256": "84e9a718d7179a523e4fc72b98df2871632a7671fc0d52399f477913732c4a89",
+      "body_sha256": "60c6b0c1c588df364d7521b008e3b1508b01d7fae1ec8b4ea9fb45b7cfbb8341",
+      "kept_authorization": null,
+      "removed_dates": {
+        "scraped_date": "2026-06-01"
+      },
+      "kept_dates": {
+        "scraped_date": "2026-06-01"
+      }
+    },
+    {
+      "removed": "achievements/microsoft_student_partnermsp_2017-18_from_da-iict.md",
+      "kept": "achievements/microsoft_student_partner_msp_2017_18_from_da_iict.md",
+      "reason": "Identical normalized body; preserve explicit restrictions and newest recorded provenance, then stable canonical path.",
+      "removed_sha256": "372d7241f327fc10cf9819b0946d2a0737043eb12ffa35ee13d59a618fea437f",
+      "kept_sha256": "372d7241f327fc10cf9819b0946d2a0737043eb12ffa35ee13d59a618fea437f",
+      "body_sha256": "e5e8ec47b33b86b6725b8e507bfceb8b3b88a9705aef2ca4e14039bf4645246c",
+      "kept_authorization": null,
+      "removed_dates": {
+        "scraped_date": "2026-06-01"
+      },
+      "kept_dates": {
+        "scraped_date": "2026-06-01"
+      }
+    },
+    {
+      "removed": "achievements/ms_jinal_parikh_b_tech_student_is_selected_as_google_women_techmakers_scholar_20.md",
+      "kept": "achievements/ms_jinal_parikh_btech_student_is_selected_as_google_women_techmakers_scholar_2017.md",
+      "reason": "Identical normalized body and recorded date; retain the descriptive canonical path and all existing access restrictions.",
+      "removed_sha256": "b5943ffe26d39d655e4a8ffdd860bf977fe58433e3271919ae07a075eda8fbc3",
+      "kept_sha256": "b5943ffe26d39d655e4a8ffdd860bf977fe58433e3271919ae07a075eda8fbc3",
+      "body_sha256": "49ae34f9412a9a146b25e3a119edb358fdb033b86cca98765b0c04915b00bc31",
+      "kept_authorization": null,
+      "removed_dates": {
+        "scraped_date": "2026-06-01"
+      },
+      "kept_dates": {
+        "scraped_date": "2026-06-01"
+      }
+    },
+    {
+      "removed": "achievements/naac_grade_accreditation.md",
+      "kept": "achievements/da-iict_achieves_naac_grade_a_accreditation.md",
+      "reason": "Identical normalized body; preserve explicit restrictions and newest recorded provenance, then stable canonical path.",
+      "removed_sha256": "de6894d9b4060fbe8af096bb3fd08914e56cdb962e1180c36c2aa61b1c7eca0a",
+      "kept_sha256": "7d4f81befbce30fe9144d23b9fd10fe83a9271dd1cdbbc57fd3a1ef473b26de0",
+      "body_sha256": "704b993663e1cd94870ac2cda4041981fff6dfdf6ab4e7d2e04c13cc77afc03d",
+      "kept_authorization": null,
+      "removed_dates": {
+        "scraped_date": "2026-05-30"
+      },
+      "kept_dates": {
+        "scraped_date": "2026-05-30"
+      }
+    },
+    {
+      "removed": "achievements/phd_scholar_madhvi_ramrakhiyani_has_recently_won_the_best_poster_presentation_aw.md",
+      "kept": "achievements/phd_scholar_madhvi_ramrakhiyani_has_recently_won_the_best_poster_presentation_award.md",
+      "reason": "Identical normalized body and recorded date; retain the descriptive canonical path and all existing access restrictions.",
+      "removed_sha256": "cd8b9ba9407ce166abd91ce16a7f69ff7bf2476903b7853948723e1c14cdfaa7",
+      "kept_sha256": "cd8b9ba9407ce166abd91ce16a7f69ff7bf2476903b7853948723e1c14cdfaa7",
+      "body_sha256": "f0bb3160aa25599f04211f46c27f854ddc6952d5b2dddc9c34c43c8f73a62198",
+      "kept_authorization": null,
+      "removed_dates": {
+        "scraped_date": "2026-06-01"
+      },
+      "kept_dates": {
+        "scraped_date": "2026-06-01"
+      }
+    },
+    {
+      "removed": "achievements/rahul_saranjame_b_tech_4th_year_bagged_the_global_leadership_award_at_the_pdpu_m.md",
+      "kept": "achievements/rahul_saranjame_btech_4th_year_bagged_the_global_leadership_award_at_the_pdpu_mun.md",
+      "reason": "Identical normalized body and recorded date; retain the descriptive canonical path and all existing access restrictions.",
+      "removed_sha256": "46963ac1d8e655ae6adaee3be257f5cc938ab4ab5ef725da762bebc6b7321edf",
+      "kept_sha256": "46963ac1d8e655ae6adaee3be257f5cc938ab4ab5ef725da762bebc6b7321edf",
+      "body_sha256": "8ccf1dc7d8fa4ad1db5809874e0c8667b8a91991cc8d12c21fe586c9ec96bb61",
+      "kept_authorization": null,
+      "removed_dates": {
+        "scraped_date": "2026-06-01"
+      },
+      "kept_dates": {
+        "scraped_date": "2026-06-01"
+      }
+    },
+    {
+      "removed": "achievements/research_paper_titled_accelerated_fluid_simulation_of_low_temperature_plasmas_on.md",
+      "kept": "achievements/research_paper_titled_accelerated_fluid_simulation_of_low_temperature_plasmas_on_intel_xeon_phi_mic_.md",
+      "reason": "Identical normalized body and recorded date; retain the descriptive canonical path and all existing access restrictions.",
+      "removed_sha256": "fc24872a1f742c62b95cdd7be72869942785b9a4931094e1e17826a9d16da3ce",
+      "kept_sha256": "fc24872a1f742c62b95cdd7be72869942785b9a4931094e1e17826a9d16da3ce",
+      "body_sha256": "0629fe65f546c1fd8bb0a495038acf83e2283d84c9ef7f013b75b89d55ba010c",
+      "kept_authorization": null,
+      "removed_dates": {
+        "scraped_date": "2026-06-01"
+      },
+      "kept_dates": {
+        "scraped_date": "2026-06-01"
+      }
+    },
+    {
+      "removed": "achievements/team_fruitsalad_of_our_college_has_qualified_for_acm_icpc_world_finals.md",
+      "kept": "achievements/team_fruitsalad_of_our_college_has_qualified_for_acm-icpc_world_finals.md",
+      "reason": "Identical normalized body; preserve explicit restrictions and newest recorded provenance, then stable canonical path.",
+      "removed_sha256": "97ba6d6ea961f5c03fdd1b5cfe9d3033f6e211b42d5399267e70237f25896fdd",
+      "kept_sha256": "97ba6d6ea961f5c03fdd1b5cfe9d3033f6e211b42d5399267e70237f25896fdd",
+      "body_sha256": "7a845a1f19128060d54ce28b0a5eb8e088b02c2df5286d3c971fd2025ee03e31",
+      "kept_authorization": null,
+      "removed_dates": {
+        "scraped_date": "2026-06-01"
+      },
+      "kept_dates": {
+        "scraped_date": "2026-06-01"
+      }
+    },
+    {
+      "removed": "achievements/three_teams_from_da_iict_took_part_in_the_ingenious_hackathon_organised_at_ahmed.md",
+      "kept": "achievements/three_teams_from_da-iict_took_part_in_the_ingenious_hackathon_organised_at_ahmedabad_university_by_t.md",
+      "reason": "Identical normalized body; preserve explicit restrictions and newest recorded provenance, then stable canonical path.",
+      "removed_sha256": "e7b6db12ec91460f6486ad3dc8475de4f228f70ab0fbed9e1ab361395babf05d",
+      "kept_sha256": "e7b6db12ec91460f6486ad3dc8475de4f228f70ab0fbed9e1ab361395babf05d",
+      "body_sha256": "26b8b581c47295de6145db6cada5952a06d5cab72bfb9b7724647b526ffb5f15",
+      "kept_authorization": null,
+      "removed_dates": {
+        "scraped_date": "2026-06-01"
+      },
+      "kept_dates": {
+        "scraped_date": "2026-06-01"
+      }
+    },
+    {
+      "removed": "achievements/triumph_at_cyphyss_2023_summit.md",
+      "kept": "achievements/triumph_at_cyphyss-2023_summit.md",
+      "reason": "Identical normalized body; preserve explicit restrictions and newest recorded provenance, then stable canonical path.",
+      "removed_sha256": "387819b89bed76dbe078eafe72a09ea65111683ed647eaf94696e384e89e9ebc",
+      "kept_sha256": "387819b89bed76dbe078eafe72a09ea65111683ed647eaf94696e384e89e9ebc",
+      "body_sha256": "c189307a548c95fe3a4083e500b29fa5d4c4de8b603eaf56236689f3f1654314",
+      "kept_authorization": null,
+      "removed_dates": {
+        "scraped_date": "2026-06-01"
+      },
+      "kept_dates": {
+        "scraped_date": "2026-06-01"
+      }
+    },
+    {
+      "removed": "achievements/vandana_ravindran_a_ph_d_student_at_da_iict_successfully_defended_her_thesis_on.md",
+      "kept": "achievements/vandana_ravindran_a_ph_d_student_at_da-iict_successfully_defended_her_thesis_on_17th_january_2018.md",
+      "reason": "Identical normalized body; preserve explicit restrictions and newest recorded provenance, then stable canonical path.",
+      "removed_sha256": "781020348efcbced7989d0c7e205e2b0c5c6ed7ebd7ff60e65c8778b25b0dab6",
+      "kept_sha256": "781020348efcbced7989d0c7e205e2b0c5c6ed7ebd7ff60e65c8778b25b0dab6",
+      "body_sha256": "c31a606ba8e18bf47dcefcba9f1a351aeeb99c8acf4575f1c6388538fb93bbc0",
+      "kept_authorization": null,
+      "removed_dates": {
+        "scraped_date": "2026-06-01"
+      },
+      "kept_dates": {
+        "scraped_date": "2026-06-01"
+      }
+    },
+    {
+      "removed": "achievements/yash_kumar_b_tech_3rd_year_and_karan_thakkar_b_tech_3rd_year_secured_runners_up.md",
+      "kept": "achievements/yash_kumar_btech_3rd_year_and_karan_thakkar_btech_3rd_year_secured_runners_up_position_at_tcs_codevi.md",
+      "reason": "Identical normalized body and recorded date; retain the descriptive canonical path and all existing access restrictions.",
+      "removed_sha256": "965f28a56ffdb2428451218ffb1f36f1a7940db2958f660ae71ff3e379e5ac57",
+      "kept_sha256": "965f28a56ffdb2428451218ffb1f36f1a7940db2958f660ae71ff3e379e5ac57",
+      "body_sha256": "6736ebb565dd7abc1c627112cdf2f544daa703127cfc8391028eb5fc4089addc",
+      "kept_authorization": null,
+      "removed_dates": {
+        "scraped_date": "2026-06-01"
+      },
+      "kept_dates": {
+        "scraped_date": "2026-06-01"
+      }
+    },
+    {
+      "removed": "administration/daiict_ac_in_sites_default_files_other_files_consultancy_policy_pdf.md",
+      "kept": "policies/consultancy_policy.md",
+      "reason": "Identical normalized body and recorded date; retain the descriptive canonical path and all existing access restrictions.",
+      "removed_sha256": "4071c365e9082f1f3fb0596b5fa20fbb5df965d1076b03aff54e73e78e7d031f",
+      "kept_sha256": "2a233532ca6308da961a51fb2ecf47b5eb2306f8a3724755673c4a8522f29ec6",
+      "body_sha256": "77a3379fb59f5c8ecb631589d269209f78ab33456233e6d248006fd6a2dc96b1",
+      "kept_authorization": null,
+      "removed_dates": {
+        "scraped_date": "2026-05-31"
+      },
+      "kept_dates": {
+        "scraped_date": "2026-05-31"
+      }
+    },
+    {
+      "removed": "administration/daiict_ac_in_sites_default_files_other_files_intent_for_proposal_ifp_pdf.md",
+      "kept": "administration/courses_through_cep_aipifp_pdf.md",
+      "reason": "Identical normalized body; preserve explicit restrictions and newest recorded provenance, then stable canonical path.",
+      "removed_sha256": "66ad0fa26d83104d0f46e028ec9c8d52969365834176bf347f3c646a771d01d9",
+      "kept_sha256": "4b98c84c178ecb9a080c6a4927fdbcd74cf9432f3b48234e781f290fdfe23666",
+      "body_sha256": "f01a71bb482119802ce7dff84fd2eccd8601ace413e88902eac5a6158cbe5a77",
+      "kept_authorization": null,
+      "removed_dates": {
+        "scraped_date": "2026-05-31"
+      },
+      "kept_dates": {
+        "scraped_date": "2026-05-31"
+      }
+    },
+    {
+      "removed": "faculty/faculty_contract_v2.md",
+      "kept": "policies/faculty_contract.md",
+      "reason": "Identical normalized body; preserve explicit restrictions and newest recorded provenance, then stable canonical path.",
+      "removed_sha256": "45386a98c6273d589b279c281b42c62bd43c2d3aebf00f5cbd6d8b3b148e5431",
+      "kept_sha256": "ce644787104d6e0fee5501e714c34c5e6b93af9db853ce232b8d022af381ca42",
+      "body_sha256": "be80d8310a9feb3f7e990df531c0f293b825cf5237db4e74da76359f3ddace69",
+      "kept_authorization": [
+        "faculty"
+      ],
+      "removed_dates": {
+        "scraped_date": "2026-06-10"
+      },
+      "kept_dates": {
+        "scraped_date": "2026-06-10"
+      }
+    },
+    {
+      "removed": "faculty/faculty_tenure_v2.md",
+      "kept": "policies/faculty_tenure.md",
+      "reason": "Identical normalized body; preserve explicit restrictions and newest recorded provenance, then stable canonical path.",
+      "removed_sha256": "a25d9d3e36dfbdf5677a18f355ea81d470fb9da385617cf8d0825308462cc2c3",
+      "kept_sha256": "d6d73f932f3aa5155afbee2611d27ee85dbb6beb722fa6eb04ccdfe50f2da1d8",
+      "body_sha256": "ba0c22fdc89f09b827ea5a7e5a1a3b07f288ff2d9b8f96d7049ce43121b1e6f1",
+      "kept_authorization": [
+        "faculty"
+      ],
+      "removed_dates": {
+        "scraped_date": "2026-06-10"
+      },
+      "kept_dates": {
+        "scraped_date": "2026-06-10"
+      }
+    },
+    {
+      "removed": "faculty/regular/faculty_anil_roy_on_leave.md",
+      "kept": "faculty/faculty_anil_roy.md",
+      "reason": "Identical normalized body; preserve explicit restrictions and newest recorded provenance, then stable canonical path.",
+      "removed_sha256": "7154f251c0947fa099857d1d17c206058c24968210912f743a3b94dbb2273daf",
+      "kept_sha256": "bc297b3db720df9e4c0a86768e2325bddee84993ea53b3a5815016262cc9c3d2",
+      "body_sha256": "783fd9c5073f47f3d029dd250a9c45c8de63357c560679ed9099817c94fab4d7",
+      "kept_authorization": [
+        "public"
+      ],
+      "removed_dates": {
+        "scraped_date": "2026-06-01"
+      },
+      "kept_dates": {
+        "scraped_date": "2026-06-01"
+      }
+    },
+    {
+      "removed": "placements/company_categorization_rules_v2.md",
+      "kept": "placements/company_categorization_rules.md",
+      "reason": "Identical normalized body; preserve explicit restrictions and newest recorded provenance, then stable canonical path.",
+      "removed_sha256": "3b1df189595cf2916ca5ef75633039e0624be9db5d5d28e94ca0ddd10d334ab7",
+      "kept_sha256": "c78ecff497e4f5f9087890176c2904b20ff779a6165833a43620f407e2a4ec52",
+      "body_sha256": "f4d0a5adcb0e098aa7cc6c7ae98adb3fbc5c02c8053fed9466de7defe909bb01",
+      "kept_authorization": null,
+      "removed_dates": {
+        "scraped_date": "2026-06-10"
+      },
+      "kept_dates": {
+        "scraped_date": "2026-06-10",
+        "reverified_date": "2026-08-06"
+      }
+    },
+    {
+      "removed": "placements/dream_category_exceptions_v2.md",
+      "kept": "placements/dream_category_exceptions.md",
+      "reason": "Identical normalized body; preserve explicit restrictions and newest recorded provenance, then stable canonical path.",
+      "removed_sha256": "872d493f7273491d2a02a1180d399d7e973167569443d620d9f6d8218ec8621b",
+      "kept_sha256": "6b7cbf5ebc230acc07bba565a9ceb358ac50bdde8e792ba99d00d85a108f4cf0",
+      "body_sha256": "ee0c43cb1c7abb40cab7758fb6fe17b67fde72fec01b87e5c282d795d671e155",
+      "kept_authorization": null,
+      "removed_dates": {
+        "scraped_date": "2026-06-10"
+      },
+      "kept_dates": {
+        "scraped_date": "2026-06-10",
+        "reverified_date": "2026-08-06"
+      }
+    },
+    {
+      "removed": "placements/offer_rejection_policy_v2.md",
+      "kept": "placements/offer_rejection_policy.md",
+      "reason": "Identical normalized body; preserve explicit restrictions and newest recorded provenance, then stable canonical path.",
+      "removed_sha256": "4f676cd71b3ef66ce4a14c620791d2ca66ec3f58689b6faf162415fbacdbf6c6",
+      "kept_sha256": "d3ee5196a386534e600a494b795e732aefbbc11e441b5dae9d9e6eb97e2e2a46",
+      "body_sha256": "cdfd087ab357c5e68eb05bde98e7c32dbea0e4aaeb08018f0bfd978a5e4408e6",
+      "kept_authorization": null,
+      "removed_dates": {
+        "scraped_date": "2026-06-10"
+      },
+      "kept_dates": {
+        "scraped_date": "2026-06-10",
+        "reverified_date": "2026-08-06"
+      }
+    },
+    {
+      "removed": "placements/placement_process_steps_v2.md",
+      "kept": "placements/placement_process_steps.md",
+      "reason": "Identical normalized body; preserve explicit restrictions and newest recorded provenance, then stable canonical path.",
+      "removed_sha256": "05af6898d1c606851ec0f3458dbab0276f0ef9dd3d5395155f2360a9be224fe9",
+      "kept_sha256": "a6140dba8598d17b65ba6c737339cde3c3c7043ac83f5b77664f939cf8122003",
+      "body_sha256": "0acf6934b0cd0c89879f765f656069042c7de86d2cc21f7c26b6d2c770d12b77",
+      "kept_authorization": null,
+      "removed_dates": {
+        "scraped_date": "2026-06-10"
+      },
+      "kept_dates": {
+        "scraped_date": "2026-06-10",
+        "reverified_date": "2026-08-06"
+      }
+    },
+    {
+      "removed": "placements/placement_statistics_2025_26_v2.md",
+      "kept": "placements/placement_statistics_2025_26.md",
+      "reason": "Identical normalized body; preserve explicit restrictions and newest recorded provenance, then stable canonical path.",
+      "removed_sha256": "905330780657a39920577c71108d0c6cc43a08eb4dbafc08fa0781cb9b9eeafa",
+      "kept_sha256": "ee7c42a2f2641bf4a32744288f853924fb687d37289933e46d88f25c8942146c",
+      "body_sha256": "4347c9cbef805fdef82d6c94bec91f74aa590f47e8881b61fc240c7b0283b18f",
+      "kept_authorization": null,
+      "removed_dates": {
+        "scraped_date": "2026-06-10"
+      },
+      "kept_dates": {}
+    },
+    {
+      "removed": "placements/placement_switching_mechanics_v2.md",
+      "kept": "placements/placement_switching_mechanics.md",
+      "reason": "Identical normalized body; preserve explicit restrictions and newest recorded provenance, then stable canonical path.",
+      "removed_sha256": "b5fa54a57376ee7b3f9f3ec55dad9b70af66fed9d61b31ea5174873ced2c3c59",
+      "kept_sha256": "399a98301a886a5b6f0afa8c6209937dfa9deb025835631eae42e508878c7ff3",
+      "body_sha256": "cbb438d43c400946bab112c6403c73e8b48921249253b689d63eb38bb6500b2c",
+      "kept_authorization": null,
+      "removed_dates": {
+        "scraped_date": "2026-06-10"
+      },
+      "kept_dates": {
+        "scraped_date": "2026-06-10",
+        "reverified_date": "2026-08-06"
+      }
+    },
+    {
+      "removed": "research/daiict_ac_in_sites_default_files_other_files_seed_grant_policy_2025_pdf.md",
+      "kept": "research/seed_grant_policy.md",
+      "reason": "Identical normalized body and recorded date; retain the descriptive canonical path and all existing access restrictions.",
+      "removed_sha256": "5ca4d63b2e3eddc606c7874ed5132390b6b1ea57e5a71f3013ccd61b202c377f",
+      "kept_sha256": "64b75e73e982b0bf74538f6c2b7c7aab05bfc58b3bc9d48382d39aa0915e5889",
+      "body_sha256": "be293efa39c25ad823de9eb73e556b9922016dca250855deb3789ca9cdee5410",
+      "kept_authorization": null,
+      "removed_dates": {
+        "scraped_date": "2026-05-31"
+      },
+      "kept_dates": {
+        "scraped_date": "2026-05-31"
+      }
+    },
+    {
+      "removed": "student&faculty/readme.md",
+      "kept": null,
+      "reason": "Directory maintenance/access guidance, not a university source document; actual student_faculty documents and their restrictions are preserved.",
+      "removed_sha256": "d67f92bca5eb5e7f12276a549a3aadf5106d73bb2ef34623a747680e7cc33d6a"
+    }
+  ]
+}
