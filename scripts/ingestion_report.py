@@ -55,7 +55,9 @@ def consolidate_repeated_chunks(chunks):
             canonical = by_id[chunk_id]
             if ({k: v for k, v in canonical.items() if k not in position_fields}
                     != {k: v for k, v in chunk.items() if k not in position_fields}):
-                raise ValueError("Conflicting content or metadata under the same chunk ID")
+                differences = sorted(k for k in canonical.keys() | chunk.keys()
+                                     if k not in position_fields and canonical.get(k) != chunk.get(k))
+                raise ValueError(f"Conflicting content or metadata under the same chunk ID: {differences}")
             repetitions[chunk_id] += 1
         else:
             by_id[chunk_id] = chunk
@@ -103,6 +105,7 @@ def prepare(data_dir, process_file=None, documents_only=False):
         "token_estimation_method": "Sum ceil(chunk Unicode characters / 4); heuristic, not provider billing tokens",
         "chunks": None, "errors": [],
         "repeated_chunk_occurrences_omitted": 0, "same_document_repetitions": [],
+        "chunking_failures": [],
     }
     if documents_only:
         return report, []
@@ -114,28 +117,35 @@ def prepare(data_dir, process_file=None, documents_only=False):
         process_file = process_markdown_file
     chunks, seen = [], set()
     for path, source in zip(files, sources):
-        file_chunks = process_file(path)
-        if not file_chunks:
-            raise ValueError(f"Source generated no chunks: {source['relative_path']}")
-        file_chunks, repetitions = consolidate_repeated_chunks(file_chunks)
+        try:
+            file_chunks = process_file(path)
+            if not file_chunks:
+                raise ValueError("Source generated no chunks")
+            file_chunks, repetitions = consolidate_repeated_chunks(file_chunks)
+            file_ids = {chunk["chunk_id"] for chunk in file_chunks}
+            if file_ids & seen:
+                raise ValueError("Chunk ID already exists in another document")
+            for chunk in file_chunks:
+                if not isinstance(chunk.get("text"), str) or not chunk["text"].strip():
+                    raise ValueError("Empty chunk")
+                if authorization(chunk) != source["authorization"]:
+                    raise ValueError("Chunk authorization differs from source")
+        except ValueError as exc:
+            report["chunking_failures"].append({"relative_path": source["relative_path"], "failure": str(exc)})
+            continue
         if repetitions:
             report["same_document_repetitions"].append({"relative_path": source["relative_path"],
                                                        "omitted_by_chunk_id": repetitions})
             report["repeated_chunk_occurrences_omitted"] += sum(repetitions.values())
-        for chunk in file_chunks:
-            chunk_id = chunk.get("chunk_id")
-            if not chunk_id or chunk_id in seen:
-                raise ValueError(f"Missing or duplicate chunk ID: {source['relative_path']}")
-            if not isinstance(chunk.get("text"), str) or not chunk["text"].strip():
-                raise ValueError(f"Empty chunk: {source['relative_path']}")
-            if authorization(chunk) != source["authorization"]:
-                raise ValueError(f"Chunk authorization differs from source: {source['relative_path']}")
-            seen.add(chunk_id)
+        seen.update(file_ids)
         chunks.extend(file_chunks)
     report["chunks"] = len(chunks)
     report["chunks_sha256"] = hashlib.sha256(json.dumps(chunks, ensure_ascii=False).encode()).hexdigest()
     report["chunk_metadata"] = summarize_records(chunks)
     report["estimated_tokens"] = sum((len(chunk["text"]) + 3) // 4 for chunk in chunks)
+    report["chunked_documents"] = len(files) - len(report["chunking_failures"])
+    if report["chunking_failures"]:
+        report["errors"].append("chunk_validation_failed")
     if report["estimated_tokens"] >= TOKEN_BUDGET:
         report["errors"].append("estimated_tokens_at_or_above_budget")
     if report["missing_programmes"]:

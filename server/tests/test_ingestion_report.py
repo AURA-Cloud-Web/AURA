@@ -57,8 +57,11 @@ def test_metadata_only_never_imports_tokenizer_or_embedding_clients(reporter, mo
 @pytest.mark.parametrize("invalid", [[], [chunk(), chunk(text="Conflicting text")], [chunk(authorization=["public"])], [chunk(text="")]])
 def test_chunking_failures_and_access_widening_fail_closed(reporter, tmp_path, invalid):
     data = source(tmp_path)
-    with pytest.raises(ValueError):
-        reporter.prepare(data, lambda path: invalid)
+    report, chunks = reporter.prepare(data, lambda path: invalid)
+    assert report["errors"] == ["chunk_validation_failed"]
+    assert report["chunking_failures"][0]["relative_path"] == "data/curriculum.md"
+    assert report["chunked_documents"] == 0
+    assert chunks == []
 
 
 def test_missing_roles_are_rejected_before_chunking(reporter, tmp_path):
