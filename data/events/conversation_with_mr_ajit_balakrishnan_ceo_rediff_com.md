@@ -5,6 +5,7 @@ category: "Events"
 scraped_by: "Vedant Shah"
 scraped_date: "2026-08-08"
 team: "Team 3"
+authorization: ["public"]
 ---
 
 # Conversation with Mr Ajit Balakrishnan, CEO, Rediff.Com

@@ -8,6 +8,7 @@ team: "Team E"
 source_type: PDF
 pdf_name: "Policies/Seed Grant Policy"
 dedup_note: "A near-duplicate transcription of this same PDF also existed at policies/seed_grant_policy_2025.md (created 2026-08-08) and was removed in favor of this file on 2026-08-08 — this version's Annexure formats are fully expanded item-by-item rather than condensed, and both were verified to state identical facts (amounts, categories, eligibility)."
+authorization: ["public"]
 ---
 
 # Seed Grant Policy (2025)

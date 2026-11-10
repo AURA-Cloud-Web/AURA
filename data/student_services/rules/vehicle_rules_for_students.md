@@ -7,6 +7,7 @@ scraped_date: "2026-08-06"
 team: "Team D"
 source_type: "PDF"
 pdf_name: "DA-IICT_Vehicle_Rules_for_Students"
+authorization: ["public"]
 ---
 
 # Overview

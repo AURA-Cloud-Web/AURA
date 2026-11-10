@@ -7,6 +7,7 @@ scraped_date: "2026-05-31"
 team: "Team E"
 source_type: PDF
 pdf_source: "https://www.daiict.ac.in/sites/default/files/other-files/Annexure_2_Technical-Financial_Bid_Oct25.pdf"
+authorization: ["public"]
 ---
 
 # Annexure 2 — Technical & Financial Bid: Electrical Items (Oct 2025)

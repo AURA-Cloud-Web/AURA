@@ -5,6 +5,7 @@ category: "Achievements"
 scraped_by: "Dhruvam"
 scraped_date: "2026-06-01"
 team: "Team 2"
+authorization: ["public"]
 ---
 
 # Neelanshi Varia and Siddharta Ganapathi Raman — IEEE IAS Travel Grant

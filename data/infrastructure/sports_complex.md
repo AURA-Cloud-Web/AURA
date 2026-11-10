@@ -19,6 +19,7 @@ gap_fixes:
   - "Q126 – Inter-collegiate tournaments"
 reverified_date: "2026-08-06"
 reverification_note: "Sections 1-4 (Vision, Infrastructure, Coaching Programme, Tournaments) verified word-for-word against https://www.daiict.ac.in/sports-complex. Section 5 (Sports Committee & Events: Concours/DCL/Inter-Wing Tournament/Freshers' Weekend) and Section 6 (FAQ) are NOT present on the cited URL — they were not independently re-verifiable in this pass and should be treated as supplementary content from other sources (e.g. dean-students page, SBG data) rather than as scraped from daiict.ac.in/sports-complex. Recommend adding an explicit secondary_sources field once those claims (esp. DCL, Inter-Wing Tournament, Freshers' Weekend, and the named committee convener/deputy) are re-confirmed."
+authorization: ["public"]
 ---
 
 # Sports Complex – Dhirubhai Ambani University (DAU)

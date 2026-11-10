@@ -1,3 +1,6 @@
+---
+authorization: ["superadmin"]
+---
 # Lab/Tutorial Timetable — All Electives (Autumn 2026-27)
 
 Source: official DAU Autumn 2026-27 Lab/Tutorial timetable. Covers BTech electives, the RAS minor, and MTech/MSc electives — pooled here rather than split per branch, since electives are cross-cohort by nature.

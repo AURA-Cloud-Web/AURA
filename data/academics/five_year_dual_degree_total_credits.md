@@ -6,6 +6,7 @@ synthesis_date: "2026-07-05"
 source_documents:
   - "data/academics/academic_policy_five-year_dual_degree_program.md"
   - "data/academics/academic_policy_year_dual_degree_btech_and_mtech.md"
+authorization: ["superadmin"]
 ---
 
 # Five-Year Dual Degree (B.Tech + M.Tech ICT) – Total Credits Required

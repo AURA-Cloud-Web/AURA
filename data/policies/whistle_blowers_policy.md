@@ -8,6 +8,7 @@ source_type: PDF
 pdf_name: "Whistle-Blowers-Policy.pdf"
 parent_page: "https://www.daiict.ac.in/policies"
 effective_date: "2024-12-31"
+authorization: ["public"]
 ---
 
 # Whistle Blowers Policy

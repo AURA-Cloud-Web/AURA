@@ -9,6 +9,7 @@ pdf_name: "6.1.1_Vision-Mission-Strategic-Plan.pdf"
 parent_page: "https://www.daiict.ac.in/policies"
 document_date: "2022-08-02"
 note: "This is a long (50+ page) strategic planning document dated August 2022, still linked as the current version on the live /policies page. Summarized below rather than reproduced in full; the full text covers deep-space/satellite research verticals (Appendix) in much greater technical detail than summarized here."
+authorization: ["public"]
 ---
 
 # Vision, Mission and Strategic Plan (DAIICT, Aug 2022)

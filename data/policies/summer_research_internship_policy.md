@@ -8,6 +8,7 @@ source_type: PDF
 pdf_name: "Summer-Research-Internship-Policy_DAU.pdf"
 parent_page: "https://www.daiict.ac.in/policies"
 extraction_note: "Source PDF is a lightly-garbled OCR scan (some bullet/heading characters didn't extract cleanly); facts below were reconstructed by reading through the OCR noise and cross-checking figures for consistency. Recommend a follow-up re-scrape once/if a cleaner text version becomes available."
+authorization: ["public"]
 ---
 
 # Summer Research Internship (SRI) Policy

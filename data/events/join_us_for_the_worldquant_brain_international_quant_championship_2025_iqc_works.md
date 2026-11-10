@@ -5,6 +5,7 @@ category: "Events"
 scraped_by: "Dhruvam"
 scraped_date: "2026-06-01"
 team: "Team 2"
+authorization: ["public"]
 ---
 
 # Join us for the WorldQuant BRAIN International Quant Championship 2025 (IQC) Workshop

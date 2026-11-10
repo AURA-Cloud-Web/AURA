@@ -7,6 +7,7 @@ scraped_date: "2026-05-31"
 team: "Team E"
 source_type: PDF
 pdf_source: "https://daiict.ac.in/sites/default/files/other-files/FSSAI-Campus-Certificate-DAIICT_2025.pdf"
+authorization: ["public"]
 ---
 
 # FSSAI Campus Certificate — DAIICT 2025

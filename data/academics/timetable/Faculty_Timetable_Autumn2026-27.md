@@ -1,3 +1,6 @@
+---
+authorization: ["superadmin"]
+---
 # Dhirubhai Ambani University
 ## Lecture Time-Table (Autumn '2026-27) — Faculty-wise View
 

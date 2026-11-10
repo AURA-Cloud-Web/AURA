@@ -8,6 +8,7 @@ scraped_by: "Om Patel"
 scraped_date: "2026-06-10"
 team: "Team E"
 source_type: "Web"
+authorization: ["public"]
 ---
 
 # Sports Facility Usage Policy

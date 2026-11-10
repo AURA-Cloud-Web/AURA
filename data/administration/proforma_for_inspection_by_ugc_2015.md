@@ -7,6 +7,7 @@ scraped_date: "2026-05-31"
 team: "Team E"
 source_type: PDF
 pdf_source: "https://www.daiict.ac.in/sites/default/files/UGCproforma-30Dec2015.pdf"
+authorization: ["public"]
 ---
 
 # Proforma for Inspection by UGC — 2015

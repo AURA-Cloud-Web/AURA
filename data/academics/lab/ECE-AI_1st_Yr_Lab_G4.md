@@ -1,3 +1,6 @@
+---
+authorization: ["superadmin"]
+---
 # Lab/Tutorial Timetable — B.Tech ECE-AI — 1st Year, Group G4 (Autumn 2026-27)
 
 Source: official DAU Autumn 2026-27 Lab/Tutorial timetable.

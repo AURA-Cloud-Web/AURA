@@ -5,6 +5,7 @@ synthesized_by: "Knowledge Gap Fix"
 synthesis_date: "2026-07-05"
 source_documents:
   - "data/academics/academic_policy_requirements_ph_d_program_hss_and_design_wef_2024_25_as_of_july_2024.md"
+authorization: ["superadmin"]
 ---
 
 # Humanities & Social Sciences (HSS) PhD Regulations – Last Update Date

@@ -7,7 +7,7 @@ authored_by: "AURA KB Team"
 authored_date: "2026-07-08"
 reverified_date: "2026-08-06"
 reverified_against: "https://www.daiict.ac.in/academic-council (live fetch, membership list corrected)"
-authorisation: ["student", "faculty"]
+authorization: ["faculty", "student"]
 ---
 
 # Academic Council — DA-IICT / DAU

@@ -6,6 +6,7 @@ scraped_by: "Claude (rescrape)"
 scraped_date: "2026-08-07"
 team: "Team D"
 note: "Anti-Ragging Committee Details 2026-27 PDF verified directly from user-provided upload."
+authorization: ["public"]
 ---
 
 # Overview

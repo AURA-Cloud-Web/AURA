@@ -5,6 +5,7 @@ synthesized_by: "Knowledge Gap Fix"
 synthesis_date: "2026-07-05"
 source_documents:
   - "data/academics/accreditation/iqac_v2.md"
+authorization: ["superadmin"]
 ---
 
 # IQAC Member Appointment Authority at DAU

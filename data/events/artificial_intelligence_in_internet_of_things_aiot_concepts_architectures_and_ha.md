@@ -5,6 +5,7 @@ category: "Events"
 scraped_by: "Dhruvam"
 scraped_date: "2026-06-01"
 team: "Team 2"
+authorization: ["public"]
 ---
 
 # Artificial Intelligence in Internet of Things (AIoT): Concepts, Architectures, and Hands-o…

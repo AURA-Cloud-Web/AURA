@@ -8,6 +8,7 @@ team: "Team E"
 source_type: PDF
 pdf_source: "https://www.daiict.ac.in/sites/default/files/other-files/Intent-for-Proposal_IFP.pdf"
 pdf_name: "Courses Through CEP & AIP/IFP pdf"
+authorization: ["public"]
 ---
 
 # Courses Through CEP & AIP/IFP pdf

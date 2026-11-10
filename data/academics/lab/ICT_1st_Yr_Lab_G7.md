@@ -1,3 +1,6 @@
+---
+authorization: ["superadmin"]
+---
 # Lab/Tutorial Timetable — B.Tech ICT — 1st Year, Group G7 (Autumn 2026-27)
 
 Source: official DAU Autumn 2026-27 Lab/Tutorial timetable.

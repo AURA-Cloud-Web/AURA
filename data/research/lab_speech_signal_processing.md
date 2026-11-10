@@ -2,7 +2,7 @@
 title: "Speech Signal Processing Lab"
 category: "Research"
 source: "research_areas/communications_and_signal_processing.md (scraped 2026-06-01)"
-authorisation: ["student", "faculty"]
+authorization: ["faculty", "student"]
 ---
 
 # Speech Signal Processing Lab — DA-IICT / DAU

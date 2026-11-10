@@ -1,3 +1,6 @@
+---
+authorization: ["superadmin"]
+---
 # Lab/Tutorial Timetable — B.Tech CS-AI — 1st Year, Group G5 (Autumn 2026-27)
 
 Source: official DAU Autumn 2026-27 Lab/Tutorial timetable.

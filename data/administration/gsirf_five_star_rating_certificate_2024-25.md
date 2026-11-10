@@ -7,6 +7,7 @@ scraped_date: "2026-05-31"
 team: "Team E"
 source_type: PDF
 pdf_source: "https://daiict.ac.in/sites/default/files/other-files/GSIRF_2024-2025_Certificate.pdf"
+authorization: ["public"]
 ---
 
 # GSIRF Five Star Rating Certificate — 2024-25

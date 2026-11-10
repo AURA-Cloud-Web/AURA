@@ -7,6 +7,7 @@ scraped_date: "2026-05-31"
 team: "Team E"
 source_type: PDF
 pdf_source: "https://daiict.ac.in/sites/default/files/other-files/CoE-Certificate.pdf"
+authorization: ["public"]
 ---
 
 # Centre of Excellence (CoE) Certificate

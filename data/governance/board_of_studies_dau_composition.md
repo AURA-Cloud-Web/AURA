@@ -6,6 +6,7 @@ synthesis_date: "2026-07-05"
 source_documents:
   - "data/academics/board_of_studies.md"
   - "data/faculty/boards_of_studies_v2.md"
+authorization: ["superadmin"]
 ---
 
 # DAU Board of Studies – Official Composition and Total Member Count

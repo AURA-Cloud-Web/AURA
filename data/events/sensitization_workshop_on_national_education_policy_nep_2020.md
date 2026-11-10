@@ -5,6 +5,7 @@ category: "Events"
 scraped_by: "Om Patel"
 scraped_date: "2026-08-09"
 team: "Team E"
+authorization: ["public"]
 ---
 
 # Sensitization Workshop on National Education Policy (NEP) 2020

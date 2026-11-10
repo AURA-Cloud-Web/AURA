@@ -5,7 +5,7 @@ category: "Academics"
 scraped_by: "Khushi Gandhi"
 scraped_date: "2026-08-09"
 team: "Team A"
-authorization: ["guest"]
+authorization: ["public"]
 ---
 
 # Overview

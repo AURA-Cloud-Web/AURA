@@ -7,6 +7,7 @@ scraped_date: "2026-05-31"
 team: "Team E"
 source_type: PDF
 pdf_source: "https://www.daiict.ac.in/sites/default/files/other-files/NAAC_Cycle-2_SSR_Submitted_2023.pdf"
+authorization: ["public"]
 ---
 
 # NAAC Cycle-2 Self Study Report (SSR), Submitted 2023

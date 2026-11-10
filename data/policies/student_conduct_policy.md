@@ -8,6 +8,7 @@ scraped_by: "Om Patel"
 scraped_date: "2026-06-10"
 team: "Team E"
 source_type: "Web"
+authorization: ["public"]
 ---
 
 # Student Code of Conduct — Campus Behaviour, Dress Code, and Social Media

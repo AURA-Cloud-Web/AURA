@@ -9,6 +9,7 @@ scraped_date: "2026-05-31"
 team: "Team E"
 source_type: PDF
 pdf_name: "SOP-Healthcare-Facilities-and-Medical-Emergencies.pdf"
+authorization: ["public"]
 ---
 
 # SOP - Healthcare Facilities and Medical Emergencies

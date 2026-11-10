@@ -7,6 +7,7 @@ scraped_date: "2026-05-31"
 team: "Team E"
 source_type: PDF
 pdf_source: "https://www.daiict.ac.in/sites/default/files/other-files/Tender-EE2526008_High-Performance-Computing-R.01_11-12-25.pdf"
+authorization: ["public"]
 ---
 
 # Tender EE2526008 — High Performance Computing (HPC) Cluster

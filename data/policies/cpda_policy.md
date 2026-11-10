@@ -9,6 +9,7 @@ pdf_name: "CPDA_Policy.pdf"
 parent_page: "https://www.daiict.ac.in/policies"
 effective_date: "2026-01-01"
 status: "FULL TEXT — transcribed from scanned PDF (no text layer). Signed Dr. G. Venkatesh (Director, School of Technology) and T. Bandyopadhyay (Director General). Supersedes the Conference Travel Support Policy dated 15 May 2024."
+authorization: ["public"]
 ---
 
 # Cumulative Professional Development Allowance (CPDA) Policy

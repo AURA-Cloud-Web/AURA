@@ -5,6 +5,7 @@ category: "Events"
 scraped_by: "Dhruvam"
 scraped_date: "2026-06-01"
 team: "Team 2"
+authorization: ["public"]
 ---
 
 # Silver Jubilee Celebrations and Alumni Reunion: Honouring 25 Years of Excellence of DAU

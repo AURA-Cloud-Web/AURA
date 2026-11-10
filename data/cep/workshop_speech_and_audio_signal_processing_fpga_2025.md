@@ -8,6 +8,7 @@ source_type: PDF
 pdf_name: "Workshop-on-Speech-and-Audio-Signal-Processing-using-FPGA_Course-Outline_2025.pdf"
 parent_page: "https://www.daiict.ac.in/courses-through-aip-cep"
 related_document: "Schedule_2_Workshop-on-Speech-and-Audio-Processing-using-FPGA-2025.pdf (detailed day-by-day schedule, same workshop)"
+authorization: ["public"]
 ---
 
 # Workshop on "Speech and Audio Signal Processing using FPGA"

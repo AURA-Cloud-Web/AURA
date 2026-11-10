@@ -8,6 +8,7 @@ source_type: PDF
 pdf_name: "Plagiarism-Prevention-Framework_rev1-Director-2-EDITEDMM-1.pdf"
 parent_page: "https://www.daiict.ac.in/policies"
 status: "FULL TEXT — transcribed from scanned PDF (no text layer), approved by Board of Governors, signed by K.S. Dasgupta"
+authorization: ["public"]
 ---
 
 # Academic Integrity Policy

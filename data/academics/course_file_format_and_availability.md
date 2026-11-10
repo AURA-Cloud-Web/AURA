@@ -7,7 +7,7 @@ scraped_date: "2026-08-04"
 team: "Team E"
 source_type: PDF
 pdf_name: "Annual Quality Assurance Report 2020-21"
-authorization: ["guest"]
+authorization: ["public"]
 ---
 
 # Course File Format and Availability

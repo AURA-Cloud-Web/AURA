@@ -5,6 +5,7 @@ category: "Events"
 scraped_by: "Dhruvam"
 scraped_date: "2026-08-08"
 team: "Team 2"
+authorization: ["public"]
 ---
 
 # Book talk by Dr. Janaki Srinivasan (IIIT Bangalore) about her recent book, The Political Lives of Information

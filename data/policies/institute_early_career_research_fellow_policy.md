@@ -9,6 +9,7 @@ pdf_name: "Institute-Early-Career-Research-Fellow-Policy.pdf"
 parent_page: "https://www.daiict.ac.in/policies"
 effective_date: "2026-01-01"
 status: "FULL TEXT — transcribed from scanned PDF (no text layer). Signed Dr. G. Venkatesh (Director, School of Technology) and T. Bandyopadhyay (Director General)."
+authorization: ["public"]
 ---
 
 # Institute Early Career Research Fellow

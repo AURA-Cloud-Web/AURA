@@ -8,6 +8,7 @@ source_type: PDF
 pdf_name: "PIAAC-2025.pdf"
 parent_page: "https://www.daiict.ac.in/placements"
 note: "This PDF is linked as a 'Download' button under the PIAAC section of the Placement Cell page but was never previously scraped into the KB as its own document."
+authorization: ["public"]
 ---
 
 # Placements and Internship Affairs Action Committee (PIAAC)

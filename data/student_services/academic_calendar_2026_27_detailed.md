@@ -6,7 +6,7 @@ scraped_by: "Squad D Scraper"
 scraped_date: "2026-08-09"
 team: "Squad D"
 source_file: " Academic Calendar.docx"
-authorization: ["guest"]
+authorization: ["public"]
 ---
 
 # Academic Calendar 2026-27

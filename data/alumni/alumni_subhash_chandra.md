@@ -1,3 +1,6 @@
+---
+authorization: ["superadmin"]
+---
 title: "Subhash Chandra" url: "https://alumni.dau.edu.in/alumni_subhash_chandra.md" category: "Alumni Profile" scraped_by: "AI Agent" scraped_date: "2026-07-08" team: "Alumni Team"
 # Subhash Chandra
 

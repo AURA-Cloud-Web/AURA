@@ -7,6 +7,7 @@ scraped_date: "2026-06-01"
 team: "Team A"
 reverified_date: "2026-08-06"
 reverification_status: "CONTENT NOT VERIFIABLE — see note"
+authorization: ["public"]
 ---
 
 # Overview

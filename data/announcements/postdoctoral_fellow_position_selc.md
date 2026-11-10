@@ -7,6 +7,7 @@ scraped_date: "2026-05-30"
 team: "Team D"
 reverified_date: "2026-08-16"
 status: "EXPIRED — application deadline (20 May 2026) has passed"
+authorization: ["public"]
 ---
 
 # ⚠️ This job posting has expired

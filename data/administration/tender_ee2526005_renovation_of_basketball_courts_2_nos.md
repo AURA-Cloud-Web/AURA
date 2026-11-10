@@ -7,6 +7,7 @@ scraped_date: "2026-05-31"
 team: "Team E"
 source_type: PDF
 pdf_source: "https://www.daiict.ac.in/sites/default/files/other-files/Tender-Renovation-of-Basketball-Courts_TandC_07-08-25.pdf"
+authorization: ["public"]
 ---
 
 # Tender EE2526005 — Renovation of Basketball Courts (2 Nos.)

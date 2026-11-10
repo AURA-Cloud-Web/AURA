@@ -7,6 +7,7 @@ scraped_date: "2026-08-06"
 team: "Team D"
 source_type: "PDF"
 pdf_name: "Hostel-Rules-and-Regulations"
+authorization: ["public"]
 ---
 
 # Overview

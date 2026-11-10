@@ -1,3 +1,6 @@
+---
+authorization: ["superadmin"]
+---
 # Lab/Tutorial Timetable — B.Tech MNC — 1st Year, Group G8 (Autumn 2026-27)
 
 Source: official DAU Autumn 2026-27 Lab/Tutorial timetable.

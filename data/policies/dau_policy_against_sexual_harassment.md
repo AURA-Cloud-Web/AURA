@@ -8,6 +8,7 @@ source_type: PDF
 pdf_name: "DAU-Policy-against-Sexual-Harassment_2026.pdf"
 parent_page: "https://www.daiict.ac.in/policies"
 note: "This policy was listed on the live /policies page but had never been scraped into the KB at all before this pass. It governs the Internal Complaints Committee (ICC) — see also governance/internal_complaints_committee_tor.md for the ICC's specific composition."
+authorization: ["public"]
 ---
 
 # DAU Policy against Sexual Harassment (2026)

@@ -8,6 +8,7 @@ source_type: PDF
 pdf_name: "Workshop-on-Arduino-and-FPGA_Course-Outline_2025.pdf"
 parent_page: "https://www.daiict.ac.in/courses-through-aip-cep"
 status: "LINK CONFIRMED LIVE — full text not yet re-extracted"
+authorization: ["public"]
 ---
 
 # Workshop on "Arduino and FPGA Based Embedded System Design"

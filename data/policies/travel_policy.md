@@ -8,6 +8,7 @@ source_type: PDF
 pdf_name: "Travel-Policy.pdf"
 parent_page: "https://www.daiict.ac.in/policies"
 effective_date: "2025-12-01"
+authorization: ["public"]
 ---
 
 # Policy on Reimbursement of Travel-related Expenses

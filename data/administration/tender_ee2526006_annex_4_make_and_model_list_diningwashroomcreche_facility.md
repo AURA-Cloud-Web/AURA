@@ -7,6 +7,7 @@ scraped_date: "2026-05-31"
 team: "Team E"
 source_type: PDF
 pdf_source: "https://www.daiict.ac.in/sites/default/files/other-files/Tender-No-EE2526006-Annex-4-Make-and-Model_Dining-Washroom-Creche-Room_26-09-25.pdf"
+authorization: ["public"]
 ---
 
 # Tender EE2526006 — Annex 4 Make and Model List (Dining/Washroom/Crèche Facility)

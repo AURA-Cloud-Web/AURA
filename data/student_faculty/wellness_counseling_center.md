@@ -4,7 +4,7 @@ category: "Student Welfare"
 source: "dean_students_v2.md (scraped 2026-06-10) + hostel_management_committee_1.md + sbg_team_other_important_committees.md (scraped 2026-07-04)"
 authored_by: "AURA KB Team"
 authored_date: "2026-07-08"
-authorisation: ["student", "faculty"]
+authorization: ["faculty", "student"]
 ---
 
 # Wellness, Counseling & Student Safety — DA-IICT / DAU

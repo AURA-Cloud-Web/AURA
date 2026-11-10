@@ -6,6 +6,7 @@ scraped_by: "Om Patel"
 scraped_date: "2026-05-31"
 team: "Team E"
 
+authorization: ["public"]
 ---
 
 ## Institutional Achievements

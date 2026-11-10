@@ -7,6 +7,7 @@ scraped_date: "2026-05-31"
 team: "Team E"
 source_type: PDF
 pdf_source: "https://daiict.ac.in/sites/default/files/other-files/COE_Notification_28-April-2025.pdf"
+authorization: ["public"]
 ---
 
 # CoE Notification — 28 April 2025

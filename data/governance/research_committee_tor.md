@@ -4,7 +4,7 @@ category: "Governance"
 source: "research_dean_s_office.md (scraped 2026-06-01) + Committees_T&R_2024-25_updated.pdf"
 authored_by: "AURA KB Team"
 authored_date: "2026-07-08"
-authorisation: ["student", "faculty"]
+authorization: ["faculty", "student"]
 ---
 
 # Dean (Research) Office & Research Committees — DA-IICT / DAU

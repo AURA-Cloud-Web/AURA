@@ -6,6 +6,7 @@ scraped_by: "Pushkar"
 scraped_date: "2026-08-09"
 team: "Team A"
 note: "This file was substantially rewritten during audit (2026-08-09). The prior version contained fabricated data (invented staff contacts, incorrect seat counts, incorrect fees, and unverifiable JEE cutoff figures) that did not match any real DA-IICT/DAU source page. Content below is cross-verified against the corresponding scraped admissions pages in this same dataset (undergraduate_admissions_all_india_category.md, undergraduate_admissions_gujarat_category.md, undergraduate_admissions_nri_and_foreign_national_category.md, and the BS-MS admissions files)."
+authorization: ["public"]
 ---
 
 # UG Admissions 2026-27: Comprehensive Data & Guidelines

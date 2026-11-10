@@ -10,6 +10,7 @@ source_type: PDF
 pdf_name: "An-Incentive-Policy-for-Faculty-Research-Publications_aug25.pdf"
 document_date: "2025-12-24"
 cleanup_note: "The original OCR transcription had a garbled per-publication award table (illegible amounts) and a garbled signature line. Reformatted for readability below; the two specific per-publication award amounts (Category I and Category II) could NOT be confidently reconstructed from the OCR noise and are marked [AMOUNT UNCLEAR] rather than guessed — recommend re-scraping this PDF directly (via image upload, as was done for other policies in this pass) to confirm those two figures. Everything else was legible and is preserved faithfully. Complementary to research/faculty_research_publication_incentive.md, which is the live award-recipients listing rather than the policy text itself — both are kept, they're not duplicates of each other."
+authorization: ["public"]
 ---
 
 # An Incentive Policy for Faculty Research Publications

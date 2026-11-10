@@ -1,3 +1,6 @@
+---
+authorization: ["superadmin"]
+---
 title: "Ananya Sen" url: "https://alumni.dau.edu.in/alumni_ananya_sen.md" category: "Alumni Profile" scraped_by: "AI Agent" scraped_date: "2026-07-08" team: "Alumni Team"
 # Ananya Sen
 

@@ -9,6 +9,7 @@ pdf_name: "E-Governance_Policy.pdf"
 parent_page: "https://www.daiict.ac.in/policies"
 document_period: "From 2017-18"
 status: "FULL TEXT — transcribed from scanned PDF (no text layer). Signed K.S. Dasgupta."
+authorization: ["public"]
 ---
 
 # E-Governance Policy (From 2017-18)

@@ -4,7 +4,7 @@ category: "Committees"
 scraped_by: "Antigravity"
 scraped_date: "2026-07-04"
 team: "Scraping Team"
-authorisation: ["student", "faculty"]
+authorization: ["faculty", "student"]
 ---
 
 # Synapse '26 — Event Descriptions

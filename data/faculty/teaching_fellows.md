@@ -5,7 +5,7 @@ category: "Faculty"
 scraped_by: "Madhav Thesiya"
 scraped_date: "2026-08-10"
 team: "Team D"
-authorization: ["guest"]
+authorization: ["public"]
 ---
 
 # Teaching Fellows

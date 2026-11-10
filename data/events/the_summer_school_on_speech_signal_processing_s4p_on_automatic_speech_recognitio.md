@@ -5,6 +5,7 @@ category: "Events"
 scraped_by: "Dhruvam"
 scraped_date: "2026-06-01"
 team: "Team 2"
+authorization: ["public"]
 ---
 
 # The Summer School on Speech Signal Processing (S4P) on Automatic Speech Recognition at DA-…

@@ -7,6 +7,7 @@ scraped_date: "2026-05-31"
 team: "Team E"
 source_type: PDF
 pdf_source: "https://www.daiict.ac.in/sites/default/files/other-files/Washroom-facility-Faculty-Staff-Dining-Hall_Creche_Admin-Store-TandC_26-09-25.pdf"
+authorization: ["public"]
 ---
 
 # Washroom Facility (Faculty & Staff Dining Hall, Crèche & Admin Store) — Terms & Conditions

@@ -5,6 +5,7 @@ synthesized_by: "Knowledge Gap Fix"
 synthesis_date: "2026-07-05"
 source_documents:
   - "data/academics/academic_areas.md"
+authorization: ["superadmin"]
 ---
 
 # Total Number of Academic Areas in Engineering Departments at DAU

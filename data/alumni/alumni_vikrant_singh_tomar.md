@@ -1,3 +1,6 @@
+---
+authorization: ["superadmin"]
+---
 title: "Vikrant Singh Tomar" url: "https://alumni.dau.edu.in/alumni_vikrant_singh_tomar.md" category: "Alumni Profile" scraped_by: "AI Agent" scraped_date: "2026-07-08" team: "Alumni Team"
 # Vikrant Singh Tomar
 

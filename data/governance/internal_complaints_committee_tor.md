@@ -4,7 +4,7 @@ category: "Governance"
 source: "Committees_T&R_2024-25_updated.pdf (DA-IICT, 15 June 2024)"
 authored_by: "AURA KB Team"
 authored_date: "2026-07-08"
-authorisation: ["student", "faculty"]
+authorization: ["faculty", "student"]
 ---
 
 # Internal Complaints Committee (ICC) — DA-IICT / DAU

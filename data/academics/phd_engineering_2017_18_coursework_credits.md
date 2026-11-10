@@ -6,6 +6,7 @@ synthesis_date: "2026-07-05"
 effective_year: "2017-18"
 source_documents:
   - "data/academics/14.Academic-Requirements_PhD_wef_2017-18_v2.md"
+authorization: ["superadmin"]
 ---
 
 # PhD Engineering (2017-18) – Coursework Credit Requirements (Explicit Summary)
