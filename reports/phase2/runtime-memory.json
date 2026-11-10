@@ -1,0 +1,92 @@
+{
+  "status": "passed",
+  "limit_bytes": 471859200,
+  "memory_stages": [
+    {
+      "stage": "migrated",
+      "VmHWM": 26591232,
+      "VmRSS": 26591232,
+      "memory.current": 11370496,
+      "memory.peak": 11370496,
+      "anon": 10280960,
+      "file": 4096,
+      "slab": 535056
+    },
+    {
+      "stage": "api_imported",
+      "VmHWM": 121671680,
+      "VmRSS": 121671680,
+      "memory.current": 90714112,
+      "memory.peak": 90714112,
+      "anon": 86298624,
+      "file": 4096,
+      "slab": 3960432
+    },
+    {
+      "stage": "before_bm25",
+      "VmHWM": 163155968,
+      "VmRSS": 163155968,
+      "memory.current": 127213568,
+      "memory.peak": 127213568,
+      "anon": 120791040,
+      "file": 57344,
+      "slab": 5462208
+    },
+    {
+      "stage": "after_bm25",
+      "VmHWM": 467070976,
+      "VmRSS": 372924416,
+      "memory.current": 337395712,
+      "memory.peak": 432037888,
+      "anon": 330555392,
+      "file": 57344,
+      "slab": 5462208
+    },
+    {
+      "stage": "before_entity",
+      "VmHWM": 467070976,
+      "VmRSS": 375046144,
+      "memory.current": 339230720,
+      "memory.peak": 432037888,
+      "anon": 332500992,
+      "file": 57344,
+      "slab": 5555120
+    },
+    {
+      "stage": "after_entity",
+      "VmHWM": 467070976,
+      "VmRSS": 399736832,
+      "memory.current": 364027904,
+      "memory.peak": 432037888,
+      "anon": 357187584,
+      "file": 57344,
+      "slab": 5554136
+    },
+    {
+      "stage": "graph_ready",
+      "VmHWM": 467070976,
+      "VmRSS": 404094976,
+      "memory.current": 368746496,
+      "memory.peak": 432037888,
+      "anon": 361545728,
+      "file": 57344,
+      "slab": 5558104
+    },
+    {
+      "stage": "document_served",
+      "VmHWM": 467070976,
+      "VmRSS": 406065152,
+      "memory.current": 370319360,
+      "memory.peak": 432037888,
+      "anon": 363122688,
+      "file": 57344,
+      "slab": 5577520
+    }
+  ],
+  "startup_seconds": 40.1,
+  "chunks": 27638,
+  "document_status": 200,
+  "peak_bytes": 432037888,
+  "peak_mib": 412.02,
+  "elapsed_seconds": 50.102
+}

@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | **Phase 2 corpus ingested once and vector count verified.** Uploaded metadata/runtime verification is in progress; the live baseline still needs separate quota approval. Sections 15–16 record evidence |
+| Status | **Phase 2 corpus ingested once, count verified and constrained runtime passed.** The live baseline still needs separate quota approval. Sections 15–16 record evidence |
 | Code analysed | `main` at `18b4596`, plus Parth's unmerged `origin/parth/uploaded-rag-fixes` (`6d64212`) |
 | Written | 2026-11-09 |
 | Audience | Any developer or AI coding agent, with no earlier context |
@@ -128,7 +128,7 @@ Collect these before Phase 1. Everything is free. Store values in a password man
 | `AUTH_DB_URL` | Supabase > **Connect** > **Session pooler**. Replace the password placeholder. Append `?sslmode=require`. It looks like `postgresql://postgres.<ref>:<password>@<...>.pooler.supabase.com:5432/postgres` | Render, GitHub | Yes | Need |
 | `REDIS_URL` | Upstash > database > TCP `rediss://` URL | Render | Yes | Need |
 | `PINECONE_API_KEY` | Pinecone > API Keys | Render, GitHub | Yes | Fresh GitHub secret verified by approved index setup; Render pending |
-| `PINECONE_INDEX` | The value `aura` | Render, GitHub | Yes | New index created and verified empty; workflows set name directly; Render pending |
+| `PINECONE_INDEX` | The value `aura` | Render, GitHub | Yes | Approved ingestion verified 27,638 vectors; workflows set name directly; Render pending |
 | `PINECONE_INDEX_HOST` | Pinecone > index page > Host | Render, GitHub | Yes | Fresh GitHub secret verified by ingestion preflight; Render pending |
 | `GROQ_API_KEY` | console.groq.com > API Keys | Render, GitHub | Yes | Fresh GitHub secret name confirmed; provider validity untested; Render pending |
 | `GOOGLE_CLIENT_ID` | Google Cloud > APIs & Services > Credentials > OAuth client (Web). Redirect URI: `https://<your-vercel-url>/api/auth/callback/google`. Prefer an **Internal** consent screen on DAU's Workspace; a university admin may need to do this, otherwise apps in testing are limited to 100 users | Vercel | Yes for student login | Need |
@@ -738,5 +738,7 @@ Approved setup verification `https://github.com/ParthAgrawal-07/AURA/actions/run
 The owner saved the fresh Host and Groq key directly in GitHub; a names-only check confirmed all three provider secrets. The owner then explicitly approved **one ingestion only**, with the live Groq baseline waiting for separate approval. Run `https://github.com/ParthAgrawal-07/AURA/actions/runs/42809408814` succeeded: **27,638 Pinecone vectors = 27,638 metadata records**, covering all 1,675 documents. The recorded estimate remains 3,217,271 tokens (not an actual provider billing-token measurement); 317 embedding SDK invocations include retries. No second ingestion was started.
 
 The exact generated `metadata.json` and `entity_index.json` are included with `git add -f`, with no embeddings array. `reports/phase2/ingestion-result.json` preserves the successful count proof. Every record carries the hosted model and corpus version `1`; `render.yaml` now sets `AURA_CORPUS_VERSION=1` for the launch deployment. Actual Render deployment is still a later task. **23 local artifact/layout/contract/CI tests passed**, checking uploaded snapshot hash, unchanged source fingerprint, unique IDs, access labels, complete document adjacency, entity references, matching counts/version, and no tracked embeddings array. The existing memory workflow now checks the committed ingestion artifacts, rather than replacing them with separately generated chunks; the constrained CI image check is next.
+
+Constrained runtime CI `https://github.com/ParthAgrawal-07/AURA/actions/runs/42812395141` on `23883f8` passed **62 regression tests and all four fresh-database jobs**. Using the actual committed 27,638 uploaded records, the image peaked at **412.02 MiB**, below the 450 MiB target, and started in **40.1 seconds** with a 512 MiB memory limit and 0.1 CPU. The packaged document endpoint returned HTTP 200. This check used disposable services and no provider credentials, embeddings or uploads; it is not a Render deployment. Evidence: `reports/phase2/runtime-memory.json` and `runtime-corpus.json`.
 
 During the run, the owner requested an actual progress count. The read-only inspection path now reports stored vector counts without changing the index, and its CI concurrency is separate from ingestion so it can run alongside the upload. The selected local setup/uploader/workflow suite passed 67 tests. Inspection run `42811378769` succeeded after the upload completed. P2-7 remains unrun; Phase 2's complete exit condition still requires the live baseline.
