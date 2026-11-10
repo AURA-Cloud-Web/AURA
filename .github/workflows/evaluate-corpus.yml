@@ -15,6 +15,10 @@ on:
         description: Only three single questions once; does not complete the baseline
         type: boolean
         default: false
+      resume_run_id:
+        description: Prior matching baseline batch containing a saved checkpoint
+        type: string
+        default: ""
   workflow_call:
     inputs:
       ingestion_run_id:
@@ -26,6 +30,9 @@ on:
       smoke_only:
         type: boolean
         default: false
+      resume_run_id:
+        type: string
+        default: ""
     secrets:
       PINECONE_API_KEY:
         required: false
@@ -65,6 +72,13 @@ jobs:
           server/tests/test_launch_baseline.py server/tests/test_answer_quality.py
           server/tests/test_ingestion_workflow.py server/tests/test_render_image.py
           server/rag/pipeline/tests/test_inference_router.py
+          server/rag/pipeline/tests/test_unicode_citations.py
+          server/rag/pipeline/tests/test_citation_filtering.py
+          server/rag/pipeline/tests/test_answer_generator_budget.py
+          server/rag/pipeline/tests/test_generator_multi_question.py
+          server/tests/test_launch_evidence.py server/tests/test_launch_pacing.py
+      - name: Preview evaluation budget without provider calls
+        run: python server/rag/eval/launch_baseline.py --output /tmp/evaluation-preview.json
   baseline:
     if: inputs.approval != ''
     needs: validate
@@ -86,6 +100,7 @@ jobs:
       AURA_UNICODE_CITATIONS: "true"
       LLM_PROVIDER_ORDER: groq
       GROQ_MODEL: openai/gpt-oss-120b
+      AURA_EVAL_INGESTION_RUN_ID: ${{ inputs.ingestion_run_id }}
       PYTHONPATH: ${{ github.workspace }}/server:${{ github.workspace }}/server/rag
     steps:
       - uses: actions/checkout@v4
@@ -93,6 +108,7 @@ jobs:
         run: |
           if [ "$SMOKE_ONLY" = "true" ]; then
             test "$OWNER_APPROVAL" = RUN_BASELINE_SMOKE_3_TURNS
+            test -z "$RESUME_RUN_ID"
           else
             test "$OWNER_APPROVAL" = RUN_BASELINE_180_TURNS
           fi
@@ -101,6 +117,7 @@ jobs:
           OWNER_APPROVAL: ${{ inputs.approval }}
           INGESTION_RUN_ID: ${{ inputs.ingestion_run_id }}
           SMOKE_ONLY: ${{ inputs.smoke_only }}
+          RESUME_RUN_ID: ${{ inputs.resume_run_id }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
@@ -111,15 +128,25 @@ jobs:
           path: server/rag/pipeline/vector_store/
           run-id: ${{ inputs.ingestion_run_id }}
           github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        if: inputs.resume_run_id != ''
+        with:
+          name: corpus-baseline
+          path: phase2-resume/
+          run-id: ${{ inputs.resume_run_id }}
+          github-token: ${{ github.token }}
       - name: Run the approved public RAG evaluation (no judge model)
+        timeout-minutes: 90
         run: |
           args=()
           if [ "$SMOKE_ONLY" = "true" ]; then args+=(--smoke); fi
+          if [ -n "$RESUME_RUN_ID" ]; then args+=(--resume phase2-resume/baseline.json); fi
           python server/rag/eval/launch_baseline.py --run --approval "$OWNER_APPROVAL" "${args[@]}" \
             --output phase2-evaluation/baseline.json
         env:
           OWNER_APPROVAL: ${{ inputs.approval }}
           SMOKE_ONLY: ${{ inputs.smoke_only }}
+          RESUME_RUN_ID: ${{ inputs.resume_run_id }}
           PINECONE_API_KEY: ${{ secrets.PINECONE_API_KEY }}
           PINECONE_INDEX_HOST: ${{ secrets.PINECONE_INDEX_HOST }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}

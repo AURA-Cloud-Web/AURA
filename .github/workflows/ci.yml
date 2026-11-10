@@ -29,6 +29,10 @@ on:
         description: Evaluate only three single questions once, after quota approval
         type: boolean
         default: false
+      baseline_resume_run_id:
+        description: Prior matching baseline batch run; leave empty for a fresh evaluation
+        type: string
+        default: ""
       index_setup_apply:
         description: Create empty Pinecone index only after owner approval
         type: boolean
@@ -88,6 +92,7 @@ jobs:
       ingestion_run_id: ${{ inputs.baseline_ingestion_run_id }}
       approval: ${{ inputs.baseline_approval }}
       smoke_only: ${{ inputs.baseline_smoke_only }}
+      resume_run_id: ${{ inputs.baseline_resume_run_id }}
     secrets:
       PINECONE_API_KEY: ${{ inputs.baseline_approval != '' && secrets.PINECONE_API_KEY || '' }}
       PINECONE_INDEX_HOST: ${{ inputs.baseline_approval != '' && secrets.PINECONE_INDEX_HOST || '' }}

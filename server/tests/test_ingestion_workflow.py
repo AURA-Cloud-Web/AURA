@@ -53,6 +53,7 @@ def test_baseline_workflow_requires_approval_and_verified_ingestion_artifact():
     assert "RUN_BASELINE_SMOKE_3_TURNS" in approval["run"]
     assert approval["env"]["SMOKE_ONLY"] == "${{ inputs.smoke_only }}"
     assert job["env"]["GROQ_MODEL"] == "openai/gpt-oss-120b"
+    assert job["env"]["AURA_UNICODE_CITATIONS"] == "true"
     download = next(step for step in steps if step.get("uses") == "actions/download-artifact@v4")
     assert download["with"]["name"] == "ingested-corpus"
     assert download["with"]["run-id"] == "${{ inputs.ingestion_run_id }}"
@@ -62,6 +63,7 @@ def test_baseline_workflow_requires_approval_and_verified_ingestion_artifact():
     assert config["concurrency"]["cancel-in-progress"] is False
     caller = workflow("ci.yml")["jobs"]["baseline"]
     assert caller["with"]["smoke_only"] == "${{ inputs.baseline_smoke_only }}"
+    assert caller["with"]["resume_run_id"] == "${{ inputs.baseline_resume_run_id }}"
     assert "inputs.check == 'baseline'" in caller["if"]
     assert caller["permissions"]["actions"] == "read"
 
@@ -78,3 +80,17 @@ def test_baseline_validation_receives_no_secrets_and_skips_live_work_without_app
     caller = workflow("ci.yml")
     assert all("inputs.baseline_approval != ''" in value for value in caller["jobs"]["baseline"]["secrets"].values())
     assert len(caller.get("on", caller.get(True))["workflow_dispatch"]["inputs"]) <= 10
+
+
+def test_baseline_checkpoint_download_is_separate_from_ingestion_and_always_uploaded():
+    job = workflow("evaluate-corpus.yml")["jobs"]["baseline"]
+    resume = next(step for step in job["steps"] if step.get("with", {}).get("name") == "corpus-baseline"
+                  and step.get("uses") == "actions/download-artifact@v4")
+    assert resume["if"] == "inputs.resume_run_id != ''"
+    assert resume["with"]["path"] == "phase2-resume/"
+    assert resume["with"]["run-id"] == "${{ inputs.resume_run_id }}"
+    upload = next(step for step in job["steps"] if step.get("uses") == "actions/upload-artifact@v4")
+    assert upload["if"] == "always()"
+    run = next(step for step in job["steps"] if step.get("name", "").startswith("Run the approved"))
+    assert "--resume phase2-resume/baseline.json" in run["run"]
+    assert run["timeout-minutes"] < job["timeout-minutes"]

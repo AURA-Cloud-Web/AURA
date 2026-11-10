@@ -54,10 +54,10 @@ def capture_turn(pacer=None):
 
     @wraps(create)
     def observed_create(client, **kwargs):
-        if pacer:
-            pacer.before_call(kwargs)
         call = {"provider": client._cand.provider.name, "model": client._cand.model}
         try:
+            if pacer:
+                pacer.before_call(kwargs)
             result = create(client, **kwargs)
         except Exception as exc:
             status = getattr(exc, "status_code", None)
@@ -77,4 +77,11 @@ def capture_turn(pacer=None):
         stack.enter_context(patch.object(ContextBuilder, "build", observed_build))
         stack.enter_context(patch.object(AnswerGenerator, "generate", observed_generate))
         stack.enter_context(patch.object(_Completions, "create", observed_create))
-        yield evidence
+        try:
+            yield evidence
+        finally:
+            if pacer:
+                evidence["pacing"] = {"reserved_tokens_total": pacer.reserved_tokens,
+                                      "batch_reservation_limit": pacer.batch_tokens,
+                                      "per_minute_reservation_limit": pacer.tokens_per_minute,
+                                      "note": "Conservative reservation heuristic, not billed tokens"}

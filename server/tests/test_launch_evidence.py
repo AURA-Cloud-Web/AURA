@@ -12,6 +12,7 @@ from pipeline.generation.answer_generator import AnswerGenerator
 from pipeline.inference_router import GROQ, _Candidate, _Completions
 from pipeline.llm_context import ContextThreadPoolExecutor
 from pipeline.retrieval.context_builder import ContextBuilder
+from launch_pacing import EvaluationBudgetExceeded, ProviderPacer
 
 
 def test_capture_keeps_context_sources_and_usage_but_not_request_or_reasoning(monkeypatch):
@@ -57,3 +58,15 @@ def test_capture_restores_hooks_and_records_only_safe_error_fields(monkeypatch):
 def test_source_projection_ignores_unknown_fields():
     assert source_records([{"url": "https://example.org", "path": "data/public.md", "api_key": "secret"}]) == [
         {"url": "https://example.org", "path": "data/public.md"}]
+
+
+def test_pacing_rejection_is_recorded_before_any_provider_dispatch(monkeypatch):
+    def should_not_run(self, **kwargs):
+        pytest.fail("Provider dispatch must not run")
+    monkeypatch.setattr(_Completions, "create", should_not_run)
+    client = _Completions(None, _Candidate(GROQ, "synthetic-secret", "platform"))
+    pacer = ProviderPacer(tokens_per_minute=100)
+    with pytest.raises(EvaluationBudgetExceeded), capture_turn(pacer) as evidence:
+        client.create(messages=[], max_tokens=100)
+    assert evidence["provider_calls"][0]["error_type"] == "EvaluationBudgetExceeded"
+    assert evidence["pacing"]["reserved_tokens_total"] == 0
