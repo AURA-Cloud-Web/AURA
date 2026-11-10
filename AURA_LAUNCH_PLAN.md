@@ -2,14 +2,14 @@
 
 | | |
 |---|---|
-| Status | **Plan only. Do not treat anything here as done** unless a task says so |
+| Status | **Phase 1 verified in CI.** Later phases remain planned; section 15 records implementation and test evidence |
 | Code analysed | `main` at `18b4596`, plus Parth's unmerged `origin/parth/uploaded-rag-fixes` (`6d64212`) |
 | Written | 2026-11-09 |
 | Audience | Any developer or AI coding agent, with no earlier context |
 
 **How to use this file.** The project owner first collects everything in section 5. Then work through section 9 phase by phase, in order. Each phase says who does what, and how to know it is finished. Do not start a phase until the previous one meets its exit check.
 
-**How far to trust the findings.** Every finding in section 7 came from reading the code. Nothing was executed. Reproduce a bug before fixing it.
+**How far to trust the findings.** Section 7 originally came from static code analysis. Section 15 records the subsequent reproductions, fixes and executed tests. Reproduce remaining findings before fixing them.
 
 ---
 
@@ -613,7 +613,7 @@ Set test values for `INTERNAL_JWT_SECRET` and `INTERNAL_RESOLVE_SECRET`. Also ru
 |---|---|---|---|
 | 1 | Free questions per day or once only? | Per day | |
 | 2 | Parth's agentic branch and files? | Graph tasks wait | |
-| 3 | Has Parth added Madhav and the Actions secrets? | Blocks P1-5 and P2-5 | |
+| 3 | Has Parth added Madhav and the Actions secrets? | Blocks P2-5; P1-5 needs no provider secrets | |
 | 4 | Expected daily active students? | 100 | |
 | 5 | Do Groq's data terms suit students' free questions? | Check before launch | |
 | 6 | University approval obtained? | Blocks Phase 8 | |
@@ -622,7 +622,7 @@ Set test values for `INTERNAL_JWT_SECRET` and `INTERNAL_RESOLVE_SECRET`. Also ru
 
 - [ ] All new accounts created, section 5 complete, no old values in use, Supabase Data API off
 - [x] Empty database migrates cleanly
-- [ ] Backend runs under 512 MB
+- [x] Backend runs under 512 MB
 - [ ] Corpus cleaned and ingested once
 - [ ] Citations open real documents
 - [ ] Follow-ups work at turn 10 and survive a restart
@@ -645,11 +645,11 @@ Set test values for `INTERNAL_JWT_SECRET` and `INTERNAL_RESOLVE_SECRET`. Also ru
 | P1-2 | Verified in Postgres CI | Run `42677356636`: all four API-role scenarios passed; every migration ran twice, with role and table-privilege checks |
 | P1-3 | Verified inside the image | `ffe7023`; 10 local layout/document tests passed. CI run `42678424380` verified `/app/data` and a real authenticated document request returning HTTP 200 |
 | P1-4 | Committed and tested | `39bfe17`; 86 focused tests passed without local-model packages. Incremental sync defers the offline tokenizer import; actual changed-document chunking retains its existing ingestion-only tokenizer requirement |
-| P1-5 | Startup verified; memory target not met | Run `42678424380`: graph startup **37.793 s**, peak **510.94 MiB**, document HTTP **200** under `--memory=512m --memory-swap=512m --cpus=0.1`. The 450 MiB gate correctly failed. The workflow and `render-free-memory-results` artifacts are in place; Phase 1 is not complete |
+| P1-5 | Verified in CI; BM25 retained | Run `42681574747`, code `ba3531d`: graph startup **35.299 s**, peak **408.05 MiB**, document HTTP **200** under `--memory=512m --memory-swap=512m --cpus=0.1`. All four migration jobs and 56 Linux regression tests passed |
 
-Phase 1 is not verified complete until the fresh-database and constrained-container checks pass in CI. No real service credentials or paid API calls are needed for those checks.
+**Phase 1's fresh-database and constrained-startup exit checks passed in CI run `42681574747`.** This used disposable Postgres/Redis and no real service credentials or paid API calls. Live-provider and request-load testing remain in later phases.
 
-Latest local verification (Python 3.11 virtual environment outside the repo, lite requirements plus pytest): **112 passed, 1 skipped** across the Phase 1 and related regression suites. The skipped test requires disposable Postgres. The import smoke test now fully constructs the chat graph while blocking external connections and local-model imports. The memory helpers are tested with tiny synthetic fixtures; no full corpus processing or Docker build ran on the laptop.
+Earlier local verification (Python 3.11 virtual environment outside the repo, lite requirements plus pytest): **112 passed, 1 skipped** across the Phase 1 and related regression suites. The skipped test requires disposable Postgres. The import smoke test now fully constructs the chat graph while blocking external connections and local-model imports. The memory helpers are tested with tiny synthetic fixtures; no full corpus processing or Docker build ran on the laptop. The final compact-BM25 and related local suite passed **89 tests**.
 
 A broader backend run stopped on the existing POSIX-mode assertion in `test_langgraph_memory.py::test_durable_memory_isolates_accounts_threads_and_guests`: **413 passed, 4 skipped, 1 failed** before stopping. Windows does not report Unix `0600` file permissions as that assertion expects. The broad run excluded the three modules listed in section 11 plus `test_chunker_boundaries.py` and `server/tests/test_chunk_text_preservation.py`, which import the unavailable offline tokenizer packages. The full Linux suite still needs CI.
 
@@ -661,10 +661,20 @@ The memory fixture found that the production chunker emits no chunks for `data/a
 
 Run `42677356636` built the image and processed **27,961 chunks from 1,709 documents** (three zero-chunk fallbacks and one malformed-YAML fallback). The container was OOM-killed during startup at its 512 MiB limit (exit 137), so no passing memory peak was reported. Following Phase 1's first prescribed remedy, `AURA_SHARE_RETRIEVAL_METADATA=true` now lets faculty/entity lookups reuse BM25's parsed chunk objects. Only `Dockerfile.render` enables it by default. Standalone entity retrieval and non-free deployments retain their previous loading behavior. Local sharing/RBAC and related regressions: **58 passed**. The constrained-container check must be rerun.
 
-Latest CI: `https://github.com/ParthAgrawal-07/AURA/actions/runs/42678424380`, tested commit `0c51f89`. All **four** fresh-database jobs passed again, and **46** Linux Phase 1 regression tests passed. Metadata sharing allowed the full graph to initialize and the document request to succeed, without an OOM kill, but the cgroup peak remained **535,760,896 bytes (510.94 MiB)**. The memory step exited 1 because it exceeds the 450 MiB budget; startup took **37.793 seconds**. No provider keys or embedding/LLM calls were used. Downloaded diagnostic artifacts remain outside the repository.
+Earlier CI run: `https://github.com/ParthAgrawal-07/AURA/actions/runs/42678424380`, tested commit `0c51f89`. All **four** fresh-database jobs passed again, and **46** Linux Phase 1 regression tests passed. Metadata sharing allowed the full graph to initialize and the document request to succeed, without an OOM kill, but the cgroup peak remained **535,760,896 bytes (510.94 MiB)**. The memory step exited 1 because it exceeds the 450 MiB budget; startup took **37.793 seconds**. No provider keys or embedding/LLM calls were used. Downloaded diagnostic artifacts remain outside the repository.
 
 Owner decision requested after this run: follow the plan's next remedy, PostgreSQL keyword search (which changes retrieval ranking), or retain BM25 and investigate additional memory reductions. No PostgreSQL search implementation or later-phase work has started. The known corpus fallbacks are `academics/curriculum_guide_v2.md`, `academics/mtech_ec_2022_23_curriculum.md`, `academics/mtech_ict_2022_23_curriculum_changelog.md` (zero chunks), and `placements/placement_statistics_2025_26.md` (malformed YAML).
 
 The owner subsequently chose to **retain BM25 and investigate its memory footprint first**, before any change to ranking. PostgreSQL search was never implemented. The CI probe now records process RSS/high-water memory and cgroup anonymous/file-cache memory around API imports, BM25 construction, entity loading, and graph readiness. Heavy profiling and full-corpus tests remain CI-only; ranking changes require a separate decision.
 
-BM25 profile run `42680393562` confirmed negligible file-cache usage (about 56 KiB). Cgroup usage grew from **121.47 MiB before BM25** to **467.58 MiB after BM25**; entity loading brought the measured peak to **511.85 MiB**. The next optimization preserves `rank_bm25.BM25Okapi` and all scoring parameters: `AURA_COMPACT_BM25=true` streams tokenized documents into its existing constructor and interns equal vocabulary strings across per-document frequency maps. The lite Dockerfile enables it; other deployments retain their existing construction mode. This does not change tokens, term frequencies, IDF, document lengths, filtering, phrase boosts, or ranking. Exact parity and refresh tests are required before CI memory verification.
+BM25 profile run `42680393562` confirmed negligible file-cache usage (about 56 KiB). Cgroup usage grew from **121.47 MiB before BM25** to **467.58 MiB after BM25**; entity loading brought the measured peak to **511.85 MiB**. The final optimization preserves `rank_bm25.BM25Okapi` and all scoring parameters: `AURA_COMPACT_BM25=true` streams tokenized documents into its existing constructor and interns equal vocabulary strings across per-document frequency maps. The lite Dockerfile enables it; other deployments retain their existing construction mode. Exact parity and refresh tests confirmed unchanged tokens, term frequencies, IDF, document lengths, filtering, phrase boosts and ranking on their regression cases.
+
+### Final Phase 1 verification (2026-11-10)
+
+- Branch: `deploy/render-free-Madhav`; implementation commit: `ba3531d`.
+- Successful CI: `https://github.com/ParthAgrawal-07/AURA/actions/runs/42681574747`.
+- **56 Linux Phase 1 regression tests passed**, plus **all four** fresh-database jobs (each applies migrations twice and checks privileges).
+- Same complete memory fixture: **27,961 chunks, 1,709 documents**, with the four explicitly reported CI-only fallbacks above.
+- Cgroup peak: **427,868,160 bytes / 408.05 MiB**, reduced from the profiled **511.85 MiB**, below the unchanged 450 MiB gate.
+- Graph startup: **35.299 seconds** at **0.1 CPU**, with a **512 MiB** memory limit and swap disabled. Container exited **0**, with no OOM kill. `/health` and authenticated source-document checks returned HTTP **200**.
+- BM25 is retained; PostgreSQL keyword search was not implemented. Production corpus defects remain for Phase 2. No model quota was spent, no production settings changed, and no later-phase task started.
