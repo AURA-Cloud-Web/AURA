@@ -50,6 +50,9 @@ def test_baseline_workflow_requires_approval_and_verified_ingestion_artifact():
     steps = job["steps"]
     approval = next(step for step in steps if step.get("name") == "Check explicit quota approval")
     assert "RUN_BASELINE_180_TURNS" in approval["run"]
+    assert "RUN_BASELINE_SMOKE_3_TURNS" in approval["run"]
+    assert approval["env"]["SMOKE_ONLY"] == "${{ inputs.smoke_only }}"
+    assert job["env"]["GROQ_MODEL"] == "openai/gpt-oss-120b"
     download = next(step for step in steps if step.get("uses") == "actions/download-artifact@v4")
     assert download["with"]["name"] == "ingested-corpus"
     assert download["with"]["run-id"] == "${{ inputs.ingestion_run_id }}"
@@ -58,5 +61,20 @@ def test_baseline_workflow_requires_approval_and_verified_ingestion_artifact():
     assert job["env"]["LLM_PROVIDER_ORDER"] == "groq"
     assert config["concurrency"]["cancel-in-progress"] is False
     caller = workflow("ci.yml")["jobs"]["baseline"]
+    assert caller["with"]["smoke_only"] == "${{ inputs.baseline_smoke_only }}"
     assert "inputs.check == 'baseline'" in caller["if"]
     assert caller["permissions"]["actions"] == "read"
+
+
+def test_baseline_validation_receives_no_secrets_and_skips_live_work_without_approval():
+    config = workflow("evaluate-corpus.yml")
+    assert "secrets." not in json.dumps(config["jobs"]["validate"])
+    assert config["jobs"]["baseline"]["if"] == "inputs.approval != ''"
+    assert config["jobs"]["baseline"]["needs"] == "validate"
+    inputs = config.get("on", config.get(True))
+    for trigger in inputs.values():
+        assert trigger["inputs"]["approval"]["default"] == ""
+        assert trigger["inputs"]["smoke_only"]["default"] is False
+    caller = workflow("ci.yml")
+    assert all("inputs.baseline_approval != ''" in value for value in caller["jobs"]["baseline"]["secrets"].values())
+    assert len(caller.get("on", caller.get(True))["workflow_dispatch"]["inputs"]) <= 10

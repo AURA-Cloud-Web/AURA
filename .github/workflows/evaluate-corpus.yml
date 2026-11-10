@@ -6,26 +6,33 @@ on:
       ingestion_run_id:
         description: Successful Phase 2 ingestion run containing ingested-corpus
         type: string
-        required: true
+        default: ""
       approval:
-        description: Owner types RUN_BASELINE_180_TURNS after approving provider quota
+        description: Owner types RUN_BASELINE_180_TURNS or RUN_BASELINE_SMOKE_3_TURNS for the selected budget
         type: string
-        required: true
+        default: ""
+      smoke_only:
+        description: Only three single questions once; does not complete the baseline
+        type: boolean
+        default: false
   workflow_call:
     inputs:
       ingestion_run_id:
         type: string
-        required: true
+        default: ""
       approval:
         type: string
-        required: true
+        default: ""
+      smoke_only:
+        type: boolean
+        default: false
     secrets:
       PINECONE_API_KEY:
-        required: true
+        required: false
       PINECONE_INDEX_HOST:
-        required: true
+        required: false
       GROQ_API_KEY:
-        required: true
+        required: false
 
 permissions:
   contents: read
@@ -36,7 +43,31 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      PYTHON_DOTENV_DISABLED: "1"
+      LANGSMITH_TRACING: "false"
+      LANGCHAIN_TRACING_V2: "false"
+      INTERNAL_JWT_SECRET: test-internal-secret-for-auth-middleware
+      INTERNAL_RESOLVE_SECRET: test-resolve-secret
+      PYTHONPATH: ${{ github.workspace }}/server:${{ github.workspace }}/server/rag
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r server/requirements-lite.txt pytest
+      - name: Offline evaluation and model regression tests
+        run: >-
+          python -m pytest -q --tb=short
+          server/tests/test_launch_baseline.py server/tests/test_answer_quality.py
+          server/tests/test_ingestion_workflow.py server/tests/test_render_image.py
+          server/rag/pipeline/tests/test_inference_router.py
   baseline:
+    if: inputs.approval != ''
+    needs: validate
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
@@ -53,14 +84,22 @@ jobs:
       AURA_COMPACT_BM25: "true"
       AURA_CORPUS_VERSION: "1"
       LLM_PROVIDER_ORDER: groq
+      GROQ_MODEL: openai/gpt-oss-120b
       PYTHONPATH: ${{ github.workspace }}/server:${{ github.workspace }}/server/rag
     steps:
       - uses: actions/checkout@v4
       - name: Check explicit quota approval
-        run: test "$OWNER_APPROVAL" = RUN_BASELINE_180_TURNS && test -n "$INGESTION_RUN_ID"
+        run: |
+          if [ "$SMOKE_ONLY" = "true" ]; then
+            test "$OWNER_APPROVAL" = RUN_BASELINE_SMOKE_3_TURNS
+          else
+            test "$OWNER_APPROVAL" = RUN_BASELINE_180_TURNS
+          fi
+          test -n "$INGESTION_RUN_ID"
         env:
           OWNER_APPROVAL: ${{ inputs.approval }}
           INGESTION_RUN_ID: ${{ inputs.ingestion_run_id }}
+          SMOKE_ONLY: ${{ inputs.smoke_only }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
@@ -71,12 +110,15 @@ jobs:
           path: server/rag/pipeline/vector_store/
           run-id: ${{ inputs.ingestion_run_id }}
           github-token: ${{ github.token }}
-      - name: Run the public RAG baseline (180 chat turns, no judge model)
-        run: >-
-          python server/rag/eval/launch_baseline.py --run --approval "$OWNER_APPROVAL"
-          --output phase2-evaluation/baseline.json
+      - name: Run the approved public RAG evaluation (no judge model)
+        run: |
+          args=()
+          if [ "$SMOKE_ONLY" = "true" ]; then args+=(--smoke); fi
+          python server/rag/eval/launch_baseline.py --run --approval "$OWNER_APPROVAL" "${args[@]}" \
+            --output phase2-evaluation/baseline.json
         env:
           OWNER_APPROVAL: ${{ inputs.approval }}
+          SMOKE_ONLY: ${{ inputs.smoke_only }}
           PINECONE_API_KEY: ${{ secrets.PINECONE_API_KEY }}
           PINECONE_INDEX_HOST: ${{ secrets.PINECONE_INDEX_HOST }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}

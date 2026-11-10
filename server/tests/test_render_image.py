@@ -25,6 +25,7 @@ def test_render_build_uses_repo_root():
     platform_keys = {entry["key"] for entry in service["envVars"]}
     assert "GROQ_API_KEY" in platform_keys
     assert "GEMINI_API_KEY" not in platform_keys
+    assert next(entry["value"] for entry in service["envVars"] if entry["key"] == "GROQ_MODEL") == "openai/gpt-oss-120b"
 
 
 @pytest.mark.parametrize("prefix", ["", "data/"])

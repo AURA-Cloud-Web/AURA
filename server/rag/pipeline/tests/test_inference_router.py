@@ -319,6 +319,25 @@ def test_reasoning_marker_is_translated_and_never_sent_raw(monkeypatch):
     assert raw.kwargs["extra_body"]["reasoning_effort"] == "minimal"
 
 
+@pytest.mark.parametrize("level", ["minimal", "low", "medium", "high"])
+def test_launch_groq_model_override_and_reasoning_reach_provider(monkeypatch, level):
+    monkeypatch.setenv("GROQ_MODEL", "openai/gpt-oss-120b")
+    monkeypatch.setenv("LLM_PROVIDER_ORDER", "groq")
+    client, raw = _client_for("groq")
+    messages = [{"role": "user", "content": "Test question"}]
+    assert InferenceRouter.model_name() == "openai/gpt-oss-120b"
+    client.chat.completions.create(
+        model="llama-3.3-70b-versatile", messages=messages,
+        temperature=0, max_tokens=512, response_format={"type": "json_object"},
+        extra_body={"aura_reasoning": level},
+    )
+    assert raw.kwargs == {
+        "model": "openai/gpt-oss-120b", "messages": messages,
+        "temperature": 0, "max_tokens": 512, "response_format": {"type": "json_object"},
+        "extra_body": {"reasoning_effort": "low" if level == "minimal" else level},
+    }
+
+
 def test_other_extra_body_fields_survive_translation():
     client, raw = _client_for("groq")
     client.chat.completions.create(model="x", messages=[], extra_body={"custom": 1})

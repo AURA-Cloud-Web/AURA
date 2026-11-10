@@ -17,6 +17,7 @@ import uuid
 from answer_quality import consistency, score_answer
 
 APPROVAL = "RUN_BASELINE_180_TURNS"
+SMOKE_APPROVAL = "RUN_BASELINE_SMOKE_3_TURNS"
 FIXTURE = Path(__file__).with_name("launch_cases.json")
 SERVER = Path(__file__).resolve().parents[2]
 
@@ -47,9 +48,12 @@ def source_hit(sources, expected):
                for source in sources)
 
 
-def run_fixture(fixture, ask, interval=20, sleep=time.sleep):
+def run_fixture(fixture, ask, interval=20, sleep=time.sleep, max_turns=None):
     records, answers = [], defaultdict(list)
     planned = preview(fixture)["planned_chat_turns"]
+    requested = planned if max_turns is None else max_turns
+    if not isinstance(requested, int) or isinstance(requested, bool) or not 1 <= requested <= planned:
+        raise ValueError("Requested turns must be within the fixture budget")
     run_id = uuid.uuid4().hex[:12]
     stopped = False
     for repeat in range(fixture["repeats"]):
@@ -57,6 +61,8 @@ def run_fixture(fixture, ask, interval=20, sleep=time.sleep):
             history, summary = [], ""
             conversation_id = f"eval-{run_id}-{repeat}-{group_id}"
             for turn_index, case in enumerate(turns):
+                if len(records) == requested:
+                    break
                 if records and interval:
                     sleep(interval)
                 try:
@@ -80,16 +86,17 @@ def run_fixture(fixture, ask, interval=20, sleep=time.sleep):
                 history.extend([{"role": "user", "content": case["question"]},
                                 {"role": "assistant", "content": answer}])
                 summary = result.get("summary") or summary
-            if stopped:
+            if stopped or len(records) == requested:
                 break
-        if stopped:
+        if stopped or len(records) == requested:
             break
     scored = [record for record in records if "quality" in record]
     citations = [record["source_hit"] for record in scored if record["source_hit"] is not None]
     complete = not stopped and len(scored) == planned
     agreement = {key: consistency(values) if len(values) == fixture["repeats"] else 0.0
                  for key, values in answers.items()}
-    return {"complete": complete, "planned_chat_turns": planned, "completed_chat_turns": len(scored),
+    return {"complete": complete, "planned_chat_turns": planned, "requested_chat_turns": requested,
+            "budget_complete": not stopped and len(scored) == requested, "completed_chat_turns": len(scored),
             "answer_accuracy": sum(bool(record["quality"]["correct"]) for record in scored) / len(scored) if scored else 0.0,
             "source_hit_rate": sum(citations) / len(citations) if citations else 0.0,
             "consistency": sum(agreement.values()) / len(agreement) if agreement else 0.0,
@@ -98,7 +105,7 @@ def run_fixture(fixture, ask, interval=20, sleep=time.sleep):
 
 
 def live_ask(approval):
-    if approval != APPROVAL or os.getenv("GITHUB_ACTIONS") != "true":
+    if approval not in (APPROVAL, SMOKE_APPROVAL) or os.getenv("GITHUB_ACTIONS") != "true":
         raise ValueError("Live evaluation requires explicit approval and GitHub Actions")
     if os.getenv("PYTHON_DOTENV_DISABLED") != "1":
         raise ValueError("Disable local dotenv loading before evaluation")
@@ -128,6 +135,7 @@ def live_ask(approval):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--run", action="store_true")
+    parser.add_argument("--smoke", action="store_true", help="Only the first three single questions, once")
     parser.add_argument("--approval", default="")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
@@ -135,14 +143,22 @@ def main():
     try:
         if preview(fixture)["planned_chat_turns"] != 180:
             raise ValueError("The approved fixture must contain exactly 180 chat turns")
-        report = run_fixture(fixture, live_ask(args.approval)) if args.run else preview(fixture)
+        if args.run:
+            expected_approval = SMOKE_APPROVAL if args.smoke else APPROVAL
+            if args.approval != expected_approval:
+                raise ValueError("Approval must match the requested evaluation budget")
+            report = run_fixture(fixture, live_ask(args.approval), max_turns=3 if args.smoke else None)
+            report["mode"] = "smoke" if args.smoke else "baseline"
+            report["model"] = os.getenv("GROQ_MODEL", "")
+        else:
+            report = preview(fixture)
     except Exception as exc:
         print(f"Evaluation stopped ({type(exc).__name__})")
         return 1
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(json.dumps({key: value for key, value in report.items() if key not in {"records", "agreement_by_turn"}}))
-    return int(args.run and not report["complete"])
+    return int(args.run and not report["budget_complete"])
 
 
 if __name__ == "__main__":

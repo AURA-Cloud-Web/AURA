@@ -66,6 +66,7 @@ def test_repeats_carry_history_and_summary_without_cross_conversation_leaks(base
                 "sources": [{"url": case["expected_source"]}], "summary": "test digest"}
     report = baseline.run_fixture(fixture, ask, interval=0)
     assert report["complete"]
+    assert report["budget_complete"] and report["requested_chat_turns"] == 180
     assert report["completed_chat_turns"] == 180
     assert report["answer_accuracy"] == report["source_hit_rate"] == report["consistency"] == 1.0
     by_conversation = {}
@@ -82,9 +83,56 @@ def test_pipeline_failure_stops_and_cannot_look_like_a_complete_baseline(baselin
     report = baseline.run_fixture(fixture, ask, interval=0)
     assert not report["complete"]
     assert report["completed_chat_turns"] == 0
+    assert not report["budget_complete"]
     assert report["consistency"] == 0
     assert "sensitive-placeholder" not in json.dumps(report)
     ask.assert_called_once()
+
+
+def test_smoke_stops_after_three_singles_and_is_not_a_full_baseline(baseline, fixture):
+    ask = Mock(return_value={"answer": "Test answer"})
+    report = baseline.run_fixture(fixture, ask, interval=0, max_turns=3)
+    assert ask.call_count == report["completed_chat_turns"] == report["requested_chat_turns"] == 3
+    assert report["planned_chat_turns"] == 180
+    assert report["budget_complete"] and not report["complete"]
+    assert report["consistency"] == 0.0
+    assert [record["group"] for record in report["records"]] == [case["id"] for case in fixture["singles"][:3]]
+    assert all(not call.kwargs["history"] for call in ask.call_args_list)
+
+
+@pytest.mark.parametrize("limit", [0, -1, 181, True, 1.5])
+def test_invalid_turn_budget_fails_before_any_call(baseline, fixture, limit):
+    ask = Mock()
+    with pytest.raises(ValueError, match="budget"):
+        baseline.run_fixture(fixture, ask, max_turns=limit)
+    ask.assert_not_called()
+
+
+@pytest.mark.parametrize("smoke", [False, True])
+def test_cli_requires_approval_for_the_selected_budget(baseline, monkeypatch, tmp_path, smoke):
+    ask = Mock()
+    monkeypatch.setattr(baseline, "live_ask", ask)
+    wrong_approval = baseline.APPROVAL if smoke else baseline.SMOKE_APPROVAL
+    args = ["eval", "--run", "--approval", wrong_approval, "--output", str(tmp_path / "result.json")]
+    monkeypatch.setattr(sys, "argv", args + (["--smoke"] if smoke else []))
+    assert baseline.main() == 1
+    ask.assert_not_called()
+
+
+def test_cli_successful_smoke_preserves_partial_status_and_model(baseline, monkeypatch, tmp_path):
+    output = tmp_path / "result.json"
+    ask = Mock(return_value={"answer": "Test answer"})
+    monkeypatch.setattr(baseline, "live_ask", lambda approval: ask)
+    run_fixture = baseline.run_fixture
+    monkeypatch.setattr(baseline, "run_fixture", lambda fixture, ask, **kwargs: run_fixture(fixture, ask, interval=0, **kwargs))
+    monkeypatch.setenv("GROQ_MODEL", "openai/gpt-oss-120b")
+    monkeypatch.setattr(sys, "argv", ["eval", "--run", "--smoke", "--approval", baseline.SMOKE_APPROVAL,
+                                      "--output", str(output)])
+    assert baseline.main() == 0
+    report = json.loads(output.read_text(encoding="utf-8"))
+    assert report["mode"] == "smoke" and report["model"] == "openai/gpt-oss-120b"
+    assert not report["complete"] and report["budget_complete"]
+    assert ask.call_count == 3
 
 
 def test_live_evaluation_requires_approval_before_graph_import(baseline, monkeypatch):

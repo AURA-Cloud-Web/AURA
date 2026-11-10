@@ -78,6 +78,7 @@ Real stack: Next.js 16 with npm, FastAPI on Python 3.11, LangGraph and LangChain
 | Reranker | Pinecone hosted `bge-reranker-v2-m3` if the free plan allows it, otherwise off (P5-1) |
 | Voice | Groq hosted Whisper |
 | Server LLM key | Groq only. Free questions run on Groq |
+| Launch Groq model | `openai/gpt-oss-120b`, selected by the owner after the free-tier Llama retirement; hosted on Groq |
 | User LLM keys | Students add Gemini or Groq keys in Settings |
 | Free limit | `AURA_QUOTA_NO_KEY=3` per UTC day (owner to confirm per day versus once only) |
 | Limit with own key | `AURA_QUOTA_OWN_KEY=50` |
@@ -94,7 +95,7 @@ Free-tier limits this plan relies on:
 | Pinecone Starter | 500 rerank requests a month | Docs conflict, test it (P5-1) |
 | Upstash | 256 MB, 500K commands a month | Multiple sources |
 | Supabase free | Reported to pause after about 7 days of inactivity; about 15 session-pooler clients | Not confirmed, check dashboard |
-| Groq free | About 12k tokens/min and 1,000 requests/day on the 70B model; far more requests on the 8B model | From memory, check console |
+| Groq free | Documented GPT-OSS 120B defaults: 30 requests/min, 1,000 requests/day, 8k tokens/min, 200k tokens/day. Actual organization limits must be checked | [Groq rate limits](https://console.groq.com/docs/rate-limits); replaces the stale Llama estimate |
 | Gemini free | Not published by Google; about 20 requests/day reported for Flash | Unverified, check AI Studio |
 | Hugging Face | Docker Spaces are paid; free accounts over 30 days old get 2 ZeroGPU Gradio Spaces, 5 GPU-min/day | Official docs |
 
@@ -742,3 +743,9 @@ The exact generated `metadata.json` and `entity_index.json` are included with `g
 Constrained runtime CI `https://github.com/ParthAgrawal-07/AURA/actions/runs/42812395141` on `23883f8` passed **62 regression tests and all four fresh-database jobs**. Using the actual committed 27,638 uploaded records, the image peaked at **412.02 MiB**, below the 450 MiB target, and started in **40.1 seconds** with a 512 MiB memory limit and 0.1 CPU. The packaged document endpoint returned HTTP 200. This check used disposable services and no provider credentials, embeddings or uploads; it is not a Render deployment. Evidence: `reports/phase2/runtime-memory.json` and `runtime-corpus.json`.
 
 During the run, the owner requested an actual progress count. The read-only inspection path now reports stored vector counts without changing the index, and its CI concurrency is separate from ingestion so it can run alongside the upload. The selected local setup/uploader/workflow suite passed 67 tests. Inspection run `42811378769` succeeded after the upload completed. P2-7 remains unrun; Phase 2's complete exit condition still requires the live baseline.
+
+### P2-7: selected Groq replacement and smoke preparation
+
+The [Groq deprecation notice](https://console.groq.com/docs/deprecations) retires `llama-3.3-70b-versatile` and `llama-3.1-8b-instant` for Free/Developer accounts from August 16, 2026; the earlier plan's free-tier model assumption was stale. The owner selected **`openai/gpt-oss-120b` on Groq** for the next evaluation. `render.yaml` and `evaluate-corpus.yml` set `GROQ_MODEL` explicitly; non-free router defaults and Parth's graph are unchanged. The existing router already translates minimal reasoning to the supported `low` value. [Groq's reasoning contract](https://console.groq.com/docs/reasoning) supports low/medium/high for GPT-OSS and puts reasoning in a separate response field; no unsupported `reasoning_format` is added.
+
+**106 focused local tests passed**, using the external lite environment with external connections and local-model imports blocked: model override/reasoning request shaping, image configuration, fixture/scoring, approval/workflow and smoke-budget tests. A three-question, one-repeat smoke mode is prepared before risking the full 180-turn baseline. It requires separate `RUN_BASELINE_SMOKE_3_TURNS` approval, stops after three turns or the first provider failure, records the selected model, and never marks the full baseline complete. The registered CI selector supports quota-free validation with no approval or provider secrets; actual smoke/full evaluation remains unrun and unapproved. The full baseline may require batching to fit the fresh organization's token/request limits; model selection alone does not authorize quota use.
