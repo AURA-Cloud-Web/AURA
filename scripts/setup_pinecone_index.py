@@ -42,9 +42,9 @@ def check_index(description):
         raise SetupError("Index is not ready; wait and rerun setup without recreating it")
 
 
-def setup(apply=False, approval="", client_factory=None):
+def setup(apply=False, approval="", client_factory=None, inspect_only=False):
     result = preview()
-    if not apply:
+    if not apply and not inspect_only:
         return result
     if approval != APPROVAL:
         raise SetupError("Explicit owner approval is required to create the empty index")
@@ -59,6 +59,23 @@ def setup(apply=False, approval="", client_factory=None):
     client = client_factory(api_key=api_key)
     indexes = list(client.indexes.list())
     names = [get(index, "name") for index in indexes]
+    if inspect_only:
+        result.update({"inspected": True, "exists": INDEX_NAME in names,
+                       "other_indexes_present": any(name != INDEX_NAME for name in names)})
+        if INDEX_NAME in names:
+            description = client.indexes.describe(INDEX_NAME)
+            fields = get(get(description, "schema"), "fields", {})
+            vector = fields.get("_values")
+            deployment = get(description, "deployment")
+            result["observed"] = {
+                "schema_fields": sorted(fields), "dimension": get(vector, "dimension"),
+                "metric": get(vector, "metric"), "cloud": get(deployment, "cloud"),
+                "region": get(deployment, "region"),
+                "deletion_protection": get(description, "deletion_protection"),
+                "ready": get(get(description, "status"), "ready", False),
+                "host_available": bool(get(description, "host")),
+            }
+        return result
     if any(name != INDEX_NAME for name in names):
         raise SetupError("Project contains other indexes; confirm the fresh project before creating anything")
     created = INDEX_NAME not in names
@@ -83,12 +100,14 @@ def setup(apply=False, approval="", client_factory=None):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--apply", action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--apply", action="store_true")
+    mode.add_argument("--inspect", action="store_true")
     parser.add_argument("--approval", default="")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     try:
-        result = setup(args.apply, args.approval)
+        result = setup(args.apply, args.approval, inspect_only=args.inspect)
     except SetupError as exc:
         print(f"Index setup stopped: {exc}")
         return 1

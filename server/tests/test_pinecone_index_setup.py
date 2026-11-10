@@ -130,7 +130,7 @@ def test_workflow_default_is_credential_free_preview_with_separate_live_gate():
     assert all(trigger["inputs"]["apply"]["default"] is False for trigger in triggers.values())
     assert "secrets." not in json.dumps(workflow["jobs"]["verify"])
     create = workflow["jobs"]["create"]
-    assert create["if"] == "inputs.apply == true"
+    assert create["if"] == "inputs.apply == true || inputs.inspect_only == true"
     assert create["needs"] == "verify"
     assert workflow["permissions"] == {"contents": "read"}
     assert workflow["concurrency"] == {"group": "aura-corpus-ingestion", "cancel-in-progress": False}
@@ -142,7 +142,22 @@ def test_workflow_default_is_credential_free_preview_with_separate_live_gate():
     assert "inputs.index_setup_apply == true" in caller["jobs"]["index-setup"]["secrets"]["PINECONE_API_KEY"]
     inputs = caller.get("on", caller.get(True))["workflow_dispatch"]["inputs"]
     assert inputs["index_setup_apply"]["default"] is False
+    assert inputs["index_setup_inspect"]["default"] is False
     assert inputs["check"]["default"] == "phase1"
+
+
+def test_inspection_reports_settings_without_creation_or_host_disclosure(setup_script):
+    client, factory, payload = service(setup_script, existing=True)
+    payload["schema"]["fields"]["text"] = {"type": "string"}
+    client.indexes.describe.return_value = payload
+    result = setup_script.setup(approval=setup_script.APPROVAL, client_factory=factory, inspect_only=True)
+    assert not result["applied"]
+    assert result["observed"]["schema_fields"] == ["_values", "text"]
+    assert result["observed"]["dimension"] == 768
+    assert "aura.invalid" not in json.dumps(result)
+    assert "synthetic-test-credential" not in json.dumps(result)
+    client.indexes.create.assert_not_called()
+    client.index.assert_not_called()
 
 
 def test_real_sdk_serializes_the_reserved_vector_creation_request(setup_script, monkeypatch):

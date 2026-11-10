@@ -29,6 +29,10 @@ on:
         description: Create empty Pinecone index only after owner approval
         type: boolean
         default: false
+      index_setup_inspect:
+        description: Read-only inspection of non-secret Pinecone index settings
+        type: boolean
+        default: false
       index_setup_approval:
         description: Empty index only - owner types CREATE_EMPTY_AURA_INDEX
         type: string
@@ -55,9 +59,10 @@ jobs:
     uses: ./.github/workflows/setup-pinecone-index.yml
     with:
       apply: ${{ inputs.index_setup_apply }}
+      inspect_only: ${{ inputs.index_setup_inspect }}
       approval: ${{ inputs.index_setup_approval }}
     secrets:
-      PINECONE_API_KEY: ${{ inputs.index_setup_apply == true && secrets.PINECONE_API_KEY || '' }}
+      PINECONE_API_KEY: ${{ (inputs.index_setup_apply == true || inputs.index_setup_inspect == true) && secrets.PINECONE_API_KEY || '' }}
 
   corpus:
     if: github.event_name == 'workflow_dispatch' && inputs.check == 'corpus'

@@ -7,6 +7,10 @@ on:
         description: Create or verify the empty index after owner approval
         type: boolean
         default: false
+      inspect_only:
+        description: Inspect non-secret index settings without creating anything
+        type: boolean
+        default: false
       approval:
         description: Owner types CREATE_EMPTY_AURA_INDEX
         type: string
@@ -14,6 +18,9 @@ on:
   workflow_call:
     inputs:
       apply:
+        type: boolean
+        default: false
+      inspect_only:
         type: boolean
         default: false
       approval:
@@ -58,7 +65,7 @@ jobs:
           path: index-preview/
 
   create:
-    if: inputs.apply == true
+    if: inputs.apply == true || inputs.inspect_only == true
     needs: verify
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -74,11 +81,15 @@ jobs:
         with:
           python-version: "3.11"
       - run: pip install 'pinecone>=10,<11'
-      - name: Create or verify the empty launch vector index
-        run: >-
-          python scripts/setup_pinecone_index.py --apply --approval "$OWNER_APPROVAL"
-          --output index-result/setup.json
+      - name: Create or inspect the approved launch vector index
+        run: |
+          if [ "$INSPECT_ONLY" = "true" ]; then
+            python scripts/setup_pinecone_index.py --inspect --approval "$OWNER_APPROVAL" --output index-result/setup.json
+          else
+            python scripts/setup_pinecone_index.py --apply --approval "$OWNER_APPROVAL" --output index-result/setup.json
+          fi
         env:
+          INSPECT_ONLY: ${{ inputs.inspect_only }}
           OWNER_APPROVAL: ${{ inputs.approval }}
           PINECONE_API_KEY: ${{ secrets.PINECONE_API_KEY }}
       - uses: actions/upload-artifact@v4
