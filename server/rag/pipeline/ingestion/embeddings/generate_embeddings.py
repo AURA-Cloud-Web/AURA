@@ -11,7 +11,10 @@ load_dotenv()
 
 # Setup paths relative to script location
 SCRIPT_DIR = Path(__file__).resolve().parent
-sys.path.insert(0, str(SCRIPT_DIR.parents[2]))  # server/rag, so `pipeline.*` imports resolve
+if __package__ in (None, ""):
+    # Direct CLI execution needs pipeline imports; package imports must preserve
+    # server before server/rag so spawned workers can still import rag.pipeline.
+    sys.path.append(str(SCRIPT_DIR.parents[2]))
 
 from pipeline.retrieval.pinecone_client import (  # noqa: E402
     PINECONE_EMBED_BATCH,

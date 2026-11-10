@@ -34,6 +34,11 @@ import langchain
 import langsmith
 from pipeline.retrieval.langchain_retrievers import HybridRetriever
 from pipeline.ingestion.chunking.line_splitter import LineTextSplitter
+from pipeline.ingestion import sync_incremental
+from pipeline.ingestion.embeddings import generate_embeddings
+from pathlib import Path
+# Ingestion imports must not shadow the rag package with server/rag/rag.py.
+assert sys.path.index(str(Path.cwd())) < sys.path.index(str(Path.cwd() / 'rag'))
 graph = AURA().chatbot
 assert graph.pipeline.retriever.model is None
 assert graph.pipeline.reranker.model is None

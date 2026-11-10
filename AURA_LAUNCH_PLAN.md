@@ -678,3 +678,11 @@ BM25 profile run `42680393562` confirmed negligible file-cache usage (about 56 K
 - Cgroup peak: **427,868,160 bytes / 408.05 MiB**, reduced from the profiled **511.85 MiB**, below the unchanged 450 MiB gate.
 - Graph startup: **35.299 seconds** at **0.1 CPU**, with a **512 MiB** memory limit and swap disabled. Container exited **0**, with no OOM kill. `/health` and authenticated source-document checks returned HTTP **200**.
 - BM25 is retained; PostgreSQL keyword search was not implemented. Production corpus defects remain for Phase 2. No model quota was spent, no production settings changed, and no later-phase task started.
+
+### Pre-merge review
+
+The owner authorized merging after another safety check. PR: `https://github.com/ParthAgrawal-07/AURA/pull/3`. Review removed the obsolete server `GEMINI_API_KEY` request from `render.yaml` to match the Groq-only platform decision; all 10 local blueprint/document tests passed.
+
+The first full PR backend run stalled in `test_memory_is_shared_across_processes`. Reproduction identified ingestion modules prepending `server/rag` to `sys.path`, causing spawned workers to import `rag.py` instead of the `rag` package (`ModuleNotFoundError: rag.pipeline`). Imports now leave package search order intact; standalone CLI setup appends its needed path, and chunking-only imports stay deferred. Combined hosted-service/import/multiprocessing regression: **23 passed**. The backend CI step now has verbose test names, a stack-dump timer and a five-minute bound so this class of stall fails with diagnostics. Full PR checks must pass before merge.
+
+Vercel's PR preview reports that author `madhavthesiya` needs access to Parth's Vercel project. This is the account/author restriction already recorded in section 12; no Vercel settings or commit authors were changed. GitGuardian passed. Frontend lint/types/tests/build and all four migration scenarios passed on the initial PR runs. The full backend rerun remains the merge gate.

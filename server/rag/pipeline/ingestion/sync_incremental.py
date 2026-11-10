@@ -13,12 +13,11 @@ logger = logging.getLogger(__name__)
 
 # Setup directories
 INGESTION_DIR = Path(__file__).resolve().parent
-sys.path.insert(0, str(INGESTION_DIR))
-sys.path.insert(0, str(INGESTION_DIR / "chunking"))
-sys.path.insert(0, str(INGESTION_DIR.parents[1]))  # server/rag, so `pipeline.*` imports resolve
+if __package__ in (None, ""):
+    sys.path.append(str(INGESTION_DIR.parents[1]))  # standalone CLI pipeline imports
 
-from build_entity_index import build_entity_index
-from chunk_quality import annotate_duplicate_chunks, compute_content_hash
+from pipeline.ingestion.build_entity_index import build_entity_index
+from pipeline.ingestion.chunking.chunk_quality import annotate_duplicate_chunks, compute_content_hash
 from pipeline.retrieval.pinecone_client import connect_for_ingestion, embedding_provider
 from pipeline.ingestion.embeddings.generate_embeddings import generate_embeddings
 
@@ -32,6 +31,9 @@ ENTITY_INDEX_FILE = VECTOR_STORE_DIR / "entity_index.json"
 def process_markdown_file(file_path):
     # Chunking needs the offline ingestion tokenizer, not the lite API image.
     # Defer its import so inspecting an unchanged index needs no local models.
+    chunking_dir = str(INGESTION_DIR / "chunking")
+    if chunking_dir not in sys.path:
+        sys.path.append(chunking_dir)
     from process_corpus import process_markdown_file as process
     return process(file_path)
 
