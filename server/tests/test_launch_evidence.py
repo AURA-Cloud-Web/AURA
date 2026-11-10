@@ -29,7 +29,7 @@ def test_capture_keeps_context_sources_and_usage_but_not_request_or_reasoning(mo
     builder, generator = ContextBuilder.__new__(ContextBuilder), AnswerGenerator.__new__(AnswerGenerator)
     with capture_turn() as evidence:
         with ContextThreadPoolExecutor(max_workers=1) as pool:
-            built = pool.submit(builder.build, [{"chunk_id": "public-1"}]).result()
+            built = pool.submit(builder.build, [{"id": "public-1"}]).result()
         generator.generate("Question", built["context"], profile={"key": "secret"})
         client.create(model="ignored", messages=[{"content": "sensitive-placeholder"}])
     assert evidence["retrieval_contexts"][0]["included_chunk_ids"] == ["public-1"]

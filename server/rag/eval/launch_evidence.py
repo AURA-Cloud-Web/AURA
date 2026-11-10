@@ -40,7 +40,7 @@ def capture_turn(pacer=None):
         chunks = bound.get("chunks", [])
         snapshot = {"context": result.get("context", ""), "sources": source_records(result.get("sources") or []),
                     "citation_map": result.get("citation_map", {}),
-                    "included_chunk_ids": [chunks[i].get("chunk_id") for i in result.get("included", [])]}
+                    "included_chunk_ids": [chunks[i].get("id") for i in result.get("included", [])]}
         with lock:
             evidence["retrieval_contexts"].append(snapshot)
         return result
