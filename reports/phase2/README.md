@@ -8,6 +8,8 @@ These reports cover the local university-document corpus, not user chats or cred
 - `authorization-changes.json`: per-file access decisions and the 254-source review queue.
 - `audit-after-authorization.json`: 1,675 documents, no YAML or authorization problems.
 - `document-coverage.json`: source-only academic scope and programme coverage; chunk/token counts require the CI dry run.
+- `dry-run.json`: successful production-chunker CI report from run `42768780949`, code `243bbae`; 27,638 chunks / 3,217,271 estimated tokens / zero failures or provider calls.
+- `evaluation-preview.json`: 180 planned chat turns, zero live calls; not a baseline score.
 
 Identical text alone does not justify broadening access: an explicitly restricted copy takes precedence over an unlabelled duplicate. Shared URLs are review candidates, not automatic deletions. Historical academic versions remain distinct when they apply to different admission cohorts.
 
@@ -22,3 +24,11 @@ Real ingestion remains unauthorized until the owner reviews that report and appr
 Only a successful count match produces `metadata.json`, `entity_index.json` and `ingestion-result.json` in the `ingested-corpus` artifact. The workflow never pushes commits and never uploads `embeddings.npy`. P2-6 must still commit the two metadata files and set `AURA_CORPUS_VERSION=1` after the authorized real run. P2-7 needs a separate live evaluation and quota approval; no baseline score is claimed by these offline checks.
 
 The launch ingestion enables `AURA_HIERARCHICAL_CHUNK_IDS=true`: chunk IDs include the full heading hierarchy, preserving identical text that appears under different subsections. Keep this flag enabled for any subsequent ingestion of this index, including incremental sync. Other ingestion environments keep their previous IDs by default. Identical same-document repeats with identical metadata are consolidated and reported; conflicting content/access/scope remains a hard failure.
+
+## Baseline after approved ingestion
+
+`server/rag/eval/launch_cases.json` provides 30 source-traced single questions (including five abstentions) and ten three-turn conversations, repeated three times. Positive answer facts occur in retained public document bodies; these are snapshot expectations, not claims of current university facts. This public guest baseline does not replace student-scope, authorization, API-quota or durable-memory tests. Lexical scoring is an inexpensive diagnostic, not a model judge of semantic correctness.
+
+After explicit approval of **180 chat turns** (each can make multiple LLM/embedding requests), select `check=baseline` in **Aura CI workflow**, set `baseline_ingestion_run_id` to the successful real-ingestion run, and `baseline_approval=RUN_BASELINE_180_TURNS`. Parth must first configure fresh-account `GROQ_API_KEY` as well as the two Pinecone Actions secrets. The workflow downloads the count-verified `ingested-corpus` artifact and runs the unchanged RAG graph in Actions, with synthetic guest identities, hosted embeddings, Groq, and no production database credentials. It pauses between questions, stops on a provider failure, and saves the complete or explicitly partial result as `corpus-baseline`. No live baseline has run yet.
+
+The dry run verifies metadata presence and programme coverage. It does not independently establish university-approved cohort boundaries; the existing extractor sometimes infers an all-cohort range. The 254 unknown-source documents remain restricted pending provenance review.

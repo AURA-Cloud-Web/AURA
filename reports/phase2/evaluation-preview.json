@@ -1,0 +1,8 @@
+{
+  "single_questions": 30,
+  "conversations": 10,
+  "repeats": 3,
+  "planned_chat_turns": 180,
+  "embedding_calls": 0,
+  "llm_calls": 0
+}

@@ -63,6 +63,9 @@ jobs:
           server/tests/test_ingestion_report.py server/tests/test_execute_ingestion.py
           server/tests/test_ingestion_workflow.py server/tests/test_document_access.py
           server/tests/test_phase1_ci.py server/rag/pipeline/tests/test_metadata_extractors.py
+          server/tests/test_launch_baseline.py server/tests/test_answer_quality.py
+      - name: Preview evaluation budget without provider calls
+        run: python server/rag/eval/launch_baseline.py --output phase2-output/evaluation-preview.json
       - name: Strict corpus dry run (no service credentials)
         run: >-
           python scripts/ingestion_report.py --output phase2-output/dry-run.json

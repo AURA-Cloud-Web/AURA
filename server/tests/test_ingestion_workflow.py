@@ -42,3 +42,21 @@ def test_existing_dispatch_entry_selects_corpus_without_exposing_secrets_in_dry_
     assert "inputs.check == 'corpus'" in corpus["if"]
     assert corpus["with"]["dry_run"] == "${{ inputs.corpus_dry_run }}"
     assert all("inputs.corpus_dry_run == false" in value for value in corpus["secrets"].values())
+
+
+def test_baseline_workflow_requires_approval_and_verified_ingestion_artifact():
+    config = workflow("evaluate-corpus.yml")
+    job = config["jobs"]["baseline"]
+    steps = job["steps"]
+    approval = next(step for step in steps if step.get("name") == "Check explicit quota approval")
+    assert "RUN_BASELINE_180_TURNS" in approval["run"]
+    download = next(step for step in steps if step.get("uses") == "actions/download-artifact@v4")
+    assert download["with"]["name"] == "ingested-corpus"
+    assert download["with"]["run-id"] == "${{ inputs.ingestion_run_id }}"
+    assert job["env"]["PINECONE_EMBED_DIMENSION"] == "768"
+    assert job["env"]["AURA_CORPUS_VERSION"] == "1"
+    assert job["env"]["LLM_PROVIDER_ORDER"] == "groq"
+    assert config["concurrency"]["cancel-in-progress"] is False
+    caller = workflow("ci.yml")["jobs"]["baseline"]
+    assert "inputs.check == 'baseline'" in caller["if"]
+    assert caller["permissions"]["actions"] == "read"

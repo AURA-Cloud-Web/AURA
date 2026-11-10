@@ -1,0 +1,88 @@
+name: Corpus baseline evaluation
+
+on:
+  workflow_dispatch:
+    inputs:
+      ingestion_run_id:
+        description: Successful Phase 2 ingestion run containing ingested-corpus
+        type: string
+        required: true
+      approval:
+        description: Owner types RUN_BASELINE_180_TURNS after approving provider quota
+        type: string
+        required: true
+  workflow_call:
+    inputs:
+      ingestion_run_id:
+        type: string
+        required: true
+      approval:
+        type: string
+        required: true
+    secrets:
+      PINECONE_API_KEY:
+        required: true
+      PINECONE_INDEX_HOST:
+        required: true
+      GROQ_API_KEY:
+        required: true
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: aura-corpus-baseline
+  cancel-in-progress: false
+
+jobs:
+  baseline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      PYTHON_DOTENV_DISABLED: "1"
+      LANGSMITH_TRACING: "false"
+      LANGCHAIN_TRACING_V2: "false"
+      EMBEDDING_PROVIDER: pinecone
+      PINECONE_INDEX: aura
+      PINECONE_EMBED_MODEL: llama-text-embed-v2
+      PINECONE_EMBED_DIMENSION: "768"
+      RERANKER_MODE: "off"
+      SPEECH_PROVIDER: groq
+      AURA_SHARE_RETRIEVAL_METADATA: "true"
+      AURA_COMPACT_BM25: "true"
+      AURA_CORPUS_VERSION: "1"
+      LLM_PROVIDER_ORDER: groq
+      PYTHONPATH: ${{ github.workspace }}/server:${{ github.workspace }}/server/rag
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check explicit quota approval
+        run: test "$OWNER_APPROVAL" = RUN_BASELINE_180_TURNS && test -n "$INGESTION_RUN_ID"
+        env:
+          OWNER_APPROVAL: ${{ inputs.approval }}
+          INGESTION_RUN_ID: ${{ inputs.ingestion_run_id }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r server/requirements-lite.txt
+      - uses: actions/download-artifact@v4
+        with:
+          name: ingested-corpus
+          path: server/rag/pipeline/vector_store/
+          run-id: ${{ inputs.ingestion_run_id }}
+          github-token: ${{ github.token }}
+      - name: Run the public RAG baseline (180 chat turns, no judge model)
+        run: >-
+          python server/rag/eval/launch_baseline.py --run --approval "$OWNER_APPROVAL"
+          --output phase2-evaluation/baseline.json
+        env:
+          OWNER_APPROVAL: ${{ inputs.approval }}
+          PINECONE_API_KEY: ${{ secrets.PINECONE_API_KEY }}
+          PINECONE_INDEX_HOST: ${{ secrets.PINECONE_INDEX_HOST }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: corpus-baseline
+          path: phase2-evaluation/
+          retention-days: 7

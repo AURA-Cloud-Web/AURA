@@ -7,7 +7,7 @@ on:
       check:
         description: Manual verification suite
         type: choice
-        options: [phase1, corpus]
+        options: [phase1, corpus, baseline]
         default: phase1
       corpus_dry_run:
         description: Stop before corpus embedding and upload
@@ -15,6 +15,14 @@ on:
         default: true
       corpus_approval:
         description: Real ingestion only - owner types INGEST_CORPUS_ONCE
+        type: string
+        default: ""
+      baseline_ingestion_run_id:
+        description: Successful ingestion run for the approved live baseline
+        type: string
+        default: ""
+      baseline_approval:
+        description: Live baseline only - owner types RUN_BASELINE_180_TURNS
         type: string
         default: ""
   push:
@@ -31,7 +39,7 @@ permissions:
 
 jobs:
   render-memory:
-    if: github.event_name == 'workflow_dispatch' && inputs.check != 'corpus'
+    if: github.event_name == 'workflow_dispatch' && inputs.check != 'corpus' && inputs.check != 'baseline'
     uses: ./.github/workflows/render-memory.yml
 
   corpus:
@@ -43,6 +51,20 @@ jobs:
     secrets:
       PINECONE_API_KEY: ${{ inputs.corpus_dry_run == false && secrets.PINECONE_API_KEY || '' }}
       PINECONE_INDEX_HOST: ${{ inputs.corpus_dry_run == false && secrets.PINECONE_INDEX_HOST || '' }}
+
+  baseline:
+    if: github.event_name == 'workflow_dispatch' && inputs.check == 'baseline'
+    permissions:
+      contents: read
+      actions: read
+    uses: ./.github/workflows/evaluate-corpus.yml
+    with:
+      ingestion_run_id: ${{ inputs.baseline_ingestion_run_id }}
+      approval: ${{ inputs.baseline_approval }}
+    secrets:
+      PINECONE_API_KEY: ${{ secrets.PINECONE_API_KEY }}
+      PINECONE_INDEX_HOST: ${{ secrets.PINECONE_INDEX_HOST }}
+      GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
 
   fresh-database:
     name: Fresh database (API roles ${{ matrix.api-roles || 'absent' }})
