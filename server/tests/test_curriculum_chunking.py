@@ -53,3 +53,12 @@ def test_structured_courses_keep_custom_chunks_without_raw_duplicates(processor,
     assert len(chunks) == 2  # One course and its semester overview.
     assert sum(chunk.get("course_code") == "IT101" for chunk in chunks) == 1
     assert all("| Course Code |" not in chunk["text"] for chunk in chunks)
+
+
+def test_real_consultancy_source_reproduces_identical_chunk_ids(processor):
+    chunks = processor.process_markdown_file(ROOT / "data/administration/nirf_consultancy_project_details.md")
+    ids = [chunk["chunk_id"] for chunk in chunks]
+    assert len(ids) > len(set(ids))
+    for chunk_id in set(ids):
+        repeated = [chunk["text"] for chunk in chunks if chunk["chunk_id"] == chunk_id]
+        assert len(set(repeated)) == 1

@@ -43,6 +43,29 @@ def summarize_records(records):
             "missing_required_admission_years": dict(missing)}
 
 
+def consolidate_repeated_chunks(chunks):
+    """Keep one identical same-document occurrence per deterministic ID."""
+    unique, by_id, repetitions = [], {}, Counter()
+    position_fields = {"chunk_index", "total_chunks", "start_line", "end_line"}
+    for chunk in chunks:
+        chunk_id = chunk.get("chunk_id")
+        if not chunk_id:
+            raise ValueError("Missing chunk ID")
+        if chunk_id in by_id:
+            canonical = by_id[chunk_id]
+            if ({k: v for k, v in canonical.items() if k not in position_fields}
+                    != {k: v for k, v in chunk.items() if k not in position_fields}):
+                raise ValueError("Conflicting content or metadata under the same chunk ID")
+            repetitions[chunk_id] += 1
+        else:
+            by_id[chunk_id] = chunk
+            unique.append(dict(chunk))
+    for index, chunk in enumerate(unique):
+        chunk["chunk_index"] = index
+        chunk["total_chunks"] = len(unique)
+    return unique, dict(repetitions)
+
+
 def prepare(data_dir, process_file=None, documents_only=False):
     files = sorted(data_dir.rglob("*.md"))
     if not files:
@@ -79,6 +102,7 @@ def prepare(data_dir, process_file=None, documents_only=False):
         "token_budget": TOKEN_BUDGET, "estimated_tokens": None,
         "token_estimation_method": "Sum ceil(chunk Unicode characters / 4); heuristic, not provider billing tokens",
         "chunks": None, "errors": [],
+        "repeated_chunk_occurrences_omitted": 0, "same_document_repetitions": [],
     }
     if documents_only:
         return report, []
@@ -93,6 +117,11 @@ def prepare(data_dir, process_file=None, documents_only=False):
         file_chunks = process_file(path)
         if not file_chunks:
             raise ValueError(f"Source generated no chunks: {source['relative_path']}")
+        file_chunks, repetitions = consolidate_repeated_chunks(file_chunks)
+        if repetitions:
+            report["same_document_repetitions"].append({"relative_path": source["relative_path"],
+                                                       "omitted_by_chunk_id": repetitions})
+            report["repeated_chunk_occurrences_omitted"] += sum(repetitions.values())
         for chunk in file_chunks:
             chunk_id = chunk.get("chunk_id")
             if not chunk_id or chunk_id in seen:

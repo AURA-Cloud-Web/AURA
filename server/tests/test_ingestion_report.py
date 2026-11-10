@@ -54,7 +54,7 @@ def test_metadata_only_never_imports_tokenizer_or_embedding_clients(reporter, mo
     assert chunks == []
 
 
-@pytest.mark.parametrize("invalid", [[], [chunk(), chunk()], [chunk(authorization=["public"])], [chunk(text="")]])
+@pytest.mark.parametrize("invalid", [[], [chunk(), chunk(text="Conflicting text")], [chunk(authorization=["public"])], [chunk(text="")]])
 def test_chunking_failures_and_access_widening_fail_closed(reporter, tmp_path, invalid):
     data = source(tmp_path)
     with pytest.raises(ValueError):
@@ -83,3 +83,22 @@ def test_budget_and_required_years_block_ingestion(reporter, monkeypatch, tmp_pa
     report, _ = reporter.prepare(data, lambda path: [chunk(admission_year_from=None)])
     assert set(report["errors"]) == {"estimated_tokens_at_or_above_budget", "missing_required_admission_years"}
     assert report["documents"]["missing_required_admission_years"] == {"admission_year_from": 1, "admission_year_to": 1}
+
+
+def test_identical_document_repetitions_are_reported_with_contiguous_adjacency(reporter, tmp_path):
+    data = source(tmp_path)
+    original = [chunk(chunk_index=0, total_chunks=3), chunk(chunk_index=1, total_chunks=3),
+                chunk(chunk_id="two", text="Another requirement", chunk_index=2, total_chunks=3)]
+    report, chunks = reporter.prepare(data, lambda path: original)
+    assert report["chunks"] == 2
+    assert report["repeated_chunk_occurrences_omitted"] == 1
+    assert report["same_document_repetitions"] == [{"relative_path": "data/curriculum.md", "omitted_by_chunk_id": {"one": 1}}]
+    assert [c["chunk_index"] for c in chunks] == [0, 1]
+    assert all(c["total_chunks"] == 2 for c in chunks)
+    assert original[-1]["chunk_index"] == 2
+
+
+def test_repetitions_with_conflicting_access_or_scope_are_never_collapsed(reporter):
+    for other in (chunk(authorization=["public"]), chunk(programme_id="btech-mnc")):
+        with pytest.raises(ValueError, match="Conflicting"):
+            reporter.consolidate_repeated_chunks([chunk(), other])
