@@ -1,0 +1,28 @@
+{
+  "index_name": "aura",
+  "schema": {
+    "fields": {
+      "_values": {
+        "type": "dense_vector",
+        "dimension": 768,
+        "metric": "cosine"
+      }
+    }
+  },
+  "deployment": {
+    "deployment_type": "managed",
+    "cloud": "aws",
+    "region": "us-east-1"
+  },
+  "read_capacity": {
+    "mode": "OnDemand"
+  },
+  "deletion_protection": "enabled",
+  "applied": true,
+  "embedding_calls": 0,
+  "vector_writes": 0,
+  "created": false,
+  "ready": true,
+  "vector_count": 0,
+  "host_available": true
+}
