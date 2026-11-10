@@ -57,7 +57,14 @@ def execute(chunks, report, output_dir, approval, client_factory=None, sleep=tim
     fields = _get(_get(description, "schema"), "fields", {})
     vector = fields.get("_values")
     deployment = _get(description, "deployment")
-    if (set(fields) != {"_values"} or _get(vector, "dimension") != EMBEDDING_DIMENSION or _get(vector, "metric") != "cosine"
+    sparse_ok = True
+    if "_sparse_values" in fields:
+        from pinecone.models.indexes.schema import SparseVectorField
+        sparse = fields["_sparse_values"]
+        sparse_ok = (isinstance(sparse, SparseVectorField)
+                     or isinstance(sparse, dict) and sparse.get("type") == "sparse_vector")
+    if ("_values" not in fields or not set(fields) <= {"_values", "_sparse_values"} or not sparse_ok
+            or _get(vector, "dimension") != EMBEDDING_DIMENSION or _get(vector, "metric") != "cosine"
             or _get(deployment, "cloud") != "aws" or _get(deployment, "region") != "us-east-1"
             or not _get(_get(description, "status"), "ready", False)):
         raise IngestionError("Index must be a ready vector index, 768-dimensional cosine, AWS us-east-1")

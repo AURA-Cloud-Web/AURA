@@ -150,3 +150,26 @@ def test_current_sdk_model_and_normalized_host_pass_preflight(uploader, tmp_path
     client.indexes.describe.return_value = description
     result = uploader.execute(chunks, report, tmp_path, uploader.APPROVAL, factory, Mock())
     assert result["pinecone_count"] == 1
+
+
+@pytest.mark.parametrize("typed", [False, True])
+def test_server_reserved_sparse_slot_keeps_dense_ingestion_valid(uploader, tmp_path, typed):
+    import msgspec
+    from pinecone.models.indexes.index import IndexModel
+    chunks, report = payload()
+    client, _, factory = service()
+    description = client.indexes.describe.return_value
+    description["schema"]["fields"]["_sparse_values"] = {"type": "sparse_vector"}
+    if typed:
+        client.indexes.describe.return_value = msgspec.convert(description, type=IndexModel)
+    assert uploader.execute(chunks, report, tmp_path, uploader.APPROVAL, factory, Mock())["pinecone_count"] == 1
+
+
+def test_reserved_string_embedding_is_rejected_before_any_quota_use(uploader, tmp_path):
+    chunks, report = payload()
+    client, index, factory = service()
+    client.indexes.describe.return_value["schema"]["fields"]["_sparse_values"] = {"type": "string"}
+    with pytest.raises(uploader.IngestionError):
+        uploader.execute(chunks, report, tmp_path, uploader.APPROVAL, factory)
+    client.inference.embed.assert_not_called()
+    index.upsert.assert_not_called()

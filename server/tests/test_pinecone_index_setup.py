@@ -182,3 +182,23 @@ def test_real_sdk_serializes_the_reserved_vector_creation_request(setup_script, 
         assert result["vector_count"] == 0
     finally:
         sdk.close()
+
+
+@pytest.mark.parametrize("typed", [False, True])
+def test_server_reserved_sparse_slot_is_allowed_without_reconfiguring_index(setup_script, typed):
+    client, factory, payload = service(setup_script, existing=True)
+    payload["schema"]["fields"]["_sparse_values"] = {"type": "sparse_vector"}
+    client.indexes.describe.return_value = msgspec.convert(payload, type=IndexModel) if typed else payload
+    result = setup_script.setup(True, setup_script.APPROVAL, factory)
+    assert not result["created"]
+    assert result["vector_count"] == 0
+    client.indexes.create.assert_not_called()
+
+
+def test_optional_reserved_slot_cannot_hide_integrated_embedding(setup_script):
+    client, factory, payload = service(setup_script, existing=True)
+    payload["schema"]["fields"]["_sparse_values"] = {"type": "string", "embed": {"model": "wrong"}}
+    client.indexes.describe.return_value = payload
+    with pytest.raises(setup_script.SetupError):
+        setup_script.setup(True, setup_script.APPROVAL, factory)
+    client.indexes.create.assert_not_called()

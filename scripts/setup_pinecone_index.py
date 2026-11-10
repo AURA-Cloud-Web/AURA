@@ -33,7 +33,14 @@ def check_index(description):
     fields = get(get(description, "schema"), "fields", {})
     vector = fields.get("_values")
     deployment = get(description, "deployment")
-    if (get(description, "name") != INDEX_NAME or set(fields) != {"_values"}
+    sparse_ok = True
+    if "_sparse_values" in fields:
+        from pinecone.models.indexes.schema import SparseVectorField
+        sparse = fields["_sparse_values"]
+        sparse_ok = (isinstance(sparse, SparseVectorField)
+                     or isinstance(sparse, dict) and sparse.get("type") == "sparse_vector")
+    if (get(description, "name") != INDEX_NAME or "_values" not in fields
+            or not set(fields) <= {"_values", "_sparse_values"} or not sparse_ok
             or get(vector, "dimension") != 768 or get(vector, "metric") != "cosine"
             or get(deployment, "cloud") != "aws" or get(deployment, "region") != "us-east-1"
             or get(description, "deletion_protection") != "enabled"):
