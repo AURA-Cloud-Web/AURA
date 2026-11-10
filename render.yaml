@@ -25,6 +25,8 @@ services:
       - key: ENV
         value: production
       # Must equal the Pinecone index dimension.
+      - key: PINECONE_EMBED_MODEL
+        value: llama-text-embed-v2
       - key: PINECONE_EMBED_DIMENSION
         value: "768"
       # Supabase "Session pooler" string (Supabase > Connect). Render can't reach
