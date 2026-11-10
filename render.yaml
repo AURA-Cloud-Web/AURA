@@ -29,6 +29,8 @@ services:
         value: llama-text-embed-v2
       - key: PINECONE_EMBED_DIMENSION
         value: "768"
+      - key: AURA_CORPUS_VERSION
+        value: "1"
       # Supabase "Session pooler" string (Supabase > Connect). Render can't reach
       # the direct db.<ref>.supabase.co host, which is IPv6-only.
       - key: AUTH_DB_URL

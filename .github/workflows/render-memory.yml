@@ -44,6 +44,7 @@ jobs:
           python -m pytest -q --tb=short
           server/tests/test_lite_import.py server/tests/test_phase1_ci.py
           server/tests/test_render_image.py server/tests/test_document_access.py
+          server/tests/test_ingested_corpus.py
           server/rag/pipeline/tests/test_free_models.py
           server/rag/pipeline/tests/test_free_deploy.py
           server/rag/pipeline/tests/test_shared_retrieval_metadata.py
@@ -51,10 +52,10 @@ jobs:
         env:
           INTERNAL_JWT_SECRET: test-internal-secret-for-auth-middleware
           INTERNAL_RESOLVE_SECRET: test-resolve-secret
-      - name: Chunk every document and prepare ephemeral metadata (no embeddings or uploads)
+      - name: Prepare committed memory metadata (no embeddings or uploads)
         run: >-
           python .github/scripts/prepare_memory_metadata.py
-          server/rag/processed_chunks/chunks.json server/rag/pipeline/vector_store --data data
+          server/rag/pipeline/vector_store/metadata.json server/rag/pipeline/vector_store
       - name: Build the Render image
         run: docker build -f server/Dockerfile.render -t aura-memory-test .
       - name: Isolate the probe and its disposable services
@@ -75,6 +76,8 @@ jobs:
             -e INTERNAL_RESOLVE_SECRET=test-resolve-secret \
             -e PYTHON_DOTENV_DISABLED=1 -e LANGSMITH_TRACING=false \
             -e LANGCHAIN_TRACING_V2=false \
+            -e PINECONE_EMBED_MODEL=llama-text-embed-v2 -e PINECONE_EMBED_DIMENSION=768 \
+            -e AURA_CORPUS_VERSION=1 \
             --entrypoint python aura-memory-test /tmp/render_memory_probe.py /tmp/memory.json
       - name: Collect memory report and failure diagnostics
         if: always()

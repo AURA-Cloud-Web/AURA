@@ -145,3 +145,14 @@ def test_existing_ci_workflow_can_dispatch_phase1_from_feature_branch():
     assert "fresh-database" in jobs
     for name in ("frontend", "backend"):
         assert jobs[name]["if"] == "github.event_name != 'workflow_dispatch'"
+
+
+def test_memory_check_uses_committed_ingestion_without_overwriting_it_from_sources():
+    workflow = yaml.safe_load((ROOT / ".github/workflows/render-memory.yml").read_text(encoding="utf-8"))
+    steps = workflow["jobs"]["memory"]["steps"]
+    prepare = next(step["run"] for step in steps if step.get("name", "").startswith("Prepare committed memory metadata"))
+    assert "server/rag/pipeline/vector_store/metadata.json server/rag/pipeline/vector_store" in prepare
+    assert "--data" not in prepare
+    assert "processed_chunks/chunks.json" not in prepare
+    assert "server/tests/test_ingested_corpus.py" in next(
+        step["run"] for step in steps if step.get("name") == "Lightweight Phase 1 regression tests")

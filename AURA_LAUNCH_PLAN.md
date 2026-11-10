@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | **Phase 1 verified; Phase 2 offline corpus/dry-run checks passed.** Real ingestion and baseline await fresh-account secrets and quota approval; sections 15–16 record evidence |
+| Status | **Phase 2 corpus ingested once and vector count verified.** Uploaded metadata/runtime verification is in progress; the live baseline still needs separate quota approval. Sections 15–16 record evidence |
 | Code analysed | `main` at `18b4596`, plus Parth's unmerged `origin/parth/uploaded-rag-fixes` (`6d64212`) |
 | Written | 2026-11-09 |
 | Audience | Any developer or AI coding agent, with no earlier context |
@@ -129,8 +129,8 @@ Collect these before Phase 1. Everything is free. Store values in a password man
 | `REDIS_URL` | Upstash > database > TCP `rediss://` URL | Render | Yes | Need |
 | `PINECONE_API_KEY` | Pinecone > API Keys | Render, GitHub | Yes | Fresh GitHub secret verified by approved index setup; Render pending |
 | `PINECONE_INDEX` | The value `aura` | Render, GitHub | Yes | New index created and verified empty; workflows set name directly; Render pending |
-| `PINECONE_INDEX_HOST` | Pinecone > index page > Host | Render, GitHub | Yes | Available in new index; owner must save directly in GitHub; Render pending |
-| `GROQ_API_KEY` | console.groq.com > API Keys | Render, GitHub | Yes | Need |
+| `PINECONE_INDEX_HOST` | Pinecone > index page > Host | Render, GitHub | Yes | Fresh GitHub secret verified by ingestion preflight; Render pending |
+| `GROQ_API_KEY` | console.groq.com > API Keys | Render, GitHub | Yes | Fresh GitHub secret name confirmed; provider validity untested; Render pending |
 | `GOOGLE_CLIENT_ID` | Google Cloud > APIs & Services > Credentials > OAuth client (Web). Redirect URI: `https://<your-vercel-url>/api/auth/callback/google`. Prefer an **Internal** consent screen on DAU's Workspace; a university admin may need to do this, otherwise apps in testing are limited to 100 users | Vercel | Yes for student login | Need |
 | `GOOGLE_CLIENT_SECRET` | Same OAuth client | Vercel | Yes for student login | Need |
 | `BACKEND_URL` | Render service URL, known after P7-1 | Vercel | Yes | Later |
@@ -623,7 +623,7 @@ Set test values for `INTERNAL_JWT_SECRET` and `INTERNAL_RESOLVE_SECRET`. Also ru
 - [ ] All new accounts created, section 5 complete, no old values in use, Supabase Data API off
 - [x] Empty database migrates cleanly
 - [x] Backend runs under 512 MB
-- [ ] Corpus cleaned and ingested once
+- [x] Corpus cleaned and ingested once
 - [ ] Citations open real documents
 - [ ] Follow-ups work at turn 10 and survive a restart
 - [ ] Normal question uses 3 LLM calls or fewer
@@ -732,3 +732,11 @@ Setup preview CI `42773673808` on `4866297` passed the 56 selected tests and all
 The owner explicitly approved creating the empty index. Preview `42774075935` passed, then approved setup `42804507727` reached Pinecone but stopped at schema validation. Read-only diagnostic run `42805203910` confirmed `aura` exists and is ready, with **768 dimensions, cosine, AWS us-east-1, deletion protection enabled**, no other project indexes, and a Host available. Its response includes both reserved fields `_values` and `_sparse_values`; the original exact-one-field validator was too strict. Setup and ingestion preflight now permit the optional reserved sparse field only when it is a sparse-vector field; document/string/integrated embedding fields remain rejected. **65 related local tests passed**, including typed SDK and dictionary response regressions. Verification of zero vectors is next; no index deletion/reconfiguration, embedding or ingestion was performed.
 
 Approved setup verification `https://github.com/ParthAgrawal-07/AURA/actions/runs/42805785277` on `17958e3` succeeded: **`aura` is ready, 768-dimensional cosine, AWS us-east-1, deletion protection enabled, and zero vectors**. `reports/phase2/empty-index-result.json` records the checked settings/status and omits API key/Host values. `created=false` in that verification result means it inspected the index already created by the first approved attempt; no index was replaced or reconfigured. Embedding calls and vector writes remain **zero**. The full combined local Phase 2/setup suite passed **124 tests**. Next owner action: copy Host from the new index directly into GitHub as `PINECONE_INDEX_HOST`, then configure the fresh `GROQ_API_KEY`. P2-6/P2-7 still need separate quota approval and have not run.
+
+### P2-6: approved one-time ingestion
+
+The owner saved the fresh Host and Groq key directly in GitHub; a names-only check confirmed all three provider secrets. The owner then explicitly approved **one ingestion only**, with the live Groq baseline waiting for separate approval. Run `https://github.com/ParthAgrawal-07/AURA/actions/runs/42809408814` succeeded: **27,638 Pinecone vectors = 27,638 metadata records**, covering all 1,675 documents. The recorded estimate remains 3,217,271 tokens (not an actual provider billing-token measurement); 317 embedding SDK invocations include retries. No second ingestion was started.
+
+The exact generated `metadata.json` and `entity_index.json` are included with `git add -f`, with no embeddings array. `reports/phase2/ingestion-result.json` preserves the successful count proof. Every record carries the hosted model and corpus version `1`; `render.yaml` now sets `AURA_CORPUS_VERSION=1` for the launch deployment. Actual Render deployment is still a later task. **23 local artifact/layout/contract/CI tests passed**, checking uploaded snapshot hash, unchanged source fingerprint, unique IDs, access labels, complete document adjacency, entity references, matching counts/version, and no tracked embeddings array. The existing memory workflow now checks the committed ingestion artifacts, rather than replacing them with separately generated chunks; the constrained CI image check is next.
+
+During the run, the owner requested an actual progress count. The read-only inspection path now reports stored vector counts without changing the index, and its CI concurrency is separate from ingestion so it can run alongside the upload. The selected local setup/uploader/workflow suite passed 67 tests. Inspection run `42811378769` succeeded after the upload completed. P2-7 remains unrun; Phase 2's complete exit condition still requires the live baseline.
