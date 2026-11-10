@@ -100,6 +100,23 @@ def test_smoke_stops_after_three_singles_and_is_not_a_full_baseline(baseline, fi
     assert all(not call.kwargs["history"] for call in ask.call_args_list)
 
 
+def test_report_preserves_returned_sources_and_evaluation_evidence(baseline, fixture):
+    evidence = {"generation_contexts": [{"query": "q", "context": "Public fact"}]}
+    report = baseline.run_fixture(fixture, Mock(return_value={
+        "answer": "50 acres", "sources": [{"url": "https://example.org", "key": "secret"}],
+        "evaluation_evidence": evidence}), interval=0, max_turns=1)
+    assert report["records"][0]["sources"] == [{"url": "https://example.org"}]
+    assert report["records"][0]["evidence"] == evidence
+
+
+def test_failed_answer_preserves_diagnostics_without_exception_details(baseline, fixture):
+    evidence = {"provider_calls": [{"status": 429}]}
+    report = baseline.run_fixture(fixture, Mock(return_value={
+        "status": "failed", "evaluation_evidence": evidence}), interval=0, max_turns=3)
+    assert report["records"][0]["evidence"] == evidence
+    assert not report["budget_complete"]
+
+
 @pytest.mark.parametrize("limit", [0, -1, 181, True, 1.5])
 def test_invalid_turn_budget_fails_before_any_call(baseline, fixture, limit):
     ask = Mock()

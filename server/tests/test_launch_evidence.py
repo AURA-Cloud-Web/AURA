@@ -1,0 +1,59 @@
+"""Capture real pipeline boundaries without a graph, credentials or network."""
+
+import sys
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "rag/eval"))
+from launch_evidence import capture_turn, source_records
+from pipeline.generation.answer_generator import AnswerGenerator
+from pipeline.inference_router import GROQ, _Candidate, _Completions
+from pipeline.llm_context import ContextThreadPoolExecutor
+from pipeline.retrieval.context_builder import ContextBuilder
+
+
+def test_capture_keeps_context_sources_and_usage_but_not_request_or_reasoning(monkeypatch):
+    def build(self, chunks):
+        return {"context": "<context>Public fact</context>", "sources": [{"url": "https://example.org", "key": "secret"}],
+                "citation_map": {1: 0}, "included": [0]}
+    def generate(self, query, context, **kwargs):
+        return "Answer"
+    monkeypatch.setattr(ContextBuilder, "build", build)
+    monkeypatch.setattr(AnswerGenerator, "generate", generate)
+    usage = SimpleNamespace(prompt_tokens=10, completion_tokens=2, total_tokens=12)
+    raw = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=lambda **kwargs: SimpleNamespace(usage=usage, reasoning="private reasoning"))))
+    client = _Completions(raw, _Candidate(GROQ, "synthetic-secret", "platform"))
+    builder, generator = ContextBuilder.__new__(ContextBuilder), AnswerGenerator.__new__(AnswerGenerator)
+    with capture_turn() as evidence:
+        with ContextThreadPoolExecutor(max_workers=1) as pool:
+            built = pool.submit(builder.build, [{"chunk_id": "public-1"}]).result()
+        generator.generate("Question", built["context"], profile={"key": "secret"})
+        client.create(model="ignored", messages=[{"content": "sensitive-placeholder"}])
+    assert evidence["retrieval_contexts"][0]["included_chunk_ids"] == ["public-1"]
+    assert evidence["retrieval_contexts"][0]["sources"] == [{"url": "https://example.org"}]
+    assert evidence["generation_contexts"] == [{"query": "Question", "context": built["context"]}]
+    assert evidence["provider_calls"][0]["usage"]["total_tokens"] == 12
+    assert "secret" not in str(evidence) and "reasoning" not in str(evidence) and "sensitive-placeholder" not in str(evidence)
+    assert ContextBuilder.build is build and AnswerGenerator.generate is generate
+
+
+def test_capture_restores_hooks_and_records_only_safe_error_fields(monkeypatch):
+    original = ContextBuilder.build
+    def fail(self, **kwargs):
+        error = RuntimeError("sensitive-placeholder")
+        error.status_code = 429
+        raise error
+    monkeypatch.setattr(_Completions, "create", fail)
+    client = _Completions(None, _Candidate(GROQ, "synthetic-secret", "platform"))
+    with pytest.raises(RuntimeError), capture_turn() as evidence:
+        client.create(messages=[])
+    assert ContextBuilder.build is original and _Completions.create is fail
+    assert evidence["provider_calls"] == [{"provider": "groq", "model": GROQ.default_model,
+                                           "error_type": "RuntimeError", "status": 429}]
+
+
+def test_source_projection_ignores_unknown_fields():
+    assert source_records([{"url": "https://example.org", "path": "data/public.md", "api_key": "secret"}]) == [
+        {"url": "https://example.org", "path": "data/public.md"}]

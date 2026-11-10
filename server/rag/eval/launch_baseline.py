@@ -15,6 +15,7 @@ from urllib.parse import urlsplit
 import uuid
 
 from answer_quality import consistency, score_answer
+from launch_evidence import source_records
 
 APPROVAL = "RUN_BASELINE_180_TURNS"
 SMOKE_APPROVAL = "RUN_BASELINE_SMOKE_3_TURNS"
@@ -65,6 +66,7 @@ def run_fixture(fixture, ask, interval=20, sleep=time.sleep, max_turns=None):
                     break
                 if records and interval:
                     sleep(interval)
+                result = {}
                 try:
                     result = ask(question=case["question"], history=list(history), summary=summary,
                                  conversation_id=conversation_id)
@@ -73,13 +75,17 @@ def run_fixture(fixture, ask, interval=20, sleep=time.sleep, max_turns=None):
                 except Exception as exc:
                     # Do not serialize exception details, headers, or credentials.
                     records.append({"group": group_id, "repeat": repeat, "turn": turn_index,
-                                    "error_type": type(exc).__name__})
+                                    "error_type": type(exc).__name__,
+                                    "sources": source_records(result.get("sources") or []),
+                                    "evidence": result.get("evaluation_evidence", {})})
                     stopped = True
                     break
                 answer = result["answer"]
                 quality = score_answer(case["expected_answer"], answer)
                 record = {"group": group_id, "repeat": repeat, "turn": turn_index,
                           "question": case["question"], "answer": answer, "quality": quality,
+                          "sources": source_records(result.get("sources") or []),
+                          "evidence": result.get("evaluation_evidence", {}),
                           "source_hit": source_hit(result.get("sources") or [], case.get("expected_source", ""))}
                 records.append(record)
                 answers[f"{group_id}:{turn_index}"].append(answer)
@@ -125,10 +131,16 @@ def live_ask(approval):
     if ingestion.get("pinecone_count") != len(metadata) or ingestion.get("chunks") != len(metadata):
         raise ValueError("The ingestion artifact must have a verified matching index count")
     from rag import AURA
+    from launch_evidence import capture_turn
     aura = AURA()
     def ask(question, history, summary, conversation_id):
-        return aura.ask(question, history=history, summary=summary,
-                        identity={"role": "guest", "erp_id": conversation_id})
+        with capture_turn() as evidence:
+            try:
+                result = aura.ask(question, history=history, summary=summary,
+                                  identity={"role": "guest", "erp_id": conversation_id})
+            except Exception:
+                result = {"status": "failed"}
+        return {**result, "evaluation_evidence": evidence}
     return ask
 
 
