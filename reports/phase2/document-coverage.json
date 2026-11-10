@@ -1,5 +1,5 @@
 {
-  "corpus_sha256": "3a56b2540bf7fdab22f48032a65f4b70e83ce3afdaf98269b564610ca8ffd667",
+  "corpus_sha256": "be95c248a16fed721a9c3b76bb9d0f88ee81457c57963cfa29c9db60fdd90b5f",
   "source_documents": 1675,
   "embedding_model": "llama-text-embed-v2",
   "embedding_dimension": 768,
@@ -561,5 +561,9 @@
   "estimated_tokens": null,
   "token_estimation_method": "Sum ceil(chunk Unicode characters / 4); heuristic, not provider billing tokens",
   "chunks": null,
-  "errors": []
+  "errors": [],
+  "repeated_chunk_occurrences_omitted": 0,
+  "same_document_repetitions": [],
+  "chunking_failures": [],
+  "chunk_id_mode": "legacy"
 }

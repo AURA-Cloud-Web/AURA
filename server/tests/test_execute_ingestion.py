@@ -26,7 +26,7 @@ def uploader(monkeypatch):
 def payload():
     chunks = [{"chunk_id": "one", "text": "Verified source words", "authorization": ["student"],
                "relative_path": "data/policy.md", "faculty_name": "Test Faculty"}]
-    report = {"documents_only": False, "errors": [], "embedding_model": "llama-text-embed-v2",
+    report = {"documents_only": False, "errors": [], "chunk_id_mode": "hierarchical", "embedding_model": "llama-text-embed-v2",
               "embedding_dimension": 768, "chunks": 1, "estimated_tokens": 6,
               "chunks_sha256": hashlib.sha256(json.dumps(chunks, ensure_ascii=False).encode()).hexdigest()}
     return chunks, report
@@ -58,7 +58,7 @@ def test_one_reviewed_upload_saves_only_count_verified_metadata(uploader, tmp_pa
     assert index.upsert.call_args.kwargs["vectors"][0]["id"] == "one"
 
 
-@pytest.mark.parametrize("change", ["approval", "hash", "budget", "model", "dimension", "partial_report", "errors"])
+@pytest.mark.parametrize("change", ["approval", "hash", "budget", "model", "dimension", "partial_report", "errors", "id_mode"])
 def test_invalid_review_never_constructs_a_service_client(uploader, tmp_path, change):
     chunks, report = payload()
     approval = uploader.APPROVAL
@@ -72,6 +72,8 @@ def test_invalid_review_never_constructs_a_service_client(uploader, tmp_path, ch
         report[f"embedding_{change}"] = "wrong"
     elif change == "partial_report":
         report["documents_only"] = True
+    elif change == "id_mode":
+        report["chunk_id_mode"] = "legacy"
     else:
         report["errors"] = ["missing_programmes"]
     factory = Mock(side_effect=AssertionError("Must not connect"))

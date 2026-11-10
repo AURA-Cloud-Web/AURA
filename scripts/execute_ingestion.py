@@ -26,6 +26,8 @@ def validate(chunks, report, approval):
         raise IngestionError("Explicit owner approval is required")
     if report.get("documents_only") is not False or report.get("errors") != []:
         raise IngestionError("A successful full dry run is required")
+    if report.get("chunk_id_mode") != "hierarchical":
+        raise IngestionError("The launch index requires heading-aware chunk IDs")
     if report.get("embedding_model") != EMBEDDING_MODEL or report.get("embedding_dimension") != EMBEDDING_DIMENSION:
         raise IngestionError("Embedding contract differs from the launch decision")
     encoded = json.dumps(chunks, ensure_ascii=False).encode()

@@ -44,6 +44,7 @@ jobs:
       USE_TORCH: "0"
       USE_TF: "0"
       USE_FLAX: "0"
+      AURA_HIERARCHICAL_CHUNK_IDS: "true"
       PYTHONPATH: ${{ github.workspace }}/server:${{ github.workspace }}/server/rag
       INTERNAL_JWT_SECRET: test-internal-secret-for-auth-middleware
       INTERNAL_RESOLVE_SECRET: test-resolve-secret

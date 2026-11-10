@@ -62,3 +62,23 @@ def test_real_consultancy_source_reproduces_identical_chunk_ids(processor):
     for chunk_id in set(ids):
         repeated = [chunk["text"] for chunk in chunks if chunk["chunk_id"] == chunk_id]
         assert len(set(repeated)) == 1
+
+
+def test_heading_aware_ids_preserve_distinct_phd_sections(processor, monkeypatch):
+    path = ROOT / "data/admissions/phd_admissions/admission_phd.md"
+    monkeypatch.delenv("AURA_HIERARCHICAL_CHUNK_IDS", raising=False)
+    original = processor.process_markdown_file(path)
+    monkeypatch.setenv("AURA_HIERARCHICAL_CHUNK_IDS", "true")
+    strict = processor.process_markdown_file(path)
+    assert [chunk["text"] for chunk in strict] == [chunk["text"] for chunk in original]
+    assert len({chunk["chunk_id"] for chunk in strict}) > len({chunk["chunk_id"] for chunk in original})
+    for chunk_id in {chunk["chunk_id"] for chunk in strict}:
+        headings = {(c["h1"], c["h2"], c["h3"]) for c in strict if c["chunk_id"] == chunk_id}
+        assert len(headings) == 1
+
+
+def test_heading_id_mode_is_opt_in(processor, monkeypatch):
+    monkeypatch.delenv("AURA_HIERARCHICAL_CHUNK_IDS", raising=False)
+    assert processor._section_id_key("Page", "Section", "Detail") == "Page"
+    monkeypatch.setenv("AURA_HIERARCHICAL_CHUNK_IDS", "true")
+    assert processor._section_id_key("Page", "Section", "Detail") != processor._section_id_key("Page", "Other", "Detail")

@@ -105,3 +105,10 @@ def test_repetitions_with_conflicting_access_or_scope_are_never_collapsed(report
     for other in (chunk(authorization=["public"]), chunk(programme_id="btech-mnc")):
         with pytest.raises(ValueError, match="Conflicting"):
             reporter.consolidate_repeated_chunks([chunk(), other])
+
+
+def test_oversized_metadata_is_reported_before_any_embedding(reporter, tmp_path):
+    data = source(tmp_path)
+    report, _ = reporter.prepare(data, lambda path: [chunk(text="x" * 38_000)])
+    assert "oversized_chunk_metadata" in report["errors"]
+    assert report["max_chunk_metadata_bytes"] > 38_000

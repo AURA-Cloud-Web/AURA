@@ -20,6 +20,7 @@ def test_ingestion_defaults_to_dry_run_and_keeps_secrets_out_of_preparation():
     prepare = config["jobs"]["prepare"]
     assert "secrets." not in json.dumps(prepare)
     assert prepare["env"]["PYTHON_DOTENV_DISABLED"] == "1"
+    assert prepare["env"]["AURA_HIERARCHICAL_CHUNK_IDS"] == "true"
     assert "scripts/execute_ingestion.py" not in json.dumps(prepare)
     assert "ingestion_report.py" in json.dumps(prepare)
     ingest = config["jobs"]["ingest"]

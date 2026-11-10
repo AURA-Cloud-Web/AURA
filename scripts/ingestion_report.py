@@ -8,6 +8,7 @@ import argparse
 from collections import Counter
 import hashlib
 import json
+import os
 from pathlib import Path
 import sys
 
@@ -18,6 +19,7 @@ sys.path.append(str(ROOT / "server"))
 sys.path.append(str(ROOT / "server/rag"))
 from api.academic_scope_persist import _DEPT_TO_PROGRAMME  # noqa: E402
 from pipeline.ingestion.chunking.metadata_extractors import extract_academic_applicability  # noqa: E402
+from pipeline.retrieval.pinecone_client import MAX_METADATA_BYTES  # noqa: E402
 
 EMBEDDING_MODEL = "llama-text-embed-v2"
 EMBEDDING_DIMENSION = 768
@@ -76,7 +78,7 @@ def prepare(data_dir, process_file=None, documents_only=False):
     for path in files:
         raw = path.read_bytes()
         relative = "data/" + path.relative_to(data_dir).as_posix()
-        digest.update(relative.encode() + b"\0" + raw)
+        digest.update(f"{path.relative_to(data_dir).as_posix()}\0{hashlib.sha256(raw).hexdigest()}\n".encode())
         metadata, body, problem = parse_document(raw.decode("utf-8"))
         if problem or not authorization(metadata):
             raise ValueError(f"Invalid front matter or authorization: {relative}")
@@ -106,6 +108,7 @@ def prepare(data_dir, process_file=None, documents_only=False):
         "chunks": None, "errors": [],
         "repeated_chunk_occurrences_omitted": 0, "same_document_repetitions": [],
         "chunking_failures": [],
+        "chunk_id_mode": "hierarchical" if os.getenv("AURA_HIERARCHICAL_CHUNK_IDS", "false").lower() == "true" else "legacy",
     }
     if documents_only:
         return report, []
@@ -143,6 +146,12 @@ def prepare(data_dir, process_file=None, documents_only=False):
     report["chunks_sha256"] = hashlib.sha256(json.dumps(chunks, ensure_ascii=False).encode()).hexdigest()
     report["chunk_metadata"] = summarize_records(chunks)
     report["estimated_tokens"] = sum((len(chunk["text"]) + 3) // 4 for chunk in chunks)
+    sizes = [(chunk, len(json.dumps(chunk, ensure_ascii=False).encode())) for chunk in chunks]
+    report["max_chunk_metadata_bytes"] = max((size for _, size in sizes), default=0)
+    report["oversized_chunks"] = [{"chunk_id": chunk["chunk_id"], "bytes": size}
+                                   for chunk, size in sizes if size > MAX_METADATA_BYTES - 256]
+    if report["oversized_chunks"]:
+        report["errors"].append("oversized_chunk_metadata")
     report["chunked_documents"] = len(files) - len(report["chunking_failures"])
     if report["chunking_failures"]:
         report["errors"].append("chunk_validation_failed")
