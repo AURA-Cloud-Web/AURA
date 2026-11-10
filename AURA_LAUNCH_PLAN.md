@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | **Phase 2 corpus ingested, runtime passed, three-turn smoke completed.** Smoke exposed an incorrect vision answer, citation-format mismatch and rate limits. Full baseline still needs preparation and separate quota approval. Sections 15–16 record evidence |
+| Status | **Phase 2 corpus ingested; citation/evidence/batching corrections passed offline CI.** A new three-turn smoke needs quota approval; the incorrect vision answer remains to be diagnosed. Full baseline is pending separate approved batches. Sections 15–16 record evidence |
 | Code analysed | `main` at `18b4596`, plus Parth's unmerged `origin/parth/uploaded-rag-fixes` (`6d64212`) |
 | Written | 2026-11-09 |
 | Audience | Any developer or AI coding agent, with no earlier context |
@@ -777,3 +777,5 @@ Every turn is atomically checkpointed, including an in-flight marker before the 
 **180 combined offline tests passed**, covering generation/citations, routing, image configuration, evidence capture, pacing, workflow gates, interrupted-turn recovery, mid-conversation resume and all 180 fixture turns completed in thirty fake six-turn batches. External sockets/local-model imports were blocked. No new real calls or quality scores were produced; Linux validation and a new separately approved smoke are next. The full baseline still needs separate quota approval.
 
 Final offline review passed a combined **181 tests**, then **32 runner tests** after adding an explicit CLI six-turn-cap check. It also verified retrieval's actual candidate contract: `Retriever`/fusion pass the stable chunk identifier as `id`, not the ingestion record's `chunk_id`. Correcting the evidence fixture reproduced a missing-ID failure; capture now reads the runtime `id`, and **all four evidence tests passed**. This corrects a new diagnostic assumption only, with no retrieval/model behavior change. Credential-free CI is being rerun on the corrected implementation before another smoke approval request.
+
+Corrected implementation `7a77a9f` passed [credential-free CI 42819650832](https://github.com/ParthAgrawal-07/AURA/actions/runs/42819650832): **182 focused tests, all four fresh-database scenarios, and the zero-call budget preview**. The live evaluation job was skipped. All three offline preparation steps are committed/pushed on `codex/Madhav-phase2-corpus`. New smoke and full-baseline quotas have not been approved or spent. No graph/timetable edit, PR, merge, deployment, re-ingestion or later phase was performed. Only untracked `temp` remains. Next: request approval for up to three fresh smoke questions, with evidence capture/pacing enabled and an early pause after a rate limit or reservation refusal.
