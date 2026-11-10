@@ -43,7 +43,7 @@ on:
     branches: [pwa-demo, main]
 
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.ref }}-${{ inputs.index_setup_inspect == true && 'inspect' || 'default' }}
   cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
 
 permissions:
@@ -89,6 +89,7 @@ jobs:
       GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
 
   fresh-database:
+    if: github.event_name != 'workflow_dispatch' || inputs.index_setup_inspect != true
     name: Fresh database (API roles ${{ matrix.api-roles || 'absent' }})
     runs-on: ubuntu-latest
     strategy:

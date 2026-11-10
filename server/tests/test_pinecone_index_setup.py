@@ -133,7 +133,8 @@ def test_workflow_default_is_credential_free_preview_with_separate_live_gate():
     assert create["if"] == "inputs.apply == true || inputs.inspect_only == true"
     assert create["needs"] == "verify"
     assert workflow["permissions"] == {"contents": "read"}
-    assert workflow["concurrency"] == {"group": "aura-corpus-ingestion", "cancel-in-progress": False}
+    assert workflow["concurrency"]["cancel-in-progress"] is False
+    assert workflow["concurrency"]["group"] == "${{ inputs.inspect_only == true && 'aura-corpus-inspection' || 'aura-corpus-ingestion' }}"
     live = next(step for step in create["steps"] if "PINECONE_API_KEY" in step.get("env", {}))
     assert live["env"]["PINECONE_API_KEY"] == "${{ secrets.PINECONE_API_KEY }}"
     assert "--apply" in live["run"] and "--approval" in live["run"]
@@ -144,6 +145,8 @@ def test_workflow_default_is_credential_free_preview_with_separate_live_gate():
     assert inputs["index_setup_apply"]["default"] is False
     assert inputs["index_setup_inspect"]["default"] is False
     assert inputs["check"]["default"] == "phase1"
+    assert "inputs.index_setup_inspect == true" in caller["concurrency"]["group"]
+    assert caller["jobs"]["fresh-database"]["if"] == "github.event_name != 'workflow_dispatch' || inputs.index_setup_inspect != true"
 
 
 def test_inspection_reports_settings_without_creation_or_host_disclosure(setup_script):
@@ -154,10 +157,20 @@ def test_inspection_reports_settings_without_creation_or_host_disclosure(setup_s
     assert not result["applied"]
     assert result["observed"]["schema_fields"] == ["_values", "text"]
     assert result["observed"]["dimension"] == 768
+    assert result["observed"]["vector_count"] == 0
     assert "aura.invalid" not in json.dumps(result)
     assert "synthetic-test-credential" not in json.dumps(result)
     client.indexes.create.assert_not_called()
-    client.index.assert_not_called()
+    client.index.return_value.describe_index_stats.assert_called_once()
+
+
+def test_inspection_can_report_in_progress_uploads_without_changing_the_index(setup_script):
+    client, factory, _ = service(setup_script, existing=True)
+    client.index.return_value.describe_index_stats.return_value = {"total_vector_count": 9600}
+    result = setup_script.setup(approval=setup_script.APPROVAL, client_factory=factory, inspect_only=True)
+    assert result["observed"]["vector_count"] == 9600
+    assert not result["applied"]
+    client.indexes.create.assert_not_called()
 
 
 def test_real_sdk_serializes_the_reserved_vector_creation_request(setup_script, monkeypatch):

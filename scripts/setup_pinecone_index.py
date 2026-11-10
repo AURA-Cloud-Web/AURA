@@ -82,6 +82,9 @@ def setup(apply=False, approval="", client_factory=None, inspect_only=False):
                 "ready": get(get(description, "status"), "ready", False),
                 "host_available": bool(get(description, "host")),
             }
+            if result["observed"]["ready"] and result["observed"]["host_available"]:
+                index = client.index(host=get(description, "host"))
+                result["observed"]["vector_count"] = get(index.describe_index_stats(), "total_vector_count")
         return result
     if any(name != INDEX_NAME for name in names):
         raise SetupError("Project contains other indexes; confirm the fresh project before creating anything")

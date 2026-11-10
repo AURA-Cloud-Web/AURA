@@ -34,7 +34,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: aura-corpus-ingestion
+  group: ${{ inputs.inspect_only == true && 'aura-corpus-inspection' || 'aura-corpus-ingestion' }}
   cancel-in-progress: false
 
 jobs:
