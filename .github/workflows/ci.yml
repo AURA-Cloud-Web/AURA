@@ -7,7 +7,7 @@ on:
       check:
         description: Manual verification suite
         type: choice
-        options: [phase1, corpus, baseline]
+        options: [phase1, corpus, baseline, index-setup]
         default: phase1
       corpus_dry_run:
         description: Stop before corpus embedding and upload
@@ -25,6 +25,14 @@ on:
         description: Live baseline only - owner types RUN_BASELINE_180_TURNS
         type: string
         default: ""
+      index_setup_apply:
+        description: Create empty Pinecone index only after owner approval
+        type: boolean
+        default: false
+      index_setup_approval:
+        description: Empty index only - owner types CREATE_EMPTY_AURA_INDEX
+        type: string
+        default: ""
   push:
     branches: [pwa-demo, main]
   pull_request:
@@ -39,8 +47,17 @@ permissions:
 
 jobs:
   render-memory:
-    if: github.event_name == 'workflow_dispatch' && inputs.check != 'corpus' && inputs.check != 'baseline'
+    if: github.event_name == 'workflow_dispatch' && (inputs.check == 'phase1' || inputs.check == '')
     uses: ./.github/workflows/render-memory.yml
+
+  index-setup:
+    if: github.event_name == 'workflow_dispatch' && inputs.check == 'index-setup'
+    uses: ./.github/workflows/setup-pinecone-index.yml
+    with:
+      apply: ${{ inputs.index_setup_apply }}
+      approval: ${{ inputs.index_setup_approval }}
+    secrets:
+      PINECONE_API_KEY: ${{ inputs.index_setup_apply == true && secrets.PINECONE_API_KEY || '' }}
 
   corpus:
     if: github.event_name == 'workflow_dispatch' && inputs.check == 'corpus'

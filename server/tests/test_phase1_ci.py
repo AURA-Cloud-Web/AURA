@@ -141,7 +141,7 @@ def test_existing_ci_workflow_can_dispatch_phase1_from_feature_branch():
     assert "workflow_dispatch" in workflow.get("on", workflow.get(True))
     jobs = workflow["jobs"]
     assert jobs["render-memory"]["uses"] == "./.github/workflows/render-memory.yml"
-    assert jobs["render-memory"]["if"] == "github.event_name == 'workflow_dispatch' && inputs.check != 'corpus' && inputs.check != 'baseline'"
+    assert jobs["render-memory"]["if"] == "github.event_name == 'workflow_dispatch' && (inputs.check == 'phase1' || inputs.check == '')"
     assert "fresh-database" in jobs
     for name in ("frontend", "backend"):
         assert jobs[name]["if"] == "github.event_name != 'workflow_dispatch'"

@@ -38,3 +38,9 @@ Expanded verification: CI `42770054147` on `4a2022a` passed 96 tests and all fou
 The installed Pinecone SDK 10.3 uses `schema.fields['_values']` and `deployment` for vector-index settings, normalizes returned hosts with `https://`, and exposes API HTTP errors through `status_code`. The launch executor is tested against that SDK's real response model, including host normalization. Create the vector/bring-your-own-vectors index described in section 5 of the plan; Pinecone's newer document-index UI is a different data-plane API.
 
 Final post-correction CI `42771186772` on `d1d819b` passed **98 tests, all four database scenarios and the complete corpus dry run**; real ingestion and live baseline remained skipped. See `SESSION_REPORT.md` for the per-task file changes, executed checks, plan corrections and unverified items.
+
+## Empty index provisioning
+
+The owner's console opened the newer document-index form, so the reserved-vector schema is prepared through the SDK instead. `PINECONE_API_KEY` now exists in repository Actions secrets (name-only verification); its value was never retrieved. Use the registered CI entry with `check=index-setup`, leaving `index_setup_apply=false`, for offline tests and a configuration-only preview. This preview has no service credentials or provider calls.
+
+Only after owner approval, dispatch with `index_setup_apply=true` and `index_setup_approval=CREATE_EMPTY_AURA_INDEX`. The setup creates or verifies the matching empty `aura` vector index, enables deletion protection, and checks zero vectors. It never deletes/reconfigures an existing index or embeds/uploads content. This action is separate from the monthly-quota ingestion approval. The result artifact contains settings/status but neither the key nor Host. After success, the owner copies Host from the `aura` console details directly into GitHub as `PINECONE_INDEX_HOST`.

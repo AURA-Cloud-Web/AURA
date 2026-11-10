@@ -1,0 +1,87 @@
+name: Empty Pinecone index setup
+
+on:
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: Create or verify the empty index after owner approval
+        type: boolean
+        default: false
+      approval:
+        description: Owner types CREATE_EMPTY_AURA_INDEX
+        type: string
+        default: ""
+  workflow_call:
+    inputs:
+      apply:
+        type: boolean
+        default: false
+      approval:
+        type: string
+        default: ""
+    secrets:
+      PINECONE_API_KEY:
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: aura-corpus-ingestion
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      PYTHON_DOTENV_DISABLED: "1"
+      LANGSMITH_TRACING: "false"
+      LANGCHAIN_TRACING_V2: "false"
+      PYTHONPATH: ${{ github.workspace }}/server:${{ github.workspace }}/server/rag
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r server/requirements-lite.txt pytest
+      - name: Offline setup and workflow regression tests
+        run: >-
+          python -m pytest -q --tb=short server/tests/test_pinecone_index_setup.py
+          server/tests/test_execute_ingestion.py server/tests/test_ingestion_workflow.py
+          server/tests/test_phase1_ci.py
+      - name: Preview index settings (no provider credentials)
+        run: python scripts/setup_pinecone_index.py --output index-preview/setup.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: empty-index-preview
+          path: index-preview/
+
+  create:
+    if: inputs.apply == true
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      PYTHON_DOTENV_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check explicit owner approval
+        run: test "$OWNER_APPROVAL" = CREATE_EMPTY_AURA_INDEX
+        env:
+          OWNER_APPROVAL: ${{ inputs.approval }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install 'pinecone>=10,<11'
+      - name: Create or verify the empty launch vector index
+        run: >-
+          python scripts/setup_pinecone_index.py --apply --approval "$OWNER_APPROVAL"
+          --output index-result/setup.json
+        env:
+          OWNER_APPROVAL: ${{ inputs.approval }}
+          PINECONE_API_KEY: ${{ secrets.PINECONE_API_KEY }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: empty-index-result
+          path: index-result/

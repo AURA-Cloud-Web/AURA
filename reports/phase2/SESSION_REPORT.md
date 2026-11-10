@@ -33,3 +33,7 @@ Frontend lint/type/build and the broad backend suite were not rerun by these man
 - The planned Phase 0 evaluation fixture was absent. It is now prepared offline; its guest/public coverage does not replace RBAC, student-scope, live API/quota or durable-memory testing.
 
 `server/rag/.env` was not opened. Protected graph/timetable files were not changed. No Parth branch was merged. The untracked `temp` file was not committed. No actual secrets, AI attribution lines or embeddings array were committed. Real ingestion/evaluation and account/service changes remain unperformed.
+
+## Account setup continuation
+
+The owner reported saving the fresh Pinecone key in GitHub. A secret-name-only check confirmed `PINECONE_API_KEY`; other required provider secrets are still absent, and the key itself was never retrieved. The console screenshots showed a document-index form, so an SDK setup path was prepared: `scripts/setup_pinecone_index.py`, `.github/workflows/setup-pinecone-index.yml`, a selector in `ci.yml`, `server/tests/test_pinecone_index_setup.py`, and the updated dispatcher test. **56 related local tests passed**. The setup has a credential-free preview and separate explicit approval for creating one exact empty index; it never embeds, upserts, deletes or reconfigures an index, and omits API key/Host values from results. CI preview and owner approval are pending. No Pinecone connection or index creation has happened yet.
