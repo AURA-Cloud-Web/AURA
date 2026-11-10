@@ -83,6 +83,7 @@ jobs:
       AURA_SHARE_RETRIEVAL_METADATA: "true"
       AURA_COMPACT_BM25: "true"
       AURA_CORPUS_VERSION: "1"
+      AURA_UNICODE_CITATIONS: "true"
       LLM_PROVIDER_ORDER: groq
       GROQ_MODEL: openai/gpt-oss-120b
       PYTHONPATH: ${{ github.workspace }}/server:${{ github.workspace }}/server/rag

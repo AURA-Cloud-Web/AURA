@@ -236,6 +236,12 @@ _CITATION_RE = re.compile(r"[ \t]*\[\d+(?:\s*,\s*\d+)*\]")
 # Trailing text that could still turn into a citation (or is bare whitespace,
 # held back so the final answer is emitted right-stripped).
 _PARTIAL_TAIL_RE = re.compile(r"(?:\s*\[[\d\s,]*|\s+)$")
+_UNICODE_CITATION_RE = re.compile(r"[ \t]*(?:\[\d+(?:\s*,\s*\d+)*\]|【\d+(?:\s*,\s*\d+)*】)")
+_UNICODE_PARTIAL_TAIL_RE = re.compile(r"(?:\s*[\[【][\d\s,]*|\s+)$")
+
+
+def _unicode_citations_enabled() -> bool:
+    return os.getenv("AURA_UNICODE_CITATIONS", "false").strip().lower() == "true"
 
 
 # Matches the consolidated marker both generation paths append — the buffered
@@ -292,7 +298,7 @@ def strip_sources_marker(answer: str) -> str:
 def _extract_inline_cited_ids(answer: str) -> set[int]:
     return {
         int(n)
-        for marker in _CITATION_RE.finditer(answer or "")
+        for marker in (_UNICODE_CITATION_RE if _unicode_citations_enabled() else _CITATION_RE).finditer(answer or "")
         for n in re.findall(r"\d+", marker.group(0))
     }
 
@@ -493,6 +499,9 @@ class _StreamSanitizer:
         self._in_think = False
         self._started = False
         self.cited: set[int] = set()
+        enabled = _unicode_citations_enabled()
+        self._citation_re = _UNICODE_CITATION_RE if enabled else _CITATION_RE
+        self._partial_tail_re = _UNICODE_PARTIAL_TAIL_RE if enabled else _PARTIAL_TAIL_RE
 
     def feed(self, text: str) -> str:
         self._buf += text
@@ -553,9 +562,9 @@ class _StreamSanitizer:
                 self.cited.add(int(n))
             return ""
 
-        segment = _CITATION_RE.sub(_record, segment)
+        segment = self._citation_re.sub(_record, segment)
         if not final:
-            m = _PARTIAL_TAIL_RE.search(segment)
+            m = self._partial_tail_re.search(segment)
             if m and m.group(0):
                 # Stream order: this tail precedes whatever _drain kept in _buf.
                 self._buf = segment[m.start():] + self._buf
@@ -1172,6 +1181,9 @@ class AnswerGenerator:
         return "".join(emitted)
 
     def _clean_citations(self, text: str) -> str:
+        if _unicode_citations_enabled():
+            text = re.sub(r"【(\d+(?:\s*,\s*\d+)*)】",
+                          lambda match: "[" + ", ".join(re.findall(r"\d+", match.group(1))) + "]", text)
         # Strips all inline bracketed citations (e.g. [1], [2, 3]) from the
         # answer body and appends a single consolidated sources list at the
         # pills, it doesn't parse inline [N] markers at all).
