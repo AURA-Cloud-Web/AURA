@@ -57,11 +57,14 @@ def capture_turn(pacer=None):
         call = {"provider": client._cand.provider.name, "model": client._cand.model}
         try:
             if pacer:
-                pacer.before_call(kwargs)
+                call["reserved_tokens"] = pacer.before_call(kwargs)
             result = create(client, **kwargs)
         except Exception as exc:
             status = getattr(exc, "status_code", None)
             call.update(error_type=type(exc).__name__, status=status if isinstance(status, int) else None)
+            if type(exc).__name__ == "EvaluationBudgetExceeded":
+                call["reservation_refusal"] = {"estimated_tokens": exc.estimated_tokens,
+                                               "limit": exc.limit, "reason": exc.reason}
             raise
         else:
             call["status"] = 200
@@ -83,5 +86,6 @@ def capture_turn(pacer=None):
             if pacer:
                 evidence["pacing"] = {"reserved_tokens_total": pacer.reserved_tokens,
                                       "batch_reservation_limit": pacer.batch_tokens,
-                                      "per_minute_reservation_limit": pacer.tokens_per_minute,
+                                      "normal_window_reservation_target": pacer.tokens_per_minute,
+                                      "single_request_reservation_limit": pacer.max_request_tokens,
                                       "note": "Conservative reservation heuristic, not billed tokens"}

@@ -65,8 +65,10 @@ def test_pacing_rejection_is_recorded_before_any_provider_dispatch(monkeypatch):
         pytest.fail("Provider dispatch must not run")
     monkeypatch.setattr(_Completions, "create", should_not_run)
     client = _Completions(None, _Candidate(GROQ, "synthetic-secret", "platform"))
-    pacer = ProviderPacer(tokens_per_minute=100)
+    pacer = ProviderPacer(tokens_per_minute=100, max_request_tokens=100)
     with pytest.raises(EvaluationBudgetExceeded), capture_turn(pacer) as evidence:
         client.create(messages=[], max_tokens=100)
     assert evidence["provider_calls"][0]["error_type"] == "EvaluationBudgetExceeded"
+    assert evidence["provider_calls"][0]["reservation_refusal"] == {
+        "estimated_tokens": 229, "limit": 100, "reason": "request_ceiling"}
     assert evidence["pacing"]["reserved_tokens_total"] == 0

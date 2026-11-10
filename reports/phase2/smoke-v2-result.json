@@ -1,0 +1,162 @@
+{
+  "schema_version": 1,
+  "run_id": "40cb5ff0e0d3",
+  "fixture_sha256": "09e26d15c8a33f69216eaf167e1f62f6e3877f61caab59e9dbbed3099b0f4803",
+  "configuration_signature": "1fd293b2c03c0787fae50a64b0208d2e8329faf32bb78d4a946f9b650e20eb08",
+  "inflight": null,
+  "complete": false,
+  "planned_chat_turns": 180,
+  "requested_chat_turns": 3,
+  "completed_chat_turns": 0,
+  "batch_completed_chat_turns": 0,
+  "batch_attempted_chat_turns": 1,
+  "budget_complete": false,
+  "pause_reason": "token_reservation_limit",
+  "answer_accuracy": 0.0,
+  "source_hit_rate": 0.0,
+  "consistency": 0.0,
+  "scoring_note": "Offline lexical answer/number checks and source matching; no judge model. Public guest baseline only.",
+  "agreement_by_turn": {},
+  "records": [
+    {
+      "group": "single-01",
+      "repeat": 0,
+      "turn": 0,
+      "execution_run_id": "42820505453",
+      "error_type": "RuntimeError",
+      "sources": [],
+      "evidence": {
+        "retrieval_contexts": [
+          {
+            "context": "<context>\n<doc id=\"1\" title=\"Sports Complex\" rule_year=\"2026\" section=\"Sports Complex – Dhirubhai Ambani University (DAU) &gt; 1. Vision\" category=\"Infrastructure\" url=\"https://www.daiict.ac.in/sports-complex\" scraped_date=\"2026-06-10\">\nH1: Sports Complex – Dhirubhai Ambani University (DAU)\nH2: Overview\n\nAll students will be physically educated, have motor skills to perform a variety of physical activities, and pursue a healthy and active lifestyle in an increasingly changing world. Sports and games are an important and unique part of the daily programme at DAU.\n\n---\n\nH1: Sports Complex – Dhirubhai Ambani University (DAU)\nH2: 1. Vision\n\n> \"All students will be physically educated, have motor skills to perform a variety of physical activities and pursue a healthy and active lifestyle in an increasingly changing world.\"\n\nIn DAU sports and games are an important and unique part of the daily programme. Not only does it contribute to the overall goals of education, but also contributes to the development and maintenance of fitness, motor skills, social skills and health. The sports department of the institute has always endeavoured to fulfil the basic objectives of sports and games by providing the appropriate infrastructural facilities and the right kind of motivation to aspiring students.\n\n---\n\nH1: Sports Complex – Dhirubhai Ambani University (DAU)\nH2: 2. Sports Infrastructure\n\nDAU has **9 distinct sports facilities** on campus:\n\n#: 1. Facility: Basketball Courts. Count / Detail: **2** courts.\n#: 2. Facility: Athletic Track. Count / Detail: **1** track — **400 metres**.\n#: 3. Facility: Indoor Badminton Courts. Count / Detail: **3** courts.\n#: 4. Facility: Cricket Field. Count / Detail: **1** field.\n#: 5. Facility: Gymnasium. Count / Detail: **1** gymnasium with all modern facilities.\n#: 6. Facility: Football Ground. Count / Detail: **1** ground.\n#: 7. Facility: Volleyball Courts. Count / Detail: **2** courts.\n#: 8. Facility: Table Tennis Hall. Count / Detail: **1** hall equipped with **6 tables**.\n#: 9. Facility: Yoga and Meditation Zone. Count / Detail: **1** zone.\n\n**Total distinct sports facility types: 9**\n\n> Note: Total count of individual units (courts, grounds, etc.) = 13 (2 basketball + 1 track + 3 badminton + 1 cricket + 1 gym + 1 football + 2 volleyball + 1 TT hall + 1 yoga zone).\n\n---\n</doc>\n\n<doc id=\"2\" title=\"AnnualReport 2024-25 pdf\" rule_year=\"2024-25\" section=\"AnnualReport 2024-25 pdf &gt; Main Content\" program_name=\"[&#x27;B.Tech.&#x27;, &#x27;M.Tech.&#x27;, &#x27;M.Tech. (ICT)&#x27;, &#x27;Ph.D.&#x27;]\" category=\"administration\" url=\"https://daiict.ac.in/sites/default/files/other-files/annual-report-2024-25-25326.pdf\" scraped_date=\"2026-05-31\">\nDhirubhai \nAmbani dreamed of a knowledge-\ndriven society that leads globally. That \ndream still inspires us. Today, we’re \nnot just sharing knowledge—we’re \ncreating it, preparing students to stay \nahead even as technology transforms \nour lives. \nAt the heart of DAU is a commitment to \nhelp \nstudents \ngrow—not \njust \nintellectually, but as complete human \nbeings. Since 2001, we’ve blended \ntechnology with humanities, because \nwe know true leaders are not just \nsmart, but compassionate and ethical. \nOur alumni community of over 8,000 accomplished professionals stands as a powerful testament to \nthe enduring impact of our institution. They remind us that our mission resonates far beyond our \ncampus. From serving in leadership roles across government and global enterprises to building \nsuccessful ventures that embody the entrepreneurial spirit of Gujarat, their journeys reflect the \nstrength and values instilled here. Their success stories energize us to keep raising the bar and reaffirm \nour commitment to shaping generations who will carry forward this legacy with pride and purpose.\n\nstrength and values instilled here. Their success stories energize us to keep raising the bar and reaffirm \nour commitment to shaping generations who will carry forward this legacy with pride and purpose.  \nIndia’s bold roadmap for a Viksit Bharat 2047, as envisioned by Hon’ble Prime Minister Shri Narendra \nModi, has a sharp focus on self-reliance, innovation, and citizen empowerment. Viksit Bharat will be a \nglobally confident, technologically advanced, and economically resilient country. As India advances \ntoward this goal, we are committed to being part of the journey—nurturing talent, driving research, \nand shaping a brighter future for all.  \nBuilding a university is a long journey, and it’s made possible by the passion of our faculty, staff, \nstudents, alumni and partners. Together, we’re building not just an institution—but a place where \nevery student is inspired to dream big and aim high.  \nI am deeply honored to share this message with you, and I hope it inspires reflection, meaningful \nconversation, and a shared vision for the future we build together.  \nWarmly, \nTina Anil Ambani \nPresident \nDhirubhai Ambani University, Gandhinagar\n\n13\n\n14 \nDirector General’s Message \n \nThe University continued to uphold strong \nquality credentials, including:\n\nThe University continued to uphold strong \nquality credentials, including: \n• NAAC A+ accreditation \n• Five-Star rating under the Gujarat State \nInstitutional Rating Framework \n• Centre of Excellence recognition by the \nGovernment of Gujarat, notified in April \n2025, for a period of six academic years \nThese recognitions reaffirm DAU’s commitment \nto academic excellence and institutional quality. \nAcademic Growth and Programme \nDevelopment \nThe academic year 2024–25 represents a \ndefining phase in the evolution of Dhirubhai \nAmbani \nUniversity \n(DAU), \nmarked \nby \ninstitutional consolidation, academic growth, \nand a renewed emphasis on excellence in \neducation, research, and societal engagement. \nWith the formal transition from Dhirubhai Ambani Institute of Information and Communication \nTechnology (DA-IICT) to Dhirubhai Ambani University, as notified by the Government of Gujarat\n</doc>\n\n<doc id=\"3\" title=\"Placement Cell\" rule_year=\"2026\" section=\"Main Content &gt; Why Recruit at Dhirubhai Ambani University?\" category=\"Placements\" url=\"https://www.daiict.ac.in/placements\" scraped_date=\"2026-06-01\">\nH1: Main Content\nH2: Placement Brochure:\nH3: PLACEMENT BROCHURE 2025-26\n\n[Download](https://www.daiict.ac.in/sites/default/files/other-files/Placement-Brochure_2025-26.pdf)\n\nH1: Main Content\nH2: Why Recruit at Dhirubhai Ambani University?\n\nDhirubhai Ambani University (Formerly DA-IICT) is a premier institute offering cutting-edge undergraduate programs like Information and Communication Technology (ICT), ICT with Minor in Computational Science (Honours), Mathematics and Computing, and Electronics and VLSI Design and postgraduate programs in the fields of Information and Communication Technology (ICT), Information Technology, Agriculture Analytics, Data Science and Design.\n\nOur interdisciplinary curriculum seamlessly integrates technology with design, humanities, and social sciences—producing graduates who are not only technically sound but also agile thinkers and effective communicators.\n\nStudents undergo continuous hands-on learning through summer, winter, and rural internships, as well as industry-relevant projects. This real-world exposure equips them with strong problem-solving skills and a deep understanding of emerging industry needs. Our graduates are innovation-driven, research-oriented, and ready to contribute from day one. At Dhirubhai Ambani University, we don’t just prepare students for jobs—we nurture future-ready professionals who are primed to lead in an evolving digital economy.\n\nFaculty Name: Yash Agrawal\n\nH1: Main Content\nH2: Placement Cell: Team\n\nH1: Main Content\nH2: Placement Cell: Team\nH3:\nName: Prof. Yash Agrawal. Role: Placement Convener. Contact: pc_convenor[at]dau[dot]ac[dot]in, (+91) 079-68261629\n</doc>\n\n<doc id=\"4\" title=\"From Good to Great: Transforming Potential into Leadership\" rule_year=\"2026\" section=\"Overview\" category=\"Announcements\" url=\"https://www.daiict.ac.in/news/6990\" scraped_date=\"2026-05-31\">\nH1: Overview\n\nDhirubhai Ambani University remains steadfast in its commitment to fostering an institutional culture where administrative excellence and visionary leadership go hand in hand. On February 21, 2026, the university furthered this mission by hosting a transformative experiential workshop on ‘Strengthening Teams and Workplace Leadership’.\n\nH1: Main Content\n\nDhirubhai Ambani University remains steadfast in its commitment to fostering an institutional culture where administrative excellence and visionary leadership go hand in hand. On February 21, 2026, the university furthered this mission by hosting a transformative experiential workshop on ‘Strengthening Teams and Workplace Leadership’. The workshop was strategically designed to enhance the administrative effectiveness by cultivating a deep sense of ownership and cross-functional synergy.\nThe session was facilitated by Mr. Neeraj Bhardwaj from Blue Wisdom Pvt. Ltd., who brought leadership concepts to life through a blend of experiential learning and real-world simulations. Instead of textbook theory, the team engaged in interactive games and challenges that pushed them to shift from silos to collaboration and from mere intent to measurable action.\nThrough such workshops, the university aims to cultivate a legacy of continuous development, ensuring that its administrative pillars are not only resilient and cohesive but are also strategically aligned to drive sustained institutional growth.\nA sincere note of appreciation is extended to the Human Resources Department for its meticulous organisation of this event. Their unwavering commitment to fostering a culture of continuous improvement remains fundamental to the university’s standing as a beacon of excellence.\n\nWorkshop Photographs\n</doc>\n</context>",
+            "sources": [
+              {
+                "title": "Sports Complex",
+                "url": "https://www.daiict.ac.in/sports-complex",
+                "path": "data/infrastructure/sports_complex.md",
+                "start_line": 29,
+                "end_line": 59,
+                "cluster": "infrastructure"
+              },
+              {
+                "title": "AnnualReport 2024-25 pdf",
+                "url": "https://daiict.ac.in/sites/default/files/other-files/annual-report-2024-25-25326.pdf",
+                "path": "data/administration/daiict_ac_in_sites_default_files_other_files_annual_report_2024_25_25326_pdf.md",
+                "start_line": 21,
+                "end_line": 230,
+                "cluster": "administration"
+              },
+              {
+                "title": "Placement Cell",
+                "url": "https://www.daiict.ac.in/placements",
+                "path": "data/placements/placement_cell.md",
+                "start_line": 137,
+                "end_line": 166,
+                "cluster": "placements"
+              },
+              {
+                "title": "From Good to Great: Transforming Potential into Leadership",
+                "url": "https://www.daiict.ac.in/news/6990",
+                "path": "data/events/from_good_to_great_transforming_potential_into_leadership.md",
+                "start_line": 13,
+                "end_line": 22,
+                "cluster": "events"
+              }
+            ],
+            "citation_map": {
+              "1": 0,
+              "2": 1,
+              "3": 2,
+              "4": 3
+            },
+            "included_chunk_ids": [
+              "2a14c1cb-3b21-5731-965f-f741e91650c0",
+              "9f02098a-040c-58e4-8483-31fbe88e8034",
+              "64eea10c-fcf3-59d0-ac85-f0b943d6eb84",
+              "45f0b657-6e9d-5839-b7e7-02e6816b2c33"
+            ]
+          }
+        ],
+        "generation_contexts": [
+          {
+            "query": "What is the vision of Dhirubhai Ambani University?",
+            "context": "<context>\n<doc id=\"1\" title=\"Sports Complex\" rule_year=\"2026\" section=\"Sports Complex – Dhirubhai Ambani University (DAU) &gt; 1. Vision\" category=\"Infrastructure\" url=\"https://www.daiict.ac.in/sports-complex\" scraped_date=\"2026-06-10\">\nH1: Sports Complex – Dhirubhai Ambani University (DAU)\nH2: Overview\n\nAll students will be physically educated, have motor skills to perform a variety of physical activities, and pursue a healthy and active lifestyle in an increasingly changing world. Sports and games are an important and unique part of the daily programme at DAU.\n\n---\n\nH1: Sports Complex – Dhirubhai Ambani University (DAU)\nH2: 1. Vision\n\n> \"All students will be physically educated, have motor skills to perform a variety of physical activities and pursue a healthy and active lifestyle in an increasingly changing world.\"\n\nIn DAU sports and games are an important and unique part of the daily programme. Not only does it contribute to the overall goals of education, but also contributes to the development and maintenance of fitness, motor skills, social skills and health. The sports department of the institute has always endeavoured to fulfil the basic objectives of sports and games by providing the appropriate infrastructural facilities and the right kind of motivation to aspiring students.\n\n---\n\nH1: Sports Complex – Dhirubhai Ambani University (DAU)\nH2: 2. Sports Infrastructure\n\nDAU has **9 distinct sports facilities** on campus:\n\n#: 1. Facility: Basketball Courts. Count / Detail: **2** courts.\n#: 2. Facility: Athletic Track. Count / Detail: **1** track — **400 metres**.\n#: 3. Facility: Indoor Badminton Courts. Count / Detail: **3** courts.\n#: 4. Facility: Cricket Field. Count / Detail: **1** field.\n#: 5. Facility: Gymnasium. Count / Detail: **1** gymnasium with all modern facilities.\n#: 6. Facility: Football Ground. Count / Detail: **1** ground.\n#: 7. Facility: Volleyball Courts. Count / Detail: **2** courts.\n#: 8. Facility: Table Tennis Hall. Count / Detail: **1** hall equipped with **6 tables**.\n#: 9. Facility: Yoga and Meditation Zone. Count / Detail: **1** zone.\n\n**Total distinct sports facility types: 9**\n\n> Note: Total count of individual units (courts, grounds, etc.) = 13 (2 basketball + 1 track + 3 badminton + 1 cricket + 1 gym + 1 football + 2 volleyball + 1 TT hall + 1 yoga zone).\n\n---\n</doc>\n\n<doc id=\"2\" title=\"AnnualReport 2024-25 pdf\" rule_year=\"2024-25\" section=\"AnnualReport 2024-25 pdf &gt; Main Content\" program_name=\"[&#x27;B.Tech.&#x27;, &#x27;M.Tech.&#x27;, &#x27;M.Tech. (ICT)&#x27;, &#x27;Ph.D.&#x27;]\" category=\"administration\" url=\"https://daiict.ac.in/sites/default/files/other-files/annual-report-2024-25-25326.pdf\" scraped_date=\"2026-05-31\">\nDhirubhai \nAmbani dreamed of a knowledge-\ndriven society that leads globally. That \ndream still inspires us. Today, we’re \nnot just sharing knowledge—we’re \ncreating it, preparing students to stay \nahead even as technology transforms \nour lives. \nAt the heart of DAU is a commitment to \nhelp \nstudents \ngrow—not \njust \nintellectually, but as complete human \nbeings. Since 2001, we’ve blended \ntechnology with humanities, because \nwe know true leaders are not just \nsmart, but compassionate and ethical. \nOur alumni community of over 8,000 accomplished professionals stands as a powerful testament to \nthe enduring impact of our institution. They remind us that our mission resonates far beyond our \ncampus. From serving in leadership roles across government and global enterprises to building \nsuccessful ventures that embody the entrepreneurial spirit of Gujarat, their journeys reflect the \nstrength and values instilled here. Their success stories energize us to keep raising the bar and reaffirm \nour commitment to shaping generations who will carry forward this legacy with pride and purpose.\n\nstrength and values instilled here. Their success stories energize us to keep raising the bar and reaffirm \nour commitment to shaping generations who will carry forward this legacy with pride and purpose.  \nIndia’s bold roadmap for a Viksit Bharat 2047, as envisioned by Hon’ble Prime Minister Shri Narendra \nModi, has a sharp focus on self-reliance, innovation, and citizen empowerment. Viksit Bharat will be a \nglobally confident, technologically advanced, and economically resilient country. As India advances \ntoward this goal, we are committed to being part of the journey—nurturing talent, driving research, \nand shaping a brighter future for all.  \nBuilding a university is a long journey, and it’s made possible by the passion of our faculty, staff, \nstudents, alumni and partners. Together, we’re building not just an institution—but a place where \nevery student is inspired to dream big and aim high.  \nI am deeply honored to share this message with you, and I hope it inspires reflection, meaningful \nconversation, and a shared vision for the future we build together.  \nWarmly, \nTina Anil Ambani \nPresident \nDhirubhai Ambani University, Gandhinagar\n\n13\n\n14 \nDirector General’s Message \n \nThe University continued to uphold strong \nquality credentials, including:\n\nThe University continued to uphold strong \nquality credentials, including: \n• NAAC A+ accreditation \n• Five-Star rating under the Gujarat State \nInstitutional Rating Framework \n• Centre of Excellence recognition by the \nGovernment of Gujarat, notified in April \n2025, for a period of six academic years \nThese recognitions reaffirm DAU’s commitment \nto academic excellence and institutional quality. \nAcademic Growth and Programme \nDevelopment \nThe academic year 2024–25 represents a \ndefining phase in the evolution of Dhirubhai \nAmbani \nUniversity \n(DAU), \nmarked \nby \ninstitutional consolidation, academic growth, \nand a renewed emphasis on excellence in \neducation, research, and societal engagement. \nWith the formal transition from Dhirubhai Ambani Institute of Information and Communication \nTechnology (DA-IICT) to Dhirubhai Ambani University, as notified by the Government of Gujarat\n</doc>\n\n<doc id=\"3\" title=\"Placement Cell\" rule_year=\"2026\" section=\"Main Content &gt; Why Recruit at Dhirubhai Ambani University?\" category=\"Placements\" url=\"https://www.daiict.ac.in/placements\" scraped_date=\"2026-06-01\">\nH1: Main Content\nH2: Placement Brochure:\nH3: PLACEMENT BROCHURE 2025-26\n\n[Download](https://www.daiict.ac.in/sites/default/files/other-files/Placement-Brochure_2025-26.pdf)\n\nH1: Main Content\nH2: Why Recruit at Dhirubhai Ambani University?\n\nDhirubhai Ambani University (Formerly DA-IICT) is a premier institute offering cutting-edge undergraduate programs like Information and Communication Technology (ICT), ICT with Minor in Computational Science (Honours), Mathematics and Computing, and Electronics and VLSI Design and postgraduate programs in the fields of Information and Communication Technology (ICT), Information Technology, Agriculture Analytics, Data Science and Design.\n\nOur interdisciplinary curriculum seamlessly integrates technology with design, humanities, and social sciences—producing graduates who are not only technically sound but also agile thinkers and effective communicators.\n\nStudents undergo continuous hands-on learning through summer, winter, and rural internships, as well as industry-relevant projects. This real-world exposure equips them with strong problem-solving skills and a deep understanding of emerging industry needs. Our graduates are innovation-driven, research-oriented, and ready to contribute from day one. At Dhirubhai Ambani University, we don’t just prepare students for jobs—we nurture future-ready professionals who are primed to lead in an evolving digital economy.\n\nFaculty Name: Yash Agrawal\n\nH1: Main Content\nH2: Placement Cell: Team\n\nH1: Main Content\nH2: Placement Cell: Team\nH3:\nName: Prof. Yash Agrawal. Role: Placement Convener. Contact: pc_convenor[at]dau[dot]ac[dot]in, (+91) 079-68261629\n</doc>\n\n<doc id=\"4\" title=\"From Good to Great: Transforming Potential into Leadership\" rule_year=\"2026\" section=\"Overview\" category=\"Announcements\" url=\"https://www.daiict.ac.in/news/6990\" scraped_date=\"2026-05-31\">\nH1: Overview\n\nDhirubhai Ambani University remains steadfast in its commitment to fostering an institutional culture where administrative excellence and visionary leadership go hand in hand. On February 21, 2026, the university furthered this mission by hosting a transformative experiential workshop on ‘Strengthening Teams and Workplace Leadership’.\n\nH1: Main Content\n\nDhirubhai Ambani University remains steadfast in its commitment to fostering an institutional culture where administrative excellence and visionary leadership go hand in hand. On February 21, 2026, the university furthered this mission by hosting a transformative experiential workshop on ‘Strengthening Teams and Workplace Leadership’. The workshop was strategically designed to enhance the administrative effectiveness by cultivating a deep sense of ownership and cross-functional synergy.\nThe session was facilitated by Mr. Neeraj Bhardwaj from Blue Wisdom Pvt. Ltd., who brought leadership concepts to life through a blend of experiential learning and real-world simulations. Instead of textbook theory, the team engaged in interactive games and challenges that pushed them to shift from silos to collaboration and from mere intent to measurable action.\nThrough such workshops, the university aims to cultivate a legacy of continuous development, ensuring that its administrative pillars are not only resilient and cohesive but are also strategically aligned to drive sustained institutional growth.\nA sincere note of appreciation is extended to the Human Resources Department for its meticulous organisation of this event. Their unwavering commitment to fostering a culture of continuous improvement remains fundamental to the university’s standing as a beacon of excellence.\n\nWorkshop Photographs\n</doc>\n</context>"
+          }
+        ],
+        "provider_calls": [
+          {
+            "provider": "groq",
+            "model": "openai/gpt-oss-120b",
+            "status": 200,
+            "usage": {
+              "prompt_tokens": 1378,
+              "completion_tokens": 12,
+              "total_tokens": 1390
+            }
+          },
+          {
+            "provider": "groq",
+            "model": "openai/gpt-oss-120b",
+            "status": 200,
+            "usage": {
+              "prompt_tokens": 176,
+              "completion_tokens": 5,
+              "total_tokens": 181
+            }
+          },
+          {
+            "provider": "groq",
+            "model": "openai/gpt-oss-120b",
+            "status": 200,
+            "usage": {
+              "prompt_tokens": 818,
+              "completion_tokens": 34,
+              "total_tokens": 852
+            }
+          },
+          {
+            "provider": "groq",
+            "model": "openai/gpt-oss-120b",
+            "status": 200,
+            "usage": {
+              "prompt_tokens": 1712,
+              "completion_tokens": 142,
+              "total_tokens": 1854
+            }
+          },
+          {
+            "provider": "groq",
+            "model": "openai/gpt-oss-120b",
+            "status": 200,
+            "usage": {
+              "prompt_tokens": 143,
+              "completion_tokens": 86,
+              "total_tokens": 229
+            }
+          },
+          {
+            "provider": "groq",
+            "model": "openai/gpt-oss-120b",
+            "error_type": "EvaluationBudgetExceeded",
+            "status": null
+          },
+          {
+            "provider": "groq",
+            "model": "openai/gpt-oss-120b",
+            "error_type": "EvaluationBudgetExceeded",
+            "status": null
+          }
+        ],
+        "pacing": {
+          "reserved_tokens_total": 7747,
+          "batch_reservation_limit": 40000,
+          "per_minute_reservation_limit": 6000,
+          "note": "Conservative reservation heuristic, not billed tokens"
+        }
+      }
+    }
+  ],
+  "mode": "smoke",
+  "model": "openai/gpt-oss-120b",
+  "implementation": "1a32e877adbd9a00dc5122799eb43b31d4819fd2"
+}
