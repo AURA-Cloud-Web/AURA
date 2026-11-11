@@ -50,30 +50,24 @@ def _next_retry_time(attempt: int) -> str:
 
 def enqueue_failed_slots(
     erp_id: str,
-    error_messages: list[str],
-    all_slots: list[dict],
+    failed_slots: list[dict],
 ) -> None:
     """
-    Queue failed slot payloads for retry. Called by sync_job.py when a sync
-    completes but individual slots had errors.
-
-    We match errors by course_code substring — good enough since slot identity
-    is the erp_id + slot_key, not the error message.
+    Queue failed slot payloads for retry. Called by sync_job.py with the
+    exact slots sync_timetable recorded as failed (writer.py's
+    `result["failed_slots"]`) -- not re-derived from the human-readable
+    `errors` strings. A student's own effective timetable routinely has the
+    same course_code on more than one day, or more than one session type
+    (lecture and lab) on the same day, so matching "which slot failed" back
+    from a display string like "IT301 on FR: create failed" was ambiguous
+    at best: a dict keyed only by course_code silently keeps just the LAST
+    slot with that code, so the retry queue could end up holding (and
+    retrying) an entirely different slot than the one that actually failed,
+    while the real failure was never retried at all.
     """
-    # Build a lookup: course_code → slot
-    slot_by_code: dict[str, dict] = {s.get("course_code", ""): s for s in all_slots}
-
     with _vault_connect() as conn:
-        for err_msg in error_messages:
-            # Try to find which slot this error belongs to
-            matched_slot = None
-            for code, slot in slot_by_code.items():
-                if code and code in err_msg:
-                    matched_slot = slot
-                    break
-            if matched_slot is None:
-                continue
-            slot_key = str(matched_slot.get("id", ""))
+        for slot in failed_slots:
+            slot_key = str(slot.get("id", ""))
             if not slot_key:
                 continue
             conn.execute(
@@ -83,7 +77,11 @@ def enqueue_failed_slots(
                 VALUES (?, ?, ?, 0, ?, ?)
                 ON CONFLICT DO NOTHING
                 """,
-                (erp_id, slot_key, json.dumps(matched_slot), _next_retry_time(0), err_msg),
+                (
+                    erp_id, slot_key, json.dumps(slot), _next_retry_time(0),
+                    f"{slot.get('course_code', '?')} on "
+                    f"{slot.get('day', slot.get('day_of_week', '?'))}: sync failed",
+                ),
             )
 
 

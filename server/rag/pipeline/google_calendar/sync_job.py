@@ -110,8 +110,8 @@ def _run_sync_job(
         return
 
     # Queue individual slot errors for retry
-    if result.get("errors"):
-        enqueue_failed_slots(erp_id, result["errors"], timetable_slots)
+    if result.get("failed_slots"):
+        enqueue_failed_slots(erp_id, result["failed_slots"])
 
     status = "partial" if result.get("errors") else "success"
     mark_completed(

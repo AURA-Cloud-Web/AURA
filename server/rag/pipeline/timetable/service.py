@@ -16,6 +16,7 @@ import os
 import re
 from dataclasses import dataclass
 from typing import Optional
+from zoneinfo import ZoneInfo
 
 import db.connection as db_conn
 
@@ -42,6 +43,11 @@ if not CURRENT_SEMESTER_LABEL:
 
 DAY_NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
 VALID_SESSION_TYPES = {"lecture", "lab", "tutorial"}
+
+# DAU is in Gandhinagar; same convention used throughout pipeline/google_calendar
+# (e.g. google_calendar/slot_service.py). Needed to resolve "today"/"tomorrow"
+# in check_my_schedule below.
+_IST = ZoneInfo("Asia/Kolkata")
 
 # BUG-02 fix: start_time/end_time arrive as raw strings from LLM tool-call
 # arguments. Without a format check here, malformed values (e.g. "8:00 AM",
@@ -763,8 +769,16 @@ def clear_change(identity, override_id: str) -> dict:
 
 def find_slots_starting_in(erp_id: str, minutes_from_now: int, now: Optional[datetime.datetime] = None) -> list[dict]:
     """Used by the notification scheduler: does this student have a class
-    starting in exactly `minutes_from_now` minutes (rounded to the minute)?"""
-    now = now or datetime.datetime.now()
+    starting in exactly `minutes_from_now` minutes (rounded to the minute)?
+
+    Timetable start_time values are IST wall-clock ("09:00" means 9 AM in
+    Gandhinagar). The default "now" must therefore be IST too: the backend
+    container is python:3.11-slim with no TZ set, i.e. UTC, so a naive
+    datetime.now() compared a UTC clock against IST class times and every
+    reminder fired 5.5 hours off (the reminder for an 08:30 IST class went
+    out at 13:55 IST).
+    """
+    now = now or datetime.datetime.now(_IST)
     target = now + datetime.timedelta(minutes=minutes_from_now)
     target_hm = target.strftime("%H:%M")
     target_dow = target.weekday()  # Monday=0 .. Sunday=6, matches our schema
@@ -846,6 +860,77 @@ def get_faculty_timetable(identity) -> dict:
     }
 
 
+def check_my_schedule(
+    identity,
+    day: Optional[str] = None,
+    start_time: Optional[str] = None,
+    end_time: Optional[str] = None,
+    now: Optional[datetime.datetime] = None,
+) -> dict:
+    """Deterministic day-filter and free/busy check over the requester's own
+    effective timetable (student) or teaching schedule (faculty).
+
+    Why this exists rather than leaving it to the model: "am I free Friday
+    2-4pm" needs interval-overlap arithmetic across every row of a day, one
+    shot, with no working-out shown (the agent calls the LLM in no_think
+    mode) -- exactly the kind of small arithmetic task a 32B model running
+    without chain-of-thought gets wrong just often enough to matter. This
+    does the actual comparison in code with _slots_overlap (already used
+    elsewhere in this file for the same computation on writes) and hands
+    back a definite answer instead of a pile of rows to reason over.
+
+    day: a weekday name/abbreviation (case-insensitive), "today", or
+         "tomorrow". Defaults to "today".
+    start_time / end_time: "HH:MM" 24-hour. Give both to also get a
+        free/busy verdict for that window; give neither to just list the
+        day's classes. Giving only one is a usage error.
+    now: the current instant, IST. Always supplied by the tool handler
+         (trusted, server-computed) -- never accepted from the model, so
+         "today"/"tomorrow" can't be spoofed. Tests may pass it directly.
+    """
+    role = _field(identity, "role")
+    if role == "faculty":
+        effective = get_faculty_timetable(identity)
+    elif role == "student":
+        effective = get_effective_timetable(identity)
+    else:
+        raise TimetableForbiddenError("Only students and faculty have a personal timetable in AURA.")
+
+    now = now or datetime.datetime.now(_IST)
+    day_text = str(day).strip().lower() if day else "today"
+    if day_text == "today":
+        day_idx = now.weekday()
+    elif day_text == "tomorrow":
+        day_idx = (now.weekday() + 1) % 7
+    else:
+        day_idx = parse_day(day_text)
+
+    if (start_time is None) != (end_time is None):
+        raise TimetableError(
+            "Give both start_time and end_time to check a specific window, or neither to just list the day."
+        )
+    start_time = _validate_time(start_time, "start_time")
+    end_time = _validate_time(end_time, "end_time")
+    if start_time is not None and _to_minutes(end_time) <= _to_minutes(start_time):
+        raise TimetableError("end_time must be after start_time.")
+
+    day_slots = sorted(
+        (s for s in effective["timetable"] if s["day_of_week"] == day_idx),
+        key=lambda s: s["start_time"],
+    )
+
+    result: dict = {"day": day_name(day_idx), "classes": day_slots}
+    if start_time is not None:
+        conflicts = [
+            s for s in day_slots
+            if _slots_overlap(start_time, end_time, s["start_time"], s["end_time"])
+        ]
+        result["window"] = {"start_time": start_time, "end_time": end_time}
+        result["free"] = not conflicts
+        result["conflicts"] = conflicts
+    return result
+
+
 # -- Any-cohort timetable lookup (read-only, not scoped to the requester) -----
 
 
@@ -873,8 +958,7 @@ def get_timetable_for_cohort(
     if sem is None and year is not None:
         # Infer current semester from the current month:
         # Autumn (Jul-Dec) -> odd semesters; Spring (Jan-Jun) -> even semesters.
-        import datetime
-        current_month = datetime.datetime.now().month
+        current_month = datetime.datetime.now(_IST).month
         if 7 <= current_month <= 12:
             sem = year * 2 - 1
         else:

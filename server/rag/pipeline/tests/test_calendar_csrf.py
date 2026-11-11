@@ -196,3 +196,21 @@ def test_google_redirect_uri_warns_on_missing_backend_prefix(caplog):
 
     assert uri == "https://aura.dau.ac.in/calendar/callback"
     assert any("/backend/" in rec.message for rec in caplog.records)
+
+def test_callback_with_state_missing_exp_is_rejected():
+    """Correct secret, issuer, audience and typ -- but no exp, so it would
+    never expire. A CSRF state token must be short-lived."""
+    from api.auth import (
+        GCAL_OAUTH_STATE_AUDIENCE,
+        GCAL_OAUTH_STATE_ISSUER,
+        GCAL_OAUTH_STATE_TYP,
+    )
+    secret = os.environ.get("INTERNAL_JWT_SECRET", "test-secret-key")
+    state = jwt.encode(
+        {"erp_id": "FAC001", "typ": GCAL_OAUTH_STATE_TYP,
+         "iss": GCAL_OAUTH_STATE_ISSUER, "aud": GCAL_OAUTH_STATE_AUDIENCE},
+        secret, algorithm="HS256",
+    )
+    res = client.get(f"/calendar/callback?code=mock_code&state={state}", follow_redirects=False)
+    assert res.status_code == 400
+    assert "invalid state token" in res.json()["detail"].lower()

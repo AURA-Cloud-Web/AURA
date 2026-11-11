@@ -7,11 +7,13 @@ pipeline. A model reply that did not call a tool is reported as
 used_tools=False so the graph never shows ungrounded prose to the user.
 """
 
+import datetime
 import json
 import logging
 import os
 import re
 from typing import Any, Optional
+from zoneinfo import ZoneInfo
 
 from dotenv import load_dotenv
 
@@ -45,16 +47,56 @@ _AGENT_MAX_TOKENS = int(os.getenv("AURA_AGENT_MAX_TOKENS", "900"))
 
 CALENDAR_MCP_SYSTEM_PROMPT = load_calendar_mcp_system_prompt()
 
+# DAU is in Gandhinagar; same convention as pipeline/google_calendar (see
+# e.g. google_calendar/slot_service.py). "today"/"tomorrow"/"next class" are
+# meaningless without knowing what day it actually is, and the tool rows
+# below carry no time-of-day filter of their own for the model to lean on.
+_IST = ZoneInfo("Asia/Kolkata")
+
+
+def _current_context_message() -> dict:
+    """Tells the model the current IST date/day/time, fresh on every call (not
+    baked into the static system prompt) so it can resolve relative-day
+    questions ("what do I have today", "when's my next class") against the
+    "day" field the timetable tools already return -- without this, the model
+    has no way to know which of the returned rows is "today".
+    """
+    now = datetime.datetime.now(_IST)
+    return {
+        "role": "system",
+        "content": (
+            f"Current date and time: {now.strftime('%A, %Y-%m-%d, %H:%M')} IST. "
+            "Use this only to resolve relative terms in the request (\"today\", "
+            "\"tomorrow\", \"this week\", \"next class\") against the \"day\" and "
+            "\"start_time\"/\"end_time\" fields a timetable tool returns -- never "
+            "state it as a fact about the timetable itself."
+        ),
+    }
+
+
 PERSONAL_SYSTEM_PROMPT = """You are AURA, DAU's academic assistant, handling a request about the
 requester's own class timetable or Google Calendar.
 
 Rules:
 - Use the available tools to answer. Never invent classes, rooms, times or
   course codes; if no tool can answer the question, say so plainly.
-- For any phrasing of "my timetable" / "my schedule" / "what classes do I have
-  today/tomorrow", call get_my_timetable (faculty: get_my_teaching_schedule)
-  and answer only from its rows.
-- If get_my_timetable errors or returns no classes, say the timetable couldn't
+- For a question about ONE day ("what do I have Wednesday", "today",
+  "tomorrow") or about being free/busy at a specific time ("am I free Friday
+  2-4pm", "is 3pm free on Monday"), call check_my_schedule with that day
+  (and start_time+end_time for a free/busy question) instead of
+  get_my_timetable. It computes the day and any time overlap in code and
+  returns a direct answer ("free": true/false, "conflicts": [...]) -- do not
+  re-derive that yourself from a full week of rows, and do not second-guess
+  or recompute the "free" value it returns.
+- For any other phrasing of "my timetable" / "my schedule" / "show me my
+  classes", call get_my_timetable (faculty: get_my_teaching_schedule) and
+  answer only from its rows.
+- get_my_timetable/get_my_teaching_schedule returns the WHOLE week in one
+  call -- reason over its rows to answer the specific question asked rather
+  than reciting the full week every time; a count question ("how many labs
+  this week") counts matching rows. Only list the whole week when the
+  request actually asks for it ("show me my full timetable").
+- If a tool errors or returns no classes, say the timetable couldn't
   be loaded, then offer the next step: confirm the section (set_my_cohort) and
   electives (save_my_elective_selections).
 - Write tools return a confirmation prompt on the first attempt; relay that
@@ -97,15 +139,57 @@ _CONNECT_THEN_SYNC_MESSAGE = (
 
 # ── Deterministic routing patterns ──────────────────────────────────────────
 
+# Shared day-of-week / relative-day fragment, reused by several alternatives
+# below. Named days go down to a 3-letter stem so "Wed", "Thu" etc. also hit.
+_DAY_OR_RELATIVE = (
+    r"today|tomorrow|this\s+week|next\s+week|"
+    r"mon(?:day)?|tue(?:s(?:day)?)?|wed(?:nesday)?|thu(?:rs(?:day)?)?|"
+    r"fri(?:day)?|sat(?:urday)?|sun(?:day)?"
+)
+
 # First-person timetable/schedule reads. Decided without an LLM so a
 # classifier miss can never send "what is my time table?" to public RAG.
+#
+# Real phrasing rarely puts "my" directly next to "timetable"/"schedule" --
+# "my FULL WEEKLY timetable", "my updated class schedule" -- so the first
+# alternative allows a short, bounded gap of filler words instead of requiring
+# exact adjacency (unbounded ".{0,N}" would risk swallowing unrelated
+# sentences that merely mention "my" and "schedule" far apart; capping it at
+# 3 words keeps this a timetable phrase specifically).
+#
+# "class(es)/lecture/lab/tutorial" directly after "my" stays a *tight*
+# adjacency check (no gap) rather than joining the bounded-gap group: unlike
+# "timetable"/"schedule", "classes" alone is genuinely ambiguous ("classes
+# required for MY PROGRAMME", "choosing MY CLASSES for next semester" are
+# curriculum/registration questions, not "what's on my calendar"). Requiring
+# "my" to attach directly to the topic word, combined with
+# _NON_SCHEDULE_INTENT_PAT below, keeps those out while still matching the
+# common "my classes today", "my next lab" phrasings.
 _OWN_SCHEDULE_PAT = re.compile(
-    r"\bmy\s+(?:time\s*table|(?:class\s+|teaching\s+)?schedule|classes|next\s+class)\b"
+    r"\bmy\s+(?:\w+\s+){0,3}(?:time\s*table|(?:class\s+|teaching\s+)?schedule)\b"
+    r"|\bmy\s+(?:next\s+)?(?:class(?:es)?|lectures?|labs?|tutorials?|periods?|sessions?)\b"
     r"|\bwhat\s+classes\s+do\s+i\s+have\b"
+    r"|\bwhat\s+do\s+i\s+have\s+(?:going\s+on\s+)?(?:" + _DAY_OR_RELATIVE + r")\b"
     r"|\bdo\s+i\s+have\s+(?:any\s+)?(?:class(?:es)?|labs?|lectures?|tutorials?)\b"
-    r"|\b(?:what'?s|what\s+is|when\s+is|when'?s)\s+(?:my\s+)?next\s+class\b"
-    r"|\b(?:my\s+)?(?:time\s*table|schedule|classes)\s+(?:for\s+)?tomorrow\b"
-    r"|\btomorrow'?s\s+(?:time\s*table|schedule|classes)\b",
+    r"|\b(?:what'?s|what\s+is|when\s+is|when'?s)\s+(?:my\s+)?next\s+(?:class|lecture|lab|tutorial)\b"
+    r"|\bam\s+i\s+free\b"
+    r"|\bhow\s+many\s+(?:classes?|labs?|lectures?|tutorials?)\s+(?:do\s+i\s+have|are\s+there)\b"
+    r"|\bwhich\s+room\s+is\s+my\b"
+    r"|\bwhere\s+is\s+my\s+(?:next\s+)?(?:class|lecture|lab|tutorial)\b"
+    r"|\bwhat'?s\s+on\s+my\s+(?:time\s*table|schedule|plate)\b"
+    r"|\bwhat\s+does\s+my\s+(?:day|week)\s+look\s+like\b"
+    r"|\b(?:my\s+)?(?:time\s*table|schedule|classes?|lectures?|labs?|tutorials?)\s+(?:for\s+)?(?:" + _DAY_OR_RELATIVE + r")\b"
+    r"|\b(?:today'?s|tomorrow'?s)\s+(?:time\s*table|schedule|classes?)\b",
+    re.IGNORECASE,
+)
+# "classes"/"lecture" etc. also show up in curriculum, registration and
+# grading questions that are NOT "what's on my schedule" -- these stay on
+# the RAG path even though they'd otherwise hit the tight "my classes"
+# alternative above (e.g. "how do I choose my classes for next semester").
+_NON_SCHEDULE_INTENT_PAT = re.compile(
+    r"\b(?:choose|pick|select|register(?:ed|ing)?|enroll(?:ed|ing)?|drop|withdraw|"
+    r"credits?|prerequisites?|required|requirement|curriculum|syllabus|"
+    r"grading|assessment|evaluat(?:e|ion)|elective\s+(?:policy|rule)s?)\b",
     re.IGNORECASE,
 )
 
@@ -124,6 +208,7 @@ def is_own_timetable_query(query: str) -> bool:
     return bool(
         _OWN_SCHEDULE_PAT.search(query)
         and not PUBLIC_PROGRAMME_OVERRIDE_PAT.search(query)
+        and not _NON_SCHEDULE_INTENT_PAT.search(query)
     )
 
 
@@ -473,7 +558,7 @@ class TimetableAgent:
             else PERSONAL_SYSTEM_PROMPT
         )
         messages = (
-            [{"role": "system", "content": system}]
+            [{"role": "system", "content": system}, _current_context_message()]
             + [
                 {"role": h.get("role", "user"), "content": h.get("content", "")}
                 for h in history

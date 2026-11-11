@@ -231,16 +231,26 @@ def _infer_role_and_cohort(email: str) -> dict:
 @router.get("/resolve-identity")
 def resolve_identity(
     email: str = Query(..., min_length=3, max_length=320, description="Institutional Google email to resolve"),
+    refresh: bool = False,
     _: None = Depends(_validate_secret),
 ):
     """
     Resolve a Google institutional email to an ERP identity.
     Called by Next.js inside the NextAuth jwt() callback — not by browsers.
+
+    The default call is the LOGIN-time resolve and has side effects: it
+    write-through-persists the student's academic scope (bumping
+    student_identity.identity_version and student_academic_profile.
+    profile_version, and resetting academic_status to 'active') and creates a
+    row for a first-time user. ``refresh=true`` is for re-validating an
+    already-signed-in session on a timer; it must be free of all of that, or a
+    once-a-minute refresh per online user would keep bumping version counters
+    and re-asserting 'active' status.
     """
-    return _resolve_identity(email)
+    return _resolve_identity(email, refresh=refresh)
 
 
-def _resolve_identity(email: str, allow_provision: bool = True):
+def _resolve_identity(email: str, allow_provision: bool = True, refresh: bool = False):
     _validate_email_domain(email)
 
     rows = db_conn.query(
@@ -254,7 +264,7 @@ def _resolve_identity(email: str, allow_provision: bool = True):
     if rows:
         row = rows[0]
         if row.get("is_active") is False:
-            raise HTTPException(status_code=403, detail="This account is disabled.")
+            raise HTTPException(status_code=404 if refresh else 403, detail="This account is disabled.")
         yr = row.get("current_year")
         sem = row.get("current_sem")
         sec = row.get("current_sec")
@@ -269,7 +279,7 @@ def _resolve_identity(email: str, allow_provision: bool = True):
         if not fac_initials and row["role"] == "faculty":
             inferred = _infer_role_and_cohort(email)
             fac_initials = inferred["faculty_initials"]
-            if fac_initials:
+            if fac_initials and not refresh:
                 try:
                     db_conn.execute(
                         "UPDATE user_identity_map SET faculty_initials = %s WHERE email = %s",
@@ -278,7 +288,8 @@ def _resolve_identity(email: str, allow_provision: bool = True):
                 except Exception as db_err:
                     logger.warning("Failed to backfill faculty_initials for %s: %s", email, db_err)
 
-        _persist_student_scope(row["erp_id"], row["role"], dept)
+        if not refresh:
+            _persist_student_scope(row["erp_id"], row["role"], dept)
 
         return {
             "erp_id": row["erp_id"],
@@ -291,6 +302,9 @@ def _resolve_identity(email: str, allow_provision: bool = True):
             "current_lab_group": row.get("current_lab_group"),
             "faculty_initials": fac_initials,
         }
+
+    if refresh:
+        raise HTTPException(status_code=404, detail="No active account for this email.")
 
     if not allow_provision:
         raise HTTPException(status_code=503, detail="Identity registration is temporarily unavailable.")

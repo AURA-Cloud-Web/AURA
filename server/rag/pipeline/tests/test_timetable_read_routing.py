@@ -13,6 +13,8 @@ Guarantees:
 
 import types
 
+import pytest
+
 from access_control import AccessDecision
 from pipeline.aura_chat_graph import (
     PERSONAL_RECORDS_UNAVAILABLE_RESPONSE,
@@ -55,6 +57,56 @@ def test_timetable_patterns():
     assert is_cohort_timetable_query("my timetable for ICT 1st year")
     assert not is_cohort_timetable_query("exam schedule for ICT")
     assert not is_cohort_timetable_query("what is the fee for btech ict")
+
+
+@pytest.mark.parametrize("query", [
+    # The exact bug report: adjectives between "my" and "timetable" broke the
+    # old tight-adjacency regex.
+    "Show my full weekly timetable",
+    "give me my complete weekly schedule",
+    "my updated class schedule please",
+    # Relative-day and "what do I have" phrasings with no "classes" word.
+    "what do I have today",
+    "what do I have tomorrow",
+    "what do I have going on this week",
+    "am I free tomorrow",
+    "am I free on Friday afternoon",
+    "today's timetable",
+    "tomorrow's classes",
+    "my classes on Wednesday",
+    # Count / location / next-class questions.
+    "how many classes do I have this week",
+    "how many labs do I have on Wednesday",
+    "when is my next class",
+    "when's my next lecture",
+    "which room is my DBMS class in",
+    "where is my next lab",
+    "what's on my schedule",
+    "what does my day look like",
+    "what does my week look like",
+])
+def test_broadened_own_schedule_phrasings_now_route_to_the_agent(query):
+    assert is_own_timetable_query(query), query
+
+
+@pytest.mark.parametrize("query", [
+    # Curriculum / registration / grading mention "classes" but are not
+    # "what's on my calendar" -- must stay on the RAG path.
+    "classes required for my programme",
+    "what classes are in my curriculum",
+    "how do I choose my classes for next semester",
+    "how do I register for my electives",
+    "what are the prerequisites for my classes",
+    "what is the grading policy for my classes",
+    # Unrelated personal-data / general questions, unaffected by the widening.
+    "what is my cgpa",
+    "who is the convener of the programming club",
+    "what is the fee for btech ict",
+    "what is the anti-ragging policy",
+    "exam schedule for ICT",
+])
+def test_broadened_pattern_still_excludes_non_schedule_questions(query):
+    assert not is_own_timetable_query(query), query
 
 
 def test_own_timetable_routes_to_personal_scope():

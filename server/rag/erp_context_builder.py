@@ -20,15 +20,39 @@ class ERPContextBuilder:
             "",
         ]
 
+        # Fix: this block used to fabricate specific, plausible-looking
+        # values ("B.Tech. (ICT)", "ICT", "2023", semester 5) whenever a
+        # field was missing from BOTH the ERP query result AND the identity
+        # object -- and it fired far more often than "ERP lookup failed"
+        # suggests: _fetch_erp_data only populates erp_results["profile"]
+        # when the classifier asked for "profile" specifically, so a query
+        # like "what is my CGPA?" (fields=["cgpa"]) never has a "profile"
+        # key at all, and this branch ran for it too. SimpleIdentity has no
+        # batch_year attribute whatsoever, so batch_year rendered as the
+        # literal "2023" for every student, unconditionally -- displayed
+        # under a header that says "Source: DAU ERP System (live,
+        # real-time data as of this request)". A fabricated academic detail
+        # presented as authoritative live data is worse than showing
+        # nothing: never invent a value here. Use identity's own (real,
+        # session-derived) attributes where present; leave a field out
+        # entirely otherwise so the display below's existing 'N/A' fallback
+        # honestly reflects "not known", not a guess.
         if ("profile" not in erp_results or not erp_results["profile"]) and identity is not None:
-            erp_results["profile"] = {
-                "full_name": getattr(identity, "full_name", None) or getattr(identity, "fullName", None) or "N/A",
-                "roll_number": getattr(identity, "roll_number", None) or getattr(identity, "rollNumber", None) or getattr(identity, "erp_id", "N/A"),
-                "program": getattr(identity, "program", None) or getattr(identity, "programme", "B.Tech. (ICT)"),
-                "dept": getattr(identity, "dept", None) or getattr(identity, "department", None) or getattr(identity, "branch", "ICT"),
-                "batch_year": getattr(identity, "batch_year", None) or getattr(identity, "batchYear", "2023"),
-                "current_semester": getattr(identity, "current_sem", None) or getattr(identity, "currentSem", None) or getattr(identity, "current_semester", 5),
+            synthesized = {
+                "full_name": getattr(identity, "full_name", None) or getattr(identity, "fullName", None),
+                "roll_number": getattr(identity, "roll_number", None) or getattr(identity, "rollNumber", None) or getattr(identity, "erp_id", None),
+                "program": getattr(identity, "program", None) or getattr(identity, "programme", None),
+                "dept": getattr(identity, "dept", None) or getattr(identity, "department", None) or getattr(identity, "branch", None),
+                "batch_year": getattr(identity, "batch_year", None) or getattr(identity, "batchYear", None),
+                "current_semester": getattr(identity, "current_sem", None) or getattr(identity, "currentSem", None) or getattr(identity, "current_semester", None),
             }
+            if any(v is not None for v in synthesized.values()):
+                # Drop the None entries themselves (not just skip assigning
+                # the whole dict): the render code below uses
+                # p.get('field', 'N/A'), which only falls back to 'N/A' when
+                # the KEY is absent, not when its value is None -- leaving a
+                # None in would render literally as "Program: None".
+                erp_results["profile"] = {k: v for k, v in synthesized.items() if v is not None}
 
         if "profile" in erp_results and erp_results["profile"]:
             p = erp_results["profile"]

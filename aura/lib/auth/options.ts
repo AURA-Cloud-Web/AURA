@@ -66,43 +66,183 @@ interface ErpIdentity {
   facultyInitials?: string
 }
 
+/** Raw /internal/resolve-identity body: snake_case from the API, camelCase tolerated. */
+interface ResolveIdentityBody {
+  role?: Role
+  erp_id?: string
+  erpId?: string
+  department?: string
+  dept?: string
+  full_name?: string
+  fullName?: string
+  current_year?: number
+  currentYear?: number
+  current_sem?: number
+  currentSem?: number
+  current_sec?: string
+  currentSec?: string
+  current_lab_group?: string
+  currentLabGroup?: string
+  faculty_initials?: string
+  facultyInitials?: string
+}
+
 /**
- * Fetches the user's ERP Identity from the backend Auth DB. This is the
- * ONLY place student_profile fields (name/role/current_year/current_sem/
- * current_sec) enter AURA — pulled once from user_identity_map at login
- * time via /internal/resolve-identity, then carried in the session + signed
- * internal JWT for the rest of the session.
+ * Fetches the user's ERP Identity from the backend Auth DB. This is where
+ * student_profile fields (name/role/current_year/current_sem/current_sec)
+ * enter AURA — pulled from user_identity_map via /internal/resolve-identity
+ * at login, then carried in the session + signed internal JWT. It is also
+ * re-pulled periodically for a signed-in user (see refreshedIdentity below),
+ * because otherwise those claims are frozen for the 30-day session.
  */
-async function lookupErpIdentity(email: string): Promise<ErpIdentity | null> {
+function toErpIdentity(raw: unknown): ErpIdentity {
+  const data = (raw ?? {}) as ResolveIdentityBody
+  const erpId = data.erp_id || data.erpId
+  if (
+    !["student", "faculty", "admin", "guest"].includes(data.role ?? "") ||
+    typeof erpId !== "string" || !erpId.trim()
+  ) {
+    throw new Error("Invalid identity response")
+  }
+  return {
+    role: data.role as Role,
+    erpId,
+    department: data.department || data.dept || "",
+    fullName: data.full_name || data.fullName || undefined,
+    currentYear: data.current_year ?? data.currentYear ?? undefined,
+    currentSem: data.current_sem ?? data.currentSem ?? undefined,
+    currentSec: data.current_sec ?? data.currentSec ?? undefined,
+    currentLabGroup: data.current_lab_group ?? data.currentLabGroup ?? undefined,
+    facultyInitials: data.faculty_initials ?? data.facultyInitials ?? undefined,
+  }
+}
+
+/**
+ * "gone" is deliberately distinct from "error": the backend answers 404 only
+ * when there is definitively no active account for the email. Everything else
+ * that can go wrong (network, timeout, 5xx, a misconfigured secret or IP
+ * allowlist) is "error" and must never be treated as a revocation.
+ */
+type ResolveResult =
+  | { kind: "ok"; identity: ErpIdentity }
+  | { kind: "gone" }
+  | { kind: "error" }
+
+async function resolveErpIdentity(
+  email: string,
+  opts: { refresh?: boolean; timeoutMs?: number } = {},
+): Promise<ResolveResult> {
   try {
-    const res = await fetch(backendUrl(`/internal/resolve-identity?email=${encodeURIComponent(email)}`), {
+    // refresh=true asks the backend for a READ-ONLY lookup. The default call is
+    // the login-time resolve, which write-through-persists academic scope
+    // (bumping version counters) and creates rows -- fine once per login, not
+    // once a minute per online user.
+    const query = `email=${encodeURIComponent(email)}${opts.refresh ? "&refresh=true" : ""}`
+    const res = await fetch(backendUrl(`/internal/resolve-identity?${query}`), {
       headers: {
         "Content-Type": "application/json",
         "X-Internal-Secret": requireInternalResolveSecret(),
-      }
+      },
+      ...(opts.timeoutMs ? { signal: AbortSignal.timeout(opts.timeoutMs) } : {}),
     })
 
+    if (res.status === 404) return { kind: "gone" }
     if (!res.ok) {
       console.error("[NextAuth] Failed to lookup ERP identity:", res.status, await res.text().catch(() => ""))
-      return null
+      return { kind: "error" }
     }
 
-    const data = await res.json()
-    return {
-      role: data.role,
-      erpId: data.erp_id || data.erpId,
-      department: data.department || data.dept || "",
-      fullName: data.full_name || data.fullName || undefined,
-      currentYear: data.current_year ?? data.currentYear ?? undefined,
-      currentSem: data.current_sem ?? data.currentSem ?? undefined,
-      currentSec: data.current_sec ?? data.currentSec ?? undefined,
-      currentLabGroup: data.current_lab_group ?? data.currentLabGroup ?? undefined,
-      facultyInitials: data.faculty_initials ?? data.facultyInitials ?? undefined,
-    }
+    return { kind: "ok", identity: toErpIdentity(await res.json()) }
   } catch (error) {
     console.error("[NextAuth] Error calling lookup endpoint:", error)
-    return null
+    return { kind: "error" }
   }
+}
+
+async function lookupErpIdentity(email: string): Promise<ErpIdentity | null> {
+  const result = await resolveErpIdentity(email)
+  if (result.kind === "gone") {
+    console.error("[NextAuth] Failed to lookup ERP identity: 404")
+  }
+  return result.kind === "ok" ? result.identity : null
+}
+
+// ── Re-validating a signed-in user's identity ────────────────────────────────
+//
+// role / erpId / cohort used to be copied into the NextAuth token once, at
+// sign-in, and trusted for the whole 30-day session. Both layers then act on
+// that frozen claim: the Next.js admin routes check session.user.role, and the
+// internal JWT minted for the backend carries it. Backend admin operations
+// already require live bindings, but frontend session claims also need to
+// reflect "revoke dashboard access" -- which demotes
+// user_identity_map.role and revokes the bindings -- did not take effect for a
+// signed-in admin until their cookie expired, up to 30 days later.
+//
+// NextAuth runs the jwt() callback on every session read, so it is the one
+// place to fix that for the whole app. A short in-process cache keeps it from
+// being a backend call per request.
+
+const DEMO_EMAILS = new Set([
+  "demo.student@dau.ac.in",
+  "demo.faculty@daiict.ac.in",
+  "demo.admin@dau.ac.in",
+])
+
+const IDENTITY_REFRESH_DEFAULT_MS = 60_000
+const IDENTITY_ERROR_RETRY_MS = 15_000
+const IDENTITY_REFRESH_TIMEOUT_MS = 3_000
+const IDENTITY_CACHE_MAX = 5_000
+
+/** IDENTITY_REFRESH_SECONDS: unset = 60s; 0 = disabled (the old behaviour). */
+function identityRefreshMs(): number {
+  const raw = process.env.IDENTITY_REFRESH_SECONDS
+  if (raw === undefined || raw === "") return IDENTITY_REFRESH_DEFAULT_MS
+  const seconds = Number(raw)
+  return Number.isFinite(seconds) && seconds >= 0 ? seconds * 1000 : IDENTITY_REFRESH_DEFAULT_MS
+}
+
+interface IdentityCacheEntry {
+  at: number
+  ttlMs: number
+  promise: Promise<ResolveResult>
+}
+
+const identityCache = new Map<string, IdentityCacheEntry>()
+
+/**
+ * Cached, de-duplicated refresh lookup. Concurrent requests for one user share
+ * a single in-flight call. "ok" is cached for the interval; "error" only
+ * briefly (so a down backend is retried soon without every request waiting out
+ * the timeout); "gone" is never cached, so a user an admin has just
+ * reactivated is not bounced by a stale answer when they sign back in.
+ */
+function refreshedIdentity(email: string, intervalMs: number): Promise<ResolveResult> {
+  const key = email.trim().toLowerCase()
+  const now = Date.now()
+  const hit = identityCache.get(key)
+  if (hit && now - hit.at < hit.ttlMs) return hit.promise
+
+  if (identityCache.size >= IDENTITY_CACHE_MAX) {
+    for (const [k, v] of identityCache) {
+      if (now - v.at >= v.ttlMs) identityCache.delete(k)
+    }
+    if (identityCache.size >= IDENTITY_CACHE_MAX) identityCache.clear()
+  }
+
+  const entry: IdentityCacheEntry = {
+    at: now,
+    ttlMs: intervalMs, // while in flight, so concurrent callers share the promise
+    promise: Promise.resolve<ResolveResult>({ kind: "error" }),
+  }
+  entry.promise = resolveErpIdentity(email, {
+    refresh: true,
+    timeoutMs: IDENTITY_REFRESH_TIMEOUT_MS,
+  }).then((result) => {
+    entry.ttlMs = result.kind === "ok" ? intervalMs : result.kind === "error" ? IDENTITY_ERROR_RETRY_MS : 0
+    return result
+  })
+  identityCache.set(key, entry)
+  return entry.promise
 }
 
 export const authOptions: NextAuthOptions = {
@@ -289,6 +429,7 @@ export const authOptions: NextAuthOptions = {
           token.currentSem = user.currentSem
           token.currentSec = user.currentSec
           token.currentLabGroup = user.currentLabGroup
+          token.facultyInitials = user.facultyInitials
         } else {
           const erpData = await lookupErpIdentity(user.email)
           if (erpData) {
@@ -300,7 +441,47 @@ export const authOptions: NextAuthOptions = {
             token.currentSem = erpData.currentSem
             token.currentSec = erpData.currentSec
             token.currentLabGroup = erpData.currentLabGroup
+            token.facultyInitials = erpData.facultyInitials
           }
+        }
+      } else if (!user) {
+        // A later read of an existing session (not a sign-in): re-validate the
+        // identity so a revocation / role change / cohort change reaches a
+        // signed-in user in about a minute rather than at cookie expiry.
+        // Guests (no email, or role "guest") and demo accounts have no row to
+        // re-validate and are left alone.
+        const intervalMs = identityRefreshMs()
+        const email = token.email
+        if (
+          intervalMs > 0 &&
+          email &&
+          token.erpId &&
+          token.role &&
+          token.role !== "guest" &&
+          !(demoAccountsEnabled && DEMO_EMAILS.has(email))
+        ) {
+          const result = await refreshedIdentity(email, intervalMs)
+          if (result.kind === "gone") {
+            // Throwing from jwt() is how NextAuth v4 ends a session: its
+            // session route catches it, clears the cookie and returns an empty
+            // body, which getServerSession turns into null -- so every API
+            // handler answers 401 and useSession() signs the client out.
+            throw new Error("Session ended: this account is no longer active.")
+          }
+          if (result.kind === "ok") {
+            const fresh = result.identity
+            token.role = fresh.role
+            token.erpId = fresh.erpId
+            token.department = fresh.department
+            token.fullName = fresh.fullName
+            token.currentYear = fresh.currentYear
+            token.currentSem = fresh.currentSem
+            token.currentSec = fresh.currentSec
+            token.currentLabGroup = fresh.currentLabGroup
+            token.facultyInitials = fresh.facultyInitials
+          }
+          // "error": the backend couldn't answer. Keep the existing claims --
+          // an outage must not sign everyone out.
         }
       }
 
@@ -316,6 +497,7 @@ export const authOptions: NextAuthOptions = {
         session.user.currentSem = token.currentSem as number | undefined
         session.user.currentSec = token.currentSec as string | undefined
         session.user.currentLabGroup = token.currentLabGroup as string | undefined
+        session.user.facultyInitials = token.facultyInitials as string | undefined
       }
       return session
     },
