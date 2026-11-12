@@ -123,10 +123,15 @@ class RetrievalPipeline:
         self.faculty_names_lower = []
         self.faculty_names_map = {}
         self.faculty_initials_map = {}
+        chunks = None
+        share_metadata = os.getenv("AURA_SHARE_RETRIEVAL_METADATA", "false").lower() == "true"
+        if share_metadata:
+            chunks = getattr(self.retriever.bm25, "chunks", None)
         if metadata_path.exists():
             try:
-                with open(metadata_path, "r", encoding="utf-8") as f:
-                    chunks = json.load(f)
+                if chunks is None:
+                    with open(metadata_path, "r", encoding="utf-8") as f:
+                        chunks = json.load(f)
                 raw_faculty = set()
                 for chunk in chunks:
                     fn = chunk.get("faculty_name")
@@ -199,7 +204,8 @@ class RetrievalPipeline:
         if metadata_path.exists():
             try:
                 self.entity_retriever = EntityRetriever(
-                    str(metadata_path)
+                    str(metadata_path),
+                    chunks=chunks if share_metadata else None,
                 )
                 logger.info("EntityRetriever initialised successfully.")
             except Exception as e:

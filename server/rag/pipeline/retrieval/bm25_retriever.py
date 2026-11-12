@@ -3,6 +3,7 @@ import json
 import logging
 import os
 import re
+import sys
 
 from rank_bm25 import BM25Okapi
 
@@ -14,6 +15,7 @@ class BM25Retriever:
     def __init__(self, metadata_path):
         self.metadata_path = metadata_path
         self._metadata_mtime = None
+        self._compact = os.getenv("AURA_COMPACT_BM25", "false").lower() == "true"
         # Security: DISABLE_DLS_FILTER / DISABLE_PINECONE_DLS_FILTER strip the
         # "authorization" clause from every BM25 metadata filter below, which
         # means a request would no longer be scoped to the roles it's allowed
@@ -44,25 +46,28 @@ class BM25Retriever:
 
             chunks = json.load(f)
 
-        corpus = []
         chunk_texts_lower = []
 
-        for chunk in chunks:
-
-            text = self._build_text(
-                chunk
-            )
-
-            corpus.append(
-                self._tokenize(text)
-            )
-
-            # Cached for phrase-adjacency boosting in retrieve() below, so
-            # we don't rebuild/lower this string on every single query.
-            chunk_texts_lower.append(text.lower())
+        def tokenized_chunks():
+            for chunk in chunks:
+                text = self._build_text(chunk)
+                # Cached for phrase-adjacency boosting in retrieve().
+                chunk_texts_lower.append(text.lower())
+                tokens = self._tokenize(text)
+                if self._compact:
+                    # Per-document frequency maps retain these strings. Share
+                    # equal vocabulary terms instead of retaining a copy in
+                    # every document; string values and scoring stay identical.
+                    tokens = [sys.intern(token) for token in tokens]
+                yield tokens
 
         self.chunks = chunks
         self._chunk_texts_lower = chunk_texts_lower
+        # rank_bm25 consumes its input once. Streaming avoids keeping the full
+        # token corpus alive alongside all the frequency maps during startup.
+        corpus = tokenized_chunks()
+        if not self._compact:
+            corpus = list(corpus)
         self.bm25 = BM25Okapi(
             corpus
         )

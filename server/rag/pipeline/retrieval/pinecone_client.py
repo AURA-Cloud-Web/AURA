@@ -329,3 +329,45 @@ def connect_for_ingestion(dimension: Optional[int] = None) -> PineconeIndexAdapt
         namespace=_env("PINECONE_NAMESPACE"),
         timeout=float(_env("PINECONE_TIMEOUT_S", "10") or 10),
     )
+
+
+# ── hosted embeddings (Pinecone Inference) ──────────────────────────────────
+#
+# EMBEDDING_PROVIDER=pinecone embeds both the corpus (ingestion) and queries with
+# a model hosted by Pinecone instead of bge-base-en-v1.5, so the API process needs
+# no torch and fits a 512 MB host. Query and corpus vectors must come from the
+# same model: re-run the full ingestion after switching provider or model.
+#
+#     PINECONE_EMBED_MODEL      default llama-text-embed-v2
+#     PINECONE_EMBED_DIMENSION  optional; the model's default when unset
+#                               (llama-text-embed-v2: 1024; also 384/512/768/2048)
+#
+# Starter plan: 5M tokens per model per month, so one full ingestion (~3M) fits
+# but a second one in the same month may not.
+
+PINECONE_EMBED_BATCH = 96  # llama-text-embed-v2's per-request input cap
+
+_inference_client = None
+
+
+def embedding_provider() -> str:
+    return _env("EMBEDDING_PROVIDER").lower()
+
+
+def pinecone_embed_model() -> str:
+    return _env("PINECONE_EMBED_MODEL", "llama-text-embed-v2")
+
+
+def embed_texts(texts: Sequence[str], input_type: str) -> list[list[float]]:
+    """Embed up to PINECONE_EMBED_BATCH texts. input_type is "query" or "passage"."""
+    global _inference_client
+    if _inference_client is None:
+        _inference_client = _client()
+    parameters: dict[str, Any] = {"input_type": input_type, "truncate": "END"}
+    dimension = _env("PINECONE_EMBED_DIMENSION")
+    if dimension:
+        parameters["dimension"] = int(dimension)
+    result = _inference_client.inference.embed(
+        model=pinecone_embed_model(), inputs=list(texts), parameters=parameters
+    )
+    return [list(_get(item, "values")) for item in _get(result, "data", [])]

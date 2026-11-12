@@ -18,6 +18,14 @@ RERANKER_REMOTE_BACKOFF_S = max(0.0, float(os.getenv("RERANKER_REMOTE_BACKOFF_S"
 # Local-fallback mini-batch size: one giant padded batch over the whole pool
 # makes every pair pay the longest pair's token length and spikes memory.
 RERANKER_LOCAL_BATCH_SIZE = max(1, int(os.getenv("RERANKER_LOCAL_BATCH_SIZE", "8")))
+# RERANKER_MODE=off skips the cross-encoder: no remote call and no local
+# bge-reranker-v2-m3 (~2 GB), for hosts without the memory for it and no
+# reranker service (e.g. a 512 MB free tier). Candidates are ranked on their
+# retrieval order plus the usual boosts, and carry cross_score=None, which
+# RetrievalPipeline._drop_irrelevant keeps.
+RERANKER_OFF = os.getenv("RERANKER_MODE", "").strip().lower() == "off"
+# Same precedence as RetrievalPipeline._trim_stage1_pool's best_score.
+_RETRIEVAL_SCORE_KEYS = ("multi_query_score", "fusion_score", "reranked_score", "entity_score", "score", "cosine_score")
 
 # Fix LOAD-1 (mirrors retriever.py): the remote-reranker call used a bare
 # `requests.post` per call — a fresh TCP(+TLS) handshake every rerank. One
@@ -125,7 +133,9 @@ class Reranker:
         self.H3_BOOST = 0.15
         # Prefer remote RERANKER_SERVICE_URL; only load the local cross-encoder
         # eagerly when no remote is configured (lazy fallback still happens in rerank).
-        if os.getenv("AURA_UNIFIED_PLANNER", "true").lower() != "true" and not (os.getenv("RERANKER_SERVICE_URL") or "").strip():
+        if (os.getenv("AURA_UNIFIED_PLANNER", "true").lower() != "true"
+                and not RERANKER_OFF
+                and not (os.getenv("RERANKER_SERVICE_URL") or "").strip()):
             self._ensure_local_model()
 
     # Fix LOAD-2 (mirrors retriever.py): unlocked lazy load. A burst of
@@ -244,6 +254,32 @@ class Reranker:
                     adjustment[rid] = adj
         return adjustment
 
+    @staticmethod
+    def _retrieval_rank_scores(results):
+        """Stand-in for the cross-encoder probability when RERANKER_MODE=off:
+        1.0 for the strongest retrieval candidate down to 1/n for the weakest.
+        Ranks rather than raw scores, because the pool mixes RRF, cosine and
+        entity scores on different scales. Entity-matched chunks enter with
+        score 0.0 by design (see _trim_stage1_pool) but were matched on a named
+        entity, so they rank first."""
+
+        def strength(item):
+            for key in _RETRIEVAL_SCORE_KEYS:
+                value = item.get(key)
+                if value is not None:
+                    return float(value)
+            return 0.0
+
+        order = sorted(
+            range(len(results)),
+            key=lambda i: (bool(results[i].get("entity_match")), strength(results[i])),
+            reverse=True,
+        )
+        scores = [0.0] * len(results)
+        for rank, i in enumerate(order):
+            scores[i] = 1.0 - rank / len(results)
+        return scores
+
     def rerank(
 
         self,
@@ -284,8 +320,9 @@ class Reranker:
                 [query, text]
             )
 
-        reranker_service_url = os.getenv("RERANKER_SERVICE_URL")
-        cross_scores = None
+        reranker_service_url = None if RERANKER_OFF else os.getenv("RERANKER_SERVICE_URL")
+        cross_scores = [None] * len(results) if RERANKER_OFF else None
+        retrieval_strength = self._retrieval_rank_scores(results) if RERANKER_OFF else None
 
         if reranker_service_url:
             session = _get_rerank_session()
@@ -324,8 +361,17 @@ class Reranker:
                 logger.warning("Remote reranker service unavailable after %d attempt(s). Falling back to local model.", RERANKER_REMOTE_ATTEMPTS)
 
         if cross_scores is None:
+            try:
+                import torch
+            except ModuleNotFoundError as exc:
+                if exc.name != "torch":
+                    raise
+                logger.warning("Local reranker unavailable without torch; using retrieval ranking.")
+                cross_scores = [None] * len(results)
+                retrieval_strength = self._retrieval_rank_scores(results)
+
+        if cross_scores is None:
             self._ensure_local_model()
-            import torch
             # Mini-batched forward pass (RERANKER_LOCAL_BATCH_SIZE): running
             # the whole 60-90 pair pool as ONE padded batch made every pair
             # pay the longest pair's length and dominated CPU-fallback
@@ -565,10 +611,10 @@ class Reranker:
         # queries aren't penalized.
         entity_adjustment = self._build_entity_adjustments(query, results)
 
-        for result, cross_score in zip(
+        for position, (result, cross_score) in enumerate(zip(
             results,
             cross_scores
-        ):
+        )):
 
             metadata = result["metadata"]
 
@@ -667,7 +713,10 @@ class Reranker:
             # so it is on the same scale as all other components.  Previously
             # the raw logit (range -∞ to +∞) dominated the formula while the
             # dense_score contribution (RRF value × 0.10 ≈ 0.002) was noise.
-            norm_cross = 1.0 / (1.0 + math.exp(-float(cross_score)))
+            if cross_score is None:
+                norm_cross = retrieval_strength[position]
+            else:
+                norm_cross = 1.0 / (1.0 + math.exp(-float(cross_score)))
 
             # Fix #4: scale the RRF/cosine dense score.  RRF values top out at
             # ~0.033 so the old 0.10 weight was effectively zero (≈ 0.003).
@@ -766,7 +815,7 @@ class Reranker:
 
             result[
                 "cross_score"
-            ] = float(
+            ] = None if cross_score is None else float(
                 cross_score
             )
 
@@ -790,7 +839,7 @@ class Reranker:
                     "rerank %d score=%.4f logit=%.4f chunk=%s title=%r",
                     rank,
                     item.get("reranked_score", 0.0),
-                    item.get("cross_score", 0.0),
+                    item.get("cross_score") or 0.0,
                     item.get("id"),
                     item.get("metadata", {}).get("title"),
                 )

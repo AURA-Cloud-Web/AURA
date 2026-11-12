@@ -33,6 +33,11 @@ UNIVERSITY_PROMPT = (
 # Prefer WHISPER_CACHE_DIR; default to /tmp so a root-owned vault volume cannot block boot.
 _WHISPER_CACHE = os.environ.get("WHISPER_CACHE_DIR", "/tmp/whisper-cache")
 
+# SPEECH_PROVIDER=groq sends audio to Whisper on Groq (GROQ_API_KEY) instead of
+# loading openai-whisper and torch in-process, for hosts without the memory.
+SPEECH_PROVIDER = os.environ.get("SPEECH_PROVIDER", "").strip().lower()
+GROQ_SPEECH_MODEL = os.environ.get("GROQ_SPEECH_MODEL", "whisper-large-v3-turbo")
+
 if not os.path.exists(CONFIG_PATH):
     raise FileNotFoundError(
         f"Production configuration missing at '{CONFIG_PATH}'. "
@@ -66,6 +71,23 @@ def _get_model() -> Any:
     _model = whisper.load_model("base", download_root=_WHISPER_CACHE)
     logger.info("Whisper base model loaded and ready.")
     return _model
+
+
+def _transcribe_with_groq(audio_path: str, prompt: str) -> str:
+    from openai import OpenAI
+
+    client = OpenAI(
+        api_key=os.environ.get("GROQ_API_KEY", ""),
+        base_url="https://api.groq.com/openai/v1",
+    )
+    with open(audio_path, "rb") as audio:
+        result = client.audio.transcriptions.create(
+            model=GROQ_SPEECH_MODEL,
+            file=audio,
+            prompt=prompt,
+            language="en",
+        )
+    return result.text
 
 
 def clean_transcription(raw_text: str) -> str:
@@ -137,14 +159,16 @@ def transcribe_audio(audio_path: str, initial_prompt: str = None) -> str:
     try:
         active_prompt = initial_prompt if initial_prompt else TARGET_VOCAB
 
-        result = _get_model().transcribe(
-            audio_path,
-            initial_prompt=active_prompt,
-            fp16=False,
-            language="en",
-        )
-        
-        raw_text = result.get("text", "").strip()
+        if SPEECH_PROVIDER == "groq":
+            raw_text = _transcribe_with_groq(audio_path, active_prompt).strip()
+        else:
+            result = _get_model().transcribe(
+                audio_path,
+                initial_prompt=active_prompt,
+                fp16=False,
+                language="en",
+            )
+            raw_text = result.get("text", "").strip()
         logger.debug(f"Raw Whisper Output: '{raw_text}'")
         
         final_text = clean_transcription(raw_text)

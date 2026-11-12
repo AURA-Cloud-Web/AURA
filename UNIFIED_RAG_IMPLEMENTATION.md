@@ -1,6 +1,6 @@
 # Unified public RAG implementation
 
-Implemented on `parth/unified-public-rag`. This change includes source, regression tests and the reproducible retrieval-bundle builder; production deployment and vector upload are separate rollout steps.
+Implemented on `parth/unified-public-rag`, integrating `main` at `e588061`. This change includes source, regression tests and the reproducible retrieval-bundle builder; production deployment and vector upload are separate rollout steps.
 
 ## Verified findings
 
@@ -8,7 +8,7 @@ Implemented on `parth/unified-public-rag`. This change includes source, regressi
 - Curriculum sections were skipped based on their filename even when the custom curriculum extractor returned no chunks. Sections are now skipped only when custom chunks actually exist.
 - The placement brochure YAML contained an unclosed quoted value; it is repaired.
 - `metadata.json` and `entity_index.json` are ignored generated files. A versioned bundle builder and runtime checksum validation now make their delivery explicit. Force-committing generated corpus files is unnecessary.
-- This checkout does not implement `RERANKER_MODE=off`; the deployed setting could not be verified. The new public path always calls hosted Pinecone reranking and abstains on failure or insufficient relevance.
+- The Render deployment config sets `RERANKER_MODE=off` for the legacy reranker to avoid local model loading. The new public path always calls hosted Pinecone reranking independently of that setting and abstains on failure or insufficient relevance. Live deployed settings were not inspected.
 - `multi_query_score` already influenced the legacy candidate cap. The new path uses folder-boosted RRF to order candidates before the hosted rerank.
 
 ## Request flow
@@ -76,7 +76,7 @@ The default `AURA_UNIFIED_PLANNER=true` path requires the artifact bundle and ho
    job.main()
    ```
 
-   This requires the configured embedding service. Do not regenerate the bundle using the legacy corpus scan after canonicalization. After the embedding job stamps metadata, rebuild the entity index and checksums:
+   This requires the configured embedding provider: the embedding service or hosted Pinecone. Use the same model and vector dimension at runtime. Do not regenerate the bundle using the legacy corpus scan after canonicalization. After the embedding job stamps metadata, rebuild the entity index and checksums:
 
    ```bash
    PYTHONPATH=server:server/rag python -m pipeline.ingestion.build_retrieval_bundle \
@@ -92,8 +92,8 @@ The default `AURA_UNIFIED_PLANNER=true` path requires the artifact bundle and ho
 
 ## Validation
 
-- Pipeline regression suite: **1,043 passed, 64 skipped, 1 deselected**. Existing regression cases run on the legacy path; new tests explicitly enable and execute the compiled unified graph, assert two completion attempts, and cover schema/safety failures, authorization, folder ranking, score handling, stale IDs and artifact checksums.
-- Server suite: **110 passed plus 30 subtests** before the final ingestion deduplication test was added. The final real-tokenizer corpus/deduplication suite passed **all 5 tests** (four overlap the server suite).
+- Pipeline regression suite after integration with current main: **1,075 passed, 64 skipped, 1 deselected**. Existing regression cases run on the legacy path; new tests explicitly enable and execute the compiled unified graph, assert two completion attempts, and cover schema/safety failures, authorization, folder ranking, score handling, stale IDs and artifact checksums.
+- Server suite after integration with current main: **128 passed, 1 skipped, plus 30 subtests**, including all five real-tokenizer corpus/deduplication checks and the lite-import regression.
 - Frontend type checking passed. Lint passed with two existing dashboard warnings and zero errors. This change does not modify frontend source.
 - Full corpus build and artifact checksum/unique-ID verification passed.
 - `git diff --check` passed.
@@ -124,5 +124,6 @@ The pipeline run retains the repository CI exclusions for `test_dls_pipeline.py`
 - Modified: `server/rag/pipeline/tests/test_conversation_memory.py`
 - New: `server/rag/pipeline/tests/test_folder_planner.py`
 - Modified: `server/rag/pipeline/tests/test_inference_router.py`
+- Modified: `server/rag/pipeline/tests/test_shared_retrieval_metadata.py`
 - Modified: `server/rag/pipeline/token_budget.py`
 - New: `server/tests/test_retrieval_corpus_coverage.py`

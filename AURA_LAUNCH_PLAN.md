@@ -1,0 +1,688 @@
+# AURA Refactor and Launch Plan
+
+| | |
+|---|---|
+| Status | **Phase 1 verified in CI.** Later phases remain planned; section 15 records implementation and test evidence |
+| Code analysed | `main` at `18b4596`, plus Parth's unmerged `origin/parth/uploaded-rag-fixes` (`6d64212`) |
+| Written | 2026-11-09 |
+| Audience | Any developer or AI coding agent, with no earlier context |
+
+**How to use this file.** The project owner first collects everything in section 5. Then work through section 9 phase by phase, in order. Each phase says who does what, and how to know it is finished. Do not start a phase until the previous one meets its exit check.
+
+**How far to trust the findings.** Section 7 originally came from static code analysis. Section 15 records the subsequent reproductions, fixes and executed tests. Reproduce remaining findings before fixing them.
+
+---
+
+## 1. Goal
+
+Launch AURA, the AI assistant for Dhirubhai Ambani University (DAU), to all students, on free hosting, with low expected traffic.
+
+**Must be true at launch:**
+
+1. Follow-up questions keep their context.
+2. The same question gets a consistent answer.
+3. Answers come from university documents, with working citations.
+4. Running out of free quota produces a clear message, not a broken chat.
+5. Each user gets 2 or 3 free questions a day, then adds their own Gemini or Groq key.
+6. No student data or secrets are exposed.
+
+**Not in scope for launch:** grades, attendance and CGPA (no ERP connection), and Google Calendar sync (see P6-9).
+
+## 2. Working rules
+
+From the project owner:
+
+1. **Do not read or follow `CLAUDE.md`, `AGENTS.md` or `CODEOWNERS`.** They are outdated. The README is unreliable too. Trust the code and this plan.
+2. **This is a fresh start.** Render, Vercel, Supabase, Pinecone, Upstash and every other service are being created new. Do not reuse any earlier account, URL, key or password. Old chats, memory, users, cached answers and database rows do not need to be kept. Do not write data-migration or backward-compatibility code for them. Superseded documents in `data/` may be removed.
+3. Never print, log or commit secrets. Refer to variables by name only. Real values live in the services in section 5 and in the gitignored `server/rag/.env`.
+4. Never work directly on `main`. Do not push, merge, open PRs or change production settings unless the owner asks.
+5. Commit and PR text credits only human authors. No AI co-author or "generated with" lines.
+6. No heavy work on the owner's laptop (low disk, weak GPU): no torch installs, Docker builds or full ingestion. Use GitHub Actions.
+7. Tasks marked **[Parth]** change `aura_chat_graph.py` or `pipeline/timetable/`. Agree them with Parth before starting, because he is building agentic features there.
+8. New behaviour goes behind an environment variable when it changes how a non-free deployment behaves.
+9. Ask the owner before spending limited quota, especially full ingestion (P2-5).
+
+## 3. How the system works today
+
+```
+Browser (Next.js PWA, aura/)
+  -> aura/app/api/chat/route.ts    adds a signed internal JWT, proxies server-side
+  -> server/api/routes/chat_routes.py
+       quota check -> ConversationMemory.prepare() -> user memory lookup
+  -> LangGraph: server/rag/pipeline/aura_chat_graph.py
+       safety -> wellness -> greeting -> understand -> profile -> timetable
+       -> personal tools -> classify -> guest gate -> strict guardrail
+       -> personal data -> public RAG -> generate
+  -> retrieval/retrieval_pipeline.py
+       planner -> dense + BM25 -> multi-query -> rerank -> MMR
+       -> adjacent chunks -> compression -> context builder
+  -> generation/answer_generator.py  streams the answer back as SSE
+```
+
+The browser owns each thread. It sends `history` (turns not yet summarised), `summary` and `threadId` on every request.
+
+Real stack: Next.js 16 with npm, FastAPI on Python 3.11, LangGraph and LangChain, Gemini and Groq through OpenAI-compatible APIs, Pinecone, Postgres, Redis.
+
+## 4. Decisions already made
+
+| Topic | Decision |
+|---|---|
+| Repo | One shared private repo, `ParthAgrawal-07/AURA`, owned by Parth. Madhav works as a collaborator |
+| Accounts | All new accounts. Nothing from earlier setups is reused |
+| Frontend | New Vercel project, root directory `aura`, install command `npm ci`. URL is known once the project is created |
+| Backend | One new Render free web service from `server/Dockerfile.render`, region `virginia`, single process |
+| Database | New Supabase project, region US East, through the **Session pooler** |
+| Redis | New Upstash database, region US East |
+| Vectors | New Pinecone Starter account, new index `aura`, 768 dimensions, cosine, AWS us-east-1 |
+| Embeddings | Pinecone hosted `llama-text-embed-v2` at 768 dimensions |
+| Reranker | Pinecone hosted `bge-reranker-v2-m3` if the free plan allows it, otherwise off (P5-1) |
+| Voice | Groq hosted Whisper |
+| Server LLM key | Groq only. Free questions run on Groq |
+| User LLM keys | Students add Gemini or Groq keys in Settings |
+| Free limit | `AURA_QUOTA_NO_KEY=3` per UTC day (owner to confirm per day versus once only) |
+| Limit with own key | `AURA_QUOTA_OWN_KEY=50` |
+| Platform protection | Daily cap across all free questions, start at 150 to 200 |
+| Rollout | About 50 students for a week, then everyone |
+
+Free-tier limits this plan relies on:
+
+| Service | Limit | Confidence |
+|---|---|---|
+| Render | 750 instance hours per workspace per month; sleeps after 15 min idle; wakes in about 1 min; disk wiped on restart; no shell | Official docs |
+| Render | 512 MB RAM, 0.1 CPU | Third-party sources |
+| Pinecone Starter | 2 GB storage; 5M embedding tokens per model per month; 250k tokens/min passages, 50k queries | Official docs |
+| Pinecone Starter | 500 rerank requests a month | Docs conflict, test it (P5-1) |
+| Upstash | 256 MB, 500K commands a month | Multiple sources |
+| Supabase free | Reported to pause after about 7 days of inactivity; about 15 session-pooler clients | Not confirmed, check dashboard |
+| Groq free | About 12k tokens/min and 1,000 requests/day on the 70B model; far more requests on the 8B model | From memory, check console |
+| Gemini free | Not published by Google; about 20 requests/day reported for Flash | Unverified, check AI Studio |
+| Hugging Face | Docker Spaces are paid; free accounts over 30 days old get 2 ZeroGPU Gradio Spaces, 5 GPU-min/day | Official docs |
+
+---
+
+## 5. Owner checklist: accounts, keys and secrets
+
+Collect these before Phase 1. Everything is free. Store values in a password manager, and paste them only into the service dashboards named below. **Do not paste secrets into any AI chat.**
+
+**Everything here is new.** Earlier accounts and values, including anything shared in chat, must not be reused. The local `server/rag/.env` still holds old values, so replace every line in it when the new accounts are ready.
+
+### 5.1 Accounts to create, in this order
+
+| # | Service | Used for | What to do |
+|---|---|---|---|
+| 1 | GitHub | Code, Actions, Actions secrets | Use the shared repo. Parth adds Madhav under Settings > Collaborators, and Parth adds the Actions secrets in section 5.5 |
+| 2 | Vercel | Frontend | New account **on Parth's login** (see the Vercel row in section 12). Import the repo, set root directory `aura`, install command `npm ci`. Choose the project name, then note the URL `https://<project-name>.vercel.app`. The first build may fail until env vars are set, which is fine |
+| 3 | Supabase | Postgres | New project in a US East region. Save a long random database password. Turn **off** the Data API. Copy the Session pooler string |
+| 4 | Upstash | Redis | New Redis database in a US East region. Copy the `rediss://` URL |
+| 5 | Pinecone | Vectors, embeddings, reranker | New account. Create a serverless index with your own vectors, **not** an integrated-embedding index: name `aura`, dimensions `768`, metric `cosine`, AWS `us-east-1`. Copy the Host |
+| 6 | Groq | Server LLM and voice | New account, create an API key |
+| 7 | Render | Backend | New account on Parth's login, because it connects directly to his repo. The service is created in P7-1 |
+| 8 | Google Cloud Console | Google sign-in | New project and OAuth client, using the Vercel URL from step 2 |
+| 9 | Google AI Studio | Testing a student's Gemini key flow | Create one free key, for testing only |
+| 10 | cron-job.org or UptimeRobot | Keep backend awake, uptime alerts | New account. Set up in P7-4 |
+
+### 5.2 Values to get from services
+
+| Variable | Where to get it | Goes into | Required | Status |
+|---|---|---|---|---|
+| `AUTH_DB_URL` | Supabase > **Connect** > **Session pooler**. Replace the password placeholder. Append `?sslmode=require`. It looks like `postgresql://postgres.<ref>:<password>@<...>.pooler.supabase.com:5432/postgres` | Render, GitHub | Yes | Need |
+| `REDIS_URL` | Upstash > database > TCP `rediss://` URL | Render | Yes | Need |
+| `PINECONE_API_KEY` | Pinecone > API Keys | Render, GitHub | Yes | Need |
+| `PINECONE_INDEX` | The value `aura` | Render, GitHub | Yes | Need index created |
+| `PINECONE_INDEX_HOST` | Pinecone > index page > Host | Render, GitHub | Yes | Need |
+| `GROQ_API_KEY` | console.groq.com > API Keys | Render, GitHub | Yes | Need |
+| `GOOGLE_CLIENT_ID` | Google Cloud > APIs & Services > Credentials > OAuth client (Web). Redirect URI: `https://<your-vercel-url>/api/auth/callback/google`. Prefer an **Internal** consent screen on DAU's Workspace; a university admin may need to do this, otherwise apps in testing are limited to 100 users | Vercel | Yes for student login | Need |
+| `GOOGLE_CLIENT_SECRET` | Same OAuth client | Vercel | Yes for student login | Need |
+| `BACKEND_URL` | Render service URL, known after P7-1 | Vercel | Yes | Later |
+| A free Gemini key | aistudio.google.com/apikey. Only for testing the student flow. Do not set it on the server | Testing only | Testing | Need |
+| A free Groq key (second one) | console.groq.com. Only for testing the student flow | Testing only | Testing | Need |
+| `LANGSMITH_API_KEY` | smith.langchain.com, only if tracing is wanted | Render | No | Optional |
+
+### 5.3 Values you generate yourself
+
+Run these on any machine with Node. Generate once and reuse the same value everywhere it is listed.
+
+```bash
+# NEXTAUTH_SECRET, INTERNAL_JWT_SECRET, INTERNAL_RESOLVE_SECRET (one each)
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+
+# LLM_KEY_VAULT_KEY (a Fernet key)
+node -e "console.log(require('crypto').randomBytes(32).toString('base64url')+'=')"
+
+# VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY (only for push reminders)
+npx web-push generate-vapid-keys
+```
+
+| Variable | Goes into | Required | Note |
+|---|---|---|---|
+| `NEXTAUTH_SECRET` | Vercel | Yes | |
+| `INTERNAL_JWT_SECRET` | Render **and** Vercel, same value | Yes | |
+| `INTERNAL_RESOLVE_SECRET` | Render **and** Vercel, same value | Yes | |
+| `LLM_KEY_VAULT_KEY` | Render | Yes | If lost or changed, every saved student key becomes unreadable. To rotate, use comma-separated keys, new key first |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | Render | Optional | Class reminders. Test that the backend's library accepts this key format |
+| `VAPID_CONTACT_EMAIL` | Render | Optional | `mailto:` address |
+
+Generate all of these fresh. Do not reuse the values in the old `server/rag/.env`.
+
+### 5.4 Information only the owner can provide
+
+| Item | Why it is needed | When |
+|---|---|---|
+| Parth adds Madhav as a collaborator, and adds the Actions secrets | Pushing code, CI and deployment | Before Phase 1 |
+| University or project-lead approval | The license allows DAU members to deploy for University purposes; a campus launch should be approved | Before Phase 8 |
+| A few admin emails | Seeds in `server/db/seeds/admin_access.csv` | Phase 7 |
+| Current official timetable as CSV (year, sem, sec, day, start_time, end_time, course_code, course_name, session_type, room, faculty_name) | A fresh database has no timetable, and "my timetable" returns nothing without it | Phase 7 |
+| Value for `CURRENT_SEMESTER_LABEL` | Without it, timetable queries do not filter by semester | Phase 7 |
+| Real student email format and example IDs | Confirms `@dau.ac.in` and the 9-digit ID assumption (F-23) | Phase 6 |
+| Academic calendar month when semesters switch | Correct semester calculation (F-23) | Phase 6 |
+
+### 5.5 GitHub Actions secrets
+
+`PINECONE_API_KEY`, `PINECONE_INDEX`, `PINECONE_INDEX_HOST`, `GROQ_API_KEY`, `AUTH_DB_URL`.
+
+---
+
+## 6. Current repo state
+
+| Branch | State |
+|---|---|
+| `main` | `18b4596`, LangChain RAG upgrade |
+| `deploy/render-free` (local only) | Based on the older `9805768`, with **uncommitted** work below. A dry-run merge with `main` showed no conflicts |
+| `origin/parth/uploaded-rag-fixes` | 1 commit ahead of `main`. Fixes timetable timezone, session refresh, privacy filter and calendar reliability. Does not touch memory, retrieval, generator, LLM router or graph |
+| `origin/parth/review-fixes-langchain-rag` | Already squashed into `main` as far as can be seen |
+
+Parth's agentic work may be on a branch not yet pushed. Confirm in P0-2.
+
+Uncommitted work on `deploy/render-free` (never run or tested):
+
+| File | Change |
+|---|---|
+| `server/rag/pipeline/retrieval/pinecone_client.py` | `embedding_provider()`, `pinecone_embed_model()`, `embed_texts()` |
+| `server/rag/pipeline/retrieval/retriever.py` | `embed_query` uses Pinecone when `EMBEDDING_PROVIDER=pinecone` |
+| `server/rag/pipeline/ingestion/embeddings/generate_embeddings.py` | Pinecone embedding path with retries |
+| `server/rag/pipeline/retrieval/reranker.py` | `RERANKER_MODE=off`, `_retrieval_rank_scores()` |
+| `server/rag/pipeline/speech.py` | `SPEECH_PROVIDER=groq` |
+| `render.yaml`, `server/Dockerfile.render`, `server/requirements-lite.txt` | New Render deployment files |
+| `temp` | Empty stray file. Do not commit |
+
+---
+
+## 7. Findings register
+
+Severity: **Blocker** stops launch, **High** visibly hurts users or security, **Medium** should be fixed, **Low** cleanup.
+
+### Fresh database and deployment
+
+| ID | Severity | Problem | Where | Task |
+|---|---|---|---|---|
+| F-01 | Blocker | Migrations `GRANT ... TO aura_app`, a role that does not exist on Supabase. Migration 001 fails, and the start command stops, so the backend never boots | `server/db/migrations/001_auth_schema.sql` and others, `Dockerfile.render` | P1-2 |
+| F-02 | Blocker | `requirements-lite.txt` lacks LangChain packages now required by `main` | `server/requirements-lite.txt` | P1-1 |
+| F-03 | Blocker | Supabase direct host is IPv6-only and Render connects over IPv4 | `AUTH_DB_URL` | P0-1 |
+| F-04 | Blocker | The image contains only `server/`, but the document viewer reads `/app/data`. Every citation viewer call would fail | `Dockerfile.render`, `render.yaml`, `api/api.py` `DATA_ROOT` | P1-3 |
+| F-05 | Blocker | `metadata.json` and `entity_index.json` are gitignored, and without them keyword search and faculty matching are off | `.gitignore`, `vector_store/` | P2-6 |
+| F-06 | Blocker | Whether the backend fits 512 MB is unknown | whole backend | P1-5 |
+| F-07 | High | Duplicate migrations: `004`/`005_student_profile_and_timetable`, `005`/`006_student_elective_selections`, `006`/`007_academic_scope`, `007`/`008_timetable_master_course_columns` | `server/db/migrations/` | P1-2 |
+| F-08 | High | **Supabase's Data API can expose tables in `public`**. Tables made with plain SQL have no row-level security, and Supabase's default grants may let its API roles read chat history and saved keys | Supabase settings | P0-1, P1-2 |
+| F-09 | High | SQLite on a wiped disk: chat history and long-term memory vanish on restart | `db/chat_history.py`, `memory/langgraph_memory.py` | P3-3, P3-4 |
+| F-10 | Medium | Bug-report screenshots are saved to local disk | `bug_report_routes.py` | P6-8 |
+| F-11 | Medium | `warm_aura_in_background` only runs in `api/app.py`, but servers start `api.api:app` | `api/deps.py` | P6-5 |
+| F-12 | Low | `.github/workflows/cd.yml` deploys to a dead GPU cluster on push to `main` | CI | P7-6 |
+| F-49 | Medium | `personal_data/tracking_store.py` appears to be file-based, so tracked facts would be lost on restart. Confirm, then move it to Postgres or Redis | `pipeline/personal_data/tracking_store.py` | P3-4 |
+
+### Memory and context ("no previous context")
+
+| ID | Severity | Problem | Where | Task |
+|---|---|---|---|---|
+| F-13 | Blocker | `ConversationMemory` reads `MAX_MODEL_LEN` (default 4096), while `TokenBudget` falls back to 32768. Result: `history_budget` 656 tokens, summary 400, verbatim 256. From about the third question only the last exchange survives, and each turn costs an extra LLM call | `memory/conversation_memory.py`, `token_budget.py` | P3-1 |
+| F-14 | High | Different history windows: generator 6 turns and 600 chars, understanding 8 and 1200, rewriter 6 and 800 | `answer_generator.py`, `query_understanding.py`, `query_rewriter.py` | P3-2 |
+| F-15 | High | Memory from other chats is added to the answer prompt, which can pull in unrelated topics | `chat_routes.py::_summary_for_generation` | P3-5 |
+| F-16 | Medium | Failed or canned replies can enter `history` and summaries | `aura/hooks/use-aura-chat.ts`, `_conversation_capture` | P3-6 |
+| F-17 | Medium | After a reload, personal answers appear in history as "[Personal data — not stored]" | `use-aura-chat.ts` | P3-6 |
+| F-18 | Medium | `AURA_CHAT_HISTORY` snapshots are limited to 10 threads and 100 messages | `history_routes.py` | Accept for launch |
+
+### LangGraph and LLM use
+
+| ID | Severity | Problem | Where | Task |
+|---|---|---|---|---|
+| F-19 | Blocker | 7 to 9 LLM calls per normal question (about 14 for three-part questions). A student's free key may last only 2 or 3 questions | Graph and retrieval | P4-1, P4-2, P4-3 |
+| F-20 | High | One model per provider, so small classification calls use the expensive answer model | `inference_router.py` | P4-2 |
+| F-21 | High | Exits at guest gate, strict guardrail, access denied, records unavailable and ERP error skip `_with_prefix`, dropping answers already produced | `aura_chat_graph.py` | P4-5 |
+| F-22 | Medium | Safety and wellness calls run before the free greeting check; no per-request deadline, while Vercel's chat route allows 60 s | Graph, `aura/app/api/chat/route.ts` | P4-3, P4-4 |
+
+### Identity and correctness for students
+
+| ID | Severity | Problem | Where | Task |
+|---|---|---|---|---|
+| F-23 | High | Semester is calculated as `year*2-1` from calendar year, so it is wrong from January to about July. Entry years outside 2023 to 2026 are treated as guests, year is capped at 4 (BS-MS is longer), and section is always `A` | `identity_routes.py::_infer_role_and_cohort` | P6-1 |
+| F-24 | High | Unmapped programmes get no academic scope, which leads to an "unavailable" reply. Frontend label map also lacks CSAI, ECEAI and BS-MS | `academic_scope_persist.py`, `retrieval_pipeline.py`, `use-aura-chat.ts` | P6-2 |
+| F-25 | Medium | Frontend accepts only `@dau.ac.in`; backend also allows `daiict.ac.in` | `aura/lib/auth/options.ts`, `identity_routes.py` | P6-1 |
+| F-26 | Medium | Answer prompt has no current date, so "next holiday" or "upcoming deadline" cannot be resolved correctly | `answer_generator.py` | P5-6 |
+| F-27 | Medium | Retrieval and reranker use the server clock (UTC on Render) for recency. Parth's branch fixes this only for timetable code | `reranker.py`, `retrieval_pipeline.py` | P5-6 |
+
+### Inconsistent answers and RAG
+
+| ID | Severity | Problem | Where | Task |
+|---|---|---|---|---|
+| F-28 | High | Under rate limits, each stage silently falls back, so requests take different paths | Planner, understanding, multi-query, compression, guardrail | P4-1, P5-5 |
+| F-29 | High | `temperature` and `top_p` are never sent to Gemini unless `LLM_GEMINI_SAMPLING_PARAMS=true` | `inference_router.py` | P5-5 |
+| F-30 | High | Duplicate documents compete: `about_us`/`about_us_v2`, `nirf`/`nirf_v2`, `student&faculty`/`student_faculty` | `data/` | P2-1 |
+| F-31 | High | With no reranker, `cross_score=None` chunks all pass, and the relevance floor stops working | `_drop_irrelevant` | P5-2 |
+| F-32 | High | Reranker-off ignores `multi_query_score`; a remote failure imports torch and crashes | `reranker.py` | P1-4 |
+| F-33 | Medium | Compression can delete valid evidence and sends up to 24k characters per question | `langchain_retrievers.py` | P4-1 |
+| F-34 | Medium | MMR embeds about 30 chunks per question and can try loading a local model | `retriever.py::embed_documents` | P1-4, P4-1 |
+| F-35 | Medium | Signed-in students are filtered by `applicability_scope`, `programme_id` and admission years. If ingestion leaves these empty, they see less than guests | `_academic_scope_filter`, ingestion | P2-4 |
+| F-36 | Medium | `AURA_CORPUS_VERSION` defaults to `0` in code and must change after every ingestion, or stale cached answers remain | `response_cache.py` | P2-6 |
+| F-37 | Medium | Citation line numbers are recalculated by scanning source files during each request, which is slow on 0.1 CPU | `context_builder.py` | P5-7 |
+| F-38 | Medium | Unsupported fees and dates are only logged | `answer_generator.py` | P5-8 |
+| F-39 | Low | `sync_incremental.py` still needs the old embedding service | `ingestion/sync_incremental.py` | P1-4 |
+
+### Backend, quota and security
+
+| ID | Severity | Problem | Where | Task |
+|---|---|---|---|---|
+| F-40 | High | `/metrics`, `/docs` and `/openapi.json` were hidden only by nginx, and Render has none | `api/api.py` | P6-3 |
+| F-41 | High | SSE errors send raw exception text to the browser (`"detail": err_str`) | `chat_routes.py` | P6-3 |
+| F-42 | High | Guests get new free questions by clearing cookies, and no overall cap exists | `rate_limiter.py`, guest cookies | P4-6 |
+| F-43 | High | A failed or cached request still uses up a question, and the default is only 3 | `chat_routes.py::_resolve_request` | P4-7 |
+| F-44 | High | A student's key running out gives a generic error, because the notice only covers rejected keys | `llm_context.py`, `inference_router.py`, `chat_routes.py` | P4-8 |
+| F-45 | Medium | If key loading fails, the user silently falls back to the platform key | `user_llm_keys.py::load_keys` | P4-8 |
+| F-46 | Medium | Disconnected clients: the pipeline keeps running and spending quota | `chat_routes.py` | P6-4 |
+| F-47 | Medium | Frontend retry check matches "I'm having trouble...", but the backend says "Sorry, I encountered an error..." | `use-aura-chat.ts`, `answer_generator.py` | P6-6 |
+| F-48 | Medium | Google Calendar tokens are stored in SQLite on a wiped disk | `pipeline/google_calendar/*` | P6-9 |
+
+---
+
+## 8. Target design
+
+### 8.1 One question, at most 3 LLM calls
+
+```
+1. Free checks, no LLM
+     cache hit -> greeting -> wellness keywords -> calendar and write gates
+2. One routing call (cheap utility model, structured JSON)
+     safety, scope, wellness flag, standalone questions, follow-up type,
+     public or personal, search plan
+3. Retrieval, no LLM
+     dense + BM25 -> entity -> Pinecone rerank (or fallback)
+4. One answer call (better model, streamed)
+5. Summary call only when a thread passes the history window (rare)
+```
+
+Safety rules for this design:
+
+- Keep a keyword wellness check that runs even if the LLM is down.
+- If the routing call fails: public questions continue with the raw question and a logged `degraded` flag; personal-data questions fail closed.
+- Writes (calendar, timetable) are still authorised only by deterministic checks on the user's exact words.
+
+### 8.2 Memory, three clear layers
+
+| Layer | Holds | Stored in | Used for |
+|---|---|---|---|
+| Recent turns | Last 6 to 8 turns, enough text to resolve "the second one" | Browser, sent each request | Understanding and answering |
+| Thread summary | Older turns of this chat | Browser, plus Postgres snapshot | Understanding and answering |
+| Long-term memory | Short per-user notes across chats | Postgres | Only when clearly relevant, off by default |
+
+Moving thread ownership fully to the server is cleaner, but it is post-launch work (P9-3).
+
+### 8.3 LLM routing
+
+| Caller | Utility calls | Answer call |
+|---|---|---|
+| No key (free questions) | Groq small model | Groq large model |
+| Student with a Groq key | Their key, small model | Their key, large model |
+| Student with a Gemini key | Their key, cheapest Gemini | Their key, Flash |
+| Student with both | Groq small | Gemini Flash, Groq on failure |
+
+### 8.4 Reranker fallback order
+
+1. Pinecone `bge-reranker-v2-m3`, the same model as the original (if the free plan allows it).
+2. When the monthly quota runs out: retrieval order plus existing boosts.
+3. Optional later top tier: a ZeroGPU Space running the real model, or Cloudflare Workers AI (limits unverified).
+
+A second Render service does not help. The real model needs about 2.2 GB, and a tiny one is too slow on 0.1 CPU and would use up the shared 750 hours.
+
+### 8.5 Answer cache
+
+The largest single win. Repeated public questions cost no LLM calls and always give the same answer.
+
+Key: normalised question, allowed-role set, programme scope, corpus version. Only public answers with sources. Never personal data.
+
+---
+
+## 9. Implementation phases
+
+Each task has an ID. "Done when" is its completion check.
+
+### Phase 0: Preparation
+
+**Goal:** accounts ready, branch ready, baseline defined.
+
+| ID | Who | Task | Done when |
+|---|---|---|---|
+| P0-1 | Owner | Create every new account in section 5.1, in order, and collect the values in 5.2 and 5.3. In the new Supabase project, **disable the Data API** (or remove `public` from exposed schemas). Replace all old values in `server/rag/.env` | Section 5 is filled in, the Data API is off, and nothing old remains |
+| P0-2 | Owner, Parth | Agree which branch holds Parth's agentic work, whether `uploaded-rag-fixes` should be merged, and who owns graph changes | Written down in section 13 |
+| P0-3 | Agent | Commit the deploy work, excluding `temp` and `.env`. Merge `main`, then Parth's agreed branch | Clean merge, backend tests no worse than before |
+| P0-4 | Agent | Create the evaluation set: 30 single questions from `server/rag/eval/` and 10 multi-turn follow-up conversations, each to be run 3 times | Files committed. Running them happens after P2-6 |
+
+**Exit:** owner has all "Yes" values, and one branch contains all current work.
+
+### Phase 1: Clean foundation
+
+**Goal:** the backend boots from an empty database in a 512 MB container.
+
+| ID | Task | Done when |
+|---|---|---|
+| P1-1 | Add to `server/requirements-lite.txt`: `langchain>=1.4,<2`, `langchain-core>=1.7,<2`, `langchain-classic>=1.0.8,<2`, `langchain-text-splitters>=1.1,<2`, `langsmith>=0.14,<1` | `from rag import AURA` works with no torch |
+| P1-2 | Fix migrations for a fresh database. Add a first migration that creates role `aura_app` as `NOLOGIN` if missing. Delete the later duplicates: `005_student_profile_and_timetable`, `006_student_elective_selections`, `007_academic_scope`, `008_timetable_master_course_columns`. Add a CI job with a Postgres service that runs all migrations on an empty database. Add `REVOKE ALL ON ALL TABLES IN SCHEMA public FROM anon, authenticated` guarded to run only if those roles exist | Fresh database migrates with exit code 0, twice in a row |
+| P1-3 | Change `render.yaml` and `Dockerfile.render` to build from the repo root, and copy `server/` to `/app/server` and `data/` to `/app/data` | `GET /documents/<path>` returns a file inside the container |
+| P1-4 | Remove local-model dependencies in free mode. Add `multi_query_score` first in `_RETRIEVAL_SCORE_KEYS`. If remote rerank fails and torch is missing, behave as off mode. Make `Retriever.embed_documents` support `EMBEDDING_PROVIDER=pinecone` or return `[]`. Update `sync_incremental.py` | Unit tests pass with torch absent |
+| P1-5 | GitHub Actions memory test (`workflow_dispatch`). Build the image, run with `--memory=512m --cpus=0.1` and a Postgres service. Generate `metadata.json` from chunks only, so no Pinecone quota is used. Force pipeline start-up, and record peak memory and start time | Peak under about 450 MB |
+
+If P1-5 fails, try in order:
+
+1. Load `metadata.json` once instead of separately in BM25 and the pipeline.
+2. Move keyword search to Postgres full-text search.
+3. Use a free Oracle ARM VM with the same image.
+
+**Exit:** CI proves a fresh boot under 512 MB.
+
+### Phase 2: Corpus and ingestion
+
+**Goal:** a clean corpus, embedded once.
+
+| ID | Task | Done when |
+|---|---|---|
+| P2-1 | Run `scripts/audit_data.py`. Remove duplicates and superseded documents (F-30), keeping the newest | Removal list committed with the change |
+| P2-2 | Check every document has `authorization` front matter. Missing or invalid values cause a 403 in the document viewer | Report shows none missing |
+| P2-3 | Decide the embedding model and dimension for good. Changing them later means full re-ingestion | Confirmed: `llama-text-embed-v2`, 768 |
+| P2-4 | Add an ingestion report: chunk count, estimated tokens, and counts by `applicability_scope`, `programme_id`, and missing admission-year fields. Confirm every programme in `_DEPT_TO_PROGRAMME` has matching documents (F-35) | Report reviewed |
+| P2-5 | Add an ingestion workflow (`workflow_dispatch`) with a dry-run option that stops before embedding. Use Actions secrets | Dry run passes and estimates under 4M tokens |
+| P2-6 | **Needs owner's OK, because it spends monthly quota.** Run real ingestion once. Commit `metadata.json` and `entity_index.json` with `git add -f`, not `embeddings.npy`. Set `AURA_CORPUS_VERSION=1` | Pinecone count equals `metadata.json` record count |
+| P2-7 | Run the Phase 0 evaluation and record scores | Baseline saved |
+
+**Exit:** index populated, baseline recorded.
+
+### Phase 3: Memory and context
+
+**Goal:** follow-ups work reliably and survive restarts.
+
+| ID | Task | Done when |
+|---|---|---|
+| P3-1 | Make `ConversationMemory` resolve its window like `token_budget.py`: `AURA_MAX_MODEL_LEN`, then `MAX_MODEL_LEN`, then 32768. Do not import `token_budget` (the module comment explains why) | Test: short chats never compact, and the last 6 turns stay verbatim after compaction |
+| P3-2 | One shared history-window setting for generator, understanding and rewriter, with enough assistant text for long lists | Follow-up conversations beat baseline |
+| P3-3 | Move chat history to Postgres with a new migration. Keep `load` and `save` signatures and the atomic stale-write check. Delete SQLite code and `import_chat_history.py` | History survives restart, a stale write returns 409 |
+| P3-4 | Add `AURA_MEMORY_BACKEND=postgres`, and make it the default for production. Remove the LangGraph SQLite store | Memory survives restart, delete works |
+| P3-5 | Stop adding other chats' memory to answer prompts by default (`AURA_INJECT_USER_MEMORY=false`) | One chat's topic does not appear in another |
+| P3-6 | Do not send failed replies in `history` or capture them in memory. Replace the personal-data placeholder with a safe topic line, or skip that exchange | Tests cover both |
+| P3-7 | Set `AUTH_DB_POOL_MIN=1`, `AUTH_DB_POOL_MAX=3` | Stable under 20 simultaneous chats |
+
+**Exit:** a 10-turn conversation keeps context, including after a backend restart.
+
+### Phase 4: LangGraph, LLM budget and user keys
+
+**Goal:** 3 or fewer calls per question, and a clear own-key journey.
+
+| ID | Task | Done when |
+|---|---|---|
+| P4-1 | In `render.yaml` set `AURA_MULTI_QUERY_ENABLED=false`, `AURA_MMR_ENABLED=false`, `AURA_COMPRESSION_ENABLED=false`, `CHAT_CONCURRENCY=2` | Calls drop by about 2 per question |
+| P4-2 | Add a `utility` tier in `InferenceRouter`, passed through `extra_body` the way `aura_reasoning` is. Add `GROQ_UTILITY_MODEL` and `GEMINI_UTILITY_MODEL`. Use the caller's own provider (section 8.3). Apply to guardrail, wellness, classifier, planner, understanding, rewriter, summary and `AuraChatModel` | Logs show only the answer on the main model |
+| P4-3 | **[Parth]** Implement the routing call (section 8.1), with the greeting check first and safety rules preserved | Normal question uses 3 calls or fewer, safety tests pass |
+| P4-4 | **[Parth]** Add a per-request LLM call budget and a deadline under 50 s. Agent loops count against it, use the utility tier, and have a maximum step count | Over-budget request returns a clear message |
+| P4-5 | **[Parth]** Apply `_with_prefix` on every early exit | Test: a mixed question keeps its finished parts |
+| P4-6 | Add `AURA_PLATFORM_DAILY_CAP` as a Redis counter for questions on the platform key | Reaching it returns a 429 explaining how to sign in and add a key |
+| P4-7 | Charge a question only on success. Cached answers cost nothing. Add a refund path in `QuotaStore` | Tests cover success, failure, cache hit |
+| P4-8 | Track provider 429s on user keys the same way as `rejected`, avoid long retries, and tell the user to try later or add the other provider's key. Report when `load_keys` failed instead of silently using the platform key | Test with an exhausted key |
+| P4-9 | Settings page: recommend Groq first, and add a note that free keys may let the provider use prompts | Copy reviewed by owner |
+| P4-10 | Test `gemini-3.6-flash`, `llama-3.3-70b-versatile` and `llama-3.1-8b-instant` with **brand-new free keys**. Update defaults if any fail | A free-key student can complete a chat on each provider |
+
+**Exit:** normal question uses 3 or fewer calls, and the own-key journey works end to end.
+
+### Phase 5: RAG quality and consistency
+
+**Goal:** correct, grounded, repeatable answers.
+
+| ID | Task | Done when |
+|---|---|---|
+| P5-1 | Add `RERANKER_MODE=pinecone` using `pc.inference.rerank` (max 100 documents, `truncate=END`). Convert its 0-to-1 score with `ln(p/(1-p))`, clamped. On quota error, fall back with a cooldown. First make one test call to confirm the free plan allows it | Test confirms score conversion and fallback |
+| P5-2 | Restore a relevance floor when no reranker score exists, measured on `abstention_dataset.csv` | Abstention no worse than baseline |
+| P5-3 | Add the answer cache (section 8.5), first-turn questions first. Resolved follow-ups need graph work **[Parth]** | Tests prove no leak across roles |
+| P5-4 | Bump `AURA_CORPUS_VERSION` in the ingestion workflow automatically | New ingestion invalidates old cache |
+| P5-5 | Test `LLM_GEMINI_SAMPLING_PARAMS=true`. Record provider, model and every fallback in the query trace as a `degraded` list | Any odd answer can be explained from its trace |
+| P5-6 | Add the current IST date to the answer context, and use IST for recency calculations | "Next holiday" test passes |
+| P5-7 | Save `start_line` and `end_line` at ingestion, and remove the per-request file scan | No file reads in `ContextBuilder` |
+| P5-8 | Show a caution when fees or dates in an answer are not in the sources. Warn, do not block, since correct derived sums also trigger it | Test covers it |
+| P5-9 | Re-run evaluation | Correctness at or above baseline; repeat agreement at least 90% |
+
+**Exit:** evaluation targets met.
+
+### Phase 6: Backend, identity and security
+
+| ID | Task | Done when |
+|---|---|---|
+| P6-1 | Fix cohort logic in `_infer_role_and_cohort`: use IST and the confirmed semester switch month, derive valid entry years from programme length rather than hard-coded 2023 to 2026, respect programme length, and do not guess a section. Align allowed email domains between frontend and backend | Tests for autumn and winter, every programme |
+| P6-2 | Handle unmapped programmes with a clear message, and complete the frontend label map | Every programme code resolves |
+| P6-3 | Disable `/docs` and `/openapi.json` in production. Protect or remove `/metrics`. Send only an error code in SSE errors | Public requests get 404, no internals in events |
+| P6-4 | Stop pipeline work after client disconnect, checking at least between stages | Test: cancelled stream stops further LLM calls |
+| P6-5 | Wire warm-up into `api.api:app` | First chat after boot does not pay start-up cost |
+| P6-6 | Use an error code, not text matching, for the frontend retry option | Retry button appears on failure |
+| P6-7 | Add a simple per-IP limit on the backend, since nginx is gone | Burst gets 429 |
+| P6-8 | Bug-report screenshots: use Supabase Storage, or accept text-only reports for launch | No reliance on local disk |
+| P6-9 | Calendar sync off at launch. Leave `GOOGLE_CALENDAR_*` unset, and make chat give a clear "not available yet" reply instead of a connect prompt that fails. Move tokens to Postgres after launch | Asking to connect calendar gives the clear reply |
+| P6-10 | Clearly tell users that grades and attendance are unavailable | Reply tested |
+
+**Exit:** a security pass finds no exposed endpoints or internals.
+
+### Phase 7: Deployment
+
+Steps are for the owner unless marked.
+
+| ID | Task | Done when |
+|---|---|---|
+| P7-1 | Render: **New > Blueprint**, select the repo and branch, and fill in section 10.1 | `/health` returns OK |
+| P7-2 | Vercel: root `aura`, install `npm ci`, fill in section 10.2, and redeploy | Login page loads |
+| P7-3 | Set `PROD_FRONTEND_ORIGIN` on Render to the exact Vercel URL, no trailing slash | No CORS errors |
+| P7-4 | Add the 10-minute `/health` ping. Keep this the workspace's only always-awake free service (31 days is 744 hours) | Render stays awake |
+| P7-5 | Agent: import the timetable CSV with `db/import_timetable.py`, and seed admins from `db/seeds/` | "My timetable" works for a test student |
+| P7-6 | Agent, with approval: stop `cd.yml` from running on push to `main` | No failing deploy runs |
+| P7-7 | Run the smoke test in section 11 on the live site | All pass |
+
+**Exit:** the live URL passes the smoke test.
+
+### Phase 8: Launch
+
+| ID | Task | Done when |
+|---|---|---|
+| P8-1 | Get university or project-lead approval | Confirmed |
+| P8-2 | Soft launch with about 50 students for one week | Week completed |
+| P8-3 | Track daily: questions, LLM calls per question, error rate, peak memory, cold starts, Pinecone tokens, Upstash commands, share adding keys | Numbers recorded |
+| P8-4 | Publish a short how-to for getting a free Groq or Gemini key | Guide linked from Settings |
+| P8-5 | Before opening to everyone: switch runtime to a least-privilege `aura_app` login, with migrations run separately using the owner connection. Add missing grants (at least `latency_logs`) and sequences | App works without owner rights |
+| P8-6 | Adjust limits, then open to all students | Launched |
+
+### Phase 9: After launch (refactor backlog)
+
+Do not start these before launch.
+
+| ID | Task |
+|---|---|
+| P9-1 | Delete dead code after confirming it is unused: linear `AuraChat` path (move shared constants out), `vLLM` and Qdrant remnants, node 2 to 4 deployment files, legacy rewriter, one of `api/app.py` and `api/api.py`, duplicate `server/pipeline/query_logger.py`, duplicate nginx config, duplicate `aura/components/ui/*` versus `components/features/*` |
+| P9-2 | Split `retrieval_pipeline.py` (about 2,000 lines) and `aura_chat_graph.py` (about 1,500) by responsibility |
+| P9-3 | Make the server the owner of threads for signed-in users |
+| P9-4 | Calendar sync on Postgres, and push reminders reviewed against the sleep schedule |
+| P9-5 | Consider an ERP connection, with a separate privacy review |
+| P9-6 | Replace the regex-heavy calendar intent gates when Parth's agent is stable |
+
+---
+
+## 10. Environment variable reference
+
+### 10.1 Render
+
+| Variable | Value |
+|---|---|
+| `ENV` | `production` |
+| `PROD_FRONTEND_ORIGIN` | Vercel URL |
+| `AUTH_DB_URL`, `REDIS_URL` | Section 5.2 |
+| `INTERNAL_JWT_SECRET`, `INTERNAL_RESOLVE_SECRET`, `LLM_KEY_VAULT_KEY` | Section 5.3 |
+| `GROQ_API_KEY` | Section 5.2 |
+| `PINECONE_API_KEY`, `PINECONE_INDEX`, `PINECONE_INDEX_HOST` | Section 5.2 |
+| `PINECONE_EMBED_DIMENSION` | `768` |
+| `EMBEDDING_PROVIDER`, `SPEECH_PROVIDER` | `pinecone`, `groq` (set in the Dockerfile) |
+| `RERANKER_MODE` | `off`, later `pinecone` |
+| `AURA_CORPUS_VERSION` | `1`, changes each ingestion |
+| `AURA_MAX_MODEL_LEN` | `32768` |
+| `AURA_MEMORY_BACKEND` | `postgres` (after P3-4) |
+| `AURA_QUOTA_NO_KEY`, `AURA_QUOTA_OWN_KEY` | `3`, `50` |
+| `AURA_PLATFORM_DAILY_CAP` | `150` to `200` (after P4-6) |
+| `AURA_MULTI_QUERY_ENABLED`, `AURA_MMR_ENABLED`, `AURA_COMPRESSION_ENABLED` | `false` |
+| `CHAT_CONCURRENCY` | `2` |
+| `AUTH_DB_POOL_MIN`, `AUTH_DB_POOL_MAX` | `1`, `3` |
+| `CURRENT_SEMESTER_LABEL` | From owner |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_CONTACT_EMAIL` | Optional |
+
+Do **not** set on Render: `GEMINI_API_KEY` (keeps free-tier Gemini away from student questions), `DISABLE_DLS_FILTER`, `DISABLE_PINECONE_DLS_FILTER`, `LLM_USER_KEY_PLATFORM_FALLBACK=true`, `ENABLE_DEMO_ACCOUNTS`.
+
+### 10.2 Vercel
+
+`BACKEND_URL`, `NEXTAUTH_URL` (the Vercel URL), `NEXTAUTH_SECRET`, `INTERNAL_JWT_SECRET`, `INTERNAL_RESOLVE_SECRET`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`.
+
+Once Parth's `uploaded-rag-fixes` is merged, also set `IDENTITY_REFRESH_SECONDS=300`. Its default of 60 seconds per online user is heavy for a 0.1 CPU backend.
+
+### 10.3 Later (not needed at launch)
+
+`GOOGLE_CALENDAR_CLIENT_ID`, `GOOGLE_CALENDAR_CLIENT_SECRET`, `GOOGLE_CALENDAR_REDIRECT_URI`, `GOOGLE_CALENDAR_VAULT_KEY`, `ERP_DB_*`, `LANGSMITH_API_KEY`.
+
+---
+
+## 11. Testing
+
+**Automated, from `.github/workflows/ci.yml`:**
+
+```bash
+# Backend: from server/rag, PYTHONPATH=server:server/rag
+pytest pipeline/tests -q --tb=short \
+  --ignore=pipeline/tests/test_dls_pipeline.py \
+  --ignore=pipeline/tests/test_ingestion_metadata.py \
+  --ignore=pipeline/tests/test_write_tool_removal.py
+
+# Frontend: from aura
+npm ci && npm run lint && npm run type-check && npm test && npm run build
+```
+
+Set test values for `INTERNAL_JWT_SECRET` and `INTERNAL_RESOLVE_SECRET`. Also run `server/tests`. Mock LLM and Pinecone in unit tests.
+
+**Add these:** fresh-database migration test; torch-absent import test; 512 MB memory test; follow-up conversation test; quota and refund tests; role-isolated cache test.
+
+**Live smoke test:**
+
+| # | Check | Expected |
+|---|---|---|
+| 1 | Guest asks a public question | Answer with a working citation |
+| 2 | Guest uses up free questions | Clear limit message |
+| 3 | Guest asks for personal data | Sign-in or denial message |
+| 4 | Student signs in with `@dau.ac.in` | Correct programme and semester |
+| 5 | Non-DAU email tries to sign in | Rejected, guest option offered |
+| 6 | Five follow-ups with pronouns | Context kept |
+| 7 | Backend restart, then reload | History and memory remain |
+| 8 | Add a valid Groq key | Limit rises, requests use that key |
+| 9 | Add an invalid key | Rejected at save |
+| 10 | Own key out of quota | Clear message, question not charged |
+| 11 | Same question three times | Consistent answer |
+| 12 | Off-topic and unsafe question | Polite refusal |
+| 13 | Distress message | Wellness contact block |
+| 14 | Voice input | Transcribed |
+| 15 | `/docs`, `/metrics` from the public internet | Not available |
+
+## 12. Risks and rollback
+
+| Risk | Plan |
+|---|---|
+| Backend exceeds 512 MB | Options in Phase 1, last resort Oracle VM |
+| Groq per-minute limit in a rush | Daily cap, cache, own-key users unaffected, clear retry message |
+| Ingestion quota wasted | Dry run first, owner approval, one run per month |
+| Student key saved but unreadable | Protect `LLM_KEY_VAULT_KEY`, use rotation format |
+| Render hours run out | One always-awake service, track usage |
+| Vercel blocks a deploy | Vercel's free plan does not support collaboration on private repos, and blocks deploys whose latest commit author is not the account owner. Keep Vercel on Parth's account, set its production branch to `production`, and have Parth make the commit that updates that branch. Test this during P7-2 |
+| Supabase pauses | Backend's regular queries should keep it active; check dashboard; set an alert |
+| Bad deployment | Roll back in Render and Vercel dashboards to the last good deploy. Risky features can be turned off by environment variable |
+| Prompt injection from documents | Existing sanitiser stays. Corpus is university-controlled. Review new sources |
+
+## 13. Open questions
+
+| # | Question | Default if unanswered | Answer |
+|---|---|---|---|
+| 1 | Free questions per day or once only? | Per day | |
+| 2 | Parth's agentic branch and files? | Graph tasks wait | |
+| 3 | Has Parth added Madhav and the Actions secrets? | Blocks P2-5; P1-5 needs no provider secrets | |
+| 4 | Expected daily active students? | 100 | |
+| 5 | Do Groq's data terms suit students' free questions? | Check before launch | |
+| 6 | University approval obtained? | Blocks Phase 8 | |
+
+## 14. Launch checklist
+
+- [ ] All new accounts created, section 5 complete, no old values in use, Supabase Data API off
+- [x] Empty database migrates cleanly
+- [x] Backend runs under 512 MB
+- [ ] Corpus cleaned and ingested once
+- [ ] Citations open real documents
+- [ ] Follow-ups work at turn 10 and survive a restart
+- [ ] Normal question uses 3 LLM calls or fewer
+- [ ] Repeat questions agree at least 90% of the time
+- [ ] Platform cap and own-key messages work
+- [ ] Students get the correct programme and semester
+- [ ] `/docs` and `/metrics` not public, errors contain no internals
+- [ ] Timetable imported, admins seeded
+- [ ] Smoke test passes on the live URL
+- [ ] Least-privilege database role in use
+- [ ] Soft launch complete and approved
+
+## 15. Implementation progress
+
+| Task | State | Evidence / remaining check |
+|---|---|---|
+| P0-3 | Committed; local `main` merged | `011cf0b`, merge `0db9a68`; 41 focused tests passed before and after merge. Parth branches deliberately not merged |
+| P1-1 | Committed | `afeab36`; 26 tests passed, 2 optional Ragas tests skipped. Import smoke test exercises LangChain adapters because `AURA` itself imports lazily |
+| P1-2 | Verified in Postgres CI | Run `42677356636`: all four API-role scenarios passed; every migration ran twice, with role and table-privilege checks |
+| P1-3 | Verified inside the image | `ffe7023`; 10 local layout/document tests passed. CI run `42678424380` verified `/app/data` and a real authenticated document request returning HTTP 200 |
+| P1-4 | Committed and tested | `39bfe17`; 86 focused tests passed without local-model packages. Incremental sync defers the offline tokenizer import; actual changed-document chunking retains its existing ingestion-only tokenizer requirement |
+| P1-5 | Verified in CI; BM25 retained | Run `42681574747`, code `ba3531d`: graph startup **35.299 s**, peak **408.05 MiB**, document HTTP **200** under `--memory=512m --memory-swap=512m --cpus=0.1`. All four migration jobs and 56 Linux regression tests passed |
+
+**Phase 1's fresh-database and constrained-startup exit checks passed in CI run `42681574747`.** This used disposable Postgres/Redis and no real service credentials or paid API calls. Live-provider and request-load testing remain in later phases.
+
+Earlier local verification (Python 3.11 virtual environment outside the repo, lite requirements plus pytest): **112 passed, 1 skipped** across the Phase 1 and related regression suites. The skipped test requires disposable Postgres. The import smoke test now fully constructs the chat graph while blocking external connections and local-model imports. The memory helpers are tested with tiny synthetic fixtures; no full corpus processing or Docker build ran on the laptop. The final compact-BM25 and related local suite passed **89 tests**.
+
+A broader backend run stopped on the existing POSIX-mode assertion in `test_langgraph_memory.py::test_durable_memory_isolates_accounts_threads_and_guests`: **413 passed, 4 skipped, 1 failed** before stopping. Windows does not report Unix `0600` file permissions as that assertion expects. The broad run excluded the three modules listed in section 11 plus `test_chunker_boundaries.py` and `server/tests/test_chunk_text_preservation.py`, which import the unavailable offline tokenizer packages. The full Linux suite still needs CI.
+
+The owner subsequently authorized pushing and running Phase 1 checks, and requested Madhav in the branch name. The work is pushed to `deploy/render-free-Madhav`. GitHub cannot dispatch a new workflow file absent from its default branch, so `ci.yml` now has a manual entry that calls the reusable memory workflow and runs the migration matrix. Its existing frontend/backend jobs retain their normal push/PR behavior and are skipped on this manual Phase 1 entry.
+
+First CI run: `https://github.com/ParthAgrawal-07/AURA/actions/runs/42675945249`. It exposed a test-query escaping error (`%I` must be `%%I` with psycopg2 parameters), now corrected. A second run (`42676691510`) caught PostgreSQL evaluating the privilege function before the schema filter; the test now formats each table's actual schema. The no-API-role migration scenario passed on that run.
+
+The memory fixture found that the production chunker emits no chunks for `data/academics/curriculum_guide_v2.md` despite its populated body, and that some sources contain malformed YAML front matter. These are newly verified corpus/chunking findings for Phase 2; production chunking and data were not changed. The CI-only memory fixture retains these documents in explicitly marked line chunks and reports `fallback_documents` and `fallback_reasons`, so the memory test includes their content. Other chunking exceptions and empty sources still fail the test. Phase 1's exit condition remains pending until both CI checks succeed.
+
+Run `42677356636` built the image and processed **27,961 chunks from 1,709 documents** (three zero-chunk fallbacks and one malformed-YAML fallback). The container was OOM-killed during startup at its 512 MiB limit (exit 137), so no passing memory peak was reported. Following Phase 1's first prescribed remedy, `AURA_SHARE_RETRIEVAL_METADATA=true` now lets faculty/entity lookups reuse BM25's parsed chunk objects. Only `Dockerfile.render` enables it by default. Standalone entity retrieval and non-free deployments retain their previous loading behavior. Local sharing/RBAC and related regressions: **58 passed**. The constrained-container check must be rerun.
+
+Earlier CI run: `https://github.com/ParthAgrawal-07/AURA/actions/runs/42678424380`, tested commit `0c51f89`. All **four** fresh-database jobs passed again, and **46** Linux Phase 1 regression tests passed. Metadata sharing allowed the full graph to initialize and the document request to succeed, without an OOM kill, but the cgroup peak remained **535,760,896 bytes (510.94 MiB)**. The memory step exited 1 because it exceeds the 450 MiB budget; startup took **37.793 seconds**. No provider keys or embedding/LLM calls were used. Downloaded diagnostic artifacts remain outside the repository.
+
+Owner decision requested after this run: follow the plan's next remedy, PostgreSQL keyword search (which changes retrieval ranking), or retain BM25 and investigate additional memory reductions. No PostgreSQL search implementation or later-phase work has started. The known corpus fallbacks are `academics/curriculum_guide_v2.md`, `academics/mtech_ec_2022_23_curriculum.md`, `academics/mtech_ict_2022_23_curriculum_changelog.md` (zero chunks), and `placements/placement_statistics_2025_26.md` (malformed YAML).
+
+The owner subsequently chose to **retain BM25 and investigate its memory footprint first**, before any change to ranking. PostgreSQL search was never implemented. The CI probe now records process RSS/high-water memory and cgroup anonymous/file-cache memory around API imports, BM25 construction, entity loading, and graph readiness. Heavy profiling and full-corpus tests remain CI-only; ranking changes require a separate decision.
+
+BM25 profile run `42680393562` confirmed negligible file-cache usage (about 56 KiB). Cgroup usage grew from **121.47 MiB before BM25** to **467.58 MiB after BM25**; entity loading brought the measured peak to **511.85 MiB**. The final optimization preserves `rank_bm25.BM25Okapi` and all scoring parameters: `AURA_COMPACT_BM25=true` streams tokenized documents into its existing constructor and interns equal vocabulary strings across per-document frequency maps. The lite Dockerfile enables it; other deployments retain their existing construction mode. Exact parity and refresh tests confirmed unchanged tokens, term frequencies, IDF, document lengths, filtering, phrase boosts and ranking on their regression cases.
+
+### Final Phase 1 verification (2026-11-10)
+
+- Branch: `deploy/render-free-Madhav`; implementation commit: `ba3531d`.
+- Successful CI: `https://github.com/ParthAgrawal-07/AURA/actions/runs/42681574747`.
+- **56 Linux Phase 1 regression tests passed**, plus **all four** fresh-database jobs (each applies migrations twice and checks privileges).
+- Same complete memory fixture: **27,961 chunks, 1,709 documents**, with the four explicitly reported CI-only fallbacks above.
+- Cgroup peak: **427,868,160 bytes / 408.05 MiB**, reduced from the profiled **511.85 MiB**, below the unchanged 450 MiB gate.
+- Graph startup: **35.299 seconds** at **0.1 CPU**, with a **512 MiB** memory limit and swap disabled. Container exited **0**, with no OOM kill. `/health` and authenticated source-document checks returned HTTP **200**.
+- BM25 is retained; PostgreSQL keyword search was not implemented. Production corpus defects remain for Phase 2. No model quota was spent, no production settings changed, and no later-phase task started.
+
+### Pre-merge review
+
+The owner authorized merging after another safety check. PR: `https://github.com/ParthAgrawal-07/AURA/pull/3`. Review removed the obsolete server `GEMINI_API_KEY` request from `render.yaml` to match the Groq-only platform decision; all 10 local blueprint/document tests passed.
+
+The first full PR backend run stalled in `test_memory_is_shared_across_processes`. Reproduction identified ingestion modules prepending `server/rag` to `sys.path`, causing spawned workers to import `rag.py` instead of the `rag` package (`ModuleNotFoundError: rag.pipeline`). Imports now leave package search order intact; standalone CLI setup appends its needed path, and chunking-only imports stay deferred. Combined hosted-service/import/multiprocessing regression: **23 passed**. The backend CI step now has verbose test names, a stack-dump timer and a five-minute bound so this class of stall fails with diagnostics. Full PR checks must pass before merge.
+
+Vercel's PR preview reports that author `madhavthesiya` needs access to Parth's Vercel project. This is the account/author restriction already recorded in section 12; no Vercel settings or commit authors were changed. GitGuardian passed. Frontend lint/types/tests/build and all four migration scenarios passed on the initial PR runs. The full backend rerun remains the merge gate.
