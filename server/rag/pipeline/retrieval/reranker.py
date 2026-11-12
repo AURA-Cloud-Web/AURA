@@ -125,7 +125,7 @@ class Reranker:
         self.H3_BOOST = 0.15
         # Prefer remote RERANKER_SERVICE_URL; only load the local cross-encoder
         # eagerly when no remote is configured (lazy fallback still happens in rerank).
-        if not (os.getenv("RERANKER_SERVICE_URL") or "").strip():
+        if os.getenv("AURA_UNIFIED_PLANNER", "true").lower() != "true" and not (os.getenv("RERANKER_SERVICE_URL") or "").strip():
             self._ensure_local_model()
 
     # Fix LOAD-2 (mirrors retriever.py): unlocked lazy load. A burst of

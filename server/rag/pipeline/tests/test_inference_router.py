@@ -4,6 +4,7 @@ user-key isolation, key redaction and reasoning-parameter translation."""
 from __future__ import annotations
 
 import sys
+import time
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -46,7 +47,10 @@ def _fresh_router(monkeypatch):
     for var in ("LLM_PROVIDER_ORDER", "LLM_USER_KEY_PLATFORM_FALLBACK", "GEMINI_MODEL", "GROQ_MODEL"):
         monkeypatch.delenv(var, raising=False)
     # Real sleeps would make the exhaustion test crawl.
-    monkeypatch.setattr("pipeline.inference_router.time.sleep", lambda s: None)
+    # Replace only this module's clock; mutating stdlib time.sleep also
+    # captures SDK/background-thread sleeps and makes failover assertions flaky.
+    monkeypatch.setattr("pipeline.inference_router.time",
+                        SimpleNamespace(monotonic=time.monotonic, sleep=lambda s: None))
     yield
     InferenceRouter._reset_for_tests()
 

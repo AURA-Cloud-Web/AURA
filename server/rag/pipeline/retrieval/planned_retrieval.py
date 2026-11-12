@@ -1,0 +1,153 @@
+"""Deterministic retrieval for an already validated folder plan; no chat calls."""
+import logging
+import math
+import os
+from pathlib import PurePosixPath
+
+from .rbac import get_allowed_roles
+
+logger = logging.getLogger(__name__)
+
+
+def folder_of(metadata):
+    path = str(metadata.get('relative_path') or metadata.get('source_file') or '').replace('\\', '/')
+    parts = PurePosixPath(path).parts
+    if 'data' in parts:
+        parts = parts[parts.index('data') + 1:]
+    return parts[0] if parts else ''
+
+
+def fuse(pools, folders, boost=1.35):
+    merged = {}
+    for pool in pools:
+        seen = set()
+        for rank, candidate in enumerate(pool, 1):
+            key = candidate['id']
+            if key in seen:
+                continue
+            seen.add(key)
+            item = merged.setdefault(key, {**candidate, 'multi_query_score': 0.0})
+            item['multi_query_score'] += 1 / (60 + rank)
+    for item in merged.values():
+        if folder_of(item.get('metadata', {})) in folders:
+            item['multi_query_score'] *= boost
+    return sorted(merged.values(), key=lambda c: c['multi_query_score'], reverse=True)
+
+
+def hosted_rerank(query, candidates):
+    """Pinecone scores are probabilities, not local cross-encoder logits."""
+    if not candidates:
+        return []
+    from pinecone import Pinecone
+    client = Pinecone(api_key=os.environ['PINECONE_API_KEY'], timeout=10)
+    try:
+        response = client.inference.rerank(
+            model='bge-reranker-v2-m3', query=query,
+            documents=[{'id': str(i), 'text': '\n'.join(str(c.get('metadata', {}).get(k) or '')
+                        for k in ('title', 'h1', 'h2', 'h3', 'text'))} for i, c in enumerate(candidates)],
+            top_n=len(candidates), return_documents=False,
+            parameters={'truncate': 'END'},
+        )
+    finally:
+        client.close()
+    rows = response.data if hasattr(response, 'data') else response['data']
+    output, seen = [], set()
+    for row in rows:
+        index = row.index if hasattr(row, 'index') else row['index']
+        score = float(row.score if hasattr(row, 'score') else row['score'])
+        if not isinstance(index, int) or index not in range(len(candidates)) or index in seen or not math.isfinite(score) or not 0 <= score <= 1:
+            raise ValueError('Invalid hosted reranker response')
+        seen.add(index)
+        output.append({**candidates[index], 'relevance_score': score, 'reranked_score': score})
+    return sorted(output, key=lambda c: c['relevance_score'], reverse=True)
+
+
+def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None):
+    from .artifacts import require_bundle
+    require_bundle()
+    if pipeline.retriever.bm25 is None or pipeline.entity_retriever is None:
+        raise RuntimeError("Lexical/entity retrievers unavailable; install the retrieval bundle")
+    local_chunks = {c['chunk_id']: c for c in pipeline.retriever.bm25.chunks}
+    questions = plan['sub_queries']
+    roles = get_allowed_roles(user_role)
+    floor = float(os.getenv('AURA_MIN_RELEVANCE_SCORE', '0.02'))
+    cap = max(1, int(os.getenv('AURA_MULTI_PER_QUESTION_TOP_K', '4')))
+    boost = max(1.0, float(os.getenv('AURA_FOLDER_RRF_BOOST', '1.35')))
+
+    def search(item):
+        metadata_filter = pipeline._combine_filters(
+            {"authorization": {"$in": roles}}, pipeline._academic_scope_filter(academic_scope))
+        lexical = pipeline.retriever.bm25.retrieve(
+            item['query'], top_k=30, metadata_filter=metadata_filter, allowed_roles=roles)
+        dense = []
+        if pipeline.retriever.index is not None:
+            try:
+                response = pipeline.retriever.index.query(
+                    vector=pipeline.retriever.embed_query(item['query']), top_k=50,
+                    include_metadata=True, filter=metadata_filter)
+                # The deployed bundle is authoritative for active IDs and access
+                # labels. Old namespace leftovers must not resurrect retired files.
+                dense = [{**c, 'metadata': local_chunks[c['id']]}
+                         for c in response.get('matches', []) if c['id'] in local_chunks]
+            except Exception:
+                logger.exception('Dense retrieval failed; lexical and entity candidates remain available')
+        entities = pipeline.entity_retriever.retrieve_by_entities(
+            item.get('entities', {}), allowed_roles=roles, academic_scope=academic_scope)
+        hits = lexical + dense
+        eligible = pipeline._eligible_results(hits + entities, academic_scope)
+        def permitted(chunk):
+            labels = chunk.get('metadata', {}).get('authorization') or []
+            labels = [labels] if isinstance(labels, str) else labels
+            labels = ['public' if r == 'guest' else r for r in labels]
+            if user_role == 'student' and academic_scope is None and 'public' not in labels:
+                return False
+            return bool(set(labels).intersection(roles))
+        ids = {c['id'] for c in eligible if permitted(c)}
+        return fuse([[c for c in pool if c['id'] in ids] for pool in (lexical, dense, entities)], item['folders'], boost)[:30]
+
+    futures = [pipeline._multi_executor().submit(search, item) for item in questions]
+    pools = []
+    for future in futures:
+        try:
+            pools.append(future.result())
+        except Exception:
+            logger.exception('Planned sub-query retrieval failed')
+            pools.append([])
+    combined = pipeline._merge_question_chunks(pools)
+    # Collapse exact content duplicates after authorization, retaining all question memberships.
+    dedup, by_text = [], {}
+    for chunk in combined:
+        text = ' '.join(chunk.get('metadata', {}).get('text', '').split())
+        key = text or str(chunk['id'])
+        if key in by_text:
+            previous = by_text[key]
+            previous['questions'] = sorted(set(previous['questions'] + chunk['questions']))
+        else:
+            by_text[key] = chunk
+            dedup.append(chunk)
+    try:
+        ranked = hosted_rerank('\n'.join(q['query'] for q in questions), dedup)
+    except Exception:
+        logger.exception('Hosted reranking unavailable; refusing unscored evidence')
+        ranked = []
+    selected, per_question = [], []
+    for index, item in enumerate(questions, 1):
+        relevant = [c for c in ranked if index in c['questions'] and c['relevance_score'] >= floor]
+        best = relevant[0]['relevance_score'] if relevant else 0
+        relevant = [c for c in relevant if c['relevance_score'] >= best * 0.08][:cap]
+        selected.append(relevant)
+        per_question.append({'index': index, 'question': item['query'], 'chunks': len(relevant), 'in_context': False})
+    merged = pipeline._merge_question_chunks(selected)
+    built = pipeline.builder.build(merged, retrieval_intent='general', widen=True, n_questions=len(questions))
+    included = [merged[i] for i in built.get('included', range(len(merged)))]
+    for item in per_question:
+        item['in_context'] = any(item['index'] in c['questions'] for c in included)
+    context = built['context']
+    notes = pipeline._no_evidence_notes(per_question)
+    if notes:
+        context = context.replace('\n</context>', '\n' + '\n'.join(notes) + '\n</context>')
+    return {**built, 'context': context, 'chunks': included, 'plan': plan,
+            'standalone_query': ' '.join(q['query'] for q in questions),
+            'per_question': per_question, 'top_k_before_rerank': len(dedup),
+            'top_k_after_rerank': len(included),
+            'abstention_reason': None if included else 'no_relevant_documents'}

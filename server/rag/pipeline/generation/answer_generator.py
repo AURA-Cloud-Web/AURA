@@ -449,7 +449,7 @@ def log_unsupported_numbers(answer: str, context: str, streaming: bool) -> None:
         )
 
 
-def filter_sources_by_citations(sources, citation_map, answer):
+def filter_sources_by_citations(sources, citation_map, answer, *, strict=False):
     # Narrow a retrieval source list to those the answer actually cited.
     #
     # Without this every answer carries a citation pill for every retrieved
@@ -458,7 +458,7 @@ def filter_sources_by_citations(sources, citation_map, answer):
     # grounded. Order is preserved so the highest-ranked source stays first.
     if not sources:
         return []
-    if not _STRICT_CITATIONS:
+    if not (strict or _STRICT_CITATIONS):
         return sources
 
     cited_ids = extract_cited_ids(answer)

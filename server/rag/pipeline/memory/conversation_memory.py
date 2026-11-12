@@ -145,20 +145,10 @@ class MemoryResult:
 
 class ConversationMemory:
     def __init__(self, summariser: Optional[Summariser] = None):
-        # vLLM is launched with `--max-model-len ${MAX_MODEL_LEN:-16384}`
-        # (.github/deploy/node*/docker-compose.yml) while the node env files pin
-        # MAX_MODEL_LEN=8192, so read the same env var to stay in lockstep with
-        # whatever the running pool actually accepts.
-        # Defaults mirror pipeline/token_budget.py (TokenBudget.from_env) so the
-        # memory budget and the generation budget cannot drift apart — they read
-        # the same env names and must agree on what they reserve. At 8192 the
-        # defaults leave ~2.8k tokens for summary + verbatim tail; at 4096
-        # _raw_budget reaches 0 and history_budget falls back to its floor
-        # (summary + last exchange), while token_budget.py clamps the retrieved
-        # context to what the window leaves. Not imported from
-        # token_budget on purpose: that module pulls httpx and does network
-        # discovery, and this one must stay importable without either.
-        self.model_context_tokens = _env_int("MAX_MODEL_LEN", 4096)
+        # Share precedence and the hosted-model fallback with generation;
+        # disable network discovery while preparing conversation memory.
+        from pipeline.token_budget import TokenBudget
+        self.model_context_tokens = TokenBudget._resolve_max_model_len(discover=False)
         self.reserved_answer = _env_int("AURA_MAX_ANSWER_TOKENS", 1024)
         self.reserved_context = _env_int("AURA_MAX_CONTEXT_TOKENS", 3000)
         # The system prompt (answer_generator.SYSTEM_PROMPT) is a large, static
@@ -336,6 +326,16 @@ class ConversationMemory:
         return (f"{prior}\n\nEarlier user questions: {note}").strip()
 
     def _default_summariser(self, prior: str, older: "list[Turn]") -> str:
+        if os.getenv("AURA_UNIFIED_PLANNER", "true").lower() == "true":
+            # Extractive compaction avoids a hidden third completion before routing.
+            limit = self.summary_max_tokens * 3
+            # Keep prior subject hints and recent questions ahead of verbose
+            # assistant prose. The latest exchange remains verbatim in history.
+            prior_excerpt = prior[:limit // 3]
+            users = [t for t in reversed(older) if t.get('role') == 'user'][:4]
+            answers = [t for t in reversed(older) if t.get('role') == 'assistant'][:2]
+            excerpts = [prior_excerpt] + [f"{t.get('role')}: {str(t.get('content', ''))[:400]}" for t in users + answers]
+            return "\n".join(excerpts)[:limit]
         # Local import keeps this module importable (and unit-testable) where the
         # OpenAI SDK / vLLM router isn't on the path.
         from pipeline.inference_router import InferenceRouter
