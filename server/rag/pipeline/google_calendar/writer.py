@@ -24,6 +24,7 @@ import logging
 import os
 import datetime
 import uuid
+import zoneinfo
 from typing import Callable
 
 import requests
@@ -99,7 +100,6 @@ def _next_occurrence(
     tz: str,
 ) -> tuple[datetime.datetime, datetime.datetime]:
     """First future occurrence of a weekly slot as DTSTART/DTEND."""
-    import zoneinfo
     tz_info = zoneinfo.ZoneInfo(tz)
     today_dt = datetime.datetime.now(tz_info)
     today = today_dt.date()
@@ -284,6 +284,7 @@ def _filter_slots(
     slots: list[dict],
     scope: str,
     subject_code: str | None = None,
+    tz: str = "Asia/Kolkata",
 ) -> list[dict]:
     """
     Filter timetable slots according to the requested sync scope.
@@ -293,17 +294,36 @@ def _filter_slots(
       today      — only today's day-of-week
       this_week  — Mon–Sun of the current week
       subject    — only slots for subject_code
+
+    "today" and "this_week" are resolved in `tz` (the student's own
+    preferred calendar timezone, from get_preferences — same value used for
+    every event's actual start/end time in _event_body/_next_occurrence),
+    not the server's local time: DAU is IST, and a server running in UTC
+    (the common default for a container) is still on the previous calendar
+    date for the first 5.5 hours of every IST day, which would silently
+    sync the wrong day for anyone using "today"/"this week" scope overnight.
     """
     if scope == "full":
         return slots
-    today = datetime.date.today()
+    today = datetime.datetime.now(zoneinfo.ZoneInfo(tz)).date()
     if scope == "today":
         dow = today.weekday()
         return [s for s in slots if s.get("day_of_week") == dow]
     if scope == "this_week":
-        week_start = today - datetime.timedelta(days=today.weekday())
-        week_end   = week_start + datetime.timedelta(days=6)
-        week_days  = {(week_start + datetime.timedelta(days=i)).weekday() for i in range(7)}
+        # BUG (found during audit, previously untested): building week_days
+        # from 7 consecutive dates starting at week_start and taking their
+        # .weekday() always yields {0,1,2,3,4,5,6} -- every one of the 7
+        # weekdays, for ANY "today" -- so this scope silently behaved
+        # identically to "full" and could never filter anything. Verified
+        # this is true for every possible date, not just an edge case.
+        #
+        # For a weekly-RECURRING slot (day_of_week, not a specific date),
+        # "this week" can only be a meaningful, narrower-than-full scope one
+        # way: the rest of the current week, starting today, through Sunday
+        # -- matching the same forward-looking spirit as the "today" scope
+        # right above. (A student asking to sync "just this week" almost
+        # certainly means "what's left", not classes that already happened.)
+        week_days = set(range(today.weekday(), 7))
         return [s for s in slots if s.get("day_of_week") in week_days]
     if scope == "subject" and subject_code:
         return [s for s in slots if s.get("course_code") == subject_code]
@@ -363,11 +383,19 @@ def sync_timetable(
     existing = get_synced_event_map(erp_id)
 
     # Apply scope filter
-    filtered_slots = _filter_slots(timetable_slots, scope, subject_code)
+    filtered_slots = _filter_slots(timetable_slots, scope, subject_code, tz=tz)
 
     seen_keys: set[str] = set()
     created = updated = skipped = removed = 0
     errors: list[str] = []
+    # Parallel to `errors`, but structured: which slot failed, keyed the same
+    # way sync_timetable itself keys a slot (so a retry can re-run the exact
+    # same op), for enqueue_failed_slots below to consume directly instead of
+    # trying to re-identify "which slot" by pattern-matching a display
+    # string. Only slot-level create/update failures go here -- not the
+    # stale-event cleanup failures further down, which have no timetable
+    # slot to retry a create/update for.
+    failed_slots: list[dict] = []
 
     # Build batch operations for all slots
     batch_ops: list[dict] = []
@@ -413,7 +441,7 @@ def sync_timetable(
                 "content_id": f"update_{key}",
             })
             op_meta.append({"action": "update", "key": key, "hash": s_hash,
-                             "event_id": event_id, "slot": slot})
+                             "event_id": event_id, "slot": slot, "target_cal": target_cal})
         else:
             batch_ops.append({
                 "method":     "POST",
@@ -422,7 +450,7 @@ def sync_timetable(
                 "content_id": f"create_{key}",
             })
             op_meta.append({"action": "create", "key": key, "hash": s_hash,
-                             "event_id": None, "slot": slot})
+                             "event_id": None, "slot": slot, "target_cal": target_cal})
 
     # Execute batch in chunks of _BATCH_LIMIT
     for chunk_start in range(0, len(batch_ops), _BATCH_LIMIT):
@@ -438,6 +466,7 @@ def sync_timetable(
                         f"{meta['slot'].get('course_code', '?')} on "
                         f"{_RRULE_DAY[meta['slot'].get('day_of_week', 0)]}: batch failed ({exc})"
                     )
+                    failed_slots.append(meta["slot"])
             continue
 
         for op, meta in zip(chunk_ops, chunk_meta):
@@ -455,29 +484,34 @@ def sync_timetable(
                     # Calendar not found — fallback to primary
                     errors.append(
                         f"{meta['slot'].get('course_code', '?')}: "
-                        f"calendar '{target_cal}' not found — check preferences."
+                        f"calendar '{meta['target_cal']}' not found — check preferences."
                     )
+                    failed_slots.append(meta["slot"])
                 else:
                     errors.append(
                         f"{meta['slot'].get('course_code', '?')} on "
                         f"{_RRULE_DAY[meta['slot'].get('day_of_week', 0)]}: create failed (HTTP {status})"
                     )
+                    failed_slots.append(meta["slot"])
 
             elif meta["action"] == "update":
                 if status in (200, 204):
                     record_synced_event(erp_id, meta["key"], meta["event_id"], meta["hash"])
                     updated += 1
                 elif status == 404:
-                    # Event was deleted on Google's side — re-create it
+                    # Event was deleted on Google's side — re-create it, in the
+                    # SAME calendar this slot was targeted at (its own
+                    # exam-calendar-or-not routing, not whichever slot the
+                    # build loop above happened to process last).
                     try:
                         resp = with_backoff(
                             lambda: requests.post(
-                                _EVENTS_URL.format(cal_id=target_cal),
+                                _EVENTS_URL.format(cal_id=meta["target_cal"]),
                                 headers=hdrs,
                                 json=_event_body(meta["slot"], tz=tz,
                                                  reminders=reminders,
                                                  holidays=_holidays,
-                                                 cal_id=target_cal),
+                                                 cal_id=meta["target_cal"]),
                                 timeout=10,
                             ),
                             operation="recreate_deleted",
@@ -490,11 +524,13 @@ def sync_timetable(
                             f"{meta['slot'].get('course_code', '?')}: "
                             f"could not recreate deleted event ({exc})"
                         )
+                        failed_slots.append(meta["slot"])
                 else:
                     errors.append(
                         f"{meta['slot'].get('course_code', '?')} on "
                         f"{_RRULE_DAY[meta['slot'].get('day_of_week', 0)]}: update failed (HTTP {status})"
                     )
+                    failed_slots.append(meta["slot"])
 
     # ── Delete events for slots removed from the timetable ───────────────────
     # Only applies when scope=full — partial sync never deletes
@@ -526,6 +562,7 @@ def sync_timetable(
         "skipped": skipped,
         "removed": removed,
         "errors":  errors,
+        "failed_slots": failed_slots,
     }
 
 

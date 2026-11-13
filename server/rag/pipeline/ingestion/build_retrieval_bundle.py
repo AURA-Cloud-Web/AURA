@@ -1,0 +1,111 @@
+"""Build lexical/entity files and coverage manifest without contacting Pinecone.
+
+Run from repo root: PYTHONPATH=server:server/rag python -m
+pipeline.ingestion.build_retrieval_bundle --output /path/to/new/bundle
+Publish this directory together with vectors generated from its metadata.json.
+"""
+import argparse
+import hashlib
+import json
+import sys
+from collections import Counter, defaultdict
+from pathlib import Path
+
+
+def deduplicate_chunks(chunks):
+    unique, documents = {}, defaultdict(list)
+    for chunk in chunks:
+        key = chunk['chunk_id']
+        if key in unique:
+            old = unique[key]
+            if any(old.get(k) != chunk.get(k) for k in ('text', 'relative_path', 'authorization')):
+                raise ValueError(f'Conflicting records share chunk ID {key}')
+            continue
+        unique[key] = dict(chunk)
+        documents[chunk['document_id']].append(unique[key])
+    for rows in documents.values():
+        for index, row in enumerate(rows):
+            row.update(chunk_index=index, total_chunks=len(rows))
+    return list(unique.values()), len(chunks) - len(unique)
+
+
+def build(data, output):
+    chunking = Path(__file__).parent / 'chunking'
+    sys.path.insert(0, str(chunking))
+    from process_corpus import process_markdown_file
+    from parser import extract_frontmatter
+    output.mkdir(parents=True, exist_ok=False)
+    # Reviewed source aliases: retain the curated version with explicit audience
+    # metadata; the v2 copies contain scrape-format noise and older NIRF data.
+    canonical = {'academics/about_us_v2.md': 'academics/about_us.md',
+                 'academics/accreditation/nirf_v2.md': 'academics/accreditation/nirf.md'}
+    chunks, coverage, aliases, seen, errors = [], {}, {}, {}, []
+    for path in sorted(data.rglob('*.md'), key=lambda p: ('_v2' in p.stem, str(p))):
+        relative = path.relative_to(data).as_posix()
+        # Directory READMEs are contributor inventories, not university facts.
+        if relative in canonical and (data / canonical[relative]).exists():
+            aliases[relative] = canonical[relative]
+            continue
+        if path.name.lower() == 'readme.md':
+            continue
+        try:
+            raw = path.read_text(encoding='utf-8')
+            metadata, body = extract_frontmatter(raw)
+            roles = metadata.get('authorization') or metadata.get('authorisation') or ['public']
+            roles = [roles] if isinstance(roles, str) else roles
+            roles = sorted('public' if r == 'guest' else r for r in roles)
+            # Only collapse the same source and body with the same audience.
+            key = (metadata.get('url') or relative, ' '.join(body.split()), tuple(roles))
+            if key in seen:
+                aliases[relative] = seen[key]
+                continue
+            seen[key] = relative
+            rows = process_markdown_file(path)
+            for row in rows:
+                row['authorization'] = roles
+            coverage[relative] = len(rows)
+            if body.strip() and not rows:
+                errors.append(f'{relative}: zero chunks')
+            chunks.extend(rows)
+        except Exception as exc:
+            errors.append(f'{relative}: {type(exc).__name__}: {exc}')
+    chunks, duplicate_rows = deduplicate_chunks(chunks)
+    counts = Counter(c['relative_path'].removeprefix('data/') for c in chunks)
+    coverage.update(counts)
+    manifest = {'coverage': coverage, 'aliases': aliases, 'errors': errors,
+                'duplicate_chunk_rows_removed': duplicate_rows, 'chunk_count': len(chunks)}
+    (output / 'coverage.json').write_text(json.dumps(manifest, indent=2))
+    if errors:
+        raise ValueError(f'{len(errors)} ingestion errors; see {output / "coverage.json"}')
+    (output / 'metadata.json').write_text(json.dumps(chunks, ensure_ascii=False))
+    return seal(output, manifest)
+
+
+def seal(output, manifest=None):
+    """Rebuild entity mappings and checksums after embedding stamps metadata."""
+    from pipeline.ingestion.build_entity_index import build_entity_index
+    if manifest is None:
+        manifest = json.loads((output / 'manifest.json').read_text())
+    if manifest.get('errors'):
+        raise ValueError('Cannot seal a bundle with ingestion errors')
+    chunks = json.loads((output / 'metadata.json').read_text())
+    if not chunks or len({c['chunk_id'] for c in chunks}) != len(chunks):
+        raise ValueError('Bundle must contain nonempty, uniquely identified chunks')
+    manifest['chunk_count'] = len(chunks)
+    build_entity_index(output / 'metadata.json', output / 'entity_index.json')
+    manifest['sha256'] = {name: hashlib.sha256((output / name).read_bytes()).hexdigest()
+                          for name in ('metadata.json', 'entity_index.json')}
+    manifest['corpus_version'] = hashlib.sha256(json.dumps(manifest['sha256'], sort_keys=True).encode()).hexdigest()[:16]
+    (output / 'manifest.json').write_text(json.dumps(manifest, indent=2))
+    return manifest
+
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--data', type=Path, default=Path('data'))
+    parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument('--seal', action='store_true', help='Reseal an existing bundle after embedding metadata changes')
+    args = parser.parse_args()
+    report = seal(args.output.resolve()) if args.seal else build(args.data.resolve(), args.output.resolve())
+    print(f"Built {report['chunk_count']} chunks; version {report['corpus_version']}")

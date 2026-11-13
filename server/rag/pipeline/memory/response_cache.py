@@ -22,7 +22,8 @@ def _cache_version() -> str:
     except Exception:
         prompt = "noprompt"
     # Invalidate answers written before cache isolation and LangChain retrieval.
-    return f"context-free-v3-langchain-{corpus}-{prompt}"
+    route = "folder-v1" if os.getenv("AURA_UNIFIED_PLANNER", "true").lower() == "true" else "legacy"
+    return f"context-free-v4-{route}-{corpus}-{prompt}"
 
 
 class ResponseCache:

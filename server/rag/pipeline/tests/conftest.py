@@ -29,3 +29,6 @@ os.environ.setdefault("PINECONE_INDEX",  "test-pinecone-index-unused-in-unit-tes
 os.environ.setdefault("GEMINI_API_KEY",  "test-gemini-key-unused-in-unit-tests")
 os.environ.setdefault("GROQ_API_KEY",    "test-groq-key-unused-in-unit-tests")
 # Leave ERP_DB_HOST unset → ERPConnector reports personal records unavailable
+
+# Existing graph tests exercise the rollback path; unified-path tests opt in.
+os.environ.setdefault("AURA_UNIFIED_PLANNER", "false")

@@ -28,6 +28,12 @@ def _admin_conn():
     return psycopg2.connect(ADMIN_DB_URL, cursor_factory=psycopg2.extras.RealDictCursor)
 
 
+def _utcnow() -> datetime.datetime:
+    """Naive UTC "now" -- the same value datetime.utcnow() returns (that call
+    is deprecated as of Python 3.12). Its own function so tests can pin it."""
+    return datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None)
+
+
 def _fetch_old_rows(conn, cutoff: datetime.datetime) -> list[dict]:
     with conn.cursor() as cur:
         cur.execute(
@@ -38,17 +44,40 @@ def _fetch_old_rows(conn, cutoff: datetime.datetime) -> list[dict]:
 
 
 def _write_archive_file(rows: list[dict], cutoff: datetime.datetime) -> Path:
+    """Write rows to a NEW archive file and return its path. Never overwrites.
+
+    The name is keyed on the cutoff DATE, and this used to open it with "wt"
+    (truncate). Two runs on the same day -- a cron retry, a manual re-run --
+    have cutoffs a few hours apart but the same date, so the second run wrote
+    to the same filename and truncated the first, which held the entire
+    history whose rows the first run had already deleted from the database:
+    the audit trail was destroyed with no copy anywhere. Exclusive create
+    ("xt") makes that impossible; a taken name gets a numeric suffix. The
+    first file of a day keeps the original name, so nothing that already
+    globs for it changes.
+    """
     ARCHIVE_DIR.mkdir(parents=True, exist_ok=True)
-    fname = ARCHIVE_DIR / f"audit_log_{cutoff.strftime('%Y%m%d')}.jsonl.gz"
-    with gzip.open(fname, "wt", encoding="utf-8") as f:
-        for row in rows:
-            # Make all values JSON-serialisable
-            serializable = {
-                k: (v.isoformat() if isinstance(v, datetime.datetime) else v)
-                for k, v in row.items()
-            }
-            f.write(json.dumps(serializable) + "\n")
-    return fname
+    stem = f"audit_log_{cutoff.strftime('%Y%m%d')}"
+    n = 1
+    while True:
+        fname = ARCHIVE_DIR / (f"{stem}.jsonl.gz" if n == 1 else f"{stem}_{n}.jsonl.gz")
+        try:
+            with gzip.open(fname, "xt", encoding="utf-8") as f:
+                for row in rows:
+                    # Make all values JSON-serialisable
+                    serializable = {
+                        k: (v.isoformat() if isinstance(v, datetime.datetime) else v)
+                        for k, v in row.items()
+                    }
+                    f.write(json.dumps(serializable) + "\n")
+            return fname
+        except FileExistsError:
+            n += 1
+        except BaseException:
+            # A half-written archive (disk full, serialisation error) must not
+            # be left looking like a complete one.
+            fname.unlink(missing_ok=True)
+            raise
 
 
 def _delete_old_rows(conn, cutoff: datetime.datetime) -> int:
@@ -58,7 +87,7 @@ def _delete_old_rows(conn, cutoff: datetime.datetime) -> int:
 
 
 def run(dry_run: bool = False, age_days: int = ARCHIVE_AGE_DAYS) -> None:
-    cutoff = datetime.datetime.utcnow() - datetime.timedelta(days=age_days)
+    cutoff = _utcnow() - datetime.timedelta(days=age_days)
     print(f"[archiver] Archiving audit_log rows older than {cutoff.date()} (>{age_days} days)")
 
     conn = _admin_conn()
@@ -77,7 +106,20 @@ def run(dry_run: bool = False, age_days: int = ARCHIVE_AGE_DAYS) -> None:
         archive_path = _write_archive_file(rows, cutoff)
         print(f"[archiver] Written: {archive_path}  ({archive_path.stat().st_size:,} bytes compressed)")
 
-        deleted = _delete_old_rows(conn, cutoff)
+        try:
+            deleted = _delete_old_rows(conn, cutoff)
+        except Exception:
+            # The DELETE itself failed (e.g. permission denied: migration 001
+            # REVOKEs DELETE from aura_app, and this falls back to AUTH_DB_URL
+            # when AURA_ADMIN_DB_URL is unset), so every row is still in the
+            # table and this file is just a duplicate of them. Remove it;
+            # otherwise each failing run would pile up another full copy now
+            # that archives are never overwritten.
+            archive_path.unlink(missing_ok=True)
+            raise
+        # Deliberately NOT inside that try: if commit() itself errors we can't
+        # know whether the delete took effect, and the archive is then the
+        # only copy that might exist. Keep it.
         conn.commit()
         print(f"[archiver] Deleted {deleted} rows from audit_log.")
 

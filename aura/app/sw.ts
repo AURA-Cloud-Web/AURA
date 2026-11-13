@@ -11,29 +11,22 @@ declare global {
 declare const self: WorkerGlobalScope
 
 // Serwist's defaultCache NetworkFirst-caches every same-origin GET to /api/*
-// (the "apis" rule). These routes return authenticated/personal data, so they
-// must never be cached — always hit the network and never serve a stale copy.
-// Matched before defaultCache so this rule wins.
-const SENSITIVE_API_PREFIXES = [
-  "/api/auth",
-  "/api/chat",
-  "/api/timetable",
-  "/api/admin",
-  "/api/documents",
-  "/api/speech",
-  // Memory/profile/calendar deletes and writes are mutating, per-identity
-  // requests — a stale/cached response here can make a successful delete
-  // look like it failed (or vice versa). Always hit the network directly.
-  "/api/memory",
-  "/api/profile",
-  "/api/push",
-  "/api/calendar",
-]
+// (the "apis" rule) for 24h. Everything under /api/ here is authenticated or
+// per-identity -- timetable, profile, memory, admin, chat -- so none of it may
+// be cached: always hit the network and never serve a stale copy. (A stored
+// copy would also outlive logout in CacheStorage, on a possibly shared lab
+// machine.) Memory/profile/calendar writes are the same story in a different
+// shape: a cached response can make a successful delete look like it failed.
+//
+// This used to be an allowlist of prefixes, which fails open: any new /api/*
+// route added later (e.g. /api/bug-report had no entry) was silently cached
+// until someone remembered to extend the list. Matching ALL of /api/ makes the
+// safe behaviour the default. Matched before defaultCache so this rule wins.
+const isApiPath = (pathname: string) => pathname === "/api" || pathname.startsWith("/api/")
 
 const runtimeCaching: RuntimeCaching[] = [
   {
-    matcher: ({ url, sameOrigin }) =>
-      sameOrigin && SENSITIVE_API_PREFIXES.some((prefix) => url.pathname.startsWith(prefix)),
+    matcher: ({ url, sameOrigin }) => sameOrigin && isApiPath(url.pathname),
     handler: new NetworkOnly(),
   },
   ...defaultCache,

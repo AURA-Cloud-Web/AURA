@@ -71,11 +71,8 @@ class Retriever:
 
         self.model = None
 
-        metadata_path = (
-            Path(__file__).resolve().parent.parent
-            / "vector_store"
-            / "metadata.json"
-        )
+        from .artifacts import artifact_dir
+        metadata_path = artifact_dir() / "metadata.json"
 
         self.bm25 = None
         if metadata_path.exists():

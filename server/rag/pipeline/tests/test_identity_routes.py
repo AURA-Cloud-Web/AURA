@@ -266,3 +266,178 @@ def test_both_dau_and_daiict_domains_accepted():
             res = client.get(f"/internal/resolve-identity?email=user@{domain}",
                              headers=GOOD_HEADERS)
         assert res.status_code == 200, f"domain {domain} should be accepted"
+
+
+# ---------------------------------------------------------------------------
+# Deactivated accounts must stay deactivated.
+#
+# resolve-identity's dynamic-classification fallback upserts with
+# is_active = TRUE and overwrites role/erp_id from the email's shape. A row that
+# existed but was inactive therefore matched neither the active-row SELECT nor
+# any guard, fell into the fallback, and was silently reactivated (and re-roled)
+# by its next login.
+# ---------------------------------------------------------------------------
+
+def _db_with_inactive_row(inactive: bool):
+    """The current resolver checks active state in one query, then re-reads inserts."""
+    mock = MagicMock()
+    rows = [{"erp_id": "202401475", "role": "student", "is_active": False}] if inactive else []
+    mock.query.side_effect = lambda sql, params=None: list(rows)
+    def execute(sql, params=None):
+        if "INSERT INTO user_identity_map" in sql:
+            rows.append(dict(STUDENT_ROW, is_active=True))
+    mock.execute.side_effect = execute
+    return mock
+
+
+def test_deactivated_account_is_refused_not_reactivated():
+    mock_db = _db_with_inactive_row(True)
+    with patch("api.routes.identity_routes.db_conn", mock_db), \
+         patch("api.routes.identity_routes.upsert_student_academic_scope") as upsert:
+        res = client.get("/internal/resolve-identity?email=202401475@dau.ac.in",
+                         headers=GOOD_HEADERS)
+    assert res.status_code == 403
+    assert "disabled" in res.json()["detail"].lower()
+    mock_db.execute.assert_not_called()   # the reactivating upsert must never run
+    upsert.assert_not_called()
+
+
+def test_deactivated_faculty_account_is_refused_too():
+    from api.routes.identity_routes import FACULTY_EMAILS
+    prefix = next(iter(FACULTY_EMAILS))
+    mock_db = _db_with_inactive_row(True)
+    with patch("api.routes.identity_routes.db_conn", mock_db):
+        res = client.get(f"/internal/resolve-identity?email={prefix}@dau.ac.in",
+                         headers=GOOD_HEADERS)
+    assert res.status_code == 403
+    mock_db.execute.assert_not_called()
+
+
+def test_brand_new_user_with_no_row_at_all_is_still_created():
+    """The fix must not break first-time sign-in: no row (active OR inactive)
+    still goes through the dynamic fallback and is inserted."""
+    mock_db = _db_with_inactive_row(False)
+    with patch("api.routes.identity_routes.db_conn", mock_db), \
+         patch("api.routes.identity_routes.upsert_student_academic_scope"):
+        res = client.get("/internal/resolve-identity?email=202401475@dau.ac.in",
+                         headers=GOOD_HEADERS)
+    assert res.status_code == 200
+    assert res.json()["role"] == "student"
+    assert mock_db.execute.called
+
+
+def test_active_row_is_unaffected_and_skips_the_inactive_check():
+    mock = MagicMock()
+    mock.query.return_value = [{
+        "erp_id": "202401475", "role": "student", "dept": "ICT", "full_name": "A B",
+        "current_year": 2, "current_sem": 3, "current_sec": "A",
+        "current_lab_group": None, "faculty_initials": None,
+    }]
+    with patch("api.routes.identity_routes.db_conn", mock), \
+         patch("api.routes.identity_routes.upsert_student_academic_scope"):
+        res = client.get("/internal/resolve-identity?email=202401475@dau.ac.in",
+                         headers=GOOD_HEADERS)
+    assert res.status_code == 200
+    assert mock.query.call_count == 1      # found on the first lookup; fallback never reached
+
+
+def test_inactive_check_is_case_and_whitespace_normalised_like_the_insert():
+    seen = {}
+    mock = MagicMock()
+
+    def query(sql, params=None):
+        seen["params"] = params
+        return [{"is_active": False}]
+
+    mock.query.side_effect = query
+    with patch("api.routes.identity_routes.db_conn", mock):
+        client.get("/internal/resolve-identity?email=202401475%40DAU.AC.IN", headers=GOOD_HEADERS)
+    assert seen["params"] == ("202401475@dau.ac.in",)
+
+
+# ---------------------------------------------------------------------------
+# refresh=true: read-only re-validation of an already-signed-in session.
+#
+# A default resolve is a LOGIN-time call with side effects (write-through
+# academic scope upserts that bump identity_version/profile_version and reset
+# academic_status, create-on-miss). Used on a timer for every online user,
+# that would be continuous write amplification, so refresh must write nothing.
+# ---------------------------------------------------------------------------
+
+STUDENT_ROW = {
+    "erp_id": "202401475", "role": "student", "dept": "ICT", "full_name": "A B",
+    "current_year": 2, "current_sem": 3, "current_sec": "A",
+    "current_lab_group": None, "faculty_initials": None,
+}
+
+
+def _refresh_get(email="202401475@dau.ac.in"):
+    return client.get(f"/internal/resolve-identity?email={email}&refresh=true", headers=GOOD_HEADERS)
+
+
+def test_refresh_returns_the_active_identity_without_any_write():
+    mock = MagicMock()
+    mock.query.return_value = [dict(STUDENT_ROW)]
+    with patch("api.routes.identity_routes.db_conn", mock), \
+         patch("api.routes.identity_routes.upsert_student_academic_scope") as upsert:
+        res = _refresh_get()
+    assert res.status_code == 200
+    assert res.json()["erp_id"] == "202401475" and res.json()["role"] == "student"
+    upsert.assert_not_called()            # no identity_version / profile_version bump
+    mock.execute.assert_not_called()
+
+
+def test_login_resolve_still_persists_scope_so_refresh_is_the_only_thing_that_changed():
+    mock = MagicMock()
+    mock.query.return_value = [dict(STUDENT_ROW)]
+    with patch("api.routes.identity_routes.db_conn", mock), \
+         patch("api.routes.identity_routes.upsert_student_academic_scope") as upsert:
+        res = client.get("/internal/resolve-identity?email=202401475@dau.ac.in", headers=GOOD_HEADERS)
+    assert res.status_code == 200
+    upsert.assert_called_once()
+
+
+def test_refresh_does_not_backfill_faculty_initials():
+    row = dict(STUDENT_ROW, role="faculty", erp_id="FAC9", faculty_initials=None)
+    mock = MagicMock()
+    mock.query.return_value = [row]
+    inferred = {"faculty_initials": "XY", "current_year": None, "current_sem": None,
+                "current_sec": None, "dept": None, "role": "faculty", "erp_id": "FAC9"}
+    with patch("api.routes.identity_routes.db_conn", mock), \
+         patch("api.routes.identity_routes._infer_role_and_cohort", return_value=inferred):
+        res = _refresh_get("someone@dau.ac.in")
+    assert res.status_code == 200
+    assert res.json()["faculty_initials"] == "XY"   # still reported, read-only
+    mock.execute.assert_not_called()                # but never written back
+
+
+def test_refresh_for_a_missing_account_is_404_and_never_creates_it():
+    mock = MagicMock()
+    mock.query.return_value = []                    # no active row, no inactive row
+    with patch("api.routes.identity_routes.db_conn", mock), \
+         patch("api.routes.identity_routes.upsert_student_academic_scope") as upsert:
+        res = _refresh_get()
+    assert res.status_code == 404
+    mock.execute.assert_not_called()                # the create-on-miss upsert must not run
+    upsert.assert_not_called()
+
+
+def test_refresh_for_a_deactivated_account_is_404():
+    mock = _db_with_inactive_row(True)
+    with patch("api.routes.identity_routes.db_conn", mock):
+        res = _refresh_get()
+    assert res.status_code == 404
+    mock.execute.assert_not_called()
+
+
+def test_refresh_still_requires_the_internal_secret():
+    res = client.get("/internal/resolve-identity?email=202401475@dau.ac.in&refresh=true",
+                     headers=BAD_HEADERS)
+    assert res.status_code == 403
+
+
+def test_refresh_still_enforces_the_email_domain():
+    with patch("api.routes.identity_routes.db_conn", MagicMock()):
+        res = client.get("/internal/resolve-identity?email=x@gmail.com&refresh=true",
+                         headers=GOOD_HEADERS)
+    assert res.status_code == 400

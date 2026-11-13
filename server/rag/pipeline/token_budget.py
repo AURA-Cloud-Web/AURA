@@ -232,7 +232,7 @@ class TokenBudget:
     @classmethod
     def _resolve_max_model_len(cls, *, discover: bool) -> int:
         # Precedence: explicit AURA override → MAX_MODEL_LEN (compose/env pin
-        # already used by ConversationMemory) → live /v1/models → 4096 fallback.
+        # already used by ConversationMemory) → live /v1/models → hosted-model fallback.
         for name in ("AURA_MAX_MODEL_LEN", "MAX_MODEL_LEN"):
             raw = (os.getenv(name) or "").strip()
             if raw:

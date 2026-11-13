@@ -24,6 +24,7 @@ unmodified as the reference implementation / fallback.
 """
 
 import re
+import os
 from typing import Optional, TypedDict, Any
 
 from langgraph.graph import StateGraph, END
@@ -230,6 +231,7 @@ class AuraState(TypedDict, total=False):
     on_profile_update: Any  # name extraction callback
     summary: Optional[str]  # rolling conversation memory (pipeline.memory)
 
+    folder_plan: dict
     query_type: Optional[str]
     classification: dict
     user_role: str
@@ -309,7 +311,13 @@ class AuraChatGraph:
         graph.add_node("public_rag", self._n_public_rag)
         graph.add_node("generate", self._n_generate)
 
-        graph.set_entry_point("safety_guardrail")
+        graph.add_node("plan_turn", self._n_plan_turn)
+        graph.set_entry_point("plan_turn" if os.getenv("AURA_UNIFIED_PLANNER", "true").lower() == "true" else "safety_guardrail")
+        def after_plan(state):
+            if state.get("result") is not None:
+                return END
+            return "public_rag" if state.get("folder_plan", {}).get("intent") == "public_rag" else "safety_guardrail"
+        graph.add_conditional_edges("plan_turn", after_plan)
 
         # Every node whose logic can short-circuit checks state["result"];
         # if it's set, the query is done and we route straight to END
@@ -337,6 +345,33 @@ class AuraChatGraph:
         return graph.compile()
 
     # ── Nodes (each mirrors one guarded step of AuraChat.chat()) ────────
+
+    def _n_plan_turn(self, state):
+        from pipeline.model_call_budget import allow_tool_workflow
+        try:
+            plan = self.pipeline.planner.plan_turn(state["query"], state.get("history"), state.get("summary"))
+        except Exception:
+            state["result"] = {"answer": "I couldn't resolve that question reliably. Please restate the subject and try again.",
+                               "sources": [], "status": "failed", "failure_stage": "planning"}
+            return state
+        safety = plan["safety"]
+        if safety != "safe":
+            answer = (self.wellness.get_response() if safety == "wellness" else OFF_TOPIC_RESPONSE if safety == "off_topic"
+                      else "I cannot fulfill requests that violate safety, privacy or security boundaries.")
+            state["result"] = {"answer": answer, "sources": [], "is_guardrail": True, "status": "flagged"}
+            return state
+        if plan["intent"] != "public_rag" or self._has_personal_action_signal(state["query"], state.get("history") or []):
+            allow_tool_workflow()
+            return state
+        if not plan["sub_queries"]:
+            state["result"] = {"answer": "Which programme, person or document are you asking about?", "sources": []}
+            return state
+        state["folder_plan"] = plan
+        state["questions"] = state["rag_questions"] = [q["query"] for q in plan["sub_queries"]]
+        state["standalone_query"] = " ".join(state["questions"])
+        state["standalone_resolved"] = True
+        state["query_type"] = "PUBLIC"
+        return state
 
     def _n_safety_guardrail(self, state: AuraState) -> AuraState:
         # Calendar connect/sync is a deterministic, student-scoped automation.
@@ -1271,7 +1306,10 @@ class AuraChatGraph:
         # follow-up rewrite, so they never leak into the question the answer
         # model sees.
         with track_segment("retrieval_time"):
-            if len(rag_questions) > 1:
+            if state.get("folder_plan"):
+                from pipeline.retrieval.planned_retrieval import retrieve_planned
+                retrieval_result = retrieve_planned(self.pipeline, state["folder_plan"], user_role, state.get("academic_scope"))
+            elif len(rag_questions) > 1:
                 retrieval_result = self.pipeline.get_multi_context(
                     rag_questions,
                     state["history"],
@@ -1399,6 +1437,7 @@ class AuraChatGraph:
             state.get("sources", []),
             retrieval_result.get("citation_map", {}),
             answer,
+            strict=bool(state.get("folder_plan")),
         )
 
         cleaned_answer = strip_sources_marker(answer)
@@ -1513,7 +1552,8 @@ class AuraChatGraph:
                 "result": None,
             }
             from pipeline.observability import trace_request
-            with trace_request():
+            from pipeline.model_call_budget import model_call_budget
+            with trace_request(), model_call_budget(2 if os.getenv("AURA_UNIFIED_PLANNER", "true").lower() == "true" else None):
                 final_state = self._graph.invoke(initial_state)
             result = final_state.get("result")
             if result is None:

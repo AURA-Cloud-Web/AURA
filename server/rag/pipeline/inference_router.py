@@ -245,19 +245,25 @@ class _Completions:
         provider = cand.provider
         kwargs["model"] = cand.model
         extra = dict(kwargs.pop("extra_body", None) or {})
+        tier = extra.pop("aura_tier", None)
+        single_attempt = extra.pop("aura_single_attempt", False)
+        model = (os.getenv(f"{provider.name.upper()}_UTILITY_MODEL") or cand.model) if tier == "utility" else cand.model
+        kwargs["model"] = model
         level = extra.pop(_REASONING_KEY, None)
-        extra.update(_reasoning_params(provider, cand.model, level))
+        extra.update(_reasoning_params(provider, model, level))
         if extra:
             kwargs["extra_body"] = extra
         if "messages" in kwargs:
             kwargs["messages"] = _prepare_tool_calls(provider, kwargs["messages"])
 
+        from pipeline.model_call_budget import consume_call, limited_public_request
+        consume_call()
         if provider.name != "gemini":
             return self._raw.chat.completions.create(**kwargs)
 
         # Google recommends leaving sampling at its defaults for Gemini 3.x and
         # getting determinism from the prompt instead.
-        if not _env_bool("LLM_GEMINI_SAMPLING_PARAMS", False):
+        if not limited_public_request() and not _env_bool("LLM_GEMINI_SAMPLING_PARAMS", False):
             for name in ("temperature", "top_p", "top_k"):
                 kwargs.pop(name, None)
 
@@ -267,7 +273,7 @@ class _Completions:
                 kwargs[name] = min(kwargs[name] + headroom, _GEMINI_MAX_OUTPUT)
 
         response = self._raw.chat.completions.create(**kwargs)
-        if kwargs.get("stream") or not _hit_limit_without_output(response):
+        if single_attempt or kwargs.get("stream") or not _hit_limit_without_output(response):
             return response
 
         # Reasoning consumed the whole allowance. Give it room once rather than
@@ -280,6 +286,7 @@ class _Completions:
             "Raise LLM_GEMINI_THINKING_HEADROOM if this repeats.",
             cand.label, level or "default", kwargs.get("max_tokens") or kwargs.get("max_completion_tokens"),
         )
+        consume_call()
         return self._raw.chat.completions.create(**kwargs)
 
 

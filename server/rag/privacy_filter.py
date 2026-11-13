@@ -168,31 +168,42 @@ class ResponsePrivacyFilter:
         Post-generation sanitizer: Scans final LLM response text to guarantee no leak
         of living entity PII (Student ID, Personal Mobile Number, UUIDs).
         Preserves public helplines and emergency desk numbers.
+
+        The helpline exemption is scoped per LINE (matching
+        sanitize_retrieved_context above), never to the whole response: a
+        reply that happens to mention "the department office" or "security
+        desk" anywhere must not exempt an UNRELATED private mobile number
+        elsewhere in the same reply from redaction. The previous whole-text
+        check did exactly that -- "any(term in q_lower or term in resp_lower
+        ...)" treated one helpline-sounding word ANYWHERE in the question or
+        the entire answer as license to skip mobile-number redaction for the
+        ENTIRE answer, including sentences with no connection to that word.
         """
         if not response_text or self.is_authorized:
             return response_text
 
-        # If query or response is explicitly about public helplines, exempt text from phone redaction
-        q_lower = query.lower()
-        resp_lower = response_text.lower()
-        if any(term in q_lower or term in resp_lower for term in PUBLIC_HELPLINE_TERMS):
-            # Only redact 9-digit Student IDs & UUIDs
-            sanitized = re.sub(r"(?i)(?:student\s*id|roll\s*number|roll\s*no|student\s*#)\s*[:=]?\s*20\d{7}", "Student ID: [REDACTED]", response_text)
-            sanitized = STUDENT_ID_PAT.sub("[REDACTED_ID]", sanitized)
-            sanitized = UUID_PAT.sub("[REDACTED_UUID]", sanitized)
-            return sanitized
-
         sanitized = response_text
 
-        # 1. Redact Student IDs if leaked in text
+        # 1. Redact Student IDs if leaked in text (always -- a helpline
+        #    mention elsewhere has no bearing on whether a different
+        #    sentence's student ID should be shown).
         sanitized = re.sub(r"(?i)(?:student\s*id|roll\s*number|roll\s*no|student\s*#)\s*[:=]?\s*20\d{7}", "Student ID: [REDACTED]", sanitized)
         sanitized = STUDENT_ID_PAT.sub("[REDACTED_ID]", sanitized)
 
-        # 2. Redact personal Phone / Mobile numbers if leaked in text
-        sanitized = re.sub(r"(?i)(?:mobile|phone|contact)\s*(?:number|no)?\s*[:=]?\s*(?:\+91[\s\-]?)?[6-9]\d{9}", "Mobile: [REDACTED]", sanitized)
-        sanitized = MOBILE_PAT.sub("[REDACTED_PHONE]", sanitized)
+        # 2. Redact personal Phone / Mobile numbers -- line by line, exempting
+        #    only the line that actually mentions a public helpline term.
+        lines = sanitized.splitlines()
+        redacted_lines = []
+        for line in lines:
+            if any(term in line.lower() for term in PUBLIC_HELPLINE_TERMS) or "1800" in line or "079-" in line:
+                redacted_lines.append(line)
+                continue
+            line = re.sub(r"(?i)(?:mobile|phone|contact)\s*(?:number|no)?\s*[:=]?\s*(?:\+91[\s\-]?)?[6-9]\d{9}", "Mobile: [REDACTED]", line)
+            line = MOBILE_PAT.sub("[REDACTED_PHONE]", line)
+            redacted_lines.append(line)
+        sanitized = "\n".join(redacted_lines)
 
-        # 3. Redact UUIDs
+        # 3. Redact UUIDs (always)
         sanitized = UUID_PAT.sub("[REDACTED_UUID]", sanitized)
 
         return sanitized

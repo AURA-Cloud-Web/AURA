@@ -251,6 +251,37 @@ def test_admin_auth_guard():
     assert res.status_code == 200
 
 
+def test_faculty_with_admin_staff_binding_can_access_bug_report_admin(monkeypatch):
+    """Same class of bug as admin_routes.py's documented SEC-08 fix: a faculty
+    member's JWT carries role="faculty", but role_bindings (not the JWT role)
+    is the RBAC system's actual source of truth for elevated access. Before
+    this fix, bug_report_routes.py had its own separate, un-fixed
+    identity.role != "admin" check and locked this person out even though the
+    equivalent /admin/* endpoints in admin_routes.py already handled them
+    correctly."""
+    monkeypatch.setattr(
+        bug_report_routes, "resolve_effective_role",
+        lambda identity: "admin_staff" if identity.erp_id == "FAC_ELEVATED" else identity.role,
+    )
+    res = client.get(
+        "/bug-report/admin/list",
+        headers=auth_headers(role="faculty", erp_id="FAC_ELEVATED"),
+    )
+    assert res.status_code == 200
+
+
+def test_plain_faculty_without_a_binding_is_still_blocked(monkeypatch):
+    """Regression guard for the fix above: switching to resolve_effective_role
+    must not accidentally widen access for faculty who have no elevated
+    binding at all."""
+    monkeypatch.setattr(
+        bug_report_routes, "resolve_effective_role",
+        lambda identity: "faculty_general",
+    )
+    res = client.get("/bug-report/admin/list", headers=auth_headers(role="faculty"))
+    assert res.status_code == 403
+
+
 def test_submit_bug_report_with_category():
     # Valid category
     res = client.post(

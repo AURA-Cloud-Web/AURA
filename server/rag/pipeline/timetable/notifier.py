@@ -82,12 +82,37 @@ def send_push(subscription: dict, title: str, body: str, url: str = "/dashboard"
 
 
 def _already_notified(erp_id: str, class_date: datetime.date, start_time: str, course_code: str) -> bool:
-    """Fast path: Redis SETNX. Falls back to a durable UNIQUE constraint on
-    notification_log if Redis isn't available or the process restarted."""
+    """Fast path: Redis SETNX. Falls back to the durable notification_log
+    table if Redis isn't available. This is best-effort replay prevention:
+    concurrent workers can both see an empty log before either sends.
+
+    The docstring (and the schema comment on notification_log, which even
+    grants SELECT on it for this purpose) always promised that fallback, but
+    it was never implemented: with Redis down, set_if_not_exists silently
+    degrades to a per-process in-memory store that can't see other gunicorn
+    workers' claims and is empty after every restart, and nothing ever read
+    notification_log -- so every worker sent its own copy of each reminder.
+    """
     key = f"aura:timetable_notif:{erp_id}:{class_date.isoformat()}:{start_time}:{course_code}"
-    if redis_client.set_if_not_exists(key, ttl_seconds=6 * 3600):
-        return False  # we're first — go ahead and send
-    return True
+    if not redis_client.set_if_not_exists(key, ttl_seconds=6 * 3600):
+        return True  # already claimed
+    if redis_client.available():
+        return False  # Redis is the shared source of truth and we're first
+    try:
+        rows = db_conn.query(
+            """SELECT 1 FROM notification_log
+               WHERE erp_id = %s AND class_date = %s
+                 AND start_time = %s AND course_code = %s
+               LIMIT 1""",
+            (erp_id, class_date, start_time, course_code),
+        )
+        if rows:
+            return True
+    except Exception:
+        # Fail open (send) rather than silently drop a reminder because the
+        # dedup lookup failed -- same choice _record_sent makes on its side.
+        logger.warning("notification_log dedup lookup failed; sending anyway.", exc_info=True)
+    return False  # we're first — go ahead and send
 
 
 def _record_sent(erp_id: str, class_date: datetime.date, start_time: str, course_code: str) -> None:
@@ -106,7 +131,9 @@ def run_scheduler_tick(now: datetime.datetime | None = None) -> int:
     """One tick: find every student with an active subscription who has a
     lecture/lab starting in REMINDER_MINUTES_BEFORE minutes, and notify
     them. Returns the number of notifications sent (for logging/tests)."""
-    now = now or datetime.datetime.now()
+    # IST, not the server's local clock: timetable times are IST wall-clock
+    # and the container runs in UTC (see service.find_slots_starting_in).
+    now = now or datetime.datetime.now(service._IST)
     sent_count = 0
 
     # BUG-04 fix: the scheduler runs every minute with no day-of-week guard.

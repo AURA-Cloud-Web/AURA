@@ -13,14 +13,24 @@ const PUBLIC_API_PATHS = ["/api/chat", "/api/documents", "/api/memory"]
 const PUBLIC_FILE =
   /\.(?:svg|png|jpg|jpeg|gif|webp|ico|json|webmanifest|js|css|map|txt|woff2?)$/i
 
+/** Exact match or a path-segment boundary — never a bare string prefix. */
+const matchesPath = (pathname: string, base: string) =>
+  pathname === base || pathname.startsWith(`${base}/`)
+
 export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl
 
+  // The "looks like a static file" shortcut must not apply to API routes: it is
+  // a suffix test on the whole path, and an [id]-style segment happily matches
+  // "5.json", so `/api/admin/bindings/5.json` would otherwise skip this gate.
+  // (Every handler also authenticates for itself; this keeps the gate honest.)
+  const isApi = matchesPath(pathname, "/api")
+
   // Static assets and NextAuth internals — never need a session check.
   if (
-    PUBLIC_FILE.test(pathname) ||
-    ALWAYS_PUBLIC_PATHS.some((p) => pathname.startsWith(p)) ||
-    PUBLIC_API_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`))
+    (!isApi && PUBLIC_FILE.test(pathname)) ||
+    ALWAYS_PUBLIC_PATHS.some((p) => matchesPath(pathname, p)) ||
+    PUBLIC_API_PATHS.some((p) => matchesPath(pathname, p))
   ) {
     return NextResponse.next()
   }

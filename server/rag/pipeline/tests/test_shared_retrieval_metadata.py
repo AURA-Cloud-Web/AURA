@@ -24,7 +24,7 @@ def test_startup_metadata_sharing_is_opt_in_and_preserves_entity_access(monkeypa
     ]
     path.write_text(json.dumps(records), encoding="utf-8")
     (vectors / "entity_index.json").write_text(json.dumps({"faculty_name": {"Test Faculty": ["a", "b"]}}))
-    monkeypatch.setattr(module, "__file__", str(directory / "retrieval/retrieval_pipeline.py"))
+    monkeypatch.setenv("AURA_RETRIEVAL_ARTIFACT_DIR", str(vectors))
     monkeypatch.setenv("AURA_SHARE_RETRIEVAL_METADATA", str(share).lower())
     monkeypatch.setattr(module, "Retriever", lambda: SimpleNamespace(bm25=BM25Retriever(str(path))))
     monkeypatch.setattr(module, "Reranker", Mock())
