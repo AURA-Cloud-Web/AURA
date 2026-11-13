@@ -54,6 +54,8 @@ def test_baseline_workflow_requires_approval_and_verified_ingestion_artifact():
     assert approval["env"]["SMOKE_ONLY"] == "${{ inputs.smoke_only }}"
     assert job["env"]["GROQ_MODEL"] == "openai/gpt-oss-120b"
     assert job["env"]["AURA_UNICODE_CITATIONS"] == "true"
+    assert job["env"]["AURA_UNIFIED_PLANNER"] == "true"
+    assert job["env"]["RERANKER_MODE"] == "pinecone"
     download = next(step for step in steps if step.get("uses") == "actions/download-artifact@v4")
     assert download["with"]["name"] == "ingested-corpus"
     assert download["with"]["run-id"] == "${{ inputs.ingestion_run_id }}"

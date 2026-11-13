@@ -77,6 +77,8 @@ jobs:
           server/rag/pipeline/tests/test_answer_generator_budget.py
           server/rag/pipeline/tests/test_generator_multi_question.py
           server/tests/test_launch_evidence.py server/tests/test_launch_pacing.py
+          server/tests/test_bundle_authorization.py server/tests/test_retrieval_manifest.py
+          server/rag/pipeline/tests/test_folder_planner.py
       - name: Preview evaluation budget without provider calls
         run: python server/rag/eval/launch_baseline.py --output /tmp/evaluation-preview.json
   baseline:
@@ -92,7 +94,8 @@ jobs:
       PINECONE_INDEX: aura
       PINECONE_EMBED_MODEL: llama-text-embed-v2
       PINECONE_EMBED_DIMENSION: "768"
-      RERANKER_MODE: "off"
+      RERANKER_MODE: "pinecone"
+      AURA_UNIFIED_PLANNER: "true"
       SPEECH_PROVIDER: groq
       AURA_SHARE_RETRIEVAL_METADATA: "true"
       AURA_COMPACT_BM25: "true"

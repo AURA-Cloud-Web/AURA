@@ -71,9 +71,15 @@ def prepare(chunks_path, output_dir, coverage=None):
     if list(output_dir.glob("*.npy")):
         raise ValueError("Memory fixture must not contain embeddings")
     metadata = output_dir / "metadata.json"
-    metadata.write_text(json.dumps(chunks, ensure_ascii=False), encoding="utf-8")
-    from pipeline.ingestion.build_entity_index import build_entity_index
-    build_entity_index(metadata, output_dir / "entity_index.json")
+    if chunks_path.resolve() == metadata.resolve() and (output_dir / "manifest.json").is_file():
+        from pipeline.retrieval.artifacts import validate_bundle
+        names = ("manifest.json", "metadata.json", "entity_index.json")
+        stamp = tuple((output_dir / name).stat().st_mtime_ns for name in names)
+        validate_bundle(str(output_dir), stamp)
+    else:
+        metadata.write_text(json.dumps(chunks, ensure_ascii=False), encoding="utf-8")
+        from pipeline.ingestion.build_entity_index import build_entity_index
+        build_entity_index(metadata, output_dir / "entity_index.json")
     report = {"chunks": len(chunks), "embedding_calls": 0,
               "source_files": len({c.get("relative_path") or c.get("path") for c in chunks})}
     if coverage:

@@ -7,7 +7,7 @@ on:
       check:
         description: Manual verification suite
         type: choice
-        options: [phase1, corpus, baseline, index-setup]
+        options: [phase1, corpus, baseline, index-setup, integration]
         default: phase1
       corpus_dry_run:
         description: Stop before corpus embedding and upload
@@ -59,7 +59,7 @@ permissions:
 
 jobs:
   render-memory:
-    if: github.event_name == 'workflow_dispatch' && (inputs.check == 'phase1' || inputs.check == '')
+    if: github.event_name == 'workflow_dispatch' && (inputs.check == 'phase1' || inputs.check == 'integration' || inputs.check == '')
     uses: ./.github/workflows/render-memory.yml
 
   index-setup:
@@ -83,7 +83,7 @@ jobs:
       PINECONE_INDEX_HOST: ${{ inputs.corpus_dry_run == false && secrets.PINECONE_INDEX_HOST || '' }}
 
   baseline:
-    if: github.event_name == 'workflow_dispatch' && inputs.check == 'baseline'
+    if: github.event_name == 'workflow_dispatch' && (inputs.check == 'baseline' || inputs.check == 'integration')
     permissions:
       contents: read
       actions: read
@@ -139,7 +139,7 @@ jobs:
           PYTHON_DOTENV_DISABLED: "1"
 
   frontend:
-    if: github.event_name != 'workflow_dispatch'
+    if: github.event_name != 'workflow_dispatch' || inputs.check == 'integration'
     name: Frontend (lint · types · test)
     runs-on: ubuntu-latest
     defaults:
@@ -181,7 +181,7 @@ jobs:
           NEXT_TELEMETRY_DISABLED: "1"
 
   backend:
-    if: github.event_name != 'workflow_dispatch'
+    if: github.event_name != 'workflow_dispatch' || inputs.check == 'integration'
     name: Backend (pytest)
     runs-on: ubuntu-latest
     defaults:

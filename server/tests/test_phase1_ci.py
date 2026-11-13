@@ -141,10 +141,32 @@ def test_existing_ci_workflow_can_dispatch_phase1_from_feature_branch():
     assert "workflow_dispatch" in workflow.get("on", workflow.get(True))
     jobs = workflow["jobs"]
     assert jobs["render-memory"]["uses"] == "./.github/workflows/render-memory.yml"
-    assert jobs["render-memory"]["if"] == "github.event_name == 'workflow_dispatch' && (inputs.check == 'phase1' || inputs.check == '')"
+    assert jobs["render-memory"]["if"] == "github.event_name == 'workflow_dispatch' && (inputs.check == 'phase1' || inputs.check == 'integration' || inputs.check == '')"
     assert "fresh-database" in jobs
     for name in ("frontend", "backend"):
-        assert jobs[name]["if"] == "github.event_name != 'workflow_dispatch'"
+        assert jobs[name]["if"] == "github.event_name != 'workflow_dispatch' || inputs.check == 'integration'"
+
+
+def test_memory_preparation_preserves_sealed_artifact_bytes(tmp_path):
+    import hashlib
+    output = tmp_path / "vectors"
+    output.mkdir()
+    chunks = [{"chunk_id": "one", "text": "A public fact"}]
+    (output / "metadata.json").write_text(json.dumps(chunks, indent=2))
+    (output / "entity_index.json").write_text('{}\n')
+    hashes = {name: hashlib.sha256((output / name).read_bytes()).hexdigest()
+              for name in ("metadata.json", "entity_index.json")}
+    (output / "manifest.json").write_text(json.dumps({"sha256": hashes}))
+    load_script("prepare_memory_metadata").prepare(output / "metadata.json", output)
+    assert all(hashlib.sha256((output / name).read_bytes()).hexdigest() == digest for name, digest in hashes.items())
+
+
+def test_memory_probe_opts_into_unified_query_without_credentials():
+    workflow = yaml.safe_load((ROOT / '.github/workflows/render-memory.yml').read_text())
+    steps = workflow['jobs']['memory']['steps']
+    command = next(s['run'] for s in steps if s.get('name') == 'Force pipeline startup under Render free limits')
+    assert '-e AURA_UNIFIED_PLANNER=true' in command
+    assert 'secrets.' not in json.dumps(workflow)
 
 
 def test_memory_check_uses_committed_ingestion_without_overwriting_it_from_sources():

@@ -45,6 +45,7 @@ jobs:
           server/tests/test_lite_import.py server/tests/test_phase1_ci.py
           server/tests/test_render_image.py server/tests/test_document_access.py
           server/tests/test_ingested_corpus.py
+          server/tests/test_retrieval_manifest.py
           server/rag/pipeline/tests/test_free_models.py
           server/rag/pipeline/tests/test_free_deploy.py
           server/rag/pipeline/tests/test_shared_retrieval_metadata.py
@@ -77,7 +78,7 @@ jobs:
             -e PYTHON_DOTENV_DISABLED=1 -e LANGSMITH_TRACING=false \
             -e LANGCHAIN_TRACING_V2=false \
             -e PINECONE_EMBED_MODEL=llama-text-embed-v2 -e PINECONE_EMBED_DIMENSION=768 \
-            -e AURA_CORPUS_VERSION=1 \
+            -e AURA_CORPUS_VERSION=1 -e AURA_UNIFIED_PLANNER=true \
             --entrypoint python aura-memory-test /tmp/render_memory_probe.py /tmp/memory.json
       - name: Collect memory report and failure diagnostics
         if: always()
