@@ -312,7 +312,7 @@ class AuraChatGraph:
         graph.add_node("generate", self._n_generate)
 
         graph.add_node("plan_turn", self._n_plan_turn)
-        graph.set_entry_point("plan_turn" if os.getenv("AURA_UNIFIED_PLANNER", "true").lower() == "true" else "safety_guardrail")
+        graph.set_entry_point("plan_turn" if os.getenv("AURA_UNIFIED_PLANNER", "false").lower() == "true" else "safety_guardrail")
         def after_plan(state):
             if state.get("result") is not None:
                 return END
@@ -351,6 +351,10 @@ class AuraChatGraph:
         try:
             plan = self.pipeline.planner.plan_turn(state["query"], state.get("history"), state.get("summary"))
         except Exception:
+            if self.wellness._fallback_check(state["query"]):
+                state["result"] = {"answer": self.wellness.get_response(), "sources": [],
+                                   "is_guardrail": True, "status": "flagged"}
+                return state
             state["result"] = {"answer": "I couldn't resolve that question reliably. Please restate the subject and try again.",
                                "sources": [], "status": "failed", "failure_stage": "planning"}
             return state
@@ -1553,7 +1557,7 @@ class AuraChatGraph:
             }
             from pipeline.observability import trace_request
             from pipeline.model_call_budget import model_call_budget
-            with trace_request(), model_call_budget(2 if os.getenv("AURA_UNIFIED_PLANNER", "true").lower() == "true" else None):
+            with trace_request(), model_call_budget(2 if os.getenv("AURA_UNIFIED_PLANNER", "false").lower() == "true" else None):
                 final_state = self._graph.invoke(initial_state)
             result = final_state.get("result")
             if result is None:

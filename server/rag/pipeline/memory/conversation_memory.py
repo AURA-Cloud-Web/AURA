@@ -326,7 +326,7 @@ class ConversationMemory:
         return (f"{prior}\n\nEarlier user questions: {note}").strip()
 
     def _default_summariser(self, prior: str, older: "list[Turn]") -> str:
-        if os.getenv("AURA_UNIFIED_PLANNER", "true").lower() == "true":
+        if os.getenv("AURA_UNIFIED_PLANNER", "false").lower() == "true":
             # Extractive compaction avoids a hidden third completion before routing.
             limit = self.summary_max_tokens * 3
             # Keep prior subject hints and recent questions ahead of verbose

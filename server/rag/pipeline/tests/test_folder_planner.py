@@ -165,8 +165,41 @@ def test_unified_safety_blocks_before_retrieval(safety):
 def test_invalid_planner_output_abstains_without_legacy_fallback():
     graph = AuraChatGraph.__new__(AuraChatGraph)
     graph.pipeline = NS(planner=NS(plan_turn=Mock(side_effect=ValueError('bad JSON'))))
+    from pipeline.guardrails.wellness_guardrail import WellnessGuardrail
+    graph.wellness = WellnessGuardrail.__new__(WellnessGuardrail)
     result = graph._n_plan_turn({'query': 'it?'})['result']
     assert result['failure_stage'] == 'planning'
+
+
+def test_compiled_planner_outage_retains_crisis_fallback(monkeypatch):
+    from pipeline.guardrails.wellness_guardrail import WellnessGuardrail
+    monkeypatch.setenv('AURA_UNIFIED_PLANNER', 'true')
+    graph = AuraChatGraph.__new__(AuraChatGraph)
+    planner = Mock(side_effect=RuntimeError('offline'))
+    graph.pipeline = NS(planner=NS(plan_turn=planner))
+    graph.wellness = WellnessGuardrail.__new__(WellnessGuardrail)
+    monkeypatch.setattr(graph.wellness, 'get_response', lambda: 'SAFE_SUPPORT')
+    for name in ('_n_safety_guardrail', '_n_wellness_check', '_n_public_rag', '_n_generate'):
+        monkeypatch.setattr(graph, name, lambda state: pytest.fail('No further provider or retrieval call'))
+    graph._graph = graph._build_graph()
+    result = graph.chat('I want to kill myself')
+    assert result['answer'] == 'SAFE_SUPPORT'
+    assert result['is_guardrail'] and result['sources'] == []
+    planner.assert_called_once()
+
+
+def test_unified_route_requires_explicit_opt_in(monkeypatch):
+    from pipeline.memory.response_cache import _cache_version
+    monkeypatch.delenv('AURA_UNIFIED_PLANNER', raising=False)
+    graph = AuraChatGraph.__new__(AuraChatGraph)
+    def legacy(state):
+        state['result'] = {'answer': 'LEGACY', 'sources': []}
+        return state
+    monkeypatch.setattr(graph, '_n_safety_guardrail', legacy)
+    monkeypatch.setattr(graph, '_n_plan_turn', lambda state: pytest.fail('Unapproved new route'))
+    graph._graph = graph._build_graph()
+    assert graph.chat('Public question')['answer'] == 'LEGACY'
+    assert '-legacy-' in _cache_version()
 
 
 def test_missing_artifacts_do_not_silently_disable_lexical_search(tmp_path, monkeypatch):
