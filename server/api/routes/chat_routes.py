@@ -23,6 +23,7 @@ from api.schemas import ChatRequest
 from pipeline.exceptions import ContextLengthExceeded, RAGPipelineError
 from pipeline.memory.conversation_memory import get_conversation_memory, _truncate_tokens
 from pipeline.memory.user_memory import get_user_memory_store
+from pipeline.memory.history_hygiene import is_failed_reply
 from pipeline.memory.response_cache import get_response_cache
 from pipeline.llm_context import UserLLMKeys, bind_user_keys, reset_user_keys
 from pipeline.rate_limiter import QuotaExceeded, daily_limit, enforce_quota, _day_start
@@ -233,13 +234,28 @@ def _summary_for_generation(user_memory: str, thread_summary: str) -> str:
     user_memory_tokens = _env_int("AURA_USER_MEMORY_TOKENS", 400)
 
     parts = []
-    if user_memory:
+    if user_memory and _inject_user_memory():
         user_memory = _truncate_tokens(user_memory, user_memory_tokens)
         if user_memory:
             parts.append("Persistent User Memory\n" + user_memory)
     if thread_summary:
         parts.append("Current Thread Summary\n" + thread_summary)
     return "\n\n".join(parts)
+
+
+def _inject_user_memory() -> bool:
+    return os.getenv("AURA_INJECT_USER_MEMORY", "false").strip().lower() == "true"
+
+
+def _capture_success(store, identity: dict, request, memory, result) -> None:
+    if not isinstance(result, dict) or "error" in result or result.get("is_personal_data"):
+        return
+    answer = str(result.get("answer") or "")
+    if not answer.strip() or is_failed_reply(answer):
+        return
+    capture = _conversation_capture(memory.summary, memory.history, request.question)
+    if capture:
+        store.merge(identity, capture, thread_id=request.threadId)
 
 
 @router.post("/chat")
@@ -353,9 +369,8 @@ def _ask_with_memory_inner(request, identity, history, display_profile, request_
     mem_result = get_conversation_memory().prepare(request.summary, history)
     user_memory_store = get_user_memory_store()
     identity_dict = identity.as_dict()
-    # Inject the OTHER conversations' memory; this thread is already represented
-    # by its own summary + verbatim tail, so exclude it to avoid duplication.
-    user_memory = user_memory_store.get(identity_dict, exclude_thread=request.threadId)
+    user_memory = (user_memory_store.get(identity_dict, exclude_thread=request.threadId)
+                   if _inject_user_memory() else "")
     result = get_aura().ask(
         question=request.question,
         history=mem_result.history,
@@ -364,11 +379,7 @@ def _ask_with_memory_inner(request, identity, history, display_profile, request_
         summary=_summary_for_generation(user_memory, mem_result.summary),
         request_context=request_context,
     )
-    # Persist EVERY conversation (not just compacted ones), keyed by thread id so
-    # this chat's block updates in place across turns. Guests no-op in the store.
-    capture = _conversation_capture(mem_result.summary, mem_result.history, request.question)
-    if capture:
-        user_memory_store.merge(identity_dict, capture, thread_id=request.threadId)
+    _capture_success(user_memory_store, identity_dict, request, mem_result, result)
     result = dict(result) if isinstance(result, dict) else {"answer": str(result)}
     result["memory"] = {
         "summary": mem_result.summary,
@@ -481,7 +492,8 @@ async def chat_stream(
             loop.call_soon_threadsafe(events.put_nowait, ("summary", mem_result))
             user_memory_store = get_user_memory_store()
             identity_dict = identity.as_dict()
-            user_memory = user_memory_store.get(identity_dict, exclude_thread=body.threadId)
+            user_memory = (user_memory_store.get(identity_dict, exclude_thread=body.threadId)
+                           if _inject_user_memory() else "")
             result = get_aura().ask(
                 question=body.question,
                 history=mem_result.history,
@@ -492,10 +504,7 @@ async def chat_stream(
                 summary=_summary_for_generation(user_memory, mem_result.summary),
                 request_context=request_context,
             )
-            # Persist every conversation, keyed by thread id (see _ask_with_memory).
-            capture = _conversation_capture(mem_result.summary, mem_result.history, body.question)
-            if capture:
-                user_memory_store.merge(identity_dict, capture, thread_id=body.threadId)
+            _capture_success(user_memory_store, identity_dict, body, mem_result, result)
         except Exception as exc:  # e.g. AURA init failure — never kill the stream silently
             # The exception itself, not str(exc): the consumer needs the object
             # to attribute a context overflow, whose marker often lives on the

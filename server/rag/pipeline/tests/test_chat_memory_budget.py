@@ -12,6 +12,7 @@ class _FakeConversationMemory:
 
 
 def test_persistent_memory_has_dedicated_generation_budget(monkeypatch):
+    monkeypatch.setenv("AURA_INJECT_USER_MEMORY", "true")
     monkeypatch.setenv("AURA_USER_MEMORY_TOKENS", "1")
     monkeypatch.setattr(chat_routes, "get_conversation_memory", _FakeConversationMemory)
 

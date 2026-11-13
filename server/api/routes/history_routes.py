@@ -17,6 +17,7 @@ class HistoryMessage(BaseModel):
     content: str = Field(max_length=20_000)
     timestamp: FiniteFloat | None = None
     is_personal_data: bool = False
+    is_error: bool = False
     citations: list[dict] | None = Field(default=None, max_length=50)
     calendar_action: dict | None = None
 

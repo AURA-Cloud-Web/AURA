@@ -11,7 +11,7 @@ Each block is a self-contained per-conversation capture, which is exactly the
 granularity Phase 2 (semantic recall over Qdrant) will embed: one point per
 thread block, namespaced per user.
 
-LangGraph backed by SQLite is the default durable store. Redis and process
+Postgres is the default durable store. Redis and process
 memory remain explicit compatibility options via AURA_MEMORY_BACKEND.
 """
 
@@ -329,12 +329,12 @@ def _env_int(name: str, default: int) -> int:
 
 
 def _build_store() -> UserMemoryStore:
-    backend = os.getenv("AURA_MEMORY_BACKEND", "langgraph").lower()
-    if backend == "langgraph":
-        from pipeline.memory.langgraph_memory import LangGraphUserMemoryStore
-        return LangGraphUserMemoryStore()
+    backend = os.getenv("AURA_MEMORY_BACKEND", "postgres").strip().lower()
+    if backend == "postgres":
+        from pipeline.memory.postgres_memory import PostgresUserMemoryStore
+        return PostgresUserMemoryStore()
     if backend not in {"redis", "memory"}:
-        raise ValueError("AURA_MEMORY_BACKEND must be langgraph, redis, or memory")
+        raise ValueError("AURA_MEMORY_BACKEND must be postgres, redis, or memory")
     redis_url = os.environ.get("REDIS_URL", "").strip()
     if backend == "redis" and redis_url:
         return RedisUserMemoryStore(redis_url)

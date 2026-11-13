@@ -42,7 +42,8 @@ def test_system_prompt_fits_its_token_reserve():
     assert TokenBudget.from_env(discover=False).estimate_tokens(SYSTEM_PROMPT) <= reserve * 1.2
 
 
-def test_history_trims_long_assistant_turns_and_date_notes():
+def test_history_trims_long_assistant_turns_and_date_notes(monkeypatch):
+    monkeypatch.setenv("AURA_HISTORY_ASSISTANT_CHARS", "600")
     long_answer = "The fee is 1,85,000. " * 80 + "\n\nData period: Academic Year 2025-2026."
     msgs = history_messages([
         {"role": "user", "content": "What is the fee?"},

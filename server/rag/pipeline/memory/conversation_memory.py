@@ -22,6 +22,7 @@ import os
 import re
 from dataclasses import dataclass
 from typing import Callable, Optional
+from pipeline.memory.history_hygiene import safe_history
 
 Turn = dict  # {"role": str, "content": str}
 Summariser = Callable[[str, "list[Turn]"], str]
@@ -145,10 +146,13 @@ class MemoryResult:
 
 class ConversationMemory:
     def __init__(self, summariser: Optional[Summariser] = None):
-        # Share precedence and the hosted-model fallback with generation;
-        # disable network discovery while preparing conversation memory.
-        from pipeline.token_budget import TokenBudget
-        self.model_context_tokens = TokenBudget._resolve_max_model_len(discover=False)
+        # Match TokenBudget without importing its HTTP/provider dependencies:
+        # memory budgeting must work offline before inference is initialised.
+        self.model_context_tokens = next(
+            (value for name in ("AURA_MAX_MODEL_LEN", "MAX_MODEL_LEN")
+             if (value := _env_int(name, 0)) > 0),
+            32768,
+        )
         self.reserved_answer = _env_int("AURA_MAX_ANSWER_TOKENS", 1024)
         self.reserved_context = _env_int("AURA_MAX_CONTEXT_TOKENS", 3000)
         # The system prompt (answer_generator.SYSTEM_PROMPT) is a large, static
@@ -218,6 +222,13 @@ class ConversationMemory:
         return max(self._raw_budget, self.summary_max_tokens + 256)
 
     def prepare(self, summary: Optional[str], history: Optional["list[Turn]"]) -> MemoryResult:
+        clean, positions = safe_history(history)
+        result = self._prepare(summary, clean)
+        if result.folded_turns:
+            result.folded_turns = positions[result.folded_turns - 1] + 1
+        return result
+
+    def _prepare(self, summary: Optional[str], history: "list[Turn]") -> MemoryResult:
         summary = (summary or "").strip()
         history = [t for t in (history or []) if t.get("content")]
 

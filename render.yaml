@@ -24,6 +24,14 @@ services:
     envVars:
       - key: ENV
         value: production
+      - key: AURA_MEMORY_BACKEND
+        value: postgres
+      - key: AURA_INJECT_USER_MEMORY
+        value: "false"
+      - key: AUTH_DB_POOL_MIN
+        value: "1"
+      - key: AUTH_DB_POOL_MAX
+        value: "3"
       # Must equal the Pinecone index dimension.
       - key: PINECONE_EMBED_MODEL
         value: llama-text-embed-v2

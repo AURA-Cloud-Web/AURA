@@ -17,18 +17,20 @@ _pool: Optional[psycopg2.pool.ThreadedConnectionPool] = None
 # racing to open several ThreadedConnectionPools (each eagerly opening
 # `minconn` live connections) against the same DB at once. Double-checked
 # locking, same pattern as api/deps.py::get_aura(). Pool size is now
-# env-tunable (defaults unchanged) so it can be scaled with traffic without
+# env-tunable so it can be scaled with traffic without
 # a code change, consistent with every other capacity knob in this codebase.
 _pool_lock = threading.Lock()
-AUTH_DB_POOL_MIN = int(os.environ.get("AUTH_DB_POOL_MIN", "2"))
-AUTH_DB_POOL_MAX = int(os.environ.get("AUTH_DB_POOL_MAX", "10"))
+AUTH_DB_POOL_MIN = int(os.environ.get("AUTH_DB_POOL_MIN", "1"))
+AUTH_DB_POOL_MAX = int(os.environ.get("AUTH_DB_POOL_MAX", "3"))
+_checkout_slots = threading.BoundedSemaphore(AUTH_DB_POOL_MAX)
+_POOL_WAIT_SECONDS = 10
 
 # Fix DB-RETRY: query()/execute() previously had zero retry tolerance — any
 # transient connection-level hiccup (pool momentarily exhausted, a stale
 # connection dropped by the server) raised immediately. Personal-data
 # queries chain several sequential DB round trips per request
 # (get_student_profile, access-gate lookups, audit_log) through this same
-# small 10-connection pool, so they hit this far more often than pure-RAG
+# small connection pool, so they hit this far more often than pure-RAG
 # queries (which mostly go to Qdrant, not Postgres) — surfacing as the
 # generic, unhelpful "Sorry, I encountered an error while generating a
 # response" message specifically on personal questions. A couple of quick
@@ -89,7 +91,15 @@ def get_conn():
     # Context manager that checks out a connection from the pool,
     # commits on clean exit, rolls back on exception, returns to pool.
     p = pool()
-    conn = p.getconn()
+    # psycopg2 rejects excess borrowers immediately; queue short transactions
+    # so a burst of chats shares the bounded pool without opening more sockets.
+    if not _checkout_slots.acquire(timeout=_POOL_WAIT_SECONDS):
+        raise psycopg2.pool.PoolError("Timed out waiting for a database connection")
+    try:
+        conn = p.getconn()
+    except Exception:
+        _checkout_slots.release()
+        raise
     discard = False
     try:
         yield conn
@@ -104,10 +114,13 @@ def get_conn():
             discard = True
         raise
     finally:
-        if discard:
-            p.putconn(conn, close=True)
-        else:
-            p.putconn(conn)
+        try:
+            if discard:
+                p.putconn(conn, close=True)
+            else:
+                p.putconn(conn)
+        finally:
+            _checkout_slots.release()
 
 
 def query(sql: str, params: tuple = ()) -> list[dict]:

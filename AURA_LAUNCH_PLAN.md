@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | **PR #5 consolidates Parth's integration and all Phase 2 quality work; final merge permission is still required.** Phase 2 meets its revised partial-diagnostic exit. One planned full 180-turn release evaluation remains at P7-8, before launch; full quality is unmeasured. Focused checks continue per phase |
+| Status | **Phase 3 implementation is on `codex/Madhav-phase3-memory`, with local offline/database checks recorded below.** PR #5 consolidates Parth's integration and Phase 2; final merge permission is still required. One planned full 180-turn release evaluation remains at P7-8, before launch; full quality is unmeasured |
 | Code analysed | `main` at `18b4596`, plus Parth's unmerged `origin/parth/uploaded-rag-fixes` (`6d64212`) |
 | Written | 2026-11-09 |
 | Audience | Any developer or AI coding agent, with no earlier context |
@@ -420,6 +420,8 @@ If P1-5 fails, try in order:
 | P3-7 | Set `AUTH_DB_POOL_MIN=1`, `AUTH_DB_POOL_MAX=3` | Stable under 20 simultaneous chats |
 
 **Exit:** a 10-turn conversation keeps context, including after a backend restart.
+
+**Implementation checkpoint — 2026-11-14:** P3-1 through P3-7 are implemented on `codex/Madhav-phase3-memory`, based on consolidated Phase 2 commit `c4df525`. The owner explicitly approved cross-domain changes, deployment memory/pool settings and SQLite removal. Local checks passed: 194 focused backend tests, one fresh-database migration test (all migrations twice, with both API roles), 44 frontend tests, TypeScript and ESLint (zero errors; two existing dashboard warnings). Ten exchanges retain their summary/tail after a fresh backend process reads Postgres; 20 concurrent persistence clients share at most three connections. These are deterministic tests with fake inference, not a hosted answer-quality or production chat-load measurement. See [Phase 3 implementation report](reports/phase3/SESSION_REPORT.md). Deployment/migration activation, live model follow-up checks and the P7-8 evaluation remain unrun. The owner subsequently requested a Phase 3 PR with engineering decisions documented; its review depends on the still-open PR #5. Merging and production activation remain separate steps.
 
 ### Phase 4: LangGraph, LLM budget and user keys
 
