@@ -13,9 +13,11 @@ def artifact_dir():
 @lru_cache(maxsize=4)
 def validate_bundle(directory, stamp):
     root = Path(directory)
-    manifest = json.loads((root / 'manifest.json').read_text())
+    manifest = json.loads((root / 'manifest.json').read_text(encoding='utf-8'))
     for name in ('metadata.json', 'entity_index.json'):
-        if hashlib.sha256((root / name).read_bytes()).hexdigest() != manifest['sha256'][name]:
+        with (root / name).open('rb') as handle:
+            digest = hashlib.file_digest(handle, 'sha256').hexdigest()
+        if digest != manifest['sha256'][name]:
             raise ValueError(f'Retrieval artifact checksum mismatch: {name}')
     return manifest
 
