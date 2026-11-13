@@ -7,19 +7,125 @@
   "max_scheduled_turns_per_dispatch": 6,
   "model": "openai/gpt-oss-120b",
   "reranker_mode": "pinecone",
-  "approval_excludes": ["re-ingestion", "deployment activation", "merging"],
-  "status": "in_progress",
-  "last_checkpoint_run_id": null,
-  "completed_chat_turns_verified": null,
+  "approval_excludes": [
+    "re-ingestion",
+    "deployment activation",
+    "merging"
+  ],
+  "status": "deferred_by_owner",
+  "last_checkpoint_run_id": "43473863414",
+  "completed_chat_turns_verified": 10,
   "runs": [
     {
       "run_id": "43471875880",
       "url": "https://github.com/ParthAgrawal-07/AURA/actions/runs/43471875880",
       "resume_run_id": null,
-      "status": "in_progress",
+      "status": "completed",
+      "offline_tests_passed": 264,
+      "database_scenarios_passed": 4,
+      "workflow_conclusion": "success",
+      "completed_total": 5,
+      "batch_completed": 5,
+      "batch_attempted": 6,
+      "pause_reason": "token_reservation_limit",
+      "reservation_refusals": [
+        {
+          "estimated_tokens": 4594,
+          "limit": 3630,
+          "reason": "batch_budget"
+        }
+      ],
+      "checkpoint_sha256": "6e8ffea9393713252834ad035e2a9f82ea3be2d6f377d82272a4916e173d72eb"
+    },
+    {
+      "run_id": "43473863414",
+      "url": "https://github.com/ParthAgrawal-07/AURA/actions/runs/43473863414",
+      "resume_run_id": "43471875880",
+      "status": "completed",
+      "workflow_conclusion": "success",
+      "completed_total": 10,
+      "batch_completed": 5,
+      "batch_attempted": 6,
+      "pause_reason": "token_reservation_limit",
+      "reservation_refusals": [
+        {
+          "estimated_tokens": 5009,
+          "limit": 3114,
+          "reason": "batch_budget"
+        }
+      ],
+      "observed_groq_429s": 0,
+      "checkpoint_sha256": "9617c7d04200b1557cd6120611edc585b6b078309db3a0085a951957b8c5abf7",
+      "reported_tokens": 17050,
       "offline_tests_passed": 264,
       "database_scenarios_passed": 4
     }
   ],
-  "phase_2_complete": false
+  "phase_2_complete": false,
+  "baseline_run_id": "ddcc57cc5d59",
+  "fixture_sha256": "09e26d15c8a33f69216eaf167e1f62f6e3877f61caab59e9dbbed3099b0f4803",
+  "configuration_signature": "8429bf860654221c9d62c348cab4612fcd8cbbeb8827fac07323d009eac005f1",
+  "quality_findings": [
+    {
+      "group": "single-03",
+      "repeat": 0,
+      "turn": 0,
+      "finding": "Both travel estimates are supported, but the answer dates contact information to 2001 and the campus description to 2026 without source support for those document dates.",
+      "evidence": "Saved generation context labels contact rule_year=2001 and About Us rule_year=2026. The contact body says Established: 2001 and scraped_date=2026-08-06; it does not date the travel estimate to 2001.",
+      "fix_during_baseline": false,
+      "code_verification": "resolve_document_academic_year returns (2001, None) from this document body; ContextBuilder falls back to document_year as rule_year. No source or inference code was changed."
+    },
+    {
+      "group": "single-09",
+      "repeat": 0,
+      "turn": 0,
+      "finding": "The expected course is returned and two source tables do contain different credit values, but the answer calls both a 2026 rule year without establishing academic applicability.",
+      "source_evidence": [
+        "data/academics/programs_of_study/undergraduate_programs/btech_ict.md:226 (3 credits)",
+        "data/academics/programs_of_study/undergraduate_programs/btech_ict_curriculum_syllabus.md:92 (2 credits)"
+      ],
+      "fix_during_baseline": false
+    }
+  ],
+  "provider_totals_so_far": {
+    "prompt_tokens": 31566,
+    "completion_tokens": 2065,
+    "total_tokens": 33631,
+    "successful_groq_responses": 22,
+    "observed_groq_429s": 0,
+    "reservation_refusals": 2
+  },
+  "owner_decision": "Finish the current batch, save the checkpoint, and defer the remaining full baseline",
+  "owner_decision_date_ist": "2026-11-13",
+  "automatic_continuation_enabled": false,
+  "further_provider_runs_require_owner_instruction": true,
+  "full_baseline_complete": false,
+  "checkpoint": {
+    "path": "reports/phase2/baseline-checkpoint.json.gz",
+    "compression": "gzip",
+    "raw_sha256": "9617c7d04200b1557cd6120611edc585b6b078309db3a0085a951957b8c5abf7",
+    "raw_bytes": 582394,
+    "compressed_sha256": "2f2fc6680917cdeda42254a1641f9d68a2e443708d3be582293b2d52c7bfac94",
+    "compressed_bytes": 96868,
+    "completed_turns": 10,
+    "records_including_failed_attempts": 12,
+    "next_scheduled_turn": {
+      "repeat": 0,
+      "group": "single-11",
+      "turn": 0
+    },
+    "resume_limitation": "Existing Actions continuation downloads the seven-day run artifact. Resume only under an owner instruction and matching fixture/configuration; code/config changes require a new baseline."
+  },
+  "raw_partial_scores": {
+    "lexical_correct": 5,
+    "scored": 10,
+    "answer_accuracy": 0.5,
+    "expected_source_hits": 6,
+    "source_hit_rate": 0.6,
+    "consistency_measured": false,
+    "conversations_tested": 0,
+    "abstention_cases_tested": 0,
+    "repeats_completed": 0,
+    "limitation": "First ten standalone public questions only; known lexical/source-matching limitations remain. Not a broad quality or launch verdict."
+  }
 }
