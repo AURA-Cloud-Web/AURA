@@ -12,7 +12,7 @@
     "deployment activation",
     "merging"
   ],
-  "status": "deferred_by_owner",
+  "status": "deferred_to_release_evaluation",
   "last_checkpoint_run_id": "43473863414",
   "completed_chat_turns_verified": 10,
   "runs": [
@@ -61,7 +61,7 @@
       "database_scenarios_passed": 4
     }
   ],
-  "phase_2_complete": false,
+  "phase_2_complete": true,
   "baseline_run_id": "ddcc57cc5d59",
   "fixture_sha256": "09e26d15c8a33f69216eaf167e1f62f6e3877f61caab59e9dbbed3099b0f4803",
   "configuration_signature": "8429bf860654221c9d62c348cab4612fcd8cbbeb8827fac07323d009eac005f1",
@@ -95,7 +95,7 @@
     "observed_groq_429s": 0,
     "reservation_refusals": 2
   },
-  "owner_decision": "Finish the current batch, save the checkpoint, and defer the remaining full baseline",
+  "owner_decision": "Use the saved partial diagnostics for Phase 2 progression; schedule one planned full evaluation at the end of implementation before launch",
   "owner_decision_date_ist": "2026-11-13",
   "automatic_continuation_enabled": false,
   "further_provider_runs_require_owner_instruction": true,
@@ -127,5 +127,19 @@
     "abstention_cases_tested": 0,
     "repeats_completed": 0,
     "limitation": "First ten standalone public questions only; known lexical/source-matching limitations remain. Not a broad quality or launch verdict."
+  },
+  "phase_2_completion_basis": "Revised owner-approved exit: corpus/index verified and partial diagnostics saved/reviewed; the full evaluation moved from P2-7 to P7-8",
+  "release_quality_gate_passed": false,
+  "evaluation_schedule": {
+    "owner_decision_date_ist": "2026-11-13",
+    "planned_full_release_evaluations": 1,
+    "task": "P7-8",
+    "timing": "After implementation is frozen and before Phase 8 launch",
+    "per_phase_checks": "Normal unit/regression tests and separately approved focused live checks",
+    "full_run_requires_fresh_owner_quota_approval": true,
+    "partial_diagnostic_is_full_benchmark": false,
+    "start_fresh_on_release_candidate": true,
+    "fixes_require_focused_retests": true,
+    "additional_full_run_requires_owner_decision": true
   }
 }

@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | **Full baseline deferred by the owner after two batches: 10/180 turns saved on `codex/Madhav-phase2-quality`; no further runs queued.** Quality smoke completed; integration CI passed with 411.85 MiB image peak. Phase 2 is incomplete. PR #5 stays unchanged and needs final merge permission |
+| Status | **Owner moved the full 180-turn evaluation to one planned release evaluation at P7-8, after implementation and before launch.** Phase 2 can advance with its saved 10-turn partial diagnostic; full quality remains unmeasured. Focused checks continue per phase. PR #5 stays unchanged and needs final merge permission |
 | Code analysed | `main` at `18b4596`, plus Parth's unmerged `origin/parth/uploaded-rag-fixes` (`6d64212`) |
 | Written | 2026-11-09 |
 | Audience | Any developer or AI coding agent, with no earlier context |
@@ -354,6 +354,8 @@ Key: normalised question, allowed-role set, programme scope, corpus version. Onl
 
 Each task has an ID. "Done when" is its completion check.
 
+**Owner's revised evaluation schedule (2026-11-13):** run normal unit/regression tests and small, relevant checks during each implementation phase. Any live check still needs quota approval. Do not repeat the full 180-turn fixture after every phase. Plan one full evaluation on the frozen release candidate at **P7-8, before Phase 8 launch**. The saved ten-turn diagnostic remains a partial reference, not a completed benchmark. This explicitly replaces the original full-baseline prerequisite for advancing beyond Phase 2; known findings still require fixes and focused verification.
+
 ### Phase 0: Preparation
 
 **Goal:** accounts ready, branch ready, baseline defined.
@@ -399,9 +401,9 @@ If P1-5 fails, try in order:
 | P2-4 | Add an ingestion report: chunk count, estimated tokens, and counts by `applicability_scope`, `programme_id`, and missing admission-year fields. Confirm every programme in `_DEPT_TO_PROGRAMME` has matching documents (F-35) | Report reviewed |
 | P2-5 | Add an ingestion workflow (`workflow_dispatch`) with a dry-run option that stops before embedding. Use Actions secrets | Dry run passes and estimates under 4M tokens |
 | P2-6 | **Needs owner's OK, because it spends monthly quota.** Run real ingestion once. Commit `metadata.json` and `entity_index.json` with `git add -f`, not `embeddings.npy`. Set `AURA_CORPUS_VERSION=1` | Pinecone count equals `metadata.json` record count |
-| P2-7 | Run the Phase 0 evaluation and record scores | Baseline saved |
+| P2-7 | Save and review partial Phase 0 diagnostics, preserving the full fixture for P7-8 | Ten-turn checkpoint, raw scores and known limitations saved; full evaluation deferred by owner |
 
-**Exit:** index populated, baseline recorded.
+**Exit:** index populated and partial diagnostic recorded. The owner accepts the full evaluation's move to P7-8 so Phases 3-7 may proceed; this is not a full quality pass.
 
 ### Phase 3: Memory and context
 
@@ -410,7 +412,7 @@ If P1-5 fails, try in order:
 | ID | Task | Done when |
 |---|---|---|
 | P3-1 | Make `ConversationMemory` resolve its window like `token_budget.py`: `AURA_MAX_MODEL_LEN`, then `MAX_MODEL_LEN`, then 32768. Do not import `token_budget` (the module comment explains why) | Test: short chats never compact, and the last 6 turns stay verbatim after compaction |
-| P3-2 | One shared history-window setting for generator, understanding and rewriter, with enough assistant text for long lists | Follow-up conversations beat baseline |
+| P3-2 | One shared history-window setting for generator, understanding and rewriter, with enough assistant text for long lists | Focused follow-up tests retain references and context; full comparison at P7-8 |
 | P3-3 | Move chat history to Postgres with a new migration. Keep `load` and `save` signatures and the atomic stale-write check. Delete SQLite code and `import_chat_history.py` | History survives restart, a stale write returns 409 |
 | P3-4 | Add `AURA_MEMORY_BACKEND=postgres`, and make it the default for production. Remove the LangGraph SQLite store | Memory survives restart, delete works |
 | P3-5 | Stop adding other chats' memory to answer prompts by default (`AURA_INJECT_USER_MEMORY=false`) | One chat's topic does not appear in another |
@@ -445,16 +447,16 @@ If P1-5 fails, try in order:
 | ID | Task | Done when |
 |---|---|---|
 | P5-1 | Add `RERANKER_MODE=pinecone` using `pc.inference.rerank` (max 100 documents, `truncate=END`). Convert its 0-to-1 score with `ln(p/(1-p))`, clamped. On quota error, fall back with a cooldown. First make one test call to confirm the free plan allows it | Test confirms score conversion and fallback |
-| P5-2 | Restore a relevance floor when no reranker score exists, measured on `abstention_dataset.csv` | Abstention no worse than baseline |
+| P5-2 | Restore a relevance floor when no reranker score exists, measured on `abstention_dataset.csv` | Focused abstention checks pass; full benchmark coverage at P7-8 |
 | P5-3 | Add the answer cache (section 8.5), first-turn questions first. Resolved follow-ups need graph work **[Parth]** | Tests prove no leak across roles |
 | P5-4 | Bump `AURA_CORPUS_VERSION` in the ingestion workflow automatically | New ingestion invalidates old cache |
 | P5-5 | Test `LLM_GEMINI_SAMPLING_PARAMS=true`. Record provider, model and every fallback in the query trace as a `degraded` list | Any odd answer can be explained from its trace |
 | P5-6 | Add the current IST date to the answer context, and use IST for recency calculations | "Next holiday" test passes |
 | P5-7 | Save `start_line` and `end_line` at ingestion, and remove the per-request file scan | No file reads in `ContextBuilder` |
 | P5-8 | Show a caution when fees or dates in an answer are not in the sources. Warn, do not block, since correct derived sums also trigger it | Test covers it |
-| P5-9 | Re-run evaluation | Correctness at or above baseline; repeat agreement at least 90% |
+| P5-9 | Run focused quality regressions for the changed retrieval/generation behaviour; keep the full fixture for P7-8 | Relevant grounding, abstention and repeat checks pass; known failures recorded; full release metrics pending |
 
-**Exit:** evaluation targets met.
+**Exit:** focused quality checks pass and known failures are addressed or explicitly recorded. Full correctness/repeat targets are verified at P7-8 before launch.
 
 ### Phase 6: Backend, identity and security
 
@@ -486,8 +488,9 @@ Steps are for the owner unless marked.
 | P7-5 | Agent: import the timetable CSV with `db/import_timetable.py`, and seed admins from `db/seeds/` | "My timetable" works for a test student |
 | P7-6 | Agent, with approval: stop `cd.yml` from running on push to `main` | No failing deploy runs |
 | P7-7 | Run the smoke test in section 11 on the live site | All pass |
+| P7-8 | After implementation is frozen, run one planned full 180-turn evaluation in paced checkpointed Actions batches, with fresh owner quota approval. Save results, sources, contexts and usage; review known scorer limitations | Full report reviewed; no correctness regression on comparable saved reference cases; repeat agreement at least 90%; critical grounding failures fixed and verified |
 
-**Exit:** the live URL passes the smoke test.
+**Exit:** the live URL passes the smoke test and P7-8's release evaluation meets its checks. If the final evaluation exposes bugs, fix and retest the affected cases; any additional full evaluation requires an owner decision and quota approval.
 
 ### Phase 8: Launch
 
@@ -572,6 +575,8 @@ npm ci && npm run lint && npm run type-check && npm test && npm run build
 
 Set test values for `INTERNAL_JWT_SECRET` and `INTERNAL_RESOLVE_SECRET`. Also run `server/tests`. Mock LLM and Pinecone in unit tests.
 
+**Evaluation cadence:** focused tests during implementation, with separately approved small live checks when needed; one planned full 180-turn evaluation at P7-8 before launch. The ten saved Phase 2 answers are partial diagnostics only. At P7-8, start a fresh evaluation on the then-current frozen candidate; code/configuration changes make the old partial checkpoint unsuitable for continuation. Keep raw scores and source review distinct.
+
 **Add these:** fresh-database migration test; torch-absent import test; 512 MB memory test; follow-up conversation test; quota and refund tests; role-isolated cache test.
 
 **Live smoke test:**
@@ -628,7 +633,7 @@ Set test values for `INTERNAL_JWT_SECRET` and `INTERNAL_RESOLVE_SECRET`. Also ru
 - [ ] Citations open real documents
 - [ ] Follow-ups work at turn 10 and survive a restart
 - [ ] Normal question uses 3 LLM calls or fewer
-- [ ] Repeat questions agree at least 90% of the time
+- [ ] P7-8 full release evaluation saved/reviewed; repeat questions agree at least 90% of the time
 - [ ] Platform cap and own-key messages work
 - [ ] Students get the correct programme and semester
 - [ ] `/docs` and `/metrics` not public, errors contain no internals
@@ -889,3 +894,9 @@ After discussing the observed runtime, the owner explicitly chose **finish the c
 Cumulative saved evidence contains **22 successful Groq responses**, **31,566 prompt + 2,065 completion = 33,631 reported tokens**, two local batch-budget refusals and zero observed Groq 429s. The two unfinished attempts each used a planner call before their answer reservation was refused; they remain in the checkpoint. Raw partial lexical correctness is **5/10**, expected-source hits **6/10**. Only the first ten standalone questions from repeat 1 ran; **no conversations, abstention cases or repeat consistency** were measured. Do not interpret those raw scores as semantic accuracy or a launch verdict.
 
 The exact latest artifact, including all contexts/traces and both failed attempts, is saved as `reports/phase2/baseline-checkpoint.json.gz` (**582,394 bytes raw / 96,868 compressed**). `baseline-progress.json` records run IDs, configuration/fixture fingerprints, hashes, scores, failures and the owner's deferral. Local assertions validated the fixture prefix, unchanged scores, reported usage, byte-exact gzip round trip and lack of observed provider 429s. Code review and the single-source year probe establish a real metadata provenance issue; question 9 also presents conflicting 2/3-credit tables as the same 2026 rule year without proving their academic applicability. Preserve both findings for a separately scoped fix. Application/corpus/model/fixture/scorer and protected graph/timetable files remain unchanged during these runs. **P2-7 and the Phase 2 exit condition are incomplete.** No more provider runs, re-ingestion, activation or merge follow this deferral without a new owner instruction. Before broader quality claims, test follow-ups, abstention and repeats on a representative sample after addressing the known year-grounding issue.
+
+### Owner moves the full evaluation to the release gate — 2026-11-13
+
+The owner then chose to do the full evaluation at the end of implementation rather than repeat it across phases. The current task table now assigns **one planned 180-turn evaluation to P7-8, before launch**, while keeping normal unit/regression tests and separately approved focused live checks during development. This changes the earlier Phase 2 exit: its populated index and saved/reviewed ten-turn diagnostic allow progression to the next implementation phase. Historical entries describing the original full-baseline gate as incomplete remain execution history; they do not mean the full fixture was completed or the known issues fixed.
+
+The partial checkpoint, raw 5/10 lexical score, 6/10 expected-source hits and observed failures are unchanged. Full follow-up/abstention/repeat quality remains unmeasured. Before the final run, freeze the candidate and use its current configuration fingerprint; never resume the old checkpoint after pipeline/model/corpus/configuration changes. A failed final case still needs a fix and focused retest, and another full run would need an owner decision. This planning change spends no provider quota, starts no later-phase implementation, and authorizes no merge or activation.
