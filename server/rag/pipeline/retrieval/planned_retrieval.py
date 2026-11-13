@@ -7,6 +7,7 @@ import time
 from pathlib import PurePosixPath
 
 from .rbac import get_allowed_roles
+from .topic_query import topic_query
 
 logger = logging.getLogger(__name__)
 _rerank_lock = threading.Lock()
@@ -111,6 +112,10 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None):
             {"authorization": {"$in": roles}}, pipeline._academic_scope_filter(academic_scope))
         lexical = pipeline.retriever.bm25.retrieve(
             item['query'], top_k=30, metadata_filter=metadata_filter, allowed_roles=roles)
+        topic = topic_query(item['query'])
+        topical = ([c for c in pipeline.retriever.bm25.retrieve(
+            topic, top_k=10, metadata_filter=metadata_filter, allowed_roles=roles)
+            if c.get('score', 0) > 0] if topic else [])
         dense = []
         if pipeline.retriever.index is not None:
             try:
@@ -126,7 +131,7 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None):
         entities = pipeline.entity_retriever.retrieve_by_entities(
             item.get('entities', {}), allowed_roles=roles, academic_scope=academic_scope)
         hits = lexical + dense
-        eligible = pipeline._eligible_results(hits + entities, academic_scope)
+        eligible = pipeline._eligible_results(hits + entities + topical, academic_scope)
         def permitted(chunk):
             labels = chunk.get('metadata', {}).get('authorization') or []
             labels = [labels] if isinstance(labels, str) else labels
@@ -135,9 +140,15 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None):
                 return False
             return bool(set(labels).intersection(roles))
         ids = {c['id'] for c in eligible if permitted(c)}
-        pools = [[c for c in pool if c['id'] in ids] for pool in (lexical, dense, entities)]
-        fused = fuse(pools, item['folders'], boost)[:30]
-        stages = {name: candidate_records(pool) for name, pool in zip(('lexical', 'dense', 'entity'), pools)}
+        pools = [[c for c in pool if c['id'] in ids] for pool in (lexical, dense, entities, topical)]
+        fused = fuse(pools, item['folders'], boost)
+        # Reserve a few slots for the topic view so parent-name matches cannot
+        # crowd every short section out before the hosted reranker sees it.
+        topic_ids = {c['id'] for c in pools[-1][:5]}
+        regular = [c['id'] for c in fused if c['id'] not in topic_ids][:30 - len(topic_ids)]
+        kept = topic_ids | set(regular)
+        fused = [c for c in fused if c['id'] in kept]
+        stages = {name: candidate_records(pool) for name, pool in zip(('lexical', 'dense', 'entity', 'topic'), pools)}
         return fused, {**stages, 'fused': candidate_records(fused)}
 
     futures = [pipeline._multi_executor().submit(search, item) for item in questions]
@@ -186,5 +197,7 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None):
             'top_k_after_rerank': len(included),
             'retrieval_stages': {'queries': search_stages, 'reranked': candidate_records(ranked),
                                  'selected': candidate_records(included)},
+            'retrieval_queries': [{'query': q['query'], 'topic_query': topic_query(q['query']),
+                                   'folders': q['folders']} for q in questions],
             'degraded': [degraded_reason] if degraded_reason else [],
             'abstention_reason': None if included else degraded_reason or 'no_relevant_documents'}

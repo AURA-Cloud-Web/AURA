@@ -41,6 +41,7 @@ def capture_turn(pacer=None):
         result = retrieve(*args, **kwargs)
         with lock:
             evidence["retrieval_stages"].append({"candidates": result.get("retrieval_stages", {}),
+                                                 "queries": result.get("retrieval_queries", []),
                                                  "degraded": result.get("degraded", []),
                                                  "abstention_reason": result.get("abstention_reason")})
         return result

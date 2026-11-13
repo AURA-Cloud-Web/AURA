@@ -70,7 +70,7 @@ def test_capture_keeps_candidate_stages_and_restores_hook(monkeypatch):
     monkeypatch.setattr(planned_retrieval, "retrieve_planned", retrieve)
     with capture_turn() as evidence:
         planned_retrieval.retrieve_planned(None, {})
-    assert evidence["retrieval_stages"] == [{"candidates": stages, "degraded": ["reranker_unavailable"],
+    assert evidence["retrieval_stages"] == [{"candidates": stages, "queries": [], "degraded": ["reranker_unavailable"],
                                              "abstention_reason": "reranker_unavailable"}]
     assert "do-not-record" not in str(evidence)
     assert planned_retrieval.retrieve_planned is retrieve
