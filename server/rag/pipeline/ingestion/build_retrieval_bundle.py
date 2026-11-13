@@ -12,6 +12,22 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 
+def source_roles(metadata):
+    from access_control import ROLE_ALLOWED_SETS
+    value = metadata.get('authorization', metadata.get('authorisation'))
+    roles = [value] if isinstance(value, str) else value
+    if not isinstance(roles, list) or not roles or not all(isinstance(role, str) for role in roles):
+        raise ValueError('Missing or invalid authorization')
+    aliases = {'guest': 'public', 'admin': 'admin_staff'}
+    roles = sorted({aliases.get(role, role) for role in roles})
+    if not set(roles) <= ROLE_ALLOWED_SETS['superadmin']:
+        raise ValueError('Unknown authorization role')
+    if 'authorization' in metadata and 'authorisation' in metadata:
+        if source_roles({'authorization': metadata['authorisation']}) != roles:
+            raise ValueError('Conflicting authorization fields')
+    return roles
+
+
 def deduplicate_chunks(chunks):
     unique, documents = {}, defaultdict(list)
     for chunk in chunks:
@@ -51,9 +67,7 @@ def build(data, output):
         try:
             raw = path.read_text(encoding='utf-8')
             metadata, body = extract_frontmatter(raw)
-            roles = metadata.get('authorization') or metadata.get('authorisation') or ['public']
-            roles = [roles] if isinstance(roles, str) else roles
-            roles = sorted('public' if r == 'guest' else r for r in roles)
+            roles = source_roles(metadata)
             # Only collapse the same source and body with the same audience.
             key = (metadata.get('url') or relative, ' '.join(body.split()), tuple(roles))
             if key in seen:
@@ -62,6 +76,8 @@ def build(data, output):
             seen[key] = relative
             rows = process_markdown_file(path)
             for row in rows:
+                if source_roles(row) != roles:
+                    raise ValueError('Chunk authorization differs from source')
                 row['authorization'] = roles
             coverage[relative] = len(rows)
             if body.strip() and not rows:
