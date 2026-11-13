@@ -54,7 +54,7 @@ def capture_turn(pacer=None):
 
     @wraps(create)
     def observed_create(client, **kwargs):
-        call = {"provider": client._cand.provider.name, "model": client._cand.model}
+        call = {"provider": client._cand.provider.name, "model": client.model_for(kwargs.get("extra_body"))}
         try:
             if pacer:
                 call["reserved_tokens"] = pacer.before_call(kwargs)

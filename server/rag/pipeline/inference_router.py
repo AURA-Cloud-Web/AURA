@@ -240,14 +240,18 @@ class _Completions:
         self._raw = raw
         self._cand = cand
 
+    def model_for(self, extra_body=None):
+        if (extra_body or {}).get("aura_tier") == "utility":
+            return os.getenv(f"{self._cand.provider.name.upper()}_UTILITY_MODEL") or self._cand.model
+        return self._cand.model
+
     def create(self, **kwargs):
         cand = self._cand
         provider = cand.provider
-        kwargs["model"] = cand.model
+        model = self.model_for(kwargs.get("extra_body"))
         extra = dict(kwargs.pop("extra_body", None) or {})
-        tier = extra.pop("aura_tier", None)
+        extra.pop("aura_tier", None)
         single_attempt = extra.pop("aura_single_attempt", False)
-        model = (os.getenv(f"{provider.name.upper()}_UTILITY_MODEL") or cand.model) if tier == "utility" else cand.model
         kwargs["model"] = model
         level = extra.pop(_REASONING_KEY, None)
         extra.update(_reasoning_params(provider, model, level))

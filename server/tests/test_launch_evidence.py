@@ -9,7 +9,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "rag/eval"))
 from launch_evidence import capture_turn, source_records
 from pipeline.generation.answer_generator import AnswerGenerator
-from pipeline.inference_router import GROQ, _Candidate, _Completions
+from pipeline.inference_router import GROQ, GEMINI, _Candidate, _Completions
 from pipeline.llm_context import ContextThreadPoolExecutor
 from pipeline.retrieval.context_builder import ContextBuilder
 from launch_pacing import EvaluationBudgetExceeded, ProviderPacer
@@ -58,6 +58,23 @@ def test_capture_restores_hooks_and_records_only_safe_error_fields(monkeypatch):
 def test_source_projection_ignores_unknown_fields():
     assert source_records([{"url": "https://example.org", "path": "data/public.md", "api_key": "secret"}]) == [
         {"url": "https://example.org", "path": "data/public.md"}]
+
+
+@pytest.mark.parametrize("provider", [GROQ, GEMINI])
+@pytest.mark.parametrize("tier", ["utility", "answer", None])
+def test_evidence_matches_selected_wire_model(monkeypatch, provider, tier):
+    monkeypatch.setenv(f"{provider.name.upper()}_MODEL", "answer-test")
+    monkeypatch.setenv(f"{provider.name.upper()}_UTILITY_MODEL", "utility-test")
+    requests = []
+    def create(**kwargs):
+        requests.append(kwargs)
+        return SimpleNamespace(usage=None, choices=[])
+    raw = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=create)))
+    client = _Completions(raw, _Candidate(provider, "synthetic-test-key", "user"))
+    with capture_turn() as evidence:
+        client.create(model="ignored", messages=[], extra_body={"aura_tier": tier, "aura_single_attempt": True})
+    assert requests[0]["model"] == ("utility-test" if tier == "utility" else "answer-test")
+    assert evidence["provider_calls"][0]["model"] == requests[0]["model"]
 
 
 def test_pacing_rejection_is_recorded_before_any_provider_dispatch(monkeypatch):
