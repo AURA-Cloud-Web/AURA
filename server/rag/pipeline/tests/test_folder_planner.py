@@ -46,6 +46,8 @@ def test_soft_boost_retains_other_folders_and_rank_signal():
 
 @pytest.fixture
 def pipeline(monkeypatch):
+    monkeypatch.setenv('RERANKER_MODE', 'pinecone')
+    monkeypatch.setattr(pr, '_rerank_retry_at', 0.0)
     monkeypatch.setattr('pipeline.retrieval.artifacts.require_bundle', lambda: {})
     p = RetrievalPipeline.__new__(RetrievalPipeline)
     p.planner = QueryPlanner()
@@ -71,6 +73,9 @@ def test_one_rerank_with_authorization_and_per_question_cap(monkeypatch, pipelin
     assert len(seen) == 1
     assert all(q['chunks'] == 1 and q['in_context'] for q in result['per_question'])
     assert result['citation_map']
+    trace = result['retrieval_stages']
+    assert len(trace['queries']) == 2 and trace['reranked'] and trace['selected']
+    assert all(c['id'] != 'private' for stages in trace['queries'] for pool in stages.values() for c in pool)
 
 
 @pytest.mark.parametrize('failure', ['down', 'below_floor'])
@@ -138,6 +143,24 @@ def test_compiled_public_graph_skips_legacy_nodes_and_uses_two_calls(monkeypatch
     assert result.get('status') != 'failed', result
     assert len(raw_calls) == 2
     assert result['sources']
+
+
+def test_ci_probe_runs_real_generator_without_provider_calls(monkeypatch, pipeline):
+    import importlib.util
+    from pathlib import Path
+    from pipeline.generation.answer_generator import AnswerGenerator
+    path = Path(__file__).resolve().parents[4] / '.github/scripts/render_memory_probe.py'
+    spec = importlib.util.spec_from_file_location('memory_probe', path)
+    probe = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(probe)
+    monkeypatch.setenv('AURA_UNIFIED_PLANNER', 'true')
+    graph = AuraChatGraph.__new__(AuraChatGraph)
+    graph.pipeline = pipeline
+    graph.wellness = NS(get_response=lambda: 'support')
+    graph.generator = AnswerGenerator()
+    graph._graph = graph._build_graph()
+    result = probe.exercise_unified(graph)
+    assert result['mocked_chat_calls'] == 2 and result['live_provider_calls'] == 0
 
 
 def test_hosted_probability_floor_is_not_sigmoid_transformed(monkeypatch):
@@ -259,3 +282,26 @@ def test_new_path_does_not_reuse_legacy_cached_answers(monkeypatch):
 
 def test_folder_hint_uses_relative_path_not_source_basename():
     assert pr.folder_of({'source_file': 'curriculum.md', 'relative_path': 'data/academics/curriculum.md'}) == 'academics'
+
+
+def test_reranker_off_uses_no_provider_and_abstains(monkeypatch, pipeline):
+    monkeypatch.setenv('RERANKER_MODE', 'off')
+    monkeypatch.setattr(pr, 'hosted_rerank', lambda *a: pytest.fail('Disabled provider called'))
+    result = pr.retrieve_planned(pipeline, plan())
+    assert result['chunks'] == []
+    assert result['abstention_reason'] == 'reranker_disabled'
+
+
+def test_reranker_failure_cools_down_then_recovers(monkeypatch, pipeline):
+    clock = [0.0]
+    monkeypatch.setattr(pr.time, 'monotonic', lambda: clock[0])
+    rerank = Mock(side_effect=RuntimeError('rate limit'))
+    monkeypatch.setattr(pr, 'hosted_rerank', rerank)
+    assert pr.retrieve_planned(pipeline, plan())['abstention_reason'] == 'reranker_unavailable'
+    assert pr.retrieve_planned(pipeline, plan())['abstention_reason'] == 'reranker_cooldown'
+    assert rerank.call_count == 1
+    clock[0] = 61.0
+    rerank.side_effect = lambda q, cs: [{**c, 'relevance_score': .8} for c in cs]
+    result = pr.retrieve_planned(pipeline, plan())
+    assert result['chunks'] and result['degraded'] == []
+    assert rerank.call_count == 2

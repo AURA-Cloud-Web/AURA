@@ -2,11 +2,36 @@
 import logging
 import math
 import os
+import threading
+import time
 from pathlib import PurePosixPath
 
 from .rbac import get_allowed_roles
 
 logger = logging.getLogger(__name__)
+_rerank_lock = threading.Lock()
+_rerank_retry_at = 0.0
+
+
+def rank_candidates(query, candidates):
+    """Never treat fusion ranks as calibrated relevance after a service failure."""
+    global _rerank_retry_at
+    mode = os.getenv('RERANKER_MODE', 'off').lower()
+    if mode == 'off':
+        return [], 'reranker_disabled'
+    if mode != 'pinecone':
+        raise ValueError('Unified retrieval supports RERANKER_MODE=off or pinecone')
+    if not candidates:
+        return [], None
+    with _rerank_lock:
+        if time.monotonic() < _rerank_retry_at:
+            return [], 'reranker_cooldown'
+        try:
+            return hosted_rerank(query, candidates), None
+        except Exception:
+            _rerank_retry_at = time.monotonic() + 60
+            logger.warning('Hosted reranking unavailable; abstaining during cooldown')
+            return [], 'reranker_unavailable'
 
 
 def folder_of(metadata):
@@ -15,6 +40,13 @@ def folder_of(metadata):
     if 'data' in parts:
         parts = parts[parts.index('data') + 1:]
     return parts[0] if parts else ''
+
+
+def candidate_records(candidates):
+    return [{'id': c['id'], 'rank': rank, **{key: c[key] for key in
+             ('score', 'multi_query_score', 'relevance_score')
+             if isinstance(c.get(key), (int, float)) and math.isfinite(c[key])}}
+            for rank, c in enumerate(candidates, 1)]
 
 
 def fuse(pools, folders, boost=1.35):
@@ -103,16 +135,22 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None):
                 return False
             return bool(set(labels).intersection(roles))
         ids = {c['id'] for c in eligible if permitted(c)}
-        return fuse([[c for c in pool if c['id'] in ids] for pool in (lexical, dense, entities)], item['folders'], boost)[:30]
+        pools = [[c for c in pool if c['id'] in ids] for pool in (lexical, dense, entities)]
+        fused = fuse(pools, item['folders'], boost)[:30]
+        stages = {name: candidate_records(pool) for name, pool in zip(('lexical', 'dense', 'entity'), pools)}
+        return fused, {**stages, 'fused': candidate_records(fused)}
 
     futures = [pipeline._multi_executor().submit(search, item) for item in questions]
-    pools = []
+    pools, search_stages = [], []
     for future in futures:
         try:
-            pools.append(future.result())
+            pool, stages = future.result()
+            pools.append(pool)
+            search_stages.append(stages)
         except Exception:
             logger.exception('Planned sub-query retrieval failed')
             pools.append([])
+            search_stages.append({'failed': True})
     combined = pipeline._merge_question_chunks(pools)
     # Collapse exact content duplicates after authorization, retaining all question memberships.
     dedup, by_text = [], {}
@@ -125,11 +163,7 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None):
         else:
             by_text[key] = chunk
             dedup.append(chunk)
-    try:
-        ranked = hosted_rerank('\n'.join(q['query'] for q in questions), dedup)
-    except Exception:
-        logger.exception('Hosted reranking unavailable; refusing unscored evidence')
-        ranked = []
+    ranked, degraded_reason = rank_candidates('\n'.join(q['query'] for q in questions), dedup)
     selected, per_question = [], []
     for index, item in enumerate(questions, 1):
         relevant = [c for c in ranked if index in c['questions'] and c['relevance_score'] >= floor]
@@ -150,4 +184,7 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None):
             'standalone_query': ' '.join(q['query'] for q in questions),
             'per_question': per_question, 'top_k_before_rerank': len(dedup),
             'top_k_after_rerank': len(included),
-            'abstention_reason': None if included else 'no_relevant_documents'}
+            'retrieval_stages': {'queries': search_stages, 'reranked': candidate_records(ranked),
+                                 'selected': candidate_records(included)},
+            'degraded': [degraded_reason] if degraded_reason else [],
+            'abstention_reason': None if included else degraded_reason or 'no_relevant_documents'}
