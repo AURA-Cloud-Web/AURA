@@ -8,6 +8,7 @@ from contextlib import contextmanager, ExitStack
 from functools import wraps
 import inspect
 import threading
+import time
 from unittest.mock import patch
 
 _CAPTURE_LOCK = threading.Lock()
@@ -24,14 +25,25 @@ def capture_turn(pacer=None):
     from pipeline.generation.answer_generator import AnswerGenerator
     from pipeline.inference_router import _Completions
     from pipeline.retrieval.context_builder import ContextBuilder
+    from pipeline.retrieval import planned_retrieval
 
-    evidence = {"retrieval_contexts": [], "generation_contexts": [], "provider_calls": []}
+    evidence = {"retrieval_contexts": [], "retrieval_stages": [], "generation_contexts": [], "provider_calls": []}
     lock = threading.Lock()
     build = ContextBuilder.build
     generate = AnswerGenerator.generate
     create = _Completions.create
+    retrieve = planned_retrieval.retrieve_planned
     build_signature = inspect.signature(build)
     generate_signature = inspect.signature(generate)
+
+    @wraps(retrieve)
+    def observed_retrieve(*args, **kwargs):
+        result = retrieve(*args, **kwargs)
+        with lock:
+            evidence["retrieval_stages"].append({"candidates": result.get("retrieval_stages", {}),
+                                                 "degraded": result.get("degraded", []),
+                                                 "abstention_reason": result.get("abstention_reason")})
+        return result
 
     @wraps(build)
     def observed_build(*args, **kwargs):
@@ -54,6 +66,7 @@ def capture_turn(pacer=None):
 
     @wraps(create)
     def observed_create(client, **kwargs):
+        started = time.monotonic()
         call = {"provider": client._cand.provider.name, "model": client.model_for(kwargs.get("extra_body"))}
         try:
             if pacer:
@@ -73,6 +86,7 @@ def capture_turn(pacer=None):
                              if isinstance(value := getattr(usage, name, None), int)}
             return result
         finally:
+            call["elapsed_seconds"] = round(time.monotonic() - started, 3)
             with lock:
                 evidence["provider_calls"].append(call)
 
@@ -80,6 +94,7 @@ def capture_turn(pacer=None):
         stack.enter_context(patch.object(ContextBuilder, "build", observed_build))
         stack.enter_context(patch.object(AnswerGenerator, "generate", observed_generate))
         stack.enter_context(patch.object(_Completions, "create", observed_create))
+        stack.enter_context(patch.object(planned_retrieval, "retrieve_planned", observed_retrieve))
         try:
             yield evidence
         finally:

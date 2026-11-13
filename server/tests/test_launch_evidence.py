@@ -51,6 +51,7 @@ def test_capture_restores_hooks_and_records_only_safe_error_fields(monkeypatch):
     with pytest.raises(RuntimeError), capture_turn() as evidence:
         client.create(messages=[])
     assert ContextBuilder.build is original and _Completions.create is fail
+    assert evidence["provider_calls"][0].pop("elapsed_seconds") >= 0
     assert evidence["provider_calls"] == [{"provider": "groq", "model": GROQ.default_model,
                                            "error_type": "RuntimeError", "status": 429}]
 
@@ -58,6 +59,21 @@ def test_capture_restores_hooks_and_records_only_safe_error_fields(monkeypatch):
 def test_source_projection_ignores_unknown_fields():
     assert source_records([{"url": "https://example.org", "path": "data/public.md", "api_key": "secret"}]) == [
         {"url": "https://example.org", "path": "data/public.md"}]
+
+
+def test_capture_keeps_candidate_stages_and_restores_hook(monkeypatch):
+    from pipeline.retrieval import planned_retrieval
+    stages = {"queries": [{"dense": [{"id": "one", "rank": 1, "score": .8}]}], "selected": []}
+    def retrieve(*args, **kwargs):
+        return {"retrieval_stages": stages, "degraded": ["reranker_unavailable"],
+                "abstention_reason": "reranker_unavailable", "api_key": "do-not-record"}
+    monkeypatch.setattr(planned_retrieval, "retrieve_planned", retrieve)
+    with capture_turn() as evidence:
+        planned_retrieval.retrieve_planned(None, {})
+    assert evidence["retrieval_stages"] == [{"candidates": stages, "degraded": ["reranker_unavailable"],
+                                             "abstention_reason": "reranker_unavailable"}]
+    assert "do-not-record" not in str(evidence)
+    assert planned_retrieval.retrieve_planned is retrieve
 
 
 @pytest.mark.parametrize("provider", [GROQ, GEMINI])

@@ -66,6 +66,8 @@ def evaluation_signature(mode):
         "GROQ_MODEL", "PINECONE_EMBED_MODEL", "PINECONE_EMBED_DIMENSION",
         "AURA_CORPUS_VERSION", "AURA_UNICODE_CITATIONS",
         "AURA_EVAL_INGESTION_RUN_ID",
+        "AURA_UNIFIED_PLANNER", "GROQ_UTILITY_MODEL", "RERANKER_MODE",
+        "AURA_MIN_RELEVANCE_SCORE", "AURA_FOLDER_RRF_BOOST", "AURA_MULTI_PER_QUESTION_TOP_K",
     )}
     return hashlib.sha256(json.dumps([mode, trees, settings], sort_keys=True).encode()).hexdigest()
 
@@ -194,8 +196,10 @@ def live_ask(approval):
         raise ValueError("Disable local dotenv loading before evaluation")
     if not all(os.getenv(key) for key in ("PINECONE_API_KEY", "PINECONE_INDEX_HOST", "GROQ_API_KEY")):
         raise ValueError("Fresh-account Pinecone and Groq Actions secrets are required")
-    if os.getenv("EMBEDDING_PROVIDER") != "pinecone" or os.getenv("RERANKER_MODE") != "off":
-        raise ValueError("Evaluation must use hosted embeddings with the local reranker off")
+    unified = os.getenv("AURA_UNIFIED_PLANNER", "false").lower() == "true"
+    expected_reranker = "pinecone" if unified else "off"
+    if os.getenv("EMBEDDING_PROVIDER") != "pinecone" or os.getenv("RERANKER_MODE") != expected_reranker:
+        raise ValueError("Evaluation requires hosted embeddings and the selected route's reranker mode")
     if os.getenv("PINECONE_EMBED_MODEL") != "llama-text-embed-v2" or os.getenv("PINECONE_EMBED_DIMENSION") != "768":
         raise ValueError("Evaluation must use the launch embedding model and dimension")
     sys.path.extend([str(SERVER), str(SERVER / "rag")])
@@ -207,6 +211,11 @@ def live_ask(approval):
     ingestion = json.loads(metadata_path.with_name("ingestion-result.json").read_text(encoding="utf-8"))
     if ingestion.get("pinecone_count") != len(metadata) or ingestion.get("chunks") != len(metadata):
         raise ValueError("The ingestion artifact must have a verified matching index count")
+    if unified:
+        from pipeline.retrieval.artifacts import require_bundle
+        manifest = require_bundle()
+        if manifest.get("chunk_count") != len(metadata) or manifest.get("corpus_version") != "1":
+            raise ValueError("Unified evaluation requires the matching Phase 2 manifest")
     from rag import AURA
     from launch_evidence import capture_turn
     from launch_pacing import ProviderPacer

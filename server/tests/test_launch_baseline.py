@@ -176,6 +176,16 @@ def test_configuration_fingerprint_binds_data_model_and_ingestion_but_not_creden
     assert "HEAD:data" in git.call_args.args[0]
 
 
+@pytest.mark.parametrize("setting", ["AURA_UNIFIED_PLANNER", "GROQ_UTILITY_MODEL", "RERANKER_MODE",
+                                    "AURA_MIN_RELEVANCE_SCORE", "AURA_FOLDER_RRF_BOOST", "AURA_MULTI_PER_QUESTION_TOP_K"])
+def test_checkpoint_signature_binds_new_route_settings(baseline, monkeypatch, setting):
+    monkeypatch.setattr(baseline.subprocess, "check_output", lambda *a, **kw: "trees")
+    monkeypatch.delenv(setting, raising=False)
+    original = baseline.evaluation_signature("smoke")
+    monkeypatch.setenv(setting, "changed")
+    assert baseline.evaluation_signature("smoke") != original
+
+
 @pytest.mark.parametrize("failed", [False, True])
 def test_rate_limit_pauses_batch_and_retains_evidence(baseline, fixture, failed):
     ask = Mock(return_value={"answer": "Test", "status": "failed" if failed else "passed",
@@ -302,7 +312,8 @@ def test_live_evaluation_requires_approval_before_graph_import(baseline, monkeyp
         baseline.live_ask("")
 
 
-def test_live_adapter_uses_verified_metadata_and_synthetic_guest_identity(baseline, monkeypatch, tmp_path):
+@pytest.mark.parametrize("unified", [False, True])
+def test_live_adapter_uses_verified_metadata_and_synthetic_guest_identity(baseline, monkeypatch, tmp_path, unified):
     assert baseline.SERVER == ROOT / "server"
     monkeypatch.setattr(baseline, "SERVER", tmp_path / "server")
     for key, value in {"GITHUB_ACTIONS": "true", "PYTHON_DOTENV_DISABLED": "1",
@@ -311,6 +322,10 @@ def test_live_adapter_uses_verified_metadata_and_synthetic_guest_identity(baseli
                        "PINECONE_EMBED_MODEL": "llama-text-embed-v2", "PINECONE_EMBED_DIMENSION": "768"}.items():
         monkeypatch.setenv(key, value)
     vector_store = baseline.SERVER / "rag/pipeline/vector_store"
+    monkeypatch.setenv("AURA_UNIFIED_PLANNER", str(unified).lower())
+    if unified:
+        monkeypatch.setenv("RERANKER_MODE", "pinecone")
+        monkeypatch.setattr("pipeline.retrieval.artifacts.require_bundle", lambda: {"chunk_count": 1, "corpus_version": "1"})
     vector_store.mkdir(parents=True)
     (vector_store / "metadata.json").write_text(json.dumps([{"embedding_model": "pinecone/llama-text-embed-v2", "corpus_version": "1"}]))
     (vector_store / "ingestion-result.json").write_text(json.dumps({"chunks": 1, "pinecone_count": 1}))
