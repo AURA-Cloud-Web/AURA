@@ -1,0 +1,583 @@
+{
+  "date": "2026-11-13",
+  "branch": "codex/Madhav-phase2-quality",
+  "run_id": "43469630162",
+  "run_url": "https://github.com/ParthAgrawal-07/AURA/actions/runs/43469630162",
+  "implementation": "04a0ba30dea65f0cd27735e7e1b75942f927545a",
+  "workflow_conclusion": "success",
+  "approved_scope": "One smoke of up to three questions using Groq and hosted Pinecone embedding/reranking quota",
+  "regression_tests_passed": 264,
+  "fresh_database_scenarios_passed": 4,
+  "attempted_chat_turns": 3,
+  "completed_chat_turns": 3,
+  "provider_evidence": {
+    "successful_groq_responses": 6,
+    "successful_groq_calls_per_question": [
+      2,
+      2,
+      2
+    ],
+    "observed_groq_429_responses": 0,
+    "local_reservation_refusals": 0,
+    "provider_reported_prompt_tokens": 8779,
+    "provider_reported_completion_tokens": 597,
+    "provider_reported_total_tokens": 9376,
+    "estimated_tokens_reserved": 20281,
+    "successful_hosted_rerank_results": 3,
+    "limitation": "Groq usage is provider-reported, not an invoice total. Pinecone billing, SDK retries and monthly entitlements were not measured. Call duration includes evaluation pacing waits."
+  },
+  "automated_scoring": {
+    "correct": 1,
+    "scored": 3,
+    "expected_source_hits": 2,
+    "consistency_measured": false,
+    "fixture_and_scoring_unchanged": true
+  },
+  "vision_trace": {
+    "canonical_ids": [
+      "236e3ea5-8cb8-575b-9d24-8f7981a6c621",
+      "7e91c51c-6f46-570c-8216-58b477f79e81"
+    ],
+    "canonical_ranks_by_stage": {
+      "lexical": [],
+      "dense": [],
+      "entity": [],
+      "topic": [
+        6
+      ],
+      "fused": [
+        10
+      ]
+    },
+    "canonical_reranked": [
+      {
+        "id": "236e3ea5-8cb8-575b-9d24-8f7981a6c621",
+        "rank": 22,
+        "score": 0.8848042196932054,
+        "multi_query_score": 0.020454545454545458,
+        "relevance_score": 0.0048297215
+      }
+    ],
+    "canonical_selected": [],
+    "sports_evidence_in_generation_context": true,
+    "sports_claim_in_final_answer": false,
+    "limitation": "Candidate recall improved, but hosted reranking still downranks the canonical short vision chunk. The correct answer uses another supporting university document; this is one unrepeated sample."
+  },
+  "records": [
+    {
+      "group": "single-01",
+      "question": "What is the vision of Dhirubhai Ambani University?",
+      "answer": "The university’s vision, as stated in its placement brochure, is to *“help build a knowledge‑led society founded on intellectual competitiveness for global leadership.”*\n\nData period: Academic Year 2025-2026.",
+      "quality": {
+        "correct": true,
+        "numbers_ok": true,
+        "f1": 0.606,
+        "abstained": false
+      },
+      "source_hit": false,
+      "sources": [
+        {
+          "title": "Placement / Placement Cell / PLACEMENT BROCHURE 2025-26",
+          "url": "https://www.daiict.ac.in/sites/default/files/other-files/Placement-Brochure_2025-26.pdf",
+          "path": "data/placements/daiict_ac_in_sites_default_files_other_files_placement_brochure_2025_26_pdf.md",
+          "start_line": 80,
+          "end_line": 171,
+          "cluster": "placements"
+        }
+      ],
+      "manual_review": {
+        "classification": "correct_institutional_vision",
+        "supported_answer": true,
+        "finding": "University vision is supported by the cited placement brochure at lines 170-171. Sports evidence remains in generation context but is not attributed to the university in this answer. The fixed About Us expected-source check still fails."
+      },
+      "evidence": {
+        "provider_calls": [
+          {
+            "provider": "groq",
+            "model": "openai/gpt-oss-120b",
+            "reserved_tokens": 2285,
+            "status": 200,
+            "usage": {
+              "prompt_tokens": 653,
+              "completion_tokens": 87,
+              "total_tokens": 740
+            },
+            "elapsed_seconds": 0.359
+          },
+          {
+            "provider": "groq",
+            "model": "openai/gpt-oss-120b",
+            "reserved_tokens": 4279,
+            "status": 200,
+            "usage": {
+              "prompt_tokens": 2154,
+              "completion_tokens": 136,
+              "total_tokens": 2290
+            },
+            "elapsed_seconds": 57.691
+          }
+        ],
+        "pacing": {
+          "reserved_tokens_total": 6564,
+          "batch_reservation_limit": 40000,
+          "normal_window_reservation_target": 6000,
+          "single_request_reservation_limit": 7500,
+          "note": "Conservative reservation heuristic, not billed tokens"
+        },
+        "queries": [
+          [
+            {
+              "query": "What is the vision of Dhirubhai Ambani University?",
+              "topic_query": "vision",
+              "folders": [
+                "academics"
+              ]
+            }
+          ]
+        ],
+        "selected": [
+          [
+            {
+              "id": "b7edbf3b-7059-5c72-afa4-5da491520d11",
+              "rank": 1,
+              "score": 0.8975921811383442,
+              "multi_query_score": 0.02886002886002886,
+              "relevance_score": 0.99727446
+            },
+            {
+              "id": "2a14c1cb-3b21-5731-965f-f741e91650c0",
+              "rank": 2,
+              "score": 1.0,
+              "multi_query_score": 0.02889344262295082,
+              "relevance_score": 0.99683964
+            },
+            {
+              "id": "45f0b657-6e9d-5839-b7e7-02e6816b2c33",
+              "rank": 3,
+              "score": 0.553806067,
+              "multi_query_score": 0.015873015873015872,
+              "relevance_score": 0.99346113
+            },
+            {
+              "id": "9c0372d5-c5a1-50ed-b8cf-d323fba4301d",
+              "rank": 4,
+              "score": 0.548371792,
+              "multi_query_score": 0.015384615384615385,
+              "relevance_score": 0.99094474
+            }
+          ]
+        ],
+        "generation_contexts": [
+          {
+            "query": "What is the vision of Dhirubhai Ambani University?",
+            "context": "<context>\n<doc id=\"1\" title=\"Placement / Placement Cell / PLACEMENT BROCHURE 2025-26\" rule_year=\"2025-26\" section=\"Placement / Placement Cell / PLACEMENT BROCHURE 2025-26 &gt; Main Content\" program_name=\"[&#x27;B.Tech.&#x27;, &#x27;B.Tech. (ICT)&#x27;, &#x27;B.Tech. (MnC)&#x27;, &#x27;M.Tech.&#x27;, &#x27;Ph.D.&#x27;]\" category=\"placements\" url=\"https://www.daiict.ac.in/sites/default/files/other-files/Placement-Brochure_2025-26.pdf\" scraped_date=\"2026-05-31\" q=\"1\">\nShri Siddharth\nSwaminarayan\nProf. Bhaskar\nChaudhury\nCo-founder and CEO,\nUnify Apps\nDean - Faculty\nExecutive Registrar\nDean - Academic Programs\nDubai, UAE\nDhirubhai Ambani  University\nTechnology\n(ex-officio)\nDhirubhai Ambani University\n(ex-officio)\nDhirubhai Ambani University\nTechnology\n(ex-officio)\n3\n\nIt is my pleasure to welcome you to the Dhirubhai Ambani University (Formerly DA-IICT). \nRecognized as one of the premier technology institution’s in the country,  our legacy has its roots\nin our founder’s vision \"to help build a knowledge-led society founded on intellectual\ncompetitiveness for global leadership.” I am also happy to share that this year marks two\n</doc>\n\n<doc id=\"2\" title=\"Sports Complex\" rule_year=\"2026\" section=\"Sports Complex – Dhirubhai Ambani University (DAU) &gt; 1. Vision\" category=\"Infrastructure\" url=\"https://www.daiict.ac.in/sports-complex\" scraped_date=\"2026-06-10\" q=\"1\">\nH1: Sports Complex – Dhirubhai Ambani University (DAU)\nH2: 1. Vision\n\n> \"All students will be physically educated, have motor skills to perform a variety of physical activities and pursue a healthy and active lifestyle in an increasingly changing world.\"\n\nIn DAU sports and games are an important and unique part of the daily programme. Not only does it contribute to the overall goals of education, but also contributes to the development and maintenance of fitness, motor skills, social skills and health. The sports department of the institute has always endeavoured to fulfil the basic objectives of sports and games by providing the appropriate infrastructural facilities and the right kind of motivation to aspiring students.\n\n---\n</doc>\n\n<doc id=\"3\" title=\"From Good to Great: Transforming Potential into Leadership\" rule_year=\"2026\" section=\"Overview\" category=\"Announcements\" url=\"https://www.daiict.ac.in/news/6990\" scraped_date=\"2026-05-31\" q=\"1\">\nH1: Overview\n\nDhirubhai Ambani University remains steadfast in its commitment to fostering an institutional culture where administrative excellence and visionary leadership go hand in hand. On February 21, 2026, the university furthered this mission by hosting a transformative experiential workshop on ‘Strengthening Teams and Workplace Leadership’.\n</doc>\n\n<doc id=\"4\" title=\"AnnualReport 2024-25 pdf\" rule_year=\"2024-25\" section=\"AnnualReport 2024-25 pdf &gt; Main Content\" program_name=\"[&#x27;B.Tech.&#x27;, &#x27;M.Tech.&#x27;, &#x27;M.Tech. (ICT)&#x27;, &#x27;Ph.D.&#x27;]\" category=\"administration\" url=\"https://daiict.ac.in/sites/default/files/other-files/annual-report-2024-25-25326.pdf\" scraped_date=\"2026-05-31\" q=\"1\">\nfor   the    establishment of    Dhirubhai   Ambani  \nUniversity. The University carries forward the \nrich academic legacy and values of DA-IICT \nwhile embracing a broader multidisciplinary \nvision that integrates Technology, Law, \nManagement, Design, and Emerging areas of \nknowledge. \nUnder the new structure, DA-IICT continues to \nthrive as a constituent institution under the \nSchool of Technology, maintaining its identity \nand academic excellence in the domain of \nInformation and Communication Technology. \nThe School of Technology remains at the \nforefront of education and research in ICT, \nComputing, and allied fields, while the newly \nestablished \nSchool \nof \nLaw \nmarks \nthe \nUniversity’s \nexpansion \ninto\n</doc>\n</context>"
+          }
+        ],
+        "retrieval_contexts": [
+          {
+            "sources": [
+              {
+                "title": "Placement / Placement Cell / PLACEMENT BROCHURE 2025-26",
+                "url": "https://www.daiict.ac.in/sites/default/files/other-files/Placement-Brochure_2025-26.pdf",
+                "path": "data/placements/daiict_ac_in_sites_default_files_other_files_placement_brochure_2025_26_pdf.md",
+                "start_line": 80,
+                "end_line": 171,
+                "cluster": "placements"
+              },
+              {
+                "title": "Sports Complex",
+                "url": "https://www.daiict.ac.in/sports-complex",
+                "path": "data/infrastructure/sports_complex.md",
+                "start_line": 35,
+                "end_line": 37,
+                "cluster": "infrastructure"
+              },
+              {
+                "title": "From Good to Great: Transforming Potential into Leadership",
+                "url": "https://www.daiict.ac.in/news/6990",
+                "path": "data/events/from_good_to_great_transforming_potential_into_leadership.md",
+                "start_line": 11,
+                "end_line": 17,
+                "cluster": "events"
+              },
+              {
+                "title": "AnnualReport 2024-25 pdf",
+                "url": "https://daiict.ac.in/sites/default/files/other-files/annual-report-2024-25-25326.pdf",
+                "path": "data/administration/daiict_ac_in_sites_default_files_other_files_annual_report_2024_25_25326_pdf.md",
+                "start_line": 21,
+                "end_line": 540,
+                "cluster": "administration"
+              }
+            ],
+            "citation_map": {
+              "1": 0,
+              "2": 1,
+              "3": 2,
+              "4": 3
+            },
+            "included_chunk_ids": [
+              "b7edbf3b-7059-5c72-afa4-5da491520d11",
+              "2a14c1cb-3b21-5731-965f-f741e91650c0",
+              "45f0b657-6e9d-5839-b7e7-02e6816b2c33",
+              "9c0372d5-c5a1-50ed-b8cf-d323fba4301d"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "group": "single-02",
+      "question": "How large is the DA-IICT campus in acres?",
+      "answer": "The DA‑IICT (now DAU) campus is spread over **50 acres** of land in Gandhinagar, Gujarat.\n\nData period: sources fetched as of 2026-05-31, 2026-06-01.",
+      "quality": {
+        "correct": false,
+        "numbers_ok": true,
+        "f1": 0.167,
+        "abstained": false
+      },
+      "source_hit": true,
+      "sources": [
+        {
+          "title": "About us",
+          "url": "https://daiict.ac.in/about-us",
+          "path": "data/academics/about_us.md",
+          "start_line": 51,
+          "end_line": 55,
+          "cluster": "academics"
+        },
+        {
+          "title": "B.Tech. - FAQ",
+          "url": "https://www.daiict.ac.in/btech-faq",
+          "path": "data/admissions/ug_admissions/b_tech_faq.md",
+          "start_line": 192,
+          "end_line": 194,
+          "cluster": "admissions"
+        }
+      ],
+      "manual_review": {
+        "classification": "correct_campus_area",
+        "supported_answer": true,
+        "finding": "50 acres is supported by About Us line 51 and B.Tech FAQ lines 192-194. The longer answer/date footer fails the unchanged lexical F1 threshold."
+      },
+      "evidence": {
+        "provider_calls": [
+          {
+            "provider": "groq",
+            "model": "openai/gpt-oss-120b",
+            "reserved_tokens": 2282,
+            "status": 200,
+            "usage": {
+              "prompt_tokens": 651,
+              "completion_tokens": 89,
+              "total_tokens": 740
+            },
+            "elapsed_seconds": 39.973
+          },
+          {
+            "provider": "groq",
+            "model": "openai/gpt-oss-120b",
+            "reserved_tokens": 4664,
+            "status": 200,
+            "usage": {
+              "prompt_tokens": 2413,
+              "completion_tokens": 64,
+              "total_tokens": 2477
+            },
+            "elapsed_seconds": 57.578
+          }
+        ],
+        "pacing": {
+          "reserved_tokens_total": 13510,
+          "batch_reservation_limit": 40000,
+          "normal_window_reservation_target": 6000,
+          "single_request_reservation_limit": 7500,
+          "note": "Conservative reservation heuristic, not billed tokens"
+        },
+        "queries": [
+          [
+            {
+              "query": "How large is the DA-IICT campus in acres?",
+              "topic_query": "large campus acres",
+              "folders": [
+                "infrastructure"
+              ]
+            }
+          ]
+        ],
+        "selected": [
+          [
+            {
+              "id": "1b2fd403-fae7-5b24-8ddd-a30d1e5c6d0a",
+              "rank": 1,
+              "score": 0.8266754073828204,
+              "multi_query_score": 0.04740305800756621,
+              "relevance_score": 0.997783
+            },
+            {
+              "id": "6b6f0ec0-d3fa-543b-8ffd-f4a61e384313",
+              "rank": 2,
+              "score": 0.626813889,
+              "multi_query_score": 0.015625,
+              "relevance_score": 0.99371004
+            },
+            {
+              "id": "291b3a51-f0bb-526b-8cb7-bbbb6a943889",
+              "rank": 3,
+              "score": 0.636413247132958,
+              "multi_query_score": 0.04554715901558128,
+              "relevance_score": 0.9932811
+            },
+            {
+              "id": "16935cea-2f99-5b4f-b0da-68d2dcd119b6",
+              "rank": 4,
+              "score": 1.0,
+              "multi_query_score": 0.04817150063051703,
+              "relevance_score": 0.985663
+            }
+          ]
+        ],
+        "generation_contexts": [
+          {
+            "query": "How large is the DA-IICT campus in acres?",
+            "context": "<context>\n<doc id=\"1\" title=\"About us\" rule_year=\"2026\" section=\"Main Content &gt; History &gt; Environment\" program_name=\"[&#x27;B.Tech.&#x27;, &#x27;M.Tech.&#x27;, &#x27;Ph.D.&#x27;]\" category=\"Academics\" url=\"https://daiict.ac.in/about-us\" scraped_date=\"2026-05-31\" q=\"1\">\nH1: Main Content\nH2: History\nH3: Environment\n\nDA-IICT is spread over 50 acres of land in Gandhinagar, Capital City of Gujarat. The DA-IICT campus is caringly planned and designed as an environmentally conscious campus in the country. The architecture of DA-IICT is functional, but what surrounds it is a fascinating garden. The entire design is oriented towards preserving the environment. The campus with trees, lawns and bushes bearing green leaves and exotic flowers surrounding the buildings and pathways instils environment consciousness among students and enrich their learning. The campus also has a herb garden with species of rare medicinal plants. The landscape was planned and developed in a manner that no rainwater is lost. The irrigation for campus garden and lawns is carried out with recycled water. Its solid waste management system churns out organic fertilizer out of dry leaves, vegetable and food waste generated from food courts.\n\nThe campus is a haven for bird-watchers, with a variety of species of birds being spotted.\n\nDA-IICT can be reached in about 30 minutes from Sardar Vallabhai Patel International Airport and the Central Railway Station located in Ahmedabad.\n</doc>\n\n<doc id=\"2\" title=\"AnnualReport 2023-24 pdf\" rule_year=\"2023-24\" section=\"AnnualReport 2023-24 pdf &gt; Main Content\" program_name=\"[&#x27;B.Tech.&#x27;, &#x27;B.Tech. (ICT)&#x27;, &#x27;M.Tech.&#x27;, &#x27;Ph.D.&#x27;]\" category=\"administration\" url=\"https://daiict.ac.in/sites/default/files/other-files/DA-IICT_Annual-Report_2023-24_Final_2025.pdf\" scraped_date=\"2026-05-31\" q=\"1\">\n10\n\nDA-IICT also offers Continuing Education Programs aimed at enhancing the skills of researchers,\nacademics, and professionals in industry, private, and government sectors. These programs\nemphasize knowledge sharing and hands-on training. In addition, DA-IICT hosts a Government of\nIndia-funded Incubation Center to promote innovation and entrepreneurship within the DA-IICT\ncommunity. The Government of Gujarat supports and funds start-ups through this Center.\n\nDA-IICT’s 50-acre campus in Gandhinagar, the capital city of Gujarat, is a thoughtfully designed\ngreen expanse, including trees, lawns, and bushes adorned with exotic flora. The campus also\nsupports diverse bird species, with many rare birds spotted by birdwatching enthusiasts within the\nDA-IICT community. This environment fosters environmental awareness and enhances the\nstudents’ learning experience. The campus is designed to allow rainwater to recharge the campus\nwells, and recycled water is used to irrigate the gardens and lawns, making it a sustainable and\ngreen energy campus.\n\nAs DA-IICT continues its journey towards becoming a multidisciplinary university of emerging\ntechnologies, it remains committed to shaping the next generation of leaders, innovators, and\nthinkers who will make meaningful contributions to society and drive progress on a global scale.\n\nPh.D.\n(Regular & Part-Time)\n</doc>\n\n<doc id=\"3\" title=\"AnnualReport 2022-23 pdf\" rule_year=\"2022-23\" section=\"AnnualReport 2022-23 pdf &gt; Main Content\" program_name=\"[&#x27;B.Tech.&#x27;, &#x27;M.Sc. (IT)&#x27;, &#x27;M.Tech.&#x27;, &#x27;M.Tech. (ICT)&#x27;, &#x27;Ph.D.&#x27;]\" category=\"administration\" url=\"https://daiict.ac.in/sites/default/files/other-files/Annual-Report_2022-23.pdf\" scraped_date=\"2026-05-31\" q=\"1\">\nand Postdoctoral scholars. \nDA-IICT is spread over 50 acres of land in \nGandhinagar, the Capital City of Gujarat. The \ncampus is caringly planned and designed. The \nfull green coverage on the campus with trees, \nlawns and bushes bearing exotic owers \nsurrounding the buildings and pathways, all instill \nan awareness of the environment among \nstudents and enrich their learning. The \nlandscape was planned and developed in a \nmanner that the rainwater seeps into and \nrecharges the campus wells. The recycled water \nis used to irrigate campus gardens and lawns. \nThe campus is also home to various species of \nbirds and many rare birds have been spotted by \navid birdwatchers among the DA-IICT \ncommunity.\n\nAnnual Report\n10\nAcademic Programs\nThe Institute offers eleven academic programs -- \nfour undergraduate and six post-graduate \nprograms including a Doctoral Program. The\n</doc>\n\n<doc id=\"4\" title=\"B.Tech. - FAQ\" rule_year=\"2026\" section=\"Main Content &gt; What is the area of the SoT, DAU (formerly DA-IICT) Campus?\" program_name=\"B.Tech.\" category=\"Admissions\" url=\"https://www.daiict.ac.in/btech-faq\" scraped_date=\"2026-06-01\" q=\"1\">\nH1: Main Content\nH3: What is the area of the SoT, DAU (formerly DA-IICT) Campus?\n\nSoT, DAU (formerly DA-IICT) is spread over 50 acres of land in Gandhinagar, Capital City of Gujarat.\n</doc>\n</context>"
+          }
+        ],
+        "retrieval_contexts": [
+          {
+            "sources": [
+              {
+                "title": "About us",
+                "url": "https://daiict.ac.in/about-us",
+                "path": "data/academics/about_us.md",
+                "start_line": 51,
+                "end_line": 55,
+                "cluster": "academics"
+              },
+              {
+                "title": "AnnualReport 2023-24 pdf",
+                "url": "https://daiict.ac.in/sites/default/files/other-files/DA-IICT_Annual-Report_2023-24_Final_2025.pdf",
+                "path": "data/administration/daiict_ac_in_sites_default_files_other_files_da_iict_annual_report_2023_24_final.md",
+                "start_line": 136,
+                "end_line": 401,
+                "cluster": "administration"
+              },
+              {
+                "title": "AnnualReport 2022-23 pdf",
+                "url": "https://daiict.ac.in/sites/default/files/other-files/Annual-Report_2022-23.pdf",
+                "path": "data/administration/daiict_ac_in_sites_default_files_other_files_annual_report_2022_23_pdf.md",
+                "start_line": 29,
+                "end_line": 292,
+                "cluster": "administration"
+              },
+              {
+                "title": "B.Tech. - FAQ",
+                "url": "https://www.daiict.ac.in/btech-faq",
+                "path": "data/admissions/ug_admissions/b_tech_faq.md",
+                "start_line": 192,
+                "end_line": 194,
+                "cluster": "admissions"
+              }
+            ],
+            "citation_map": {
+              "1": 0,
+              "2": 1,
+              "3": 2,
+              "4": 3
+            },
+            "included_chunk_ids": [
+              "1b2fd403-fae7-5b24-8ddd-a30d1e5c6d0a",
+              "6b6f0ec0-d3fa-543b-8ffd-f4a61e384313",
+              "291b3a51-f0bb-526b-8cb7-bbbb6a943889",
+              "16935cea-2f99-5b4f-b0da-68d2dcd119b6"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "group": "single-03",
+      "question": "How far is DA-IICT from Sardar Vallabhbhai Patel International Airport?",
+      "answer": "DA‑IICT is approximately a **20‑minute drive** from Sardar Vallabhbhai Patel International Airport according to the “How to Reach” information. \n\nThe “About us” description also notes that the campus can be reached in **about 30 minutes** from the same airport.\n\nData period: sources fetched as of 2026-05-31, 2026-08-06.",
+      "quality": {
+        "correct": false,
+        "numbers_ok": true,
+        "f1": 0.146,
+        "abstained": false
+      },
+      "source_hit": true,
+      "sources": [
+        {
+          "title": "About us",
+          "url": "https://daiict.ac.in/about-us",
+          "path": "data/academics/about_us.md",
+          "start_line": 51,
+          "end_line": 55,
+          "cluster": "academics"
+        },
+        {
+          "title": "Location, Contact & University Identity",
+          "url": "https://daiict.ac.in/contact-0",
+          "path": "data/student_services/contact/location_contact.md",
+          "start_line": 30,
+          "end_line": 31,
+          "cluster": "student_services"
+        }
+      ],
+      "manual_review": {
+        "classification": "grounded_conflicting_travel_estimates",
+        "supported_answer": true,
+        "finding": "Location/contact line 30 supports about a 20-minute drive; About Us line 55 supports about 30 minutes. Both are attributed without asking the user to choose. The fixed fixture expects only 30 minutes and the lexical check fails."
+      },
+      "evidence": {
+        "provider_calls": [
+          {
+            "provider": "groq",
+            "model": "openai/gpt-oss-120b",
+            "reserved_tokens": 2292,
+            "status": 200,
+            "usage": {
+              "prompt_tokens": 657,
+              "completion_tokens": 100,
+              "total_tokens": 757
+            },
+            "elapsed_seconds": 40.165
+          },
+          {
+            "provider": "groq",
+            "model": "openai/gpt-oss-120b",
+            "reserved_tokens": 4479,
+            "status": 200,
+            "usage": {
+              "prompt_tokens": 2251,
+              "completion_tokens": 121,
+              "total_tokens": 2372
+            },
+            "elapsed_seconds": 56.88
+          }
+        ],
+        "pacing": {
+          "reserved_tokens_total": 20281,
+          "batch_reservation_limit": 40000,
+          "normal_window_reservation_target": 6000,
+          "single_request_reservation_limit": 7500,
+          "note": "Conservative reservation heuristic, not billed tokens"
+        },
+        "queries": [
+          [
+            {
+              "query": "How far is DA-IICT from Sardar Vallabhbhai Patel International Airport?",
+              "topic_query": "far sardar vallabhbhai patel international airport",
+              "folders": [
+                "infrastructure"
+              ]
+            }
+          ]
+        ],
+        "selected": [
+          [
+            {
+              "id": "1b2fd403-fae7-5b24-8ddd-a30d1e5c6d0a",
+              "rank": 1,
+              "score": 0.6140556504780471,
+              "multi_query_score": 0.048651507139079855,
+              "relevance_score": 0.9981104
+            },
+            {
+              "id": "f305f061-fac5-5ab9-b646-baf732f0dfa2",
+              "rank": 2,
+              "score": 1.0,
+              "multi_query_score": 0.03278688524590164,
+              "relevance_score": 0.83413684
+            },
+            {
+              "id": "e131df04-aa38-5a51-830c-30da6b4f36e3",
+              "rank": 3,
+              "score": 0.40874284267281397,
+              "multi_query_score": 0.030309988518943745,
+              "relevance_score": 0.57564765
+            },
+            {
+              "id": "d93d0590-0a27-581a-acad-2221ab142daf",
+              "rank": 4,
+              "score": 0.493059546,
+              "multi_query_score": 0.014492753623188406,
+              "relevance_score": 0.26473838
+            }
+          ]
+        ],
+        "generation_contexts": [
+          {
+            "query": "How far is DA-IICT from Sardar Vallabhbhai Patel International Airport?",
+            "context": "<context>\n<doc id=\"1\" title=\"About us\" rule_year=\"2026\" section=\"Main Content &gt; History &gt; Environment\" program_name=\"[&#x27;B.Tech.&#x27;, &#x27;M.Tech.&#x27;, &#x27;Ph.D.&#x27;]\" category=\"Academics\" url=\"https://daiict.ac.in/about-us\" scraped_date=\"2026-05-31\" q=\"1\">\nH1: Main Content\nH2: History\nH3: Environment\n\nDA-IICT is spread over 50 acres of land in Gandhinagar, Capital City of Gujarat. The DA-IICT campus is caringly planned and designed as an environmentally conscious campus in the country. The architecture of DA-IICT is functional, but what surrounds it is a fascinating garden. The entire design is oriented towards preserving the environment. The campus with trees, lawns and bushes bearing green leaves and exotic flowers surrounding the buildings and pathways instils environment consciousness among students and enrich their learning. The campus also has a herb garden with species of rare medicinal plants. The landscape was planned and developed in a manner that no rainwater is lost. The irrigation for campus garden and lawns is carried out with recycled water. Its solid waste management system churns out organic fertilizer out of dry leaves, vegetable and food waste generated from food courts.\n\nThe campus is a haven for bird-watchers, with a variety of species of birds being spotted.\n\nDA-IICT can be reached in about 30 minutes from Sardar Vallabhai Patel International Airport and the Central Railway Station located in Ahmedabad.\n</doc>\n\n<doc id=\"2\" title=\"Location, Contact &amp; University Identity\" rule_year=\"2001\" section=\"Main Content &gt; How to Reach\" category=\"Contact\" url=\"https://daiict.ac.in/contact-0\" scraped_date=\"2026-08-06\" q=\"1\">\nH1: Main Content\nH2: How to Reach\n\n- Nearest airport: Ahmedabad (Sardar Vallabhbhai Patel International Airport) — about a 20-minute drive from campus; has international connectivity to much of Europe and the USA.\n- Nearest railway station: Kalupur Railway Station, Ahmedabad — about a 50-minute drive from campus.\n</doc>\n\n<doc id=\"3\" title=\"Careers/ Faculty on Tenure\" rule_year=\"2026\" section=\"**Application Submission Process** &gt; **About the Faculty Positions at DA-IICT**\" program_name=\"[&#x27;M.Tech.&#x27;, &#x27;Ph.D.&#x27;]\" category=\"Academics\" url=\"https://www.daiict.ac.in/faculty-tenure\" scraped_date=\"2026-05-31\" q=\"1\">\n****Quality of Living****\n\nGandhinagar is organized into well laid out sectors and, in the sectors adjoining the Institute, a good choice of houses is available for rent. There are several schools in Gandhinagar, including Central Board schools like DPS, Gandhinagar, Hillwoods, Podar, Jamnabai Narsee school. More options for housing and schooling are available in Ahmedabad, which is only 30 km from the campus (within easy driving distance). Healthcare support includes a visiting doctor on the campus, a network of consulting doctors, and arrangement with hospitals, such as the Apollo.\n\nBeing a capital city, Gandhinagar enjoys the uninterrupted water and power supply throughout the year. The airport and the railway station, both located in Ahmedabad, are within easy reach from the campus in Gandhinagar (20 minutes drive to the airport and about 50 minutes drive to the railway station). The airport has international connectivity, with direct flights to Europe and the USA. For more on Gandhinagar/Ahmedabad [**click here**.](https://www.daiict.ac.in/contact-0)\n\n****Salary per year in Cost to the Institute (CTI) format****\n\nAssistant Professor: Minimum starting salary is **Rs. 17 Lakh** per annum  \n(Deserving candidates may be offered additional incentives commensurate with qualification and experience.)\n</doc>\n\n<doc id=\"4\" title=\"Location, Contact &amp; University Identity (v2)\" rule_year=\"2026\" section=\"Location, Contact &amp; University Identity – Dhirubhai Ambani University (DAU) &gt; 3. Campus Location\" category=\"Student Services\" url=\"https://daiict.ac.in/contact-0\" scraped_date=\"2026-06-10\" q=\"1\">\nH1: Location, Contact & University Identity – Dhirubhai Ambani University (DAU)\nH2: 3. Campus Location\n\n**Q: Where is the DAU campus located?**\n\nDAU (formerly DA-IICT) is located in **Gandhinagar, Gujarat, India**.\n\n- **City:** Gandhinagar — the **capital city of Gujarat**\n- **Address:** DA-IICT Road, Gandhinagar – 382 007, Gujarat, India\n- **Region:** Located on the banks of the River Sabarmati\n- **Nearby Major City:** Ahmedabad (~20–30 km)\n</doc>\n</context>"
+          }
+        ],
+        "retrieval_contexts": [
+          {
+            "sources": [
+              {
+                "title": "About us",
+                "url": "https://daiict.ac.in/about-us",
+                "path": "data/academics/about_us.md",
+                "start_line": 51,
+                "end_line": 55,
+                "cluster": "academics"
+              },
+              {
+                "title": "Location, Contact & University Identity",
+                "url": "https://daiict.ac.in/contact-0",
+                "path": "data/student_services/contact/location_contact.md",
+                "start_line": 30,
+                "end_line": 31,
+                "cluster": "student_services"
+              },
+              {
+                "title": "Careers/ Faculty on Tenure",
+                "url": "https://www.daiict.ac.in/faculty-tenure",
+                "path": "data/academics/careers/careers_faculty_tenure_v2.md",
+                "start_line": 92,
+                "end_line": 101,
+                "cluster": "academics"
+              },
+              {
+                "title": "Location, Contact & University Identity (v2)",
+                "url": "https://daiict.ac.in/contact-0",
+                "path": "data/student_services/contact/location_contact_v2.md",
+                "start_line": 53,
+                "end_line": 57,
+                "cluster": "student_services"
+              }
+            ],
+            "citation_map": {
+              "1": 0,
+              "2": 1,
+              "3": 2,
+              "4": 3
+            },
+            "included_chunk_ids": [
+              "1b2fd403-fae7-5b24-8ddd-a30d1e5c6d0a",
+              "f305f061-fac5-5ab9-b646-baf732f0dfa2",
+              "e131df04-aa38-5a51-830c-30da6b4f36e3",
+              "d93d0590-0a27-581a-acad-2221ab142daf"
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "raw_artifact": {
+    "name": "corpus-baseline/baseline.json",
+    "sha256": "9a90d5fe9dfce00e484c2f66598394e4d10b454fea7d76da81bf7530939eafbe",
+    "bytes": 147680,
+    "retention_days": 7,
+    "capture_note": "Exact answers, returned sources, provider evidence and generation contexts are preserved here; the full initial candidate pools remain in the Actions artifact and external cache."
+  },
+  "limitations": [
+    "Three fixed public questions, one repeat; no broad accuracy or consistency claim",
+    "Returned source records and local line ranges checked; no deployed citation click or production latency/load test",
+    "The unchanged raw lexical score is not a semantic quality score",
+    "No re-ingestion, deployment activation or PR/main merge occurred"
+  ],
+  "phase_2_complete": false,
+  "full_baseline_complete": false,
+  "further_provider_quota_requires_owner_approval": true
+}
