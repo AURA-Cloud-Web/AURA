@@ -1,0 +1,66 @@
+{
+  "run_id": "43404642618",
+  "run_url": "https://github.com/ParthAgrawal-07/AURA/actions/runs/43404642618",
+  "implementation": "d96b76505e258a88e45699d297e20ededb029109",
+  "approved_scope": "One corrected smoke of up to three questions; no full baseline or merge",
+  "workflow_conclusion": "success",
+  "regression_tests_passed": 185,
+  "fresh_database_scenarios_passed": 4,
+  "attempted_chat_turns": 3,
+  "completed_chat_turns": 2,
+  "pause_reason": "token_reservation_limit",
+  "limiting_reason": "batch_budget",
+  "estimated_tokens_reserved": 39642,
+  "batch_reservation_limit": 40000,
+  "provider_evidence": {
+    "successful_groq_responses": 16,
+    "observed_groq_429_responses": 0,
+    "local_reservation_refusals": 5,
+    "provider_reported_total_tokens": 23685,
+    "provider_reported_tokens_for_completed_turns": 22631,
+    "provider_reported_tokens_for_incomplete_turn": 1054,
+    "limitation": "Captured successful Groq response usage is not an invoice or Pinecone usage. Reservations are a conservative admission estimate."
+  },
+  "manual_review": [
+    {
+      "group": "single-01",
+      "completed": true,
+      "expected_fact_correct": false,
+      "returned_source": "https://www.daiict.ac.in/sports-complex",
+      "finding": "The answer still attributes the sports vision to the university. A source record is returned, but it is the wrong source for the university-vision question."
+    },
+    {
+      "group": "single-02",
+      "completed": true,
+      "expected_fact_correct": true,
+      "expected_source_url_hit": true,
+      "finding": "50 acres is correct and About Us is returned alongside B.Tech FAQ. The lexical scorer still rejects extra wording/date attribution at F1 0.16; scoring was not changed."
+    },
+    {
+      "group": "single-03",
+      "completed": false,
+      "expected_fact_correct": null,
+      "finding": "The batch reservation was nearly exhausted. Five further calls were refused locally and no final answer completed."
+    }
+  ],
+  "automated_correct_answers": 0,
+  "manual_expected_fact_hits": 1,
+  "scored_answers": 2,
+  "expected_source_url_hits": 1,
+  "citation_validation": {
+    "returned_source_records_for_completed_answers": true,
+    "all_returned_document_paths_exist": true,
+    "visible_unicode_numeric_markers_remaining": false,
+    "limitation": "The hosted source payload and checked-out paths were verified. A deployed frontend citation click was not tested."
+  },
+  "full_baseline_complete": false,
+  "consistency_measured": false,
+  "upstream_review": {
+    "origin_main": "e588061",
+    "unmerged_branch": "origin/parth/unified-public-rag",
+    "head": "6ec0edc",
+    "static_finding": "The branch adds a unified public planner and a two-call public model budget, touching graph, inference, retrieval, ingestion and memory. These changes have not been tested or merged by this agent.",
+    "reason_to_review": "The current smoke used seven successful Groq calls for each completed question. Inspecting the proposed path before a large baseline could avoid evaluating a soon-to-change, higher-call pipeline."
+  },
+  "next_step": "Choose whether to review the unmerged RAG changes first or approve the expensive full baseline on the frozen current code. No further quota or merge is authorized by this smoke."
+}

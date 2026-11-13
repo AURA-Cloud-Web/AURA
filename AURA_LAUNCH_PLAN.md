@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | **Phase 2 updated smoke captured evidence but paused before any completed answer.** The evaluation guard correction passed 185-test CI. Another smoke needs new quota approval; selected context omits the correct vision source. Full baseline remains pending. Sections 15–16 record evidence |
+| Status | **Corrected Phase 2 smoke completed two answers, then paused at its batch cap.** Hosted source payloads now return correctly; university-vision selection is still wrong. Full baseline and any Parth merge remain unapproved. Sections 15–16 record evidence |
 | Code analysed | `main` at `18b4596`, plus Parth's unmerged `origin/parth/uploaded-rag-fixes` (`6d64212`) |
 | Written | 2026-11-09 |
 | Audience | Any developer or AI coding agent, with no earlier context |
@@ -793,3 +793,11 @@ Limiter correction `54e9690` passed **185 combined local tests** with external c
 ### Resume check — 2026-11-13
 
 Fresh fetch found **`origin/main` moved to `e588061`**, merging PR #2 / `parth/uploaded-rag-fixes` (`6d64212`). The change includes timetable, identity/session, privacy, calendar and other reliability fixes; it does not change `aura_chat_graph.py` or `retrieval_pipeline.py`. A new `origin/parth/unified-public-rag` branch exists at `6ec0edc`; it was not merged or applied. Under the owner's existing no-Parth-merge instruction, `codex/Madhav-phase2-corpus` retains the tested Phase 2 implementation (code `54e9690`, documentation through `fc135dc`) based on `81b0dd1`. No code changes or new provider calls were made during this resume check. CI `42822087286` is still successful for that unchanged code; tests were not rerun merely for this documentation update. Only `temp` is untracked. Next action remains a **new quota approval for one fresh smoke of up to three questions**, not the full baseline or re-ingestion.
+
+### Corrected smoke — 2026-11-13
+
+The owner approved one fresh corrected smoke. [Run 43404642618](https://github.com/ParthAgrawal-07/AURA/actions/runs/43404642618), implementation `d96b765`, passed **185 tests and four fresh-database scenarios**. It attempted three questions, completed two answers, then paused during the third at the configured **40,000-token batch reservation cap** (39,642 reserved). This was a completed, paused run rather than an indefinitely stuck job. The provider boundary recorded **16 successful Groq calls, zero 429s, five local batch-budget refusals**, and **23,685 provider-reported tokens** (22,631 for completed turns, 1,054 for the incomplete third). These are not invoice/Pinecone usage figures. Evidence: `smoke-v3-result.json` / `smoke-v3-review.json`.
+
+The citation correction is verified at the hosted result-payload level: both completed answers return source records, visible numeric Unicode markers are removed, and all returned document paths exist. The university-vision answer still uses Sports Complex and is wrong. Campus size is correctly 50 acres and now includes the expected About Us URL plus B.Tech FAQ. Automated lexical accuracy is 0/2 because the correct longer campus answer scores F1 0.16; manual expected-fact review is 1/2. Expected-source hits are 1/2. No completed third answer or repeated-answer consistency is claimed, and no deployed citation click was tested.
+
+Each completed question used seven successful Groq calls. Static read-only inspection of the newly fetched `parth/unified-public-rag` branch found a unified planner and two-call public budget in proposed code, affecting graph/inference/retrieval/ingestion/memory. It is **not tested or merged by this agent**, and the no-Parth-merge instruction remains in force. Before spending quota on the full 180-turn baseline, resolve whether to retain the frozen current pipeline or first review the proposed path. A simple extrapolation from these two completed turns would be roughly two million Groq tokens for 180 turns, but this tiny sample is not a reliable forecast for the whole fixture. Full baseline requires a separate explicit quota decision; no further live run, code change or merge was performed after this smoke.

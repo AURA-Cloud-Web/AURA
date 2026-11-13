@@ -1,0 +1,551 @@
+{
+  "schema_version": 1,
+  "run_id": "82223495cc92",
+  "fixture_sha256": "09e26d15c8a33f69216eaf167e1f62f6e3877f61caab59e9dbbed3099b0f4803",
+  "configuration_signature": "f1009320194baa3f4e775c579d0b50e7170f73e88384437f88cc24e922b46f9b",
+  "inflight": null,
+  "complete": false,
+  "planned_chat_turns": 180,
+  "requested_chat_turns": 3,
+  "completed_chat_turns": 2,
+  "batch_completed_chat_turns": 2,
+  "batch_attempted_chat_turns": 3,
+  "budget_complete": false,
+  "pause_reason": "token_reservation_limit",
+  "answer_accuracy": 0.0,
+  "source_hit_rate": 0.5,
+  "consistency": 0.0,
+  "scoring_note": "Offline lexical answer/number checks and source matching; no judge model. Public guest baseline only.",
+  "agreement_by_turn": {
+    "single-01:0": 0.0,
+    "single-02:0": 0.0
+  },
+  "records": [
+    {
+      "group": "single-01",
+      "repeat": 0,
+      "turn": 0,
+      "execution_run_id": "43404642618",
+      "question": "What is the vision of Dhirubhai Ambani University?",
+      "answer": "The vision of Dhirubhai Ambani University is: \n\n> “All students will be physically educated, have motor skills to perform a variety of physical activities and pursue a healthy and active lifestyle in an increasingly changing world.”\n\nData period: source fetched as of 2026-06-10.",
+      "quality": {
+        "correct": false,
+        "numbers_ok": true,
+        "f1": 0.0,
+        "abstained": false
+      },
+      "source_hit": false,
+      "summary_after": "",
+      "sources": [
+        {
+          "title": "Sports Complex",
+          "url": "https://www.daiict.ac.in/sports-complex",
+          "path": "data/infrastructure/sports_complex.md",
+          "start_line": 29,
+          "end_line": 59,
+          "cluster": "infrastructure"
+        }
+      ],
+      "evidence": {
+        "retrieval_contexts": [
+          {
+            "context": "<context>\n<doc id=\"1\" title=\"Sports Complex\" rule_year=\"2026\" section=\"Sports Complex – Dhirubhai Ambani University (DAU) &gt; 1. Vision\" category=\"Infrastructure\" url=\"https://www.daiict.ac.in/sports-complex\" scraped_date=\"2026-06-10\">\nH2: 1. Vision\n\n> \"All students will be physically educated, have motor skills to perform a variety of physical activities and pursue a healthy and active lifestyle in an increasingly changing world.\"\n</doc>\n\n<doc id=\"2\" title=\"AnnualReport 2024-25 pdf\" rule_year=\"2024-25\" section=\"AnnualReport 2024-25 pdf &gt; Main Content\" program_name=\"[&#x27;B.Tech.&#x27;, &#x27;M.Tech.&#x27;, &#x27;M.Tech. (ICT)&#x27;, &#x27;Ph.D.&#x27;]\" category=\"administration\" url=\"https://daiict.ac.in/sites/default/files/other-files/annual-report-2024-25-25326.pdf\" scraped_date=\"2026-05-31\">\nDhirubhai \nAmbani dreamed of a knowledge-\ndriven society that leads globally. That \ndream still inspires us. Today, we’re \nnot just sharing knowledge—we’re \ncreating it, preparing students to stay \nahead even as technology transforms \nour lives. \nAt the heart of DAU is a commitment to \nhelp \nstudents \ngrow—not \njust \nintellectually, but as complete human \nbeings. Since 2001, we’ve blended \ntechnology with humanities, because \nwe know true leaders are not just \nsmart, but compassionate and ethical. \nOur alumni community of over 8,000 accomplished professionals stands as a powerful testament to \nthe enduring impact of our institution. They remind us that our mission resonates far beyond our \ncampus. From serving in leadership roles across government and global enterprises to building \nsuccessful ventures that embody the entrepreneurial spirit of Gujarat, their journeys reflect the \nstrength and values instilled here. Their success stories energize us to keep raising the bar and reaffirm \nour commitment to shaping generations who will carry forward this legacy with pride and purpose.\n\nstrength and values instilled here. Their success stories energize us to keep raising the bar and reaffirm \nour commitment to shaping generations who will carry forward this legacy with pride and purpose.  \nIndia’s bold roadmap for a Viksit Bharat 2047, as envisioned by Hon’ble Prime Minister Shri Narendra \nModi, has a sharp focus on self-reliance, innovation, and citizen empowerment. Viksit Bharat will be a \nglobally confident, technologically advanced, and economically resilient country. As India advances \ntoward this goal, we are committed to being part of the journey—nurturing talent, driving research, \nand shaping a brighter future for all.  \nBuilding a university is a long journey, and it’s made possible by the passion of our faculty, staff, \nstudents, alumni and partners. Together, we’re building not just an institution—but a place where \nevery student is inspired to dream big and aim high.  \nI am deeply honored to share this message with you, and I hope it inspires reflection, meaningful \nconversation, and a shared vision for the future we build together.  \nWarmly, \nTina Anil Ambani \nPresident \nDhirubhai Ambani University, Gandhinagar\n\n13\n\n14 \nDirector General’s Message \n \nThe University continued to uphold strong \nquality credentials, including:\n\nThe University continued to uphold strong \nquality credentials, including: \n• NAAC A+ accreditation \n• Five-Star rating under the Gujarat State \nInstitutional Rating Framework \n• Centre of Excellence recognition by the \nGovernment of Gujarat, notified in April \n2025, for a period of six academic years \nThese recognitions reaffirm DAU’s commitment \nto academic excellence and institutional quality. \nAcademic Growth and Programme \nDevelopment \nThe academic year 2024–25 represents a \ndefining phase in the evolution of Dhirubhai \nAmbani \nUniversity \n(DAU), \nmarked \nby \ninstitutional consolidation, academic growth, \nand a renewed emphasis on excellence in \neducation, research, and societal engagement. \nWith the formal transition from Dhirubhai Ambani Institute of Information and Communication \nTechnology (DA-IICT) to Dhirubhai Ambani University, as notified by the Government of Gujarat\n</doc>\n\n<doc id=\"3\" title=\"Placement Cell\" rule_year=\"2026\" section=\"Main Content &gt; Why Recruit at Dhirubhai Ambani University?\" category=\"Placements\" url=\"https://www.daiict.ac.in/placements\" scraped_date=\"2026-06-01\">\nH1: Main Content\nH2: Placement Brochure:\nH3: PLACEMENT BROCHURE 2025-26\n\n[Download](https://www.daiict.ac.in/sites/default/files/other-files/Placement-Brochure_2025-26.pdf)\n\nH1: Main Content\nH2: Why Recruit at Dhirubhai Ambani University?\n\nDhirubhai Ambani University (Formerly DA-IICT) is a premier institute offering cutting-edge undergraduate programs like Information and Communication Technology (ICT), ICT with Minor in Computational Science (Honours), Mathematics and Computing, and Electronics and VLSI Design and postgraduate programs in the fields of Information and Communication Technology (ICT), Information Technology, Agriculture Analytics, Data Science and Design.\n\nOur interdisciplinary curriculum seamlessly integrates technology with design, humanities, and social sciences—producing graduates who are not only technically sound but also agile thinkers and effective communicators.\n\nStudents undergo continuous hands-on learning through summer, winter, and rural internships, as well as industry-relevant projects. This real-world exposure equips them with strong problem-solving skills and a deep understanding of emerging industry needs. Our graduates are innovation-driven, research-oriented, and ready to contribute from day one. At Dhirubhai Ambani University, we don’t just prepare students for jobs—we nurture future-ready professionals who are primed to lead in an evolving digital economy.\n\nFaculty Name: Yash Agrawal\n\nH1: Main Content\nH2: Placement Cell: Team\n\nH1: Main Content\nH2: Placement Cell: Team\nH3:\nName: Prof. Yash Agrawal. Role: Placement Convener. Contact: pc_convenor[at]dau[dot]ac[dot]in, (+91) 079-68261629\n</doc>\n\n<doc id=\"4\" title=\"From Good to Great: Transforming Potential into Leadership\" rule_year=\"2026\" section=\"Overview\" category=\"Announcements\" url=\"https://www.daiict.ac.in/news/6990\" scraped_date=\"2026-05-31\">\nH1: Overview\n\nDhirubhai Ambani University remains steadfast in its commitment to fostering an institutional culture where administrative excellence and visionary leadership go hand in hand. On February 21, 2026, the university furthered this mission by hosting a transformative experiential workshop on ‘Strengthening Teams and Workplace Leadership’.\n\nH1: Main Content\n\nDhirubhai Ambani University remains steadfast in its commitment to fostering an institutional culture where administrative excellence and visionary leadership go hand in hand. On February 21, 2026, the university furthered this mission by hosting a transformative experiential workshop on ‘Strengthening Teams and Workplace Leadership’. The workshop was strategically designed to enhance the administrative effectiveness by cultivating a deep sense of ownership and cross-functional synergy.\nThe session was facilitated by Mr. Neeraj Bhardwaj from Blue Wisdom Pvt. Ltd., who brought leadership concepts to life through a blend of experiential learning and real-world simulations. Instead of textbook theory, the team engaged in interactive games and challenges that pushed them to shift from silos to collaboration and from mere intent to measurable action.\nThrough such workshops, the university aims to cultivate a legacy of continuous development, ensuring that its administrative pillars are not only resilient and cohesive but are also strategically aligned to drive sustained institutional growth.\nA sincere note of appreciation is extended to the Human Resources Department for its meticulous organisation of this event. Their unwavering commitment to fostering a culture of continuous improvement remains fundamental to the university’s standing as a beacon of excellence.\n\nWorkshop Photographs\n</doc>\n\n<doc id=\"5\" title=\"Placement Brochure 2025-26\" rule_year=\"2025-26\" section=\"About Us\" program_name=\"[&#x27;B.Tech.&#x27;, &#x27;B.Tech. (ICT)&#x27;, &#x27;B.Tech. (MnC)&#x27;, &#x27;M.Sc. (Data Science)&#x27;, &#x27;M.Sc. (IT)&#x27;, &#x27;M.Tech.&#x27;, &#x27;M.Tech. (ICT)&#x27;, &#x27;Ph.D.&#x27;]\" category=\"Placement Cell\" url=\"https://www.daiict.ac.in/sites/default/files/other-files/Placement-Brochure_2025-26.pdf\" scraped_date=\"2026-06-10\">\n* [cite_start]**Vision:** To help build a knowledge-led society founded on intellectual competitiveness for global leadership. [cite: 1496]\n</doc>\n</context>",
+            "sources": [
+              {
+                "title": "Sports Complex",
+                "url": "https://www.daiict.ac.in/sports-complex",
+                "path": "data/infrastructure/sports_complex.md",
+                "start_line": 29,
+                "end_line": 59,
+                "cluster": "infrastructure"
+              },
+              {
+                "title": "AnnualReport 2024-25 pdf",
+                "url": "https://daiict.ac.in/sites/default/files/other-files/annual-report-2024-25-25326.pdf",
+                "path": "data/administration/daiict_ac_in_sites_default_files_other_files_annual_report_2024_25_25326_pdf.md",
+                "start_line": 21,
+                "end_line": 230,
+                "cluster": "administration"
+              },
+              {
+                "title": "Placement Cell",
+                "url": "https://www.daiict.ac.in/placements",
+                "path": "data/placements/placement_cell.md",
+                "start_line": 137,
+                "end_line": 166,
+                "cluster": "placements"
+              },
+              {
+                "title": "From Good to Great: Transforming Potential into Leadership",
+                "url": "https://www.daiict.ac.in/news/6990",
+                "path": "data/events/from_good_to_great_transforming_potential_into_leadership.md",
+                "start_line": 13,
+                "end_line": 22,
+                "cluster": "events"
+              },
+              {
+                "title": "Placement Brochure 2025-26",
+                "url": "https://www.daiict.ac.in/sites/default/files/other-files/Placement-Brochure_2025-26.pdf",
+                "path": "data/placements/placement_statistics_2025_26.md",
+                "start_line": 87,
+                "end_line": 106,
+                "cluster": "placements"
+              }
+            ],
+            "citation_map": {
+              "1": 0,
+              "2": 1,
+              "3": 2,
+              "4": 3,
+              "5": 4
+            },
+            "included_chunk_ids": [
+              "2a14c1cb-3b21-5731-965f-f741e91650c0",
+              "9f02098a-040c-58e4-8483-31fbe88e8034",
+              "64eea10c-fcf3-59d0-ac85-f0b943d6eb84",
+              "45f0b657-6e9d-5839-b7e7-02e6816b2c33",
+              "c188b724-bb97-5f41-81ac-d8e0230fee4f"
+            ]
+          }
+        ],
+        "generation_contexts": [
+          {
+            "query": "What is the vision of Dhirubhai Ambani University?",
+            "context": "<context>\n<doc id=\"1\" title=\"Sports Complex\" rule_year=\"2026\" section=\"Sports Complex – Dhirubhai Ambani University (DAU) &gt; 1. Vision\" category=\"Infrastructure\" url=\"https://www.daiict.ac.in/sports-complex\" scraped_date=\"2026-06-10\">\nH2: 1. Vision\n\n> \"All students will be physically educated, have motor skills to perform a variety of physical activities and pursue a healthy and active lifestyle in an increasingly changing world.\"\n</doc>\n\n<doc id=\"2\" title=\"AnnualReport 2024-25 pdf\" rule_year=\"2024-25\" section=\"AnnualReport 2024-25 pdf &gt; Main Content\" program_name=\"[&#x27;B.Tech.&#x27;, &#x27;M.Tech.&#x27;, &#x27;M.Tech. (ICT)&#x27;, &#x27;Ph.D.&#x27;]\" category=\"administration\" url=\"https://daiict.ac.in/sites/default/files/other-files/annual-report-2024-25-25326.pdf\" scraped_date=\"2026-05-31\">\nDhirubhai \nAmbani dreamed of a knowledge-\ndriven society that leads globally. That \ndream still inspires us. Today, we’re \nnot just sharing knowledge—we’re \ncreating it, preparing students to stay \nahead even as technology transforms \nour lives. \nAt the heart of DAU is a commitment to \nhelp \nstudents \ngrow—not \njust \nintellectually, but as complete human \nbeings. Since 2001, we’ve blended \ntechnology with humanities, because \nwe know true leaders are not just \nsmart, but compassionate and ethical. \nOur alumni community of over 8,000 accomplished professionals stands as a powerful testament to \nthe enduring impact of our institution. They remind us that our mission resonates far beyond our \ncampus. From serving in leadership roles across government and global enterprises to building \nsuccessful ventures that embody the entrepreneurial spirit of Gujarat, their journeys reflect the \nstrength and values instilled here. Their success stories energize us to keep raising the bar and reaffirm \nour commitment to shaping generations who will carry forward this legacy with pride and purpose.\n\nstrength and values instilled here. Their success stories energize us to keep raising the bar and reaffirm \nour commitment to shaping generations who will carry forward this legacy with pride and purpose.  \nIndia’s bold roadmap for a Viksit Bharat 2047, as envisioned by Hon’ble Prime Minister Shri Narendra \nModi, has a sharp focus on self-reliance, innovation, and citizen empowerment. Viksit Bharat will be a \nglobally confident, technologically advanced, and economically resilient country. As India advances \ntoward this goal, we are committed to being part of the journey—nurturing talent, driving research, \nand shaping a brighter future for all.  \nBuilding a university is a long journey, and it’s made possible by the passion of our faculty, staff, \nstudents, alumni and partners. Together, we’re building not just an institution—but a place where \nevery student is inspired to dream big and aim high.  \nI am deeply honored to share this message with you, and I hope it inspires reflection, meaningful \nconversation, and a shared vision for the future we build together.  \nWarmly, \nTina Anil Ambani \nPresident \nDhirubhai Ambani University, Gandhinagar\n\n13\n\n14 \nDirector General’s Message \n \nThe University continued to uphold strong \nquality credentials, including:\n\nThe University continued to uphold strong \nquality credentials, including: \n• NAAC A+ accreditation \n• Five-Star rating under the Gujarat State \nInstitutional Rating Framework \n• Centre of Excellence recognition by the \nGovernment of Gujarat, notified in April \n2025, for a period of six academic years \nThese recognitions reaffirm DAU’s commitment \nto academic excellence and institutional quality. \nAcademic Growth and Programme \nDevelopment \nThe academic year 2024–25 represents a \ndefining phase in the evolution of Dhirubhai \nAmbani \nUniversity \n(DAU), \nmarked \nby \ninstitutional consolidation, academic growth, \nand a renewed emphasis on excellence in \neducation, research, and societal engagement. \nWith the formal transition from Dhirubhai Ambani Institute of Information and Communication \nTechnology (DA-IICT) to Dhirubhai Ambani University, as notified by the Government of Gujarat\n</doc>\n\n<doc id=\"3\" title=\"Placement Cell\" rule_year=\"2026\" section=\"Main Content &gt; Why Recruit at Dhirubhai Ambani University?\" category=\"Placements\" url=\"https://www.daiict.ac.in/placements\" scraped_date=\"2026-06-01\">\nH1: Main Content\nH2: Placement Brochure:\nH3: PLACEMENT BROCHURE 2025-26\n\n[Download](https://www.daiict.ac.in/sites/default/files/other-files/Placement-Brochure_2025-26.pdf)\n\nH1: Main Content\nH2: Why Recruit at Dhirubhai Ambani University?\n\nDhirubhai Ambani University (Formerly DA-IICT) is a premier institute offering cutting-edge undergraduate programs like Information and Communication Technology (ICT), ICT with Minor in Computational Science (Honours), Mathematics and Computing, and Electronics and VLSI Design and postgraduate programs in the fields of Information and Communication Technology (ICT), Information Technology, Agriculture Analytics, Data Science and Design.\n\nOur interdisciplinary curriculum seamlessly integrates technology with design, humanities, and social sciences—producing graduates who are not only technically sound but also agile thinkers and effective communicators.\n\nStudents undergo continuous hands-on learning through summer, winter, and rural internships, as well as industry-relevant projects. This real-world exposure equips them with strong problem-solving skills and a deep understanding of emerging industry needs. Our graduates are innovation-driven, research-oriented, and ready to contribute from day one. At Dhirubhai Ambani University, we don’t just prepare students for jobs—we nurture future-ready professionals who are primed to lead in an evolving digital economy.\n\nFaculty Name: Yash Agrawal\n\nH1: Main Content\nH2: Placement Cell: Team\n\nH1: Main Content\nH2: Placement Cell: Team\nH3:\nName: Prof. Yash Agrawal. Role: Placement Convener. Contact: pc_convenor[at]dau[dot]ac[dot]in, (+91) 079-68261629\n</doc>\n\n<doc id=\"4\" title=\"From Good to Great: Transforming Potential into Leadership\" rule_year=\"2026\" section=\"Overview\" category=\"Announcements\" url=\"https://www.daiict.ac.in/news/6990\" scraped_date=\"2026-05-31\">\nH1: Overview\n\nDhirubhai Ambani University remains steadfast in its commitment to fostering an institutional culture where administrative excellence and visionary leadership go hand in hand. On February 21, 2026, the university furthered this mission by hosting a transformative experiential workshop on ‘Strengthening Teams and Workplace Leadership’.\n\nH1: Main Content\n\nDhirubhai Ambani University remains steadfast in its commitment to fostering an institutional culture where administrative excellence and visionary leadership go hand in hand. On February 21, 2026, the university furthered this mission by hosting a transformative experiential workshop on ‘Strengthening Teams and Workplace Leadership’. The workshop was strategically designed to enhance the administrative effectiveness by cultivating a deep sense of ownership and cross-functional synergy.\nThe session was facilitated by Mr. Neeraj Bhardwaj from Blue Wisdom Pvt. Ltd., who brought leadership concepts to life through a blend of experiential learning and real-world simulations. Instead of textbook theory, the team engaged in interactive games and challenges that pushed them to shift from silos to collaboration and from mere intent to measurable action.\nThrough such workshops, the university aims to cultivate a legacy of continuous development, ensuring that its administrative pillars are not only resilient and cohesive but are also strategically aligned to drive sustained institutional growth.\nA sincere note of appreciation is extended to the Human Resources Department for its meticulous organisation of this event. Their unwavering commitment to fostering a culture of continuous improvement remains fundamental to the university’s standing as a beacon of excellence.\n\nWorkshop Photographs\n</doc>\n\n<doc id=\"5\" title=\"Placement Brochure 2025-26\" rule_year=\"2025-26\" section=\"About Us\" program_name=\"[&#x27;B.Tech.&#x27;, &#x27;B.Tech. (ICT)&#x27;, &#x27;B.Tech. (MnC)&#x27;, &#x27;M.Sc. (Data Science)&#x27;, &#x27;M.Sc. (IT)&#x27;, &#x27;M.Tech.&#x27;, &#x27;M.Tech. (ICT)&#x27;, &#x27;Ph.D.&#x27;]\" category=\"Placement Cell\" url=\"https://www.daiict.ac.in/sites/default/files/other-files/Placement-Brochure_2025-26.pdf\" scraped_date=\"2026-06-10\">\n* [cite_start]**Vision:** To help build a knowledge-led society founded on intellectual competitiveness for global leadership. [cite: 1496]\n</doc>\n</context>"
+          }
+        ],
+        "provider_calls": [
+          {
+            "provider": "groq",
+            "model": "openai/gpt-oss-120b",
+            "reserved_tokens": 2155,
+            "status": 200,
+            "usage": {
+              "prompt_tokens": 1378,
+              "completion_tokens": 12,
+              "total_tokens": 1390
+            }
+          },
+          {
+            "provider": "groq",
+            "model": "openai/gpt-oss-120b",
+            "reserved_tokens": 315,
+            "status": 200,
+            "usage": {
+              "prompt_tokens": 176,
+              "completion_tokens": 5,
+              "total_tokens": 181
+            }
+          },
+          {
+            "provider": "groq",
+            "model": "openai/gpt-oss-120b",
+            "reserved_tokens": 1452,
+            "status": 200,
+            "usage": {
+              "prompt_tokens": 818,
+              "completion_tokens": 34,
+              "total_tokens": 852
+            }
+          },
+          {
+            "provider": "groq",
+            "model": "openai/gpt-oss-120b",
+            "reserved_tokens": 3215,
+            "status": 200,
+            "usage": {
+              "prompt_tokens": 1712,
+              "completion_tokens": 142,
+              "total_tokens": 1854
+            }
+          },
+          {
+            "provider": "groq",
+            "model": "openai/gpt-oss-120b",
+            "reserved_tokens": 610,
+            "status": 200,
+            "usage": {
+              "prompt_tokens": 143,
+              "completion_tokens": 88,
+              "total_tokens": 231
+            }
+          },
+          {
+            "provider": "groq",
+            "model": "openai/gpt-oss-120b",
+            "reserved_tokens": 6152,
+            "status": 200,
+            "usage": {
+              "prompt_tokens": 3873,
+              "completion_tokens": 92,
+              "total_tokens": 3965
+            }
+          },
+          {
+            "provider": "groq",
+            "model": "openai/gpt-oss-120b",
+            "reserved_tokens": 5599,
+            "status": 200,
+            "usage": {
+              "prompt_tokens": 2968,
+              "completion_tokens": 89,
+              "total_tokens": 3057
+            }
+          }
+        ],
+        "pacing": {
+          "reserved_tokens_total": 19498,
+          "batch_reservation_limit": 40000,
+          "normal_window_reservation_target": 6000,
+          "single_request_reservation_limit": 7500,
+          "note": "Conservative reservation heuristic, not billed tokens"
+        }
+      }
+    },
+    {
+      "group": "single-02",
+      "repeat": 0,
+      "turn": 0,
+      "execution_run_id": "43404642618",
+      "question": "How large is the DA-IICT campus in acres?",
+      "answer": "The DA‑IICT (now Dhirubhai Ambani University) campus covers **50 acres** of land in Gandhinagar, Gujarat.\n\nData period: sources fetched as of 2026-06-01, 2026-05-31.",
+      "quality": {
+        "correct": false,
+        "numbers_ok": true,
+        "f1": 0.16,
+        "abstained": false
+      },
+      "source_hit": true,
+      "summary_after": "",
+      "sources": [
+        {
+          "title": "B.Tech. - FAQ",
+          "url": "https://www.daiict.ac.in/btech-faq",
+          "path": "data/admissions/ug_admissions/b_tech_faq.md",
+          "start_line": 190,
+          "end_line": 198,
+          "cluster": "admissions"
+        },
+        {
+          "title": "About us",
+          "url": "https://daiict.ac.in/about-us",
+          "path": "data/academics/about_us.md",
+          "start_line": 39,
+          "end_line": 72,
+          "cluster": "academics"
+        }
+      ],
+      "evidence": {
+        "retrieval_contexts": [
+          {
+            "context": "<context>\n<doc id=\"1\" title=\"B.Tech. - FAQ\" rule_year=\"2026\" section=\"Main Content &gt; What is the area of the SoT, DAU (formerly DA-IICT) Campus?\" program_name=\"B.Tech.\" category=\"Admissions\" url=\"https://www.daiict.ac.in/btech-faq\" scraped_date=\"2026-06-01\">\nSoT, DAU (formerly DA-IICT) is spread over 50 acres of land in Gandhinagar, Capital City of Gujarat.\n</doc>\n\n<doc id=\"2\" title=\"About us\" rule_year=\"2026\" section=\"Main Content &gt; History &gt; Environment\" program_name=\"[&#x27;B.Tech.&#x27;, &#x27;M.Tech.&#x27;, &#x27;Ph.D.&#x27;]\" category=\"Academics\" url=\"https://daiict.ac.in/about-us\" scraped_date=\"2026-05-31\">\nDA-IICT is spread over 50 acres of land in Gandhinagar, Capital City of Gujarat. The DA-IICT campus is caringly planned and designed as an environmentally conscious campus in the country. The architecture of DA-IICT is functional, but what surrounds it is a fascinating garden. The entire design is oriented towards preserving the environment. The campus with trees, lawns and bushes bearing green leaves and exotic flowers surrounding the buildings and pathways instils environment consciousness among students and enrich their learning. The campus also has a herb garden with species of rare medicinal plants. The landscape was planned and developed in a manner that no rainwater is lost. The irrigation for campus garden and lawns is carried out with recycled water. Its solid waste management system churns out organic fertilizer out of dry leaves, vegetable and food waste generated from food courts.\n</doc>\n\n<doc id=\"3\" title=\"AnnualReport 2022-23 pdf\" rule_year=\"2022-23\" section=\"AnnualReport 2022-23 pdf &gt; Main Content\" program_name=\"[&#x27;B.Tech.&#x27;, &#x27;M.Sc. (IT)&#x27;, &#x27;M.Tech.&#x27;, &#x27;M.Tech. (ICT)&#x27;, &#x27;Ph.D.&#x27;]\" category=\"administration\" url=\"https://daiict.ac.in/sites/default/files/other-files/Annual-Report_2022-23.pdf\" scraped_date=\"2026-05-31\">\nDA-IICT is spread over 50 acres of land in\n</doc>\n\n<doc id=\"4\" title=\"AnnualReport 2022-23 pdf\" rule_year=\"2022-23\" section=\"AnnualReport 2022-23 pdf &gt; Main Content\" program_name=\"[&#x27;B.Tech.&#x27;, &#x27;M.Sc. (IT)&#x27;, &#x27;M.Tech.&#x27;, &#x27;M.Tech. (ICT)&#x27;, &#x27;Ph.D.&#x27;]\" category=\"administration\" url=\"https://daiict.ac.in/sites/default/files/other-files/Annual-Report_2022-23.pdf\" scraped_date=\"2026-05-31\">\nDA-IICT is spread over 50 acres of land in \n</doc>\n\n<doc id=\"5\" title=\"Policies/Faculty Handbook\" rule_year=\"2026\" section=\"Policies/Faculty Handbook &gt; Main Content\" program_name=\"[&#x27;B.Tech.&#x27;, &#x27;M.Tech.&#x27;, &#x27;Ph.D.&#x27;]\" category=\"faculty\" url=\"https://www.daiict.ac.in/sites/default/files/other-files/Faculty-Handbook.pdf\" scraped_date=\"2026-05-31\">\n6\nThe Institute & Governance\nThe Institute\nDA-IICT was founded in 2000 as a unique university \ndevoted to the cutting-edge interdisciplinary area of \nInformation and Communication Technology (ICT). ICT \nwas emerging as the technology of the future bringing \nin the fourth Industrial Revolution. Well known and \nhighly qualified faculty members joined DA-IICT and \ndeveloped a curriculum and research program steeped \nin all aspects of ICT, societal, scientific, and technical. \nPrimarily driven by the growing need to create a world-\nclass Institute in the most crucial areas of Information \nand Communication Technology and strengthen the \nnation with high quality personnel, Dhirubhai Ambani \nInstitute of Information and Communication Technology \nSociety has been created as a non-profit education \nsociety under the Societies Registration Act, 1860. \nIn pursuant to the basic objectives to create and \nmaintain centers of excellence, the Dhirubhai Ambani \nInstitute of Information and Communication Technology \n(DA-IICT) has been established at Gandhinagar, the \ncapital of the State of Gujarat. The Institute started\n\n(DA-IICT) has been established at Gandhinagar, the \ncapital of the State of Gujarat. The Institute started \nfunctioning from 6th August, 2001.\nThe  Act No. 6 of 2003 of the Gujarat Legislature \nprovided for the establishment of the DA-IICT and \nconferred on it the status of a University. On 30 \nNovember 2004, the DA-IICT was included in the list \nof Universities maintained by the University Grants \nCommission under Section 2(f) of the UGC Act, 1956. \nDA-IICT is a member of the Association of Indian \nUniversities (AIU) as approved by the AIU at its 84th \nAnnual Meeting held during 12-14 November 2009.\nThe Institute started its journey with the first batch of \n246 students for a four-year B.Tech. Programmes in \nInformation and Communication Technology. After two \ndecades of existence, DA-IICT has grown into a full-\nfledged Institution of Excellence with Undergraduate, \nPostgraduate & Doctoral Programmes producing \ncutting edge research in the fields of ICT, sciences and \nhumanities.\nGovernance Structure\nThe DA-IICT Society, which is a registered Society \nunder the Societies Registration Act, has established \nthe Institute for the furtherance of the objectives of the\n\nunder the Societies Registration Act, has established \nthe Institute for the furtherance of the objectives of the \nSociety.\nSince 2008 onwards, the Society has come under \nDhirubhai Ambani Memorial Trust (DAMT). Mrs. Tina \nAnil Ambani is the Patron Trustee of the Society and \nthe ex-officio President of the Board of Governors of \nthe Institute.\nFor all the academic matters, the Academic Council \nis the authority, which is chaired by the Director of \nthe Institute and includes inter-alia some external \nprofessionals. \nThe institute is led by the Director who is responsible \nfor implementing the board’s policies and overseeing \nthe day-to-day operations. The Director is responsible \nfor general supervision and overall administration of \nthe institute. He is the interface and link among all the \nstakeholders. \nFrom its inception institute faculty has a flat structure. \nIt does not have separate academic units/departments \nrepresenting different disciplines. The Director is \nsupported by the executive registrar in running the \ngeneral administration; and is assisted by the three \nDeans in running the academic administration of the\n</doc>\n</context>",
+            "sources": [
+              {
+                "title": "B.Tech. - FAQ",
+                "url": "https://www.daiict.ac.in/btech-faq",
+                "path": "data/admissions/ug_admissions/b_tech_faq.md",
+                "start_line": 190,
+                "end_line": 198,
+                "cluster": "admissions"
+              },
+              {
+                "title": "About us",
+                "url": "https://daiict.ac.in/about-us",
+                "path": "data/academics/about_us.md",
+                "start_line": 39,
+                "end_line": 72,
+                "cluster": "academics"
+              },
+              {
+                "title": "AnnualReport 2022-23 pdf",
+                "url": "https://daiict.ac.in/sites/default/files/other-files/Annual-Report_2022-23.pdf",
+                "path": "data/administration/daiict_ac_in_sites_default_files_other_files_annual_report_2022_23_pdf.md",
+                "start_line": 42,
+                "end_line": 269,
+                "cluster": "administration"
+              },
+              {
+                "title": "AnnualReport 2022-23 pdf",
+                "url": "https://daiict.ac.in/sites/default/files/other-files/Annual-Report_2022-23.pdf",
+                "path": "data/administration/daiict_ac_in_sites_default_files_other_files_annual_report_2022_23_pdf.md",
+                "start_line": 29,
+                "end_line": 314,
+                "cluster": "administration"
+              },
+              {
+                "title": "Policies/Faculty Handbook",
+                "url": "https://www.daiict.ac.in/sites/default/files/other-files/Faculty-Handbook.pdf",
+                "path": "data/faculty/daiict_ac_in_sites_default_files_other_files_faculty_handbook_pdf.md",
+                "start_line": 21,
+                "end_line": 127,
+                "cluster": "faculty"
+              }
+            ],
+            "citation_map": {
+              "1": 0,
+              "2": 1,
+              "3": 2,
+              "4": 3,
+              "5": 4
+            },
+            "included_chunk_ids": [
+              "16935cea-2f99-5b4f-b0da-68d2dcd119b6",
+              "1b2fd403-fae7-5b24-8ddd-a30d1e5c6d0a",
+              "5ad90fc9-be76-51cd-b392-2ae6e9ce8e69",
+              "291b3a51-f0bb-526b-8cb7-bbbb6a943889",
+              "0e13ca53-d9e2-5983-a33d-77a4728adf25"
+            ]
+          }
+        ],
+        "generation_contexts": [
+          {
+            "query": "How large is the DA-IICT campus in acres?",
+            "context": "<context>\n<doc id=\"1\" title=\"B.Tech. - FAQ\" rule_year=\"2026\" section=\"Main Content &gt; What is the area of the SoT, DAU (formerly DA-IICT) Campus?\" program_name=\"B.Tech.\" category=\"Admissions\" url=\"https://www.daiict.ac.in/btech-faq\" scraped_date=\"2026-06-01\">\nSoT, DAU (formerly DA-IICT) is spread over 50 acres of land in Gandhinagar, Capital City of Gujarat.\n</doc>\n\n<doc id=\"2\" title=\"About us\" rule_year=\"2026\" section=\"Main Content &gt; History &gt; Environment\" program_name=\"[&#x27;B.Tech.&#x27;, &#x27;M.Tech.&#x27;, &#x27;Ph.D.&#x27;]\" category=\"Academics\" url=\"https://daiict.ac.in/about-us\" scraped_date=\"2026-05-31\">\nDA-IICT is spread over 50 acres of land in Gandhinagar, Capital City of Gujarat. The DA-IICT campus is caringly planned and designed as an environmentally conscious campus in the country. The architecture of DA-IICT is functional, but what surrounds it is a fascinating garden. The entire design is oriented towards preserving the environment. The campus with trees, lawns and bushes bearing green leaves and exotic flowers surrounding the buildings and pathways instils environment consciousness among students and enrich their learning. The campus also has a herb garden with species of rare medicinal plants. The landscape was planned and developed in a manner that no rainwater is lost. The irrigation for campus garden and lawns is carried out with recycled water. Its solid waste management system churns out organic fertilizer out of dry leaves, vegetable and food waste generated from food courts.\n</doc>\n\n<doc id=\"3\" title=\"AnnualReport 2022-23 pdf\" rule_year=\"2022-23\" section=\"AnnualReport 2022-23 pdf &gt; Main Content\" program_name=\"[&#x27;B.Tech.&#x27;, &#x27;M.Sc. (IT)&#x27;, &#x27;M.Tech.&#x27;, &#x27;M.Tech. (ICT)&#x27;, &#x27;Ph.D.&#x27;]\" category=\"administration\" url=\"https://daiict.ac.in/sites/default/files/other-files/Annual-Report_2022-23.pdf\" scraped_date=\"2026-05-31\">\nDA-IICT is spread over 50 acres of land in\n</doc>\n\n<doc id=\"4\" title=\"AnnualReport 2022-23 pdf\" rule_year=\"2022-23\" section=\"AnnualReport 2022-23 pdf &gt; Main Content\" program_name=\"[&#x27;B.Tech.&#x27;, &#x27;M.Sc. (IT)&#x27;, &#x27;M.Tech.&#x27;, &#x27;M.Tech. (ICT)&#x27;, &#x27;Ph.D.&#x27;]\" category=\"administration\" url=\"https://daiict.ac.in/sites/default/files/other-files/Annual-Report_2022-23.pdf\" scraped_date=\"2026-05-31\">\nDA-IICT is spread over 50 acres of land in \n</doc>\n\n<doc id=\"5\" title=\"Policies/Faculty Handbook\" rule_year=\"2026\" section=\"Policies/Faculty Handbook &gt; Main Content\" program_name=\"[&#x27;B.Tech.&#x27;, &#x27;M.Tech.&#x27;, &#x27;Ph.D.&#x27;]\" category=\"faculty\" url=\"https://www.daiict.ac.in/sites/default/files/other-files/Faculty-Handbook.pdf\" scraped_date=\"2026-05-31\">\n6\nThe Institute & Governance\nThe Institute\nDA-IICT was founded in 2000 as a unique university \ndevoted to the cutting-edge interdisciplinary area of \nInformation and Communication Technology (ICT). ICT \nwas emerging as the technology of the future bringing \nin the fourth Industrial Revolution. Well known and \nhighly qualified faculty members joined DA-IICT and \ndeveloped a curriculum and research program steeped \nin all aspects of ICT, societal, scientific, and technical. \nPrimarily driven by the growing need to create a world-\nclass Institute in the most crucial areas of Information \nand Communication Technology and strengthen the \nnation with high quality personnel, Dhirubhai Ambani \nInstitute of Information and Communication Technology \nSociety has been created as a non-profit education \nsociety under the Societies Registration Act, 1860. \nIn pursuant to the basic objectives to create and \nmaintain centers of excellence, the Dhirubhai Ambani \nInstitute of Information and Communication Technology \n(DA-IICT) has been established at Gandhinagar, the \ncapital of the State of Gujarat. The Institute started\n\n(DA-IICT) has been established at Gandhinagar, the \ncapital of the State of Gujarat. The Institute started \nfunctioning from 6th August, 2001.\nThe  Act No. 6 of 2003 of the Gujarat Legislature \nprovided for the establishment of the DA-IICT and \nconferred on it the status of a University. On 30 \nNovember 2004, the DA-IICT was included in the list \nof Universities maintained by the University Grants \nCommission under Section 2(f) of the UGC Act, 1956. \nDA-IICT is a member of the Association of Indian \nUniversities (AIU) as approved by the AIU at its 84th \nAnnual Meeting held during 12-14 November 2009.\nThe Institute started its journey with the first batch of \n246 students for a four-year B.Tech. Programmes in \nInformation and Communication Technology. After two \ndecades of existence, DA-IICT has grown into a full-\nfledged Institution of Excellence with Undergraduate, \nPostgraduate & Doctoral Programmes producing \ncutting edge research in the fields of ICT, sciences and \nhumanities.\nGovernance Structure\nThe DA-IICT Society, which is a registered Society \nunder the Societies Registration Act, has established \nthe Institute for the furtherance of the objectives of the\n\nunder the Societies Registration Act, has established \nthe Institute for the furtherance of the objectives of the \nSociety.\nSince 2008 onwards, the Society has come under \nDhirubhai Ambani Memorial Trust (DAMT). Mrs. Tina \nAnil Ambani is the Patron Trustee of the Society and \nthe ex-officio President of the Board of Governors of \nthe Institute.\nFor all the academic matters, the Academic Council \nis the authority, which is chaired by the Director of \nthe Institute and includes inter-alia some external \nprofessionals. \nThe institute is led by the Director who is responsible \nfor implementing the board’s policies and overseeing \nthe day-to-day operations. The Director is responsible \nfor general supervision and overall administration of \nthe institute. He is the interface and link among all the \nstakeholders. \nFrom its inception institute faculty has a flat structure. \nIt does not have separate academic units/departments \nrepresenting different disciplines. The Director is \nsupported by the executive registrar in running the \ngeneral administration; and is assisted by the three \nDeans in running the academic administration of the\n</doc>\n</context>"
+          }
+        ],
+        "provider_calls": [
+          {
+            "provider": "groq",
+            "model": "openai/gpt-oss-120b",
+            "reserved_tokens": 2152,
+            "status": 200,
+            "usage": {
+              "prompt_tokens": 1376,
+              "completion_tokens": 12,
+              "total_tokens": 1388
+            }
+          },
+          {
+            "provider": "groq",
+            "model": "openai/gpt-oss-120b",
+            "reserved_tokens": 312,
+            "status": 200,
+            "usage": {
+              "prompt_tokens": 174,
+              "completion_tokens": 5,
+              "total_tokens": 179
+            }
+          },
+          {
+            "provider": "groq",
+            "model": "openai/gpt-oss-120b",
+            "reserved_tokens": 1449,
+            "status": 200,
+            "usage": {
+              "prompt_tokens": 816,
+              "completion_tokens": 34,
+              "total_tokens": 850
+            }
+          },
+          {
+            "provider": "groq",
+            "model": "openai/gpt-oss-120b",
+            "reserved_tokens": 3212,
+            "status": 200,
+            "usage": {
+              "prompt_tokens": 1710,
+              "completion_tokens": 157,
+              "total_tokens": 1867
+            }
+          },
+          {
+            "provider": "groq",
+            "model": "openai/gpt-oss-120b",
+            "reserved_tokens": 607,
+            "status": 200,
+            "usage": {
+              "prompt_tokens": 141,
+              "completion_tokens": 92,
+              "total_tokens": 233
+            }
+          },
+          {
+            "provider": "groq",
+            "model": "openai/gpt-oss-120b",
+            "reserved_tokens": 5828,
+            "status": 200,
+            "usage": {
+              "prompt_tokens": 3852,
+              "completion_tokens": 92,
+              "total_tokens": 3944
+            }
+          },
+          {
+            "provider": "groq",
+            "model": "openai/gpt-oss-120b",
+            "reserved_tokens": 4803,
+            "status": 200,
+            "usage": {
+              "prompt_tokens": 2573,
+              "completion_tokens": 67,
+              "total_tokens": 2640
+            }
+          }
+        ],
+        "pacing": {
+          "reserved_tokens_total": 37861,
+          "batch_reservation_limit": 40000,
+          "normal_window_reservation_target": 6000,
+          "single_request_reservation_limit": 7500,
+          "note": "Conservative reservation heuristic, not billed tokens"
+        }
+      }
+    },
+    {
+      "group": "single-03",
+      "repeat": 0,
+      "turn": 0,
+      "execution_run_id": "43404642618",
+      "error_type": "RuntimeError",
+      "sources": [],
+      "evidence": {
+        "retrieval_contexts": [
+          {
+            "context": "<context>\n<doc id=\"1\" title=\"About us\" rule_year=\"2026\" section=\"Main Content &gt; History &gt; Environment\" program_name=\"[&#x27;B.Tech.&#x27;, &#x27;M.Tech.&#x27;, &#x27;Ph.D.&#x27;]\" category=\"Academics\" url=\"https://daiict.ac.in/about-us\" scraped_date=\"2026-05-31\">\nH1: Main Content\nH2: History\n\nDhirubhai Ambani Institute of Information and Communication Technology (DA-IICT), Gandhinagar represents Wave-4 of educational innovation in Gujarat.\n\nThe first wave was the nationalist wave and led to Gandhian experiments in education including Nai Talim. The Gujarat Vidyapith established in 1920 was a hybrid model of a University based on Gandhian principles.\n\nThe second wave led to the establishment of a whole range of educational institutions in Gujarat, mainly private colleges.\n\nThe third wave, an inspired one, was spearheaded by the Industrialist Kasturbhai Lalbhai and the Scientist Vikram Sarabhai and led to the establishment of a network of national institutes of international renown. A whole array of remarkable intellectuals provided the leadership of these Institutes.\n\nIt was in Wave 4 when the focus shifted to higher education and private participation. One of the Institutes created during this period is DA-IICT in 2001. It is the only advanced research and teaching Institute named after the Late Dhirubhai Ambani, the founder of Reliance Group.\n\nH1: Main Content\nH2: History\nH3: Environment\n\nDA-IICT is spread over 50 acres of land in Gandhinagar, Capital City of Gujarat. The DA-IICT campus is caringly planned and designed as an environmentally conscious campus in the country. The architecture of DA-IICT is functional, but what surrounds it is a fascinating garden. The entire design is oriented towards preserving the environment. The campus with trees, lawns and bushes bearing green leaves and exotic flowers surrounding the buildings and pathways instils environment consciousness among students and enrich their learning. The campus also has a herb garden with species of rare medicinal plants. The landscape was planned and developed in a manner that no rainwater is lost. The irrigation for campus garden and lawns is carried out with recycled water. Its solid waste management system churns out organic fertilizer out of dry leaves, vegetable and food waste generated from food courts.\n\nThe campus is a haven for bird-watchers, with a variety of species of birds being spotted.\n\nDA-IICT can be reached in about 30 minutes from Sardar Vallabhai Patel International Airport and the Central Railway Station located in Ahmedabad.\n\nH1: Main Content\nH2: History\nH3: Accreditations and Recognitions\n\nThe Act No. 6 of 2003 of the Gujarat Legislature provided for establishing the DA-IICT and conferred the status of a University on it.  \n[DA-IICT Act, as modified up to 31st May, 2012]\n\nSubsequently, by Act No. 6 of 2024 (The Gujarat Government Gazette Vol. LXV dated May 13, 2024) the above Act is amended by the DA-IICT (Amendment) Act, 2024.\n\nOn 30 November 2004, the DA-IICT was included in the list of Universities maintained by the University Grants Commission under Section 2(f) of the UGC Act, 1956.\n\nDA-IICT is a member of the Association of Indian Universities (AIU) as approved by the AIU at its 84th Annual Meeting held during 12-14 November 2009.\n\nThe Institute has been accredited by the NAAC since 2017. The National Assessment and Accreditation Council, Government of India, has accredited DA-IICT with an **A+ Grade** (CGPA 3.32/4) in 2023.\n\nThe Government of Gujarat has recognized the University as a Centre of Excellence (CoE). This recognition is part of a flagship initiative of the Government of Gujarat to select the best universities in the State and provide them with greater autonomy and regulatory freedom to allow them to achieve global standards in education.\n\nThe Knowledge Consortium of Gujarat, Department of Education, Government of Gujarat has rated the university as a Five Star Institution in the category of Universities, February 2023 and December 2024.\n</doc>\n\n<doc id=\"2\" title=\"Policies/Faculty Handbook\" rule_year=\"2026\" section=\"Policies/Faculty Handbook &gt; Main Content\" program_name=\"[&#x27;B.Tech.&#x27;, &#x27;M.Tech.&#x27;, &#x27;Ph.D.&#x27;]\" category=\"faculty\" url=\"https://www.daiict.ac.in/sites/default/files/other-files/Faculty-Handbook.pdf\" scraped_date=\"2026-05-31\">\n6\nThe Institute & Governance\nThe Institute\nDA-IICT was founded in 2000 as a unique university \ndevoted to the cutting-edge interdisciplinary area of \nInformation and Communication Technology (ICT). ICT \nwas emerging as the technology of the future bringing \nin the fourth Industrial Revolution. Well known and \nhighly qualified faculty members joined DA-IICT and \ndeveloped a curriculum and research program steeped \nin all aspects of ICT, societal, scientific, and technical. \nPrimarily driven by the growing need to create a world-\nclass Institute in the most crucial areas of Information \nand Communication Technology and strengthen the \nnation with high quality personnel, Dhirubhai Ambani \nInstitute of Information and Communication Technology \nSociety has been created as a non-profit education \nsociety under the Societies Registration Act, 1860. \nIn pursuant to the basic objectives to create and \nmaintain centers of excellence, the Dhirubhai Ambani \nInstitute of Information and Communication Technology \n(DA-IICT) has been established at Gandhinagar, the \ncapital of the State of Gujarat. The Institute started\n\n(DA-IICT) has been established at Gandhinagar, the \ncapital of the State of Gujarat. The Institute started \nfunctioning from 6th August, 2001.\nThe  Act No. 6 of 2003 of the Gujarat Legislature \nprovided for the establishment of the DA-IICT and \nconferred on it the status of a University. On 30 \nNovember 2004, the DA-IICT was included in the list \nof Universities maintained by the University Grants \nCommission under Section 2(f) of the UGC Act, 1956. \nDA-IICT is a member of the Association of Indian \nUniversities (AIU) as approved by the AIU at its 84th \nAnnual Meeting held during 12-14 November 2009.\nThe Institute started its journey with the first batch of \n246 students for a four-year B.Tech. Programmes in \nInformation and Communication Technology. After two \ndecades of existence, DA-IICT has grown into a full-\nfledged Institution of Excellence with Undergraduate, \nPostgraduate & Doctoral Programmes producing \ncutting edge research in the fields of ICT, sciences and \nhumanities.\nGovernance Structure\nThe DA-IICT Society, which is a registered Society \nunder the Societies Registration Act, has established \nthe Institute for the furtherance of the objectives of the\n\nunder the Societies Registration Act, has established \nthe Institute for the furtherance of the objectives of the \nSociety.\nSince 2008 onwards, the Society has come under \nDhirubhai Ambani Memorial Trust (DAMT). Mrs. Tina \nAnil Ambani is the Patron Trustee of the Society and \nthe ex-officio President of the Board of Governors of \nthe Institute.\nFor all the academic matters, the Academic Council \nis the authority, which is chaired by the Director of \nthe Institute and includes inter-alia some external \nprofessionals. \nThe institute is led by the Director who is responsible \nfor implementing the board’s policies and overseeing \nthe day-to-day operations. The Director is responsible \nfor general supervision and overall administration of \nthe institute. He is the interface and link among all the \nstakeholders. \nFrom its inception institute faculty has a flat structure. \nIt does not have separate academic units/departments \nrepresenting different disciplines. The Director is \nsupported by the executive registrar in running the \ngeneral administration; and is assisted by the three \nDeans in running the academic administration of the\n</doc>\n\n<doc id=\"3\" title=\"AnnualReport 2024-25 pdf\" rule_year=\"2024-25\" section=\"AnnualReport 2024-25 pdf &gt; Main Content\" program_name=\"[&#x27;B.Tech.&#x27;, &#x27;M.Tech.&#x27;, &#x27;M.Tech. (ICT)&#x27;, &#x27;Ph.D.&#x27;]\" category=\"administration\" url=\"https://daiict.ac.in/sites/default/files/other-files/annual-report-2024-25-25326.pdf\" scraped_date=\"2026-05-31\">\n139\n\n140\n\n141\n\n142\n\n143\n\n144\n\n145\n\n146\n\n147 \nAnnual Report Committee \nProf. Yash Vasavada | All Deans | Executive Registrar | Librarian \nAcknowledgement \nMs. Juhi Patel | Mr. Vipul Makwana | Mr. Prabhunath Sharma | Dr. Shashikumara AA\n\n148\n\n148 \nDhirubhai Ambani University \nDA-IICT Road, Gandhinagar, Gujarat, India - 382007. \nTel.: +91 79 6826 1700 I Web: www.dau.ac.in\n</doc>\n\n<doc id=\"4\" title=\"AnnualReport 2022-23 pdf\" rule_year=\"2022-23\" section=\"AnnualReport 2022-23 pdf &gt; Main Content\" program_name=\"[&#x27;B.Tech.&#x27;, &#x27;M.Sc. (IT)&#x27;, &#x27;M.Tech.&#x27;, &#x27;M.Tech. (ICT)&#x27;, &#x27;Ph.D.&#x27;]\" category=\"administration\" url=\"https://daiict.ac.in/sites/default/files/other-files/Annual-Report_2022-23.pdf\" scraped_date=\"2026-05-31\">\nProf. Manik Lal Das, Chairman\nProf. Anish Mathuria, Member\nProf. M.V. Joshi, Member\nProf. Saurabh Tiwari, Member\nProf. Bhaskar Chaudhury, Member\nProf. Rahul Muthu, Member\nProf. Shefali Jha, Member\nDean (Academic Programs), DA-IICT (Ex-Ofcio)\nDA-IICT, Gandhinagar\nDean (R&D), DA-IICT (Ex-Ofcio)\n(Convenor, PG Programs), DA-IICT (Ex-ofcio)\nAssociate Dean (Academic Programs), DA-IICT\nDA-IICT, Gandhinagar\nDA-IICT, Gandhinagar\n\nDA-IICT, Gandhinagar\nDA-IICT, Gandhinagar\n\nAnnual Report\n82\nInternal Quality Assurance Cell\nProf. Manik Lal Das, Chairman\nProf. Saurabh Tiwari – Convenor \nProf. Anjan Ghosh, Member\nProf. Manjunath V. Joshi, Member\nProf. Bhaskar Chaudhury, Member\nProf. Madhumita Mazumdar, Member\nProf. P.M. Jat, Member\nProf. Yash Vasavada, Member\nDean (Academic Programs), DA-IICT (Ex-Ofcio)\n(Convenor, PG Programs), DA-IICT (Ex-Ofcio)\nDA-IICT, Gandhinagar\nDean (R&D), Member, DA-IICT (Ex-Ofcio)\nAssociate Dean (Academic Programs), Member, DA-IICT\nDA-IICT, Gandhinagar\n(Convenor, UG Programs), DA-IICT (Ex-Ofcio)\nDA-IICT, Gandhinagar\nProf. K.S. Dasgupta\nDr. Anil Roy\n\nProf. K.S. Dasgupta\nDr. Anil Roy \nShri. Srikant \nMr. Siddharth Swaminarayan \nProf. Minal Bhise \nProf. Maniklal Das \nProf. M.V. Joshi \nDr. P S Kalyan Sasidhar \nProf. Yash Vasavada \nProf. P.M. Jat \nProf. Hemant Patil \nProf. Sanjay Srivastava \nProf. Saurabh Tiwari \nMohal Rajyaguru\nDhrupal Kukadia\nPrarthee Desai\nChetanshi Mehta\nShreya Arora\nAnand Jain\nShradha Makhija\nGunjan Arya\nVinit Kumar\nMr. Manmeet Purbey\nMr. Nilesh Ranpura\n</doc>\n</context>",
+            "sources": [
+              {
+                "title": "About us",
+                "url": "https://daiict.ac.in/about-us",
+                "path": "data/academics/about_us.md",
+                "start_line": 39,
+                "end_line": 72,
+                "cluster": "academics"
+              },
+              {
+                "title": "Policies/Faculty Handbook",
+                "url": "https://www.daiict.ac.in/sites/default/files/other-files/Faculty-Handbook.pdf",
+                "path": "data/faculty/daiict_ac_in_sites_default_files_other_files_faculty_handbook_pdf.md",
+                "start_line": 21,
+                "end_line": 127,
+                "cluster": "faculty"
+              },
+              {
+                "title": "AnnualReport 2024-25 pdf",
+                "url": "https://daiict.ac.in/sites/default/files/other-files/annual-report-2024-25-25326.pdf",
+                "path": "data/administration/daiict_ac_in_sites_default_files_other_files_annual_report_2024_25_25326_pdf.md",
+                "start_line": 21,
+                "end_line": 6805,
+                "cluster": "administration"
+              },
+              {
+                "title": "AnnualReport 2022-23 pdf",
+                "url": "https://daiict.ac.in/sites/default/files/other-files/Annual-Report_2022-23.pdf",
+                "path": "data/administration/daiict_ac_in_sites_default_files_other_files_annual_report_2022_23_pdf.md",
+                "start_line": 29,
+                "end_line": 1817,
+                "cluster": "administration"
+              }
+            ],
+            "citation_map": {
+              "1": 0,
+              "2": 1,
+              "3": 2,
+              "4": 3
+            },
+            "included_chunk_ids": [
+              "1b2fd403-fae7-5b24-8ddd-a30d1e5c6d0a",
+              "0e13ca53-d9e2-5983-a33d-77a4728adf25",
+              "b7087046-d254-59f2-b669-f8baf3d7ef81",
+              "fc1e5ae1-26fe-5f95-98da-320bab9e5fe5"
+            ]
+          }
+        ],
+        "generation_contexts": [
+          {
+            "query": "How far is DA-IICT from Sardar Vallabhbhai Patel International Airport?",
+            "context": "<context>\n<doc id=\"1\" title=\"About us\" rule_year=\"2026\" section=\"Main Content &gt; History &gt; Environment\" program_name=\"[&#x27;B.Tech.&#x27;, &#x27;M.Tech.&#x27;, &#x27;Ph.D.&#x27;]\" category=\"Academics\" url=\"https://daiict.ac.in/about-us\" scraped_date=\"2026-05-31\">\nH1: Main Content\nH2: History\n\nDhirubhai Ambani Institute of Information and Communication Technology (DA-IICT), Gandhinagar represents Wave-4 of educational innovation in Gujarat.\n\nThe first wave was the nationalist wave and led to Gandhian experiments in education including Nai Talim. The Gujarat Vidyapith established in 1920 was a hybrid model of a University based on Gandhian principles.\n\nThe second wave led to the establishment of a whole range of educational institutions in Gujarat, mainly private colleges.\n\nThe third wave, an inspired one, was spearheaded by the Industrialist Kasturbhai Lalbhai and the Scientist Vikram Sarabhai and led to the establishment of a network of national institutes of international renown. A whole array of remarkable intellectuals provided the leadership of these Institutes.\n\nIt was in Wave 4 when the focus shifted to higher education and private participation. One of the Institutes created during this period is DA-IICT in 2001. It is the only advanced research and teaching Institute named after the Late Dhirubhai Ambani, the founder of Reliance Group.\n\nH1: Main Content\nH2: History\nH3: Environment\n\nDA-IICT is spread over 50 acres of land in Gandhinagar, Capital City of Gujarat. The DA-IICT campus is caringly planned and designed as an environmentally conscious campus in the country. The architecture of DA-IICT is functional, but what surrounds it is a fascinating garden. The entire design is oriented towards preserving the environment. The campus with trees, lawns and bushes bearing green leaves and exotic flowers surrounding the buildings and pathways instils environment consciousness among students and enrich their learning. The campus also has a herb garden with species of rare medicinal plants. The landscape was planned and developed in a manner that no rainwater is lost. The irrigation for campus garden and lawns is carried out with recycled water. Its solid waste management system churns out organic fertilizer out of dry leaves, vegetable and food waste generated from food courts.\n\nThe campus is a haven for bird-watchers, with a variety of species of birds being spotted.\n\nDA-IICT can be reached in about 30 minutes from Sardar Vallabhai Patel International Airport and the Central Railway Station located in Ahmedabad.\n\nH1: Main Content\nH2: History\nH3: Accreditations and Recognitions\n\nThe Act No. 6 of 2003 of the Gujarat Legislature provided for establishing the DA-IICT and conferred the status of a University on it.  \n[DA-IICT Act, as modified up to 31st May, 2012]\n\nSubsequently, by Act No. 6 of 2024 (The Gujarat Government Gazette Vol. LXV dated May 13, 2024) the above Act is amended by the DA-IICT (Amendment) Act, 2024.\n\nOn 30 November 2004, the DA-IICT was included in the list of Universities maintained by the University Grants Commission under Section 2(f) of the UGC Act, 1956.\n\nDA-IICT is a member of the Association of Indian Universities (AIU) as approved by the AIU at its 84th Annual Meeting held during 12-14 November 2009.\n\nThe Institute has been accredited by the NAAC since 2017. The National Assessment and Accreditation Council, Government of India, has accredited DA-IICT with an **A+ Grade** (CGPA 3.32/4) in 2023.\n\nThe Government of Gujarat has recognized the University as a Centre of Excellence (CoE). This recognition is part of a flagship initiative of the Government of Gujarat to select the best universities in the State and provide them with greater autonomy and regulatory freedom to allow them to achieve global standards in education.\n\nThe Knowledge Consortium of Gujarat, Department of Education, Government of Gujarat has rated the university as a Five Star Institution in the category of Universities, February 2023 and December 2024.\n</doc>\n\n<doc id=\"2\" title=\"Policies/Faculty Handbook\" rule_year=\"2026\" section=\"Policies/Faculty Handbook &gt; Main Content\" program_name=\"[&#x27;B.Tech.&#x27;, &#x27;M.Tech.&#x27;, &#x27;Ph.D.&#x27;]\" category=\"faculty\" url=\"https://www.daiict.ac.in/sites/default/files/other-files/Faculty-Handbook.pdf\" scraped_date=\"2026-05-31\">\n6\nThe Institute & Governance\nThe Institute\nDA-IICT was founded in 2000 as a unique university \ndevoted to the cutting-edge interdisciplinary area of \nInformation and Communication Technology (ICT). ICT \nwas emerging as the technology of the future bringing \nin the fourth Industrial Revolution. Well known and \nhighly qualified faculty members joined DA-IICT and \ndeveloped a curriculum and research program steeped \nin all aspects of ICT, societal, scientific, and technical. \nPrimarily driven by the growing need to create a world-\nclass Institute in the most crucial areas of Information \nand Communication Technology and strengthen the \nnation with high quality personnel, Dhirubhai Ambani \nInstitute of Information and Communication Technology \nSociety has been created as a non-profit education \nsociety under the Societies Registration Act, 1860. \nIn pursuant to the basic objectives to create and \nmaintain centers of excellence, the Dhirubhai Ambani \nInstitute of Information and Communication Technology \n(DA-IICT) has been established at Gandhinagar, the \ncapital of the State of Gujarat. The Institute started\n\n(DA-IICT) has been established at Gandhinagar, the \ncapital of the State of Gujarat. The Institute started \nfunctioning from 6th August, 2001.\nThe  Act No. 6 of 2003 of the Gujarat Legislature \nprovided for the establishment of the DA-IICT and \nconferred on it the status of a University. On 30 \nNovember 2004, the DA-IICT was included in the list \nof Universities maintained by the University Grants \nCommission under Section 2(f) of the UGC Act, 1956. \nDA-IICT is a member of the Association of Indian \nUniversities (AIU) as approved by the AIU at its 84th \nAnnual Meeting held during 12-14 November 2009.\nThe Institute started its journey with the first batch of \n246 students for a four-year B.Tech. Programmes in \nInformation and Communication Technology. After two \ndecades of existence, DA-IICT has grown into a full-\nfledged Institution of Excellence with Undergraduate, \nPostgraduate & Doctoral Programmes producing \ncutting edge research in the fields of ICT, sciences and \nhumanities.\nGovernance Structure\nThe DA-IICT Society, which is a registered Society \nunder the Societies Registration Act, has established \nthe Institute for the furtherance of the objectives of the\n\nunder the Societies Registration Act, has established \nthe Institute for the furtherance of the objectives of the \nSociety.\nSince 2008 onwards, the Society has come under \nDhirubhai Ambani Memorial Trust (DAMT). Mrs. Tina \nAnil Ambani is the Patron Trustee of the Society and \nthe ex-officio President of the Board of Governors of \nthe Institute.\nFor all the academic matters, the Academic Council \nis the authority, which is chaired by the Director of \nthe Institute and includes inter-alia some external \nprofessionals. \nThe institute is led by the Director who is responsible \nfor implementing the board’s policies and overseeing \nthe day-to-day operations. The Director is responsible \nfor general supervision and overall administration of \nthe institute. He is the interface and link among all the \nstakeholders. \nFrom its inception institute faculty has a flat structure. \nIt does not have separate academic units/departments \nrepresenting different disciplines. The Director is \nsupported by the executive registrar in running the \ngeneral administration; and is assisted by the three \nDeans in running the academic administration of the\n</doc>\n\n<doc id=\"3\" title=\"AnnualReport 2024-25 pdf\" rule_year=\"2024-25\" section=\"AnnualReport 2024-25 pdf &gt; Main Content\" program_name=\"[&#x27;B.Tech.&#x27;, &#x27;M.Tech.&#x27;, &#x27;M.Tech. (ICT)&#x27;, &#x27;Ph.D.&#x27;]\" category=\"administration\" url=\"https://daiict.ac.in/sites/default/files/other-files/annual-report-2024-25-25326.pdf\" scraped_date=\"2026-05-31\">\n139\n\n140\n\n141\n\n142\n\n143\n\n144\n\n145\n\n146\n\n147 \nAnnual Report Committee \nProf. Yash Vasavada | All Deans | Executive Registrar | Librarian \nAcknowledgement \nMs. Juhi Patel | Mr. Vipul Makwana | Mr. Prabhunath Sharma | Dr. Shashikumara AA\n\n148\n\n148 \nDhirubhai Ambani University \nDA-IICT Road, Gandhinagar, Gujarat, India - 382007. \nTel.: +91 79 6826 1700 I Web: www.dau.ac.in\n</doc>\n\n<doc id=\"4\" title=\"AnnualReport 2022-23 pdf\" rule_year=\"2022-23\" section=\"AnnualReport 2022-23 pdf &gt; Main Content\" program_name=\"[&#x27;B.Tech.&#x27;, &#x27;M.Sc. (IT)&#x27;, &#x27;M.Tech.&#x27;, &#x27;M.Tech. (ICT)&#x27;, &#x27;Ph.D.&#x27;]\" category=\"administration\" url=\"https://daiict.ac.in/sites/default/files/other-files/Annual-Report_2022-23.pdf\" scraped_date=\"2026-05-31\">\nProf. Manik Lal Das, Chairman\nProf. Anish Mathuria, Member\nProf. M.V. Joshi, Member\nProf. Saurabh Tiwari, Member\nProf. Bhaskar Chaudhury, Member\nProf. Rahul Muthu, Member\nProf. Shefali Jha, Member\nDean (Academic Programs), DA-IICT (Ex-Ofcio)\nDA-IICT, Gandhinagar\nDean (R&D), DA-IICT (Ex-Ofcio)\n(Convenor, PG Programs), DA-IICT (Ex-ofcio)\nAssociate Dean (Academic Programs), DA-IICT\nDA-IICT, Gandhinagar\nDA-IICT, Gandhinagar\n\nDA-IICT, Gandhinagar\nDA-IICT, Gandhinagar\n\nAnnual Report\n82\nInternal Quality Assurance Cell\nProf. Manik Lal Das, Chairman\nProf. Saurabh Tiwari – Convenor \nProf. Anjan Ghosh, Member\nProf. Manjunath V. Joshi, Member\nProf. Bhaskar Chaudhury, Member\nProf. Madhumita Mazumdar, Member\nProf. P.M. Jat, Member\nProf. Yash Vasavada, Member\nDean (Academic Programs), DA-IICT (Ex-Ofcio)\n(Convenor, PG Programs), DA-IICT (Ex-Ofcio)\nDA-IICT, Gandhinagar\nDean (R&D), Member, DA-IICT (Ex-Ofcio)\nAssociate Dean (Academic Programs), Member, DA-IICT\nDA-IICT, Gandhinagar\n(Convenor, UG Programs), DA-IICT (Ex-Ofcio)\nDA-IICT, Gandhinagar\nProf. K.S. Dasgupta\nDr. Anil Roy\n\nProf. K.S. Dasgupta\nDr. Anil Roy \nShri. Srikant \nMr. Siddharth Swaminarayan \nProf. Minal Bhise \nProf. Maniklal Das \nProf. M.V. Joshi \nDr. P S Kalyan Sasidhar \nProf. Yash Vasavada \nProf. P.M. Jat \nProf. Hemant Patil \nProf. Sanjay Srivastava \nProf. Saurabh Tiwari \nMohal Rajyaguru\nDhrupal Kukadia\nPrarthee Desai\nChetanshi Mehta\nShreya Arora\nAnand Jain\nShradha Makhija\nGunjan Arya\nVinit Kumar\nMr. Manmeet Purbey\nMr. Nilesh Ranpura\n</doc>\n</context>"
+          }
+        ],
+        "provider_calls": [
+          {
+            "provider": "groq",
+            "model": "openai/gpt-oss-120b",
+            "error_type": "EvaluationBudgetExceeded",
+            "status": null,
+            "reservation_refusal": {
+              "estimated_tokens": 2162,
+              "limit": 2139,
+              "reason": "batch_budget"
+            }
+          },
+          {
+            "provider": "groq",
+            "model": "openai/gpt-oss-120b",
+            "reserved_tokens": 322,
+            "status": 200,
+            "usage": {
+              "prompt_tokens": 180,
+              "completion_tokens": 5,
+              "total_tokens": 185
+            }
+          },
+          {
+            "provider": "groq",
+            "model": "openai/gpt-oss-120b",
+            "reserved_tokens": 1459,
+            "status": 200,
+            "usage": {
+              "prompt_tokens": 822,
+              "completion_tokens": 47,
+              "total_tokens": 869
+            }
+          },
+          {
+            "provider": "groq",
+            "model": "openai/gpt-oss-120b",
+            "error_type": "EvaluationBudgetExceeded",
+            "status": null,
+            "reservation_refusal": {
+              "estimated_tokens": 3222,
+              "limit": 358,
+              "reason": "batch_budget"
+            }
+          },
+          {
+            "provider": "groq",
+            "model": "openai/gpt-oss-120b",
+            "error_type": "EvaluationBudgetExceeded",
+            "status": null,
+            "reservation_refusal": {
+              "estimated_tokens": 617,
+              "limit": 358,
+              "reason": "batch_budget"
+            }
+          },
+          {
+            "provider": "groq",
+            "model": "openai/gpt-oss-120b",
+            "error_type": "EvaluationBudgetExceeded",
+            "status": null,
+            "reservation_refusal": {
+              "estimated_tokens": 6790,
+              "limit": 358,
+              "reason": "batch_budget"
+            }
+          },
+          {
+            "provider": "groq",
+            "model": "openai/gpt-oss-120b",
+            "error_type": "EvaluationBudgetExceeded",
+            "status": null,
+            "reservation_refusal": {
+              "estimated_tokens": 6271,
+              "limit": 358,
+              "reason": "batch_budget"
+            }
+          }
+        ],
+        "pacing": {
+          "reserved_tokens_total": 39642,
+          "batch_reservation_limit": 40000,
+          "normal_window_reservation_target": 6000,
+          "single_request_reservation_limit": 7500,
+          "note": "Conservative reservation heuristic, not billed tokens"
+        }
+      }
+    }
+  ],
+  "mode": "smoke",
+  "model": "openai/gpt-oss-120b",
+  "implementation": "d96b76505e258a88e45699d297e20ededb029109"
+}
