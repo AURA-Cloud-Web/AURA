@@ -143,3 +143,21 @@ The two-call architecture is real in the mocked compiled public graph: one unifi
 Rollout remains unprovisioned: default-on unified retrieval requires a manifest and mandatory hosted reranking independent of legacy `RERANKER_MODE=off`; no hosted availability/quota/fallback or 512 MiB new-path proof was obtained. The remote PR checks were green but its Render memory job was skipped. A manifest-only local probe accepted our existing unchanged metadata/entity pair, so preserve the opportunity to reuse matching vectors instead of assuming another full ingestion. Remote matching/quality still need separate validation.
 
 A merge-tree simulation found two integration conflicts: placement source and `process_corpus.py`. No branch, index or application working tree was merged. No GitHub comment/review was submitted, services changed, quota spent or protected files modified. The report includes exact source references, reproductions and deployment/measurement limits; the expensive full baseline remains paused pending the owner/Parth decision.
+
+## Approved integration candidate — 2026-11-13
+
+The owner approved the recommended feature-branch integration and explicitly authorized scoped graph crisis-fallback/rollout edits. Branch `codex/Madhav-rag-integration` combines Phase 2 `2d26a20` with reviewed PR head `6ec0edc` in `df09691`; main and Parth's remote branch are unchanged. Conflict resolution preserves our exact placement source and tested curriculum/heading-ID behavior. Initial merge tests: 160 passed, one source fingerprint failed because resolution added a final newline. Restoring the exact source fixed all five corpus-integrity checks.
+
+| Change | Files | Executed checks |
+|---|---|---|
+| Reject unsafe bundle labels (`9225fca`) | `build_retrieval_bundle.py`, new `test_bundle_authorization.py` | Eight unsafe-publication cases reproduced before the fix; authorization/evidence/router suite then passed 100 tests |
+| Attribute the selected utility model (`6725d75`) | `inference_router.py`, `launch_evidence.py`, its tests | Two provider/model mismatches reproduced first; covered by the same 100-test pass |
+| Preserve crisis fallback, opt-in rollout (`0782a51`) | Graph, conversation memory, response-cache and reranker flag defaults, `.env.example`, planner tests | Two graph failures reproduced first; 49 graph/memory/free-mode tests passed after fixing |
+| Reuse exact uploaded artifacts (`3ed7e34`) | New `prepare_retrieval_manifest.py`, `manifest.json`, `test_retrieval_manifest.py`, runtime `artifacts.py` | 29 manifest/planner tests passed; real snapshot check confirmed 27,638 original IDs/content/model/version against saved ingestion proof; no uploads |
+| Respect reranker settings, retain candidate evidence (`306604e`) | `planned_retrieval.py`, planner tests, `.env.example` | Disabled/no-call, failure/cooldown/recovery and role-filtered trace tests passed |
+| Bind new evaluation configuration (`6092603`) | Evaluation evidence/runner and tests | 61 runner/evidence/pacing/workflow tests passed; route/reranker/utility settings change checkpoint signatures |
+| Run combined CI (`486f938`) | Three workflows, two memory scripts, workflow/probe tests | 31 memory/workflow/manifest/corpus checks passed; 309 combined local tests passed, then 25 planner tests including the real generator/mock-provider image helper |
+
+The combined CI/image run is pending. No heavy local build/full chunking, real provider call, re-ingestion, main merge, deployment or PR/comment was performed. Only the existing untracked `temp` remains outside task changes. The previous 412.02 MiB result does not certify this candidate. Artifact reuse is locally matched to saved ingestion evidence, not a new remote-index verification.
+
+The unified route now abstains when reranking is disabled or fails; a failure pauses retries for 60 seconds. It does not guess relevance from uncalibrated fusion scores. A retrieval-only answering fallback remains unimplemented pending measurement. Public planner failures also retain abstention. The next separately approved live smoke would exercise hosted Pinecone reranking as well as embeddings and Groq. No fixture/scoring changes or full-baseline approval are included.
