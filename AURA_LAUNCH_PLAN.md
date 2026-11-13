@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | **Integration smoke completed: three answers, two Groq calls each; quality gate remains blocked.** Vision mixes university/sports scopes and airport sources disagree. Offline integration/image checks passed; full baseline and main merge remain pending. Sections 15–16 record evidence |
+| Status | **Owner approved code merge with the unified flow disabled; final combined PR checks pending.** Two-call smoke completed, but retrieval quality and the full baseline still gate activation. Sections 15–16 record evidence |
 | Code analysed | `main` at `18b4596`, plus Parth's unmerged `origin/parth/uploaded-rag-fixes` (`6d64212`) |
 | Written | 2026-11-09 |
 | Audience | Any developer or AI coding agent, with no earlier context |
@@ -837,3 +837,11 @@ The owner explicitly approved one up-to-three-question integration smoke includi
 The two canonical About Us vision chunks are present in metadata but absent from the captured initial lexical/dense/entity pools and the fused/reranked candidates. Sports and placement chunks score near 0.997 in the reranker; reranking cannot recover a canonical chunk excluded upstream. Verified ingestion code embeds `chunk['text']`; ordinary short sections retain generic heading prefixes but no document-title prefix (that prefix is limited to doctoral scholars). Weak parent identity is a plausible contributor, not an isolated/proven root cause; the trace does not capture planner wording. Investigate parent-document/entity-aware candidate retrieval and answer scope offline across university/sports/programme examples before assuming a chunk rebuild or re-ingestion is needed.
 
 For the same first two questions, the old completed turns used 14 successful Groq calls and 22,631 reported tokens, versus 4 calls and 6,234 tokens now (**72.45% fewer reported tokens in this two-question comparison**). Contexts/answers differ; this is not a production capacity or accuracy forecast. Evaluation elapsed-call durations include deliberate quota waits and do not represent production inference latency. No fixture/scorer, application, corpus, embeddings or service configuration changed after the smoke. Its quota approval is consumed; no new live run, full baseline, main/PR merge or deployment was started. Keep those gates pending while the scope/recall/source-conflict findings are addressed.
+
+### Authorized code merge with activation disabled — 2026-11-13
+
+The owner explicitly requested a status/remaining-work comment on PR #4, then a merge following the recommended combined-branch approach. This supersedes the previous main-merge hold only for code integration with the new flow disabled; retrieval quality, full baseline and launch remain incomplete. [Status comment](https://github.com/ParthAgrawal-07/AURA/pull/4#issuecomment-6858276448) records the tested changes, limits and remaining work before activation. Parth's reviewed head remains `6ec0edc`, and main is still `e588061` before this merge.
+
+The code already defaults the unified flag false, but the Render blueprint/image did not explicitly pin it. Both now set `AURA_UNIFIED_PLANNER=false`. Repository settings cannot establish the value of an independent existing dashboard override; no live environment/secret was read or changed. Render deployment remains a later owner task. The legacy GPU-cluster workflow still had its `push: main` trigger (F-12), so this code-only merge also pulls P7-6 forward: remove automatic push deployment while preserving the existing manual dispatch and verification steps. No cluster workflow is dispatched.
+
+Two regression tests first reproduced the missing explicit rollout value and automatic deployment trigger. **51 related local rollout/image/workflow/planner tests passed** after the change in the external guarded lite environment. The new tests are included in credential-free evaluation/image CI; the image job additionally checks its default flag without network access before explicitly opting in for the existing synthetic public-query probe. A combined PR and final code/image CI are next; no new provider quota is authorized or spent.

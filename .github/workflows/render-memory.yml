@@ -46,6 +46,7 @@ jobs:
           server/tests/test_render_image.py server/tests/test_document_access.py
           server/tests/test_ingested_corpus.py
           server/tests/test_retrieval_manifest.py
+          server/tests/test_merge_rollout.py
           server/rag/pipeline/tests/test_free_models.py
           server/rag/pipeline/tests/test_free_deploy.py
           server/rag/pipeline/tests/test_shared_retrieval_metadata.py
@@ -59,6 +60,10 @@ jobs:
           server/rag/pipeline/vector_store/metadata.json server/rag/pipeline/vector_store
       - name: Build the Render image
         run: docker build -f server/Dockerfile.render -t aura-memory-test .
+      - name: Verify disabled image rollout default
+        run: >-
+          docker run --rm --network none --entrypoint python aura-memory-test
+          -c "import os; assert os.environ['AURA_UNIFIED_PLANNER'] == 'false'"
       - name: Isolate the probe and its disposable services
         run: |
           docker network create --internal aura-memory-ci

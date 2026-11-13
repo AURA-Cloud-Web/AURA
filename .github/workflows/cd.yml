@@ -1,4 +1,5 @@
-# Unified CD for the AURA 4-node cluster (runs on Node 1 self-hosted runner).
+# Manual CD for the legacy AURA 4-node cluster (Node 1 self-hosted runner).
+# Code merges must not trigger a cluster deployment during the free-hosting rollout.
 #
 # Safe by default:
 #   - Node 1: rebuild aura + backend + refresh nginx (never Postgres/Redis)
@@ -26,25 +27,6 @@ on:
           - node3
           - node4
           - all-safe
-  push:
-    branches: [main]
-    paths:
-      - "aura/**"
-      - "server/**"
-      - ".github/deploy/node1/**"
-      - ".github/deploy/node2/**"
-      - ".github/deploy/node3/**"
-      - ".github/deploy/node4/**"
-      - ".github/deploy/monitoring/**"
-      - ".github/deploy/nginx/**"
-      - ".github/deploy/scripts/deploy-apps.sh"
-      - ".github/deploy/scripts/deploy-node2.sh"
-      - ".github/deploy/scripts/deploy-node3.sh"
-      - ".github/deploy/scripts/deploy-node4.sh"
-      - ".github/deploy/scripts/deploy-cluster.sh"
-      - ".github/deploy/scripts/lib/**"
-      - "services/**"
-      - ".github/workflows/cd.yml"
 
 permissions:
   contents: read

@@ -78,6 +78,7 @@ jobs:
           server/rag/pipeline/tests/test_generator_multi_question.py
           server/tests/test_launch_evidence.py server/tests/test_launch_pacing.py
           server/tests/test_bundle_authorization.py server/tests/test_retrieval_manifest.py
+          server/tests/test_merge_rollout.py
           server/rag/pipeline/tests/test_folder_planner.py
       - name: Preview evaluation budget without provider calls
         run: python server/rag/eval/launch_baseline.py --output /tmp/evaluation-preview.json
