@@ -1,0 +1,108 @@
+{
+  "status": "passed",
+  "limit_bytes": 471859200,
+  "memory_stages": [
+    {
+      "stage": "migrated",
+      "VmHWM": 26529792,
+      "VmRSS": 26529792,
+      "memory.current": 11587584,
+      "memory.peak": 11587584,
+      "anon": 10387456,
+      "file": 4096,
+      "slab": 521456
+    },
+    {
+      "stage": "api_imported",
+      "VmHWM": 122277888,
+      "VmRSS": 122277888,
+      "memory.current": 90996736,
+      "memory.peak": 90996736,
+      "anon": 86437888,
+      "file": 4096,
+      "slab": 3948848
+    },
+    {
+      "stage": "before_bm25",
+      "VmHWM": 163729408,
+      "VmRSS": 163729408,
+      "memory.current": 127475712,
+      "memory.peak": 127475712,
+      "anon": 120995840,
+      "file": 57344,
+      "slab": 5449784
+    },
+    {
+      "stage": "after_bm25",
+      "VmHWM": 467623936,
+      "VmRSS": 373456896,
+      "memory.current": 337670144,
+      "memory.peak": 431923200,
+      "anon": 330727424,
+      "file": 57344,
+      "slab": 5451976
+    },
+    {
+      "stage": "before_entity",
+      "VmHWM": 467623936,
+      "VmRSS": 375603200,
+      "memory.current": 339505152,
+      "memory.peak": 431923200,
+      "anon": 332673024,
+      "file": 57344,
+      "slab": 5544504
+    },
+    {
+      "stage": "after_entity",
+      "VmHWM": 467623936,
+      "VmRSS": 400289792,
+      "memory.current": 364359680,
+      "memory.peak": 431923200,
+      "anon": 357363712,
+      "file": 57344,
+      "slab": 5543520
+    },
+    {
+      "stage": "graph_ready",
+      "VmHWM": 467623936,
+      "VmRSS": 404652032,
+      "memory.current": 368553984,
+      "memory.peak": 431923200,
+      "anon": 361721856,
+      "file": 57344,
+      "slab": 5547488
+    },
+    {
+      "stage": "document_served",
+      "VmHWM": 467623936,
+      "VmRSS": 406581248,
+      "memory.current": 370388992,
+      "memory.peak": 431923200,
+      "anon": 363335680,
+      "file": 57344,
+      "slab": 5567288
+    },
+    {
+      "stage": "unified_query_completed",
+      "VmHWM": 467623936,
+      "VmRSS": 410120192,
+      "memory.current": 373796864,
+      "memory.peak": 431923200,
+      "anon": 366620672,
+      "file": 57344,
+      "slab": 5585096
+    }
+  ],
+  "startup_seconds": 38.502,
+  "chunks": 27638,
+  "document_status": 200,
+  "unified_query": {
+    "mocked_chat_calls": 2,
+    "sources": 1,
+    "live_provider_calls": 0,
+    "quality_measured": false
+  },
+  "peak_bytes": 431923200,
+  "peak_mib": 411.91,
+  "elapsed_seconds": 52.603
+}

@@ -1,0 +1,55 @@
+{
+  "date": "2026-11-13",
+  "branch": "codex/Madhav-rag-integration",
+  "tested_code_head": "ca2378bf5a0d809e511fd52a1a8e7e13a6710796",
+  "main_before_merge": "e5880617c4e56d7429a6dfe7817cc1e24382b587",
+  "parth_head_included": "6ec0edca5a912f7729efda3b9c92e278d2a632d3",
+  "combined_pr": "https://github.com/ParthAgrawal-07/AURA/pull/5",
+  "parth_status_comment": "https://github.com/ParthAgrawal-07/AURA/pull/4#issuecomment-6858276448",
+  "owner_instruction": "Prepare PR only; wait for final explicit permission before any merge",
+  "draft": true,
+  "auto_merge_enabled": false,
+  "merged": false,
+  "ci": {
+    "integration_run_id": "43459581195",
+    "integration_conclusion": "success",
+    "pr_run_id": "43459584582",
+    "pr_code_conclusion": "success",
+    "backend_passed": 1100,
+    "backend_skipped": 67,
+    "evaluation_passed": 243,
+    "memory_regressions_passed": 71,
+    "fresh_database_scenarios_passed": 4,
+    "frontend_lint_types_tests_build": "passed",
+    "gitguardian": "passed",
+    "vercel_preview": "blocked by project access for commit author madhavthesiya"
+  },
+  "merge_safeguards": {
+    "blueprint_unified_default": false,
+    "image_unified_default": false,
+    "image_no_network_default_assertion": "passed",
+    "legacy_gpu_cd_trigger": "workflow_dispatch only",
+    "live_dashboard_override_inspected": false,
+    "live_service_configuration_changed": false
+  },
+  "memory": {
+    "peak_mib": 411.91,
+    "startup_seconds": 38.502,
+    "container_limit_mib": 512,
+    "cpus": 0.1,
+    "document_http_status": 200,
+    "mocked_query_completions": 2,
+    "live_provider_calls": 0,
+    "quality_or_load_test": false
+  },
+  "source_corpus_and_metadata_entity_artifacts_preserved": true,
+  "full_baseline_complete": false,
+  "quality_gate_passed": false,
+  "remaining": [
+    "Owner's final explicit merge permission",
+    "Vercel preview project-access restriction",
+    "Candidate recall and university/sports entity scope",
+    "Source-conflict handling and evaluation validity",
+    "Separately approved quality smoke and full baseline before activation"
+  ]
+}
