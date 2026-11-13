@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | **Owner moved the full 180-turn evaluation to one planned release evaluation at P7-8, after implementation and before launch.** Phase 2 can advance with its saved 10-turn partial diagnostic; full quality remains unmeasured. Focused checks continue per phase. PR #5 stays unchanged and needs final merge permission |
+| Status | **PR #5 consolidates Parth's integration and all Phase 2 quality work; final merge permission is still required.** Phase 2 meets its revised partial-diagnostic exit. One planned full 180-turn release evaluation remains at P7-8, before launch; full quality is unmeasured. Focused checks continue per phase |
 | Code analysed | `main` at `18b4596`, plus Parth's unmerged `origin/parth/uploaded-rag-fixes` (`6d64212`) |
 | Written | 2026-11-09 |
 | Audience | Any developer or AI coding agent, with no earlier context |
@@ -900,3 +900,11 @@ The exact latest artifact, including all contexts/traces and both failed attempt
 The owner then chose to do the full evaluation at the end of implementation rather than repeat it across phases. The current task table now assigns **one planned 180-turn evaluation to P7-8, before launch**, while keeping normal unit/regression tests and separately approved focused live checks during development. This changes the earlier Phase 2 exit: its populated index and saved/reviewed ten-turn diagnostic allow progression to the next implementation phase. Historical entries describing the original full-baseline gate as incomplete remain execution history; they do not mean the full fixture was completed or the known issues fixed.
 
 The partial checkpoint, raw 5/10 lexical score, 6/10 expected-source hits and observed failures are unchanged. Full follow-up/abstention/repeat quality remains unmeasured. Before the final run, freeze the candidate and use its current configuration fingerprint; never resume the old checkpoint after pipeline/model/corpus/configuration changes. A failed final case still needs a fix and focused retest, and another full run would need an owner decision. This planning change spends no provider quota, starts no later-phase implementation, and authorizes no merge or activation.
+
+### Consolidate all Phase 2 work in PR #5 — 2026-11-14
+
+The owner requested adding all subsequent quality-branch work to the existing combined PR, keeping everything in one review. `codex/Madhav-rag-integration` fast-forwarded from `64e49c1` to `codex/Madhav-phase2-quality` at `4aa2772`, preserving all nine added commits and both original Parth commits. There were no conflicts or rewritten commits. The quality branch is retained. This supersedes the earlier instruction to freeze PR #5's head; **it does not authorize merging PR #5 into main**.
+
+The consolidated application trees match the previously tested `5f581ad` exactly. New verification on the combined branch passed **51 focused retrieval/generation/evidence/workflow/rollout/authorization tests** in the guarded external lite environment, with network, dotenv and local-model access blocked. Corpus, metadata/entity artifacts and protected graph/timetable files match the original PR head. Only this plan, the session report and the PR description need consolidation notes; runtime behaviour does not change in this consolidation. Existing full CI/image and approved smoke/partial-baseline evidence remain valid for the unchanged application snapshot; GitHub's refreshed PR checks are authoritative for the pushed head.
+
+PR #5 remains open and ready for review with auto-merge off. Its description includes the latest quality fixes, source-grounding limits, ten-turn partial diagnostic and the owner-approved P7-8 full-evaluation schedule. No provider calls, re-ingestion, deployment activation, Phase 3 implementation or main merge are part of this task. The Vercel project-access restriction remains a separate preview issue.
