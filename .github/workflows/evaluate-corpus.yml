@@ -80,8 +80,19 @@ jobs:
           server/tests/test_bundle_authorization.py server/tests/test_retrieval_manifest.py
           server/tests/test_merge_rollout.py
           server/rag/pipeline/tests/test_folder_planner.py
+          server/rag/pipeline/tests/test_topic_retrieval.py
+          server/rag/pipeline/tests/test_entity_scope_generation.py
       - name: Preview evaluation budget without provider calls
         run: python server/rag/eval/launch_baseline.py --output /tmp/evaluation-preview.json
+      - name: Check canonical evidence recall without provider calls
+        run: python scripts/check_quality_recall.py --output /tmp/quality-recall.json
+        env:
+          AURA_COMPACT_BM25: "true"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: quality-recall
+          path: /tmp/quality-recall.json
   baseline:
     if: inputs.approval != ''
     needs: validate
