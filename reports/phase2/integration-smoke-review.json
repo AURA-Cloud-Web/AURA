@@ -1,0 +1,127 @@
+{
+  "date": "2026-11-13",
+  "run_id": "43448070317",
+  "run_url": "https://github.com/ParthAgrawal-07/AURA/actions/runs/43448070317",
+  "implementation": "b4add6aca0715a7730a00522c4f81c551eb75f8b",
+  "workflow_conclusion": "success",
+  "approved_scope": "One integration smoke of up to three questions, including Groq and hosted Pinecone embedding/reranking quota",
+  "regression_tests_passed": 241,
+  "fresh_database_scenarios_passed": 4,
+  "attempted_chat_turns": 3,
+  "completed_chat_turns": 3,
+  "two_successful_groq_calls_per_question": true,
+  "provider_evidence": {
+    "successful_groq_responses": 6,
+    "observed_groq_429_responses": 0,
+    "local_reservation_refusals": 0,
+    "provider_reported_prompt_tokens": 8680,
+    "provider_reported_completion_tokens": 533,
+    "provider_reported_total_tokens": 9213,
+    "estimated_tokens_reserved": 19911,
+    "successful_hosted_rerank_results": 3,
+    "limitation": "Reported Groq tokens are not invoice totals; Pinecone billing/SDK retry counts and monthly entitlements were not measured. elapsed_seconds includes evaluation pacing waits."
+  },
+  "matched_first_two_questions": {
+    "previous_run_id": "43404642618",
+    "old_successful_groq_calls": 14,
+    "new_successful_groq_calls": 4,
+    "old_reported_tokens": 22631,
+    "new_reported_tokens": 6234,
+    "reported_token_reduction_percent": 72.45,
+    "limitation": "Two matched questions only; answers/contexts differ. Not a general accuracy/cost/capacity forecast."
+  },
+  "automated_scoring": {
+    "correct": 1,
+    "scored": 3,
+    "expected_source_hits": 2,
+    "consistency_measured": false,
+    "fixture_and_scoring_unchanged": true
+  },
+  "manual_review": [
+    {
+      "group": "single-01",
+      "classification": "incorrect_mixed_scope",
+      "clean_answer": false,
+      "expected_fact_present": true,
+      "incorrect_extra_claim": true,
+      "finding": "Correct university vision is included from placement material, but sports-programme vision is also falsely presented as university vision. Automated lexical scoring passes this mixed answer."
+    },
+    {
+      "group": "single-02",
+      "classification": "correct_expected_fact",
+      "clean_answer": true,
+      "expected_fact_present": true,
+      "finding": "50 acres is correct and About Us is cited. Lexical F1 0.182 rejects the longer answer/date footer."
+    },
+    {
+      "group": "single-03",
+      "classification": "grounded_source_conflict",
+      "clean_answer": null,
+      "expected_fact_present": true,
+      "finding": "About Us says about 30 minutes; location/contact says about a 20-minute drive. The answer cites and discloses both. It asks the user to choose an estimate; that wording can improve. The fixed fixture expects only 30 minutes."
+    }
+  ],
+  "vision_trace": {
+    "canonical_chunk_ids": [
+      "236e3ea5-8cb8-575b-9d24-8f7981a6c621",
+      "7e91c51c-6f46-570c-8216-58b477f79e81"
+    ],
+    "canonical_ranks_by_search_stage": [
+      {
+        "lexical": [],
+        "dense": [],
+        "entity": [],
+        "fused": []
+      }
+    ],
+    "canonical_reranked": [],
+    "selected": [
+      {
+        "id": "b7edbf3b-7059-5c72-afa4-5da491520d11",
+        "rank": 1,
+        "score": 0.8975921811383442,
+        "multi_query_score": 0.02886002886002886,
+        "relevance_score": 0.9972638,
+        "path": "data/placements/daiict_ac_in_sites_default_files_other_files_placement_brochure_2025_26_pdf.md"
+      },
+      {
+        "id": "2a14c1cb-3b21-5731-965f-f741e91650c0",
+        "rank": 2,
+        "score": 1.0,
+        "multi_query_score": 0.02889344262295082,
+        "relevance_score": 0.99683964,
+        "path": "data/infrastructure/sports_complex.md"
+      },
+      {
+        "id": "c188b724-bb97-5f41-81ac-d8e0230fee4f",
+        "rank": 3,
+        "score": 0.537347794,
+        "multi_query_score": 0.014084507042253521,
+        "relevance_score": 0.9955662,
+        "path": "data/placements/placement_statistics_2025_26.md"
+      },
+      {
+        "id": "45f0b657-6e9d-5839-b7e7-02e6816b2c33",
+        "rank": 4,
+        "score": 0.553806067,
+        "multi_query_score": 0.015873015873015872,
+        "relevance_score": 0.99343574,
+        "path": "data/events/from_good_to_great_transforming_potential_into_leadership.md"
+      }
+    ],
+    "verified_code_observation": "Ordinary chunk text preserves headings but only doctoral-scholars chunks get a document-title prefix; hosted ingestion embeds chunk[text]. Canonical vision chunks have generic Overview/Main Content/Vision headings and no explicit university name.",
+    "inference_not_proven_cause": "Weak parent-document identity in short chunks may contribute to candidate recall failure. Current traces do not isolate planner wording, lexical weighting and embedding similarity causes.",
+    "next_investigation": "Test metadata/parent-document-aware candidate retrieval and entity-scope handling offline using university, sports and programme examples. Avoid hardcoding a single expected answer or assuming re-ingestion is necessary."
+  },
+  "citation_validation": {
+    "returned_source_records_for_all_answers": true,
+    "all_returned_document_paths_exist": true,
+    "visible_numeric_markers_remaining": false,
+    "limitation": "Source payloads and source bodies checked; no deployed frontend click or complete line-range audit."
+  },
+  "quality_gate_passed": false,
+  "full_baseline_complete": false,
+  "new_ingestion_or_upload": false,
+  "main_or_pr_merged": false,
+  "next_step": "Keep merge/full baseline paused; address retrieval/entity scope and review source-conflict/evaluation handling offline before asking for another live quota approval."
+}
