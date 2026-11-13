@@ -1,0 +1,84 @@
+{
+  "date": "2026-11-13",
+  "branch": "codex/Madhav-phase2-quality",
+  "base_pr": "https://github.com/ParthAgrawal-07/AURA/pull/5",
+  "base_pr_head": "64e49c1e2ff003bba5cb09b62bc02188f281a992",
+  "tested_code_head": "5f581adb3c1922ab5bc8e5fb6aad6546d5163615",
+  "ci": {
+    "run_url": "https://github.com/ParthAgrawal-07/AURA/actions/runs/43467986677",
+    "conclusion": "success",
+    "backend_passed": 1121,
+    "backend_skipped": 67,
+    "evaluation_passed": 264,
+    "memory_regressions_passed": 71,
+    "fresh_database_scenarios_passed": 4,
+    "frontend_tests_passed": 175,
+    "frontend_lint_types_build": "passed",
+    "live_evaluation": "skipped",
+    "ingestion": "skipped",
+    "index_setup": "skipped"
+  },
+  "local_verification": {
+    "earlier_combined_suite_passed": 329,
+    "post_correction_focused_suite_passed": 48,
+    "external_lite_environment": true,
+    "external_network_dotenv_local_models_blocked": true,
+    "full_corpus_and_image_checks": "GitHub Actions only"
+  },
+  "recall": {
+    "provider_calls": 0,
+    "per_query_candidate_cap": 30,
+    "reserved_topic_view_limit": 10,
+    "cases": [
+      {
+        "case": "single-01",
+        "original_target_ranks": [],
+        "topic_target_ranks": [6],
+        "target_retained": true
+      },
+      {
+        "case": "single-02",
+        "original_target_ranks": [4],
+        "topic_target_ranks": [5],
+        "target_retained": true
+      },
+      {
+        "case": "single-03",
+        "original_target_ranks": [2],
+        "topic_target_ranks": [2],
+        "target_retained": true
+      }
+    ],
+    "first_ci_run": "43467313231",
+    "first_ci_conclusion": "failure",
+    "first_failure": "Vision target ranked sixth in the topic view but only five topic candidates were reserved",
+    "limitation": "Lexical candidate recall only; not planner/dense replay or final answer quality"
+  },
+  "memory": {
+    "peak_bytes": 431857664,
+    "peak_mib": 411.85,
+    "gate_mib": 450,
+    "container_limit_mib": 512,
+    "cpus": 0.1,
+    "startup_seconds": 51.397,
+    "chunks": 27638,
+    "document_http_status": 200,
+    "exit_code": 0,
+    "oom_killed": false,
+    "mocked_query_completions": 2,
+    "mocked_query_sources": 1,
+    "live_provider_calls": 0,
+    "quality_or_load_test": false
+  },
+  "preserved": {
+    "corpus_and_embedding_artifacts": true,
+    "fixed_evaluation_cases_and_scorer": true,
+    "protected_graph_and_timetable": true,
+    "pr_5_head": true,
+    "production_activation_off": true
+  },
+  "full_baseline_complete": false,
+  "phase_2_complete": false,
+  "next_live_smoke_requires_owner_approval": true,
+  "main_merge_requires_final_owner_permission": true
+}
