@@ -1,0 +1,25 @@
+{
+  "approval_date_ist": "2026-11-13",
+  "branch": "codex/Madhav-phase2-quality",
+  "initial_head": "3ab9c88e49ab8c78a52b56bc6717c0896388882d",
+  "ingestion_run_id": "42809408814",
+  "approved_chat_turns": 180,
+  "max_scheduled_turns_per_dispatch": 6,
+  "model": "openai/gpt-oss-120b",
+  "reranker_mode": "pinecone",
+  "approval_excludes": ["re-ingestion", "deployment activation", "merging"],
+  "status": "in_progress",
+  "last_checkpoint_run_id": null,
+  "completed_chat_turns_verified": null,
+  "runs": [
+    {
+      "run_id": "43471875880",
+      "url": "https://github.com/ParthAgrawal-07/AURA/actions/runs/43471875880",
+      "resume_run_id": null,
+      "status": "in_progress",
+      "offline_tests_passed": 264,
+      "database_scenarios_passed": 4
+    }
+  ],
+  "phase_2_complete": false
+}
