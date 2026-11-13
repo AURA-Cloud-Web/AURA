@@ -9,6 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.extend([str(ROOT / 'server'), str(ROOT / 'server/rag')])
 
 from pipeline.retrieval.topic_query import topic_query
+from pipeline.retrieval.planned_retrieval import cap_candidates, fuse
 
 
 def normalized(text):
@@ -30,11 +31,15 @@ def probe(bm25, cases):
         topic = topic_query(case['question'])
         projected = bm25.retrieve(topic, top_k=10, **options) if topic else []
         projected = [c for c in projected if c.get('score', 0) > 0]
+        candidates = cap_candidates(fuse([original, projected], []), projected)
         results.append({'case': case['id'], 'question': case['question'], 'topic_query': topic,
                         'target_ids': sorted(targets),
                         'original_ranks': [i for i, c in enumerate(original, 1) if c['id'] in targets],
                         'topic_ranks': [i for i, c in enumerate(projected, 1) if c['id'] in targets],
-                        'in_reserved_topic_slots': any(c['id'] in targets for c in projected[:5])})
+                        'topic_candidates': [{'id': c['id'], 'path': c['metadata'].get('relative_path')}
+                                             for c in projected],
+                        'bounded_candidate_count': len(candidates),
+                        'in_reserved_topic_slots': any(c['id'] in targets for c in candidates)})
     return {'cases': results, 'provider_calls': 0,
             'limitation': 'Lexical candidate recall only; does not measure final answer quality or replay planner/dense results'}
 

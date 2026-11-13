@@ -67,6 +67,15 @@ def fuse(pools, folders, boost=1.35):
     return sorted(merged.values(), key=lambda c: c['multi_query_score'], reverse=True)
 
 
+def cap_candidates(fused, topical):
+    # Keep the bounded topic view intact; taking only its first few hits can
+    # drop short sections before reranking (observed at topic rank six).
+    topic_ids = {c['id'] for c in topical[:10]}
+    regular = [c['id'] for c in fused if c['id'] not in topic_ids][:30 - len(topic_ids)]
+    kept = topic_ids | set(regular)
+    return [c for c in fused if c['id'] in kept]
+
+
 def hosted_rerank(query, candidates):
     """Pinecone scores are probabilities, not local cross-encoder logits."""
     if not candidates:
@@ -142,12 +151,7 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None):
         ids = {c['id'] for c in eligible if permitted(c)}
         pools = [[c for c in pool if c['id'] in ids] for pool in (lexical, dense, entities, topical)]
         fused = fuse(pools, item['folders'], boost)
-        # Reserve a few slots for the topic view so parent-name matches cannot
-        # crowd every short section out before the hosted reranker sees it.
-        topic_ids = {c['id'] for c in pools[-1][:5]}
-        regular = [c['id'] for c in fused if c['id'] not in topic_ids][:30 - len(topic_ids)]
-        kept = topic_ids | set(regular)
-        fused = [c for c in fused if c['id'] in kept]
+        fused = cap_candidates(fused, pools[-1])
         stages = {name: candidate_records(pool) for name, pool in zip(('lexical', 'dense', 'entity', 'topic'), pools)}
         return fused, {**stages, 'fused': candidate_records(fused)}
 

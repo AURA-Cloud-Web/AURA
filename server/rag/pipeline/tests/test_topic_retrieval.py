@@ -25,6 +25,16 @@ def test_topic_view_preserves_the_requested_subject(query, expected):
     assert topic_query(query) == expected
 
 
+@pytest.mark.parametrize('rank', [1, 5, 6, 10])
+def test_bounded_topic_view_survives_parent_name_dominance(rank):
+    original = [{'id': f'parent-{i}'} for i in range(30)]
+    topical = [{'id': f'topic-{i}'} for i in range(10)]
+    candidates = pr.cap_candidates(original + topical, topical)
+    assert len(candidates) == 30
+    assert topical[rank - 1] in candidates
+    assert original[:20] == candidates[:20]
+
+
 def test_short_section_reaches_reranker_without_widening_access(tmp_path, monkeypatch):
     rows = [{"chunk_id": f"distractor-{i}", "title": "Department at Dhirubhai Ambani University",
              "h2": "Vision", "text": "Dhirubhai Ambani University department vision and activities " * 5,
