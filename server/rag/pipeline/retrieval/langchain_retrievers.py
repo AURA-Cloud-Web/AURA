@@ -62,6 +62,8 @@ def diversify(query, candidates, backend, k):
                                            for c in candidates])
         query_vector = backend.embed_query(query)
         if not vectors or query_vector is None:
+            from pipeline.query_diagnostics import record_degraded
+            record_degraded('retrieval.mmr_no_vectors')
             return candidates
         selected = maximal_marginal_relevance(np.asarray(query_vector), vectors,
                                                lambda_mult=weight, k=k)
@@ -73,6 +75,8 @@ def diversify(query, candidates, backend, k):
         return [candidates[i] for i in selected] + [
             c for i, c in enumerate(candidates) if i not in selected_set]
     except Exception as exc:
+        from pipeline.query_diagnostics import record_degraded
+        record_degraded('retrieval.mmr_failed')
         logger.warning("MMR unavailable (%s); retaining rerank order", type(exc).__name__)
         return candidates
 
@@ -100,12 +104,16 @@ class EvidenceCompressor(BaseDocumentCompressor):
             ranges = chain.invoke({"question": query, "documents": json.dumps(numbered)},
                                   config={"callbacks": callbacks})
             if not isinstance(ranges, dict):
+                from pipeline.query_diagnostics import record_degraded
+                record_degraded('retrieval.compression_invalid')
                 return docs
             result = []
             for i, doc in enumerate(selected):
                 spans = ranges.get(str(i))
                 lines = doc.page_content.splitlines()
                 if not isinstance(spans, list):
+                    from pipeline.query_diagnostics import record_degraded
+                    record_degraded('retrieval.compression_missing_ranges')
                     result.append(doc)
                     continue
                 if not spans:  # Explicitly irrelevant to this question.
@@ -114,6 +122,8 @@ class EvidenceCompressor(BaseDocumentCompressor):
                             and all(type(n) is int for n in pair)
                             and 1 <= pair[0] <= pair[1] <= len(lines) for pair in spans)
                 if not valid:
+                    from pipeline.query_diagnostics import record_degraded
+                    record_degraded('retrieval.compression_invalid_ranges')
                     result.append(doc)
                     continue
                 indices = sorted({n for lo, hi in spans for n in range(lo - 1, hi)})
@@ -122,6 +132,8 @@ class EvidenceCompressor(BaseDocumentCompressor):
                 result.append(Document(id=doc.id, page_content=text, metadata=metadata))
             return result + overflow
         except Exception as exc:
+            from pipeline.query_diagnostics import record_degraded
+            record_degraded('retrieval.compression_failed')
             logger.warning("Context compression unavailable (%s)", type(exc).__name__)
             return docs
 
@@ -146,4 +158,7 @@ def compress_candidates(query, candidates):
                 metadata.pop(field, None)
         results.append({**original, "metadata": metadata})
     # Compression cannot erase the entire verified evidence pool on a model error.
+    if not results:
+        from pipeline.query_diagnostics import record_degraded
+        record_degraded('retrieval.compression_empty_fallback')
     return results or candidates

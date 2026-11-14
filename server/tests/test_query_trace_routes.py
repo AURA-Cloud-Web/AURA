@@ -68,6 +68,7 @@ def mock_db(monkeypatch):
             "latency_retrieval_ms": 300,
             "latency_generation_ms": 850,
             "is_personal_data": False,
+            "diagnostics": json.dumps({"attempts": [{"provider": "groq", "model": "actual-model", "tier": "answer", "outcome": "completed"}], "degraded": ["retrieval.reranker_unavailable"]}),
         },
         {
             "id": test_id_2,
@@ -146,6 +147,7 @@ def test_list_query_traces_admin():
     assert len(data["items"]) == 2
     assert data["items"][0]["query_text"] == "What is the grading policy?"
     assert data["items"][0]["status"] == "passed"
+    assert data["items"][0]["diagnostics"]["attempts"][0]["model"] == "actual-model"
 
 
 def test_get_query_trace_stats():
@@ -168,6 +170,7 @@ def test_get_query_trace_detail():
     assert data["id"] == "11111111-1111-1111-1111-111111111111"
     assert data["query_text"] == "What is the grading policy?"
     assert data["sources_count"] == 1
+    assert data["diagnostics"]["degraded"] == ["retrieval.reranker_unavailable"]
 
 
 def test_get_query_trace_detail_not_found():

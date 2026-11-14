@@ -9,7 +9,7 @@ from pathlib import Path
 import time
 
 from ingestion_report import EMBEDDING_DIMENSION, EMBEDDING_MODEL, TOKEN_BUDGET
-from pipeline.ingestion.build_entity_index import build_entity_index
+from pipeline.ingestion.build_retrieval_bundle import seal
 from pipeline.retrieval.pinecone_client import (
     MAX_METADATA_BYTES, PINECONE_EMBED_BATCH, PineconeIndexAdapter, _get,
 )
@@ -77,6 +77,7 @@ def execute(chunks, report, output_dir, approval, client_factory=None, sleep=tim
         raise IngestionError("Index is not empty; refusing another full ingestion")
     adapter = PineconeIndexAdapter(index)
     calls = 0
+    corpus_version = report['chunks_sha256'][:16]
     for start in range(0, len(chunks), PINECONE_EMBED_BATCH):
         batch = chunks[start:start + PINECONE_EMBED_BATCH]
         for attempt in range(4):
@@ -105,7 +106,7 @@ def execute(chunks, report, output_dir, approval, client_factory=None, sleep=tim
                 raise IngestionError("Embedding service returned an empty vector")
         for chunk in batch:
             chunk["embedding_model"] = f"pinecone/{EMBEDDING_MODEL}"
-            chunk["corpus_version"] = "1"
+            chunk["corpus_version"] = corpus_version
         adapter.upsert_chunks([chunk["chunk_id"] for chunk in batch], vectors, batch, batch_size=32)
         print(f"Uploaded {start + len(batch)}/{len(chunks)} chunks")
     # Index statistics are eventually consistent. Never call a partial upload done.
@@ -121,9 +122,10 @@ def execute(chunks, report, output_dir, approval, client_factory=None, sleep=tim
     output_dir.mkdir(parents=True, exist_ok=True)
     metadata_path = output_dir / "metadata.json"
     metadata_path.write_text(json.dumps(chunks, ensure_ascii=False), encoding="utf-8")
-    build_entity_index(metadata_path, output_dir / "entity_index.json")
     final = {**report, "embedding_calls": calls, "vector_writes": len(chunks),
-             "pinecone_count": count, "corpus_version": "1"}
+             "pinecone_count": count, "corpus_version": corpus_version}
+    seal(output_dir, final, corpus_version=corpus_version)
+    (output_dir / 'corpus-version.env').write_text(f'AURA_CORPUS_VERSION={corpus_version}\n', encoding='utf-8')
     (output_dir / "ingestion-result.json").write_text(json.dumps(final, indent=2) + "\n", encoding="utf-8")
     return final
 

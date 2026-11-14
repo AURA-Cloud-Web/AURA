@@ -4,7 +4,8 @@ import re
 import time
 import logging
 import threading
-from datetime import datetime
+from pipeline.india_time import now_ist
+from .relevance import fallback_relevance, quality_guards_enabled
 from typing import Optional
 
 logger = logging.getLogger(__name__)
@@ -135,6 +136,7 @@ class Reranker:
         # eagerly when no remote is configured (lazy fallback still happens in rerank).
         if (os.getenv("AURA_UNIFIED_PLANNER", "false").lower() != "true"
                 and not RERANKER_OFF
+                and os.getenv("RERANKER_MODE", "").strip().lower() != "pinecone"
                 and not (os.getenv("RERANKER_SERVICE_URL") or "").strip()):
             self._ensure_local_model()
 
@@ -320,9 +322,20 @@ class Reranker:
                 [query, text]
             )
 
-        reranker_service_url = None if RERANKER_OFF else os.getenv("RERANKER_SERVICE_URL")
+        hosted_mode = os.getenv("RERANKER_MODE", "").strip().lower() == "pinecone"
+        reranker_service_url = None if RERANKER_OFF or hosted_mode else os.getenv("RERANKER_SERVICE_URL")
         cross_scores = [None] * len(results) if RERANKER_OFF else None
         retrieval_strength = self._retrieval_rank_scores(results) if RERANKER_OFF else None
+
+        if hosted_mode:
+            from .planned_retrieval import rank_candidates
+            # Both routes share the hosted limit, probability conversion and
+            # cooldown. Hosted failures must never import a local ML model.
+            results = results[:100]
+            ranked, _ = rank_candidates(query, results)
+            by_id = {item['id']: item for item in ranked}
+            cross_scores = [by_id.get(item['id'], {}).get('cross_score') for item in results]
+            retrieval_strength = self._retrieval_rank_scores(results)
 
         if reranker_service_url:
             session = _get_rerank_session()
@@ -338,7 +351,11 @@ class Reranker:
                         if "scores" in data:
                             cross_scores = data["scores"]
                         break
+                    from pipeline.query_diagnostics import record_degraded
+                    record_degraded(f'retrieval.remote_reranker_http_{resp.status_code}')
                     if resp.status_code != 503:
+                        from pipeline.query_diagnostics import record_degraded
+                        record_degraded('retrieval.remote_reranker_failed')
                         # Non-503 failures (validation, model not loaded)
                         # won't heal on retry — fall back to local right away.
                         logger.warning(
@@ -351,6 +368,8 @@ class Reranker:
                         attempt, RERANKER_REMOTE_ATTEMPTS,
                     )
                 except Exception as e:
+                    from pipeline.query_diagnostics import record_degraded
+                    record_degraded('retrieval.remote_reranker_failed')
                     logger.warning(
                         "Remote reranker service failed (attempt %d/%d): %s",
                         attempt, RERANKER_REMOTE_ATTEMPTS, e,
@@ -358,6 +377,8 @@ class Reranker:
                 if attempt < RERANKER_REMOTE_ATTEMPTS:
                     time.sleep(RERANKER_REMOTE_BACKOFF_S)
             if cross_scores is None:
+                from pipeline.query_diagnostics import record_degraded
+                record_degraded('retrieval.local_reranker_fallback')
                 logger.warning("Remote reranker service unavailable after %d attempt(s). Falling back to local model.", RERANKER_REMOTE_ATTEMPTS)
 
         if cross_scores is None:
@@ -367,6 +388,8 @@ class Reranker:
                 if exc.name != "torch":
                     raise
                 logger.warning("Local reranker unavailable without torch; using retrieval ranking.")
+                from pipeline.query_diagnostics import record_degraded
+                record_degraded('retrieval.reranker_no_local_model')
                 cross_scores = [None] * len(results)
                 retrieval_strength = self._retrieval_rank_scores(results)
 
@@ -580,7 +603,7 @@ class Reranker:
         )
 
         explicit_rule_year = entities.get("rule_year")
-        current_year = datetime.now().year
+        current_year = now_ist().year
         # Recency decides the ranking only when the question is about the
         # latest/current version of something. Otherwise it is a small
         # tie-breaker between near-identical yearly versions, so a recent
@@ -822,6 +845,9 @@ class Reranker:
             result[
                 "reranked_score"
             ] = final_score
+
+            if quality_guards_enabled() and cross_score is None:
+                result['fallback_relevance_score'] = fallback_relevance(query, metadata)
 
             reranked.append(
                 result

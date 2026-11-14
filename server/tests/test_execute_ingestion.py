@@ -49,11 +49,14 @@ def test_one_reviewed_upload_saves_only_count_verified_metadata(uploader, tmp_pa
     client, index, factory = service()
     final = uploader.execute(chunks, report, tmp_path, uploader.APPROVAL, factory, Mock())
     assert final["pinecone_count"] == final["vector_writes"] == 1
-    assert final["corpus_version"] == "1"
+    assert final["corpus_version"] == report["chunks_sha256"][:16]
     assert final["embedding_calls"] == 1
-    assert {p.name for p in tmp_path.iterdir()} == {"metadata.json", "entity_index.json", "ingestion-result.json"}
+    assert {p.name for p in tmp_path.iterdir()} == {"metadata.json", "entity_index.json", "ingestion-result.json", "manifest.json", "corpus-version.env"}
+    assert json.loads((tmp_path / "manifest.json").read_text())["corpus_version"] == final["corpus_version"]
+    assert (tmp_path / "corpus-version.env").read_text().strip() == f'AURA_CORPUS_VERSION={final["corpus_version"]}'
     stored = json.loads((tmp_path / "metadata.json").read_text())
     assert stored[0]["embedding_model"] == "pinecone/llama-text-embed-v2"
+    assert stored[0]["corpus_version"] == final["corpus_version"]
     assert stored[0]["authorization"] == ["student"]
     client.inference.embed.assert_called_once_with(model="llama-text-embed-v2", inputs=["Verified source words"],
         parameters={"input_type": "passage", "dimension": 768, "truncate": "END"})

@@ -97,7 +97,7 @@ def build(data, output):
     return seal(output, manifest)
 
 
-def seal(output, manifest=None):
+def seal(output, manifest=None, corpus_version=None):
     """Rebuild entity mappings and checksums after embedding stamps metadata."""
     from pipeline.ingestion.build_entity_index import build_entity_index
     if manifest is None:
@@ -111,7 +111,7 @@ def seal(output, manifest=None):
     build_entity_index(output / 'metadata.json', output / 'entity_index.json')
     manifest['sha256'] = {name: hashlib.sha256((output / name).read_bytes()).hexdigest()
                           for name in ('metadata.json', 'entity_index.json')}
-    manifest['corpus_version'] = hashlib.sha256(json.dumps(manifest['sha256'], sort_keys=True).encode()).hexdigest()[:16]
+    manifest['corpus_version'] = corpus_version or hashlib.sha256(json.dumps(manifest['sha256'], sort_keys=True).encode()).hexdigest()[:16]
     (output / 'manifest.json').write_text(json.dumps(manifest, indent=2))
     return manifest
 

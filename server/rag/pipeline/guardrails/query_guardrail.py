@@ -255,6 +255,8 @@ No explanation, no punctuation, no JSON, no additional text.
         try:
             return self._classify(query, previous_question=previous_question)
         except Exception as e:
+            from pipeline.query_diagnostics import record_degraded
+            record_degraded('guardrail.classification_unavailable')
             print(f"[Guardrail] Error evaluating query: {e}")
             return None
 

@@ -3,6 +3,9 @@ import json
 import logging
 import os
 import re
+from pipeline.india_time import now_ist
+from pipeline.retrieval.relevance import quality_guards_enabled
+from pipeline.retrieval.artifacts import artifact_dir, require_bundle
 from typing import Optional
 
 logger = logging.getLogger(__name__)
@@ -11,21 +14,24 @@ logger = logging.getLogger(__name__)
 def _cache_version() -> str:
     """Namespace for cached answers.
 
-    AURA_CORPUS_VERSION must be bumped after every re-index; the prompt
-    fingerprint changes automatically when the answer prompt does. Either
-    change makes old answers unreachable, so a stale or wrong answer cannot
-    outlive the data or prompt that produced it."""
+    Ingestion emits AURA_CORPUS_VERSION; every key also fingerprints the
+    validated deployed bundle. Prompt changes invalidate answers independently.
+    """
     corpus = (os.getenv("AURA_CORPUS_VERSION") or "0").strip()
     unified = os.getenv("AURA_UNIFIED_PLANNER", "false").lower() == "true"
     try:
         from pipeline.generation.answer_generator import SYSTEM_PROMPT, ENTITY_SCOPE_ADDENDUM
         effective_prompt = SYSTEM_PROMPT + (ENTITY_SCOPE_ADDENDUM if unified else "")
+        if quality_guards_enabled():
+            from pipeline.prompts.answer_context import CITATION_REMINDER, DATE_CONTEXT
+            effective_prompt += CITATION_REMINDER + DATE_CONTEXT
         prompt = hashlib.sha256(effective_prompt.encode()).hexdigest()[:8]
     except Exception:
         prompt = "noprompt"
     # Invalidate answers written before cache isolation and LangChain retrieval.
     route = "folder-v2" if unified else "legacy"
-    return f"context-free-v4-{route}-{corpus}-{prompt}"
+    quality = "quality-v1" if quality_guards_enabled() else "original"
+    return f"context-free-v5-{route}-{quality}-{corpus}-{prompt}"
 
 
 class ResponseCache:
@@ -42,40 +48,45 @@ class ResponseCache:
             except Exception as e:
                 logger.warning("Failed to initialize Redis for response cache: %s", e)
 
-    def _key(self, query: str) -> str:
+    def _key(self, query: str, scope=None) -> str:
         # Collapse whitespace + casefold, then strip trailing sentence punctuation
         # so "hostel rules?" and "hostel rules" share a cache entry. Guests are
-        # the highest-volume path and the only consumers of this cache; do not
+        # the highest-volume path; do not
         # strip leading question words here — that would conflate distinct asks
         # ("what is X" vs "why is X").
         cleaned = " ".join(query.strip().lower().split())
         cleaned = re.sub(r"[?!.]+$", "", cleaned).strip()
-        digest = hashlib.sha256(cleaned.encode()).hexdigest()
+        if quality_guards_enabled():
+            cleaned = now_ist().date().isoformat() + ":" + cleaned
+        manifest = require_bundle() if (artifact_dir() / "manifest.json").exists() else {}
+        bundle = manifest.get("sha256", {})
+        identity = {"query": cleaned, "scope": scope or {"roles": ["public"]}, "bundle": bundle}
+        digest = hashlib.sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest()
         return f"{self._prefix}{digest}"
 
-    def get(self, query: str) -> Optional[dict]:
+    def get(self, query: str, *, scope=None) -> Optional[dict]:
         if not self._r:
             return None
-        key = self._key(query)
         try:
+            key = self._key(query, scope)
             val = self._r.get(key)
             return json.loads(val) if val else None
         except Exception as e:
-            logger.warning("Redis response cache get failed for %s: %s", key, e)
+            logger.warning("Response cache lookup unavailable (%s)", type(e).__name__)
             return None
 
-    def set(self, query: str, payload: dict) -> None:
+    def set(self, query: str, payload: dict, *, scope=None) -> None:
         if not self._r:
             return
         # Only grounded answers are shared across guests: an answer that cites
         # no source is a refusal, a clarification or unverified text.
         if not payload.get("sources"):
             return
-        key = self._key(query)
         try:
+            key = self._key(query, scope)
             self._r.set(key, json.dumps(payload), ex=self._ttl_seconds)
         except Exception as e:
-            logger.warning("Redis response cache set failed for %s: %s", key, e)
+            logger.warning("Response cache write unavailable (%s)", type(e).__name__)
 
 _shared: Optional[ResponseCache] = None
 

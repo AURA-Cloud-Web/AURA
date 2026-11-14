@@ -1,0 +1,76 @@
+"""Bounded, content-free request diagnostics shared with worker threads."""
+import contextvars
+from collections.abc import Iterator
+from contextlib import contextmanager
+from threading import Lock
+
+_current = contextvars.ContextVar("aura_query_diagnostics", default=None)
+
+
+class QueryDiagnostics:
+    def __init__(self) -> None:
+        self._lock = Lock()
+        self._attempts = []
+        self._degraded = []
+
+    def attempt(self, provider: str, model: str, tier: str, outcome: str) -> None:
+        with self._lock:
+            if len(self._attempts) < 64:
+                self._attempts.append({"provider": provider[:32], "model": model[:128],
+                                       "tier": tier, "outcome": outcome})
+
+    def degrade(self, reason: str) -> None:
+        with self._lock:
+            if reason not in self._degraded and len(self._degraded) < 64:
+                self._degraded.append(reason[:128])
+
+    def snapshot(self) -> dict:
+        with self._lock:
+            return {"attempts": [dict(item) for item in self._attempts],
+                    "degraded": list(self._degraded)}
+
+
+@contextmanager
+def collect_diagnostics(collector: QueryDiagnostics | None) -> Iterator[QueryDiagnostics | None]:
+    token = _current.set(collector)
+    try:
+        yield collector
+    finally:
+        _current.reset(token)
+
+
+def diagnostics_context(context: contextvars.Context) -> None:
+    context.run(_current.set, _current.get())
+
+
+def record_degraded(reason: str) -> None:
+    collector = _current.get()
+    if collector is not None:
+        try:
+            collector.degrade(reason)
+        except Exception:
+            pass
+
+
+def record_attempt(provider: str, model: str, tier: str, outcome: str) -> None:
+    collector = _current.get()
+    if collector is not None:
+        try:
+            collector.attempt(provider, model, tier, outcome)
+        except Exception:
+            pass
+
+
+def safe_diagnostics(value: object) -> dict:
+    """Copy only the schema we own before an asynchronous database write."""
+    if not isinstance(value, dict):
+        return {"attempts": [], "degraded": []}
+    attempts = value.get("attempts")
+    degraded = value.get("degraded")
+    attempts = attempts if isinstance(attempts, list) else []
+    degraded = degraded if isinstance(degraded, list) else []
+    return {"attempts": [{key: str(item.get(key, ""))[:128]
+                          for key in ("provider", "model", "tier", "outcome")}
+                         for item in attempts[:64] if isinstance(item, dict)],
+            "degraded": [str(reason)[:128] for reason in degraded[:64]],
+            "cache_hit": bool(value.get("cache_hit", False))}

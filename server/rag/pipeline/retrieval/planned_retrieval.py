@@ -8,6 +8,8 @@ from pathlib import PurePosixPath
 
 from .rbac import get_allowed_roles
 from .topic_query import topic_query
+from .relevance import fallback_relevance, quality_guards_enabled, retrieval_fallback
+from pipeline.query_diagnostics import record_degraded
 
 logger = logging.getLogger(__name__)
 _rerank_lock = threading.Lock()
@@ -18,21 +20,25 @@ def rank_candidates(query, candidates):
     """Never treat fusion ranks as calibrated relevance after a service failure."""
     global _rerank_retry_at
     mode = os.getenv('RERANKER_MODE', 'off').lower()
+    fallback = lambda: retrieval_fallback(query, candidates) if quality_guards_enabled() else []
     if mode == 'off':
-        return [], 'reranker_disabled'
+        record_degraded('retrieval.reranker_disabled')
+        return fallback(), 'reranker_disabled'
     if mode != 'pinecone':
         raise ValueError('Unified retrieval supports RERANKER_MODE=off or pinecone')
     if not candidates:
         return [], None
     with _rerank_lock:
         if time.monotonic() < _rerank_retry_at:
-            return [], 'reranker_cooldown'
+            record_degraded('retrieval.reranker_cooldown')
+            return fallback(), 'reranker_cooldown'
         try:
             return hosted_rerank(query, candidates), None
         except Exception:
+            record_degraded('retrieval.reranker_unavailable')
             _rerank_retry_at = time.monotonic() + 60
-            logger.warning('Hosted reranking unavailable; abstaining during cooldown')
-            return [], 'reranker_unavailable'
+            logger.warning('Hosted reranking unavailable; cooldown active, guarded_fallback=%s', quality_guards_enabled())
+            return fallback(), 'reranker_unavailable'
 
 
 def folder_of(metadata):
@@ -80,6 +86,7 @@ def hosted_rerank(query, candidates):
     """Pinecone scores are probabilities, not local cross-encoder logits."""
     if not candidates:
         return []
+    candidates = candidates[:100]
     from pinecone import Pinecone
     client = Pinecone(api_key=os.environ['PINECONE_API_KEY'], timeout=10)
     try:
@@ -97,10 +104,14 @@ def hosted_rerank(query, candidates):
     for row in rows:
         index = row.index if hasattr(row, 'index') else row['index']
         score = float(row.score if hasattr(row, 'score') else row['score'])
-        if not isinstance(index, int) or index not in range(len(candidates)) or index in seen or not math.isfinite(score) or not 0 <= score <= 1:
+        if type(index) is not int or index not in range(len(candidates)) or index in seen or not math.isfinite(score) or not 0 <= score <= 1:
             raise ValueError('Invalid hosted reranker response')
         seen.add(index)
-        output.append({**candidates[index], 'relevance_score': score, 'reranked_score': score})
+        probability = min(1 - 1e-7, max(1e-7, score))
+        output.append({**candidates[index], 'relevance_score': score, 'reranked_score': score,
+                       'cross_score': math.log(probability / (1 - probability))})
+    if len(seen) != len(candidates):
+        raise ValueError('Incomplete hosted reranker response')
     return sorted(output, key=lambda c: c['relevance_score'], reverse=True)
 
 
@@ -136,6 +147,7 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None):
                 dense = [{**c, 'metadata': local_chunks[c['id']]}
                          for c in response.get('matches', []) if c['id'] in local_chunks]
             except Exception:
+                record_degraded('retrieval.dense_unavailable')
                 logger.exception('Dense retrieval failed; lexical and entity candidates remain available')
         entities = pipeline.entity_retriever.retrieve_by_entities(
             item.get('entities', {}), allowed_roles=roles, academic_scope=academic_scope)
@@ -163,6 +175,7 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None):
             pools.append(pool)
             search_stages.append(stages)
         except Exception:
+            record_degraded('retrieval.subquery_failed')
             logger.exception('Planned sub-query retrieval failed')
             pools.append([])
             search_stages.append({'failed': True})
@@ -181,7 +194,9 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None):
     ranked, degraded_reason = rank_candidates('\n'.join(q['query'] for q in questions), dedup)
     selected, per_question = [], []
     for index, item in enumerate(questions, 1):
-        relevant = [c for c in ranked if index in c['questions'] and c['relevance_score'] >= floor]
+        relevant = [c for c in ranked if index in c['questions'] and c['relevance_score'] >= floor
+                    and (not c.get('retrieval_fallback') or
+                         fallback_relevance(item['query'], c.get('metadata', {})) > 0)]
         best = relevant[0]['relevance_score'] if relevant else 0
         relevant = [c for c in relevant if c['relevance_score'] >= best * 0.08][:cap]
         selected.append(relevant)
