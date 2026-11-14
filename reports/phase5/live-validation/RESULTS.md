@@ -1,6 +1,19 @@
 # Phase 5 focused live validation — 2026-11-14
 
-Application candidate: `f9097bd8d2e08363ba04f19cd1f9a06c2ad1c483`.
+The source-year fix at `9fb2c26` passed its [hosted retest](https://github.com/ParthAgrawal-07/AURA/actions/runs/43620403896).
+The answer cited the Resource Centre's 450 users and the handbook's approximately
+300 users, and stated that neither figure had a specified year. Fetch dates
+appeared only in the data-period note. The graph took 5.05 seconds with no
+grounding caution or degraded stages. The retest used two Groq calls and one
+Pinecone request each for embedding, public index query and reranking, all HTTP
+200. See [answer and citations](source-year-retest.json) and [attempts](source-year-retest-ledger.json).
+On the synced branch, 151 offline regression tests passed. The retest runner
+also passed 29 offline checks. TypeScript and lint passed with two existing
+dashboard warnings.
+
+## Original run before the fix
+
+Original application candidate: `f9097bd8d2e08363ba04f19cd1f9a06c2ad1c483`.
 Quality guards and the unified planner are enabled only inside the test process.
 No production flag, deployment, graph, timetable, corpus or index content changed.
 

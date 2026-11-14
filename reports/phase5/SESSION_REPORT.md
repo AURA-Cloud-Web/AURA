@@ -140,15 +140,9 @@ loading and local ML imports were blocked by the supplied guarded runner.
 ## Remaining
 
 1. Review the gated candidate code and the conservative fallback's recall limits.
-2. Resolve the source-year provenance issue found by the focused hosted check.
-   Groq citations and Gemini streaming/sampling passed; hosted embedding,
-   retrieval and reranking succeeded, but the answer labeled undated sources
-   as 2026 and correctly triggered a caution. The six-call live run is stopped
-   at that failed assertion. Diagnose/fix offline before requesting a new
-   narrowly scoped live budget; do not repeat the completed chats.
-   The release evaluation configuration must explicitly select the candidate
-   quality flag before P7-8. The approved CI addition runs only the remaining
-   focused check and does not activate the full release evaluation.
+2. For P7-8, explicitly select the candidate quality flag. The Phase 5
+   source-year fix passed the focused hosted retest on the synced PR branch.
+   See [the live results](live-validation/RESULTS.md) for both runs.
 3. Validate the deployed own-key journey and obtain the relevant owning-team
    reviews. Parth's graph/timetable routing has not been edited.
 4. Keep follow-up caching coordinated with Parth, and run the frozen full
