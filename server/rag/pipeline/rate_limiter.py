@@ -18,6 +18,10 @@ no email for a guest). Signed-in users are keyed by email when present.
 Uses Redis when REDIS_URL is set (shared across workers); otherwise an
 in-memory store for single-process dev/tests.
 
+Chat endpoints reserve the identity allowance and the shared platform allowance
+atomically. Failed requests refund both reservations. Cache hits bypass them.
+The platform allowance defaults to AURA_PLATFORM_DAILY_CAP=180.
+
 v9 fix: the window used to be a rolling 24h lookback from "now" on every
 check, while the client's counter (aura/hooks/use-aura-chat.ts) resets on
 the UTC calendar day. The two never agreed on what "a day" meant — a guest
@@ -85,99 +89,108 @@ def daily_limit(role: str, has_own_key: bool = False) -> Optional[int]:
 
 
 class QuotaExceeded(Exception):
-    def __init__(self, limit: int, remaining: int = 0):
+    def __init__(self, limit: int, remaining: int = 0, *, platform: bool = False):
+        self.platform = platform
         self.limit = limit
         self.remaining = remaining
         super().__init__(f"Question limit reached ({limit}/day).")
 
 
 class QuotaStore(Protocol):
-    def check_and_increment(self, key: str, limit: int) -> int: ...
+    def reserve(self, buckets: dict[str, int], member: str) -> dict[str, int]: ...
+    def refund(self, buckets: dict[str, int], member: str) -> None: ...
     def remaining(self, key: str, limit: int) -> int: ...
 
 
-@dataclass
-class _Bucket:
-    timestamps: list = field(default_factory=list)
-
-    def prune(self, now: float):
-        cutoff = _day_start(now)
-        self.timestamps = [t for t in self.timestamps if t > cutoff]
-
-
 class InMemoryQuotaStore:
-    """Swap this class for a Postgres/Redis-backed store; interface only needs
-    check_and_increment(key, limit) -> remaining:int (raises QuotaExceeded)."""
-
     def __init__(self):
-        self._buckets: dict[str, _Bucket] = {}
+        self._buckets: dict[str, dict[str, float]] = {}
         self._lock = threading.Lock()
 
-    def check_and_increment(self, key: str, limit: int) -> int:
-        now = time.time()
-        with self._lock:
-            bucket = self._buckets.setdefault(key, _Bucket())
-            bucket.prune(now)
-            if len(bucket.timestamps) >= limit:
-                raise QuotaExceeded(limit=limit, remaining=0)
-            bucket.timestamps.append(now)
-            return max(0, limit - len(bucket.timestamps))
+    def _prune(self, key, cutoff):
+        bucket = self._buckets.setdefault(key, {})
+        for member in [m for m, timestamp in bucket.items() if timestamp < cutoff]:
+            del bucket[member]
+        return bucket
 
-    def remaining(self, key: str, limit: int) -> int:
+    def reserve(self, buckets, member):
         now = time.time()
         with self._lock:
-            bucket = self._buckets.setdefault(key, _Bucket())
-            bucket.prune(now)
-            return max(0, limit - len(bucket.timestamps))
+            for key, limit in buckets.items():
+                if len(self._prune(key, _day_start(now))) >= limit:
+                    raise QuotaExceeded(limit, platform=key == PLATFORM_BUCKET)
+            for key in buckets:
+                self._buckets[key][member] = now
+            return {key: limit - len(self._buckets[key]) for key, limit in buckets.items()}
+
+    def refund(self, buckets, member):
+        with self._lock:
+            for key in buckets:
+                self._buckets[key].pop(member, None)
+
+    def remaining(self, key, limit):
+        with self._lock:
+            return max(0, limit - len(self._prune(key, _day_start(time.time()))))
+
+    def check_and_increment(self, key, limit):
+        return self.reserve({key: limit}, uuid.uuid4().hex)[key]
 
 
 class RedisQuotaStore:
-    """UTC-calendar-day window via Redis sorted sets — shared across workers."""
+    """Reserve both daily allowances atomically across API workers."""
 
     def __init__(self, redis_url: str):
-        import redis  # lazy — only required when REDIS_URL is configured
-
+        import redis
         self._r = redis.Redis.from_url(redis_url, decode_responses=True)
         self._prefix = os.environ.get("REDIS_QUOTA_PREFIX", "aura:quota:")
 
     def _key(self, key: str) -> str:
         return f"{self._prefix}{key}"
 
-    def check_and_increment(self, key: str, limit: int) -> int:
+    def reserve(self, buckets, member):
+        if not buckets:
+            return {}
         now = time.time()
-        cutoff = _day_start(now)
-        rkey = self._key(key)
-        ttl = QUOTA_WINDOW_SECONDS + 60
-        member = f"{now}:{os.getpid()}:{uuid.uuid4().hex}"
-        allowed, count = self._r.eval(
+        keys = list(buckets)
+        result = self._r.eval(
             """
-            redis.call('ZREMRANGEBYSCORE', KEYS[1], 0, ARGV[1])
-            local count = redis.call('ZCARD', KEYS[1])
-            local limit = tonumber(ARGV[2])
-            if count >= limit then
-              return {0, count}
+            for i, key in ipairs(KEYS) do
+              redis.call('ZREMRANGEBYSCORE', key, '-inf', ARGV[1])
+              if redis.call('ZCARD', key) >= tonumber(ARGV[4+i]) then
+                return {0, i}
+              end
             end
-            redis.call('ZADD', KEYS[1], ARGV[4], ARGV[3])
-            redis.call('EXPIRE', KEYS[1], ARGV[5])
-            return {1, redis.call('ZCARD', KEYS[1])}
+            local remaining = {1}
+            for i, key in ipairs(KEYS) do
+              redis.call('ZADD', key, ARGV[2], ARGV[3])
+              redis.call('EXPIRE', key, ARGV[4])
+              table.insert(remaining, tonumber(ARGV[4+i]) - redis.call('ZCARD', key))
+            end
+            return remaining
             """,
-            1,
-            rkey,
-            cutoff,
-            limit,
-            member,
-            now,
-            ttl,
+            len(keys), *(self._key(key) for key in keys), f"({_day_start(now)}", now,
+            member, QUOTA_WINDOW_SECONDS + 60, *buckets.values(),
         )
-        if int(allowed) == 0:
-            raise QuotaExceeded(limit=limit, remaining=0)
-        return max(0, limit - int(count))
+        if not result[0]:
+            key = keys[result[1] - 1]
+            raise QuotaExceeded(buckets[key], platform=key == PLATFORM_BUCKET)
+        return dict(zip(keys, result[1:]))
+
+    def refund(self, buckets, member):
+        with self._r.pipeline() as pipe:
+            for key in buckets:
+                pipe.zrem(self._key(key), member)
+            pipe.execute()
+
+    def check_and_increment(self, key, limit):
+        return self.reserve({key: limit}, uuid.uuid4().hex)[key]
+
     def remaining(self, key: str, limit: int) -> int:
         now = time.time()
         cutoff = _day_start(now)
         rkey = self._key(key)
         pipe = self._r.pipeline()
-        pipe.zremrangebyscore(rkey, 0, cutoff)
+        pipe.zremrangebyscore(rkey, "-inf", f"({cutoff}")
         pipe.zcard(rkey)
         _, count = pipe.execute()
         return max(0, limit - int(count))
@@ -210,7 +223,7 @@ def enforce_quota(quota_key: str, role: str, has_own_key: bool = False) -> Optio
     limit = daily_limit(role, has_own_key)
     if limit is None:
         return None
-    return _store.check_and_increment(quota_key, limit)
+    return _store.reserve({quota_key: limit}, uuid.uuid4().hex)[quota_key]
 
 
 def peek_remaining(quota_key: str, role: str, has_own_key: bool = False) -> Optional[int]:
@@ -218,3 +231,40 @@ def peek_remaining(quota_key: str, role: str, has_own_key: bool = False) -> Opti
     if limit is None:
         return None
     return _store.remaining(quota_key, limit)
+
+
+PLATFORM_BUCKET = "__platform_daily__"
+
+
+@dataclass
+class QuotaReservation:
+    key: str
+    buckets: dict[str, int]
+    member: str = field(default_factory=lambda: uuid.uuid4().hex)
+    pending: bool = False
+
+    def reserve(self):
+        remaining = _store.reserve(self.buckets, self.member)
+        self.pending = True
+        return remaining.get(self.key)
+
+    def refund(self):
+        if self.pending:
+            _store.refund(self.buckets, self.member)
+            self.pending = False
+
+    def finish(self, success):
+        if not success:
+            self.refund()
+        limit = self.buckets.get(self.key)
+        remaining = _store.remaining(self.key, limit) if limit is not None else None
+        self.pending = False
+        return remaining
+
+
+def question_reservation(key, role, has_own_key):
+    limit = daily_limit(role, has_own_key)
+    buckets = {key: limit} if limit is not None else {}
+    if not has_own_key:
+        buckets[PLATFORM_BUCKET] = _env_int("AURA_PLATFORM_DAILY_CAP", 180)
+    return QuotaReservation(key, buckets)

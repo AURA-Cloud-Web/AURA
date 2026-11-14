@@ -1103,7 +1103,9 @@ class AnswerGenerator:
             on_delta(piece)
 
         hit_limit = False
+        from pipeline.model_call_budget import remaining_seconds
         for chunk in stream:
+            remaining_seconds()
             choices = getattr(chunk, "choices", None)
             if not choices:
                 continue

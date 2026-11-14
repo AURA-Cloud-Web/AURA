@@ -28,7 +28,7 @@ class AuraChatModel(BaseChatModel):
                 params["stop"] = stop
             return client.chat.completions.create(**params)
 
-        response = InferenceRouter.call_with_rotation(call, max_retries=2)
+        response = InferenceRouter.call_with_rotation(call, max_retries=2, utility=True)
         usage = getattr(response, "usage", None)
         usage_metadata = None
         if usage and isinstance(getattr(usage, "total_tokens", None), int):

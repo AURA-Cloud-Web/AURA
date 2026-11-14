@@ -27,6 +27,9 @@ class UserLLMKeys:
     # route reads it afterwards to tell the user which key to fix.
     rejected: list = field(default_factory=list, compare=False, repr=False)
 
+    load_failed: bool = False
+    rate_limited: list[str] = field(default_factory=list, compare=False, repr=False)
+
     def note_rejected(self, provider: str) -> None:
         if provider not in self.rejected:
             self.rejected.append(provider)
@@ -63,22 +66,20 @@ def current_user_keys() -> UserLLMKeys | None:
 class ContextThreadPoolExecutor(ThreadPoolExecutor):
     """ThreadPoolExecutor whose tasks inherit the submitter's user keys.
 
-    User keys and LangSmith tracing are propagated, not the whole context:
-    other request-scoped state (e.g. the latency tracker) keeps its existing
-    behaviour in worker threads.
+    The shared budget and deadline follow every submission alongside user keys.
     """
 
     def submit(self, fn, /, *args, **kwargs):
-        keys = current_user_keys()
+        # Propagate the shared budget without changing unrelated ContextVars.
+        from pipeline.model_call_budget import budget_context
+        context = contextvars.Context()
+        context.run(_user_keys.set, current_user_keys())
+        budget_context(context)
         from langsmith.run_helpers import get_tracing_context, tracing_context
         trace_context = get_tracing_context()
 
-        def _with_keys():
-            token = bind_user_keys(keys)
-            try:
-                with tracing_context(**trace_context):
-                    return fn(*args, **kwargs)
-            finally:
-                reset_user_keys(token)
+        def run():
+            with tracing_context(**trace_context):
+                return fn(*args, **kwargs)
 
-        return super().submit(_with_keys)
+        return super().submit(context.run, run)

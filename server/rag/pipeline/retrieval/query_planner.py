@@ -264,9 +264,9 @@ class QueryPlanner:
                 response_format={"type": "json_object"},
                 messages=[{"role": "system", "content": PROMPT},
                           {"role": "user", "content": json.dumps(payload)}],
-                extra_body={**InferenceRouter.minimal_reasoning(), "aura_tier": "utility",
+                extra_body={**InferenceRouter.minimal_reasoning(),
                             "aura_single_attempt": True},
-            ), max_retries=1,
+            ), max_retries=2, utility=True,
         )
         return validate_plan(json.loads(response.choices[0].message.content))
 
@@ -312,7 +312,7 @@ class QueryPlanner:
                 extra_body=InferenceRouter.minimal_reasoning(),
             )
 
-        response = InferenceRouter.call_with_rotation(_execute_plan, max_retries=5)
+        response = InferenceRouter.call_with_rotation(_execute_plan, max_retries=5, utility=True)
 
         if not response:
             raise RuntimeError("Failed to generate plan due to API errors.")

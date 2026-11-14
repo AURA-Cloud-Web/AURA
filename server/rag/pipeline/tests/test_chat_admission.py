@@ -92,7 +92,7 @@ class _Aura:
 
 
 def _stub_stream_pipeline(monkeypatch):
-    monkeypatch.setattr(chat_routes, "enforce_quota", lambda key, role, has_own_key=False: 5)
+    monkeypatch.setenv("AURA_QUOTA_NO_KEY", "100")
     monkeypatch.setattr(chat_routes, "load_keys", lambda erp_id: None)
     monkeypatch.setattr(chat_routes, "resolve_effective_role", lambda identity: identity.role)
     monkeypatch.setattr(chat_routes, "get_conversation_memory", lambda: _ConvMem())

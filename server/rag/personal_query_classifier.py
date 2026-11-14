@@ -234,7 +234,7 @@ class PersonalQueryClassifier:
                     extra_body=InferenceRouter.minimal_reasoning(),
                 )
 
-            response = InferenceRouter.call_with_rotation(_execute, max_retries=3)
+            response = InferenceRouter.call_with_rotation(_execute, max_retries=3, utility=True)
             raw = (response.choices[0].message.content or "").strip()
             raw = raw.replace("```json", "").replace("```", "").strip()
             result = json.loads(raw)

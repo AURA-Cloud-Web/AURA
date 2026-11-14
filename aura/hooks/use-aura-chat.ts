@@ -454,16 +454,7 @@ export function useAuraChat() {
     if (typeof limit === "number" && limit > 0) guestLimitRef.current = limit
   }, [])
 
-  // Optimistic local decrement - used only as an immediate UI response
-  // before the server's authoritative count (syncQuotaFromServer) arrives
-  // for this same request.
-  const decrementQuota = useCallback(() => {
-    setRemainingQuotaState(prev => (prev === null ? null : Math.max(0, prev - 1)))
-  }, [])
-
-  // Single writer for the guest's local mirror. It lives in an effect rather than
-  // in a setState updater: updaters run later, at render time, so a write from the
-  // optimistic decrement used to land after (and clobber) the server's sync.
+  // Persist the last allowance reported by the server.
   useEffect(() => {
     if (session?.user || remainingQuota === null) return
     const date = new Date().toISOString().split("T")[0]
@@ -792,7 +783,7 @@ export function useAuraChat() {
     async (text: string, options?: { regenerate?: boolean }) => {
       if (!hasHydrated) return
       const trimmed = text.trim()
-      if (!trimmed || loadingRef.current || remainingQuota === 0) return
+      if (!trimmed || loadingRef.current) return
 
       abortRef.current?.abort()
       const controller = new AbortController()
@@ -926,14 +917,12 @@ export function useAuraChat() {
             // Every account has a daily limit now, so pin the counter for
             // signed-in users too. The backend's own explanation (which says
             // how to raise the limit) is shown when it is safe to display.
-            setRemainingQuotaState(0)
+            if (response.headers.get("X-Quota-Scope") !== "platform") setRemainingQuotaState(0)
             const explanation = quotaExplanation(await response.text().catch(() => ""))
             throw AppError.fromHttpStatus(429, explanation)
           }
           throw await appErrorFromResponse(response)
         }
-
-        decrementQuota()
 
         let assistantText = ""
         let citations: Citation[] = []
@@ -1149,7 +1138,7 @@ export function useAuraChat() {
         }
       }
     },
-    [activeThreadId, messages, threads, persistMessages, studentProfile, session, remainingQuota, decrementQuota, syncQuotaFromServer, syncThreadsToServer, hasHydrated, PROFILE_KEY],
+    [activeThreadId, messages, threads, persistMessages, studentProfile, session, syncQuotaFromServer, syncThreadsToServer, hasHydrated, PROFILE_KEY],
   )
 
   const handleClearChat = useCallback(() => {

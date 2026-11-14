@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { LlmKeysResponse } from '../lib/llm-keys-types'
@@ -70,7 +70,7 @@ describe('Settings > API keys page', () => {
     mockServer(state())
     render(<ApiKeysSettingsPage />)
     const geminiInput = await screen.findByLabelText('API key', { selector: '#key-gemini' })
-    const save = screen.getAllByRole('button', { name: 'Save key' })[0]
+    const save = within(screen.getByLabelText('API key', { selector: '#key-gemini' }).closest('section')!).getByRole('button', { name: 'Save key' })
 
     expect(save).toBeDisabled()
     type(geminiInput, 'short')
@@ -102,7 +102,7 @@ describe('Settings > API keys page', () => {
     render(<ApiKeysSettingsPage />)
     const input = await screen.findByLabelText('API key', { selector: '#key-gemini' })
     type(input, KEY)
-    fireEvent.click(screen.getAllByRole('button', { name: 'Save key' })[0])
+    fireEvent.click(within(screen.getByLabelText('API key', { selector: '#key-gemini' }).closest('section')!).getByRole('button', { name: 'Save key' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent('The provider rejected this key.')
     expect((input as HTMLInputElement).value).toBe(KEY)
@@ -122,7 +122,7 @@ describe('Settings > API keys page', () => {
     )
     render(<ApiKeysSettingsPage />)
     type(await screen.findByLabelText('API key', { selector: '#key-gemini' }), KEY)
-    fireEvent.click(screen.getAllByRole('button', { name: 'Save key' })[0])
+    fireEvent.click(within(screen.getByLabelText('API key', { selector: '#key-gemini' }).closest('section')!).getByRole('button', { name: 'Save key' }))
     expect(await screen.findByText(/could not be reached to check it/)).toBeInTheDocument()
   })
 

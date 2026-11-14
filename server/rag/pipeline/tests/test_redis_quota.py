@@ -41,7 +41,7 @@ def _make_store_with_fake_zset():
                     _, key, _min, max_score = op
                     bucket = zsets.setdefault(key, {})
                     for member, score in list(bucket.items()):
-                        if score <= max_score:
+                        if score < float(max_score[1:]):
                             del bucket[member]
                     results.append(0)
                 elif kind == "zcard":
@@ -58,15 +58,19 @@ def _make_store_with_fake_zset():
     client = MagicMock()
     client.pipeline.side_effect = lambda: FakePipe()
 
-    def eval_script(_script, _numkeys, key, cutoff, limit, member, now, _ttl):
-        bucket = zsets.setdefault(key, {})
-        for existing_member, score in list(bucket.items()):
-            if score <= cutoff:
-                del bucket[existing_member]
-        if len(bucket) >= limit:
-            return [0, len(bucket)]
-        bucket[member] = now
-        return [1, len(bucket)]
+    def eval_script(_script, numkeys, *args):
+        keys = args[:numkeys]
+        cutoff, now, member, ttl, *limits = args[numkeys:]
+        for i, (key, limit) in enumerate(zip(keys, limits)):
+            bucket = zsets.setdefault(key, {})
+            for existing_member, score in list(bucket.items()):
+                if score < float(cutoff[1:]):
+                    del bucket[existing_member]
+            if len(bucket) >= limit:
+                return [0, i + 1]
+        for key in keys:
+            zsets[key][member] = now
+        return [1, *(limit - len(zsets[key]) for key, limit in zip(keys, limits))]
 
     client.eval.side_effect = eval_script
 

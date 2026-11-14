@@ -44,6 +44,20 @@ services:
       # Enable only after retrieval quality and the approved baseline pass.
       - key: AURA_UNIFIED_PLANNER
         value: "false"
+      - key: AURA_MULTI_QUERY_ENABLED
+        value: "false"
+      - key: AURA_MMR_ENABLED
+        value: "false"
+      - key: AURA_COMPRESSION_ENABLED
+        value: "false"
+      - key: CHAT_CONCURRENCY
+        value: "2"
+      - key: AURA_PLATFORM_DAILY_CAP
+        value: "180"
+      - key: GROQ_UTILITY_MODEL
+        value: openai/gpt-oss-20b
+      - key: GEMINI_UTILITY_MODEL
+        value: gemini-3.1-flash-lite
       # Supabase "Session pooler" string (Supabase > Connect). Render can't reach
       # the direct db.<ref>.supabase.co host, which is IPv6-only.
       - key: AUTH_DB_URL

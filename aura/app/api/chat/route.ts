@@ -209,7 +209,20 @@ async function handleChatPost(req: Request): Promise<Response> {
     const body = (await backendRes.json().catch(() => null)) as { detail?: unknown } | null
     const detail =
       typeof body?.detail === "string" && body.detail ? body.detail : "Question limit reached"
-    return new Response(detail, { status: 429 })
+    return new Response(detail, {
+      status: 429,
+      headers: {
+        "X-Quota-Scope": backendRes.headers.get("X-Quota-Scope") ?? "identity",
+        ...(backendRes.headers.has("Retry-After") ? { "Retry-After": backendRes.headers.get("Retry-After")! } : {}),
+      },
+    })
+  }
+
+  if (backendRes.headers.get("X-Error-Code") === "KEY_LOAD_FAILED") {
+    return Response.json(
+      { error: "AURA could not load your saved API keys. Please retry or update them in Settings." },
+      { status: 503 },
+    )
   }
 
   if (!backendRes.ok) {

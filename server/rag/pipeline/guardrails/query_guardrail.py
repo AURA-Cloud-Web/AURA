@@ -227,7 +227,7 @@ No explanation, no punctuation, no JSON, no additional text.
                 extra_body=InferenceRouter.minimal_reasoning(),
             )
 
-        response = InferenceRouter.call_with_rotation(_execute, max_retries=3)
+        response = InferenceRouter.call_with_rotation(_execute, max_retries=3, utility=True)
         result = (response.choices[0].message.content or "").strip().upper()
         if not result:
             # An empty reply is not a SAFE verdict. Raising makes classify() return

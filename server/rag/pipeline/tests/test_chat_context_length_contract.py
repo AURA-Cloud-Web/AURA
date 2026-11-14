@@ -87,8 +87,7 @@ def client():
 
 @pytest.fixture(autouse=True)
 def _unlimited_quota():
-    with patch.object(chat_routes, "enforce_quota", return_value=None), \
-         patch.object(chat_routes, "load_keys", return_value=None):
+    with patch.object(chat_routes, "load_keys", return_value=None):
         yield
 
 

@@ -81,7 +81,8 @@ describe('Unauthenticated (guest) Composer rendering', () => {
       />
     )
 
-    expect(screen.getByText("You've used all your free questions for today.")).toBeInTheDocument()
+    expect(screen.getByRole('textbox', { name: 'Message AURA' })).toBeEnabled()
+    expect(screen.getByText(/Cached public answers are still available/)).toBeInTheDocument()
     expect(screen.getByText('Sign in and add your own API key to ask more')).toBeInTheDocument()
   })
 })
@@ -231,6 +232,26 @@ describe('useAuraChat 429 handling', () => {
 
     expect(result.current.remainingQuota).toBe(0)
     expect(result.current.errorMessage).toContain('Add your own Gemini or Groq API key in Settings')
+  })
+
+  it.each([
+    [429, { 'X-Quota-Scope': 'platform' }],
+    [503, {}],
+  ])('preserves the account allowance after a shared limit or provider failure (%s)', async (status, headers) => {
+    signedIn()
+    vi.mocked(global.fetch).mockImplementation(async (input: RequestInfo | URL) => {
+      if (String(input) === '/api/chat') {
+        return new Response('AURA is temporarily unavailable.', { status, headers })
+      }
+      return Response.json({ quota: { limit: 3, remaining: 1, ownKey: false } })
+    })
+    const { result } = renderHook(() => useAuraChat())
+    await waitFor(() => expect(result.current.remainingQuota).toBe(1))
+    await act(async () => {
+      await result.current.handleSendMessage('What are the hostel fees?')
+    })
+    expect(result.current.remainingQuota).toBe(1)
+    expect(result.current.errorMessage).toBeTruthy()
   })
 
   it('adopts the server\'s limit and key tier from the quota event', async () => {

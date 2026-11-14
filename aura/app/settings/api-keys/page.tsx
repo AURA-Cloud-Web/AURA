@@ -26,20 +26,20 @@ const PROVIDERS: Array<{
   placeholder: string
 }> = [
   {
-    id: "gemini",
-    name: "Google Gemini",
-    blurb: "Tried first. Create a free key in Google AI Studio.",
-    getKeyUrl: "https://aistudio.google.com/apikey",
-    getKeyLabel: "Get a Gemini key",
-    placeholder: "AIza…",
-  },
-  {
     id: "groq",
     name: "Groq",
-    blurb: "Used if you have no Gemini key, or if Gemini is unavailable.",
+    blurb: "Recommended first. One Groq key can both plan and answer your questions.",
     getKeyUrl: "https://console.groq.com/keys",
     getKeyLabel: "Get a Groq key",
     placeholder: "gsk_…",
+  },
+  {
+    id: "gemini",
+    name: "Google Gemini",
+    blurb: "Use Gemini on its own or add it alongside Groq for answers.",
+    getKeyUrl: "https://aistudio.google.com/apikey",
+    getKeyLabel: "Get a Gemini key",
+    placeholder: "AIza…",
   },
 ]
 
@@ -187,8 +187,8 @@ export default function ApiKeysSettingsPage() {
           <KeyRound className="size-7 text-theme-yellow" /> Your API keys
         </h1>
         <p className="mt-2 text-sm leading-relaxed text-neutral-400">
-          AURA answers with Google Gemini, falling back to Groq. Bring your own key and your questions run on
-          your own provider account, with a higher daily limit.
+          Add a provider key for a higher daily question limit. With both keys, AURA prefers Groq for planning
+          and Gemini for answers.
         </p>
 
         {state === "loading" ? (
@@ -249,7 +249,11 @@ export default function ApiKeysSettingsPage() {
               Your key is encrypted before it is stored and is never shown again, only its last four characters.
               It is used only to send your own questions to the provider you saved it for. If you save a key,
               your questions use only your key, so they count against your provider account instead of AURA&apos;s.
-              Remove it at any time.
+              Remove it at any time. On its free tier, Google may use your prompts and answers to improve its
+              products. Avoid sending sensitive details.{" "}
+              <a className="underline" href="https://ai.google.dev/gemini-api/terms">Gemini API terms</a>
+              {" · "}
+              <a className="underline" href="https://console.groq.com/docs/your-data">Groq data policy</a>
             </p>
           </div>
         ) : null}

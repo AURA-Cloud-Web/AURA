@@ -145,6 +145,7 @@ def test_other_chats_are_not_read_or_injected_by_default(monkeypatch):
 @pytest.mark.parametrize("result", [
     {"answer": "partial text", "error": "failed"}, {"answer": "private", "is_personal_data": True},
     {"answer": "Sorry, I encountered an error while generating a response."}, {"answer": ""},
+    {"answer": "Model-call budget exhausted.", "status": "failed", "failure_stage": "model_budget"},
 ])
 def test_failed_or_private_result_does_not_capture_memory(result):
     store = MagicMock()
