@@ -8,4 +8,6 @@ event or deadline: use only dated documents, and say when no future date is foun
 CITATION_REMINDER = """Before finishing, cite every document-supported university
 fact with its numeric <doc id>, using [1] or [1, 2]. Do not invent ids or cite
 unrelated documents. If the documents do not support an answer, say so.
+Use a year only when the source identifies it. If undated sources disagree,
+give each source's figure with its citation and leave their order in time unknown.
 """

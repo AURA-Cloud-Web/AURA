@@ -74,7 +74,52 @@ def test_current_date_is_ist_and_next_holiday_prompt_is_grounded(monkeypatch):
     prompt = captured["messages"][-1]["content"]
     assert "2026-11-15 (Sunday, IST / UTC+05:30)" in prompt
     assert "no future date is found" in prompt
-    assert prompt.index(CONTEXT) < prompt.index("QUESTION:") < prompt.index("Before finishing")
+    assert prompt.index("Resource Centre capacity: 450") < prompt.index("QUESTION:") < prompt.index("Before finishing")
+
+
+@pytest.mark.parametrize("streaming", [True, False])
+def test_undated_capacity_conflict_keeps_fetch_dates_only_in_note(monkeypatch, streaming):
+    monkeypatch.setenv("AURA_RAG_QUALITY_GUARDS", "true")
+    chunks = [{"metadata": {"title": title, "relative_path": title + ".md", "text": text,
+                            "document_year": 2026, "scraped_date": date}} for title, text, date in [
+        ("Resource Centre", "Capacity is 450 users.", "2026-06-01"),
+        ("Faculty Handbook", "Capacity is about 300 users.", "2026-05-31"),
+    ]]
+    context = ContextBuilder().build(chunks)["context"]
+    assert "rule_year=" not in context
+    raw = "The Resource Centre lists 450 users [1]. The handbook lists about 300 [2]."
+    def create(**kwargs):
+        prompt = kwargs["messages"][-1]["content"]
+        assert "2026-06-01" not in prompt and "2026-05-31" not in prompt
+        assert "450 users" in prompt and "300 users" in prompt
+        if streaming:
+            return [NS(choices=[NS(delta=NS(content=raw), finish_reason="stop")])]
+        return NS(choices=[NS(message=NS(content=raw), finish_reason="stop")])
+    client = NS(chat=NS(completions=NS(create=create)), base_url="https://provider.invalid")
+    monkeypatch.setattr(ag.InferenceRouter, "call_with_rotation", lambda fn, **kw: fn(client))
+    generator = ag.AnswerGenerator()
+    monkeypatch.setattr(generator, "_budget_max_tokens", lambda *args, **kw: 256)
+    answer = generator.generate("Capacity?", context, None, on_delta=(lambda delta: None) if streaming else None)
+    assert ag.extract_cited_ids(answer) == {1, 2}
+    assert "sources fetched as of 2026-06-01, 2026-05-31" in answer
+    assert "Caution:" not in answer
+
+
+@pytest.mark.parametrize("fields,expected", [
+    ({"title": "Admissions 2026"}, "2026"),
+    ({"title": "Report 2024–2025"}, "2024-2025"),
+    ({"relative_path": "reports/annual_report_24_25.md"}, "2024-25"),
+    ({"academic_year": "2023-24"}, "2023-24"),
+    ({"title": "Handbook", "text": "The building opened in 2026."}, ""),
+])
+def test_guarded_rule_year_needs_a_source_label(monkeypatch, fields, expected):
+    monkeypatch.setenv("AURA_RAG_QUALITY_GUARDS", "true")
+    assert ContextBuilder._rule_year_from_metadata({"document_year": 2026, **fields}) == expected
+
+
+def test_verified_source_year_without_fetch_date_is_labelled_correctly(monkeypatch):
+    monkeypatch.setenv("AURA_RAG_QUALITY_GUARDS", "true")
+    assert ag.build_data_period_note('<doc id="1" rule_year="2025">x</doc>', {1}) == "Data period: source year 2025."
 
 
 def test_india_clock_crosses_year_before_utc(monkeypatch):

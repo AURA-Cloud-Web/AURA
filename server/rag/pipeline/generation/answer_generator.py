@@ -328,6 +328,7 @@ def build_data_period_note(context: str, cited_ids: set[int]) -> str:
     """Describe the currency of the source documents actually used."""
     metadata = _document_date_metadata(context)
     academic_years = []
+    source_years = []
     fetched_dates = []
     undated = False
 
@@ -349,8 +350,9 @@ def build_data_period_note(context: str, cited_ids: set[int]) -> str:
         year_match = _CALENDAR_DATE_RE.search(rule_year)
         if year_match:
             year = year_match.group(1)
-            if year not in fetched_dates:
-                fetched_dates.append(year)
+            years = source_years if quality_guards_enabled() else fetched_dates
+            if year not in years:
+                years.append(year)
             continue
 
         undated = True
@@ -362,6 +364,9 @@ def build_data_period_note(context: str, cited_ids: set[int]) -> str:
     if academic_years:
         label = "Academic Year" if len(academic_years) == 1 else "Academic Years"
         parts.append(f"{label} {', '.join(academic_years)}")
+    if source_years:
+        label = "source year" if len(source_years) == 1 else "source years"
+        parts.append(f"{label} {', '.join(source_years)}")
     if fetched_dates:
         label = "source fetched as of" if len(fetched_dates) == 1 else "sources fetched as of"
         parts.append(f"{label} {', '.join(fetched_dates)}")
@@ -725,16 +730,21 @@ class AnswerGenerator:
             else:
                 question_block = f"QUESTION: {query}"
 
+            quality_guards = quality_guards_enabled()
+            # Fetch dates are retained in context for the source note after generation.
+            model_context = context
+            if quality_guards:
+                model_context = _DOC_OPEN_TAG_RE.sub(
+                    lambda tag: re.sub(r'\s+scraped_date="[^"]*"', "", tag.group()), context)
             prompt = (
                 "Conversation summary (earlier turns; context only, not a source of facts):\n"
                 f"{summary_text or '(none)'}\n\n"
                 "User profile:\n"
                 f"{profile_text or '(guest)'}\n"
                 "Retrieved university documents:\n"
-                f"{context}\n\n"
+                f"{model_context}\n\n"
                 f"{question_block}\n"
             )
-            quality_guards = quality_guards_enabled()
             expect_citations = not system_addendum and followup_type != "transform_previous"
             if quality_guards:
                 today = now_ist()

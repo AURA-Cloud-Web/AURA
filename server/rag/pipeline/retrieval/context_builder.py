@@ -5,6 +5,7 @@ import re
 logger = logging.getLogger(__name__)
 
 from pipeline.token_budget import TokenBudget
+from pipeline.retrieval.relevance import quality_guards_enabled
 
 # Matches TokenBudget.estimate_tokens (≈3.5 chars/token), used to turn a token
 # allowance back into a character cut.
@@ -41,6 +42,29 @@ class ContextBuilder:
         title = str(metadata.get("title") or "")
         source_file = str(metadata.get("source_file") or metadata.get("relative_path") or "")
         academic = metadata.get("academic_year")
+        if quality_guards_enabled():
+            # Stored document_year can come from scraping or ingestion time.
+            # Only expose a year independently supported by the source label.
+            filename = source_file.replace("\\", "/").rsplit("/", 1)[-1]
+            labels = (str(academic or ""), title, str(metadata.get("original_name") or ""), filename)
+            for raw in labels:
+                # Exclude ISO dates before looking for an academic-year range.
+                label_text = re.sub(r"(?<!\d)20\d\d-\d\d-\d\d(?!\d)", "", raw)
+                if normalize_academic_year_label:
+                    label = normalize_academic_year_label(label_text)
+                    if label:
+                        return label
+                full = re.search(r"(?<!\d)(20\d\d)[-–](20\d\d)(?!\d)", label_text)
+                if full and int(full[2]) == int(full[1]) + 1:
+                    return full[0].replace("–", "-")
+            if re.fullmatch(r"20\d\d", labels[0]):
+                return labels[0]
+            year = str(metadata.get("document_year") or "")
+            if re.fullmatch(r"20\d\d", year) and any(
+                re.search(rf"(?<!\d){year}(?!\d)", label) for label in labels[1:]
+            ):
+                return year
+            return ""
         candidates = [academic, title, source_file]
         if normalize_academic_year_label:
             for raw in candidates:

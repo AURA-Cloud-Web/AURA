@@ -153,19 +153,26 @@ def test_fixed_source_is_public_exact_and_has_real_location():
 
 
 def test_fingerprint_is_portable_without_changing_completed_checks(monkeypatch, tmp_path):
-    expected = probe.fingerprint()
     saved = json.loads((probe.ROOT / "reports/phase5/live-validation/groq_fixed.json").read_text())
-    assert expected == saved["configuration_fingerprint"]
     content = (probe.ROOT / probe.SOURCE).read_text(encoding="utf-8")
     source = tmp_path / probe.SOURCE
     source.parent.mkdir(parents=True)
-    tree = b"offline-pipeline-tree\n"
+    # Reproduce the recorded candidate in this fixture even on later branches.
+    tree = "de14e199703fd4c66ef74f40925cc0f9acb4a1ea"
     monkeypatch.setattr(probe, "ROOT", tmp_path)
-    monkeypatch.setattr(probe.subprocess, "check_output", lambda args, **kw: "" if "diff" in args else tree.decode())
+    monkeypatch.setattr(probe.subprocess, "check_output", lambda args, **kw: "" if "diff" in args else tree)
     source.write_bytes(content.replace("\n", "\r\n").encode("utf-8"))
     windows = probe.fingerprint()
+    assert windows == saved["configuration_fingerprint"]
     source.write_bytes(content.encode("utf-8"))
     assert probe.fingerprint() == windows
+    def changed_checkout(args, **kwargs):
+        if "diff" in args:
+            return ""
+        return "different-tree" if "HEAD:server/rag/pipeline" in args else tree
+    monkeypatch.setattr(probe.subprocess, "check_output", changed_checkout)
+    with pytest.raises(ProbeStopped, match="application_or_corpus_changed"):
+        probe.fingerprint()
 
 
 @pytest.mark.parametrize("kind", ["embedding", "rerank", "index_query"])
