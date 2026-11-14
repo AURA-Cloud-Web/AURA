@@ -1,12 +1,14 @@
-# Proposed Phase 5 focused live validation
+# Approved Phase 5 focused live validation
 
-Status: prepared for owner review; **not approved or executed**.
+Status: approved. Groq and Gemini fixed-excerpt checks passed using four
+completion attempts combined. The single hosted check remains pending.
+See `live-validation/APPROVAL.md` and `live-validation/RESULTS.md`.
 
-The current instruction authorizes committing/pushing the Phase 5 branch and
-running offline GitHub CI. It does not approve any hosted provider calls. The
-launch plan's quota rule and the Phase 4 handoff require a new specific budget.
+The owner approved this explicit live budget with "ok do that", then separately
+approved the shared CI addition and remaining hosted check. This is a focused
+validation budget; the full release evaluation is still reserved for P7-8.
 
-## Proposed checks and maximum expenditure
+## Approved checks and maximum expenditure
 
 Use one public question throughout: **How many users can DAU's Resource Centre
 accommodate at a time?** The existing source says **450 users**. No student data
@@ -79,8 +81,8 @@ A correct number with zero valid citations does not pass. An unrelated source
 containing the same number does not pass. A fallback answer cannot be presented
 as proof that hosted reranking succeeded.
 
-Planned output: `reports/phase5/live-validation/`, containing sanitized results
-and a short findings report only after separately authorized execution.
+Output: `reports/phase5/live-validation/`, containing sanitized results and a
+short findings report from the separately authorized execution.
 
 These checks would not validate deployed key storage, the Settings own-key
 journey, full paraphrase/abstention coverage, or the P7-8 correctness/repeat

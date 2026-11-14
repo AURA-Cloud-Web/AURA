@@ -6,7 +6,10 @@ only the pre-existing untracked `temp`; it remains untouched. This report record
 the implementation checkpoint. The owner subsequently authorized committing and
 pushing Phase 5, checking GitHub CI, and preparing a focused live-test budget.
 No PR creation, merge, deployment, rollout activation or live provider call is
-included in that publishing instruction.
+included in that initial publishing instruction. Subsequent explicit approvals
+created draft PR #9 in the existing stack, ran offline GitHub CI, authorized
+the focused live budget, and authorized the scoped CI addition and remaining
+hosted check. Current evidence is in `live-validation/RESULTS.md`.
 
 The owner explicitly approved the Backend/Infra follow-on described in
 [CROSS_DOMAIN_PROPOSAL.md](CROSS_DOMAIN_PROPOSAL.md) during this chat. That approval
@@ -137,11 +140,12 @@ loading and local ML imports were blocked by the supplied guarded runner.
 ## Remaining
 
 1. Review the gated candidate code and the conservative fallback's recall limits.
-2. Obtain a specific live budget and verify Groq citation behavior, hosted
-   retrieval/reranking and Gemini sampling with the candidate guards enabled.
+2. Finish the approved focused live budget: Groq citation behavior and Gemini
+   streaming/sampling passed with the candidate guards enabled; hosted
+   retrieval/reranking is pending.
    The release evaluation configuration must explicitly select the candidate
-   quality flag before P7-8; the shared evaluation workflow was not activated
-   or changed in this pass.
+   quality flag before P7-8. The approved CI addition runs only the remaining
+   focused check and does not activate the full release evaluation.
 3. Validate the deployed own-key journey and obtain the relevant owning-team
    reviews. Parth's graph/timetable routing has not been edited.
 4. Keep follow-up caching coordinated with Parth, and run the frozen full
@@ -149,4 +153,4 @@ loading and local ML imports were blocked by the supplied guarded runner.
 
 Phase 5 is an implementation checkpoint, not a completed live/release-quality
 sign-off. The separate publishing instruction does not change these live/release
-limits. See `LIVE_TEST_BUDGET.md` for the proposed next validation budget.
+limits. See `LIVE_TEST_BUDGET.md` for the approved focused validation budget.
