@@ -87,6 +87,42 @@ def test_rate_limit_stops_before_another_wire_attempt(ledger):
     assert ledger.data["halted"] == "provider_rate_limit"
 
 
+def test_source_year_retest_uses_separate_budget_and_evidence(monkeypatch, tmp_path):
+    import phase5_probe_hosted
+    out = tmp_path / "reports/phase5/live-validation"
+    out.mkdir(parents=True)
+    original = out / "budget-ledger.json"
+    original.write_text('{"halted":"original failure"}')
+    event = tmp_path / "event.json"
+    event.write_text(json.dumps({"inputs": {"check": "phase5-focused", "baseline_approval": probe.RETEST_APPROVAL}}))
+    monkeypatch.setattr(probe, "ROOT", tmp_path)
+    monkeypatch.setattr(probe, "install_guards", lambda: None)
+    monkeypatch.setattr(probe.logging, "disable", lambda *args: None)
+    monkeypatch.setattr(probe.subprocess, "check_output", lambda *a, **kw: probe.RETEST_COMMIT)
+    monkeypatch.setattr(probe, "fingerprint", lambda candidate: candidate)
+    for name, value in {"GITHUB_ACTIONS": "true", "GITHUB_RUN_ATTEMPT": "1",
+                        "GITHUB_EVENT_NAME": "workflow_dispatch", "GITHUB_EVENT_PATH": str(event),
+                        "GROQ_API_KEY": "offline-test"}.items():
+        monkeypatch.setenv(name, value)
+    monkeypatch.setattr(sys, "argv", ["probe", "--run", "--approval", APPROVAL, "--check", "groq_hosted",
+                                      "--output", str(out)])
+    def simulate(ledger, key):
+        for _ in range(2):
+            ledger.reserve("groq_hosted", "groq", "openai/gpt-oss-120b")
+        with pytest.raises(ProbeStopped):
+            ledger.reserve("groq_hosted", "groq", "openai/gpt-oss-120b")
+        return {"passed": True, "reason": "passed", "raw_public_answer": "The 2026 handbook says 450 [1]."}
+    monkeypatch.setattr(phase5_probe_hosted, "run_hosted", simulate)
+    with monkeypatch.context() as env:
+        env.setattr(probe.os, "environ", probe.os.environ.copy())
+        env.setattr(sys, "path", sys.path.copy())
+        assert probe.main() == 1
+        with pytest.raises(ProbeStopped):
+            probe.main()
+    assert json.loads((out / "source-year-retest.json").read_text())["reason"] == "unverified_source_year_in_answer"
+    assert original.read_text() == '{"halted":"original failure"}'
+
+
 @pytest.mark.parametrize("provider", ["groq", "gemini"])
 @pytest.mark.parametrize("answer,passed", [("It accommodates 450 users. [1]", True),
     ("It accommodates 450 users.", False), ("It accommodates 450 users. [99]", False),

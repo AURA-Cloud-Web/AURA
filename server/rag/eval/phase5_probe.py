@@ -20,6 +20,8 @@ ROOT = Path(__file__).resolve().parents[3]
 QUESTION = "How many users can DAU's Resource Centre accommodate at a time?"
 SOURCE = "data/infrastructure/resource_centre.md"
 APPLICATION_COMMIT = "f9097bd8d2e08363ba04f19cd1f9a06c2ad1c483"
+RETEST_COMMIT = "9fb2c2627f24c08a8fed0fb1adec11805ef4b4a9"
+RETEST_APPROVAL = "RUN_SOURCE_YEAR_RETEST_ONCE"
 
 
 def settings() -> dict:
@@ -31,15 +33,15 @@ def settings() -> dict:
             "GEMINI_MODEL": "gemini-3.6-flash", "GEMINI_UTILITY_MODEL": "gemini-3.1-flash-lite"}
 
 
-def fingerprint() -> str:
+def fingerprint(candidate=APPLICATION_COMMIT) -> str:
     tree = subprocess.check_output(["git", "rev-parse", "HEAD:server/rag/pipeline"], cwd=ROOT, text=True).strip()
-    expected = subprocess.check_output(["git", "rev-parse", APPLICATION_COMMIT + ":server/rag/pipeline"], cwd=ROOT, text=True).strip()
+    expected = subprocess.check_output(["git", "rev-parse", candidate + ":server/rag/pipeline"], cwd=ROOT, text=True).strip()
     changed = subprocess.check_output(["git", "diff", "HEAD", "--name-only", "--", "server/rag/pipeline", "data"], cwd=ROOT, text=True)
     if changed.strip() or tree != expected:
         raise ProbeStopped("application_or_corpus_changed")
     # Retain the first Windows checks' fingerprint across Linux checkout line endings.
     source_bytes = (ROOT / SOURCE).read_text(encoding="utf-8").replace("\n", "\r\n").encode("utf-8")
-    values = [APPLICATION_COMMIT, tree, settings(), hashlib.sha256(source_bytes).hexdigest()]
+    values = [candidate, tree, settings(), hashlib.sha256(source_bytes).hexdigest()]
     return hashlib.sha256(json.dumps(values, sort_keys=True).encode()).hexdigest()
 
 
@@ -197,8 +199,21 @@ def main() -> int:
     sys.path[:0] = [str(ROOT / "server"), str(ROOT / "server/rag")]
     install_guards()
     logging.disable(logging.CRITICAL)
-    ledger = Ledger(args.output / "budget-ledger.json")
-    fingerprint_value = fingerprint()
+    retest = False
+    if hosted and os.getenv("GITHUB_EVENT_NAME") == "workflow_dispatch":
+        inputs = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text(encoding="utf-8"))["inputs"]
+        retest = inputs.get("check") == "phase5-focused" and inputs.get("baseline_approval") == RETEST_APPROVAL
+    if retest:
+        parent = subprocess.check_output(["git", "rev-parse", "HEAD^"], cwd=ROOT, text=True).strip()
+        if parent != RETEST_COMMIT:
+            raise ProbeStopped("unexpected_retest_candidate")
+        ledger = Ledger(args.output / "source-year-retest-ledger.json", approval=RETEST_APPROVAL,
+                        checks=("groq_hosted",), limits={"completions": 2, "groq": 2, "gemini": 0,
+                                                       "embedding": 1, "index_query": 1, "rerank": 1})
+    else:
+        ledger = Ledger(args.output / "budget-ledger.json")
+    candidate = RETEST_COMMIT if retest else APPLICATION_COMMIT
+    fingerprint_value = fingerprint(candidate)
     ledger.begin(args.check, fingerprint_value)
     result = None
     try:
@@ -221,13 +236,16 @@ def main() -> int:
                 result = run_fixed(args.check, ledger, key)
     except Exception as exc:
         result = {"check": args.check, "passed": False, "reason": type(exc).__name__}
+    if retest and re.search(r"\b2026\b", result.get("raw_public_answer", "")):
+        result.update(passed=False, reason="unverified_source_year_in_answer")
     ledger.finish(args.check, result["passed"], result["reason"])
-    result["application_commit"] = APPLICATION_COMMIT
+    result["application_commit"] = candidate
     result["configuration_fingerprint"] = fingerprint_value
     result["runner_sha256"] = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
     result["limits_sha256"] = hashlib.sha256(Path(__file__).with_name("phase5_probe_limits.py").read_bytes()).hexdigest()
     result["completion_attempts"] = [a for a in ledger.data["attempts"] if a["check"] == args.check]
-    (args.output / (args.check + ".json")).write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+    name = "source-year-retest.json" if retest else args.check + ".json"
+    (args.output / name).write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
     print(json.dumps({"check": args.check, "passed": result["passed"], "reason": result["reason"],
                       "completion_attempts_used": len(ledger.data["attempts"]), "output": str(args.output)}))
     return 0 if result["passed"] else 1

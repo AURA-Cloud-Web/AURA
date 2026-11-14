@@ -20,15 +20,16 @@ class ProbeStopped(RuntimeError):
 
 
 class Ledger:
-    def __init__(self, path: Path):
+    def __init__(self, path: Path, *, approval=APPROVAL, checks=CHECKS, limits=None):
         self.path = path
+        self.checks = checks
         self.lock = threading.RLock()
         self.data = json.loads(path.read_text()) if path.exists() else {
-            "approval": APPROVAL, "limits": {"completions": 9, "groq": 6, "gemini": 3,
+            "approval": approval, "limits": limits or {"completions": 9, "groq": 6, "gemini": 3,
                                             "embedding": 1, "rerank": 1},
             "checks": {}, "attempts": [], "halted": None,
         }
-        if self.data.get("approval") != APPROVAL:
+        if self.data.get("approval") != approval or (limits and self.data.get("limits") != limits):
             raise ProbeStopped("ledger_approval_mismatch")
 
     def save(self) -> None:
@@ -39,10 +40,10 @@ class Ledger:
 
     def begin(self, check: str, fingerprint: str) -> None:
         with self.lock:
-            if check not in CHECKS or self.data["halted"] or check in self.data["checks"]:
+            if check not in self.checks or self.data["halted"] or check in self.data["checks"]:
                 raise ProbeStopped("check_not_authorized_or_already_started")
             if any(self.data["checks"].get(previous, {}).get("status") != "passed"
-                   for previous in CHECKS[:CHECKS.index(check)]):
+                   for previous in self.checks[:self.checks.index(check)]):
                 raise ProbeStopped("previous_check_not_passed")
             previous = self.data.get("fingerprint", fingerprint)
             if previous != fingerprint:
@@ -58,7 +59,7 @@ class Ledger:
             if (self.data["halted"] or self.data["checks"].get(check, {}).get("status") != "running"
                     or provider != expected_provider or model not in MODELS[provider]):
                 raise ProbeStopped("wire_not_authorized")
-            if (len(calls) >= 9 or sum(c["check"] == check for c in calls) >= 3
+            if (len(calls) >= self.data["limits"]["completions"] or sum(c["check"] == check for c in calls) >= 3
                     or sum(c["provider"] == provider for c in calls) >= self.data["limits"][provider]):
                 self.data["halted"] = "completion_budget_exhausted"
                 self.save()
