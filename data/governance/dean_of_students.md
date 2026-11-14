@@ -4,7 +4,7 @@ category: "Governance"
 source: "dean_students_v2.md (scraped 2026-06-10) + Committees_T&R_2024-25_updated.pdf"
 authored_by: "AURA KB Team"
 authored_date: "2026-07-08"
-authorisation: ["student", "faculty"]
+authorization: ["faculty", "student"]
 ---
 
 # Dean (Students) — DA-IICT / DAU

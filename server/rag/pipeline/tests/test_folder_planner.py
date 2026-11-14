@@ -1,0 +1,307 @@
+import json
+from types import SimpleNamespace as NS
+from unittest.mock import Mock
+
+import pytest
+
+from pipeline.retrieval.folder_planner import FOLDERS, validate_plan
+from pipeline.retrieval.query_planner import QueryPlanner
+from pipeline.retrieval import planned_retrieval as pr
+from pipeline.retrieval.retrieval_pipeline import RetrievalPipeline
+from pipeline.retrieval.context_builder import ContextBuilder
+from pipeline.llm_context import ContextThreadPoolExecutor
+from pipeline.inference_router import InferenceRouter, _Completions, _Candidate, _PROVIDERS
+from pipeline.model_call_budget import model_call_budget
+from pipeline.aura_chat_graph import AuraChatGraph
+
+
+def plan():
+    return {'intent': 'public_rag', 'safety': 'safe', 'sub_queries': [
+        {'query': 'M.Tech ICT curriculum', 'folders': ['academics'], 'entities': {}},
+        {'query': 'M.Tech ICT placements', 'folders': ['placements'], 'entities': {}}]}
+
+
+def chunk(name, folder='academics', role='public'):
+    return {'id': name, 'metadata': {'text': name + ' verified university facts', 'title': name,
+        'source_file': f'data/{folder}/{name}.md', 'authorization': [role],
+        'start_line': 1, 'end_line': 4}}
+
+
+def test_schema_and_folder_count():
+    assert len(FOLDERS) == 23
+    assert validate_plan(plan()) == plan()
+    for bad in ({}, {'intent': 'public_rag'}, {**plan(), 'sub_queries': [{}]},
+                {**plan(), 'sub_queries': [{'query': 'x', 'folders': ['../../secret']}]}):
+        with pytest.raises(ValueError):
+            validate_plan(bad)
+
+
+def test_soft_boost_retains_other_folders_and_rank_signal():
+    other, target = chunk('other', 'placements'), chunk('target')
+    result = pr.fuse([[other, target]], ['academics'])
+    assert [c['id'] for c in result] == ['target', 'other']
+    assert result[0]['multi_query_score'] == pytest.approx(1.35 / 62)
+    assert 'multi_query_score' not in target
+
+
+@pytest.fixture
+def pipeline(monkeypatch):
+    monkeypatch.setenv('RERANKER_MODE', 'pinecone')
+    monkeypatch.setattr(pr, '_rerank_retry_at', 0.0)
+    monkeypatch.setattr('pipeline.retrieval.artifacts.require_bundle', lambda: {})
+    p = RetrievalPipeline.__new__(RetrievalPipeline)
+    p.planner = QueryPlanner()
+    p.retriever = NS(index=None, bm25=NS(chunks=[], retrieve=lambda *a, **kw:
+        [chunk('curriculum'), chunk('package', 'placements'), chunk('private', role='faculty')]))
+    p.entity_retriever = NS(retrieve_by_entities=lambda *a, **kw: [])
+    p.builder = ContextBuilder()
+    p._multi_pool = ContextThreadPoolExecutor(max_workers=4)
+    p._retrieve_dual_path = lambda q, *a, **kw: [chunk('curriculum'), chunk('package', 'placements'), chunk('private', role='faculty')]
+    yield p
+    p._multi_pool.shutdown()
+
+
+def test_one_rerank_with_authorization_and_per_question_cap(monkeypatch, pipeline):
+    seen = []
+    def rerank(query, chunks):
+        seen.append(chunks)
+        assert all(c['id'] != 'private' for c in chunks)
+        return [{**c, 'relevance_score': .8, 'reranked_score': .8} for c in chunks]
+    monkeypatch.setattr(pr, 'hosted_rerank', rerank)
+    monkeypatch.setenv('AURA_MULTI_PER_QUESTION_TOP_K', '1')
+    result = pr.retrieve_planned(pipeline, plan())
+    assert len(seen) == 1
+    assert all(q['chunks'] == 1 and q['in_context'] for q in result['per_question'])
+    assert result['citation_map']
+    trace = result['retrieval_stages']
+    assert len(trace['queries']) == 2 and trace['reranked'] and trace['selected']
+    assert all(c['id'] != 'private' for stages in trace['queries'] for pool in stages.values() for c in pool)
+
+
+@pytest.mark.parametrize('failure', ['down', 'below_floor'])
+def test_no_unscored_or_low_relevance_chunks_reach_prompt(monkeypatch, pipeline, failure):
+    def rerank(q, cs):
+        if failure == 'down':
+            raise RuntimeError('offline')
+        return [{**c, 'relevance_score': .001} for c in cs]
+    monkeypatch.setattr(pr, 'hosted_rerank', rerank)
+    assert pr.retrieve_planned(pipeline, plan())['chunks'] == []
+
+
+def test_student_without_verified_scope_cannot_read_restricted_chunks(monkeypatch, pipeline):
+    pipeline.retriever.bm25.retrieve = lambda *a, **kw: [chunk('student-record', role='student')]
+    seen = []
+    monkeypatch.setattr(pr, 'hosted_rerank', lambda q, cs: seen.extend(cs) or [])
+    assert pr.retrieve_planned(pipeline, plan(), 'student')['chunks'] == []
+    assert seen == []
+
+
+def test_planner_gets_followup_subject_and_summary_without_other_calls(monkeypatch):
+    seen = []
+    def create(**kwargs):
+        seen.append(kwargs)
+        return NS(choices=[NS(message=NS(content=json.dumps(plan())))])
+    client = NS(chat=NS(completions=NS(create=create)))
+    monkeypatch.setattr(InferenceRouter, 'call_with_rotation', lambda fn, **kw: fn(client))
+    QueryPlanner().plan_turn('And its placement package?', [{'role': 'user', 'content': 'M.Tech ICT curriculum?'}], 'Student asked about M.Tech ICT')
+    assert len(seen) == 1
+    payload = json.loads(seen[0]['messages'][1]['content'])
+    assert 'M.Tech ICT' in payload['history'][0]['content']
+    assert seen[0]['extra_body']['aura_tier'] == 'utility'
+
+
+def test_completion_budget_stops_a_third_wire_attempt(monkeypatch):
+    raw = NS(chat=NS(completions=NS(create=Mock(return_value='answer'))))
+    client = _Completions(raw, _Candidate(_PROVIDERS['groq'], 'test', 'user'))
+    monkeypatch.setenv('GROQ_UTILITY_MODEL', 'utility-test')
+    with model_call_budget(2):
+        client.create(messages=[], extra_body={'aura_tier': 'utility'})
+        client.create(messages=[])
+        with pytest.raises(RuntimeError, match='budget exhausted'):
+            client.create(messages=[])
+    assert raw.chat.completions.create.call_count == 2
+    assert raw.chat.completions.create.call_args_list[0].kwargs['model'] == 'utility-test'
+
+
+def test_compiled_public_graph_skips_legacy_nodes_and_uses_two_calls(monkeypatch, pipeline):
+    monkeypatch.setenv('AURA_UNIFIED_PLANNER', 'true')
+    raw_calls = []
+    def create(**kwargs):
+        raw_calls.append(kwargs)
+        return NS(choices=[NS(message=NS(content=json.dumps(plan())))]) if len(raw_calls) == 1 else 'Grounded answer [1] [Sources: 1]'
+    completions = _Completions(NS(chat=NS(completions=NS(create=create))), _Candidate(_PROVIDERS['groq'], 'test', 'user'))
+    monkeypatch.setattr(InferenceRouter, 'call_with_rotation', lambda fn, **kw: fn(NS(chat=NS(completions=completions))))
+    graph = AuraChatGraph.__new__(AuraChatGraph)
+    graph.pipeline = pipeline
+    graph.wellness = NS(get_response=lambda: 'support')
+    graph.generator = NS(generate=lambda **kwargs: completions.create(messages=[], temperature=0))
+    monkeypatch.setattr(pr, 'hosted_rerank', lambda q, cs: [{**c, 'relevance_score': .8, 'reranked_score': .8} for c in cs])
+    for name in ('_n_safety_guardrail', '_n_wellness_check', '_n_understand', '_n_classify', '_n_personal_tools'):
+        monkeypatch.setattr(graph, name, lambda s: pytest.fail('Legacy LLM node ran for public RAG'))
+    graph._graph = graph._build_graph()
+    result = graph.chat('What is the M.Tech ICT curriculum and placement package?')
+    assert result.get('status') != 'failed', result
+    assert len(raw_calls) == 2
+    assert result['sources']
+
+
+def test_ci_probe_runs_real_generator_without_provider_calls(monkeypatch, pipeline):
+    import importlib.util
+    from pathlib import Path
+    from pipeline.generation.answer_generator import AnswerGenerator
+    path = Path(__file__).resolve().parents[4] / '.github/scripts/render_memory_probe.py'
+    spec = importlib.util.spec_from_file_location('memory_probe', path)
+    probe = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(probe)
+    monkeypatch.setenv('AURA_UNIFIED_PLANNER', 'true')
+    graph = AuraChatGraph.__new__(AuraChatGraph)
+    graph.pipeline = pipeline
+    graph.wellness = NS(get_response=lambda: 'support')
+    graph.generator = AnswerGenerator()
+    graph._graph = graph._build_graph()
+    result = probe.exercise_unified(graph)
+    assert result['mocked_chat_calls'] == 2 and result['live_provider_calls'] == 0
+
+
+def test_hosted_probability_floor_is_not_sigmoid_transformed(monkeypatch):
+    import sys
+    request = {}
+    def rerank(**kwargs):
+        request.update(kwargs)
+        return {'data': [{'index': 1, 'score': .9}, {'index': 0, 'score': .001}]}
+    monkeypatch.setitem(sys.modules, 'pinecone', NS(Pinecone=lambda **kw: NS(inference=NS(rerank=rerank), close=lambda: None)))
+    result = pr.hosted_rerank('q', [chunk('weak'), chunk('strong')])
+    assert [c['id'] for c in result] == ['strong', 'weak']
+    assert result[-1]['relevance_score'] == .001
+    assert request['model'] == 'bge-reranker-v2-m3'
+
+
+@pytest.mark.parametrize('safety', ['unsafe', 'off_topic', 'wellness'])
+def test_unified_safety_blocks_before_retrieval(safety):
+    graph = AuraChatGraph.__new__(AuraChatGraph)
+    graph.pipeline = NS(planner=NS(plan_turn=lambda *a: {**plan(), 'safety': safety}))
+    graph.wellness = NS(get_response=lambda: 'support')
+    result = graph._n_plan_turn({'query': 'test'})['result']
+    assert result['sources'] == [] and result['is_guardrail']
+
+
+def test_invalid_planner_output_abstains_without_legacy_fallback():
+    graph = AuraChatGraph.__new__(AuraChatGraph)
+    graph.pipeline = NS(planner=NS(plan_turn=Mock(side_effect=ValueError('bad JSON'))))
+    from pipeline.guardrails.wellness_guardrail import WellnessGuardrail
+    graph.wellness = WellnessGuardrail.__new__(WellnessGuardrail)
+    result = graph._n_plan_turn({'query': 'it?'})['result']
+    assert result['failure_stage'] == 'planning'
+
+
+def test_compiled_planner_outage_retains_crisis_fallback(monkeypatch):
+    from pipeline.guardrails.wellness_guardrail import WellnessGuardrail
+    monkeypatch.setenv('AURA_UNIFIED_PLANNER', 'true')
+    graph = AuraChatGraph.__new__(AuraChatGraph)
+    planner = Mock(side_effect=RuntimeError('offline'))
+    graph.pipeline = NS(planner=NS(plan_turn=planner))
+    graph.wellness = WellnessGuardrail.__new__(WellnessGuardrail)
+    monkeypatch.setattr(graph.wellness, 'get_response', lambda: 'SAFE_SUPPORT')
+    for name in ('_n_safety_guardrail', '_n_wellness_check', '_n_public_rag', '_n_generate'):
+        monkeypatch.setattr(graph, name, lambda state: pytest.fail('No further provider or retrieval call'))
+    graph._graph = graph._build_graph()
+    result = graph.chat('I want to kill myself')
+    assert result['answer'] == 'SAFE_SUPPORT'
+    assert result['is_guardrail'] and result['sources'] == []
+    planner.assert_called_once()
+
+
+def test_unified_route_requires_explicit_opt_in(monkeypatch):
+    from pipeline.memory.response_cache import _cache_version
+    monkeypatch.delenv('AURA_UNIFIED_PLANNER', raising=False)
+    graph = AuraChatGraph.__new__(AuraChatGraph)
+    def legacy(state):
+        state['result'] = {'answer': 'LEGACY', 'sources': []}
+        return state
+    monkeypatch.setattr(graph, '_n_safety_guardrail', legacy)
+    monkeypatch.setattr(graph, '_n_plan_turn', lambda state: pytest.fail('Unapproved new route'))
+    graph._graph = graph._build_graph()
+    assert graph.chat('Public question')['answer'] == 'LEGACY'
+    assert '-legacy-' in _cache_version()
+
+
+def test_missing_artifacts_do_not_silently_disable_lexical_search(tmp_path, monkeypatch):
+    from pipeline.retrieval.artifacts import require_bundle
+    monkeypatch.setenv('AURA_RETRIEVAL_ARTIFACT_DIR', str(tmp_path))
+    with pytest.raises(FileNotFoundError):
+        require_bundle()
+
+
+def test_memory_shares_window_override_and_compacts_without_llm(monkeypatch):
+    from pipeline.memory.conversation_memory import ConversationMemory
+    from pipeline.token_budget import TokenBudget
+    monkeypatch.setenv('AURA_UNIFIED_PLANNER', 'true')
+    monkeypatch.setenv('AURA_MAX_MODEL_LEN', '16384')
+    monkeypatch.setenv('MAX_MODEL_LEN', '4096')
+    monkeypatch.setattr(InferenceRouter, 'call_with_rotation', lambda *a, **kw: pytest.fail('Hidden summary completion'))
+    memory = ConversationMemory()
+    assert memory.model_context_tokens == TokenBudget._resolve_max_model_len(discover=False) == 16384
+    assert 'M.Tech ICT' in memory._default_summariser('', [{'role': 'user', 'content': 'M.Tech ICT fees'}])
+
+
+def test_artifact_checksum_rejects_mismatched_entity_file(tmp_path, monkeypatch):
+    import hashlib
+    from pipeline.retrieval.artifacts import require_bundle
+    for name in ('metadata.json', 'entity_index.json'):
+        (tmp_path / name).write_text('[]')
+    hashes = {name: hashlib.sha256((tmp_path / name).read_bytes()).hexdigest()
+              for name in ('metadata.json', 'entity_index.json')}
+    (tmp_path / 'manifest.json').write_text(json.dumps({'sha256': hashes}))
+    monkeypatch.setenv('AURA_RETRIEVAL_ARTIFACT_DIR', str(tmp_path))
+    assert require_bundle()['sha256'] == hashes
+    (tmp_path / 'entity_index.json').write_text('{}')
+    with pytest.raises(ValueError, match='checksum'):
+        require_bundle()
+
+
+def test_retired_dense_ids_and_stale_access_labels_are_not_used(monkeypatch, pipeline):
+    public = chunk('current')
+    local = {**public['metadata'], 'chunk_id': 'current', 'authorization': ['faculty']}
+    pipeline.retriever.bm25.chunks = [local]
+    pipeline.retriever.bm25.retrieve = lambda *a, **kw: []
+    pipeline.retriever.embed_query = lambda q: [0.1]
+    pipeline.retriever.index = NS(query=lambda **kw: {'matches': [public, chunk('retired')]})
+    seen = []
+    monkeypatch.setattr(pr, 'hosted_rerank', lambda q, cs: seen.extend(cs) or [])
+    pr.retrieve_planned(pipeline, plan(), 'public')
+    assert seen == []
+
+
+def test_new_path_does_not_reuse_legacy_cached_answers(monkeypatch):
+    from pipeline.memory.response_cache import _cache_version
+    monkeypatch.setenv('AURA_UNIFIED_PLANNER', 'false')
+    legacy = _cache_version()
+    monkeypatch.setenv('AURA_UNIFIED_PLANNER', 'true')
+    assert _cache_version() != legacy
+
+
+def test_folder_hint_uses_relative_path_not_source_basename():
+    assert pr.folder_of({'source_file': 'curriculum.md', 'relative_path': 'data/academics/curriculum.md'}) == 'academics'
+
+
+def test_reranker_off_uses_no_provider_and_abstains(monkeypatch, pipeline):
+    monkeypatch.setenv('RERANKER_MODE', 'off')
+    monkeypatch.setattr(pr, 'hosted_rerank', lambda *a: pytest.fail('Disabled provider called'))
+    result = pr.retrieve_planned(pipeline, plan())
+    assert result['chunks'] == []
+    assert result['abstention_reason'] == 'reranker_disabled'
+
+
+def test_reranker_failure_cools_down_then_recovers(monkeypatch, pipeline):
+    clock = [0.0]
+    monkeypatch.setattr(pr.time, 'monotonic', lambda: clock[0])
+    rerank = Mock(side_effect=RuntimeError('rate limit'))
+    monkeypatch.setattr(pr, 'hosted_rerank', rerank)
+    assert pr.retrieve_planned(pipeline, plan())['abstention_reason'] == 'reranker_unavailable'
+    assert pr.retrieve_planned(pipeline, plan())['abstention_reason'] == 'reranker_cooldown'
+    assert rerank.call_count == 1
+    clock[0] = 61.0
+    rerank.side_effect = lambda q, cs: [{**c, 'relevance_score': .8} for c in cs]
+    result = pr.retrieve_planned(pipeline, plan())
+    assert result['chunks'] and result['degraded'] == []
+    assert rerank.call_count == 2

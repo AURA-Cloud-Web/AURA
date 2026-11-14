@@ -8,6 +8,7 @@ team: "Team D"
 source_type: "PDF"
 pdf_name: "DAU_Holiday-List-2026"
 note: "Verified directly against the source PDF (user-provided upload) on 2026-08-07. Content confirmed accurate and complete — the web_fetch tool could not extract this scanned PDF, but the uploaded file fully matches the previously scraped data below."
+authorization: ["public"]
 ---
 
 # Overview

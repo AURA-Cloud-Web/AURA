@@ -1,3 +1,6 @@
+---
+authorization: ["superadmin"]
+---
 title: "Aman Patel" url: "https://alumni.dau.edu.in/alumni_aman_patel.md" category: "Alumni Profile" scraped_by: "AI Agent" scraped_date: "2026-07-08" team: "Alumni Team"
 # Aman Patel
 

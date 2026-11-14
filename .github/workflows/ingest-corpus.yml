@@ -1,0 +1,112 @@
+name: Corpus ingestion
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Stop before embedding and uploading
+        type: boolean
+        default: true
+      approval:
+        description: Real ingestion only - owner types INGEST_CORPUS_ONCE
+        type: string
+        default: ""
+  workflow_call:
+    inputs:
+      dry_run:
+        type: boolean
+        default: true
+      approval:
+        type: string
+        default: ""
+    secrets:
+      PINECONE_API_KEY:
+        required: false
+      PINECONE_INDEX_HOST:
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: aura-corpus-ingestion
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PYTHON_DOTENV_DISABLED: "1"
+      LANGSMITH_TRACING: "false"
+      LANGCHAIN_TRACING_V2: "false"
+      TOKENIZERS_PARALLELISM: "false"
+      USE_TORCH: "0"
+      USE_TF: "0"
+      USE_FLAX: "0"
+      AURA_HIERARCHICAL_CHUNK_IDS: "true"
+      PYTHONPATH: ${{ github.workspace }}/server:${{ github.workspace }}/server/rag
+      INTERNAL_JWT_SECRET: test-internal-secret-for-auth-middleware
+      INTERNAL_RESOLVE_SECRET: test-resolve-secret
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install offline chunking and lightweight tests
+        run: pip install -r server/requirements-lite.txt 'transformers>=4,<5' pytest
+      - name: Corpus and ingestion regression tests
+        run: >-
+          python -m pytest -q --tb=short
+          server/tests/test_corpus_audit.py server/tests/test_corpus_authorization.py
+          server/tests/test_embedding_contract.py server/tests/test_curriculum_chunking.py
+          server/tests/test_ingestion_report.py server/tests/test_execute_ingestion.py
+          server/tests/test_ingestion_workflow.py server/tests/test_document_access.py
+          server/tests/test_phase1_ci.py server/rag/pipeline/tests/test_metadata_extractors.py
+          server/tests/test_launch_baseline.py server/tests/test_answer_quality.py
+      - name: Preview evaluation budget without provider calls
+        run: python server/rag/eval/launch_baseline.py --output phase2-output/evaluation-preview.json
+      - name: Strict corpus dry run (no service credentials)
+        run: >-
+          python scripts/ingestion_report.py --output phase2-output/dry-run.json
+          --chunks-output phase2-output/chunks.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: corpus-dry-run
+          path: phase2-output/
+          retention-days: 7
+
+  ingest:
+    if: inputs.dry_run == false
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      PYTHON_DOTENV_DISABLED: "1"
+      LANGSMITH_TRACING: "false"
+      LANGCHAIN_TRACING_V2: "false"
+      PINECONE_INDEX: aura
+      PINECONE_API_KEY: ${{ secrets.PINECONE_API_KEY }}
+      PINECONE_INDEX_HOST: ${{ secrets.PINECONE_INDEX_HOST }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r server/requirements-lite.txt
+      - uses: actions/download-artifact@v4
+        with:
+          name: corpus-dry-run
+          path: phase2-output/
+      - name: Embed and upload exactly once after owner approval
+        run: >-
+          python scripts/execute_ingestion.py --chunks phase2-output/chunks.json
+          --report phase2-output/dry-run.json --output phase2-result --approval "$OWNER_APPROVAL"
+        env:
+          OWNER_APPROVAL: ${{ inputs.approval }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ingested-corpus
+          path: phase2-result/
+          retention-days: 7

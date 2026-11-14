@@ -4,7 +4,7 @@ category: "CEP"
 source: "courses_through_cep_aip.md (scraped 2026-06-01) + Committees_T&R_2024-25_updated.pdf"
 authored_by: "AURA KB Team"
 authored_date: "2026-07-08"
-authorisation: ["student", "faculty", "admin"]
+authorization: ["admin_staff", "faculty", "student"]
 ---
 
 # Continuing Education Program (CEP) & Anchor Institute Program (AIP) — DA-IICT / DAU

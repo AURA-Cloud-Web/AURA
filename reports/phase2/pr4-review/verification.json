@@ -1,0 +1,70 @@
+{
+  "date": "2026-11-13",
+  "pull_request": "https://github.com/ParthAgrawal-07/AURA/pull/4",
+  "reviewed_head": "6ec0edca5a912f7729efda3b9c92e278d2a632d3",
+  "base": "e5880617c4e56d7429a6dfe7817cc1e24382b587",
+  "phase2_snapshot": "0c6f5f816ac21defebc2a06588bc6a7b8a4b6e1d",
+  "verdict": "request_changes_before_merging_or_enabling_the_new_default_path",
+  "environment": {
+    "python": "3.11",
+    "dependencies": "Existing external server/requirements-lite.txt + pytest environment, supplemented with tzdata==2026.6 for Windows",
+    "initial_run": "Collection stopped because ZoneInfo could not find Asia/Kolkata; no test cases ran in that attempt",
+    "external_network_blocked_during_tests": true,
+    "dotenv_reads_blocked": true,
+    "local_model_imports_blocked": true
+  },
+  "selected_pr_regressions": {
+    "passed": 138,
+    "failed": 0,
+    "suites": [
+      "test_folder_planner.py",
+      "test_inference_router.py",
+      "test_conversation_memory.py",
+      "test_citation_filtering.py",
+      "test_shared_retrieval_metadata.py",
+      "test_free_models.py",
+      "test_free_deploy.py"
+    ],
+    "scope": "Mocked compiled public graph, two-attempt cap, planner validation, role filtering, relevance/abstention, memory, citation and lite-mode regressions"
+  },
+  "review_probes": {
+    "passed": 2,
+    "failed": 3,
+    "passing": [
+      "Current metadata/entity pair requires an added manifest",
+      "Existing unchanged pair passes PR local bundle validation when supplied with its hash manifest"
+    ],
+    "failures": [
+      "Unlabelled source becomes public instead of restricted/rejected",
+      "Planner outage bypasses deterministic crisis-keyword support fallback",
+      "Existing Phase 2 evidence observer attributes a configured utility call to the answer model"
+    ],
+    "note": "The third failure is an integration issue in our evaluation observer, not a standalone PR runtime defect. Failing probes are retained as evidence, not marked passing."
+  },
+  "pr_source_audit": {
+    "documents": 1709,
+    "missing_authorization": 1146,
+    "missing_frontmatter": 212,
+    "duplicate_body_groups": 31,
+    "scope": "Source-only audit of the isolated PR snapshot; no full chunking or ingestion. Our approved Phase 2 corpus remains 1675 labelled documents."
+  },
+  "merge_simulation": {
+    "actual_merge_performed": false,
+    "conflicted_files": [
+      "data/placements/placement_statistics_2025_26.md",
+      "server/rag/pipeline/ingestion/chunking/process_corpus.py"
+    ],
+    "method": "git merge-tree --write-tree --name-only; no branch, index or working-tree merge"
+  },
+  "not_run": [
+    "Live LLM, Pinecone embedding, query or reranker requests",
+    "Full ingestion or tokenizer corpus build",
+    "Docker build or constrained Render memory test",
+    "Full frontend/backend suites beyond the selected 138 regressions",
+    "Representative live answer-quality, source selection or follow-up evaluation"
+  ],
+  "provider_quota_spent": false,
+  "application_files_modified": false,
+  "pr_comment_or_review_posted": false,
+  "branch_merged": false
+}

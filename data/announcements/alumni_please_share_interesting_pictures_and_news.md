@@ -6,6 +6,7 @@ scraped_by: "Vedant Shah"
 scraped_date: "2026-05-31"
 team: "Team 3"
 correction_note: "Original file had malformed YAML frontmatter (missing delimiters, fields crammed onto one line) and two typos in the title ('Alumini' → 'Alumni', 'inetresting' → 'interesting'). Fixed 2026-08-16. Also renamed from a link-style filename to a title-based one."
+authorization: ["superadmin"]
 ---
 
 # Overview

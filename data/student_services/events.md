@@ -5,6 +5,7 @@ category: "Events"
 scraped_by: "Claude (rescrape)"
 scraped_date: "2026-08-06"
 team: "Team D"
+authorization: ["public"]
 ---
 
 # Overview

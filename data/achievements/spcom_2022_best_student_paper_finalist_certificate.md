@@ -7,6 +7,7 @@ scraped_date: "2026-05-31"
 team: "Team E"
 source_type: PDF
 pdf_source: "https://www.daiict.ac.in/sites/default/files/news_file/SPCOM_best_paper_finalist_certificate.pdf"
+authorization: ["public"]
 ---
 
 # SPCOM 2022 Best Student Paper Finalist Certificate

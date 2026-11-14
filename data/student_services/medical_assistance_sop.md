@@ -8,6 +8,7 @@ team: "Team D"
 source_type: "PDF"
 pdf_name: "SOP-Healthcare-Facilities-and-Medical-Emergencies"
 note: "Full text verified directly from user-provided PDF upload (Ref. No. DAU/Dean(S)Off./2025-26/03, dated 16/01/2026)."
+authorization: ["public"]
 ---
 
 # Overview

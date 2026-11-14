@@ -7,6 +7,7 @@ scraped_date: "2026-05-31"
 team: "Team E"
 source_type: PDF
 pdf_source: "https://www.daiict.ac.in/sites/default/files/other-files/CEP_Policy_May-2024.pdf"
+authorization: ["public"]
 ---
 
 # CEP Policy (May 2024)

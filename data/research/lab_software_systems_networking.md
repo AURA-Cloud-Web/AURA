@@ -2,7 +2,7 @@
 title: "Software Systems, Security & Networking Research Group"
 category: "Research"
 source: "research_areas/software_systems_and_networking.md (scraped 2026-06-01)"
-authorisation: ["student", "faculty"]
+authorization: ["faculty", "student"]
 ---
 
 # Software Systems, Security & Networking — DA-IICT / DAU

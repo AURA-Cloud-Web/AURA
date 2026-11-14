@@ -5,7 +5,7 @@ source: "Committees_T-and-R_AY_2024-25.pdf (DA-IICT, 19 June 2024) — https://w
 authored_by: "AURA KB Team"
 authored_date: "2026-07-08"
 reverified_date: "2026-08-06"
-authorisation: ["student", "faculty"]
+authorization: ["faculty", "student"]
 ---
 
 # BTech Final Semester Project (BTP) — Coordinator & Terms of Reference

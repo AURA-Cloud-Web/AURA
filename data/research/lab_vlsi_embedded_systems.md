@@ -2,7 +2,7 @@
 title: "VLSI & Embedded Systems Research Group"
 category: "Research"
 source: "research_areas/vlsi_embedded_systems.md (scraped 2026-06-01)"
-authorisation: ["student", "faculty"]
+authorization: ["faculty", "student"]
 ---
 
 # VLSI & Embedded Systems Research Group — DA-IICT / DAU

@@ -5,7 +5,7 @@ category: "faculty"
 scraped_by: "Bhagyashree Khemwani"
 scraped_date: "2026-08-10"
 team: "Team C"
-authorization: ["guest"]
+authorization: ["public"]
 ---
 
 # Board Of Studies

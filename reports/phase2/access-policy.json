@@ -1,0 +1,9 @@
+{
+  "approved_by_owner": "2026-11-10",
+  "public_hosts": ["daiict.ac.in", "www.daiict.ac.in", "dau.ac.in", "www.dau.ac.in"],
+  "authenticated_hosts": ["intranet.daiict.ac.in", "ecampus.daiict.ac.in"],
+  "public_roles": ["public"],
+  "authenticated_roles": ["student", "faculty"],
+  "unknown_roles": ["superadmin"],
+  "notes": "Preserve explicit restrictions. A generic homepage URL, relative filename, external/unapproved host, or missing URL is insufficient source provenance and remains restricted pending review."
+}

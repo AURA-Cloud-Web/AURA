@@ -8,6 +8,7 @@ source_type: PDF
 pdf_name: "Environment-and-Energy-Usage-Policy.pdf"
 parent_page: "https://www.daiict.ac.in/policies"
 status: "FULL TEXT — transcribed from scanned PDF (no text layer). Signed K.S. Dasgupta."
+authorization: ["public"]
 ---
 
 # Policy Document on Environment and Energy Usage

@@ -7,6 +7,7 @@ scraped_date: "2026-05-31"
 team: "Team E"
 source_type: PDF
 pdf_source: "https://daiict.ac.in/sites/default/files/other-files/Alumni-Connect_Vol-1_No-1_Oct-Dec_2025.pdf"
+authorization: ["public"]
 ---
 
 # Alumni Connect — Vol. 1, No. 1 (Oct-Dec 2025)

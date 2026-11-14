@@ -7,6 +7,7 @@ scraped_date: "2026-05-31"
 team: "Team E"
 source_type: PDF
 pdf_source: "https://daiict.ac.in/sites/default/files/other-files/DAIICT_Act-2003.pdf"
+authorization: ["public"]
 ---
 
 # The Dhirubhai Ambani Institute of Information and Communication Technology Act, 2003

@@ -6,7 +6,7 @@ scraped_by: "AURA KB Team (manual transcription/OCR from user-uploaded PDF, AURA
 scraped_date: "2026-08-15"
 source_type: PDF
 status: "Transcribed from a locally-uploaded source document; no live DAU/DA-IICT web URL was confirmed for this specific file during this pass, so none is asserted here. See the file's own \"Source\"/\"Notes on Extraction\" section below for original filename, OCR notes, and any manual-review flags."
-authorization: ["guest"]
+authorization: ["public"]
 ---
 
 # 5-Year Dual Degree (B.Tech and M.Tech) Program

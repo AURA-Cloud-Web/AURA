@@ -5,6 +5,7 @@ category: "Events"
 scraped_by: "Dhruvam"
 scraped_date: "2026-08-08"
 team: "Team 2"
+authorization: ["public"]
 ---
 
 # Conference on Topics in Complex Systems

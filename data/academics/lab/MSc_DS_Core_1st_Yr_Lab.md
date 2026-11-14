@@ -1,3 +1,6 @@
+---
+authorization: ["superadmin"]
+---
 # Lab/Tutorial Timetable — MSc (DS) Core — 1st Year (Autumn 2026-27)
 
 Source: official DAU Autumn 2026-27 Lab/Tutorial timetable.

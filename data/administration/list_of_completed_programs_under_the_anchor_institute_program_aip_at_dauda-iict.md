@@ -7,6 +7,7 @@ scraped_date: "2026-05-31"
 team: "Team E"
 source_type: PDF
 pdf_source: "https://www.daiict.ac.in/sites/default/files/other-files/List-of-Completed-Programs-under-the-Anchor-Institute-Program-at-DAU_DA-IICT.pdf"
+authorization: ["public"]
 ---
 
 # List of Completed Programs under the Anchor Institute Program (AIP) at DAU/DA-IICT

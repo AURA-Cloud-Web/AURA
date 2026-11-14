@@ -7,6 +7,7 @@ scraped_date: "2026-08-06"
 source_type: PDF
 pdf_name: "Workshop-on-Device-Modeling-and-Circuit_Course-Outline_2025.pdf"
 parent_page: "https://www.daiict.ac.in/courses-through-aip-cep"
+authorization: ["public"]
 ---
 
 # Workshop on "Device Modeling and Circuit Simulation for Integrated Circuit Designs"

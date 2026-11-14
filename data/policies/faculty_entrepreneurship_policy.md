@@ -8,6 +8,7 @@ source_type: PDF
 pdf_name: "Faculty-Entrepreneurship-Policy.pdf"
 parent_page: "https://www.daiict.ac.in/policies"
 status: "FULL TEXT — transcribed from scanned PDF (no text layer). Document version v2.0, classification 'confidential' per the source PDF's own cover page — note this when deciding how widely to surface this content. Authors: Biswajit Mishra and Manish Gupta. Signed Dr. K S Dasgupta, Director, DA-IICT."
+authorization: ["public"]
 ---
 
 # Faculty Entrepreneurship Policy

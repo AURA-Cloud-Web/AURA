@@ -4,6 +4,7 @@ url: "https://intranet.daiict.ac.in/~daiict_nt01/Academic/Academic%20Requirement
 category: "Academics"
 scraped_by: "Madhav Thesiya"
 scraped_date: "2026-06-14"
+authorization: ["faculty", "student"]
 ---
 # Academic Requirements M Sc (AA) wef 2022-23
 

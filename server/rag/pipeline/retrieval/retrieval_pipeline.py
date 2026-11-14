@@ -115,11 +115,8 @@ class RetrievalPipeline:
         # and entity-based retrieval (professor's algorithm).
         import json
         from pathlib import Path
-        metadata_path = (
-            Path(__file__).resolve().parent.parent
-            / "vector_store"
-            / "metadata.json"
-        )
+        from .artifacts import artifact_dir
+        metadata_path = artifact_dir() / "metadata.json"
 
         # ── Faculty fuzzy matching ────────────────────────────────────────
         self.faculty_names = []

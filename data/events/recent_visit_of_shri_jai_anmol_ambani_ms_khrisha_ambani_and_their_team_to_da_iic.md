@@ -5,6 +5,7 @@ category: "Events"
 scraped_by: "Dhruvam"
 scraped_date: "2026-06-01"
 team: "Team 2"
+authorization: ["public"]
 ---
 
 # Recent visit of Shri Jai Anmol Ambani, Ms. Khrisha Ambani, and their team to DA-IICT

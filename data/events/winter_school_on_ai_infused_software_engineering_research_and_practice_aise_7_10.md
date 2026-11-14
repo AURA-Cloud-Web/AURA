@@ -5,6 +5,7 @@ category: "Events"
 scraped_by: "Dhruvam"
 scraped_date: "2026-06-01"
 team: "Team 2"
+authorization: ["public"]
 ---
 
 # Winter School on AI-Infused Software Engineering Research and Practice (AISE), 7-10 Januar…

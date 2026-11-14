@@ -1,0 +1,59 @@
+{
+  "date": "2026-11-13",
+  "branch": "codex/Madhav-rag-integration",
+  "phase2_base": "2d26a2094c293103461f221f1ab77276d7564007",
+  "parth_head": "6ec0edca5a912f7729efda3b9c92e278d2a632d3",
+  "implementation": "486f938",
+  "ci_head": "d3384183fead25d06c4c1ce1a188b64039a5e1ff",
+  "run_id": "43446819154",
+  "run_url": "https://github.com/ParthAgrawal-07/AURA/actions/runs/43446819154",
+  "conclusion": "success",
+  "tests": {
+    "combined_local": {"passed": 309, "external_network_and_dotenv_blocked": true},
+    "subsequent_planner_and_real_generator_probe": {"passed": 25},
+    "ci_backend": {"passed": 1100, "skipped": 67, "excludes_plan_section_11_modules": true},
+    "ci_evaluation_regressions": {"passed": 241},
+    "ci_memory_regressions": {"passed": 69},
+    "fresh_database_scenarios": {"passed": 4, "migrations_run_twice_each": true},
+    "frontend": {"lint": "passed", "type_check": "passed", "tests": "passed", "build": "passed"}
+  },
+  "memory": {
+    "limit_mib": 512,
+    "target_peak_mib": 450,
+    "cpus": 0.1,
+    "peak_mib": 411.94,
+    "startup_seconds": 50.499,
+    "document_status": 200,
+    "oom_killed": false,
+    "exit_code": 0,
+    "mocked_public_query_completions": 2,
+    "mocked_query_returned_sources": 1,
+    "live_provider_calls": 0,
+    "answer_quality_measured": false,
+    "dense_service_available_in_probe": false,
+    "limitation": "Actual image/local retrievers/artifacts and real generator; completions and hosted reranker mocked. Not a live Render deployment or traffic/load test."
+  },
+  "corpus": {
+    "documents": 1675,
+    "chunks": 27638,
+    "version": "1",
+    "source_and_metadata_entity_blobs_unchanged_from_phase2": true,
+    "manifest_matches_saved_ingestion_proof": true,
+    "new_remote_index_verification": false,
+    "new_embeddings_or_uploads": 0
+  },
+  "rollout": {
+    "unified_default_enabled": false,
+    "evaluation_opts_in_only_after_explicit_live_approval": true,
+    "reranker_off": "Abstain without a hosted request",
+    "reranker_failure": "Abstain with 60-second cooldown",
+    "unscored_answering_fallback": "Not enabled pending relevance calibration",
+    "ordinary_planner_failure": "Abstain; raw-question degraded retrieval is not implemented"
+  },
+  "provider_quota_spent": false,
+  "main_or_pr_merged": false,
+  "parth_remote_modified": false,
+  "production_deployed": false,
+  "full_phase2_baseline_complete": false,
+  "next_gate": "Separate owner approval for up to three smoke turns with Groq plus Pinecone embeddings and hosted reranking; preserve saved scores and pause on provider/budget failures."
+}

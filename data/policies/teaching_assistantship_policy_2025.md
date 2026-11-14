@@ -11,6 +11,7 @@ ref_no: "DG/Notification/2025/163"
 document_date: "2025-05-14"
 effective_from: "June AY2024-25"
 status: "FULL TEXT — transcribed from scanned PDF (no text layer). Signed Tathagata Bandyopadhyay, Director General, DAU."
+authorization: ["public"]
 ---
 
 # Teaching Assistantship Policy (Effective from June AY2024-25)

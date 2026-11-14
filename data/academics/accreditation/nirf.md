@@ -5,7 +5,7 @@ category: "Academics"
 scraped_by: "Meet Virugama"
 scraped_date: "2026-08-09"
 team: "Team D"
-authorization: ["guest"]
+authorization: ["public"]
 ---
 
 # Overview

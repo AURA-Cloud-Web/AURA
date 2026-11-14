@@ -8,6 +8,7 @@ source_type: PDF
 pdf_name: "General-Service-Condition-Employee-Conduct-Rules-and-Disciplinary-Probvisions-Comp.pdf"
 parent_page: "https://www.daiict.ac.in/policies"
 status: "LINK CONFIRMED LIVE -- PDF IS IMAGE-BASED, NO MACHINE-READABLE TEXT"
+authorization: ["public"]
 ---
 
 # Conduct Rules (General Service Condition, Employee Conduct Rules and Disciplinary Provisions)

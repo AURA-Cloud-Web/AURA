@@ -1,0 +1,48 @@
+{
+  "run_id": "42820505453",
+  "run_url": "https://github.com/ParthAgrawal-07/AURA/actions/runs/42820505453",
+  "implementation": "1a32e877adbd9a00dc5122799eb43b31d4819fd2",
+  "approved_scope": "One updated smoke of up to three questions; no full baseline",
+  "workflow_conclusion": "success",
+  "regression_tests_passed": 182,
+  "fresh_database_scenarios_passed": 4,
+  "attempted_chat_turns": 1,
+  "completed_chat_turns": 0,
+  "pause_reason": "token_reservation_limit",
+  "accuracy_measured": false,
+  "citation_compatibility_verified_live": false,
+  "provider_evidence": {
+    "successful_groq_responses": 5,
+    "observed_groq_429_responses": 0,
+    "local_reservation_refusals": 2,
+    "provider_reported_total_tokens": 4506,
+    "estimated_tokens_reserved": 7747,
+    "limitation": "Usage sums only the five captured successful Groq responses, not an invoice or Pinecone usage. The old refusal records did not retain each refused request's estimate."
+  },
+  "retrieval_finding": {
+    "generation_context_characters": 9855,
+    "first_source": "https://www.daiict.ac.in/sports-complex",
+    "included_documents": [
+      "Sports Complex",
+      "AnnualReport 2024-25 pdf",
+      "Placement Cell",
+      "From Good to Great: Transforming Potential into Leadership"
+    ],
+    "expected_about_us_source_in_generation_context": false,
+    "expected_vision_phrase_in_generation_context": false,
+    "expected_vision_present_in_committed_metadata": true,
+    "finding": "The evidence supplied to generation contains the sports vision and omits About Us. This establishes a selection problem before final answer generation; it does not identify which earlier retrieval/ranking stage discarded the correct source."
+  },
+  "offline_followup": {
+    "finding": "Replaying the captured context through real buffered generation with a fake provider reproduced a request above the former 6000 reservation ceiling and below 7500.",
+    "correction": "Allow such a larger request in an otherwise empty rolling minute, capped at 7500 estimated tokens; surrounding calls wait until it leaves the window. Keep the normal 6000 target, three-second minimum spacing and 40000 per-batch reservation cap.",
+    "diagnostics": "Record reservation amount and safe numeric refusal reason/limit in future evidence.",
+    "tests": "10 pacing/evidence tests passed without external calls, including the captured-context replay and exclusive-window admission."
+  },
+  "remaining": [
+    "Live validation of citation compatibility and adjusted evaluation guard",
+    "Precise earlier-stage cause of missing About Us evidence",
+    "Full baseline and repeated-answer consistency",
+    "Further smoke and full-baseline quota approvals"
+  ]
+}

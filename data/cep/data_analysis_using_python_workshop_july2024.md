@@ -8,6 +8,7 @@ source_type: PDF
 pdf_name: "Course-Outline-Python.pdf"
 parent_page: "https://www.daiict.ac.in/courses-through-aip-cep"
 note: "There are two separate 'Data Analysis using Python' workshop offerings in 2024 with different course-outline PDFs — this one (15–19 July 2024) and a second one (24–28 June 2024, see data_analysis_using_python_workshop_june2024.md). Do not merge them."
+authorization: ["public"]
 ---
 
 # Workshop on "Data Analysis using Python" (15–19 July 2024)

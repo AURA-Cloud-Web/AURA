@@ -7,6 +7,7 @@ scraped_date: "2026-05-31"
 team: "Team E"
 source_type: PDF
 pdf_source: "https://www.daiict.ac.in/sites/default/files/other-files/180_KW-Solar-Roof-Top-Plant_T-C.pdf"
+authorization: ["public"]
 ---
 
 # Tender EE2526009 — 180 KW Solar Roof Top Plant (Terms & Conditions)

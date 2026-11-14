@@ -7,6 +7,7 @@ scraped_date: "2026-05-31"
 team: "Team E"
 source_type: PDF
 pdf_source: "https://www.daiict.ac.in/sites/default/files/other-files/Punishment-for-act-of-indiscipline_2024.pdf"
+authorization: ["public"]
 ---
 
 # Disciplinary Action Committee (DAC): Act of Indiscipline and Indicative List of Punishment

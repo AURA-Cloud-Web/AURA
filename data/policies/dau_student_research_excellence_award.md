@@ -11,6 +11,7 @@ pdf_name: "Policy_Student-Research-Excellence-VER_1.pdf"
 document_date: "2025-05-28"
 version: "Ver 1.0, effective 28 May 2025"
 cleanup_note: "Minor OCR formatting artifacts fixed (stray bullet characters, garbled signature line). Content otherwise faithful to the original. Complementary to research/dau_student_research_excellence_award.md, which holds the actual historical awardee lists by year/program rather than the policy/application-process text — both are kept, they're not duplicates of each other."
+authorization: ["public"]
 ---
 
 # DAU Student Research Excellence Award — Policy & Application Process

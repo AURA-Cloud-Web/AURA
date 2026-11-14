@@ -8,6 +8,7 @@ team: "Team D"
 source_type: "PDF"
 pdf_name: "Hostel-Rules-and-Regulations"
 note: "OCR text has some character-recognition artifacts (e.g. 'R' rendered as 'P' or 'F3' in places); content below has been manually corrected for readability."
+authorization: ["public"]
 ---
 
 # Overview

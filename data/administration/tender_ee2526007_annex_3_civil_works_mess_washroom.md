@@ -7,6 +7,7 @@ scraped_date: "2026-05-31"
 team: "Team E"
 source_type: PDF
 pdf_source: "https://www.daiict.ac.in/sites/default/files/other-files/Tender-No-EE2526007-Annex-3-Civil-Works_Mess-Washroom_260925.pdf"
+authorization: ["public"]
 ---
 
 # Tender EE2526007 — Annex 3 Civil Works (Mess Washroom)

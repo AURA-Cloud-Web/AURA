@@ -8,6 +8,7 @@ team: "Team E"
 source_type: PDF
 pdf_source: "https://www.daiict.ac.in/sites/default/files/other-files/Consultancy-Policy.pdf"
 dedup_note: "This version replaced an earlier, less-detailed transcription of the same PDF (created 2026-08-08) after comparison on 2026-08-09 — this version breaks out numbered subsections more granularly and was judged more complete. Both stated identical facts."
+authorization: ["public"]
 ---
 
 # Consultancy Policy

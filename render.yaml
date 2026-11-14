@@ -25,8 +25,17 @@ services:
       - key: ENV
         value: production
       # Must equal the Pinecone index dimension.
+      - key: PINECONE_EMBED_MODEL
+        value: llama-text-embed-v2
       - key: PINECONE_EMBED_DIMENSION
         value: "768"
+      - key: AURA_CORPUS_VERSION
+        value: "1"
+      - key: AURA_UNICODE_CITATIONS
+        value: "true"
+      # Enable only after retrieval quality and the approved baseline pass.
+      - key: AURA_UNIFIED_PLANNER
+        value: "false"
       # Supabase "Session pooler" string (Supabase > Connect). Render can't reach
       # the direct db.<ref>.supabase.co host, which is IPv6-only.
       - key: AUTH_DB_URL
@@ -44,6 +53,8 @@ services:
         sync: false
       - key: GROQ_API_KEY
         sync: false
+      - key: GROQ_MODEL
+        value: openai/gpt-oss-120b
       - key: PINECONE_API_KEY
         sync: false
       - key: PINECONE_INDEX

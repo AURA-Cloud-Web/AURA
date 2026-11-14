@@ -6,6 +6,7 @@ synthesis_date: "2026-07-05"
 source_documents:
   - "data/academics/academic_policy_requirements_m_sc_aa_wef_2022_23.md"
   - "data/academics/programs_of_study/postgraduate_programs/msc_agriculture_analytics.md"
+authorization: ["superadmin"]
 ---
 
 # M.Sc. Agriculture Analytics – Semester 4 Internship Duration

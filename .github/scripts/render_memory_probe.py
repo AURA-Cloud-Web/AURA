@@ -9,6 +9,33 @@ import time
 MAX_PEAK_BYTES = 450 * 1024 * 1024
 
 
+def exercise_unified(graph):
+    """Run real local retrieval/graph/generation with synthetic provider outputs."""
+    from types import SimpleNamespace as NS
+    from unittest.mock import patch
+    from pipeline.inference_router import InferenceRouter, _Completions, _Candidate, GROQ
+    from pipeline.retrieval import planned_retrieval
+    calls = []
+    plan = {"intent": "public_rag", "safety": "safe", "sub_queries": [
+        {"query": "What is the campus area?", "folders": ["infrastructure", "academics"], "entities": {}}]}
+    def create(**kwargs):
+        calls.append(kwargs.get("model"))
+        content = json.dumps(plan) if len(calls) == 1 else "Probe response [1]. [Sources: 1]"
+        return NS(choices=[NS(message=NS(content=content))])
+    raw = NS(chat=NS(completions=NS(create=create)))
+    client = NS(chat=NS(completions=_Completions(raw, _Candidate(GROQ, "offline-test-only", "platform"))))
+    def rerank(query, candidates):
+        return [{**c, "relevance_score": .8, "reranked_score": .8} for c in candidates]
+    with patch.object(InferenceRouter, "call_with_rotation", lambda fn, **kw: fn(client)), patch.object(
+        planned_retrieval, "hosted_rerank", rerank
+    ), patch.dict(os.environ, {"RERANKER_MODE": "pinecone"}):
+        result = graph.chat("What is the campus area?")
+    assert len(calls) == 2, "Unified graph must use two mocked completions"
+    assert result.get("sources") and result.get("status") != "failed"
+    return {"mocked_chat_calls": len(calls), "sources": len(result["sources"]),
+            "live_provider_calls": 0, "quality_measured": False}
+
+
 def peak_memory(root=Path("/sys/fs/cgroup")):
     for path in (root / "memory.peak", root / "memory/memory.max_usage_in_bytes"):
         if path.is_file():
@@ -106,6 +133,8 @@ def main(output):
             sample("document_served")
             report.update(startup_seconds=round(time.monotonic() - started, 3),
                           chunks=fixture["chunks"], document_status=response.status_code)
+            report["unified_query"] = exercise_unified(graph)
+            sample("unified_query_completed")
             time.sleep(10)
         assert not {"torch", "transformers", "sentence_transformers", "whisper"} & sys.modules.keys()
         report["peak_bytes"] = peak_memory()

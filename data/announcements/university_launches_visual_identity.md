@@ -7,6 +7,7 @@ scraped_date: "2026-05-31"
 team: "Team D"
 reverified_date: "2026-08-16"
 correction_note: "Title was previously 'About us / Message from president' — a generic nav-breadcrumb label that didn't reflect the actual content (the President's message on DAU's new visual identity launch). Corrected. URL also normalized to include www."
+authorization: ["public"]
 ---
 
 # Overview

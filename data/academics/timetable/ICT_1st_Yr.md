@@ -1,3 +1,6 @@
+---
+authorization: ["superadmin"]
+---
 # Timetable — B.Tech ICT — 1st Year (Autumn 2026-27)
 
 Source: derived from the official DAU Autumn 2026-27 combined lecture timetable, filtered by course code.

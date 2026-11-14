@@ -6,6 +6,7 @@ scraped_by: "Vedant Shah"
 scraped_date: "2026-07-30"
 team: "AURA Core Team"
 source_type: "Document"
+authorization: ["public"]
 ---
 
 # About AURA – Development Team

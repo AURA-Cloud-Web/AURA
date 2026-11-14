@@ -4,6 +4,7 @@ user-key isolation, key redaction and reasoning-parameter translation."""
 from __future__ import annotations
 
 import sys
+import time
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -46,7 +47,10 @@ def _fresh_router(monkeypatch):
     for var in ("LLM_PROVIDER_ORDER", "LLM_USER_KEY_PLATFORM_FALLBACK", "GEMINI_MODEL", "GROQ_MODEL"):
         monkeypatch.delenv(var, raising=False)
     # Real sleeps would make the exhaustion test crawl.
-    monkeypatch.setattr("pipeline.inference_router.time.sleep", lambda s: None)
+    # Replace only this module's clock; mutating stdlib time.sleep also
+    # captures SDK/background-thread sleeps and makes failover assertions flaky.
+    monkeypatch.setattr("pipeline.inference_router.time",
+                        SimpleNamespace(monotonic=time.monotonic, sleep=lambda s: None))
     yield
     InferenceRouter._reset_for_tests()
 
@@ -317,6 +321,25 @@ def test_reasoning_marker_is_translated_and_never_sent_raw(monkeypatch):
     client.chat.completions.create(model="x", messages=[], extra_body=InferenceRouter.minimal_reasoning())
     assert "aura_reasoning" not in raw.kwargs.get("extra_body", {})
     assert raw.kwargs["extra_body"]["reasoning_effort"] == "minimal"
+
+
+@pytest.mark.parametrize("level", ["minimal", "low", "medium", "high"])
+def test_launch_groq_model_override_and_reasoning_reach_provider(monkeypatch, level):
+    monkeypatch.setenv("GROQ_MODEL", "openai/gpt-oss-120b")
+    monkeypatch.setenv("LLM_PROVIDER_ORDER", "groq")
+    client, raw = _client_for("groq")
+    messages = [{"role": "user", "content": "Test question"}]
+    assert InferenceRouter.model_name() == "openai/gpt-oss-120b"
+    client.chat.completions.create(
+        model="llama-3.3-70b-versatile", messages=messages,
+        temperature=0, max_tokens=512, response_format={"type": "json_object"},
+        extra_body={"aura_reasoning": level},
+    )
+    assert raw.kwargs == {
+        "model": "openai/gpt-oss-120b", "messages": messages,
+        "temperature": 0, "max_tokens": 512, "response_format": {"type": "json_object"},
+        "extra_body": {"reasoning_effort": "low" if level == "minimal" else level},
+    }
 
 
 def test_other_extra_body_fields_survive_translation():

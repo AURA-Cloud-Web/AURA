@@ -7,6 +7,7 @@ scraped_date: "2026-08-06"
 source_type: PDF
 pdf_name: "Introduction-to-ML-with-Python.pdf"
 parent_page: "https://www.daiict.ac.in/courses-through-aip-cep"
+authorization: ["public"]
 ---
 
 # Online Certificate Course on "Introduction to ML with Python"

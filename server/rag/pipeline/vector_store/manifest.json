@@ -1,0 +1,13 @@
+{
+  "sha256": {
+    "metadata.json": "d49dd87bfc02a862dc69418756741cc8a9315d912f47d7706ae9420c9fe3f0b9",
+    "entity_index.json": "20da3988e386954d619799488d3c8e1f868c108916d669d43a7777ee21bd7b96"
+  },
+  "chunk_count": 27638,
+  "corpus_version": "1",
+  "embedding_model": "llama-text-embed-v2",
+  "embedding_dimension": 768,
+  "source_corpus_sha256": "e51e9d75e66478091ee7115367c2826c97ada9c2d1f548ee0a2414aa4aeccddc",
+  "chunks_sha256": "cf81b4479e344601be9286f6bd1377bb6fe465e6cd43295951bbbb87a16a5e69",
+  "verification": "Matches saved ingestion proof; no new remote-index query"
+}

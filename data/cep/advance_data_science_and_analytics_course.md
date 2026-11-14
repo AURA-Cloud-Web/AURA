@@ -7,6 +7,7 @@ scraped_date: "2026-08-06"
 source_type: PDF
 pdf_name: "Advance-Data-Science-and-Analytics.pdf"
 parent_page: "https://www.daiict.ac.in/courses-through-aip-cep"
+authorization: ["public"]
 ---
 
 # Advance Data Science and Analytics: A Comprehensive Hands-on

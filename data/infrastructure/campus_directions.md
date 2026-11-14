@@ -8,6 +8,7 @@ version: "v2"
 description: "A complete and exhaustive database of walking and driving directions covering every possible route between all buildings, facilities, and landmarks on the DA-IICT campus."
 reverified_date: "2026-08-06"
 reverification_status: "URL UNREACHABLE (page itself likely doesn't exist) BUT BUILDING-CODE SYSTEM PARTIALLY VALIDATED — see 2026-08-11 update"
+authorization: ["public"]
 ---
 # Exhaustive DA-IICT Campus Navigation and Walking Directions
 

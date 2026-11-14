@@ -7,6 +7,7 @@ scraped_date: "2026-05-31"
 team: "Team E"
 source_type: PDF
 pdf_source: "https://www.daiict.ac.in/sites/default/files/other-files/Tender-for-Security-Services_2026-27_V1_200326.pdf"
+authorization: ["public"]
 ---
 
 # Tender for Security Services 2026-27

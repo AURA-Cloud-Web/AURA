@@ -5,7 +5,7 @@ category: "Committees"
 scraped_by: "Om Patel"
 scraped_date: "2026-07-04"
 team: "Scraping Team"
-authorisation: ["student", "faculty"]
+authorization: ["faculty", "student"]
 ---
 
 # Cultural Committee — DAU Overview

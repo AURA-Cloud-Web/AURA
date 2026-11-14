@@ -1,0 +1,62 @@
+{
+  "complete": false,
+  "planned_chat_turns": 180,
+  "requested_chat_turns": 3,
+  "budget_complete": true,
+  "completed_chat_turns": 3,
+  "answer_accuracy": 0.3333333333333333,
+  "source_hit_rate": 0.0,
+  "consistency": 0.0,
+  "scoring_note": "Offline lexical answer/number checks and source matching; no judge model. Public guest baseline only.",
+  "agreement_by_turn": {
+    "single-01:0": 0.0,
+    "single-02:0": 0.0,
+    "single-03:0": 0.0
+  },
+  "records": [
+    {
+      "group": "single-01",
+      "repeat": 0,
+      "turn": 0,
+      "question": "What is the vision of Dhirubhai Ambani University?",
+      "answer": "The vision of Dhirubhai Ambani University is: \n\n> “All students will be physically educated, have motor skills to perform a variety of physical activities and pursue a healthy and active lifestyle in an increasingly changing world.”\n\nData period: source fetched as of 2026-06-10.",
+      "quality": {
+        "correct": false,
+        "numbers_ok": true,
+        "f1": 0.0,
+        "abstained": false
+      },
+      "source_hit": false
+    },
+    {
+      "group": "single-02",
+      "repeat": 0,
+      "turn": 0,
+      "question": "How large is the DA-IICT campus in acres?",
+      "answer": "The DA‑IICT (now Dhirubhai Ambani University) campus covers **50 acres** of land in Gandhinagar, Gujarat【1】【2】.",
+      "quality": {
+        "correct": false,
+        "numbers_ok": true,
+        "f1": 0.235,
+        "abstained": false
+      },
+      "source_hit": false
+    },
+    {
+      "group": "single-03",
+      "repeat": 0,
+      "turn": 0,
+      "question": "How far is DA-IICT from Sardar Vallabhbhai Patel International Airport?",
+      "answer": "DA‑IICT is reachable in about **30 minutes** from Sardar Vallabhbhai Patel International Airport【1】.",
+      "quality": {
+        "correct": true,
+        "numbers_ok": true,
+        "f1": 0.4,
+        "abstained": false
+      },
+      "source_hit": false
+    }
+  ],
+  "mode": "smoke",
+  "model": "openai/gpt-oss-120b"
+}

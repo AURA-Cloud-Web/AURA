@@ -7,6 +7,7 @@ scraped_date: "2026-05-31"
 team: "Team E"
 source_type: PDF
 pdf_source: "https://www.daiict.ac.in/sites/default/files/other-files/Tender-No-EE2526007-Annex-4-Make-and-Model-Mess-Washroom_260925.pdf"
+authorization: ["public"]
 ---
 
 # Tender EE2526007 — Annex 4 Make and Model List (Mess Washroom)

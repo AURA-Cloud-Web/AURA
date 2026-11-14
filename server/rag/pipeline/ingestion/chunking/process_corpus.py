@@ -5,6 +5,8 @@ import importlib.util
 import uuid
 import re
 import logging
+import json
+import os
 from pathlib import Path
 
 # Python 3.9 compatibility hook for metadata_extractors without mutating files on disk
@@ -42,6 +44,12 @@ from program_names import canonicalize_program_value
 from line_splitter import LineTextSplitter
 
 logger = logging.getLogger(__name__)
+
+
+def _section_id_key(*headings):
+    if os.getenv("AURA_HIERARCHICAL_CHUNK_IDS", "false").lower() == "true":
+        return json.dumps([heading or "" for heading in headings], ensure_ascii=False)
+    return next((heading for heading in headings if heading), "")
 
 # Global metrics for entity-first ingestion quality report
 INGESTION_METRICS = {
@@ -777,8 +785,11 @@ def process_markdown_file(file_path):
 
     chunks = []
 
-    # Check if custom curriculum extraction will generate chunks for this document
-    has_curriculum_chunks = ("curriculum" in relative_path.lower() or "syllabus" in relative_path.lower())
+    # Only suppress raw curriculum sections when custom extraction replaces them.
+    curriculum_chunks = extract_curriculum_chunks(body, metadata, file_path)
+    has_curriculum_chunks = bool(curriculum_chunks) and (
+        "curriculum" in relative_path.lower() or "syllabus" in relative_path.lower()
+    )
 
     for section in sections:
         section_type = extract_section_type(section, subclusters)
@@ -893,7 +904,7 @@ def process_markdown_file(file_path):
                         section_start=section["start_line"],
                         section_end=section["end_line"]
                     )
-                    section_header_key = section.get("h1") or section.get("h2") or effective_h3 or ""
+                    section_header_key = _section_id_key(section.get("h1"), section.get("h2"), effective_h3, effective_h4)
                     chunk_id = generate_deterministic_chunk_id(
                         relative_path=relative_path,
                         chunk_text=chunk_text,
@@ -967,7 +978,6 @@ def process_markdown_file(file_path):
                     chunks.append(chunk_record)
 
     # Add custom curriculum chunks (Preserved intact)
-    curriculum_chunks = extract_curriculum_chunks(body, metadata, file_path)
     for custom in curriculum_chunks:
         start_line, end_line = find_line_range_in_file(
             custom["text"],
@@ -975,7 +985,7 @@ def process_markdown_file(file_path):
             section_start=frontmatter_offset + 1,
             section_end=len(file_lines)
         )
-        custom_header_key = custom.get("h1") or custom.get("h2") or ""
+        custom_header_key = _section_id_key(custom.get("h1"), custom.get("h2"), custom.get("h3"))
         custom_chunk_id = generate_deterministic_chunk_id(
             relative_path=relative_path,
             chunk_text=custom["text"],

@@ -5,6 +5,7 @@ category: "Events"
 scraped_by: "Dhruvam"
 scraped_date: "2026-08-09"
 team: "Team 2"
+authorization: ["public"]
 ---
 
 # DAU commemorates the 5-year Milestone of NEP 2020 with Events on Indian Knowledge Systems

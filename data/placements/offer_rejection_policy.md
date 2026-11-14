@@ -7,6 +7,7 @@ source_note: "This is a paraphrased policy summary; the canonical source is the 
 scraped_by: "Pushkar"
 scraped_date: "2026-06-10"
 team: "Team D"
+authorization: ["public"]
 ---
 
 # Offer Rejection Policy

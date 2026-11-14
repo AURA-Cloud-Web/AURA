@@ -6,6 +6,7 @@ scraped_by: "Claude (rescrape)"
 scraped_date: "2026-08-06"
 team: "Team D"
 note: "Google Form content verified against the linked form as of scrape date; forms.gle URLs cannot be crawled directly, so this reflects the form structure as previously captured."
+authorization: ["superadmin"]
 ---
 
 # Overview

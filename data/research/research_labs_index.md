@@ -4,7 +4,7 @@ category: "Research"
 source: "research_areas/*.md (scraped 2026-06-01) + research_dean_s_office.md"
 authored_by: "AURA KB Team"
 authored_date: "2026-07-08"
-authorisation: ["student", "faculty"]
+authorization: ["faculty", "student"]
 ---
 
 # Research Labs & Groups at DA-IICT / DAU — Summary Index

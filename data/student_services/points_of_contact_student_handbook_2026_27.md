@@ -7,6 +7,7 @@ scraped_date: "2026-08-11"
 source_type: PDF
 pdf_name: "Student_Handbook_2026.pdf"
 note: "This is a consolidated staff/office contact directory from the official DAU Student Handbook for AY 2026-27 (newly released as of this scrape). Cross-checked against existing KB files — largely new/not previously captured as a single consolidated resource, though individual contacts overlap partially with student_services/dean_students_tab.md. Kept as a separate reference since it's organized by concern-type rather than by office."
+authorization: ["superadmin"]
 ---
 
 # Points of Contact — DAU Student Handbook (AY 2026-27)

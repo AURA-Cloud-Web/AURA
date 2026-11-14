@@ -7,6 +7,7 @@ scraped_date: "2026-05-31"
 team: "Team E"
 source_type: PDF
 pdf_source: "https://www.daiict.ac.in/sites/default/files/other-files/Admin-Parking-Office-Arrangement-Material-Specification_150525.pdf"
+authorization: ["public"]
 ---
 
 # Tender EE2526003 — Admin Parking Office Arrangement (Material Specification)

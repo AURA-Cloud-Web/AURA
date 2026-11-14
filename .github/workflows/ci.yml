@@ -3,24 +3,103 @@ name: Aura CI workflow
 
 on:
   workflow_dispatch:
+    inputs:
+      check:
+        description: Manual verification suite
+        type: choice
+        options: [phase1, corpus, baseline, index-setup, integration]
+        default: phase1
+      corpus_dry_run:
+        description: Stop before corpus embedding and upload
+        type: boolean
+        default: true
+      corpus_approval:
+        description: Real ingestion only - owner types INGEST_CORPUS_ONCE
+        type: string
+        default: ""
+      baseline_ingestion_run_id:
+        description: Successful ingestion run for the approved live baseline
+        type: string
+        default: ""
+      baseline_approval:
+        description: Owner types RUN_BASELINE_180_TURNS or RUN_BASELINE_SMOKE_3_TURNS for selected budget
+        type: string
+        default: ""
+      baseline_smoke_only:
+        description: Evaluate only three single questions once, after quota approval
+        type: boolean
+        default: false
+      baseline_resume_run_id:
+        description: Prior matching baseline batch run; leave empty for a fresh evaluation
+        type: string
+        default: ""
+      index_setup_apply:
+        description: Create empty Pinecone index only after owner approval
+        type: boolean
+        default: false
+      index_setup_inspect:
+        description: Read-only inspection of non-secret Pinecone index settings
+        type: boolean
+        default: false
+      index_setup_approval:
+        description: Empty index only - owner types CREATE_EMPTY_AURA_INDEX
+        type: string
+        default: ""
   push:
     branches: [pwa-demo, main]
   pull_request:
     branches: [pwa-demo, main]
 
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: ci-${{ github.workflow }}-${{ github.ref }}-${{ inputs.index_setup_inspect == true && 'inspect' || 'default' }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
 
 permissions:
   contents: read
 
 jobs:
   render-memory:
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' && (inputs.check == 'phase1' || inputs.check == 'integration' || inputs.check == '')
     uses: ./.github/workflows/render-memory.yml
 
+  index-setup:
+    if: github.event_name == 'workflow_dispatch' && inputs.check == 'index-setup'
+    uses: ./.github/workflows/setup-pinecone-index.yml
+    with:
+      apply: ${{ inputs.index_setup_apply }}
+      inspect_only: ${{ inputs.index_setup_inspect }}
+      approval: ${{ inputs.index_setup_approval }}
+    secrets:
+      PINECONE_API_KEY: ${{ (inputs.index_setup_apply == true || inputs.index_setup_inspect == true) && secrets.PINECONE_API_KEY || '' }}
+
+  corpus:
+    if: github.event_name == 'workflow_dispatch' && inputs.check == 'corpus'
+    uses: ./.github/workflows/ingest-corpus.yml
+    with:
+      dry_run: ${{ inputs.corpus_dry_run }}
+      approval: ${{ inputs.corpus_approval }}
+    secrets:
+      PINECONE_API_KEY: ${{ inputs.corpus_dry_run == false && secrets.PINECONE_API_KEY || '' }}
+      PINECONE_INDEX_HOST: ${{ inputs.corpus_dry_run == false && secrets.PINECONE_INDEX_HOST || '' }}
+
+  baseline:
+    if: github.event_name == 'workflow_dispatch' && (inputs.check == 'baseline' || inputs.check == 'integration')
+    permissions:
+      contents: read
+      actions: read
+    uses: ./.github/workflows/evaluate-corpus.yml
+    with:
+      ingestion_run_id: ${{ inputs.baseline_ingestion_run_id }}
+      approval: ${{ inputs.baseline_approval }}
+      smoke_only: ${{ inputs.baseline_smoke_only }}
+      resume_run_id: ${{ inputs.baseline_resume_run_id }}
+    secrets:
+      PINECONE_API_KEY: ${{ inputs.baseline_approval != '' && secrets.PINECONE_API_KEY || '' }}
+      PINECONE_INDEX_HOST: ${{ inputs.baseline_approval != '' && secrets.PINECONE_INDEX_HOST || '' }}
+      GROQ_API_KEY: ${{ inputs.baseline_approval != '' && secrets.GROQ_API_KEY || '' }}
+
   fresh-database:
+    if: github.event_name != 'workflow_dispatch' || inputs.index_setup_inspect != true
     name: Fresh database (API roles ${{ matrix.api-roles || 'absent' }})
     runs-on: ubuntu-latest
     strategy:
@@ -60,7 +139,7 @@ jobs:
           PYTHON_DOTENV_DISABLED: "1"
 
   frontend:
-    if: github.event_name != 'workflow_dispatch'
+    if: github.event_name != 'workflow_dispatch' || inputs.check == 'integration'
     name: Frontend (lint · types · test)
     runs-on: ubuntu-latest
     defaults:
@@ -102,7 +181,7 @@ jobs:
           NEXT_TELEMETRY_DISABLED: "1"
 
   backend:
-    if: github.event_name != 'workflow_dispatch'
+    if: github.event_name != 'workflow_dispatch' || inputs.check == 'integration'
     name: Backend (pytest)
     runs-on: ubuntu-latest
     defaults:

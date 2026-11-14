@@ -6,6 +6,7 @@ synthesis_date: "2026-07-05"
 source_documents:
   - "data/academics/accreditation/nirf_v2.md"
   - "data/academics/academic_policy_five-year_dual_degree_program.md"
+authorization: ["superadmin"]
 ---
 
 # NIRF Reporting Classification of Five-Year Dual Degree Students at DAU

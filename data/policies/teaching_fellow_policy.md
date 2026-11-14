@@ -10,6 +10,7 @@ parent_page: "https://www.daiict.ac.in/policies"
 ref_no: "Dir/Policy/2025/006"
 document_date: "2025-11-03"
 status: "FULL TEXT — transcribed from scanned PDF (no text layer). Approved by Prof. (Dr.) G. Venkatesh (Director-SOT) and Prof. (Dr.) Tathagata Bandyopadhyay (Director General)."
+authorization: ["public"]
 ---
 
 # Teaching Fellow Policy

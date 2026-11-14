@@ -76,12 +76,13 @@ def test_default_budget_leaves_room_at_a_4096_window():
     assert mem.history_budget > mem.summary_max_tokens
 
 
-def test_summariser_context_length_error_does_not_reach_the_caller():
+def test_summariser_context_length_error_does_not_reach_the_caller(monkeypatch):
     """A context-length 400 from the digest call must degrade, never 500.
 
     _ask_with_memory runs this before generation and there is no FastAPI
     handler for RAGPipelineError, so anything escaping here becomes a 500.
     """
+    monkeypatch.setenv("AURA_UNIFIED_PLANNER", "false")
     mem = ConversationMemory()
     mem.model_context_tokens = 400
     mem.reserved_answer = mem.reserved_context = mem.reserved_system = 0
@@ -104,7 +105,7 @@ def test_summariser_context_length_error_does_not_reach_the_caller():
     assert len(result.history) >= mem.min_verbatim
 
 
-def test_summariser_prompt_is_clamped_to_the_context_window():
+def test_summariser_prompt_is_clamped_to_the_context_window(monkeypatch):
     """The digest request itself must fit, or it is a guaranteed 400.
 
     `older` is unbounded, so without a clamp a long fold sends a prompt larger
@@ -129,6 +130,7 @@ def test_summariser_prompt_is_clamped_to_the_context_window():
 
         return call(_Client())
 
+    monkeypatch.setenv("AURA_UNIFIED_PLANNER", "false")
     mem = ConversationMemory()
     mem.model_context_tokens = 2048
     mem._forced_summary_max = 200

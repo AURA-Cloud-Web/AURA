@@ -7,6 +7,7 @@ scraped_date: "2026-05-31"
 team: "Team E"
 source_type: PDF
 pdf_source: "https://www.daiict.ac.in/sites/default/files/other-files/IIRF-Ranking-appeared-uder-University-special-edition-of-Education-Post.pdf"
+authorization: ["superadmin"]
 ---
 
 # IIRF Ranking — University Special Edition, Education Post

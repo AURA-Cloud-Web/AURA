@@ -8,6 +8,7 @@ source_type: PDF
 pdf_name: "Course-Outline_Human-Experiences-through-Interaction -Design.pdf"
 parent_page: "https://www.daiict.ac.in/courses-through-aip-cep"
 note: "The correct live URL uses a single-encoded space (%20) before '-Design.pdf'. A double-encoded variant (%2520) also appears elsewhere in the KB and is broken — see courses_through_cep_aip.md fix."
+authorization: ["public"]
 ---
 
 # Workshop on "Human Experiences through Interaction Design"

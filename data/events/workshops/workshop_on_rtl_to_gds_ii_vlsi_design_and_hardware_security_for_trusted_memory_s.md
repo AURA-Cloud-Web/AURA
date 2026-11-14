@@ -5,6 +5,7 @@ category: "Events"
 scraped_by: "Dhruvam"
 scraped_date: "2026-06-01"
 team: "Team 2"
+authorization: ["public"]
 ---
 
 # Workshop on RTL to GDS-II: VLSI Design and Hardware Security for Trusted Memory Systems

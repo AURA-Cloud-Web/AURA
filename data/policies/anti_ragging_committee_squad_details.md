@@ -7,6 +7,7 @@ scraped_date: "2026-08-08"
 source_type: PDF
 pdf_name: "Anti-Ragging_Committee_Details_2026-27.pdf"
 superseded_url: "https://www.daiict.ac.in/sites/default/files/other-files/Anti-Ragging-Committee_2025-26-18082025.pdf"
+authorization: ["public"]
 ---
 
 # Students / ANTI-RAGGING Committees & Squad Details (2026-27)

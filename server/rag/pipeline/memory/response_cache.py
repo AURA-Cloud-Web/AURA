@@ -16,13 +16,16 @@ def _cache_version() -> str:
     change makes old answers unreachable, so a stale or wrong answer cannot
     outlive the data or prompt that produced it."""
     corpus = (os.getenv("AURA_CORPUS_VERSION") or "0").strip()
+    unified = os.getenv("AURA_UNIFIED_PLANNER", "false").lower() == "true"
     try:
-        from pipeline.generation.answer_generator import SYSTEM_PROMPT
-        prompt = hashlib.sha256(SYSTEM_PROMPT.encode()).hexdigest()[:8]
+        from pipeline.generation.answer_generator import SYSTEM_PROMPT, ENTITY_SCOPE_ADDENDUM
+        effective_prompt = SYSTEM_PROMPT + (ENTITY_SCOPE_ADDENDUM if unified else "")
+        prompt = hashlib.sha256(effective_prompt.encode()).hexdigest()[:8]
     except Exception:
         prompt = "noprompt"
     # Invalidate answers written before cache isolation and LangChain retrieval.
-    return f"context-free-v3-langchain-{corpus}-{prompt}"
+    route = "folder-v2" if unified else "legacy"
+    return f"context-free-v4-{route}-{corpus}-{prompt}"
 
 
 class ResponseCache:

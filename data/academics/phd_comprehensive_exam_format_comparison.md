@@ -7,6 +7,7 @@ source_documents:
   - "data/academics/14.Academic-Requirements_PhD_wef_2017-18_v2.md"
   - "data/academics/academic_policy_academic_requirements_ph_d_program_enggscience_wef_2024-25_as_of_july_2024.md"
   - "data/academics/academic_policy_requirements_ph_d_program_hss_and_design_wef_2024_25_as_of_july_2024.md"
+authorization: ["superadmin"]
 ---
 
 # PhD Comprehensive Examination Formats – Engineering PhD vs HSS PhD

@@ -1,0 +1,2923 @@
+{
+  "schema_version": 1,
+  "run_id": "f0b93de3d268",
+  "fixture_sha256": "09e26d15c8a33f69216eaf167e1f62f6e3877f61caab59e9dbbed3099b0f4803",
+  "configuration_signature": "f557709267de79a9963f68f33737a5fdd4ee1c37c18afc2911f48f184bee674d",
+  "inflight": null,
+  "complete": false,
+  "planned_chat_turns": 180,
+  "requested_chat_turns": 3,
+  "completed_chat_turns": 3,
+  "batch_completed_chat_turns": 3,
+  "batch_attempted_chat_turns": 3,
+  "budget_complete": true,
+  "pause_reason": "batch_limit",
+  "answer_accuracy": 0.3333333333333333,
+  "source_hit_rate": 0.6666666666666666,
+  "consistency": 0.0,
+  "scoring_note": "Offline lexical answer/number checks and source matching; no judge model. Public guest baseline only.",
+  "agreement_by_turn": {
+    "single-01:0": 0.0,
+    "single-02:0": 0.0,
+    "single-03:0": 0.0
+  },
+  "records": [
+    {
+      "group": "single-01",
+      "repeat": 0,
+      "turn": 0,
+      "execution_run_id": "43448070317",
+      "question": "What is the vision of Dhirubhai Ambani University?",
+      "answer": "The vision of Dhirubhai Ambani University is:\n\n* “All students will be physically educated, have motor skills to perform a variety of physical activities and pursue a healthy and active lifestyle in an increasingly changing world.” \n\n* “To help build a knowledge‑led society founded on intellectual competitiveness for global leadership.”\n\nData period: Academic Year 2025-2026; source fetched as of 2026-06-10.",
+      "quality": {
+        "correct": true,
+        "numbers_ok": true,
+        "f1": 0.377,
+        "abstained": false
+      },
+      "source_hit": false,
+      "summary_after": "",
+      "sources": [
+        {
+          "title": "Sports Complex",
+          "url": "https://www.daiict.ac.in/sports-complex",
+          "path": "data/infrastructure/sports_complex.md",
+          "start_line": 35,
+          "end_line": 37,
+          "cluster": "infrastructure"
+        },
+        {
+          "title": "Placement Brochure 2025-26",
+          "url": "https://www.daiict.ac.in/sites/default/files/other-files/Placement-Brochure_2025-26.pdf",
+          "path": "data/placements/placement_statistics_2025_26.md",
+          "start_line": 93,
+          "end_line": 95,
+          "cluster": "placements"
+        }
+      ],
+      "evidence": {
+        "retrieval_contexts": [
+          {
+            "context": "<context>\n<doc id=\"1\" title=\"Placement / Placement Cell / PLACEMENT BROCHURE 2025-26\" rule_year=\"2025-26\" section=\"Placement / Placement Cell / PLACEMENT BROCHURE 2025-26 &gt; Main Content\" program_name=\"[&#x27;B.Tech.&#x27;, &#x27;B.Tech. (ICT)&#x27;, &#x27;B.Tech. (MnC)&#x27;, &#x27;M.Tech.&#x27;, &#x27;Ph.D.&#x27;]\" category=\"placements\" url=\"https://www.daiict.ac.in/sites/default/files/other-files/Placement-Brochure_2025-26.pdf\" scraped_date=\"2026-05-31\" q=\"1\">\nShri Siddharth\nSwaminarayan\nProf. Bhaskar\nChaudhury\nCo-founder and CEO,\nUnify Apps\nDean - Faculty\nExecutive Registrar\nDean - Academic Programs\nDubai, UAE\nDhirubhai Ambani  University\nTechnology\n(ex-officio)\nDhirubhai Ambani University\n(ex-officio)\nDhirubhai Ambani University\nTechnology\n(ex-officio)\n3\n\nIt is my pleasure to welcome you to the Dhirubhai Ambani University (Formerly DA-IICT). \nRecognized as one of the premier technology institution’s in the country,  our legacy has its roots\nin our founder’s vision \"to help build a knowledge-led society founded on intellectual\ncompetitiveness for global leadership.” I am also happy to share that this year marks two\n</doc>\n\n<doc id=\"2\" title=\"Sports Complex\" rule_year=\"2026\" section=\"Sports Complex – Dhirubhai Ambani University (DAU) &gt; 1. Vision\" category=\"Infrastructure\" url=\"https://www.daiict.ac.in/sports-complex\" scraped_date=\"2026-06-10\" q=\"1\">\nH1: Sports Complex – Dhirubhai Ambani University (DAU)\nH2: 1. Vision\n\n> \"All students will be physically educated, have motor skills to perform a variety of physical activities and pursue a healthy and active lifestyle in an increasingly changing world.\"\n\nIn DAU sports and games are an important and unique part of the daily programme. Not only does it contribute to the overall goals of education, but also contributes to the development and maintenance of fitness, motor skills, social skills and health. The sports department of the institute has always endeavoured to fulfil the basic objectives of sports and games by providing the appropriate infrastructural facilities and the right kind of motivation to aspiring students.\n\n---\n</doc>\n\n<doc id=\"3\" title=\"Placement Brochure 2025-26\" rule_year=\"2025-26\" section=\"About Us\" program_name=\"[&#x27;B.Tech.&#x27;, &#x27;B.Tech. (ICT)&#x27;, &#x27;B.Tech. (MnC)&#x27;, &#x27;M.Sc. (Data Science)&#x27;, &#x27;M.Sc. (IT)&#x27;, &#x27;M.Tech.&#x27;, &#x27;M.Tech. (ICT)&#x27;, &#x27;Ph.D.&#x27;]\" category=\"Placement Cell\" url=\"https://www.daiict.ac.in/sites/default/files/other-files/Placement-Brochure_2025-26.pdf\" scraped_date=\"2026-06-10\" q=\"1\">\n* The university also boasts a dynamic global alumni network of over 8,000 members, many of whom are successful entrepreneurs, researchers, and leaders across government and private sectors. [cite: 1489]\n* [cite_start]Further fostering innovation and entrepreneurship, the Dhirubhai Ambani Centre for Entrepreneurship and Innovation provides a thriving ecosystem for startup growth. [cite: 1490]\n* [cite_start]Our commitment to global engagement is reflected in active academic collaborations with esteemed institutions, such as the University of Dayton (USA), University of Oregon (USA), Texas A&M University (USA), University of Hildesheim (Germany), Università degli Studi di Milano-Bicocca (Italy), and the NUS. [cite: 1491]\n* **Mission:** To become a first choice academic institute having high caliber students, a dynamic faculty, a sensitive administration, functioning within an atmosphere of innovative research, emphasizing academic cooperation and global collaboration. [cite: 1493] To nurture graduates to be civically engaged individuals, who recognize their responsibility and role in their communities and the world. [cite: 1494]\n* [cite_start]**Vision:** To help build a knowledge-led society founded on intellectual competitiveness for global leadership. [cite: 1496]\n</doc>\n\n<doc id=\"4\" title=\"From Good to Great: Transforming Potential into Leadership\" rule_year=\"2026\" section=\"Overview\" category=\"Announcements\" url=\"https://www.daiict.ac.in/news/6990\" scraped_date=\"2026-05-31\" q=\"1\">\nH1: Overview\n\nDhirubhai Ambani University remains steadfast in its commitment to fostering an institutional culture where administrative excellence and visionary leadership go hand in hand. On February 21, 2026, the university furthered this mission by hosting a transformative experiential workshop on ‘Strengthening Teams and Workplace Leadership’.\n</doc>\n</context>",
+            "sources": [
+              {
+                "title": "Placement / Placement Cell / PLACEMENT BROCHURE 2025-26",
+                "url": "https://www.daiict.ac.in/sites/default/files/other-files/Placement-Brochure_2025-26.pdf",
+                "path": "data/placements/daiict_ac_in_sites_default_files_other_files_placement_brochure_2025_26_pdf.md",
+                "start_line": 80,
+                "end_line": 171,
+                "cluster": "placements"
+              },
+              {
+                "title": "Sports Complex",
+                "url": "https://www.daiict.ac.in/sports-complex",
+                "path": "data/infrastructure/sports_complex.md",
+                "start_line": 35,
+                "end_line": 37,
+                "cluster": "infrastructure"
+              },
+              {
+                "title": "Placement Brochure 2025-26",
+                "url": "https://www.daiict.ac.in/sites/default/files/other-files/Placement-Brochure_2025-26.pdf",
+                "path": "data/placements/placement_statistics_2025_26.md",
+                "start_line": 93,
+                "end_line": 95,
+                "cluster": "placements"
+              },
+              {
+                "title": "From Good to Great: Transforming Potential into Leadership",
+                "url": "https://www.daiict.ac.in/news/6990",
+                "path": "data/events/from_good_to_great_transforming_potential_into_leadership.md",
+                "start_line": 11,
+                "end_line": 17,
+                "cluster": "events"
+              }
+            ],
+            "citation_map": {
+              "1": 0,
+              "2": 1,
+              "3": 2,
+              "4": 3
+            },
+            "included_chunk_ids": [
+              "b7edbf3b-7059-5c72-afa4-5da491520d11",
+              "2a14c1cb-3b21-5731-965f-f741e91650c0",
+              "c188b724-bb97-5f41-81ac-d8e0230fee4f",
+              "45f0b657-6e9d-5839-b7e7-02e6816b2c33"
+            ]
+          }
+        ],
+        "retrieval_stages": [
+          {
+            "candidates": {
+              "queries": [
+                {
+                  "lexical": [
+                    {
+                      "id": "2a14c1cb-3b21-5731-965f-f741e91650c0",
+                      "rank": 1,
+                      "score": 1.0
+                    },
+                    {
+                      "id": "38c76aaa-534a-577d-afd0-28fedfba95fa",
+                      "rank": 2,
+                      "score": 0.9911803029577103
+                    },
+                    {
+                      "id": "b7edbf3b-7059-5c72-afa4-5da491520d11",
+                      "rank": 3,
+                      "score": 0.8975921811383442
+                    },
+                    {
+                      "id": "8e9e3114-2c04-54a8-9cd5-c9d85a63cc58",
+                      "rank": 4,
+                      "score": 0.8492256716744276
+                    },
+                    {
+                      "id": "90511285-23d7-5104-a8b1-b05962cb6f4d",
+                      "rank": 5,
+                      "score": 0.8428412844191284
+                    },
+                    {
+                      "id": "465c9509-507f-5c12-af0c-8e94def57cdd",
+                      "rank": 6,
+                      "score": 0.8413419885306105
+                    },
+                    {
+                      "id": "a580b38d-91c7-512b-b9ea-210ae58d7b6e",
+                      "rank": 7,
+                      "score": 0.8394757148646318
+                    },
+                    {
+                      "id": "64cf3d1f-bc87-52c3-85b7-a3b9fe8eea36",
+                      "rank": 8,
+                      "score": 0.8380615156176063
+                    },
+                    {
+                      "id": "3792bffe-6489-5b05-9119-99bb1480cdf9",
+                      "rank": 9,
+                      "score": 0.8371242184946182
+                    },
+                    {
+                      "id": "3138d3fe-1864-54c1-a2eb-69ec74cbc2bf",
+                      "rank": 10,
+                      "score": 0.832835857833987
+                    },
+                    {
+                      "id": "121b0e0f-3798-5201-b5fd-3a740805cf69",
+                      "rank": 11,
+                      "score": 0.8165656307426369
+                    },
+                    {
+                      "id": "d43df4ce-dcc4-591d-8e24-07333437fdcd",
+                      "rank": 12,
+                      "score": 0.8156789475693051
+                    },
+                    {
+                      "id": "c1f748e5-30cd-50fd-9de5-05d15db5871b",
+                      "rank": 13,
+                      "score": 0.8140882001859284
+                    },
+                    {
+                      "id": "8dfe9ac4-b555-5b27-b37f-5de712948546",
+                      "rank": 14,
+                      "score": 0.812331165066622
+                    },
+                    {
+                      "id": "6d867935-e6c0-5bc2-9d9d-a2229f2a3071",
+                      "rank": 15,
+                      "score": 0.812331165066622
+                    },
+                    {
+                      "id": "98340a2f-80a9-5613-bfc2-e02c0f770199",
+                      "rank": 16,
+                      "score": 0.8107173540723671
+                    },
+                    {
+                      "id": "4c2c0113-550d-5694-a693-8ef091a39ab5",
+                      "rank": 17,
+                      "score": 0.8105846202309757
+                    },
+                    {
+                      "id": "0a0991c9-1e5d-5fe5-a583-7899d5c2cdbb",
+                      "rank": 18,
+                      "score": 0.807122610244527
+                    },
+                    {
+                      "id": "635252a3-1f90-5d54-adf7-d50e8d58e625",
+                      "rank": 19,
+                      "score": 0.807122610244527
+                    },
+                    {
+                      "id": "b75d7261-20f1-5e1d-966d-833d5f106e72",
+                      "rank": 20,
+                      "score": 0.8054069526200193
+                    },
+                    {
+                      "id": "c7bb326a-3052-5488-b068-1c61e63c48d9",
+                      "rank": 21,
+                      "score": 0.8054069526200193
+                    },
+                    {
+                      "id": "c6219066-aefd-519c-9032-b3c45d8cd629",
+                      "rank": 22,
+                      "score": 0.8054069526200193
+                    },
+                    {
+                      "id": "00f50fa2-b185-5d36-ae35-5cfb3a3f534d",
+                      "rank": 23,
+                      "score": 0.8038984829276449
+                    },
+                    {
+                      "id": "0860c5a7-0e54-58a0-b765-fde98b920d7e",
+                      "rank": 24,
+                      "score": 0.8032266342248356
+                    },
+                    {
+                      "id": "2bc9d4af-7c11-5845-8b3f-ffc54bc3ef78",
+                      "rank": 25,
+                      "score": 0.8032266342248356
+                    },
+                    {
+                      "id": "de0bd6b6-2539-5a1e-a1ad-d229bb72e14b",
+                      "rank": 26,
+                      "score": 0.800320239830509
+                    },
+                    {
+                      "id": "5fe74f12-7ce4-5fae-96da-9c7d296298fb",
+                      "rank": 27,
+                      "score": 0.7986444487654881
+                    },
+                    {
+                      "id": "74aa5fb4-75d6-55dd-93b1-7701aa3f6ab1",
+                      "rank": 28,
+                      "score": 0.7986444487654881
+                    },
+                    {
+                      "id": "84fb6ce5-e70a-5695-ba4a-1bb6d87088ac",
+                      "rank": 29,
+                      "score": 0.797215062382564
+                    },
+                    {
+                      "id": "3f0c76ea-814a-5359-88e6-5a082f7b5e6c",
+                      "rank": 30,
+                      "score": 0.7969783970958042
+                    }
+                  ],
+                  "dense": [
+                    {
+                      "id": "9f02098a-040c-58e4-8483-31fbe88e8034",
+                      "rank": 1,
+                      "score": 0.59581393
+                    },
+                    {
+                      "id": "64eea10c-fcf3-59d0-ac85-f0b943d6eb84",
+                      "rank": 2,
+                      "score": 0.565722704
+                    },
+                    {
+                      "id": "45f0b657-6e9d-5839-b7e7-02e6816b2c33",
+                      "rank": 3,
+                      "score": 0.553806067
+                    },
+                    {
+                      "id": "bc1de714-c1d3-5d01-b058-a59ed38e3764",
+                      "rank": 4,
+                      "score": 0.551444888
+                    },
+                    {
+                      "id": "9c0372d5-c5a1-50ed-b8cf-d323fba4301d",
+                      "rank": 5,
+                      "score": 0.548371792
+                    },
+                    {
+                      "id": "cf89a63d-07df-5825-b929-a882ba4c9e82",
+                      "rank": 6,
+                      "score": 0.544611573
+                    },
+                    {
+                      "id": "5cc4873f-04fe-5097-b393-2bc4b7e9235b",
+                      "rank": 7,
+                      "score": 0.541636705
+                    },
+                    {
+                      "id": "f5636966-0946-5a16-83ba-5851d661b9ed",
+                      "rank": 8,
+                      "score": 0.54008162
+                    },
+                    {
+                      "id": "0fbd10a2-20d8-53ff-a4ca-ff9aa8adf6b2",
+                      "rank": 9,
+                      "score": 0.5375247
+                    },
+                    {
+                      "id": "c9d9f4a7-3ede-56e7-8436-f3b17ea99910",
+                      "rank": 10,
+                      "score": 0.53743875
+                    },
+                    {
+                      "id": "c188b724-bb97-5f41-81ac-d8e0230fee4f",
+                      "rank": 11,
+                      "score": 0.537347794
+                    },
+                    {
+                      "id": "658624c7-81e0-5c38-9d20-70824923dec8",
+                      "rank": 12,
+                      "score": 0.536196709
+                    },
+                    {
+                      "id": "dab1d392-52ff-5bc1-98df-a6990dc05e6d",
+                      "rank": 13,
+                      "score": 0.534965158
+                    },
+                    {
+                      "id": "80ce2e36-14e7-5cce-adec-a1832d850b18",
+                      "rank": 14,
+                      "score": 0.531852961
+                    },
+                    {
+                      "id": "df613cfe-5c45-592e-a77a-01a6565c2b98",
+                      "rank": 15,
+                      "score": 0.528943777
+                    },
+                    {
+                      "id": "e798925f-c16d-5b2a-800e-2cb441e3dbea",
+                      "rank": 16,
+                      "score": 0.528692782
+                    },
+                    {
+                      "id": "b7edbf3b-7059-5c72-afa4-5da491520d11",
+                      "rank": 17,
+                      "score": 0.528156877
+                    },
+                    {
+                      "id": "7da0ec3e-7e7c-5496-b9b0-75f3f68a6c67",
+                      "rank": 18,
+                      "score": 0.525054
+                    },
+                    {
+                      "id": "121b0e0f-3798-5201-b5fd-3a740805cf69",
+                      "rank": 19,
+                      "score": 0.523186922
+                    },
+                    {
+                      "id": "2a14c1cb-3b21-5731-965f-f741e91650c0",
+                      "rank": 20,
+                      "score": 0.51666832
+                    },
+                    {
+                      "id": "38c76aaa-534a-577d-afd0-28fedfba95fa",
+                      "rank": 21,
+                      "score": 0.51666832
+                    },
+                    {
+                      "id": "68e1aaa9-4b70-5e28-874f-0dbe9803927b",
+                      "rank": 22,
+                      "score": 0.516088367
+                    },
+                    {
+                      "id": "3d28eb3e-5e2a-598a-a978-841110d09c1f",
+                      "rank": 23,
+                      "score": 0.514681518
+                    },
+                    {
+                      "id": "693e64a8-5f6e-50f0-a9b8-013d648aa41f",
+                      "rank": 24,
+                      "score": 0.513799846
+                    },
+                    {
+                      "id": "8e9e3114-2c04-54a8-9cd5-c9d85a63cc58",
+                      "rank": 25,
+                      "score": 0.507862687
+                    },
+                    {
+                      "id": "350afd0f-63dd-573d-9d86-52d6ae54c276",
+                      "rank": 26,
+                      "score": 0.50664109
+                    },
+                    {
+                      "id": "783eaf83-070b-5019-a8d1-4bdd5e75634d",
+                      "rank": 27,
+                      "score": 0.506006956
+                    },
+                    {
+                      "id": "3792bffe-6489-5b05-9119-99bb1480cdf9",
+                      "rank": 28,
+                      "score": 0.504736066
+                    },
+                    {
+                      "id": "ad9d2441-52fb-5779-8838-4a8d918918cc",
+                      "rank": 29,
+                      "score": 0.501659513
+                    },
+                    {
+                      "id": "136934fd-e290-5a42-a75f-30c8645e694b",
+                      "rank": 30,
+                      "score": 0.50113225
+                    },
+                    {
+                      "id": "1987794d-5990-51b2-acdf-b3ece243f906",
+                      "rank": 31,
+                      "score": 0.499970406
+                    },
+                    {
+                      "id": "6a402de8-b038-5621-9a05-efb931136145",
+                      "rank": 32,
+                      "score": 0.498820722
+                    },
+                    {
+                      "id": "c85108e6-fd5d-5b8b-a5dd-1eea99909922",
+                      "rank": 33,
+                      "score": 0.496524662
+                    },
+                    {
+                      "id": "02d52c75-f730-5b91-baab-836491f47156",
+                      "rank": 34,
+                      "score": 0.495656461
+                    },
+                    {
+                      "id": "90511285-23d7-5104-a8b1-b05962cb6f4d",
+                      "rank": 35,
+                      "score": 0.493595302
+                    },
+                    {
+                      "id": "b4c0aa26-6b14-5e5a-b210-174af350cc6d",
+                      "rank": 36,
+                      "score": 0.492478251
+                    },
+                    {
+                      "id": "84fb6ce5-e70a-5695-ba4a-1bb6d87088ac",
+                      "rank": 37,
+                      "score": 0.487940371
+                    },
+                    {
+                      "id": "38be2995-4f31-5005-b69d-344b6fc3b3e6",
+                      "rank": 38,
+                      "score": 0.487442106
+                    },
+                    {
+                      "id": "82fcb732-89ee-532f-a53b-3e2cd12bcd25",
+                      "rank": 39,
+                      "score": 0.487223476
+                    },
+                    {
+                      "id": "8df3a7a6-8d2e-52de-8ed7-3645aaf424d5",
+                      "rank": 40,
+                      "score": 0.486163467
+                    },
+                    {
+                      "id": "cdf3b746-f8fa-530e-b54d-5b3fd82ea5c9",
+                      "rank": 41,
+                      "score": 0.48537457
+                    },
+                    {
+                      "id": "a580b38d-91c7-512b-b9ea-210ae58d7b6e",
+                      "rank": 42,
+                      "score": 0.484638244
+                    },
+                    {
+                      "id": "4107cde4-fc4d-594a-a23c-d731979ac4cf",
+                      "rank": 43,
+                      "score": 0.484294742
+                    },
+                    {
+                      "id": "73eab91f-138e-5f4f-979a-fcc00ddbd310",
+                      "rank": 44,
+                      "score": 0.483417392
+                    },
+                    {
+                      "id": "ace15801-2382-5b98-bf26-6413a0b46649",
+                      "rank": 45,
+                      "score": 0.482633919
+                    },
+                    {
+                      "id": "d1e85c34-69b7-5471-9387-85c99d699c1f",
+                      "rank": 46,
+                      "score": 0.482083321
+                    },
+                    {
+                      "id": "5fa9b491-b55b-57e2-b390-b5c7b50cb334",
+                      "rank": 47,
+                      "score": 0.481396884
+                    },
+                    {
+                      "id": "f6dfba8d-c4cd-5146-9569-c1e4a8ff321c",
+                      "rank": 48,
+                      "score": 0.480979443
+                    },
+                    {
+                      "id": "6ed5a0b8-507e-56aa-ab60-c5b96802796c",
+                      "rank": 49,
+                      "score": 0.478464603
+                    },
+                    {
+                      "id": "b80b0b71-e008-5c9a-b6f3-88be1225cf1b",
+                      "rank": 50,
+                      "score": 0.477948189
+                    }
+                  ],
+                  "entity": [],
+                  "fused": [
+                    {
+                      "id": "2a14c1cb-3b21-5731-965f-f741e91650c0",
+                      "rank": 1,
+                      "score": 1.0,
+                      "multi_query_score": 0.02889344262295082
+                    },
+                    {
+                      "id": "b7edbf3b-7059-5c72-afa4-5da491520d11",
+                      "rank": 2,
+                      "score": 0.8975921811383442,
+                      "multi_query_score": 0.02886002886002886
+                    },
+                    {
+                      "id": "38c76aaa-534a-577d-afd0-28fedfba95fa",
+                      "rank": 3,
+                      "score": 0.9911803029577103,
+                      "multi_query_score": 0.028474711270410194
+                    },
+                    {
+                      "id": "8e9e3114-2c04-54a8-9cd5-c9d85a63cc58",
+                      "rank": 4,
+                      "score": 0.8492256716744276,
+                      "multi_query_score": 0.02738970588235294
+                    },
+                    {
+                      "id": "121b0e0f-3798-5201-b5fd-3a740805cf69",
+                      "rank": 5,
+                      "score": 0.8165656307426369,
+                      "multi_query_score": 0.026742734890354787
+                    },
+                    {
+                      "id": "90511285-23d7-5104-a8b1-b05962cb6f4d",
+                      "rank": 6,
+                      "score": 0.8428412844191284,
+                      "multi_query_score": 0.025910931174089068
+                    },
+                    {
+                      "id": "3792bffe-6489-5b05-9119-99bb1480cdf9",
+                      "rank": 7,
+                      "score": 0.8371242184946182,
+                      "multi_query_score": 0.025856389986824768
+                    },
+                    {
+                      "id": "a580b38d-91c7-512b-b9ea-210ae58d7b6e",
+                      "rank": 8,
+                      "score": 0.8394757148646318,
+                      "multi_query_score": 0.02472929470295581
+                    },
+                    {
+                      "id": "84fb6ce5-e70a-5695-ba4a-1bb6d87088ac",
+                      "rank": 9,
+                      "score": 0.797215062382564,
+                      "multi_query_score": 0.021545233406695237
+                    },
+                    {
+                      "id": "bc1de714-c1d3-5d01-b058-a59ed38e3764",
+                      "rank": 10,
+                      "score": 0.551444888,
+                      "multi_query_score": 0.02109375
+                    },
+                    {
+                      "id": "465c9509-507f-5c12-af0c-8e94def57cdd",
+                      "rank": 11,
+                      "score": 0.8413419885306105,
+                      "multi_query_score": 0.020454545454545458
+                    },
+                    {
+                      "id": "5cc4873f-04fe-5097-b393-2bc4b7e9235b",
+                      "rank": 12,
+                      "score": 0.541636705,
+                      "multi_query_score": 0.020149253731343283
+                    },
+                    {
+                      "id": "9f02098a-040c-58e4-8483-31fbe88e8034",
+                      "rank": 13,
+                      "score": 0.59581393,
+                      "multi_query_score": 0.01639344262295082
+                    },
+                    {
+                      "id": "64eea10c-fcf3-59d0-ac85-f0b943d6eb84",
+                      "rank": 14,
+                      "score": 0.565722704,
+                      "multi_query_score": 0.016129032258064516
+                    },
+                    {
+                      "id": "45f0b657-6e9d-5839-b7e7-02e6816b2c33",
+                      "rank": 15,
+                      "score": 0.553806067,
+                      "multi_query_score": 0.015873015873015872
+                    },
+                    {
+                      "id": "9c0372d5-c5a1-50ed-b8cf-d323fba4301d",
+                      "rank": 16,
+                      "score": 0.548371792,
+                      "multi_query_score": 0.015384615384615385
+                    },
+                    {
+                      "id": "cf89a63d-07df-5825-b929-a882ba4c9e82",
+                      "rank": 17,
+                      "score": 0.544611573,
+                      "multi_query_score": 0.015151515151515152
+                    },
+                    {
+                      "id": "64cf3d1f-bc87-52c3-85b7-a3b9fe8eea36",
+                      "rank": 18,
+                      "score": 0.8380615156176063,
+                      "multi_query_score": 0.014705882352941176
+                    },
+                    {
+                      "id": "f5636966-0946-5a16-83ba-5851d661b9ed",
+                      "rank": 19,
+                      "score": 0.54008162,
+                      "multi_query_score": 0.014705882352941176
+                    },
+                    {
+                      "id": "0fbd10a2-20d8-53ff-a4ca-ff9aa8adf6b2",
+                      "rank": 20,
+                      "score": 0.5375247,
+                      "multi_query_score": 0.014492753623188406
+                    },
+                    {
+                      "id": "3138d3fe-1864-54c1-a2eb-69ec74cbc2bf",
+                      "rank": 21,
+                      "score": 0.832835857833987,
+                      "multi_query_score": 0.014285714285714285
+                    },
+                    {
+                      "id": "c9d9f4a7-3ede-56e7-8436-f3b17ea99910",
+                      "rank": 22,
+                      "score": 0.53743875,
+                      "multi_query_score": 0.014285714285714285
+                    },
+                    {
+                      "id": "c188b724-bb97-5f41-81ac-d8e0230fee4f",
+                      "rank": 23,
+                      "score": 0.537347794,
+                      "multi_query_score": 0.014084507042253521
+                    },
+                    {
+                      "id": "b4c0aa26-6b14-5e5a-b210-174af350cc6d",
+                      "rank": 24,
+                      "score": 0.492478251,
+                      "multi_query_score": 0.0140625
+                    },
+                    {
+                      "id": "d43df4ce-dcc4-591d-8e24-07333437fdcd",
+                      "rank": 25,
+                      "score": 0.8156789475693051,
+                      "multi_query_score": 0.013888888888888888
+                    },
+                    {
+                      "id": "658624c7-81e0-5c38-9d20-70824923dec8",
+                      "rank": 26,
+                      "score": 0.536196709,
+                      "multi_query_score": 0.013888888888888888
+                    },
+                    {
+                      "id": "c1f748e5-30cd-50fd-9de5-05d15db5871b",
+                      "rank": 27,
+                      "score": 0.8140882001859284,
+                      "multi_query_score": 0.0136986301369863
+                    },
+                    {
+                      "id": "dab1d392-52ff-5bc1-98df-a6990dc05e6d",
+                      "rank": 28,
+                      "score": 0.534965158,
+                      "multi_query_score": 0.0136986301369863
+                    },
+                    {
+                      "id": "8dfe9ac4-b555-5b27-b37f-5de712948546",
+                      "rank": 29,
+                      "score": 0.812331165066622,
+                      "multi_query_score": 0.013513513513513514
+                    },
+                    {
+                      "id": "80ce2e36-14e7-5cce-adec-a1832d850b18",
+                      "rank": 30,
+                      "score": 0.531852961,
+                      "multi_query_score": 0.013513513513513514
+                    }
+                  ]
+                }
+              ],
+              "reranked": [
+                {
+                  "id": "b7edbf3b-7059-5c72-afa4-5da491520d11",
+                  "rank": 1,
+                  "score": 0.8975921811383442,
+                  "multi_query_score": 0.02886002886002886,
+                  "relevance_score": 0.9972638
+                },
+                {
+                  "id": "2a14c1cb-3b21-5731-965f-f741e91650c0",
+                  "rank": 2,
+                  "score": 1.0,
+                  "multi_query_score": 0.02889344262295082,
+                  "relevance_score": 0.99683964
+                },
+                {
+                  "id": "c188b724-bb97-5f41-81ac-d8e0230fee4f",
+                  "rank": 3,
+                  "score": 0.537347794,
+                  "multi_query_score": 0.014084507042253521,
+                  "relevance_score": 0.9955662
+                },
+                {
+                  "id": "45f0b657-6e9d-5839-b7e7-02e6816b2c33",
+                  "rank": 4,
+                  "score": 0.553806067,
+                  "multi_query_score": 0.015873015873015872,
+                  "relevance_score": 0.99343574
+                },
+                {
+                  "id": "9c0372d5-c5a1-50ed-b8cf-d323fba4301d",
+                  "rank": 5,
+                  "score": 0.548371792,
+                  "multi_query_score": 0.015384615384615385,
+                  "relevance_score": 0.99083894
+                },
+                {
+                  "id": "0fbd10a2-20d8-53ff-a4ca-ff9aa8adf6b2",
+                  "rank": 6,
+                  "score": 0.5375247,
+                  "multi_query_score": 0.014492753623188406,
+                  "relevance_score": 0.9856076
+                },
+                {
+                  "id": "cf89a63d-07df-5825-b929-a882ba4c9e82",
+                  "rank": 7,
+                  "score": 0.544611573,
+                  "multi_query_score": 0.015151515151515152,
+                  "relevance_score": 0.96405166
+                },
+                {
+                  "id": "9f02098a-040c-58e4-8483-31fbe88e8034",
+                  "rank": 8,
+                  "score": 0.59581393,
+                  "multi_query_score": 0.01639344262295082,
+                  "relevance_score": 0.95998776
+                },
+                {
+                  "id": "f5636966-0946-5a16-83ba-5851d661b9ed",
+                  "rank": 9,
+                  "score": 0.54008162,
+                  "multi_query_score": 0.014705882352941176,
+                  "relevance_score": 0.9353465
+                },
+                {
+                  "id": "80ce2e36-14e7-5cce-adec-a1832d850b18",
+                  "rank": 10,
+                  "score": 0.531852961,
+                  "multi_query_score": 0.013513513513513514,
+                  "relevance_score": 0.9265699
+                },
+                {
+                  "id": "bc1de714-c1d3-5d01-b058-a59ed38e3764",
+                  "rank": 11,
+                  "score": 0.551444888,
+                  "multi_query_score": 0.02109375,
+                  "relevance_score": 0.9240048
+                },
+                {
+                  "id": "658624c7-81e0-5c38-9d20-70824923dec8",
+                  "rank": 12,
+                  "score": 0.536196709,
+                  "multi_query_score": 0.013888888888888888,
+                  "relevance_score": 0.8891444
+                },
+                {
+                  "id": "64eea10c-fcf3-59d0-ac85-f0b943d6eb84",
+                  "rank": 13,
+                  "score": 0.565722704,
+                  "multi_query_score": 0.016129032258064516,
+                  "relevance_score": 0.88759494
+                },
+                {
+                  "id": "5cc4873f-04fe-5097-b393-2bc4b7e9235b",
+                  "rank": 14,
+                  "score": 0.541636705,
+                  "multi_query_score": 0.020149253731343283,
+                  "relevance_score": 0.6176856
+                },
+                {
+                  "id": "dab1d392-52ff-5bc1-98df-a6990dc05e6d",
+                  "rank": 15,
+                  "score": 0.534965158,
+                  "multi_query_score": 0.0136986301369863,
+                  "relevance_score": 0.33144426
+                },
+                {
+                  "id": "465c9509-507f-5c12-af0c-8e94def57cdd",
+                  "rank": 16,
+                  "score": 0.8413419885306105,
+                  "multi_query_score": 0.020454545454545458,
+                  "relevance_score": 0.2109288
+                },
+                {
+                  "id": "121b0e0f-3798-5201-b5fd-3a740805cf69",
+                  "rank": 17,
+                  "score": 0.8165656307426369,
+                  "multi_query_score": 0.026742734890354787,
+                  "relevance_score": 0.19852993
+                },
+                {
+                  "id": "8e9e3114-2c04-54a8-9cd5-c9d85a63cc58",
+                  "rank": 18,
+                  "score": 0.8492256716744276,
+                  "multi_query_score": 0.02738970588235294,
+                  "relevance_score": 0.17161581
+                },
+                {
+                  "id": "a580b38d-91c7-512b-b9ea-210ae58d7b6e",
+                  "rank": 19,
+                  "score": 0.8394757148646318,
+                  "multi_query_score": 0.02472929470295581,
+                  "relevance_score": 0.14608724
+                },
+                {
+                  "id": "3138d3fe-1864-54c1-a2eb-69ec74cbc2bf",
+                  "rank": 20,
+                  "score": 0.832835857833987,
+                  "multi_query_score": 0.014285714285714285,
+                  "relevance_score": 0.13477592
+                },
+                {
+                  "id": "3792bffe-6489-5b05-9119-99bb1480cdf9",
+                  "rank": 21,
+                  "score": 0.8371242184946182,
+                  "multi_query_score": 0.025856389986824768,
+                  "relevance_score": 0.11899801
+                },
+                {
+                  "id": "b4c0aa26-6b14-5e5a-b210-174af350cc6d",
+                  "rank": 22,
+                  "score": 0.492478251,
+                  "multi_query_score": 0.0140625,
+                  "relevance_score": 0.10875559
+                },
+                {
+                  "id": "c9d9f4a7-3ede-56e7-8436-f3b17ea99910",
+                  "rank": 23,
+                  "score": 0.53743875,
+                  "multi_query_score": 0.014285714285714285,
+                  "relevance_score": 0.08834723
+                },
+                {
+                  "id": "64cf3d1f-bc87-52c3-85b7-a3b9fe8eea36",
+                  "rank": 24,
+                  "score": 0.8380615156176063,
+                  "multi_query_score": 0.014705882352941176,
+                  "relevance_score": 0.08632348
+                },
+                {
+                  "id": "d43df4ce-dcc4-591d-8e24-07333437fdcd",
+                  "rank": 25,
+                  "score": 0.8156789475693051,
+                  "multi_query_score": 0.013888888888888888,
+                  "relevance_score": 0.07382971
+                },
+                {
+                  "id": "90511285-23d7-5104-a8b1-b05962cb6f4d",
+                  "rank": 26,
+                  "score": 0.8428412844191284,
+                  "multi_query_score": 0.025910931174089068,
+                  "relevance_score": 0.026105914
+                },
+                {
+                  "id": "c1f748e5-30cd-50fd-9de5-05d15db5871b",
+                  "rank": 27,
+                  "score": 0.8140882001859284,
+                  "multi_query_score": 0.0136986301369863,
+                  "relevance_score": 0.017309096
+                },
+                {
+                  "id": "8dfe9ac4-b555-5b27-b37f-5de712948546",
+                  "rank": 28,
+                  "score": 0.812331165066622,
+                  "multi_query_score": 0.013513513513513514,
+                  "relevance_score": 0.016593177
+                },
+                {
+                  "id": "84fb6ce5-e70a-5695-ba4a-1bb6d87088ac",
+                  "rank": 29,
+                  "score": 0.797215062382564,
+                  "multi_query_score": 0.021545233406695237,
+                  "relevance_score": 0.016403032
+                }
+              ],
+              "selected": [
+                {
+                  "id": "b7edbf3b-7059-5c72-afa4-5da491520d11",
+                  "rank": 1,
+                  "score": 0.8975921811383442,
+                  "multi_query_score": 0.02886002886002886,
+                  "relevance_score": 0.9972638
+                },
+                {
+                  "id": "2a14c1cb-3b21-5731-965f-f741e91650c0",
+                  "rank": 2,
+                  "score": 1.0,
+                  "multi_query_score": 0.02889344262295082,
+                  "relevance_score": 0.99683964
+                },
+                {
+                  "id": "c188b724-bb97-5f41-81ac-d8e0230fee4f",
+                  "rank": 3,
+                  "score": 0.537347794,
+                  "multi_query_score": 0.014084507042253521,
+                  "relevance_score": 0.9955662
+                },
+                {
+                  "id": "45f0b657-6e9d-5839-b7e7-02e6816b2c33",
+                  "rank": 4,
+                  "score": 0.553806067,
+                  "multi_query_score": 0.015873015873015872,
+                  "relevance_score": 0.99343574
+                }
+              ]
+            },
+            "degraded": [],
+            "abstention_reason": null
+          }
+        ],
+        "generation_contexts": [
+          {
+            "query": "What is the vision of Dhirubhai Ambani University?",
+            "context": "<context>\n<doc id=\"1\" title=\"Placement / Placement Cell / PLACEMENT BROCHURE 2025-26\" rule_year=\"2025-26\" section=\"Placement / Placement Cell / PLACEMENT BROCHURE 2025-26 &gt; Main Content\" program_name=\"[&#x27;B.Tech.&#x27;, &#x27;B.Tech. (ICT)&#x27;, &#x27;B.Tech. (MnC)&#x27;, &#x27;M.Tech.&#x27;, &#x27;Ph.D.&#x27;]\" category=\"placements\" url=\"https://www.daiict.ac.in/sites/default/files/other-files/Placement-Brochure_2025-26.pdf\" scraped_date=\"2026-05-31\" q=\"1\">\nShri Siddharth\nSwaminarayan\nProf. Bhaskar\nChaudhury\nCo-founder and CEO,\nUnify Apps\nDean - Faculty\nExecutive Registrar\nDean - Academic Programs\nDubai, UAE\nDhirubhai Ambani  University\nTechnology\n(ex-officio)\nDhirubhai Ambani University\n(ex-officio)\nDhirubhai Ambani University\nTechnology\n(ex-officio)\n3\n\nIt is my pleasure to welcome you to the Dhirubhai Ambani University (Formerly DA-IICT). \nRecognized as one of the premier technology institution’s in the country,  our legacy has its roots\nin our founder’s vision \"to help build a knowledge-led society founded on intellectual\ncompetitiveness for global leadership.” I am also happy to share that this year marks two\n</doc>\n\n<doc id=\"2\" title=\"Sports Complex\" rule_year=\"2026\" section=\"Sports Complex – Dhirubhai Ambani University (DAU) &gt; 1. Vision\" category=\"Infrastructure\" url=\"https://www.daiict.ac.in/sports-complex\" scraped_date=\"2026-06-10\" q=\"1\">\nH1: Sports Complex – Dhirubhai Ambani University (DAU)\nH2: 1. Vision\n\n> \"All students will be physically educated, have motor skills to perform a variety of physical activities and pursue a healthy and active lifestyle in an increasingly changing world.\"\n\nIn DAU sports and games are an important and unique part of the daily programme. Not only does it contribute to the overall goals of education, but also contributes to the development and maintenance of fitness, motor skills, social skills and health. The sports department of the institute has always endeavoured to fulfil the basic objectives of sports and games by providing the appropriate infrastructural facilities and the right kind of motivation to aspiring students.\n\n---\n</doc>\n\n<doc id=\"3\" title=\"Placement Brochure 2025-26\" rule_year=\"2025-26\" section=\"About Us\" program_name=\"[&#x27;B.Tech.&#x27;, &#x27;B.Tech. (ICT)&#x27;, &#x27;B.Tech. (MnC)&#x27;, &#x27;M.Sc. (Data Science)&#x27;, &#x27;M.Sc. (IT)&#x27;, &#x27;M.Tech.&#x27;, &#x27;M.Tech. (ICT)&#x27;, &#x27;Ph.D.&#x27;]\" category=\"Placement Cell\" url=\"https://www.daiict.ac.in/sites/default/files/other-files/Placement-Brochure_2025-26.pdf\" scraped_date=\"2026-06-10\" q=\"1\">\n* The university also boasts a dynamic global alumni network of over 8,000 members, many of whom are successful entrepreneurs, researchers, and leaders across government and private sectors. [cite: 1489]\n* [cite_start]Further fostering innovation and entrepreneurship, the Dhirubhai Ambani Centre for Entrepreneurship and Innovation provides a thriving ecosystem for startup growth. [cite: 1490]\n* [cite_start]Our commitment to global engagement is reflected in active academic collaborations with esteemed institutions, such as the University of Dayton (USA), University of Oregon (USA), Texas A&M University (USA), University of Hildesheim (Germany), Università degli Studi di Milano-Bicocca (Italy), and the NUS. [cite: 1491]\n* **Mission:** To become a first choice academic institute having high caliber students, a dynamic faculty, a sensitive administration, functioning within an atmosphere of innovative research, emphasizing academic cooperation and global collaboration. [cite: 1493] To nurture graduates to be civically engaged individuals, who recognize their responsibility and role in their communities and the world. [cite: 1494]\n* [cite_start]**Vision:** To help build a knowledge-led society founded on intellectual competitiveness for global leadership. [cite: 1496]\n</doc>\n\n<doc id=\"4\" title=\"From Good to Great: Transforming Potential into Leadership\" rule_year=\"2026\" section=\"Overview\" category=\"Announcements\" url=\"https://www.daiict.ac.in/news/6990\" scraped_date=\"2026-05-31\" q=\"1\">\nH1: Overview\n\nDhirubhai Ambani University remains steadfast in its commitment to fostering an institutional culture where administrative excellence and visionary leadership go hand in hand. On February 21, 2026, the university furthered this mission by hosting a transformative experiential workshop on ‘Strengthening Teams and Workplace Leadership’.\n</doc>\n</context>"
+          }
+        ],
+        "provider_calls": [
+          {
+            "provider": "groq",
+            "model": "openai/gpt-oss-120b",
+            "reserved_tokens": 2285,
+            "status": 200,
+            "usage": {
+              "prompt_tokens": 653,
+              "completion_tokens": 90,
+              "total_tokens": 743
+            },
+            "elapsed_seconds": 0.492
+          },
+          {
+            "provider": "groq",
+            "model": "openai/gpt-oss-120b",
+            "reserved_tokens": 4205,
+            "status": 200,
+            "usage": {
+              "prompt_tokens": 2164,
+              "completion_tokens": 104,
+              "total_tokens": 2268
+            },
+            "elapsed_seconds": 57.638
+          }
+        ],
+        "pacing": {
+          "reserved_tokens_total": 6490,
+          "batch_reservation_limit": 40000,
+          "normal_window_reservation_target": 6000,
+          "single_request_reservation_limit": 7500,
+          "note": "Conservative reservation heuristic, not billed tokens"
+        }
+      }
+    },
+    {
+      "group": "single-02",
+      "repeat": 0,
+      "turn": 0,
+      "execution_run_id": "43448070317",
+      "question": "How large is the DA-IICT campus in acres?",
+      "answer": "The DA‑IICT campus covers **50 acres** of land in Gandhinagar, Gujarat.\n\nData period: Academic Year 2023-2024; source fetched as of 2026-05-31.",
+      "quality": {
+        "correct": false,
+        "numbers_ok": true,
+        "f1": 0.182,
+        "abstained": false
+      },
+      "source_hit": true,
+      "summary_after": "",
+      "sources": [
+        {
+          "title": "About us",
+          "url": "https://daiict.ac.in/about-us",
+          "path": "data/academics/about_us.md",
+          "start_line": 51,
+          "end_line": 55,
+          "cluster": "academics"
+        },
+        {
+          "title": "AnnualReport 2023-24 pdf",
+          "url": "https://daiict.ac.in/sites/default/files/other-files/DA-IICT_Annual-Report_2023-24_Final_2025.pdf",
+          "path": "data/administration/daiict_ac_in_sites_default_files_other_files_da_iict_annual_report_2023_24_final.md",
+          "start_line": 854,
+          "end_line": 967,
+          "cluster": "administration"
+        }
+      ],
+      "evidence": {
+        "retrieval_contexts": [
+          {
+            "context": "<context>\n<doc id=\"1\" title=\"About us\" rule_year=\"2026\" section=\"Main Content &gt; History &gt; Environment\" program_name=\"[&#x27;B.Tech.&#x27;, &#x27;M.Tech.&#x27;, &#x27;Ph.D.&#x27;]\" category=\"Academics\" url=\"https://daiict.ac.in/about-us\" scraped_date=\"2026-05-31\" q=\"1\">\nH1: Main Content\nH2: History\nH3: Environment\n\nDA-IICT is spread over 50 acres of land in Gandhinagar, Capital City of Gujarat. The DA-IICT campus is caringly planned and designed as an environmentally conscious campus in the country. The architecture of DA-IICT is functional, but what surrounds it is a fascinating garden. The entire design is oriented towards preserving the environment. The campus with trees, lawns and bushes bearing green leaves and exotic flowers surrounding the buildings and pathways instils environment consciousness among students and enrich their learning. The campus also has a herb garden with species of rare medicinal plants. The landscape was planned and developed in a manner that no rainwater is lost. The irrigation for campus garden and lawns is carried out with recycled water. Its solid waste management system churns out organic fertilizer out of dry leaves, vegetable and food waste generated from food courts.\n\nThe campus is a haven for bird-watchers, with a variety of species of birds being spotted.\n\nDA-IICT can be reached in about 30 minutes from Sardar Vallabhai Patel International Airport and the Central Railway Station located in Ahmedabad.\n</doc>\n\n<doc id=\"2\" title=\"AnnualReport 2023-24 pdf\" rule_year=\"2023-24\" section=\"All India Category applications received. * Including ACPC admitted candidates.\" program_name=\"[&#x27;B.Tech.&#x27;, &#x27;B.Tech. (ICT)&#x27;, &#x27;M.Tech.&#x27;, &#x27;Ph.D.&#x27;]\" category=\"administration\" url=\"https://daiict.ac.in/sites/default/files/other-files/DA-IICT_Annual-Report_2023-24_Final_2025.pdf\" scraped_date=\"2026-05-31\" q=\"1\">\nDA-IICT’s 50-acre campus in\nGandhinagar, the capital city of Gujarat, is a\nthoughtfully designed green expanse,\nincluding trees, lawns, and bushes adorned\nwith exotic flora. The campus also supports\ndiverse bird species, with many rare birds\nspotted by birdwatching enthusiasts within\nthe DA-IICT community. This fosters\nenvironmental awareness and enhances\nthe students’ learning experience. The\ncampus is designed to allow rainwater to\nrecharge the campus wells, and recycled\nwater is used to irrigate the gardens and\nlawns, making it a sustainable and green\nenergy campus. A _ fully networked,\neco-friendly and modern campus enhances\nconnectivity at DA-IICT. The _ institute\ncontinues to make strategic investments in\ncutting-edge technology infra’ and\nresources to support teaching, learning and\nresearch.\n\n124\n</doc>\n\n<doc id=\"3\" title=\"AnnualReport 2023-24 pdf\" rule_year=\"2023-24\" section=\"AnnualReport 2023-24 pdf &gt; Main Content\" program_name=\"[&#x27;B.Tech.&#x27;, &#x27;B.Tech. (ICT)&#x27;, &#x27;M.Tech.&#x27;, &#x27;Ph.D.&#x27;]\" category=\"administration\" url=\"https://daiict.ac.in/sites/default/files/other-files/DA-IICT_Annual-Report_2023-24_Final_2025.pdf\" scraped_date=\"2026-05-31\" q=\"1\">\n10\n\nDA-IICT also offers Continuing Education Programs aimed at enhancing the skills of researchers,\nacademics, and professionals in industry, private, and government sectors. These programs\nemphasize knowledge sharing and hands-on training. In addition, DA-IICT hosts a Government of\nIndia-funded Incubation Center to promote innovation and entrepreneurship within the DA-IICT\ncommunity. The Government of Gujarat supports and funds start-ups through this Center.\n\nDA-IICT’s 50-acre campus in Gandhinagar, the capital city of Gujarat, is a thoughtfully designed\ngreen expanse, including trees, lawns, and bushes adorned with exotic flora. The campus also\nsupports diverse bird species, with many rare birds spotted by birdwatching enthusiasts within the\nDA-IICT community. This environment fosters environmental awareness and enhances the\nstudents’ learning experience. The campus is designed to allow rainwater to recharge the campus\nwells, and recycled water is used to irrigate the gardens and lawns, making it a sustainable and\ngreen energy campus.\n\nAs DA-IICT continues its journey towards becoming a multidisciplinary university of emerging\ntechnologies, it remains committed to shaping the next generation of leaders, innovators, and\nthinkers who will make meaningful contributions to society and drive progress on a global scale.\n\nPh.D.\n(Regular & Part-Time)\n</doc>\n\n<doc id=\"4\" title=\"AnnualReport 2022-23 pdf\" rule_year=\"2022-23\" section=\"AnnualReport 2022-23 pdf &gt; Main Content\" program_name=\"[&#x27;B.Tech.&#x27;, &#x27;M.Sc. (IT)&#x27;, &#x27;M.Tech.&#x27;, &#x27;M.Tech. (ICT)&#x27;, &#x27;Ph.D.&#x27;]\" category=\"administration\" url=\"https://daiict.ac.in/sites/default/files/other-files/Annual-Report_2022-23.pdf\" scraped_date=\"2026-05-31\" q=\"1\">\nand Postdoctoral scholars. \nDA-IICT is spread over 50 acres of land in \nGandhinagar, the Capital City of Gujarat. The \ncampus is caringly planned and designed. The \nfull green coverage on the campus with trees, \nlawns and bushes bearing exotic owers \nsurrounding the buildings and pathways, all instill \nan awareness of the environment among \nstudents and enrich their learning. The \nlandscape was planned and developed in a \nmanner that the rainwater seeps into and \nrecharges the campus wells. The recycled water \nis used to irrigate campus gardens and lawns. \nThe campus is also home to various species of \nbirds and many rare birds have been spotted by \navid birdwatchers among the DA-IICT \ncommunity.\n\nAnnual Report\n10\nAcademic Programs\nThe Institute offers eleven academic programs -- \nfour undergraduate and six post-graduate \nprograms including a Doctoral Program. The\n</doc>\n</context>",
+            "sources": [
+              {
+                "title": "About us",
+                "url": "https://daiict.ac.in/about-us",
+                "path": "data/academics/about_us.md",
+                "start_line": 51,
+                "end_line": 55,
+                "cluster": "academics"
+              },
+              {
+                "title": "AnnualReport 2023-24 pdf",
+                "url": "https://daiict.ac.in/sites/default/files/other-files/DA-IICT_Annual-Report_2023-24_Final_2025.pdf",
+                "path": "data/administration/daiict_ac_in_sites_default_files_other_files_da_iict_annual_report_2023_24_final.md",
+                "start_line": 854,
+                "end_line": 967,
+                "cluster": "administration"
+              },
+              {
+                "title": "AnnualReport 2023-24 pdf",
+                "url": "https://daiict.ac.in/sites/default/files/other-files/DA-IICT_Annual-Report_2023-24_Final_2025.pdf",
+                "path": "data/administration/daiict_ac_in_sites_default_files_other_files_da_iict_annual_report_2023_24_final.md",
+                "start_line": 136,
+                "end_line": 401,
+                "cluster": "administration"
+              },
+              {
+                "title": "AnnualReport 2022-23 pdf",
+                "url": "https://daiict.ac.in/sites/default/files/other-files/Annual-Report_2022-23.pdf",
+                "path": "data/administration/daiict_ac_in_sites_default_files_other_files_annual_report_2022_23_pdf.md",
+                "start_line": 29,
+                "end_line": 292,
+                "cluster": "administration"
+              }
+            ],
+            "citation_map": {
+              "1": 0,
+              "2": 1,
+              "3": 2,
+              "4": 3
+            },
+            "included_chunk_ids": [
+              "1b2fd403-fae7-5b24-8ddd-a30d1e5c6d0a",
+              "8ffd9bc0-442f-5ec6-910a-c92bec0f1c40",
+              "6b6f0ec0-d3fa-543b-8ffd-f4a61e384313",
+              "291b3a51-f0bb-526b-8cb7-bbbb6a943889"
+            ]
+          }
+        ],
+        "retrieval_stages": [
+          {
+            "candidates": {
+              "queries": [
+                {
+                  "lexical": [
+                    {
+                      "id": "16935cea-2f99-5b4f-b0da-68d2dcd119b6",
+                      "rank": 1,
+                      "score": 1.0
+                    },
+                    {
+                      "id": "77634be5-9e06-5f34-ab2c-ad23c818899c",
+                      "rank": 2,
+                      "score": 0.8454148166480744
+                    },
+                    {
+                      "id": "c06130a0-e545-5eda-9c4b-b4896199ac0c",
+                      "rank": 3,
+                      "score": 0.8403995415288215
+                    },
+                    {
+                      "id": "1b2fd403-fae7-5b24-8ddd-a30d1e5c6d0a",
+                      "rank": 4,
+                      "score": 0.8266754073828204
+                    },
+                    {
+                      "id": "12a0f4d1-2e43-5748-b04a-b22a24191498",
+                      "rank": 5,
+                      "score": 0.764447873829737
+                    },
+                    {
+                      "id": "37f16e4f-b9b4-553a-bf2e-e5bbfc7ae3d0",
+                      "rank": 6,
+                      "score": 0.6994275441931056
+                    },
+                    {
+                      "id": "291b3a51-f0bb-526b-8cb7-bbbb6a943889",
+                      "rank": 7,
+                      "score": 0.636413247132958
+                    },
+                    {
+                      "id": "6c66b798-9749-524f-9864-0ffd794dcb82",
+                      "rank": 8,
+                      "score": 0.6149310633241548
+                    },
+                    {
+                      "id": "3b54dd22-c7f9-5385-8800-7868da90549b",
+                      "rank": 9,
+                      "score": 0.6089343431053251
+                    },
+                    {
+                      "id": "17e9fdfd-23bb-558d-88ad-183fe11de878",
+                      "rank": 10,
+                      "score": 0.5802690696176757
+                    },
+                    {
+                      "id": "c4c66ac3-582d-5e40-89d6-e2f8fa9a4519",
+                      "rank": 11,
+                      "score": 0.5515876905329565
+                    },
+                    {
+                      "id": "2de9c02c-299f-5e1a-be42-adc66823436e",
+                      "rank": 12,
+                      "score": 0.5506732608988609
+                    },
+                    {
+                      "id": "3a3c485f-e528-5bf8-90c9-811cac7801b7",
+                      "rank": 13,
+                      "score": 0.5306687660526594
+                    },
+                    {
+                      "id": "d8efbc89-eef2-5d0e-95c2-ad6cf54b0864",
+                      "rank": 14,
+                      "score": 0.5299167316931964
+                    },
+                    {
+                      "id": "024316bb-ac02-5cc7-806c-6e63d244393e",
+                      "rank": 15,
+                      "score": 0.5220619484941791
+                    },
+                    {
+                      "id": "ec15da9e-4945-57ea-a293-52f4ded0a1c5",
+                      "rank": 16,
+                      "score": 0.5210119636988721
+                    },
+                    {
+                      "id": "b62f2522-3e28-508d-8953-8d60768ba993",
+                      "rank": 17,
+                      "score": 0.5210119636988721
+                    },
+                    {
+                      "id": "d69892fe-5497-5dd3-b81e-4ef81f75df8e",
+                      "rank": 18,
+                      "score": 0.5210119636988721
+                    },
+                    {
+                      "id": "3ff85cd6-1b0c-5ce7-9c26-28972888f02e",
+                      "rank": 19,
+                      "score": 0.5210119636988721
+                    },
+                    {
+                      "id": "18281dd9-a62f-5b52-a6ff-4de19498d0e0",
+                      "rank": 20,
+                      "score": 0.5210119636988721
+                    },
+                    {
+                      "id": "1494e953-99b1-5617-9020-323c422dceb3",
+                      "rank": 21,
+                      "score": 0.5199675740567269
+                    },
+                    {
+                      "id": "42c4314b-4b11-598c-9275-149c323e4b85",
+                      "rank": 22,
+                      "score": 0.5199675740567269
+                    },
+                    {
+                      "id": "d32e13d8-69e3-53d9-9f4a-0f5e2e20b57d",
+                      "rank": 23,
+                      "score": 0.5199675740567269
+                    },
+                    {
+                      "id": "0ec539bf-b553-5cec-85a3-a3fff32244a6",
+                      "rank": 24,
+                      "score": 0.5189287349634548
+                    },
+                    {
+                      "id": "8d29117a-13e5-5dd2-ad5a-95073fac103d",
+                      "rank": 25,
+                      "score": 0.5179778421346746
+                    },
+                    {
+                      "id": "2b344416-dc75-5941-a772-c4de12d11ab6",
+                      "rank": 26,
+                      "score": 0.5178954022876225
+                    },
+                    {
+                      "id": "748ddb7b-4f59-5c5f-9151-9daf9b33d390",
+                      "rank": 27,
+                      "score": 0.5168675323644009
+                    },
+                    {
+                      "id": "346ef1a6-183b-5e9a-bebc-44c1022b8074",
+                      "rank": 28,
+                      "score": 0.5168675323644009
+                    },
+                    {
+                      "id": "3b65aeb5-4ec9-5b17-a5f0-72165ef2ed40",
+                      "rank": 29,
+                      "score": 0.5168675323644009
+                    },
+                    {
+                      "id": "1a87c308-4c54-5338-b5a6-bea8755d7c0d",
+                      "rank": 30,
+                      "score": 0.5168675323644009
+                    }
+                  ],
+                  "dense": [
+                    {
+                      "id": "1b2fd403-fae7-5b24-8ddd-a30d1e5c6d0a",
+                      "rank": 1,
+                      "score": 0.694130838
+                    },
+                    {
+                      "id": "291b3a51-f0bb-526b-8cb7-bbbb6a943889",
+                      "rank": 2,
+                      "score": 0.660618305
+                    },
+                    {
+                      "id": "77634be5-9e06-5f34-ab2c-ad23c818899c",
+                      "rank": 3,
+                      "score": 0.634227216
+                    },
+                    {
+                      "id": "6b6f0ec0-d3fa-543b-8ffd-f4a61e384313",
+                      "rank": 4,
+                      "score": 0.626813889
+                    },
+                    {
+                      "id": "16935cea-2f99-5b4f-b0da-68d2dcd119b6",
+                      "rank": 5,
+                      "score": 0.617275
+                    },
+                    {
+                      "id": "8ffd9bc0-442f-5ec6-910a-c92bec0f1c40",
+                      "rank": 6,
+                      "score": 0.608416319
+                    },
+                    {
+                      "id": "0e13ca53-d9e2-5983-a33d-77a4728adf25",
+                      "rank": 7,
+                      "score": 0.608131528
+                    },
+                    {
+                      "id": "8d29117a-13e5-5dd2-ad5a-95073fac103d",
+                      "rank": 8,
+                      "score": 0.607804596
+                    },
+                    {
+                      "id": "5ad90fc9-be76-51cd-b392-2ae6e9ce8e69",
+                      "rank": 9,
+                      "score": 0.574699461
+                    },
+                    {
+                      "id": "e7dacfa8-14be-5c26-bfbc-45f2dea65fe7",
+                      "rank": 10,
+                      "score": 0.555432796
+                    },
+                    {
+                      "id": "2cbac93c-eb75-5bb9-bd1e-8f3b0d276d08",
+                      "rank": 11,
+                      "score": 0.543499
+                    },
+                    {
+                      "id": "4b754651-1f78-5833-ad52-9ad4fa3970ef",
+                      "rank": 12,
+                      "score": 0.540386081
+                    },
+                    {
+                      "id": "7d71e305-7d0d-5a36-bca9-ed55ffaa61a2",
+                      "rank": 13,
+                      "score": 0.538600326
+                    },
+                    {
+                      "id": "49ed760d-de03-59a1-9dbf-a841fb45aa2b",
+                      "rank": 14,
+                      "score": 0.536212265
+                    },
+                    {
+                      "id": "2e0fade3-24f0-5bd2-b298-95cd6d2f5cbf",
+                      "rank": 15,
+                      "score": 0.534934402
+                    },
+                    {
+                      "id": "ebba235b-a315-5744-9992-bc38ce54f924",
+                      "rank": 16,
+                      "score": 0.528598309
+                    },
+                    {
+                      "id": "ef0003a4-8524-53bc-be09-0d51813bd54c",
+                      "rank": 17,
+                      "score": 0.525512755
+                    },
+                    {
+                      "id": "92039359-9bde-5f73-99a9-1a9ceb5d1461",
+                      "rank": 18,
+                      "score": 0.524554074
+                    },
+                    {
+                      "id": "d93d0590-0a27-581a-acad-2221ab142daf",
+                      "rank": 19,
+                      "score": 0.522071719
+                    },
+                    {
+                      "id": "3db38cf7-ceb1-505f-974c-38fcf8e7ed50",
+                      "rank": 20,
+                      "score": 0.52151686
+                    },
+                    {
+                      "id": "f10c0338-1ad7-5dc0-8ee3-97c35b125a81",
+                      "rank": 21,
+                      "score": 0.518710494
+                    },
+                    {
+                      "id": "7522623e-2948-5027-9869-7202abcb1398",
+                      "rank": 22,
+                      "score": 0.518672168
+                    },
+                    {
+                      "id": "f17b4fab-d17f-553a-87d3-ea0835d36075",
+                      "rank": 23,
+                      "score": 0.516646
+                    },
+                    {
+                      "id": "69d83504-62dd-5167-8dcb-c16f1c97039e",
+                      "rank": 24,
+                      "score": 0.514892697
+                    },
+                    {
+                      "id": "70c18178-ab19-5ad7-9d06-a3856f1f1108",
+                      "rank": 25,
+                      "score": 0.514459
+                    },
+                    {
+                      "id": "f2d248b1-b819-5000-916f-512322dd5cd0",
+                      "rank": 26,
+                      "score": 0.513219357
+                    },
+                    {
+                      "id": "cfc6cb62-4e87-52da-af39-868b25aff417",
+                      "rank": 27,
+                      "score": 0.511026382
+                    },
+                    {
+                      "id": "c7962a3e-16c4-5dca-bf1c-254f8d496931",
+                      "rank": 28,
+                      "score": 0.510207891
+                    },
+                    {
+                      "id": "3b343f08-663f-578b-9fec-3c34e57ee24c",
+                      "rank": 29,
+                      "score": 0.506566048
+                    },
+                    {
+                      "id": "1ad7a32b-3c9d-59e0-99e2-bcb8857a58d4",
+                      "rank": 30,
+                      "score": 0.503998756
+                    },
+                    {
+                      "id": "df22aa09-ed3f-5f29-b07e-f16aea7f4ef0",
+                      "rank": 31,
+                      "score": 0.501794457
+                    },
+                    {
+                      "id": "f45d4178-a167-5245-ac86-1d4401ed9cf0",
+                      "rank": 32,
+                      "score": 0.501098394
+                    },
+                    {
+                      "id": "dab1d392-52ff-5bc1-98df-a6990dc05e6d",
+                      "rank": 33,
+                      "score": 0.500182152
+                    },
+                    {
+                      "id": "bca002db-0aa3-572c-a1f5-453cee93a343",
+                      "rank": 34,
+                      "score": 0.499581456
+                    },
+                    {
+                      "id": "c06edf9e-8ca5-5cf8-9d1f-095cc6ba8706",
+                      "rank": 35,
+                      "score": 0.498726726
+                    },
+                    {
+                      "id": "cf3dfb6a-6443-5a22-8675-d849d237d69f",
+                      "rank": 36,
+                      "score": 0.497875363
+                    },
+                    {
+                      "id": "5dc0f224-016b-5ac0-8fa3-9c197e0d8568",
+                      "rank": 37,
+                      "score": 0.497380227
+                    },
+                    {
+                      "id": "e2dec8b5-7d85-5019-b44e-39b976f4d18f",
+                      "rank": 38,
+                      "score": 0.496305376
+                    },
+                    {
+                      "id": "537ef71b-2c4e-5d8e-94b0-12801ca45cd6",
+                      "rank": 39,
+                      "score": 0.496281683
+                    },
+                    {
+                      "id": "9bc2a238-1f9e-5a59-9a77-f0de43394397",
+                      "rank": 40,
+                      "score": 0.495127529
+                    },
+                    {
+                      "id": "b676854f-a5ce-5eef-b8a0-e11fcc2d5477",
+                      "rank": 41,
+                      "score": 0.493372589
+                    },
+                    {
+                      "id": "3d28eb3e-5e2a-598a-a978-841110d09c1f",
+                      "rank": 42,
+                      "score": 0.4930695
+                    },
+                    {
+                      "id": "36f1a251-1669-577e-909b-65bd397cad77",
+                      "rank": 43,
+                      "score": 0.492469907
+                    },
+                    {
+                      "id": "cad1b163-af02-5a88-ba4a-2dc215ea9031",
+                      "rank": 44,
+                      "score": 0.491894186
+                    },
+                    {
+                      "id": "863d0ce1-5e48-5249-abb5-d44ba3b1c575",
+                      "rank": 45,
+                      "score": 0.489149481
+                    },
+                    {
+                      "id": "afd85854-4fe7-5405-b17a-0ce384118926",
+                      "rank": 46,
+                      "score": 0.488482952
+                    },
+                    {
+                      "id": "972e362c-e290-5d6e-b30c-d3687d375218",
+                      "rank": 47,
+                      "score": 0.488407314
+                    },
+                    {
+                      "id": "558bf664-e01c-5b0e-9852-e7ff17b17cf9",
+                      "rank": 48,
+                      "score": 0.486382395
+                    },
+                    {
+                      "id": "ae8e55f6-9004-5476-8f12-c9f063473a6c",
+                      "rank": 49,
+                      "score": 0.486236125
+                    },
+                    {
+                      "id": "3b7c4a3a-6657-5599-9221-40613a09d3dc",
+                      "rank": 50,
+                      "score": 0.485355377
+                    }
+                  ],
+                  "entity": [],
+                  "fused": [
+                    {
+                      "id": "1b2fd403-fae7-5b24-8ddd-a30d1e5c6d0a",
+                      "rank": 1,
+                      "score": 0.8266754073828204,
+                      "multi_query_score": 0.032018442622950824
+                    },
+                    {
+                      "id": "77634be5-9e06-5f34-ab2c-ad23c818899c",
+                      "rank": 2,
+                      "score": 0.8454148166480744,
+                      "multi_query_score": 0.03200204813108039
+                    },
+                    {
+                      "id": "16935cea-2f99-5b4f-b0da-68d2dcd119b6",
+                      "rank": 3,
+                      "score": 1.0,
+                      "multi_query_score": 0.03177805800756621
+                    },
+                    {
+                      "id": "291b3a51-f0bb-526b-8cb7-bbbb6a943889",
+                      "rank": 4,
+                      "score": 0.636413247132958,
+                      "multi_query_score": 0.031054405392392875
+                    },
+                    {
+                      "id": "8d29117a-13e5-5dd2-ad5a-95073fac103d",
+                      "rank": 5,
+                      "score": 0.5179778421346746,
+                      "multi_query_score": 0.026470588235294117
+                    },
+                    {
+                      "id": "37f16e4f-b9b4-553a-bf2e-e5bbfc7ae3d0",
+                      "rank": 6,
+                      "score": 0.6994275441931056,
+                      "multi_query_score": 0.020454545454545458
+                    },
+                    {
+                      "id": "6c66b798-9749-524f-9864-0ffd794dcb82",
+                      "rank": 7,
+                      "score": 0.6149310633241548,
+                      "multi_query_score": 0.01985294117647059
+                    },
+                    {
+                      "id": "3b54dd22-c7f9-5385-8800-7868da90549b",
+                      "rank": 8,
+                      "score": 0.6089343431053251,
+                      "multi_query_score": 0.01956521739130435
+                    },
+                    {
+                      "id": "3a3c485f-e528-5bf8-90c9-811cac7801b7",
+                      "rank": 9,
+                      "score": 0.5306687660526594,
+                      "multi_query_score": 0.018493150684931507
+                    },
+                    {
+                      "id": "d8efbc89-eef2-5d0e-95c2-ad6cf54b0864",
+                      "rank": 10,
+                      "score": 0.5299167316931964,
+                      "multi_query_score": 0.018243243243243244
+                    },
+                    {
+                      "id": "024316bb-ac02-5cc7-806c-6e63d244393e",
+                      "rank": 11,
+                      "score": 0.5220619484941791,
+                      "multi_query_score": 0.018000000000000002
+                    },
+                    {
+                      "id": "ec15da9e-4945-57ea-a293-52f4ded0a1c5",
+                      "rank": 12,
+                      "score": 0.5210119636988721,
+                      "multi_query_score": 0.017763157894736842
+                    },
+                    {
+                      "id": "ebba235b-a315-5744-9992-bc38ce54f924",
+                      "rank": 13,
+                      "score": 0.528598309,
+                      "multi_query_score": 0.017763157894736842
+                    },
+                    {
+                      "id": "b62f2522-3e28-508d-8953-8d60768ba993",
+                      "rank": 14,
+                      "score": 0.5210119636988721,
+                      "multi_query_score": 0.017532467532467535
+                    },
+                    {
+                      "id": "d69892fe-5497-5dd3-b81e-4ef81f75df8e",
+                      "rank": 15,
+                      "score": 0.5210119636988721,
+                      "multi_query_score": 0.01730769230769231
+                    },
+                    {
+                      "id": "3ff85cd6-1b0c-5ce7-9c26-28972888f02e",
+                      "rank": 16,
+                      "score": 0.5210119636988721,
+                      "multi_query_score": 0.01708860759493671
+                    },
+                    {
+                      "id": "18281dd9-a62f-5b52-a6ff-4de19498d0e0",
+                      "rank": 17,
+                      "score": 0.5210119636988721,
+                      "multi_query_score": 0.016875
+                    },
+                    {
+                      "id": "1494e953-99b1-5617-9020-323c422dceb3",
+                      "rank": 18,
+                      "score": 0.5199675740567269,
+                      "multi_query_score": 0.016666666666666666
+                    },
+                    {
+                      "id": "42c4314b-4b11-598c-9275-149c323e4b85",
+                      "rank": 19,
+                      "score": 0.5199675740567269,
+                      "multi_query_score": 0.016463414634146342
+                    },
+                    {
+                      "id": "d32e13d8-69e3-53d9-9f4a-0f5e2e20b57d",
+                      "rank": 20,
+                      "score": 0.5199675740567269,
+                      "multi_query_score": 0.016265060240963858
+                    },
+                    {
+                      "id": "0ec539bf-b553-5cec-85a3-a3fff32244a6",
+                      "rank": 21,
+                      "score": 0.5189287349634548,
+                      "multi_query_score": 0.016071428571428573
+                    },
+                    {
+                      "id": "c06130a0-e545-5eda-9c4b-b4896199ac0c",
+                      "rank": 22,
+                      "score": 0.8403995415288215,
+                      "multi_query_score": 0.015873015873015872
+                    },
+                    {
+                      "id": "2b344416-dc75-5941-a772-c4de12d11ab6",
+                      "rank": 23,
+                      "score": 0.5178954022876225,
+                      "multi_query_score": 0.015697674418604653
+                    },
+                    {
+                      "id": "6b6f0ec0-d3fa-543b-8ffd-f4a61e384313",
+                      "rank": 24,
+                      "score": 0.626813889,
+                      "multi_query_score": 0.015625
+                    },
+                    {
+                      "id": "748ddb7b-4f59-5c5f-9151-9daf9b33d390",
+                      "rank": 25,
+                      "score": 0.5168675323644009,
+                      "multi_query_score": 0.015517241379310346
+                    },
+                    {
+                      "id": "12a0f4d1-2e43-5748-b04a-b22a24191498",
+                      "rank": 26,
+                      "score": 0.764447873829737,
+                      "multi_query_score": 0.015384615384615385
+                    },
+                    {
+                      "id": "346ef1a6-183b-5e9a-bebc-44c1022b8074",
+                      "rank": 27,
+                      "score": 0.5168675323644009,
+                      "multi_query_score": 0.015340909090909093
+                    },
+                    {
+                      "id": "3b65aeb5-4ec9-5b17-a5f0-72165ef2ed40",
+                      "rank": 28,
+                      "score": 0.5168675323644009,
+                      "multi_query_score": 0.015168539325842697
+                    },
+                    {
+                      "id": "8ffd9bc0-442f-5ec6-910a-c92bec0f1c40",
+                      "rank": 29,
+                      "score": 0.608416319,
+                      "multi_query_score": 0.015151515151515152
+                    },
+                    {
+                      "id": "1a87c308-4c54-5338-b5a6-bea8755d7c0d",
+                      "rank": 30,
+                      "score": 0.5168675323644009,
+                      "multi_query_score": 0.015000000000000001
+                    }
+                  ]
+                }
+              ],
+              "reranked": [
+                {
+                  "id": "1b2fd403-fae7-5b24-8ddd-a30d1e5c6d0a",
+                  "rank": 1,
+                  "score": 0.8266754073828204,
+                  "multi_query_score": 0.032018442622950824,
+                  "relevance_score": 0.997783
+                },
+                {
+                  "id": "8ffd9bc0-442f-5ec6-910a-c92bec0f1c40",
+                  "rank": 2,
+                  "score": 0.608416319,
+                  "multi_query_score": 0.015151515151515152,
+                  "relevance_score": 0.9967013
+                },
+                {
+                  "id": "6b6f0ec0-d3fa-543b-8ffd-f4a61e384313",
+                  "rank": 3,
+                  "score": 0.626813889,
+                  "multi_query_score": 0.015625,
+                  "relevance_score": 0.99371004
+                },
+                {
+                  "id": "291b3a51-f0bb-526b-8cb7-bbbb6a943889",
+                  "rank": 4,
+                  "score": 0.636413247132958,
+                  "multi_query_score": 0.031054405392392875,
+                  "relevance_score": 0.9932811
+                },
+                {
+                  "id": "16935cea-2f99-5b4f-b0da-68d2dcd119b6",
+                  "rank": 5,
+                  "score": 1.0,
+                  "multi_query_score": 0.03177805800756621,
+                  "relevance_score": 0.98571813
+                },
+                {
+                  "id": "8d29117a-13e5-5dd2-ad5a-95073fac103d",
+                  "rank": 6,
+                  "score": 0.5179778421346746,
+                  "multi_query_score": 0.026470588235294117,
+                  "relevance_score": 0.9846347
+                },
+                {
+                  "id": "77634be5-9e06-5f34-ab2c-ad23c818899c",
+                  "rank": 7,
+                  "score": 0.8454148166480744,
+                  "multi_query_score": 0.03200204813108039,
+                  "relevance_score": 0.97562337
+                },
+                {
+                  "id": "c06130a0-e545-5eda-9c4b-b4896199ac0c",
+                  "rank": 8,
+                  "score": 0.8403995415288215,
+                  "multi_query_score": 0.015873015873015872,
+                  "relevance_score": 0.7601169
+                },
+                {
+                  "id": "ebba235b-a315-5744-9992-bc38ce54f924",
+                  "rank": 9,
+                  "score": 0.528598309,
+                  "multi_query_score": 0.017763157894736842,
+                  "relevance_score": 0.071073666
+                },
+                {
+                  "id": "6c66b798-9749-524f-9864-0ffd794dcb82",
+                  "rank": 10,
+                  "score": 0.6149310633241548,
+                  "multi_query_score": 0.01985294117647059,
+                  "relevance_score": 0.030100338
+                },
+                {
+                  "id": "3b54dd22-c7f9-5385-8800-7868da90549b",
+                  "rank": 11,
+                  "score": 0.6089343431053251,
+                  "multi_query_score": 0.01956521739130435,
+                  "relevance_score": 0.028925717
+                },
+                {
+                  "id": "37f16e4f-b9b4-553a-bf2e-e5bbfc7ae3d0",
+                  "rank": 12,
+                  "score": 0.6994275441931056,
+                  "multi_query_score": 0.020454545454545458,
+                  "relevance_score": 0.018725162
+                },
+                {
+                  "id": "748ddb7b-4f59-5c5f-9151-9daf9b33d390",
+                  "rank": 13,
+                  "score": 0.5168675323644009,
+                  "multi_query_score": 0.015517241379310346,
+                  "relevance_score": 0.01627746
+                },
+                {
+                  "id": "d69892fe-5497-5dd3-b81e-4ef81f75df8e",
+                  "rank": 14,
+                  "score": 0.5210119636988721,
+                  "multi_query_score": 0.01730769230769231,
+                  "relevance_score": 0.014009566
+                },
+                {
+                  "id": "18281dd9-a62f-5b52-a6ff-4de19498d0e0",
+                  "rank": 15,
+                  "score": 0.5210119636988721,
+                  "multi_query_score": 0.016875,
+                  "relevance_score": 0.01302049
+                },
+                {
+                  "id": "42c4314b-4b11-598c-9275-149c323e4b85",
+                  "rank": 16,
+                  "score": 0.5199675740567269,
+                  "multi_query_score": 0.016463414634146342,
+                  "relevance_score": 0.012576348
+                },
+                {
+                  "id": "ec15da9e-4945-57ea-a293-52f4ded0a1c5",
+                  "rank": 17,
+                  "score": 0.5210119636988721,
+                  "multi_query_score": 0.017763157894736842,
+                  "relevance_score": 0.012194132
+                },
+                {
+                  "id": "0ec539bf-b553-5cec-85a3-a3fff32244a6",
+                  "rank": 18,
+                  "score": 0.5189287349634548,
+                  "multi_query_score": 0.016071428571428573,
+                  "relevance_score": 0.009974921
+                },
+                {
+                  "id": "1494e953-99b1-5617-9020-323c422dceb3",
+                  "rank": 19,
+                  "score": 0.5199675740567269,
+                  "multi_query_score": 0.016666666666666666,
+                  "relevance_score": 0.009340025
+                },
+                {
+                  "id": "d32e13d8-69e3-53d9-9f4a-0f5e2e20b57d",
+                  "rank": 20,
+                  "score": 0.5199675740567269,
+                  "multi_query_score": 0.016265060240963858,
+                  "relevance_score": 0.00930395
+                },
+                {
+                  "id": "3ff85cd6-1b0c-5ce7-9c26-28972888f02e",
+                  "rank": 21,
+                  "score": 0.5210119636988721,
+                  "multi_query_score": 0.01708860759493671,
+                  "relevance_score": 0.009055264
+                },
+                {
+                  "id": "3b65aeb5-4ec9-5b17-a5f0-72165ef2ed40",
+                  "rank": 22,
+                  "score": 0.5168675323644009,
+                  "multi_query_score": 0.015168539325842697,
+                  "relevance_score": 0.0072608665
+                },
+                {
+                  "id": "2b344416-dc75-5941-a772-c4de12d11ab6",
+                  "rank": 23,
+                  "score": 0.5178954022876225,
+                  "multi_query_score": 0.015697674418604653,
+                  "relevance_score": 0.0070664007
+                },
+                {
+                  "id": "024316bb-ac02-5cc7-806c-6e63d244393e",
+                  "rank": 24,
+                  "score": 0.5220619484941791,
+                  "multi_query_score": 0.018000000000000002,
+                  "relevance_score": 0.0067975316
+                },
+                {
+                  "id": "b62f2522-3e28-508d-8953-8d60768ba993",
+                  "rank": 25,
+                  "score": 0.5210119636988721,
+                  "multi_query_score": 0.017532467532467535,
+                  "relevance_score": 0.006692851
+                },
+                {
+                  "id": "1a87c308-4c54-5338-b5a6-bea8755d7c0d",
+                  "rank": 26,
+                  "score": 0.5168675323644009,
+                  "multi_query_score": 0.015000000000000001,
+                  "relevance_score": 0.0058653383
+                },
+                {
+                  "id": "346ef1a6-183b-5e9a-bebc-44c1022b8074",
+                  "rank": 27,
+                  "score": 0.5168675323644009,
+                  "multi_query_score": 0.015340909090909093,
+                  "relevance_score": 0.005576545
+                },
+                {
+                  "id": "12a0f4d1-2e43-5748-b04a-b22a24191498",
+                  "rank": 28,
+                  "score": 0.764447873829737,
+                  "multi_query_score": 0.015384615384615385,
+                  "relevance_score": 0.0030634168
+                },
+                {
+                  "id": "3a3c485f-e528-5bf8-90c9-811cac7801b7",
+                  "rank": 29,
+                  "score": 0.5306687660526594,
+                  "multi_query_score": 0.018493150684931507,
+                  "relevance_score": 0.002472623
+                },
+                {
+                  "id": "d8efbc89-eef2-5d0e-95c2-ad6cf54b0864",
+                  "rank": 30,
+                  "score": 0.5299167316931964,
+                  "multi_query_score": 0.018243243243243244,
+                  "relevance_score": 0.002387409
+                }
+              ],
+              "selected": [
+                {
+                  "id": "1b2fd403-fae7-5b24-8ddd-a30d1e5c6d0a",
+                  "rank": 1,
+                  "score": 0.8266754073828204,
+                  "multi_query_score": 0.032018442622950824,
+                  "relevance_score": 0.997783
+                },
+                {
+                  "id": "8ffd9bc0-442f-5ec6-910a-c92bec0f1c40",
+                  "rank": 2,
+                  "score": 0.608416319,
+                  "multi_query_score": 0.015151515151515152,
+                  "relevance_score": 0.9967013
+                },
+                {
+                  "id": "6b6f0ec0-d3fa-543b-8ffd-f4a61e384313",
+                  "rank": 3,
+                  "score": 0.626813889,
+                  "multi_query_score": 0.015625,
+                  "relevance_score": 0.99371004
+                },
+                {
+                  "id": "291b3a51-f0bb-526b-8cb7-bbbb6a943889",
+                  "rank": 4,
+                  "score": 0.636413247132958,
+                  "multi_query_score": 0.031054405392392875,
+                  "relevance_score": 0.9932811
+                }
+              ]
+            },
+            "degraded": [],
+            "abstention_reason": null
+          }
+        ],
+        "generation_contexts": [
+          {
+            "query": "How large is the DA-IICT campus in acres?",
+            "context": "<context>\n<doc id=\"1\" title=\"About us\" rule_year=\"2026\" section=\"Main Content &gt; History &gt; Environment\" program_name=\"[&#x27;B.Tech.&#x27;, &#x27;M.Tech.&#x27;, &#x27;Ph.D.&#x27;]\" category=\"Academics\" url=\"https://daiict.ac.in/about-us\" scraped_date=\"2026-05-31\" q=\"1\">\nH1: Main Content\nH2: History\nH3: Environment\n\nDA-IICT is spread over 50 acres of land in Gandhinagar, Capital City of Gujarat. The DA-IICT campus is caringly planned and designed as an environmentally conscious campus in the country. The architecture of DA-IICT is functional, but what surrounds it is a fascinating garden. The entire design is oriented towards preserving the environment. The campus with trees, lawns and bushes bearing green leaves and exotic flowers surrounding the buildings and pathways instils environment consciousness among students and enrich their learning. The campus also has a herb garden with species of rare medicinal plants. The landscape was planned and developed in a manner that no rainwater is lost. The irrigation for campus garden and lawns is carried out with recycled water. Its solid waste management system churns out organic fertilizer out of dry leaves, vegetable and food waste generated from food courts.\n\nThe campus is a haven for bird-watchers, with a variety of species of birds being spotted.\n\nDA-IICT can be reached in about 30 minutes from Sardar Vallabhai Patel International Airport and the Central Railway Station located in Ahmedabad.\n</doc>\n\n<doc id=\"2\" title=\"AnnualReport 2023-24 pdf\" rule_year=\"2023-24\" section=\"All India Category applications received. * Including ACPC admitted candidates.\" program_name=\"[&#x27;B.Tech.&#x27;, &#x27;B.Tech. (ICT)&#x27;, &#x27;M.Tech.&#x27;, &#x27;Ph.D.&#x27;]\" category=\"administration\" url=\"https://daiict.ac.in/sites/default/files/other-files/DA-IICT_Annual-Report_2023-24_Final_2025.pdf\" scraped_date=\"2026-05-31\" q=\"1\">\nDA-IICT’s 50-acre campus in\nGandhinagar, the capital city of Gujarat, is a\nthoughtfully designed green expanse,\nincluding trees, lawns, and bushes adorned\nwith exotic flora. The campus also supports\ndiverse bird species, with many rare birds\nspotted by birdwatching enthusiasts within\nthe DA-IICT community. This fosters\nenvironmental awareness and enhances\nthe students’ learning experience. The\ncampus is designed to allow rainwater to\nrecharge the campus wells, and recycled\nwater is used to irrigate the gardens and\nlawns, making it a sustainable and green\nenergy campus. A _ fully networked,\neco-friendly and modern campus enhances\nconnectivity at DA-IICT. The _ institute\ncontinues to make strategic investments in\ncutting-edge technology infra’ and\nresources to support teaching, learning and\nresearch.\n\n124\n</doc>\n\n<doc id=\"3\" title=\"AnnualReport 2023-24 pdf\" rule_year=\"2023-24\" section=\"AnnualReport 2023-24 pdf &gt; Main Content\" program_name=\"[&#x27;B.Tech.&#x27;, &#x27;B.Tech. (ICT)&#x27;, &#x27;M.Tech.&#x27;, &#x27;Ph.D.&#x27;]\" category=\"administration\" url=\"https://daiict.ac.in/sites/default/files/other-files/DA-IICT_Annual-Report_2023-24_Final_2025.pdf\" scraped_date=\"2026-05-31\" q=\"1\">\n10\n\nDA-IICT also offers Continuing Education Programs aimed at enhancing the skills of researchers,\nacademics, and professionals in industry, private, and government sectors. These programs\nemphasize knowledge sharing and hands-on training. In addition, DA-IICT hosts a Government of\nIndia-funded Incubation Center to promote innovation and entrepreneurship within the DA-IICT\ncommunity. The Government of Gujarat supports and funds start-ups through this Center.\n\nDA-IICT’s 50-acre campus in Gandhinagar, the capital city of Gujarat, is a thoughtfully designed\ngreen expanse, including trees, lawns, and bushes adorned with exotic flora. The campus also\nsupports diverse bird species, with many rare birds spotted by birdwatching enthusiasts within the\nDA-IICT community. This environment fosters environmental awareness and enhances the\nstudents’ learning experience. The campus is designed to allow rainwater to recharge the campus\nwells, and recycled water is used to irrigate the gardens and lawns, making it a sustainable and\ngreen energy campus.\n\nAs DA-IICT continues its journey towards becoming a multidisciplinary university of emerging\ntechnologies, it remains committed to shaping the next generation of leaders, innovators, and\nthinkers who will make meaningful contributions to society and drive progress on a global scale.\n\nPh.D.\n(Regular & Part-Time)\n</doc>\n\n<doc id=\"4\" title=\"AnnualReport 2022-23 pdf\" rule_year=\"2022-23\" section=\"AnnualReport 2022-23 pdf &gt; Main Content\" program_name=\"[&#x27;B.Tech.&#x27;, &#x27;M.Sc. (IT)&#x27;, &#x27;M.Tech.&#x27;, &#x27;M.Tech. (ICT)&#x27;, &#x27;Ph.D.&#x27;]\" category=\"administration\" url=\"https://daiict.ac.in/sites/default/files/other-files/Annual-Report_2022-23.pdf\" scraped_date=\"2026-05-31\" q=\"1\">\nand Postdoctoral scholars. \nDA-IICT is spread over 50 acres of land in \nGandhinagar, the Capital City of Gujarat. The \ncampus is caringly planned and designed. The \nfull green coverage on the campus with trees, \nlawns and bushes bearing exotic owers \nsurrounding the buildings and pathways, all instill \nan awareness of the environment among \nstudents and enrich their learning. The \nlandscape was planned and developed in a \nmanner that the rainwater seeps into and \nrecharges the campus wells. The recycled water \nis used to irrigate campus gardens and lawns. \nThe campus is also home to various species of \nbirds and many rare birds have been spotted by \navid birdwatchers among the DA-IICT \ncommunity.\n\nAnnual Report\n10\nAcademic Programs\nThe Institute offers eleven academic programs -- \nfour undergraduate and six post-graduate \nprograms including a Doctoral Program. The\n</doc>\n</context>"
+          }
+        ],
+        "provider_calls": [
+          {
+            "provider": "groq",
+            "model": "openai/gpt-oss-120b",
+            "reserved_tokens": 2282,
+            "status": 200,
+            "usage": {
+              "prompt_tokens": 651,
+              "completion_tokens": 73,
+              "total_tokens": 724
+            },
+            "elapsed_seconds": 39.99
+          },
+          {
+            "provider": "groq",
+            "model": "openai/gpt-oss-120b",
+            "reserved_tokens": 4652,
+            "status": 200,
+            "usage": {
+              "prompt_tokens": 2452,
+              "completion_tokens": 47,
+              "total_tokens": 2499
+            },
+            "elapsed_seconds": 57.946
+          }
+        ],
+        "pacing": {
+          "reserved_tokens_total": 13424,
+          "batch_reservation_limit": 40000,
+          "normal_window_reservation_target": 6000,
+          "single_request_reservation_limit": 7500,
+          "note": "Conservative reservation heuristic, not billed tokens"
+        }
+      }
+    },
+    {
+      "group": "single-03",
+      "repeat": 0,
+      "turn": 0,
+      "execution_run_id": "43448070317",
+      "question": "How far is DA-IICT from Sardar Vallabhbhai Patel International Airport?",
+      "answer": "The documents give two different travel times:\n\n- About 30 minutes from Sardar Vallabhbhai Patel International Airport \n- About 20 minutes drive from the airport\n\nCould you let me know which estimate you’d like to use, or if you need any additional details?\n\nData period: sources fetched as of 2026-05-31, 2026-08-06.",
+      "quality": {
+        "correct": false,
+        "numbers_ok": true,
+        "f1": 0.122,
+        "abstained": false
+      },
+      "source_hit": true,
+      "summary_after": "",
+      "sources": [
+        {
+          "title": "About us",
+          "url": "https://daiict.ac.in/about-us",
+          "path": "data/academics/about_us.md",
+          "start_line": 51,
+          "end_line": 55,
+          "cluster": "academics"
+        },
+        {
+          "title": "Location, Contact & University Identity",
+          "url": "https://daiict.ac.in/contact-0",
+          "path": "data/student_services/contact/location_contact.md",
+          "start_line": 30,
+          "end_line": 31,
+          "cluster": "student_services"
+        }
+      ],
+      "evidence": {
+        "retrieval_contexts": [
+          {
+            "context": "<context>\n<doc id=\"1\" title=\"About us\" rule_year=\"2026\" section=\"Main Content &gt; History &gt; Environment\" program_name=\"[&#x27;B.Tech.&#x27;, &#x27;M.Tech.&#x27;, &#x27;Ph.D.&#x27;]\" category=\"Academics\" url=\"https://daiict.ac.in/about-us\" scraped_date=\"2026-05-31\" q=\"1\">\nH1: Main Content\nH2: History\nH3: Environment\n\nDA-IICT is spread over 50 acres of land in Gandhinagar, Capital City of Gujarat. The DA-IICT campus is caringly planned and designed as an environmentally conscious campus in the country. The architecture of DA-IICT is functional, but what surrounds it is a fascinating garden. The entire design is oriented towards preserving the environment. The campus with trees, lawns and bushes bearing green leaves and exotic flowers surrounding the buildings and pathways instils environment consciousness among students and enrich their learning. The campus also has a herb garden with species of rare medicinal plants. The landscape was planned and developed in a manner that no rainwater is lost. The irrigation for campus garden and lawns is carried out with recycled water. Its solid waste management system churns out organic fertilizer out of dry leaves, vegetable and food waste generated from food courts.\n\nThe campus is a haven for bird-watchers, with a variety of species of birds being spotted.\n\nDA-IICT can be reached in about 30 minutes from Sardar Vallabhai Patel International Airport and the Central Railway Station located in Ahmedabad.\n</doc>\n\n<doc id=\"2\" title=\"Location, Contact &amp; University Identity\" rule_year=\"2001\" section=\"Main Content &gt; How to Reach\" category=\"Contact\" url=\"https://daiict.ac.in/contact-0\" scraped_date=\"2026-08-06\" q=\"1\">\nH1: Main Content\nH2: How to Reach\n\n- Nearest airport: Ahmedabad (Sardar Vallabhbhai Patel International Airport) — about a 20-minute drive from campus; has international connectivity to much of Europe and the USA.\n- Nearest railway station: Kalupur Railway Station, Ahmedabad — about a 50-minute drive from campus.\n</doc>\n\n<doc id=\"3\" title=\"Careers/ Faculty on Tenure\" rule_year=\"2026\" section=\"**Application Submission Process** &gt; **About the Faculty Positions at DA-IICT**\" program_name=\"[&#x27;M.Tech.&#x27;, &#x27;Ph.D.&#x27;]\" category=\"Academics\" url=\"https://www.daiict.ac.in/faculty-tenure\" scraped_date=\"2026-05-31\" q=\"1\">\n****Quality of Living****\n\nGandhinagar is organized into well laid out sectors and, in the sectors adjoining the Institute, a good choice of houses is available for rent. There are several schools in Gandhinagar, including Central Board schools like DPS, Gandhinagar, Hillwoods, Podar, Jamnabai Narsee school. More options for housing and schooling are available in Ahmedabad, which is only 30 km from the campus (within easy driving distance). Healthcare support includes a visiting doctor on the campus, a network of consulting doctors, and arrangement with hospitals, such as the Apollo.\n\nBeing a capital city, Gandhinagar enjoys the uninterrupted water and power supply throughout the year. The airport and the railway station, both located in Ahmedabad, are within easy reach from the campus in Gandhinagar (20 minutes drive to the airport and about 50 minutes drive to the railway station). The airport has international connectivity, with direct flights to Europe and the USA. For more on Gandhinagar/Ahmedabad [**click here**.](https://www.daiict.ac.in/contact-0)\n\n****Salary per year in Cost to the Institute (CTI) format****\n\nAssistant Professor: Minimum starting salary is **Rs. 17 Lakh** per annum  \n(Deserving candidates may be offered additional incentives commensurate with qualification and experience.)\n</doc>\n\n<doc id=\"4\" title=\"Location, Contact &amp; University Identity (v2)\" rule_year=\"2026\" section=\"Location, Contact &amp; University Identity – Dhirubhai Ambani University (DAU) &gt; 3. Campus Location\" category=\"Student Services\" url=\"https://daiict.ac.in/contact-0\" scraped_date=\"2026-06-10\" q=\"1\">\nH1: Location, Contact & University Identity – Dhirubhai Ambani University (DAU)\nH2: 3. Campus Location\n\n**Q: Where is the DAU campus located?**\n\nDAU (formerly DA-IICT) is located in **Gandhinagar, Gujarat, India**.\n\n- **City:** Gandhinagar — the **capital city of Gujarat**\n- **Address:** DA-IICT Road, Gandhinagar – 382 007, Gujarat, India\n- **Region:** Located on the banks of the River Sabarmati\n- **Nearby Major City:** Ahmedabad (~20–30 km)\n</doc>\n</context>",
+            "sources": [
+              {
+                "title": "About us",
+                "url": "https://daiict.ac.in/about-us",
+                "path": "data/academics/about_us.md",
+                "start_line": 51,
+                "end_line": 55,
+                "cluster": "academics"
+              },
+              {
+                "title": "Location, Contact & University Identity",
+                "url": "https://daiict.ac.in/contact-0",
+                "path": "data/student_services/contact/location_contact.md",
+                "start_line": 30,
+                "end_line": 31,
+                "cluster": "student_services"
+              },
+              {
+                "title": "Careers/ Faculty on Tenure",
+                "url": "https://www.daiict.ac.in/faculty-tenure",
+                "path": "data/academics/careers/careers_faculty_tenure_v2.md",
+                "start_line": 92,
+                "end_line": 101,
+                "cluster": "academics"
+              },
+              {
+                "title": "Location, Contact & University Identity (v2)",
+                "url": "https://daiict.ac.in/contact-0",
+                "path": "data/student_services/contact/location_contact_v2.md",
+                "start_line": 53,
+                "end_line": 57,
+                "cluster": "student_services"
+              }
+            ],
+            "citation_map": {
+              "1": 0,
+              "2": 1,
+              "3": 2,
+              "4": 3
+            },
+            "included_chunk_ids": [
+              "1b2fd403-fae7-5b24-8ddd-a30d1e5c6d0a",
+              "f305f061-fac5-5ab9-b646-baf732f0dfa2",
+              "e131df04-aa38-5a51-830c-30da6b4f36e3",
+              "d93d0590-0a27-581a-acad-2221ab142daf"
+            ]
+          }
+        ],
+        "retrieval_stages": [
+          {
+            "candidates": {
+              "queries": [
+                {
+                  "lexical": [
+                    {
+                      "id": "f305f061-fac5-5ab9-b646-baf732f0dfa2",
+                      "rank": 1,
+                      "score": 1.0
+                    },
+                    {
+                      "id": "1b2fd403-fae7-5b24-8ddd-a30d1e5c6d0a",
+                      "rank": 2,
+                      "score": 0.6140556504780471
+                    },
+                    {
+                      "id": "b4e9afd0-c3bc-5476-b133-b53a83d56f09",
+                      "rank": 3,
+                      "score": 0.5079001624310417
+                    },
+                    {
+                      "id": "af72cc7f-4671-51c4-bdc1-085d655560e6",
+                      "rank": 4,
+                      "score": 0.4241503627032252
+                    },
+                    {
+                      "id": "e131df04-aa38-5a51-830c-30da6b4f36e3",
+                      "rank": 5,
+                      "score": 0.40874284267281397
+                    },
+                    {
+                      "id": "d55b98dd-1423-5c5e-99c7-0ef12bdc85f9",
+                      "rank": 6,
+                      "score": 0.3566308743238559
+                    },
+                    {
+                      "id": "63593165-07fa-54de-83e6-3399672b57f0",
+                      "rank": 7,
+                      "score": 0.34119007355985514
+                    },
+                    {
+                      "id": "f5002ed1-6a64-5934-ad3d-40ef852744ca",
+                      "rank": 8,
+                      "score": 0.32780982732538416
+                    },
+                    {
+                      "id": "179bdc34-9a86-5195-8301-5642ec6a4fd0",
+                      "rank": 9,
+                      "score": 0.3174793982315636
+                    },
+                    {
+                      "id": "c19dc403-cff8-5275-9b19-4f04d4160a25",
+                      "rank": 10,
+                      "score": 0.30797549951108133
+                    },
+                    {
+                      "id": "a88bf206-fd41-5d06-8f1c-f3eb95392990",
+                      "rank": 11,
+                      "score": 0.30183816596080354
+                    },
+                    {
+                      "id": "8b0894e2-ffde-51d4-a7a8-ead8c846e2b6",
+                      "rank": 12,
+                      "score": 0.2986358748731298
+                    },
+                    {
+                      "id": "0ff238ab-c739-52d7-95e8-cd1ad2ee7b4f",
+                      "rank": 13,
+                      "score": 0.2964276165357318
+                    },
+                    {
+                      "id": "eba248e1-0a90-5f65-9689-16b8f0829b5c",
+                      "rank": 14,
+                      "score": 0.29395134032392933
+                    },
+                    {
+                      "id": "8ae3664c-4d42-5c16-afc3-2bb82dc1789d",
+                      "rank": 15,
+                      "score": 0.28639032631513234
+                    },
+                    {
+                      "id": "538e2b23-bcee-5802-82b3-642385ab257f",
+                      "rank": 16,
+                      "score": 0.2861213550952104
+                    },
+                    {
+                      "id": "d5605290-ea32-5e7e-9fdd-cdef5458f843",
+                      "rank": 17,
+                      "score": 0.28514571258768534
+                    },
+                    {
+                      "id": "1648e52f-d586-5353-bb40-35efaed3d5b4",
+                      "rank": 18,
+                      "score": 0.2806129514095996
+                    },
+                    {
+                      "id": "9b21e267-1339-56c4-8145-54931536d029",
+                      "rank": 19,
+                      "score": 0.26915645143266637
+                    },
+                    {
+                      "id": "818a8c5e-3955-505c-bf8e-530c9b9877d0",
+                      "rank": 20,
+                      "score": 0.2678339733507541
+                    },
+                    {
+                      "id": "93977ade-f225-5446-9a39-eebc16260250",
+                      "rank": 21,
+                      "score": 0.2667193397309665
+                    },
+                    {
+                      "id": "18ad0aca-a1ba-53df-a91d-3c05081dcac6",
+                      "rank": 22,
+                      "score": 0.26455881596104375
+                    },
+                    {
+                      "id": "c38a42c0-2051-5b49-b47d-07920e08f864",
+                      "rank": 23,
+                      "score": 0.26267162453412524
+                    },
+                    {
+                      "id": "90d04e61-2faf-5afa-9193-bc0a05926bba",
+                      "rank": 24,
+                      "score": 0.2625587752590922
+                    },
+                    {
+                      "id": "0203d306-c742-5bd6-ac91-fc3d6e76df54",
+                      "rank": 25,
+                      "score": 0.260263177997631
+                    },
+                    {
+                      "id": "38e60166-c341-5bd1-9bac-30af491ab0e9",
+                      "rank": 26,
+                      "score": 0.2579811329337453
+                    },
+                    {
+                      "id": "d83926a7-c37d-5d8c-bda1-d38f0dc33615",
+                      "rank": 27,
+                      "score": 0.25770373811016883
+                    },
+                    {
+                      "id": "2580cdec-a9ea-581d-af87-42abfe9a21a7",
+                      "rank": 28,
+                      "score": 0.25742098165886296
+                    },
+                    {
+                      "id": "cc9fa7b4-b1a5-540a-a376-9bf74cc4e910",
+                      "rank": 29,
+                      "score": 0.25594239990442824
+                    },
+                    {
+                      "id": "9c533008-0df9-5249-baff-f1b45df947d1",
+                      "rank": 30,
+                      "score": 0.25525923539845063
+                    }
+                  ],
+                  "dense": [
+                    {
+                      "id": "1b2fd403-fae7-5b24-8ddd-a30d1e5c6d0a",
+                      "rank": 1,
+                      "score": 0.652511775
+                    },
+                    {
+                      "id": "0e13ca53-d9e2-5983-a33d-77a4728adf25",
+                      "rank": 2,
+                      "score": 0.581068039
+                    },
+                    {
+                      "id": "8d29117a-13e5-5dd2-ad5a-95073fac103d",
+                      "rank": 3,
+                      "score": 0.531077802
+                    },
+                    {
+                      "id": "cfc6cb62-4e87-52da-af39-868b25aff417",
+                      "rank": 4,
+                      "score": 0.523289084
+                    },
+                    {
+                      "id": "4b754651-1f78-5833-ad52-9ad4fa3970ef",
+                      "rank": 5,
+                      "score": 0.513298273
+                    },
+                    {
+                      "id": "7d71e305-7d0d-5a36-bca9-ed55ffaa61a2",
+                      "rank": 6,
+                      "score": 0.507459044
+                    },
+                    {
+                      "id": "f17b4fab-d17f-553a-87d3-ea0835d36075",
+                      "rank": 7,
+                      "score": 0.499289095
+                    },
+                    {
+                      "id": "77634be5-9e06-5f34-ab2c-ad23c818899c",
+                      "rank": 8,
+                      "score": 0.494616628
+                    },
+                    {
+                      "id": "d93d0590-0a27-581a-acad-2221ab142daf",
+                      "rank": 9,
+                      "score": 0.493059546
+                    },
+                    {
+                      "id": "fc1e5ae1-26fe-5f95-98da-320bab9e5fe5",
+                      "rank": 10,
+                      "score": 0.492913157
+                    },
+                    {
+                      "id": "49ed760d-de03-59a1-9dbf-a841fb45aa2b",
+                      "rank": 11,
+                      "score": 0.492462069
+                    },
+                    {
+                      "id": "36f1a251-1669-577e-909b-65bd397cad77",
+                      "rank": 12,
+                      "score": 0.48967582
+                    },
+                    {
+                      "id": "c06edf9e-8ca5-5cf8-9d1f-095cc6ba8706",
+                      "rank": 13,
+                      "score": 0.48818323
+                    },
+                    {
+                      "id": "b7087046-d254-59f2-b669-f8baf3d7ef81",
+                      "rank": 14,
+                      "score": 0.487365
+                    },
+                    {
+                      "id": "3d28eb3e-5e2a-598a-a978-841110d09c1f",
+                      "rank": 15,
+                      "score": 0.485865474
+                    },
+                    {
+                      "id": "cf89a63d-07df-5825-b929-a882ba4c9e82",
+                      "rank": 16,
+                      "score": 0.485181361
+                    },
+                    {
+                      "id": "291b3a51-f0bb-526b-8cb7-bbbb6a943889",
+                      "rank": 17,
+                      "score": 0.484492689
+                    },
+                    {
+                      "id": "2cbac93c-eb75-5bb9-bd1e-8f3b0d276d08",
+                      "rank": 18,
+                      "score": 0.483050495
+                    },
+                    {
+                      "id": "2e0fade3-24f0-5bd2-b298-95cd6d2f5cbf",
+                      "rank": 19,
+                      "score": 0.47890842
+                    },
+                    {
+                      "id": "ef0003a4-8524-53bc-be09-0d51813bd54c",
+                      "rank": 20,
+                      "score": 0.478748232
+                    },
+                    {
+                      "id": "92039359-9bde-5f73-99a9-1a9ceb5d1461",
+                      "rank": 21,
+                      "score": 0.473966032
+                    },
+                    {
+                      "id": "6b6f0ec0-d3fa-543b-8ffd-f4a61e384313",
+                      "rank": 22,
+                      "score": 0.4696652
+                    },
+                    {
+                      "id": "8ffd9bc0-442f-5ec6-910a-c92bec0f1c40",
+                      "rank": 23,
+                      "score": 0.46867612
+                    },
+                    {
+                      "id": "f2d248b1-b819-5000-916f-512322dd5cd0",
+                      "rank": 24,
+                      "score": 0.468528926
+                    },
+                    {
+                      "id": "a234571f-9f38-55f9-8b12-9070512fc656",
+                      "rank": 25,
+                      "score": 0.468213856
+                    },
+                    {
+                      "id": "1ad7a32b-3c9d-59e0-99e2-bcb8857a58d4",
+                      "rank": 26,
+                      "score": 0.467553467
+                    },
+                    {
+                      "id": "69d83504-62dd-5167-8dcb-c16f1c97039e",
+                      "rank": 27,
+                      "score": 0.463409185
+                    },
+                    {
+                      "id": "16935cea-2f99-5b4f-b0da-68d2dcd119b6",
+                      "rank": 28,
+                      "score": 0.461486727
+                    },
+                    {
+                      "id": "f228140f-50e6-541d-9c9f-1a2daf7f902b",
+                      "rank": 29,
+                      "score": 0.461042613
+                    },
+                    {
+                      "id": "0c0da690-d0fe-5e8e-9fb1-72347142db84",
+                      "rank": 30,
+                      "score": 0.460149437
+                    },
+                    {
+                      "id": "dab1d392-52ff-5bc1-98df-a6990dc05e6d",
+                      "rank": 31,
+                      "score": 0.459464788
+                    },
+                    {
+                      "id": "a3c249d5-35ff-562e-acda-aa9254576bcc",
+                      "rank": 32,
+                      "score": 0.459046096
+                    },
+                    {
+                      "id": "9bc2a238-1f9e-5a59-9a77-f0de43394397",
+                      "rank": 33,
+                      "score": 0.458739668
+                    },
+                    {
+                      "id": "df22aa09-ed3f-5f29-b07e-f16aea7f4ef0",
+                      "rank": 34,
+                      "score": 0.458686352
+                    },
+                    {
+                      "id": "72465b38-b8c7-509c-8a25-bd054d9171e4",
+                      "rank": 35,
+                      "score": 0.457684338
+                    },
+                    {
+                      "id": "972e362c-e290-5d6e-b30c-d3687d375218",
+                      "rank": 36,
+                      "score": 0.4575423
+                    },
+                    {
+                      "id": "863d0ce1-5e48-5249-abb5-d44ba3b1c575",
+                      "rank": 37,
+                      "score": 0.456436813
+                    },
+                    {
+                      "id": "913a9ccf-d83b-5022-bc7e-50806b69230a",
+                      "rank": 38,
+                      "score": 0.455413133
+                    },
+                    {
+                      "id": "5ad90fc9-be76-51cd-b392-2ae6e9ce8e69",
+                      "rank": 39,
+                      "score": 0.454990894
+                    },
+                    {
+                      "id": "ae8e55f6-9004-5476-8f12-c9f063473a6c",
+                      "rank": 40,
+                      "score": 0.452131599
+                    },
+                    {
+                      "id": "d43df4ce-dcc4-591d-8e24-07333437fdcd",
+                      "rank": 41,
+                      "score": 0.450122893
+                    },
+                    {
+                      "id": "70c18178-ab19-5ad7-9d06-a3856f1f1108",
+                      "rank": 42,
+                      "score": 0.448566437
+                    },
+                    {
+                      "id": "f45d4178-a167-5245-ac86-1d4401ed9cf0",
+                      "rank": 43,
+                      "score": 0.447618783
+                    },
+                    {
+                      "id": "c1101ebc-6a7d-5ef6-ac5c-f7e7f9c744e0",
+                      "rank": 44,
+                      "score": 0.446927547
+                    },
+                    {
+                      "id": "c58427ca-c516-5505-bb29-08cb8aee927e",
+                      "rank": 45,
+                      "score": 0.444168746
+                    },
+                    {
+                      "id": "84e7013d-3010-5dfe-8c81-2734d4c1d429",
+                      "rank": 46,
+                      "score": 0.443406522
+                    },
+                    {
+                      "id": "4c25649d-8b81-549b-86aa-7cda08b1950f",
+                      "rank": 47,
+                      "score": 0.443337321
+                    },
+                    {
+                      "id": "6a4c120f-67e2-570d-8014-2579a5b87e4e",
+                      "rank": 48,
+                      "score": 0.4416
+                    },
+                    {
+                      "id": "847b6eb0-89d3-5124-8d1b-3ad4edfe4824",
+                      "rank": 49,
+                      "score": 0.440557152
+                    },
+                    {
+                      "id": "1987794d-5990-51b2-acdf-b3ece243f906",
+                      "rank": 50,
+                      "score": 0.439947784
+                    }
+                  ],
+                  "entity": [],
+                  "fused": [
+                    {
+                      "id": "1b2fd403-fae7-5b24-8ddd-a30d1e5c6d0a",
+                      "rank": 1,
+                      "score": 0.6140556504780471,
+                      "multi_query_score": 0.03252247488101534
+                    },
+                    {
+                      "id": "f305f061-fac5-5ab9-b646-baf732f0dfa2",
+                      "rank": 2,
+                      "score": 1.0,
+                      "multi_query_score": 0.01639344262295082
+                    },
+                    {
+                      "id": "0e13ca53-d9e2-5983-a33d-77a4728adf25",
+                      "rank": 3,
+                      "score": 0.581068039,
+                      "multi_query_score": 0.016129032258064516
+                    },
+                    {
+                      "id": "b4e9afd0-c3bc-5476-b133-b53a83d56f09",
+                      "rank": 4,
+                      "score": 0.5079001624310417,
+                      "multi_query_score": 0.015873015873015872
+                    },
+                    {
+                      "id": "8d29117a-13e5-5dd2-ad5a-95073fac103d",
+                      "rank": 5,
+                      "score": 0.531077802,
+                      "multi_query_score": 0.015873015873015872
+                    },
+                    {
+                      "id": "af72cc7f-4671-51c4-bdc1-085d655560e6",
+                      "rank": 6,
+                      "score": 0.4241503627032252,
+                      "multi_query_score": 0.015625
+                    },
+                    {
+                      "id": "cfc6cb62-4e87-52da-af39-868b25aff417",
+                      "rank": 7,
+                      "score": 0.523289084,
+                      "multi_query_score": 0.015625
+                    },
+                    {
+                      "id": "e131df04-aa38-5a51-830c-30da6b4f36e3",
+                      "rank": 8,
+                      "score": 0.40874284267281397,
+                      "multi_query_score": 0.015384615384615385
+                    },
+                    {
+                      "id": "4b754651-1f78-5833-ad52-9ad4fa3970ef",
+                      "rank": 9,
+                      "score": 0.513298273,
+                      "multi_query_score": 0.015384615384615385
+                    },
+                    {
+                      "id": "d55b98dd-1423-5c5e-99c7-0ef12bdc85f9",
+                      "rank": 10,
+                      "score": 0.3566308743238559,
+                      "multi_query_score": 0.015151515151515152
+                    },
+                    {
+                      "id": "7d71e305-7d0d-5a36-bca9-ed55ffaa61a2",
+                      "rank": 11,
+                      "score": 0.507459044,
+                      "multi_query_score": 0.015151515151515152
+                    },
+                    {
+                      "id": "63593165-07fa-54de-83e6-3399672b57f0",
+                      "rank": 12,
+                      "score": 0.34119007355985514,
+                      "multi_query_score": 0.014925373134328358
+                    },
+                    {
+                      "id": "f17b4fab-d17f-553a-87d3-ea0835d36075",
+                      "rank": 13,
+                      "score": 0.499289095,
+                      "multi_query_score": 0.014925373134328358
+                    },
+                    {
+                      "id": "f5002ed1-6a64-5934-ad3d-40ef852744ca",
+                      "rank": 14,
+                      "score": 0.32780982732538416,
+                      "multi_query_score": 0.014705882352941176
+                    },
+                    {
+                      "id": "77634be5-9e06-5f34-ab2c-ad23c818899c",
+                      "rank": 15,
+                      "score": 0.494616628,
+                      "multi_query_score": 0.014705882352941176
+                    },
+                    {
+                      "id": "179bdc34-9a86-5195-8301-5642ec6a4fd0",
+                      "rank": 16,
+                      "score": 0.3174793982315636,
+                      "multi_query_score": 0.014492753623188406
+                    },
+                    {
+                      "id": "d93d0590-0a27-581a-acad-2221ab142daf",
+                      "rank": 17,
+                      "score": 0.493059546,
+                      "multi_query_score": 0.014492753623188406
+                    },
+                    {
+                      "id": "c19dc403-cff8-5275-9b19-4f04d4160a25",
+                      "rank": 18,
+                      "score": 0.30797549951108133,
+                      "multi_query_score": 0.014285714285714285
+                    },
+                    {
+                      "id": "fc1e5ae1-26fe-5f95-98da-320bab9e5fe5",
+                      "rank": 19,
+                      "score": 0.492913157,
+                      "multi_query_score": 0.014285714285714285
+                    },
+                    {
+                      "id": "a88bf206-fd41-5d06-8f1c-f3eb95392990",
+                      "rank": 20,
+                      "score": 0.30183816596080354,
+                      "multi_query_score": 0.014084507042253521
+                    },
+                    {
+                      "id": "49ed760d-de03-59a1-9dbf-a841fb45aa2b",
+                      "rank": 21,
+                      "score": 0.492462069,
+                      "multi_query_score": 0.014084507042253521
+                    },
+                    {
+                      "id": "8b0894e2-ffde-51d4-a7a8-ead8c846e2b6",
+                      "rank": 22,
+                      "score": 0.2986358748731298,
+                      "multi_query_score": 0.013888888888888888
+                    },
+                    {
+                      "id": "36f1a251-1669-577e-909b-65bd397cad77",
+                      "rank": 23,
+                      "score": 0.48967582,
+                      "multi_query_score": 0.013888888888888888
+                    },
+                    {
+                      "id": "0ff238ab-c739-52d7-95e8-cd1ad2ee7b4f",
+                      "rank": 24,
+                      "score": 0.2964276165357318,
+                      "multi_query_score": 0.0136986301369863
+                    },
+                    {
+                      "id": "c06edf9e-8ca5-5cf8-9d1f-095cc6ba8706",
+                      "rank": 25,
+                      "score": 0.48818323,
+                      "multi_query_score": 0.0136986301369863
+                    },
+                    {
+                      "id": "eba248e1-0a90-5f65-9689-16b8f0829b5c",
+                      "rank": 26,
+                      "score": 0.29395134032392933,
+                      "multi_query_score": 0.013513513513513514
+                    },
+                    {
+                      "id": "b7087046-d254-59f2-b669-f8baf3d7ef81",
+                      "rank": 27,
+                      "score": 0.487365,
+                      "multi_query_score": 0.013513513513513514
+                    },
+                    {
+                      "id": "8ae3664c-4d42-5c16-afc3-2bb82dc1789d",
+                      "rank": 28,
+                      "score": 0.28639032631513234,
+                      "multi_query_score": 0.013333333333333334
+                    },
+                    {
+                      "id": "3d28eb3e-5e2a-598a-a978-841110d09c1f",
+                      "rank": 29,
+                      "score": 0.485865474,
+                      "multi_query_score": 0.013333333333333334
+                    },
+                    {
+                      "id": "538e2b23-bcee-5802-82b3-642385ab257f",
+                      "rank": 30,
+                      "score": 0.2861213550952104,
+                      "multi_query_score": 0.013157894736842105
+                    }
+                  ]
+                }
+              ],
+              "reranked": [
+                {
+                  "id": "1b2fd403-fae7-5b24-8ddd-a30d1e5c6d0a",
+                  "rank": 1,
+                  "score": 0.6140556504780471,
+                  "multi_query_score": 0.03252247488101534,
+                  "relevance_score": 0.9981104
+                },
+                {
+                  "id": "f305f061-fac5-5ab9-b646-baf732f0dfa2",
+                  "rank": 2,
+                  "score": 1.0,
+                  "multi_query_score": 0.01639344262295082,
+                  "relevance_score": 0.83413684
+                },
+                {
+                  "id": "e131df04-aa38-5a51-830c-30da6b4f36e3",
+                  "rank": 3,
+                  "score": 0.40874284267281397,
+                  "multi_query_score": 0.015384615384615385,
+                  "relevance_score": 0.5742754
+                },
+                {
+                  "id": "d93d0590-0a27-581a-acad-2221ab142daf",
+                  "rank": 4,
+                  "score": 0.493059546,
+                  "multi_query_score": 0.014492753623188406,
+                  "relevance_score": 0.2649285
+                },
+                {
+                  "id": "3d28eb3e-5e2a-598a-a978-841110d09c1f",
+                  "rank": 5,
+                  "score": 0.485865474,
+                  "multi_query_score": 0.013333333333333334,
+                  "relevance_score": 0.19806418
+                },
+                {
+                  "id": "cfc6cb62-4e87-52da-af39-868b25aff417",
+                  "rank": 6,
+                  "score": 0.523289084,
+                  "multi_query_score": 0.015625,
+                  "relevance_score": 0.120232075
+                },
+                {
+                  "id": "c06edf9e-8ca5-5cf8-9d1f-095cc6ba8706",
+                  "rank": 7,
+                  "score": 0.48818323,
+                  "multi_query_score": 0.0136986301369863,
+                  "relevance_score": 0.08050192
+                },
+                {
+                  "id": "4b754651-1f78-5833-ad52-9ad4fa3970ef",
+                  "rank": 8,
+                  "score": 0.513298273,
+                  "multi_query_score": 0.015384615384615385,
+                  "relevance_score": 0.077937685
+                },
+                {
+                  "id": "0e13ca53-d9e2-5983-a33d-77a4728adf25",
+                  "rank": 9,
+                  "score": 0.581068039,
+                  "multi_query_score": 0.016129032258064516,
+                  "relevance_score": 0.05997644
+                },
+                {
+                  "id": "f17b4fab-d17f-553a-87d3-ea0835d36075",
+                  "rank": 10,
+                  "score": 0.499289095,
+                  "multi_query_score": 0.014925373134328358,
+                  "relevance_score": 0.046724956
+                },
+                {
+                  "id": "8d29117a-13e5-5dd2-ad5a-95073fac103d",
+                  "rank": 11,
+                  "score": 0.531077802,
+                  "multi_query_score": 0.015873015873015872,
+                  "relevance_score": 0.0434469
+                },
+                {
+                  "id": "77634be5-9e06-5f34-ab2c-ad23c818899c",
+                  "rank": 12,
+                  "score": 0.494616628,
+                  "multi_query_score": 0.014705882352941176,
+                  "relevance_score": 0.03825006
+                },
+                {
+                  "id": "7d71e305-7d0d-5a36-bca9-ed55ffaa61a2",
+                  "rank": 13,
+                  "score": 0.507459044,
+                  "multi_query_score": 0.015151515151515152,
+                  "relevance_score": 0.035078675
+                },
+                {
+                  "id": "36f1a251-1669-577e-909b-65bd397cad77",
+                  "rank": 14,
+                  "score": 0.48967582,
+                  "multi_query_score": 0.013888888888888888,
+                  "relevance_score": 0.033589505
+                },
+                {
+                  "id": "fc1e5ae1-26fe-5f95-98da-320bab9e5fe5",
+                  "rank": 15,
+                  "score": 0.492913157,
+                  "multi_query_score": 0.014285714285714285,
+                  "relevance_score": 0.012007351
+                },
+                {
+                  "id": "b7087046-d254-59f2-b669-f8baf3d7ef81",
+                  "rank": 16,
+                  "score": 0.487365,
+                  "multi_query_score": 0.013513513513513514,
+                  "relevance_score": 0.010091316
+                },
+                {
+                  "id": "49ed760d-de03-59a1-9dbf-a841fb45aa2b",
+                  "rank": 17,
+                  "score": 0.492462069,
+                  "multi_query_score": 0.014084507042253521,
+                  "relevance_score": 0.009633653
+                },
+                {
+                  "id": "179bdc34-9a86-5195-8301-5642ec6a4fd0",
+                  "rank": 18,
+                  "score": 0.3174793982315636,
+                  "multi_query_score": 0.014492753623188406,
+                  "relevance_score": 0.008577486
+                },
+                {
+                  "id": "af72cc7f-4671-51c4-bdc1-085d655560e6",
+                  "rank": 19,
+                  "score": 0.4241503627032252,
+                  "multi_query_score": 0.015625,
+                  "relevance_score": 0.008061991
+                },
+                {
+                  "id": "63593165-07fa-54de-83e6-3399672b57f0",
+                  "rank": 20,
+                  "score": 0.34119007355985514,
+                  "multi_query_score": 0.014925373134328358,
+                  "relevance_score": 0.0041824942
+                },
+                {
+                  "id": "b4e9afd0-c3bc-5476-b133-b53a83d56f09",
+                  "rank": 21,
+                  "score": 0.5079001624310417,
+                  "multi_query_score": 0.015873015873015872,
+                  "relevance_score": 0.0041019293
+                },
+                {
+                  "id": "f5002ed1-6a64-5934-ad3d-40ef852744ca",
+                  "rank": 22,
+                  "score": 0.32780982732538416,
+                  "multi_query_score": 0.014705882352941176,
+                  "relevance_score": 0.0009146137
+                },
+                {
+                  "id": "c19dc403-cff8-5275-9b19-4f04d4160a25",
+                  "rank": 23,
+                  "score": 0.30797549951108133,
+                  "multi_query_score": 0.014285714285714285,
+                  "relevance_score": 0.0006166297
+                },
+                {
+                  "id": "0ff238ab-c739-52d7-95e8-cd1ad2ee7b4f",
+                  "rank": 24,
+                  "score": 0.2964276165357318,
+                  "multi_query_score": 0.0136986301369863,
+                  "relevance_score": 0.00035697065
+                },
+                {
+                  "id": "eba248e1-0a90-5f65-9689-16b8f0829b5c",
+                  "rank": 25,
+                  "score": 0.29395134032392933,
+                  "multi_query_score": 0.013513513513513514,
+                  "relevance_score": 0.00023413582
+                },
+                {
+                  "id": "8b0894e2-ffde-51d4-a7a8-ead8c846e2b6",
+                  "rank": 26,
+                  "score": 0.2986358748731298,
+                  "multi_query_score": 0.013888888888888888,
+                  "relevance_score": 0.00017674513
+                },
+                {
+                  "id": "a88bf206-fd41-5d06-8f1c-f3eb95392990",
+                  "rank": 27,
+                  "score": 0.30183816596080354,
+                  "multi_query_score": 0.014084507042253521,
+                  "relevance_score": 0.00012148176
+                },
+                {
+                  "id": "d55b98dd-1423-5c5e-99c7-0ef12bdc85f9",
+                  "rank": 28,
+                  "score": 0.3566308743238559,
+                  "multi_query_score": 0.015151515151515152,
+                  "relevance_score": 8.68221e-05
+                },
+                {
+                  "id": "8ae3664c-4d42-5c16-afc3-2bb82dc1789d",
+                  "rank": 29,
+                  "score": 0.28639032631513234,
+                  "multi_query_score": 0.013333333333333334,
+                  "relevance_score": 2.3369334e-05
+                },
+                {
+                  "id": "538e2b23-bcee-5802-82b3-642385ab257f",
+                  "rank": 30,
+                  "score": 0.2861213550952104,
+                  "multi_query_score": 0.013157894736842105,
+                  "relevance_score": 2.3007036e-05
+                }
+              ],
+              "selected": [
+                {
+                  "id": "1b2fd403-fae7-5b24-8ddd-a30d1e5c6d0a",
+                  "rank": 1,
+                  "score": 0.6140556504780471,
+                  "multi_query_score": 0.03252247488101534,
+                  "relevance_score": 0.9981104
+                },
+                {
+                  "id": "f305f061-fac5-5ab9-b646-baf732f0dfa2",
+                  "rank": 2,
+                  "score": 1.0,
+                  "multi_query_score": 0.01639344262295082,
+                  "relevance_score": 0.83413684
+                },
+                {
+                  "id": "e131df04-aa38-5a51-830c-30da6b4f36e3",
+                  "rank": 3,
+                  "score": 0.40874284267281397,
+                  "multi_query_score": 0.015384615384615385,
+                  "relevance_score": 0.5742754
+                },
+                {
+                  "id": "d93d0590-0a27-581a-acad-2221ab142daf",
+                  "rank": 4,
+                  "score": 0.493059546,
+                  "multi_query_score": 0.014492753623188406,
+                  "relevance_score": 0.2649285
+                }
+              ]
+            },
+            "degraded": [],
+            "abstention_reason": null
+          }
+        ],
+        "generation_contexts": [
+          {
+            "query": "How far is DA-IICT from Sardar Vallabhbhai Patel International Airport?",
+            "context": "<context>\n<doc id=\"1\" title=\"About us\" rule_year=\"2026\" section=\"Main Content &gt; History &gt; Environment\" program_name=\"[&#x27;B.Tech.&#x27;, &#x27;M.Tech.&#x27;, &#x27;Ph.D.&#x27;]\" category=\"Academics\" url=\"https://daiict.ac.in/about-us\" scraped_date=\"2026-05-31\" q=\"1\">\nH1: Main Content\nH2: History\nH3: Environment\n\nDA-IICT is spread over 50 acres of land in Gandhinagar, Capital City of Gujarat. The DA-IICT campus is caringly planned and designed as an environmentally conscious campus in the country. The architecture of DA-IICT is functional, but what surrounds it is a fascinating garden. The entire design is oriented towards preserving the environment. The campus with trees, lawns and bushes bearing green leaves and exotic flowers surrounding the buildings and pathways instils environment consciousness among students and enrich their learning. The campus also has a herb garden with species of rare medicinal plants. The landscape was planned and developed in a manner that no rainwater is lost. The irrigation for campus garden and lawns is carried out with recycled water. Its solid waste management system churns out organic fertilizer out of dry leaves, vegetable and food waste generated from food courts.\n\nThe campus is a haven for bird-watchers, with a variety of species of birds being spotted.\n\nDA-IICT can be reached in about 30 minutes from Sardar Vallabhai Patel International Airport and the Central Railway Station located in Ahmedabad.\n</doc>\n\n<doc id=\"2\" title=\"Location, Contact &amp; University Identity\" rule_year=\"2001\" section=\"Main Content &gt; How to Reach\" category=\"Contact\" url=\"https://daiict.ac.in/contact-0\" scraped_date=\"2026-08-06\" q=\"1\">\nH1: Main Content\nH2: How to Reach\n\n- Nearest airport: Ahmedabad (Sardar Vallabhbhai Patel International Airport) — about a 20-minute drive from campus; has international connectivity to much of Europe and the USA.\n- Nearest railway station: Kalupur Railway Station, Ahmedabad — about a 50-minute drive from campus.\n</doc>\n\n<doc id=\"3\" title=\"Careers/ Faculty on Tenure\" rule_year=\"2026\" section=\"**Application Submission Process** &gt; **About the Faculty Positions at DA-IICT**\" program_name=\"[&#x27;M.Tech.&#x27;, &#x27;Ph.D.&#x27;]\" category=\"Academics\" url=\"https://www.daiict.ac.in/faculty-tenure\" scraped_date=\"2026-05-31\" q=\"1\">\n****Quality of Living****\n\nGandhinagar is organized into well laid out sectors and, in the sectors adjoining the Institute, a good choice of houses is available for rent. There are several schools in Gandhinagar, including Central Board schools like DPS, Gandhinagar, Hillwoods, Podar, Jamnabai Narsee school. More options for housing and schooling are available in Ahmedabad, which is only 30 km from the campus (within easy driving distance). Healthcare support includes a visiting doctor on the campus, a network of consulting doctors, and arrangement with hospitals, such as the Apollo.\n\nBeing a capital city, Gandhinagar enjoys the uninterrupted water and power supply throughout the year. The airport and the railway station, both located in Ahmedabad, are within easy reach from the campus in Gandhinagar (20 minutes drive to the airport and about 50 minutes drive to the railway station). The airport has international connectivity, with direct flights to Europe and the USA. For more on Gandhinagar/Ahmedabad [**click here**.](https://www.daiict.ac.in/contact-0)\n\n****Salary per year in Cost to the Institute (CTI) format****\n\nAssistant Professor: Minimum starting salary is **Rs. 17 Lakh** per annum  \n(Deserving candidates may be offered additional incentives commensurate with qualification and experience.)\n</doc>\n\n<doc id=\"4\" title=\"Location, Contact &amp; University Identity (v2)\" rule_year=\"2026\" section=\"Location, Contact &amp; University Identity – Dhirubhai Ambani University (DAU) &gt; 3. Campus Location\" category=\"Student Services\" url=\"https://daiict.ac.in/contact-0\" scraped_date=\"2026-06-10\" q=\"1\">\nH1: Location, Contact & University Identity – Dhirubhai Ambani University (DAU)\nH2: 3. Campus Location\n\n**Q: Where is the DAU campus located?**\n\nDAU (formerly DA-IICT) is located in **Gandhinagar, Gujarat, India**.\n\n- **City:** Gandhinagar — the **capital city of Gujarat**\n- **Address:** DA-IICT Road, Gandhinagar – 382 007, Gujarat, India\n- **Region:** Located on the banks of the River Sabarmati\n- **Nearby Major City:** Ahmedabad (~20–30 km)\n</doc>\n</context>"
+          }
+        ],
+        "provider_calls": [
+          {
+            "provider": "groq",
+            "model": "openai/gpt-oss-120b",
+            "reserved_tokens": 2292,
+            "status": 200,
+            "usage": {
+              "prompt_tokens": 657,
+              "completion_tokens": 90,
+              "total_tokens": 747
+            },
+            "elapsed_seconds": 39.792
+          },
+          {
+            "provider": "groq",
+            "model": "openai/gpt-oss-120b",
+            "reserved_tokens": 4195,
+            "status": 200,
+            "usage": {
+              "prompt_tokens": 2103,
+              "completion_tokens": 129,
+              "total_tokens": 2232
+            },
+            "elapsed_seconds": 57.547
+          }
+        ],
+        "pacing": {
+          "reserved_tokens_total": 19911,
+          "batch_reservation_limit": 40000,
+          "normal_window_reservation_target": 6000,
+          "single_request_reservation_limit": 7500,
+          "note": "Conservative reservation heuristic, not billed tokens"
+        }
+      }
+    }
+  ],
+  "mode": "smoke",
+  "model": "openai/gpt-oss-120b",
+  "implementation": "b4add6aca0715a7730a00522c4f81c551eb75f8b"
+}

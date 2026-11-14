@@ -5,7 +5,7 @@ category: "Academic"
 scraped_by: "Madhav Thesiya"
 scraped_date: "2026-08-09"
 team: "Team D"
-authorization: ["guest"]
+authorization: ["public"]
 ---
 
 # Overview

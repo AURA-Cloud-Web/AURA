@@ -7,6 +7,7 @@ scraped_date: "2026-05-31"
 team: "Team E"
 source_type: PDF
 pdf_source: "https://www.daiict.ac.in/sites/default/files/other-files/Tender_TandC_Wi-Fi_Set-up_for_Refurbishing_of_CEP_Classrooms_220526.pdf"
+authorization: ["public"]
 ---
 
 # Tender T&C — Wi-Fi Set-up for Refurbishing of CEP Classrooms

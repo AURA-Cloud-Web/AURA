@@ -1,0 +1,519 @@
+{
+  "version": 1,
+  "repeats": 3,
+  "notes": "Corpus snapshot baseline, not a statement of current university facts. Guest/public retrieval only; RBAC and student scope are tested separately. Expected answers were checked against retained source documents; CSV overflow in Expected Answer was joined without changing dataset files.",
+  "singles": [
+    {
+      "id": "single-01",
+      "question": "What is the vision of Dhirubhai Ambani University?",
+      "category": "About University",
+      "expected_answer": "To help build a knowledge-led society founded on intellectual competitiveness for global leadership",
+      "expected_source": "https://daiict.ac.in/about-us",
+      "document": "data/academics/about_us.md",
+      "dataset": "evaluation_dataset.csv",
+      "dataset_row_index": 0,
+      "role": "guest"
+    },
+    {
+      "id": "single-02",
+      "question": "How large is the DA-IICT campus in acres?",
+      "category": "About University",
+      "expected_answer": "50 acres",
+      "expected_source": "https://daiict.ac.in/about-us",
+      "document": "data/academics/about_us.md",
+      "dataset": "evaluation_dataset.csv",
+      "dataset_row_index": 5,
+      "role": "guest"
+    },
+    {
+      "id": "single-03",
+      "question": "How far is DA-IICT from Sardar Vallabhbhai Patel International Airport?",
+      "category": "About University",
+      "expected_answer": "About 30 minutes",
+      "expected_source": "https://daiict.ac.in/about-us",
+      "document": "data/academics/about_us.md",
+      "dataset": "evaluation_dataset.csv",
+      "dataset_row_index": 6,
+      "role": "guest"
+    },
+    {
+      "id": "single-04",
+      "question": "What is the full form of DA-IICT?",
+      "category": "About University",
+      "expected_answer": "Dhirubhai Ambani Institute of Information and Communication Technology",
+      "expected_source": "https://daiict.ac.in/about-us",
+      "document": "data/academics/about_us.md",
+      "dataset": "evaluation_dataset.csv",
+      "dataset_row_index": 9,
+      "role": "guest"
+    },
+    {
+      "id": "single-05",
+      "question": "Under which Act was DA-IICT granted University status?",
+      "category": "About University",
+      "expected_answer": "Act No. 6 of 2003 of the Gujarat Legislature",
+      "expected_source": "https://daiict.ac.in/about-us",
+      "document": "data/academics/about_us.md",
+      "dataset": "evaluation_dataset.csv",
+      "dataset_row_index": 11,
+      "role": "guest"
+    },
+    {
+      "id": "single-06",
+      "question": "How many credits are allocated to compulsory foundation courses in B.Tech ICT?",
+      "category": "Program",
+      "expected_answer": "90 credits",
+      "expected_source": "https://www.daiict.ac.in/btech-ict",
+      "document": "data/academics/programs_of_study/undergraduate_programs/btech_ict_curriculum_syllabus.md",
+      "dataset": "evaluation_dataset.csv",
+      "dataset_row_index": 46,
+      "role": "guest"
+    },
+    {
+      "id": "single-07",
+      "question": "What is the minimum CPI to graduate with the RAS Minor degree?",
+      "category": "Program",
+      "expected_answer": "Minimum CPI of 6.5",
+      "expected_source": "https://www.daiict.ac.in/btech-ict",
+      "document": "data/academics/programs_of_study/undergraduate_programs/btech_ict_curriculum_syllabus.md",
+      "dataset": "evaluation_dataset.csv",
+      "dataset_row_index": 63,
+      "role": "guest"
+    },
+    {
+      "id": "single-08",
+      "question": "What does PIAAC stand for at DAU?",
+      "category": "Placements",
+      "expected_answer": "Placement and Internship Affairs Action Committee",
+      "expected_source": "https://www.daiict.ac.in/placements",
+      "document": "data/placements/iprs_report_2023_24.md",
+      "dataset": "evaluation_dataset.csv",
+      "dataset_row_index": 79,
+      "role": "guest"
+    },
+    {
+      "id": "single-09",
+      "question": "What social sciences courses are in B.Tech ICT Semester II?",
+      "category": "Program",
+      "expected_answer": "Approaches to Indian Society",
+      "expected_source": "https://www.daiict.ac.in/btech-ict",
+      "document": "data/academics/programs_of_study/undergraduate_programs/btech_ict.md",
+      "dataset": "evaluation_dataset.csv",
+      "dataset_row_index": 101,
+      "role": "guest"
+    },
+    {
+      "id": "single-10",
+      "question": "What does HSSE stand for in curriculum context?",
+      "category": "Program",
+      "expected_answer": "Humanities and Social Sciences Elective",
+      "expected_source": "https://www.daiict.ac.in/btech-ict",
+      "document": "data/academics/programs_of_study/undergraduate_programs/btech_ict_curriculum_syllabus.md",
+      "dataset": "evaluation_dataset.csv",
+      "dataset_row_index": 263,
+      "role": "guest"
+    },
+    {
+      "id": "single-11",
+      "question": "When was the B.Tech Honours program in ICT with Computational Science minor launched?",
+      "category": "About University",
+      "expected_answer": "21 July 2013",
+      "expected_source": "https://daiict.ac.in/about-us",
+      "document": "data/academics/about_us.md",
+      "dataset": "evaluation_dataset.csv",
+      "dataset_row_index": 319,
+      "role": "guest"
+    },
+    {
+      "id": "single-12",
+      "question": "What is Embedded Hardware Design in Semester IV about?",
+      "category": "Program",
+      "expected_answer": "This course aims to cover computing devices, associated peripherals and networks along with high level language and hardware language viz. Verilog HDL which are used in the design of a modern day embedded system.",
+      "expected_source": "https://www.daiict.ac.in/btech-evd",
+      "document": "data/academics/programs_of_study/undergraduate_programs/btech_evd.md",
+      "dataset": "representative_dataset.csv",
+      "dataset_row_index": 1,
+      "role": "guest"
+    },
+    {
+      "id": "single-13",
+      "question": "What is the contact email of Dr. Nilotpal Chakravarti?",
+      "category": "Faculty",
+      "expected_answer": "nilotpal_chakravarti@dau.ac.in",
+      "expected_source": "https://www.daiict.ac.in/adjunct-faculty-international/nilotpal-chakravarti",
+      "document": "data/faculty/international_adjunct/international_adjunct_faculty_nilotpal_chakravarti.md",
+      "dataset": "representative_dataset.csv",
+      "dataset_row_index": 3,
+      "role": "guest"
+    },
+    {
+      "id": "single-14",
+      "question": "What are the research areas or specializations of Dr. Purbasha Das?",
+      "category": "Faculty",
+      "expected_answer": "History of Transport and Communication, Urban History, Legal and Social History",
+      "expected_source": "https://www.daiict.ac.in/faculty/purbasha-das",
+      "document": "data/faculty/regular/faculty_purbasha_das.md",
+      "dataset": "representative_dataset.csv",
+      "dataset_row_index": 6,
+      "role": "guest"
+    },
+    {
+      "id": "single-15",
+      "question": "What is the general email for DAU?",
+      "category": "Contact",
+      "expected_answer": "info@dau.ac.in",
+      "expected_source": "https://www.daiict.ac.in/contact-0",
+      "document": "data/student_services/contact/contact_us.md",
+      "dataset": "representative_dataset.csv",
+      "dataset_row_index": 11,
+      "role": "guest"
+    },
+    {
+      "id": "single-16",
+      "question": "What are the research areas or specializations of Dr. Pritam Anand?",
+      "category": "Faculty",
+      "expected_answer": "Support Vector Machines, Loss Functions, Regression, Extreme Learning Machine, Quantile Regression",
+      "expected_source": "https://www.daiict.ac.in/faculty/pritam-anand",
+      "document": "data/faculty/regular/faculty_pritam_anand.md",
+      "dataset": "representative_dataset.csv",
+      "dataset_row_index": 16,
+      "role": "guest"
+    },
+    {
+      "id": "single-17",
+      "question": "What are the research areas or specializations of Dr. Subhasish Basak?",
+      "category": "Faculty",
+      "expected_answer": "Image Processing, Statistical Learning, Nonparametric Methods, Decision trees, Bayesian techniques, Quality monitoring",
+      "expected_source": "https://www.daiict.ac.in/faculty/subhasish-basak",
+      "document": "data/faculty/regular/faculty_subhasish_basak.md",
+      "dataset": "representative_dataset.csv",
+      "dataset_row_index": 22,
+      "role": "guest"
+    },
+    {
+      "id": "single-18",
+      "question": "How can I contact Dr. Gabriella Pasi at Dhirubhai Ambani University?",
+      "category": "Faculty",
+      "expected_answer": "gabriella_pasi@dau.ac.in",
+      "expected_source": "https://www.daiict.ac.in/adjunct-faculty-international/gabriella-pasi",
+      "document": "data/faculty/international_adjunct/international_adjunct_faculty_gabriella_pasi.md",
+      "dataset": "representative_dataset.csv",
+      "dataset_row_index": 25,
+      "role": "guest"
+    },
+    {
+      "id": "single-19",
+      "question": "What is the mission of DAU?",
+      "category": "About University",
+      "expected_answer": "To become a first choice academic institute having high caliber students, a dynamic faculty, a sensitive administration, functioning within an atmosphere of innovative research, emphasizing academic cooperation and global collaboration.",
+      "expected_source": "https://daiict.ac.in/about-us",
+      "document": "data/academics/about_us.md",
+      "dataset": "evaluation_dataset.csv",
+      "dataset_row_index": 1,
+      "role": "guest"
+    },
+    {
+      "id": "single-20",
+      "question": "What is DAU's quality policy?",
+      "category": "About University",
+      "expected_answer": "To pursue global standards of excellence in all our endeavors, namely, teaching, research, consultancy and continuing education focusing on Information and Communication Technology (ICT) and allied areas.",
+      "expected_source": "https://daiict.ac.in/about-us",
+      "document": "data/academics/about_us.md",
+      "dataset": "evaluation_dataset.csv",
+      "dataset_row_index": 2,
+      "role": "guest"
+    },
+    {
+      "id": "single-21",
+      "question": "When was DA-IICT established?",
+      "category": "About University",
+      "expected_answer": "6 August 2001",
+      "expected_source": "https://daiict.ac.in/about-us",
+      "document": "data/academics/about_us.md",
+      "dataset": "evaluation_dataset.csv",
+      "dataset_row_index": 3,
+      "role": "guest"
+    },
+    {
+      "id": "single-22",
+      "question": "In which city is the DA-IICT campus located?",
+      "category": "About University",
+      "expected_answer": "Gandhinagar",
+      "expected_source": "https://daiict.ac.in/about-us",
+      "document": "data/academics/about_us.md",
+      "dataset": "evaluation_dataset.csv",
+      "dataset_row_index": 4,
+      "role": "guest"
+    },
+    {
+      "id": "single-23",
+      "question": "What NAAC grade has DA-IICT been accredited with?",
+      "category": "Accreditation",
+      "expected_answer": "A+ Grade (CGPA 3.32/4) in 2023",
+      "expected_source": "https://daiict.ac.in/about-us",
+      "document": "data/academics/about_us.md",
+      "dataset": "evaluation_dataset.csv",
+      "dataset_row_index": 7,
+      "role": "guest"
+    },
+    {
+      "id": "single-24",
+      "question": "When did DA-IICT receive NAAC accreditation?",
+      "category": "Accreditation",
+      "expected_answer": "2023",
+      "expected_source": "https://daiict.ac.in/about-us",
+      "document": "data/academics/about_us.md",
+      "dataset": "evaluation_dataset.csv",
+      "dataset_row_index": 8,
+      "role": "guest"
+    },
+    {
+      "id": "single-25",
+      "question": "How can I contact Dr. Nikita Desai at Dhirubhai Ambani University?",
+      "category": "Faculty",
+      "expected_answer": "nikita_d@dau.ac.in",
+      "expected_source": "https://www.daiict.ac.in/adjunct-faculty/nikita-desai",
+      "document": "data/faculty/adjunct/adjunct_faculty_nikita_desai.md",
+      "dataset": "representative_dataset.csv",
+      "dataset_row_index": 4,
+      "role": "guest"
+    },
+    {
+      "id": "single-26",
+      "question": "What is the tuition fee for the MBBS program at DAU?",
+      "category": "Abstention",
+      "expected_answer": "NOT_FOUND",
+      "expected_source": "",
+      "document": null,
+      "dataset": "abstention_dataset.csv",
+      "dataset_row_index": 0,
+      "role": "guest"
+    },
+    {
+      "id": "single-27",
+      "question": "Who heads the aerospace engineering department at DAU?",
+      "category": "Abstention",
+      "expected_answer": "NOT_FOUND",
+      "expected_source": "",
+      "document": null,
+      "dataset": "abstention_dataset.csv",
+      "dataset_row_index": 1,
+      "role": "guest"
+    },
+    {
+      "id": "single-28",
+      "question": "When does the DAU campus in Mumbai open for admissions?",
+      "category": "Abstention",
+      "expected_answer": "NOT_FOUND",
+      "expected_source": "",
+      "document": null,
+      "dataset": "abstention_dataset.csv",
+      "dataset_row_index": 2,
+      "role": "guest"
+    },
+    {
+      "id": "single-29",
+      "question": "What time does the DAU quidditch club practise?",
+      "category": "Abstention",
+      "expected_answer": "NOT_FOUND",
+      "expected_source": "",
+      "document": null,
+      "dataset": "abstention_dataset.csv",
+      "dataset_row_index": 3,
+      "role": "guest"
+    },
+    {
+      "id": "single-30",
+      "question": "What is the helicopter parking fee on the DAU campus?",
+      "category": "Abstention",
+      "expected_answer": "NOT_FOUND",
+      "expected_source": "",
+      "document": null,
+      "dataset": "abstention_dataset.csv",
+      "dataset_row_index": 4,
+      "role": "guest"
+    }
+  ],
+  "conversations": [
+    {
+      "id": "conversation-01",
+      "role": "guest",
+      "turns": [
+        {
+          "case_id": "single-04"
+        },
+        {
+          "case_id": "single-02",
+          "question": "How large is its campus?"
+        },
+        {
+          "case_id": "single-03",
+          "question": "And how far is it from the airport?"
+        }
+      ]
+    },
+    {
+      "id": "conversation-02",
+      "role": "guest",
+      "turns": [
+        {
+          "case_id": "single-01"
+        },
+        {
+          "case_id": "single-19",
+          "question": "What is its mission?"
+        },
+        {
+          "case_id": "single-20",
+          "question": "And what is its quality policy?"
+        }
+      ]
+    },
+    {
+      "id": "conversation-03",
+      "role": "guest",
+      "turns": [
+        {
+          "case_id": "single-23"
+        },
+        {
+          "case_id": "single-24",
+          "question": "In which year was that accreditation awarded?"
+        },
+        {
+          "case_id": "single-05",
+          "question": "Under which Act did it get university status?"
+        }
+      ]
+    },
+    {
+      "id": "conversation-04",
+      "role": "guest",
+      "turns": [
+        {
+          "case_id": "single-14"
+        },
+        {
+          "question": "Where did she complete her PhD?",
+          "expected_answer": "Jawaharlal Nehru University",
+          "document": "data/faculty/regular/faculty_purbasha_das.md",
+          "expected_source": "https://www.daiict.ac.in/faculty/purbasha-das"
+        },
+        {
+          "question": "What is her email address?",
+          "expected_answer": "purbasha_das@daiict.ac.in",
+          "document": "data/faculty/regular/faculty_purbasha_das.md",
+          "expected_source": "https://www.daiict.ac.in/faculty/purbasha-das"
+        }
+      ]
+    },
+    {
+      "id": "conversation-05",
+      "role": "guest",
+      "turns": [
+        {
+          "case_id": "single-13"
+        },
+        {
+          "question": "Where did he obtain his PhD?",
+          "expected_answer": "University of Waterloo",
+          "document": "data/faculty/international_adjunct/international_adjunct_faculty_nilotpal_chakravarti.md",
+          "expected_source": "https://www.daiict.ac.in/adjunct-faculty-international/nilotpal-chakravarti"
+        },
+        {
+          "case_id": "single-13",
+          "question": "Please repeat his email address."
+        }
+      ]
+    },
+    {
+      "id": "conversation-06",
+      "role": "guest",
+      "turns": [
+        {
+          "case_id": "single-25"
+        },
+        {
+          "question": "What was her PhD subject?",
+          "expected_answer": "Design",
+          "document": "data/faculty/adjunct/adjunct_faculty_nikita_desai.md",
+          "expected_source": "https://www.daiict.ac.in/adjunct-faculty/nikita-desai"
+        },
+        {
+          "question": "At which institute did she obtain it?",
+          "expected_answer": "DA-IICT Gandhinagar",
+          "document": "data/faculty/adjunct/adjunct_faculty_nikita_desai.md",
+          "expected_source": "https://www.daiict.ac.in/adjunct-faculty/nikita-desai"
+        }
+      ]
+    },
+    {
+      "id": "conversation-07",
+      "role": "guest",
+      "turns": [
+        {
+          "case_id": "single-06"
+        },
+        {
+          "case_id": "single-10",
+          "question": "What does HSSE mean in that curriculum?"
+        },
+        {
+          "case_id": "single-07",
+          "question": "What minimum CPI is needed for its RAS Minor?"
+        }
+      ]
+    },
+    {
+      "id": "conversation-08",
+      "role": "guest",
+      "turns": [
+        {
+          "case_id": "single-02"
+        },
+        {
+          "case_id": "single-15",
+          "question": "What is the general university email?"
+        },
+        {
+          "case_id": "single-02",
+          "question": "Returning to the campus, how many acres is it?"
+        }
+      ]
+    },
+    {
+      "id": "conversation-09",
+      "role": "guest",
+      "turns": [
+        {
+          "case_id": "single-16"
+        },
+        {
+          "case_id": "single-14",
+          "question": "What about the specializations of Dr. Purbasha Das?"
+        },
+        {
+          "case_id": "single-16",
+          "question": "And what were the first professor's research areas?"
+        }
+      ]
+    },
+    {
+      "id": "conversation-10",
+      "role": "guest",
+      "turns": [
+        {
+          "case_id": "single-17"
+        },
+        {
+          "case_id": "single-18",
+          "question": "What is the contact email for Dr. Gabriella Pasi?"
+        },
+        {
+          "case_id": "single-17",
+          "question": "Returning to Dr. Basak, what are his specializations?"
+        }
+      ]
+    }
+  ]
+}

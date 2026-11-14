@@ -6,6 +6,7 @@ scraped_by: "Claude (rescrape)"
 scraped_date: "2026-08-06"
 team: "Team D"
 note: "The dedicated emergency-contact-details page could not be directly re-crawled this pass; numbers below are cross-verified against the live DAU Staff directory (daiict.ac.in/staff) and Dean (Students) page where possible, and flagged where they differ from the prior scrape."
+authorization: ["public"]
 ---
 
 # Overview

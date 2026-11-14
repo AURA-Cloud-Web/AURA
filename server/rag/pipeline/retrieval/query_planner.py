@@ -253,6 +253,25 @@ class QueryPlanner:
             "requires_complete_list": False,
         }
 
+    def plan_turn(self, query, history=None, summary=None):
+        from .folder_planner import PROMPT, validate_plan
+        # Preserve recent user turns separately so a long assistant answer
+        # cannot consume the entire coreference budget.
+        recent = [{"role": t.get("role"), "content": str(t.get("content", ""))[:2000]}
+                  for t in (history or [])[-8:] if t.get("role") in {"user", "assistant"}]
+        payload = {"query": query, "history": recent, "summary": str(summary or "")[:4000]}
+        response = InferenceRouter.call_with_rotation(
+            lambda client: client.chat.completions.create(
+                model=self.model, temperature=0, max_tokens=1200,
+                response_format={"type": "json_object"},
+                messages=[{"role": "system", "content": PROMPT},
+                          {"role": "user", "content": json.dumps(payload)}],
+                extra_body={**InferenceRouter.minimal_reasoning(), "aura_tier": "utility",
+                            "aura_single_attempt": True},
+            ), max_retries=1,
+        )
+        return validate_plan(json.loads(response.choices[0].message.content))
+
     def plan(self, query, academic_scope=None, identity=None):
         # Follow-ups arrive already rewritten into standalone questions by
         # QueryRewriter, so no continuation handling is needed here.

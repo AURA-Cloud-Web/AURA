@@ -7,6 +7,7 @@ scraped_date: "2026-05-31"
 team: "Team E"
 source_type: PDF
 pdf_source: "https://daiict.ac.in/themes/daiict/images/UGC-Notification.pdf"
+authorization: ["public"]
 ---
 
 # UGC Letter of Notification (Section 2(f) Recognition)
