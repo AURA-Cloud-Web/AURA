@@ -1,0 +1,55 @@
+import type { ChatMessage } from "@/lib/chat-types"
+
+export function isFailedReply(content: string): boolean {
+  return /^(sorry, i encountered an error|i'm having trouble (retrieving information|reaching the student records)|i'm experiencing a temporary connection|your question and the retrieved context together exceed|something went wrong while processing your request)/i.test(content.trim())
+}
+
+export function prepareBackendHistory(messages: ChatMessage[], question = ""): {
+  history: Pick<ChatMessage, "role" | "content">[]
+  sourceIndices: number[]
+} {
+  const groups: number[][] = []
+  messages.forEach((message, index) => {
+    if (message.role === "user" || !groups.length) groups.push([])
+    groups[groups.length - 1].push(index)
+  })
+  const promptMessages = [...messages]
+  const lastGroup = groups.at(-1)
+  const lastIndex = lastGroup?.at(-1)
+  const last = lastIndex === undefined ? undefined : messages[lastIndex]
+  const confirmation = /^\s*(?:yes|yep|yeah|yup|sure|ok(?:ay)?|confirm(?:ed)?|proceed|go\s+ahead|go\s+for\s+it|do\s+it(?:\s+for\s+me)?|do\s+that|please(?:\s+do(?:\s+it(?:\s+for\s+me)?)?)?|please\s+proceed|sync\s+it)[\s.!]*$/i.test(question)
+  const action = last?.calendar_action
+  const pendingAction = action?.type === "timetable_sync_confirmation" ? "sync_timetable"
+    : action?.type === "confirmation_required" && action.provider === "google_calendar" ? action.action : undefined
+  // Only the latest live confirmation needs control context. Never send the
+  // private preview or recover a completed/failed action from older history.
+  if (confirmation && lastGroup?.length === 2 && last?.role === "assistant" &&
+      (pendingAction === "sync_timetable" || pendingAction === "unsync_timetable") &&
+      !lastGroup.some((index) => messages[index].is_error || isFailedReply(messages[index].content))) {
+    promptMessages[lastGroup[0]] = { role: "user", content: "Manage my Google Calendar timetable." }
+    promptMessages[lastIndex!] = { role: "assistant", content: pendingAction === "unsync_timetable"
+      ? "Confirm to remove AURA timetable events from Google Calendar."
+      : "Confirm to sync your timetable to Google Calendar." }
+  }
+  const sourceIndices = groups
+    .filter((group) => !group.some((index) => {
+      const message = promptMessages[index]
+      return message.is_error || message.is_personal_data ||
+        message.content.startsWith("[Personal data") ||
+        (message.role === "assistant" && isFailedReply(message.content))
+    }))
+    .flat()
+    .filter((index) => promptMessages[index].content.trim())
+  return {
+    history: sourceIndices.map((index) => {
+      const { role, content } = promptMessages[index]
+      return { role, content }
+    }),
+    sourceIndices,
+  }
+}
+
+export function foldedSourceCount(sourceIndices: number[], foldedTurns: number): number {
+  if (!Number.isInteger(foldedTurns) || foldedTurns <= 0) return 0
+  return (sourceIndices[Math.min(foldedTurns, sourceIndices.length) - 1] ?? -1) + 1
+}

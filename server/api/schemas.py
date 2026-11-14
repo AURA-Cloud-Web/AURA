@@ -30,6 +30,8 @@ BUG_STATUSES = {"open", "in_progress", "resolved"}
 class HistoryTurn(BaseModel):
     role: str = Field(..., max_length=32)
     content: str = Field(..., max_length=20_000)
+    is_error: bool = False
+    is_personal_data: bool = False
 
 
 class UserProfile(BaseModel):

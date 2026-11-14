@@ -48,7 +48,7 @@ def test_pool_built_exactly_once_under_concurrent_first_callers(monkeypatch):
     assert len({id(r) for r in results}) == 1, "every caller must get the same pool object"
 
 
-def test_pool_size_is_env_tunable_defaults_unchanged(monkeypatch):
+def test_pool_defaults_fit_the_free_host(monkeypatch):
     captured = {}
 
     class FakePool:
@@ -58,7 +58,7 @@ def test_pool_size_is_env_tunable_defaults_unchanged(monkeypatch):
     monkeypatch.setattr(db_conn.psycopg2.pool, "ThreadedConnectionPool", FakePool)
 
     db_conn.pool()
-    assert captured["minconn"] == 2 and captured["maxconn"] == 10  # unchanged defaults
+    assert captured["minconn"] == 1 and captured["maxconn"] == 3
 
 
 def test_pool_size_env_override(monkeypatch):

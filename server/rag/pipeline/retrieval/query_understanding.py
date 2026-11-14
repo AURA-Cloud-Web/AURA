@@ -36,6 +36,7 @@ from typing import Optional
 from dotenv import load_dotenv
 
 from pipeline.inference_router import InferenceRouter
+from pipeline.memory.history_window import history_messages
 
 logger = logging.getLogger(__name__)
 
@@ -189,18 +190,8 @@ def _build_system_prompt() -> str:
     return _SYSTEM_PROMPT.replace("{max_q}", str(max_subquestions()))
 
 
-def _turn_text(turn: dict) -> str:
-    role = "assistant" if turn.get("role") == "assistant" else "user"
-    content = str(turn.get("content") or "").strip()
-    limit = _int_env("AURA_UNDERSTAND_ASSISTANT_CHARS", 1200) if role == "assistant" \
-        else _int_env("AURA_UNDERSTAND_USER_CHARS", 600)
-    if len(content) > limit:
-        content = content[:limit] + " ..."
-    return f"{role}: {content}"
-
-
 def _build_user_prompt(query, history, thread_summary, academic_scope) -> str:
-    turns = list(history or [])[-_int_env("AURA_UNDERSTAND_TURNS", 8):]
+    turns = history_messages(history)
     scope_hint = ""
     if academic_scope is not None:
         scope_hint = (
@@ -211,7 +202,7 @@ def _build_user_prompt(query, history, thread_summary, academic_scope) -> str:
             f"semester={getattr(academic_scope, 'current_semester', None)}.\n"
         )
     summary_block = thread_summary[: _int_env("AURA_UNDERSTAND_SUMMARY_CHARS", 2400)] if thread_summary else "(none)"
-    turns_block = "\n".join(_turn_text(t) for t in turns) or "(none)"
+    turns_block = "\n".join(f"{t['role']}: {t['content']}" for t in turns) or "(none)"
     return (
         f"{scope_hint}<conversation>\n"
         f"Thread summary of older turns:\n{summary_block}\n\n"

@@ -255,10 +255,8 @@ class QueryPlanner:
 
     def plan_turn(self, query, history=None, summary=None):
         from .folder_planner import PROMPT, validate_plan
-        # Preserve recent user turns separately so a long assistant answer
-        # cannot consume the entire coreference budget.
-        recent = [{"role": t.get("role"), "content": str(t.get("content", ""))[:2000]}
-                  for t in (history or [])[-8:] if t.get("role") in {"user", "assistant"}]
+        from pipeline.memory.history_window import history_messages
+        recent = history_messages(history)
         payload = {"query": query, "history": recent, "summary": str(summary or "")[:4000]}
         response = InferenceRouter.call_with_rotation(
             lambda client: client.chat.completions.create(

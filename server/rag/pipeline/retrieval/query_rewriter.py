@@ -4,10 +4,10 @@ from pipeline.inference_router import InferenceRouter
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.output_parsers import StrOutputParser
 from pipeline.langchain_runtime import AuraChatModel
+from pipeline.memory.history_window import history_messages
 
 logger = logging.getLogger(__name__)
 
-_ASSISTANT_TURN_CHARS = 800
 # Room for several questions; 120 tokens truncated multi-question rewrites.
 _REWRITE_MAX_TOKENS = 300
 
@@ -30,14 +30,8 @@ class QueryRewriter:
 
         history_lines = []
 
-        # Same 6-turn window as the answer generator. Long assistant answers
-        # are cut: only their topic is needed to resolve a reference, and a
-        # full (possibly wrong) answer invites the rewriter to copy facts.
-        for turn in history[-6:]:
-            content = str(turn.get("content") or "")
-            if turn.get("role") == "assistant" and len(content) > _ASSISTANT_TURN_CHARS:
-                content = content[:_ASSISTANT_TURN_CHARS] + " ..."
-            history_lines.append(f"{turn.get('role', 'user')}: {content}")
+        for turn in history_messages(history):
+            history_lines.append(f"{turn['role']}: {turn['content']}")
         history_text = "\n".join(history_lines)
 
         scope_hint = ""

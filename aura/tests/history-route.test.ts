@@ -42,6 +42,13 @@ it('preserves stale-write rejection', async () => {
   expect(await response.json()).toEqual({ ok: false, reason: 'stale' })
 })
 
+it('preserves failure markers through server history sync', async () => {
+  const threads = [{ id: 't', title: 'Failed', messages: [{ role: 'assistant', content: 'partial', is_error: true }] }]
+  expect((await post({ threads, clientSyncAt: 1 })).status).toBe(200)
+  const [, init] = vi.mocked(fetch).mock.calls[0]
+  expect(JSON.parse(init!.body as string).threads[0].messages[0].is_error).toBe(true)
+})
+
 it('rejects invalid snapshots before calling persistence', async () => {
   expect((await post({ threads: [{ id: 'broken', title: 'invalid' }] })).status).toBe(400)
   expect(fetch).not.toHaveBeenCalled()

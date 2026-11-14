@@ -155,7 +155,10 @@ def test_rewrite_keeps_every_line_not_just_the_first():
 
 
 def test_assistant_turn_char_budget_was_raised_from_400():
-    assert qr._ASSISTANT_TURN_CHARS >= 800
+    long_answer = "x" * 2000 + "The final elective is Machine Learning."
+    history = [{"role": "user", "content": "List electives"},
+               {"role": "assistant", "content": long_answer}]
+    assert qr.history_messages(history)[-1]["content"] == long_answer
 
 
 def test_rewrite_max_tokens_was_raised_from_120():

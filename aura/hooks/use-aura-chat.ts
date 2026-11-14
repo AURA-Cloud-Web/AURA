@@ -14,6 +14,7 @@ import { chatStorageKeys, chatStorageScope } from "@/lib/auth/chat-storage"
 import { getUserMessage, toastAppError, toastError, toastSuccess, appErrorFromResponse } from "@/lib/toast"
 import { AppError, ErrorCode, isAbortError, sanitizePublicMessage } from "@/lib/errors"
 import { toCalendarSyncAction } from "@/components/features/chat-ui/calendar-sync-presentation"
+import { foldedSourceCount, isFailedReply, prepareBackendHistory } from "@/lib/chat-history"
 
 /** Soft failure copy the pipeline sometimes returns as a normal answer. */
 const SOFT_FAILURE_ANSWER =
@@ -91,13 +92,6 @@ function toBackendProfile(p: StudentProfile) {
   if (p.year) out.year = p.year
   if (p.interests) out.interests = p.interests
   return Object.keys(out).length ? out : undefined
-}
-
-// Maps messages to the backend turn shape. Callers pass an already-bounded
-// tail (the unsummarised turns); the backend's ConversationMemory folds any
-// overflow into the running summary, so no fixed slice is applied here.
-function toBackendHistory(messages: ChatMessage[]) {
-  return messages.map(({ role, content }) => ({ role, content }))
 }
 
 /** Seconds to wait after a load shed when no usable Retry-After is present. */
@@ -270,7 +264,7 @@ function redactPersonalDataMessages(threads: StoredThread[]): StoredThread[] {
     ...t,
     messages: t.messages.map((m) =>
       m.is_personal_data
-        ? { ...m, content: "[Personal data — not stored]" }
+        ? { ...m, content: "[Personal data — not stored]", citations: undefined, calendar_action: undefined }
         : m
     ),
   }))
@@ -306,6 +300,7 @@ async function* parseSSEStream(response: Response, signal?: AbortSignal) {
         }
       }
     }
+    if (!signal?.aborted) throw new Error(STREAM_ERROR_FALLBACK)
   } finally {
     reader.releaseLock()
   }
@@ -856,7 +851,9 @@ export function useAuraChat() {
         }
         const last = transcript[transcript.length - 1]
         if (last?.role === "user" && last.content.trim() === trimmed) {
-          baseMessages = transcript
+          baseMessages = transcript.map((message, index) =>
+            index === transcript.length - 1 ? { ...message, is_error: undefined } : message,
+          )
           priorMessages = transcript.slice(0, -1)
         } else {
           baseMessages = [...transcript, userMsg]
@@ -898,6 +895,7 @@ export function useAuraChat() {
       const threadSummary = activeThread?.summary
       const tailStart = computeHistoryTailStart(priorSummaryCount, priorMessages.length)
       const tail = priorMessages.slice(tailStart)
+      const backendHistory = prepareBackendHistory(tail, trimmed)
 
       try {
         const response = await apiFetch("/api/chat", {
@@ -905,7 +903,7 @@ export function useAuraChat() {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             question: trimmed,
-            history: toBackendHistory(tail),
+            history: backendHistory.history,
             summary: threadSummary,
             threadId,
             studentProfile: toBackendProfile(studentProfile),
@@ -1031,14 +1029,38 @@ export function useAuraChat() {
 
         if (controller.signal.aborted || !mountedRef.current) return
 
+        // Persist this turn's rolling-memory bookkeeping onto the thread so the
+        // next request sends the updated digest and the advanced tail pointer.
+        if (newSummary !== undefined) {
+          const capturedSummary = newSummary
+          const advancedCount = tailStart + foldedSourceCount(backendHistory.sourceIndices, foldedTurns)
+          setThreads((prev) =>
+            sortThreadsByRecency(
+              prev.map((t) =>
+                t.id === threadId
+                  ? {
+                      ...t,
+                      summary: capturedSummary,
+                      summaryTurnCount: advancedCount,
+                      updatedAt: t.updatedAt ?? threadUpdatedAt(t.messages),
+                    }
+                  : t,
+              ),
+            ),
+          )
+        }
+
         // Empty reply or mid-stream failure with no usable text — roll back the
         // blank assistant bubble and surface a clear, actionable error.
         if (!assistantText.trim() && !calendarAction) {
           const msg = streamErrorMessage ?? STREAM_ERROR_FALLBACK
           setErrorMessage(msg)
           toastError(msg)
-          setMessages(baseMessages)
-          persistMessages(threadId, baseMessages)
+          const failedMessages = baseMessages.map((message, index) =>
+            index === baseMessages.length - 1 ? { ...message, is_error: true } : message,
+          )
+          setMessages(failedMessages)
+          persistMessages(threadId, failedMessages)
           return
         }
 
@@ -1066,6 +1088,7 @@ export function useAuraChat() {
             ...assistantMsg,
             content: assistantText,
             is_personal_data: isPersonalData || undefined,
+            is_error: Boolean(streamErrorMessage) || isFailedReply(assistantText) || undefined,
             calendar_action: calendarAction,
             // Always persist the resolved list (even when empty) so a reply with
             // no sources is stored as "no sources" rather than `undefined` — an
@@ -1077,27 +1100,6 @@ export function useAuraChat() {
         ]
         setMessages(finalMessages)
         persistMessages(threadId, finalMessages)
-
-        // Persist this turn's rolling-memory bookkeeping onto the thread so the
-        // next request sends the updated digest and the advanced tail pointer.
-        if (newSummary !== undefined) {
-          const capturedSummary = newSummary
-          const advancedCount = tailStart + foldedTurns
-          setThreads((prev) =>
-            sortThreadsByRecency(
-              prev.map((t) =>
-                t.id === threadId
-                  ? {
-                      ...t,
-                      summary: capturedSummary,
-                      summaryTurnCount: advancedCount,
-                      updatedAt: t.updatedAt ?? threadUpdatedAt(t.messages),
-                    }
-                  : t,
-              ),
-            ),
-          )
-        }
 
         // Hard overflow: fork a fresh thread seeded with the summary and defer
         // the switch (pendingContinuationRef) so the just-read answer stays on
@@ -1133,7 +1135,11 @@ export function useAuraChat() {
         const msg = getUserMessage(err)
         setErrorMessage(msg)
         toastAppError(err)
-        setMessages(baseMessages)
+        const failedMessages = baseMessages.map((message, index) =>
+          index === baseMessages.length - 1 ? { ...message, is_error: true } : message,
+        )
+        setMessages(failedMessages)
+        persistMessages(threadId, failedMessages)
       } finally {
         if (abortRef.current === controller) abortRef.current = null
         if (mountedRef.current && !controller.signal.aborted) {
@@ -1210,12 +1216,15 @@ export function useAuraChat() {
       if (!last || last.role !== "assistant") return prev
       const tid = activeThreadIdRef.current
       if (!last.content.trim()) {
-        const next = prev.slice(0, -1)
+        const next = prev.slice(0, -1).map((message, index) =>
+          index === prev.length - 2 ? { ...message, is_error: true } : message,
+        )
         if (tid) persistMessages(tid, next)
         return next
       }
-      if (tid) persistMessages(tid, prev)
-      return prev
+      const next = [...prev.slice(0, -1), { ...last, is_error: true }]
+      if (tid) persistMessages(tid, next)
+      return next
     })
   }, [persistMessages])
 

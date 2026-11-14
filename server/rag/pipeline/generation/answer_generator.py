@@ -8,6 +8,7 @@ from pipeline.inference_router import InferenceRouter
 from pipeline.sampling import answer_top_p
 from pipeline.exceptions import ContextLengthExceeded, RAGPipelineError
 from pipeline.token_budget import TokenBudget, is_context_length_error
+from pipeline.memory.history_window import history_messages
 
 logger = logging.getLogger(__name__)
 
@@ -36,6 +37,7 @@ logger = logging.getLogger(__name__)
 # estimate. The chars/4 heuristic below is retained ONLY as a cheap visibility
 # signal for the prompt-caching log (not for budgeting).
 _TOKEN_CHARS_PER_TOKEN = 4
+_DATA_PERIOD_LINE_RE = re.compile(r"^\s*Data period:.*$", re.MULTILINE)
 
 
 def _approx_token_count(text: str) -> int:
@@ -121,34 +123,6 @@ NO_CONTEXT_ANSWER = (
     "For accurate details, please visit https://www.daiict.ac.in or contact "
     "the relevant office directly."
 )
-
-# Earlier assistant answers are resent only as conversational context. They are
-# cut short: the model needs to know what was discussed, not re-read (and
-# re-assert) a long, possibly wrong, answer.
-_HISTORY_TURNS = 6
-_HISTORY_ASSISTANT_CHARS = 600
-_DATA_PERIOD_LINE_RE = re.compile(r"^\s*Data period:.*$", re.MULTILINE)
-
-
-def history_messages(history) -> list[dict]:
-    messages = []
-    for turn in (history or [])[-_HISTORY_TURNS:]:
-        role = turn.get("role")
-        content = str(turn.get("content") or "")
-        if role not in ("user", "assistant") or not content.strip():
-            continue
-        if role == "assistant":
-            content = _DATA_PERIOD_LINE_RE.sub("", content).strip()
-            if len(content) > _HISTORY_ASSISTANT_CHARS:
-                content = content[:_HISTORY_ASSISTANT_CHARS].rstrip() + " ..."
-        messages.append({"role": role, "content": content})
-    # The window above is a fixed-size slice, so it can open on an assistant reply
-    # whose question was cut off. Such a turn is orphaned context, and a
-    # conversation that starts with a model turn is not accepted by every provider
-    # (Gemini's native API requires the first turn to be the user's).
-    while messages and messages[0]["role"] == "assistant":
-        messages.pop(0)
-    return messages
 
 _TIMEOUT_MARKERS = (
     "timeout", "timed out", "deadline exceeded", "read timed out",
