@@ -31,6 +31,18 @@ describe("safe conversation history", () => {
     expect(foldedSourceCount(prepared.sourceIndices, 1)).toBe(2)
   })
 
+  it("does not restore a failed, unrelated, or persisted private confirmation", () => {
+    const messages: ChatMessage[] = [
+      { role: "user", content: "Remove my calendar events" },
+      { role: "assistant", content: "Private preview", is_personal_data: true,
+        calendar_action: { type: "confirmation_required", provider: "google_calendar", action: "unsync_timetable" } },
+    ]
+    expect(prepareBackendHistory(messages, "What are the fees?").history).toEqual([])
+    expect(prepareBackendHistory(messages, "cancel").history).toEqual([])
+    expect(prepareBackendHistory([messages[0], { ...messages[1], is_error: true }], "confirm").history).toEqual([])
+    expect(prepareBackendHistory([messages[0], { role: "assistant", content: "[Personal data — not stored]", is_personal_data: true }], "confirm").history).toEqual([])
+  })
+
   it("keeps valid context and maps repeated compactions over excluded exchanges", () => {
     const messages: ChatMessage[] = Array.from({ length: 18 }, (_, i) => ({
       role: i % 2 ? "assistant" : "user", content: `turn ${i}`,

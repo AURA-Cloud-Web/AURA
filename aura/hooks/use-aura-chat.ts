@@ -895,7 +895,7 @@ export function useAuraChat() {
       const threadSummary = activeThread?.summary
       const tailStart = computeHistoryTailStart(priorSummaryCount, priorMessages.length)
       const tail = priorMessages.slice(tailStart)
-      const backendHistory = prepareBackendHistory(tail)
+      const backendHistory = prepareBackendHistory(tail, trimmed)
 
       try {
         const response = await apiFetch("/api/chat", {

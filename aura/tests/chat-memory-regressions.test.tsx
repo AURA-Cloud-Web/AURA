@@ -58,6 +58,36 @@ describe("chat memory regressions", () => {
     ])
   })
 
+  it.each(["sync_timetable", "unsync_timetable", "legacy_sync"])("retains only safe pending %s confirmation context", async (action) => {
+    mockGuestSession()
+    vi.mocked(global.fetch)
+      .mockResolvedValueOnce(sse([
+        JSON.stringify({ type: "text-delta", delta: "Private class details and student name" }),
+        JSON.stringify({ type: "personal-data-flag" }),
+        JSON.stringify({ type: "calendar-action", action: {
+          type: action === "legacy_sync" ? "timetable_sync_confirmation" : "confirmation_required", provider: "google_calendar", action,
+          message: "Private preview details",
+        } }),
+      ]))
+      .mockResolvedValueOnce(sse([
+        JSON.stringify({ type: "text-delta", delta: "Calendar action completed" }),
+        JSON.stringify({ type: "personal-data-flag" }),
+      ]))
+      .mockResolvedValueOnce(sse([JSON.stringify({ type: "text-delta", delta: "No pending action" })]))
+    const { result } = renderHook(() => useAuraChat())
+    await act(async () => { await result.current.handleSendMessage("Manage private calendar") })
+    await act(async () => { await result.current.handleSendMessage("confirm") })
+    const sent = JSON.parse(vi.mocked(global.fetch).mock.calls[1][1]!.body as string)
+    expect(sent.history).toHaveLength(2)
+    expect(sent.history[1]).toEqual({ role: "assistant", content: action === "unsync_timetable"
+      ? "Confirm to remove AURA timetable events from Google Calendar."
+      : "Confirm to sync your timetable to Google Calendar." })
+    expect(JSON.stringify(sent.history)).not.toMatch(/private/i)
+    await act(async () => { await result.current.handleSendMessage("confirm") })
+    const later = JSON.parse(vi.mocked(global.fetch).mock.calls[2][1]!.body as string)
+    expect(later.history).toEqual([])
+  })
+
   it("does not reuse a stream that ended before its completion marker", async () => {
     mockGuestSession()
     vi.mocked(global.fetch)

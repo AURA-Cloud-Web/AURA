@@ -64,6 +64,40 @@ def test_long_list_and_shared_window_reach_all_consumers(monkeypatch):
     assert "30. Elective 30" not in query_understanding._build_user_prompt("last?", turns, "", None)
 
 
+def test_unified_planner_receives_the_shared_history_window(monkeypatch):
+    import json
+    from pipeline.retrieval.query_planner import QueryPlanner
+    from pipeline.inference_router import InferenceRouter
+
+    monkeypatch.setenv("AURA_HISTORY_TURNS", "2")
+    answer = "earlier items " * 220 + "\n30. Final elective: Quantum Computing"
+    turns = [{"role": "user", "content": "old question"},
+             {"role": "assistant", "content": "old answer"},
+             {"role": "user", "content": "list electives"},
+             {"role": "assistant", "content": answer}]
+    client = MagicMock()
+    client.chat.completions.create.return_value = SimpleNamespace(choices=[SimpleNamespace(
+        message=SimpleNamespace(content=json.dumps({"intent": "public_rag", "safety": "safe", "sub_queries": []})))])
+    monkeypatch.setattr(InferenceRouter, "call_with_rotation", lambda fn, **kwargs: fn(client))
+    QueryPlanner().plan_turn("Explain the last elective", turns)
+    payload = json.loads(client.chat.completions.create.call_args.kwargs["messages"][-1]["content"])
+    assert payload["history"] == history_messages(turns)
+    assert "Quantum Computing" in payload["history"][-1]["content"]
+
+
+@pytest.mark.parametrize("prompt,tool", [
+    ("Confirm to remove AURA timetable events from Google Calendar.", "unsync_timetable_from_calendar"),
+    ("Confirm to sync your timetable to Google Calendar.", "sync_timetable_to_calendar"),
+])
+def test_sanitized_calendar_confirmation_survives_memory_and_control_gate(prompt, tool):
+    from pipeline.timetable.agent import _required_calendar_tool
+    turns = [{"role": "user", "content": "Manage my Google Calendar timetable."},
+             {"role": "assistant", "content": prompt}]
+    prepared = ConversationMemory().prepare("", turns)
+    assert _required_calendar_tool("confirm", prepared.history) == tool
+    assert _required_calendar_tool("cancel", prepared.history) is None
+
+
 @pytest.mark.parametrize("bad", [
     {"content": "partial failure", "is_error": True},
     {"content": "private grades", "is_personal_data": True},
