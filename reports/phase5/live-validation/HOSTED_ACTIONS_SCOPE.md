@@ -1,5 +1,10 @@
 # Remaining hosted check: concrete workflow scope
 
+Execution status: [run 43617994279](https://github.com/ParthAgrawal-07/AURA/actions/runs/43617994279)
+completed. Services succeeded once each, but the hosted answer-quality assertion
+failed on unsupported source-year wording. Live calls are stopped; the final
+ledger and diagnosis are in this folder. The scope below records the approval.
+
 Groq and Gemini fixed-excerpt checks passed using four completion attempts
 combined. Each returned 450 users and the correct Resource Centre citation.
 The remaining approved check allows at most three further Groq attempts, one

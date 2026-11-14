@@ -1,7 +1,9 @@
 # Approved Phase 5 focused live validation
 
-Status: approved. Groq and Gemini fixed-excerpt checks passed using four
-completion attempts combined. The single hosted check remains pending.
+Status: executed and stopped. Both fixed-excerpt checks passed; the hosted
+answer-quality check failed on unsupported source-year wording despite all
+hosted services succeeding. Six completion attempts and one request per hosted
+service were used. The ledger is halted; no rerun is authorized.
 See `live-validation/APPROVAL.md` and `live-validation/RESULTS.md`.
 
 The owner approved this explicit live budget with "ok do that", then separately

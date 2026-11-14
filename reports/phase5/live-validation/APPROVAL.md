@@ -21,6 +21,8 @@ The owner separately answered **"Approve CI addition and hosted check"** on
 and pushing the runner/sanitized results to draft PR #9, and executing only the
 remaining hosted check. See `HOSTED_ACTIONS_SCOPE.md` for the exact scope.
 
-Groq and Gemini fixed-excerpt checks have passed with two completion attempts
-each. No hosted embedding, index query or rerank has run yet. This approval
-does not permit repeating either completed check or rerunning a failed check.
+Execution finished with six completion attempts: two per check. Both fixed
+checks passed. The hosted services each succeeded once, but unsupported
+source-year wording failed the answer-quality check. The ledger is halted;
+this approval does not permit another chat or rerunning the failed check.
+See `RESULTS.md` and `OFFLINE_FINDINGS.md`.
