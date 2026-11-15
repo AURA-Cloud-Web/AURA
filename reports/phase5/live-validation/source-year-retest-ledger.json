@@ -1,0 +1,61 @@
+{
+  "approval": "RUN_SOURCE_YEAR_RETEST_ONCE",
+  "limits": {
+    "completions": 2,
+    "groq": 2,
+    "gemini": 0,
+    "embedding": 1,
+    "index_query": 1,
+    "rerank": 1
+  },
+  "checks": {
+    "groq_hosted": {
+      "status": "passed",
+      "started_utc": "2026-11-14T17:19:29.274599+00:00",
+      "reason": "passed"
+    }
+  },
+  "attempts": [
+    {
+      "check": "groq_hosted",
+      "provider": "groq",
+      "model": "openai/gpt-oss-20b",
+      "tier": "utility",
+      "outcome": "http_200",
+      "sampling": {
+        "temperature": 0,
+        "max_tokens": 1200,
+        "reasoning_effort": "low"
+      }
+    },
+    {
+      "check": "groq_hosted",
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "tier": "answer",
+      "outcome": "http_200",
+      "sampling": {
+        "temperature": 0.0,
+        "top_p": 0.9,
+        "max_tokens": 1024,
+        "reasoning_effort": "low"
+      }
+    }
+  ],
+  "halted": null,
+  "fingerprint": "21ea33c5eb9252c4532201411ff415937d06e9591a0816eed8f7719a83f8bd3c",
+  "service_attempts": [
+    {
+      "kind": "embedding",
+      "outcome": "http_200"
+    },
+    {
+      "kind": "index_query",
+      "outcome": "http_200"
+    },
+    {
+      "kind": "rerank",
+      "outcome": "http_200"
+    }
+  ]
+}

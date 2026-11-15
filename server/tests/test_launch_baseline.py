@@ -177,6 +177,7 @@ def test_configuration_fingerprint_binds_data_model_and_ingestion_but_not_creden
 
 
 @pytest.mark.parametrize("setting", ["AURA_UNIFIED_PLANNER", "GROQ_UTILITY_MODEL", "RERANKER_MODE",
+                                    "AURA_RAG_QUALITY_GUARDS", "LLM_GEMINI_SAMPLING_PARAMS",
                                     "AURA_MIN_RELEVANCE_SCORE", "AURA_FOLDER_RRF_BOOST", "AURA_MULTI_PER_QUESTION_TOP_K"])
 def test_checkpoint_signature_binds_new_route_settings(baseline, monkeypatch, setting):
     monkeypatch.setattr(baseline.subprocess, "check_output", lambda *a, **kw: "trees")
@@ -313,7 +314,8 @@ def test_live_evaluation_requires_approval_before_graph_import(baseline, monkeyp
 
 
 @pytest.mark.parametrize("unified", [False, True])
-def test_live_adapter_uses_verified_metadata_and_synthetic_guest_identity(baseline, monkeypatch, tmp_path, unified):
+@pytest.mark.parametrize("corpus_version", ["1", "a7b8c9d0e1f23456"])
+def test_live_adapter_uses_verified_metadata_and_synthetic_guest_identity(baseline, monkeypatch, tmp_path, unified, corpus_version):
     assert baseline.SERVER == ROOT / "server"
     monkeypatch.setattr(baseline, "SERVER", tmp_path / "server")
     for key, value in {"GITHUB_ACTIONS": "true", "PYTHON_DOTENV_DISABLED": "1",
@@ -323,15 +325,17 @@ def test_live_adapter_uses_verified_metadata_and_synthetic_guest_identity(baseli
         monkeypatch.setenv(key, value)
     vector_store = baseline.SERVER / "rag/pipeline/vector_store"
     monkeypatch.setenv("AURA_UNIFIED_PLANNER", str(unified).lower())
+    monkeypatch.setenv("AURA_CORPUS_VERSION", "stale-launch-setting")
     if unified:
         monkeypatch.setenv("RERANKER_MODE", "pinecone")
-        monkeypatch.setattr("pipeline.retrieval.artifacts.require_bundle", lambda: {"chunk_count": 1, "corpus_version": "1"})
+        monkeypatch.setattr("pipeline.retrieval.artifacts.require_bundle", lambda: {"chunk_count": 1, "corpus_version": corpus_version})
     vector_store.mkdir(parents=True)
-    (vector_store / "metadata.json").write_text(json.dumps([{"embedding_model": "pinecone/llama-text-embed-v2", "corpus_version": "1"}]))
-    (vector_store / "ingestion-result.json").write_text(json.dumps({"chunks": 1, "pinecone_count": 1}))
+    (vector_store / "metadata.json").write_text(json.dumps([{"embedding_model": "pinecone/llama-text-embed-v2", "corpus_version": corpus_version}]))
+    (vector_store / "ingestion-result.json").write_text(json.dumps({"chunks": 1, "pinecone_count": 1, "corpus_version": corpus_version}))
     aura = SimpleNamespace(ask=Mock(return_value={"answer": "example"}))
     monkeypatch.setitem(sys.modules, "rag", SimpleNamespace(AURA=Mock(return_value=aura)))
     ask = baseline.live_ask(baseline.APPROVAL)
+    assert baseline.os.environ["AURA_CORPUS_VERSION"] == corpus_version
     ask(question="question", history=[], summary="digest", conversation_id="eval-test")
     assert aura.ask.call_args.kwargs["identity"] == {"role": "guest", "erp_id": "eval-test"}
     assert aura.ask.call_args.kwargs["summary"] == "digest"

@@ -1,0 +1,121 @@
+{
+  "approval": "RUN_PHASE5_FOCUSED_3_CHATS",
+  "limits": {
+    "completions": 9,
+    "groq": 6,
+    "gemini": 3,
+    "embedding": 1,
+    "rerank": 1
+  },
+  "checks": {
+    "groq_fixed": {
+      "status": "passed",
+      "started_utc": "2026-11-14T13:34:48.950669+00:00",
+      "reason": "passed"
+    },
+    "gemini_fixed": {
+      "status": "passed",
+      "started_utc": "2026-11-14T13:35:29.259685+00:00",
+      "reason": "passed"
+    },
+    "groq_hosted": {
+      "status": "failed",
+      "started_utc": "2026-11-14T16:53:28.231178+00:00",
+      "reason": "answer_or_citation_check_failed"
+    }
+  },
+  "attempts": [
+    {
+      "check": "groq_fixed",
+      "provider": "groq",
+      "model": "openai/gpt-oss-20b",
+      "tier": "utility",
+      "outcome": "http_200",
+      "sampling": {
+        "temperature": 0,
+        "max_tokens": 1200,
+        "reasoning_effort": "low"
+      }
+    },
+    {
+      "check": "groq_fixed",
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "tier": "answer",
+      "outcome": "http_200",
+      "sampling": {
+        "temperature": 0.0,
+        "top_p": 0.9,
+        "max_tokens": 1024,
+        "reasoning_effort": "low"
+      }
+    },
+    {
+      "check": "gemini_fixed",
+      "provider": "gemini",
+      "model": "gemini-3.1-flash-lite",
+      "tier": "utility",
+      "outcome": "http_200",
+      "sampling": {
+        "temperature": 0,
+        "max_tokens": 1712,
+        "reasoning_effort": "minimal"
+      }
+    },
+    {
+      "check": "gemini_fixed",
+      "provider": "gemini",
+      "model": "gemini-3.6-flash",
+      "tier": "answer",
+      "outcome": "http_200",
+      "sampling": {
+        "temperature": 0.0,
+        "top_p": 0.9,
+        "max_tokens": 2560,
+        "reasoning_effort": "low",
+        "stream": true
+      }
+    },
+    {
+      "check": "groq_hosted",
+      "provider": "groq",
+      "model": "openai/gpt-oss-20b",
+      "tier": "utility",
+      "outcome": "http_200",
+      "sampling": {
+        "temperature": 0,
+        "max_tokens": 1200,
+        "reasoning_effort": "low"
+      }
+    },
+    {
+      "check": "groq_hosted",
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "tier": "answer",
+      "outcome": "http_200",
+      "sampling": {
+        "temperature": 0.0,
+        "top_p": 0.9,
+        "max_tokens": 1024,
+        "reasoning_effort": "low"
+      }
+    }
+  ],
+  "halted": "answer_or_citation_check_failed",
+  "fingerprint": "6b2cd8e1d3c2efdbb15b86508a2c461cde48492a86cdc22c857a6aca78bf43e2",
+  "service_attempts": [
+    {
+      "kind": "embedding",
+      "outcome": "http_200"
+    },
+    {
+      "kind": "index_query",
+      "outcome": "http_200"
+    },
+    {
+      "kind": "rerank",
+      "outcome": "http_200"
+    }
+  ]
+}

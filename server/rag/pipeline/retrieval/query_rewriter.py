@@ -74,6 +74,8 @@ Latest Question:
                      | AuraChatModel(max_tokens=_REWRITE_MAX_TOKENS) | StrOutputParser())
             rewritten = chain.invoke({"prompt": prompt}).strip().strip('"')
         except Exception as exc:
+            from pipeline.query_diagnostics import record_degraded
+            record_degraded('retrieval.rewrite_fallback')
             # A rewriter outage must not fail the request; the original
             # question still retrieves reasonably for most follow-ups.
             logger.warning("query rewrite failed; using original question: %s", exc)
@@ -84,4 +86,7 @@ Latest Question:
         rewritten = " ".join(
             line.strip() for line in rewritten.splitlines() if line.strip()
         )[:1200]
+        if not rewritten:
+            from pipeline.query_diagnostics import record_degraded
+            record_degraded('retrieval.rewrite_empty')
         return rewritten or query

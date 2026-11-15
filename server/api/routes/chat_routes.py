@@ -22,8 +22,10 @@ from api.schemas import ChatRequest
 from pipeline.exceptions import ContextLengthExceeded, RAGPipelineError
 from pipeline.memory.conversation_memory import get_conversation_memory, _truncate_tokens
 from pipeline.memory.user_memory import get_user_memory_store
-from pipeline.memory.history_hygiene import is_failed_reply
+from pipeline.memory.history_hygiene import is_failed_reply, is_unverified_reply
 from pipeline.memory.response_cache import get_response_cache
+from pipeline.memory.cache_scope import shared_cache_scope
+from pipeline.query_diagnostics import QueryDiagnostics, collect_diagnostics
 from pipeline.llm_context import UserLLMKeys, bind_user_keys, reset_user_keys
 from pipeline.model_call_budget import CHAT_DEADLINE_SECONDS, chat_call_limit, model_call_budget
 from pipeline.rate_limiter import QuotaExceeded, daily_limit, peek_remaining, question_reservation, _day_start
@@ -37,13 +39,8 @@ _scope_resolver = AcademicScopeResolver()
 logger = logging.getLogger(__name__)
 
 
-def _is_shared_cache_request(body: ChatRequest, identity: Identity) -> bool:
-    return (
-        identity.role == "guest"
-        and not body.history
-        and not (body.summary or "").strip()
-        and body.resolved_profile() is None
-    )
+def _is_shared_cache_request(body: ChatRequest, identity: Identity, request_context=None) -> bool:
+    return shared_cache_scope(body, identity, request_context) is not None
 
 
 def _env_int(name: str, default: int) -> int:
@@ -125,11 +122,11 @@ def _worker_done(task):
         task.exception()  # Retrieve exceptions from workers that outlasted their caller.
 
 
-async def _start_worker(fn, reservation, identity, user_keys, deadline, *args):
+async def _start_worker(fn, reservation, identity, user_keys, deadline, *args, diagnostics=None):
     await _acquire_chat_slot()
     try:
         remaining = _reserve_question(reservation, identity, bool(user_keys))
-        with model_call_budget(chat_call_limit(), deadline):
+        with model_call_budget(chat_call_limit(), deadline), collect_diagnostics(diagnostics):
             task = asyncio.create_task(asyncio.to_thread(fn, *args))
         task.add_done_callback(_worker_done)
         return task, remaining
@@ -277,7 +274,7 @@ def _capture_success(store, identity: dict, request, memory, result) -> None:
     if not _successful_answer(result, identity.get("role")) or result.get("is_personal_data"):
         return
     answer = str(result.get("answer") or "")
-    if not answer.strip() or is_failed_reply(answer):
+    if not answer.strip() or is_failed_reply(answer) or is_unverified_reply(answer):
         return
     capture = _conversation_capture(memory.summary, memory.history, request.question)
     if capture:
@@ -294,11 +291,13 @@ async def chat(
     t0 = time.time()
     history, display_profile, request_context, quota_key, quota_limit, user_keys = _resolve_request(body, identity, req)
 
-    # Cache lookup: guest public standalone queries only
-    is_guest_public = _is_shared_cache_request(body, identity)
-    if is_guest_public:
+    diagnostics = QueryDiagnostics()
+    cache_scope = shared_cache_scope(body, identity, request_context)
+    cache_options = {"scope": cache_scope} if cache_scope else {}
+    is_shared_public = cache_scope is not None
+    if is_shared_public:
         cache = get_response_cache()
-        cached = cache.get(body.question)
+        cached = cache.get(body.question, **cache_options)
         if cached:
             remaining = peek_remaining(quota_key, identity.role, bool(user_keys))
             cached["quota_remaining"] = remaining
@@ -316,6 +315,7 @@ async def chat(
                 answer_preview=cached.get("answer"),
                 latency_total_ms=int((time.time() - t0) * 1000),
                 is_personal_data=False,
+                diagnostics={"cache_hit": True},
             )
             return cached
 
@@ -324,10 +324,16 @@ async def chat(
         worker, _ = await _start_worker(
             _ask_with_memory, reservation, identity, user_keys, deadline,
             body, identity, history, display_profile, request_context, user_keys,
+            diagnostics=diagnostics,
         )
         result = await asyncio.wait_for(asyncio.shield(worker), max(0, deadline - time.monotonic()))
         remaining = reservation.finish(_successful_answer(result, identity.role))
     except asyncio.TimeoutError:
+        record_query_trace_async(
+            query_text=body.question, user_role=identity.role, erp_id=identity.erp_id,
+            status="failed", failure_stage="deadline", failure_reason="REQUEST_DEADLINE",
+            latency_total_ms=int((time.time() - t0) * 1000), diagnostics=diagnostics.snapshot(),
+        )
         return JSONResponse({"detail": "AURA reached its time limit. Try one question at a time."}, status_code=504)
     except HTTPException:
         raise
@@ -347,6 +353,7 @@ async def chat(
             answer_preview=str(exc),
             latency_total_ms=total_ms,
             is_personal_data=False,
+            diagnostics=diagnostics.snapshot(),
         )
         if isinstance(exc, RAGPipelineError):
             return _pipeline_error_response(exc, _key_notice(user_keys))
@@ -378,15 +385,15 @@ async def chat(
             answer_preview=result.get("answer"),
             latency_total_ms=total_ms,
             is_personal_data=bool(result.get("is_personal_data")),
+            diagnostics=diagnostics.snapshot(),
         )
-        # Cache write: guest public standalone queries only (exclude error/rejection responses)
-        if is_guest_public and _successful_answer(result, identity.role) and not result.get("is_personal_data"):
+        if is_shared_public and _successful_answer(result, identity.role) and not result.get("is_personal_data"):
             ans = result["answer"]
             if not _is_cacheable_error_answer(ans):
                 cache.set(body.question, {
                     "answer": ans,
                     "sources": result.get("sources") or []
-                })
+                }, **cache_options)
     return result
 
 
@@ -475,11 +482,13 @@ async def chat_stream(
     # status codes.
     history, display_profile, request_context, quota_key, quota_limit, user_keys = _resolve_request(body, identity, req)
 
-    # Cache lookup: guest public standalone queries only
-    is_guest_public = _is_shared_cache_request(body, identity)
-    if is_guest_public:
+    diagnostics = QueryDiagnostics()
+    cache_scope = shared_cache_scope(body, identity, request_context)
+    cache_options = {"scope": cache_scope} if cache_scope else {}
+    is_shared_public = cache_scope is not None
+    if is_shared_public:
         cache = get_response_cache()
-        cached = cache.get(body.question)
+        cached = cache.get(body.question, **cache_options)
         if cached:
             remaining = peek_remaining(quota_key, identity.role, bool(user_keys))
             record_query_trace_async(
@@ -495,6 +504,7 @@ async def chat_stream(
                 answer_preview=cached.get("answer"),
                 latency_total_ms=int((time.time() - t0) * 1000),
                 is_personal_data=False,
+                diagnostics={"cache_hit": True},
             )
             async def cached_stream():
                 yield _sse({"type": "quota", "remaining": remaining, "limit": quota_limit, "ownKey": bool(user_keys)})
@@ -631,6 +641,7 @@ async def chat_stream(
                         answer_preview=user_msg,
                         latency_total_ms=int((time.time() - t0) * 1000),
                         is_personal_data=False,
+                        diagnostics=diagnostics.snapshot(),
                     )
 
                     final_remaining = reservation.finish(False)
@@ -711,13 +722,12 @@ async def chat_stream(
                     yield _sse({"type": "text-delta", "delta": key_notice})
                 yield _sse({"type": "quota", "remaining": final_remaining, "limit": quota_limit, "ownKey": bool(user_keys)})
 
-                # Cache write: guest public standalone queries only (exclude error/rejection responses)
-                if is_guest_public and successful and not result.get("is_personal_data"):
+                if is_shared_public and successful and not result.get("is_personal_data"):
                     if not _is_cacheable_error_answer(answer):
                         get_response_cache().set(body.question, {
                             "answer": answer,
                             "sources": citations
-                        })
+                        }, **cache_options)
 
                 # Record query trace telemetry for streaming success/early-exit
                 status, stage, reason = classify_query_outcome(result=result, user_role=identity.role)
@@ -734,6 +744,7 @@ async def chat_stream(
                     answer_preview=answer,
                     latency_total_ms=int((time.time() - t0) * 1000),
                     is_personal_data=bool(result.get("is_personal_data")),
+                    diagnostics=diagnostics.snapshot(),
                 )
 
                 yield "data: [DONE]\n\n"
@@ -741,7 +752,7 @@ async def chat_stream(
         finally:
             reservation.refund()
 
-    worker, remaining = await _start_worker(_run, reservation, identity, user_keys, deadline)
+    worker, remaining = await _start_worker(_run, reservation, identity, user_keys, deadline, diagnostics=diagnostics)
     headers = {
         "Cache-Control": "no-cache, no-transform",
         "X-Accel-Buffering": "no",

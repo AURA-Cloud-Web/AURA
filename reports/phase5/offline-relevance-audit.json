@@ -1,0 +1,72 @@
+{
+  "kind": "Lexical eligibility audit only; no retrieval ranking, LLM or provider calls",
+  "metadata_sha256": "d49dd87bfc02a862dc69418756741cc8a9315d912f47d7706ae9420c9fe3f0b9",
+  "chunks": 27638,
+  "public_chunks": 13252,
+  "results": [
+    {
+      "question": "What is the tuition fee for the MBBS program at DAU?",
+      "expected": "NOT_FOUND",
+      "eligible_chunks": 0,
+      "sample_paths": []
+    },
+    {
+      "question": "Who heads the aerospace engineering department at DAU?",
+      "expected": "NOT_FOUND",
+      "eligible_chunks": 0,
+      "sample_paths": []
+    },
+    {
+      "question": "When does the DAU campus in Mumbai open for admissions?",
+      "expected": "NOT_FOUND",
+      "eligible_chunks": 0,
+      "sample_paths": []
+    },
+    {
+      "question": "What time does the DAU quidditch club practise?",
+      "expected": "NOT_FOUND",
+      "eligible_chunks": 0,
+      "sample_paths": []
+    },
+    {
+      "question": "What is the helicopter parking fee on the DAU campus?",
+      "expected": "NOT_FOUND",
+      "eligible_chunks": 0,
+      "sample_paths": []
+    },
+    {
+      "question": "What are the hostel fees?",
+      "expected": "EVIDENCE_EXPECTED",
+      "eligible_chunks": 67,
+      "sample_paths": [
+        "data/academics/programs_of_study/dual_degree_programs/bs_ms_data_science_artificial_intelligence.md",
+        "data/academics/programs_of_study/dual_degree_programs/bs_ms_information_technology.md",
+        "data/academics/programs_of_study/postgraduate_programs/msc_data_science.md",
+        "data/administration/daiict_ac_in_sites_default_files_other_files_da_iict_annual_report_2023_24_final.md",
+        "data/administration/daiict_ac_in_sites_default_files_other_files_daiict_act_2003_pdf.md"
+      ]
+    },
+    {
+      "question": "What is the Resource Centre capacity?",
+      "expected": "EVIDENCE_EXPECTED",
+      "eligible_chunks": 1,
+      "sample_paths": [
+        "data/administration/daiict_ac_in_sites_default_files_other_files_annual_report_2024_25_25326_pdf.md"
+      ]
+    },
+    {
+      "question": "What are the library hours?",
+      "expected": "EVIDENCE_EXPECTED",
+      "eligible_chunks": 3,
+      "sample_paths": [
+        "data/administration/daiict_ac_in_sites_default_files_other_files_annual_report_2024_25_25326_pdf.md",
+        "data/policies/library_usage_policy.md"
+      ]
+    }
+  ],
+  "line_metadata": {
+    "valid_ranges": 27638,
+    "single_line_ranges": 5412,
+    "missing_or_invalid_ranges": 0
+  }
+}

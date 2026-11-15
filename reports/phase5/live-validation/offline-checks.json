@@ -1,0 +1,31 @@
+{
+  "date": "2026-11-14",
+  "python_environment": "isolated aura-launch-tests environment with guarded_tests.py; sockets, dotenv and local ML blocked",
+  "checks": [
+    {
+      "command": "guarded_tests.py -q server/tests/test_phase5_live_probe.py server/tests/test_ingestion_workflow.py server/tests/test_phase1_ci.py server/tests/test_launch_baseline.py",
+      "passed": 90,
+      "seconds": 30.78,
+      "stage": "before adding full hosted and portable fingerprint coverage"
+    },
+    {
+      "command": "guarded_tests.py -q server/tests/test_phase5_live_probe.py server/tests/test_phase5_hosted_probe.py",
+      "passed": 28,
+      "seconds": 23.68,
+      "stage": "final focused runner preflight"
+    },
+    {
+      "cwd": "aura",
+      "command": "pnpm --config.verify-deps-before-run=false type-check",
+      "exit_code": 0
+    },
+    {
+      "cwd": "aura",
+      "command": "pnpm --config.verify-deps-before-run=false lint",
+      "exit_code": 0,
+      "existing_warnings": 2,
+      "errors": 0
+    }
+  ],
+  "live_provider_requests_from_offline_tests": 0
+}

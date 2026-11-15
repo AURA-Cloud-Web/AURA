@@ -1,0 +1,93 @@
+{
+  "check": "groq_fixed",
+  "passed": true,
+  "reason": "passed",
+  "question": "How many users can DAU's Resource Centre accommodate at a time?",
+  "elapsed_seconds": 2.125,
+  "answer": "The Resource Centre can accommodate **450 users at a time**.\n\nData period: source fetched as of 2026-06-01.",
+  "raw_public_answer": "The Resource Centre can accommodate **450 users at a time**\u202f[1].",
+  "sources": [
+    {
+      "title": "Resource Centre",
+      "url": "https://www.daiict.ac.in/resource-centre",
+      "path": "data/infrastructure/resource_centre.md",
+      "start_line": 13,
+      "end_line": 13,
+      "cluster": null
+    }
+  ],
+  "diagnostics": {
+    "attempts": [
+      {
+        "provider": "groq",
+        "model": "openai/gpt-oss-20b",
+        "tier": "utility",
+        "outcome": "completed"
+      },
+      {
+        "provider": "groq",
+        "model": "openai/gpt-oss-120b",
+        "tier": "answer",
+        "outcome": "completed"
+      }
+    ],
+    "degraded": []
+  },
+  "citation_map": {
+    "1": 0
+  },
+  "plan": {
+    "intent": "public_rag",
+    "safety": "safe",
+    "sub_queries": [
+      {
+        "query": "How many users can DAU's Resource Centre accommodate at a time?",
+        "folders": [
+          "infrastructure"
+        ],
+        "entities": {}
+      }
+    ]
+  },
+  "usage": [
+    {
+      "prompt_tokens": 1525,
+      "completion_tokens": 47,
+      "total_tokens": 1572
+    }
+  ],
+  "stream_matches_answer": null,
+  "retrieval": "fixed_public_excerpt",
+  "source_sha256": "ce6e5701365ab90dfebc125f15a99e9047f4fec86cc8a6e0ed0f5b526c71a04f",
+  "application_commit": "f9097bd8d2e08363ba04f19cd1f9a06c2ad1c483",
+  "configuration_fingerprint": "6b2cd8e1d3c2efdbb15b86508a2c461cde48492a86cdc22c857a6aca78bf43e2",
+  "runner_sha256": "afb3416df94e7a0bb9f54d3e0bd0f548d332740ab0f03d44255e87606a8ac2e9",
+  "limits_sha256": "49e86eba6b1a3e573e8a2f4457bb6c1e5ec588df41d804f056059ff2493a696e",
+  "completion_attempts": [
+    {
+      "check": "groq_fixed",
+      "provider": "groq",
+      "model": "openai/gpt-oss-20b",
+      "tier": "utility",
+      "outcome": "http_200",
+      "sampling": {
+        "temperature": 0,
+        "max_tokens": 1200,
+        "reasoning_effort": "low"
+      }
+    },
+    {
+      "check": "groq_fixed",
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "tier": "answer",
+      "outcome": "http_200",
+      "sampling": {
+        "temperature": 0.0,
+        "top_p": 0.9,
+        "max_tokens": 1024,
+        "reasoning_effort": "low"
+      }
+    }
+  ]
+}

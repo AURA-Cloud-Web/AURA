@@ -123,6 +123,8 @@ class Retriever:
                 return embed_texts([query], "query")[0]
             except Exception as e:
                 logger.warning("Pinecone embedding failed: %s", e)
+                from pipeline.query_diagnostics import record_degraded
+                record_degraded('retrieval.hosted_embedding_failed')
                 return None
         query_text = (
             "Represent this sentence for searching relevant passages: "
@@ -165,6 +167,8 @@ class Retriever:
                     time.sleep(EMBED_REMOTE_BACKOFF_S)
             if embedding is None:
                 logger.warning("Remote embedding service unavailable. Falling back to local model.")
+                from pipeline.query_diagnostics import record_degraded
+                record_degraded('retrieval.local_embedding_fallback')
 
         if embedding is None:
             try:
@@ -176,6 +180,8 @@ class Retriever:
                 embedding = query_embedding[0].tolist()
             except Exception as e:
                 logger.warning("Local embedding model failed: %s", e)
+                from pipeline.query_diagnostics import record_degraded
+                record_degraded('retrieval.local_embedding_failed')
                 embedding = None
 
         t_elapsed = time.time() - t0
@@ -281,6 +287,8 @@ class Retriever:
                     )
             except Exception as e:
                 logger.warning("Pinecone query failed: %s", e)
+                from pipeline.query_diagnostics import record_degraded
+                record_degraded('retrieval.dense_query_failed')
 
         _dbg("\n" + "=" * 60)
         _dbg("===== DENSE RESULTS (PINECONE) =====")

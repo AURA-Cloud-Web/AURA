@@ -638,6 +638,8 @@ class QueryPlanner:
             return plan
 
         except Exception as exc:
+            from pipeline.query_diagnostics import record_degraded
+            record_degraded('retrieval.planner_fallback')
             logger.error(
                 "query planner returned an unusable plan (%s); using fallback. raw=%r",
                 exc, content[:200],

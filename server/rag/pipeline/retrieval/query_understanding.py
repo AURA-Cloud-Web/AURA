@@ -280,6 +280,8 @@ class QueryUnderstanding:
         try:
             parsed = self._llm_understand(query, history, thread_summary, academic_scope)
         except Exception as exc:  # never fail the request on an understanding outage
+            from pipeline.query_diagnostics import record_degraded
+            record_degraded('retrieval.understanding_heuristics')
             logger.warning("query understanding failed; using heuristics: %s", exc)
 
         if parsed is not None:

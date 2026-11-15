@@ -1,5 +1,6 @@
 """Exclude failed and private exchanges from prompts and rolling memory."""
 from __future__ import annotations
+from pipeline.generation.grounding_notices import MISSING_CITATIONS_NOTICE
 
 _FAILURE_PREFIXES = (
     "sorry, i encountered an error",
@@ -13,6 +14,10 @@ _FAILURE_PREFIXES = (
 
 def is_failed_reply(text: str) -> bool:
     return text.strip().lower().startswith(_FAILURE_PREFIXES)
+
+
+def is_unverified_reply(text: str) -> bool:
+    return MISSING_CITATIONS_NOTICE in text
 
 
 def safe_history(history: list[dict] | None) -> tuple[list[dict], list[int]]:
@@ -30,7 +35,8 @@ def safe_history(history: list[dict] | None) -> tuple[list[dict], list[int]]:
             turn.get("is_error") or turn.get("is_personal_data")
             or str(turn.get("content", "")).startswith("[Personal data")
             or (turn.get("role") == "assistant"
-                and is_failed_reply(str(turn.get("content", ""))))
+                and (is_failed_reply(str(turn.get("content", "")))
+                     or is_unverified_reply(str(turn.get("content", "")))))
             for _, turn in group
         ):
             continue

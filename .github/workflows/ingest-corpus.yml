@@ -64,6 +64,8 @@ jobs:
           server/tests/test_ingestion_workflow.py server/tests/test_document_access.py
           server/tests/test_phase1_ci.py server/rag/pipeline/tests/test_metadata_extractors.py
           server/tests/test_launch_baseline.py server/tests/test_answer_quality.py
+          server/tests/test_phase5_cache.py server/tests/test_phase5_query_diagnostics.py
+          server/tests/test_query_trace_routes.py
       - name: Preview evaluation budget without provider calls
         run: python server/rag/eval/launch_baseline.py --output phase2-output/evaluation-preview.json
       - name: Strict corpus dry run (no service credentials)
@@ -105,6 +107,11 @@ jobs:
           --report phase2-output/dry-run.json --output phase2-result --approval "$OWNER_APPROVAL"
         env:
           OWNER_APPROVAL: ${{ inputs.approval }}
+      - name: Publish generated corpus version for the reviewed bundle
+        shell: bash
+        run: |
+          cat phase2-result/corpus-version.env >> "$GITHUB_ENV"
+          cat phase2-result/corpus-version.env >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
           name: ingested-corpus

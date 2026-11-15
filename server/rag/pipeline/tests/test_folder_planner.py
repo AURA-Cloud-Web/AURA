@@ -255,6 +255,12 @@ def test_artifact_checksum_rejects_mismatched_entity_file(tmp_path, monkeypatch)
     monkeypatch.setenv('AURA_RETRIEVAL_ARTIFACT_DIR', str(tmp_path))
     assert require_bundle()['sha256'] == hashes
     (tmp_path / 'entity_index.json').write_text('{}')
+    # The bundle is immutable in deployment. Make this deliberate in-place
+    # corruption visible even on Windows filesystems with coarser timestamps.
+    import os
+    path = tmp_path / 'entity_index.json'
+    stamp = path.stat().st_mtime_ns + 1_000_000_000
+    os.utime(path, ns=(stamp, stamp))
     with pytest.raises(ValueError, match='checksum'):
         require_bundle()
 

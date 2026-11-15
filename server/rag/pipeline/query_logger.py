@@ -11,6 +11,7 @@ from typing import Any, Optional
 from pipeline.exceptions import ContextLengthExceeded
 from pipeline.token_budget import is_context_length_error
 from pipeline.latency_tracker import get_tracker_data
+from pipeline.query_diagnostics import safe_diagnostics
 
 logger = logging.getLogger(__name__)
 
@@ -149,6 +150,7 @@ def record_query_trace_sync(
     latency_retrieval_ms: Optional[int] = None,
     latency_generation_ms: Optional[int] = None,
     is_personal_data: bool = False,
+    diagnostics: Optional[dict] = None,
 ) -> None:
     """Execute raw DB insert synchronously. Catches all exceptions to ensure
     the calling chat request is never disrupted.
@@ -188,7 +190,7 @@ def record_query_trace_sync(
                 answer_preview,
                 latency_total_ms, latency_guardrail_ms,
                 latency_retrieval_ms, latency_generation_ms,
-                is_personal_data
+                is_personal_data, diagnostics
             ) VALUES (
                 %s, %s, %s,
                 %s, %s, %s,
@@ -197,7 +199,7 @@ def record_query_trace_sync(
                 %s,
                 %s, %s,
                 %s, %s,
-                %s
+                %s, %s::jsonb
             )
         """
         params = (
@@ -217,6 +219,7 @@ def record_query_trace_sync(
             latency_retrieval_ms,
             latency_generation_ms,
             bool(is_personal_data),
+            json.dumps(safe_diagnostics(diagnostics)),
         )
 
         db_conn.execute(sql, params)
@@ -241,8 +244,10 @@ def record_query_trace_async(
     latency_retrieval_ms: Optional[int] = None,
     latency_generation_ms: Optional[int] = None,
     is_personal_data: bool = False,
+    diagnostics: Optional[dict] = None,
 ) -> None:
     """Non-blocking asynchronous query trace dispatch."""
+    snapshot = safe_diagnostics(diagnostics)
     def _worker():
         record_query_trace_sync(
             query_text=query_text,
@@ -260,6 +265,7 @@ def record_query_trace_async(
             latency_retrieval_ms=latency_retrieval_ms,
             latency_generation_ms=latency_generation_ms,
             is_personal_data=is_personal_data,
+            diagnostics=snapshot,
         )
 
     try:

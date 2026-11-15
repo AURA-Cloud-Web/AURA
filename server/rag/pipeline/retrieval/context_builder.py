@@ -5,6 +5,7 @@ import re
 logger = logging.getLogger(__name__)
 
 from pipeline.token_budget import TokenBudget
+from pipeline.retrieval.relevance import quality_guards_enabled
 
 # Matches TokenBudget.estimate_tokens (≈3.5 chars/token), used to turn a token
 # allowance back into a character cut.
@@ -41,6 +42,29 @@ class ContextBuilder:
         title = str(metadata.get("title") or "")
         source_file = str(metadata.get("source_file") or metadata.get("relative_path") or "")
         academic = metadata.get("academic_year")
+        if quality_guards_enabled():
+            # Stored document_year can come from scraping or ingestion time.
+            # Only expose a year independently supported by the source label.
+            filename = source_file.replace("\\", "/").rsplit("/", 1)[-1]
+            labels = (str(academic or ""), title, str(metadata.get("original_name") or ""), filename)
+            for raw in labels:
+                # Exclude ISO dates before looking for an academic-year range.
+                label_text = re.sub(r"(?<!\d)20\d\d-\d\d-\d\d(?!\d)", "", raw)
+                if normalize_academic_year_label:
+                    label = normalize_academic_year_label(label_text)
+                    if label:
+                        return label
+                full = re.search(r"(?<!\d)(20\d\d)[-–](20\d\d)(?!\d)", label_text)
+                if full and int(full[2]) == int(full[1]) + 1:
+                    return full[0].replace("–", "-")
+            if re.fullmatch(r"20\d\d", labels[0]):
+                return labels[0]
+            year = str(metadata.get("document_year") or "")
+            if re.fullmatch(r"20\d\d", year) and any(
+                re.search(rf"(?<!\d){year}(?!\d)", label) for label in labels[1:]
+            ):
+                return year
+            return ""
         candidates = [academic, title, source_file]
         if normalize_academic_year_label:
             for raw in candidates:
@@ -239,47 +263,6 @@ class ContextBuilder:
             relative_path = metadata.get("relative_path")
             start_line_val = metadata.get("start_line", "")
             end_line_val = metadata.get("end_line", "")
-
-            if (not start_line_val or start_line_val == end_line_val) and relative_path:
-                try:
-                    import pathlib
-                    import re
-                    repo_root = pathlib.Path(__file__).resolve().parents[4]
-                    norm_path = relative_path.replace("\\", "/").lstrip("/")
-                    if norm_path.startswith("data/"):
-                        full_path = repo_root / norm_path
-                    else:
-                        full_path = repo_root / "data" / norm_path
-
-                    if full_path.exists():
-                        raw_text = metadata.get("text", "")
-                        if raw_text:
-                            with open(full_path, "r", encoding="utf-8") as f:
-                                file_lines = f.read().splitlines()
-                            matching = []
-                            for raw_line in raw_text.splitlines():
-                                if raw_line.strip().startswith(("H1:", "H2:", "H3:", "H4:", "Faculty Name:", "Document Title:", "Course Name:", "Course Code:", "Semester:", "Credits:")):
-                                    continue
-                                clean = re.sub(r"^:\s*", "", raw_line)
-                                clean = re.sub(r"[*_`#]", "", clean).strip()
-                                if len(clean) >= 12:
-                                    probe = clean[:30]
-                                    for l_idx, fl in enumerate(file_lines):
-                                        if probe in fl or (len(fl.strip()) >= 12 and fl.strip() in clean):
-                                            matching.append(l_idx)
-                            if matching:
-                                s_line = min(matching) + 1
-                                e_line = max(matching) + 1
-                                if s_line > 1 and re.match(r"^#{1,6}\s", file_lines[s_line - 2]):
-                                    s_line = s_line - 1
-                                elif s_line > 2 and re.match(r"^#{1,6}\s", file_lines[s_line - 3]) and not file_lines[s_line - 2].strip():
-                                    s_line = s_line - 2
-                                start_line_val = s_line
-                                end_line_val = e_line
-                except Exception as e:
-                    logger.debug(f"Failed to dynamically compute lines for {relative_path}: {e}")
-            metadata["start_line"] = start_line_val
-            metadata["end_line"] = end_line_val
 
             document = self._render_doc(doc_id, metadata, chunk_text, chunk_questions)
             context_tokens_used += self._estimate_tokens(document)

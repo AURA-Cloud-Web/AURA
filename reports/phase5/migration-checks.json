@@ -1,0 +1,32 @@
+{
+  "database": "disposable local PostgreSQL 18",
+  "scenarios": [
+    {
+      "api_roles": [],
+      "fresh_migration_twice": "passed",
+      "diagnostics_replay_and_default": "passed"
+    },
+    {
+      "api_roles": [
+        "anon"
+      ],
+      "fresh_migration_twice": "passed",
+      "diagnostics_replay_and_default": "passed"
+    },
+    {
+      "api_roles": [
+        "authenticated"
+      ],
+      "fresh_migration_twice": "passed",
+      "diagnostics_replay_and_default": "passed"
+    },
+    {
+      "api_roles": [
+        "anon",
+        "authenticated"
+      ],
+      "fresh_migration_twice": "passed",
+      "diagnostics_replay_and_default": "passed"
+    }
+  ]
+}

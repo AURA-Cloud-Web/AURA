@@ -7,14 +7,14 @@ on:
       check:
         description: Manual verification suite
         type: choice
-        options: [phase1, corpus, baseline, index-setup, integration]
+        options: [phase1, corpus, baseline, index-setup, integration, phase5-focused]
         default: phase1
       corpus_dry_run:
         description: Stop before corpus embedding and upload
         type: boolean
         default: true
       corpus_approval:
-        description: Real ingestion only - owner types INGEST_CORPUS_ONCE
+        description: Owner types INGEST_CORPUS_ONCE or RUN_PHASE5_FOCUSED_3_CHATS for the selected check
         type: string
         default: ""
       baseline_ingestion_run_id:
@@ -217,3 +217,58 @@ jobs:
           INTERNAL_JWT_SECRET: test-internal-secret-for-auth-middleware
           INTERNAL_RESOLVE_SECRET: test-resolve-secret
           PYTHONPATH: ${{ github.workspace }}/server:${{ github.workspace }}/server/rag
+
+  phase5-focused:
+    if: github.event_name == 'workflow_dispatch' && inputs.check == 'phase5-focused'
+    permissions:
+      actions: read
+      contents: read
+    concurrency:
+      group: phase5-f9097bd-20261114-focused-1
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      PYTHON_DOTENV_DISABLED: "1"
+      LANGSMITH_TRACING: "false"
+      LANGCHAIN_TRACING_V2: "false"
+      PYTHONPATH: ${{ github.workspace }}/server:${{ github.workspace }}/server/rag
+      INTERNAL_JWT_SECRET: test-internal-secret-for-auth-middleware
+      INTERNAL_RESOLVE_SECRET: test-resolve-secret
+    steps:
+      - name: Enforce existing approval and one dispatch only
+        env:
+          OWNER_APPROVAL: ${{ inputs.corpus_approval }}
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          test "$OWNER_APPROVAL" = RUN_PHASE5_FOCUSED_3_CHATS
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          first=$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?event=workflow_dispatch&per_page=100" --jq ".workflow_runs[] | select(.head_sha == \"$GITHUB_SHA\") | .id" | sort -n | head -n 1)
+          test "$first" = "$GITHUB_RUN_ID"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install existing lightweight dependencies
+        run: pip install -r server/requirements-lite.txt pytest
+      - name: Verify wire and scope limits offline without provider secrets
+        run: python -m pytest -q server/tests/test_phase5_live_probe.py server/tests/test_phase5_hosted_probe.py
+      - name: Run only the remaining hosted public check
+        env:
+          OWNER_APPROVAL: ${{ inputs.corpus_approval }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          PINECONE_API_KEY: ${{ secrets.PINECONE_API_KEY }}
+          PINECONE_INDEX_HOST: ${{ secrets.PINECONE_INDEX_HOST }}
+        run: >-
+          python server/rag/eval/phase5_probe.py --run
+          --approval "$OWNER_APPROVAL" --check groq_hosted
+          --output reports/phase5/live-validation
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: phase5-hosted-result
+          path: reports/phase5/live-validation/*.json
+          retention-days: 7

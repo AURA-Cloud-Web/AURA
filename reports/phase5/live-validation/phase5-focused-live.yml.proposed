@@ -1,0 +1,275 @@
+# Reviewed scoped addition to .github/workflows/ci.yml; approved and applied.
+# CI workflow for Aura app
+name: Aura CI workflow
+
+on:
+  workflow_dispatch:
+    inputs:
+      check:
+        description: Manual verification suite
+        type: choice
+        options: [phase1, corpus, baseline, index-setup, integration, phase5-focused]
+        default: phase1
+      corpus_dry_run:
+        description: Stop before corpus embedding and upload
+        type: boolean
+        default: true
+      corpus_approval:
+        description: Owner types INGEST_CORPUS_ONCE or RUN_PHASE5_FOCUSED_3_CHATS for the selected check
+        type: string
+        default: ""
+      baseline_ingestion_run_id:
+        description: Successful ingestion run for the approved live baseline
+        type: string
+        default: ""
+      baseline_approval:
+        description: Owner types RUN_BASELINE_180_TURNS or RUN_BASELINE_SMOKE_3_TURNS for selected budget
+        type: string
+        default: ""
+      baseline_smoke_only:
+        description: Evaluate only three single questions once, after quota approval
+        type: boolean
+        default: false
+      baseline_resume_run_id:
+        description: Prior matching baseline batch run; leave empty for a fresh evaluation
+        type: string
+        default: ""
+      index_setup_apply:
+        description: Create empty Pinecone index only after owner approval
+        type: boolean
+        default: false
+      index_setup_inspect:
+        description: Read-only inspection of non-secret Pinecone index settings
+        type: boolean
+        default: false
+      index_setup_approval:
+        description: Empty index only - owner types CREATE_EMPTY_AURA_INDEX
+        type: string
+        default: ""
+  push:
+    branches: [pwa-demo, main]
+  pull_request:
+    branches: [pwa-demo, main]
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}-${{ inputs.index_setup_inspect == true && 'inspect' || 'default' }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
+
+permissions:
+  contents: read
+
+jobs:
+  render-memory:
+    if: github.event_name == 'workflow_dispatch' && (inputs.check == 'phase1' || inputs.check == 'integration' || inputs.check == '')
+    uses: ./.github/workflows/render-memory.yml
+
+  index-setup:
+    if: github.event_name == 'workflow_dispatch' && inputs.check == 'index-setup'
+    uses: ./.github/workflows/setup-pinecone-index.yml
+    with:
+      apply: ${{ inputs.index_setup_apply }}
+      inspect_only: ${{ inputs.index_setup_inspect }}
+      approval: ${{ inputs.index_setup_approval }}
+    secrets:
+      PINECONE_API_KEY: ${{ (inputs.index_setup_apply == true || inputs.index_setup_inspect == true) && secrets.PINECONE_API_KEY || '' }}
+
+  corpus:
+    if: github.event_name == 'workflow_dispatch' && inputs.check == 'corpus'
+    uses: ./.github/workflows/ingest-corpus.yml
+    with:
+      dry_run: ${{ inputs.corpus_dry_run }}
+      approval: ${{ inputs.corpus_approval }}
+    secrets:
+      PINECONE_API_KEY: ${{ inputs.corpus_dry_run == false && secrets.PINECONE_API_KEY || '' }}
+      PINECONE_INDEX_HOST: ${{ inputs.corpus_dry_run == false && secrets.PINECONE_INDEX_HOST || '' }}
+
+  baseline:
+    if: github.event_name == 'workflow_dispatch' && (inputs.check == 'baseline' || inputs.check == 'integration')
+    permissions:
+      contents: read
+      actions: read
+    uses: ./.github/workflows/evaluate-corpus.yml
+    with:
+      ingestion_run_id: ${{ inputs.baseline_ingestion_run_id }}
+      approval: ${{ inputs.baseline_approval }}
+      smoke_only: ${{ inputs.baseline_smoke_only }}
+      resume_run_id: ${{ inputs.baseline_resume_run_id }}
+    secrets:
+      PINECONE_API_KEY: ${{ inputs.baseline_approval != '' && secrets.PINECONE_API_KEY || '' }}
+      PINECONE_INDEX_HOST: ${{ inputs.baseline_approval != '' && secrets.PINECONE_INDEX_HOST || '' }}
+      GROQ_API_KEY: ${{ inputs.baseline_approval != '' && secrets.GROQ_API_KEY || '' }}
+
+  fresh-database:
+    if: github.event_name != 'workflow_dispatch' || inputs.index_setup_inspect != true
+    name: Fresh database (API roles ${{ matrix.api-roles || 'absent' }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        api-roles: ["", "anon", "authenticated", "anon,authenticated"]
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: aura_migration_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: test-only-password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d aura_migration_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: server/requirements-lite.txt
+      - name: Install lightweight dependencies
+        run: pip install -r server/requirements-lite.txt pytest
+      - name: Migrate an empty database twice and check privileges
+        run: python -m pytest server/tests/test_fresh_migrations.py -q --tb=short
+        env:
+          AURA_TEST_POSTGRES_DSN: postgresql://postgres:test-only-password@127.0.0.1:5432/aura_migration_test
+          AURA_TEST_API_ROLES: ${{ matrix.api-roles }}
+          PYTHON_DOTENV_DISABLED: "1"
+
+  frontend:
+    if: github.event_name != 'workflow_dispatch' || inputs.check == 'integration'
+    name: Frontend (lint · types · test)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: aura
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: aura/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Type-check
+        run: npm run type-check
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Production build
+        run: npm run build
+        env:
+          NEXTAUTH_SECRET: ci-nextauth-secret
+          INTERNAL_JWT_SECRET: ci-internal-jwt-secret
+          INTERNAL_RESOLVE_SECRET: ci-internal-resolve-secret
+          GOOGLE_CLIENT_ID: ci-google-client-id
+          GOOGLE_CLIENT_SECRET: ci-google-client-secret
+          BACKEND_URL: http://127.0.0.1:8000
+          NEXT_TELEMETRY_DISABLED: "1"
+
+  backend:
+    if: github.event_name != 'workflow_dispatch' || inputs.check == 'integration'
+    name: Backend (pytest)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server/rag
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: server/requirements.txt
+
+      - name: Install dependencies
+        run: pip install -r ../requirements.txt
+
+      - name: Unit tests
+        # Lightweight unit suite — skip modules that need full RAG stack
+        # (Pinecone / torch / missing workflow tool packages).
+        run: >
+          timeout --signal=INT --kill-after=15s 300s pytest pipeline/tests
+          -vv
+          -o faulthandler_timeout=90
+          --tb=short
+          --ignore=pipeline/tests/test_dls_pipeline.py
+          --ignore=pipeline/tests/test_ingestion_metadata.py
+          --ignore=pipeline/tests/test_write_tool_removal.py
+        env:
+          INTERNAL_JWT_SECRET: test-internal-secret-for-auth-middleware
+          INTERNAL_RESOLVE_SECRET: test-resolve-secret
+          PYTHONPATH: ${{ github.workspace }}/server:${{ github.workspace }}/server/rag
+
+  phase5-focused:
+    if: github.event_name == 'workflow_dispatch' && inputs.check == 'phase5-focused'
+    permissions:
+      actions: read
+      contents: read
+    concurrency:
+      group: phase5-f9097bd-20261114-focused-1
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      PYTHON_DOTENV_DISABLED: "1"
+      LANGSMITH_TRACING: "false"
+      LANGCHAIN_TRACING_V2: "false"
+      PYTHONPATH: ${{ github.workspace }}/server:${{ github.workspace }}/server/rag
+      INTERNAL_JWT_SECRET: test-internal-secret-for-auth-middleware
+      INTERNAL_RESOLVE_SECRET: test-resolve-secret
+    steps:
+      - name: Enforce existing approval and one dispatch only
+        env:
+          OWNER_APPROVAL: ${{ inputs.corpus_approval }}
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          test "$OWNER_APPROVAL" = RUN_PHASE5_FOCUSED_3_CHATS
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          first=$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?event=workflow_dispatch&per_page=100" --jq ".workflow_runs[] | select(.head_sha == \"$GITHUB_SHA\") | .id" | sort -n | head -n 1)
+          test "$first" = "$GITHUB_RUN_ID"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install existing lightweight dependencies
+        run: pip install -r server/requirements-lite.txt pytest
+      - name: Verify wire and scope limits offline without provider secrets
+        run: python -m pytest -q server/tests/test_phase5_live_probe.py server/tests/test_phase5_hosted_probe.py
+      - name: Run only the remaining hosted public check
+        env:
+          OWNER_APPROVAL: ${{ inputs.corpus_approval }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          PINECONE_API_KEY: ${{ secrets.PINECONE_API_KEY }}
+          PINECONE_INDEX_HOST: ${{ secrets.PINECONE_INDEX_HOST }}
+        run: >-
+          python server/rag/eval/phase5_probe.py --run
+          --approval "$OWNER_APPROVAL" --check groq_hosted
+          --output reports/phase5/live-validation
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: phase5-hosted-result
+          path: reports/phase5/live-validation/*.json
+          retention-days: 7

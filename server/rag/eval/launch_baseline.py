@@ -67,6 +67,7 @@ def evaluation_signature(mode):
         "AURA_CORPUS_VERSION", "AURA_UNICODE_CITATIONS",
         "AURA_EVAL_INGESTION_RUN_ID",
         "AURA_UNIFIED_PLANNER", "GROQ_UTILITY_MODEL", "RERANKER_MODE",
+        "AURA_RAG_QUALITY_GUARDS", "LLM_GEMINI_SAMPLING_PARAMS",
         "AURA_MIN_RELEVANCE_SCORE", "AURA_FOLDER_RRF_BOOST", "AURA_MULTI_PER_QUESTION_TOP_K",
     )}
     return hashlib.sha256(json.dumps([mode, trees, settings], sort_keys=True).encode()).hexdigest()
@@ -205,17 +206,19 @@ def live_ask(approval):
     sys.path.extend([str(SERVER), str(SERVER / "rag")])
     metadata_path = SERVER / "rag/pipeline/vector_store/metadata.json"
     metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
-    if not metadata or any(chunk.get("embedding_model") != "pinecone/llama-text-embed-v2"
-                           or chunk.get("corpus_version") != "1" for chunk in metadata):
-        raise ValueError("The verified Phase 2 metadata artifact must be installed first")
     ingestion = json.loads(metadata_path.with_name("ingestion-result.json").read_text(encoding="utf-8"))
+    corpus_version = ingestion.get("corpus_version")
+    if not metadata or any(chunk.get("embedding_model") != "pinecone/llama-text-embed-v2"
+                           or not corpus_version or chunk.get("corpus_version") != corpus_version for chunk in metadata):
+        raise ValueError("The verified matching ingestion metadata must be installed first")
     if ingestion.get("pinecone_count") != len(metadata) or ingestion.get("chunks") != len(metadata):
         raise ValueError("The ingestion artifact must have a verified matching index count")
     if unified:
         from pipeline.retrieval.artifacts import require_bundle
         manifest = require_bundle()
-        if manifest.get("chunk_count") != len(metadata) or manifest.get("corpus_version") != "1":
-            raise ValueError("Unified evaluation requires the matching Phase 2 manifest")
+        if manifest.get("chunk_count") != len(metadata) or manifest.get("corpus_version") != corpus_version:
+            raise ValueError("Unified evaluation requires the matching ingestion manifest")
+    os.environ["AURA_CORPUS_VERSION"] = corpus_version
     from rag import AURA
     from launch_evidence import capture_turn
     from launch_pacing import ProviderPacer
@@ -251,9 +254,10 @@ def main():
             if args.approval != expected_approval:
                 raise ValueError("Approval must match the requested evaluation budget")
             mode = "smoke" if args.smoke else "baseline"
-            signature = evaluation_signature(mode)
             checkpoint = json.loads(args.resume.read_text(encoding="utf-8")) if args.resume else None
-            report = run_fixture(fixture, live_ask(args.approval), max_turns=3 if args.smoke else 6,
+            ask = live_ask(args.approval)
+            signature = evaluation_signature(mode)
+            report = run_fixture(fixture, ask, max_turns=3 if args.smoke else 6,
                                  checkpoint=checkpoint, signature=signature, stop_on_rate_limit=True,
                                  save=lambda snapshot: save_report(args.output, {**snapshot, "mode": mode,
                                                                               "model": os.getenv("GROQ_MODEL", "")}))

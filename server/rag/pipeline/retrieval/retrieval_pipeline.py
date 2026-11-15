@@ -10,7 +10,8 @@ import os
 import re
 import math
 import logging
-import datetime
+from pipeline.india_time import now_ist
+from .relevance import quality_guards_enabled
 
 logger = logging.getLogger(__name__)
 
@@ -529,7 +530,7 @@ class RetrievalPipeline:
             return None
         if not RECENCY_INTENT_RE.search(query or ""):
             return None
-        threshold = datetime.datetime.now().year - 1
+        threshold = now_ist().year - 1
         return {"document_year": {"$gte": threshold}}
 
     def _scatter_gather_filter(self, plan, query):
@@ -1132,6 +1133,8 @@ class RetrievalPipeline:
             # A planner outage must degrade retrieval quality, not fail the
             # whole request.
             logger.error("query planner failed; using fallback plan: %s", exc)
+            from pipeline.query_diagnostics import record_degraded
+            record_degraded('retrieval.planner_fallback')
             plan = self.planner.fallback_plan()
 
         plan["temporal_intent"] = bool(
@@ -1528,6 +1531,8 @@ class RetrievalPipeline:
                     ))
                 except Exception as exc:
                     logger.warning("Query variant retrieval failed (%s)", type(exc).__name__)
+                    from pipeline.query_diagnostics import record_degraded
+                    record_degraded('retrieval.variant_failed')
             results = merge_ranked(pools)
 
         # ── Entity-based retrieval (professor's algorithm) ─────────────────
@@ -1732,6 +1737,8 @@ class RetrievalPipeline:
                 )
             except Exception as exc:  # one failing question must not sink the rest
                 logger.warning("multi-question retrieval failed for %r: %s", q, exc)
+                from pipeline.query_diagnostics import record_degraded
+                record_degraded('retrieval.subquery_failed')
                 return {"error": exc}
 
         pool = self._multi_executor()
@@ -1924,12 +1931,14 @@ class RetrievalPipeline:
         2. relative floor - a chunk must reach RELATIVE_RELEVANCE_RATIO of the
            best chunk's probability. Complete-list queries use a looser ratio.
 
-        Chunks without a cross-encoder score (reranker down) are kept.
+        With quality guards, unscored chunks require lexical eligibility.
         Calibrate both thresholds on the golden set."""
         probs = []
         for chunk in reranked:
             logit = chunk.get("cross_score")
-            probs.append(None if logit is None else RetrievalPipeline._sigmoid(logit))
+            probs.append((chunk.get('fallback_relevance_score', 0.0)
+                          if quality_guards_enabled() else None)
+                         if logit is None else RetrievalPipeline._sigmoid(logit))
         scored = [p for p in probs if p is not None]
         best = max(scored) if scored else 0.0
         ratio = LIST_RELATIVE_RELEVANCE_RATIO if requires_complete_list else RELATIVE_RELEVANCE_RATIO
@@ -2206,6 +2215,8 @@ class RetrievalPipeline:
                     })
             except Exception as exc:
                 logger.warning("Semantic retrieval failed; continuing without it: %s", exc)
+                from pipeline.query_diagnostics import record_degraded
+                record_degraded('retrieval.dense_unavailable')
 
         # Min-Max normalize semantic path scores
         if semantic_list:

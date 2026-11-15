@@ -140,6 +140,8 @@ class WellnessGuardrail:
         try:
             return self._llm_check(query)
         except Exception as exc:
+            from pipeline.query_diagnostics import record_degraded
+            record_degraded('wellness.keyword_fallback')
             print(
                 f"[WellnessGuardrail] LLM classification failed, using keyword fallback: {exc}"
             )

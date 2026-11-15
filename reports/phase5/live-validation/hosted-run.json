@@ -1,0 +1,69 @@
+{
+  "status": "completed",
+  "conclusion": "failure",
+  "headSha": "8a13eb0ff5593b044424e62e814499f6573c4047",
+  "url": "https://github.com/ParthAgrawal-07/AURA/actions/runs/43617994279",
+  "jobs": [
+    {
+      "name": "Fresh database (API roles authenticated)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "Fresh database (API roles absent)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "Fresh database (API roles anon)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "Fresh database (API roles anon,authenticated)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "phase5-focused",
+      "status": "completed",
+      "conclusion": "failure"
+    },
+    {
+      "name": "index-setup",
+      "status": "completed",
+      "conclusion": "skipped"
+    },
+    {
+      "name": "Frontend (lint \u00b7 types \u00b7 test)",
+      "status": "completed",
+      "conclusion": "skipped"
+    },
+    {
+      "name": "Backend (pytest)",
+      "status": "completed",
+      "conclusion": "skipped"
+    },
+    {
+      "name": "baseline",
+      "status": "completed",
+      "conclusion": "skipped"
+    },
+    {
+      "name": "render-memory",
+      "status": "completed",
+      "conclusion": "skipped"
+    },
+    {
+      "name": "corpus",
+      "status": "completed",
+      "conclusion": "skipped"
+    }
+  ],
+  "result_sha256": {
+    "groq_fixed.json": "bbd51be64d3b0269d2164db211bf565d40dcec13de64ac4b4ecbb3a694f12738",
+    "gemini_fixed.json": "45d37cc661cbd011fbc5ea08a51140ebd772ab90adc27764463b80eb259b4cdd",
+    "groq_hosted.json": "0720eebfd6812562cc76d7f4d4d909b15efb4719e0778a977d3067bd45381d3a",
+    "budget-ledger.json": "efdedaa3757a9c59981221b70d5284019c62e139891def1a8bf93ce9ba330fe3"
+  }
+}

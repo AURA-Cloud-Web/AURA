@@ -9,6 +9,13 @@ from pipeline.sampling import answer_top_p
 from pipeline.exceptions import ContextLengthExceeded, RAGPipelineError
 from pipeline.token_budget import TokenBudget, is_context_length_error
 from pipeline.memory.history_window import history_messages
+from pipeline.india_time import now_ist
+from pipeline.prompts.answer_context import CITATION_REMINDER, DATE_CONTEXT
+from pipeline.retrieval.relevance import quality_guards_enabled
+from .grounding_notices import (
+    MISSING_CITATIONS_NOTICE, UNSUPPORTED_FIGURES_NOTICE, document_bodies,
+    document_ids, needs_citation_notice, unsupported_amounts, unsupported_dates,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -171,6 +178,8 @@ def log_soft_failure(code, stage, exc=None, node=None, log=None, **extra) -> Non
     replace a diagnosable failure with an undiagnosable one.
     """
     try:
+        from pipeline.query_diagnostics import record_degraded
+        record_degraded(f"{stage}.{code}")
         fields = {
             "code": code,
             "stage": stage,
@@ -319,6 +328,7 @@ def build_data_period_note(context: str, cited_ids: set[int]) -> str:
     """Describe the currency of the source documents actually used."""
     metadata = _document_date_metadata(context)
     academic_years = []
+    source_years = []
     fetched_dates = []
     undated = False
 
@@ -340,8 +350,9 @@ def build_data_period_note(context: str, cited_ids: set[int]) -> str:
         year_match = _CALENDAR_DATE_RE.search(rule_year)
         if year_match:
             year = year_match.group(1)
-            if year not in fetched_dates:
-                fetched_dates.append(year)
+            years = source_years if quality_guards_enabled() else fetched_dates
+            if year not in years:
+                years.append(year)
             continue
 
         undated = True
@@ -353,6 +364,9 @@ def build_data_period_note(context: str, cited_ids: set[int]) -> str:
     if academic_years:
         label = "Academic Year" if len(academic_years) == 1 else "Academic Years"
         parts.append(f"{label} {', '.join(academic_years)}")
+    if source_years:
+        label = "source year" if len(source_years) == 1 else "source years"
+        parts.append(f"{label} {', '.join(source_years)}")
     if fetched_dates:
         label = "source fetched as of" if len(fetched_dates) == 1 else "sources fetched as of"
         parts.append(f"{label} {', '.join(fetched_dates)}")
@@ -468,11 +482,12 @@ def filter_sources_by_citations(sources, citation_map, answer, *, strict=False):
 
 class _StreamSanitizer:
 
-    def __init__(self):
+    def __init__(self, allowed_ids=None):
         self._buf = ""
         self._in_think = False
         self._started = False
         self.cited: set[int] = set()
+        self._allowed_ids = allowed_ids
         enabled = _unicode_citations_enabled()
         self._citation_re = _UNICODE_CITATION_RE if enabled else _CITATION_RE
         self._partial_tail_re = _UNICODE_PARTIAL_TAIL_RE if enabled else _PARTIAL_TAIL_RE
@@ -533,7 +548,8 @@ class _StreamSanitizer:
     def _scrub(self, segment: str, final: bool) -> str:
         def _record(match):
             for n in re.findall(r"\d+", match.group(0)):
-                self.cited.add(int(n))
+                if self._allowed_ids is None or int(n) in self._allowed_ids:
+                    self.cited.add(int(n))
             return ""
 
         segment = self._citation_re.sub(_record, segment)
@@ -714,15 +730,27 @@ class AnswerGenerator:
             else:
                 question_block = f"QUESTION: {query}"
 
+            quality_guards = quality_guards_enabled()
+            # Fetch dates are retained in context for the source note after generation.
+            model_context = context
+            if quality_guards:
+                model_context = _DOC_OPEN_TAG_RE.sub(
+                    lambda tag: re.sub(r'\s+scraped_date="[^"]*"', "", tag.group()), context)
             prompt = (
                 "Conversation summary (earlier turns; context only, not a source of facts):\n"
                 f"{summary_text or '(none)'}\n\n"
                 "User profile:\n"
                 f"{profile_text or '(guest)'}\n"
                 "Retrieved university documents:\n"
-                f"{context}\n\n"
+                f"{model_context}\n\n"
                 f"{question_block}\n"
             )
+            expect_citations = not system_addendum and followup_type != "transform_previous"
+            if quality_guards:
+                today = now_ist()
+                prompt = DATE_CONTEXT.format(date=today.date().isoformat(), weekday=today.strftime('%A')) + "\n" + prompt
+                if expect_citations:
+                    prompt += "\n" + CITATION_REMINDER
 
             # Fix AG3: with no document text there is nothing to ground an
             # answer in; an LLM call here only invites a guess.
@@ -797,6 +825,7 @@ class AnswerGenerator:
                     on_profile_update=on_profile_update,
                     profile_erp_id=profile_erp_id,
                     context=context,
+                    expect_citations=expect_citations,
                 )
 
             # The router picks the node internally and does not report which one
@@ -868,6 +897,8 @@ class AnswerGenerator:
                 )
                 return SOFT_FAILURE_ANSWER
             if hit_limit:
+                from pipeline.query_diagnostics import record_degraded
+                record_degraded("generation.output_truncated")
                 logger.warning(
                     "AURA-GEN-006 answer cut off at the token limit (max_tokens=%s, node=%s)",
                     answer_max_tokens, dispatch["node"],
@@ -888,8 +919,18 @@ class AnswerGenerator:
                     return out_of_scope_response
 
             cited_ids = _extract_inline_cited_ids(answer)
-            cleaned_answer = self._clean_citations(answer)
+            if quality_guards:
+                cited_ids &= document_ids(context)
+            cleaned_answer = self._clean_citations(answer, allowed_ids=cited_ids if quality_guards else None)
             log_unsupported_numbers(cleaned_answer, context, streaming=False)
+            if quality_guards:
+                notice = self._grounding_notice(cleaned_answer, context, cited_ids, expect_citations)
+                if notice:
+                    marker = _SOURCES_MARKER_RE.search(cleaned_answer)
+                    if marker:
+                        cleaned_answer = cleaned_answer[:marker.start()].rstrip() + notice + "\n\n" + cleaned_answer[marker.start():]
+                    else:
+                        cleaned_answer += notice
             return append_data_period_note(cleaned_answer, context, cited_ids)
 
         except ContextLengthExceeded as e:
@@ -1001,6 +1042,7 @@ class AnswerGenerator:
         on_profile_update=None,
         profile_erp_id=None,
         context="",
+        expect_citations=True,
     ):
         stream_messages = (
             [{"role": "system", "content": system_prompt}]
@@ -1036,7 +1078,7 @@ class AnswerGenerator:
             )
             raise RAGPipelineError(SOFT_FAILURE_ANSWER)
 
-        sanitizer = _StreamSanitizer()
+        sanitizer = _StreamSanitizer(allowed_ids=document_ids(context) if quality_guards_enabled() else None)
         emitted = []
         profile_update_buffer = ""
         profile_updated = False
@@ -1141,12 +1183,16 @@ class AnswerGenerator:
             return SOFT_FAILURE_ANSWER
 
         if hit_limit:
+            from pipeline.query_diagnostics import record_degraded
+            record_degraded("generation.output_truncated")
             logger.warning(
                 "AURA-GEN-006 streamed answer cut off at the token limit (max_tokens=%s, node=%s)",
                 answer_max_tokens, dispatch["node"],
             )
             _emit(TRUNCATED_NOTICE)
 
+        if quality_guards_enabled():
+            _emit(self._grounding_notice("".join(emitted), context, sanitizer.cited, expect_citations))
         # Stream the data period note to the client since it is user-facing.
         if sanitizer.cited:
             _emit("\n\n" + build_data_period_note(context, sanitizer.cited))
@@ -1166,23 +1212,43 @@ class AnswerGenerator:
 
         return "".join(emitted)
 
-    def _clean_citations(self, text: str) -> str:
+    @staticmethod
+    def _grounding_notice(answer, context, cited_ids, expect_citations):
+        if not expect_citations or not document_ids(context):
+            return ""
+        if not cited_ids:
+            if needs_citation_notice(answer):
+                from pipeline.query_diagnostics import record_degraded
+                record_degraded("generation.missing_citations")
+                logger.warning("missing_citations stage=generation")
+                return MISSING_CITATIONS_NOTICE
+            return ""
+        evidence = document_bodies(context, cited_ids)
+        body = _DATA_PERIOD_LINE_RE.sub("", _SOURCES_MARKER_RE.sub("", answer))
+        if (unsupported_numbers(body, evidence) or unsupported_dates(body, evidence)
+                or unsupported_amounts(body, evidence)):
+            from pipeline.query_diagnostics import record_degraded
+            record_degraded("generation.unsupported_figures_or_dates")
+            return UNSUPPORTED_FIGURES_NOTICE
+        return ""
+
+    def _clean_citations(self, text: str, allowed_ids=None) -> str:
         if _unicode_citations_enabled():
             text = re.sub(r"【(\d+(?:\s*,\s*\d+)*)】",
                           lambda match: "[" + ", ".join(re.findall(r"\d+", match.group(1))) + "]", text)
         # Strips all inline bracketed citations (e.g. [1], [2, 3]) from the
         # answer body and appends a single consolidated sources list at the
         # pills, it doesn't parse inline [N] markers at all).
-        pattern_bracket = r'\[\d+(?:,\s*\d+)*\]'
+        pattern_bracket = r'\[\d+(?:\s*,\s*\d+)*\]'
         all_numbers = set()
 
         # Collect all citation numbers
         for m in re.finditer(r'\[\d+\]|' + pattern_bracket, text):
             nums = re.findall(r'\d+', m.group(0))
-            all_numbers.update(int(n) for n in nums)
+            all_numbers.update(int(n) for n in nums if allowed_ids is None or int(n) in allowed_ids)
 
         # Remove all inline citations (handles spaces before brackets and consecutive brackets)
-        text_no_citations = re.sub(r'\s*(?:\[\d+(?:,\s*\d+)*\]|\[\d+\])+', '', text)
+        text_no_citations = re.sub(r'\s*(?:' + pattern_bracket + r')+', '', text)
 
         # Clean formatting (e.g., spaces before punctuation)
         text_clean = re.sub(r'\s+([.,!?;:])', r'\1', text_no_citations)

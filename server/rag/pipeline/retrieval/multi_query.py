@@ -7,6 +7,7 @@ from langchain_core.prompts import ChatPromptTemplate
 
 from pipeline.langchain_runtime import AuraChatModel
 from pipeline.prompts.retrieval import MULTI_QUERY
+from pipeline.query_diagnostics import record_degraded
 
 logger = logging.getLogger(__name__)
 
@@ -26,8 +27,10 @@ def generate_queries(question: str) -> list[str]:
     try:
         variants = chain.invoke({"question": question, "count": count})
         if not isinstance(variants, list):
+            record_degraded('retrieval.multi_query_invalid')
             return [question]
     except Exception as exc:
+        record_degraded('retrieval.multi_query_failed')
         logger.warning("Multi-query expansion unavailable (%s)", type(exc).__name__)
         return [question]
     result, seen = [question], {question.strip().casefold()}
@@ -40,6 +43,8 @@ def generate_queries(question: str) -> list[str]:
             seen.add(variant.casefold())
         if len(result) >= count + 1:
             break
+    if len(result) == 1:
+        record_degraded('retrieval.multi_query_no_variants')
     return result
 
 

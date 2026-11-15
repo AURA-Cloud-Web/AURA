@@ -246,6 +246,7 @@ class _Completions:
         cand = self._cand
         provider = cand.provider
         model = self.model_for(kwargs.get("extra_body"))
+        tier = "utility" if (kwargs.get("extra_body") or {}).get("aura_tier") == "utility" else "answer"
         extra = dict(kwargs.pop("extra_body", None) or {})
         extra.pop("aura_tier", None)
         single_attempt = extra.pop("aura_single_attempt", False)
@@ -261,8 +262,22 @@ class _Completions:
         remaining = consume_call()
         if remaining is not None:
             kwargs["timeout"] = min(InferenceRouter._read_timeout(), remaining)
+
+        def wire_create():
+            from pipeline.query_diagnostics import record_attempt, record_degraded
+            try:
+                result = self._raw.chat.completions.create(**kwargs)
+            except Exception as exc:
+                status = getattr(exc, "status_code", None)
+                outcome = f"http_{status}" if isinstance(status, int) else "connection_or_client_error"
+                record_attempt(provider.name, model, tier, outcome)
+                record_degraded(f"provider.{provider.name}.{outcome}")
+                raise
+            record_attempt(provider.name, model, tier, "stream_opened" if kwargs.get("stream") else "completed")
+            return result
+
         if provider.name != "gemini":
-            return self._raw.chat.completions.create(**kwargs)
+            return wire_create()
 
         # Google recommends leaving sampling at its defaults for Gemini 3.x and
         # getting determinism from the prompt instead.
@@ -275,7 +290,7 @@ class _Completions:
             if kwargs.get(name):
                 kwargs[name] = min(kwargs[name] + headroom, _GEMINI_MAX_OUTPUT)
 
-        response = self._raw.chat.completions.create(**kwargs)
+        response = wire_create()
         if single_attempt or kwargs.get("stream") or not _hit_limit_without_output(response):
             return response
 
@@ -289,10 +304,12 @@ class _Completions:
             "Raise LLM_GEMINI_THINKING_HEADROOM if this repeats.",
             cand.label, level or "default", kwargs.get("max_tokens") or kwargs.get("max_completion_tokens"),
         )
+        from pipeline.query_diagnostics import record_degraded
+        record_degraded("provider.gemini.empty_output_retry")
         remaining = consume_call()
         if remaining is not None:
             kwargs["timeout"] = min(InferenceRouter._read_timeout(), remaining)
-        return self._raw.chat.completions.create(**kwargs)
+        return wire_create()
 
 
 class _Chat:

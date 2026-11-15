@@ -643,7 +643,7 @@ def list_query_traces(
             query_text, query_type, status, failure_stage, failure_reason,
             sources_fetched, sources_count, answer_preview,
             latency_total_ms, latency_guardrail_ms, latency_retrieval_ms, latency_generation_ms,
-            is_personal_data
+            is_personal_data, diagnostics
         FROM query_trace_logs
         WHERE {where_sql}
         ORDER BY created_at DESC
@@ -666,6 +666,14 @@ def list_query_traces(
                 item["sources_fetched"] = []
         elif sf is None:
             item["sources_fetched"] = []
+        from pipeline.query_diagnostics import safe_diagnostics
+        diagnostics = item.get("diagnostics")
+        if isinstance(diagnostics, str):
+            try:
+                diagnostics = json.loads(diagnostics)
+            except ValueError:
+                diagnostics = None
+        item["diagnostics"] = safe_diagnostics(diagnostics)
         items.append(item)
 
     pages = (total + page_size - 1) // page_size if total > 0 else 1
@@ -788,7 +796,7 @@ def get_query_trace_detail(
             query_text, query_type, status, failure_stage, failure_reason,
             sources_fetched, sources_count, answer_preview,
             latency_total_ms, latency_guardrail_ms, latency_retrieval_ms, latency_generation_ms,
-            is_personal_data
+            is_personal_data, diagnostics
         FROM query_trace_logs
         WHERE id = %s""",
         (id,),
@@ -810,6 +818,14 @@ def get_query_trace_detail(
             r["sources_fetched"] = []
     elif sf is None:
         r["sources_fetched"] = []
+    from pipeline.query_diagnostics import safe_diagnostics
+    diagnostics = r.get("diagnostics")
+    if isinstance(diagnostics, str):
+        try:
+            diagnostics = json.loads(diagnostics)
+        except ValueError:
+            diagnostics = None
+    r["diagnostics"] = safe_diagnostics(diagnostics)
 
     return r
 

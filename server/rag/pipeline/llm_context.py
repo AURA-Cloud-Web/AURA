@@ -75,6 +75,8 @@ class ContextThreadPoolExecutor(ThreadPoolExecutor):
         context = contextvars.Context()
         context.run(_user_keys.set, current_user_keys())
         budget_context(context)
+        from pipeline.query_diagnostics import diagnostics_context
+        diagnostics_context(context)
         from langsmith.run_helpers import get_tracing_context, tracing_context
         trace_context = get_tracing_context()
 

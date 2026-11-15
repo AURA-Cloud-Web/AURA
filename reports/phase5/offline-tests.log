@@ -1,0 +1,43 @@
+........................................................................ [  8%]
+........................................................................ [ 16%]
+........................................................................ [ 25%]
+........................................................................ [ 33%]
+........................................................................ [ 42%]
+........................................................................ [ 50%]
+........................................................................ [ 59%]
+........................................................................ [ 67%]
+...............................................sssssssssssssssssssssssss [ 76%]
+sssssssssssssssssssssssssssssssssss..................................... [ 84%]
+........................................................................ [ 93%]
+........................................................                 [100%]
+============================== warnings summary ===============================
+server\api\api.py:191
+  C:\Users\madha\Aura-Parth\server\api\api.py:191: DeprecationWarning:
+          on_event is deprecated, use lifespan event handlers instead.
+
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+
+    @app.on_event("startup")
+
+..\.cache\aura-launch-tests\Lib\site-packages\fastapi\applications.py:4723
+..\.cache\aura-launch-tests\Lib\site-packages\fastapi\applications.py:4723
+  C:\Users\madha\.cache\aura-launch-tests\Lib\site-packages\fastapi\applications.py:4723: DeprecationWarning:
+          on_event is deprecated, use lifespan event handlers instead.
+
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+
+    return self.router.on_event(event_type)  # ty: ignore[deprecated]
+
+server\api\api.py:235
+  C:\Users\madha\Aura-Parth\server\api\api.py:235: DeprecationWarning:
+          on_event is deprecated, use lifespan event handlers instead.
+
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+
+    @app.on_event("shutdown")
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+788 passed, 60 skipped, 4 warnings in 11.18s
