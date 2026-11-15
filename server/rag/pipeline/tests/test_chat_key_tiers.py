@@ -75,7 +75,12 @@ def _guest(erp="GUEST-anon-1"):
 
 
 def _resolve(identity):
-    return chat_routes._resolve_request(ChatRequest(question="hi"), identity, req=object())
+    result = chat_routes._resolve_request(ChatRequest(question="hi"), identity, req=object())
+    history, profile, context, key, limit, keys = result
+    reservation = rate_limiter.question_reservation(key, identity.role, bool(keys))
+    remaining = chat_routes._reserve_question(reservation, identity, bool(keys))
+    reservation.finish(True)
+    return history, profile, context, remaining, limit, keys
 
 
 def _asks(identity, n):
@@ -132,11 +137,12 @@ def test_21st_question_with_a_key_is_blocked_and_does_not_suggest_adding_a_key(m
     assert "20/day" in info.value.detail and "Settings" not in info.value.detail
 
 
-def test_a_key_that_cannot_be_read_degrades_to_the_no_key_tier(monkeypatch):
-    # load_keys() swallows DB/vault failures and returns None; the route must
-    # treat that as "no key", not as a reason to fail the chat.
-    monkeypatch.setattr(chat_routes, "load_keys", lambda erp_id: None)
-    assert _asks(_student(), 1)[1] == 3
+def test_unreadable_keys_return_a_retryable_error(monkeypatch):
+    monkeypatch.setattr(chat_routes, "load_keys", lambda _: UserLLMKeys(load_failed=True))
+    with pytest.raises(HTTPException) as info:
+        _resolve(_student())
+    assert info.value.status_code == 503
+    assert "saved API keys" in info.value.detail
 
 
 def test_saving_a_key_mid_day_unblocks_without_resetting_the_count(monkeypatch):
@@ -228,3 +234,85 @@ def test_no_notice_when_nothing_was_rejected():
     both.note_rejected("gemini")
     both.note_rejected("groq")
     assert "Gemini and Groq" in chat_routes._key_notice(both)
+
+
+@pytest.mark.parametrize("stream", [False, True])
+def test_shared_limit_and_cache_at_zero(monkeypatch, stream):
+    from unittest.mock import Mock
+    monkeypatch.setenv("AURA_PLATFORM_DAILY_CAP", "1")
+    monkeypatch.setenv("AURA_QUOTA_NO_KEY", "1")
+    monkeypatch.setattr(chat_routes, "get_aura", lambda: _Aura())
+    cache = Mock()
+    cache.get.return_value = None
+    monkeypatch.setattr(chat_routes, "get_response_cache", lambda: cache)
+    async def ask(identity):
+        body = ChatRequest(question="First question")
+        if stream:
+            response = await chat_routes.chat_stream(None, body, identity)
+            return "".join([x async for x in response.body_iterator])
+        return await chat_routes.chat(None, body, identity)
+    asyncio.run(ask(_guest("g1")))
+    with pytest.raises(HTTPException) as info:
+        asyncio.run(ask(_guest("g2")))
+    assert info.value.status_code == 429 and info.value.headers["X-Quota-Scope"] == "platform"
+    assert rate_limiter.peek_remaining("g2", "guest") == 1
+    cache.get.return_value = {"answer": "Cached answer", "sources": []}
+    assert "Cached answer" in str(asyncio.run(ask(_guest("g1"))))
+    assert rate_limiter.peek_remaining("g1", "guest") == 0
+    monkeypatch.setattr(chat_routes, "load_keys", lambda _: GEMINI_KEY)
+    assert "hi" in str(asyncio.run(ask(_student())))
+
+
+@pytest.mark.parametrize("stream", [False, True])
+@pytest.mark.parametrize("throws", [False, True])
+def test_failed_chat_refunds_user_and_shared_quota(monkeypatch, stream, throws):
+    from pipeline.exceptions import RAGPipelineError
+    class Failure:
+        def ask(self, **kwargs):
+            if throws:
+                raise RAGPipelineError("test failure")
+            return {"answer": "Unable to answer", "status": "failed", "failure_stage": "planning"}
+    monkeypatch.setenv("AURA_PLATFORM_DAILY_CAP", "1")
+    monkeypatch.setattr(chat_routes, "load_keys", lambda _: None)
+    monkeypatch.setattr(chat_routes, "get_aura", Failure)
+    if stream:
+        _, raw = _run_stream(_student(), None)
+        assert [e["remaining"] for e in _events(raw) if e["type"] == "quota"] == [3]
+        assert any(e["type"] == "error" for e in _events(raw))
+    else:
+        asyncio.run(chat_routes.chat(None, ChatRequest(question="test"), _student()))
+    assert rate_limiter.peek_remaining(_student().email, "student") == 3
+    assert rate_limiter._store.remaining(rate_limiter.PLATFORM_BUCKET, 1) == 1
+
+
+@pytest.mark.parametrize("stream", [False, True])
+def test_deadline_returns_before_stalled_worker_releases_slot(monkeypatch, stream):
+    import threading
+    from types import SimpleNamespace
+    release = threading.Event()
+    entered = threading.Event()
+    def stall(**kwargs):
+        entered.set()
+        release.wait(3)
+        return {"answer": "Late answer"}
+    monkeypatch.setattr(chat_routes, "CHAT_DEADLINE_SECONDS", 0.2)
+    monkeypatch.setattr(chat_routes, "load_keys", lambda _: None)
+    monkeypatch.setattr(chat_routes, "get_aura", lambda: SimpleNamespace(ask=stall))
+    async def scenario():
+        sem = asyncio.Semaphore(1)
+        monkeypatch.setattr(chat_routes, "chat_queue_lock", sem)
+        try:
+            body = ChatRequest(question="Time limit test")
+            if stream:
+                response = await chat_routes.chat_stream(None, body, _student())
+                raw = "".join([x async for x in response.body_iterator])
+                assert any("time limit" in e.get("message", "") for e in _events(raw))
+            else:
+                response = await chat_routes.chat(None, body, _student())
+                assert response.status_code == 504
+            assert entered.is_set() and sem.locked()
+            assert rate_limiter.peek_remaining(_student().email, "student") == 3
+        finally:
+            release.set()
+        await asyncio.wait_for(sem.acquire(), 1)
+    asyncio.run(scenario())

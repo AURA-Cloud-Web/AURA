@@ -36,6 +36,7 @@ export function CalendarConfirmationCard({
   }, [])
 
   const isRemoval = action.action === "unsync_timetable"
+  const isTimetableEdit = action.provider === "aura_timetable" && action.action === "edit_timetable"
   const expired = state === "idle" && !onConfirm
 
   const handleConfirm = () => {
@@ -72,12 +73,12 @@ export function CalendarConfirmationCard({
               isRemoval ? "text-theme-red" : "text-theme-yellow",
             )}
           >
-            {isRemoval
+            {isTimetableEdit ? "Apply timetable change?" : isRemoval
               ? "Remove synced timetable events?"
               : "Sync timetable to Google Calendar?"}
           </p>
           <p className="text-sm text-neutral-300">
-            {isRemoval
+            {isTimetableEdit ? "The change shown above will be applied to your personal timetable." : isRemoval
               ? "Every class event AURA added will be removed from your Google Calendar."
               : action.event_count
                 ? `${action.event_count} recurring weekly class events will be created or updated.`
@@ -90,7 +91,7 @@ export function CalendarConfirmationCard({
               className="mt-3 inline-flex items-center gap-1.5 text-xs font-medium text-green-400 animate-in fade-in zoom-in-95 duration-300"
             >
               <Check className="size-3.5" />
-              Confirmed — {isRemoval ? "clearing the events." : "syncing your timetable."}
+              Confirmed — {isTimetableEdit ? "applying the timetable change." : isRemoval ? "clearing the events." : "syncing your timetable."}
             </p>
           ) : state === "cancelled" ? (
             <p role="status" className="mt-3 text-xs text-neutral-500 animate-in fade-in duration-300">

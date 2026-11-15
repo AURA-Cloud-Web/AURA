@@ -168,7 +168,7 @@ class WellnessGuardrail:
                 extra_body=InferenceRouter.minimal_reasoning(),
             )
 
-        response = InferenceRouter.call_with_rotation(_execute, max_retries=3)
+        response = InferenceRouter.call_with_rotation(_execute, max_retries=3, utility=True)
         result = (response.choices[0].message.content or "").strip().upper()
         if not result:
             # No verdict is not a "no distress" verdict: let check() fall back to the
@@ -177,7 +177,8 @@ class WellnessGuardrail:
         # Guard against the model echoing "NOT_DISTRESS" which contains "DISTRESS"
         return result == "DISTRESS"
 
-    def _fallback_check(self, query: str) -> bool:
+    @staticmethod
+    def _fallback_check(query: str) -> bool:
         if any(p.search(query) for p in _FALLBACK_UNCONDITIONAL_COMPILED):
             return True
         # "I can't cope with this course load, when is the drop deadline?" is a

@@ -140,15 +140,15 @@ def test_vault_key_rotation_keeps_old_keys_readable(db, monkeypatch):
     assert vault.load_keys("u1").gemini == GEMINI
 
 
-def test_load_never_raises_so_a_broken_vault_cannot_fail_a_chat(db, monkeypatch):
+def test_load_distinguishes_unavailable_keys_from_an_empty_vault(db, monkeypatch):
     vault.save_key("u1", "gemini", GEMINI)
     db.fail = True
-    assert vault.load_keys("u1") is None          # database down
+    assert vault.load_keys("u1").load_failed      # database down
     db.fail = False
     monkeypatch.setenv("LLM_KEY_VAULT_KEY", Fernet.generate_key().decode())
-    assert vault.load_keys("u1") is None          # key no longer decrypts
+    assert vault.load_keys("u1").load_failed      # key no longer decrypts
     monkeypatch.delenv("LLM_KEY_VAULT_KEY")
-    assert vault.load_keys("u1") is None          # vault unconfigured
+    assert vault.load_keys("u1").load_failed      # vault unconfigured
     assert vault.load_keys(None) is None and vault.load_keys("") is None
 
 

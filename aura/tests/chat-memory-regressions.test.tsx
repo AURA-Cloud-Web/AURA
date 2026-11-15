@@ -88,6 +88,28 @@ describe("chat memory regressions", () => {
     expect(later.history).toEqual([])
   })
 
+  it("retains the user's timetable edit request without the private preview or a calendar sync", async () => {
+    mockGuestSession()
+    vi.mocked(global.fetch)
+      .mockResolvedValueOnce(sse([
+        JSON.stringify({ type: "text-delta", delta: "Private cohort and current timetable details" }),
+        JSON.stringify({ type: "personal-data-flag" }),
+        JSON.stringify({ type: "calendar-action", action: {
+          type: "confirmation_required", provider: "aura_timetable", action: "edit_timetable",
+        } }),
+      ]))
+      .mockResolvedValueOnce(sse([JSON.stringify({ type: "text-delta", delta: "Applied" })]))
+    const { result } = renderHook(() => useAuraChat())
+    await act(async () => { await result.current.handleSendMessage("Move IT302 to Monday at 5pm") })
+    await act(async () => { await result.current.handleSendMessage("confirm") })
+    const sent = JSON.parse(vi.mocked(global.fetch).mock.calls[1][1]!.body as string)
+    expect(sent.history).toEqual([
+      { role: "user", content: "Move IT302 to Monday at 5pm" },
+      { role: "assistant", content: "Confirm to apply the requested timetable change." },
+    ])
+    expect(JSON.stringify(sent.history)).not.toMatch(/private|Google Calendar/i)
+  })
+
   it("does not reuse a stream that ended before its completion marker", async () => {
     mockGuestSession()
     vi.mocked(global.fetch)

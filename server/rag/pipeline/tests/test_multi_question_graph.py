@@ -459,3 +459,18 @@ def test_e2e_rework_request_answers_from_previous_answer_without_retrieval():
     assert "<previous_answer>" in gen.kwargs["context"]
     assert gen.kwargs["followup_type"] == "transform_previous"
     assert out["answer"] == "Hostel fee: Rs. 60,000."
+
+
+def test_guest_denial_keeps_completed_part_and_metadata():
+    graph = AuraChatGraph.__new__(AuraChatGraph)
+    out = graph._n_guest_gate({"query_type": "MIXED", "prefix_parts": ["Completed public answer."],
+                               "result_extras": {"action_required": {"type": "sign_in"}}})
+    assert out["result"]["answer"] == "Completed public answer.\n\n" + GENERIC_DENIAL
+    assert out["result"]["action_required"] == {"type": "sign_in"}
+
+
+def test_split_cannot_substitute_another_write_for_a_real_action():
+    fake = SimpleNamespace(timetable_agent=SimpleNamespace(run=lambda **k: pytest.fail("unexpected write")))
+    state = {"query": "Connect my Google Calendar and tell me about fees", "history": [],
+             "identity": _student(), "questions": ["Sync my timetable to Google Calendar", "fees"]}
+    assert not AuraChatGraph._n_personal_tools(fake, state).get("result")

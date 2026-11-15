@@ -208,7 +208,7 @@ def test_compiled_planner_outage_retains_crisis_fallback(monkeypatch):
     result = graph.chat('I want to kill myself')
     assert result['answer'] == 'SAFE_SUPPORT'
     assert result['is_guardrail'] and result['sources'] == []
-    planner.assert_called_once()
+    planner.assert_not_called()
 
 
 def test_unified_route_requires_explicit_opt_in(monkeypatch):
@@ -305,3 +305,34 @@ def test_reranker_failure_cools_down_then_recovers(monkeypatch, pipeline):
     result = pr.retrieve_planned(pipeline, plan())
     assert result['chunks'] and result['degraded'] == []
     assert rerank.call_count == 2
+
+
+def test_shared_request_budget_bounds_all_workers_and_tool_calls():
+    from pipeline.llm_context import ContextThreadPoolExecutor
+    from pipeline.model_call_budget import allow_tool_workflow, consume_call, ModelBudgetExceeded
+    with model_call_budget(2), ContextThreadPoolExecutor(max_workers=4) as pool:
+        consume_call()
+        allow_tool_workflow()
+        futures = [pool.submit(consume_call) for _ in range(20)]
+        assert sum(f.exception() is None for f in futures) == 9
+        assert all(isinstance(f.exception(), ModelBudgetExceeded) for f in futures if f.exception())
+
+
+def test_greeting_never_dispatches_and_embedded_question_is_preserved(monkeypatch):
+    monkeypatch.setenv("AURA_UNIFIED_PLANNER", "true")
+    graph = AuraChatGraph.__new__(AuraChatGraph)
+    planner = Mock(side_effect=ValueError("offline"))
+    graph.pipeline = NS(planner=NS(plan_turn=planner))
+    graph._graph = graph._build_graph()
+    assert "Hello" in graph.chat("Hi!")["answer"]
+    planner.assert_not_called()
+    assert graph.chat("Hi, show my grades")["failure_stage"] == "planning"
+    planner.assert_called_once()
+
+
+def test_known_public_question_degrades_on_unavailable_planner():
+    graph = AuraChatGraph.__new__(AuraChatGraph)
+    graph.pipeline = NS(planner=NS(plan_turn=Mock(side_effect=ValueError("bad response"))))
+    out = graph._n_plan_turn({"query": "What are the hostel fees?"})
+    assert out["folder_plan"]["sub_queries"][0]["query"] == "What are the hostel fees?"
+    assert out["query_type"] == "PUBLIC"

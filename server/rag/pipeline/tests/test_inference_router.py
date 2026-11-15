@@ -46,6 +46,7 @@ def _fresh_router(monkeypatch):
     monkeypatch.setenv("GROQ_API_KEY", PLATFORM_GROQ)
     for var in ("LLM_PROVIDER_ORDER", "LLM_USER_KEY_PLATFORM_FALLBACK", "GEMINI_MODEL", "GROQ_MODEL"):
         monkeypatch.delenv(var, raising=False)
+    monkeypatch.setenv("LLM_PROVIDER_ORDER", "gemini,groq")
     # Real sleeps would make the exhaustion test crawl.
     # Replace only this module's clock; mutating stdlib time.sleep also
     # captures SDK/background-thread sleeps and makes failover assertions flaky.
@@ -115,7 +116,8 @@ def test_no_providers_configured_raises_a_clear_error(monkeypatch):
 
 # ── dispatch + failover ──────────────────────────────────────────────────────
 
-def test_call_goes_to_gemini_first_and_returns_result():
+def test_platform_call_prefers_groq_and_returns_result(monkeypatch):
+    monkeypatch.delenv("LLM_PROVIDER_ORDER")
     seen = []
 
     def fn(client):
@@ -123,7 +125,7 @@ def test_call_goes_to_gemini_first_and_returns_result():
         return "ok"
 
     assert InferenceRouter.call_with_rotation(fn) == "ok"
-    assert seen == [("gemini", GEMINI.base_url)]
+    assert seen == [("groq", GROQ.base_url)]
 
 
 def test_rate_limited_gemini_fails_over_to_groq_without_sleeping(monkeypatch):
@@ -315,6 +317,16 @@ def test_model_argument_is_replaced_with_the_active_providers_model(monkeypatch)
     assert raw.kwargs["model"] == "gemini-test-model"
 
 
+def test_groq_free_key_defaults_use_separate_utility_and_answer_models(monkeypatch):
+    monkeypatch.delenv("GROQ_MODEL", raising=False)
+    monkeypatch.delenv("GROQ_UTILITY_MODEL", raising=False)
+    client, raw = _client_for("groq")
+    client.chat.completions.create(messages=[], extra_body=InferenceRouter.minimal_reasoning())
+    assert raw.kwargs["model"] == "openai/gpt-oss-20b"
+    client.chat.completions.create(messages=[])
+    assert raw.kwargs["model"] == "openai/gpt-oss-120b"
+
+
 def test_reasoning_marker_is_translated_and_never_sent_raw(monkeypatch):
     monkeypatch.setenv("GEMINI_MODEL", "gemini-3.6-flash")
     client, raw = _client_for("gemini")
@@ -392,7 +404,7 @@ def test_answer_reasoning_level_is_configurable_and_defaults_to_low(monkeypatch)
 
 
 def test_minimal_reasoning_is_the_lowest_level():
-    assert InferenceRouter.minimal_reasoning() == {"aura_reasoning": "minimal"}
+    assert InferenceRouter.minimal_reasoning() == {"aura_reasoning": "minimal", "aura_tier": "utility"}
 
 
 # -- Gemini-specific request shaping ------------------------------------------
@@ -621,3 +633,67 @@ def test_real_429_from_gemini_fails_over_to_groq_over_the_wire():
     )
     assert out.choices[0].message.content == "from groq" and hits == ["gemini", "groq"]
     assert InferenceRouter.stats()["gemini"]["cooling_down"] is True  # honours retry-after
+
+
+def test_two_own_keys_use_groq_for_utility_and_gemini_for_answers():
+    keys = UserLLMKeys(groq="user-groq", gemini="user-gemini")
+    token = bind_user_keys(keys)
+    try:
+        assert InferenceRouter.call_with_rotation(lambda c: c.provider, utility=True) == "groq"
+        assert InferenceRouter.call_with_rotation(lambda c: c.provider) == "gemini"
+    finally:
+        reset_user_keys(token)
+
+
+def test_public_request_can_fail_over_on_its_third_attempt(monkeypatch):
+    from pipeline.model_call_budget import (
+        ModelBudgetExceeded, chat_call_limit, consume_call, model_call_budget,
+    )
+    monkeypatch.setenv("AURA_UNIFIED_PLANNER", "true")
+    seen = []
+
+    def groq(request):
+        seen.append("groq")
+        return httpx.Response(200, json=_completion_json("from groq"))
+
+    def gemini(request):
+        seen.append("gemini")
+        return httpx.Response(429, json={"error": {"message": "quota exceeded"}})
+
+    _install_transport("groq", groq)
+    _install_transport("gemini", gemini)
+    keys = UserLLMKeys(groq="user-groq", gemini="user-gemini")
+    token = bind_user_keys(keys)
+    try:
+        with model_call_budget(chat_call_limit()):
+            call = lambda c: c.chat.completions.create(messages=[])
+            InferenceRouter.call_with_rotation(call, utility=True)
+            answer = InferenceRouter.call_with_rotation(call)
+            assert answer.choices[0].message.content == "from groq"
+            with pytest.raises(ModelBudgetExceeded):
+                consume_call()
+    finally:
+        reset_user_keys(token)
+    assert seen == ["groq", "gemini", "groq"]
+    assert keys.rate_limited == ["gemini"]
+
+
+def test_exhausted_user_key_is_skipped_for_rest_of_chat(monkeypatch):
+    from pipeline.model_call_budget import model_call_budget
+    monkeypatch.setenv("LLM_USER_KEY_PLATFORM_FALLBACK", "true")
+    monkeypatch.setattr("pipeline.inference_router.time.sleep", lambda _: pytest.fail("Unexpected backoff"))
+    keys = UserLLMKeys(groq="only-owned-key")
+    token = bind_user_keys(keys)
+    seen = []
+    def reject(client):
+        seen.append(client.provider)
+        raise _status_err(429)
+    try:
+        with model_call_budget(2):
+            for _ in range(2):
+                with pytest.raises(RAGPipelineError):
+                    InferenceRouter.call_with_rotation(reject)
+    finally:
+        reset_user_keys(token)
+    assert seen == ["groq"]
+    assert keys.rate_limited == ["groq"]

@@ -396,7 +396,7 @@ class ConversationMemory:
                 extra_body=InferenceRouter.minimal_reasoning(),
             )
 
-        response = InferenceRouter.call_with_rotation(_call, max_retries=3)
+        response = InferenceRouter.call_with_rotation(_call, max_retries=3, utility=True)
         text = (response.choices[0].message.content or "") if response else ""
         return _THINK_RE.sub("", text).strip()
 

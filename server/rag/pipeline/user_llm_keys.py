@@ -109,11 +109,7 @@ def get_status(erp_id: str) -> dict[str, dict]:
 
 
 def load_keys(erp_id: str | None) -> UserLLMKeys | None:
-    """Decrypted keys for one request, or None.
-
-    Runs on every authenticated chat turn, so it must never raise: a DB blip or a
-    key that no longer decrypts degrades to "use the platform key", not a failed chat.
-    """
+    """Distinguish an empty vault from a lookup or decryption failure."""
     if not erp_id:
         return None
     try:
@@ -124,14 +120,16 @@ def load_keys(erp_id: str | None) -> UserLLMKeys | None:
             return None
         vault = _vault()
     except Exception as exc:
-        logger.warning("user LLM keys unavailable (%s); using platform keys", type(exc).__name__)
-        return None
+        logger.warning("user LLM keys unavailable (%s)", type(exc).__name__)
+        return UserLLMKeys(load_failed=True)
 
     found: dict[str, str] = {}
+    load_failed = False
     for row in rows:
         try:
             found[row["provider"]] = vault.decrypt(row["key_cipher"].encode()).decode()
         except (InvalidToken, ValueError):
+            load_failed = True
             logger.warning("a saved %s key could not be decrypted; ignoring it", row["provider"])
-    keys = UserLLMKeys(gemini=found.get("gemini"), groq=found.get("groq"))
-    return keys or None
+    keys = UserLLMKeys(gemini=found.get("gemini"), groq=found.get("groq"), load_failed=load_failed)
+    return keys if keys or load_failed else None

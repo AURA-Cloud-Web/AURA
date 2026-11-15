@@ -8,7 +8,6 @@ import time
 from contextlib import asynccontextmanager
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse, StreamingResponse
 
 from api.auth import Identity, require_identity
@@ -26,7 +25,8 @@ from pipeline.memory.user_memory import get_user_memory_store
 from pipeline.memory.history_hygiene import is_failed_reply
 from pipeline.memory.response_cache import get_response_cache
 from pipeline.llm_context import UserLLMKeys, bind_user_keys, reset_user_keys
-from pipeline.rate_limiter import QuotaExceeded, daily_limit, enforce_quota, _day_start
+from pipeline.model_call_budget import CHAT_DEADLINE_SECONDS, chat_call_limit, model_call_budget
+from pipeline.rate_limiter import QuotaExceeded, daily_limit, peek_remaining, question_reservation, _day_start
 from pipeline.user_llm_keys import load_keys
 from pipeline.token_budget import is_context_length_error
 from pipeline.query_logger import record_query_trace_async, classify_query_outcome
@@ -63,7 +63,7 @@ PIPELINE_ERROR_DETAIL = (
 )
 
 
-def _pipeline_error_response(exc: Exception) -> JSONResponse:
+def _pipeline_error_response(exc: Exception, notice: str = "") -> JSONResponse:
     if is_context_length_error(exc):
         logger.error(
             "chat_pipeline_error code=AURA-CTX-001 status=413 exc_type=%s: %s",
@@ -85,7 +85,7 @@ def _pipeline_error_response(exc: Exception) -> JSONResponse:
     return JSONResponse(
         status_code=503,
         content={
-            "detail": PIPELINE_ERROR_DETAIL,
+            "detail": PIPELINE_ERROR_DETAIL + notice,
             "code": "RAG_PIPELINE_ERROR",
             "retryAfter": CHAT_RETRY_AFTER_SECONDS,
         },
@@ -119,6 +119,26 @@ async def _chat_slot():
         chat_queue_lock.release()
 
 
+def _worker_done(task):
+    chat_queue_lock.release()
+    if not task.cancelled():
+        task.exception()  # Retrieve exceptions from workers that outlasted their caller.
+
+
+async def _start_worker(fn, reservation, identity, user_keys, deadline, *args):
+    await _acquire_chat_slot()
+    try:
+        remaining = _reserve_question(reservation, identity, bool(user_keys))
+        with model_call_budget(chat_call_limit(), deadline):
+            task = asyncio.create_task(asyncio.to_thread(fn, *args))
+        task.add_done_callback(_worker_done)
+        return task, remaining
+    except BaseException:
+        chat_queue_lock.release()
+        reservation.refund()
+        raise
+
+
 def _resolve_request(body: ChatRequest, identity: Identity, req: Request):
     # No fixed truncation: ConversationMemory.prepare() budgets the full tail
     # against the model window and folds the overflow into the summary. Pydantic
@@ -127,47 +147,12 @@ def _resolve_request(body: ChatRequest, identity: Identity, req: Request):
     profile = body.resolved_profile()
     display_profile = profile.model_dump(exclude_none=True) if profile else None
 
-    if identity.role == "guest":
-        # Guests have no email, but Next.js mints a stable anonymous erp_id
-        # per browser (stored in a cookie) specifically so each guest gets
-        # their own quota bucket — see rate_limiter.py's module docstring.
-        # Keying by IP instead (the old behavior) put every guest behind
-        # the same NAT/campus Wi-Fi/mobile carrier into one shared bucket,
-        # so one guest's questions could exhaust another's quota and trip
-        # a 429 long before that guest's own 10 questions were used.
-        quota_key = identity.erp_id
-    else:
-        quota_key = identity.email or identity.erp_id
-
-    # The daily limit depends on whether this caller brings their own LLM key.
-    # Guests can't save one, so they skip the lookup (and the DB round trip).
-    # load_keys() never raises: if it can't read the key the caller is simply
-    # treated as having none, i.e. the stricter no-key tier.
+    quota_key = identity.erp_id if identity.role == "guest" else identity.email or identity.erp_id
     user_keys = None if identity.role == "guest" else load_keys(identity.erp_id)
-    has_own_key = bool(user_keys)
-    quota_limit = daily_limit(identity.role, has_own_key)
-
-    try:
-        remaining = enforce_quota(quota_key, identity.role, has_own_key)
-    except QuotaExceeded as exc:
-        now = time.time()
-        seconds_to_reset = max(1, int(_day_start(now) + 86400 - now))
-        detail = f"Question limit reached ({exc.limit}/day)."
-        if not has_own_key:
-            detail += (
-                " Sign in and add your own Gemini or Groq API key in Settings to ask more."
-                if identity.role == "guest"
-                else " Add your own Gemini or Groq API key in Settings to ask more."
-            )
-        raise HTTPException(
-            status_code=429,
-            detail=detail,
-            headers={"Retry-After": str(seconds_to_reset)},
-        ) from exc
-    # `remaining` (None for unlimited roles) is the server's authoritative
-    # count. Callers surface it back to the client on every response so the
-    # UI counter can never silently drift from what the server will actually
-    # enforce (see aura/hooks/use-aura-chat.ts).
+    if user_keys is not None and user_keys.load_failed and not user_keys:
+        raise HTTPException(503, "AURA could not load your saved API keys. Please retry or update them in Settings.",
+                            headers={"X-Error-Code": "KEY_LOAD_FAILED"})
+    quota_limit = daily_limit(identity.role, bool(user_keys))
 
     try:
         effective_role = resolve_effective_role(identity)
@@ -184,17 +169,58 @@ def _resolve_request(body: ChatRequest, identity: Identity, req: Request):
             effective_role=effective_role,
             academic_scope=None,
         )
-    return history, display_profile, request_context, remaining, quota_limit, user_keys
+    return history, display_profile, request_context, quota_key, quota_limit, user_keys
+
+
+def _reserve_question(reservation, identity, has_own_key):
+    try:
+        return reservation.reserve()
+    except QuotaExceeded as exc:
+        now = time.time()
+        seconds_to_reset = max(1, int(_day_start(now) + 86400 - now))
+        detail = f"Question limit reached ({exc.limit}/day)."
+        if exc.platform:
+            detail = f"AURA has reached its shared daily limit ({exc.limit}/day)."
+        if not has_own_key:
+            detail += (
+                " Sign in and add your own Gemini or Groq API key in Settings to ask more."
+                if identity.role == "guest"
+                else " Add your own Gemini or Groq API key in Settings to ask more."
+            )
+        raise HTTPException(
+            status_code=429,
+            detail=detail,
+            headers={"Retry-After": str(seconds_to_reset), "X-Quota-Scope": "platform" if exc.platform else "identity"},
+        ) from exc
+
+
+def _successful_answer(result, role):
+    if not isinstance(result, dict):
+        return False
+    answer = result.get("answer")
+    return (
+        isinstance(answer, str) and bool(answer.strip())
+        and "error" not in result and result.get("status", "passed") == "passed"
+        and not is_failed_reply(answer)
+        and classify_query_outcome(result=result, user_role=role)[0] == "passed"
+    )
 
 
 def _key_notice(user_keys: "UserLLMKeys | None") -> str:
     """One-line pointer when the caller's own key was rejected during this
     request (revoked, expired, wrong project). Empty when nothing went wrong."""
     rejected = list(getattr(user_keys, "rejected", None) or [])
+    notices = []
+    if user_keys is not None and user_keys.load_failed:
+        notices.append("A saved API key could not be read. Update it in Settings.")
+    limited = getattr(user_keys, "rate_limited", [])
+    if limited:
+        names = " and ".join(p.capitalize() for p in limited)
+        notices.append(f"Your {names} key reached its provider limit. Try later or add another provider in Settings.")
     if not rejected:
-        return ""
+        return "".join(f"\n\n> {notice}" for notice in notices)
     names = " and ".join(p.capitalize() for p in rejected)
-    return (
+    return "".join(f"\n\n> {notice}" for notice in notices) + (
         f"\n\n> Your saved {names} API key was rejected by the provider. "
         "Update it in Settings \u2192 API keys."
     )
@@ -248,7 +274,7 @@ def _inject_user_memory() -> bool:
 
 
 def _capture_success(store, identity: dict, request, memory, result) -> None:
-    if not isinstance(result, dict) or "error" in result or result.get("is_personal_data"):
+    if not _successful_answer(result, identity.get("role")) or result.get("is_personal_data"):
         return
     answer = str(result.get("answer") or "")
     if not answer.strip() or is_failed_reply(answer):
@@ -264,8 +290,9 @@ async def chat(
     body: ChatRequest,
     identity: Identity = Depends(require_identity),
 ):
+    deadline = time.monotonic() + CHAT_DEADLINE_SECONDS
     t0 = time.time()
-    history, display_profile, request_context, remaining, quota_limit, user_keys = _resolve_request(body, identity, req)
+    history, display_profile, request_context, quota_key, quota_limit, user_keys = _resolve_request(body, identity, req)
 
     # Cache lookup: guest public standalone queries only
     is_guest_public = _is_shared_cache_request(body, identity)
@@ -273,6 +300,7 @@ async def chat(
         cache = get_response_cache()
         cached = cache.get(body.question)
         if cached:
+            remaining = peek_remaining(quota_key, identity.role, bool(user_keys))
             cached["quota_remaining"] = remaining
             cached["quota_limit"] = quota_limit
             record_query_trace_async(
@@ -291,12 +319,19 @@ async def chat(
             )
             return cached
 
+    reservation = question_reservation(quota_key, identity.role, bool(user_keys))
     try:
-        async with _chat_slot():
-            result = await run_in_threadpool(
-                _ask_with_memory, body, identity, history, display_profile, request_context, user_keys
-            )
-    except (RAGPipelineError, Exception) as exc:
+        worker, _ = await _start_worker(
+            _ask_with_memory, reservation, identity, user_keys, deadline,
+            body, identity, history, display_profile, request_context, user_keys,
+        )
+        result = await asyncio.wait_for(asyncio.shield(worker), max(0, deadline - time.monotonic()))
+        remaining = reservation.finish(_successful_answer(result, identity.role))
+    except asyncio.TimeoutError:
+        return JSONResponse({"detail": "AURA reached its time limit. Try one question at a time."}, status_code=504)
+    except HTTPException:
+        raise
+    except Exception as exc:
         status, stage, reason = classify_query_outcome(exc=exc, user_role=identity.role)
         total_ms = int((time.time() - t0) * 1000)
         record_query_trace_async(
@@ -314,10 +349,13 @@ async def chat(
             is_personal_data=False,
         )
         if isinstance(exc, RAGPipelineError):
-            return _pipeline_error_response(exc)
+            return _pipeline_error_response(exc, _key_notice(user_keys))
         if not is_context_length_error(exc):
             raise
         return _pipeline_error_response(exc)
+
+    finally:
+        reservation.refund()
 
     if isinstance(result, dict):
         result["quota_remaining"] = remaining
@@ -342,7 +380,7 @@ async def chat(
             is_personal_data=bool(result.get("is_personal_data")),
         )
         # Cache write: guest public standalone queries only (exclude error/rejection responses)
-        if is_guest_public and "answer" in result and "error" not in result and not result.get("is_personal_data"):
+        if is_guest_public and _successful_answer(result, identity.role) and not result.get("is_personal_data"):
             ans = result["answer"]
             if not _is_cacheable_error_answer(ans):
                 cache.set(body.question, {
@@ -357,7 +395,8 @@ def _ask_with_memory(request, identity, history, display_profile, request_contex
     # pipeline fans out to inherit them via ContextThreadPoolExecutor.
     token = bind_user_keys(user_keys)
     try:
-        return _ask_with_memory_inner(request, identity, history, display_profile, request_context)
+        with model_call_budget(chat_call_limit()):
+            return _ask_with_memory_inner(request, identity, history, display_profile, request_context)
     finally:
         reset_user_keys(token)
 
@@ -427,13 +466,14 @@ async def chat_stream(
     body: ChatRequest,
     identity: Identity = Depends(require_identity),
 ):
+    deadline = time.monotonic() + CHAT_DEADLINE_SECONDS
     t0 = time.time()
     # Emits the SSE event shapes the Next.js client already parses
     # (text-delta / citations / personal-data-flag / [DONE]), so the frontend
     # proxy route can pipe the body through untouched. Quota and auth errors
     # are raised before streaming starts and reach the client as real HTTP
     # status codes.
-    history, display_profile, request_context, remaining, quota_limit, user_keys = _resolve_request(body, identity, req)
+    history, display_profile, request_context, quota_key, quota_limit, user_keys = _resolve_request(body, identity, req)
 
     # Cache lookup: guest public standalone queries only
     is_guest_public = _is_shared_cache_request(body, identity)
@@ -441,6 +481,7 @@ async def chat_stream(
         cache = get_response_cache()
         cached = cache.get(body.question)
         if cached:
+            remaining = peek_remaining(quota_key, identity.role, bool(user_keys))
             record_query_trace_async(
                 query_text=body.question,
                 user_role=identity.role,
@@ -476,6 +517,7 @@ async def chat_stream(
                 headers=headers,
             )
 
+    reservation = question_reservation(quota_key, identity.role, bool(user_keys))
     loop = asyncio.get_running_loop()
     events: asyncio.Queue = asyncio.Queue()
 
@@ -516,203 +558,202 @@ async def chat_stream(
             reset_user_keys(token)
 
     async def event_source():
-        # The concurrency slot was acquired in the endpoint (admission control),
-        # so overload already failed fast with a 503 before this 200 stream began.
-        # Release it when the stream ends: completion, error, or client disconnect.
         try:
-            # to_thread copies contextvars, so latency_tracker segments recorded
-            # inside the pipeline still land in this request's middleware dict.
-            worker = asyncio.create_task(asyncio.to_thread(_run))
             streamed_any = False
-            try:
-                while True:
-                    kind, payload = await events.get()
-                    if kind == "delta":
-                        streamed_any = True
-                        yield _sse({"type": "text-delta", "delta": payload})
-                        continue
-                    if kind == "summary":
-                        # Compaction ran before generation. Tell the client the
-                        # new digest and how many turns were folded so it can
-                        # persist the summary and advance its history pointer.
-                        if payload.summary_changed:
-                            yield _sse({
-                                "type": "summary-update",
-                                "summary": payload.summary,
-                                "foldedTurns": payload.folded_turns,
-                            })
-                        continue
-                    if kind == "profile_update":
+            while True:
+                try:
+                    kind, payload = await asyncio.wait_for(events.get(), max(0, deadline - time.monotonic()))
+                    if kind in ("done", "error"):
+                        await asyncio.wait_for(asyncio.shield(worker), max(0, deadline - time.monotonic()))
+                except asyncio.TimeoutError:
+                    kind, payload = "error", TimeoutError("AURA reached its time limit. Try one question at a time.")
+                if kind == "delta":
+                    streamed_any = True
+                    yield _sse({"type": "text-delta", "delta": payload})
+                    continue
+                if kind == "summary":
+                    # Compaction ran before generation. Tell the client the
+                    # new digest and how many turns were folded so it can
+                    # persist the summary and advance its history pointer.
+                    if payload.summary_changed:
                         yield _sse({
-                            "type": "profile-update",
-                            "profile": {"name": payload}
+                            "type": "summary-update",
+                            "summary": payload.summary,
+                            "foldedTurns": payload.folded_turns,
                         })
-                        continue
-                    if kind == "error":
-                        exc = payload if isinstance(payload, BaseException) else None
-                        err_str = str(payload or "")
-                        logger.error("[chat_stream] Pipeline error: %s", err_str)
+                    continue
+                if kind == "profile_update":
+                    yield _sse({
+                        "type": "profile-update",
+                        "profile": {"name": payload}
+                    })
+                    continue
+                if kind == "error":
+                    exc = payload if isinstance(payload, BaseException) else None
+                    err_str = str(payload or "")
+                    logger.error("[chat_stream] Pipeline error: %s", err_str)
 
-                        # Classify explicit error code for developer tracing & telemetry
-                        if isinstance(exc, ContextLengthExceeded) or is_context_length_error(exc):
-                            # Matches the 413 code the blocking path returns, so a
-                            # context overflow is attributable on both surfaces.
-                            error_code = "AURA-CTX-001"
-                        elif "Connection error" in err_str or "exhausted" in err_str or "Timeout" in err_str or "timeout" in err_str:
-                            error_code = "VLLM_TIMEOUT"
-                        elif "RETRIEVAL_EMPTY" in err_str or "No relevant documents" in err_str:
-                            error_code = "RETRIEVAL_EMPTY"
-                        elif "GUARDRAIL_BLOCKED" in err_str or "violates safety" in err_str:
-                            error_code = "GUARDRAIL_BLOCKED"
-                        else:
-                            error_code = "RAG_PIPELINE_ERROR"
+                    # Classify explicit error code for developer tracing & telemetry
+                    if isinstance(exc, ContextLengthExceeded) or is_context_length_error(exc):
+                        # Matches the 413 code the blocking path returns, so a
+                        # context overflow is attributable on both surfaces.
+                        error_code = "AURA-CTX-001"
+                    elif "Connection error" in err_str or "exhausted" in err_str or "Timeout" in err_str or "timeout" in err_str:
+                        error_code = "VLLM_TIMEOUT"
+                    elif "RETRIEVAL_EMPTY" in err_str or "No relevant documents" in err_str:
+                        error_code = "RETRIEVAL_EMPTY"
+                    elif "GUARDRAIL_BLOCKED" in err_str or "violates safety" in err_str:
+                        error_code = "GUARDRAIL_BLOCKED"
+                    else:
+                        error_code = "RAG_PIPELINE_ERROR"
 
-                        # Soft, polite user-facing message for the chat interface
-                        user_msg = (
-                            CONTEXT_LENGTH_DETAIL
-                            if error_code == "AURA-CTX-001"
-                            else "Sorry, I encountered an error while processing your request. Please try again in a few moments."
-                        )
+                    # Soft, polite user-facing message for the chat interface
+                    user_msg = (
+                        CONTEXT_LENGTH_DETAIL
+                        if error_code == "AURA-CTX-001"
+                        else "Sorry, I encountered an error while processing your request. Please try again in a few moments."
+                    )
 
-                        # Record query trace telemetry for streaming error
-                        status, stage, reason = classify_query_outcome(exc=exc, user_role=identity.role)
-                        if reason is None:
-                            reason = err_str[:500] if err_str else error_code
-                        record_query_trace_async(
-                            query_text=body.question,
-                            user_role=identity.role,
-                            erp_id=identity.erp_id,
-                            user_dept=getattr(identity, "dept", None),
-                            query_type="PUBLIC",
-                            status=status,
-                            failure_stage=stage,
-                            failure_reason=reason,
-                            sources_fetched=[],
-                            answer_preview=user_msg,
-                            latency_total_ms=int((time.time() - t0) * 1000),
-                            is_personal_data=False,
-                        )
-
-                        yield _sse({
-                            "type": "error",
-                            "code": error_code,
-                            "detail": err_str,
-                        })
-                        if not streamed_any:
-                            yield _sse({
-                                "type": "text-delta",
-                                "delta": user_msg + _key_notice(user_keys),
-                            })
-                        yield "data: [DONE]\n\n"
-                        break
-                    # done — canned/denial paths stream nothing, so emit the whole
-                    # answer as a single delta to match the non-streaming UX.
-                    result, mem_result = payload if payload else ({}, None)
-                    result = dict(result) if isinstance(result, dict) else {"answer": str(result)}
-                    answer = result.get("answer", "")
-                    if not streamed_any and answer:
-                        yield _sse({"type": "text-delta", "delta": answer})
-                    citations = []
-                    for source in result.get("sources") or []:
-                        if isinstance(source, dict):
-                            file = source.get("file") or source.get("url") or source.get("path") or ""
-                            if file:
-                                # Forward the full citation shape (not just
-                                # file/title) so the frontend can render the
-                                # clickable document side-drawer and auth badge
-                                # for streamed answers, matching the blocking path.
-                                citation_obj = {
-                                    "file": file,
-                                    "title": source.get("title"),
-                                    "path": source.get("path"),
-                                    "startLine": source.get("start_line"),
-                                    "endLine": source.get("end_line"),
-                                    "start_line": source.get("start_line"),
-                                    "end_line": source.get("end_line"),
-                                    "visibility": source.get("visibility"),
-                                    "authorization": source.get("authorization"),
-                                }
-                                citations.append({k: v for k, v in citation_obj.items() if v is not None})
-                        elif source:
-                            citations.append({"file": str(source), "title": None})
-                    if citations:
-                        yield _sse({"type": "citations", "citations": citations})
-                    if result.get("is_personal_data"):
-                        yield _sse({"type": "personal-data-flag"})
-                    if result.get("timetable_changed"):
-                        yield _sse({"type": "timetable-changed"})
-                    # Inline connector prompt (e.g. "connect Google Calendar"):
-                    # the orchestrator sets action_required when a tool needs an
-                    # account the student hasn't linked yet. Rides the existing
-                    # calendar-action SSE channel the client already parses.
-                    action_required = result.get("action_required")
-                    if isinstance(action_required, dict):
-                        yield _sse({"type": "calendar-action", "action": action_required})
-                    if mem_result is not None and mem_result.should_fork:
-                        # Hard overflow: the digest itself is at capacity. Tell the
-                        # client to continue in a fresh thread seeded with it.
-                        yield _sse({
-                            "type": "thread-continuation",
-                            "summary": mem_result.summary,
-                        })
-                    key_notice = _key_notice(user_keys)
-                    if key_notice:
-                        yield _sse({"type": "text-delta", "delta": key_notice})
-                    yield _sse({"type": "quota", "remaining": remaining, "limit": quota_limit, "ownKey": bool(user_keys)})
-
-                    # Cache write: guest public standalone queries only (exclude error/rejection responses)
-                    if is_guest_public and answer and "error" not in result and not result.get("is_personal_data"):
-                        if not _is_cacheable_error_answer(answer):
-                            get_response_cache().set(body.question, {
-                                "answer": answer,
-                                "sources": citations
-                            })
-
-                    # Record query trace telemetry for streaming success/early-exit
-                    status, stage, reason = classify_query_outcome(result=result, user_role=identity.role)
+                    # Record query trace telemetry for streaming error
+                    status, stage, reason = classify_query_outcome(exc=exc, user_role=identity.role)
+                    if reason is None:
+                        reason = err_str[:500] if err_str else error_code
                     record_query_trace_async(
                         query_text=body.question,
                         user_role=identity.role,
                         erp_id=identity.erp_id,
                         user_dept=getattr(identity, "dept", None),
-                        query_type=result.get("query_type") or "PUBLIC",
+                        query_type="PUBLIC",
                         status=status,
                         failure_stage=stage,
                         failure_reason=reason,
-                        sources_fetched=result.get("sources") or citations or [],
-                        answer_preview=answer,
+                        sources_fetched=[],
+                        answer_preview=user_msg,
                         latency_total_ms=int((time.time() - t0) * 1000),
-                        is_personal_data=bool(result.get("is_personal_data")),
+                        is_personal_data=False,
                     )
 
+                    final_remaining = reservation.finish(False)
+                    user_msg = ("AURA reached its time limit. Try one question at a time." if isinstance(exc, TimeoutError) else user_msg) + _key_notice(user_keys)
+                    yield _sse({"type": "quota", "remaining": final_remaining, "limit": quota_limit, "ownKey": bool(user_keys)})
+                    yield _sse({
+                        "type": "error", "message": user_msg,
+                        "code": error_code,
+                        "detail": err_str,
+                    })
+                    if not streamed_any:
+                        yield _sse({
+                            "type": "text-delta",
+                            "delta": user_msg,
+                        })
                     yield "data: [DONE]\n\n"
                     break
-            finally:
-                await worker
-        finally:
-            # Single release paired 1:1 with the single _acquire_chat_slot()
-            # below. This finally runs on every exit — normal completion, error,
-            # or client-disconnect cancellation — so the slot is never leaked.
-            chat_queue_lock.release()
+                # done — canned/denial paths stream nothing, so emit the whole
+                # answer as a single delta to match the non-streaming UX.
+                result, mem_result = payload if payload else ({}, None)
+                result = dict(result) if isinstance(result, dict) else {"answer": str(result)}
+                successful = _successful_answer(result, identity.role)
+                final_remaining = reservation.finish(successful)
+                answer = result.get("answer", "")
+                if not streamed_any and answer:
+                    yield _sse({"type": "text-delta", "delta": answer})
+                if result.get("status") == "failed":
+                    yield _sse({
+                        "type": "error",
+                        "code": result.get("failure_reason") or "RAG_PIPELINE_ERROR",
+                        "message": answer,
+                    })
+                citations = []
+                for source in result.get("sources") or []:
+                    if isinstance(source, dict):
+                        file = source.get("file") or source.get("url") or source.get("path") or ""
+                        if file:
+                            # Forward the full citation shape (not just
+                            # file/title) so the frontend can render the
+                            # clickable document side-drawer and auth badge
+                            # for streamed answers, matching the blocking path.
+                            citation_obj = {
+                                "file": file,
+                                "title": source.get("title"),
+                                "path": source.get("path"),
+                                "startLine": source.get("start_line"),
+                                "endLine": source.get("end_line"),
+                                "start_line": source.get("start_line"),
+                                "end_line": source.get("end_line"),
+                                "visibility": source.get("visibility"),
+                                "authorization": source.get("authorization"),
+                            }
+                            citations.append({k: v for k, v in citation_obj.items() if v is not None})
+                    elif source:
+                        citations.append({"file": str(source), "title": None})
+                if citations:
+                    yield _sse({"type": "citations", "citations": citations})
+                if result.get("is_personal_data"):
+                    yield _sse({"type": "personal-data-flag"})
+                if result.get("timetable_changed"):
+                    yield _sse({"type": "timetable-changed"})
+                # Inline connector prompt (e.g. "connect Google Calendar"):
+                # the orchestrator sets action_required when a tool needs an
+                # account the student hasn't linked yet. Rides the existing
+                # calendar-action SSE channel the client already parses.
+                action_required = result.get("action_required")
+                if isinstance(action_required, dict):
+                    yield _sse({"type": "calendar-action", "action": action_required})
+                if mem_result is not None and mem_result.should_fork:
+                    # Hard overflow: the digest itself is at capacity. Tell the
+                    # client to continue in a fresh thread seeded with it.
+                    yield _sse({
+                        "type": "thread-continuation",
+                        "summary": mem_result.summary,
+                    })
+                key_notice = _key_notice(user_keys)
+                if key_notice:
+                    yield _sse({"type": "text-delta", "delta": key_notice})
+                yield _sse({"type": "quota", "remaining": final_remaining, "limit": quota_limit, "ownKey": bool(user_keys)})
 
+                # Cache write: guest public standalone queries only (exclude error/rejection responses)
+                if is_guest_public and successful and not result.get("is_personal_data"):
+                    if not _is_cacheable_error_answer(answer):
+                        get_response_cache().set(body.question, {
+                            "answer": answer,
+                            "sources": citations
+                        })
+
+                # Record query trace telemetry for streaming success/early-exit
+                status, stage, reason = classify_query_outcome(result=result, user_role=identity.role)
+                record_query_trace_async(
+                    query_text=body.question,
+                    user_role=identity.role,
+                    erp_id=identity.erp_id,
+                    user_dept=getattr(identity, "dept", None),
+                    query_type=result.get("query_type") or "PUBLIC",
+                    status=status,
+                    failure_stage=stage,
+                    failure_reason=reason,
+                    sources_fetched=result.get("sources") or citations or [],
+                    answer_preview=answer,
+                    latency_total_ms=int((time.time() - t0) * 1000),
+                    is_personal_data=bool(result.get("is_personal_data")),
+                )
+
+                yield "data: [DONE]\n\n"
+                break
+        finally:
+            reservation.refund()
+
+    worker, remaining = await _start_worker(_run, reservation, identity, user_keys, deadline)
     headers = {
         "Cache-Control": "no-cache, no-transform",
         "X-Accel-Buffering": "no",
     }
     # Set even though the body streams the same value as a "quota" event —
     # some proxies/clients read remaining-quota from headers before the
-    # body is fully parsed. `remaining` is known upfront since enforce_quota
-    # already ran in _resolve_request, before any streaming starts.
+    # body is fully parsed. `remaining` is known upfront from the reservation. The final SSE event includes any refund.
     if remaining is not None:
         headers["X-Quota-Remaining"] = str(remaining)
     if quota_limit is not None:
         headers["X-Quota-Limit"] = str(quota_limit)
 
-    # Admission control: take the concurrency slot (bounded wait → 503 on
-    # overload) BEFORE returning the 200 SSE response, so peak load is a clean,
-    # retryable rejection rather than a stream that dies mid-flight. The
-    # event_source() finally releases the slot when the stream ends.
-    await _acquire_chat_slot()
     return StreamingResponse(
         event_source(),
         media_type="text/event-stream",

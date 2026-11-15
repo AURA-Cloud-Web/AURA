@@ -20,14 +20,20 @@ export function prepareBackendHistory(messages: ChatMessage[], question = ""): {
   const confirmation = /^\s*(?:yes|yep|yeah|yup|sure|ok(?:ay)?|confirm(?:ed)?|proceed|go\s+ahead|go\s+for\s+it|do\s+it(?:\s+for\s+me)?|do\s+that|please(?:\s+do(?:\s+it(?:\s+for\s+me)?)?)?|please\s+proceed|sync\s+it)[\s.!]*$/i.test(question)
   const action = last?.calendar_action
   const pendingAction = action?.type === "timetable_sync_confirmation" ? "sync_timetable"
-    : action?.type === "confirmation_required" && action.provider === "google_calendar" ? action.action : undefined
+    : action?.type === "confirmation_required" && action.provider === "google_calendar" &&
+        (action.action === "sync_timetable" || action.action === "unsync_timetable") ? action.action
+    : action?.type === "confirmation_required" && action.provider === "aura_timetable" &&
+        action.action === "edit_timetable" ? action.action : undefined
   // Only the latest live confirmation needs control context. Never send the
   // private preview or recover a completed/failed action from older history.
   if (confirmation && lastGroup?.length === 2 && last?.role === "assistant" &&
-      (pendingAction === "sync_timetable" || pendingAction === "unsync_timetable") &&
+      pendingAction &&
       !lastGroup.some((index) => messages[index].is_error || isFailedReply(messages[index].content))) {
-    promptMessages[lastGroup[0]] = { role: "user", content: "Manage my Google Calendar timetable." }
-    promptMessages[lastIndex!] = { role: "assistant", content: pendingAction === "unsync_timetable"
+    promptMessages[lastGroup[0]] = { role: "user", content: pendingAction === "edit_timetable"
+      ? messages[lastGroup[0]].content : "Manage my Google Calendar timetable." }
+    promptMessages[lastIndex!] = { role: "assistant", content: pendingAction === "edit_timetable"
+      ? "Confirm to apply the requested timetable change."
+      : pendingAction === "unsync_timetable"
       ? "Confirm to remove AURA timetable events from Google Calendar."
       : "Confirm to sync your timetable to Google Calendar." }
   }

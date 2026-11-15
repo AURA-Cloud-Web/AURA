@@ -75,7 +75,10 @@ def _quota(identity: Identity) -> dict | None:
     (same bucket key, same own-key test) so the UI can never disagree with the
     server. None if it can't be worked out; the key list is still useful."""
     try:
-        has_own_key = bool(load_keys(identity.erp_id))
+        keys = load_keys(identity.erp_id)
+        if keys is not None and keys.load_failed and not keys:
+            return None
+        has_own_key = bool(keys)
         return {
             "limit": daily_limit(identity.role, has_own_key),
             "remaining": peek_remaining(identity.email or identity.erp_id, identity.role, has_own_key),

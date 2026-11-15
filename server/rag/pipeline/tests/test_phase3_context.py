@@ -98,6 +98,15 @@ def test_sanitized_calendar_confirmation_survives_memory_and_control_gate(prompt
     assert _required_calendar_tool("cancel", prepared.history) is None
 
 
+def test_timetable_confirmation_cannot_be_dispatched_as_calendar_sync():
+    from pipeline.timetable.agent import _required_calendar_tool, _is_timetable_edit_confirmation
+    turns = [{"role": "user", "content": "Move IT302 to Monday at 5pm"},
+             {"role": "assistant", "content": "Confirm to apply the requested timetable change."}]
+    prepared = ConversationMemory().prepare("", turns)
+    assert _is_timetable_edit_confirmation("confirm", prepared.history)
+    assert _required_calendar_tool("confirm", prepared.history) is None
+
+
 @pytest.mark.parametrize("bad", [
     {"content": "partial failure", "is_error": True},
     {"content": "private grades", "is_personal_data": True},
@@ -145,6 +154,7 @@ def test_other_chats_are_not_read_or_injected_by_default(monkeypatch):
 @pytest.mark.parametrize("result", [
     {"answer": "partial text", "error": "failed"}, {"answer": "private", "is_personal_data": True},
     {"answer": "Sorry, I encountered an error while generating a response."}, {"answer": ""},
+    {"answer": "Model-call budget exhausted.", "status": "failed", "failure_stage": "model_budget"},
 ])
 def test_failed_or_private_result_does_not_capture_memory(result):
     store = MagicMock()

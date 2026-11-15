@@ -442,6 +442,19 @@ If P1-5 fails, try in order:
 
 **Exit:** normal question uses 3 or fewer calls, and the own-key journey works end to end.
 
+**Phase 4 live check, 2026-11-14.** On the local Phase 4 branch, both newly issued keys passed their provider's authenticated model-list check. The two approved chats used the opt-in unified graph, a fixed public Resource Centre excerpt, and live planning and answer calls. Retrieval, reranking, Settings key storage and deployment were outside this check.
+
+| Provider | Planning | Answer | Observed result |
+|---|---|---|---|
+| Groq | `openai/gpt-oss-20b`, HTTP 200 | `openai/gpt-oss-120b`, HTTP 200 | Two attempts, 2,197 provider-reported tokens. Returned the correct capacity of 450 users. The graph returned zero citations. |
+| Gemini | `gemini-3.1-flash-lite`, HTTP 200, 655 tokens | `gemini-3.6-flash`, read timeout | Two attempts. The buffered chat exhausted its request deadline before returning an answer. Answer token usage is unknown. |
+| Gemini streaming retry | `gemini-3.1-flash-lite`, HTTP 503 | Unreached | Separately approved retry with minimal answer reasoning. One attempted call, 2.06 seconds total. Streaming and answer-model behavior remain unverified. |
+| Gemini PR-preparation check | `gemini-3.1-flash-lite`, HTTP 200, 655 tokens | `gemini-3.6-flash`, streamed HTTP 200 | Approved with PR preparation. Two attempts, 4.45 seconds total, low reasoning, correct capacity of 450 users and one citation. |
+
+The free Groq key's catalog omitted both Llama models named in P4-10. The router, Render blueprint and environment example now use Groq's listed replacements. The production unified-planner flag remains off pending the release checks. [Groq deprecation notice](https://console.groq.com/docs/deprecations)
+
+**Implementation checkpoint.** The public request budget now allows three total completion attempts, including provider failures, so a failed Gemini answer can fall back to the user's Groq key. The successful public path still uses two calls. Tool workflows have a ten-attempt ceiling, legacy routing has a twelve-attempt ceiling, and the API deadline is 45 seconds. The platform daily cap is 180. Both provider checks succeeded. The combined Phase 4 and evaluation/model regression suite passed 655 tests, with two existing live-key backend tests skipped. The 36 frontend tests, TypeScript and ESLint passed, with two existing dashboard warnings. Hosted retrieval, the deployed own-key journey, routing and permissions review, owner review of Settings copy and production activation remain pending. See [Phase 4 implementation report](reports/phase4/SESSION_REPORT.md).
+
 ### Phase 5: RAG quality and consistency
 
 **Goal:** correct, grounded, repeatable answers.

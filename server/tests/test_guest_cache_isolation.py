@@ -12,6 +12,8 @@ from api.schemas import ChatRequest
 @pytest.mark.parametrize("streaming", [False, True])
 @pytest.mark.parametrize("context", [{"summary": "Prior context"}, {"userProfile": {"name": "Alice"}}, {"studentProfile": {"branch": "ICT"}}, {"history": [{"role": "user", "content": "Prior context"}]}])
 def test_personalized_guests_bypass_cache_for_reads_and_writes(monkeypatch, streaming, context):
+    from pipeline.rate_limiter import reset_store_for_tests
+    reset_store_for_tests()
     body = ChatRequest(question="What are the fees?", **context)
     identity = Identity("GUEST", "guest")
     cache = MagicMock()
@@ -20,7 +22,7 @@ def test_personalized_guests_bypass_cache_for_reads_and_writes(monkeypatch, stre
     memory = SimpleNamespace(summary_max_tokens=400, prepare=lambda summary, history: SimpleNamespace(
         summary=summary or "", history=history, summary_changed=False, folded_turns=0, should_fork=False,
     ))
-    monkeypatch.setattr(chat_routes, "_resolve_request", lambda *args: ([turn.model_dump() for turn in body.history or []], None, None, 2, 3, None))
+    monkeypatch.setattr(chat_routes, "_resolve_request", lambda *args: ([turn.model_dump() for turn in body.history or []], None, None, identity.erp_id, 3, None))
     monkeypatch.setattr(chat_routes, "get_response_cache", lambda: cache)
     monkeypatch.setattr(chat_routes, "get_aura", lambda: aura)
     monkeypatch.setattr(chat_routes, "get_conversation_memory", lambda: memory)

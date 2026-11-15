@@ -312,7 +312,8 @@ class AuraChatGraph:
         graph.add_node("generate", self._n_generate)
 
         graph.add_node("plan_turn", self._n_plan_turn)
-        graph.set_entry_point("plan_turn" if os.getenv("AURA_UNIFIED_PLANNER", "false").lower() == "true" else "safety_guardrail")
+        graph.set_entry_point("greeting_check")
+        unified = os.getenv("AURA_UNIFIED_PLANNER", "false").lower() == "true"
         def after_plan(state):
             if state.get("result") is not None:
                 return END
@@ -329,8 +330,8 @@ class AuraChatGraph:
             return _route
 
         graph.add_conditional_edges("safety_guardrail", route_or("wellness_check"))
-        graph.add_conditional_edges("wellness_check", route_or("greeting_check"))
-        graph.add_conditional_edges("greeting_check", route_or("understand"))
+        graph.add_conditional_edges("wellness_check", route_or("understand"))
+        graph.add_conditional_edges("greeting_check", route_or("plan_turn" if unified else "safety_guardrail"))
         graph.add_conditional_edges("understand", route_or("profile_fast_path"))
         graph.add_conditional_edges("profile_fast_path", route_or("timetable_read"))
         graph.add_conditional_edges("timetable_read", route_or("personal_tools"))
@@ -348,16 +349,32 @@ class AuraChatGraph:
 
     def _n_plan_turn(self, state):
         from pipeline.model_call_budget import allow_tool_workflow
+        from pipeline.guardrails.wellness_guardrail import WellnessGuardrail
+        if WellnessGuardrail._fallback_check(state["query"]):
+            state["result"] = {"answer": self.wellness.get_response(), "sources": [],
+                               "is_guardrail": True, "status": "flagged",
+                               "failure_stage": "wellness_guardrail", "failure_reason": "WELLNESS_CRISIS"}
+            return state
         try:
             plan = self.pipeline.planner.plan_turn(state["query"], state.get("history"), state.get("summary"))
         except Exception:
-            if self.wellness._fallback_check(state["query"]):
-                state["result"] = {"answer": self.wellness.get_response(), "sources": [],
-                                   "is_guardrail": True, "status": "flagged"}
+            topic = re.fullmatch(
+                r"(?:what (?:are|is) (?:the )?)?(?:(?:dau|university) )?"
+                r"(admission requirements|hostel fees|library hours|placement statistics)\??",
+                state["query"].strip(), re.IGNORECASE,
+            )
+            if topic and not state.get("history") and not state.get("summary"):
+                folder = {"admission requirements": "admissions", "hostel fees": "student_services",
+                          "library hours": "student_services", "placement statistics": "placements"}
+                plan = {"intent": "public_rag", "safety": "safe", "sub_queries": [
+                    {"query": state["query"], "folders": [folder[topic[1].lower()]], "entities": {}}]}
+                log_soft_failure("AURA-PLAN-001", "plan_turn", degraded_to="public_keyword_retrieval")
+            else:
+                state["result"] = {
+                    "answer": "I couldn't resolve that question reliably. Please restate the subject and try again.",
+                    "sources": [], "status": "failed", "failure_stage": "planning",
+                }
                 return state
-            state["result"] = {"answer": "I couldn't resolve that question reliably. Please restate the subject and try again.",
-                               "sources": [], "status": "failed", "failure_stage": "planning"}
-            return state
         safety = plan["safety"]
         if safety != "safe":
             answer = (self.wellness.get_response() if safety == "wellness" else OFF_TOPIC_RESPONSE if safety == "off_topic"
@@ -453,6 +470,8 @@ class AuraChatGraph:
 
     def _n_greeting_check(self, state: AuraState) -> AuraState:
         query = state["query"]
+        if state.get("history") and query.strip(" ?.!,").lower() == "help":
+            return state
         if not is_greeting_or_meta(query):
             return state
 
@@ -644,6 +663,7 @@ class AuraChatGraph:
         extras = state.setdefault("result_extras", {})
         for q in questions:
             sub = dict(state)
+            sub["original_query"] = state["query"]
             sub["query"] = q
             sub["result"] = None
             sub = single_fn(sub)
@@ -939,12 +959,18 @@ class AuraChatGraph:
             return AuraChatGraph._tool_lane(
                 state, lambda s: AuraChatGraph._personal_tools_single(self, s), questions
             )
-        return AuraChatGraph._personal_tools_single(self, state)
+        state = AuraChatGraph._personal_tools_single(self, state)
+        if state.get("result") is not None:
+            state["result"] = AuraChatGraph._with_prefix(state, state["result"])
+        return state
 
     def _personal_tools_single(self, state: AuraState) -> AuraState:
         # Signed-in students reach personal timetable writes and Google Calendar
         # actions here; guests get sign-in guidance. The actions scope exposes
         # only the student's timetable + calendar tools, never ERP reads.
+        original = state.get("original_query")
+        if original and state["query"].strip(" ?.!,").casefold() not in original.casefold():
+            return state
         history = state.get("history") or []
         required_calendar_tool = _required_calendar_tool(state["query"], history)
         is_connect_intent = _is_calendar_connect_intent(state["query"])
@@ -1123,7 +1149,7 @@ class AuraChatGraph:
             request_context = state.get("request_context")
             user_role = request_context.effective_role if request_context else "guest"
             if user_role == "guest":
-                state["result"] = {
+                state["result"] = AuraChatGraph._with_prefix(state, {
                     "answer": GENERIC_DENIAL,
                     "sources": [],
                     "is_personal_data": False,
@@ -1131,7 +1157,7 @@ class AuraChatGraph:
                     "status": "failed",
                     "failure_stage": "guest_gate",
                     "failure_reason": "GUEST_PERSONAL_ACCESS_DENIED",
-                }
+                })
                 state["is_guardrail"] = True
         return state
 
@@ -1149,7 +1175,7 @@ class AuraChatGraph:
                 with track_segment("guardrail_time"):
                     is_safe_strict = self.guardrail.is_safe_strict(state["query"])
             if not is_safe_strict:
-                state["result"] = {
+                state["result"] = AuraChatGraph._with_prefix(state, {
                     "answer": "I am sorry, but I cannot fulfill this request as it violates safety, privacy, or security boundaries.",
                     "sources": [],
                     "is_personal_data": False,
@@ -1157,7 +1183,7 @@ class AuraChatGraph:
                     "status": "flagged",
                     "failure_stage": "strict_guardrail",
                     "failure_reason": "STRICT_GUARDRAIL_BLOCKED",
-                }
+                })
                 state["is_guardrail"] = True
         return state
 
@@ -1194,7 +1220,7 @@ class AuraChatGraph:
         )
 
         if access_result.decision == AccessDecision.DENIED:
-            state["result"] = {
+            state["result"] = AuraChatGraph._with_prefix(state, {
                 "answer": GENERIC_DENIAL,
                 "sources": [],
                 "is_personal_data": False,
@@ -1202,7 +1228,7 @@ class AuraChatGraph:
                 "status": "failed",
                 "failure_stage": "access_denied",
                 "failure_reason": access_result.reason or "ACCESS_CONTROL_DENIED",
-            }
+            })
             state["is_guardrail"] = True
             return state
 
@@ -1212,12 +1238,12 @@ class AuraChatGraph:
         if classification.get("erp_fields") and not getattr(self.erp_connector, "available", True):
             if query_type == "MIXED":
                 return state
-            state["result"] = {
+            state["result"] = AuraChatGraph._with_prefix(state, {
                 "answer": PERSONAL_RECORDS_UNAVAILABLE_RESPONSE,
                 "sources": [],
                 "is_personal_data": True,
                 "is_guardrail": True,
-            }
+            })
             state["is_guardrail"] = True
             return state
 
@@ -1227,7 +1253,7 @@ class AuraChatGraph:
                 erp_data = {"aggregate": self.erp_connector.get_class_aggregate(course_code) if course_code else {}}
             except Exception:
                 import traceback; traceback.print_exc()
-                state["result"] = {
+                state["result"] = AuraChatGraph._with_prefix(state, {
                     "answer": "I'm having trouble reaching the student records system right now. Please try again in a moment.",
                     "sources": [],
                     "is_personal_data": False,
@@ -1235,7 +1261,7 @@ class AuraChatGraph:
                     "status": "failed",
                     "failure_stage": "generation_error",
                     "failure_reason": "ERP_FETCH_FAILED",
-                }
+                })
                 state["is_guardrail"] = True
                 return state
         else:
@@ -1259,7 +1285,7 @@ class AuraChatGraph:
                 )
             except Exception:
                 import traceback; traceback.print_exc()
-                state["result"] = {
+                state["result"] = AuraChatGraph._with_prefix(state, {
                     "answer": "I'm having trouble reaching the student records system right now. Please try again in a moment.",
                     "sources": [],
                     "is_personal_data": False,
@@ -1267,7 +1293,7 @@ class AuraChatGraph:
                     "status": "failed",
                     "failure_stage": "generation_error",
                     "failure_reason": "ERP_FETCH_FAILED",
-                }
+                })
                 state["is_guardrail"] = True
                 return state
 
@@ -1556,9 +1582,10 @@ class AuraChatGraph:
                 "result": None,
             }
             from pipeline.observability import trace_request
-            from pipeline.model_call_budget import model_call_budget
-            with trace_request(), model_call_budget(2 if os.getenv("AURA_UNIFIED_PLANNER", "false").lower() == "true" else None):
+            from pipeline.model_call_budget import chat_call_limit, model_call_budget, remaining_seconds
+            with trace_request(), model_call_budget(chat_call_limit()):
                 final_state = self._graph.invoke(initial_state)
+                remaining_seconds()
             result = final_state.get("result")
             if result is None:
                 # Should be unreachable — every path sets "result" before
@@ -1581,6 +1608,10 @@ class AuraChatGraph:
 
         except Exception as e:
             err_str = str(e).lower()
+            from pipeline.model_call_budget import ModelBudgetExceeded
+            if isinstance(e, ModelBudgetExceeded):
+                return {"answer": str(e), "sources": [], "status": "failed",
+                        "failure_stage": "model_budget", "failure_reason": "MODEL_BUDGET_EXCEEDED"}
             if any(kw in err_str for kw in ["timeout", "timed out", "rate limit", "429", "connection"]):
                 msg = "I'm experiencing a temporary connection issue. Please try again in a few seconds."
                 stage = "vllm_timeout"

@@ -238,12 +238,18 @@ def _connect_action_required(tool_results: list[dict]) -> dict | None:
     return None
 
 
-def _confirmation_action_required(tool_results: list[dict]) -> dict | None:
+def _confirmation_action_required(tool_results: list[dict], tool_names: list[str]) -> dict | None:
     """Structured Confirm button for a calendar preview awaiting the student's
     go-ahead. The click travels back as a normal "confirm" chat message, so the
     confirmation regex gate stays the single write authorizer."""
-    for r in tool_results:
+    for name, r in zip(tool_names, tool_results):
         if isinstance(r, dict) and r.get("status") == "confirmation_required":
+            if name in {"update_my_timetable", "save_my_elective_selections", "set_my_cohort"}:
+                return {"type": "confirmation_required", "provider": "aura_timetable",
+                        "action": "edit_timetable",
+                        "message": "Confirm to apply the requested timetable change."}
+            if name not in {"preview_timetable_sync", "sync_timetable_to_calendar"}:
+                continue
             action: dict = {
                 "type": "confirmation_required",
                 "provider": "google_calendar",
@@ -519,7 +525,7 @@ class TimetableAgent:
                 kwargs["tool_choice"] = tool_choice
             return client.chat.completions.create(**kwargs)
 
-        return InferenceRouter.call_with_rotation(_fn, max_retries=3)
+        return InferenceRouter.call_with_rotation(_fn, max_retries=3, utility=True)
 
     @staticmethod
     def _selected_tools(role: str, tool_scope: str) -> list:
@@ -575,6 +581,8 @@ class TimetableAgent:
             # calendar intent runs without asking the model to emit a call.
             required_tool = _required_calendar_tool(query, history)
             if required_tool:
+                from pipeline.model_call_budget import remaining_seconds
+                remaining_seconds()
                 return self._run_calendar_tool(required_tool, identity)
 
         response = self._call_llm(
@@ -589,9 +597,21 @@ class TimetableAgent:
             return {"answer": msg.content or "", "sources": [], "used_tools": False}
 
         allowed_names = {t.name for t in self._selected_tools(identity["role"], tool_scope)}
+        # Calendar writes are dispatched only by the deterministic intent gate above.
+        allowed_names.difference_update({"sync_timetable_to_calendar", "unsync_timetable_from_calendar"})
+        if tool_scope != SCOPE_PERSONAL_ACTIONS:
+            allowed_names.difference_update(TIMETABLE_MUTATING_TOOL_NAMES)
+        if not re.search(r"\b(?:undo|revert)\b", query, re.IGNORECASE):
+            allowed_names.discard("undo_timetable_change")
         tool_messages = []
         tool_results: list[dict] = []
+        # Reject the whole batch before executing any side effects.
+        if len(msg.tool_calls) > 4:
+            return {"answer": "Please request up to four timetable actions at a time.",
+                    "sources": [], "used_tools": False}
+        from pipeline.model_call_budget import remaining_seconds
         for call in msg.tool_calls:
+            remaining_seconds()
             name = call.function.name
             tool = TIMETABLE_TOOL_REGISTRY.get(name) or calendar_mcp_registry().get(name)
             if name not in allowed_names or tool is None or identity["role"] not in tool.allowed_roles:
@@ -599,7 +619,9 @@ class TimetableAgent:
             else:
                 try:
                     args = json.loads(call.function.arguments or "{}")
-                except json.JSONDecodeError:
+                except (TypeError, json.JSONDecodeError):
+                    args = {}
+                if not isinstance(args, dict):
                     args = {}
 
                 if name in ("update_my_timetable", "save_my_elective_selections", "set_my_cohort"):
@@ -645,7 +667,7 @@ class TimetableAgent:
         }
         action_required = _connect_action_required(
             tool_results
-        ) or _confirmation_action_required(tool_results)
+        ) or _confirmation_action_required(tool_results, [call.function.name for call in msg.tool_calls])
         if action_required:
             out["action_required"] = action_required
         if any(
@@ -685,7 +707,7 @@ class TimetableAgent:
         }
         action_required = _connect_action_required(
             [result]
-        ) or _confirmation_action_required([result])
+        ) or _confirmation_action_required([result], [tool_name])
         if action_required:
             out["action_required"] = action_required
         return out

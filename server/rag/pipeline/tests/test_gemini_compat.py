@@ -39,6 +39,7 @@ def _router(monkeypatch):
     monkeypatch.setenv("GEMINI_API_KEY", "gemini-platform-key-0123456789")
     monkeypatch.setenv("GROQ_API_KEY", "groq-platform-key-0123456789")
     monkeypatch.setenv("GEMINI_MODEL", "gemini-3.6-flash")
+    monkeypatch.setenv("LLM_PROVIDER_ORDER", "gemini,groq")
     monkeypatch.setattr("pipeline.inference_router.time.sleep", lambda s: None)
     yield
     InferenceRouter._reset_for_tests()

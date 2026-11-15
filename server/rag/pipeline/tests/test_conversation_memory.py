@@ -119,7 +119,8 @@ def test_summariser_prompt_is_clamped_to_the_context_window(monkeypatch):
     class _Resp:
         choices = [_Choice()]
 
-    def _capture(call, max_retries=3):
+    def _capture(call, max_retries=3, *, utility):
+        assert utility
         class _Client:
             class chat:
                 class completions:

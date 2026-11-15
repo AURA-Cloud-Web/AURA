@@ -6,15 +6,10 @@ from __future__ import annotations
 # `InferenceRouter.call_with_rotation(fn)` + `client.chat.completions.create(...)`
 # shape it always had; only what sits behind the client changed.
 #
-# Candidate order for every call (first usable wins, the rest are failover):
-#   1. the signed-in user's own Gemini key   (saved in Settings)
-#   2. the signed-in user's own Groq key
-#   3. the platform Gemini key               (GEMINI_API_KEY)
-#   4. the platform Groq key                 (GROQ_API_KEY)
-# Gemini is tried before Groq inside each tier; LLM_PROVIDER_ORDER can flip that.
-# Tiers 3-4 are only used when the user has NO key of their own (or
-# LLM_USER_KEY_PLATFORM_FALLBACK=true): a user who brings a key never silently
-# spends the platform's.
+# Utility calls prefer Groq. Answers prefer the user's Gemini key when both
+# keys are present. Platform requests prefer Groq by default. LLM_PROVIDER_ORDER
+# can override answer priority. Budgeted chats with user keys use only those
+# keys. The legacy platform-fallback option applies outside budgeted chats.
 #
 # The `model=` a call site passes is ignored on purpose: each provider has its own
 # model id, and the provider is only known once failover has picked one. The
@@ -126,7 +121,7 @@ GROQ = _Provider(
     base_url="https://api.groq.com/openai/v1",
     key_env="GROQ_API_KEY",
     model_env="GROQ_MODEL",
-    default_model="llama-3.3-70b-versatile",
+    default_model="openai/gpt-oss-120b",
 )
 _PROVIDERS = {GEMINI.name: GEMINI, GROQ.name: GROQ}
 
@@ -242,7 +237,9 @@ class _Completions:
 
     def model_for(self, extra_body=None):
         if (extra_body or {}).get("aura_tier") == "utility":
-            return os.getenv(f"{self._cand.provider.name.upper()}_UTILITY_MODEL") or self._cand.model
+            provider = self._cand.provider.name
+            default = "openai/gpt-oss-20b" if provider == "groq" else self._cand.model
+            return os.getenv(f"{provider.upper()}_UTILITY_MODEL") or default
         return self._cand.model
 
     def create(self, **kwargs):
@@ -261,7 +258,9 @@ class _Completions:
             kwargs["messages"] = _prepare_tool_calls(provider, kwargs["messages"])
 
         from pipeline.model_call_budget import consume_call, limited_public_request
-        consume_call()
+        remaining = consume_call()
+        if remaining is not None:
+            kwargs["timeout"] = min(InferenceRouter._read_timeout(), remaining)
         if provider.name != "gemini":
             return self._raw.chat.completions.create(**kwargs)
 
@@ -290,7 +289,9 @@ class _Completions:
             "Raise LLM_GEMINI_THINKING_HEADROOM if this repeats.",
             cand.label, level or "default", kwargs.get("max_tokens") or kwargs.get("max_completion_tokens"),
         )
-        consume_call()
+        remaining = consume_call()
+        if remaining is not None:
+            kwargs["timeout"] = min(InferenceRouter._read_timeout(), remaining)
         return self._raw.chat.completions.create(**kwargs)
 
 
@@ -360,7 +361,8 @@ class InferenceRouter:
         # provider and gets the higher daily limit for it. Falling back to the
         # shared platform key would quietly bill the platform for that traffic,
         # so it is off unless LLM_USER_KEY_PLATFORM_FALLBACK=true.
-        if out and not _env_bool("LLM_USER_KEY_PLATFORM_FALLBACK", False):
+        from pipeline.model_call_budget import in_chat_request
+        if out and (in_chat_request() or not _env_bool("LLM_USER_KEY_PLATFORM_FALLBACK", False)):
             return out
         for p in order:
             k = (os.getenv(p.key_env) or "").strip()
@@ -389,7 +391,7 @@ class InferenceRouter:
         """Lowest reasoning level, for short structured calls (guardrails,
         classifier, planner, rewriter, tool selection). Translated per provider and
         per model in _Completions.create."""
-        return {_REASONING_KEY: "minimal"}
+        return {_REASONING_KEY: "minimal", "aura_tier": "utility"}
 
     @classmethod
     def answer_extra_body(cls) -> dict:
@@ -550,7 +552,7 @@ class InferenceRouter:
 
     # ── Core: call with provider failover ────────────────────────────────────
     @classmethod
-    def call_with_rotation(cls, fn, max_retries=5, initial_retry_delay=2.0):
+    def call_with_rotation(cls, fn, max_retries=5, initial_retry_delay=2.0, *, utility=False):
         """Run fn(client) against the best available provider, failing over on
         retryable errors.
 
@@ -565,6 +567,15 @@ class InferenceRouter:
         if not cands:
             raise RAGPipelineError(cls._no_provider_message())
 
+        if utility or (not current_user_keys() and not os.getenv("LLM_PROVIDER_ORDER")):
+            cands.sort(key=lambda c: (c.source != "user", c.provider.name != "groq"))
+        keys = current_user_keys()
+        if keys:
+            cands = [c for c in cands if c.source != "user" or c.provider.name not in
+                     (*keys.rejected, *keys.rate_limited)]
+            if not cands:
+                raise RAGPipelineError("Saved provider keys unavailable for this request")
+        unavailable = set()
         round_tried: set[int] = set()
         retry_delay = initial_retry_delay
         last_exc: Exception | None = None
@@ -572,16 +583,22 @@ class InferenceRouter:
         for attempt in range(max_retries):
             usable = [
                 i for i, c in enumerate(cands)
-                if i not in round_tried and not cls._is_parked(c)
+                if i not in unavailable and i not in round_tried and not cls._is_parked(c)
             ]
             if not usable:
-                if round_tried:  # everyone failed this round -> back off, start over
-                    time.sleep(cls._backoff_delay(retry_delay, str(last_exc or "")))
+                if len(unavailable) == len(cands):
+                    break
+                if round_tried and len(round_tried | unavailable) == len(cands):
+                    from pipeline.model_call_budget import remaining_seconds
+                    delay = cls._backoff_delay(retry_delay, str(last_exc or ""))
+                    remaining = remaining_seconds()
+                    time.sleep(delay if remaining is None else min(delay, remaining))
+                    remaining_seconds()
                     retry_delay *= 2
                     round_tried.clear()
                 # Everything parked: probe in priority order (the half-open case).
-                usable = [i for i, c in enumerate(cands) if i not in round_tried and not cls._is_parked(c)] \
-                    or [i for i in range(len(cands)) if i not in round_tried]
+                usable = [i for i, c in enumerate(cands) if i not in unavailable and i not in round_tried and not cls._is_parked(c)] \
+                    or [i for i in range(len(cands)) if i not in round_tried and i not in unavailable]
             idx = usable[0]
             cand = cands[idx]
 
@@ -590,15 +607,23 @@ class InferenceRouter:
                 result = invoke_provider(fn, cls._client_for(cand))
                 usage = getattr(result, "usage", None)
                 if usage and isinstance(getattr(usage, "total_tokens", None), int):
-                    logger.debug("llm_usage provider=%s model=%s input=%d output=%d total=%d",
-                                 cand.provider.name, cand.model, usage.prompt_tokens,
-                                 usage.completion_tokens, usage.total_tokens)
+                    log_usage = logger.info if os.getenv("ENV") == "production" else logger.debug
+                    log_usage(
+                        "llm_usage provider=%s model=%s input=%d output=%d total=%d",
+                        cand.provider.name, getattr(result, "model", None) or cand.model,
+                        usage.prompt_tokens, usage.completion_tokens, usage.total_tokens,
+                    )
             except (APIStatusError, APIConnectionError) as e:
                 last_exc = e
                 round_tried.add(idx)
                 status = getattr(e, "status_code", None)
                 is_conn = isinstance(e, APIConnectionError)
                 cls._record_failure(cand)
+
+                if cand.source == "user" and status in (401, 403, 429):
+                    unavailable.add(idx)
+                    if keys and status == 429 and cand.provider.name not in keys.rate_limited:
+                        keys.rate_limited.append(cand.provider.name)
 
                 if is_conn or status in cls._HEALTH_FAIL_STATUS:
                     cls._mark_health_failure(cand)
