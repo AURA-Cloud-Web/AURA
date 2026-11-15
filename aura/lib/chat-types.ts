@@ -37,7 +37,7 @@ export interface CalendarActionData {
   message?: string
   event_count?: number
   // confirmation_required variant: which calendar write awaits the go-ahead.
-  action?: "sync_timetable" | "unsync_timetable"
+  action?: "sync_timetable" | "unsync_timetable" | "edit_timetable"
 }
 
 export interface ChatMessage {

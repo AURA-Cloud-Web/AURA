@@ -90,6 +90,9 @@ def test_confirmation_required_does_not_set_timetable_changed():
         None, "update_my_timetable", {"status": "confirmation_required", "preview": {}},
     )
     assert "timetable_changed" not in result
+    assert result["action_required"]["provider"] == "aura_timetable"
+    assert result["action_required"]["action"] == "edit_timetable"
+    assert "Google Calendar" not in result["action_required"]["message"]
 
 
 def test_tool_error_does_not_set_timetable_changed():

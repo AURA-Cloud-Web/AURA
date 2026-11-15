@@ -238,12 +238,18 @@ def _connect_action_required(tool_results: list[dict]) -> dict | None:
     return None
 
 
-def _confirmation_action_required(tool_results: list[dict]) -> dict | None:
+def _confirmation_action_required(tool_results: list[dict], tool_names: list[str]) -> dict | None:
     """Structured Confirm button for a calendar preview awaiting the student's
     go-ahead. The click travels back as a normal "confirm" chat message, so the
     confirmation regex gate stays the single write authorizer."""
-    for r in tool_results:
+    for name, r in zip(tool_names, tool_results):
         if isinstance(r, dict) and r.get("status") == "confirmation_required":
+            if name in {"update_my_timetable", "save_my_elective_selections", "set_my_cohort"}:
+                return {"type": "confirmation_required", "provider": "aura_timetable",
+                        "action": "edit_timetable",
+                        "message": "Confirm to apply the requested timetable change."}
+            if name not in {"preview_timetable_sync", "sync_timetable_to_calendar"}:
+                continue
             action: dict = {
                 "type": "confirmation_required",
                 "provider": "google_calendar",
@@ -661,7 +667,7 @@ class TimetableAgent:
         }
         action_required = _connect_action_required(
             tool_results
-        ) or _confirmation_action_required(tool_results)
+        ) or _confirmation_action_required(tool_results, [call.function.name for call in msg.tool_calls])
         if action_required:
             out["action_required"] = action_required
         if any(
@@ -701,7 +707,7 @@ class TimetableAgent:
         }
         action_required = _connect_action_required(
             [result]
-        ) or _confirmation_action_required([result])
+        ) or _confirmation_action_required([result], [tool_name])
         if action_required:
             out["action_required"] = action_required
         return out

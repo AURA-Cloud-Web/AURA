@@ -37,7 +37,7 @@ const historyMessageSchema = z.object({
       reason: z.string().max(128).optional(),
       message: z.string().max(2000).optional(),
       event_count: z.number().int().nonnegative().optional(),
-      action: z.enum(["sync_timetable", "unsync_timetable"]).optional(),
+      action: z.enum(["sync_timetable", "unsync_timetable", "edit_timetable"]).optional(),
     })
     .optional(),
   // Sources for this turn — previously absent here, so Zod silently
