@@ -14,7 +14,7 @@ import { chatStorageKeys, chatStorageScope } from "@/lib/auth/chat-storage"
 import { getUserMessage, toastAppError, toastError, toastSuccess, appErrorFromResponse } from "@/lib/toast"
 import { AppError, ErrorCode, isAbortError, sanitizePublicMessage } from "@/lib/errors"
 import { toCalendarSyncAction } from "@/components/features/chat-ui/calendar-sync-presentation"
-import { foldedSourceCount, isFailedReply, prepareBackendHistory } from "@/lib/chat-history"
+import { foldedSourceCount, isFailedReply, prepareBackendHistory, prepareHistorySnapshot } from "@/lib/chat-history"
 
 /** Soft failure copy the pipeline sometimes returns as a normal answer. */
 const SOFT_FAILURE_ANSWER =
@@ -192,7 +192,7 @@ function saveHistoryToServer(
   email: string,
   threads: (StoredThread & { messages: ChatMessage[] })[]
 ): void {
-  const payload = threads.slice(0, 10)
+  const payload = prepareHistorySnapshot(threads)
   const seq = ++historySyncSeq
   apiFetch("/api/auth/history", {
     method: "POST",

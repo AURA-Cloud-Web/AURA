@@ -3,10 +3,10 @@ import { NextResponse } from "next/server"
 import { z } from "zod"
 
 import { authOptions } from "@/lib/auth/options"
+import { MAX_MESSAGES_PER_THREAD } from "@/lib/chat-history"
 import { HistoryStoreError, saveThreadsForUser } from "@/lib/db/chat-db"
 
 const MAX_THREADS = 10
-const MAX_MESSAGES_PER_THREAD = 100
 
 const historyMessageSchema = z.object({
   role: z.enum(["user", "assistant"]),
