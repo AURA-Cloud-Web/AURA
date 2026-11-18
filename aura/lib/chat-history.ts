@@ -1,4 +1,18 @@
-import type { ChatMessage } from "@/lib/chat-types"
+import type { ChatMessage, ChatThread } from "@/lib/chat-types"
+
+export const MAX_MESSAGES_PER_THREAD = 100
+
+export function prepareHistorySnapshot(threads: (ChatThread & { messages: ChatMessage[] })[]) {
+  return threads.slice(0, 10).map((thread) => {
+    const omitted = thread.messages.length - MAX_MESSAGES_PER_THREAD
+    if (omitted <= 0) return thread
+    return {
+      ...thread,
+      messages: thread.messages.slice(omitted),
+      summaryTurnCount: Math.max(0, (thread.summaryTurnCount ?? 0) - omitted),
+    }
+  })
+}
 
 export function isFailedReply(content: string): boolean {
   return /^(sorry, i encountered an error|i'm having trouble (retrieving information|reaching the student records)|i'm experiencing a temporary connection|your question and the retrieved context together exceed|something went wrong while processing your request)/i.test(content.trim())

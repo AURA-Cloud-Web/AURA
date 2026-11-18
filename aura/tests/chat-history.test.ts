@@ -1,8 +1,21 @@
 import { describe, expect, it } from "vitest"
-import { foldedSourceCount, prepareBackendHistory } from "../lib/chat-history"
+import { foldedSourceCount, prepareBackendHistory, prepareHistorySnapshot } from "../lib/chat-history"
 import type { ChatMessage } from "../lib/chat-types"
 
 describe("safe conversation history", () => {
+  it("syncs long and short threads together and preserves the summary boundary after reload", () => {
+    const messages: ChatMessage[] = Array.from({ length: 101 }, (_, i) => ({
+      role: i % 2 ? "assistant" : "user", content: String(i),
+    }))
+    const long = { id: "one", title: "Long", messages, summary: "Earlier turns", summaryTurnCount: 90 }
+    const short = { id: "two", title: "Short", messages: messages.slice(-2) }
+    const [saved, other] = prepareHistorySnapshot([long, short])
+    expect(saved.messages).toHaveLength(100)
+    expect(saved.messages.slice(saved.summaryTurnCount)).toEqual(messages.slice(90))
+    expect(other).toEqual(short)
+    expect(long.messages).toHaveLength(101)
+    expect(prepareHistorySnapshot([{ ...long, summaryTurnCount: 0 }])[0].summaryTurnCount).toBe(0)
+  })
   it.each([
     { content: "partial answer", is_error: true },
     { content: "private grades", is_personal_data: true },
