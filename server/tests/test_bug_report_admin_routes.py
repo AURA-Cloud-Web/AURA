@@ -410,3 +410,13 @@ def test_get_bug_report_screenshot(tmp_path, monkeypatch):
     assert res.status_code == 200
     assert res.headers["content-type"] == "image/png"
     assert res.content == b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR..."
+
+
+def test_launch_report_rejects_attachment_before_disk_write(tmp_path, monkeypatch):
+    monkeypatch.setenv("AURA_BUG_REPORT_SCREENSHOTS", "false")
+    monkeypatch.setattr(bug_report_routes, "BUG_REPORT_UPLOAD_DIR", tmp_path)
+    res = client.post("/bug-report", data={"query_text": "chat issue"}, headers=auth_headers(),
+                      files={"image": ("screen.png", b"sample", "image/png")})
+    assert res.status_code == 422
+    assert "text-only" in res.json()["detail"]
+    assert list(tmp_path.iterdir()) == []

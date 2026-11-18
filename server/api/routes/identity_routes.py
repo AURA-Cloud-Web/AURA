@@ -13,13 +13,13 @@ Security:
   - Optional INTERNAL_RESOLVE_ALLOWLIST (comma-separated IPs/CIDRs).
   - Should be network-restricted to the Next.js server IP in production
     (nginx/firewall rule); the secret header is defense-in-depth.
-  - Validates that the email domain is @dau.ac.in or @daiict.ac.in before
+  - Validates that the email domain is @dau.ac.in before
     doing any DB lookup.
 
 Returns:
   { "erp_id": "202301234", "role": "student", "department": "ICT",
     "full_name": "Parth Agrawal", "current_year": 3, "current_sem": 5,
-    "current_sec": "A", "faculty_initials": null }
+    "current_sec": null, "faculty_initials": null }
 
   full_name/current_year/current_sem/current_sec are only populated for
   students; faculty_initials is only populated for faculty (see
@@ -42,7 +42,8 @@ from pathlib import Path
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
 
 import db.connection as db_conn
-from api.academic_scope_persist import upsert_student_academic_scope
+from api.academic_scope_persist import programme_duration, upsert_student_academic_scope
+from pipeline.india_time import now_ist
 
 logger = logging.getLogger(__name__)
 
@@ -59,7 +60,7 @@ def _persist_student_scope(erp_id: str, role: str, dept) -> None:
         logger.warning("Failed to persist academic scope for %s: %s", erp_id, exc)
 
 INTERNAL_RESOLVE_SECRET = os.environ.get("INTERNAL_RESOLVE_SECRET", "")
-ALLOWED_DOMAINS = {"dau.ac.in", "daiict.ac.in"}
+ALLOWED_DOMAINS = {"dau.ac.in"}
 
 # Load pre-compiled faculty email prefixes on startup
 FACULTY_EMAILS_PATH = Path(__file__).resolve().parent.parent / "faculty_emails.json"
@@ -171,45 +172,27 @@ def _infer_role_and_cohort(email: str) -> dict:
     sec = None
     faculty_initials = None
 
-    if re.match(r"^\d{9}$", prefix):
-        entry_year = int(prefix[:4])
-        if 2023 <= entry_year <= 2026:
-            import datetime
-            now_year = datetime.datetime.now().year
-            year = max(1, min(4, (now_year - entry_year) + 1))
-            sem = year * 2 - 1
-            sec = "A"
+    if re.fullmatch(r"[0-9]{9}", prefix):
+        programmes = {
+            "01": "ICT", "03": "MnC", "04": "EVD", "05": "CSAI", "06": "ECEAI",
+            "11": "MTech", "12": "MScIT", "18": "MScDS", "21": "PhD",
+            "31": "BSMSDS", "32": "BSMSIT",
+        }
+        dept = "ICTCS" if prefix[4:7] == "014" else programmes.get(prefix[4:6])
+        duration = programme_duration(dept)
+        today = now_ist().date()
+        autumn = int(os.getenv("AURA_AUTUMN_START_MONTH", "7"))
+        winter = int(os.getenv("AURA_WINTER_START_MONTH", "1"))
+        if not (1 <= autumn <= 12 and 1 <= winter <= 12 and autumn != winter):
+            raise ValueError("Invalid academic semester start months")
+        academic_year = today.year - int(today.month < autumn)
+        study_year = academic_year - int(prefix[:4]) + 1
+        if duration and 1 <= study_year <= duration:
+            year = study_year
+            is_winter = (today.month - autumn) % 12 >= (winter - autumn) % 12
+            sem = year * 2 - 1 + int(is_winter)
             role = "student"
             erp_id = prefix
-
-        prog3 = prefix[4:7]
-        prog2 = prefix[4:6]
-        if prog3 == "014":
-            dept = "ICTCS"
-        elif prog2 == "01":
-            dept = "ICT"
-        elif prog2 == "03":
-            dept = "MnC"
-        elif prog2 == "04":
-            dept = "EVD"
-        elif prog2 == "05":
-            dept = "CSAI"
-        elif prog2 == "06":
-            dept = "ECEAI"
-        elif prog2 == "11":
-            dept = "MTech"
-        elif prog2 == "12":
-            dept = "MScIT"
-        elif prog2 == "18":
-            dept = "MScDS"
-        elif prog2 == "21":
-            dept = "PhD"
-        elif prog2 == "31":
-            dept = "BSMSDS"
-        elif prog2 == "32":
-            dept = "BSMSIT"
-        else:
-            dept = "ICT"
 
     elif prefix in FACULTY_EMAILS:
         role = "faculty"
@@ -271,7 +254,7 @@ def _resolve_identity(email: str, allow_provision: bool = True, refresh: bool = 
         dept = row.get("dept")
         fac_initials = row.get("faculty_initials")
         if (yr is None or sem is None or not sec or not dept) and row.get("erp_id") and re.match(r"^\d{9}$", row["erp_id"]):
-            inferred = _infer_role_and_cohort(email)
+            inferred = _infer_role_and_cohort(f"{row['erp_id']}@dau.ac.in")
             yr = yr if yr is not None else inferred["current_year"]
             sem = sem if sem is not None else inferred["current_sem"]
             sec = sec if sec else inferred["current_sec"]
@@ -320,6 +303,7 @@ def _resolve_identity(email: str, allow_provision: bool = True, refresh: bool = 
     faculty_initials = inferred["faculty_initials"]
 
     if role in ("student", "faculty"):
+        # Save only verified cohort overrides. Inferred values are recalculated at login.
         try:
             db_conn.execute(
                 """INSERT INTO user_identity_map
@@ -327,7 +311,7 @@ def _resolve_identity(email: str, allow_provision: bool = True, refresh: bool = 
                         faculty_initials, is_active)
                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, TRUE)
                    ON CONFLICT (email) DO NOTHING""",
-                (email.lower().strip(), erp_id, role, dept, current_year, current_sem, current_sec,
+                (email.lower().strip(), erp_id, role, dept, None, None, None,
                  faculty_initials),
             )
         except Exception as db_err:
@@ -341,6 +325,7 @@ def _resolve_identity(email: str, allow_provision: bool = True, refresh: bool = 
 
     return {
         "erp_id": erp_id,
+        "programme_unmapped": dept is None and re.fullmatch(r"[0-9]{9}@dau\.ac\.in", email.lower()) is not None,
         "role": role,
         "department": dept,
         "full_name": None,

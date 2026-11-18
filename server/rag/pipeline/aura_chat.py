@@ -53,8 +53,8 @@ GENERIC_DENIAL = (
 
 ACADEMIC_SCOPE_UNAVAILABLE_RESPONSE = (
     "I don't have your academic programme details on file yet, so I can't "
-    "retrieve curriculum-specific information accurately. Please sign out and "
-    "sign back in once, then try your question again."
+    "automatically select your curriculum. Include your programme and admission year "
+    "in the question, or ask the university to check your programme mapping."
 )
 
 RETRIEVAL_FAILURE_RESPONSE = (

@@ -3,7 +3,6 @@ import sys
 import tempfile
 import asyncio
 import logging
-import threading
 from typing import Annotated, List, Optional
 from pathlib import Path
 
@@ -23,7 +22,7 @@ load_dotenv(server_dir / ".env")
 load_dotenv(rag_dir / ".env")
 load_dotenv(server_dir.parent / ".env")
 
-from fastapi import FastAPI, UploadFile, File, HTTPException, Depends
+from fastapi import UploadFile, File, HTTPException, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
@@ -40,38 +39,17 @@ from api.routes.memory_routes import router as memory_router
 from api.routes.history_routes import router as history_router
 from api.routes.bug_report_routes import router as bug_report_router
 
-app = FastAPI(title="AURA API")
+from api.deps import warm_aura_in_background
+from api.middleware.public_api import create_public_api, is_production
+from pipeline.google_calendar import calendar_sync_enabled
 
-# Lazy-init: AURA pulls in Pinecone, embeddings, etc. Defer until first /chat
-# so /health and auth routes stay available during cold start.
-_aura = None
-_aura_lock = threading.Lock()
-
-
-def get_aura():
-    global _aura
-    if _aura is None:
-        with _aura_lock:
-            if _aura is None:
-                from rag import AURA  # noqa: PLC0415 — deferred heavy import
-                _aura = AURA()
-    return _aura
-
-# ── CORS ──────────────────────────────────────────────────────────────────
-# allow_credentials=True is REQUIRED for httpOnly cookies to be forwarded
-# cross-origin (Next.js :3000 → FastAPI :8000 in dev). Must pair with
-# explicit allow_origins — "*" is rejected by browsers when credentials=True.
-def _is_production() -> bool:
-    return os.getenv("ENV", "").lower() in {"production", "prod"} or (
-        os.getenv("AURA_ENV", "").lower() == "production"
-    )
-
+app = create_public_api()
 
 ALLOWED_ORIGINS = ["http://localhost:3000", "http://127.0.0.1:3000"]
 prod = os.getenv("PROD_FRONTEND_ORIGIN")
 if prod:
     ALLOWED_ORIGINS.append(prod.rstrip("/"))
-elif _is_production():
+elif is_production():
     raise RuntimeError(
         "PROD_FRONTEND_ORIGIN must be set when ENV/AURA_ENV=production."
     )
@@ -88,10 +66,13 @@ from api.metrics import REQUEST_COUNT, REQUEST_LATENCY, STAGE_LATENCY, metrics_r
 # Never routed through the public NGINX edge — see .github/deploy/nginx.conf, which
 # only proxies /api/*, /backend/, and /. Prometheus scrapes this container
 # directly over the internal Docker network.
-@app.get("/metrics")
 async def metrics():
     body, content_type = metrics_response()
     return Response(content=body, media_type=content_type)
+
+
+if not is_production():
+    app.add_api_route("/metrics", metrics, methods=["GET"])
 
 
 @app.middleware("http")
@@ -101,11 +82,10 @@ async def prometheus_request_middleware(request, call_next):
     t0 = time.time()
     response = await call_next(request)
     duration = time.time() - t0
-    # request.url.path is used directly (not templated) since AURA's route
-    # set is small and fixed; high-cardinality paths (e.g. /documents/{id})
-    # would need templating first if added later.
-    REQUEST_LATENCY.labels(method=request.method, path=request.url.path).observe(duration)
-    REQUEST_COUNT.labels(method=request.method, path=request.url.path, status=response.status_code).inc()
+    route = request.scope.get("route")
+    path = getattr(route, "path", "unmatched")
+    REQUEST_LATENCY.labels(method=request.method, path=path).observe(duration)
+    REQUEST_COUNT.labels(method=request.method, path=path, status=response.status_code).inc()
     return response
 
 
@@ -194,8 +174,7 @@ async def _start_timetable_scheduler():
     job. See pipeline/timetable/notifier.py for the tick logic."""
     # Fail closed on production-critical config when serving via api.api:app
     # (gunicorn entrypoint). Mirror api.app._validate_production_config.
-    env = (os.getenv("ENV", "") or os.getenv("AURA_ENV", "")).lower()
-    if env in {"production", "prod"}:
+    if is_production():
         missing: list[str] = []
         if not os.getenv("PROD_FRONTEND_ORIGIN"):
             missing.append("PROD_FRONTEND_ORIGIN")
@@ -215,6 +194,9 @@ async def _start_timetable_scheduler():
     from api.metrics_multiproc import status as _metrics_status
     print(f"[metrics] pid {os.getpid()}: {_metrics_status()}", flush=True)
 
+    if os.getenv("AURA_WARMUP", "1") != "0":
+        warm_aura_in_background()
+
     from pipeline.timetable.notifier import start_scheduler
     start_scheduler()
 
@@ -223,7 +205,8 @@ async def _start_timetable_scheduler():
     # configured (e.g. in dev without calendar integration).
     try:
         from pipeline.google_calendar.scheduler import start_scheduler as gcal_start
-        gcal_start()
+        if calendar_sync_enabled():
+            gcal_start()
     except Exception as _gcal_exc:
         import logging as _log
         _log.getLogger("aura.gcal.scheduler").warning(
