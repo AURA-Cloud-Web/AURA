@@ -91,6 +91,20 @@ def test_diagnostics_are_bounded_and_accept_absent_or_malformed_rows():
     assert safe_diagnostics(None)["degraded"] == []
 
 
+@pytest.mark.parametrize("flag,kind", [(True, "PUBLIC"), (False, "PERSONAL"), (False, "MIXED")])
+def test_private_trace_excludes_content_at_database_boundary(monkeypatch, flag, kind):
+    from pipeline import query_logger
+    import db.connection as db_conn
+    execute = Mock()
+    monkeypatch.setattr(db_conn, "execute", execute)
+    query_logger.record_query_trace_sync("private-fixture question", "student", query_type=kind,
+        is_personal_data=flag, sources_fetched=["private-fixture source"], answer_preview="private-fixture answer",
+        failure_reason="private-fixture failure", latency_total_ms=123)
+    _, params = execute.call_args.args
+    assert "private-fixture" not in str(params)
+    assert params[11] == 123 and params[-2] is True
+
+
 @pytest.mark.parametrize("streaming", [False, True])
 def test_chat_routes_persist_worker_diagnostics_without_changing_answer(monkeypatch, streaming):
     import asyncio

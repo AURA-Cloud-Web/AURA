@@ -162,7 +162,8 @@ def record_query_trace_sync(
         return
 
     try:
-        clean_sources, sources_count = normalize_sources_for_trace(sources_fetched)
+        private = is_personal_data or query_type in {"PERSONAL", "MIXED"}
+        clean_sources, sources_count = normalize_sources_for_trace([] if private else sources_fetched)
         sources_json = json.dumps(clean_sources)
 
         # Auto-extract timings from ContextVar tracker if not explicitly passed
@@ -180,6 +181,10 @@ def record_query_trace_sync(
         safe_query = (query_text or "").strip()[:5000]
         safe_answer = (answer_preview or "").strip()[:10000] if answer_preview else None
         safe_failure_reason = (failure_reason or "").strip()[:500] if failure_reason else None
+        if private:
+            safe_query = "[Personal data — not stored]"
+            safe_answer = None
+            safe_failure_reason = None
 
         sql = """
             INSERT INTO query_trace_logs (
@@ -218,7 +223,7 @@ def record_query_trace_sync(
             latency_guardrail_ms,
             latency_retrieval_ms,
             latency_generation_ms,
-            bool(is_personal_data),
+            bool(private),
             json.dumps(safe_diagnostics(diagnostics)),
         )
 

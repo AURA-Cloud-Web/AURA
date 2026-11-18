@@ -367,9 +367,6 @@ async def chat(
     if isinstance(result, dict):
         result["quota_remaining"] = remaining
         result["quota_limit"] = quota_limit
-        notice = _key_notice(user_keys)
-        if notice and isinstance(result.get("answer"), str):
-            result["answer"] += notice
         status, stage, reason = classify_query_outcome(result=result, user_role=identity.role)
         total_ms = int((time.time() - t0) * 1000)
         record_query_trace_async(
@@ -394,6 +391,9 @@ async def chat(
                     "answer": ans,
                     "sources": result.get("sources") or []
                 }, **cache_options)
+        notice = _key_notice(user_keys)
+        if notice and isinstance(result.get("answer"), str):
+            result["answer"] += notice
     return result
 
 

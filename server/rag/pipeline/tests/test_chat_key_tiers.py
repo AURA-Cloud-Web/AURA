@@ -236,6 +236,31 @@ def test_no_notice_when_nothing_was_rejected():
     assert "Gemini and Groq" in chat_routes._key_notice(both)
 
 
+def test_buffered_cached_answer_excludes_request_specific_key_warning(monkeypatch):
+    from types import SimpleNamespace
+    from unittest.mock import Mock
+    from api.request_context import RequestContext
+    from pipeline.memory.response_cache import ResponseCache
+    monkeypatch.setenv("AURA_RAG_QUALITY_GUARDS", "true")
+    monkeypatch.setenv("AURA_INJECT_USER_MEMORY", "false")
+    keys = UserLLMKeys(gemini="offline", rejected=["gemini"])
+    monkeypatch.setattr(chat_routes, "load_keys", lambda erp: keys if erp == "one" else None)
+    monkeypatch.setattr(chat_routes, "_scope_resolver", SimpleNamespace(resolve=lambda i, r: RequestContext(i, r, None)))
+    cache = ResponseCache()
+    rows = {}
+    cache._r = SimpleNamespace(get=rows.get, set=lambda key, value, ex: rows.__setitem__(key, value))
+    monkeypatch.setattr(chat_routes, "get_response_cache", lambda: cache)
+    ask = Mock(return_value={"answer": "Campus policy.", "sources": [{"path": "policy.md"}]})
+    monkeypatch.setattr(chat_routes, "get_aura", lambda: SimpleNamespace(ask=ask))
+    monkeypatch.setattr(chat_routes, "record_query_trace_async", Mock())
+    def answer(erp):
+        return asyncio.run(chat_routes.chat(None, ChatRequest(question="Campus policy?"),
+                                            Identity(erp, "faculty", dept="ict")))["answer"]
+    assert "Gemini API key was rejected" in answer("one")
+    assert answer("two") == "Campus policy."
+    ask.assert_called_once()
+
+
 @pytest.mark.parametrize("stream", [False, True])
 def test_shared_limit_and_cache_at_zero(monkeypatch, stream):
     from unittest.mock import Mock
