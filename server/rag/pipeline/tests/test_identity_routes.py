@@ -6,6 +6,9 @@ import sys, os
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
 
+from datetime import datetime, timezone
+
+import pytest
 from unittest.mock import patch, MagicMock
 from fastapi.testclient import TestClient
 from fastapi import FastAPI
@@ -20,6 +23,13 @@ client = TestClient(app)
 
 GOOD_HEADERS = {"X-Internal-Secret": "test-resolve-secret"}
 BAD_HEADERS  = {"X-Internal-Secret": "wrong-secret"}
+
+
+@pytest.fixture(autouse=True)
+def _academic_date(monkeypatch):
+    monkeypatch.setattr("api.routes.identity_routes.now_ist", lambda: datetime(2026, 3, 1))
+    monkeypatch.setenv("AURA_AUTUMN_START_MONTH", "7")
+    monkeypatch.setenv("AURA_WINTER_START_MONTH", "1")
 
 
 def _mock_db(rows):
@@ -154,9 +164,13 @@ def test_branch_code_phd():
     assert _student_dept("202421001") == "PhD"
 
 
-def test_branch_code_unknown_defaults_to_ict():
-    # prog code "99" (unknown) → safe default ICT
-    assert _student_dept("202499001") == "ICT"
+def test_unknown_programme_has_no_academic_scope():
+    with patch("api.routes.identity_routes.db_conn", _mock_db([])) as db:
+        res = client.get("/internal/resolve-identity?email=202499001@dau.ac.in", headers=GOOD_HEADERS)
+    assert res.json()["department"] is None
+    assert res.json()["programme_unmapped"] is True
+    assert res.json()["role"] == "guest"
+    db.execute.assert_not_called()
 
 
 def test_out_of_range_student_email_resolves_as_guest():
@@ -251,21 +265,37 @@ def test_known_faculty_email_returns_faculty_role():
     fake_row = [{"erp_id": "FAC001", "role": "faculty", "dept": "ICT"}]
     with patch("api.routes.identity_routes.db_conn", _mock_db(fake_row)), \
          patch("api.routes.identity_routes.upsert_student_academic_scope") as upsert:
-        res = client.get("/internal/resolve-identity?email=prof@daiict.ac.in",
+        res = client.get("/internal/resolve-identity?email=prof@dau.ac.in",
                          headers=GOOD_HEADERS)
     assert res.status_code == 200
     assert res.json()["role"] == "faculty"
     upsert.assert_not_called()
 
 
-def test_both_dau_and_daiict_domains_accepted():
-    fake_row = [{"erp_id": "S1", "role": "student", "dept": "ICT"}]
-    for domain in ("dau.ac.in", "daiict.ac.in"):
-        with patch("api.routes.identity_routes.db_conn", _mock_db(fake_row)), \
-             patch("api.routes.identity_routes.upsert_student_academic_scope"):
-            res = client.get(f"/internal/resolve-identity?email=user@{domain}",
-                             headers=GOOD_HEADERS)
-        assert res.status_code == 200, f"domain {domain} should be accepted"
+def test_legacy_domain_is_rejected_before_lookup():
+    with patch("api.routes.identity_routes.db_conn") as db:
+        res = client.get("/internal/resolve-identity?email=user@daiict.ac.in", headers=GOOD_HEADERS)
+    assert res.status_code == 400
+    db.query.assert_not_called()
+
+
+@pytest.mark.parametrize("code,duration", [
+    ("010", 4), ("014", 4), ("030", 4), ("040", 4), ("050", 4), ("060", 4),
+    ("110", 2), ("120", 2), ("180", 2), ("210", 6), ("310", 5), ("320", 5),
+])
+def test_final_year_and_graduation_boundary(monkeypatch, code, duration):
+    from api.routes import identity_routes as routes
+    from pipeline.india_time import IST
+    email = f"2028{code}01@dau.ac.in"
+    for month, expected_sem in [(10, duration * 2 - 1), (3, duration * 2), (7, None)]:
+        year = 2028 + duration - int(month == 10)
+        # In July the clock is still June 30 in UTC.
+        when = datetime(year, month, 1, 0, 15, tzinfo=IST).astimezone(timezone.utc)
+        monkeypatch.setattr(routes, "now_ist", lambda: when.astimezone(IST))
+        inferred = routes._infer_role_and_cohort(email)
+        assert inferred["current_sem"] == expected_sem
+        assert inferred["role"] == ("student" if expected_sem else "guest")
+        assert inferred["current_sec"] is None
 
 
 # ---------------------------------------------------------------------------

@@ -43,6 +43,8 @@ from pipeline.google_calendar.revoke import revoke_oauth_token
 from pipeline.google_calendar.sync_status import get_job, get_latest_job
 from pipeline.google_calendar.audit_log import log_action, get_history
 
+from pipeline.google_calendar import CALENDAR_UNAVAILABLE, calendar_sync_enabled
+
 router = APIRouter(prefix="/calendar", tags=["calendar"])
 
 GOOGLE_AUTH_URL   = "https://accounts.google.com/o/oauth2/v2/auth"
@@ -189,7 +191,15 @@ def _post_oauth_redirect(return_to: str) -> str:
     return f"{origin}{path}?calendar=connected"
 
 
-@router.get("/connect")
+def _require_calendar_sync():
+    if not calendar_sync_enabled():
+        raise HTTPException(503, CALENDAR_UNAVAILABLE)
+
+
+sync_router = APIRouter(dependencies=[Depends(_require_calendar_sync)])
+
+
+@sync_router.get("/connect")
 def start_calendar_oauth(
     identity: Identity = Depends(require_identity),
     return_to: str = Query(default="/dashboard"),
@@ -227,7 +237,7 @@ def start_calendar_oauth(
     return {"url": GOOGLE_AUTH_URL + "?" + urllib.parse.urlencode(params)}
 
 
-@router.get("/callback")
+@sync_router.get("/callback")
 def calendar_oauth_callback(
     code:  str = Query(..., min_length=1, max_length=2048),
     state: str = Query(..., min_length=1, max_length=4096),
@@ -318,7 +328,7 @@ def calendar_oauth_callback(
     return RedirectResponse(url=_post_oauth_redirect(claims.get("return_to", "/dashboard")))
 
 
-@router.delete("/disconnect")
+@sync_router.delete("/disconnect")
 def disconnect_calendar(identity: Identity = Depends(require_identity)):
     if identity.role not in ("student", "faculty"):
         raise HTTPException(status_code=403, detail="Only students and faculty can disconnect a calendar.")
@@ -343,6 +353,8 @@ def disconnect_calendar(identity: Identity = Depends(require_identity)):
 def calendar_status(identity: Identity = Depends(require_identity)):
     if identity.role not in ("student", "faculty"):
         raise HTTPException(status_code=403, detail="Calendar status only available for students and faculty.")
+    if not calendar_sync_enabled():
+        return {"available": False, "linked": False, "can_sync_timetable": False}
     linked  = is_linked(identity.erp_id)
     payload = {"linked": linked, "erp_id": identity.erp_id}
     if identity.role == "student":
@@ -352,7 +364,7 @@ def calendar_status(identity: Identity = Depends(require_identity)):
 
 # ── Timetable sync ──────────────────────────────────────────────────────────
 
-@router.get("/timetable/sync/status")
+@sync_router.get("/timetable/sync/status")
 def get_sync_status(
     identity: Identity = Depends(require_identity),
     job_id: str | None = Query(default=None),
@@ -371,7 +383,7 @@ def get_sync_status(
     return job
 
 
-@router.post("/timetable/sync/preview")
+@sync_router.post("/timetable/sync/preview")
 def preview_timetable_sync(
     body: SyncRequest,
     identity: Identity = Depends(require_identity),
@@ -386,7 +398,7 @@ def preview_timetable_sync(
     return result
 
 
-@router.post("/timetable/sync", status_code=202)
+@sync_router.post("/timetable/sync", status_code=202)
 def sync_timetable_to_calendar(
     body: SyncRequest = SyncRequest(),
     identity: Identity = Depends(require_identity),
@@ -413,7 +425,7 @@ def sync_timetable_to_calendar(
     return result
 
 
-@router.delete("/timetable/sync")
+@sync_router.delete("/timetable/sync")
 def unsync_timetable_from_calendar(
     identity: Identity = Depends(require_identity),
     keep_events: bool = Query(
@@ -431,7 +443,7 @@ def unsync_timetable_from_calendar(
 
 # ── Preferences ─────────────────────────────────────────────────────────────
 
-@router.get("/preferences")
+@sync_router.get("/preferences")
 def get_calendar_preferences(identity: Identity = Depends(require_identity)):
     """Return the student's stored calendar preferences."""
     if identity.role != "student":
@@ -443,7 +455,7 @@ def get_calendar_preferences(identity: Identity = Depends(require_identity)):
     return prefs
 
 
-@router.patch("/preferences")
+@sync_router.patch("/preferences")
 def update_calendar_preferences(
     body: PreferenceUpdate,
     identity: Identity = Depends(require_identity),
@@ -462,7 +474,7 @@ def update_calendar_preferences(
 
 # ── Google Calendar list ─────────────────────────────────────────────────────
 
-@router.get("/calendars")
+@sync_router.get("/calendars")
 def list_google_calendars(identity: Identity = Depends(require_identity)):
     """
     Fetch the student's list of Google Calendars so they can choose which
@@ -500,7 +512,7 @@ def list_google_calendars(identity: Identity = Depends(require_identity)):
 
 # ── Audit log ────────────────────────────────────────────────────────────────
 
-@router.get("/audit")
+@sync_router.get("/audit")
 def get_calendar_audit_log(
     identity: Identity = Depends(require_identity),
     limit: int = Query(default=50, ge=1, le=200),
@@ -509,3 +521,6 @@ def get_calendar_audit_log(
     if identity.role != "student":
         raise HTTPException(status_code=403, detail="Audit log is only available for students.")
     return {"history": get_history(identity.erp_id, limit=limit)}
+
+
+router.include_router(sync_router)

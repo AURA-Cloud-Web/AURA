@@ -4,7 +4,7 @@ import time
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass, field
-from threading import Lock
+from threading import Event, Lock
 
 
 class ModelBudgetExceeded(RuntimeError):
@@ -15,6 +15,7 @@ class ModelBudgetExceeded(RuntimeError):
 class _Budget:
     limit: int | None
     deadline: float
+    cancelled: Event | None = None
     used: int = 0
     stopped: str = ""
     lock: Lock = field(default_factory=Lock)
@@ -35,11 +36,11 @@ def chat_call_limit():
 
 
 @contextmanager
-def model_call_budget(limit, deadline=None):
+def model_call_budget(limit, deadline=None, cancelled=None):
     if _budget.get() is not None:
         yield
         return
-    token = _budget.set(_Budget(limit, deadline if deadline is not None else time.monotonic() + CHAT_DEADLINE_SECONDS))
+    token = _budget.set(_Budget(limit, deadline if deadline is not None else time.monotonic() + CHAT_DEADLINE_SECONDS, cancelled))
     try:
         yield
     finally:
@@ -52,7 +53,14 @@ def allow_tool_workflow():
         budget.limit = 10
 
 
+def check_client_connected():
+    budget = _budget.get()
+    if budget is not None and budget.cancelled is not None and budget.cancelled.is_set():
+        raise ModelBudgetExceeded("The client disconnected.")
+
+
 def remaining_seconds():
+    check_client_connected()
     budget = _budget.get()
     if budget is None:
         return None

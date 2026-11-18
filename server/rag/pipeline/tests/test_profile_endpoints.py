@@ -42,7 +42,7 @@ def _fake_db_query(sql, params=()):
                 sec = params[2]
                 return [r for r in ALL_MASTER_ROWS if r["year"] == year and r["sem"] == sem and (r["sec"] == sec or r["sec"] is None)]
             else:
-                return [r for r in ALL_MASTER_ROWS if r["year"] == year and r["sem"] == sem and (r["sec"] is None or r["sec"] == "A")]
+                return [r for r in ALL_MASTER_ROWS if r["year"] == year and r["sem"] == sem and r["sec"] is None]
         # Distinct query
         return [
             {"program": "BTech", "year": 2, "sem": 3, "sec": "A"},
@@ -58,16 +58,15 @@ def _fake_db_query(sql, params=()):
 def test_get_effective_timetable_fallback_to_common(monkeypatch):
     monkeypatch.setattr(service.db_conn, "query", _fake_db_query)
     
-    # S1 has no cohort set (first time)
-    identity_s1 = student("S1", None, None, None)
-    res = service.get_effective_timetable(identity_s1)
-    
-    assert res["is_common"] is True
-    assert res["needs_configuration"] is True
-    # Should include COHORT_COMMON_ROW and COHORT_A_ROW (default fallback)
-    timetable_ids = [slot["id"] for slot in res["timetable"]]
-    assert "2" in timetable_ids  # Common row
-    assert "1" in timetable_ids  # Section A row (representative fallback)
+    unknown = service.get_effective_timetable(student())
+    assert unknown["needs_configuration"]
+    assert unknown["timetable"] == []
+    assert unknown["cohort"] == {"year": None, "sem": None, "sec": None}
+
+    common = service.get_effective_timetable(student(year=1, sem=1))
+    assert common["is_common"] and common["cohort"]["sec"] is None
+    assert [slot["id"] for slot in common["timetable"]] == ["2"]
+
 
 def test_get_effective_timetable_configured_student(monkeypatch):
     monkeypatch.setattr(service.db_conn, "query", _fake_db_query)

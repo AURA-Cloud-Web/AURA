@@ -222,3 +222,4 @@ def test_mixed_query_keeps_public_half_without_erp():
     out = AuraChatGraph._n_personal_data(_personal_data_self(False), _personal_state("MIXED"))
     assert out.get("result") is None
     assert out["erp_context"] == ""
+    assert "grades, attendance" in out["prefix_parts"][0]

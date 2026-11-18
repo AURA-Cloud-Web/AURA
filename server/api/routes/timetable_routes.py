@@ -356,7 +356,7 @@ def get_cohort_options(identity: Identity = Depends(require_identity)):
             years_list.append({
                 "year": yr,
                 "semesters": sorted(list(ydata["semesters"])),
-                "sections": sorted(list(ydata["sections"])) if ydata["sections"] else ["A"]
+                "sections": sorted(ydata["sections"])
             })
         
         branches = []

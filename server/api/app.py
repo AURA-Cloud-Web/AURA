@@ -23,6 +23,7 @@ for _p in (str(_server_dir), str(_rag_dir)):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
+from api.middleware.public_api import create_public_api, is_production
 from api.deps import warm_aura_in_background
 from api.middleware.latency import register_latency_middleware
 from api.middleware.security_headers import SecurityHeadersMiddleware
@@ -39,15 +40,9 @@ from api.routes.timetable_routes import router as timetable_router, push_router,
 from api.routes.bug_report_routes import router as bug_report_router
 
 
-def _is_production() -> bool:
-    return os.getenv("ENV", "").lower() in {"production", "prod"} or (
-        os.getenv("AURA_ENV", "").lower() == "production"
-    )
-
-
 def _validate_production_config() -> None:
     """Fail fast on missing production-critical configuration."""
-    if not _is_production():
+    if not is_production():
         return
     missing: list[str] = []
     if not os.getenv("PROD_FRONTEND_ORIGIN"):
@@ -71,7 +66,7 @@ def _cors_origins() -> list[str]:
     prod = os.getenv("PROD_FRONTEND_ORIGIN")
     if prod:
         allowed.append(prod.rstrip("/"))
-    elif _is_production():
+    elif is_production():
         raise RuntimeError(
             "PROD_FRONTEND_ORIGIN must be set when ENV/AURA_ENV=production."
         )
@@ -90,7 +85,7 @@ async def _lifespan(application: FastAPI):
 
 
 def create_app() -> FastAPI:
-    application = FastAPI(title="AURA API", lifespan=_lifespan)
+    application = create_public_api(lifespan=_lifespan)
 
     # Credentials require explicit origins (browsers reject "*" with credentials).
     allowed_origins = _cors_origins()
