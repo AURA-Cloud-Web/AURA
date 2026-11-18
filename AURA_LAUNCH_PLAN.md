@@ -490,6 +490,8 @@ The free Groq key's catalog omitted both Llama models named in P4-10. The router
 
 **Exit:** a security pass finds no exposed endpoints or internals.
 
+**Local implementation checkpoint, 18 November 2026.** Phase 6 changes and the Phase 7 semester import passed local checks. The official cohort calendar, live configuration and release evaluation remain open. [Verification and deployment inputs](reports/phase6/LAUNCH_CHECKPOINT.md)
+
 ### Phase 7: Deployment
 
 Steps are for the owner unless marked.
