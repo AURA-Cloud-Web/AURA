@@ -12,13 +12,9 @@ import { useSession } from "next-auth/react"
 import { apiFetch } from "@/lib/auth-client"
 import { chatStorageKeys, chatStorageScope } from "@/lib/auth/chat-storage"
 import { getUserMessage, toastAppError, toastError, toastSuccess, appErrorFromResponse } from "@/lib/toast"
-import { AppError, ErrorCode, isAbortError, sanitizePublicMessage } from "@/lib/errors"
+import { AppError, ErrorCode, isAbortError } from "@/lib/errors"
 import { toCalendarSyncAction } from "@/components/features/chat-ui/calendar-sync-presentation"
-import { foldedSourceCount, isFailedReply, prepareBackendHistory } from "@/lib/chat-history"
-
-/** Soft failure copy the pipeline sometimes returns as a normal answer. */
-const SOFT_FAILURE_ANSWER =
-  /i'?m having trouble (retrieving information|reaching the student records)/i
+import { foldedSourceCount, prepareBackendHistory } from "@/lib/chat-history"
 
 const STREAM_ERROR_FALLBACK =
   "Something went wrong while processing your request. Please try again."
@@ -46,6 +42,10 @@ const DEPT_TO_PROGRAM_LABEL: Record<string, string> = {
   ICTCS: "B.Tech. (ICT)",
   MnC: "B.Tech. (MnC)",
   EVD: "B.Tech. (EVD)",
+  CSAI: "B.Tech. (CS and AI)",
+  ECEAI: "B.Tech. (ECE-AI)",
+  BSMSDS: "BS-MS (Data Science & Artificial Intelligence)",
+  BSMSIT: "BS-MS (Information Technology)",
   MTech: "M.Tech. (ICT)",
   MScIT: "M.Sc. (IT)",
   MScDS: "M.Sc. (Data Science)",
@@ -381,7 +381,7 @@ export function useAuraChat() {
   // starting guess until the first server response supplies the real limit.
   useEffect(() => {
     if (sessionStatus === "loading") return
-    if (session?.user) {
+    if (session?.user && session.user.role !== "guest") {
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setRemainingQuotaState(null)
       let cancelled = false
@@ -456,7 +456,7 @@ export function useAuraChat() {
 
   // Persist the last allowance reported by the server.
   useEffect(() => {
-    if (session?.user || remainingQuota === null) return
+    if ((session?.user && session.user.role !== "guest") || remainingQuota === null) return
     const date = new Date().toISOString().split("T")[0]
     const max = guestLimitRef.current
     try {
@@ -931,6 +931,7 @@ export function useAuraChat() {
         let newSummary: string | undefined
         let foldedTurns = 0
         let continuationSummary: string | undefined
+        let streamErrorCode: string | undefined
         let streamErrorMessage: string | null = null
         const assistantMsg: ChatMessage = {
           role: "assistant",
@@ -989,16 +990,10 @@ export function useAuraChat() {
               typeof chunk.ownKey === "boolean" ? chunk.ownKey : undefined,
             )
           } else if (chunk.type === "error") {
-            const errCode = typeof chunk.code === "string" ? chunk.code : "RAG_ERROR"
-            const errDetail = typeof chunk.detail === "string" ? chunk.detail : ""
-            console.error(`[useAuraChat] Stream error (${errCode}):`, errDetail)
-            // Prefer an explicit safe `message` if the BFF/backend adds one;
-            // never surface raw `detail` (stack / infra strings).
-            const fromChunk =
-              typeof chunk.message === "string"
-                ? sanitizePublicMessage(chunk.message)
-                : undefined
-            streamErrorMessage = fromChunk ?? STREAM_ERROR_FALLBACK
+            streamErrorCode = typeof chunk.code === "string" ? chunk.code : "RAG_PIPELINE_ERROR"
+            streamErrorMessage = streamErrorCode === "AURA-CTX-001"
+              ? "This conversation is too long. Try a shorter question or start a new chat."
+              : STREAM_ERROR_FALLBACK
           } else if (chunk.type === "profile-update" && chunk.profile && chunk.profile.name) {
             setStudentProfile(prev => {
               const next = { ...prev, name: chunk.profile.name }
@@ -1053,31 +1048,14 @@ export function useAuraChat() {
           return
         }
 
-        if (streamErrorMessage) {
-          // Partial tokens before failure — surface clearly. When the backend
-          // already streamed an apology delta, skip toast/banner spam.
-          const bubbleIsApology =
-            assistantText.trim() === streamErrorMessage ||
-            /sorry, i encountered an error/i.test(assistantText)
-          if (!bubbleIsApology) {
-            setErrorMessage(streamErrorMessage)
-            toastError(streamErrorMessage)
-          }
-        } else if (SOFT_FAILURE_ANSWER.test(assistantText)) {
-          // Pipeline returned a soft-failure sentence as the answer. Keep the
-          // copy in-thread; banner nudges the user toward regenerate.
-          setErrorMessage(
-            "I couldn't retrieve that information. You can try regenerating the reply.",
-          )
-        }
-
         const finalMessages: ChatMessage[] = [
           ...baseMessages,
           {
             ...assistantMsg,
             content: assistantText,
             is_personal_data: isPersonalData || undefined,
-            is_error: Boolean(streamErrorMessage) || isFailedReply(assistantText) || undefined,
+            is_error: Boolean(streamErrorCode) || undefined,
+            error_code: streamErrorCode,
             calendar_action: calendarAction,
             // Always persist the resolved list (even when empty) so a reply with
             // no sources is stored as "no sources" rather than `undefined` — an

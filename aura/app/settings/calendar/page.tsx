@@ -103,6 +103,7 @@ export default function CalendarSettingsPage() {
         )}
 
         {/* Loading state */}
+        {calStatus === "unavailable" && <p>Google Calendar sync is not available yet.</p>}
         {isLoading && (
           <div className="flex items-center justify-center rounded-2xl border border-theme-gray-light bg-theme-gray/80 p-10">
             <Loader2 className="size-6 animate-spin text-theme-yellow" />

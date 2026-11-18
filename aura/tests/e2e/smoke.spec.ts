@@ -5,9 +5,11 @@ test.describe("AURA PWA - Smoke Tests", () => {
   test("guest user sees limited chat access and a sign-in action", async ({ page }) => {
     await page.goto("/");
 
+    await page.getByRole("button", { name: "Continue as Guest" }).click();
     await expect(page.getByRole("textbox", { name: "Message AURA" })).toBeVisible();
-    await expect(page.getByText("10 messages left")).toBeVisible();
-    await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeVisible();
+    await expect(page.getByText("3 messages left")).toBeVisible();
+    await page.getByRole("button", { name: "Sign in", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Continue with Google Workspace" })).toBeVisible();
   });
 
   test("is redirected to /login when visiting a protected route", async ({ page }) => {

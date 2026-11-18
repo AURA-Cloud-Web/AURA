@@ -129,10 +129,9 @@ export function Message({
     toast.success("Thanks for the feedback")
   }
 
-  const looksLikeSoftFailure =
-    /i'?m having trouble (retrieving information|reaching the student records)/i.test(
-      message.content,
-    ) || /sorry, i encountered an error while processing/i.test(message.content)
+  const retryable = Boolean(message.error_code && [
+    "RAG_PIPELINE_ERROR", "RETRIEVAL_EMPTY", "VLLM_TIMEOUT", "REQUEST_DEADLINE", "MODEL_BUDGET_EXCEEDED",
+  ].includes(message.error_code))
 
   return (
     <div className="msg-enter group flex items-start gap-3">
@@ -155,7 +154,7 @@ export function Message({
           <div
             className={cn(
               "text-[15px] leading-[1.7]",
-              looksLikeSoftFailure && "text-neutral-300",
+              retryable && "text-neutral-300",
             )}
           >
             <MarkdownContent content={message.content} citations={citations} />
@@ -166,7 +165,7 @@ export function Message({
           </p>
         )}
 
-        {!isStreaming && looksLikeSoftFailure && onRegenerate ? (
+        {!isStreaming && retryable && onRegenerate ? (
           <p className="mt-2 text-xs text-neutral-500">
             Something went wrong retrieving that answer.{" "}
             <button
@@ -413,6 +412,7 @@ function ConnectCalendarCard({ action }: { action: CalendarActionData }) {
   // timetable sync (see useGoogleCalendarSync) so the student does not have
   // to ask again. Surface that progress / result here in chat.
   const { status, error, connect, lastSync } = useGoogleCalendarSync()
+  if (status === "unavailable") return <p>Google Calendar sync is not available yet.</p>
   const connected = status === "connected" || status === "syncing"
 
   let body: string

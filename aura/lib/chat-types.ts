@@ -46,6 +46,7 @@ export interface ChatMessage {
   timestamp?: number
   is_personal_data?: boolean
   /** Failed exchanges stay visible but are excluded from model context. */
+  error_code?: string
   is_error?: boolean
   /** Set when the backend emits a calendar-action SSE event for this turn. */
   calendar_action?: CalendarActionData

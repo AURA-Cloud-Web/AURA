@@ -203,6 +203,13 @@ async function handleChatPost(req: Request): Promise<Response> {
     return new Response("Backend unavailable", { status: 502 })
   }
 
+  if (backendRes.status === 429 && backendRes.headers.get("X-Aura-Shed-By") === "backend") {
+    return Response.json({ code: "IP_RATE_LIMITED" }, {
+      status: 429,
+      headers: { "X-Aura-Shed-By": "backend", "Retry-After": backendRes.headers.get("Retry-After") ?? "60" },
+    })
+  }
+
   if (backendRes.status === 429) {
     // The backend's explanation names the limit and how to raise it, and is
     // written for end users, so relay it rather than a fixed string.
@@ -247,9 +254,10 @@ async function handleChatPost(req: Request): Promise<Response> {
   const encoder = new TextEncoder()
   const decoder = new TextDecoder()
 
+  const reader = backendRes.body.getReader()
+  let cancelled = false
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
-      const reader = backendRes.body!.getReader()
       let buffer = ""
 
       const emit = (rawEvent: string): void => {
@@ -273,12 +281,14 @@ async function handleChatPost(req: Request): Promise<Response> {
       } catch (err) {
         console.error("[chat] stream relay error:", err)
       } finally {
-        controller.close()
+        reader.releaseLock()
+        if (!cancelled) controller.close()
       }
     },
     cancel() {
       // Client disconnected — tear down the upstream connection.
-      void backendRes.body?.cancel().catch(() => {})
+      cancelled = true
+      return reader.cancel().catch(() => {})
     },
   })
 

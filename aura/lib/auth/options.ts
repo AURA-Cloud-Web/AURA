@@ -380,6 +380,9 @@ export const authOptions: NextAuthOptions = {
           }
 
           const data = await res.json()
+          if (data.role === "guest" && data.programme_unmapped) {
+            return "/login?error=ProgrammeUnmapped"
+          }
           user.role = data.role
           user.erpId = data.erp_id || data.erpId
           user.department = data.department || data.dept || ""
