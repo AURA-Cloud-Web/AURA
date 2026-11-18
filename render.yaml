@@ -50,6 +50,13 @@ services:
         value: "false"
       - key: AURA_COMPRESSION_ENABLED
         value: "false"
+      - key: AURA_BUG_REPORT_SCREENSHOTS
+        value: "false"
+      # Match the label stamped on the official timetable CSV import.
+      - key: CURRENT_SEMESTER_LABEL
+        sync: false
+      - key: AURA_CALENDAR_SYNC_ENABLED
+        value: "false"
       - key: CHAT_CONCURRENCY
         value: "2"
       - key: AURA_PLATFORM_DAILY_CAP
