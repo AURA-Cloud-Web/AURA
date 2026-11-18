@@ -27,6 +27,8 @@ function LoginCard() {
   let errorMsg: string | null = null
   if (errorParam === "NotRegistered") {
     errorMsg = "Your DAU account is not yet registered in AURA. Contact the administrator."
+  } else if (errorParam === "ProgrammeUnmapped") {
+    errorMsg = "AURA could not identify your programme from your student ID. Ask the administrator to link your programme. You can continue as a guest for public questions."
   } else if (errorParam === "DomainNotAllowed") {
     errorMsg = "Access restricted. Sign in requires an official @dau.ac.in email address. Use \"Continue as Guest\" instead."
   } else if (errorParam) {
@@ -115,7 +117,7 @@ function LoginCard() {
         Continue as Guest
       </button>
       <p className="mt-2 text-center text-xs text-neutral-500">
-        Guests get 10 questions/day. Sign in for unlimited access.
+        Guests can ask public questions. Sign in to view your timetable or add your own API key.
       </p>
 
       {/* Development Demo Mode - always shown in dev build */}

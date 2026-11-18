@@ -48,6 +48,7 @@ function BugReportDialog({ onClose }: { onClose: () => void }) {
   const [preview, setPreview] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const closeButtonRef = useRef<HTMLButtonElement>(null)
+  const screenshotsEnabled = (process.env.NEXT_PUBLIC_BUG_REPORT_SCREENSHOTS ?? (process.env.NODE_ENV === "production" ? "false" : "true")) === "true"
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   // Keyboard dismiss
@@ -232,60 +233,61 @@ function BugReportDialog({ onClose }: { onClose: () => void }) {
             </select>
           </div>
 
-          {/* Image upload */}
-          <div className="flex flex-col gap-1.5">
-            <span className="text-xs font-medium text-neutral-400">
-              Screenshot{" "}
-              <span className="font-normal text-neutral-600">(optional)</span>
-            </span>
+          {screenshotsEnabled && (
+            <div className="flex flex-col gap-1.5">
+              <span className="text-xs font-medium text-neutral-400">
+                Screenshot{" "}
+                <span className="font-normal text-neutral-600">(optional)</span>
+              </span>
 
-            {preview ? (
-              /* Preview card */
-              <div className="relative overflow-hidden rounded-xl border border-theme-gray-light bg-theme-black">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={preview}
-                  alt="Screenshot preview"
-                  className="max-h-40 w-full object-contain"
-                />
+              {preview ? (
+                /* Preview card */
+                <div className="relative overflow-hidden rounded-xl border border-theme-gray-light bg-theme-black">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={preview}
+                    alt="Screenshot preview"
+                    className="max-h-40 w-full object-contain"
+                  />
+                  <button
+                    type="button"
+                    onClick={removeImage}
+                    aria-label="Remove screenshot"
+                    className="absolute right-2 top-2 rounded-full bg-black/60 p-1 text-neutral-300 transition-colors hover:bg-theme-red/80 hover:text-white"
+                  >
+                    <X className="size-4" />
+                  </button>
+                  <div className="border-t border-theme-gray-light px-3 py-1.5 text-[11px] text-neutral-500">
+                    {image?.name ?? "screenshot"}
+                  </div>
+                </div>
+              ) : (
+                /* Drop-zone button */
                 <button
                   type="button"
-                  onClick={removeImage}
-                  aria-label="Remove screenshot"
-                  className="absolute right-2 top-2 rounded-full bg-black/60 p-1 text-neutral-300 transition-colors hover:bg-theme-red/80 hover:text-white"
+                  onClick={() => fileInputRef.current?.click()}
+                  className={cn(
+                    "flex h-24 w-full flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-theme-gray-light bg-theme-black text-sm text-neutral-500 transition-colors",
+                    "hover:border-neutral-500 hover:text-neutral-300",
+                  )}
                 >
-                  <X className="size-4" />
+                  <ImagePlus className="size-5" />
+                  <span>Click to attach a screenshot</span>
+                  <span className="text-[11px] text-neutral-600">
+                    PNG, JPG, WEBP, GIF — max 5 MB
+                  </span>
                 </button>
-                <div className="border-t border-theme-gray-light px-3 py-1.5 text-[11px] text-neutral-500">
-                  {image?.name ?? "screenshot"}
-                </div>
-              </div>
-            ) : (
-              /* Drop-zone button */
-              <button
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                className={cn(
-                  "flex h-24 w-full flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-theme-gray-light bg-theme-black text-sm text-neutral-500 transition-colors",
-                  "hover:border-neutral-500 hover:text-neutral-300",
-                )}
-              >
-                <ImagePlus className="size-5" />
-                <span>Click to attach a screenshot</span>
-                <span className="text-[11px] text-neutral-600">
-                  PNG, JPG, WEBP, GIF — max 5 MB
-                </span>
-              </button>
-            )}
+              )}
 
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/png,image/jpeg,image/webp,image/gif"
-              className="hidden"
-              onChange={handleImageChange}
-            />
-          </div>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/png,image/jpeg,image/webp,image/gif"
+                className="hidden"
+                onChange={handleImageChange}
+              />
+            </div>
+          )}
 
           {/* Submit */}
           <button

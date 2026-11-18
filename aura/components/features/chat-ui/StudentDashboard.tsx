@@ -109,8 +109,8 @@ export function StudentDashboard({
     "Undo my last timetable change",
   ]
 
-  const cohortLabel = data?.cohort
-    ? `Year ${data.cohort.year} · Sem ${data.cohort.sem} · Sec ${data.cohort.sec}`
+  const cohortLabel = data?.cohort.year && data.cohort.sem
+    ? `Year ${data.cohort.year} · Sem ${data.cohort.sem}` + (data.cohort.sec ? ` · Sec ${data.cohort.sec}` : "")
     : currentYear && currentSem && currentSec
       ? `Year ${currentYear} · Sem ${currentSem} · Sec ${currentSec}`
       : undefined

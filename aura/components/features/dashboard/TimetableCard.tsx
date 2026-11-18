@@ -157,7 +157,7 @@ function buildGridRows(slots: TimetableSlot[]): GridRow[] {
 /** Displays the live AURA timetable API in a weekly grid (desktop) or day-pills (mobile).
  *
  *  On first login, before the student has told AURA their section/electives, the backend
- *  already returns a sensible default (year/branch inferred from their email, section "A")
+ *  already returns a sensible default (section-independent classes for their cohort)
  *  — see service.get_effective_timetable's `is_common` fallback. This card shows that
  *  default immediately rather than gating the whole view behind a setup wizard; a small
  *  banner nudges the student to personalize it in chat instead. */
@@ -276,7 +276,7 @@ export function TimetableCard() {
       {editMode && (
         <p className="mb-3 text-[10px] leading-relaxed text-neutral-500">
           Tap any class to edit or remove it, or tap a blank slot to add one.
-          {calendarStatus !== "connected" && (
+          {calendarStatus === "not_connected" && (
             <>
               {" "}
               <Link href="/settings/calendar" className="underline underline-offset-2 hover:text-neutral-300">
@@ -297,7 +297,7 @@ export function TimetableCard() {
           <Sparkles className="mt-0.5 size-3.5 shrink-0 text-theme-yellow" />
           <span className="text-[11px] leading-relaxed text-neutral-300">
             {data?.is_common
-              ? "This is the default timetable for your year (Section A). "
+              ? "Choose your section to see section-specific classes. "
               : "Your core schedule is set — "}
             Tell AURA your section and electives in chat to personalize it.
           </span>

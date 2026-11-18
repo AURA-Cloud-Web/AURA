@@ -56,12 +56,12 @@ export function Composer({
     setShowMic(detectMicSupport())
   }, [])
 
-  const isUnauthenticated = status === "unauthenticated"
+  const isGuest = status === "unauthenticated" || session?.user?.role === "guest"
   // Everyone has a daily question limit (higher with a saved personal API key).
   // remainingQuota is null only while it is still unknown - or for a role the
   // server has exempted - and in that case sending is never blocked here.
   const quotaExhausted = remainingQuota === 0
-  const canSend = inputText.trim().length > 0 && !loading && !isRecording && (!quotaExhausted || isUnauthenticated)
+  const canSend = inputText.trim().length > 0 && !loading && !isRecording && (!quotaExhausted || isGuest)
   const nearLimit = inputText.length >= MAX_CHARS * 0.9
   const atLimit = inputText.length >= MAX_CHARS
   const role = (session?.user?.role as string) || ""
@@ -108,11 +108,11 @@ export function Composer({
         {quotaExhausted ? (
           <div className="flex flex-col items-center justify-center rounded-[26px] border border-theme-gray-light bg-theme-gray/80 px-4 py-7 text-center shadow-[0_18px_50px_-24px_rgba(0,0,0,0.9)] backdrop-blur-xl">
             <p className="mb-3.5 text-sm text-neutral-400">
-              {isUnauthenticated
+              {isGuest
                 ? "You've used today's free questions. Cached public answers are still available."
                 : "You've reached today's question limit."}
             </p>
-            {isUnauthenticated ? (
+            {isGuest ? (
               <a
                 href="/login"
                 className="inline-flex h-9 items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-theme-red to-theme-yellow px-5 text-sm font-semibold text-black transition-all hover:brightness-110 active:scale-[0.98]"
@@ -131,7 +131,7 @@ export function Composer({
             )}
           </div>
         ) : null}
-        {!quotaExhausted || isUnauthenticated ? (
+        {!quotaExhausted || isGuest ? (
           <div
             className={cn(
               "composer-thinking-wrap",

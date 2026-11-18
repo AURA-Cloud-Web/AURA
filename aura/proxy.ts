@@ -46,10 +46,10 @@ export async function proxy(req: NextRequest) {
     )
   }
 
-  const token = await getToken({ req, secret })
+  const token = await getToken({ req, secret, secureCookie: process.env.NODE_ENV === "production" })
 
   // Already signed in → skip the login page and go straight to the app.
-  if (token && pathname === "/login") {
+  if (token && token.role !== "guest" && pathname === "/login") {
     return NextResponse.redirect(new URL("/", req.url))
   }
 

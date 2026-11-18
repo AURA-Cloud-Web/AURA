@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react"
 
-export type CalendarSyncStatus = "loading" | "not_connected" | "connected" | "syncing"
+export type CalendarSyncStatus = "loading" | "unavailable" | "not_connected" | "connected" | "syncing"
 
 interface SyncResult {
   created?: number
@@ -87,6 +87,10 @@ export function useGoogleCalendarSync() {
         return
       }
       const data = await res.json()
+      if (data.available === false) {
+        setStatus("unavailable")
+        return
+      }
       // Bug 10 fix: for faculty, the response has no can_sync_timetable field
       // (it's student-only). Fall back to the generic `linked` flag so faculty
       // correctly shows "connected" after linking their calendar.

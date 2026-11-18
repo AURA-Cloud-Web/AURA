@@ -107,9 +107,10 @@ export function Header({
               {confirmClear ? "Confirm clear" : "Clear"}
             </span>
           </button>
-          {!session?.user ? (
+          {!session?.user || session.user.role === "guest" ? (
             <button
               type="button"
+              aria-label="Sign in"
               onClick={() => router.push("/login")}
               className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-theme-red to-theme-yellow px-3 py-1.5 text-sm font-medium text-black transition-opacity hover:opacity-90"
             >
