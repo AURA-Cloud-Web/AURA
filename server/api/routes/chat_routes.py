@@ -5,6 +5,9 @@ import json
 import logging
 import os
 import time
+from threading import Event
+
+import anyio
 from contextlib import asynccontextmanager
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -27,7 +30,7 @@ from pipeline.memory.response_cache import get_response_cache
 from pipeline.memory.cache_scope import shared_cache_scope
 from pipeline.query_diagnostics import QueryDiagnostics, collect_diagnostics
 from pipeline.llm_context import UserLLMKeys, bind_user_keys, reset_user_keys
-from pipeline.model_call_budget import CHAT_DEADLINE_SECONDS, chat_call_limit, model_call_budget
+from pipeline.model_call_budget import CHAT_DEADLINE_SECONDS, chat_call_limit, check_client_connected, model_call_budget
 from pipeline.rate_limiter import QuotaExceeded, daily_limit, peek_remaining, question_reservation, _day_start
 from pipeline.user_llm_keys import load_keys
 from pipeline.token_budget import is_context_length_error
@@ -122,11 +125,11 @@ def _worker_done(task):
         task.exception()  # Retrieve exceptions from workers that outlasted their caller.
 
 
-async def _start_worker(fn, reservation, identity, user_keys, deadline, *args, diagnostics=None):
+async def _start_worker(fn, reservation, identity, user_keys, deadline, *args, diagnostics=None, cancelled=None):
     await _acquire_chat_slot()
     try:
         remaining = _reserve_question(reservation, identity, bool(user_keys))
-        with model_call_budget(chat_call_limit(), deadline), collect_diagnostics(diagnostics):
+        with model_call_budget(chat_call_limit(), deadline, cancelled), collect_diagnostics(diagnostics):
             task = asyncio.create_task(asyncio.to_thread(fn, *args))
         task.add_done_callback(_worker_done)
         return task, remaining
@@ -320,12 +323,20 @@ async def chat(
             return cached
 
     reservation = question_reservation(quota_key, identity.role, bool(user_keys))
+    cancelled = Event()
     try:
         worker, _ = await _start_worker(
             _ask_with_memory, reservation, identity, user_keys, deadline,
             body, identity, history, display_profile, request_context, user_keys,
-            diagnostics=diagnostics,
+            diagnostics=diagnostics, cancelled=cancelled,
         )
+        while req is not None and not worker.done():
+            if await req.is_disconnected():
+                return JSONResponse({"code": "CLIENT_DISCONNECTED"}, status_code=499)
+            wait_time = min(0.1, deadline - time.monotonic())
+            if wait_time <= 0:
+                raise asyncio.TimeoutError
+            await asyncio.wait((worker,), timeout=wait_time)
         result = await asyncio.wait_for(asyncio.shield(worker), max(0, deadline - time.monotonic()))
         remaining = reservation.finish(_successful_answer(result, identity.role))
     except asyncio.TimeoutError:
@@ -362,14 +373,12 @@ async def chat(
         return _pipeline_error_response(exc)
 
     finally:
+        cancelled.set()
         reservation.refund()
 
     if isinstance(result, dict):
         result["quota_remaining"] = remaining
         result["quota_limit"] = quota_limit
-        notice = _key_notice(user_keys)
-        if notice and isinstance(result.get("answer"), str):
-            result["answer"] += notice
         status, stage, reason = classify_query_outcome(result=result, user_role=identity.role)
         total_ms = int((time.time() - t0) * 1000)
         record_query_trace_async(
@@ -394,6 +403,9 @@ async def chat(
                     "answer": ans,
                     "sources": result.get("sources") or []
                 }, **cache_options)
+        notice = _key_notice(user_keys)
+        if notice and isinstance(result.get("answer"), str):
+            result["answer"] += notice
     return result
 
 
@@ -412,11 +424,13 @@ def _ask_with_memory_inner(request, identity, history, display_profile, request_
     # Compact older turns into the running summary before generating, then return
     # the updated summary + memory metadata so the (stateless) client can persist
     # the digest and advance its per-thread pointer.
+    check_client_connected()
     mem_result = get_conversation_memory().prepare(request.summary, history)
     user_memory_store = get_user_memory_store()
     identity_dict = identity.as_dict()
     user_memory = (user_memory_store.get(identity_dict, exclude_thread=request.threadId)
                    if _inject_user_memory() else "")
+    check_client_connected()
     result = get_aura().ask(
         question=request.question,
         history=mem_result.history,
@@ -425,6 +439,7 @@ def _ask_with_memory_inner(request, identity, history, display_profile, request_
         summary=_summary_for_generation(user_memory, mem_result.summary),
         request_context=request_context,
     )
+    check_client_connected()
     _capture_success(user_memory_store, identity_dict, request, mem_result, result)
     result = dict(result) if isinstance(result, dict) else {"answer": str(result)}
     result["memory"] = {
@@ -461,6 +476,39 @@ def _is_cacheable_error_answer(answer: str) -> bool:
         or answer.startswith("I'm experiencing a temporary connection")
         or answer.startswith("I don't have your academic programme details")
     )
+
+
+_PUBLIC_FAILURE_CODES = {
+    "access_denied": "ACCESS_DENIED", "guest_gate": "SIGN_IN_REQUIRED",
+    "safety_guardrail": "GUARDRAIL_BLOCKED", "strict_guardrail": "GUARDRAIL_BLOCKED",
+    "wellness_guardrail": "WELLNESS_RESPONSE", "academic_scope_missing": "ACADEMIC_SCOPE_UNAVAILABLE",
+    "retrieval_empty": "RETRIEVAL_EMPTY", "vllm_timeout": "VLLM_TIMEOUT",
+    "model_budget": "MODEL_BUDGET_EXCEEDED",
+}
+
+
+class _ChatStream(StreamingResponse):
+    """Listen while the worker is silent, including before its first token."""
+    def __init__(self, *args, cancel_worker, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.cancel_worker = cancel_worker
+
+    async def __call__(self, scope, receive, send):
+        try:
+            async with anyio.create_task_group() as tasks:
+                async def watch_disconnect():
+                    await self.listen_for_disconnect(receive)
+                    self.cancel_worker()
+                    tasks.cancel_scope.cancel()
+
+                tasks.start_soon(watch_disconnect)
+                await self.stream_response(send)
+                tasks.cancel_scope.cancel()
+        finally:
+            self.cancel_worker()
+            await self.body_iterator.aclose()
+        if self.background is not None:
+            await self.background()
 
 
 def _sse(payload: dict) -> str:
@@ -530,8 +578,10 @@ async def chat_stream(
     reservation = question_reservation(quota_key, identity.role, bool(user_keys))
     loop = asyncio.get_running_loop()
     events: asyncio.Queue = asyncio.Queue()
+    cancelled = Event()
 
     def on_delta(text: str) -> None:
+        check_client_connected()
         loop.call_soon_threadsafe(events.put_nowait, ("delta", text))
 
     def on_profile_update(name: str) -> None:
@@ -540,12 +590,14 @@ async def chat_stream(
     def _run() -> None:
         token = bind_user_keys(user_keys)
         try:
+            check_client_connected()
             mem_result = get_conversation_memory().prepare(body.summary, history)
             loop.call_soon_threadsafe(events.put_nowait, ("summary", mem_result))
             user_memory_store = get_user_memory_store()
             identity_dict = identity.as_dict()
             user_memory = (user_memory_store.get(identity_dict, exclude_thread=body.threadId)
                            if _inject_user_memory() else "")
+            check_client_connected()
             result = get_aura().ask(
                 question=body.question,
                 history=mem_result.history,
@@ -556,12 +608,14 @@ async def chat_stream(
                 summary=_summary_for_generation(user_memory, mem_result.summary),
                 request_context=request_context,
             )
+            check_client_connected()
             _capture_success(user_memory_store, identity_dict, body, mem_result, result)
         except Exception as exc:  # e.g. AURA init failure — never kill the stream silently
             # The exception itself, not str(exc): the consumer needs the object
             # to attribute a context overflow, whose marker often lives on the
             # wrapped __cause__ rather than in the message.
-            loop.call_soon_threadsafe(events.put_nowait, ("error", exc))
+            if not cancelled.is_set():
+                loop.call_soon_threadsafe(events.put_nowait, ("error", exc))
         else:
             loop.call_soon_threadsafe(events.put_nowait, ("done", (result, mem_result)))
         finally:
@@ -608,6 +662,8 @@ async def chat_stream(
                         # Matches the 413 code the blocking path returns, so a
                         # context overflow is attributable on both surfaces.
                         error_code = "AURA-CTX-001"
+                    elif isinstance(exc, TimeoutError):
+                        error_code = "REQUEST_DEADLINE"
                     elif "Connection error" in err_str or "exhausted" in err_str or "Timeout" in err_str or "timeout" in err_str:
                         error_code = "VLLM_TIMEOUT"
                     elif "RETRIEVAL_EMPTY" in err_str or "No relevant documents" in err_str:
@@ -647,11 +703,7 @@ async def chat_stream(
                     final_remaining = reservation.finish(False)
                     user_msg = ("AURA reached its time limit. Try one question at a time." if isinstance(exc, TimeoutError) else user_msg) + _key_notice(user_keys)
                     yield _sse({"type": "quota", "remaining": final_remaining, "limit": quota_limit, "ownKey": bool(user_keys)})
-                    yield _sse({
-                        "type": "error", "message": user_msg,
-                        "code": error_code,
-                        "detail": err_str,
-                    })
+                    yield _sse({"type": "error", "code": error_code})
                     if not streamed_any:
                         yield _sse({
                             "type": "text-delta",
@@ -669,11 +721,8 @@ async def chat_stream(
                 if not streamed_any and answer:
                     yield _sse({"type": "text-delta", "delta": answer})
                 if result.get("status") == "failed":
-                    yield _sse({
-                        "type": "error",
-                        "code": result.get("failure_reason") or "RAG_PIPELINE_ERROR",
-                        "message": answer,
-                    })
+                    code = _PUBLIC_FAILURE_CODES.get(result.get("failure_stage"), "RAG_PIPELINE_ERROR")
+                    yield _sse({"type": "error", "code": code})
                 citations = []
                 for source in result.get("sources") or []:
                     if isinstance(source, dict):
@@ -750,9 +799,13 @@ async def chat_stream(
                 yield "data: [DONE]\n\n"
                 break
         finally:
-            reservation.refund()
+            cancel_worker()
 
-    worker, remaining = await _start_worker(_run, reservation, identity, user_keys, deadline, diagnostics=diagnostics)
+    def cancel_worker():
+        cancelled.set()
+        reservation.refund()
+
+    worker, remaining = await _start_worker(_run, reservation, identity, user_keys, deadline, diagnostics=diagnostics, cancelled=cancelled)
     headers = {
         "Cache-Control": "no-cache, no-transform",
         "X-Accel-Buffering": "no",
@@ -765,8 +818,8 @@ async def chat_stream(
     if quota_limit is not None:
         headers["X-Quota-Limit"] = str(quota_limit)
 
-    return StreamingResponse(
-        event_source(),
+    return _ChatStream(
+        event_source(), cancel_worker=cancel_worker,
         media_type="text/event-stream",
         headers=headers,
     )

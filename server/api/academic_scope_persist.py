@@ -48,7 +48,7 @@ _DEPT_TO_PROGRAMME: dict[str, tuple[str, str]] = {
 _DEGREE_DURATION_YEARS = {
     "undergraduate": 4,
     "postgraduate": 2,
-    "doctoral": 5,
+    "doctoral": 6,  # Full-time policy maximum; verified part-time records may extend it.
 }
 
 
@@ -68,6 +68,14 @@ def map_dept_to_programme(dept: Optional[str]) -> Optional[tuple[str, str]]:
     if not dept:
         return None
     return _DEPT_TO_PROGRAMME.get(dept.strip())
+
+
+def programme_duration(dept: Optional[str]) -> Optional[int]:
+    mapped = map_dept_to_programme(dept)
+    if not mapped:
+        return None
+    programme, level = mapped
+    return 5 if programme in {"bs-ms-dsai", "bs-ms-it"} else _DEGREE_DURATION_YEARS[level]
 
 
 def infer_admission_year(erp_id: str) -> Optional[int]:
@@ -94,7 +102,7 @@ def derive_academic_identity(
     year = admission_year if admission_year is not None else infer_admission_year(erp_id)
     if year is None:
         return None
-    duration = _DEGREE_DURATION_YEARS.get(degree_level)
+    duration = programme_duration(dept)
     expected = (year + duration) if duration else None
     # ICTCS keeps a distinct department label; programme stays btech-ict.
     branch_id = "ict-cs" if (dept or "").strip() == "ICTCS" else None

@@ -165,6 +165,9 @@ def _build_tools() -> list[Tool]:
 def calendar_mcp_tools() -> list[Tool]:
     """The Google Calendar MCP tools as orchestrator Tools, discovered once and
     cached. Returns [] (logged) if the MCP server can't be reached."""
+    from pipeline.google_calendar import calendar_sync_enabled
+    if not calendar_sync_enabled():
+        return []
     global _discovered
     if _discovered is None:
         with _lock:

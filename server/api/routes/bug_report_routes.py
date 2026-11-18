@@ -22,6 +22,7 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel, field_validator
 
 from access_control import resolve_effective_role
+from api.middleware.public_api import is_production
 from api.auth import Identity, require_identity
 from api.schemas import ALLOWED_IMAGE, BUG_CATEGORIES, BUG_STATUSES, MAX_IMAGE_BYTES
 from db.connection import get_conn
@@ -72,6 +73,8 @@ async def submit_bug_report(
     image_rel_path: str | None = None
 
     if image is not None and image.filename:
+        if os.getenv("AURA_BUG_REPORT_SCREENSHOTS", "false" if is_production() else "true").lower() != "true":
+            raise HTTPException(422, "Please submit a text-only bug report.")
         ext = os.path.splitext(image.filename)[1].lower()
         if ext not in ALLOWED_IMAGE:
             raise HTTPException(status_code=400, detail=f"Unsupported image type: {ext}")

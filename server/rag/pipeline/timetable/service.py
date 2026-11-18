@@ -333,7 +333,7 @@ def _exclude_electives(rows: list[dict]) -> list[dict]:
     the 'sec is blank' rows the common-fallback query matches — leaks into
     every student's timetable regardless of whether they've picked it."""
     return [row for row in rows if not _is_elective(row.get("course_type", ""))]
-def _require_cohort(identity) -> tuple[int, int, str]:
+def _require_cohort(identity, *, allow_incomplete=False):
     role = _field(identity, "role")
     if role != "student":
         raise TimetableForbiddenError("Only students have a personal timetable in AURA.")
@@ -381,7 +381,10 @@ def _require_cohort(identity) -> tuple[int, int, str]:
         except Exception:
             pass
 
-    # All resolution paths exhausted — missing cohort is a hard error.
+    if allow_incomplete:
+        return year, sem, sec or None
+
+    # Writes and section-specific reads require a complete cohort.
     if year is None or sem is None or not sec:
         raise TimetableError(
             "Your year, semester, and section are not set up in AURA yet. "
@@ -517,82 +520,23 @@ def get_effective_timetable(identity) -> dict:
     sorted by day/time, for the identity's own (year, sem, sec), merged with
     their overrides and selected electives.
     """
-    is_common = False
-    try:
-        year, sem, sec = _require_cohort(identity)
-    except TimetableError as e:
-        # Student doesn't have cohort setup yet: let's try to infer year/sem from ERP ID or email
-        # so we can show a default common timetable of their year/semester.
-        erp_id = _field(identity, "erp_id")
-        role = _field(identity, "role")
-        if role != "student":
-            raise
-        
-        # Try to resolve year/sem/sec from user_identity_map or infer from erp_id
-        year = _field(identity, "current_year")
-        sem = _field(identity, "current_sem")
-        sec = _field(identity, "current_sec")
-        
-        if (year is None or sem is None) and erp_id:
-            try:
-                from api.routes.identity_routes import _infer_role_and_cohort
-                inferred = _infer_role_and_cohort(f"{erp_id}@dau.ac.in")
-                if inferred["role"] == "student":
-                    year = year if year is not None else inferred["current_year"]
-                    sem = sem if sem is not None else inferred["current_sem"]
-                    sec = sec if sec else inferred["current_sec"]
-            except Exception:
-                pass
-        
-        # Fallback to year 1 if not inferrable
-        if year is None: year = 1
-        if sem is None: sem = 1
-        
-        is_common = True
-        sec = None
+    year, sem, sec = _require_cohort(identity, allow_incomplete=True)
+    if year is None or sem is None:
+        return {
+            "cohort": {"year": year, "sem": sem, "sec": sec},
+            "timetable": [], "is_common": True, "needs_configuration": True,
+            "electives_configured": False,
+        }
 
     erp_id = _field(identity, "erp_id")
     dept = _resolve_dept(identity)
     lab_group = _field(identity, "current_lab_group")
 
-    if sec is None:
-        # Fetch common courses (where sec is null/empty or default to 'A' as representative).
-        # Narrowed by dept (when known) so e.g. an ICT student doesn't also get
-        # MnC's classes just because both cohorts happen to use section 'A'.
-        if CURRENT_SEMESTER_LABEL:
-            common_rows = db_conn.query(
-                """SELECT id, year, sem, sec, day_of_week, start_time, end_time,
-                          course_code, course_name, session_type, room, faculty_name,
-                          course_type, branch, program
-                   FROM timetable_master
-                   WHERE year = %s AND sem = %s AND (sec IS NULL OR sec = '' OR sec = 'A')
-                     AND (lab_group IS NULL OR lab_group = '' OR lab_group = %s)
-                     AND semester_label = %s
-                   ORDER BY day_of_week, start_time""",
-                (year, sem, lab_group or "", CURRENT_SEMESTER_LABEL),
-            )
-        else:
-            common_rows = db_conn.query(
-                """SELECT id, year, sem, sec, day_of_week, start_time, end_time,
-                          course_code, course_name, session_type, room, faculty_name,
-                          course_type, branch, program
-                   FROM timetable_master
-                   WHERE year = %s AND sem = %s AND (sec IS NULL OR sec = '' OR sec = 'A')
-                     AND (lab_group IS NULL OR lab_group = '' OR lab_group = %s)
-                   ORDER BY day_of_week, start_time""",
-                (year, sem, lab_group or ""),
-            )
-        common_rows = _narrow_by_dept(common_rows, dept)
-        common_rows = _narrow_by_course_branch_map(common_rows, dept)
-        common_rows = _exclude_electives(common_rows)
-        master_rows = {row["id"]: row for row in common_rows}
-        is_common = True
-    else:
-        rows = get_master_rows(year, sem, sec, dept, lab_group)
-        rows = _narrow_by_course_branch_map(rows, dept)
-        rows = _exclude_electives(rows)
-        master_rows = {row["id"]: row for row in rows}
-        
+    # An empty section matches only the classes shared across sections.
+    rows = get_master_rows(year, sem, sec or "", dept, lab_group)
+    rows = _exclude_electives(_narrow_by_course_branch_map(rows, dept))
+    master_rows = {row["id"]: row for row in rows}
+
     overrides = get_overrides(erp_id) if erp_id else []
 
     # Elective filtering & inclusion
@@ -635,11 +579,11 @@ def get_effective_timetable(identity) -> dict:
 
     slots.sort(key=lambda s: (s["day_of_week"], s["start_time"]))
     return {
-        "cohort": {"year": year, "sem": sem, "sec": sec or "A"},
+        "cohort": {"year": year, "sem": sem, "sec": sec},
         "electives_configured": electives_configured,
         "timetable": slots,
-        "is_common": is_common,
-        "needs_configuration": is_common or not electives_configured
+        "is_common": sec is None,
+        "needs_configuration": sec is None or not electives_configured
     }
 
 
@@ -1166,7 +1110,7 @@ def update_student_cohort(
 
     cur_year = _field(identity, "current_year")
     cur_sem = _field(identity, "current_sem")
-    cur_sec = _field(identity, "current_sec") or "A"
+    cur_sec = _field(identity, "current_sec")
     cur_lab = _field(identity, "current_lab_group")
 
     new_year = int(year) if year is not None else cur_year
@@ -1174,9 +1118,9 @@ def update_student_cohort(
     new_sec = str(sec).strip().upper() if sec else cur_sec
     new_lab = str(lab_group).strip().upper() if lab_group else cur_lab
 
-    if new_year is None or new_sem is None:
+    if new_year is None or new_sem is None or not new_sec:
         raise TimetableError(
-            "I don't know your current year and semester yet, so I can't fill in what you didn't "
+            "I don't know your full cohort yet, so I can't fill in what you didn't "
             "specify — please tell me your year, semester, and section together this first time."
         )
 

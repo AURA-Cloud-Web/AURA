@@ -25,6 +25,7 @@ unmodified as the reference implementation / fallback.
 
 import re
 import os
+from functools import wraps
 from typing import Optional, TypedDict, Any
 
 from langgraph.graph import StateGraph, END
@@ -62,6 +63,8 @@ from access_control import AccessControlGate, AccessDecision, resolve_effective_
 from audit_log import AuditLog
 from personal_query_classifier import PersonalQueryClassifier
 
+from pipeline.model_call_budget import check_client_connected
+from pipeline.google_calendar import CALENDAR_UNAVAILABLE, calendar_sync_enabled
 from pipeline.aura_chat import (
     GENERIC_DENIAL,
     ACADEMIC_SCOPE_UNAVAILABLE_RESPONSE,
@@ -134,7 +137,7 @@ _CALENDAR_CONNECT_RE = re.compile(
 )
 
 PERSONAL_RECORDS_UNAVAILABLE_RESPONSE = (
-    "I can't load your academic records (CGPA, grades, attendance, fees) right now. "
+    "Personal grades, attendance, CGPA and fee records are unavailable in AURA. "
     "Please check them on the university ERP portal. I can still help with your "
     "timetable and with university rules, programmes and policies."
 )
@@ -297,21 +300,28 @@ class AuraChatGraph:
     def _build_graph(self):
         graph = StateGraph(AuraState)
 
-        graph.add_node("safety_guardrail", self._n_safety_guardrail)
-        graph.add_node("wellness_check", self._n_wellness_check)
-        graph.add_node("greeting_check", self._n_greeting_check)
-        graph.add_node("understand", self._n_understand)
-        graph.add_node("profile_fast_path", self._n_profile_fast_path)
-        graph.add_node("timetable_read", self._n_timetable_read)
-        graph.add_node("personal_tools", self._n_personal_tools)
-        graph.add_node("classify", self._n_classify)
-        graph.add_node("guest_gate", self._n_guest_gate)
-        graph.add_node("strict_guardrail", self._n_strict_guardrail)
-        graph.add_node("personal_data", self._n_personal_data)
-        graph.add_node("public_rag", self._n_public_rag)
-        graph.add_node("generate", self._n_generate)
+        def add_stage(name, handler):
+            @wraps(handler)
+            def run(state):
+                check_client_connected()
+                return handler(state)
+            graph.add_node(name, run)
 
-        graph.add_node("plan_turn", self._n_plan_turn)
+        add_stage("safety_guardrail", self._n_safety_guardrail)
+        add_stage("wellness_check", self._n_wellness_check)
+        add_stage("greeting_check", self._n_greeting_check)
+        add_stage("understand", self._n_understand)
+        add_stage("profile_fast_path", self._n_profile_fast_path)
+        add_stage("timetable_read", self._n_timetable_read)
+        add_stage("personal_tools", self._n_personal_tools)
+        add_stage("classify", self._n_classify)
+        add_stage("guest_gate", self._n_guest_gate)
+        add_stage("strict_guardrail", self._n_strict_guardrail)
+        add_stage("personal_data", self._n_personal_data)
+        add_stage("public_rag", self._n_public_rag)
+        add_stage("generate", self._n_generate)
+
+        add_stage("plan_turn", self._n_plan_turn)
         graph.set_entry_point("greeting_check")
         unified = os.getenv("AURA_UNIFIED_PLANNER", "false").lower() == "true"
         def after_plan(state):
@@ -987,6 +997,10 @@ class AuraChatGraph:
         )
         identity = state.get("identity")
 
+        if is_calendar_action and not calendar_sync_enabled():
+            state["result"] = {"answer": CALENDAR_UNAVAILABLE, "sources": [], "is_personal_data": False}
+            return state
+
         if getattr(identity, "role", None) == "guest" and is_personal_action:
             state["result"] = {
                 "answer": (
@@ -1237,6 +1251,7 @@ class AuraChatGraph:
         # hallucination. MIXED queries still get the public half from RAG.
         if classification.get("erp_fields") and not getattr(self.erp_connector, "available", True):
             if query_type == "MIXED":
+                state.setdefault("prefix_parts", []).append(PERSONAL_RECORDS_UNAVAILABLE_RESPONSE)
                 return state
             state["result"] = AuraChatGraph._with_prefix(state, {
                 "answer": PERSONAL_RECORDS_UNAVAILABLE_RESPONSE,

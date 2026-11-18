@@ -236,6 +236,31 @@ def test_no_notice_when_nothing_was_rejected():
     assert "Gemini and Groq" in chat_routes._key_notice(both)
 
 
+def test_buffered_cached_answer_excludes_request_specific_key_warning(monkeypatch):
+    from types import SimpleNamespace
+    from unittest.mock import Mock
+    from api.request_context import RequestContext
+    from pipeline.memory.response_cache import ResponseCache
+    monkeypatch.setenv("AURA_RAG_QUALITY_GUARDS", "true")
+    monkeypatch.setenv("AURA_INJECT_USER_MEMORY", "false")
+    keys = UserLLMKeys(gemini="offline", rejected=["gemini"])
+    monkeypatch.setattr(chat_routes, "load_keys", lambda erp: keys if erp == "one" else None)
+    monkeypatch.setattr(chat_routes, "_scope_resolver", SimpleNamespace(resolve=lambda i, r: RequestContext(i, r, None)))
+    cache = ResponseCache()
+    rows = {}
+    cache._r = SimpleNamespace(get=rows.get, set=lambda key, value, ex: rows.__setitem__(key, value))
+    monkeypatch.setattr(chat_routes, "get_response_cache", lambda: cache)
+    ask = Mock(return_value={"answer": "Campus policy.", "sources": [{"path": "policy.md"}]})
+    monkeypatch.setattr(chat_routes, "get_aura", lambda: SimpleNamespace(ask=ask))
+    monkeypatch.setattr(chat_routes, "record_query_trace_async", Mock())
+    def answer(erp):
+        return asyncio.run(chat_routes.chat(None, ChatRequest(question="Campus policy?"),
+                                            Identity(erp, "faculty", dept="ict")))["answer"]
+    assert "Gemini API key was rejected" in answer("one")
+    assert answer("two") == "Campus policy."
+    ask.assert_called_once()
+
+
 @pytest.mark.parametrize("stream", [False, True])
 def test_shared_limit_and_cache_at_zero(monkeypatch, stream):
     from unittest.mock import Mock
@@ -306,7 +331,7 @@ def test_deadline_returns_before_stalled_worker_releases_slot(monkeypatch, strea
             if stream:
                 response = await chat_routes.chat_stream(None, body, _student())
                 raw = "".join([x async for x in response.body_iterator])
-                assert any("time limit" in e.get("message", "") for e in _events(raw))
+                assert {"type": "error", "code": "REQUEST_DEADLINE"} in _events(raw)
             else:
                 response = await chat_routes.chat(None, body, _student())
                 assert response.status_code == 504
@@ -316,3 +341,66 @@ def test_deadline_returns_before_stalled_worker_releases_slot(monkeypatch, strea
             release.set()
         await asyncio.wait_for(sem.acquire(), 1)
     asyncio.run(scenario())
+
+
+def test_silent_stream_disconnect_stops_next_provider_call_and_refunds(monkeypatch):
+    import threading
+    from types import SimpleNamespace
+    from pipeline.model_call_budget import consume_call, ModelBudgetExceeded
+    from pipeline.llm_context import ContextThreadPoolExecutor
+
+    entered, resume, finished = (threading.Event() for _ in range(3))
+    calls = []
+
+    def ask(**kwargs):
+        consume_call()
+        calls.append("planner")
+        entered.set()
+        assert resume.wait(5)
+        try:
+            with ContextThreadPoolExecutor(1) as pool:
+                pool.submit(consume_call).result()
+            calls.append("answer")
+        except ModelBudgetExceeded:
+            pass
+        finally:
+            finished.set()
+        return {"answer": "unused"}
+
+    monkeypatch.setattr(chat_routes, "get_aura", lambda: SimpleNamespace(ask=ask))
+    monkeypatch.setattr(chat_routes, "load_keys", lambda _: None)
+
+    async def run():
+        response = await chat_routes.chat_stream(None, ChatRequest(question="sample"), _student())
+
+        async def receive():
+            assert await asyncio.to_thread(entered.wait, 3)
+            return {"type": "http.disconnect"}
+
+        async def send(_):
+            pass
+
+        try:
+            await asyncio.wait_for(response({"type": "http"}, receive, send), timeout=4)
+            assert rate_limiter.peek_remaining(_student().email, "student") == 3
+        finally:
+            resume.set()
+        assert await asyncio.to_thread(finished.wait, 3)
+
+    asyncio.run(run())
+    assert calls == ["planner"]
+
+
+@pytest.mark.parametrize("throws", [True, False])
+def test_stream_error_contains_only_public_code(monkeypatch, throws):
+    from types import SimpleNamespace
+    def ask(**kwargs):
+        if throws:
+            raise RuntimeError("private provider diagnostic")
+        return {"status": "failed", "answer": "Please try again.", "failure_reason": "internal diagnostic"}
+
+    monkeypatch.setattr(chat_routes, "load_keys", lambda _: None)
+    monkeypatch.setattr(chat_routes, "get_aura", lambda: SimpleNamespace(ask=ask))
+    _, raw = _run_stream(_student(), None)
+    assert [e for e in _events(raw) if e["type"] == "error"] == [{"type": "error", "code": "RAG_PIPELINE_ERROR"}]
+    assert "diagnostic" not in raw

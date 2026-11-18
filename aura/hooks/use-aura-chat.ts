@@ -14,7 +14,7 @@ import { chatStorageKeys, chatStorageScope } from "@/lib/auth/chat-storage"
 import { getUserMessage, toastAppError, toastError, toastSuccess, appErrorFromResponse } from "@/lib/toast"
 import { AppError, ErrorCode, isAbortError } from "@/lib/errors"
 import { toCalendarSyncAction } from "@/components/features/chat-ui/calendar-sync-presentation"
-import { foldedSourceCount, prepareBackendHistory } from "@/lib/chat-history"
+import { foldedSourceCount, prepareBackendHistory, prepareHistorySnapshot } from "@/lib/chat-history"
 
 const STREAM_ERROR_FALLBACK =
   "Something went wrong while processing your request. Please try again."
@@ -192,7 +192,7 @@ function saveHistoryToServer(
   email: string,
   threads: (StoredThread & { messages: ChatMessage[] })[]
 ): void {
-  const payload = threads.slice(0, 10)
+  const payload = prepareHistorySnapshot(threads)
   const seq = ++historySyncSeq
   apiFetch("/api/auth/history", {
     method: "POST",

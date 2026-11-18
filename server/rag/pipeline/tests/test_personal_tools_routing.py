@@ -596,3 +596,12 @@ def test_unsync_confirmation_reaches_agent():
 
     assert out["result"]["answer"] == "Removed 7 events."
     assert counter["n"] == 1
+
+
+def test_launch_calendar_actions_never_offer_oauth(monkeypatch):
+    from pipeline.google_calendar import CALENDAR_UNAVAILABLE
+    monkeypatch.setenv("AURA_CALENDAR_SYNC_ENABLED", "false")
+    for query in ("Connect my Google Calendar", "Sync my timetable to Google Calendar", "Unsync my Google Calendar"):
+        out = AuraChatGraph._n_personal_tools(None, _student_state(query))
+        assert out["result"]["answer"] == CALENDAR_UNAVAILABLE
+        assert "action_required" not in out["result"]

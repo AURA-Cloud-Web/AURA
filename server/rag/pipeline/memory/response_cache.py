@@ -31,7 +31,7 @@ def _cache_version() -> str:
     # Invalidate answers written before cache isolation and LangChain retrieval.
     route = "folder-v2" if unified else "legacy"
     quality = "quality-v1" if quality_guards_enabled() else "original"
-    return f"context-free-v5-{route}-{quality}-{corpus}-{prompt}"
+    return f"context-free-v6-{route}-{quality}-{corpus}-{prompt}"
 
 
 class ResponseCache:
