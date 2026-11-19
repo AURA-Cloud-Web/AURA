@@ -3,8 +3,7 @@
 
 INSERT INTO user_identity_map (email, erp_id, role, dept, is_active)
 VALUES
-  ('202401401@dau.ac.in', '202401401', 'admin', 'ICTCS', TRUE),
-  ('202401475@dau.ac.in', '202401475', 'admin', 'ICTCS', TRUE)
+  ('202401226@dau.ac.in', '202401226', 'admin', 'ICT', TRUE)
 ON CONFLICT (email) DO UPDATE
 SET erp_id = EXCLUDED.erp_id,
     role = EXCLUDED.role,
@@ -13,7 +12,7 @@ SET erp_id = EXCLUDED.erp_id,
 
 INSERT INTO role_bindings (erp_id, binding, granted_by, expires_at)
 SELECT v.erp_id, 'admin_staff', 'seed', NULL
-FROM (VALUES ('202401401'), ('202401475')) AS v(erp_id)
+FROM (VALUES ('202401226')) AS v(erp_id)
 WHERE NOT EXISTS (
   SELECT 1 FROM role_bindings rb
   WHERE rb.erp_id = v.erp_id
