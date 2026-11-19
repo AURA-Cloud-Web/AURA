@@ -632,12 +632,17 @@ class TimetableAgent:
                         args["confirm"] = True
 
                 try:
-                    result = tool.handler(identity, request_context=request_context, **args)
-                except TypeError as exc:
-                    if "unexpected keyword argument 'request_context'" in str(exc):
+                    try:
+                        result = tool.handler(identity, request_context=request_context, **args)
+                    except TypeError as exc:
+                        if "unexpected keyword argument 'request_context'" not in str(exc):
+                            raise
                         result = tool.handler(identity, **args)
-                    else:
-                        raise
+                except TypeError:
+                    # Usually the model sent an argument the tool does not take.
+                    # Report it as a tool error the model can recover from.
+                    logger.warning("Timetable tool %s rejected its arguments", name, exc_info=True)
+                    result = {"error": "Invalid arguments for this tool."}
                 except Exception as e:
                     logger.exception("Timetable tool %s raised", name)
                     result = {"error": str(e)}

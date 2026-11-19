@@ -49,6 +49,13 @@ it('preserves failure markers through server history sync', async () => {
   expect(JSON.parse(init!.body as string).threads[0].messages[0].is_error).toBe(true)
 })
 
+it('keeps the error code that decides whether Retry is offered', async () => {
+  const message = { role: 'assistant', content: 'partial', is_error: true, error_code: 'RAG_PIPELINE_ERROR' }
+  expect((await post({ threads: [{ id: 't', title: 'Failed', messages: [message] }], clientSyncAt: 1 })).status).toBe(200)
+  const [, init] = vi.mocked(fetch).mock.calls[0]
+  expect(JSON.parse(init!.body as string).threads[0].messages[0].error_code).toBe('RAG_PIPELINE_ERROR')
+})
+
 it('rejects invalid snapshots before calling persistence', async () => {
   expect((await post({ threads: [{ id: 'broken', title: 'invalid' }] })).status).toBe(400)
   expect(fetch).not.toHaveBeenCalled()
