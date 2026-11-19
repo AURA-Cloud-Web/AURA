@@ -3,9 +3,12 @@ import os
 from pathlib import Path
 import subprocess
 import sys
+import time
 
+import jwt
 from fastapi.testclient import TestClient
 
+from api.auth import ALGORITHM, INTERNAL_JWT_AUDIENCE, INTERNAL_JWT_ISSUER
 from api.middleware.public_api import create_public_api
 
 
@@ -52,3 +55,35 @@ def test_burst_uses_peer_bucket_and_health_stays_available(monkeypatch):
     assert response.headers["X-Aura-Shed-By"] == "backend"
     assert other.get("/status").status_code == 200
     assert first.get("/health").status_code == 200
+
+
+def _token(erp_id, secret="test-only-internal"):
+    claims = {"erpId": erp_id, "role": "student", "iss": INTERNAL_JWT_ISSUER,
+              "aud": INTERNAL_JWT_AUDIENCE, "exp": int(time.time()) + 60}
+    return jwt.encode(claims, secret, algorithm=ALGORITHM)
+
+
+def test_signed_requests_behind_one_proxy_use_identity_buckets(monkeypatch):
+    monkeypatch.setenv("AURA_IP_REQUESTS_PER_MINUTE", "1")
+    monkeypatch.setenv("INTERNAL_JWT_SECRET", "test-only-internal")
+    monkeypatch.setenv("INTERNAL_RESOLVE_SECRET", "test-only-resolve")
+    app = create_public_api()
+
+    @app.get("/status")
+    def status():
+        return {"ok": True}
+
+    proxy = TestClient(app, client=("10.0.0.1", 1000))
+
+    def get(**headers):
+        return proxy.get("/status", headers=headers).status_code
+
+    assert get(Authorization=f"Bearer {_token('A')}") == 200
+    assert get(Authorization=f"Bearer {_token('A')}") == 429
+    assert get(Authorization=f"Bearer {_token('B')}") == 200
+    # A token that does not verify falls back to the shared peer bucket.
+    assert get(Authorization=f"Bearer {_token('C', secret='wrong')}") == 200
+    assert get(Authorization="Bearer forged") == 429
+    for _ in range(3):
+        assert get(**{"X-Internal-Secret": "test-only-resolve"}) == 200
+    assert get(**{"X-Internal-Secret": "wrong"}) == 429

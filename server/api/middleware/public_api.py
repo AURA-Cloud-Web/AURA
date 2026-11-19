@@ -1,10 +1,14 @@
 """Public API configuration for both ASGI entry points."""
+import hmac
 import math
 import os
 import time
 
+import jwt
 from fastapi import FastAPI
 from starlette.responses import JSONResponse
+
+from api.auth import ALGORITHM, INTERNAL_JWT_AUDIENCE, INTERNAL_JWT_ISSUER, get_internal_jwt_secret
 
 
 def is_production() -> bool:
@@ -19,6 +23,42 @@ def create_public_api(**kwargs) -> FastAPI:
     return app
 
 
+def _verified_erp_id(token: str):
+    secret = get_internal_jwt_secret()
+    if not secret:
+        return None
+    try:
+        claims = jwt.decode(token, secret, algorithms=[ALGORITHM], audience=INTERNAL_JWT_AUDIENCE,
+                            issuer=INTERNAL_JWT_ISSUER, options={"require": ["exp"]})
+    except jwt.InvalidTokenError:
+        return None
+    erp_id = claims.get("erpId")
+    return erp_id if isinstance(erp_id, str) and 0 < len(erp_id) <= 64 else None
+
+
+def _bucket(scope):
+    """Rate-limit bucket for a request, or None when it is exempt.
+
+    Every request reaches the backend from the frontend server through the
+    host's proxy, so the ASGI peer is shared by all users. Signed requests are
+    limited per verified identity instead. The frontend's sign-in identity
+    lookups carry the resolve secret and are exempt.
+    """
+    headers = dict(scope.get("headers") or [])
+    resolve_secret = os.getenv("INTERNAL_RESOLVE_SECRET", "").encode()
+    supplied = headers.get(b"x-internal-secret")
+    if resolve_secret and supplied and hmac.compare_digest(supplied, resolve_secret):
+        return None
+    authorization = headers.get(b"authorization", b"").decode("latin-1")
+    if authorization[:7].lower() == "bearer ":
+        erp_id = _verified_erp_id(authorization[7:].strip())
+        if erp_id:
+            return "id:" + erp_id
+    # Unsigned requests use the ASGI server's trusted peer. Client-supplied
+    # forwarding headers must not create extra buckets.
+    return "peer:" + (scope.get("client") or ("unknown",))[0]
+
+
 class PeerRateLimit:
     """A bounded, process-local burst limit for the single-worker launch server."""
 
@@ -29,10 +69,8 @@ class PeerRateLimit:
         self.counts = {}
 
     async def __call__(self, scope, receive, send):
-        if scope["type"] == "http" and scope["path"] != "/health":
-            # Use the ASGI server's trusted peer. Client-supplied forwarding
-            # headers must not create extra buckets.
-            peer = (scope.get("client") or ("unknown",))[0]
+        peer = _bucket(scope) if scope["type"] == "http" and scope["path"] != "/health" else None
+        if peer is not None:
             now = time.monotonic()
             if now >= self.reset_at:
                 self.counts.clear()

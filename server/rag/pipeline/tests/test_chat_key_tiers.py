@@ -391,6 +391,57 @@ def test_silent_stream_disconnect_stops_next_provider_call_and_refunds(monkeypat
     assert calls == ["planner"]
 
 
+def test_disconnect_after_the_answer_was_generated_still_uses_the_question(monkeypatch):
+    import threading
+    from types import SimpleNamespace
+
+    capturing, resume = threading.Event(), threading.Event()
+
+    class _SlowCapture(_UserMem):
+        def merge(self, identity_dict, capture, thread_id=None):
+            capturing.set()
+            resume.wait(5)
+
+    monkeypatch.setattr(chat_routes, "get_aura",
+                        lambda: SimpleNamespace(ask=lambda **kwargs: {"answer": "The library opens at 9.", "sources": []}))
+    monkeypatch.setattr(chat_routes, "get_user_memory_store", lambda: _SlowCapture())
+    monkeypatch.setattr(chat_routes, "load_keys", lambda _: None)
+
+    async def run():
+        response = await chat_routes.chat_stream(None, ChatRequest(question="When does the library open?"), _student())
+
+        async def receive():
+            assert await asyncio.to_thread(capturing.wait, 3)
+            return {"type": "http.disconnect"}
+
+        async def send(_):
+            pass
+
+        try:
+            await asyncio.wait_for(response({"type": "http"}, receive, send), timeout=4)
+        finally:
+            resume.set()
+
+    asyncio.run(run())
+    assert rate_limiter.peek_remaining(_student().email, "student") == 2
+
+
+@pytest.mark.parametrize("identity, private", [(_student(), True), (_guest(), False)])
+def test_failed_turn_trace_hides_signed_in_questions(monkeypatch, identity, private):
+    from types import SimpleNamespace
+    from unittest.mock import Mock
+
+    def ask(**kwargs):
+        raise RuntimeError("provider down")
+
+    trace = Mock()
+    monkeypatch.setattr(chat_routes, "record_query_trace_async", trace)
+    monkeypatch.setattr(chat_routes, "load_keys", lambda _: None)
+    monkeypatch.setattr(chat_routes, "get_aura", lambda: SimpleNamespace(ask=ask))
+    _run_stream(identity, None)
+    assert trace.call_args.kwargs["is_personal_data"] is private
+
+
 @pytest.mark.parametrize("throws", [True, False])
 def test_stream_error_contains_only_public_code(monkeypatch, throws):
     from types import SimpleNamespace

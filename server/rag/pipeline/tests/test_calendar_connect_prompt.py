@@ -203,6 +203,23 @@ def test_no_tool_call_sets_used_tools_false(monkeypatch):
     assert "action_required" not in result
 
 
+def test_unexpected_tool_argument_becomes_a_recoverable_tool_error(monkeypatch):
+    orch = TimetableAgent()
+    seen = []
+
+    def fake_call_llm(messages, tools=None, tool_choice=None):
+        seen.append(messages)
+        if len(seen) == 1:
+            return _response(_msg(tool_calls=[_FakeToolCall("check_my_schedule", '{"date": "2026-11-20"}')]))
+        return _response(_msg(content="Which day do you mean?"))
+
+    monkeypatch.setattr(orch, "_call_llm", fake_call_llm)
+    result = orch.run(query="am I free on friday", identity={"role": "student", "erp_id": "S1"})
+    assert result["answer"] == "Which day do you mean?"
+    tool_reply = seen[1][-1]
+    assert tool_reply["role"] == "tool" and "Invalid arguments" in tool_reply["content"]
+
+
 def test_confirmation_requires_sync_tool_only_after_calendar_preview():
     preview_history = [{
         "role": "assistant",

@@ -14,6 +14,7 @@ const historyMessageSchema = z.object({
   timestamp: z.number().optional(),
   is_personal_data: z.boolean().optional(),
   is_error: z.boolean().optional(),
+  error_code: z.string().max(64).optional(),
   calendar_action: z
     .object({
       type: z

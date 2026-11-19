@@ -11,6 +11,7 @@ import anyio
 from contextlib import asynccontextmanager
 
 from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse, StreamingResponse
 
 from api.auth import Identity, require_identity
@@ -194,6 +195,12 @@ def _reserve_question(reservation, identity, has_own_key):
         ) from exc
 
 
+def _unclassified_is_private(identity: Identity) -> bool:
+    # A failed or timed-out turn has no classification, and a signed-in
+    # user's question may be personal, so its text is not stored.
+    return identity.role != "guest"
+
+
 def _successful_answer(result, role):
     if not isinstance(result, dict):
         return False
@@ -292,7 +299,8 @@ async def chat(
 ):
     deadline = time.monotonic() + CHAT_DEADLINE_SECONDS
     t0 = time.time()
-    history, display_profile, request_context, quota_key, quota_limit, user_keys = _resolve_request(body, identity, req)
+    history, display_profile, request_context, quota_key, quota_limit, user_keys = await run_in_threadpool(
+        _resolve_request, body, identity, req)
 
     diagnostics = QueryDiagnostics()
     cache_scope = shared_cache_scope(body, identity, request_context)
@@ -344,6 +352,7 @@ async def chat(
             query_text=body.question, user_role=identity.role, erp_id=identity.erp_id,
             status="failed", failure_stage="deadline", failure_reason="REQUEST_DEADLINE",
             latency_total_ms=int((time.time() - t0) * 1000), diagnostics=diagnostics.snapshot(),
+            is_personal_data=_unclassified_is_private(identity),
         )
         return JSONResponse({"detail": "AURA reached its time limit. Try one question at a time."}, status_code=504)
     except HTTPException:
@@ -363,7 +372,7 @@ async def chat(
             sources_fetched=[],
             answer_preview=str(exc),
             latency_total_ms=total_ms,
-            is_personal_data=False,
+            is_personal_data=_unclassified_is_private(identity),
             diagnostics=diagnostics.snapshot(),
         )
         if isinstance(exc, RAGPipelineError):
@@ -528,7 +537,8 @@ async def chat_stream(
     # proxy route can pipe the body through untouched. Quota and auth errors
     # are raised before streaming starts and reach the client as real HTTP
     # status codes.
-    history, display_profile, request_context, quota_key, quota_limit, user_keys = _resolve_request(body, identity, req)
+    history, display_profile, request_context, quota_key, quota_limit, user_keys = await run_in_threadpool(
+        _resolve_request, body, identity, req)
 
     diagnostics = QueryDiagnostics()
     cache_scope = shared_cache_scope(body, identity, request_context)
@@ -579,6 +589,7 @@ async def chat_stream(
     loop = asyncio.get_running_loop()
     events: asyncio.Queue = asyncio.Queue()
     cancelled = Event()
+    outcome: dict = {}
 
     def on_delta(text: str) -> None:
         check_client_connected()
@@ -608,6 +619,9 @@ async def chat_stream(
                 summary=_summary_for_generation(user_memory, mem_result.summary),
                 request_context=request_context,
             )
+            # The answer has already streamed, so a disconnect from here on
+            # still uses the question.
+            outcome["successful"] = _successful_answer(result, identity.role)
             check_client_connected()
             _capture_success(user_memory_store, identity_dict, body, mem_result, result)
         except Exception as exc:  # e.g. AURA init failure — never kill the stream silently
@@ -696,7 +710,7 @@ async def chat_stream(
                         sources_fetched=[],
                         answer_preview=user_msg,
                         latency_total_ms=int((time.time() - t0) * 1000),
-                        is_personal_data=False,
+                        is_personal_data=_unclassified_is_private(identity),
                         diagnostics=diagnostics.snapshot(),
                     )
 
@@ -803,7 +817,10 @@ async def chat_stream(
 
     def cancel_worker():
         cancelled.set()
-        reservation.refund()
+        if outcome.get("successful") and reservation.pending:
+            reservation.finish(True)
+        else:
+            reservation.refund()
 
     worker, remaining = await _start_worker(_run, reservation, identity, user_keys, deadline, diagnostics=diagnostics, cancelled=cancelled)
     headers = {
