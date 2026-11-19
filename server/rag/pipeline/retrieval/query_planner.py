@@ -254,7 +254,7 @@ class QueryPlanner:
         }
 
     def plan_turn(self, query, history=None, summary=None):
-        from .folder_planner import PROMPT, validate_plan
+        from .folder_planner import PROMPT, PULSE_PROMPT, pulse_enabled, validate_plan
         from pipeline.memory.history_window import history_messages
         recent = history_messages(history)
         payload = {"query": query, "history": recent, "summary": str(summary or "")[:4000]}
@@ -262,7 +262,7 @@ class QueryPlanner:
             lambda client: client.chat.completions.create(
                 model=self.model, temperature=0, max_tokens=1200,
                 response_format={"type": "json_object"},
-                messages=[{"role": "system", "content": PROMPT},
+                messages=[{"role": "system", "content": PROMPT + (PULSE_PROMPT if pulse_enabled() else "")},
                           {"role": "user", "content": json.dumps(payload)}],
                 extra_body={**InferenceRouter.minimal_reasoning(),
                             "aura_single_attempt": True},

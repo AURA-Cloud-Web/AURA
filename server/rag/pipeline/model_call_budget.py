@@ -1,5 +1,5 @@
 """One shared completion budget and monotonic deadline per chat request."""
-import os
+from pipeline.campus_pulse import unified_planning
 import time
 from contextlib import contextmanager
 from contextvars import ContextVar
@@ -32,7 +32,7 @@ def budget_context(context):
 def chat_call_limit():
     # Legacy routing runs separate guards and classifiers during the rollout.
     # Public turns normally use two attempts. The third permits provider failover.
-    return 3 if os.getenv("AURA_UNIFIED_PLANNER", "false").lower() == "true" else 12
+    return 3 if unified_planning() else 12
 
 
 @contextmanager

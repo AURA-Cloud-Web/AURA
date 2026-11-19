@@ -75,7 +75,7 @@ class ResponseCache:
             logger.warning("Response cache lookup unavailable (%s)", type(e).__name__)
             return None
 
-    def set(self, query: str, payload: dict, *, scope=None) -> None:
+    def set(self, query: str, payload: dict, *, scope=None, ttl_seconds=None) -> None:
         if not self._r:
             return
         # Only grounded answers are shared across guests: an answer that cites
@@ -84,7 +84,7 @@ class ResponseCache:
             return
         try:
             key = self._key(query, scope)
-            self._r.set(key, json.dumps(payload), ex=self._ttl_seconds)
+            self._r.set(key, json.dumps(payload), ex=ttl_seconds or self._ttl_seconds)
         except Exception as e:
             logger.warning("Response cache write unavailable (%s)", type(e).__name__)
 

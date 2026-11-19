@@ -1,6 +1,7 @@
 from __future__ import annotations
 import logging
 import os
+from pipeline.campus_pulse import unified_planning
 import re
 # pyrefly: ignore [missing-import]
 from dotenv import load_dotenv
@@ -762,7 +763,7 @@ class AnswerGenerator:
             effective_system_prompt = SYSTEM_PROMPT
             if system_addendum:
                 effective_system_prompt = SYSTEM_PROMPT + system_addendum
-            if os.getenv("AURA_UNIFIED_PLANNER", "false").lower() == "true":
+            if unified_planning():
                 effective_system_prompt += ENTITY_SCOPE_ADDENDUM
             if is_multi:
                 effective_system_prompt += MULTI_QUESTION_ADDENDUM

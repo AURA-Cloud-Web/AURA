@@ -242,11 +242,21 @@ class QuotaReservation:
     buckets: dict[str, int]
     member: str = field(default_factory=lambda: uuid.uuid4().hex)
     pending: bool = False
+    exempt_limit: Optional[int] = None
 
     def reserve(self):
         remaining = _store.reserve(self.buckets, self.member)
         self.pending = True
+        if self.exempt_limit is not None:
+            return _store.remaining(self.key, self.exempt_limit)
         return remaining.get(self.key)
+
+    def waive_identity(self):
+        if self.key in self.buckets:
+            self.exempt_limit = self.buckets[self.key]
+            if self.pending:
+                _store.refund({self.key: self.exempt_limit}, self.member)
+            self.buckets.pop(self.key)
 
     def refund(self):
         if self.pending:
@@ -256,7 +266,7 @@ class QuotaReservation:
     def finish(self, success):
         if not success:
             self.refund()
-        limit = self.buckets.get(self.key)
+        limit = self.buckets.get(self.key, self.exempt_limit)
         remaining = _store.remaining(self.key, limit) if limit is not None else None
         self.pending = False
         return remaining

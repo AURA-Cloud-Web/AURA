@@ -1,0 +1,22 @@
+"""Feature gate and anonymous student identity for Campus Pulse."""
+import hashlib
+import hmac
+import os
+import re
+
+
+def enabled():
+    return os.getenv("AURA_CAMPUS_PULSE_ENABLED", "false").strip().lower() == "true"
+
+
+def author(identity):
+    email = (getattr(identity, "email", "") or "").strip().lower()
+    secret = os.getenv("INTERNAL_RESOLVE_SECRET")
+    if (getattr(identity, "role", None) != "student" or not secret
+            or not re.fullmatch(r"[^@\s]+@(?:dau|daiict)\.ac\.in", email)):
+        return None
+    return hmac.new(secret.encode(), email.encode(), hashlib.sha256).hexdigest()
+
+
+def unified_planning():
+    return enabled() or os.getenv("AURA_UNIFIED_PLANNER", "false").lower() == "true"

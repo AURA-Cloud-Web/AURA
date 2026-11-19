@@ -1,0 +1,103 @@
+"""Seed the Campus Pulse lookup catalogue. Run with PYTHONPATH=server:server/rag."""
+import json
+import re
+from pathlib import Path
+
+from db.connection import get_conn
+from pipeline.campus_pulse.entities import normalize
+from pipeline.retrieval.artifacts import artifact_dir, require_bundle
+
+DATA = Path(__file__).resolve().parents[3] / "data"
+COURSE = r"[A-Z]{2,4}\s?\d{3,4}[A-Z]?"
+
+
+def faculty_aliases(display):
+    name = normalize(re.split(r"[<(\[]|\S+@\S+", display)[0])
+    name = name.removeprefix("dr ").removeprefix("prof ")
+    if not re.fullmatch(r"[^\W\d_]+(?: [^\W\d_]+){1,4}", name) or name in {"not specified", "not stated"}:
+        return []
+    first = name.split()[0]
+    return [name, "professor " + name, first + " sir", first + " ma am"]
+
+
+def catalogue(data=DATA, index_path=None):
+    entries = {}
+
+    def add(category, slug, title, aliases=(), code=None):
+        row = entries.setdefault(f"{category}:{slug}", [category, code, title, set()])
+        row[3].update(normalize(a) for a in (title, code or "", *aliases) if a)
+
+    for path in sorted((data / "academics/course policies").rglob("*.md")):
+        content = path.read_text()
+        match = re.search(r'^course_code:\s*["\']?(' + COURSE + r')\b', content, re.M)
+        if not match:
+            continue
+        code = match[1].replace(" ", "")
+        title = re.search(r"^#\s+" + COURSE + r"\s*[:–—-]\s*(.+)", content, re.M)
+        name = title[1].strip() if title else code
+        instructor = re.search(r"\|\s*\*\*Instructor(?:\(s\)|s)?\*\*\s*\|([^|\n]+)", content, re.I)
+        aliases = re.split(r",|;|\s+and\s+", instructor[1]) if instructor else []
+        aliases = [alias for display in aliases for alias in faculty_aliases(display)]
+        add("course", code, name, aliases, code)
+    for path in sorted((data / "academics/timetable").glob("*.md")):
+        for line in path.read_text().splitlines():
+            cells = [cell.strip() for cell in line.strip("|").split("|")]
+            if len(cells) != 5 or not re.fullmatch(r"Monday|Tuesday|Wednesday|Thursday|Friday|Saturday", cells[0]):
+                continue
+            match = re.fullmatch(rf"({COURSE})(?:\s*\(.*?\))?(?:\s*[—–-]\s*(.+))?", cells[2])
+            if not match:
+                continue
+            code = match[1].replace(" ", "")
+            name = match[2] or code
+            faculty = re.fullmatch(r"([A-Za-z][A-Za-z .'-]{4,})\s+\(\w+\)", cells[3])
+            add("course", code, name, faculty_aliases(faculty[1]) if faculty else [], code)
+            if entries["course:" + code][2] == code:
+                entries["course:" + code][2] = name
+
+    food = (data / "infrastructure/food_court_v2.md").read_text()
+    for title in re.findall(r"^\| (Food Court \d+|Amul Outlet) \|", food, re.M):
+        add("food", normalize(title).replace(" ", "-"), title)
+    add("food", "canteen", "Campus canteen", ["canteen", "cafeteria", "mess"])
+    add("food", "night-canteen", "Night canteen")
+    halls = (data / "infrastructure/halls_of_residence_v2.md").read_text()
+    for listing in re.findall(r"\d+ wings: ([^|(~]+)", halls):
+        span = re.search(r"([A-Z]) to ([A-Z])", listing)
+        letters = ([chr(i) for i in range(ord(span[1]), ord(span[2]) + 1)] if span
+                   else re.findall(r"\b[A-Z]\b", listing))
+        for letter in letters:
+            add("hostel", "wing-" + letter.lower(), "Wing " + letter, ["Hall " + letter, "Hostel " + letter])
+    # Only associate a faculty alias from the ingestion index when the same
+    # chunk identifies exactly one course and that course is in the catalogue.
+    if index_path and index_path.is_file():
+        index = json.loads(index_path.read_text())
+        by_chunk = {}
+        for code, chunks in index.get("course_code", {}).items():
+            for chunk in chunks:
+                by_chunk.setdefault(chunk, set()).add(code)
+        for name, chunks in index.get("faculty_name", {}).items():
+            for chunk in chunks:
+                codes = by_chunk.get(chunk, set())
+                if len(codes) == 1:
+                    row = entries.get("course:" + next(iter(codes)))
+                    if row:
+                        row[3].update(faculty_aliases(name))
+    add("tip", "campus", "Campus tips", ["campus", "campus tip"])
+    return entries
+
+
+def seed():
+    index = artifact_dir() / "entity_index.json"
+    if index.exists():
+        require_bundle()
+    entries = catalogue(index_path=index)
+    with get_conn() as conn, conn.cursor() as cur:
+        for entity_id, (category, code, title, aliases) in entries.items():
+            cur.execute("""INSERT INTO campus_entities(entity_id,category,code,title,aliases)
+                           VALUES (%s,%s,%s,%s,%s) ON CONFLICT(entity_id) DO UPDATE
+                           SET code=excluded.code,title=excluded.title,aliases=excluded.aliases""",
+                        (entity_id, category, code, title, sorted(aliases)))
+    return len(entries)
+
+
+if __name__ == "__main__":
+    print(f"Seeded {seed()} Campus Pulse entities.")

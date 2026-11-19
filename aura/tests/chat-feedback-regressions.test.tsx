@@ -1,4 +1,4 @@
-import { act, render, renderHook, screen, waitFor } from "@testing-library/react"
+import { act, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { useSession } from "next-auth/react"
 
@@ -253,5 +253,22 @@ describe("faculty chat presentation", () => {
 
     expect(screen.getByText("Faculty")).toBeInTheDocument()
     expect(screen.queryByText("Information & Communication Technology")).not.toBeInTheDocument()
+  })
+})
+
+describe("Campus Pulse contribution quota", () => {
+  it("lets a signed-in student submit feedback at zero free questions when Pulse is enabled", () => {
+    mockSession("student")
+    const onSend = vi.fn()
+    const props = {
+      inputText: "Post an IT314 review: 4/5",
+      setInputText: vi.fn(), loading: false, isRecording: false, isTranscribing: false,
+      onSend, onMicClick: vi.fn(), remainingQuota: 0,
+    }
+    const { rerender } = render(<Composer {...props} />)
+    expect(screen.queryByLabelText("Message AURA")).toBeNull()
+    rerender(<Composer {...props} campusPulseEnabled />)
+    fireEvent.keyDown(screen.getByLabelText("Message AURA"), { key: "Enter" })
+    expect(onSend).toHaveBeenCalledWith(props.inputText)
   })
 })
