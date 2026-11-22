@@ -15,6 +15,7 @@ from pydantic import BaseModel, Field
 
 from api.auth import Identity, require_identity
 from pipeline.inference_router import InferenceRouter
+from pipeline.campus_pulse import enabled as pulse_enabled
 from pipeline.rate_limiter import daily_limit, peek_remaining
 from pipeline.user_llm_keys import (
     PROVIDERS,
@@ -85,6 +86,7 @@ def _quota(identity: Identity) -> dict | None:
             "ownKey": has_own_key,
             # Both tiers, so the UI can say "add a key to go from 3 to 20" from the
             # server's own numbers instead of hard-coding them.
+            **({"campusPulse": True} if pulse_enabled() and identity.role == "student" else {}),
             "limits": {
                 "noKey": daily_limit(identity.role, False),
                 "ownKey": daily_limit(identity.role, True),

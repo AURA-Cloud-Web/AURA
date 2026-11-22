@@ -124,6 +124,7 @@ export function ChatShell() {
       onStop={chat.stopGeneration}
       remainingQuota={chat.remainingQuota}
       quotaHasOwnKey={chat.quotaHasOwnKey}
+      campusPulseEnabled={chat.campusPulseEnabled}
       variant={hasMessages ? "docked" : "centered"}
     />
   )

@@ -105,6 +105,9 @@ class RequestContext:
     effective_role: str
     academic_scope: Optional[AcademicScope]
     tracking_flags: dict = field(default_factory=dict)
+    pulse_thread: Optional[str] = None
+    pulse_draft_id: Optional[str] = None
+    pulse_write_only: bool = False
 
 
 def _sync_scope_snapshot(erp_id: str) -> None:

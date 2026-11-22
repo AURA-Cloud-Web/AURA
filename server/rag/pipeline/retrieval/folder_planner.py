@@ -1,6 +1,8 @@
 """Schema validation and prompt for the single utility planning call."""
 import json
 
+from pipeline.campus_pulse import enabled as pulse_enabled
+
 FOLDERS = {
     'academics': 'Programmes, curricula, courses, credits and academic rules',
     'achievements': 'University and student awards and achievements',
@@ -43,8 +45,23 @@ If a follow-up's subject cannot be resolved, return an empty sub_queries list.
 Folders:\n''' + json.dumps(FOLDERS)
 
 
+PULSE_INTENTS = {"pulse_query", "hybrid_rag_pulse", "pulse_contribute"}
+PULSE_PROMPT = """
+Campus Pulse adds three intents. Use pulse_query for student experience, food recommendations or
+active hostel issues; hybrid_rag_pulse for official information plus peer experience (put the
+official questions in sub_queries); pulse_contribute only for sharing one's own feedback or
+reporting, confirming or resolving an issue. Keep questions about official rules in public_rag.
+For these three intents include rewritten_query (the entire self-contained request, including the peer part) and pulse_filter: category (course,food,hostel,tip), lookup_terms
+(up to four exact course codes, titles, instructor names, venues or wing names; empty for a
+category-wide read), contribution_action (new_review,new_issue,confirm_issue,resolve_issue
+or null for reads). Optional search: dish name for food, or for hostel one of wifi,water,
+electricity,hygiene,washing_machine,other. Keep search terms out of lookup_terms. Resolve
+follow-ups from history. Preserve private/timetable routing for questions about personal records.
+"""
+
+
 def validate_plan(raw):
-    if not isinstance(raw, dict) or raw.get('intent') not in {'public_rag', 'timetable', 'personal', 'greeting'}:
+    if not isinstance(raw, dict) or raw.get('intent') not in ({'public_rag', 'timetable', 'personal', 'greeting'} | (PULSE_INTENTS if pulse_enabled() else set())):
         raise ValueError('Invalid routing intent')
     if raw.get('safety') not in {'safe', 'unsafe', 'off_topic', 'wellness'}:
         raise ValueError('Missing safety decision')
@@ -65,4 +82,31 @@ def validate_plan(raw):
             raise ValueError('Invalid entities')
         entities = {k: v for k, v in entities.items() if k in {'faculty_name', 'program_name', 'course_code', 'event_name'} and isinstance(v, str) and len(v) <= 200}
         normalized.append({'query': q.strip(), 'folders': list(dict.fromkeys(folders)), 'entities': entities})
-    return {'intent': raw['intent'], 'safety': raw['safety'], 'sub_queries': normalized}
+    plan = {'intent': raw['intent'], 'safety': raw['safety'], 'sub_queries': normalized}
+    if raw['intent'] in PULSE_INTENTS:
+        rewritten = raw.get("rewritten_query")
+        if rewritten is not None:
+            if not isinstance(rewritten, str) or not 1 <= len(rewritten.strip()) <= 2000:
+                raise ValueError("Invalid rewritten Campus Pulse question")
+            plan["rewritten_query"] = rewritten.strip()
+        fields = raw.get("pulse_filter")
+        if not isinstance(fields, dict) or fields.get("category") not in {"course", "food", "hostel", "tip"}:
+            raise ValueError("Invalid Campus Pulse category")
+        terms = fields.get("lookup_terms")
+        if not isinstance(terms, list) or len(terms) > 4 or any(not isinstance(t, str) or not 1 <= len(t) <= 100 for t in terms):
+            raise ValueError("Invalid Campus Pulse subjects")
+        action, category = fields.get("contribution_action"), fields["category"]
+        if raw["intent"] == "pulse_contribute":
+            allowed = {"new_issue", "confirm_issue", "resolve_issue"} if category == "hostel" else {"new_review"}
+            if action not in allowed:
+                raise ValueError("Invalid contribution action")
+        search = fields.get("search") or ""
+        if not isinstance(search, str) or len(search) > 70:
+            raise ValueError("Invalid search text")
+        if category == "hostel" and search not in {"", "wifi", "water", "electricity", "hygiene", "washing_machine", "other"}:
+            raise ValueError("Unknown issue type")
+        if raw["intent"] == "hybrid_rag_pulse" and not normalized:
+            raise ValueError("Missing official document question")
+        plan["pulse_filter"] = {"category": category, "lookup_terms": terms, "contribution_action": action,
+                                "search": search if category in {"food", "hostel"} else ""}
+    return plan

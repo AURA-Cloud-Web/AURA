@@ -1,4 +1,5 @@
 import os
+from pipeline.campus_pulse import unified_planning
 import math
 import re
 import time
@@ -134,7 +135,7 @@ class Reranker:
         self.H3_BOOST = 0.15
         # Prefer remote RERANKER_SERVICE_URL; only load the local cross-encoder
         # eagerly when no remote is configured (lazy fallback still happens in rerank).
-        if (os.getenv("AURA_UNIFIED_PLANNER", "false").lower() != "true"
+        if (not unified_planning()
                 and not RERANKER_OFF
                 and os.getenv("RERANKER_MODE", "").strip().lower() != "pinecone"
                 and not (os.getenv("RERANKER_SERVICE_URL") or "").strip()):

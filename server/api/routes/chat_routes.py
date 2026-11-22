@@ -28,6 +28,8 @@ from pipeline.memory.conversation_memory import get_conversation_memory, _trunca
 from pipeline.memory.user_memory import get_user_memory_store
 from pipeline.memory.history_hygiene import is_failed_reply, is_unverified_reply
 from pipeline.memory.response_cache import get_response_cache
+from pipeline.campus_pulse import nodes as pulse
+from pipeline.campus_pulse.retriever import ttl as pulse_cache_ttl
 from pipeline.memory.cache_scope import shared_cache_scope
 from pipeline.query_diagnostics import QueryDiagnostics, collect_diagnostics
 from pipeline.llm_context import UserLLMKeys, bind_user_keys, reset_user_keys
@@ -170,7 +172,38 @@ def _resolve_request(body: ChatRequest, identity: Identity, req: Request):
             effective_role=effective_role,
             academic_scope=None,
         )
+    try:
+        request_context = pulse.request_context(request_context, body.question, body.threadId)
+    except Exception as exc:
+        raise HTTPException(503, "Campus Pulse could not check your pending draft. Please retry.") from exc
     return history, display_profile, request_context, quota_key, quota_limit, user_keys
+
+
+async def _prepare_request(body, identity, req, deadline):
+    def resolve():
+        resolved = _resolve_request(body, identity, req)
+        scope = shared_cache_scope(body, identity, resolved[2])
+        return resolved, scope
+
+    try:
+        return await asyncio.wait_for(run_in_threadpool(resolve), max(0, deadline - time.monotonic()))
+    except asyncio.TimeoutError as exc:
+        raise HTTPException(504, "AURA reached its time limit. Please try again.") from exc
+
+
+def _cache_write_options(options, result):
+    if category := result.get("pulse_category"):
+        return {**options, "ttl_seconds": pulse_cache_ttl(category)}
+    return options
+
+
+def _chat_reservation(key, identity, user_keys, ctx):
+    reservation = question_reservation(key, identity.role, bool(user_keys))
+    if ctx and (ctx.pulse_draft_id or (ctx.pulse_write_only and not user_keys)):
+        reservation.waive_identity()
+        if ctx.pulse_draft_id:
+            reservation.buckets.clear()
+    return reservation
 
 
 def _reserve_question(reservation, identity, has_own_key):
@@ -299,11 +332,10 @@ async def chat(
 ):
     deadline = time.monotonic() + CHAT_DEADLINE_SECONDS
     t0 = time.time()
-    history, display_profile, request_context, quota_key, quota_limit, user_keys = await run_in_threadpool(
-        _resolve_request, body, identity, req)
+    resolved, cache_scope = await _prepare_request(body, identity, req, deadline)
+    history, display_profile, request_context, quota_key, quota_limit, user_keys = resolved
 
     diagnostics = QueryDiagnostics()
-    cache_scope = shared_cache_scope(body, identity, request_context)
     cache_options = {"scope": cache_scope} if cache_scope else {}
     is_shared_public = cache_scope is not None
     if is_shared_public:
@@ -330,7 +362,7 @@ async def chat(
             )
             return cached
 
-    reservation = question_reservation(quota_key, identity.role, bool(user_keys))
+    reservation = _chat_reservation(quota_key, identity, user_keys, request_context)
     cancelled = Event()
     try:
         worker, _ = await _start_worker(
@@ -346,6 +378,8 @@ async def chat(
                 raise asyncio.TimeoutError
             await asyncio.wait((worker,), timeout=wait_time)
         result = await asyncio.wait_for(asyncio.shield(worker), max(0, deadline - time.monotonic()))
+        if not user_keys and identity.role == "student" and result.get("pulse_contribution"):
+            reservation.waive_identity()
         remaining = reservation.finish(_successful_answer(result, identity.role))
     except asyncio.TimeoutError:
         record_query_trace_async(
@@ -402,16 +436,16 @@ async def chat(
             sources_fetched=result.get("sources") or [],
             answer_preview=result.get("answer"),
             latency_total_ms=total_ms,
-            is_personal_data=bool(result.get("is_personal_data")),
+            is_personal_data=bool(result.get("is_personal_data") or getattr(request_context, "pulse_write_only", False)),
             diagnostics=diagnostics.snapshot(),
         )
         if is_shared_public and _successful_answer(result, identity.role) and not result.get("is_personal_data"):
             ans = result["answer"]
-            if not _is_cacheable_error_answer(ans):
+            if not result.get("pulse_cache_skip") and not _is_cacheable_error_answer(ans):
                 cache.set(body.question, {
                     "answer": ans,
                     "sources": result.get("sources") or []
-                }, **cache_options)
+                }, **_cache_write_options(cache_options, result))
         notice = _key_notice(user_keys)
         if notice and isinstance(result.get("answer"), str):
             result["answer"] += notice
@@ -537,11 +571,10 @@ async def chat_stream(
     # proxy route can pipe the body through untouched. Quota and auth errors
     # are raised before streaming starts and reach the client as real HTTP
     # status codes.
-    history, display_profile, request_context, quota_key, quota_limit, user_keys = await run_in_threadpool(
-        _resolve_request, body, identity, req)
+    resolved, cache_scope = await _prepare_request(body, identity, req, deadline)
+    history, display_profile, request_context, quota_key, quota_limit, user_keys = resolved
 
     diagnostics = QueryDiagnostics()
-    cache_scope = shared_cache_scope(body, identity, request_context)
     cache_options = {"scope": cache_scope} if cache_scope else {}
     is_shared_public = cache_scope is not None
     if is_shared_public:
@@ -585,7 +618,7 @@ async def chat_stream(
                 headers=headers,
             )
 
-    reservation = question_reservation(quota_key, identity.role, bool(user_keys))
+    reservation = _chat_reservation(quota_key, identity, user_keys, request_context)
     loop = asyncio.get_running_loop()
     events: asyncio.Queue = asyncio.Queue()
     cancelled = Event()
@@ -621,6 +654,8 @@ async def chat_stream(
             )
             # The answer has already streamed, so a disconnect from here on
             # still uses the question.
+            outcome["free_contribution"] = (not user_keys and identity.role == "student" and
+                                            isinstance(result, dict) and result.get("pulse_contribution"))
             outcome["successful"] = _successful_answer(result, identity.role)
             check_client_connected()
             _capture_success(user_memory_store, identity_dict, body, mem_result, result)
@@ -730,6 +765,8 @@ async def chat_stream(
                 result, mem_result = payload if payload else ({}, None)
                 result = dict(result) if isinstance(result, dict) else {"answer": str(result)}
                 successful = _successful_answer(result, identity.role)
+                if outcome.get("free_contribution"):
+                    reservation.waive_identity()
                 final_remaining = reservation.finish(successful)
                 answer = result.get("answer", "")
                 if not streamed_any and answer:
@@ -786,11 +823,11 @@ async def chat_stream(
                 yield _sse({"type": "quota", "remaining": final_remaining, "limit": quota_limit, "ownKey": bool(user_keys)})
 
                 if is_shared_public and successful and not result.get("is_personal_data"):
-                    if not _is_cacheable_error_answer(answer):
+                    if not result.get("pulse_cache_skip") and not _is_cacheable_error_answer(answer):
                         get_response_cache().set(body.question, {
                             "answer": answer,
                             "sources": citations
-                        }, **cache_options)
+                        }, **_cache_write_options(cache_options, result))
 
                 # Record query trace telemetry for streaming success/early-exit
                 status, stage, reason = classify_query_outcome(result=result, user_role=identity.role)
@@ -806,7 +843,7 @@ async def chat_stream(
                     sources_fetched=result.get("sources") or citations or [],
                     answer_preview=answer,
                     latency_total_ms=int((time.time() - t0) * 1000),
-                    is_personal_data=bool(result.get("is_personal_data")),
+                    is_personal_data=bool(result.get("is_personal_data") or getattr(request_context, "pulse_write_only", False)),
                     diagnostics=diagnostics.snapshot(),
                 )
 
@@ -818,6 +855,8 @@ async def chat_stream(
     def cancel_worker():
         cancelled.set()
         if outcome.get("successful") and reservation.pending:
+            if outcome.get("free_contribution"):
+                reservation.waive_identity()
             reservation.finish(True)
         else:
             reservation.refund()

@@ -332,6 +332,17 @@ async def get_document(
     # both by stripping a leading "data/" segment before resolving.
     normalised = doc_path[len("data/"):] if doc_path.startswith("data/") else doc_path
 
+    if normalised.startswith("campus_pulse/"):
+        from pipeline.campus_pulse import enabled
+        from pipeline.campus_pulse.retriever import source_document
+        if not enabled() or not normalised.endswith(".md"):
+            raise HTTPException(404, "Document not found")
+        try:
+            content = await run_in_threadpool(source_document, normalised, identity.role == "student")
+        except ValueError:
+            raise HTTPException(404, "Document not found")
+        return {"path": normalised, "content": content, "total_lines": content.count("\n") + 1}
+
     candidate = (DATA_ROOT / normalised).resolve()
 
     # Path-traversal guard: the resolved path must stay inside DATA_ROOT.

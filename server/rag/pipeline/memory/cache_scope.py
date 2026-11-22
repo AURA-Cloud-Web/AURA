@@ -21,8 +21,18 @@ def shared_cache_scope(body: ChatRequest, identity: Identity,
     if ((request_context is not None and request_context.tracking_flags)
             or os.getenv("AURA_INJECT_USER_MEMORY", "false").strip().lower() == "true"):
         return None
+    from pipeline.campus_pulse import enabled
+    freshness = {}
+    if enabled():
+        if request_context and (request_context.pulse_write_only or request_context.pulse_draft_id):
+            return None
+        from pipeline.campus_pulse.retriever import versions
+        try:
+            freshness["campus_pulse"] = versions()
+        except Exception:
+            return None
     if identity.role == "guest":
-        return {}
+        return freshness
     if not quality_guards_enabled() or request_context is None:
         return None
     if re.search(r"\b(my|me|mine|i|our|we|save|add|update|delete|remove|sync|schedule|create|change|set|remember)\b", body.question, re.I):
@@ -33,5 +43,5 @@ def shared_cache_scope(body: ChatRequest, identity: Identity,
     academic = asdict(scope) if scope is not None else None
     if academic is not None:
         academic.pop("erp_id", None)
-    return {"roles": sorted(get_allowed_roles(request_context.effective_role)),
+    return {**freshness, "roles": sorted(get_allowed_roles(request_context.effective_role)),
             "department": identity.dept, "academic_scope": academic}

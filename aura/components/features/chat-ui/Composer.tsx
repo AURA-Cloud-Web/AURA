@@ -21,6 +21,7 @@ interface ComposerProps {
   remainingQuota?: number | null
   /** True when the daily limit reached is already the higher own-API-key tier. */
   quotaHasOwnKey?: boolean
+  campusPulseEnabled?: boolean
   /** "docked" pins to the bottom with a fade; "centered" sits inline in the welcome view. */
   variant?: "docked" | "centered"
 }
@@ -46,6 +47,7 @@ export function Composer({
   onStop,
   remainingQuota = null,
   quotaHasOwnKey = false,
+  campusPulseEnabled = false,
   variant = "docked",
 }: ComposerProps) {
   const [showMic, setShowMic] = useState(false)
@@ -61,7 +63,9 @@ export function Composer({
   // remainingQuota is null only while it is still unknown - or for a role the
   // server has exempted - and in that case sending is never blocked here.
   const quotaExhausted = remainingQuota === 0
-  const canSend = inputText.trim().length > 0 && !loading && !isRecording && (!quotaExhausted || isGuest)
+  const pulseStudent = session?.user?.role === "student" && campusPulseEnabled && !quotaHasOwnKey
+  const showInput = !quotaExhausted || isGuest || pulseStudent
+  const canSend = inputText.trim().length > 0 && !loading && !isRecording && showInput
   const nearLimit = inputText.length >= MAX_CHARS * 0.9
   const atLimit = inputText.length >= MAX_CHARS
   const role = (session?.user?.role as string) || ""
@@ -110,6 +114,7 @@ export function Composer({
             <p className="mb-3.5 text-sm text-neutral-400">
               {isGuest
                 ? "You've used today's free questions. Cached public answers are still available."
+                : pulseStudent ? "You’ve used today’s questions. You can still post and confirm Campus Pulse feedback."
                 : "You've reached today's question limit."}
             </p>
             {isGuest ? (
@@ -131,7 +136,7 @@ export function Composer({
             )}
           </div>
         ) : null}
-        {!quotaExhausted || isGuest ? (
+        {showInput ? (
           <div
             className={cn(
               "composer-thinking-wrap",
