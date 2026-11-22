@@ -84,7 +84,8 @@ def main(output):
         run(os.environ["AUTH_DB_URL"])
         sample("migrated")
 
-        from api.api import DATA_ROOT, app, get_aura
+        from api.api import DATA_ROOT, app
+        from api.deps import get_aura
         from api.auth import INTERNAL_JWT_AUDIENCE, INTERNAL_JWT_ISSUER
         from fastapi.testclient import TestClient
         import jwt
