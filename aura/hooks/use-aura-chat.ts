@@ -358,6 +358,7 @@ export function useAuraChat() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [activeCitations, setActiveCitations] = useState<Citation[]>([])
   const [studentProfile, setStudentProfile] = useState<StudentProfile>(DEFAULT_PROFILE)
+  const [campusPulseEnabled, setCampusPulseEnabled] = useState(false)
   const [remainingQuota, setRemainingQuotaState] = useState<number | null>(null)
   // Whether today's limit is the higher "own API key" tier (server-reported).
   const [quotaHasOwnKey, setQuotaHasOwnKey] = useState(false)
@@ -384,17 +385,19 @@ export function useAuraChat() {
     if (session?.user && session.user.role !== "guest") {
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setRemainingQuotaState(null)
+      setCampusPulseEnabled(false)
       let cancelled = false
       void (async () => {
         try {
           const res = await fetch("/api/settings/llm-keys", { cache: "no-store" })
           if (!res.ok) return
           const data = (await res.json()) as {
-            quota?: { remaining: number | null; ownKey: boolean } | null
+            quota?: { remaining: number | null; ownKey: boolean; campusPulse?: boolean } | null
           }
           if (cancelled || !data.quota) return
           setRemainingQuotaState(data.quota.remaining)
           setQuotaHasOwnKey(Boolean(data.quota.ownKey))
+          setCampusPulseEnabled(Boolean(data.quota.campusPulse))
         } catch {
           // Non-fatal: the counter appears after the first answer instead.
         }
@@ -1409,6 +1412,7 @@ export function useAuraChat() {
     activeCitations: hasHydrated ? activeCitations : [],
     remainingQuota,
     quotaHasOwnKey,
+    campusPulseEnabled,
     threads: hasHydrated ? threadSummaries : [],
     activeThreadIsContinuation,
     activeThreadId: hasHydrated ? activeThreadId : null,

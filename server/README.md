@@ -56,3 +56,18 @@ pytest pipeline/tests
 ```
 
 See [rag/README.md](rag/README.md) for RAG-specific notes. Database schema overview: [docs/database_schema.md](docs/database_schema.md).
+
+## Campus Pulse
+
+Campus Pulse is an opt-in chat feature for course reviews, dining feedback, hostel reports and campus tips. Students can draft feedback and reply with `confirm` or `discard` in the same thread within five minutes. Guests see counts and averages. Signed-in students can also read moderated review excerpts. Official documents and peer feedback have separate citations.
+
+From the repository root, use the existing migration account for migrations and the application connection for the seed. Re-running the seed refreshes entity aliases from the corpus.
+
+```bash
+python server/db/migrate.py
+PYTHONPATH=server:server/rag python server/db/seeds/seed_campus_entities.py
+```
+
+Both commands use `AUTH_DB_URL`. Configure `REDIS_URL` and a stable `INTERNAL_RESOLVE_SECRET`, then enable `AURA_CAMPUS_PULSE_ENABLED=true` on the backend and restart it. Hybrid questions also use the existing retrieval bundle and configured inference providers. Start with “Post an IT314 review: the labs helped with the project, 4/5.” A draft expires automatically. Publishing a second review for the same subject in the same term updates the first one.
+
+The Campus Pulse tests stub model responses. Set `PULSE_TEST_POSTGRES_URL` and `PULSE_TEST_REDIS_URL` to disposable test services to exercise real publication, locking and caching. The database test uses its own schema and expects the existing `aura_app` role.

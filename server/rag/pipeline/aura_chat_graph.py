@@ -63,6 +63,8 @@ from access_control import AccessControlGate, AccessDecision, resolve_effective_
 from audit_log import AuditLog
 from personal_query_classifier import PersonalQueryClassifier
 
+from pipeline.campus_pulse import enabled as pulse_enabled, unified_planning
+from pipeline.campus_pulse import nodes as pulse
 from pipeline.model_call_budget import check_client_connected
 from pipeline.google_calendar import CALENDAR_UNAVAILABLE, calendar_sync_enabled
 from pipeline.aura_chat import (
@@ -322,12 +324,26 @@ class AuraChatGraph:
         add_stage("generate", self._n_generate)
 
         add_stage("plan_turn", self._n_plan_turn)
-        graph.set_entry_point("greeting_check")
-        unified = os.getenv("AURA_UNIFIED_PLANNER", "false").lower() == "true"
+        if pulse_enabled():
+            add_stage("pulse_confirm", pulse.confirm)
+            add_stage("pulse_contribute", lambda state: pulse.contribute(state, self.pipeline.planner.model))
+            add_stage("pulse_read", lambda state: pulse.read(state, self.pipeline))
+            graph.set_entry_point("pulse_confirm")
+            graph.add_conditional_edges("pulse_confirm", lambda s: END if s.get("result") else "greeting_check")
+            graph.add_edge("pulse_contribute", END)
+            graph.add_conditional_edges("pulse_read", lambda s: END if s.get("result") else "generate")
+        else:
+            graph.set_entry_point("greeting_check")
+        unified = unified_planning()
         def after_plan(state):
             if state.get("result") is not None:
                 return END
-            return "public_rag" if state.get("folder_plan", {}).get("intent") == "public_rag" else "safety_guardrail"
+            intent = state.get("folder_plan", {}).get("intent")
+            if intent == "pulse_contribute":
+                return intent
+            if intent in {"pulse_query", "hybrid_rag_pulse"}:
+                return "pulse_read"
+            return "public_rag" if intent == "public_rag" else "safety_guardrail"
         graph.add_conditional_edges("plan_turn", after_plan)
 
         # Every node whose logic can short-circuit checks state["result"];
@@ -385,12 +401,20 @@ class AuraChatGraph:
                     "sources": [], "status": "failed", "failure_stage": "planning",
                 }
                 return state
+        ctx = state.get("request_context")
+        write_only = bool(ctx and getattr(ctx, "pulse_write_only", False))
         safety = plan["safety"]
         if safety != "safe":
             answer = (self.wellness.get_response() if safety == "wellness" else OFF_TOPIC_RESPONSE if safety == "off_topic"
                       else "I cannot fulfill requests that violate safety, privacy or security boundaries.")
             state["result"] = {"answer": answer, "sources": [], "is_guardrail": True, "status": "flagged"}
             return state
+        if pulse_enabled() and plan["intent"] in {"pulse_contribute", "pulse_query", "hybrid_rag_pulse"}:
+            if not write_only or plan["intent"] == "pulse_contribute":
+                state["folder_plan"] = plan
+                return state
+        if write_only:
+            return pulse.private(state, "Please include the course, venue or hostel wing with the feedback to publish.")
         if plan["intent"] != "public_rag" or self._has_personal_action_signal(state["query"], state.get("history") or []):
             allow_tool_workflow()
             return state
@@ -1466,7 +1490,8 @@ class AuraChatGraph:
                 plan=retrieval_result.get("plan") if has_rag else None,
                 history=state.get("history") or [],
                 profile=state.get("display_profile"),
-                system_addendum=PERSONAL_DATA_SYSTEM_ADDENDUM if is_personal else None,
+                system_addendum=(PERSONAL_DATA_SYSTEM_ADDENDUM if is_personal else
+                                 pulse.GROUNDING if state.get("folder_plan", {}).get("pulse_filter") else None),
                 on_delta=on_delta,
                 on_profile_update=state.get("on_profile_update"),
                 profile_erp_id=state.get("identity").erp_id if state.get("identity") else None,
@@ -1505,6 +1530,8 @@ class AuraChatGraph:
                 "failure_reason": "SOFT_FAILURE_ANSWER" if is_soft_fail else None,
             },
         )
+        if filters := state.get("folder_plan", {}).get("pulse_filter"):
+            state["result"]["pulse_category"] = filters["category"]
         return state
 
     # ── Helpers (ported unchanged from AuraChat) ────────────────────────

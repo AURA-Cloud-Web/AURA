@@ -9,7 +9,7 @@ export function getCachedDocument(path: string): string | undefined {
 }
 
 export function setCachedDocument(path: string, content: string): void {
-  documentCache.set(path, content)
+  if (!path.startsWith("campus_pulse/")) documentCache.set(path, content)
 }
 
 /** Fetch a document into the cache without touching UI state. Dedupes
@@ -30,13 +30,13 @@ export function prefetchDocumentContent(path: string): Promise<string> {
       return res.json() as Promise<{ content: string }>
     })
     .then((data) => {
-      documentCache.set(path, data.content)
+      setCachedDocument(path, data.content)
       return data.content
     })
     .finally(() => {
       inflight.delete(path)
     })
 
-  inflight.set(path, request)
+  if (!path.startsWith("campus_pulse/")) inflight.set(path, request)
   return request
 }
