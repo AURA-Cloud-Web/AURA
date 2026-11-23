@@ -33,7 +33,8 @@ with patch.object(api, "warm_aura_in_background") as warm, \\
     env = dict(os.environ, ENV="production", PROD_FRONTEND_ORIGIN="https://example.test",
                INTERNAL_JWT_SECRET="test-only-internal", INTERNAL_RESOLVE_SECRET="test-only-resolve",
                REDIS_URL="redis://localhost:1/0", AURA_CALENDAR_SYNC_ENABLED="false",
-               AURA_WARMUP="1", PYTHON_DOTENV_DISABLED="1", PYTHONPATH="server:server/rag")
+               AURA_WARMUP="1", PYTHON_DOTENV_DISABLED="1",
+               PYTHONPATH=os.pathsep.join((str(root / "server"), str(root / "server/rag"))))
     subprocess.run([sys.executable, "-c", code], cwd=root, env=env, check=True, timeout=30)
 
 

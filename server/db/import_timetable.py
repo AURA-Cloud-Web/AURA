@@ -8,8 +8,9 @@ course_type, lab_group.
     python server/db/import_timetable.py timetable.csv --semester "Autumn 2026"
 
 CURRENT_SEMESTER_LABEL supplies the default semester. An exact re-import skips
-existing slots. --replace-cohort explicitly replaces the listed cohorts within
-the selected semester, in one transaction.
+existing slots. --replace-cohort explicitly replaces the listed year, semester,
+section, programme and branch combinations within the selected term, in one
+transaction. Blank programme or branch values match only unlabelled rows.
 """
 import argparse
 import csv
@@ -73,9 +74,11 @@ def import_csv(path: str, replace_cohort: bool = False, semester: str | None = N
     with get_conn() as conn, conn.cursor() as cur:
         cur.execute("LOCK TABLE timetable_master IN SHARE ROW EXCLUSIVE MODE")
         if replace_cohort:
-            for cohort in sorted({slot[:3] for slot in slots}):
+            cohort_indexes = [_COLUMNS.index(name) for name in ("year", "sem", "sec", "program", "branch")]
+            for cohort in {tuple(slot[index] for index in cohort_indexes) for slot in slots}:
                 cur.execute("""
                     DELETE FROM timetable_master WHERE year=%s AND sem=%s AND sec=%s
+                    AND program IS NOT DISTINCT FROM %s AND branch IS NOT DISTINCT FROM %s
                     AND semester_label IS NOT DISTINCT FROM %s
                 """, (*cohort, semester))
         for slot in slots:
