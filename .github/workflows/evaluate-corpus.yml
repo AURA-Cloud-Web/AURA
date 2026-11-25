@@ -208,9 +208,31 @@ jobs:
           def save(snapshot):
               evaluation.save_report(output, {**snapshot, **metadata})
 
+          from collections import defaultdict, deque
+          from threading import Lock
+
+          import launch_pacing
+
+          class GroqModelPacer(launch_pacing.ProviderPacer):
+              def __init__(self):
+                  super().__init__(tokens_per_minute=7500)
+                  self.model_events = defaultdict(deque)
+                  self.model_lock = Lock()
+
+              def before_call(self, kwargs):
+                  tier = (kwargs.get("extra_body") or {}).get("aura_tier")
+                  model = os.environ["GROQ_UTILITY_MODEL" if tier == "utility" else "GROQ_MODEL"]
+                  with self.model_lock:
+                      self.events = self.model_events[model]
+                      return super().before_call(kwargs)
+
+          # live_ask imports the pacer at setup. The application and its request
+          # deadline are unmodified. The two Groq models have separate windows
+          # while each evaluation batch keeps one overall reservation cap.
+          launch_pacing.ProviderPacer = GroqModelPacer
           ask = evaluation.live_ask(os.environ["OWNER_APPROVAL"])
           report = evaluation.run_fixture(
-              fixture, ask, max_turns=3 if smoke else 5, checkpoint=checkpoint,
+              fixture, ask, interval=65, max_turns=3 if smoke else 5, checkpoint=checkpoint,
               signature=evaluation.evaluation_signature(mode), stop_on_rate_limit=True,
               save=save,
           )
