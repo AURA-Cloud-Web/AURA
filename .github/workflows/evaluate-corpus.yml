@@ -15,6 +15,10 @@ on:
         description: Only three single questions once; does not complete the baseline
         type: boolean
         default: false
+      batch_turns:
+        description: Scheduled turns for this dispatch (1 to 5)
+        type: number
+        default: 5
       resume_run_id:
         description: Prior matching baseline batch containing a saved checkpoint
         type: string
@@ -230,9 +234,12 @@ jobs:
           # deadline are unmodified. The two Groq models have separate windows
           # while each evaluation batch keeps one overall reservation cap.
           launch_pacing.ProviderPacer = GroqModelPacer
+          batch_turns = 3 if smoke else int(os.environ["BATCH_TURNS"])
+          if not 1 <= batch_turns <= 5:
+              raise ValueError("A release batch must schedule 1 to 5 turns")
           ask = evaluation.live_ask(os.environ["OWNER_APPROVAL"])
           report = evaluation.run_fixture(
-              fixture, ask, interval=65, max_turns=3 if smoke else 5, checkpoint=checkpoint,
+              fixture, ask, interval=65, max_turns=batch_turns, checkpoint=checkpoint,
               signature=evaluation.evaluation_signature(mode), stop_on_rate_limit=True,
               save=save,
           )
@@ -245,6 +252,7 @@ jobs:
           OWNER_APPROVAL: ${{ inputs.approval }}
           SMOKE_ONLY: ${{ inputs.smoke_only }}
           RESUME_RUN_ID: ${{ inputs.resume_run_id }}
+          BATCH_TURNS: ${{ inputs.batch_turns || 5 }}
           PINECONE_API_KEY: ${{ secrets.PINECONE_API_KEY }}
           PINECONE_INDEX_HOST: ${{ secrets.PINECONE_INDEX_HOST }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
