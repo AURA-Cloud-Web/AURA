@@ -15,6 +15,13 @@ _CHARS_PER_TOKEN = 3.5
 # document; the chunk is skipped and a smaller lower-ranked one may still fit.
 _MIN_USEFUL_CHUNK_TOKENS = 120
 
+# Verified source spans for two already indexed chunks from corpus v1.
+# Match the old range as well as the ID so rebuilt or expanded spans win.
+_CITATION_END_CORRECTIONS = {
+    ("aed4f68e-2490-50ae-a5aa-249319d82b42", 101, 103): 104,
+    ("2cb04585-75fe-5b68-a941-e3c838cdf3cd", 43, 60): 61,
+}
+
 
 class ContextBuilder:
 
@@ -263,6 +270,10 @@ class ContextBuilder:
             relative_path = metadata.get("relative_path")
             start_line_val = metadata.get("start_line", "")
             end_line_val = metadata.get("end_line", "")
+            end_line_val = _CITATION_END_CORRECTIONS.get(
+                (metadata.get("chunk_id") or chunk.get("id"), start_line_val, end_line_val),
+                end_line_val,
+            )
 
             document = self._render_doc(doc_id, metadata, chunk_text, chunk_questions)
             context_tokens_used += self._estimate_tokens(document)
