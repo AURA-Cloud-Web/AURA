@@ -26,7 +26,7 @@ Launch AURA, the AI assistant for Dhirubhai Ambani University (DAU), to all stud
 5. Each user gets 2 or 3 free questions a day, then adds their own Gemini or Groq key.
 6. No student data or secrets are exposed.
 
-**Not in scope for launch:** grades, attendance and CGPA (no ERP connection), and Google Calendar sync (see P6-9).
+**Launch decision · 25 November 2026.** Ship AURA with live ERP integration deferred. Leave `ERP_DB_*` unset. For personal grades, attendance or CPI/CGPA, the release check passes when AURA explains that personal records are unavailable and directs the user to the university portal. Public academic policy questions can still be answered from cited documents. For mixed questions, check both parts. Keep the existing 180-turn release evaluation. Google Calendar sync is also outside launch scope (see P6-9).
 
 ## 2. Working rules
 
