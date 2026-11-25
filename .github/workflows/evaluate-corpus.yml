@@ -1,4 +1,4 @@
-name: Corpus baseline evaluation
+name: Launch release evaluation (five turns per batch)
 
 on:
   workflow_dispatch:
@@ -15,6 +15,14 @@ on:
         description: Only three single questions once; does not complete the baseline
         type: boolean
         default: false
+      faculty_followup_only:
+        description: Replay the blocked email follow-up using its saved conversation history
+        type: boolean
+        default: false
+      batch_turns:
+        description: Scheduled turns for this dispatch (1 to 5)
+        type: number
+        default: 5
       resume_run_id:
         description: Prior matching baseline batch containing a saved checkpoint
         type: string
@@ -62,6 +70,9 @@ jobs:
       PYTHONPATH: ${{ github.workspace }}/server:${{ github.workspace }}/server/rag
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ed8e778d98f6725fad08982171372fcf0818523e
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
@@ -106,8 +117,15 @@ jobs:
       PINECONE_INDEX: aura
       PINECONE_EMBED_MODEL: llama-text-embed-v2
       PINECONE_EMBED_DIMENSION: "768"
-      RERANKER_MODE: "pinecone"
-      AURA_UNIFIED_PLANNER: "true"
+      RERANKER_MODE: "off"
+      AURA_UNIFIED_PLANNER: "false"
+      AURA_MULTI_QUERY_ENABLED: "false"
+      AURA_MMR_ENABLED: "false"
+      AURA_COMPRESSION_ENABLED: "false"
+      AURA_INJECT_USER_MEMORY: "false"
+      AURA_CALENDAR_SYNC_ENABLED: "false"
+      GROQ_UTILITY_MODEL: openai/gpt-oss-20b
+      AURA_RELEASE_COMMIT: ed8e778d98f6725fad08982171372fcf0818523e
       SPEECH_PROVIDER: groq
       AURA_SHARE_RETRIEVAL_METADATA: "true"
       AURA_COMPACT_BM25: "true"
@@ -115,10 +133,13 @@ jobs:
       AURA_UNICODE_CITATIONS: "true"
       LLM_PROVIDER_ORDER: groq
       GROQ_MODEL: openai/gpt-oss-120b
-      AURA_EVAL_INGESTION_RUN_ID: ${{ inputs.ingestion_run_id }}
+      AURA_EVAL_INGESTION_RUN_ID: "42809408814"
       PYTHONPATH: ${{ github.workspace }}/server:${{ github.workspace }}/server/rag
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ed8e778d98f6725fad08982171372fcf0818523e
+          persist-credentials: false
       - name: Check explicit quota approval
         run: |
           if [ "$SMOKE_ONLY" = "true" ]; then
@@ -127,22 +148,38 @@ jobs:
           else
             test "$OWNER_APPROVAL" = RUN_BASELINE_180_TURNS
           fi
-          test -n "$INGESTION_RUN_ID"
+          if [ "$FACULTY_FOLLOWUP_ONLY" = "true" ]; then
+            test "$SMOKE_ONLY" = "true"
+          fi
+          test "$INGESTION_RUN_ID" = "$AURA_EVAL_INGESTION_RUN_ID"
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          test "$(git rev-parse HEAD)" = "$AURA_RELEASE_COMMIT"
         env:
           OWNER_APPROVAL: ${{ inputs.approval }}
           INGESTION_RUN_ID: ${{ inputs.ingestion_run_id }}
+          FACULTY_FOLLOWUP_ONLY: ${{ inputs.faculty_followup_only || false }}
           SMOKE_ONLY: ${{ inputs.smoke_only }}
           RESUME_RUN_ID: ${{ inputs.resume_run_id }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
       - run: pip install -r server/requirements-lite.txt
-      - uses: actions/download-artifact@v4
-        with:
-          name: ingested-corpus
-          path: server/rag/pipeline/vector_store/
-          run-id: ${{ inputs.ingestion_run_id }}
-          github-token: ${{ github.token }}
+      - name: Verify pinned corpus bundle and ingestion proof
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from pipeline.retrieval.artifacts import artifact_dir, require_bundle
+
+          proof = Path("reports/phase2/ingestion-result.json").read_bytes()
+          recorded = json.loads(proof)
+          manifest = require_bundle()
+          assert recorded["corpus_sha256"] == manifest["source_corpus_sha256"]
+          assert recorded["chunks_sha256"] == manifest["chunks_sha256"]
+          assert recorded["pinecone_count"] == manifest["chunk_count"]
+          assert recorded["corpus_version"] == manifest["corpus_version"]
+          (artifact_dir() / "ingestion-result.json").write_bytes(proof)
+          PY
       - uses: actions/download-artifact@v4
         if: inputs.resume_run_id != ''
         with:
@@ -150,18 +187,172 @@ jobs:
           path: phase2-resume/
           run-id: ${{ inputs.resume_run_id }}
           github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        if: inputs.faculty_followup_only == true
+        with:
+          name: corpus-baseline
+          path: faculty-followup-history/
+          run-id: 45574792887
+          github-token: ${{ github.token }}
       - name: Run the approved public RAG evaluation (no judge model)
         timeout-minutes: 90
         run: |
-          args=()
-          if [ "$SMOKE_ONLY" = "true" ]; then args+=(--smoke); fi
-          if [ -n "$RESUME_RUN_ID" ]; then args+=(--resume phase2-resume/baseline.json); fi
-          python server/rag/eval/launch_baseline.py --run --approval "$OWNER_APPROVAL" "${args[@]}" \
-            --output phase2-evaluation/baseline.json
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          import sys
+
+          sys.path.insert(0, "server/rag/eval")
+          import launch_baseline as evaluation
+
+          smoke = os.environ["SMOKE_ONLY"] == "true"
+          mode = "smoke" if smoke else "baseline"
+          fixture = json.loads(evaluation.FIXTURE.read_text(encoding="utf-8"))
+          assert evaluation.preview(fixture)["planned_chat_turns"] == 180
+          checkpoint = (
+              json.loads(Path("phase2-resume/baseline.json").read_text(encoding="utf-8"))
+              if os.environ["RESUME_RUN_ID"] else None
+          )
+          output = Path("phase2-evaluation/baseline.json")
+          metadata = {
+              "mode": mode,
+              "model": os.environ["GROQ_MODEL"],
+              "implementation": os.environ["AURA_RELEASE_COMMIT"],
+              "unified_planner": False,
+              "reranker": os.environ["RERANKER_MODE"],
+              "erp": "disconnected",
+          }
+
+          def save(snapshot):
+              evaluation.save_report(output, {**snapshot, **metadata})
+
+          from collections import defaultdict, deque
+          from functools import wraps
+          from threading import Lock, local
+
+          import launch_pacing
+          from pipeline.inference_router import _Completions
+
+          class GroqModelPacer(launch_pacing.ProviderPacer):
+              def __init__(self):
+                  super().__init__(tokens_per_minute=7500)
+                  self.model_events = defaultdict(deque)
+                  self.model_lock = Lock()
+                  self.pending = local()
+
+              def before_call(self, kwargs):
+                  tier = (kwargs.get("extra_body") or {}).get("aura_tier")
+                  model = os.environ["GROQ_UTILITY_MODEL" if tier == "utility" else "GROQ_MODEL"]
+                  with self.model_lock:
+                      self.events = self.model_events[model]
+                      estimate = super().before_call(kwargs)
+                      self.pending.entry = (self.events, self.events[-1])
+                      return estimate
+
+              def record_usage(self, usage):
+                  entry = getattr(self.pending, "entry", None)
+                  self.pending.entry = None
+                  actual = getattr(usage, "total_tokens", None)
+                  if entry is None or not isinstance(actual, int) or actual <= 0:
+                      return
+                  events, event = entry
+                  with self.model_lock:
+                      if event in events:
+                          events[events.index(event)] = (event[0], actual)
+
+          # Keep the whole batch cap based on reservations. For minute windows,
+          # charge reported usage after success and keep estimates for failures.
+          pacer = GroqModelPacer()
+          create = _Completions.create
+
+          @wraps(create)
+          def record_completion(client, **kwargs):
+              try:
+                  completion = create(client, **kwargs)
+              except Exception:
+                  pacer.record_usage(None)
+                  raise
+              pacer.record_usage(getattr(completion, "usage", None))
+              return completion
+
+          _Completions.create = record_completion
+          launch_pacing.ProviderPacer = lambda: pacer
+          batch_turns = 3 if smoke else int(os.environ["BATCH_TURNS"])
+          if not 1 <= batch_turns <= 5:
+              raise ValueError("A release batch must schedule 1 to 5 turns")
+          import re
+          from rag import AURA
+
+          original_ask = AURA.ask
+
+          @wraps(original_ask)
+          def report_failure(aura, *args, **kwargs):
+              try:
+                  response = original_ask(aura, *args, **kwargs)
+              except Exception as error:
+                  print("AURA evaluation exception:", type(error).__name__, flush=True)
+                  raise
+              if response.get("status") == "failed":
+                  fields = {
+                      name: value for name in ("failure_stage", "failure_reason")
+                      if isinstance(value := response.get(name), str)
+                      and re.fullmatch(r"[A-Za-z][A-Za-z0-9_]{0,79}", value)
+                  }
+                  print("AURA evaluation failure:", json.dumps(fields), flush=True)
+              return response
+
+          AURA.ask = report_failure
+          ask = evaluation.live_ask(os.environ["OWNER_APPROVAL"])
+          if os.environ["FACULTY_FOLLOWUP_ONLY"] == "true":
+              original = json.loads(Path("faculty-followup-history/baseline.json").read_bytes())
+              assert original["implementation"] == "2d63d15bcd8d28f31576ec772c85626778628720"
+              assert original["fixture_sha256"] == evaluation.fixture_fingerprint(fixture)
+              turns = next(turns for group, turns in evaluation.groups(fixture) if group == "conversation-04")
+              previous = [record for record in original["records"] if
+                          record["group"] == "conversation-04" and record["repeat"] == 0 and "quality" in record]
+              assert [(item["turn"], item["question"]) for item in previous] == [
+                  (index, case["question"]) for index, case in enumerate(turns[:2])
+              ]
+              history = [message for item in previous for message in (
+                  {"role": "user", "content": item["question"]},
+                  {"role": "assistant", "content": item["answer"]},
+              )]
+              case = turns[2]
+              assert case["question"] == "What is her email address?"
+              result = ask(question=case["question"], history=history, summary=previous[-1]["summary_after"],
+                           conversation_id="evaluation-public-faculty-followup")
+              answer = result.get("answer", "")
+              sources = evaluation.source_records(result.get("sources") or [])
+              passed = (result.get("status") != "failed"
+                        and case["expected_answer"] in answer
+                        and any(source.get("path") == case["document"]
+                                and isinstance(source.get("start_line"), int)
+                                and isinstance(source.get("end_line"), int)
+                                and source["start_line"] <= 26 <= source["end_line"] for source in sources))
+              evaluation.save_report(output.with_name("faculty-followup.json"), {
+                  **metadata, "passed": passed, "question": case["question"], "answer": answer,
+                  "sources": sources, "provider_calls": result["evaluation_evidence"]["provider_calls"],
+              })
+              print(json.dumps({"faculty_followup_passed": passed}))
+              sys.exit(int(not passed))
+
+          report = evaluation.run_fixture(
+              fixture, ask, interval=65, max_turns=batch_turns, checkpoint=checkpoint,
+              signature=evaluation.evaluation_signature(mode), stop_on_rate_limit=True,
+              save=save,
+          )
+          print(json.dumps({key: report[key] for key in (
+              "completed_chat_turns", "batch_attempted_chat_turns", "pause_reason"
+          )}))
+          sys.exit(int(report.get("pause_reason") == "pipeline_failure"))
+          PY
         env:
           OWNER_APPROVAL: ${{ inputs.approval }}
           SMOKE_ONLY: ${{ inputs.smoke_only }}
           RESUME_RUN_ID: ${{ inputs.resume_run_id }}
+          BATCH_TURNS: ${{ inputs.batch_turns || 5 }}
+          FACULTY_FOLLOWUP_ONLY: ${{ inputs.faculty_followup_only || false }}
           PINECONE_API_KEY: ${{ secrets.PINECONE_API_KEY }}
           PINECONE_INDEX_HOST: ${{ secrets.PINECONE_INDEX_HOST }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
