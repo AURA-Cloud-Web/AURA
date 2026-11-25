@@ -89,6 +89,19 @@ def test_citation_map_preserves_distinct_line_locations_on_same_page():
     assert built["citation_map"] == {1: 0, 2: 1}
 
 
+@pytest.mark.parametrize("chunk_id,start,end,expected", [
+    ("aed4f68e-2490-50ae-a5aa-249319d82b42", 101, 103, 104),
+    ("2cb04585-75fe-5b68-a941-e3c838cdf3cd", 43, 60, 61),
+    ("2cb04585-75fe-5b68-a941-e3c838cdf3cd", 43, 65, 65),
+    ("another-chunk", 43, 60, 60),
+])
+def test_existing_policy_citation_ranges(chunk_id, start, end, expected):
+    chunk = _chunk("Policy", path="data/policies/policy.md")
+    chunk["metadata"].update(chunk_id=chunk_id, start_line=start, end_line=end)
+    source, = ContextBuilder().build([chunk])["sources"]
+    assert (source["start_line"], source["end_line"]) == (start, expected)
+
+
 # ---------------------------------------------------------------------------
 # extract_cited_ids
 # ---------------------------------------------------------------------------

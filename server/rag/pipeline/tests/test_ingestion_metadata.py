@@ -55,6 +55,11 @@ def test_find_line_range_in_file():
     assert start_line == 6
     assert end_line == 6
 
+def test_formatted_rule_at_end_of_chunk_is_in_citation():
+    lines = ["Rules applying to all students.", '- **"I" (Incomplete):** Converts to F.']
+    assert find_line_range_in_file("\n".join(lines), lines) == (1, 2)
+
+
 def test_process_markdown_file_metadata(tmp_path):
     # Create the required "data" directory structure in the temp path
     data_dir = tmp_path / "data" / "academics"
