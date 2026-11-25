@@ -283,8 +283,12 @@ def test_proposed_workflow_is_one_shot_and_secrets_enter_only_live_step():
     assert steps[1]["with"]["fetch-depth"] == 0
     assert config["jobs"]["phase5-focused"]["concurrency"]["cancel-in-progress"] is False
     original = yaml.safe_load((root / ".github/workflows/ci.yml").read_text(encoding="utf-8"))
-    for name, job in original["jobs"].items():
-        assert config["jobs"][name] == job
+    for name, job in config["jobs"].items():
+        assert original["jobs"][name] == job
+    assert set(original["jobs"]) - set(config["jobs"]) == {"a0-hosted"}
+    a0 = original["jobs"]["a0-hosted"]
+    assert "github.run_attempt == '1'" in a0["if"] and "A0_FIVE_ONCE" in a0["if"]
+    assert [s["name"] for s in a0["steps"] if "secrets." in json.dumps(s)] == ["Run five public cases"]
     triggers = config.get("on", config.get(True))
     assert len(triggers["workflow_dispatch"]["inputs"]) <= 10
 

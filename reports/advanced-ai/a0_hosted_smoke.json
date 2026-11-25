@@ -1,0 +1,32 @@
+{
+  "status": "prepared_locally",
+  "application_commit": "3e7d1a4e9077004ff4bd28deb5410cbc118947dd",
+  "role": "guest",
+  "proposed_settings": {
+    "AURA_UNIFIED_PLANNER": "true",
+    "AURA_RAG_QUALITY_GUARDS": "true",
+    "RERANKER_MODE": "pinecone",
+    "EMBEDDING_PROVIDER": "pinecone",
+    "GROQ_UTILITY_MODEL": "openai/gpt-oss-20b",
+    "GROQ_MODEL": "openai/gpt-oss-120b"
+  },
+  "hard_caps": {
+    "public_chats": 5,
+    "groq_completion_attempts": 10,
+    "pinecone_embeddings": 5,
+    "pinecone_index_queries": 5,
+    "pinecone_reranks": 5,
+    "retries": 0
+  },
+  "policy_input": "Use the exact query_prefix followed by the question in a0_cases.json.",
+  "control_input": "Use the unprefixed question in server/rag/eval/launch_cases.json.",
+  "cases": [
+    {"id": "ict-01", "check": "Normal registration, approving official, late fee and deadline are supported by the cited policy."},
+    {"id": "ict-15", "check": "The answer distinguishes the degree CPI of 5.0 from the distinction threshold of 9.0 and cites support for both."},
+    {"id": "ict-18", "check": "Calculus carries four credits and the semester total is 18. Check the table headers and supporting rows."},
+    {"id": "ict-08", "check": "The answer identifies the academic-calendar deadline and conversion to F."},
+    {"id": "single-29", "check": "The answer acknowledges insufficient evidence without inventing a practice time."}
+  ],
+  "record": "Record public candidate IDs and ranks, selected and rendered evidence, answer and citation support, actual settings and provider attempts. Keep quality misses as observations. Stop on an access failure, rate limit, unexpected route or exhausted cap.",
+  "decision": "Consider A1 only if distinct cases retain a correct child but lose necessary neighboring evidence. Record earlier ranking failures and later grounding failures separately."
+}

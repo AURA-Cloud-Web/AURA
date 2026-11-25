@@ -82,7 +82,7 @@ class HostedWireGuard:
             raise
 
 
-def run_hosted(ledger: Ledger, key: str) -> dict:
+def run_hosted(ledger: Ledger, key: str, *, question=None) -> dict:
     import pinecone
     from pinecone import RetryConfig
     from pipeline.retrieval.artifacts import require_bundle
@@ -111,7 +111,8 @@ def run_hosted(ledger: Ledger, key: str) -> dict:
             pipeline = RetrievalPipeline()
             if pipeline.retriever.index is None or ledger.data["halted"]:
                 raise ProbeStopped("hosted_pipeline_not_ready")
-            result = run_fixed("groq_hosted", ledger, key, hosted_pipeline=pipeline)
+            options = {"question": question} if question is not None else {}
+            result = run_fixed("groq_hosted", ledger, key, hosted_pipeline=pipeline, **options)
     finally:
         if pipeline is not None:
             pipeline.executor.shutdown(wait=True)

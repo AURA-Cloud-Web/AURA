@@ -79,7 +79,7 @@ def scrub(text: str, secrets: list[str]) -> str:
     return text
 
 
-def run_fixed(check: str, ledger: Ledger, key: str, hosted_pipeline=None) -> dict:
+def run_fixed(check: str, ledger: Ledger, key: str, hosted_pipeline=None, *, question=None) -> dict:
     from pipeline.aura_chat_graph import AuraChatGraph
     from pipeline.generation.answer_generator import AnswerGenerator
     from pipeline.inference_router import InferenceRouter, _Completions
@@ -101,6 +101,9 @@ def run_fixed(check: str, ledger: Ledger, key: str, hosted_pipeline=None) -> dic
     def public_plan(*args, **kwargs):
         plan = original_plan(*args, **kwargs)
         if plan["intent"] != "public_rag" or plan["safety"] != "safe" or len(plan["sub_queries"]) != 1:
+            if question is not None:
+                evidence["plan_rejection"] = {"intent": plan["intent"], "safety": plan["safety"],
+                                              "subquery_count": len(plan["sub_queries"])}
             raise ProbeStopped("unexpected_plan")
         evidence["plan"] = plan
         return plan
@@ -109,6 +112,12 @@ def run_fixed(check: str, ledger: Ledger, key: str, hosted_pipeline=None) -> dic
             result = original_retrieve(pipeline, plan, user_role, academic_scope)
             evidence["retrieval"] = {name: result.get(name) for name in
                                      ("degraded", "retrieval_stages", "retrieval_queries", "citation_map", "abstention_reason")}
+            if question is not None:
+                chunks = result.get("chunks", [])
+                if any("public" not in c["metadata"].get("authorization", []) for c in chunks):
+                    raise ProbeStopped("unexpected_source_scope")
+                evidence["retrieval"]["rendered_context"] = result["context"]
+                evidence["retrieval"]["included_ids"] = [c["id"] for c in chunks]
             return result
         return {**built, "chunks": [source], "plan": plan,
                 "standalone_query": plan["sub_queries"][0]["query"]}
@@ -151,7 +160,7 @@ def run_fixed(check: str, ledger: Ledger, key: str, hosted_pipeline=None) -> dic
             stack.enter_context(patch.object(planned_retrieval, "retrieve_planned", retrieve))
             stack.enter_context(collect_diagnostics(diagnostics))
             stack.enter_context(model_call_budget(3))
-            result = graph.chat(QUESTION, identity={"erp_id": "phase5-public-probe", "role": "guest"},
+            result = graph.chat(question or QUESTION, identity={"erp_id": "phase5-public-probe", "role": "guest"},
                                 display_profile={"role": "guest"},
                                 on_delta=evidence["deltas"].append if provider == "gemini" else None)
     finally:
@@ -164,12 +173,16 @@ def run_fixed(check: str, ledger: Ledger, key: str, hosted_pipeline=None) -> dic
               and SOURCE in paths and "Caution:" not in answer and evidence["plan"] is not None
               and "generation.output_truncated" not in trace["degraded"]
               and (provider != "gemini" or "".join(evidence["deltas"]) == answer))
+    if question is not None:
+        # This probe records quality for human review. A missing answer is evidence too.
+        passed = evidence["plan"] is not None and "rendered_context" in evidence["retrieval"]
     return {"check": check, "passed": passed, "reason": "passed" if passed else "answer_or_citation_check_failed",
-            "question": QUESTION, "elapsed_seconds": round(time.monotonic() - started, 3),
+            "question": question or QUESTION, "elapsed_seconds": round(time.monotonic() - started, 3),
             "answer": scrub(answer, [key]), "raw_public_answer": scrub(evidence["raw_answer"], [key]),
             "sources": result.get("sources", []), "diagnostics": trace,
             "citation_map": evidence["retrieval"].get("citation_map", built["citation_map"]),
             "plan": evidence["plan"], "usage": evidence["usage"],
+            **({"plan_rejection": evidence["plan_rejection"]} if "plan_rejection" in evidence else {}),
             "stream_matches_answer": "".join(evidence["deltas"]) == answer if provider == "gemini" else None,
             "retrieval": "hosted" if hosted_pipeline is not None else "fixed_public_excerpt",
             "retrieval_evidence": evidence["retrieval"],

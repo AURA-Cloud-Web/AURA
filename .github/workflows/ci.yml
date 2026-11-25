@@ -7,7 +7,7 @@ on:
       check:
         description: Manual verification suite
         type: choice
-        options: [phase1, corpus, baseline, index-setup, integration, phase5-focused]
+        options: [phase1, corpus, baseline, index-setup, integration, phase5-focused, a0-hosted]
         default: phase1
       corpus_dry_run:
         description: Stop before corpus embedding and upload
@@ -58,6 +58,44 @@ permissions:
   contents: read
 
 jobs:
+  a0-hosted:
+    if: github.event_name == 'workflow_dispatch' && inputs.check == 'a0-hosted' && inputs.corpus_approval == 'A0_FIVE_ONCE' && github.run_attempt == '1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PYTHONPATH: ${{ github.workspace }}/server:${{ github.workspace }}/server/rag
+      PYTHON_DOTENV_DISABLED: "1"
+      INTERNAL_JWT_SECRET: test-internal-secret-for-auth-middleware
+      INTERNAL_RESOLVE_SECRET: test-resolve-secret
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Verify application and dispatch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$(git rev-parse HEAD^)" = 3e7d1a4e9077004ff4bd28deb5410cbc118947dd
+          first=$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?event=workflow_dispatch&per_page=100" --jq ".workflow_runs[] | select(.head_sha == \"$GITHUB_SHA\") | .id" | sort -n | head -n 1)
+          test "$first" = "$GITHUB_RUN_ID"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r server/requirements-lite.txt pytest
+      - run: python -m pytest -q server/tests/test_phase5_live_probe.py server/tests/test_phase5_hosted_probe.py
+      - name: Run five public cases
+        env:
+          A0_APPROVAL: ${{ inputs.corpus_approval }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          PINECONE_API_KEY: ${{ secrets.PINECONE_API_KEY }}
+          PINECONE_INDEX_HOST: ${{ secrets.PINECONE_INDEX_HOST }}
+        run: python server/rag/eval/a0_hosted.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: a0-hosted-results
+          path: smoke-output/
+          retention-days: 7
   render-memory:
     if: github.event_name == 'workflow_dispatch' && (inputs.check == 'phase1' || inputs.check == 'integration' || inputs.check == '')
     uses: ./.github/workflows/render-memory.yml

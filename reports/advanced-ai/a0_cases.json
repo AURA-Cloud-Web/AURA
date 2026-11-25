@@ -1,0 +1,240 @@
+{
+  "document": "data/academics/academic_requirements/academic_requirements_for_btech_ict_program_2021_22.md",
+  "query_prefix": "Under the B.Tech ICT academic requirements effective Autumn 2021-22, ",
+  "origin": "Synthetic, source-annotated A0 diagnostic. All ICT cases belong to one development document family.",
+  "cases": [
+    {
+      "id": "ict-01",
+      "question": "When is normal registration and who approves late registration, with what fee and deadline?",
+      "lines": [
+        27
+      ],
+      "anchors": [
+        "first two days",
+        "Deputy Registrar approval and a late fee",
+        "last date in the Academic Calendar"
+      ]
+    },
+    {
+      "id": "ict-02",
+      "question": "How does pre-registration withdrawal differ from withdrawal after registration?",
+      "lines": [
+        29
+      ],
+      "anchors": [
+        "approval before the late-registration deadline",
+        "medical/exceptional reasons",
+        "before the end-semester exam"
+      ]
+    },
+    {
+      "id": "ict-03",
+      "question": "When can I audit courses and how many can I take?",
+      "lines": [
+        33
+      ],
+      "anchors": [
+        "semester 5 onwards",
+        "maximum 2 for the entire program",
+        "one per semester"
+      ]
+    },
+    {
+      "id": "ict-04",
+      "question": "What CPI and approval are required for a PG-level course taken for credit?",
+      "lines": [
+        34
+      ],
+      "anchors": [
+        "CPI ≥ 7.4",
+        "program convenor approval",
+        "no timetable clash"
+      ]
+    },
+    {
+      "id": "ict-05",
+      "question": "What is the regular semester minimum load and when may I take fewer courses?",
+      "lines": [
+        38
+      ],
+      "anchors": [
+        "4 courses / 12 credits",
+        "after completing 7 regular semesters"
+      ]
+    },
+    {
+      "id": "ict-06",
+      "question": "How much summer course load does an internship use and may I take another course?",
+      "lines": [
+        39
+      ],
+      "anchors": [
+        "Internship counts as 2 courses",
+        "No other course may be combined"
+      ]
+    },
+    {
+      "id": "ict-07",
+      "question": "Is DE a passing grade and how many points does it carry?",
+      "lines": [
+        55
+      ],
+      "anchors": [
+        "Letter Grade: DE. Points: 3. Explanation: Pass"
+      ]
+    },
+    {
+      "id": "ict-08",
+      "question": "What happens to an incomplete grade if the make-up exam deadline is missed?",
+      "lines": [
+        61
+      ],
+      "anchors": [
+        "next semester's Academic Calendar",
+        "it converts to F"
+      ]
+    },
+    {
+      "id": "ict-09",
+      "question": "Can a backlog elective be replaced by one from a different category?",
+      "lines": [
+        65
+      ],
+      "anchors": [
+        "another elective of the same category"
+      ]
+    },
+    {
+      "id": "ict-10",
+      "question": "Which grades can be repeated for improvement and what happens to the old grade?",
+      "lines": [
+        66
+      ],
+      "anchors": [
+        "CPI < 5.0",
+        "DD or DE",
+        "original grade still appears on the transcript but is excluded from CPI"
+      ]
+    },
+    {
+      "id": "ict-11",
+      "question": "What triggers probation after the first semester and in subsequent semesters?",
+      "lines": [
+        80
+      ],
+      "anchors": [
+        "semester-1 SPI < 4.5",
+        "previous-semester CPI < 5.0 or previous-semester SPI < 4.5"
+      ]
+    },
+    {
+      "id": "ict-12",
+      "question": "When does low CPI trigger repeating a year and when do summer results allow continuation?",
+      "lines": [
+        82
+      ],
+      "anchors": [
+        "CPI < 4.0 at the end of semester 2 or 4",
+        "CPI ≥ 4.0 (including summer results) allows continuation"
+      ]
+    },
+    {
+      "id": "ict-13",
+      "question": "What is the maximum duration and does a withdrawn semester count?",
+      "lines": [
+        83
+      ],
+      "anchors": [
+        "maximum 6 academic years (including any withdrawn semester)"
+      ]
+    },
+    {
+      "id": "ict-14",
+      "question": "What minimum coursework grade points and final CPI are required for the degree?",
+      "lines": [
+        93,
+        95
+      ],
+      "anchors": [
+        "Minimum Final CPI of 5.0",
+        "Minimum 645 grade points from coursework"
+      ]
+    },
+    {
+      "id": "ict-15",
+      "question": "What minimum final CPI earns a degree and what final CPI earns distinction?",
+      "lines": [
+        93,
+        104
+      ],
+      "anchors": [
+        "Minimum Final CPI of 5.0",
+        "Distinction:** CPI ≥ 9.0"
+      ]
+    },
+    {
+      "id": "ict-16",
+      "question": "If the maximum period expires without the degree, what certificate can the student request and how long is that period?",
+      "lines": [
+        83,
+        106
+      ],
+      "anchors": [
+        "maximum 6 academic years",
+        "Certificate of Academic Accomplishment:** Available on application"
+      ]
+    },
+    {
+      "id": "ict-17",
+      "question": "When can Honours courses start and what happens if the Honours CPI is missed?",
+      "lines": [
+        111,
+        115
+      ],
+      "anchors": [
+        "starting semester 4",
+        "receives the standard B.Tech (ICT) degree"
+      ]
+    },
+    {
+      "id": "ict-18",
+      "question": "What are the semester-one credits for Calculus and the total semester-one credits in the curriculum table?",
+      "lines": [
+        137,
+        143
+      ],
+      "anchors": [
+        "Semester 1: Calculus. L-T-P-C: 3-1-0-4",
+        "Semester 1: **Total**. L-T-P-C: **18**"
+      ]
+    },
+    {
+      "id": "ict-19",
+      "question": "What are the Semester II credits for Data Structures Lab using OOP and Approaches to Indian Society?",
+      "lines": [
+        135,
+        139
+      ],
+      "anchors": [
+        "Data Structures Lab using OOP. L-T-P-C: 1-0-2-2",
+        "Approaches to Indian Society. L-T-P-C: 3-0-0-3"
+      ]
+    },
+    {
+      "id": "ict-20",
+      "question": "Which semester is the industrial training project taken in and who assesses it?",
+      "lines": [
+        213
+      ],
+      "anchors": [
+        "ITP (semester 8",
+        "assessed by the industry mentor"
+      ]
+    }
+  ],
+  "abstention_controls": [
+    "single-26",
+    "single-29"
+  ],
+  "reserved_holdout_family": "All about_us.md questions in launch_cases.json. Keep this independent document family out of the exploratory run."
+}
