@@ -266,6 +266,28 @@ jobs:
           batch_turns = 3 if smoke else int(os.environ["BATCH_TURNS"])
           if not 1 <= batch_turns <= 5:
               raise ValueError("A release batch must schedule 1 to 5 turns")
+          import re
+          from rag import AURA
+
+          original_ask = AURA.ask
+
+          @wraps(original_ask)
+          def report_failure(aura, *args, **kwargs):
+              try:
+                  response = original_ask(aura, *args, **kwargs)
+              except Exception as error:
+                  print("AURA evaluation exception:", type(error).__name__, flush=True)
+                  raise
+              if response.get("status") == "failed":
+                  fields = {
+                      name: value for name in ("failure_stage", "failure_reason")
+                      if isinstance(value := response.get(name), str)
+                      and re.fullmatch(r"[A-Za-z][A-Za-z0-9_]{0,79}", value)
+                  }
+                  print("AURA evaluation failure:", json.dumps(fields), flush=True)
+              return response
+
+          AURA.ask = report_failure
           ask = evaluation.live_ask(os.environ["OWNER_APPROVAL"])
           report = evaluation.run_fixture(
               fixture, ask, interval=65, max_turns=batch_turns, checkpoint=checkpoint,
