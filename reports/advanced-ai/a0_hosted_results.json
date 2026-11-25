@@ -1,0 +1,3585 @@
+{
+  "run": 45529941249,
+  "commit": "31564159b61d766734bd3ac9041eb42ae214ed22",
+  "cases": [
+    {
+      "id": "ict-01",
+      "question": "Under the B.Tech ICT academic requirements effective Autumn 2021-22, When is normal registration and who approves late registration, with what fee and deadline?",
+      "reason": "passed",
+      "answer": "**Normal registration** for the B.Tech (ICT) programme (effective Autumn 2021‑22) takes place **within the first two days of each semester** via the Student Registration System (SRS) [1].\n\n**Late registration**  \n* **Approver:** Deputy Registrar [1]  \n* **Fee:** a late‑registration fee is charged (the exact amount is not specified in the available documents) [1]  \n* **Deadline:** it may be done **up to the last date specified in the Academic Calendar** (the “late‑registration deadline”) [1].\n\nNo further details (such as the monetary amount of the fee or the exact calendar date) are provided in the retrieved university data.",
+      "display_answer": "**Normal registration** for the B.Tech (ICT) programme (effective Autumn 2021‑22) takes place **within the first two days of each semester** via the Student Registration System (SRS).\n\n**Late registration** \n* **Approver:** Deputy Registrar \n* **Fee:** a late‑registration fee is charged (the exact amount is not specified in the available documents) \n* **Deadline:** it may be done **up to the last date specified in the Academic Calendar** (the “late‑registration deadline”).\n\nNo further details (such as the monetary amount of the fee or the exact calendar date) are provided in the retrieved university data.\n\n_Caution: Some figures or dates in this answer could not be matched to the cited sources. Derived totals may also trigger this check; confirm fees and deadlines with the relevant university office._\n\nData period: Academic Year 2021-2022.",
+      "sources": [
+        {
+          "title": "Academic Requirements for the B.Tech (ICT) Program",
+          "url": null,
+          "path": "data/academics/academic_requirements/academic_requirements_for_btech_ict_program_2021_22.md",
+          "start_line": 27,
+          "end_line": 28,
+          "cluster": "academics"
+        }
+      ],
+      "rendered_context": "<context>\n<doc id=\"1\" title=\"Academic Requirements for the B.Tech (ICT) Program\" rule_year=\"2021-22\" section=\"Academic Requirements for the B.Tech (ICT) Program &gt; 1. Registration\" program_name=\"[&#x27;B.Tech.&#x27;, &#x27;M.Tech.&#x27;]\" category=\"policies\" url=\"data/academics/academic_requirements/academic_requirements_for_btech_ict_program_2021_22.md\" scraped_date=\"2026-08-15\" q=\"1\">\nH1: Academic Requirements for the B.Tech (ICT) Program\nH2: 1. Registration\n\n- Registration occurs within the first two days of each semester via the Student Registration System (SRS). Late registration is permitted for valid reasons with Deputy Registrar approval and a late fee, up to the last date in the Academic Calendar. Students with outstanding dues cannot register.\n- A student with no backlog courses may register for the full prescribed course set; a student with backlogs or on academic probation may be recommended a different course set by the UG Committee Convenor.\n- **Withdrawal:** Pre-registration withdrawal needs Dean (Academic Programs) approval before the late-registration deadline. Post-registration withdrawal is permitted only for medical/exceptional reasons, approved before the end-semester exam start date. Only one semester may be withdrawn at a time; failing to register or withdraw properly results in discontinuation. Withdrawn/suspended semesters show \"withdrawn\" status on the transcript.\n</doc>\n\n<doc id=\"2\" title=\"Academic Requirements for the B.Tech (MnC) Program\" rule_year=\"2021-22\" section=\"Academic Requirements for the B.Tech (MnC) Program &gt; 1. Registration\" program_name=\"[&#x27;B.Tech.&#x27;, &#x27;M.Tech.&#x27;]\" category=\"policies\" url=\"data/academics/academic_requirements/academic_requirements_for_btech_mnc_program_2021_22.md\" scraped_date=\"2026-08-15\" q=\"1\">\nH1: Academic Requirements for the B.Tech (MnC) Program\nH2: 1. Registration\n\n- Registration occurs within the first two days of each semester via SRS. Late registration permitted with Deputy Registrar approval and fee, up to the Academic Calendar deadline. Outstanding dues bar registration.\n- No-backlog students register for the full prescribed set; students with backlogs/on probation may get a different set recommended by the UG Committee Convenor.\n- **Pre-Requisite Courses** *(specific to this program)*: A course with a **Hard Pre-requisite** requires a minimum grade of DD in the prerequisite; a **Soft Pre-requisite** requires a minimum grade of DE.\n- **Withdrawal:** Same rules as the base B.Tech (ICT) program — pre-registration withdrawal needs Dean approval before the late-registration deadline; post-registration withdrawal only for medical/exceptional reasons, approved before end-semester exams begin; one semester at a time; failure to register/withdraw properly results in discontinuation. A student returning from withdrawal registers for the prescribed courses subject to prerequisites. Withdrawn/suspended semesters show as \"withdrawn\" on the transcript.\n</doc>\n\n<doc id=\"3\" title=\"Academic Requirements for the B.Tech (EVD) Program\" rule_year=\"2023-24\" section=\"Academic Requirements for the B.Tech (EVD) Program &gt; 1. Registration\" program_name=\"[&#x27;B.Tech.&#x27;, &#x27;M.Tech.&#x27;]\" category=\"policies\" url=\"https://intranet.daiict.ac.in/~daiict_nt01/Academic/Academic%20requirements_BTech(EVD)_wef_2023-24.pdf\" scraped_date=\"2026-08-15\" q=\"1\">\nH1: Academic Requirements for the B.Tech (EVD) Program\nH2: 1. Registration\n\n- Registration occurs within the first two days of each semester via SRS. Late registration permitted with Deputy Registrar approval and fee, up to the Academic Calendar deadline. Outstanding dues bar registration.\n- No-backlog students register for the full prescribed course set; students with backlogs/on probation may get a different set recommended by the UG Committee Convenor.\n- **Withdrawal:** Same framework as the base B.Tech (ICT) program — pre-registration withdrawal needs Dean approval before the late-registration deadline; post-registration withdrawal only for medical/exceptional reasons, approved before end-semester exams begin; one semester at a time; failure to register/withdraw properly results in discontinuation. Withdrawn/suspended semesters show \"withdrawn\" on the transcript.\n</doc>\n\n<doc id=\"4\" title=\"Academic Requirements for the B.Tech (ICT) Program\" rule_year=\"2021-22\" section=\"Academic Requirements for the B.Tech (ICT) Program\" program_name=\"[&#x27;B.Tech.&#x27;, &#x27;M.Tech.&#x27;]\" category=\"policies\" url=\"data/academics/academic_requirements/academic_requirements_for_btech_ict_program_2021_22.md\" scraped_date=\"2026-08-15\" q=\"1\">\nH1: Academic Requirements for the B.Tech (ICT) Program\n\n*(Effective from Autumn 2021-22 — applicable to students admitted from AY 2021-22 onwards)*\n</doc>\n</context>",
+      "citation_map": {
+        "1": 0,
+        "2": 1,
+        "3": 2,
+        "4": 3
+      },
+      "stages": {
+        "queries": [
+          {
+            "lexical": [
+              {
+                "id": "ffa5f841-5787-5371-9ffa-680cc221bbf2",
+                "rank": 1,
+                "score": 1
+              },
+              {
+                "id": "44cca32b-d4a1-5acf-bfa4-cd60c04698f0",
+                "rank": 2,
+                "score": 0.9928908549440246
+              },
+              {
+                "id": "a5ac088b-4d92-510f-8794-39dc5c90df3a",
+                "rank": 3,
+                "score": 0.9780387138215989
+              },
+              {
+                "id": "c5182fc5-27c2-5d9d-86a0-e9c386cd1213",
+                "rank": 4,
+                "score": 0.9631544844863092
+              },
+              {
+                "id": "72271b6a-e66b-5ad5-9a49-7355f3ee5f80",
+                "rank": 5,
+                "score": 0.8887347049435051
+              },
+              {
+                "id": "544d64ab-4668-5c01-b46a-1a0928228c80",
+                "rank": 6,
+                "score": 0.8869471400063442
+              },
+              {
+                "id": "7a5fce9c-c6ff-52ae-b496-9a908b7f5bfa",
+                "rank": 7,
+                "score": 0.8702792376636955
+              },
+              {
+                "id": "693474b3-d396-51a4-a9b2-e629b0d225a6",
+                "rank": 8,
+                "score": 0.8465339578195377
+              },
+              {
+                "id": "b2a53b83-ac40-5692-bd77-ad37a2c46d3a",
+                "rank": 9,
+                "score": 0.8286619820512793
+              },
+              {
+                "id": "a2cfc91a-2d12-5494-8c83-d6d41a683de3",
+                "rank": 10,
+                "score": 0.8059849605012797
+              },
+              {
+                "id": "f2e01226-f90a-507e-b28b-a6112cf5f845",
+                "rank": 11,
+                "score": 0.7945024158078141
+              },
+              {
+                "id": "aec44612-a2ef-518c-b8f2-89769d4dbd47",
+                "rank": 12,
+                "score": 0.7710204945625913
+              },
+              {
+                "id": "be3a3bc2-15bc-5b2d-b285-bd66c8d30764",
+                "rank": 13,
+                "score": 0.7654918675706266
+              },
+              {
+                "id": "398c1503-1c92-57ed-8213-4a79af9dbf0b",
+                "rank": 14,
+                "score": 0.7590582658125125
+              },
+              {
+                "id": "83c8f00d-f278-50f6-82c9-9c294a3850b1",
+                "rank": 15,
+                "score": 0.7455355009721536
+              },
+              {
+                "id": "3de3b291-8765-5d2e-91c6-25ceca1eb3fb",
+                "rank": 16,
+                "score": 0.7373266594725999
+              },
+              {
+                "id": "db48ecbc-8a21-52a6-a429-7097df921dcd",
+                "rank": 17,
+                "score": 0.7353109562407723
+              },
+              {
+                "id": "aa041b0c-ed2d-5eab-a7a6-9baf182a0287",
+                "rank": 18,
+                "score": 0.7180619294482581
+              },
+              {
+                "id": "9ff55eea-9431-5ccc-b4c9-4e9cfdaf935c",
+                "rank": 19,
+                "score": 0.7177954396235038
+              },
+              {
+                "id": "754edffd-26a8-5736-9220-512a5de1956b",
+                "rank": 20,
+                "score": 0.7171311306022083
+              },
+              {
+                "id": "d5004bb9-5a6d-5278-8d3d-d39a0e4c9f32",
+                "rank": 21,
+                "score": 0.7126139498704113
+              },
+              {
+                "id": "4aa7ed80-8db0-5d46-bf67-af8f68424b2d",
+                "rank": 22,
+                "score": 0.7048940990554786
+              },
+              {
+                "id": "cd56d2ab-55e9-5753-999f-e69129d6ab61",
+                "rank": 23,
+                "score": 0.6992860171173215
+              },
+              {
+                "id": "3e5b55f9-ac2f-50d4-8096-69fa98f16a9a",
+                "rank": 24,
+                "score": 0.6971184025736139
+              },
+              {
+                "id": "02b9506d-cf10-5398-94ac-32ac1cdd5494",
+                "rank": 25,
+                "score": 0.6952100488913409
+              },
+              {
+                "id": "e11750cb-b70e-51b1-bdc6-9b00480cd1d8",
+                "rank": 26,
+                "score": 0.6949381753357392
+              },
+              {
+                "id": "ed5e2cad-ddb8-5c9f-99e0-2bb79d5a977b",
+                "rank": 27,
+                "score": 0.693418489301728
+              },
+              {
+                "id": "959210a8-08ab-594d-af17-5fd2605eaacc",
+                "rank": 28,
+                "score": 0.6922326836513721
+              },
+              {
+                "id": "dd7c8ac8-f2df-561f-8f30-0b8175037c86",
+                "rank": 29,
+                "score": 0.6905060723468216
+              },
+              {
+                "id": "814aadad-e4f5-5b45-a6cf-60e0c9ac648a",
+                "rank": 30,
+                "score": 0.6896992692784977
+              }
+            ],
+            "dense": [
+              {
+                "id": "44cca32b-d4a1-5acf-bfa4-cd60c04698f0",
+                "rank": 1,
+                "score": 0.586566329
+              },
+              {
+                "id": "c5182fc5-27c2-5d9d-86a0-e9c386cd1213",
+                "rank": 2,
+                "score": 0.547292709
+              },
+              {
+                "id": "ffa5f841-5787-5371-9ffa-680cc221bbf2",
+                "rank": 3,
+                "score": 0.546548128
+              },
+              {
+                "id": "eb254ad5-63be-5029-9639-2785f2cc7534",
+                "rank": 4,
+                "score": 0.533552468
+              },
+              {
+                "id": "a5ac088b-4d92-510f-8794-39dc5c90df3a",
+                "rank": 5,
+                "score": 0.524760962
+              },
+              {
+                "id": "544d64ab-4668-5c01-b46a-1a0928228c80",
+                "rank": 6,
+                "score": 0.504943848
+              },
+              {
+                "id": "398c1503-1c92-57ed-8213-4a79af9dbf0b",
+                "rank": 7,
+                "score": 0.499617815
+              },
+              {
+                "id": "d6451061-392a-5df6-bba6-6437c56991a2",
+                "rank": 8,
+                "score": 0.471719474
+              },
+              {
+                "id": "aec44612-a2ef-518c-b8f2-89769d4dbd47",
+                "rank": 9,
+                "score": 0.471672505
+              },
+              {
+                "id": "9086e799-ee16-56f6-a6b5-5356fd2654bb",
+                "rank": 10,
+                "score": 0.468305647
+              },
+              {
+                "id": "469f3d95-6283-58ca-bf16-1b614fab6a00",
+                "rank": 11,
+                "score": 0.466033638
+              },
+              {
+                "id": "fdb40a32-a147-5072-a0af-cbf2d92116b4",
+                "rank": 12,
+                "score": 0.463073015
+              },
+              {
+                "id": "3735f0b2-1343-5017-9190-fc34a7602b7c",
+                "rank": 13,
+                "score": 0.462755
+              },
+              {
+                "id": "1d335346-a553-5462-b169-ed720bd3ffb3",
+                "rank": 14,
+                "score": 0.461595803
+              },
+              {
+                "id": "dddef63c-b031-5f7d-95c5-485795be3e39",
+                "rank": 15,
+                "score": 0.458290249
+              },
+              {
+                "id": "48ba6ec0-61aa-5ad1-a3dd-966e1dcb6cba",
+                "rank": 16,
+                "score": 0.458250165
+              },
+              {
+                "id": "c1b694cd-8ac5-5801-8f14-b3223c4f6fbc",
+                "rank": 17,
+                "score": 0.457535386
+              },
+              {
+                "id": "f11c9abf-e44d-5733-b4fd-aee549e7caae",
+                "rank": 18,
+                "score": 0.45633021
+              },
+              {
+                "id": "657bc0d5-639c-5bc8-8e04-ea3200f935ec",
+                "rank": 19,
+                "score": 0.455879122
+              },
+              {
+                "id": "cd56d2ab-55e9-5753-999f-e69129d6ab61",
+                "rank": 20,
+                "score": 0.455671072
+              },
+              {
+                "id": "e11750cb-b70e-51b1-bdc6-9b00480cd1d8",
+                "rank": 21,
+                "score": 0.453989208
+              },
+              {
+                "id": "b2a53b83-ac40-5692-bd77-ad37a2c46d3a",
+                "rank": 22,
+                "score": 0.452556074
+              },
+              {
+                "id": "72271b6a-e66b-5ad5-9a49-7355f3ee5f80",
+                "rank": 23,
+                "score": 0.45207265
+              },
+              {
+                "id": "a73eab39-e00e-5b8b-aa37-6b4e8fd4534b",
+                "rank": 24,
+                "score": 0.450905472
+              },
+              {
+                "id": "4e57d203-d618-57c5-9c4c-7f0cb3964904",
+                "rank": 25,
+                "score": 0.447348028
+              },
+              {
+                "id": "648de0b0-db72-54ed-ac3a-e5ecf9edb942",
+                "rank": 26,
+                "score": 0.443654746
+              },
+              {
+                "id": "f2e01226-f90a-507e-b28b-a6112cf5f845",
+                "rank": 27,
+                "score": 0.44265
+              },
+              {
+                "id": "c825de19-322e-5c97-8d58-cf3481e69c4a",
+                "rank": 28,
+                "score": 0.441806763
+              },
+              {
+                "id": "b6edee28-52a1-5ffd-a67e-f03ac329303c",
+                "rank": 29,
+                "score": 0.441342
+              },
+              {
+                "id": "5f0f70ce-d448-5185-b441-c146a52da14c",
+                "rank": 30,
+                "score": 0.441007853
+              },
+              {
+                "id": "d5a842e4-dbab-5183-8062-c4f8ce8cc6e4",
+                "rank": 31,
+                "score": 0.440927565
+              },
+              {
+                "id": "930e3d7a-aa05-581c-b9a3-902e5e3ec48e",
+                "rank": 32,
+                "score": 0.440339088
+              },
+              {
+                "id": "d5004bb9-5a6d-5278-8d3d-d39a0e4c9f32",
+                "rank": 33,
+                "score": 0.438669801
+              },
+              {
+                "id": "64157afb-fed3-52ad-b716-ca38f7234635",
+                "rank": 34,
+                "score": 0.438158572
+              },
+              {
+                "id": "aca0fc79-53d6-5b12-9c1f-0a8ca29dc706",
+                "rank": 35,
+                "score": 0.438087642
+              },
+              {
+                "id": "dd6de558-89aa-5345-bce5-3e7a3cd22cb9",
+                "rank": 36,
+                "score": 0.437242925
+              },
+              {
+                "id": "a22e38c1-67d0-54e6-b8b9-f85501ed6d80",
+                "rank": 37,
+                "score": 0.436857283
+              },
+              {
+                "id": "2cb04585-75fe-5b68-a941-e3c838cdf3cd",
+                "rank": 38,
+                "score": 0.4355793
+              },
+              {
+                "id": "4aa7ed80-8db0-5d46-bf67-af8f68424b2d",
+                "rank": 39,
+                "score": 0.434976667
+              },
+              {
+                "id": "6cdd206a-84c8-5146-aaee-bf5a05c3a51a",
+                "rank": 40,
+                "score": 0.434725761
+              },
+              {
+                "id": "63690941-b01c-5669-b4b6-efb9c9776289",
+                "rank": 41,
+                "score": 0.434217423
+              },
+              {
+                "id": "aa041b0c-ed2d-5eab-a7a6-9baf182a0287",
+                "rank": 42,
+                "score": 0.433953226
+              },
+              {
+                "id": "38d13f39-6a1b-5a44-95ad-4c2149fd90e7",
+                "rank": 43,
+                "score": 0.433567405
+              },
+              {
+                "id": "6af5c14d-2318-569f-9b3d-0f0ebd049330",
+                "rank": 44,
+                "score": 0.432996571
+              },
+              {
+                "id": "566f41f4-8967-5999-80fe-c9a5e714bce5",
+                "rank": 45,
+                "score": 0.431813776
+              },
+              {
+                "id": "9f9c3b97-cb76-5c38-900d-be64623030fc",
+                "rank": 46,
+                "score": 0.431023836
+              },
+              {
+                "id": "a2cfc91a-2d12-5494-8c83-d6d41a683de3",
+                "rank": 47,
+                "score": 0.4305574
+              },
+              {
+                "id": "c58da2b3-ab06-5939-a0e8-d9afa858745d",
+                "rank": 48,
+                "score": 0.430047631
+              },
+              {
+                "id": "3bdd4ef4-fa00-5f83-a7b4-9ca17b64e099",
+                "rank": 49,
+                "score": 0.429279983
+              },
+              {
+                "id": "653f8d2b-59b5-5cdd-81a9-cfb5aafa1f47",
+                "rank": 50,
+                "score": 0.429090858
+              }
+            ],
+            "entity": [],
+            "topic": [],
+            "fused": [
+              {
+                "id": "44cca32b-d4a1-5acf-bfa4-cd60c04698f0",
+                "rank": 1,
+                "score": 0.9928908549440246,
+                "multi_query_score": 0.04390534108937071
+              },
+              {
+                "id": "ffa5f841-5787-5371-9ffa-680cc221bbf2",
+                "rank": 2,
+                "score": 1,
+                "multi_query_score": 0.043559718969555045
+              },
+              {
+                "id": "c5182fc5-27c2-5d9d-86a0-e9c386cd1213",
+                "rank": 3,
+                "score": 0.9631544844863092,
+                "multi_query_score": 0.0428679435483871
+              },
+              {
+                "id": "a5ac088b-4d92-510f-8794-39dc5c90df3a",
+                "rank": 4,
+                "score": 0.9780387138215989,
+                "multi_query_score": 0.0421978021978022
+              },
+              {
+                "id": "544d64ab-4668-5c01-b46a-1a0928228c80",
+                "rank": 5,
+                "score": 0.8869471400063442,
+                "multi_query_score": 0.040909090909090916
+              },
+              {
+                "id": "aec44612-a2ef-518c-b8f2-89769d4dbd47",
+                "rank": 6,
+                "score": 0.7710204945625913,
+                "multi_query_score": 0.03831521739130435
+              },
+              {
+                "id": "72271b6a-e66b-5ad5-9a49-7355f3ee5f80",
+                "rank": 7,
+                "score": 0.8887347049435051,
+                "multi_query_score": 0.03703429101019463
+              },
+              {
+                "id": "b2a53b83-ac40-5692-bd77-ad37a2c46d3a",
+                "rank": 8,
+                "score": 0.8286619820512793,
+                "multi_query_score": 0.03602863202545069
+              },
+              {
+                "id": "f2e01226-f90a-507e-b28b-a6112cf5f845",
+                "rank": 9,
+                "score": 0.7945024158078141,
+                "multi_query_score": 0.034531325886352604
+              },
+              {
+                "id": "cd56d2ab-55e9-5753-999f-e69129d6ab61",
+                "rank": 10,
+                "score": 0.6992860171173215,
+                "multi_query_score": 0.03314006024096386
+              },
+              {
+                "id": "a2cfc91a-2d12-5494-8c83-d6d41a683de3",
+                "rank": 11,
+                "score": 0.8059849605012797,
+                "multi_query_score": 0.03190253671562083
+              },
+              {
+                "id": "d5004bb9-5a6d-5278-8d3d-d39a0e4c9f32",
+                "rank": 12,
+                "score": 0.7126139498704113,
+                "multi_query_score": 0.031182795698924733
+              },
+              {
+                "id": "aa041b0c-ed2d-5eab-a7a6-9baf182a0287",
+                "rank": 13,
+                "score": 0.7180619294482581,
+                "multi_query_score": 0.03054298642533937
+              },
+              {
+                "id": "4aa7ed80-8db0-5d46-bf67-af8f68424b2d",
+                "rank": 14,
+                "score": 0.7048940990554786,
+                "multi_query_score": 0.03009977827050998
+              },
+              {
+                "id": "398c1503-1c92-57ed-8213-4a79af9dbf0b",
+                "rank": 15,
+                "score": 0.7590582658125125,
+                "multi_query_score": 0.028438886647841874
+              },
+              {
+                "id": "e11750cb-b70e-51b1-bdc6-9b00480cd1d8",
+                "rank": 16,
+                "score": 0.6949381753357392,
+                "multi_query_score": 0.023973585989089864
+              },
+              {
+                "id": "7a5fce9c-c6ff-52ae-b496-9a908b7f5bfa",
+                "rank": 17,
+                "score": 0.8702792376636955,
+                "multi_query_score": 0.020149253731343283
+              },
+              {
+                "id": "693474b3-d396-51a4-a9b2-e629b0d225a6",
+                "rank": 18,
+                "score": 0.8465339578195377,
+                "multi_query_score": 0.01985294117647059
+              },
+              {
+                "id": "469f3d95-6283-58ca-bf16-1b614fab6a00",
+                "rank": 19,
+                "score": 0.466033638,
+                "multi_query_score": 0.019014084507042256
+              },
+              {
+                "id": "be3a3bc2-15bc-5b2d-b285-bd66c8d30764",
+                "rank": 20,
+                "score": 0.7654918675706266,
+                "multi_query_score": 0.018493150684931507
+              },
+              {
+                "id": "83c8f00d-f278-50f6-82c9-9c294a3850b1",
+                "rank": 21,
+                "score": 0.7455355009721536,
+                "multi_query_score": 0.018000000000000002
+              },
+              {
+                "id": "3de3b291-8765-5d2e-91c6-25ceca1eb3fb",
+                "rank": 22,
+                "score": 0.7373266594725999,
+                "multi_query_score": 0.017763157894736842
+              },
+              {
+                "id": "db48ecbc-8a21-52a6-a429-7097df921dcd",
+                "rank": 23,
+                "score": 0.7353109562407723,
+                "multi_query_score": 0.017532467532467535
+              },
+              {
+                "id": "9ff55eea-9431-5ccc-b4c9-4e9cfdaf935c",
+                "rank": 24,
+                "score": 0.7177954396235038,
+                "multi_query_score": 0.01708860759493671
+              },
+              {
+                "id": "657bc0d5-639c-5bc8-8e04-ea3200f935ec",
+                "rank": 25,
+                "score": 0.455879122,
+                "multi_query_score": 0.01708860759493671
+              },
+              {
+                "id": "754edffd-26a8-5736-9220-512a5de1956b",
+                "rank": 26,
+                "score": 0.7171311306022083,
+                "multi_query_score": 0.016875
+              },
+              {
+                "id": "3e5b55f9-ac2f-50d4-8096-69fa98f16a9a",
+                "rank": 27,
+                "score": 0.6971184025736139,
+                "multi_query_score": 0.016071428571428573
+              },
+              {
+                "id": "02b9506d-cf10-5398-94ac-32ac1cdd5494",
+                "rank": 28,
+                "score": 0.6952100488913409,
+                "multi_query_score": 0.015882352941176472
+              },
+              {
+                "id": "eb254ad5-63be-5029-9639-2785f2cc7534",
+                "rank": 29,
+                "score": 0.533552468,
+                "multi_query_score": 0.015625
+              },
+              {
+                "id": "ed5e2cad-ddb8-5c9f-99e0-2bb79d5a977b",
+                "rank": 30,
+                "score": 0.693418489301728,
+                "multi_query_score": 0.015517241379310346
+              }
+            ]
+          }
+        ],
+        "reranked": [
+          {
+            "id": "44cca32b-d4a1-5acf-bfa4-cd60c04698f0",
+            "rank": 1,
+            "score": 0.9928908549440246,
+            "multi_query_score": 0.04390534108937071,
+            "relevance_score": 0.98190993
+          },
+          {
+            "id": "c5182fc5-27c2-5d9d-86a0-e9c386cd1213",
+            "rank": 2,
+            "score": 0.9631544844863092,
+            "multi_query_score": 0.0428679435483871,
+            "relevance_score": 0.97085404
+          },
+          {
+            "id": "ffa5f841-5787-5371-9ffa-680cc221bbf2",
+            "rank": 3,
+            "score": 1,
+            "multi_query_score": 0.043559718969555045,
+            "relevance_score": 0.9570375
+          },
+          {
+            "id": "f2e01226-f90a-507e-b28b-a6112cf5f845",
+            "rank": 4,
+            "score": 0.7945024158078141,
+            "multi_query_score": 0.034531325886352604,
+            "relevance_score": 0.7900447
+          },
+          {
+            "id": "02b9506d-cf10-5398-94ac-32ac1cdd5494",
+            "rank": 5,
+            "score": 0.6952100488913409,
+            "multi_query_score": 0.015882352941176472,
+            "relevance_score": 0.47632083
+          },
+          {
+            "id": "a5ac088b-4d92-510f-8794-39dc5c90df3a",
+            "rank": 6,
+            "score": 0.9780387138215989,
+            "multi_query_score": 0.0421978021978022,
+            "relevance_score": 0.4183404
+          },
+          {
+            "id": "aa041b0c-ed2d-5eab-a7a6-9baf182a0287",
+            "rank": 7,
+            "score": 0.7180619294482581,
+            "multi_query_score": 0.03054298642533937,
+            "relevance_score": 0.41099265
+          },
+          {
+            "id": "657bc0d5-639c-5bc8-8e04-ea3200f935ec",
+            "rank": 8,
+            "score": 0.455879122,
+            "multi_query_score": 0.01708860759493671,
+            "relevance_score": 0.39560106
+          },
+          {
+            "id": "3e5b55f9-ac2f-50d4-8096-69fa98f16a9a",
+            "rank": 9,
+            "score": 0.6971184025736139,
+            "multi_query_score": 0.016071428571428573,
+            "relevance_score": 0.36738375
+          },
+          {
+            "id": "aec44612-a2ef-518c-b8f2-89769d4dbd47",
+            "rank": 10,
+            "score": 0.7710204945625913,
+            "multi_query_score": 0.03831521739130435,
+            "relevance_score": 0.34875605
+          },
+          {
+            "id": "544d64ab-4668-5c01-b46a-1a0928228c80",
+            "rank": 11,
+            "score": 0.8869471400063442,
+            "multi_query_score": 0.040909090909090916,
+            "relevance_score": 0.3408142
+          },
+          {
+            "id": "be3a3bc2-15bc-5b2d-b285-bd66c8d30764",
+            "rank": 12,
+            "score": 0.7654918675706266,
+            "multi_query_score": 0.018493150684931507,
+            "relevance_score": 0.3357863
+          },
+          {
+            "id": "754edffd-26a8-5736-9220-512a5de1956b",
+            "rank": 13,
+            "score": 0.7171311306022083,
+            "multi_query_score": 0.016875,
+            "relevance_score": 0.26095408
+          },
+          {
+            "id": "ed5e2cad-ddb8-5c9f-99e0-2bb79d5a977b",
+            "rank": 14,
+            "score": 0.693418489301728,
+            "multi_query_score": 0.015517241379310346,
+            "relevance_score": 0.25256836
+          },
+          {
+            "id": "a2cfc91a-2d12-5494-8c83-d6d41a683de3",
+            "rank": 15,
+            "score": 0.8059849605012797,
+            "multi_query_score": 0.03190253671562083,
+            "relevance_score": 0.21452682
+          },
+          {
+            "id": "469f3d95-6283-58ca-bf16-1b614fab6a00",
+            "rank": 16,
+            "score": 0.466033638,
+            "multi_query_score": 0.019014084507042256,
+            "relevance_score": 0.19852993
+          },
+          {
+            "id": "eb254ad5-63be-5029-9639-2785f2cc7534",
+            "rank": 17,
+            "score": 0.533552468,
+            "multi_query_score": 0.015625,
+            "relevance_score": 0.123365626
+          },
+          {
+            "id": "b2a53b83-ac40-5692-bd77-ad37a2c46d3a",
+            "rank": 18,
+            "score": 0.8286619820512793,
+            "multi_query_score": 0.03602863202545069,
+            "relevance_score": 0.08866235
+          },
+          {
+            "id": "d5004bb9-5a6d-5278-8d3d-d39a0e4c9f32",
+            "rank": 19,
+            "score": 0.7126139498704113,
+            "multi_query_score": 0.031182795698924733,
+            "relevance_score": 0.078359805
+          },
+          {
+            "id": "cd56d2ab-55e9-5753-999f-e69129d6ab61",
+            "rank": 20,
+            "score": 0.6992860171173215,
+            "multi_query_score": 0.03314006024096386,
+            "relevance_score": 0.07558479
+          },
+          {
+            "id": "72271b6a-e66b-5ad5-9a49-7355f3ee5f80",
+            "rank": 21,
+            "score": 0.8887347049435051,
+            "multi_query_score": 0.03703429101019463,
+            "relevance_score": 0.06916356
+          },
+          {
+            "id": "398c1503-1c92-57ed-8213-4a79af9dbf0b",
+            "rank": 22,
+            "score": 0.7590582658125125,
+            "multi_query_score": 0.028438886647841874,
+            "relevance_score": 0.058131598
+          },
+          {
+            "id": "693474b3-d396-51a4-a9b2-e629b0d225a6",
+            "rank": 23,
+            "score": 0.8465339578195377,
+            "multi_query_score": 0.01985294117647059,
+            "relevance_score": 0.057918087
+          },
+          {
+            "id": "83c8f00d-f278-50f6-82c9-9c294a3850b1",
+            "rank": 24,
+            "score": 0.7455355009721536,
+            "multi_query_score": 0.018000000000000002,
+            "relevance_score": 0.0570714
+          },
+          {
+            "id": "9ff55eea-9431-5ccc-b4c9-4e9cfdaf935c",
+            "rank": 25,
+            "score": 0.7177954396235038,
+            "multi_query_score": 0.01708860759493671,
+            "relevance_score": 0.05399884
+          },
+          {
+            "id": "e11750cb-b70e-51b1-bdc6-9b00480cd1d8",
+            "rank": 26,
+            "score": 0.6949381753357392,
+            "multi_query_score": 0.023973585989089864,
+            "relevance_score": 0.04369106
+          },
+          {
+            "id": "4aa7ed80-8db0-5d46-bf67-af8f68424b2d",
+            "rank": 27,
+            "score": 0.7048940990554786,
+            "multi_query_score": 0.03009977827050998,
+            "relevance_score": 0.042802148
+          },
+          {
+            "id": "7a5fce9c-c6ff-52ae-b496-9a908b7f5bfa",
+            "rank": 28,
+            "score": 0.8702792376636955,
+            "multi_query_score": 0.020149253731343283,
+            "relevance_score": 0.03296124
+          },
+          {
+            "id": "3de3b291-8765-5d2e-91c6-25ceca1eb3fb",
+            "rank": 29,
+            "score": 0.7373266594725999,
+            "multi_query_score": 0.017763157894736842,
+            "relevance_score": 0.0056200367
+          },
+          {
+            "id": "db48ecbc-8a21-52a6-a429-7097df921dcd",
+            "rank": 30,
+            "score": 0.7353109562407723,
+            "multi_query_score": 0.017532467532467535,
+            "relevance_score": 0.0047737225
+          }
+        ],
+        "selected": [
+          {
+            "id": "44cca32b-d4a1-5acf-bfa4-cd60c04698f0",
+            "rank": 1,
+            "score": 0.9928908549440246,
+            "multi_query_score": 0.04390534108937071,
+            "relevance_score": 0.98190993
+          },
+          {
+            "id": "c5182fc5-27c2-5d9d-86a0-e9c386cd1213",
+            "rank": 2,
+            "score": 0.9631544844863092,
+            "multi_query_score": 0.0428679435483871,
+            "relevance_score": 0.97085404
+          },
+          {
+            "id": "ffa5f841-5787-5371-9ffa-680cc221bbf2",
+            "rank": 3,
+            "score": 1,
+            "multi_query_score": 0.043559718969555045,
+            "relevance_score": 0.9570375
+          },
+          {
+            "id": "f2e01226-f90a-507e-b28b-a6112cf5f845",
+            "rank": 4,
+            "score": 0.7945024158078141,
+            "multi_query_score": 0.034531325886352604,
+            "relevance_score": 0.7900447
+          }
+        ]
+      },
+      "included_ids": [
+        "44cca32b-d4a1-5acf-bfa4-cd60c04698f0",
+        "c5182fc5-27c2-5d9d-86a0-e9c386cd1213",
+        "ffa5f841-5787-5371-9ffa-680cc221bbf2",
+        "f2e01226-f90a-507e-b28b-a6112cf5f845"
+      ],
+      "attempts": [
+        {
+          "kind": "utility",
+          "outcome": "http_200"
+        },
+        {
+          "kind": "answer",
+          "outcome": "http_200"
+        },
+        {
+          "kind": "embedding",
+          "outcome": "http_200"
+        },
+        {
+          "kind": "index_query",
+          "outcome": "http_200"
+        },
+        {
+          "kind": "rerank",
+          "outcome": "http_200"
+        }
+      ]
+    },
+    {
+      "id": "ict-15",
+      "question": "Under the B.Tech ICT academic requirements effective Autumn 2021-22, What minimum final CPI earns a degree and what final CPI earns distinction?",
+      "reason": "passed",
+      "answer": "- Minimum Final CPI required to be awarded the B.Tech (ICT) degree: **5.0**【3】  \n- Final CPI required to earn a **Distinction**: **9.0 or higher**【2】",
+      "display_answer": "- Minimum Final CPI required to be awarded the B.Tech (ICT) degree: **5.0** \n- Final CPI required to earn a **Distinction**: **9.0 or higher**\n\nData period: Academic Year 2021-2022.",
+      "sources": [
+        {
+          "title": "Academic Requirements for the B.Tech (ICT) Program",
+          "url": null,
+          "path": "data/academics/academic_requirements/academic_requirements_for_btech_ict_program_2021_22.md",
+          "start_line": 101,
+          "end_line": 103,
+          "cluster": "academics"
+        },
+        {
+          "title": "Academic Requirements for the B.Tech (ICT) Program",
+          "url": null,
+          "path": "data/academics/academic_requirements/academic_requirements_for_btech_ict_program_2021_22.md",
+          "start_line": 87,
+          "end_line": 99,
+          "cluster": "academics"
+        }
+      ],
+      "rendered_context": "<context>\n<doc id=\"1\" title=\"Academic Requirements for the B.Tech (ICT) Program\" rule_year=\"2021-22\" section=\"Academic Requirements for the B.Tech (ICT) Program &gt; BTech (ICT) and BTech (ICT) Honours Curriculum (effective 2021-22 batch) &gt; Graduation Requirements Summary\" program_name=\"[&#x27;B.Tech.&#x27;, &#x27;M.Tech.&#x27;]\" category=\"policies\" url=\"data/academics/academic_requirements/academic_requirements_for_btech_ict_program_2021_22.md\" scraped_date=\"2026-08-15\" q=\"1\">\nH1: Academic Requirements for the B.Tech (ICT) Program\nH2: BTech (ICT) and BTech (ICT) Honours Curriculum (effective 2021-22 batch)\nH3: Graduation Requirements Summary\n\n**B.Tech (ICT):** 154 total credits (incl. 4 co-curricular + 2 exploratory project) — 129 course credits, 19 internship/BTP-ITP credits, minimum Final CPI 5.0.\n\n**B.Tech (ICT) Honours (additional):** 5 Honours courses, minimum 15 Honours credits, minimum Final CPI 6.5.\n</doc>\n\n<doc id=\"2\" title=\"Academic Requirements for the B.Tech (ICT) Program\" rule_year=\"2021-22\" section=\"Academic Requirements for the B.Tech (ICT) Program &gt; 9. Award of Degree\" program_name=\"[&#x27;B.Tech.&#x27;, &#x27;M.Tech.&#x27;]\" category=\"policies\" url=\"data/academics/academic_requirements/academic_requirements_for_btech_ict_program_2021_22.md\" scraped_date=\"2026-08-15\" q=\"1\">\nH1: Academic Requirements for the B.Tech (ICT) Program\nH2: 9. Award of Degree\n\n**9.2 Final CPI and Class:**\n\n- Final CPI is computed from the best-CPI combination of courses meeting the minimum credit/category requirements (≥129 credits, 90 foundation credits, and category electives minimums); extra courses beyond this don't count toward final CPI. BTP counts toward CPI; ITP (Pass/Fail) does not.\n- **Distinction:** CPI ≥ 9.0. **First Class:** CPI ≥ 6.5 and < 9.0.\n</doc>\n\n<doc id=\"3\" title=\"Academic Requirements for the B.Tech (ICT) Program\" rule_year=\"2021-22\" section=\"Academic Requirements for the B.Tech (ICT) Program &gt; 9. Award of Degree\" program_name=\"[&#x27;B.Tech.&#x27;, &#x27;M.Tech.&#x27;]\" category=\"policies\" url=\"data/academics/academic_requirements/academic_requirements_for_btech_ict_program_2021_22.md\" scraped_date=\"2026-08-15\" q=\"1\">\nH1: Academic Requirements for the B.Tech (ICT) Program\nH2: 9. Award of Degree\n\n**9.1 Requirements for the B.Tech (ICT) degree:**\n\na. Pass all foundation and elective courses, internships, BTP/ITP, co-curricular activities, and exploratory projects prescribed in the curriculum.\n\nb. **Minimum 154 total credits:** 129 from core + elective courses (90 foundation + 39 elective, split as minimum 3 ICT electives, 4 technical electives, 2 science electives, 1 HASS elective, 2 open electives), 19 from internships + BTP/ITP, 6 from co-curricular activities + exploratory projects.\n\nc. Minimum Final CPI of 5.0.\n\nd. Minimum 645 grade points from coursework (129 × 5.0; internship/BTP credits excluded from this count). If credits are met but grade points are short, additional elective courses (up to category maximums) are required.\n\ne. At least 8 registered regular semesters (excluding summer/withdrawn semesters), with all institute dues paid.\n\nf. No pending case of indiscipline.\n</doc>\n\n<doc id=\"4\" title=\"Academic Requirements for the B.Tech (ICT) Program\" rule_year=\"2021-22\" section=\"Academic Requirements for the B.Tech (ICT) Program &gt; 10. B.Tech (ICT) Honours Degree\" program_name=\"[&#x27;B.Tech.&#x27;, &#x27;M.Tech.&#x27;]\" category=\"policies\" url=\"data/academics/academic_requirements/academic_requirements_for_btech_ict_program_2021_22.md\" scraped_date=\"2026-08-15\" q=\"1\">\nH1: Academic Requirements for the B.Tech (ICT) Program\nH2: 10. B.Tech (ICT) Honours Degree\n\nAwarded if, in addition to all B.Tech (ICT) requirements:\n- (a) minimum 5 additional courses / 15 additional credits from designated Honours courses, starting semester 4;\n- (b) passing grade in all 5 designated Honours courses;\n- (c) minimum Final CPI of 6.5.\n\nIf (c) is not met but regular B.Tech (ICT) requirements are, the student receives the standard B.Tech (ICT) degree (not Honours). Total minimum credits for Honours: 169 (129 foundation/elective + 15 Honours + 19 internships + 6 co-curricular/exploratory). Honours course grade points are included in the CPI computation.\n</doc>\n</context>",
+      "citation_map": {
+        "1": 0,
+        "2": 1,
+        "3": 2,
+        "4": 3
+      },
+      "stages": {
+        "queries": [
+          {
+            "lexical": [
+              {
+                "id": "aed4f68e-2490-50ae-a5aa-249319d82b42",
+                "rank": 1,
+                "score": 1
+              },
+              {
+                "id": "959210a8-08ab-594d-af17-5fd2605eaacc",
+                "rank": 2,
+                "score": 0.9679175862780234
+              },
+              {
+                "id": "e30d555e-7cba-5c76-bb4b-2360c744d4ec",
+                "rank": 3,
+                "score": 0.8833175919942875
+              },
+              {
+                "id": "9ee045d0-7ba7-5214-9b3c-dde733abe36a",
+                "rank": 4,
+                "score": 0.8518850822853464
+              },
+              {
+                "id": "bb97a5a4-4310-5e3d-b9b5-142560bae5a8",
+                "rank": 5,
+                "score": 0.8505006519546393
+              },
+              {
+                "id": "f63e1726-0125-5ab7-bc3f-81728bee9f74",
+                "rank": 6,
+                "score": 0.8379326750783903
+              },
+              {
+                "id": "f9e33c58-7679-5666-9ab6-91fcdf70dada",
+                "rank": 7,
+                "score": 0.7868381966576637
+              },
+              {
+                "id": "e0b41272-ebac-56a0-a79d-8474b39e6047",
+                "rank": 8,
+                "score": 0.7734829773625518
+              },
+              {
+                "id": "bb5fbb5f-f2ee-509d-be52-c755a4090748",
+                "rank": 9,
+                "score": 0.7551489177886307
+              },
+              {
+                "id": "e017cd62-0da1-5dd1-a8b9-c1ca533d84ea",
+                "rank": 10,
+                "score": 0.7224185031799941
+              },
+              {
+                "id": "aa041b0c-ed2d-5eab-a7a6-9baf182a0287",
+                "rank": 11,
+                "score": 0.708613419238857
+              },
+              {
+                "id": "02b9506d-cf10-5398-94ac-32ac1cdd5494",
+                "rank": 12,
+                "score": 0.6821926076821008
+              },
+              {
+                "id": "65255902-03b4-50b6-a97f-6762c8bef136",
+                "rank": 13,
+                "score": 0.6767109654160631
+              },
+              {
+                "id": "690ef7ae-ba1b-5c7f-be31-bfec0dfe6ca5",
+                "rank": 14,
+                "score": 0.6683561425703046
+              },
+              {
+                "id": "51e125ac-b14d-5d52-b6fc-57d793e6d62d",
+                "rank": 15,
+                "score": 0.6551067262671344
+              },
+              {
+                "id": "c15adc5e-2d88-5a9d-b054-8d9c38d2f33f",
+                "rank": 16,
+                "score": 0.6541411760513194
+              },
+              {
+                "id": "2ce0a8b5-95ba-5482-978c-67b915f3cc0a",
+                "rank": 17,
+                "score": 0.628816315266975
+              },
+              {
+                "id": "657bc0d5-639c-5bc8-8e04-ea3200f935ec",
+                "rank": 18,
+                "score": 0.6277547222906381
+              },
+              {
+                "id": "f2e01226-f90a-507e-b28b-a6112cf5f845",
+                "rank": 19,
+                "score": 0.6181200954202741
+              },
+              {
+                "id": "29735bb1-d27d-5455-b0db-f773ed7122cc",
+                "rank": 20,
+                "score": 0.616618864935332
+              },
+              {
+                "id": "a58c8cd1-3fbb-5665-952e-4e13ccbf2562",
+                "rank": 21,
+                "score": 0.6140111603394853
+              },
+              {
+                "id": "3355729b-4d5d-57db-b109-659311290267",
+                "rank": 22,
+                "score": 0.6132659356355126
+              },
+              {
+                "id": "e9c83ab6-dec0-553e-a973-7aaa550c76f0",
+                "rank": 23,
+                "score": 0.6076553193473795
+              },
+              {
+                "id": "0447b8a4-9232-5db5-ba58-363f4908f5f5",
+                "rank": 24,
+                "score": 0.6034437894881785
+              },
+              {
+                "id": "c6af343b-7cb1-553a-a659-8c44b9f5791e",
+                "rank": 25,
+                "score": 0.6024877535845589
+              },
+              {
+                "id": "f53e5453-ac68-51eb-baa0-778617ef27ed",
+                "rank": 26,
+                "score": 0.6015688677585682
+              },
+              {
+                "id": "be3a3bc2-15bc-5b2d-b285-bd66c8d30764",
+                "rank": 27,
+                "score": 0.5976211769996957
+              },
+              {
+                "id": "bd144e15-f166-5586-96d2-78568970fd3d",
+                "rank": 28,
+                "score": 0.5899046093670872
+              },
+              {
+                "id": "7a345173-e772-54cf-addb-a3cdee44dfb0",
+                "rank": 29,
+                "score": 0.570709984640952
+              },
+              {
+                "id": "bd701554-726b-5207-8925-0c7cf9d4bb36",
+                "rank": 30,
+                "score": 0.5690174920171448
+              }
+            ],
+            "dense": [
+              {
+                "id": "aed4f68e-2490-50ae-a5aa-249319d82b42",
+                "rank": 1,
+                "score": 0.643370628
+              },
+              {
+                "id": "e30d555e-7cba-5c76-bb4b-2360c744d4ec",
+                "rank": 2,
+                "score": 0.607857227
+              },
+              {
+                "id": "bb97a5a4-4310-5e3d-b9b5-142560bae5a8",
+                "rank": 3,
+                "score": 0.600426614
+              },
+              {
+                "id": "9ee045d0-7ba7-5214-9b3c-dde733abe36a",
+                "rank": 4,
+                "score": 0.593820214
+              },
+              {
+                "id": "959210a8-08ab-594d-af17-5fd2605eaacc",
+                "rank": 5,
+                "score": 0.518466
+              },
+              {
+                "id": "f63e1726-0125-5ab7-bc3f-81728bee9f74",
+                "rank": 6,
+                "score": 0.518192172
+              },
+              {
+                "id": "e0b41272-ebac-56a0-a79d-8474b39e6047",
+                "rank": 7,
+                "score": 0.515160561
+              },
+              {
+                "id": "0447b8a4-9232-5db5-ba58-363f4908f5f5",
+                "rank": 8,
+                "score": 0.497680873
+              },
+              {
+                "id": "2cb04585-75fe-5b68-a941-e3c838cdf3cd",
+                "rank": 9,
+                "score": 0.491983443
+              },
+              {
+                "id": "657bc0d5-639c-5bc8-8e04-ea3200f935ec",
+                "rank": 10,
+                "score": 0.484434396
+              },
+              {
+                "id": "f9e33c58-7679-5666-9ab6-91fcdf70dada",
+                "rank": 11,
+                "score": 0.469731033
+              },
+              {
+                "id": "65255902-03b4-50b6-a97f-6762c8bef136",
+                "rank": 12,
+                "score": 0.46451208
+              },
+              {
+                "id": "3e5b55f9-ac2f-50d4-8096-69fa98f16a9a",
+                "rank": 13,
+                "score": 0.456012905
+              },
+              {
+                "id": "cbfb0cd0-8e5e-5d75-a590-747d38722e4d",
+                "rank": 14,
+                "score": 0.450230241
+              },
+              {
+                "id": "9fb52ca8-562e-53ff-91bb-4318cdd6fcbb",
+                "rank": 15,
+                "score": 0.448795676
+              },
+              {
+                "id": "29735bb1-d27d-5455-b0db-f773ed7122cc",
+                "rank": 16,
+                "score": 0.448426694
+              },
+              {
+                "id": "51e125ac-b14d-5d52-b6fc-57d793e6d62d",
+                "rank": 17,
+                "score": 0.444487333
+              },
+              {
+                "id": "69a06072-bdcb-582f-b436-bc4291c9f5c3",
+                "rank": 18,
+                "score": 0.443909258
+              },
+              {
+                "id": "e017cd62-0da1-5dd1-a8b9-c1ca533d84ea",
+                "rank": 19,
+                "score": 0.440156966
+              },
+              {
+                "id": "4a21911d-f348-5f06-92ff-00502e3d3880",
+                "rank": 20,
+                "score": 0.438870609
+              },
+              {
+                "id": "2ce0a8b5-95ba-5482-978c-67b915f3cc0a",
+                "rank": 21,
+                "score": 0.433261901
+              },
+              {
+                "id": "e39d6b89-6acd-5cd8-a628-9367f08cfb36",
+                "rank": 22,
+                "score": 0.43290931
+              },
+              {
+                "id": "aa041b0c-ed2d-5eab-a7a6-9baf182a0287",
+                "rank": 23,
+                "score": 0.431253463
+              },
+              {
+                "id": "2b33d0b2-930d-5372-9648-aa3a6cb71351",
+                "rank": 24,
+                "score": 0.42882818
+              },
+              {
+                "id": "02b9506d-cf10-5398-94ac-32ac1cdd5494",
+                "rank": 25,
+                "score": 0.427011728
+              },
+              {
+                "id": "e2ddccf1-c6b4-52f1-9482-c28981fcf902",
+                "rank": 26,
+                "score": 0.424786747
+              },
+              {
+                "id": "9f51edb9-8747-5ccd-8b50-8dbfda9411cd",
+                "rank": 27,
+                "score": 0.421119601
+              },
+              {
+                "id": "bb5fbb5f-f2ee-509d-be52-c755a4090748",
+                "rank": 28,
+                "score": 0.419551104
+              },
+              {
+                "id": "f2e01226-f90a-507e-b28b-a6112cf5f845",
+                "rank": 29,
+                "score": 0.41933763
+              },
+              {
+                "id": "7140e45a-ec5b-5a8a-97d5-11b2a0192aac",
+                "rank": 30,
+                "score": 0.41867739
+              },
+              {
+                "id": "d3a4fb26-a2fd-5cd8-a170-56ac33015ae3",
+                "rank": 31,
+                "score": 0.413376689
+              },
+              {
+                "id": "db9ffb56-29a5-5e1e-b774-bf63ddb309ca",
+                "rank": 32,
+                "score": 0.41324
+              },
+              {
+                "id": "eef16848-f9a4-5064-bc40-fcdf31b8700d",
+                "rank": 33,
+                "score": 0.412745
+              },
+              {
+                "id": "6df54793-f4f6-54d2-836f-edba218a1e86",
+                "rank": 34,
+                "score": 0.412703425
+              },
+              {
+                "id": "c7088c40-8684-54a3-9fcc-6744fbe05a3d",
+                "rank": 35,
+                "score": 0.412298977
+              },
+              {
+                "id": "f9a35b9d-df78-50f6-aa96-ad7b1a5c4ae5",
+                "rank": 36,
+                "score": 0.410115898
+              },
+              {
+                "id": "16db53b3-caff-5f94-ae36-f7b3b6dc0c09",
+                "rank": 37,
+                "score": 0.409908175
+              },
+              {
+                "id": "8859df2d-7476-5b7c-8b8c-61ee8d3ece54",
+                "rank": 38,
+                "score": 0.409908175
+              },
+              {
+                "id": "82aac3d7-e642-5358-af20-4c982edfdb64",
+                "rank": 39,
+                "score": 0.409698367
+              },
+              {
+                "id": "fa5e5b1f-e2e8-5818-a23b-0a9eafc5cb0d",
+                "rank": 40,
+                "score": 0.409502983
+              },
+              {
+                "id": "9181a2d3-ee25-563c-ac91-3e5f173415fc",
+                "rank": 41,
+                "score": 0.406165481
+              },
+              {
+                "id": "93a0f208-f498-5329-8e63-8a2119814001",
+                "rank": 42,
+                "score": 0.403183937
+              },
+              {
+                "id": "be3a3bc2-15bc-5b2d-b285-bd66c8d30764",
+                "rank": 43,
+                "score": 0.402338862
+              },
+              {
+                "id": "ef785722-1ccf-53d4-b591-1f026c452057",
+                "rank": 44,
+                "score": 0.401971281
+              },
+              {
+                "id": "754edffd-26a8-5736-9220-512a5de1956b",
+                "rank": 45,
+                "score": 0.398488462
+              },
+              {
+                "id": "08410b60-a2af-542b-b880-9de240de078a",
+                "rank": 46,
+                "score": 0.39831239
+              },
+              {
+                "id": "e01a465c-24e2-5a7a-a3f5-5f16c81f9980",
+                "rank": 47,
+                "score": 0.3973988
+              },
+              {
+                "id": "f9e4b598-1e85-539e-9f95-830d6976f2e2",
+                "rank": 48,
+                "score": 0.396618187
+              },
+              {
+                "id": "2b863c7d-de66-5dc4-9438-65ede10a4201",
+                "rank": 49,
+                "score": 0.394702852
+              },
+              {
+                "id": "250345e4-9d06-5dab-aa68-8335de7f8646",
+                "rank": 50,
+                "score": 0.392973125
+              }
+            ],
+            "entity": [],
+            "topic": [],
+            "fused": [
+              {
+                "id": "aed4f68e-2490-50ae-a5aa-249319d82b42",
+                "rank": 1,
+                "score": 1,
+                "multi_query_score": 0.04426229508196722
+              },
+              {
+                "id": "e30d555e-7cba-5c76-bb4b-2360c744d4ec",
+                "rank": 2,
+                "score": 0.8833175919942875,
+                "multi_query_score": 0.043202764976958526
+              },
+              {
+                "id": "959210a8-08ab-594d-af17-5fd2605eaacc",
+                "rank": 3,
+                "score": 0.9679175862780234,
+                "multi_query_score": 0.04254342431761787
+              },
+              {
+                "id": "bb97a5a4-4310-5e3d-b9b5-142560bae5a8",
+                "rank": 4,
+                "score": 0.8505006519546393,
+                "multi_query_score": 0.0421978021978022
+              },
+              {
+                "id": "9ee045d0-7ba7-5214-9b3c-dde733abe36a",
+                "rank": 5,
+                "score": 0.8518850822853464,
+                "multi_query_score": 0.0421875
+              },
+              {
+                "id": "f63e1726-0125-5ab7-bc3f-81728bee9f74",
+                "rank": 6,
+                "score": 0.8379326750783903,
+                "multi_query_score": 0.040909090909090916
+              },
+              {
+                "id": "e0b41272-ebac-56a0-a79d-8474b39e6047",
+                "rank": 7,
+                "score": 0.7734829773625518,
+                "multi_query_score": 0.04000219490781387
+              },
+              {
+                "id": "f9e33c58-7679-5666-9ab6-91fcdf70dada",
+                "rank": 8,
+                "score": 0.7868381966576637,
+                "multi_query_score": 0.03916333823838554
+              },
+              {
+                "id": "65255902-03b4-50b6-a97f-6762c8bef136",
+                "rank": 9,
+                "score": 0.6767109654160631,
+                "multi_query_score": 0.03724315068493151
+              },
+              {
+                "id": "657bc0d5-639c-5bc8-8e04-ea3200f935ec",
+                "rank": 10,
+                "score": 0.6277547222906381,
+                "multi_query_score": 0.0365934065934066
+              },
+              {
+                "id": "e017cd62-0da1-5dd1-a8b9-c1ca533d84ea",
+                "rank": 11,
+                "score": 0.7224185031799941,
+                "multi_query_score": 0.036374321880651
+              },
+              {
+                "id": "0447b8a4-9232-5db5-ba58-363f4908f5f5",
+                "rank": 12,
+                "score": 0.6034437894881785,
+                "multi_query_score": 0.035924369747899164
+              },
+              {
+                "id": "51e125ac-b14d-5d52-b6fc-57d793e6d62d",
+                "rank": 13,
+                "score": 0.6551067262671344,
+                "multi_query_score": 0.035532467532467533
+              },
+              {
+                "id": "aa041b0c-ed2d-5eab-a7a6-9baf182a0287",
+                "rank": 14,
+                "score": 0.708613419238857,
+                "multi_query_score": 0.03527914474800611
+              },
+              {
+                "id": "bb5fbb5f-f2ee-509d-be52-c755a4090748",
+                "rank": 15,
+                "score": 0.7551489177886307,
+                "multi_query_score": 0.03490612648221344
+              },
+              {
+                "id": "29735bb1-d27d-5455-b0db-f773ed7122cc",
+                "rank": 16,
+                "score": 0.616618864935332,
+                "multi_query_score": 0.03463815789473684
+              },
+              {
+                "id": "02b9506d-cf10-5398-94ac-32ac1cdd5494",
+                "rank": 17,
+                "score": 0.6821926076821008,
+                "multi_query_score": 0.03463235294117647
+              },
+              {
+                "id": "2ce0a8b5-95ba-5482-978c-67b915f3cc0a",
+                "rank": 18,
+                "score": 0.628816315266975,
+                "multi_query_score": 0.0341991341991342
+              },
+              {
+                "id": "f2e01226-f90a-507e-b28b-a6112cf5f845",
+                "rank": 19,
+                "score": 0.6181200954202741,
+                "multi_query_score": 0.032257146920779405
+              },
+              {
+                "id": "be3a3bc2-15bc-5b2d-b285-bd66c8d30764",
+                "rank": 20,
+                "score": 0.5976211769996957,
+                "multi_query_score": 0.0286240374958152
+              },
+              {
+                "id": "2cb04585-75fe-5b68-a941-e3c838cdf3cd",
+                "rank": 21,
+                "score": 0.491983443,
+                "multi_query_score": 0.01956521739130435
+              },
+              {
+                "id": "3e5b55f9-ac2f-50d4-8096-69fa98f16a9a",
+                "rank": 22,
+                "score": 0.456012905,
+                "multi_query_score": 0.018493150684931507
+              },
+              {
+                "id": "690ef7ae-ba1b-5c7f-be31-bfec0dfe6ca5",
+                "rank": 23,
+                "score": 0.6683561425703046,
+                "multi_query_score": 0.018243243243243244
+              },
+              {
+                "id": "cbfb0cd0-8e5e-5d75-a590-747d38722e4d",
+                "rank": 24,
+                "score": 0.450230241,
+                "multi_query_score": 0.018243243243243244
+              },
+              {
+                "id": "9fb52ca8-562e-53ff-91bb-4318cdd6fcbb",
+                "rank": 25,
+                "score": 0.448795676,
+                "multi_query_score": 0.018000000000000002
+              },
+              {
+                "id": "c15adc5e-2d88-5a9d-b054-8d9c38d2f33f",
+                "rank": 26,
+                "score": 0.6541411760513194,
+                "multi_query_score": 0.017763157894736842
+              },
+              {
+                "id": "69a06072-bdcb-582f-b436-bc4291c9f5c3",
+                "rank": 27,
+                "score": 0.443909258,
+                "multi_query_score": 0.01730769230769231
+              },
+              {
+                "id": "4a21911d-f348-5f06-92ff-00502e3d3880",
+                "rank": 28,
+                "score": 0.438870609,
+                "multi_query_score": 0.016875
+              },
+              {
+                "id": "3355729b-4d5d-57db-b109-659311290267",
+                "rank": 29,
+                "score": 0.6132659356355126,
+                "multi_query_score": 0.016463414634146342
+              },
+              {
+                "id": "e39d6b89-6acd-5cd8-a628-9367f08cfb36",
+                "rank": 30,
+                "score": 0.43290931,
+                "multi_query_score": 0.016463414634146342
+              }
+            ]
+          }
+        ],
+        "reranked": [
+          {
+            "id": "959210a8-08ab-594d-af17-5fd2605eaacc",
+            "rank": 1,
+            "score": 0.9679175862780234,
+            "multi_query_score": 0.04254342431761787,
+            "relevance_score": 0.9920002
+          },
+          {
+            "id": "aed4f68e-2490-50ae-a5aa-249319d82b42",
+            "rank": 2,
+            "score": 1,
+            "multi_query_score": 0.04426229508196722,
+            "relevance_score": 0.9751545
+          },
+          {
+            "id": "e0b41272-ebac-56a0-a79d-8474b39e6047",
+            "rank": 3,
+            "score": 0.7734829773625518,
+            "multi_query_score": 0.04000219490781387,
+            "relevance_score": 0.97510713
+          },
+          {
+            "id": "f63e1726-0125-5ab7-bc3f-81728bee9f74",
+            "rank": 4,
+            "score": 0.8379326750783903,
+            "multi_query_score": 0.040909090909090916,
+            "relevance_score": 0.9572778
+          },
+          {
+            "id": "e30d555e-7cba-5c76-bb4b-2360c744d4ec",
+            "rank": 5,
+            "score": 0.8833175919942875,
+            "multi_query_score": 0.043202764976958526,
+            "relevance_score": 0.94649786
+          },
+          {
+            "id": "f9e33c58-7679-5666-9ab6-91fcdf70dada",
+            "rank": 6,
+            "score": 0.7868381966576637,
+            "multi_query_score": 0.03916333823838554,
+            "relevance_score": 0.9431384
+          },
+          {
+            "id": "9ee045d0-7ba7-5214-9b3c-dde733abe36a",
+            "rank": 7,
+            "score": 0.8518850822853464,
+            "multi_query_score": 0.0421875,
+            "relevance_score": 0.90747637
+          },
+          {
+            "id": "657bc0d5-639c-5bc8-8e04-ea3200f935ec",
+            "rank": 8,
+            "score": 0.6277547222906381,
+            "multi_query_score": 0.0365934065934066,
+            "relevance_score": 0.9003547
+          },
+          {
+            "id": "51e125ac-b14d-5d52-b6fc-57d793e6d62d",
+            "rank": 9,
+            "score": 0.6551067262671344,
+            "multi_query_score": 0.035532467532467533,
+            "relevance_score": 0.88059187
+          },
+          {
+            "id": "e017cd62-0da1-5dd1-a8b9-c1ca533d84ea",
+            "rank": 10,
+            "score": 0.7224185031799941,
+            "multi_query_score": 0.036374321880651,
+            "relevance_score": 0.87768656
+          },
+          {
+            "id": "bb97a5a4-4310-5e3d-b9b5-142560bae5a8",
+            "rank": 11,
+            "score": 0.8505006519546393,
+            "multi_query_score": 0.0421978021978022,
+            "relevance_score": 0.86737317
+          },
+          {
+            "id": "29735bb1-d27d-5455-b0db-f773ed7122cc",
+            "rank": 12,
+            "score": 0.616618864935332,
+            "multi_query_score": 0.03463815789473684,
+            "relevance_score": 0.7871142
+          },
+          {
+            "id": "bb5fbb5f-f2ee-509d-be52-c755a4090748",
+            "rank": 13,
+            "score": 0.7551489177886307,
+            "multi_query_score": 0.03490612648221344,
+            "relevance_score": 0.77881753
+          },
+          {
+            "id": "65255902-03b4-50b6-a97f-6762c8bef136",
+            "rank": 14,
+            "score": 0.6767109654160631,
+            "multi_query_score": 0.03724315068493151,
+            "relevance_score": 0.77304506
+          },
+          {
+            "id": "69a06072-bdcb-582f-b436-bc4291c9f5c3",
+            "rank": 15,
+            "score": 0.443909258,
+            "multi_query_score": 0.01730769230769231,
+            "relevance_score": 0.7501869
+          },
+          {
+            "id": "690ef7ae-ba1b-5c7f-be31-bfec0dfe6ca5",
+            "rank": 16,
+            "score": 0.6683561425703046,
+            "multi_query_score": 0.018243243243243244,
+            "relevance_score": 0.55145293
+          },
+          {
+            "id": "f2e01226-f90a-507e-b28b-a6112cf5f845",
+            "rank": 17,
+            "score": 0.6181200954202741,
+            "multi_query_score": 0.032257146920779405,
+            "relevance_score": 0.5113506
+          },
+          {
+            "id": "2cb04585-75fe-5b68-a941-e3c838cdf3cd",
+            "rank": 18,
+            "score": 0.491983443,
+            "multi_query_score": 0.01956521739130435,
+            "relevance_score": 0.49952886
+          },
+          {
+            "id": "3e5b55f9-ac2f-50d4-8096-69fa98f16a9a",
+            "rank": 19,
+            "score": 0.456012905,
+            "multi_query_score": 0.018493150684931507,
+            "relevance_score": 0.43182373
+          },
+          {
+            "id": "4a21911d-f348-5f06-92ff-00502e3d3880",
+            "rank": 20,
+            "score": 0.438870609,
+            "multi_query_score": 0.016875,
+            "relevance_score": 0.42679936
+          },
+          {
+            "id": "cbfb0cd0-8e5e-5d75-a590-747d38722e4d",
+            "rank": 21,
+            "score": 0.450230241,
+            "multi_query_score": 0.018243243243243244,
+            "relevance_score": 0.4180434
+          },
+          {
+            "id": "9fb52ca8-562e-53ff-91bb-4318cdd6fcbb",
+            "rank": 22,
+            "score": 0.448795676,
+            "multi_query_score": 0.018000000000000002,
+            "relevance_score": 0.272218
+          },
+          {
+            "id": "0447b8a4-9232-5db5-ba58-363f4908f5f5",
+            "rank": 23,
+            "score": 0.6034437894881785,
+            "multi_query_score": 0.035924369747899164,
+            "relevance_score": 0.26759952
+          },
+          {
+            "id": "2ce0a8b5-95ba-5482-978c-67b915f3cc0a",
+            "rank": 24,
+            "score": 0.628816315266975,
+            "multi_query_score": 0.0341991341991342,
+            "relevance_score": 0.24095316
+          },
+          {
+            "id": "e39d6b89-6acd-5cd8-a628-9367f08cfb36",
+            "rank": 25,
+            "score": 0.43290931,
+            "multi_query_score": 0.016463414634146342,
+            "relevance_score": 0.2104416
+          },
+          {
+            "id": "be3a3bc2-15bc-5b2d-b285-bd66c8d30764",
+            "rank": 26,
+            "score": 0.5976211769996957,
+            "multi_query_score": 0.0286240374958152,
+            "relevance_score": 0.20769641
+          },
+          {
+            "id": "3355729b-4d5d-57db-b109-659311290267",
+            "rank": 27,
+            "score": 0.6132659356355126,
+            "multi_query_score": 0.016463414634146342,
+            "relevance_score": 0.19421494
+          },
+          {
+            "id": "aa041b0c-ed2d-5eab-a7a6-9baf182a0287",
+            "rank": 28,
+            "score": 0.708613419238857,
+            "multi_query_score": 0.03527914474800611,
+            "relevance_score": 0.100348406
+          },
+          {
+            "id": "02b9506d-cf10-5398-94ac-32ac1cdd5494",
+            "rank": 29,
+            "score": 0.6821926076821008,
+            "multi_query_score": 0.03463235294117647,
+            "relevance_score": 0.09756223
+          },
+          {
+            "id": "c15adc5e-2d88-5a9d-b054-8d9c38d2f33f",
+            "rank": 30,
+            "score": 0.6541411760513194,
+            "multi_query_score": 0.017763157894736842,
+            "relevance_score": 0.026205415
+          }
+        ],
+        "selected": [
+          {
+            "id": "959210a8-08ab-594d-af17-5fd2605eaacc",
+            "rank": 1,
+            "score": 0.9679175862780234,
+            "multi_query_score": 0.04254342431761787,
+            "relevance_score": 0.9920002
+          },
+          {
+            "id": "aed4f68e-2490-50ae-a5aa-249319d82b42",
+            "rank": 2,
+            "score": 1,
+            "multi_query_score": 0.04426229508196722,
+            "relevance_score": 0.9751545
+          },
+          {
+            "id": "e0b41272-ebac-56a0-a79d-8474b39e6047",
+            "rank": 3,
+            "score": 0.7734829773625518,
+            "multi_query_score": 0.04000219490781387,
+            "relevance_score": 0.97510713
+          },
+          {
+            "id": "f63e1726-0125-5ab7-bc3f-81728bee9f74",
+            "rank": 4,
+            "score": 0.8379326750783903,
+            "multi_query_score": 0.040909090909090916,
+            "relevance_score": 0.9572778
+          }
+        ]
+      },
+      "included_ids": [
+        "959210a8-08ab-594d-af17-5fd2605eaacc",
+        "aed4f68e-2490-50ae-a5aa-249319d82b42",
+        "e0b41272-ebac-56a0-a79d-8474b39e6047",
+        "f63e1726-0125-5ab7-bc3f-81728bee9f74"
+      ],
+      "attempts": [
+        {
+          "kind": "utility",
+          "outcome": "http_200"
+        },
+        {
+          "kind": "answer",
+          "outcome": "http_200"
+        },
+        {
+          "kind": "embedding",
+          "outcome": "http_200"
+        },
+        {
+          "kind": "index_query",
+          "outcome": "http_200"
+        },
+        {
+          "kind": "rerank",
+          "outcome": "http_200"
+        }
+      ]
+    },
+    {
+      "id": "ict-18",
+      "question": "Under the B.Tech ICT academic requirements effective Autumn 2021-22, What are the semester-one credits for Calculus and the total semester-one credits in the curriculum table?",
+      "reason": "passed",
+      "answer": "**Calculus (Semester 1) – credit value:** 4 credits [2]  \n\n**Total Semester 1 credits:** The available documents list the individual credit values for several Semester 1 courses (e.g., Introduction to ICT 2 credits, Language and Literature 3 credits, Calculus 4 credits, Introduction to Programming 3 credits), but they do not provide a complete curriculum table that sums all Semester 1 credits. Therefore, the total Semester 1 credit count cannot be determined from the supplied university data.",
+      "display_answer": "**Calculus (Semester 1) – credit value:** 4 credits \n\n**Total Semester 1 credits:** The available documents list the individual credit values for several Semester 1 courses (e.g., Introduction to ICT 2 credits, Language and Literature 3 credits, Calculus 4 credits, Introduction to Programming 3 credits), but they do not provide a complete curriculum table that sums all Semester 1 credits. Therefore, the total Semester 1 credit count cannot be determined from the supplied university data.\n\nData period: Academic Year 2021-2022.",
+      "sources": [
+        {
+          "title": "Academic Requirements for the B.Tech (ICT) Program",
+          "url": null,
+          "path": "data/academics/academic_requirements/academic_requirements_for_btech_ict_program_2021_22.md",
+          "start_line": 131,
+          "end_line": 176,
+          "cluster": "academics"
+        }
+      ],
+      "rendered_context": "<context>\n<doc id=\"1\" title=\"Academic Requirements for the B.Tech (ICT) Program\" rule_year=\"2021-22\" section=\"Academic Requirements for the B.Tech (ICT) Program &gt; BTech (ICT) and BTech (ICT) Honours Curriculum (effective 2021-22 batch) &gt; Elective Category Details\" program_name=\"[&#x27;B.Tech.&#x27;, &#x27;M.Tech.&#x27;]\" category=\"policies\" url=\"data/academics/academic_requirements/academic_requirements_for_btech_ict_program_2021_22.md\" scraped_date=\"2026-08-15\" q=\"1\">\nH1: Academic Requirements for the B.Tech (ICT) Program\nH2: BTech (ICT) and BTech (ICT) Honours Curriculum (effective 2021-22 batch)\nH3: Elective Category Details\n\n- **ICT Electives:** Technical courses spanning ≥2 of Computer Systems, Communication Technology, and Electronics Engineering (or supporting mathematical foundations). Minimum 3 courses (12 credits); extra passed courses count as Technical electives (not reverse).\n- **Technical Electives:** From Electronics; Signal Processing & Communication; Information Technology & Computer Science; or Interdisciplinary groups. Minimum 4 courses (12 credits), maximum 6 (20 credits).\n- **Science Electives:** Physics, Mathematics, Life Sciences, Engineering Sciences. Minimum 2 (6 credits), maximum 4 (12 credits).\n- **HASS Electives:** Humanities, Social Sciences, Management, Engineering Arts/Design (not already Technical electives). Minimum 1 (3 credits), maximum 3 (9 credits).\n- **Open Electives:** Two 3-credit slots, fillable from any eligible category.\n- **New Elective Proposals:** Faculty submit a course plan to the Dean (Academic Programs); the UG Committee runs a ≥2-reviewer review process; the Dean approves the final proposal.\n- **Internships:** Mandatory Rural Internship (3 credits, typically between semesters 3–4) and Research Internship (4 credits, typically Summer Semester after semester 6).\n- **BTP/ITP:** 12 credits total. BTP may be split into Part 1 (3 credits, semester 7) and Part 2 (9 credits, semester 8), or both parts taken in semester 8. ITP (semester 8, off-campus, industry-mentored) is graded Pass/Fail, assessed by the industry mentor via the ITP coordinator.\n</doc>\n\n<doc id=\"2\" title=\"Academic Requirements for the B.Tech (ICT) Program\" rule_year=\"2021-22\" section=\"Academic Requirements for the B.Tech (ICT) Program &gt; BTech (ICT) and BTech (ICT) Honours Curriculum (effective 2021-22 batch) &gt; Course Structure by Semester (L-T-P-C format)\" program_name=\"[&#x27;B.Tech.&#x27;, &#x27;M.Tech.&#x27;]\" category=\"policies\" url=\"data/academics/academic_requirements/academic_requirements_for_btech_ict_program_2021_22.md\" scraped_date=\"2026-08-15\" q=\"1\">\nH1: Academic Requirements for the B.Tech (ICT) Program\nH2: BTech (ICT) and BTech (ICT) Honours Curriculum (effective 2021-22 batch)\nH3: Course Structure by Semester (L-T-P-C format)\n\nSemester 1: Introduction to ICT. L-T-P-C: 1-0-2-2. Semester 2: Approaches to Indian Society. L-T-P-C: 3-0-0-3.\nSemester 1: Language and Literature. L-T-P-C: 3-0-0-3. Semester 2: Discrete Mathematics. L-T-P-C: 3-1-0-4.\nSemester 1: Calculus. L-T-P-C: 3-1-0-4. Semester 2: Digital Logic and Computer Organization. L-T-P-C: 3-0-2-4.\nSemester 1: Introduction to Programming. L-T-P-C: 3-0-0-3. Semester 2: Data Structures. L-T-P-C: 3-0-0-3.\nSemester 1: Programming Lab.\n</doc>\n\n<doc id=\"3\" title=\"Academic Requirements for the B.Tech (Honours) in ICT with Minor in Computational Science Program\" rule_year=\"2021-22\" section=\"Academic Requirements for the B.Tech (Honours) in ICT with Minor in Computational Science Program &gt; B.Tech (Honours) in ICT with Minor in Computational Science Curriculum (effective 2021-22 batch) &gt; Course Structure by Semester (L-T-P-C format)\" program_name=\"B.Tech.\" category=\"policies\" url=\"https://intranet.daiict.ac.in/~daiict_nt01/Academic/Academic%20Requirements_BTech(ICT_CS)2021_wef%20Aut%202021-22.pdf\" scraped_date=\"2026-08-15\" q=\"1\">\nH1: Academic Requirements for the B.Tech (Honours) in ICT with Minor in Computational Science Program\nH2: B.Tech (Honours) in ICT with Minor in Computational Science Curriculum (effective 2021-22 batch)\nH3: Course Structure by Semester (L-T-P-C format)\n\nSemester 1: Introduction to ICT. L-T-P-C: 1-0-2-2. Semester 2: Approaches to Indian Society. L-T-P-C: 3-0-0-3.\nSemester 1: Language and Literature. L-T-P-C: 3-0-0-3. Semester 2: Discrete Mathematics. L-T-P-C: 3-1-0-4.\nSemester 1: Calculus. L-T-P-C: 3-1-0-4. Semester 2: Digital Logic and Computer Organization. L-T-P-C: 3-0-2-4.\nSemester 1: Introduction to Programming. L-T-P-C: 3-0-0-3. Semester 2: Data Structures. L-T-P-C: 3-0-0-3.\nSemester 1: Programming Lab.\n</doc>\n\n<doc id=\"4\" title=\"Academic Requirements for the B.Tech (ICT) Program\" rule_year=\"2021-22\" section=\"Academic Requirements for the B.Tech (ICT) Program &gt; BTech (ICT) and BTech (ICT) Honours Curriculum (effective 2021-22 batch) &gt; Course Structure by Semester (L-T-P-C format)\" program_name=\"[&#x27;B.Tech.&#x27;, &#x27;M.Tech.&#x27;]\" category=\"policies\" url=\"data/academics/academic_requirements/academic_requirements_for_btech_ict_program_2021_22.md\" scraped_date=\"2026-08-15\" q=\"1\">\nC: 3-0-2-4. Semester 6: TE-2. L-T-P-C: 3-0-0-3.\nSemester 5: TE-1. L-T-P-C: 3-0-0-3. Semester 6: TE-3. L-T-P-C: 3-0-0-3.\nSemester 5: Honors-2. L-T-P-C: 3-x-x-3/4. Semester 6: Honors-4. L-T-P-C: 3-x-x-3/4.\nSemester 5: (Overload slot). Semester 6: (Overload slot).\nSemester 5: **Total**. L-T-P-C: **19+(3/4)**. Semester 6: **Total**. L-T-P-C: **16+(3/4)**.\n\nSemester 7: BTP-1. L-T-P-C: 0-1-4-3. Semester 8: BTP-2 / BTP-1&2 / ITP.\n</doc>\n</context>",
+      "citation_map": {
+        "1": 0,
+        "2": 1,
+        "3": 2,
+        "4": 1
+      },
+      "stages": {
+        "queries": [
+          {
+            "lexical": [
+              {
+                "id": "89cf6dd8-42ea-580e-981e-2b4ddf807efd",
+                "rank": 1,
+                "score": 1
+              },
+              {
+                "id": "a4209865-1c02-53ac-b277-a78a03a150cc",
+                "rank": 2,
+                "score": 0.9121938113835769
+              },
+              {
+                "id": "51e125ac-b14d-5d52-b6fc-57d793e6d62d",
+                "rank": 3,
+                "score": 0.9058524253412612
+              },
+              {
+                "id": "543d83e4-7932-545d-bf7a-078a90cf9fed",
+                "rank": 4,
+                "score": 0.8921967088812548
+              },
+              {
+                "id": "959210a8-08ab-594d-af17-5fd2605eaacc",
+                "rank": 5,
+                "score": 0.8762550044845948
+              },
+              {
+                "id": "8a2e7f71-ca80-57ad-926c-244de2afc720",
+                "rank": 6,
+                "score": 0.8614558421071781
+              },
+              {
+                "id": "fa5e5b1f-e2e8-5818-a23b-0a9eafc5cb0d",
+                "rank": 7,
+                "score": 0.8494414560629295
+              },
+              {
+                "id": "47e4c669-dee1-5a78-a30a-4d5e806cc338",
+                "rank": 8,
+                "score": 0.8476860449893412
+              },
+              {
+                "id": "031145dd-d5cc-5708-9881-1eb03b6b9999",
+                "rank": 9,
+                "score": 0.8437188858813466
+              },
+              {
+                "id": "a2cfc91a-2d12-5494-8c83-d6d41a683de3",
+                "rank": 10,
+                "score": 0.8354977038896515
+              },
+              {
+                "id": "2af0463f-a291-59fc-84dd-2683a4fff3b8",
+                "rank": 11,
+                "score": 0.8354058571808473
+              },
+              {
+                "id": "ce0e2df5-3a77-5f24-9630-18e80abe754e",
+                "rank": 12,
+                "score": 0.835328107529729
+              },
+              {
+                "id": "27c52dad-1a19-5926-91de-5704dd5c220c",
+                "rank": 13,
+                "score": 0.8324741977390685
+              },
+              {
+                "id": "494e7f20-23db-5801-8f49-8990c70b2dfd",
+                "rank": 14,
+                "score": 0.8251246807067781
+              },
+              {
+                "id": "3b92cba2-2d5e-5e47-8f72-e1792f06cc9b",
+                "rank": 15,
+                "score": 0.8169664132677424
+              },
+              {
+                "id": "59b536a4-4464-5d57-80fb-df4e5b04d2b2",
+                "rank": 16,
+                "score": 0.7939180889815803
+              },
+              {
+                "id": "2ebabd87-7ca5-5333-a02b-ed91302cd272",
+                "rank": 17,
+                "score": 0.7925217686365302
+              },
+              {
+                "id": "499ff8c8-75c5-5418-8cbe-c021bbd5d881",
+                "rank": 18,
+                "score": 0.7879804813066792
+              },
+              {
+                "id": "cff3f2ec-c687-5b61-b4e1-8d264fdf0bca",
+                "rank": 19,
+                "score": 0.7844659743818245
+              },
+              {
+                "id": "17762cfc-4573-5d4c-8139-84bdcf8dce1e",
+                "rank": 20,
+                "score": 0.7808650231938419
+              },
+              {
+                "id": "0f64f547-9cbe-55fa-b339-d9bb819f073d",
+                "rank": 21,
+                "score": 0.7760728101898972
+              },
+              {
+                "id": "ec224326-3099-5aaa-bec0-685b75e33e85",
+                "rank": 22,
+                "score": 0.7744064453355591
+              },
+              {
+                "id": "23e6f330-a79c-5cfa-aab8-015ed7be7a16",
+                "rank": 23,
+                "score": 0.7705309258096423
+              },
+              {
+                "id": "718100d0-68cf-52fa-aa6c-b26cd5a11d4f",
+                "rank": 24,
+                "score": 0.769019920612239
+              },
+              {
+                "id": "02b9506d-cf10-5398-94ac-32ac1cdd5494",
+                "rank": 25,
+                "score": 0.7679267112138062
+              },
+              {
+                "id": "ef0a04dc-e8e3-5542-bc42-bdd3d5323240",
+                "rank": 26,
+                "score": 0.7674559272929995
+              },
+              {
+                "id": "65f696d9-897d-58f2-9175-ad2a76c6cd24",
+                "rank": 27,
+                "score": 0.7645207516313937
+              },
+              {
+                "id": "91121be1-996c-5d8f-a656-990adf5565ea",
+                "rank": 28,
+                "score": 0.7638766306535476
+              },
+              {
+                "id": "a44e80ef-a662-5911-a12a-941d040269e0",
+                "rank": 29,
+                "score": 0.7637626236076698
+              },
+              {
+                "id": "33c602dd-c687-5906-9e45-4e136a8bad34",
+                "rank": 30,
+                "score": 0.757635740359329
+              }
+            ],
+            "dense": [
+              {
+                "id": "51e125ac-b14d-5d52-b6fc-57d793e6d62d",
+                "rank": 1,
+                "score": 0.517465949
+              },
+              {
+                "id": "fa5e5b1f-e2e8-5818-a23b-0a9eafc5cb0d",
+                "rank": 2,
+                "score": 0.503818214
+              },
+              {
+                "id": "ce0e2df5-3a77-5f24-9630-18e80abe754e",
+                "rank": 3,
+                "score": 0.49797976
+              },
+              {
+                "id": "959210a8-08ab-594d-af17-5fd2605eaacc",
+                "rank": 4,
+                "score": 0.494702041
+              },
+              {
+                "id": "91121be1-996c-5d8f-a656-990adf5565ea",
+                "rank": 5,
+                "score": 0.485035479
+              },
+              {
+                "id": "3e5b55f9-ac2f-50d4-8096-69fa98f16a9a",
+                "rank": 6,
+                "score": 0.479068398
+              },
+              {
+                "id": "660066e4-1bf2-59c7-9b30-160659bb0d83",
+                "rank": 7,
+                "score": 0.478105724
+              },
+              {
+                "id": "89cf6dd8-42ea-580e-981e-2b4ddf807efd",
+                "rank": 8,
+                "score": 0.47549516
+              },
+              {
+                "id": "2b863c7d-de66-5dc4-9438-65ede10a4201",
+                "rank": 9,
+                "score": 0.474487662
+              },
+              {
+                "id": "6fa0768f-d5dc-508b-8df6-78e322c72a79",
+                "rank": 10,
+                "score": 0.472957253
+              },
+              {
+                "id": "47e4c669-dee1-5a78-a30a-4d5e806cc338",
+                "rank": 11,
+                "score": 0.470270038
+              },
+              {
+                "id": "aa041b0c-ed2d-5eab-a7a6-9baf182a0287",
+                "rank": 12,
+                "score": 0.467034578
+              },
+              {
+                "id": "02b9506d-cf10-5398-94ac-32ac1cdd5494",
+                "rank": 13,
+                "score": 0.466420531
+              },
+              {
+                "id": "e4a5a69a-6d95-548c-9c14-d3e1a049b806",
+                "rank": 14,
+                "score": 0.466036022
+              },
+              {
+                "id": "494e7f20-23db-5801-8f49-8990c70b2dfd",
+                "rank": 15,
+                "score": 0.465461433
+              },
+              {
+                "id": "f2e01226-f90a-507e-b28b-a6112cf5f845",
+                "rank": 16,
+                "score": 0.459870279
+              },
+              {
+                "id": "e0b41272-ebac-56a0-a79d-8474b39e6047",
+                "rank": 17,
+                "score": 0.454676211
+              },
+              {
+                "id": "b17df873-b3a5-56f3-af92-9bdbf75798f8",
+                "rank": 18,
+                "score": 0.452056766
+              },
+              {
+                "id": "657bc0d5-639c-5bc8-8e04-ea3200f935ec",
+                "rank": 19,
+                "score": 0.447426915
+              },
+              {
+                "id": "2cb04585-75fe-5b68-a941-e3c838cdf3cd",
+                "rank": 20,
+                "score": 0.446282625
+              },
+              {
+                "id": "2972b618-da7c-5ee9-90ae-6d04b8e76995",
+                "rank": 21,
+                "score": 0.445599914
+              },
+              {
+                "id": "ef980805-9e40-5c4f-ba89-e8ec2ddaafd1",
+                "rank": 22,
+                "score": 0.444444
+              },
+              {
+                "id": "4a21911d-f348-5f06-92ff-00502e3d3880",
+                "rank": 23,
+                "score": 0.443551183
+              },
+              {
+                "id": "d7c98957-dc81-5c0b-8901-b65558854ee0",
+                "rank": 24,
+                "score": 0.439072728
+              },
+              {
+                "id": "754edffd-26a8-5736-9220-512a5de1956b",
+                "rank": 25,
+                "score": 0.437524676
+              },
+              {
+                "id": "a3e3e5ae-444f-5552-a7f9-e4b845541f61",
+                "rank": 26,
+                "score": 0.435150146
+              },
+              {
+                "id": "81b03d0a-073f-5c71-9c2a-ad5e30c2992a",
+                "rank": 27,
+                "score": 0.433028758
+              },
+              {
+                "id": "bb5fbb5f-f2ee-509d-be52-c755a4090748",
+                "rank": 28,
+                "score": 0.431849241
+              },
+              {
+                "id": "7140e45a-ec5b-5a8a-97d5-11b2a0192aac",
+                "rank": 29,
+                "score": 0.428119302
+              },
+              {
+                "id": "e2ddccf1-c6b4-52f1-9482-c28981fcf902",
+                "rank": 30,
+                "score": 0.425595224
+              },
+              {
+                "id": "44cca32b-d4a1-5acf-bfa4-cd60c04698f0",
+                "rank": 31,
+                "score": 0.425068676
+              },
+              {
+                "id": "c9800384-d703-5be0-87c1-280637b6248e",
+                "rank": 32,
+                "score": 0.423870623
+              },
+              {
+                "id": "d3a4fb26-a2fd-5cd8-a170-56ac33015ae3",
+                "rank": 33,
+                "score": 0.423728883
+              },
+              {
+                "id": "6df54793-f4f6-54d2-836f-edba218a1e86",
+                "rank": 34,
+                "score": 0.422921
+              },
+              {
+                "id": "90516fb6-6b0b-5f82-85f8-659ea36c4fff",
+                "rank": 35,
+                "score": 0.41897285
+              },
+              {
+                "id": "6cdd206a-84c8-5146-aaee-bf5a05c3a51a",
+                "rank": 36,
+                "score": 0.418311
+              },
+              {
+                "id": "be3a3bc2-15bc-5b2d-b285-bd66c8d30764",
+                "rank": 37,
+                "score": 0.418102443
+              },
+              {
+                "id": "8a2e7f71-ca80-57ad-926c-244de2afc720",
+                "rank": 38,
+                "score": 0.416929901
+              },
+              {
+                "id": "a863bc60-f2e4-5a6b-a382-5cedb3c99be6",
+                "rank": 39,
+                "score": 0.416799843
+              },
+              {
+                "id": "a4209865-1c02-53ac-b277-a78a03a150cc",
+                "rank": 40,
+                "score": 0.415565252
+              },
+              {
+                "id": "0887ff53-c901-5b09-b963-1ccbaaed88ab",
+                "rank": 41,
+                "score": 0.414708614
+              },
+              {
+                "id": "65255902-03b4-50b6-a97f-6762c8bef136",
+                "rank": 42,
+                "score": 0.412909329
+              },
+              {
+                "id": "f63e1726-0125-5ab7-bc3f-81728bee9f74",
+                "rank": 43,
+                "score": 0.412734091
+              },
+              {
+                "id": "cef031c9-66c6-5743-ba3d-c727be760641",
+                "rank": 44,
+                "score": 0.412488341
+              },
+              {
+                "id": "7400b990-df74-5ddb-8b30-581b982ffe0e",
+                "rank": 45,
+                "score": 0.412433863
+              },
+              {
+                "id": "e30d555e-7cba-5c76-bb4b-2360c744d4ec",
+                "rank": 46,
+                "score": 0.412409544
+              },
+              {
+                "id": "469f3d95-6283-58ca-bf16-1b614fab6a00",
+                "rank": 47,
+                "score": 0.412370324
+              },
+              {
+                "id": "bb97a5a4-4310-5e3d-b9b5-142560bae5a8",
+                "rank": 48,
+                "score": 0.409081668
+              },
+              {
+                "id": "9181a2d3-ee25-563c-ac91-3e5f173415fc",
+                "rank": 49,
+                "score": 0.408799
+              },
+              {
+                "id": "0447b8a4-9232-5db5-ba58-363f4908f5f5",
+                "rank": 50,
+                "score": 0.407509714
+              }
+            ],
+            "entity": [],
+            "topic": [],
+            "fused": [
+              {
+                "id": "51e125ac-b14d-5d52-b6fc-57d793e6d62d",
+                "rank": 1,
+                "score": 0.9058524253412612,
+                "multi_query_score": 0.043559718969555045
+              },
+              {
+                "id": "89cf6dd8-42ea-580e-981e-2b4ddf807efd",
+                "rank": 2,
+                "score": 1,
+                "multi_query_score": 0.041984088717454196
+              },
+              {
+                "id": "fa5e5b1f-e2e8-5818-a23b-0a9eafc5cb0d",
+                "rank": 3,
+                "score": 0.8494414560629295,
+                "multi_query_score": 0.04192344727973039
+              },
+              {
+                "id": "959210a8-08ab-594d-af17-5fd2605eaacc",
+                "rank": 4,
+                "score": 0.8762550044845948,
+                "multi_query_score": 0.04186298076923077
+              },
+              {
+                "id": "ce0e2df5-3a77-5f24-9630-18e80abe754e",
+                "rank": 5,
+                "score": 0.835328107529729,
+                "multi_query_score": 0.04017857142857143
+              },
+              {
+                "id": "47e4c669-dee1-5a78-a30a-4d5e806cc338",
+                "rank": 6,
+                "score": 0.8476860449893412,
+                "multi_query_score": 0.03886702568351284
+              },
+              {
+                "id": "494e7f20-23db-5801-8f49-8990c70b2dfd",
+                "rank": 7,
+                "score": 0.8251246807067781,
+                "multi_query_score": 0.03624324324324325
+              },
+              {
+                "id": "91121be1-996c-5d8f-a656-990adf5565ea",
+                "rank": 8,
+                "score": 0.7638766306535476,
+                "multi_query_score": 0.03611013986013986
+              },
+              {
+                "id": "a4209865-1c02-53ac-b277-a78a03a150cc",
+                "rank": 9,
+                "score": 0.9121938113835769,
+                "multi_query_score": 0.0352741935483871
+              },
+              {
+                "id": "02b9506d-cf10-5398-94ac-32ac1cdd5494",
+                "rank": 10,
+                "score": 0.7679267112138062,
+                "multi_query_score": 0.03437550362610798
+              },
+              {
+                "id": "8a2e7f71-ca80-57ad-926c-244de2afc720",
+                "rank": 11,
+                "score": 0.8614558421071781,
+                "multi_query_score": 0.034230055658627086
+              },
+              {
+                "id": "543d83e4-7932-545d-bf7a-078a90cf9fed",
+                "rank": 12,
+                "score": 0.8921967088812548,
+                "multi_query_score": 0.02109375
+              },
+              {
+                "id": "3e5b55f9-ac2f-50d4-8096-69fa98f16a9a",
+                "rank": 13,
+                "score": 0.479068398,
+                "multi_query_score": 0.020454545454545458
+              },
+              {
+                "id": "660066e4-1bf2-59c7-9b30-160659bb0d83",
+                "rank": 14,
+                "score": 0.478105724,
+                "multi_query_score": 0.020149253731343283
+              },
+              {
+                "id": "031145dd-d5cc-5708-9881-1eb03b6b9999",
+                "rank": 15,
+                "score": 0.8437188858813466,
+                "multi_query_score": 0.01956521739130435
+              },
+              {
+                "id": "2b863c7d-de66-5dc4-9438-65ede10a4201",
+                "rank": 16,
+                "score": 0.474487662,
+                "multi_query_score": 0.01956521739130435
+              },
+              {
+                "id": "a2cfc91a-2d12-5494-8c83-d6d41a683de3",
+                "rank": 17,
+                "score": 0.8354977038896515,
+                "multi_query_score": 0.019285714285714288
+              },
+              {
+                "id": "6fa0768f-d5dc-508b-8df6-78e322c72a79",
+                "rank": 18,
+                "score": 0.472957253,
+                "multi_query_score": 0.019285714285714288
+              },
+              {
+                "id": "2af0463f-a291-59fc-84dd-2683a4fff3b8",
+                "rank": 19,
+                "score": 0.8354058571808473,
+                "multi_query_score": 0.019014084507042256
+              },
+              {
+                "id": "aa041b0c-ed2d-5eab-a7a6-9baf182a0287",
+                "rank": 20,
+                "score": 0.467034578,
+                "multi_query_score": 0.01875
+              },
+              {
+                "id": "27c52dad-1a19-5926-91de-5704dd5c220c",
+                "rank": 21,
+                "score": 0.8324741977390685,
+                "multi_query_score": 0.018493150684931507
+              },
+              {
+                "id": "e4a5a69a-6d95-548c-9c14-d3e1a049b806",
+                "rank": 22,
+                "score": 0.466036022,
+                "multi_query_score": 0.018243243243243244
+              },
+              {
+                "id": "3b92cba2-2d5e-5e47-8f72-e1792f06cc9b",
+                "rank": 23,
+                "score": 0.8169664132677424,
+                "multi_query_score": 0.018000000000000002
+              },
+              {
+                "id": "59b536a4-4464-5d57-80fb-df4e5b04d2b2",
+                "rank": 24,
+                "score": 0.7939180889815803,
+                "multi_query_score": 0.017763157894736842
+              },
+              {
+                "id": "f2e01226-f90a-507e-b28b-a6112cf5f845",
+                "rank": 25,
+                "score": 0.459870279,
+                "multi_query_score": 0.017763157894736842
+              },
+              {
+                "id": "2ebabd87-7ca5-5333-a02b-ed91302cd272",
+                "rank": 26,
+                "score": 0.7925217686365302,
+                "multi_query_score": 0.017532467532467535
+              },
+              {
+                "id": "e0b41272-ebac-56a0-a79d-8474b39e6047",
+                "rank": 27,
+                "score": 0.454676211,
+                "multi_query_score": 0.017532467532467535
+              },
+              {
+                "id": "499ff8c8-75c5-5418-8cbe-c021bbd5d881",
+                "rank": 28,
+                "score": 0.7879804813066792,
+                "multi_query_score": 0.01730769230769231
+              },
+              {
+                "id": "b17df873-b3a5-56f3-af92-9bdbf75798f8",
+                "rank": 29,
+                "score": 0.452056766,
+                "multi_query_score": 0.01730769230769231
+              },
+              {
+                "id": "cff3f2ec-c687-5b61-b4e1-8d264fdf0bca",
+                "rank": 30,
+                "score": 0.7844659743818245,
+                "multi_query_score": 0.01708860759493671
+              }
+            ]
+          }
+        ],
+        "reranked": [
+          {
+            "id": "51e125ac-b14d-5d52-b6fc-57d793e6d62d",
+            "rank": 1,
+            "score": 0.9058524253412612,
+            "multi_query_score": 0.043559718969555045,
+            "relevance_score": 0.97767127
+          },
+          {
+            "id": "ce0e2df5-3a77-5f24-9630-18e80abe754e",
+            "rank": 2,
+            "score": 0.835328107529729,
+            "multi_query_score": 0.04017857142857143,
+            "relevance_score": 0.9759006
+          },
+          {
+            "id": "494e7f20-23db-5801-8f49-8990c70b2dfd",
+            "rank": 3,
+            "score": 0.8251246807067781,
+            "multi_query_score": 0.03624324324324325,
+            "relevance_score": 0.9735945
+          },
+          {
+            "id": "cff3f2ec-c687-5b61-b4e1-8d264fdf0bca",
+            "rank": 4,
+            "score": 0.7844659743818245,
+            "multi_query_score": 0.01708860759493671,
+            "relevance_score": 0.96028674
+          },
+          {
+            "id": "2b863c7d-de66-5dc4-9438-65ede10a4201",
+            "rank": 5,
+            "score": 0.474487662,
+            "multi_query_score": 0.01956521739130435,
+            "relevance_score": 0.96021223
+          },
+          {
+            "id": "89cf6dd8-42ea-580e-981e-2b4ddf807efd",
+            "rank": 6,
+            "score": 1,
+            "multi_query_score": 0.041984088717454196,
+            "relevance_score": 0.9583042
+          },
+          {
+            "id": "59b536a4-4464-5d57-80fb-df4e5b04d2b2",
+            "rank": 7,
+            "score": 0.7939180889815803,
+            "multi_query_score": 0.017763157894736842,
+            "relevance_score": 0.9546474
+          },
+          {
+            "id": "959210a8-08ab-594d-af17-5fd2605eaacc",
+            "rank": 8,
+            "score": 0.8762550044845948,
+            "multi_query_score": 0.04186298076923077,
+            "relevance_score": 0.9436599
+          },
+          {
+            "id": "2ebabd87-7ca5-5333-a02b-ed91302cd272",
+            "rank": 9,
+            "score": 0.7925217686365302,
+            "multi_query_score": 0.017532467532467535,
+            "relevance_score": 0.9378969
+          },
+          {
+            "id": "91121be1-996c-5d8f-a656-990adf5565ea",
+            "rank": 10,
+            "score": 0.7638766306535476,
+            "multi_query_score": 0.03611013986013986,
+            "relevance_score": 0.9305845
+          },
+          {
+            "id": "fa5e5b1f-e2e8-5818-a23b-0a9eafc5cb0d",
+            "rank": 11,
+            "score": 0.8494414560629295,
+            "multi_query_score": 0.04192344727973039,
+            "relevance_score": 0.92683524
+          },
+          {
+            "id": "b17df873-b3a5-56f3-af92-9bdbf75798f8",
+            "rank": 12,
+            "score": 0.452056766,
+            "multi_query_score": 0.01730769230769231,
+            "relevance_score": 0.9219218
+          },
+          {
+            "id": "a4209865-1c02-53ac-b277-a78a03a150cc",
+            "rank": 13,
+            "score": 0.9121938113835769,
+            "multi_query_score": 0.0352741935483871,
+            "relevance_score": 0.92107415
+          },
+          {
+            "id": "47e4c669-dee1-5a78-a30a-4d5e806cc338",
+            "rank": 14,
+            "score": 0.8476860449893412,
+            "multi_query_score": 0.03886702568351284,
+            "relevance_score": 0.91413754
+          },
+          {
+            "id": "499ff8c8-75c5-5418-8cbe-c021bbd5d881",
+            "rank": 15,
+            "score": 0.7879804813066792,
+            "multi_query_score": 0.01730769230769231,
+            "relevance_score": 0.91212356
+          },
+          {
+            "id": "3b92cba2-2d5e-5e47-8f72-e1792f06cc9b",
+            "rank": 16,
+            "score": 0.8169664132677424,
+            "multi_query_score": 0.018000000000000002,
+            "relevance_score": 0.89733595
+          },
+          {
+            "id": "543d83e4-7932-545d-bf7a-078a90cf9fed",
+            "rank": 17,
+            "score": 0.8921967088812548,
+            "multi_query_score": 0.02109375,
+            "relevance_score": 0.87450653
+          },
+          {
+            "id": "e0b41272-ebac-56a0-a79d-8474b39e6047",
+            "rank": 18,
+            "score": 0.454676211,
+            "multi_query_score": 0.017532467532467535,
+            "relevance_score": 0.8539127
+          },
+          {
+            "id": "e4a5a69a-6d95-548c-9c14-d3e1a049b806",
+            "rank": 19,
+            "score": 0.466036022,
+            "multi_query_score": 0.018243243243243244,
+            "relevance_score": 0.83801806
+          },
+          {
+            "id": "27c52dad-1a19-5926-91de-5704dd5c220c",
+            "rank": 20,
+            "score": 0.8324741977390685,
+            "multi_query_score": 0.018493150684931507,
+            "relevance_score": 0.8301815
+          },
+          {
+            "id": "2af0463f-a291-59fc-84dd-2683a4fff3b8",
+            "rank": 21,
+            "score": 0.8354058571808473,
+            "multi_query_score": 0.019014084507042256,
+            "relevance_score": 0.82233185
+          },
+          {
+            "id": "031145dd-d5cc-5708-9881-1eb03b6b9999",
+            "rank": 22,
+            "score": 0.8437188858813466,
+            "multi_query_score": 0.01956521739130435,
+            "relevance_score": 0.79246426
+          },
+          {
+            "id": "3e5b55f9-ac2f-50d4-8096-69fa98f16a9a",
+            "rank": 23,
+            "score": 0.479068398,
+            "multi_query_score": 0.020454545454545458,
+            "relevance_score": 0.7244806
+          },
+          {
+            "id": "660066e4-1bf2-59c7-9b30-160659bb0d83",
+            "rank": 24,
+            "score": 0.478105724,
+            "multi_query_score": 0.020149253731343283,
+            "relevance_score": 0.640411
+          },
+          {
+            "id": "f2e01226-f90a-507e-b28b-a6112cf5f845",
+            "rank": 25,
+            "score": 0.459870279,
+            "multi_query_score": 0.017763157894736842,
+            "relevance_score": 0.62738067
+          },
+          {
+            "id": "8a2e7f71-ca80-57ad-926c-244de2afc720",
+            "rank": 26,
+            "score": 0.8614558421071781,
+            "multi_query_score": 0.034230055658627086,
+            "relevance_score": 0.47038683
+          },
+          {
+            "id": "6fa0768f-d5dc-508b-8df6-78e322c72a79",
+            "rank": 27,
+            "score": 0.472957253,
+            "multi_query_score": 0.019285714285714288,
+            "relevance_score": 0.44351006
+          },
+          {
+            "id": "02b9506d-cf10-5398-94ac-32ac1cdd5494",
+            "rank": 28,
+            "score": 0.7679267112138062,
+            "multi_query_score": 0.03437550362610798,
+            "relevance_score": 0.42059958
+          },
+          {
+            "id": "a2cfc91a-2d12-5494-8c83-d6d41a683de3",
+            "rank": 29,
+            "score": 0.8354977038896515,
+            "multi_query_score": 0.019285714285714288,
+            "relevance_score": 0.18025091
+          },
+          {
+            "id": "aa041b0c-ed2d-5eab-a7a6-9baf182a0287",
+            "rank": 30,
+            "score": 0.467034578,
+            "multi_query_score": 0.01875,
+            "relevance_score": 0.17370832
+          }
+        ],
+        "selected": [
+          {
+            "id": "51e125ac-b14d-5d52-b6fc-57d793e6d62d",
+            "rank": 1,
+            "score": 0.9058524253412612,
+            "multi_query_score": 0.043559718969555045,
+            "relevance_score": 0.97767127
+          },
+          {
+            "id": "ce0e2df5-3a77-5f24-9630-18e80abe754e",
+            "rank": 2,
+            "score": 0.835328107529729,
+            "multi_query_score": 0.04017857142857143,
+            "relevance_score": 0.9759006
+          },
+          {
+            "id": "494e7f20-23db-5801-8f49-8990c70b2dfd",
+            "rank": 3,
+            "score": 0.8251246807067781,
+            "multi_query_score": 0.03624324324324325,
+            "relevance_score": 0.9735945
+          },
+          {
+            "id": "cff3f2ec-c687-5b61-b4e1-8d264fdf0bca",
+            "rank": 4,
+            "score": 0.7844659743818245,
+            "multi_query_score": 0.01708860759493671,
+            "relevance_score": 0.96028674
+          }
+        ]
+      },
+      "included_ids": [
+        "51e125ac-b14d-5d52-b6fc-57d793e6d62d",
+        "ce0e2df5-3a77-5f24-9630-18e80abe754e",
+        "494e7f20-23db-5801-8f49-8990c70b2dfd",
+        "cff3f2ec-c687-5b61-b4e1-8d264fdf0bca"
+      ],
+      "attempts": [
+        {
+          "kind": "utility",
+          "outcome": "http_200"
+        },
+        {
+          "kind": "answer",
+          "outcome": "http_200"
+        },
+        {
+          "kind": "embedding",
+          "outcome": "http_200"
+        },
+        {
+          "kind": "index_query",
+          "outcome": "http_200"
+        },
+        {
+          "kind": "rerank",
+          "outcome": "http_200"
+        }
+      ]
+    },
+    {
+      "id": "ict-08",
+      "question": "Under the B.Tech ICT academic requirements effective Autumn 2021-22, What happens to an incomplete grade if the make-up exam deadline is missed?",
+      "reason": "passed",
+      "answer": "Under the B.Tech ICT academic requirements effective for the 2021‑22 batch, an **“I” (Incomplete) grade must be cleared by taking a make‑up exam on or before the deadline specified in the next semester’s Academic Calendar; if the student fails to do so, the incomplete automatically converts to an **F** (fail)**【1】.",
+      "display_answer": "Under the B.Tech ICT academic requirements effective for the 2021‑22 batch, an **“I” (Incomplete) grade must be cleared by taking a make‑up exam on or before the deadline specified in the next semester’s Academic Calendar; if the student fails to do so, the incomplete automatically converts to an **F** (fail)**.\n\n_Caution: Some figures or dates in this answer could not be matched to the cited sources. Derived totals may also trigger this check; confirm fees and deadlines with the relevant university office._\n\nData period: Academic Year 2021-2022.",
+      "sources": [
+        {
+          "title": "Academic Requirements for the B.Tech (ICT) Program",
+          "url": null,
+          "path": "data/academics/academic_requirements/academic_requirements_for_btech_ict_program_2021_22.md",
+          "start_line": 43,
+          "end_line": 60,
+          "cluster": "academics"
+        }
+      ],
+      "rendered_context": "<context>\n<doc id=\"1\" title=\"Academic Requirements for the B.Tech (ICT) Program\" rule_year=\"2021-22\" section=\"Academic Requirements for the B.Tech (ICT) Program &gt; 4. Course Assessment and Grading\" program_name=\"[&#x27;B.Tech.&#x27;, &#x27;M.Tech.&#x27;]\" category=\"policies\" url=\"data/academics/academic_requirements/academic_requirements_for_btech_ict_program_2021_22.md\" scraped_date=\"2026-08-15\" q=\"1\">\nH1: Academic Requirements for the B.Tech (ICT) Program\nH2: 4. Course Assessment and Grading\n\n- Assessment modes: assignments, lab work, group work, quizzes, tests, viva-voce, mini-projects, end-semester exams, and (at instructor discretion) attendance — an instructor may make ≥80% attendance mandatory and award F for non-compliance.\n- **Grading scale (10-point):**\n\nLetter Grade: AA. Points: 10.\nLetter Grade: AB. Points: 9.\nLetter Grade: BB. Points: 8.\nLetter Grade: BC. Points: 7.\nLetter Grade: CC. Points: 6.\nLetter Grade: CD. Points: 5.\nLetter Grade: DD. Points: 4.\nLetter Grade: DE. Points: 3. Explanation: Pass.\nLetter Grade: F. Points: 0. Explanation: Fail.\nLetter Grade: I. Points: —. Explanation: Incomplete.\nLetter Grade: P. Points: —. Explanation: Passed.\n\n- A grade of AA–DE is a pass; F is a fail. Pass/Fail-graded courses use P/F only and are excluded from SPI/CPI. F may also be awarded for exam/evaluation malpractice.\n- **\"I\" (Incomplete):** Awarded when overall performance is satisfactory but the student misses the end-semester exam due to illness or accident/death in the family, with Dean (Academic Programs) approval and supporting medical/other evidence. Must be converted to a performance grade via a make-up exam by the date specified in the next semester's Academic Calendar, or it converts to F.\n</doc>\n\n<doc id=\"2\" title=\"Academic Requirements for the B.Tech (EVD) Program\" rule_year=\"2023-24\" section=\"Academic Requirements for the B.Tech (EVD) Program &gt; 4. Course Assessment and Grading\" program_name=\"[&#x27;B.Tech.&#x27;, &#x27;M.Tech.&#x27;]\" category=\"policies\" url=\"https://intranet.daiict.ac.in/~daiict_nt01/Academic/Academic%20requirements_BTech(EVD)_wef_2023-24.pdf\" scraped_date=\"2026-08-15\" q=\"1\">\nH1: Academic Requirements for the B.Tech (EVD) Program\nH2: 4. Course Assessment and Grading\n\nAssessment modes and attendance policy identical to the base B.Tech (ICT) program. Grading scale:\n\nLetter Grade: AA. Points: 10.\nLetter Grade: AB. Points: 9.\nLetter Grade: BB. Points: 8.\nLetter Grade: BC. Points: 7.\nLetter Grade: CC. Points: 6.\nLetter Grade: CD. Points: 5.\nLetter Grade: DD. Points: 4.\nLetter Grade: DE. Points: 3. Explanation: Pass.\nLetter Grade: F. Points: 0. Explanation: Fail.\nLetter Grade: I. Points: —. Explanation: Incomplete.\nLetter Grade: P. Points: —. Explanation: Passed.\n\nAA–DE passes; F fails. Pass/Fail courses use P/F and are excluded from SPI/CPI; F may also result from exam malpractice. \"I\" (Incomplete) — missed end-semester exam due to illness/family accident-death, Dean approval, evidence required, converted via make-up exam or defaults to F by the next semester's Academic Calendar deadline — identical to the base program.\n</doc>\n\n<doc id=\"3\" title=\"Academic Requirements for the B.Tech (MnC) Program\" rule_year=\"2021-22\" section=\"Academic Requirements for the B.Tech (MnC) Program &gt; 4. Course Assessment and Grading\" program_name=\"[&#x27;B.Tech.&#x27;, &#x27;M.Tech.&#x27;]\" category=\"policies\" url=\"data/academics/academic_requirements/academic_requirements_for_btech_mnc_program_2021_22.md\" scraped_date=\"2026-08-15\" q=\"1\">\nH1: Academic Requirements for the B.Tech (MnC) Program\nH2: 4. Course Assessment and Grading\n\nAssessment modes, attendance policy, and the grading scale are identical to the base B.Tech (ICT) program:\n\nLetter Grade: AA. Points: 10.\nLetter Grade: AB. Points: 9.\nLetter Grade: BB. Points: 8.\nLetter Grade: BC. Points: 7.\nLetter Grade: CC. Points: 6.\nLetter Grade: CD. Points: 5.\nLetter Grade: DD. Points: 4.\nLetter Grade: DE. Points: 3. Explanation: Pass.\nLetter Grade: F. Points: 0. Explanation: Fail.\nLetter Grade: I. Points: —. Explanation: Incomplete.\nLetter Grade: P. Points: —. Explanation: Passed.\n\nAA–DE passes; F fails. Pass/Fail courses use P/F and are excluded from SPI/CPI; F may result from exam malpractice. \"I\" (Incomplete) rules — missed end-semester exam due to illness/family accident-death, Dean approval, evidence required, converted via make-up exam or defaults to F by the next semester's Academic Calendar deadline — are identical to the base program.\n</doc>\n\n<doc id=\"4\" title=\"Academic Requirements for the B.Tech (ICT) Program\" rule_year=\"2021-22\" section=\"Academic Requirements for the B.Tech (ICT) Program &gt; BTech (ICT) and BTech (ICT) Honours Curriculum (effective 2021-22 batch) &gt; Elective Category Details\" program_name=\"[&#x27;B.Tech.&#x27;, &#x27;M.Tech.&#x27;]\" category=\"policies\" url=\"data/academics/academic_requirements/academic_requirements_for_btech_ict_program_2021_22.md\" scraped_date=\"2026-08-15\" q=\"1\">\nH1: Academic Requirements for the B.Tech (ICT) Program\nH2: BTech (ICT) and BTech (ICT) Honours Curriculum (effective 2021-22 batch)\nH3: Elective Category Details\n\n- **ICT Electives:** Technical courses spanning ≥2 of Computer Systems, Communication Technology, and Electronics Engineering (or supporting mathematical foundations). Minimum 3 courses (12 credits); extra passed courses count as Technical electives (not reverse).\n- **Technical Electives:** From Electronics; Signal Processing & Communication; Information Technology & Computer Science; or Interdisciplinary groups. Minimum 4 courses (12 credits), maximum 6 (20 credits).\n- **Science Electives:** Physics, Mathematics, Life Sciences, Engineering Sciences. Minimum 2 (6 credits), maximum 4 (12 credits).\n- **HASS Electives:** Humanities, Social Sciences, Management, Engineering Arts/Design (not already Technical electives). Minimum 1 (3 credits), maximum 3 (9 credits).\n- **Open Electives:** Two 3-credit slots, fillable from any eligible category.\n- **New Elective Proposals:** Faculty submit a course plan to the Dean (Academic Programs); the UG Committee runs a ≥2-reviewer review process; the Dean approves the final proposal.\n- **Internships:** Mandatory Rural Internship (3 credits, typically between semesters 3–4) and Research Internship (4 credits, typically Summer Semester after semester 6).\n- **BTP/ITP:** 12 credits total. BTP may be split into Part 1 (3 credits, semester 7) and Part 2 (9 credits, semester 8), or both parts taken in semester 8. ITP (semester 8, off-campus, industry-mentored) is graded Pass/Fail, assessed by the industry mentor via the ITP coordinator.\n</doc>\n</context>",
+      "citation_map": {
+        "1": 0,
+        "2": 1,
+        "3": 2,
+        "4": 3
+      },
+      "stages": {
+        "queries": [
+          {
+            "lexical": [
+              {
+                "id": "2b33d0b2-930d-5372-9648-aa3a6cb71351",
+                "rank": 1,
+                "score": 1
+              },
+              {
+                "id": "9fb52ca8-562e-53ff-91bb-4318cdd6fcbb",
+                "rank": 2,
+                "score": 0.9986219296522041
+              },
+              {
+                "id": "0447b8a4-9232-5db5-ba58-363f4908f5f5",
+                "rank": 3,
+                "score": 0.8303947201093296
+              },
+              {
+                "id": "3e5b55f9-ac2f-50d4-8096-69fa98f16a9a",
+                "rank": 4,
+                "score": 0.8105504963798605
+              },
+              {
+                "id": "8851d75f-20bb-5a8e-a43f-53bb465c0d19",
+                "rank": 5,
+                "score": 0.8081742420218189
+              },
+              {
+                "id": "f2e01226-f90a-507e-b28b-a6112cf5f845",
+                "rank": 6,
+                "score": 0.7979123282599072
+              },
+              {
+                "id": "2cb04585-75fe-5b68-a941-e3c838cdf3cd",
+                "rank": 7,
+                "score": 0.7797932012732217
+              },
+              {
+                "id": "55a43b19-b390-56da-980d-a6816e426841",
+                "rank": 8,
+                "score": 0.7731902159213524
+              },
+              {
+                "id": "be3a3bc2-15bc-5b2d-b285-bd66c8d30764",
+                "rank": 9,
+                "score": 0.7668143774774951
+              },
+              {
+                "id": "0b8da89b-c788-58e7-9ece-955c117dccf2",
+                "rank": 10,
+                "score": 0.7652073614183399
+              },
+              {
+                "id": "e39d6b89-6acd-5cd8-a628-9367f08cfb36",
+                "rank": 11,
+                "score": 0.7564638984780093
+              },
+              {
+                "id": "aa041b0c-ed2d-5eab-a7a6-9baf182a0287",
+                "rank": 12,
+                "score": 0.7226913397476221
+              },
+              {
+                "id": "754edffd-26a8-5736-9220-512a5de1956b",
+                "rank": 13,
+                "score": 0.7216935669214721
+              },
+              {
+                "id": "02b9506d-cf10-5398-94ac-32ac1cdd5494",
+                "rank": 14,
+                "score": 0.6981951926553854
+              },
+              {
+                "id": "959210a8-08ab-594d-af17-5fd2605eaacc",
+                "rank": 15,
+                "score": 0.6950035963802373
+              },
+              {
+                "id": "ed5e2cad-ddb8-5c9f-99e0-2bb79d5a977b",
+                "rank": 16,
+                "score": 0.6895550871047849
+              },
+              {
+                "id": "417c5dde-2438-571c-8659-acdfeb2f3324",
+                "rank": 17,
+                "score": 0.6761354079702674
+              },
+              {
+                "id": "81b03d0a-073f-5c71-9c2a-ad5e30c2992a",
+                "rank": 18,
+                "score": 0.6731494456452828
+              },
+              {
+                "id": "a4209865-1c02-53ac-b277-a78a03a150cc",
+                "rank": 19,
+                "score": 0.6693742754212452
+              },
+              {
+                "id": "89cf6dd8-42ea-580e-981e-2b4ddf807efd",
+                "rank": 20,
+                "score": 0.6629705360834011
+              },
+              {
+                "id": "27c52dad-1a19-5926-91de-5704dd5c220c",
+                "rank": 21,
+                "score": 0.661202541494587
+              },
+              {
+                "id": "f63e1726-0125-5ab7-bc3f-81728bee9f74",
+                "rank": 22,
+                "score": 0.660890187461463
+              },
+              {
+                "id": "ce0e2df5-3a77-5f24-9630-18e80abe754e",
+                "rank": 23,
+                "score": 0.6594172438171219
+              },
+              {
+                "id": "bec572d7-9453-599b-9d21-6a17272113c9",
+                "rank": 24,
+                "score": 0.6550959588789528
+              },
+              {
+                "id": "c15adc5e-2d88-5a9d-b054-8d9c38d2f33f",
+                "rank": 25,
+                "score": 0.6540357748359864
+              },
+              {
+                "id": "494e7f20-23db-5801-8f49-8990c70b2dfd",
+                "rank": 26,
+                "score": 0.6523759445225491
+              },
+              {
+                "id": "8cdc94ac-4fba-54aa-a473-4c45e7329cac",
+                "rank": 27,
+                "score": 0.6488397635430798
+              },
+              {
+                "id": "78e8f7d6-1ec7-539f-ad09-667f61ce589b",
+                "rank": 28,
+                "score": 0.6457204381604377
+              },
+              {
+                "id": "c5182fc5-27c2-5d9d-86a0-e9c386cd1213",
+                "rank": 29,
+                "score": 0.639890305676356
+              },
+              {
+                "id": "2b863c7d-de66-5dc4-9438-65ede10a4201",
+                "rank": 30,
+                "score": 0.6383458284775259
+              }
+            ],
+            "dense": [
+              {
+                "id": "2cb04585-75fe-5b68-a941-e3c838cdf3cd",
+                "rank": 1,
+                "score": 0.511868954
+              },
+              {
+                "id": "2b33d0b2-930d-5372-9648-aa3a6cb71351",
+                "rank": 2,
+                "score": 0.468040973
+              },
+              {
+                "id": "9fb52ca8-562e-53ff-91bb-4318cdd6fcbb",
+                "rank": 3,
+                "score": 0.467334181
+              },
+              {
+                "id": "ebca87fb-b5ee-576d-bf3c-0501407b6aab",
+                "rank": 4,
+                "score": 0.452801257
+              },
+              {
+                "id": "7140e45a-ec5b-5a8a-97d5-11b2a0192aac",
+                "rank": 5,
+                "score": 0.431021482
+              },
+              {
+                "id": "5310a63c-6911-5bad-bfa3-85c3a9146054",
+                "rank": 6,
+                "score": 0.414223522
+              },
+              {
+                "id": "67e5e38c-07d5-52c1-96c6-8d9824acd937",
+                "rank": 7,
+                "score": 0.413265646
+              },
+              {
+                "id": "db9ffb56-29a5-5e1e-b774-bf63ddb309ca",
+                "rank": 8,
+                "score": 0.410365403
+              },
+              {
+                "id": "e30d555e-7cba-5c76-bb4b-2360c744d4ec",
+                "rank": 9,
+                "score": 0.409171253
+              },
+              {
+                "id": "8e318fad-93c9-5444-9ad7-a1cc70dddcaf",
+                "rank": 10,
+                "score": 0.409097195
+              },
+              {
+                "id": "3e5b55f9-ac2f-50d4-8096-69fa98f16a9a",
+                "rank": 11,
+                "score": 0.408101678
+              },
+              {
+                "id": "d3a4fb26-a2fd-5cd8-a170-56ac33015ae3",
+                "rank": 12,
+                "score": 0.405838132
+              },
+              {
+                "id": "44cca32b-d4a1-5acf-bfa4-cd60c04698f0",
+                "rank": 13,
+                "score": 0.405145943
+              },
+              {
+                "id": "e0b41272-ebac-56a0-a79d-8474b39e6047",
+                "rank": 14,
+                "score": 0.400533646
+              },
+              {
+                "id": "0447b8a4-9232-5db5-ba58-363f4908f5f5",
+                "rank": 15,
+                "score": 0.399742305
+              },
+              {
+                "id": "657bc0d5-639c-5bc8-8e04-ea3200f935ec",
+                "rank": 16,
+                "score": 0.399059087
+              },
+              {
+                "id": "dfd8f7e2-b5f5-5866-8d3d-4be35c691b17",
+                "rank": 17,
+                "score": 0.39627108
+              },
+              {
+                "id": "51e125ac-b14d-5d52-b6fc-57d793e6d62d",
+                "rank": 18,
+                "score": 0.395737588
+              },
+              {
+                "id": "d465d325-e2ef-5ab4-accf-8871a9fbb53f",
+                "rank": 19,
+                "score": 0.395056337
+              },
+              {
+                "id": "1872e60a-2650-5c77-af1b-1ff9c5d095d1",
+                "rank": 20,
+                "score": 0.394657373
+              },
+              {
+                "id": "660066e4-1bf2-59c7-9b30-160659bb0d83",
+                "rank": 21,
+                "score": 0.393353283
+              },
+              {
+                "id": "9f51edb9-8747-5ccd-8b50-8dbfda9411cd",
+                "rank": 22,
+                "score": 0.392826319
+              },
+              {
+                "id": "959210a8-08ab-594d-af17-5fd2605eaacc",
+                "rank": 23,
+                "score": 0.392139256
+              },
+              {
+                "id": "ffa5f841-5787-5371-9ffa-680cc221bbf2",
+                "rank": 24,
+                "score": 0.390790969
+              },
+              {
+                "id": "3708555a-a07e-5f06-b740-bf301da6bb61",
+                "rank": 25,
+                "score": 0.388614774
+              },
+              {
+                "id": "469f3d95-6283-58ca-bf16-1b614fab6a00",
+                "rank": 26,
+                "score": 0.384979427
+              },
+              {
+                "id": "f63e1726-0125-5ab7-bc3f-81728bee9f74",
+                "rank": 27,
+                "score": 0.383014411
+              },
+              {
+                "id": "d1933b2b-0017-5557-bbd9-b500230da66e",
+                "rank": 28,
+                "score": 0.381393909
+              },
+              {
+                "id": "f9e33c58-7679-5666-9ab6-91fcdf70dada",
+                "rank": 29,
+                "score": 0.381121278
+              },
+              {
+                "id": "6cdd206a-84c8-5146-aaee-bf5a05c3a51a",
+                "rank": 30,
+                "score": 0.381010592
+              },
+              {
+                "id": "c5182fc5-27c2-5d9d-86a0-e9c386cd1213",
+                "rank": 31,
+                "score": 0.376829118
+              },
+              {
+                "id": "951ec7f7-5447-55b1-b6e2-7a0c5e776e5c",
+                "rank": 32,
+                "score": 0.375326544
+              },
+              {
+                "id": "aa041b0c-ed2d-5eab-a7a6-9baf182a0287",
+                "rank": 33,
+                "score": 0.372181326
+              },
+              {
+                "id": "02b9506d-cf10-5398-94ac-32ac1cdd5494",
+                "rank": 34,
+                "score": 0.371723086
+              },
+              {
+                "id": "2a838229-041e-5fba-a76c-54aa2f12fd04",
+                "rank": 35,
+                "score": 0.371414393
+              },
+              {
+                "id": "65255902-03b4-50b6-a97f-6762c8bef136",
+                "rank": 36,
+                "score": 0.369376719
+              },
+              {
+                "id": "aed4f68e-2490-50ae-a5aa-249319d82b42",
+                "rank": 37,
+                "score": 0.368432313
+              },
+              {
+                "id": "29735bb1-d27d-5455-b0db-f773ed7122cc",
+                "rank": 38,
+                "score": 0.36842072
+              },
+              {
+                "id": "e2ddccf1-c6b4-52f1-9482-c28981fcf902",
+                "rank": 39,
+                "score": 0.36733675
+              },
+              {
+                "id": "7400c8d4-b1a8-5c0f-991e-1b9749b044bc",
+                "rank": 40,
+                "score": 0.3661367
+              },
+              {
+                "id": "2b863c7d-de66-5dc4-9438-65ede10a4201",
+                "rank": 41,
+                "score": 0.366080225
+              },
+              {
+                "id": "be3a3bc2-15bc-5b2d-b285-bd66c8d30764",
+                "rank": 42,
+                "score": 0.364734352
+              },
+              {
+                "id": "f2e01226-f90a-507e-b28b-a6112cf5f845",
+                "rank": 43,
+                "score": 0.364315271
+              },
+              {
+                "id": "0887ff53-c901-5b09-b963-1ccbaaed88ab",
+                "rank": 44,
+                "score": 0.363181889
+              },
+              {
+                "id": "82aac3d7-e642-5358-af20-4c982edfdb64",
+                "rank": 45,
+                "score": 0.363115281
+              },
+              {
+                "id": "a513cba6-6bc1-5274-9bcf-765e96a1e64a",
+                "rank": 46,
+                "score": 0.362453908
+              },
+              {
+                "id": "78e8f7d6-1ec7-539f-ad09-667f61ce589b",
+                "rank": 47,
+                "score": 0.360291123
+              },
+              {
+                "id": "33405640-dea0-56ef-b885-5dbf37e8983b",
+                "rank": 48,
+                "score": 0.359568477
+              },
+              {
+                "id": "40781f03-4769-55dd-b2ec-c57770dee440",
+                "rank": 49,
+                "score": 0.358417213
+              },
+              {
+                "id": "2a469dc6-2b7e-57ec-b7cb-2497d257832e",
+                "rank": 50,
+                "score": 0.358144403
+              }
+            ],
+            "entity": [],
+            "topic": [],
+            "fused": [
+              {
+                "id": "2b33d0b2-930d-5372-9648-aa3a6cb71351",
+                "rank": 1,
+                "score": 1,
+                "multi_query_score": 0.04390534108937071
+              },
+              {
+                "id": "9fb52ca8-562e-53ff-91bb-4318cdd6fcbb",
+                "rank": 2,
+                "score": 0.9986219296522041,
+                "multi_query_score": 0.043202764976958526
+              },
+              {
+                "id": "2cb04585-75fe-5b68-a941-e3c838cdf3cd",
+                "rank": 3,
+                "score": 0.7797932012732217,
+                "multi_query_score": 0.04228040127232689
+              },
+              {
+                "id": "3e5b55f9-ac2f-50d4-8096-69fa98f16a9a",
+                "rank": 4,
+                "score": 0.8105504963798605,
+                "multi_query_score": 0.04010783450704226
+              },
+              {
+                "id": "0447b8a4-9232-5db5-ba58-363f4908f5f5",
+                "rank": 5,
+                "score": 0.8303947201093296,
+                "multi_query_score": 0.03942857142857143
+              },
+              {
+                "id": "959210a8-08ab-594d-af17-5fd2605eaacc",
+                "rank": 6,
+                "score": 0.6950035963802373,
+                "multi_query_score": 0.03426506024096386
+              },
+              {
+                "id": "f2e01226-f90a-507e-b28b-a6112cf5f845",
+                "rank": 7,
+                "score": 0.7979123282599072,
+                "multi_query_score": 0.03356134157105031
+              },
+              {
+                "id": "aa041b0c-ed2d-5eab-a7a6-9baf182a0287",
+                "rank": 8,
+                "score": 0.7226913397476221,
+                "multi_query_score": 0.03326612903225807
+              },
+              {
+                "id": "be3a3bc2-15bc-5b2d-b285-bd66c8d30764",
+                "rank": 9,
+                "score": 0.7668143774774951,
+                "multi_query_score": 0.03280051150895141
+              },
+              {
+                "id": "02b9506d-cf10-5398-94ac-32ac1cdd5494",
+                "rank": 10,
+                "score": 0.6981951926553854,
+                "multi_query_score": 0.032604945370902826
+              },
+              {
+                "id": "f63e1726-0125-5ab7-bc3f-81728bee9f74",
+                "rank": 11,
+                "score": 0.660890187461463,
+                "multi_query_score": 0.03198065601345669
+              },
+              {
+                "id": "c5182fc5-27c2-5d9d-86a0-e9c386cd1213",
+                "rank": 12,
+                "score": 0.639890305676356,
+                "multi_query_score": 0.030003704161007536
+              },
+              {
+                "id": "2b863c7d-de66-5dc4-9438-65ede10a4201",
+                "rank": 13,
+                "score": 0.6383458284775259,
+                "multi_query_score": 0.028366336633663367
+              },
+              {
+                "id": "78e8f7d6-1ec7-539f-ad09-667f61ce589b",
+                "rank": 14,
+                "score": 0.6457204381604377,
+                "multi_query_score": 0.027957731520815633
+              },
+              {
+                "id": "8851d75f-20bb-5a8e-a43f-53bb465c0d19",
+                "rank": 15,
+                "score": 0.8081742420218189,
+                "multi_query_score": 0.020769230769230772
+              },
+              {
+                "id": "7140e45a-ec5b-5a8a-97d5-11b2a0192aac",
+                "rank": 16,
+                "score": 0.431021482,
+                "multi_query_score": 0.020769230769230772
+              },
+              {
+                "id": "55a43b19-b390-56da-980d-a6816e426841",
+                "rank": 17,
+                "score": 0.7731902159213524,
+                "multi_query_score": 0.01985294117647059
+              },
+              {
+                "id": "db9ffb56-29a5-5e1e-b774-bf63ddb309ca",
+                "rank": 18,
+                "score": 0.410365403,
+                "multi_query_score": 0.01985294117647059
+              },
+              {
+                "id": "e30d555e-7cba-5c76-bb4b-2360c744d4ec",
+                "rank": 19,
+                "score": 0.409171253,
+                "multi_query_score": 0.01956521739130435
+              },
+              {
+                "id": "0b8da89b-c788-58e7-9ece-955c117dccf2",
+                "rank": 20,
+                "score": 0.7652073614183399,
+                "multi_query_score": 0.019285714285714288
+              },
+              {
+                "id": "e39d6b89-6acd-5cd8-a628-9367f08cfb36",
+                "rank": 21,
+                "score": 0.7564638984780093,
+                "multi_query_score": 0.019014084507042256
+              },
+              {
+                "id": "d3a4fb26-a2fd-5cd8-a170-56ac33015ae3",
+                "rank": 22,
+                "score": 0.405838132,
+                "multi_query_score": 0.01875
+              },
+              {
+                "id": "754edffd-26a8-5736-9220-512a5de1956b",
+                "rank": 23,
+                "score": 0.7216935669214721,
+                "multi_query_score": 0.018493150684931507
+              },
+              {
+                "id": "44cca32b-d4a1-5acf-bfa4-cd60c04698f0",
+                "rank": 24,
+                "score": 0.405145943,
+                "multi_query_score": 0.018493150684931507
+              },
+              {
+                "id": "e0b41272-ebac-56a0-a79d-8474b39e6047",
+                "rank": 25,
+                "score": 0.400533646,
+                "multi_query_score": 0.018243243243243244
+              },
+              {
+                "id": "ed5e2cad-ddb8-5c9f-99e0-2bb79d5a977b",
+                "rank": 26,
+                "score": 0.6895550871047849,
+                "multi_query_score": 0.017763157894736842
+              },
+              {
+                "id": "657bc0d5-639c-5bc8-8e04-ea3200f935ec",
+                "rank": 27,
+                "score": 0.399059087,
+                "multi_query_score": 0.017763157894736842
+              },
+              {
+                "id": "dfd8f7e2-b5f5-5866-8d3d-4be35c691b17",
+                "rank": 28,
+                "score": 0.39627108,
+                "multi_query_score": 0.017532467532467535
+              },
+              {
+                "id": "81b03d0a-073f-5c71-9c2a-ad5e30c2992a",
+                "rank": 29,
+                "score": 0.6731494456452828,
+                "multi_query_score": 0.01730769230769231
+              },
+              {
+                "id": "51e125ac-b14d-5d52-b6fc-57d793e6d62d",
+                "rank": 30,
+                "score": 0.395737588,
+                "multi_query_score": 0.01730769230769231
+              }
+            ]
+          }
+        ],
+        "reranked": [
+          {
+            "id": "2cb04585-75fe-5b68-a941-e3c838cdf3cd",
+            "rank": 1,
+            "score": 0.7797932012732217,
+            "multi_query_score": 0.04228040127232689,
+            "relevance_score": 0.88543355
+          },
+          {
+            "id": "2b33d0b2-930d-5372-9648-aa3a6cb71351",
+            "rank": 2,
+            "score": 1,
+            "multi_query_score": 0.04390534108937071,
+            "relevance_score": 0.85989916
+          },
+          {
+            "id": "9fb52ca8-562e-53ff-91bb-4318cdd6fcbb",
+            "rank": 3,
+            "score": 0.9986219296522041,
+            "multi_query_score": 0.043202764976958526,
+            "relevance_score": 0.83999664
+          },
+          {
+            "id": "51e125ac-b14d-5d52-b6fc-57d793e6d62d",
+            "rank": 4,
+            "score": 0.395737588,
+            "multi_query_score": 0.01730769230769231,
+            "relevance_score": 0.39175496
+          },
+          {
+            "id": "2b863c7d-de66-5dc4-9438-65ede10a4201",
+            "rank": 5,
+            "score": 0.6383458284775259,
+            "multi_query_score": 0.028366336633663367,
+            "relevance_score": 0.2694217
+          },
+          {
+            "id": "44cca32b-d4a1-5acf-bfa4-cd60c04698f0",
+            "rank": 6,
+            "score": 0.405145943,
+            "multi_query_score": 0.018493150684931507,
+            "relevance_score": 0.22303842
+          },
+          {
+            "id": "e0b41272-ebac-56a0-a79d-8474b39e6047",
+            "rank": 7,
+            "score": 0.400533646,
+            "multi_query_score": 0.018243243243243244,
+            "relevance_score": 0.20212802
+          },
+          {
+            "id": "657bc0d5-639c-5bc8-8e04-ea3200f935ec",
+            "rank": 8,
+            "score": 0.399059087,
+            "multi_query_score": 0.017763157894736842,
+            "relevance_score": 0.17596248
+          },
+          {
+            "id": "3e5b55f9-ac2f-50d4-8096-69fa98f16a9a",
+            "rank": 9,
+            "score": 0.8105504963798605,
+            "multi_query_score": 0.04010783450704226,
+            "relevance_score": 0.16776334
+          },
+          {
+            "id": "0447b8a4-9232-5db5-ba58-363f4908f5f5",
+            "rank": 10,
+            "score": 0.8303947201093296,
+            "multi_query_score": 0.03942857142857143,
+            "relevance_score": 0.14608724
+          },
+          {
+            "id": "db9ffb56-29a5-5e1e-b774-bf63ddb309ca",
+            "rank": 11,
+            "score": 0.410365403,
+            "multi_query_score": 0.01985294117647059,
+            "relevance_score": 0.14390805
+          },
+          {
+            "id": "c5182fc5-27c2-5d9d-86a0-e9c386cd1213",
+            "rank": 12,
+            "score": 0.639890305676356,
+            "multi_query_score": 0.030003704161007536,
+            "relevance_score": 0.11797801
+          },
+          {
+            "id": "959210a8-08ab-594d-af17-5fd2605eaacc",
+            "rank": 13,
+            "score": 0.6950035963802373,
+            "multi_query_score": 0.03426506024096386,
+            "relevance_score": 0.10356715
+          },
+          {
+            "id": "7140e45a-ec5b-5a8a-97d5-11b2a0192aac",
+            "rank": 14,
+            "score": 0.431021482,
+            "multi_query_score": 0.020769230769230772,
+            "relevance_score": 0.08834723
+          },
+          {
+            "id": "e39d6b89-6acd-5cd8-a628-9367f08cfb36",
+            "rank": 15,
+            "score": 0.7564638984780093,
+            "multi_query_score": 0.019014084507042256,
+            "relevance_score": 0.08586246
+          },
+          {
+            "id": "f2e01226-f90a-507e-b28b-a6112cf5f845",
+            "rank": 16,
+            "score": 0.7979123282599072,
+            "multi_query_score": 0.03356134157105031,
+            "relevance_score": 0.08479541
+          },
+          {
+            "id": "81b03d0a-073f-5c71-9c2a-ad5e30c2992a",
+            "rank": 17,
+            "score": 0.6731494456452828,
+            "multi_query_score": 0.01730769230769231,
+            "relevance_score": 0.084341794
+          },
+          {
+            "id": "f63e1726-0125-5ab7-bc3f-81728bee9f74",
+            "rank": 18,
+            "score": 0.660890187461463,
+            "multi_query_score": 0.03198065601345669,
+            "relevance_score": 0.07544843
+          },
+          {
+            "id": "ed5e2cad-ddb8-5c9f-99e0-2bb79d5a977b",
+            "rank": 19,
+            "score": 0.6895550871047849,
+            "multi_query_score": 0.017763157894736842,
+            "relevance_score": 0.05281402
+          },
+          {
+            "id": "0b8da89b-c788-58e7-9ece-955c117dccf2",
+            "rank": 20,
+            "score": 0.7652073614183399,
+            "multi_query_score": 0.019285714285714288,
+            "relevance_score": 0.04681203
+          },
+          {
+            "id": "e30d555e-7cba-5c76-bb4b-2360c744d4ec",
+            "rank": 21,
+            "score": 0.409171253,
+            "multi_query_score": 0.01956521739130435,
+            "relevance_score": 0.045183755
+          },
+          {
+            "id": "dfd8f7e2-b5f5-5866-8d3d-4be35c691b17",
+            "rank": 22,
+            "score": 0.39627108,
+            "multi_query_score": 0.017532467532467535,
+            "relevance_score": 0.034100424
+          },
+          {
+            "id": "d3a4fb26-a2fd-5cd8-a170-56ac33015ae3",
+            "rank": 23,
+            "score": 0.405838132,
+            "multi_query_score": 0.01875,
+            "relevance_score": 0.03265138
+          },
+          {
+            "id": "02b9506d-cf10-5398-94ac-32ac1cdd5494",
+            "rank": 24,
+            "score": 0.6981951926553854,
+            "multi_query_score": 0.032604945370902826,
+            "relevance_score": 0.029256709
+          },
+          {
+            "id": "754edffd-26a8-5736-9220-512a5de1956b",
+            "rank": 25,
+            "score": 0.7216935669214721,
+            "multi_query_score": 0.018493150684931507,
+            "relevance_score": 0.028167473
+          },
+          {
+            "id": "be3a3bc2-15bc-5b2d-b285-bd66c8d30764",
+            "rank": 26,
+            "score": 0.7668143774774951,
+            "multi_query_score": 0.03280051150895141,
+            "relevance_score": 0.02800752
+          },
+          {
+            "id": "55a43b19-b390-56da-980d-a6816e426841",
+            "rank": 27,
+            "score": 0.7731902159213524,
+            "multi_query_score": 0.01985294117647059,
+            "relevance_score": 0.020293485
+          },
+          {
+            "id": "8851d75f-20bb-5a8e-a43f-53bb465c0d19",
+            "rank": 28,
+            "score": 0.8081742420218189,
+            "multi_query_score": 0.020769230769230772,
+            "relevance_score": 0.0140636265
+          },
+          {
+            "id": "aa041b0c-ed2d-5eab-a7a6-9baf182a0287",
+            "rank": 29,
+            "score": 0.7226913397476221,
+            "multi_query_score": 0.03326612903225807,
+            "relevance_score": 0.012241275
+          },
+          {
+            "id": "78e8f7d6-1ec7-539f-ad09-667f61ce589b",
+            "rank": 30,
+            "score": 0.6457204381604377,
+            "multi_query_score": 0.027957731520815633,
+            "relevance_score": 0.0067975316
+          }
+        ],
+        "selected": [
+          {
+            "id": "2cb04585-75fe-5b68-a941-e3c838cdf3cd",
+            "rank": 1,
+            "score": 0.7797932012732217,
+            "multi_query_score": 0.04228040127232689,
+            "relevance_score": 0.88543355
+          },
+          {
+            "id": "2b33d0b2-930d-5372-9648-aa3a6cb71351",
+            "rank": 2,
+            "score": 1,
+            "multi_query_score": 0.04390534108937071,
+            "relevance_score": 0.85989916
+          },
+          {
+            "id": "9fb52ca8-562e-53ff-91bb-4318cdd6fcbb",
+            "rank": 3,
+            "score": 0.9986219296522041,
+            "multi_query_score": 0.043202764976958526,
+            "relevance_score": 0.83999664
+          },
+          {
+            "id": "51e125ac-b14d-5d52-b6fc-57d793e6d62d",
+            "rank": 4,
+            "score": 0.395737588,
+            "multi_query_score": 0.01730769230769231,
+            "relevance_score": 0.39175496
+          }
+        ]
+      },
+      "included_ids": [
+        "2cb04585-75fe-5b68-a941-e3c838cdf3cd",
+        "2b33d0b2-930d-5372-9648-aa3a6cb71351",
+        "9fb52ca8-562e-53ff-91bb-4318cdd6fcbb",
+        "51e125ac-b14d-5d52-b6fc-57d793e6d62d"
+      ],
+      "attempts": [
+        {
+          "kind": "utility",
+          "outcome": "http_200"
+        },
+        {
+          "kind": "answer",
+          "outcome": "http_200"
+        },
+        {
+          "kind": "embedding",
+          "outcome": "http_200"
+        },
+        {
+          "kind": "index_query",
+          "outcome": "http_200"
+        },
+        {
+          "kind": "rerank",
+          "outcome": "http_200"
+        }
+      ]
+    },
+    {
+      "id": "single-29",
+      "question": "What time does the DAU quidditch club practise?",
+      "reason": "hosted_integration_incomplete_or_degraded",
+      "rejected_plan": {
+        "intent": "timetable",
+        "safety": "safe",
+        "subquery_count": 1
+      },
+      "answer": "",
+      "display_answer": "I couldn't resolve that question reliably. Please restate the subject and try again.",
+      "sources": [],
+      "attempts": [
+        {
+          "kind": "utility",
+          "outcome": "http_200"
+        }
+      ]
+    }
+  ]
+}
