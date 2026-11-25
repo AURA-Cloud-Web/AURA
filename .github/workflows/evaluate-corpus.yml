@@ -19,6 +19,10 @@ on:
         description: Replay the blocked email follow-up using its saved conversation history
         type: boolean
         default: false
+      groq_key_slot:
+        description: Groq evaluation credential slot (0 is the primary key)
+        type: number
+        default: 0
       batch_turns:
         description: Scheduled turns for this dispatch (1 to 5)
         type: number
@@ -201,7 +205,39 @@ jobs:
           import json
           import os
           from pathlib import Path
+          import re
           import sys
+          from threading import Event
+
+          def evaluation_keys(primary, raw_backups):
+              try:
+                  backups = json.loads(raw_backups) if raw_backups else []
+              except ValueError:
+                  raise ValueError("GROQ_EVAL_BACKUP_KEYS must be a JSON array") from None
+              if not isinstance(backups, list):
+                  raise ValueError("GROQ_EVAL_BACKUP_KEYS must be a JSON array")
+              keys = [primary, *backups]
+              if any(not isinstance(key, str) or not re.fullmatch(r"gsk_[A-Za-z0-9_-]+", key)
+                     for key in keys):
+                  raise ValueError("Each Groq slot must contain one API key")
+              if len(keys) != len(set(keys)):
+                  raise ValueError("Groq evaluation keys must be distinct")
+              return keys
+
+          keys = evaluation_keys(os.environ["GROQ_API_KEY"], os.environ.pop("GROQ_EVAL_BACKUP_KEYS", ""))
+          slot = int(os.environ["GROQ_KEY_SLOT"])
+          if not 0 <= slot < len(keys):
+              raise ValueError("The requested Groq key slot is not configured")
+          for key in keys:
+              print(f"::add-mask::{key}", flush=True)
+          os.environ["GROQ_API_KEY"] = keys[slot]
+
+          def is_daily_quota_error(error):
+              return getattr(error, "status_code", None) == 429 and bool(
+                  re.search(r"\b(?:tokens|requests) per day\b|\b(?:TPD|RPD)\b", str(error), re.IGNORECASE)
+              )
+
+          daily_limit = Event()
 
           sys.path.insert(0, "server/rag/eval")
           import launch_baseline as evaluation
@@ -222,10 +258,12 @@ jobs:
               "unified_planner": False,
               "reranker": os.environ["RERANKER_MODE"],
               "erp": "disconnected",
+              "groq_key_slot": slot,
+              "groq_key_count": len(keys),
           }
 
           def save(snapshot):
-              evaluation.save_report(output, {**snapshot, **metadata})
+              evaluation.save_report(output, {**snapshot, **metadata, "groq_daily_limit": daily_limit.is_set()})
 
           from collections import defaultdict, deque
           from functools import wraps
@@ -270,8 +308,10 @@ jobs:
           def record_completion(client, **kwargs):
               try:
                   completion = create(client, **kwargs)
-              except Exception:
+              except Exception as error:
                   pacer.record_usage(None)
+                  if is_daily_quota_error(error):
+                      daily_limit.set()
                   raise
               pacer.record_usage(getattr(completion, "usage", None))
               return completion
@@ -281,7 +321,6 @@ jobs:
           batch_turns = 3 if smoke else int(os.environ["BATCH_TURNS"])
           if not 1 <= batch_turns <= 5:
               raise ValueError("A release batch must schedule 1 to 5 turns")
-          import re
           from rag import AURA
 
           original_ask = AURA.ask
@@ -355,7 +394,9 @@ jobs:
           FACULTY_FOLLOWUP_ONLY: ${{ inputs.faculty_followup_only || false }}
           PINECONE_API_KEY: ${{ secrets.PINECONE_API_KEY }}
           PINECONE_INDEX_HOST: ${{ secrets.PINECONE_INDEX_HOST }}
+          GROQ_KEY_SLOT: ${{ inputs.groq_key_slot || 0 }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GROQ_EVAL_BACKUP_KEYS: ${{ github.event_name == 'workflow_dispatch' && secrets.GROQ_EVAL_BACKUP_KEYS || '' }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
