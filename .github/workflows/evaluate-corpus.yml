@@ -213,27 +213,56 @@ jobs:
               evaluation.save_report(output, {**snapshot, **metadata})
 
           from collections import defaultdict, deque
-          from threading import Lock
+          from functools import wraps
+          from threading import Lock, local
 
           import launch_pacing
+          from pipeline.inference_router import _Completions
 
           class GroqModelPacer(launch_pacing.ProviderPacer):
               def __init__(self):
                   super().__init__(tokens_per_minute=7500)
                   self.model_events = defaultdict(deque)
                   self.model_lock = Lock()
+                  self.pending = local()
 
               def before_call(self, kwargs):
                   tier = (kwargs.get("extra_body") or {}).get("aura_tier")
                   model = os.environ["GROQ_UTILITY_MODEL" if tier == "utility" else "GROQ_MODEL"]
                   with self.model_lock:
                       self.events = self.model_events[model]
-                      return super().before_call(kwargs)
+                      estimate = super().before_call(kwargs)
+                      self.pending.entry = (self.events, self.events[-1])
+                      return estimate
 
-          # live_ask imports the pacer at setup. The application and its request
-          # deadline are unmodified. The two Groq models have separate windows
-          # while each evaluation batch keeps one overall reservation cap.
-          launch_pacing.ProviderPacer = GroqModelPacer
+              def record_usage(self, usage):
+                  entry = getattr(self.pending, "entry", None)
+                  self.pending.entry = None
+                  actual = getattr(usage, "total_tokens", None)
+                  if entry is None or not isinstance(actual, int) or actual <= 0:
+                      return
+                  events, event = entry
+                  with self.model_lock:
+                      if event in events:
+                          events[events.index(event)] = (event[0], actual)
+
+          # Keep the whole batch cap based on reservations. For minute windows,
+          # charge reported usage after success and keep estimates for failures.
+          pacer = GroqModelPacer()
+          create = _Completions.create
+
+          @wraps(create)
+          def record_completion(client, **kwargs):
+              try:
+                  completion = create(client, **kwargs)
+              except Exception:
+                  pacer.record_usage(None)
+                  raise
+              pacer.record_usage(getattr(completion, "usage", None))
+              return completion
+
+          _Completions.create = record_completion
+          launch_pacing.ProviderPacer = lambda: pacer
           batch_turns = 3 if smoke else int(os.environ["BATCH_TURNS"])
           if not 1 <= batch_turns <= 5:
               raise ValueError("A release batch must schedule 1 to 5 turns")
