@@ -1,4 +1,4 @@
-name: Corpus baseline evaluation
+name: Launch release evaluation (five turns per batch)
 
 on:
   workflow_dispatch:
@@ -62,6 +62,9 @@ jobs:
       PYTHONPATH: ${{ github.workspace }}/server:${{ github.workspace }}/server/rag
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: 2d63d15bcd8d28f31576ec772c85626778628720
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
@@ -106,8 +109,15 @@ jobs:
       PINECONE_INDEX: aura
       PINECONE_EMBED_MODEL: llama-text-embed-v2
       PINECONE_EMBED_DIMENSION: "768"
-      RERANKER_MODE: "pinecone"
-      AURA_UNIFIED_PLANNER: "true"
+      RERANKER_MODE: "off"
+      AURA_UNIFIED_PLANNER: "false"
+      AURA_MULTI_QUERY_ENABLED: "false"
+      AURA_MMR_ENABLED: "false"
+      AURA_COMPRESSION_ENABLED: "false"
+      AURA_INJECT_USER_MEMORY: "false"
+      AURA_CALENDAR_SYNC_ENABLED: "false"
+      GROQ_UTILITY_MODEL: openai/gpt-oss-20b
+      AURA_RELEASE_COMMIT: 2d63d15bcd8d28f31576ec772c85626778628720
       SPEECH_PROVIDER: groq
       AURA_SHARE_RETRIEVAL_METADATA: "true"
       AURA_COMPACT_BM25: "true"
@@ -115,10 +125,13 @@ jobs:
       AURA_UNICODE_CITATIONS: "true"
       LLM_PROVIDER_ORDER: groq
       GROQ_MODEL: openai/gpt-oss-120b
-      AURA_EVAL_INGESTION_RUN_ID: ${{ inputs.ingestion_run_id }}
+      AURA_EVAL_INGESTION_RUN_ID: "42809408814"
       PYTHONPATH: ${{ github.workspace }}/server:${{ github.workspace }}/server/rag
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: 2d63d15bcd8d28f31576ec772c85626778628720
+          persist-credentials: false
       - name: Check explicit quota approval
         run: |
           if [ "$SMOKE_ONLY" = "true" ]; then
@@ -127,7 +140,9 @@ jobs:
           else
             test "$OWNER_APPROVAL" = RUN_BASELINE_180_TURNS
           fi
-          test -n "$INGESTION_RUN_ID"
+          test "$INGESTION_RUN_ID" = "$AURA_EVAL_INGESTION_RUN_ID"
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          test "$(git rev-parse HEAD)" = "$AURA_RELEASE_COMMIT"
         env:
           OWNER_APPROVAL: ${{ inputs.approval }}
           INGESTION_RUN_ID: ${{ inputs.ingestion_run_id }}
@@ -137,12 +152,22 @@ jobs:
         with:
           python-version: "3.11"
       - run: pip install -r server/requirements-lite.txt
-      - uses: actions/download-artifact@v4
-        with:
-          name: ingested-corpus
-          path: server/rag/pipeline/vector_store/
-          run-id: ${{ inputs.ingestion_run_id }}
-          github-token: ${{ github.token }}
+      - name: Verify pinned corpus bundle and ingestion proof
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from pipeline.retrieval.artifacts import artifact_dir, require_bundle
+
+          proof = Path("reports/phase2/ingestion-result.json").read_bytes()
+          recorded = json.loads(proof)
+          manifest = require_bundle()
+          assert recorded["corpus_sha256"] == manifest["source_corpus_sha256"]
+          assert recorded["chunks_sha256"] == manifest["chunks_sha256"]
+          assert recorded["pinecone_count"] == manifest["chunk_count"]
+          assert recorded["corpus_version"] == manifest["corpus_version"]
+          (artifact_dir() / "ingestion-result.json").write_bytes(proof)
+          PY
       - uses: actions/download-artifact@v4
         if: inputs.resume_run_id != ''
         with:
@@ -153,11 +178,47 @@ jobs:
       - name: Run the approved public RAG evaluation (no judge model)
         timeout-minutes: 90
         run: |
-          args=()
-          if [ "$SMOKE_ONLY" = "true" ]; then args+=(--smoke); fi
-          if [ -n "$RESUME_RUN_ID" ]; then args+=(--resume phase2-resume/baseline.json); fi
-          python server/rag/eval/launch_baseline.py --run --approval "$OWNER_APPROVAL" "${args[@]}" \
-            --output phase2-evaluation/baseline.json
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          import sys
+
+          sys.path.insert(0, "server/rag/eval")
+          import launch_baseline as evaluation
+
+          smoke = os.environ["SMOKE_ONLY"] == "true"
+          mode = "smoke" if smoke else "baseline"
+          fixture = json.loads(evaluation.FIXTURE.read_text(encoding="utf-8"))
+          assert evaluation.preview(fixture)["planned_chat_turns"] == 180
+          checkpoint = (
+              json.loads(Path("phase2-resume/baseline.json").read_text(encoding="utf-8"))
+              if os.environ["RESUME_RUN_ID"] else None
+          )
+          output = Path("phase2-evaluation/baseline.json")
+          metadata = {
+              "mode": mode,
+              "model": os.environ["GROQ_MODEL"],
+              "implementation": os.environ["AURA_RELEASE_COMMIT"],
+              "unified_planner": False,
+              "reranker": os.environ["RERANKER_MODE"],
+              "erp": "disconnected",
+          }
+
+          def save(snapshot):
+              evaluation.save_report(output, {**snapshot, **metadata})
+
+          ask = evaluation.live_ask(os.environ["OWNER_APPROVAL"])
+          report = evaluation.run_fixture(
+              fixture, ask, max_turns=3 if smoke else 5, checkpoint=checkpoint,
+              signature=evaluation.evaluation_signature(mode), stop_on_rate_limit=True,
+              save=save,
+          )
+          print(json.dumps({key: report[key] for key in (
+              "completed_chat_turns", "batch_attempted_chat_turns", "pause_reason"
+          )}))
+          sys.exit(int(report.get("pause_reason") == "pipeline_failure"))
+          PY
         env:
           OWNER_APPROVAL: ${{ inputs.approval }}
           SMOKE_ONLY: ${{ inputs.smoke_only }}
