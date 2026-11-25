@@ -288,7 +288,7 @@ class AuraChatGraph:
         self.understander = QueryUnderstanding()
 
         erp = ERPConnector()
-        self.classifier = PersonalQueryClassifier()
+        self.classifier = PersonalQueryClassifier(self.pipeline.faculty_names)
         self.erp_connector = erp
         self.context_builder = ERPContextBuilder()
         self.access_gate = AccessControlGate(erp)
