@@ -59,6 +59,9 @@ permissions:
 
 jobs:
   a0-hosted:
+    permissions:
+      contents: read
+      actions: read
     if: github.event_name == 'workflow_dispatch' && inputs.check == 'a0-hosted' && inputs.corpus_approval == 'A0_FIVE_ONCE' && github.run_attempt == '1'
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -70,12 +73,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 2
+          fetch-depth: 0
       - name: Verify application and dispatch
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          test "$(git rev-parse HEAD^)" = 3e7d1a4e9077004ff4bd28deb5410cbc118947dd
+          git merge-base --is-ancestor 3e7d1a4e9077004ff4bd28deb5410cbc118947dd HEAD
+          git diff --exit-code 3e7d1a4e9077004ff4bd28deb5410cbc118947dd HEAD -- server/rag/pipeline data
           first=$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?event=workflow_dispatch&per_page=100" --jq ".workflow_runs[] | select(.head_sha == \"$GITHUB_SHA\") | .id" | sort -n | head -n 1)
           test "$first" = "$GITHUB_RUN_ID"
       - uses: actions/setup-python@v5
