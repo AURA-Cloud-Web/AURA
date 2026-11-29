@@ -21,7 +21,7 @@ def _cache_version() -> str:
     unified = os.getenv("AURA_UNIFIED_PLANNER", "false").lower() == "true"
     try:
         from pipeline.generation.answer_generator import SYSTEM_PROMPT, ENTITY_SCOPE_ADDENDUM
-        effective_prompt = SYSTEM_PROMPT + (ENTITY_SCOPE_ADDENDUM if unified else "")
+        effective_prompt = SYSTEM_PROMPT + ENTITY_SCOPE_ADDENDUM
         if quality_guards_enabled():
             from pipeline.prompts.answer_context import CITATION_REMINDER, DATE_CONTEXT
             effective_prompt += CITATION_REMINDER + DATE_CONTEXT
