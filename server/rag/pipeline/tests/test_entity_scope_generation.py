@@ -34,19 +34,18 @@ def test_scope_and_conflict_guidance_reaches_buffered_and_streamed_model(
     assert answer.startswith('A sourced answer')
     assert len(requests) == 1
     system = requests[0]['messages'][0]['content']
-    assert ('# Entity scope and conflicting evidence' in system) is unified
-    assert ('Do not ask the user to choose which source is true' in system) is unified
+    assert '# Entity scope and conflicting evidence' in system
+    assert 'name the most specific unit' in system
+    assert 'Do not ask the user to choose which source is true' in system
     assert context in requests[0]['messages'][-1]['content']
 
 
-def test_cache_tracks_active_scope_prompt_without_changing_legacy(monkeypatch):
+@pytest.mark.parametrize('unified', ['false', 'true'])
+def test_cache_tracks_active_scope_prompt(monkeypatch, unified):
     from pipeline.generation import answer_generator
     from pipeline.memory.response_cache import _cache_version
-    monkeypatch.setenv('AURA_UNIFIED_PLANNER', 'false')
-    legacy = _cache_version()
-    monkeypatch.setenv('AURA_UNIFIED_PLANNER', 'true')
+
+    monkeypatch.setenv('AURA_UNIFIED_PLANNER', unified)
     active = _cache_version()
     monkeypatch.setattr(answer_generator, 'ENTITY_SCOPE_ADDENDUM', answer_generator.ENTITY_SCOPE_ADDENDUM + '\nNew scope instruction')
     assert _cache_version() != active
-    monkeypatch.setenv('AURA_UNIFIED_PLANNER', 'false')
-    assert _cache_version() == legacy

@@ -88,3 +88,71 @@ def test_short_section_reaches_reranker_without_widening_access(tmp_path, monkey
     assert report['provider_calls'] == 0
     assert report['cases'][0]['original_ranks'] == []
     assert report['cases'][0]['in_reserved_topic_slots']
+
+@pytest.mark.parametrize(("question", "expected"), [
+    ("What is the vision of DAU?", "Vision"),
+    ("What is Dhirubhai Ambani University's mission?", "Mission"),
+    ("What is the quality policy of DA-IICT?", "Quality Policy"),
+    ("When was the B.Tech Honours program in ICT with Computational Science minor launched?", "Milestones"),
+    ("When did the Computational Science minor policy become effective?", None),
+    ("When was the Quantum Computing minor launched?", None),
+    ("What is the Sports Complex vision at DAU?", None),
+    ("What is the IQAC mission at DAU?", None),
+])
+def test_legacy_institutional_evidence_preserves_owner_and_event(tmp_path, question, expected):
+    path = "data/academics/about_us.md"
+    rows = [
+        {"chunk_id": heading, "h2": heading, "text": content, "relative_path": path,
+         "authorization": ["public"]}
+        for heading, content in [
+            ("Vision", "University vision"), ("Mission", "University mission"),
+            ("Quality Policy", "University quality policy"),
+            ("Milestones", "Launched B Tech (Honours) Program in ICT with Computational Science as minor."),
+        ]
+    ]
+    rows.extend([{**rows[0], "chunk_id": "private", "authorization": ["superadmin"]},
+                 {**rows[0], "chunk_id": "sports", "relative_path": "data/infrastructure/sports_complex.md"}])
+    metadata = tmp_path / "metadata.json"
+    metadata.write_text(json.dumps(rows), encoding="utf-8")
+    pipeline = RetrievalPipeline.__new__(RetrievalPipeline)
+    pipeline.retriever = NS(bm25=BM25Retriever(str(metadata)))
+    hit = pipeline._institutional_evidence(question, ["public"], None)
+    assert (hit["id"] if hit else None) == expected
+
+
+def test_legacy_guest_context_leads_with_the_requested_vision(tmp_path, monkeypatch):
+    monkeypatch.setenv("AURA_MULTI_QUERY_ENABLED", "false")
+    monkeypatch.setenv("AURA_MMR_ENABLED", "false")
+    monkeypatch.setenv("AURA_COMPRESSION_ENABLED", "false")
+    institution = {
+        "chunk_id": "institution", "title": "About Us", "h2": "Vision",
+        "relative_path": "data/academics/about_us.md", "authorization": ["public"],
+        "text": "Build a knowledge-led society.", "start_line": 19, "end_line": 19,
+        "url": "https://example.test/about",
+    }
+    sports = {
+        **institution, "chunk_id": "sports", "title": "Sports Complex",
+        "relative_path": "data/infrastructure/sports_complex.md",
+        "text": "Develop motor skills and an active lifestyle.",
+        "url": "https://example.test/sports",
+    }
+    metadata = tmp_path / "metadata.json"
+    metadata.write_text(json.dumps([sports, institution]), encoding="utf-8")
+    pipeline = RetrievalPipeline.__new__(RetrievalPipeline)
+    pipeline.retriever = NS(bm25=BM25Retriever(str(metadata)))
+    pipeline.entity_retriever = None
+    pipeline.chunk_by_coordinate = {}
+    pipeline.builder = ContextBuilder()
+    pipeline.planner = NS(plan=lambda *args: {"entities": {}, "retrieval_intent": "general"})
+    pipeline.reranker = NS(rerank=lambda **kwargs: list(reversed(kwargs["results"])))
+    pipeline._should_speculate = lambda query: False
+    pipeline._retrieve_dual_path = lambda *args, **kwargs: [{"id": "sports", "metadata": sports}]
+
+    with ContextThreadPoolExecutor(max_workers=2) as pipeline.executor:
+        university_context = pipeline.get_context("What is DAU's vision?", user_role="guest")
+        sports_context = pipeline.get_context("What is DAU's Sports Complex vision?", user_role="guest")
+
+    assert university_context["sources"][0]["path"] == institution["relative_path"]
+    assert university_context["sources"][0]["start_line"] == 19
+    assert "knowledge-led society" in university_context["context"].split("</doc>")[0]
+    assert [source["path"] for source in sports_context["sources"]] == [sports["relative_path"]]

@@ -619,6 +619,7 @@ ENTITY_SCOPE_ADDENDUM = """
 # Entity scope and conflicting evidence
 - First match the requested entity and organisational level using document titles and sections, then apply programme/year preferences. A newer fact about a department, programme or facility is not automatically a fact about the whole university.
 - Do not combine a sub-unit's vision, mission, rules or figures with institution-wide facts unless the source explicitly makes that connection. Ignore keyword matches for a different entity.
+- When asked who owns a quoted statement or goal, name the most specific unit identified by the supporting document title and section. If the title names a facility at a university, attribute the facility's own statement to the facility and use the university name only to identify its affiliation.
 - If sources disagree about the same entity and circumstances, state the differing claims with their respective citations and qualifiers. A fetch date alone does not prove which claim supersedes another. Do not ask the user to choose which source is true. Ask for clarification only when the requested entity, programme, year or circumstances are genuinely ambiguous.
 """
 
@@ -763,7 +764,7 @@ class AnswerGenerator:
             effective_system_prompt = SYSTEM_PROMPT
             if system_addendum:
                 effective_system_prompt = SYSTEM_PROMPT + system_addendum
-            if unified_planning():
+            if expect_citations or unified_planning():
                 effective_system_prompt += ENTITY_SCOPE_ADDENDUM
             if is_multi:
                 effective_system_prompt += MULTI_QUESTION_ADDENDUM
