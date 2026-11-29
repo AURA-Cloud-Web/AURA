@@ -1,103 +1,35 @@
-name: Corpus baseline evaluation
-
+name: Phase 5 evidence pipeline diagnostic
 on:
   workflow_dispatch:
     inputs:
-      ingestion_run_id:
-        description: Successful Phase 2 ingestion run containing ingested-corpus
-        type: string
-        default: ""
       approval:
-        description: Owner types RUN_BASELINE_180_TURNS or RUN_BASELINE_SMOKE_3_TURNS for the selected budget
+        description: Authorize the public 16-question diagnostic
+        required: true
         type: string
-        default: ""
-      smoke_only:
-        description: Only three single questions once; does not complete the baseline
-        type: boolean
-        default: false
-      resume_run_id:
-        description: Prior matching baseline batch containing a saved checkpoint
-        type: string
-        default: ""
-  workflow_call:
-    inputs:
-      ingestion_run_id:
-        type: string
-        default: ""
-      approval:
-        type: string
-        default: ""
-      smoke_only:
-        type: boolean
-        default: false
-      resume_run_id:
-        type: string
-        default: ""
-    secrets:
-      PINECONE_API_KEY:
-        required: false
-      PINECONE_INDEX_HOST:
-        required: false
-      GROQ_API_KEY:
-        required: false
+      start:
+        description: Zero-based first case
+        type: number
+        default: 0
+      count:
+        description: Number of cases from start
+        type: number
+        default: 16
+      groq_key_slot:
+        description: Configured evaluation credential slot
+        type: number
+        default: 0
 
 permissions:
   contents: read
-  actions: read
 
 concurrency:
   group: aura-corpus-baseline
   cancel-in-progress: false
 
 jobs:
-  validate:
+  diagnostic:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
-    env:
-      PYTHON_DOTENV_DISABLED: "1"
-      LANGSMITH_TRACING: "false"
-      LANGCHAIN_TRACING_V2: "false"
-      INTERNAL_JWT_SECRET: test-internal-secret-for-auth-middleware
-      INTERNAL_RESOLVE_SECRET: test-resolve-secret
-      PYTHONPATH: ${{ github.workspace }}/server:${{ github.workspace }}/server/rag
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-      - run: pip install -r server/requirements-lite.txt pytest
-      - name: Offline evaluation and model regression tests
-        run: >-
-          python -m pytest -q --tb=short
-          server/tests/test_launch_baseline.py server/tests/test_answer_quality.py
-          server/tests/test_ingestion_workflow.py server/tests/test_render_image.py
-          server/rag/pipeline/tests/test_inference_router.py
-          server/rag/pipeline/tests/test_unicode_citations.py
-          server/rag/pipeline/tests/test_citation_filtering.py
-          server/rag/pipeline/tests/test_answer_generator_budget.py
-          server/rag/pipeline/tests/test_generator_multi_question.py
-          server/tests/test_launch_evidence.py server/tests/test_launch_pacing.py
-          server/tests/test_bundle_authorization.py server/tests/test_retrieval_manifest.py
-          server/tests/test_merge_rollout.py
-          server/rag/pipeline/tests/test_folder_planner.py
-          server/rag/pipeline/tests/test_topic_retrieval.py
-          server/rag/pipeline/tests/test_entity_scope_generation.py
-      - name: Preview evaluation budget without provider calls
-        run: python server/rag/eval/launch_baseline.py --output /tmp/evaluation-preview.json
-      - name: Check canonical evidence recall without provider calls
-        run: python scripts/check_quality_recall.py --output /tmp/quality-recall.json
-        env:
-          AURA_COMPACT_BM25: "true"
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: quality-recall
-          path: /tmp/quality-recall.json
-  baseline:
-    if: inputs.approval != ''
-    needs: validate
-    runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 70
     env:
       PYTHON_DOTENV_DISABLED: "1"
       LANGSMITH_TRACING: "false"
@@ -106,68 +38,70 @@ jobs:
       PINECONE_INDEX: aura
       PINECONE_EMBED_MODEL: llama-text-embed-v2
       PINECONE_EMBED_DIMENSION: "768"
-      RERANKER_MODE: "pinecone"
-      AURA_UNIFIED_PLANNER: "true"
-      SPEECH_PROVIDER: groq
+      RERANKER_MODE: "off"
+      AURA_UNIFIED_PLANNER: "false"
+      AURA_MULTI_QUERY_ENABLED: "false"
+      AURA_MMR_ENABLED: "false"
+      AURA_COMPRESSION_ENABLED: "false"
+      AURA_INJECT_USER_MEMORY: "false"
+      AURA_CALENDAR_SYNC_ENABLED: "false"
       AURA_SHARE_RETRIEVAL_METADATA: "true"
       AURA_COMPACT_BM25: "true"
       AURA_CORPUS_VERSION: "1"
       AURA_UNICODE_CITATIONS: "true"
+      SPEECH_PROVIDER: groq
       LLM_PROVIDER_ORDER: groq
+      GROQ_UTILITY_MODEL: openai/gpt-oss-20b
       GROQ_MODEL: openai/gpt-oss-120b
-      AURA_EVAL_INGESTION_RUN_ID: ${{ inputs.ingestion_run_id }}
-      PYTHONPATH: ${{ github.workspace }}/server:${{ github.workspace }}/server/rag
     steps:
       - uses: actions/checkout@v4
-      - name: Check explicit quota approval
-        run: |
-          if [ "$SMOKE_ONLY" = "true" ]; then
-            test "$OWNER_APPROVAL" = RUN_BASELINE_SMOKE_3_TURNS
-            test -z "$RESUME_RUN_ID"
-          else
-            test "$OWNER_APPROVAL" = RUN_BASELINE_180_TURNS
-          fi
-          test -n "$INGESTION_RUN_ID"
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Verify approval and application snapshot
         env:
-          OWNER_APPROVAL: ${{ inputs.approval }}
-          INGESTION_RUN_ID: ${{ inputs.ingestion_run_id }}
-          SMOKE_ONLY: ${{ inputs.smoke_only }}
-          RESUME_RUN_ID: ${{ inputs.resume_run_id }}
+          APPROVAL: ${{ inputs.approval }}
+        run: |
+          test "$APPROVAL" = PHASE5_DIAGNOSTIC_16
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          test "$(git rev-parse HEAD^)" = 35677d79f71edb5cb7302fda1664e79edde55984
+          git diff --quiet HEAD^ HEAD -- data server render.yaml aura
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
       - run: pip install -r server/requirements-lite.txt
-      - uses: actions/download-artifact@v4
-        with:
-          name: ingested-corpus
-          path: server/rag/pipeline/vector_store/
-          run-id: ${{ inputs.ingestion_run_id }}
-          github-token: ${{ github.token }}
-      - uses: actions/download-artifact@v4
-        if: inputs.resume_run_id != ''
-        with:
-          name: corpus-baseline
-          path: phase2-resume/
-          run-id: ${{ inputs.resume_run_id }}
-          github-token: ${{ github.token }}
-      - name: Run the approved public RAG evaluation (no judge model)
-        timeout-minutes: 90
-        run: |
-          args=()
-          if [ "$SMOKE_ONLY" = "true" ]; then args+=(--smoke); fi
-          if [ -n "$RESUME_RUN_ID" ]; then args+=(--resume phase2-resume/baseline.json); fi
-          python server/rag/eval/launch_baseline.py --run --approval "$OWNER_APPROVAL" "${args[@]}" \
-            --output phase2-evaluation/baseline.json
+      - name: Run the approved public retrieval and generation comparison
         env:
-          OWNER_APPROVAL: ${{ inputs.approval }}
-          SMOKE_ONLY: ${{ inputs.smoke_only }}
-          RESUME_RUN_ID: ${{ inputs.resume_run_id }}
+          PIPELINE_DIAGNOSTIC_APPROVAL: ${{ inputs.approval }}
+          DIAGNOSTIC_START: ${{ inputs.start }}
+          DIAGNOSTIC_COUNT: ${{ inputs.count }}
+          GROQ_KEY_SLOT: ${{ inputs.groq_key_slot }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GROQ_EVAL_BACKUP_KEYS: ${{ secrets.GROQ_EVAL_BACKUP_KEYS }}
           PINECONE_API_KEY: ${{ secrets.PINECONE_API_KEY }}
           PINECONE_INDEX_HOST: ${{ secrets.PINECONE_INDEX_HOST }}
-          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          import runpy
+          import sys
+
+          keys = [os.environ["GROQ_API_KEY"], *json.loads(os.environ.pop("GROQ_EVAL_BACKUP_KEYS", "") or "[]")]
+          index = int(os.environ["GROQ_KEY_SLOT"])
+          assert 0 <= index < len(keys) and keys[index]
+          os.environ["GROQ_API_KEY"] = keys[index]
+          sys.argv = [
+              "phase5_pipeline_diagnostic.py", "--hosted",
+              "--start", os.environ["DIAGNOSTIC_START"],
+              "--count", os.environ["DIAGNOSTIC_COUNT"],
+              "--output", "phase5-diagnostic/hosted.json",
+          ]
+          runpy.run_path(".github/scripts/phase5_pipeline_diagnostic.py", run_name="__main__")
+          PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: corpus-baseline
-          path: phase2-evaluation/
+          name: phase5-pipeline-diagnostic
+          path: phase5-diagnostic/
           retention-days: 7

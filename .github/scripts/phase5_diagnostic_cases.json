@@ -1,0 +1,189 @@
+[
+  {
+    "id": "ict-backlog-cap",
+    "question": "Under the Autumn 2021–22 B.Tech ICT rules, how many backlog or grade-improvement courses may a student register for in a regular semester?",
+    "document": "data/academics/academic_requirements/academic_requirements_for_btech_ict_program_2021_22.md",
+    "start_line": 65,
+    "end_line": 67,
+    "markers": [
+      "one Backlog/Grade-Improvement course"
+    ],
+    "expected": "One backlog or grade-improvement course per regular semester."
+  },
+  {
+    "id": "ict-new-electives",
+    "question": "In the 2021–22 B.Tech ICT curriculum rules, who gives final approval to a proposed new elective?",
+    "document": "data/academics/academic_requirements/academic_requirements_for_btech_ict_program_2021_22.md",
+    "start_line": 211,
+    "end_line": 211,
+    "markers": [
+      "Dean approves the final proposal"
+    ],
+    "expected": "The Dean of Academic Programs."
+  },
+  {
+    "id": "library-ug-loan",
+    "question": "Under the Resource Centre borrowing policy, how many general books may an undergraduate borrow at once, and for how long?",
+    "document": "data/policies/library_usage_policy.md",
+    "start_line": 24,
+    "end_line": 32,
+    "markers": [
+      "Undergraduate Students",
+      "6 books",
+      "14 days"
+    ],
+    "expected": "Six books for 14 days."
+  },
+  {
+    "id": "library-overdue",
+    "question": "Under the Resource Centre borrowing policy, what is the daily late fee for a general book from the eighth overdue day?",
+    "document": "data/policies/library_usage_policy.md",
+    "start_line": 50,
+    "end_line": 58,
+    "markers": [
+      "General Books — from 8th day onwards",
+      "₹5.00 per day"
+    ],
+    "expected": "₹5 per day."
+  },
+  {
+    "id": "library-exam-hours",
+    "question": "What closing time does the Resource Centre list for semester examinations?",
+    "document": "data/infrastructure/resource_centre.md",
+    "start_line": 21,
+    "end_line": 23,
+    "markers": [
+      "2.00 a.m. during the semester examinations"
+    ],
+    "expected": "2 a.m."
+  },
+  {
+    "id": "hostel-key",
+    "question": "Under the DAU Halls of Residence rules, what does the published lost room key charge include?",
+    "document": "data/student_services/rules/hostel_rules_and_regulations_v2.md",
+    "start_line": 32,
+    "end_line": 35,
+    "markers": [
+      "Lost room key",
+      "₹500 + new lock cost"
+    ],
+    "expected": "₹500 plus the cost of a new lock."
+  },
+  {
+    "id": "hostel-guest-room",
+    "question": "Under the DAU Halls of Residence rules, when are hostel guest rooms available and what is required?",
+    "document": "data/student_services/rules/hostel_rules_and_regulations_v2.md",
+    "start_line": 38,
+    "end_line": 40,
+    "markers": [
+      "Guest rooms available only for medical emergencies",
+      "advance permission and payment"
+    ],
+    "expected": "Only for medical emergencies, with advance permission and payment."
+  },
+  {
+    "id": "dafs-value",
+    "question": "Under the Autumn 2019–20 DAFS merit scholarship scheme, what was the award per semester and the maximum number of semesters?",
+    "document": "data/admissions/scholarships/b_tech_dafs_merit_scholarships_at_da_iict.md",
+    "start_line": 19,
+    "end_line": 25,
+    "markers": [
+      "70,000",
+      "maximum eight semesters"
+    ],
+    "expected": "₹70,000 per semester, up to eight semesters."
+  },
+  {
+    "id": "dafs-recovery",
+    "question": "Under the Autumn 2019–20 DAFS merit scholarship scheme, when is the scholarship restored if a student's SPI returns to 7.00 after falling below it?",
+    "document": "data/admissions/scholarships/b_tech_dafs_merit_scholarships_at_da_iict.md",
+    "start_line": 29,
+    "end_line": 33,
+    "markers": [
+      "7.00/10.00 or above",
+      "restored from the succeeding semester"
+    ],
+    "expected": "From the succeeding semester once SPI returns to 7.00 or higher."
+  },
+  {
+    "id": "winter-classes",
+    "question": "According to the 2026–27 academic calendar, on what date do Winter semester classes commence?",
+    "document": "data/student_services/academic_calendar_2026_27_detailed.md",
+    "start_line": 51,
+    "end_line": 56,
+    "markers": [
+      "Commencement of Classes",
+      "04-01-2027"
+    ],
+    "expected": "4 January 2027."
+  },
+  {
+    "id": "winter-convocation",
+    "question": "According to the 2026–27 academic calendar, on what date is the annual convocation?",
+    "document": "data/student_services/academic_calendar_2026_27_detailed.md",
+    "start_line": 57,
+    "end_line": 58,
+    "markers": [
+      "Annual Convocation",
+      "16-01-2027"
+    ],
+    "expected": "16 January 2027."
+  },
+  {
+    "id": "anand-phd",
+    "question": "Which university awarded Dr. Pritam Anand his PhD?",
+    "document": "data/faculty/regular/faculty_pritam_anand.md",
+    "start_line": 19,
+    "end_line": 21,
+    "markers": [
+      "South Asian University"
+    ],
+    "expected": "South Asian University, New Delhi."
+  },
+  {
+    "id": "pasi-phd",
+    "question": "Which university awarded Dr. Gabriella Pasi her PhD?",
+    "document": "data/faculty/international_adjunct/international_adjunct_faculty_gabriella_pasi.md",
+    "start_line": 19,
+    "end_line": 21,
+    "markers": [
+      "University of Rennes"
+    ],
+    "expected": "University of Rennes, France."
+  },
+  {
+    "id": "placement-one",
+    "question": "Under DAU's placement switching rules, can a student who receives a Category I internship-plus-job offer switch to another company?",
+    "document": "data/placements/placement_switching_mechanics.md",
+    "start_line": 15,
+    "end_line": 17,
+    "markers": [
+      "Category I",
+      "cannot switch"
+    ],
+    "expected": "No. A Category I internship-plus-job offer is final."
+  },
+  {
+    "id": "placement-two",
+    "question": "For a Category II internship-only offer, what minimum CTC multiplier must the next company offer to qualify for a switch?",
+    "document": "data/placements/placement_switching_mechanics.md",
+    "start_line": 19,
+    "end_line": 24,
+    "markers": [
+      "1.5 times"
+    ],
+    "expected": "At least 1.5 times the original CTC."
+  },
+  {
+    "id": "sports-tables",
+    "question": "How many tables are listed in the DAU Sports Complex table tennis hall?",
+    "document": "data/infrastructure/sports_complex.md",
+    "start_line": 45,
+    "end_line": 55,
+    "markers": [
+      "Table Tennis Hall",
+      "6 tables"
+    ],
+    "expected": "Six tables."
+  }
+]
