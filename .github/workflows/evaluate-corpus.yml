@@ -256,10 +256,15 @@ jobs:
               for new_id, old_id in seed_cases.items()
           ] + [indexed["single-25"], indexed["single-16"], *controls]
           fixture["conversations"] = [
-              group for group in fixture["conversations"]
+              {**group, "turns": conversations[group["id"]]}
+              for group in fixture["conversations"]
               if group["id"] in {"conversation-06", "conversation-09"}
           ]
           assert evaluation.preview(fixture)["planned_chat_turns"] == 42
+          assert all(
+              case.get("question") and case.get("expected_answer")
+              for _, turns in evaluation.groups(fixture) for case in turns
+          )
           checkpoint = (
               json.loads(Path("phase2-resume/baseline.json").read_text(encoding="utf-8"))
               if os.environ["RESUME_RUN_ID"] else None
@@ -358,7 +363,17 @@ jobs:
           if checkpoint:
               assert checkpoint["mode"] == mode and checkpoint["implementation"] == os.environ["AURA_RELEASE_COMMIT"]
               assert not checkpoint["complete"]
-          remaining_attempts = 42 - len(checkpoint["records"]) if checkpoint else 42
+          if os.environ["RESUME_RUN_ID"] == "46289805903":
+              # This exact checkpoint used a fixture missing a referenced answer.
+              # run_fixture also verifies the complete saved prefix before replay.
+              assert checkpoint["fixture_sha256"] == "2d698e26f762dca9e414878b1545df012486818f06de9827fa4528293263550c"
+              assert checkpoint["completed_chat_turns"] == len(checkpoint["records"]) == 12
+              assert checkpoint["inflight"] == {
+                  "group": "conversation-09", "repeat": 0, "turn": 1, "execution_run_id": "46289805903",
+              }
+              checkpoint["fixture_sha256"] = evaluation.fixture_fingerprint(fixture)
+          attempted = len(checkpoint["records"]) + int(bool(checkpoint["inflight"])) if checkpoint else 0
+          remaining_attempts = 42 - attempted
           if remaining_attempts <= 0:
               raise ValueError("The approved 42 hosted chat attempts have been used")
           # Map the narrower workflow approval to the evaluator factory's existing
