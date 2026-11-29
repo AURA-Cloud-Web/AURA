@@ -1,9 +1,9 @@
-name: Phase 2 institutional attribution replay
+name: Phase 2 institutional ownership check
 on:
   workflow_dispatch:
     inputs:
       approval:
-        description: Owner approved up to 36 hosted chat attempts
+        description: Owner approved up to 9 hosted chat attempts
         required: true
         type: string
       resume_run_id:
@@ -37,7 +37,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 7ba1383fa3cb991764aaa12175b5b8f81402044d
+          ref: 7ee1cbd3202bab2202c77fb7db103b188b43d42f
           persist-credentials: false
       - uses: actions/setup-python@v5
         with:
@@ -74,7 +74,7 @@ jobs:
     if: inputs.approval != ''
     needs: validate
     runs-on: ubuntu-latest
-    timeout-minutes: 210
+    timeout-minutes: 45
     env:
       PYTHON_DOTENV_DISABLED: "1"
       LANGSMITH_TRACING: "false"
@@ -91,7 +91,7 @@ jobs:
       AURA_INJECT_USER_MEMORY: "false"
       AURA_CALENDAR_SYNC_ENABLED: "false"
       GROQ_UTILITY_MODEL: openai/gpt-oss-20b
-      AURA_RELEASE_COMMIT: 7ba1383fa3cb991764aaa12175b5b8f81402044d
+      AURA_RELEASE_COMMIT: 7ee1cbd3202bab2202c77fb7db103b188b43d42f
       SPEECH_PROVIDER: groq
       AURA_SHARE_RETRIEVAL_METADATA: "true"
       AURA_COMPACT_BM25: "true"
@@ -104,11 +104,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 7ba1383fa3cb991764aaa12175b5b8f81402044d
+          ref: 7ee1cbd3202bab2202c77fb7db103b188b43d42f
           persist-credentials: false
       - name: Check explicit quota approval
         run: |
-          test "$OWNER_APPROVAL" = RUN_PHASE2_36_TURNS
+          test "$OWNER_APPROVAL" = RUN_PHASE2_OWNERSHIP_9_TURNS
           test "$GITHUB_RUN_ATTEMPT" = 1
           test "$(git rev-parse HEAD)" = "$AURA_RELEASE_COMMIT"
         env:
@@ -141,7 +141,7 @@ jobs:
           run-id: ${{ inputs.resume_run_id }}
           github-token: ${{ github.token }}
       - name: Run the approved public RAG evaluation (no judge model)
-        timeout-minutes: 185
+        timeout-minutes: 35
         run: |
           python - <<'PY'
           import json
@@ -184,36 +184,23 @@ jobs:
           sys.path.insert(0, "server/rag/eval")
           import launch_baseline as evaluation
 
-          mode = "phase2-institutional-attribution"
+          mode = "phase2-institutional-ownership"
           fixture = json.loads(evaluation.FIXTURE.read_text(encoding="utf-8"))
           fixture["singles"] = [
-              single for single in fixture["singles"]
-              if single["id"] in {"single-01", "single-11", "single-19", "single-20"}
+              single for single in fixture["singles"] if single["id"] == "single-01"
           ]
-          fixture["conversations"] = [
-              conversation for conversation in fixture["conversations"]
-              if conversation["id"] == "conversation-02"
-          ]
-          for case_id, question, expected_answer, expected_source in [
+          fixture["conversations"] = []
+          for case_id, question, expected_answer in [
               ("control-sports", "What is the vision of the Sports Complex at DAU?",
-               "physical education, motor skills and a healthy active lifestyle",
-               "https://www.daiict.ac.in/sports-complex"),
-              ("control-iqac", "What are the objectives of the Internal Quality Assurance Cell at DAU?",
-               "continuous quality enhancement and sustenance",
-               "https://www.daiict.ac.in/iqac"),
-              ("control-effective-date", "When did the ICT Computational Science minor requirements become effective?",
-               "Autumn 2021-22", "https://intranet.daiict.ac.in/~daiict_nt01/Academic/Academic%20Requirements_BTech(ICT_CS)2021_wef%20Aut%202021-22.pdf"),
-              ("holdback-university", "What sort of society does DAU say it aims to help build?",
-               "a knowledge-led society founded on intellectual competitiveness for global leadership",
-               "https://daiict.ac.in/about-us"),
-              ("holdback-sports", "Whose vision talks about motor skills and an active lifestyle?",
-               "Sports Complex", "https://www.daiict.ac.in/sports-complex"),
+               "physical education, motor skills and a healthy active lifestyle"),
+              ("ownership-sports", "Whose vision talks about motor skills and an active lifestyle?",
+               "Sports Complex"),
           ]:
               fixture["singles"].append({
                   "id": case_id, "question": question, "expected_answer": expected_answer,
-                  "expected_source": expected_source, "role": "guest",
+                  "expected_source": "https://www.daiict.ac.in/sports-complex", "role": "guest",
               })
-          assert evaluation.preview(fixture)["planned_chat_turns"] == 36
+          assert evaluation.preview(fixture)["planned_chat_turns"] == 9
           checkpoint = (
               json.loads(Path("phase2-resume/baseline.json").read_text(encoding="utf-8"))
               if os.environ["RESUME_RUN_ID"] else None
@@ -242,7 +229,7 @@ jobs:
 
           class GroqModelPacer(launch_pacing.ProviderPacer):
               def __init__(self):
-                  super().__init__(tokens_per_minute=7500, batch_tokens=540000)
+                  super().__init__(tokens_per_minute=7500, batch_tokens=150000)
                   self.model_events = defaultdict(deque)
                   self.model_lock = Lock()
                   self.pending = local()
@@ -307,16 +294,16 @@ jobs:
               return response
 
           AURA.ask = report_failure
-          if os.environ["OWNER_APPROVAL"] != "RUN_PHASE2_36_TURNS":
+          if os.environ["OWNER_APPROVAL"] != "RUN_PHASE2_OWNERSHIP_9_TURNS":
               raise ValueError("Phase 2 approval is required")
           if checkpoint:
               assert checkpoint["mode"] == mode and checkpoint["implementation"] == os.environ["AURA_RELEASE_COMMIT"]
               assert not checkpoint["complete"]
-          remaining_attempts = 36 - len(checkpoint["records"]) if checkpoint else 36
+          remaining_attempts = 9 - len(checkpoint["records"]) if checkpoint else 9
           if remaining_attempts <= 0:
-              raise ValueError("The approved 36 hosted chat attempts have been used")
+              raise ValueError("The approved 9 hosted chat attempts have been used")
           # Map the narrower workflow approval to the evaluator factory's existing
-          # guard. Only the 36-turn fixture below can reach the factory's caller.
+          # guard. Only the 9-turn fixture below can reach the factory's caller.
           ask = evaluation.live_ask(evaluation.SMOKE_APPROVAL)
           previous_completed = checkpoint["completed_chat_turns"] if checkpoint else 0
 
@@ -326,11 +313,11 @@ jobs:
               if snapshot["completed_chat_turns"] != previous_completed:
                   previous_completed = snapshot["completed_chat_turns"]
                   latest = snapshot["records"][-1]
-                  print(f"{previous_completed}/36 {latest['group']} turn={latest['turn'] + 1} "
+                  print(f"{previous_completed}/9 {latest['group']} turn={latest['turn'] + 1} "
                         f"repeat={latest['repeat'] + 1}", flush=True)
 
           report = evaluation.run_fixture(
-              fixture, ask, interval=65, max_turns=min(6, remaining_attempts), checkpoint=checkpoint,
+              fixture, ask, interval=65, max_turns=remaining_attempts, checkpoint=checkpoint,
               signature=evaluation.evaluation_signature(mode), stop_on_rate_limit=True,
               save=save_progress,
           )
