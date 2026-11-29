@@ -620,6 +620,8 @@ ENTITY_SCOPE_ADDENDUM = """
 - First match the requested entity and organisational level using document titles and sections, then apply programme/year preferences. A newer fact about a department, programme or facility is not automatically a fact about the whole university.
 - Do not combine a sub-unit's vision, mission, rules or figures with institution-wide facts unless the source explicitly makes that connection. Ignore keyword matches for a different entity.
 - When asked who owns a quoted statement or goal, name the most specific unit identified by the supporting document title and section. If the title names a facility at a university, attribute the facility's own statement to the facility and use the university name only to identify its affiliation.
+- For a named faculty member's institutional email, use an address explicitly listed under their contact information in their own profile and cite that profile. A listed public university address is answerable. Keep it attached to that person.
+- For faculty specializations, use the named person's profile. For a research project, match the investigator to the title within the same project entry. A nearby entry in the same source may have a different investigator.
 - If sources disagree about the same entity and circumstances, state the differing claims with their respective citations and qualifiers. A fetch date alone does not prove which claim supersedes another. Do not ask the user to choose which source is true. Ask for clarification only when the requested entity, programme, year or circumstances are genuinely ambiguous.
 """
 

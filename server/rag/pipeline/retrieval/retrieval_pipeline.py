@@ -1579,6 +1579,7 @@ class RetrievalPipeline:
             primary = (
                 self._institutional_evidence(standalone_query, allowed_roles, academic_scope)
                 or self._curriculum_evidence(standalone_query, allowed_roles, academic_scope)
+                or self._faculty_profile_evidence(standalone_query, allowed_roles, academic_scope)
             )
             if primary:
                 # Preserve the verified section match through candidate capping.
@@ -1743,6 +1744,48 @@ class RetrievalPipeline:
             hit for hit in self._eligible_results(hits, academic_scope)
             if "public" in hit["metadata"].get("authorization", ())
             and fact.search(hit["metadata"]["text"])
+        ), None)
+
+    def _faculty_profile_evidence(self, question, allowed_roles, academic_scope) -> dict | None:
+        """Promote the requested field from one explicitly named public faculty profile."""
+        query = " ".join(question.casefold().replace("’", "'").split())
+        if re.search(r"\b(?:private|personal|home|projects?|grant|principal investigator|compare)\b", query):
+            return None
+        if re.search(r"\b(?:e-?mail|contact)\b", query):
+            heading = "Contact Information"
+            fact = re.compile(r"@(?:dau|daiict)\.ac\.in\b", re.I)
+        elif re.search(r"\bph\.?\s*d\b", query) and not re.search(
+            r"\b(?:publications?|supervision|students?|thesis|dissertation)\b", query
+        ):
+            heading = "Education"
+            fact = re.compile(r"\bph\.?\s*d\b", re.I)
+        elif re.search(r"\b(?:speciali[sz]ations?|research (?:areas?|interests?))\b", query):
+            heading = "Specialization"
+            fact = None
+        else:
+            return None
+
+        names = [
+            name for name in getattr(self, "faculty_names", ())
+            if name.casefold() in query and re.search(rf"(?<!\w){re.escape(name.casefold())}(?!\w)", query)
+        ]
+        lexical = getattr(getattr(self, "retriever", None), "bm25", None)
+        if len(names) != 1 or lexical is None or "public" not in allowed_roles:
+            return None
+        filters = self._combine_filters(
+            {
+                "document_type": "faculty",
+                "faculty_name": {"$in": names},
+                "h2": heading,
+                "authorization": {"$in": ["public"]},
+            },
+            self._academic_scope_filter(academic_scope),
+        )
+        hits = lexical.retrieve(question, top_k=8, metadata_filter=filters, allowed_roles=allowed_roles)
+        return next((
+            hit for hit in self._eligible_results(hits, academic_scope)
+            if "public" in hit["metadata"].get("authorization", ())
+            and (fact is None or fact.search(hit["metadata"]["text"]))
         ), None)
 
     def _select_final_chunks(self, s, academic_scope=None, top_k_cap=None, expand_window=None):
