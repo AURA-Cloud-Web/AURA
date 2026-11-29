@@ -1569,6 +1569,17 @@ class RetrievalPipeline:
                     chunk["entity_match"] = True
                 results = results + entity_chunks
 
+        primary = None
+        if (
+            user_role in {"guest", "public"}
+            and not title_hint
+            and not requires_complete_list
+            and len(decomposed_queries or []) <= 1
+        ):
+            primary = self._institutional_evidence(standalone_query, allowed_roles, academic_scope)
+            if primary:
+                # Preserve this exact owner/section match through candidate capping.
+                results = [{**primary, "entity_match": True}, *results]
         seen = set()
         deduped = []
 
@@ -1599,6 +1610,8 @@ class RetrievalPipeline:
             plan=plan,
         )
         relevant = self._drop_irrelevant(reranked, requires_complete_list=requires_complete_list)
+        if primary:
+            relevant.sort(key=lambda item: item["id"] != primary["id"])
         logger.info(
             "rerank pool=%d scored=%d relevant=%d top=%s",
             pool_size,
@@ -1636,6 +1649,43 @@ class RetrievalPipeline:
             "retrieval_intent": retrieval_intent,
             "title_hint": title_hint,
         }}
+
+    def _institutional_evidence(self, question, allowed_roles, academic_scope) -> dict | None:
+        """Look up the institution's own section for an unambiguous owner and topic."""
+        from .bm25_retriever import BM25Retriever
+        from .topic_query import topic_query
+
+        topic = topic_query(question)
+        headings = {"vision": "Vision", "mission": "Mission", "quality policy": "Quality Policy"}
+        heading = headings.get((topic or "").removeprefix("official "))
+        launch = re.search(r"\b(?:launch(?:ed)?|introduc(?:e|ed))\b", question, re.I)
+        if launch and re.search(r"\b(?:program(?:me)?|minor)\b", question, re.I):
+            heading = "Milestones"
+        if not heading or "public" not in allowed_roles:
+            return None
+        lexical = getattr(self.retriever, "bm25", None)
+        if lexical is None:
+            return None
+        filters = self._combine_filters(
+            {"relative_path": "data/academics/about_us.md", "h2": heading,
+             "authorization": {"$in": ["public"]}},
+            self._academic_scope_filter(academic_scope),
+        )
+        hits = lexical.retrieve(question, top_k=8, metadata_filter=filters, allowed_roles=allowed_roles)
+        if heading == "Milestones":
+            terms = set(re.findall(r"[a-z]+", topic or question.lower()))
+            terms -= BM25Retriever.STOPWORDS | {
+                "b", "tech", "btech", "program", "programme", "launched", "launch",
+                "introduced", "introduce", "year", "date", "first", "honours", "honors",
+            }
+            if not terms:
+                return None
+            hits = [hit for hit in hits if any(
+                re.search(r"\b(?:launched|introduced)\b", line, re.I)
+                and terms.issubset(re.findall(r"[a-z]+", line.lower()))
+                for line in hit["metadata"]["text"].splitlines()
+            )]
+        return next(iter(self._eligible_results(hits, academic_scope)), None)
 
     def _select_final_chunks(self, s, academic_scope=None, top_k_cap=None, expand_window=None):
         """Pick, order and neighbour-expand the chunks the answer model sees."""
