@@ -4,6 +4,7 @@
 
 import json
 import logging
+import re
 from dotenv import load_dotenv
 from pipeline.inference_router import InferenceRouter
 
@@ -24,6 +25,8 @@ rules (not a specific student's eligibility), general campus info, student clubs
 club convenors, club leadership/structure, and student organizations (e.g. "Who is the convenor of AI Club?").
 General university policies, grading rules, attendance thresholds, exam rules,
 and fee structures are ALWAYS PUBLIC (e.g., "What is the minimum attendance?").
+Published faculty directory details such as a professor's university email
+are PUBLIC. Requests for private contact details or student records are PERSONAL.
 
 PERSONAL: Requires looking up a specific person's private record (MUST use pronouns like "my", "I", or a specific name):
   For STUDENTS — CGPA, attendance, grades, fees, hostel allotment, BTP status,
@@ -77,7 +80,13 @@ def get_safe_default():
     return SAFE_DEFAULT.copy()
 VALID_TYPES  = {"PUBLIC", "PERSONAL", "MIXED", "AGGREGATE"}
 
-import re
+_FACULTY_EMAIL = r"(?:(?:official|university|institutional|work)\s+)?e-?mail(?:\s+address)?"
+_FACULTY_EMAIL_PAT = re.compile(
+    rf"what(?:\s+is|'s)\s+(?:(?P<possessor>.+?)['’]s\s+{_FACULTY_EMAIL}"
+    rf"|the\s+{_FACULTY_EMAIL}\s+(?:of|for)\s+(?P<subject>.+?))\s*\??",
+    re.IGNORECASE,
+)
+_FACULTY_TITLE_PAT = re.compile(r"^(?:dr\.?|prof\.?|professor)\s+", re.IGNORECASE)
 
 # Pure Profile Questions Fast-Path Regex (Instant <1ms classification)
 PURE_PROFILE_PAT = re.compile(
@@ -152,9 +161,10 @@ def is_pure_profile_query(query: str) -> bool:
 
 class PersonalQueryClassifier:
 
-    def __init__(self):
+    def __init__(self, faculty_names=()):
         load_dotenv()
         self.model = InferenceRouter.model_name()
+        self.faculty_names = frozenset(" ".join(name.casefold().split()) for name in faculty_names)
 
     def classify(self, query: str, history: list = None) -> dict:
         if not query:
@@ -187,6 +197,16 @@ class PersonalQueryClassifier:
         # Pure profile questions fast-path
         if is_pure_profile_query(query):
             return {"type": "PERSONAL", "target": "self", "erp_fields": ["profile"], "intent": "PROFILE"}
+
+        # A named faculty email query can use the normal document search.
+        # Require a full match so mixed or explicitly private requests keep
+        # their existing classification and access checks.
+        email_query = _FACULTY_EMAIL_PAT.fullmatch(query.strip())
+        if email_query:
+            name = email_query["possessor"] or email_query["subject"]
+            name = " ".join(_FACULTY_TITLE_PAT.sub("", name).casefold().split())
+            if name in self.faculty_names:
+                return get_safe_default()
 
         # Deterministic Fast-Path: Immediately route direct student profile/personal queries.
         # Guard: if the query explicitly names a programme, branch, year, or semester, it is

@@ -103,7 +103,38 @@ def _classifier():
     from personal_query_classifier import PersonalQueryClassifier
     clf = PersonalQueryClassifier.__new__(PersonalQueryClassifier)
     clf.model = "test"
+    clf.faculty_names = frozenset()
     return clf
+
+
+@pytest.mark.parametrize("query", [
+    "What is Dr. Purbasha Das’s email address?",
+    "What is the university email of Professor Purbasha Das?",
+])
+def test_named_faculty_email_routes_to_documents(monkeypatch, query):
+    clf = _classifier()
+    clf.faculty_names = frozenset({"purbasha das"})
+    client = _stub_client(monkeypatch)
+
+    assert clf.classify(query)["type"] == "PUBLIC"
+    client.chat.completions.create.assert_not_called()
+
+
+@pytest.mark.parametrize("query, expected_type", [
+    ("What is my email address?", "PERSONAL"),
+    ("What is student Maya Singh's email address?", "PERSONAL"),
+    ("What is Dr. Purbasha Das's private email address?", "PERSONAL"),
+    ("What is the email address of Dr. Purbasha Das and what are Maya Singh's grades?", "MIXED"),
+])
+def test_faculty_email_rule_does_not_override_private_or_mixed_requests(monkeypatch, query, expected_type):
+    clf = _classifier()
+    clf.faculty_names = frozenset({"purbasha das"})
+    client = _stub_client(monkeypatch)
+    client.chat.completions.create.return_value.choices[0].message.content = (
+        f'{{"type":"{expected_type}","target":"Maya Singh","erp_fields":["profile"]}}'
+    )
+
+    assert clf.classify(query)["type"] == expected_type
 
 
 def test_defaults_to_public_on_llm_timeout(monkeypatch):

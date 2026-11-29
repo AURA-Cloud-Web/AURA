@@ -14,6 +14,7 @@ from pipeline.multi_question import (
     previous_assistant_answer,
 )
 from pipeline.retrieval.query_understanding import Understanding
+from personal_query_classifier import PersonalQueryClassifier
 
 PUBLIC = {"type": "PUBLIC", "target": None, "erp_fields": [], "intent": "RAG"}
 FEE = "What is the hostel fee for B.Tech ICT?"
@@ -445,6 +446,49 @@ def test_e2e_long_follow_up_without_pronoun_is_resolved_before_retrieval_and_cla
     assert seen_cls == [resolved]
     kind, q, kw = pipe.calls[0]
     assert (kind, q, kw["standalone"]) == ("single", resolved, True)
+
+
+def test_guest_faculty_email_follow_up_reaches_cited_public_retrieval(monkeypatch):
+    resolved = "What is the email address of Dr. Purbasha Das?"
+    source = {
+        "path": "data/faculty/regular/faculty_purbasha_das.md",
+        "start_line": 26,
+        "end_line": 26,
+    }
+    email = "purbasha_das@daiict.ac.in"
+
+    class FacultyProfile(_Pipeline):
+        def get_context(self, query, history, **kwargs):
+            return {
+                **super().get_context(query, history, **kwargs),
+                "context": f'<context><doc id="1">{email}</doc></context>',
+                "sources": [source],
+                "citation_map": {1: 0},
+            }
+
+    monkeypatch.setattr("personal_query_classifier.load_dotenv", lambda: None)
+    monkeypatch.setattr(
+        "personal_query_classifier.InferenceRouter.call_with_rotation",
+        lambda *args, **kwargs: pytest.fail("named faculty email should route without a classifier call"),
+    )
+    classifier = PersonalQueryClassifier(["Purbasha Das"])
+    pipe, gen = FacultyProfile(), _Gen(f"Her university email is {email}.\n\n[Sources: 1]")
+    follow_up = "What is her email address?"
+    und = Understanding(follow_up, (resolved,), "follow_up", True, True)
+    g = _graph(lambda *a, **k: und, classifier.classify, pipe, gen)
+    history = [
+        {"role": "user", "content": "What does Dr. Purbasha Das research?"},
+        {"role": "assistant", "content": "Dr. Purbasha Das researches urban history."},
+        {"role": "user", "content": "Where did she complete her PhD?"},
+        {"role": "assistant", "content": "She completed her PhD at Jawaharlal Nehru University."},
+    ]
+
+    result = g.chat(follow_up, history=history)
+
+    assert pipe.calls[0][:2] == ("single", resolved)
+    assert email in result["answer"]
+    assert result["sources"] == [source]
+    assert not result["is_personal_data"]
 
 
 def test_e2e_rework_request_answers_from_previous_answer_without_retrieval():

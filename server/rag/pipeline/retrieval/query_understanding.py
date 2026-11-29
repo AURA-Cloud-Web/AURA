@@ -180,6 +180,7 @@ Rules
 
 Examples
 - History: user asked about B.Tech ICT fees. Latest: "and the hostel?" -> {"type":"follow_up","questions":["What is the hostel fee for B.Tech ICT at DAU?"]}
+- History: the last exchange was about Professor Mira Shah's PhD. Latest: "What is her email address?" -> {"type":"follow_up","questions":["What is Professor Mira Shah's email address?"]}
 - Latest: "What is the attendance rule and who is the dean of academic affairs?" -> {"type":"new","questions":["What is the attendance rule at DAU?","Who is the dean of academic affairs at DAU?"]}
 - History: assistant listed 3 scholarships. Latest: "explain the second one" -> {"type":"follow_up","questions":["Explain the second scholarship from the list in the previous answer: <its name>."]}
 - History: assistant answered about hostel rules. Latest: "make that shorter" -> {"type":"transform_previous","questions":["Shorten the previous answer about the hostel rules."]}
