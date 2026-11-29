@@ -139,6 +139,20 @@ def test_transform_previous_kept_when_assistant_turn_exists(monkeypatch):
     assert len(out.questions) == 1
 
 
+def test_repeating_an_earlier_email_is_a_factual_follow_up(monkeypatch):
+    resolved = "Repeat the email address of Dr. Nilotpal Chakravarti."
+    _patch_llm(monkeypatch, _reply("transform_previous", [resolved]))
+    history = [
+        {"role": "user", "content": "Where did Dr. Nilotpal Chakravarti finish his PhD?"},
+        {"role": "assistant", "content": "He finished his PhD at the University of Waterloo."},
+    ]
+
+    result = QueryUnderstanding().understand("Please repeat his email address.", history=history)
+
+    assert result.followup_type == FOLLOWUP_FOLLOW_UP
+    assert result.questions == (resolved,)
+
+
 def test_transform_without_assistant_turn_downgraded_to_follow_up(monkeypatch):
     _patch_llm(monkeypatch, _reply("transform_previous", ["Shorten it."]))
     out = QueryUnderstanding().understand("make that shorter", history=[{"role": "user", "content": "hi"}])

@@ -110,6 +110,7 @@ def _classifier():
 @pytest.mark.parametrize("query", [
     "What is Dr. Purbasha Das’s email address?",
     "What is the university email of Professor Purbasha Das?",
+    "Repeat the email address of Dr. Purbasha Das.",
 ])
 def test_named_faculty_email_routes_to_documents(monkeypatch, query):
     clf = _classifier()
@@ -124,6 +125,8 @@ def test_named_faculty_email_routes_to_documents(monkeypatch, query):
     ("What is my email address?", "PERSONAL"),
     ("What is student Maya Singh's email address?", "PERSONAL"),
     ("What is Dr. Purbasha Das's private email address?", "PERSONAL"),
+    ("Repeat the private email address of Dr. Purbasha Das.", "PERSONAL"),
+    ("Repeat the email address of Dr. Purbasha Das and give me Maya Singh's grades.", "MIXED"),
     ("What is the email address of Dr. Purbasha Das and what are Maya Singh's grades?", "MIXED"),
 ])
 def test_faculty_email_rule_does_not_override_private_or_mixed_requests(monkeypatch, query, expected_type):

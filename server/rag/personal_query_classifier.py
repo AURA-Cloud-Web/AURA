@@ -82,8 +82,9 @@ VALID_TYPES  = {"PUBLIC", "PERSONAL", "MIXED", "AGGREGATE"}
 
 _FACULTY_EMAIL = r"(?:(?:official|university|institutional|work)\s+)?e-?mail(?:\s+address)?"
 _FACULTY_EMAIL_PAT = re.compile(
-    rf"what(?:\s+is|'s)\s+(?:(?P<possessor>.+?)['’]s\s+{_FACULTY_EMAIL}"
-    rf"|the\s+{_FACULTY_EMAIL}\s+(?:of|for)\s+(?P<subject>.+?))\s*\??",
+    rf"(?:what(?:\s+is|'s)|(?:please\s+)?(?:repeat|resend|restate|remind\s+me\s+of))\s+"
+    rf"(?:(?P<possessor>.+?)['’]s\s+{_FACULTY_EMAIL}"
+    rf"|the\s+{_FACULTY_EMAIL}\s+(?:of|for)\s+(?P<subject>.+?))\s*[?.]?",
     re.IGNORECASE,
 )
 _FACULTY_TITLE_PAT = re.compile(r"^(?:dr\.?|prof\.?|professor)\s+", re.IGNORECASE)

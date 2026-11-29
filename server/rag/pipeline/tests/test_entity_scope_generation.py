@@ -36,6 +36,8 @@ def test_scope_and_conflict_guidance_reaches_buffered_and_streamed_model(
     system = requests[0]['messages'][0]['content']
     assert '# Entity scope and conflicting evidence' in system
     assert 'name the most specific unit' in system
+    assert 'A listed public university address is answerable' in system
+    assert 'match the investigator to the title within the same project entry' in system
     assert 'Do not ask the user to choose which source is true' in system
     assert context in requests[0]['messages'][-1]['content']
 
