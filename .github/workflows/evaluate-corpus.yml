@@ -1,13 +1,13 @@
-name: Phase 3 curriculum evidence replay
+name: Phase 4 faculty evidence replay
 on:
   workflow_dispatch:
     inputs:
       approval:
-        description: Owner approved up to 12 hosted chat attempts
+        description: Owner approved up to 42 hosted chat attempts
         required: true
         type: string
       resume_run_id:
-        description: Latest matching Phase 3 checkpoint
+        description: Latest matching Phase 4 checkpoint
         type: string
         default: ""
       groq_key_slot:
@@ -37,7 +37,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 99f4c6f06f57316a4b759ef9d3b0bbcaa666fe3c
+          ref: b8a7250f3fbda66856fe2dae850caa1cea47b1d5
           persist-credentials: false
       - uses: actions/setup-python@v5
         with:
@@ -58,6 +58,8 @@ jobs:
           server/tests/test_merge_rollout.py
           server/rag/pipeline/tests/test_folder_planner.py
           server/rag/pipeline/tests/test_topic_retrieval.py server/rag/pipeline/tests/test_curriculum_evidence.py
+          server/rag/pipeline/tests/test_faculty_profile_evidence.py
+          server/rag/pipeline/tests/test_query_understanding.py server/rag/pipeline/tests/test_personal_query_classifier.py
           server/rag/pipeline/tests/test_entity_scope_generation.py
       - name: Preview evaluation budget without provider calls
         run: python server/rag/eval/launch_baseline.py --output /tmp/evaluation-preview.json
@@ -91,7 +93,7 @@ jobs:
       AURA_INJECT_USER_MEMORY: "false"
       AURA_CALENDAR_SYNC_ENABLED: "false"
       GROQ_UTILITY_MODEL: openai/gpt-oss-20b
-      AURA_RELEASE_COMMIT: 99f4c6f06f57316a4b759ef9d3b0bbcaa666fe3c
+      AURA_RELEASE_COMMIT: b8a7250f3fbda66856fe2dae850caa1cea47b1d5
       SPEECH_PROVIDER: groq
       AURA_SHARE_RETRIEVAL_METADATA: "true"
       AURA_COMPACT_BM25: "true"
@@ -104,11 +106,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 99f4c6f06f57316a4b759ef9d3b0bbcaa666fe3c
+          ref: b8a7250f3fbda66856fe2dae850caa1cea47b1d5
           persist-credentials: false
       - name: Check explicit quota approval
         run: |
-          test "$OWNER_APPROVAL" = RUN_PHASE3_CURRICULUM_12_TURNS
+          test "$OWNER_APPROVAL" = RUN_PHASE4_FACULTY_42_TURNS
           test "$GITHUB_RUN_ATTEMPT" = 1
           test "$(git rev-parse HEAD)" = "$AURA_RELEASE_COMMIT"
         env:
@@ -139,6 +141,12 @@ jobs:
           name: corpus-baseline
           path: phase2-resume/
           run-id: ${{ inputs.resume_run_id }}
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: corpus-baseline
+          path: saved-faculty-history/
+          run-id: 45697758879
           github-token: ${{ github.token }}
       - name: Run the approved public RAG evaluation (no judge model)
         timeout-minutes: 35
@@ -184,20 +192,74 @@ jobs:
           sys.path.insert(0, "server/rag/eval")
           import launch_baseline as evaluation
 
-          mode = "phase3-curriculum-evidence"
+          mode = "phase4-faculty-evidence"
           fixture = json.loads(evaluation.FIXTURE.read_text(encoding="utf-8"))
           indexed = {case["id"]: case for case in fixture["singles"]}
-          foundation = {**indexed["single-06"], "expected_source": ""}
-          rephrased_foundation = {
-              **foundation,
-              "id": "foundation-rephrased",
-              "question": "What are the foundation credits for B.Tech (ICT)?",
+          conversations = dict(evaluation.groups(fixture))
+          seed_cases = {
+              "faculty-das-email": "conversation-04",
+              "faculty-chakravarti-email": "conversation-05",
           }
-          fixture["singles"] = [
-              foundation, indexed["single-12"], indexed["single-07"], rephrased_foundation,
+          original = json.loads(Path("saved-faculty-history/baseline.json").read_bytes())
+          assert original["implementation"] == "ed8e778d98f6725fad08982171372fcf0818523e"
+          assert original["fixture_sha256"] == evaluation.fixture_fingerprint(fixture)
+          seeded = {}
+          for new_id, old_id in seed_cases.items():
+              for repeat in range(3):
+                  prior = [
+                      record for record in original["records"]
+                      if record["group"] == old_id and record["repeat"] == repeat
+                      and record["turn"] < 2 and "quality" in record
+                  ]
+                  assert [(entry["turn"], entry["question"]) for entry in prior] == [
+                      (turn, case["question"]) for turn, case in enumerate(conversations[old_id][:2])
+                  ]
+                  history = []
+                  for record in prior:
+                      answer = record["answer"]
+                      if old_id == "conversation-05" and record["turn"] == 1:
+                          answer = re.sub(
+                              r"(University\s+of\s+Waterloo)\s*,\s*(?:the\s+)?U\.?S\.?A\.?\b",
+                              r"\1", answer, flags=re.IGNORECASE,
+                          )
+                      history.extend([
+                          {"role": "user", "content": record["question"]},
+                          {"role": "assistant", "content": answer},
+                      ])
+                  summary = prior[-1]["summary_after"]
+                  if old_id == "conversation-05":
+                      # Rebuild this short thread from the two saved exchanges.
+                      # The retained profile has a country error beside Waterloo.
+                      summary = ""
+                  seeded[(repeat, new_id)] = (history, summary)
+          for repeat in range(3):
+              seeded[(repeat, "faculty-control-shorten")] = ([
+                  {"role": "user", "content": "What is the general university email?"},
+                  {"role": "assistant", "content": "For general enquiries about the university, you can email info@dau.ac.in."},
+              ], "")
+          controls = [
+              {**indexed["single-15"], "id": "faculty-control-general-email",
+               "question": "What is the general university email?"},
+              {"id": "faculty-control-shorten", "question": "Make that answer shorter.",
+               "expected_answer": "info@dau.ac.in", "role": "guest"},
+              {"id": "faculty-control-climate-pi",
+               "question": "Who was the principal investigator of the satellite-observation project on CMIP6 wave-height projections?",
+               "expected_answer": "Pritam Anand", "role": "guest",
+               "expected_source": "https://www.daiict.ac.in/sponsored-projects"},
+              {"id": "faculty-control-asic-pi",
+               "question": "Who was the principal investigator of the ASIC bias-driver project for imaging photon sensors?",
+               "expected_answer": "Rutu Parekh", "role": "guest",
+               "expected_source": "https://www.daiict.ac.in/sponsored-projects"},
           ]
-          fixture["conversations"] = []
-          assert evaluation.preview(fixture)["planned_chat_turns"] == 12
+          fixture["singles"] = [
+              {**conversations[old_id][2], "id": new_id, "role": "guest"}
+              for new_id, old_id in seed_cases.items()
+          ] + [indexed["single-25"], indexed["single-16"], *controls]
+          fixture["conversations"] = [
+              group for group in fixture["conversations"]
+              if group["id"] in {"conversation-06", "conversation-09"}
+          ]
+          assert evaluation.preview(fixture)["planned_chat_turns"] == 42
           checkpoint = (
               json.loads(Path("phase2-resume/baseline.json").read_text(encoding="utf-8"))
               if os.environ["RESUME_RUN_ID"] else None
@@ -291,17 +353,26 @@ jobs:
               return response
 
           AURA.ask = report_failure
-          if os.environ["OWNER_APPROVAL"] != "RUN_PHASE3_CURRICULUM_12_TURNS":
-              raise ValueError("Phase 3 approval is required")
+          if os.environ["OWNER_APPROVAL"] != "RUN_PHASE4_FACULTY_42_TURNS":
+              raise ValueError("Phase 4 approval is required")
           if checkpoint:
               assert checkpoint["mode"] == mode and checkpoint["implementation"] == os.environ["AURA_RELEASE_COMMIT"]
               assert not checkpoint["complete"]
-          remaining_attempts = 12 - len(checkpoint["records"]) if checkpoint else 12
+          remaining_attempts = 42 - len(checkpoint["records"]) if checkpoint else 42
           if remaining_attempts <= 0:
-              raise ValueError("The approved 12 hosted chat attempts have been used")
+              raise ValueError("The approved 42 hosted chat attempts have been used")
           # Map the narrower workflow approval to the evaluator factory's existing
-          # guard. Only the 12-turn fixture below can reach the factory's caller.
-          ask = evaluation.live_ask(evaluation.SMOKE_APPROVAL)
+          # guard. Only the 42-turn fixture below can reach the factory's caller.
+          live_ask = evaluation.live_ask(evaluation.SMOKE_APPROVAL)
+
+          def ask(question, history, summary, conversation_id):
+              match = re.fullmatch(r"eval-[a-f0-9]+-(\d+)-(.+)", conversation_id)
+              assert match is not None
+              key = (int(match[1]), match[2])
+              if key in seeded:
+                  assert not history
+                  history, summary = seeded[key]
+              return live_ask(question, history, summary, conversation_id)
           previous_completed = checkpoint["completed_chat_turns"] if checkpoint else 0
 
           def save_progress(snapshot):
@@ -310,11 +381,11 @@ jobs:
               if snapshot["completed_chat_turns"] != previous_completed:
                   previous_completed = snapshot["completed_chat_turns"]
                   latest = snapshot["records"][-1]
-                  print(f"{previous_completed}/12 {latest['group']} turn={latest['turn'] + 1} "
+                  print(f"{previous_completed}/42 {latest['group']} turn={latest['turn'] + 1} "
                         f"repeat={latest['repeat'] + 1}", flush=True)
 
           report = evaluation.run_fixture(
-              fixture, ask, interval=65, max_turns=remaining_attempts, checkpoint=checkpoint,
+              fixture, ask, interval=65, max_turns=min(6, remaining_attempts), checkpoint=checkpoint,
               signature=evaluation.evaluation_signature(mode), stop_on_rate_limit=True,
               save=save_progress,
           )
