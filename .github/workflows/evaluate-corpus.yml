@@ -330,7 +330,7 @@ jobs:
                         f"repeat={latest['repeat'] + 1}", flush=True)
 
           report = evaluation.run_fixture(
-              fixture, ask, interval=8, max_turns=remaining_attempts, checkpoint=checkpoint,
+              fixture, ask, interval=65, max_turns=min(6, remaining_attempts), checkpoint=checkpoint,
               signature=evaluation.evaluation_signature(mode), stop_on_rate_limit=True,
               save=save_progress,
           )
