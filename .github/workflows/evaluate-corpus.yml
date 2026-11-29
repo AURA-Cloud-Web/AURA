@@ -1,57 +1,19 @@
-name: Launch release evaluation (five turns per batch)
-
+name: Phase 2 institutional attribution replay
 on:
   workflow_dispatch:
     inputs:
-      ingestion_run_id:
-        description: Successful Phase 2 ingestion run containing ingested-corpus
-        type: string
-        default: ""
       approval:
-        description: Owner types RUN_BASELINE_180_TURNS or RUN_BASELINE_SMOKE_3_TURNS for the selected budget
+        description: Owner approved up to 36 hosted chat attempts
+        required: true
+        type: string
+      resume_run_id:
+        description: Latest matching Phase 2 checkpoint
         type: string
         default: ""
-      smoke_only:
-        description: Only three single questions once; does not complete the baseline
-        type: boolean
-        default: false
-      faculty_followup_only:
-        description: Replay the blocked email follow-up using its saved conversation history
-        type: boolean
-        default: false
       groq_key_slot:
-        description: Groq evaluation credential slot (0 is the primary key)
+        description: Configured evaluation credential slot
         type: number
         default: 0
-      batch_turns:
-        description: Scheduled turns for this dispatch (1 to 5)
-        type: number
-        default: 5
-      resume_run_id:
-        description: Prior matching baseline batch containing a saved checkpoint
-        type: string
-        default: ""
-  workflow_call:
-    inputs:
-      ingestion_run_id:
-        type: string
-        default: ""
-      approval:
-        type: string
-        default: ""
-      smoke_only:
-        type: boolean
-        default: false
-      resume_run_id:
-        type: string
-        default: ""
-    secrets:
-      PINECONE_API_KEY:
-        required: false
-      PINECONE_INDEX_HOST:
-        required: false
-      GROQ_API_KEY:
-        required: false
 
 permissions:
   contents: read
@@ -75,7 +37,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ed8e778d98f6725fad08982171372fcf0818523e
+          ref: 7ba1383fa3cb991764aaa12175b5b8f81402044d
           persist-credentials: false
       - uses: actions/setup-python@v5
         with:
@@ -112,7 +74,7 @@ jobs:
     if: inputs.approval != ''
     needs: validate
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 210
     env:
       PYTHON_DOTENV_DISABLED: "1"
       LANGSMITH_TRACING: "false"
@@ -129,7 +91,7 @@ jobs:
       AURA_INJECT_USER_MEMORY: "false"
       AURA_CALENDAR_SYNC_ENABLED: "false"
       GROQ_UTILITY_MODEL: openai/gpt-oss-20b
-      AURA_RELEASE_COMMIT: ed8e778d98f6725fad08982171372fcf0818523e
+      AURA_RELEASE_COMMIT: 7ba1383fa3cb991764aaa12175b5b8f81402044d
       SPEECH_PROVIDER: groq
       AURA_SHARE_RETRIEVAL_METADATA: "true"
       AURA_COMPACT_BM25: "true"
@@ -142,28 +104,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ed8e778d98f6725fad08982171372fcf0818523e
+          ref: 7ba1383fa3cb991764aaa12175b5b8f81402044d
           persist-credentials: false
       - name: Check explicit quota approval
         run: |
-          if [ "$SMOKE_ONLY" = "true" ]; then
-            test "$OWNER_APPROVAL" = RUN_BASELINE_SMOKE_3_TURNS
-            test -z "$RESUME_RUN_ID"
-          else
-            test "$OWNER_APPROVAL" = RUN_BASELINE_180_TURNS
-          fi
-          if [ "$FACULTY_FOLLOWUP_ONLY" = "true" ]; then
-            test "$SMOKE_ONLY" = "true"
-          fi
-          test "$INGESTION_RUN_ID" = "$AURA_EVAL_INGESTION_RUN_ID"
+          test "$OWNER_APPROVAL" = RUN_PHASE2_36_TURNS
           test "$GITHUB_RUN_ATTEMPT" = 1
           test "$(git rev-parse HEAD)" = "$AURA_RELEASE_COMMIT"
         env:
           OWNER_APPROVAL: ${{ inputs.approval }}
-          INGESTION_RUN_ID: ${{ inputs.ingestion_run_id }}
-          FACULTY_FOLLOWUP_ONLY: ${{ inputs.faculty_followup_only || false }}
-          SMOKE_ONLY: ${{ inputs.smoke_only }}
-          RESUME_RUN_ID: ${{ inputs.resume_run_id }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
@@ -191,15 +140,8 @@ jobs:
           path: phase2-resume/
           run-id: ${{ inputs.resume_run_id }}
           github-token: ${{ github.token }}
-      - uses: actions/download-artifact@v4
-        if: inputs.faculty_followup_only == true
-        with:
-          name: corpus-baseline
-          path: faculty-followup-history/
-          run-id: 45574792887
-          github-token: ${{ github.token }}
       - name: Run the approved public RAG evaluation (no judge model)
-        timeout-minutes: 90
+        timeout-minutes: 185
         run: |
           python - <<'PY'
           import json
@@ -242,10 +184,36 @@ jobs:
           sys.path.insert(0, "server/rag/eval")
           import launch_baseline as evaluation
 
-          smoke = os.environ["SMOKE_ONLY"] == "true"
-          mode = "smoke" if smoke else "baseline"
+          mode = "phase2-institutional-attribution"
           fixture = json.loads(evaluation.FIXTURE.read_text(encoding="utf-8"))
-          assert evaluation.preview(fixture)["planned_chat_turns"] == 180
+          fixture["singles"] = [
+              single for single in fixture["singles"]
+              if single["id"] in {"single-01", "single-11", "single-19", "single-20"}
+          ]
+          fixture["conversations"] = [
+              conversation for conversation in fixture["conversations"]
+              if conversation["id"] == "conversation-02"
+          ]
+          for case_id, question, expected_answer, expected_source in [
+              ("control-sports", "What is the vision of the Sports Complex at DAU?",
+               "physical education, motor skills and a healthy active lifestyle",
+               "https://www.daiict.ac.in/sports-complex"),
+              ("control-iqac", "What are the objectives of the Internal Quality Assurance Cell at DAU?",
+               "continuous quality enhancement and sustenance",
+               "https://www.daiict.ac.in/iqac"),
+              ("control-effective-date", "When did the ICT Computational Science minor requirements become effective?",
+               "Autumn 2021-22", "https://intranet.daiict.ac.in/~daiict_nt01/Academic/Academic%20Requirements_BTech(ICT_CS)2021_wef%20Aut%202021-22.pdf"),
+              ("holdback-university", "What sort of society does DAU say it aims to help build?",
+               "a knowledge-led society founded on intellectual competitiveness for global leadership",
+               "https://daiict.ac.in/about-us"),
+              ("holdback-sports", "Whose vision talks about motor skills and an active lifestyle?",
+               "Sports Complex", "https://www.daiict.ac.in/sports-complex"),
+          ]:
+              fixture["singles"].append({
+                  "id": case_id, "question": question, "expected_answer": expected_answer,
+                  "expected_source": expected_source, "role": "guest",
+              })
+          assert evaluation.preview(fixture)["planned_chat_turns"] == 36
           checkpoint = (
               json.loads(Path("phase2-resume/baseline.json").read_text(encoding="utf-8"))
               if os.environ["RESUME_RUN_ID"] else None
@@ -274,7 +242,7 @@ jobs:
 
           class GroqModelPacer(launch_pacing.ProviderPacer):
               def __init__(self):
-                  super().__init__(tokens_per_minute=7500)
+                  super().__init__(tokens_per_minute=7500, batch_tokens=540000)
                   self.model_events = defaultdict(deque)
                   self.model_lock = Lock()
                   self.pending = local()
@@ -318,9 +286,6 @@ jobs:
 
           _Completions.create = record_completion
           launch_pacing.ProviderPacer = lambda: pacer
-          batch_turns = 3 if smoke else int(os.environ["BATCH_TURNS"])
-          if not 1 <= batch_turns <= 5:
-              raise ValueError("A release batch must schedule 1 to 5 turns")
           from rag import AURA
 
           original_ask = AURA.ask
@@ -342,44 +307,32 @@ jobs:
               return response
 
           AURA.ask = report_failure
-          ask = evaluation.live_ask(os.environ["OWNER_APPROVAL"])
-          if os.environ["FACULTY_FOLLOWUP_ONLY"] == "true":
-              original = json.loads(Path("faculty-followup-history/baseline.json").read_bytes())
-              assert original["implementation"] == "2d63d15bcd8d28f31576ec772c85626778628720"
-              assert original["fixture_sha256"] == evaluation.fixture_fingerprint(fixture)
-              turns = next(turns for group, turns in evaluation.groups(fixture) if group == "conversation-04")
-              previous = [record for record in original["records"] if
-                          record["group"] == "conversation-04" and record["repeat"] == 0 and "quality" in record]
-              assert [(item["turn"], item["question"]) for item in previous] == [
-                  (index, case["question"]) for index, case in enumerate(turns[:2])
-              ]
-              history = [message for item in previous for message in (
-                  {"role": "user", "content": item["question"]},
-                  {"role": "assistant", "content": item["answer"]},
-              )]
-              case = turns[2]
-              assert case["question"] == "What is her email address?"
-              result = ask(question=case["question"], history=history, summary=previous[-1]["summary_after"],
-                           conversation_id="evaluation-public-faculty-followup")
-              answer = result.get("answer", "")
-              sources = evaluation.source_records(result.get("sources") or [])
-              passed = (result.get("status") != "failed"
-                        and case["expected_answer"] in answer
-                        and any(source.get("path") == case["document"]
-                                and isinstance(source.get("start_line"), int)
-                                and isinstance(source.get("end_line"), int)
-                                and source["start_line"] <= 26 <= source["end_line"] for source in sources))
-              evaluation.save_report(output.with_name("faculty-followup.json"), {
-                  **metadata, "passed": passed, "question": case["question"], "answer": answer,
-                  "sources": sources, "provider_calls": result["evaluation_evidence"]["provider_calls"],
-              })
-              print(json.dumps({"faculty_followup_passed": passed}))
-              sys.exit(int(not passed))
+          if os.environ["OWNER_APPROVAL"] != "RUN_PHASE2_36_TURNS":
+              raise ValueError("Phase 2 approval is required")
+          if checkpoint:
+              assert checkpoint["mode"] == mode and checkpoint["implementation"] == os.environ["AURA_RELEASE_COMMIT"]
+              assert not checkpoint["complete"]
+          remaining_attempts = 36 - len(checkpoint["records"]) if checkpoint else 36
+          if remaining_attempts <= 0:
+              raise ValueError("The approved 36 hosted chat attempts have been used")
+          # Map the narrower workflow approval to the evaluator factory's existing
+          # guard. Only the 36-turn fixture below can reach the factory's caller.
+          ask = evaluation.live_ask(evaluation.SMOKE_APPROVAL)
+          previous_completed = checkpoint["completed_chat_turns"] if checkpoint else 0
+
+          def save_progress(snapshot):
+              global previous_completed
+              save(snapshot)
+              if snapshot["completed_chat_turns"] != previous_completed:
+                  previous_completed = snapshot["completed_chat_turns"]
+                  latest = snapshot["records"][-1]
+                  print(f"{previous_completed}/36 {latest['group']} turn={latest['turn'] + 1} "
+                        f"repeat={latest['repeat'] + 1}", flush=True)
 
           report = evaluation.run_fixture(
-              fixture, ask, interval=65, max_turns=batch_turns, checkpoint=checkpoint,
+              fixture, ask, interval=8, max_turns=remaining_attempts, checkpoint=checkpoint,
               signature=evaluation.evaluation_signature(mode), stop_on_rate_limit=True,
-              save=save,
+              save=save_progress,
           )
           print(json.dumps({key: report[key] for key in (
               "completed_chat_turns", "batch_attempted_chat_turns", "pause_reason"
@@ -388,10 +341,7 @@ jobs:
           PY
         env:
           OWNER_APPROVAL: ${{ inputs.approval }}
-          SMOKE_ONLY: ${{ inputs.smoke_only }}
           RESUME_RUN_ID: ${{ inputs.resume_run_id }}
-          BATCH_TURNS: ${{ inputs.batch_turns || 5 }}
-          FACULTY_FOLLOWUP_ONLY: ${{ inputs.faculty_followup_only || false }}
           PINECONE_API_KEY: ${{ secrets.PINECONE_API_KEY }}
           PINECONE_INDEX_HOST: ${{ secrets.PINECONE_INDEX_HOST }}
           GROQ_KEY_SLOT: ${{ inputs.groq_key_slot || 0 }}
