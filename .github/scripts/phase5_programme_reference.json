@@ -1,0 +1,224 @@
+{
+  "history": [
+    {
+      "role": "user",
+      "content": "How many credits are allocated to compulsory foundation courses in B.Tech ICT?"
+    },
+    {
+      "role": "assistant",
+      "content": "The B.Tech (ICT) programme requires **90 credits** for the compulsory foundation courses.\n\nData period: Academic Year 2021-2022."
+    },
+    {
+      "role": "user",
+      "content": "What does HSSE mean in that curriculum?"
+    },
+    {
+      "role": "assistant",
+      "content": "I could not find that information in the available university data."
+    }
+  ],
+  "expected": {
+    "ras-followup": {
+      "plan": {
+        "category": "academics",
+        "intent": "eligibility",
+        "retrieval_intent": "program_eligibility",
+        "entity_confidence": 0.95,
+        "multi_entity_query": false,
+        "entities": {
+          "program_name": "B.Tech ICT",
+          "department_name": "RAS Minor"
+        },
+        "query_decomposition": null,
+        "retrieval_hints": {
+          "required_sections": [
+            "Eligibility",
+            "Eligibility Criteria",
+            "Admissions",
+            "Requirements"
+          ],
+          "preferred_section_type": "eligibility"
+        },
+        "is_claim_verification": false,
+        "requires_complete_list": false,
+        "expanded_terms": [],
+        "top_k": 5
+      },
+      "baseline": "1dde1eb3602bd135958b0d81689f84ac6e66ed643c2da789f3cccd50baf41e60",
+      "candidate": "491ccbea9608a35f243eac602b7c979f815f01ba0413ac2450febc43db4707f2"
+    },
+    "ras-standalone": {
+      "plan": {
+        "category": "academics",
+        "intent": "eligibility",
+        "retrieval_intent": "program_eligibility",
+        "entity_confidence": 0.95,
+        "multi_entity_query": false,
+        "entities": {
+          "program_name": "RAS Minor"
+        },
+        "query_decomposition": null,
+        "retrieval_hints": {
+          "required_sections": [
+            "Eligibility",
+            "Eligibility Criteria",
+            "Admissions",
+            "Requirements"
+          ],
+          "preferred_section_type": "eligibility"
+        },
+        "is_claim_verification": false,
+        "requires_complete_list": false,
+        "expanded_terms": [],
+        "top_k": 5
+      },
+      "baseline": "cb0c90b9c7ee252ef6adf19c5e5c74c3871ab9d93785d9f188f5923b1fd7cb58",
+      "candidate": "cb0c90b9c7ee252ef6adf19c5e5c74c3871ab9d93785d9f188f5923b1fd7cb58"
+    },
+    "ict-backlog": {
+      "plan": {
+        "category": "academics",
+        "intent": "rules",
+        "retrieval_intent": "rules",
+        "entity_confidence": 0.95,
+        "multi_entity_query": false,
+        "entities": {
+          "rule_year": "2021-22",
+          "program_name": "B.Tech ICT"
+        },
+        "query_decomposition": null,
+        "retrieval_hints": {
+          "required_sections": [
+            "Regulations",
+            "Rules",
+            "Malpractices",
+            "Code of Conduct",
+            "Guidelines",
+            "Academic Policy",
+            "Disciplinary",
+            "Examination Policy"
+          ],
+          "preferred_section_type": "rules"
+        },
+        "is_claim_verification": false,
+        "requires_complete_list": false,
+        "expanded_terms": [],
+        "top_k": 5
+      },
+      "baseline": "1ce9fbf1e71045d781800f1d867d6972dd8717fb9a5e61d29ef66c2cb143e30e",
+      "candidate": "f37ad4a932816bb2acf1dc8c47b6bc3f7cb528043074dc6a68db1660b6b8b47c"
+    },
+    "hostel-key": {
+      "plan": {
+        "category": "campus_life",
+        "intent": "rules",
+        "retrieval_intent": "rules",
+        "entity_confidence": 0,
+        "multi_entity_query": false,
+        "entities": {},
+        "query_decomposition": null,
+        "retrieval_hints": {
+          "required_sections": [
+            "Regulations",
+            "Rules",
+            "Malpractices",
+            "Code of Conduct",
+            "Guidelines",
+            "Academic Policy",
+            "Disciplinary",
+            "Examination Policy"
+          ],
+          "preferred_section_type": "rules"
+        },
+        "is_claim_verification": false,
+        "requires_complete_list": false,
+        "expanded_terms": [],
+        "top_k": 5
+      },
+      "baseline": "9fef24cb09f1acdde2dd54539ce50f4840f3278e8d1f96b6f8b2cb51eb54d9e9",
+      "candidate": "9fef24cb09f1acdde2dd54539ce50f4840f3278e8d1f96b6f8b2cb51eb54d9e9"
+    },
+    "sports": {
+      "plan": {
+        "category": "campus_life",
+        "intent": "general",
+        "retrieval_intent": "general",
+        "entity_confidence": 0,
+        "multi_entity_query": false,
+        "entities": {},
+        "query_decomposition": null,
+        "retrieval_hints": {
+          "required_sections": [
+            "Sports Complex",
+            "Table Tennis Hall",
+            "Tables"
+          ],
+          "preferred_section_type": null
+        },
+        "is_claim_verification": false,
+        "requires_complete_list": false,
+        "expanded_terms": [],
+        "top_k": 5
+      },
+      "baseline": "c01d6535cea37046d1578455a6378e0972a274e1b639994fa5803b623e58cee1",
+      "candidate": "c01d6535cea37046d1578455a6378e0972a274e1b639994fa5803b623e58cee1"
+    },
+    "library": {
+      "plan": {
+        "category": "academics",
+        "intent": "rules",
+        "retrieval_intent": "rules",
+        "entity_confidence": 0,
+        "multi_entity_query": false,
+        "entities": {},
+        "query_decomposition": null,
+        "retrieval_hints": {
+          "required_sections": [
+            "Regulations",
+            "Rules",
+            "Malpractices",
+            "Code of Conduct",
+            "Guidelines",
+            "Academic Policy",
+            "Disciplinary",
+            "Examination Policy"
+          ],
+          "preferred_section_type": "rules"
+        },
+        "is_claim_verification": false,
+        "requires_complete_list": false,
+        "expanded_terms": [],
+        "top_k": 5
+      },
+      "baseline": "7a7f40068546a81806e531efc7eea0819fba6f4d854c6f424e0a352f7ae0312b",
+      "candidate": "7a7f40068546a81806e531efc7eea0819fba6f4d854c6f424e0a352f7ae0312b"
+    },
+    "cs-minor-launch": {
+      "plan": {
+        "category": "academics",
+        "intent": "overview",
+        "retrieval_intent": "program_overview",
+        "entity_confidence": 0.95,
+        "multi_entity_query": false,
+        "entities": {
+          "program_name": "B.Tech Honours",
+          "department_name": "ICT"
+        },
+        "query_decomposition": null,
+        "retrieval_hints": {
+          "required_sections": [
+            "Program Launch",
+            "History"
+          ],
+          "preferred_section_type": null
+        },
+        "is_claim_verification": false,
+        "requires_complete_list": false,
+        "expanded_terms": [],
+        "top_k": 5
+      },
+      "baseline": "5111021cbeba11912d613c87725b73e17adc2d1ed3f50a0e14d3cf66a606e57c",
+      "candidate": "5111021cbeba11912d613c87725b73e17adc2d1ed3f50a0e14d3cf66a606e57c"
+    }
+  }
+}

@@ -1,10 +1,32 @@
-name: Phase 5 public retrieval filter diagnostic
+name: Public programme retrieval pilot
 
 on:
   workflow_dispatch:
+    inputs:
+      phase:
+        type: choice
+        options: [pilot, known, holdout]
+        default: pilot
+      arm:
+        type: choice
+        options: [candidate, baseline]
+        default: candidate
+      offset:
+        type: number
+        default: 0
+      limit:
+        type: number
+        default: 17
+      key_slot:
+        type: number
+        default: 0
+      prior_run:
+        type: string
+        default: ''
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: aura-corpus-baseline
@@ -13,7 +35,7 @@ concurrency:
 jobs:
   diagnose:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 110
     env:
       PYTHON_DOTENV_DISABLED: "1"
       LANGSMITH_TRACING: "false"
@@ -36,29 +58,65 @@ jobs:
       LLM_PROVIDER_ORDER: groq
       GROQ_UTILITY_MODEL: openai/gpt-oss-20b
       GROQ_MODEL: openai/gpt-oss-120b
-      PYTHONPATH: ${{ github.workspace }}/server:${{ github.workspace }}/server/rag
+      APP_SHA: ${{ inputs.arm == 'candidate' && '6656cbdd5157d2a1dd4398e8d7a59f0eae181d2c' || 'aba9c78468ace2cc3c9dc92eedd058103f515ca8' }}
+      PYTHONPATH: ${{ github.workspace }}/app/server:${{ github.workspace }}/app/server/rag:${{ github.workspace }}/app/server/rag/eval
+      PHASE: ${{ inputs.phase }}
+      ARM: ${{ inputs.arm }}
+      OFFSET: ${{ inputs.offset }}
+      LIMIT: ${{ inputs.limit }}
     steps:
       - uses: actions/checkout@v4
         with:
+          path: evaluation
+          sparse-checkout: .github/scripts
           persist-credentials: false
-          fetch-depth: 2
-      - name: Verify release application snapshot
-        run: |
-          test "$(git rev-parse HEAD^)" = aba9c78468ace2cc3c9dc92eedd058103f515ca8
-          git diff --quiet HEAD^ HEAD -- data server render.yaml aura
+      - uses: actions/checkout@v4
+        with:
+          path: app
+          ref: ${{ env.APP_SHA }}
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - run: pip install -r server/requirements-lite.txt
-      - name: Compare public retrieval with a frozen plan per question
+      - run: pip install -r app/server/requirements-lite.txt
+      - uses: actions/download-artifact@v4
+        if: inputs.prior_run != ''
+        with:
+          name: public-programme-results
+          run-id: ${{ inputs.prior_run }}
+          github-token: ${{ github.token }}
+          path: prior
+      - name: Replay frozen public cases
         env:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GROQ_EVAL_BACKUP_KEYS: ${{ secrets.GROQ_EVAL_BACKUP_KEYS }}
+          KEY_SLOT: ${{ inputs.key_slot }}
           PINECONE_API_KEY: ${{ secrets.PINECONE_API_KEY }}
           PINECONE_INDEX_HOST: ${{ secrets.PINECONE_INDEX_HOST }}
-        run: python .github/scripts/phase5_filter_diagnostic.py
+        run: |
+          test "$(git -C app rev-parse HEAD)" = "$APP_SHA"
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          import subprocess
+          import sys
+          keys = [os.environ["GROQ_API_KEY"], *json.loads(os.environ.pop("GROQ_EVAL_BACKUP_KEYS") or "[]")]
+          os.environ["GROQ_API_KEY"] = keys[int(os.environ["KEY_SLOT"])]
+          assert os.environ["GROQ_API_KEY"]
+          runner = "evaluation/.github/scripts/phase5_programme_pilot.py"
+          arm = os.environ["ARM"]
+          if os.environ["PHASE"] == "pilot":
+              subprocess.run([sys.executable, runner, "trace", arm], check=True)
+              Path("programme-results.json").rename("trace.json")
+          phase = "known" if os.environ["PHASE"] == "pilot" else os.environ["PHASE"]
+          subprocess.run([sys.executable, runner, phase, arm], check=True)
+          PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: public-filter-diagnostic
-          path: filter-diagnostic.json
+          name: public-programme-results
+          path: |
+            programme-results.json
+            trace.json
           retention-days: 7

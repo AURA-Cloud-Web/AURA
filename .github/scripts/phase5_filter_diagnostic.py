@@ -43,7 +43,7 @@ def normalized(text):
     return " ".join(re.findall(r"\w+", text.casefold()))
 
 
-def compare(pipeline, case):
+def compare(pipeline, case, *, baseline_only=False):
     label, question, targets, markers, release_hash = case
     plan = pipeline.planner.plan(get_institution_resolver().resolve(question))
     # A non-decomposed plan has just one full-query semantic filter to vary.
@@ -147,7 +147,7 @@ def compare(pipeline, case):
         if release_hash:
             stages["matches_release_context"] = digest == release_hash
         report["arms"]["broad_dense" if relaxed else "baseline"] = stages
-        if not seen_programme_filter:
+        if baseline_only or not seen_programme_filter:
             break
     return report
 
