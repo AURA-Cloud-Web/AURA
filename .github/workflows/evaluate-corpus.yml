@@ -272,6 +272,9 @@ jobs:
                   model = os.environ["GROQ_UTILITY_MODEL" if tier == "utility" else "GROQ_MODEL"]
                   with self.model_lock:
                       self.events = self.model_events[model]
+                      # Allow a larger estimated answer request in an empty minute.
+                      # Keep the ordinary minute and aggregate batch allowances.
+                      self.max_request_tokens = 7500 if tier == "utility" else 9000
                       estimate = super().before_call(kwargs)
                       self.pending.entry = (self.events, self.events[-1])
                       return estimate
