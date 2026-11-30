@@ -1,0 +1,96 @@
+[
+  {
+    "id": "ict-backlog-cap",
+    "question": "Under the Autumn 2021–22 B.Tech ICT rules, how many backlog or grade-improvement courses may a student register for in a regular semester?",
+    "document": "data/academics/academic_requirements/academic_requirements_for_btech_ict_program_2021_22.md",
+    "start_line": 65,
+    "end_line": 67,
+    "markers": [
+      "one Backlog/Grade-Improvement course"
+    ],
+    "expected": "One backlog or grade-improvement course per regular semester."
+  },
+  {
+    "id": "hostel-key",
+    "question": "Under the DAU Halls of Residence rules, what does the published lost room key charge include?",
+    "document": "data/student_services/rules/hostel_rules_and_regulations_v2.md",
+    "start_line": 32,
+    "end_line": 35,
+    "markers": [
+      "Lost room key",
+      "₹500 + new lock cost"
+    ],
+    "expected": "₹500 plus the cost of a new lock."
+  },
+  {
+    "id": "placement-one",
+    "question": "Under DAU's placement switching rules, can a student who receives a Category I internship-plus-job offer switch to another company?",
+    "document": "data/placements/placement_switching_mechanics.md",
+    "start_line": 15,
+    "end_line": 17,
+    "markers": [
+      "Category I",
+      "cannot switch"
+    ],
+    "expected": "No. A Category I internship-plus-job offer is final."
+  },
+  {
+    "id": "placement-two",
+    "question": "For a Category II internship-only offer, what minimum CTC multiplier must the next company offer to qualify for a switch?",
+    "document": "data/placements/placement_switching_mechanics.md",
+    "start_line": 19,
+    "end_line": 24,
+    "markers": [
+      "1.5 times"
+    ],
+    "expected": "At least 1.5 times the original CTC."
+  },
+  {
+    "id": "sports-tables",
+    "question": "How many tables are listed in the DAU Sports Complex table tennis hall?",
+    "document": "data/infrastructure/sports_complex.md",
+    "start_line": 45,
+    "end_line": 55,
+    "markers": [
+      "Table Tennis Hall",
+      "6 tables"
+    ],
+    "expected": "Six tables."
+  },
+  {
+    "id": "library-ug-loan",
+    "question": "Under the Resource Centre borrowing policy, how many general books may an undergraduate borrow at once, and for how long?",
+    "document": "data/policies/library_usage_policy.md",
+    "start_line": 24,
+    "end_line": 32,
+    "markers": [
+      "Undergraduate Students",
+      "6 books",
+      "14 days"
+    ],
+    "expected": "Six books for 14 days."
+  },
+  {
+    "id": "anand-phd",
+    "question": "Which university awarded Dr. Pritam Anand his PhD?",
+    "document": "data/faculty/regular/faculty_pritam_anand.md",
+    "start_line": 19,
+    "end_line": 21,
+    "markers": [
+      "South Asian University"
+    ],
+    "expected": "South Asian University, New Delhi."
+  },
+  {
+    "id": "winter-classes",
+    "question": "According to the 2026–27 academic calendar, on what date do Winter semester classes commence?",
+    "document": "data/student_services/academic_calendar_2026_27_detailed.md",
+    "start_line": 51,
+    "end_line": 56,
+    "markers": [
+      "Commencement of Classes",
+      "04-01-2027"
+    ],
+    "expected": "4 January 2027."
+  }
+]
