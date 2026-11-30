@@ -220,8 +220,20 @@ _CITATION_RE = re.compile(r"[ \t]*\[\d+(?:\s*,\s*\d+)*\]")
 # Trailing text that could still turn into a citation (or is bare whitespace,
 # held back so the final answer is emitted right-stripped).
 _PARTIAL_TAIL_RE = re.compile(r"(?:\s*\[[\d\s,]*|\s+)$")
-_UNICODE_CITATION_RE = re.compile(r"[ \t]*(?:\[\d+(?:\s*,\s*\d+)*\]|【\d+(?:\s*,\s*\d+)*】)")
-_UNICODE_PARTIAL_TAIL_RE = re.compile(r"(?:\s*[\[【][\d\s,]*|\s+)$")
+# Hosted models sometimes append a line range or heading to a Unicode doc ID.
+# The suffix is display text. Only the ID before the dagger can select a source.
+_UNICODE_CITATION_RE = re.compile(
+    r"[ \t]*(?:\[\d+(?:\s*,\s*\d+)*\]|【\d+(?:\s*,\s*\d+)*】|"
+    r"【\d{1,4}†[^【】\[\]\r\n]{1,120}】)"
+)
+_UNICODE_PARTIAL_TAIL_RE = re.compile(
+    r"(?:\s*[\[【][\d\s,]*|\s*【\d{1,4}†[^【】\[\]\r\n]{0,120}|\s+)$"
+)
+
+
+def _inline_citation_ids(marker: re.Match[str]) -> set[int]:
+    return {int(n) for n in re.findall(r"\d+", marker.group(0).split("†", 1)[0])}
+
 
 
 def _unicode_citations_enabled() -> bool:
@@ -281,9 +293,9 @@ def strip_sources_marker(answer: str) -> str:
 
 def _extract_inline_cited_ids(answer: str) -> set[int]:
     return {
-        int(n)
+        doc_id
         for marker in (_UNICODE_CITATION_RE if _unicode_citations_enabled() else _CITATION_RE).finditer(answer or "")
-        for n in re.findall(r"\d+", marker.group(0))
+        for doc_id in _inline_citation_ids(marker)
     }
 
 
@@ -548,9 +560,9 @@ class _StreamSanitizer:
 
     def _scrub(self, segment: str, final: bool) -> str:
         def _record(match):
-            for n in re.findall(r"\d+", match.group(0)):
-                if self._allowed_ids is None or int(n) in self._allowed_ids:
-                    self.cited.add(int(n))
+            for doc_id in _inline_citation_ids(match):
+                if self._allowed_ids is None or doc_id in self._allowed_ids:
+                    self.cited.add(doc_id)
             return ""
 
         segment = self._citation_re.sub(_record, segment)
@@ -1237,22 +1249,12 @@ class AnswerGenerator:
         return ""
 
     def _clean_citations(self, text: str, allowed_ids=None) -> str:
-        if _unicode_citations_enabled():
-            text = re.sub(r"【(\d+(?:\s*,\s*\d+)*)】",
-                          lambda match: "[" + ", ".join(re.findall(r"\d+", match.group(1))) + "]", text)
-        # Strips all inline bracketed citations (e.g. [1], [2, 3]) from the
-        # answer body and appends a single consolidated sources list at the
-        # pills, it doesn't parse inline [N] markers at all).
-        pattern_bracket = r'\[\d+(?:\s*,\s*\d+)*\]'
-        all_numbers = set()
+        pattern = _UNICODE_CITATION_RE if _unicode_citations_enabled() else _CITATION_RE
+        cited_ids = _extract_inline_cited_ids(text)
+        all_numbers = cited_ids if allowed_ids is None else cited_ids.intersection(allowed_ids)
 
-        # Collect all citation numbers
-        for m in re.finditer(r'\[\d+\]|' + pattern_bracket, text):
-            nums = re.findall(r'\d+', m.group(0))
-            all_numbers.update(int(n) for n in nums if allowed_ids is None or int(n) in allowed_ids)
-
-        # Remove all inline citations (handles spaces before brackets and consecutive brackets)
-        text_no_citations = re.sub(r'\s*(?:' + pattern_bracket + r')+', '', text)
+        # Remove the display marker. Source cards use the retrieval citation map.
+        text_no_citations = re.sub(r"\s*(?:" + pattern.pattern + ")", "", text)
 
         # Clean formatting (e.g., spaces before punctuation)
         text_clean = re.sub(r'\s+([.,!?;:])', r'\1', text_no_citations)
