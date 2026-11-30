@@ -1,6 +1,8 @@
 from types import SimpleNamespace
 from unittest.mock import MagicMock
 
+import pytest
+
 from api.request_context import AcademicScope
 from pipeline.retrieval.retrieval_pipeline import RetrievalPipeline
 
@@ -172,6 +174,71 @@ def test_semantic_entity_fallback_preserves_authorization_and_academic_scope():
     assert _contains_field(fallback_filter, "authorization")
     assert _contains_field(fallback_filter, "applicability_scope")
     assert _contains_field(fallback_filter, "programme_id")
+
+
+@pytest.mark.parametrize(
+    ("role", "semester", "expect_policy"),
+    [("guest", None, True), ("public", None, True), ("student", None, False),
+     ("faculty", None, False), ("guest", 2, False)],
+)
+def test_public_programme_policy_reaches_context_with_incomplete_tag(monkeypatch, role, semester, expect_policy):
+    from pipeline.retrieval.bm25_retriever import BM25Retriever
+    from pipeline.retrieval.context_builder import ContextBuilder
+
+    for flag in ("AURA_MULTI_QUERY_ENABLED", "AURA_MMR_ENABLED", "AURA_COMPRESSION_ENABLED"):
+        monkeypatch.setenv(flag, "false")
+    programme = "Advanced Ceramics"
+    entities = {"program_name": programme}
+    if semester:
+        entities["semester"] = semester
+    pipeline = _pipeline_for_get_context({
+        "entities": entities, "entity_confidence": 0.95, "retrieval_intent": "rules",
+        "top_k": 5, "retrieval_hints": {}, "query_decomposition": [], "expanded_terms": [],
+    })
+    del pipeline._retrieve_dual_path
+    pipeline._canonical_program_name = lambda name: name
+    pipeline.builder = ContextBuilder()
+    pipeline.reranker.rerank = lambda query, results, plan: results
+    matcher = BM25Retriever.__new__(BM25Retriever)
+
+    def row(chunk_id, text, score, role_name="public", tag=programme):
+        return {"id": chunk_id, "score": score, "metadata": {
+            "text": text, "title": chunk_id, "authorization": [role_name],
+            "program_name": tag, "semester": "II", "relative_path": f"data/{chunk_id}.md",
+        }}
+
+    corpus = [
+        row("restricted", "Private bursary notes.", 1.0, role_name="dean"),
+        row("policy", "Workshop allowance is seven credits.", 0.99, tag="Engineering"),
+        *[row(f"catalogue-{n}", f"General programme overview {n}.", 0.9 - n / 100)
+          for n in range(6)],
+    ]
+
+    def query_index(*, vector, top_k, include_metadata, filter):
+        eligible = [item for item in corpus if matcher._matches_filter(item["metadata"], filter)]
+        return {"matches": eligible[:top_k]}
+
+    index = MagicMock()
+    index.query.side_effect = query_index
+    pipeline.retriever = SimpleNamespace(index=index, embed_query=lambda q: [0.5],
+                                         retrieve=MagicMock(return_value=[]), bm25=None)
+    result = pipeline.get_context(
+        "What workshop allowance is specified in the course handbook for students taking the Advanced Ceramics programme?",
+        user_role=role, standalone=True,
+    )
+    assert ("seven credits" in result["context"]) == expect_policy
+    paths = {source["path"] for source in result["sources"]}
+    assert ("data/policy.md" in paths) == expect_policy
+    assert "data/restricted.md" not in paths
+    assert "Private bursary" not in result["context"]
+    index.query.assert_called_once()
+    predicate = index.query.call_args.kwargs["filter"]
+    assert _contains_field(predicate, "authorization")
+    assert _contains_field(predicate, "program_name") == (not expect_policy)
+    if semester:
+        assert _contains_field(predicate, "semester")
+    assert any(_contains_field(call.kwargs["metadata_filter"], "program_name")
+               for call in pipeline.retriever.retrieve.call_args_list)
 
 
 def test_registrations_admit_course_scope_regardless_of_enrollment():

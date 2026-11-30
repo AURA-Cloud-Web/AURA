@@ -1007,7 +1007,8 @@ class RetrievalPipeline:
         pronoun-gated rewrite is skipped.
         """
         search = self._search_context(
-            query, history, user_role, academic_scope, identity, title_hint, standalone
+            query, history, user_role, academic_scope, identity, title_hint, standalone,
+            public_programme_search=user_role in {"guest", "public"} and academic_scope is None,
         )
         if search.get("final") is not None:
             return search["final"]
@@ -1022,6 +1023,8 @@ class RetrievalPipeline:
         identity=None,
         title_hint: str = None,
         standalone: bool = False,
+        *,
+        public_programme_search: bool = False,
     ):
         """Plan, retrieve and rerank for one question.
 
@@ -1517,7 +1520,8 @@ class RetrievalPipeline:
             else:
                 # Main query retrieval using dual path (returns 50-60 chunks)
                 results = self._retrieve_dual_path(
-                    query, plan, allowed_roles=allowed_roles, academic_scope=academic_scope
+                    query, plan, allowed_roles=allowed_roles, academic_scope=academic_scope,
+                    public_programme_search=public_programme_search,
                 )
 
         from pipeline.retrieval.multi_query import generate_queries, merge_ranked
@@ -2157,14 +2161,17 @@ class RetrievalPipeline:
 
         return expanded_candidates
 
-    def _retrieve_dual_path(self, query, plan, allowed_roles=None, academic_scope=None, _skip_recency=False):
+    def _retrieve_dual_path(self, query, plan, allowed_roles=None, academic_scope=None, _skip_recency=False,
+                            *, public_programme_search=False):
         from pipeline.retrieval.langchain_retrievers import ScopedSearchRetriever
         search = ScopedSearchRetriever(search=lambda text: self._retrieve_dual_path_impl(
-            text, plan, allowed_roles, academic_scope, _skip_recency
+            text, plan, allowed_roles, academic_scope, _skip_recency,
+            public_programme_search=public_programme_search,
         ))
         return [doc.metadata["aura_result"] for doc in search.invoke(query)]
 
-    def _retrieve_dual_path_impl(self, query, plan, allowed_roles=None, academic_scope=None, _skip_recency=False):
+    def _retrieve_dual_path_impl(self, query, plan, allowed_roles=None, academic_scope=None, _skip_recency=False,
+                                 *, public_programme_search=False):
         """
         Runs dual-path retrieval: Entity Path (BM25 + Semantic fused via RRF) and
         Semantic Path (Top 50 cosine similarity). Norms both pools using Min-Max and
@@ -2314,6 +2321,11 @@ class RetrievalPipeline:
                     raise RuntimeError("Query embedding unavailable")
                 
                 entity_filter = self._build_metadata_filter(plan)
+                # Programme tags on public policies can be incomplete. The entity
+                # search still targets the programme while full-query search can
+                # recover its policy from the text.
+                if public_programme_search and entity_filter and entity_filter.keys() == {"program_name"}:
+                    entity_filter = None
                 
                 logger.debug("semantic metadata filter: %s", entity_filter)
 
@@ -2439,7 +2451,8 @@ class RetrievalPipeline:
                 recency_filter, query,
             )
             return self._retrieve_dual_path(
-                query, plan, allowed_roles=allowed_roles, academic_scope=academic_scope, _skip_recency=True
+                query, plan, allowed_roles=allowed_roles, academic_scope=academic_scope, _skip_recency=True,
+                public_programme_search=public_programme_search,
             )
 
         return eligible
