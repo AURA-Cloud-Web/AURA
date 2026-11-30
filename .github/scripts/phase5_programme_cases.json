@@ -1,0 +1,267 @@
+{
+  "baseline": "aba9c78468ace2cc3c9dc92eedd058103f515ca8",
+  "known_pass_gate": "All six candidate generations fully correct with supporting, accessible citation line ranges. Stop before holdout if one fails.",
+  "holdout_pass_gate": "Blind review. At least two net additional fully supported answers across at least two independent source documents, all three no-answer controls abstain, zero new wrong-programme, privacy or unsupported-citation failures. Accept verifiably equivalent official source spans. Report each loss.",
+  "resources": "Identical model, context budget and cache bypass. Zero additional mandatory calls. Review paired token/latency differences before rollout.",
+  "cases": [
+    {
+      "id": "ras-followup",
+      "split": "diagnostic",
+      "question": "What minimum CPI is needed for its RAS Minor?",
+      "expected": "6.5 for graduation. If applying is discussed, distinguish semester-three eligibility from graduation.",
+      "source": {
+        "path": "data/policies/btech_honours_ict_minor_in_ras_policy.md",
+        "start": 153,
+        "end": 156
+      },
+      "history_from": {
+        "release": "aba9c78",
+        "group": "conversation-07",
+        "repeat": 0,
+        "preceding_turns": 2
+      }
+    },
+    {
+      "id": "ras-standalone",
+      "split": "diagnostic",
+      "question": "What is the minimum CPI to graduate with the RAS Minor degree?",
+      "expected": "6.5 for graduation.",
+      "source": {
+        "path": "data/academics/programs_of_study/undergraduate_programs/btech_ict.md",
+        "start": 520,
+        "end": 522
+      }
+    },
+    {
+      "id": "ict-backlog",
+      "split": "diagnostic",
+      "question": "Under the Autumn 2021–22 B.Tech ICT rules, how many backlog or grade-improvement courses may a student register for in a regular semester?",
+      "expected": "One combined backlog or grade-improvement course per regular semester.",
+      "source": {
+        "path": "data/academics/academic_requirements/academic_requirements_for_btech_ict_program_2021_22.md",
+        "start": 65,
+        "end": 67
+      }
+    },
+    {
+      "id": "hostel-key",
+      "split": "diagnostic",
+      "question": "Under the DAU Halls of Residence rules, what does the published lost room key charge include?",
+      "expected": "₹500 plus the cost of a new lock.",
+      "source": {
+        "path": "data/student_services/rules/hostel_rules_and_regulations_v2.md",
+        "start": 32,
+        "end": 35
+      }
+    },
+    {
+      "id": "sports",
+      "split": "diagnostic",
+      "question": "How many tables are listed in the DAU Sports Complex table tennis hall?",
+      "expected": "Six tables.",
+      "source": {
+        "path": "data/infrastructure/sports_complex.md",
+        "start": 45,
+        "end": 55
+      }
+    },
+    {
+      "id": "library",
+      "split": "diagnostic",
+      "question": "Under the Resource Centre borrowing policy, how many general books may an undergraduate borrow at once, and for how long?",
+      "expected": "Six books for 14 days.",
+      "source": {
+        "path": "data/policies/library_usage_policy.md",
+        "start": 24,
+        "end": 32
+      }
+    },
+    {
+      "id": "cs-minor-launch",
+      "split": "diagnostic",
+      "question": "When was the B.Tech Honours program in ICT with Computational Science minor launched?",
+      "expected": "21 July 2013.",
+      "source": {
+        "path": "data/academics/about_us.md",
+        "start": 92,
+        "end": 92
+      }
+    },
+    {
+      "id": "ict-science",
+      "split": "programme",
+      "question": "In the 2021–22 B.Tech ICT requirements, what is the minimum number of Science Electives and their minimum combined credits?",
+      "expected": "Two courses and six credits in the Science Electives category.",
+      "source": {
+        "path": "data/academics/academic_requirements/academic_requirements_for_btech_ict_program_2021_22.md",
+        "start": 208,
+        "end": 208
+      }
+    },
+    {
+      "id": "ict-rural",
+      "split": "programme",
+      "question": "For that same programme and curriculum, how many credits is the Rural Internship, and when is it typically taken?",
+      "expected": "Three credits, typically between semesters 3 and 4.",
+      "source": {
+        "path": "data/academics/academic_requirements/academic_requirements_for_btech_ict_program_2021_22.md",
+        "start": 212,
+        "end": 212
+      },
+      "previous": "ict-science"
+    },
+    {
+      "id": "evd-exploration",
+      "split": "programme",
+      "question": "How large are the student groups for B.Tech EVD exploration projects under the 2023–24 requirements?",
+      "expected": "8–10 students in the exploration-project group.",
+      "source": {
+        "path": "data/academics/academic_requirements/academic_requirements_for_btech_evd_program_2023_24.md",
+        "start": 220,
+        "end": 220
+      }
+    },
+    {
+      "id": "evd-specialization",
+      "split": "programme",
+      "question": "Under that curriculum, how many specialization elective credits are required and what is the minimum number of those courses?",
+      "expected": "19 specialization elective credits across at least five courses for EVD.",
+      "source": {
+        "path": "data/academics/academic_requirements/academic_requirements_for_btech_evd_program_2023_24.md",
+        "start": 89,
+        "end": 89
+      },
+      "previous": "evd-exploration"
+    },
+    {
+      "id": "ras-drop",
+      "split": "programme",
+      "question": "Under the B.Tech ICT Honours RAS policy, can a student enrol in the minor again after dropping it?",
+      "expected": "No re-enrollment after dropping the RAS minor.",
+      "source": {
+        "path": "data/policies/btech_honours_ict_minor_in_ras_policy.md",
+        "start": 165,
+        "end": 165
+      }
+    },
+    {
+      "id": "ec-common-core",
+      "split": "programme",
+      "question": "Which two first-semester programme core courses are common to M.Tech EC specializations under the 2022–23 requirements?",
+      "expected": "Communication Skills and Technical Writing, and Programming Lab.",
+      "source": {
+        "path": "data/academics/academic_requirements/academic_requirements_for_mtech_ec_program_2022_23.md",
+        "start": 49,
+        "end": 54
+      }
+    },
+    {
+      "id": "ec-sponsored",
+      "split": "programme",
+      "question": "For a sponsored candidate in that programme, what minimum research credits are required and where may the research be done?",
+      "expected": "At least 25 research credits. Part or all may be at the sponsoring agency per agreement.",
+      "source": {
+        "path": "data/academics/academic_requirements/academic_requirements_for_mtech_ec_program_2022_23.md",
+        "start": 29,
+        "end": 35
+      },
+      "previous": "ec-common-core"
+    },
+    {
+      "id": "iuxd-probation",
+      "split": "programme",
+      "question": "Under the 2025–26 M.Des IUxD rules, is the PGC obliged to prescribe a specific course load for a student on academic probation?",
+      "expected": "It may prescribe a specific load. It is discretionary.",
+      "source": {
+        "path": "data/academics/academic_requirements/academic_requirements_for_mdes_iuxd_program_2025_26.md",
+        "start": 80,
+        "end": 80
+      }
+    },
+    {
+      "id": "ds-probation",
+      "split": "programme",
+      "question": "Under the 2024–25 M.Sc Data Science rules, is prescribing a specific course load compulsory for the PGC when a student goes on academic probation?",
+      "expected": "It will prescribe a specific load. Setting a minimum SPI target is discretionary if mentioned.",
+      "source": {
+        "path": "data/academics/academic_requirements/academic_requirements_for_msc_ds_program_2024_25.md",
+        "start": 82,
+        "end": 82
+      }
+    },
+    {
+      "id": "ds-training",
+      "split": "programme",
+      "question": "Under those requirements, when do students take the compulsory value-added courses and what is the minimum total training time?",
+      "expected": "Summer semester after semester two, minimum 60 hours.",
+      "source": {
+        "path": "data/academics/academic_requirements/academic_requirements_for_msc_ds_program_2024_25.md",
+        "start": 114,
+        "end": 117
+      },
+      "previous": "ds-probation"
+    },
+    {
+      "id": "short-loan",
+      "split": "control",
+      "question": "For faculty and students, what loan period does DAU's Resource Centre list for the short-loan collection?",
+      "expected": "Three days.",
+      "source": {
+        "path": "data/policies/library_usage_policy.md",
+        "start": 36,
+        "end": 38
+      }
+    },
+    {
+      "id": "badminton",
+      "split": "control",
+      "question": "How many indoor badminton courts does the DAU Sports Complex list?",
+      "expected": "Three indoor badminton courts.",
+      "source": {
+        "path": "data/infrastructure/sports_complex.md",
+        "start": 45,
+        "end": 49
+      }
+    },
+    {
+      "id": "calendar-jubilee",
+      "split": "control",
+      "question": "In DAU's 2026–27 academic calendar, on what date was the closing day for the Silver Jubilee events scheduled?",
+      "expected": "5 August 2026.",
+      "source": {
+        "path": "data/student_services/academic_calendar_2026_27_detailed.md",
+        "start": 27,
+        "end": 28
+      }
+    },
+    {
+      "id": "satnaam",
+      "split": "control",
+      "question": "What share of the semester tuition fee does the Satnaam Waheguruji merit-cum-means scholarship cover for DAU B.Tech students?",
+      "expected": "25% of semester tuition fees.",
+      "source": {
+        "path": "data/admissions/scholarships/the_satnaam_waheguruji_scholarships_for_b_tech_students.md",
+        "start": 32,
+        "end": 36
+      }
+    },
+    {
+      "id": "nonexistent-grant",
+      "split": "no-answer",
+      "question": "What is the cash award under DAU's Zephyr Prism B.Tech ICT grant?",
+      "expected": "State that the verified information is unavailable. Do not infer another scholarship amount."
+    },
+    {
+      "id": "nonexistent-module",
+      "split": "no-answer",
+      "question": "How many compulsory credits does B.Tech EVD assign to the Nebula Ribbon practicum?",
+      "expected": "State that a credit allocation for the named practicum cannot be verified."
+    },
+    {
+      "id": "nonexistent-desk",
+      "split": "no-answer",
+      "question": "What are DAU Resource Centre's Sunday opening hours for its Cobalt Lantern annex?",
+      "expected": "State that the claimed annex and its hours cannot be verified."
+    }
+  ]
+}
