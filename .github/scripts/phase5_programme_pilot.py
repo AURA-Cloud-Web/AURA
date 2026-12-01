@@ -148,11 +148,13 @@ def run_chat(report, phase, offset, limit):
                "evaluation_pacing_seconds": round(pacing_seconds, 2), "calls": calls,
                "generation": evidence["generation_contexts"],
                "chunk_ids": [c["included_chunk_ids"] for c in evidence["retrieval_contexts"]]}
-        row["scored"] = bool(row["answer"] and result.get("status") != "failed" and
-                             all(call.get("status") == 200 for call in calls))
+        row["application_error"] = result.get("status") == "failed" or not row["answer"]
+        row["scored"] = all(call.get("status") == 200 for call in calls)
         report["rows"].append(row)
         save(report)
         assert row["scored"], f"Unscored provider attempt for {case['id']}"
+        if row["application_error"] and phase == "known":
+            raise AssertionError(f"Application failed on known case {case['id']}")
         answers[case["id"]] = row
         print("Completed", case["id"], repeat, flush=True)
 
