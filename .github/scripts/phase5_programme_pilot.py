@@ -1,9 +1,12 @@
 """Run the frozen public programme pilot on the application checkout."""
+from collections import defaultdict, deque
 from copy import deepcopy
+from functools import wraps
 import json
 import os
 from pathlib import Path
 import sys
+from threading import Lock, local
 import time
 from unittest.mock import patch
 
@@ -17,6 +20,44 @@ HERE = Path(__file__).resolve().parent
 FIXTURE = json.loads((HERE / "phase5_programme_cases.json").read_text())
 REFERENCE = json.loads((HERE / "phase5_programme_reference.json").read_text())
 OUT = Path("programme-results.json")
+
+
+class GroqModelPacer(ProviderPacer):
+    """Apply the release evaluator's per-model windows and reported usage."""
+
+    def __init__(self):
+        super().__init__(tokens_per_minute=7500, batch_tokens=500000)
+        self.events_by_model = defaultdict(deque)
+        self.model_lock = Lock()
+        self.pending = local()
+
+    def before_call(self, kwargs):
+        extra = kwargs.get("extra_body") or {}
+        utility = extra.get("aura_tier") == "utility"
+        model = os.environ["GROQ_UTILITY_MODEL" if utility else "GROQ_MODEL"]
+        with self.model_lock:
+            self.events = self.events_by_model[model]
+            self.max_request_tokens = 7500 if utility else 9000
+            estimate = super().before_call(kwargs)
+            self.pending.entry = (self.events, self.events[-1])
+            return estimate
+
+    def wrap(self, create):
+        @wraps(create)
+        def record(client, **kwargs):
+            try:
+                completion = create(client, **kwargs)
+            finally:
+                entry = getattr(self.pending, "entry", None)
+                self.pending.entry = None
+            actual = getattr(getattr(completion, "usage", None), "total_tokens", None)
+            if entry and isinstance(actual, int) and actual > 0:
+                events, event = entry
+                with self.model_lock:
+                    if event in events:
+                        events[events.index(event)] = (event[0], actual)
+            return completion
+        return record
 
 
 def save(report):
@@ -53,6 +94,7 @@ def trace(report, arm):
 
 
 def run_chat(report, phase, offset, limit):
+    from pipeline.inference_router import _Completions
     from rag import AURA
     app = AURA()
     cases = {case["id"]: case for case in FIXTURE["cases"]}
@@ -60,7 +102,8 @@ def run_chat(report, phase, offset, limit):
         schedule = [(cases[name], repeat) for repeat in range(3) for name in ("ras-followup", "ict-backlog")]
     else:
         schedule = [(c, 0) for c in cases.values() if c["split"] != "diagnostic"]
-    pacer = ProviderPacer(tokens_per_minute=7500, max_request_tokens=9000, batch_tokens=500000)
+    pacer = GroqModelPacer()
+    create = pacer.wrap(_Completions.create)
     answers = {}
     if offset and phase == "holdout" and any(c.get("previous") for c, _ in schedule[offset:offset + limit]):
         previous_file = Path("prior/programme-results.json")
@@ -68,7 +111,10 @@ def run_chat(report, phase, offset, limit):
             prior = json.loads(previous_file.read_text())
             assert prior["sha"] == report["sha"] and prior["phase"] == phase
             answers.update({row["case"]: row for row in prior["rows"] if row.get("scored")})
-    for case, repeat in schedule[offset:offset + limit]:
+    for position, (case, repeat) in enumerate(schedule[offset:offset + limit]):
+        if position:
+            # Keep quota waits outside the application's 45-second deadline.
+            time.sleep(61)
         history = REFERENCE["history"] if case.get("history_from") else []
         summary = ""
         if case.get("previous"):
@@ -77,7 +123,7 @@ def run_chat(report, phase, offset, limit):
                        {"role": "assistant", "content": previous["answer"]}]
             summary = previous["summary"]
         start = time.monotonic()
-        with capture_turn(pacer) as evidence:
+        with patch.object(_Completions, "create", create), capture_turn(pacer) as evidence:
             result = app.ask(case["question"], history=deepcopy(history), summary=summary,
                              identity={"role": "guest", "erp_id": f"eval-{case.get('previous', case['id'])}-{repeat}"})
         calls = evidence["provider_calls"]
