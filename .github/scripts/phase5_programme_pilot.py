@@ -1,5 +1,6 @@
 """Run the frozen public programme pilot on the application checkout."""
 from collections import defaultdict, deque
+from contextlib import ExitStack
 from copy import deepcopy
 from functools import wraps
 import json
@@ -108,6 +109,10 @@ def trace(report, arm):
 
 def run_chat(report, phase, offset, limit):
     from pipeline.inference_router import _Completions
+    from pipeline.retrieval.bm25_retriever import BM25Retriever
+    from pipeline.retrieval.pinecone_client import PineconeIndexAdapter
+    from pipeline.retrieval.query_planner import QueryPlanner
+    from pipeline.retrieval.reranker import Reranker
     from rag import AURA
     app = AURA()
     cases = {case["id"]: case for case in FIXTURE["cases"]}
@@ -137,7 +142,33 @@ def run_chat(report, phase, offset, limit):
             summary = previous["summary"]
         start = time.monotonic()
         prior_pause = pacer.paused_seconds
-        with patch.object(_Completions, "create", create), capture_turn(pacer) as evidence:
+        trace_rows = []
+
+        def observe(cls, name):
+            original = getattr(cls, name)
+
+            @wraps(original)
+            def call(obj, *args, **kwargs):
+                value = original(obj, *args, **kwargs)
+                if cls is QueryPlanner:
+                    trace_rows.append({"stage": name, "plan": deepcopy(value)})
+                    return value
+                hits = value.get("matches", []) if isinstance(value, dict) else value
+                ec_hits = [
+                    (i, item.get("id")) for i, item in enumerate(hits, 1)
+                    if "mtech_ec_program" in str(item.get("metadata", {}).get("relative_path", ""))
+                ]
+                trace_rows.append({"stage": f"{cls.__name__}.{name}", "count": len(hits),
+                                   "filter": kwargs.get("filter") or kwargs.get("metadata_filter"), "ec": ec_hits})
+                return value
+            return patch.object(cls, name, call)
+
+        with ExitStack() as stack:
+            stack.enter_context(patch.object(_Completions, "create", create))
+            for cls, name in [(BM25Retriever, "retrieve"), (PineconeIndexAdapter, "query"),
+                              (QueryPlanner, "plan"), (Reranker, "rerank")]:
+                stack.enter_context(observe(cls, name))
+            evidence = stack.enter_context(capture_turn(pacer))
             result = app.ask(case["question"], history=deepcopy(history), summary=summary,
                              identity={"role": "guest", "erp_id": f"eval-{case.get('previous', case['id'])}-{repeat}"})
         calls = evidence["provider_calls"]
@@ -147,6 +178,7 @@ def run_chat(report, phase, offset, limit):
                "elapsed_seconds": round(time.monotonic() - start - pacing_seconds, 2),
                "evaluation_pacing_seconds": round(pacing_seconds, 2), "calls": calls,
                "generation": evidence["generation_contexts"],
+               "trace": trace_rows,
                "chunk_ids": [c["included_chunk_ids"] for c in evidence["retrieval_contexts"]]}
         row["application_error"] = result.get("status") == "failed" or not row["answer"]
         row["scored"] = all(call.get("status") == 200 for call in calls)
