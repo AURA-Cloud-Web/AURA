@@ -1140,13 +1140,25 @@ class RetrievalPipeline:
             record_degraded('retrieval.planner_fallback')
             plan = self.planner.fallback_plan()
 
+        entities = plan.setdefault("entities", {})
+        raw_years = entities.pop("rule_year", None)
+        year_values = raw_years if isinstance(raw_years, list) else [raw_years]
+        rule_years = []
+        for value in year_values:
+            if type(value) not in (str, int):
+                continue
+            label = str(value).strip()
+            if label and label not in rule_years:
+                rule_years.append(label)
+        if rule_years:
+            entities["rule_year"] = rule_years
+
         plan["temporal_intent"] = bool(
             RECENCY_INTENT_RE.search(standalone_query)
             or plan.get("retrieval_intent") in ("policy_version", "event_version")
-            or plan.get("entities", {}).get("rule_year")
+            or rule_years
         )
 
-        entities = plan.setdefault("entities", {})
         if scope_entities and not entities.get("program_name"):
             plan["scope_entities"] = scope_entities
 
@@ -1390,16 +1402,15 @@ class RetrievalPipeline:
             # so BM25 keyword matching prioritises documents whose title or heading
             # contains that year string. This fixes Om report failures where
             # "under the 2024-25 PhD rules" retrieves the 2019-20 document instead.
-            rule_year = plan.get("entities", {}).get("rule_year")
-            if rule_year:
+            if rule_years:
                 # Augment the query string so BM25 scores year-matching chunks higher
-                query = query + " " + rule_year
+                query += " " + " ".join(rule_years)
                 # Also boost it as a required section heading in the plan hints
-                plan.setdefault("retrieval_hints", {})
-                existing_sections = plan["retrieval_hints"].get("required_sections", [])
-                if rule_year not in existing_sections:
-                    existing_sections.append(rule_year)
-                plan["retrieval_hints"]["required_sections"] = existing_sections
+                hints = plan.setdefault("retrieval_hints", {})
+                existing_sections = hints.get("required_sections", [])
+                hints["required_sections"] = existing_sections + [
+                    year for year in rule_years if year not in existing_sections
+                ]
 
             # Fix #10: compute alias_resolved / top_k boost BEFORE the decomposed
             # branch so the same widened top_k applies to non-decomposed queries

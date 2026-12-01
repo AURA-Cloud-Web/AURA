@@ -99,6 +99,37 @@ def test_generic_student_query_reuses_speculation_without_hard_program_filter():
     assert pipeline._build_metadata_filter(result["plan"]) is None
 
 
+@pytest.mark.parametrize(
+    ("raw_year", "years"),
+    [
+        ("2026", ["2026"]),
+        ("2026–27", ["2026–27"]),
+        (["2026-27"], ["2026-27"]),
+        (["2025-26", "2026-27", "2025-26", None, ""], ["2025-26", "2026-27"]),
+        (2026, ["2026"]),
+        (None, []),
+        ([], []),
+    ],
+)
+def test_calendar_retrieval_preserves_planner_years(monkeypatch, raw_year, years):
+    monkeypatch.setenv("AURA_MULTI_QUERY_ENABLED", "false")
+    pipeline = _pipeline_for_get_context({
+        "entities": {"rule_year": raw_year},
+        "retrieval_hints": {"required_sections": ["Calendar"]},
+    })
+
+    result = pipeline.get_context(
+        "What date did the academic calendar publish for the closing day of the anniversary events?",
+        user_role="guest",
+    )
+
+    retrieval_query, plan = pipeline._retrieve_dual_path.call_args.args[:2]
+    assert retrieval_query.endswith(" ".join(["Calendar", *years]))
+    assert plan["retrieval_hints"]["required_sections"] == ["Calendar", *years]
+    assert plan["entities"].get("rule_year") == (years or None)
+    assert result["plan"]["temporal_intent"] is bool(years)
+
+
 def test_explicit_programme_query_retains_hard_filter():
     plan = {
         "top_k": 5,
