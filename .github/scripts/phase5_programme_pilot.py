@@ -11,6 +11,7 @@ import time
 from unittest.mock import patch
 
 from phase5_filter_diagnostic import CASES, compare
+from pipeline.model_call_budget import _budget
 from pipeline.retrieval.artifacts import require_bundle
 from pipeline.retrieval.retrieval_pipeline import RetrievalPipeline
 from launch_evidence import capture_turn, source_records
@@ -26,10 +27,22 @@ class GroqModelPacer(ProviderPacer):
     """Apply the release evaluator's per-model windows and reported usage."""
 
     def __init__(self):
-        super().__init__(tokens_per_minute=7500, batch_tokens=500000)
+        super().__init__(tokens_per_minute=7500, batch_tokens=500000, sleep=self.wait_for_quota)
         self.events_by_model = defaultdict(deque)
         self.model_lock = Lock()
         self.pending = local()
+        self.paused_seconds = 0.0
+
+    def wait_for_quota(self, seconds):
+        # The synthetic harness throttles calls. Exclude its wait from the
+        # app's deadline while retaining the app's budget for actual work.
+        budget = _budget.get()
+        if budget is not None:
+            with budget.lock:
+                budget.deadline += seconds
+        start = time.monotonic()
+        time.sleep(seconds)
+        self.paused_seconds += time.monotonic() - start
 
     def before_call(self, kwargs):
         extra = kwargs.get("extra_body") or {}
@@ -123,13 +136,16 @@ def run_chat(report, phase, offset, limit):
                        {"role": "assistant", "content": previous["answer"]}]
             summary = previous["summary"]
         start = time.monotonic()
+        prior_pause = pacer.paused_seconds
         with patch.object(_Completions, "create", create), capture_turn(pacer) as evidence:
             result = app.ask(case["question"], history=deepcopy(history), summary=summary,
                              identity={"role": "guest", "erp_id": f"eval-{case.get('previous', case['id'])}-{repeat}"})
         calls = evidence["provider_calls"]
+        pacing_seconds = pacer.paused_seconds - prior_pause
         row = {"case": case["id"], "repeat": repeat, "answer": result.get("answer"),
                "sources": source_records(result.get("sources") or []), "summary": result.get("summary") or summary,
-               "elapsed_seconds": round(time.monotonic()-start, 2), "calls": calls,
+               "elapsed_seconds": round(time.monotonic() - start - pacing_seconds, 2),
+               "evaluation_pacing_seconds": round(pacing_seconds, 2), "calls": calls,
                "generation": evidence["generation_contexts"],
                "chunk_ids": [c["included_chunk_ids"] for c in evidence["retrieval_contexts"]]}
         row["scored"] = bool(row["answer"] and result.get("status") != "failed" and
