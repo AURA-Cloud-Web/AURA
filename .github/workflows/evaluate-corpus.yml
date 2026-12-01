@@ -58,7 +58,7 @@ jobs:
       LLM_PROVIDER_ORDER: groq
       GROQ_UTILITY_MODEL: openai/gpt-oss-20b
       GROQ_MODEL: openai/gpt-oss-120b
-      APP_SHA: ${{ inputs.arm == 'candidate' && '6656cbdd5157d2a1dd4398e8d7a59f0eae181d2c' || 'aba9c78468ace2cc3c9dc92eedd058103f515ca8' }}
+      APP_SHA: ${{ inputs.arm == 'candidate' && 'dc495f10bb96e844853e8b17e9b55c589a4d189d' || 'aba9c78468ace2cc3c9dc92eedd058103f515ca8' }}
       PYTHONPATH: ${{ github.workspace }}/app/server:${{ github.workspace }}/app/server/rag:${{ github.workspace }}/app/server/rag/eval
       PHASE: ${{ inputs.phase }}
       ARM: ${{ inputs.arm }}
