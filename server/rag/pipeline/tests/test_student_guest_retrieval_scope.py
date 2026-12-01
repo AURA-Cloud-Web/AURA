@@ -155,6 +155,28 @@ def test_explicit_programme_query_retains_hard_filter():
     }
 
 
+def test_single_named_curriculum_restatement_uses_full_public_search(monkeypatch):
+    monkeypatch.setenv("AURA_MULTI_QUERY_ENABLED", "false")
+    plan = {
+        "entities": {"program_name": "M.Tech EC"},
+        "entity_confidence": 0.95,
+        "retrieval_intent": "program_curriculum",
+        "query_decomposition": ["M.Tech EC core courses common to specializations"],
+    }
+    pipeline = _pipeline_for_get_context(plan)
+    query = "Which first-semester core courses are common to all M.Tech EC specializations under the 2022–23 rules?"
+
+    assert pipeline._scatter_gather_filter(plan, query) is None
+    assert pipeline._scatter_gather_filter({}, "Which degrees does DAU offer?") == {
+        "category": {"$in": ["program_list"]}
+    }
+    pipeline.get_context(query, user_role="guest", standalone=True)
+
+    pipeline._retrieve_dual_path.assert_called_once()
+    assert pipeline._retrieve_dual_path.call_args.args[0].startswith(query)
+    assert pipeline._retrieve_dual_path.call_args.kwargs["public_programme_search"] is True
+
+
 def test_semantic_entity_fallback_preserves_authorization_and_academic_scope():
     pipeline = RetrievalPipeline.__new__(RetrievalPipeline)
     index = MagicMock()

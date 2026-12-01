@@ -558,7 +558,13 @@ class RetrievalPipeline:
             or re.search(rf"\bwhich\b.*\b({_PROGRAM_NOUN_RE})\b", q_lower)
             or re.search(rf"\ball\b.*\b({_PROGRAM_NOUN_RE})\b", q_lower)
         )
-        if is_broad_program_listing:
+        named_curriculum = False
+        if is_broad_program_listing and isinstance(plan, dict) and plan.get("retrieval_intent") == "program_curriculum":
+            raw_program = plan.get("entities", {}).get("program_name")
+            if isinstance(raw_program, str):
+                program = self._canonical_program_name(raw_program)
+                named_curriculum = bool(program and program not in self.BROAD_PROGRAM_SENTINELS)
+        if is_broad_program_listing and not named_curriculum:
             return {"category": {"$in": ["program_list"]}}
             
         # Broad Research Domain listing queries
@@ -1168,6 +1174,10 @@ class RetrievalPipeline:
             "scholarship_name", "course_code", "course_name", "semester", "rule_year"
         ])
         decomposed_queries = plan.get("query_decomposition")
+        if public_programme_search and isinstance(decomposed_queries, list) and len(decomposed_queries) == 1:
+            # A one-item decomposition is a restatement, with no separate
+            # questions to divide the evidence budget between.
+            decomposed_queries = None
         is_claim_verification = plan.get("is_claim_verification", False)
         # Fix RP-PROGLIST: requires_complete_list was left entirely to the
         # planner LLM's per-turn judgment, which flagged broad "what

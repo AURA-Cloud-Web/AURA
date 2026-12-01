@@ -79,6 +79,29 @@ def test_small_retrieval_is_not_trimmed():
     assert _doc_ids(built["context"]) == ["1", "2"]
 
 
+def test_citation_contains_verified_flattened_table_row(tmp_path, monkeypatch):
+    from pipeline.retrieval import table_citations
+
+    root = tmp_path / "data"
+    root.mkdir()
+    monkeypatch.setattr(table_citations, "_DATA_ROOT", root)
+    (root / "policy.md").write_text(
+        "## Research\n\n| Rule | Requirement |\n|---|---|\n"
+        "| Credits | Minimum 25 credits |\n\n## Degree\n",
+        encoding="utf-8",
+    )
+    metadata = {
+        "text": "Rule: Credits. Requirement: Minimum 25 credits.",
+        "authorization": ["public"],
+        "relative_path": "data/policy.md",
+        "start_line": 7.0,
+        "end_line": 7.0,
+    }
+    result = ContextBuilder().build([{"metadata": metadata}])
+    source, = result["sources"]
+    assert (source["start_line"], source["end_line"]) == (5, 7)
+
+
 def test_complete_list_widens_budget_but_stays_bounded():
     builder = ContextBuilder()
     narrow = builder.build(_chunks(20))

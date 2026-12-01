@@ -6,6 +6,7 @@ logger = logging.getLogger(__name__)
 
 from pipeline.token_budget import TokenBudget
 from pipeline.retrieval.relevance import quality_guards_enabled
+from pipeline.retrieval.table_citations import verified_table_span
 
 # Matches TokenBudget.estimate_tokens (≈3.5 chars/token), used to turn a token
 # allowance back into a character cut.
@@ -273,6 +274,9 @@ class ContextBuilder:
             end_line_val = _CITATION_END_CORRECTIONS.get(
                 (metadata.get("chunk_id") or chunk.get("id"), start_line_val, end_line_val),
                 end_line_val,
+            )
+            start_line_val, end_line_val = verified_table_span(
+                metadata, chunk_text, start_line_val, end_line_val,
             )
 
             document = self._render_doc(doc_id, metadata, chunk_text, chunk_questions)
