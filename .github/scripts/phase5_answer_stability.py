@@ -106,9 +106,9 @@ def run(reference, candidate_source):
             "arm": arm,
             "context_sha256": hashlib.sha256(context.encode()).hexdigest(),
             "original_answer": originals[repeat]["answer"],
-            "answer": answer,
+            "answer": answer_generator.strip_sources_marker(answer),
             "provider_summary": provider_summary,
-            "citation_ids": sorted(answer_generator._extract_inline_cited_ids(answer)),
+            "citation_ids": sorted(answer_generator.extract_cited_ids(answer)),
             "provider_calls": calls,
             "elapsed_seconds": round(time.monotonic() - started, 3),
         })
