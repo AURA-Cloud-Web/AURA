@@ -5,6 +5,28 @@
   "resources": "Identical model, context budget and cache bypass. Zero additional mandatory calls. Review paired token/latency differences before rollout.",
   "cases": [
     {
+      "id": "ict-foundation-credits",
+      "split": "diagnostic",
+      "question": "How many credits are allocated to compulsory foundation courses in B.Tech ICT?",
+      "expected": "90 foundation credits from the applicable B.Tech ICT policy.",
+      "source": {
+        "path": "data/academics/academic_requirements/academic_requirements_for_btech_ict_program_2021_22.md",
+        "start": 91,
+        "end": 91
+      }
+    },
+    {
+      "id": "ict-foundation-paraphrase",
+      "split": "diagnostic",
+      "question": "What is the foundation course credit allocation for B.Tech (ICT)?",
+      "expected": "90 foundation credits from the applicable B.Tech ICT policy.",
+      "source": {
+        "path": "data/academics/academic_requirements/academic_requirements_for_btech_ict_program_2021_22.md",
+        "start": 91,
+        "end": 91
+      }
+    },
+    {
       "id": "ras-followup",
       "split": "diagnostic",
       "question": "What minimum CPI is needed for its RAS Minor?",

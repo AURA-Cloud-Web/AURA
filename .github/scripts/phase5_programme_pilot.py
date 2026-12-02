@@ -118,6 +118,11 @@ def run_chat(report, phase, offset, limit):
     cases = {case["id"]: case for case in FIXTURE["cases"]}
     if phase == "known":
         schedule = [(cases[name], repeat) for repeat in range(3) for name in ("ras-followup", "ict-backlog")]
+    elif phase == "scope":
+        schedule = [(cases["ict-foundation-credits"], repeat) for repeat in range(3)]
+        schedule.extend((cases[name], 0) for name in (
+            "ict-foundation-paraphrase", "ras-standalone", "evd-exploration", "nonexistent-module",
+        ))
     else:
         schedule = [(c, 0) for c in cases.values() if c["split"] != "diagnostic"]
     pacer = GroqModelPacer()
@@ -185,7 +190,7 @@ def run_chat(report, phase, offset, limit):
         report["rows"].append(row)
         save(report)
         assert row["scored"], f"Unscored provider attempt for {case['id']}"
-        if row["application_error"] and phase == "known":
+        if row["application_error"] and phase in {"known", "scope"}:
             raise AssertionError(f"Application failed on known case {case['id']}")
         answers[case["id"]] = row
         print("Completed", case["id"], repeat, flush=True)
@@ -193,7 +198,7 @@ def run_chat(report, phase, offset, limit):
 
 if __name__ == "__main__":
     phase, arm = sys.argv[1:3]
-    assert phase in {"trace", "known", "holdout"} and arm in {"baseline", "candidate"}
+    assert phase in {"trace", "known", "holdout", "scope"} and arm in {"baseline", "candidate"}
     report = {"phase": phase, "arm": arm, "sha": os.environ["APP_SHA"], "vector_count": check_bundle(), "rows": []}
     if phase == "trace":
         trace(report, arm)
