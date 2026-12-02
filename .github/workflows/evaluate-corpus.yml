@@ -1,28 +1,12 @@
-name: Public programme retrieval pilot
+name: Frozen answer generation comparison
 
 on:
   workflow_dispatch:
     inputs:
-      phase:
-        type: choice
-        options: [pilot, known, holdout]
-        default: pilot
-      arm:
-        type: choice
-        options: [candidate, baseline]
-        default: candidate
-      offset:
-        type: number
-        default: 0
-      limit:
-        type: number
-        default: 17
-      key_slot:
-        type: number
-        default: 0
-      prior_run:
+      candidate:
+        description: Commit containing the candidate answer generator
         type: string
-        default: ''
+        required: true
 
 permissions:
   contents: read
@@ -33,37 +17,21 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  diagnose:
+  compare:
     runs-on: ubuntu-latest
-    timeout-minutes: 110
+    timeout-minutes: 50
     env:
       PYTHON_DOTENV_DISABLED: "1"
       LANGSMITH_TRACING: "false"
       LANGCHAIN_TRACING_V2: "false"
-      EMBEDDING_PROVIDER: pinecone
-      PINECONE_INDEX: aura
-      PINECONE_EMBED_MODEL: llama-text-embed-v2
-      PINECONE_EMBED_DIMENSION: "768"
-      RERANKER_MODE: "off"
       AURA_UNIFIED_PLANNER: "false"
-      AURA_MULTI_QUERY_ENABLED: "false"
-      AURA_MMR_ENABLED: "false"
-      AURA_COMPRESSION_ENABLED: "false"
-      AURA_INJECT_USER_MEMORY: "false"
-      AURA_CALENDAR_SYNC_ENABLED: "false"
-      AURA_SHARE_RETRIEVAL_METADATA: "true"
-      AURA_COMPACT_BM25: "true"
-      AURA_CORPUS_VERSION: "1"
       AURA_UNICODE_CITATIONS: "true"
       LLM_PROVIDER_ORDER: groq
       GROQ_UTILITY_MODEL: openai/gpt-oss-20b
       GROQ_MODEL: openai/gpt-oss-120b
-      APP_SHA: ${{ inputs.arm == 'candidate' && 'ce5d92aef13e8ff3285dd688bf3500f532c0a909' || 'aba9c78468ace2cc3c9dc92eedd058103f515ca8' }}
+      CANDIDATE_SHA: ${{ inputs.candidate }}
+      REFERENCE_SHA: ce5d92aef13e8ff3285dd688bf3500f532c0a909
       PYTHONPATH: ${{ github.workspace }}/app/server:${{ github.workspace }}/app/server/rag:${{ github.workspace }}/app/server/rag/eval
-      PHASE: ${{ inputs.phase }}
-      ARM: ${{ inputs.arm }}
-      OFFSET: ${{ inputs.offset }}
-      LIMIT: ${{ inputs.limit }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -73,50 +41,35 @@ jobs:
       - uses: actions/checkout@v4
         with:
           path: app
-          ref: ${{ env.APP_SHA }}
+          ref: ${{ env.REFERENCE_SHA }}
           persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          path: candidate
+          ref: ${{ env.CANDIDATE_SHA }}
+          sparse-checkout: server/rag/pipeline/generation
+          persist-credentials: false
+      - name: Verify the candidate revision
+        run: |
+          test "$(git -C app rev-parse HEAD)" = "$REFERENCE_SHA"
+          test "$(git -C candidate rev-parse HEAD)" = "$CANDIDATE_SHA"
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
       - run: pip install -r app/server/requirements-lite.txt
       - uses: actions/download-artifact@v4
-        if: inputs.prior_run != ''
         with:
-          name: public-programme-results
-          run-id: ${{ inputs.prior_run }}
+          name: corpus-baseline
+          run-id: 46706823994
           github-token: ${{ github.token }}
-          path: prior
-      - name: Replay frozen public cases
+          path: frozen
+      - name: Replay the public evidence
         env:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
-          GROQ_EVAL_BACKUP_KEYS: ${{ secrets.GROQ_EVAL_BACKUP_KEYS }}
-          KEY_SLOT: ${{ inputs.key_slot }}
-          PINECONE_API_KEY: ${{ secrets.PINECONE_API_KEY }}
-          PINECONE_INDEX_HOST: ${{ secrets.PINECONE_INDEX_HOST }}
-        run: |
-          test "$(git -C app rev-parse HEAD)" = "$APP_SHA"
-          python - <<'PY'
-          import json
-          import os
-          from pathlib import Path
-          import subprocess
-          import sys
-          keys = [os.environ["GROQ_API_KEY"], *json.loads(os.environ.pop("GROQ_EVAL_BACKUP_KEYS") or "[]")]
-          os.environ["GROQ_API_KEY"] = keys[int(os.environ["KEY_SLOT"])]
-          assert os.environ["GROQ_API_KEY"]
-          runner = "evaluation/.github/scripts/phase5_programme_pilot.py"
-          arm = os.environ["ARM"]
-          if os.environ["PHASE"] == "pilot":
-              subprocess.run([sys.executable, runner, "trace", arm], check=True)
-              Path("programme-results.json").rename("trace.json")
-          phase = "known" if os.environ["PHASE"] == "pilot" else os.environ["PHASE"]
-          subprocess.run([sys.executable, runner, phase, arm], check=True)
-          PY
+        run: python evaluation/.github/scripts/phase5_answer_stability.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: public-programme-results
-          path: |
-            programme-results.json
-            trace.json
+          name: answer-stability
+          path: answer-stability.json
           retention-days: 7
