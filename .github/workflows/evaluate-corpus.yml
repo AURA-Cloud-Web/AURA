@@ -71,7 +71,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ce5d92aef13e8ff3285dd688bf3500f532c0a909
+          ref: 3912c2283116dd54600aebe55f20a92959ea22d0
           persist-credentials: false
       - uses: actions/setup-python@v5
         with:
@@ -125,7 +125,7 @@ jobs:
       AURA_INJECT_USER_MEMORY: "false"
       AURA_CALENDAR_SYNC_ENABLED: "false"
       GROQ_UTILITY_MODEL: openai/gpt-oss-20b
-      AURA_RELEASE_COMMIT: ce5d92aef13e8ff3285dd688bf3500f532c0a909
+      AURA_RELEASE_COMMIT: 3912c2283116dd54600aebe55f20a92959ea22d0
       SPEECH_PROVIDER: groq
       AURA_SHARE_RETRIEVAL_METADATA: "true"
       AURA_COMPACT_BM25: "true"
@@ -138,7 +138,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ce5d92aef13e8ff3285dd688bf3500f532c0a909
+          ref: 3912c2283116dd54600aebe55f20a92959ea22d0
           persist-credentials: false
       - name: Check explicit quota approval
         run: |
