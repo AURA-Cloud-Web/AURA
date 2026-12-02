@@ -1595,17 +1595,19 @@ class RetrievalPipeline:
                 results = results + entity_chunks
 
         primary = None
+        curriculum_primary = None
         if (
             user_role in {"guest", "public"}
             and not title_hint
             and not requires_complete_list
             and len(decomposed_queries or []) <= 1
         ):
-            primary = (
-                self._institutional_evidence(standalone_query, allowed_roles, academic_scope)
-                or self._curriculum_evidence(standalone_query, allowed_roles, academic_scope)
-                or self._faculty_profile_evidence(standalone_query, allowed_roles, academic_scope)
-            )
+            primary = self._institutional_evidence(standalone_query, allowed_roles, academic_scope)
+            if primary is None:
+                curriculum_primary = self._curriculum_evidence(standalone_query, allowed_roles, academic_scope)
+                primary = curriculum_primary or self._faculty_profile_evidence(
+                    standalone_query, allowed_roles, academic_scope
+                )
             if primary:
                 # Preserve the verified section match through candidate capping.
                 results = [{**primary, "entity_match": True}, *results]
@@ -1641,6 +1643,22 @@ class RetrievalPipeline:
         relevant = self._drop_irrelevant(reranked, requires_complete_list=requires_complete_list)
         if primary:
             relevant.sort(key=lambda item: item["id"] != primary["id"])
+        if (
+            public_programme_search and curriculum_primary and relevant
+            and relevant[0]["id"] == curriculum_primary["id"]
+            and not plan.get("multi_entity_query")
+        ):
+            policy = curriculum_primary["metadata"]
+            programme = policy.get("programme_id")
+            if policy.get("category") == "policies" and programme:
+                # An exact policy passage supplies the requested fact. Keep
+                # generic and unclassified evidence, and exclude only chunks
+                # whose applicability explicitly names a different programme.
+                relevant = [
+                    chunk for chunk in relevant
+                    if chunk["metadata"].get("applicability_scope") not in {"curriculum", "programme"}
+                    or chunk["metadata"].get("programme_id") in (None, "", programme)
+                ]
         logger.info(
             "rerank pool=%d scored=%d relevant=%d top=%s",
             pool_size,
@@ -1727,10 +1745,9 @@ class RetrievalPipeline:
         other_scope = re.search(
             r"\b(?:minor|honours?|honors?|evd|csai|ece|mn ?c|latest|current|revised|new)\b", query
         )
-        if (
-            ict and has_foundation_credits
-            and not other_scope and not re.search(r"\b20\d{2}\b", query)
-        ):
+        remaining_query = query[:ict.start()] + " " + query[ict.end():] if ict else query
+        comparison = re.search(r"\b(?:and|or|compare|comparison|versus|vs|between|than|m ?tech)\b", remaining_query)
+        if ict and has_foundation_credits and not (other_scope or comparison or re.search(r"\b20\d{2}\b", query)):
             section = {
                 "relative_path": "data/academics/academic_requirements/academic_requirements_for_btech_ict_program_2021_22.md",
                 "h2": "9. Award of Degree",
