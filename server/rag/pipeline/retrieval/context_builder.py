@@ -6,6 +6,7 @@ logger = logging.getLogger(__name__)
 
 from pipeline.token_budget import TokenBudget
 from pipeline.retrieval.relevance import quality_guards_enabled
+from pipeline.retrieval.table_citations import verified_table_span
 
 # Matches TokenBudget.estimate_tokens (≈3.5 chars/token), used to turn a token
 # allowance back into a character cut.
@@ -49,7 +50,9 @@ class ContextBuilder:
         title = str(metadata.get("title") or "")
         source_file = str(metadata.get("source_file") or metadata.get("relative_path") or "")
         academic = metadata.get("academic_year")
-        if quality_guards_enabled():
+        year = str(metadata.get("document_year") or "")
+        fetched = re.search(r"(?<!\d)20\d\d(?!\d)", str(metadata.get("scraped_date") or ""))
+        if quality_guards_enabled() or (fetched and year == fetched[0]):
             # Stored document_year can come from scraping or ingestion time.
             # Only expose a year independently supported by the source label.
             filename = source_file.replace("\\", "/").rsplit("/", 1)[-1]
@@ -66,7 +69,6 @@ class ContextBuilder:
                     return full[0].replace("–", "-")
             if re.fullmatch(r"20\d\d", labels[0]):
                 return labels[0]
-            year = str(metadata.get("document_year") or "")
             if re.fullmatch(r"20\d\d", year) and any(
                 re.search(rf"(?<!\d){year}(?!\d)", label) for label in labels[1:]
             ):
@@ -90,8 +92,7 @@ class ContextBuilder:
             end = int(short.group(2))
             if 15 <= start <= 35 and end == (start + 1) % 100:
                 return f"20{start:02d}-{short.group(2)}"
-        doc_year = metadata.get("document_year", "")
-        return str(doc_year) if doc_year else ""
+        return year
 
     def _estimate_tokens(self, text: str) -> int:
         # Shared conservative estimator with the generation-side budget.
@@ -273,6 +274,9 @@ class ContextBuilder:
             end_line_val = _CITATION_END_CORRECTIONS.get(
                 (metadata.get("chunk_id") or chunk.get("id"), start_line_val, end_line_val),
                 end_line_val,
+            )
+            start_line_val, end_line_val = verified_table_span(
+                metadata, chunk_text, start_line_val, end_line_val,
             )
 
             document = self._render_doc(doc_id, metadata, chunk_text, chunk_questions)

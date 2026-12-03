@@ -29,6 +29,7 @@ if "metadata_extractors" not in sys.modules:
 
 from parser import extract_frontmatter
 from section_extracter import extract_sections
+from markdown_tables import linearized_lines
 from chunker import split_section, tokenizer as _embed_tokenizer
 from chunk_id_generator import generate_deterministic_chunk_id
 from metadata_extractors import (
@@ -299,48 +300,8 @@ def extract_curriculum_chunks(body, metadata, file_path):
 
 
 def convert_tables_to_sentences(text):
-    """Converts markdown table rows into descriptive key-value sentences."""
-    lines = text.split("\n")
-    processed_lines = []
-    i = 0
-    while i < len(lines):
-        line = lines[i].strip()
-        if line.startswith("|") and line.endswith("|"):
-            if i + 1 < len(lines):
-                next_line = lines[i+1].strip()
-                if next_line.startswith("|") and next_line.endswith("|") and "-" in next_line and all(c in " |:-" for c in next_line):
-                    headers = [h.strip() for h in line.split("|")[1:-1]]
-                    table_rows = []
-                    j = i + 2
-                    while j < len(lines):
-                        row_line = lines[j].strip()
-                        if row_line.startswith("|") and row_line.endswith("|"):
-                            row_cells = [c.strip() for c in row_line.split("|")[1:-1]]
-                            table_rows.append(row_cells)
-                            j += 1
-                        else:
-                            break
-                    
-                    table_sentences = []
-                    for row in table_rows:
-                        row_parts = []
-                        for h, cell in zip(headers, row):
-                            if cell:
-                                cell_val = cell
-                                if cell_val == "✅ Yes":
-                                    cell_val = "Yes"
-                                elif cell_val == "❌ No":
-                                    cell_val = "No"
-                                row_parts.append(f"{h}: {cell_val}")
-                        if row_parts:
-                            table_sentences.append(". ".join(row_parts) + ".")
-                    
-                    processed_lines.extend(table_sentences)
-                    i = j
-                    continue
-        processed_lines.append(lines[i])
-        i += 1
-    return "\n".join(processed_lines)
+    """Convert Markdown table rows to descriptive key-value sentences."""
+    return "\n".join(value for _, value in linearized_lines(text.split("\n")))
 
 
 # Non-entity structural H4 headers that should NOT cause H4 entity splits
@@ -680,13 +641,18 @@ def find_line_range_in_file(chunk_text, file_lines, section_start=1, section_end
 
     search_range_start = max(0, section_start - 1)
     search_range_end = len(file_lines) if section_end is None else min(len(file_lines), section_end)
+    table_lines = {
+        search_range_start + number - 1: value.replace("**", "").replace("__", "").replace("*", "").strip()
+        for number, value in linearized_lines(file_lines[search_range_start:search_range_end])
+        if file_lines[search_range_start + number - 1].lstrip().startswith("|")
+    }
 
     for phrase in lines_to_search:
         for idx in range(search_range_start, search_range_end):
             file_line = file_lines[idx].replace("**", "").replace("__", "").replace("*", "").strip()
             if not file_line:
                 continue
-            if phrase in file_line or file_line in phrase:
+            if phrase in file_line or file_line in phrase or phrase == table_lines.get(idx):
                 if first_match is None or idx < first_match:
                     first_match = idx
                 if last_match is None or idx > last_match:

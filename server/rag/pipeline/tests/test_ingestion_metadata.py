@@ -60,6 +60,12 @@ def test_formatted_rule_at_end_of_chunk_is_in_citation():
     assert find_line_range_in_file("\n".join(lines), lines) == (1, 2)
 
 
+def test_flattened_table_row_keeps_original_line_number():
+    lines = ["## Research", "| Rule | Requirement |", "|---|---|", "| Credits | Minimum 25 credits |"]
+    text = "Rule: Credits. Requirement: Minimum 25 credits."
+    assert find_line_range_in_file(text, lines, section_start=2) == (4, 4)
+
+
 def test_process_markdown_file_metadata(tmp_path):
     # Create the required "data" directory structure in the temp path
     data_dir = tmp_path / "data" / "academics"

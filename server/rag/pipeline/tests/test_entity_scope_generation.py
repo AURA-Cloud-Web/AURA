@@ -1,6 +1,7 @@
 """Replay saved contexts through actual request shaping, without model calls."""
 import json
 from pathlib import Path
+import re
 from types import SimpleNamespace as NS
 
 import pytest
@@ -39,7 +40,9 @@ def test_scope_and_conflict_guidance_reaches_buffered_and_streamed_model(
     assert 'A listed public university address is answerable' in system
     assert 'match the investigator to the title within the same project entry' in system
     assert 'Do not ask the user to choose which source is true' in system
-    assert context in requests[0]['messages'][-1]['content']
+    prompt = requests[0]['messages'][-1]['content']
+    assert 'scraped_date=' not in prompt
+    assert re.sub(r' scraped_date="[^"]*"', '', context) in prompt
 
 
 @pytest.mark.parametrize('unified', ['false', 'true'])

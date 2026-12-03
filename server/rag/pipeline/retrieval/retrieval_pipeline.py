@@ -558,7 +558,13 @@ class RetrievalPipeline:
             or re.search(rf"\bwhich\b.*\b({_PROGRAM_NOUN_RE})\b", q_lower)
             or re.search(rf"\ball\b.*\b({_PROGRAM_NOUN_RE})\b", q_lower)
         )
-        if is_broad_program_listing:
+        named_curriculum = False
+        if is_broad_program_listing and isinstance(plan, dict) and plan.get("retrieval_intent") == "program_curriculum":
+            raw_program = plan.get("entities", {}).get("program_name")
+            if isinstance(raw_program, str):
+                program = self._canonical_program_name(raw_program)
+                named_curriculum = bool(program and program not in self.BROAD_PROGRAM_SENTINELS)
+        if is_broad_program_listing and not named_curriculum:
             return {"category": {"$in": ["program_list"]}}
             
         # Broad Research Domain listing queries
@@ -1007,7 +1013,8 @@ class RetrievalPipeline:
         pronoun-gated rewrite is skipped.
         """
         search = self._search_context(
-            query, history, user_role, academic_scope, identity, title_hint, standalone
+            query, history, user_role, academic_scope, identity, title_hint, standalone,
+            public_programme_search=user_role in {"guest", "public"} and academic_scope is None,
         )
         if search.get("final") is not None:
             return search["final"]
@@ -1022,6 +1029,8 @@ class RetrievalPipeline:
         identity=None,
         title_hint: str = None,
         standalone: bool = False,
+        *,
+        public_programme_search: bool = False,
     ):
         """Plan, retrieve and rerank for one question.
 
@@ -1137,13 +1146,25 @@ class RetrievalPipeline:
             record_degraded('retrieval.planner_fallback')
             plan = self.planner.fallback_plan()
 
+        entities = plan.setdefault("entities", {})
+        raw_years = entities.pop("rule_year", None)
+        year_values = raw_years if isinstance(raw_years, list) else [raw_years]
+        rule_years = []
+        for value in year_values:
+            if type(value) not in (str, int):
+                continue
+            label = str(value).strip()
+            if label and label not in rule_years:
+                rule_years.append(label)
+        if rule_years:
+            entities["rule_year"] = rule_years
+
         plan["temporal_intent"] = bool(
             RECENCY_INTENT_RE.search(standalone_query)
             or plan.get("retrieval_intent") in ("policy_version", "event_version")
-            or plan.get("entities", {}).get("rule_year")
+            or rule_years
         )
 
-        entities = plan.setdefault("entities", {})
         if scope_entities and not entities.get("program_name"):
             plan["scope_entities"] = scope_entities
 
@@ -1153,6 +1174,10 @@ class RetrievalPipeline:
             "scholarship_name", "course_code", "course_name", "semester", "rule_year"
         ])
         decomposed_queries = plan.get("query_decomposition")
+        if public_programme_search and isinstance(decomposed_queries, list) and len(decomposed_queries) == 1:
+            # A one-item decomposition is a restatement, with no separate
+            # questions to divide the evidence budget between.
+            decomposed_queries = None
         is_claim_verification = plan.get("is_claim_verification", False)
         # Fix RP-PROGLIST: requires_complete_list was left entirely to the
         # planner LLM's per-turn judgment, which flagged broad "what
@@ -1387,16 +1412,15 @@ class RetrievalPipeline:
             # so BM25 keyword matching prioritises documents whose title or heading
             # contains that year string. This fixes Om report failures where
             # "under the 2024-25 PhD rules" retrieves the 2019-20 document instead.
-            rule_year = plan.get("entities", {}).get("rule_year")
-            if rule_year:
+            if rule_years:
                 # Augment the query string so BM25 scores year-matching chunks higher
-                query = query + " " + rule_year
+                query += " " + " ".join(rule_years)
                 # Also boost it as a required section heading in the plan hints
-                plan.setdefault("retrieval_hints", {})
-                existing_sections = plan["retrieval_hints"].get("required_sections", [])
-                if rule_year not in existing_sections:
-                    existing_sections.append(rule_year)
-                plan["retrieval_hints"]["required_sections"] = existing_sections
+                hints = plan.setdefault("retrieval_hints", {})
+                existing_sections = hints.get("required_sections", [])
+                hints["required_sections"] = existing_sections + [
+                    year for year in rule_years if year not in existing_sections
+                ]
 
             # Fix #10: compute alias_resolved / top_k boost BEFORE the decomposed
             # branch so the same widened top_k applies to non-decomposed queries
@@ -1517,7 +1541,8 @@ class RetrievalPipeline:
             else:
                 # Main query retrieval using dual path (returns 50-60 chunks)
                 results = self._retrieve_dual_path(
-                    query, plan, allowed_roles=allowed_roles, academic_scope=academic_scope
+                    query, plan, allowed_roles=allowed_roles, academic_scope=academic_scope,
+                    public_programme_search=public_programme_search,
                 )
 
         from pipeline.retrieval.multi_query import generate_queries, merge_ranked
@@ -1570,17 +1595,19 @@ class RetrievalPipeline:
                 results = results + entity_chunks
 
         primary = None
+        curriculum_primary = None
         if (
             user_role in {"guest", "public"}
             and not title_hint
             and not requires_complete_list
             and len(decomposed_queries or []) <= 1
         ):
-            primary = (
-                self._institutional_evidence(standalone_query, allowed_roles, academic_scope)
-                or self._curriculum_evidence(standalone_query, allowed_roles, academic_scope)
-                or self._faculty_profile_evidence(standalone_query, allowed_roles, academic_scope)
-            )
+            primary = self._institutional_evidence(standalone_query, allowed_roles, academic_scope)
+            if primary is None:
+                curriculum_primary = self._curriculum_evidence(standalone_query, allowed_roles, academic_scope)
+                primary = curriculum_primary or self._faculty_profile_evidence(
+                    standalone_query, allowed_roles, academic_scope
+                )
             if primary:
                 # Preserve the verified section match through candidate capping.
                 results = [{**primary, "entity_match": True}, *results]
@@ -1616,6 +1643,22 @@ class RetrievalPipeline:
         relevant = self._drop_irrelevant(reranked, requires_complete_list=requires_complete_list)
         if primary:
             relevant.sort(key=lambda item: item["id"] != primary["id"])
+        if (
+            public_programme_search and curriculum_primary and relevant
+            and relevant[0]["id"] == curriculum_primary["id"]
+            and not plan.get("multi_entity_query")
+        ):
+            policy = curriculum_primary["metadata"]
+            programme = policy.get("programme_id")
+            if policy.get("category") == "policies" and programme:
+                # An exact policy passage supplies the requested fact. Keep
+                # generic and unclassified evidence, and exclude only chunks
+                # whose applicability explicitly names a different programme.
+                relevant = [
+                    chunk for chunk in relevant
+                    if chunk["metadata"].get("applicability_scope") not in {"curriculum", "programme"}
+                    or chunk["metadata"].get("programme_id") in (None, "", programme)
+                ]
         logger.info(
             "rerank pool=%d scored=%d relevant=%d top=%s",
             pool_size,
@@ -1702,10 +1745,9 @@ class RetrievalPipeline:
         other_scope = re.search(
             r"\b(?:minor|honours?|honors?|evd|csai|ece|mn ?c|latest|current|revised|new)\b", query
         )
-        if (
-            ict and has_foundation_credits
-            and not other_scope and not re.search(r"\b20\d{2}\b", query)
-        ):
+        remaining_query = query[:ict.start()] + " " + query[ict.end():] if ict else query
+        comparison = re.search(r"\b(?:and|or|compare|comparison|versus|vs|between|than|m ?tech)\b", remaining_query)
+        if ict and has_foundation_credits and not (other_scope or comparison or re.search(r"\b20\d{2}\b", query)):
             section = {
                 "relative_path": "data/academics/academic_requirements/academic_requirements_for_btech_ict_program_2021_22.md",
                 "h2": "9. Award of Degree",
@@ -2157,14 +2199,17 @@ class RetrievalPipeline:
 
         return expanded_candidates
 
-    def _retrieve_dual_path(self, query, plan, allowed_roles=None, academic_scope=None, _skip_recency=False):
+    def _retrieve_dual_path(self, query, plan, allowed_roles=None, academic_scope=None, _skip_recency=False,
+                            *, public_programme_search=False):
         from pipeline.retrieval.langchain_retrievers import ScopedSearchRetriever
         search = ScopedSearchRetriever(search=lambda text: self._retrieve_dual_path_impl(
-            text, plan, allowed_roles, academic_scope, _skip_recency
+            text, plan, allowed_roles, academic_scope, _skip_recency,
+            public_programme_search=public_programme_search,
         ))
         return [doc.metadata["aura_result"] for doc in search.invoke(query)]
 
-    def _retrieve_dual_path_impl(self, query, plan, allowed_roles=None, academic_scope=None, _skip_recency=False):
+    def _retrieve_dual_path_impl(self, query, plan, allowed_roles=None, academic_scope=None, _skip_recency=False,
+                                 *, public_programme_search=False):
         """
         Runs dual-path retrieval: Entity Path (BM25 + Semantic fused via RRF) and
         Semantic Path (Top 50 cosine similarity). Norms both pools using Min-Max and
@@ -2314,6 +2359,11 @@ class RetrievalPipeline:
                     raise RuntimeError("Query embedding unavailable")
                 
                 entity_filter = self._build_metadata_filter(plan)
+                # Programme tags on public policies can be incomplete. The entity
+                # search still targets the programme while full-query search can
+                # recover its policy from the text.
+                if public_programme_search and entity_filter and entity_filter.keys() == {"program_name"}:
+                    entity_filter = None
                 
                 logger.debug("semantic metadata filter: %s", entity_filter)
 
@@ -2439,7 +2489,8 @@ class RetrievalPipeline:
                 recency_filter, query,
             )
             return self._retrieve_dual_path(
-                query, plan, allowed_roles=allowed_roles, academic_scope=academic_scope, _skip_recency=True
+                query, plan, allowed_roles=allowed_roles, academic_scope=academic_scope, _skip_recency=True,
+                public_programme_search=public_programme_search,
             )
 
         return eligible

@@ -31,11 +31,12 @@ def curriculum_pipeline(tmp_path, monkeypatch):
         }
 
     policy = row("policy", ICT_POLICY, "B.Tech ICT Requirements", "90 foundation credits", 91,
-                 programme_id="btech-ict", h2="9. Award of Degree")
+                 programme_id="btech-ict", h2="9. Award of Degree", category="policies",
+                 applicability_scope="curriculum")
     objective = row("objective", EVD_SYLLABUS, "B.Tech EVD", "Course Objective: Verilog HDL and peripherals.", 534,
                     programme_id="btech-evd", course_code="RS232", h3="EL203 Embedded Hardware Design (3-0-2-4)")
     schedule = row("schedule", EVD_SYLLABUS, "Semester IV courses", "EL203 Embedded Hardware Design, four credits.", 165,
-                   programme_id="btech-evd", course_code="EL203", h3="Semester IV")
+                   programme_id="btech-evd", course_code="EL203", h3="Semester IV", applicability_scope="curriculum")
     restricted = {**policy, "chunk_id": "private", "authorization": ["superadmin"]}
     metadata = tmp_path / "metadata.json"
     metadata.write_text(json.dumps([restricted, schedule, policy, objective]), encoding="utf-8")
@@ -67,11 +68,39 @@ def test_legacy_guest_context_recovers_curriculum_section(curriculum_pipeline, q
     assert source["start_line"] <= line <= source["end_line"]
 
 
+def test_single_programme_policy_excludes_only_inapplicable_curriculum(curriculum_pipeline):
+    baseline_retrieve = curriculum_pipeline._retrieve_dual_path
+    generic = {
+        "id": "generic", "metadata": {
+            "title": "General university academic policy", "text": "A credit represents academic work.",
+            "applicability_scope": "global", "authorization": ["public"],
+        },
+    }
+    curriculum_pipeline._retrieve_dual_path = lambda *args, **kwargs: [
+        *baseline_retrieve(*args, **kwargs), generic,
+    ]
+    with ContextThreadPoolExecutor(max_workers=2) as curriculum_pipeline.executor:
+        out = curriculum_pipeline.get_context(FOUNDATION_QUESTION, user_role="guest")
+    assert [chunk["id"] for chunk in out["chunks"]] == ["policy", "generic"]
+    assert out["sources"][0]["path"] == ICT_POLICY
+    assert out["citation_map"][1] == 0
+
+
+def test_multi_entity_plan_keeps_both_programmes(curriculum_pipeline):
+    curriculum_pipeline.planner.plan = lambda *args: {
+        "entities": {}, "retrieval_intent": "general", "multi_entity_query": True,
+    }
+    with ContextThreadPoolExecutor(max_workers=2) as curriculum_pipeline.executor:
+        out = curriculum_pipeline.get_context(FOUNDATION_QUESTION, user_role="guest")
+    assert {chunk["id"] for chunk in out["chunks"]} == {"policy", "schedule"}
+
+
 @pytest.mark.parametrize("question", [
     "What is the minimum CPI to graduate with the RAS Minor degree?",
     "What does HSSE stand for in curriculum context?",
     "What are the foundation credits for B.Tech EVD?",
     "What are the foundation credits for the B.Tech ICT RAS minor?",
+    "Compare foundation credits in B.Tech ICT and M.Tech ICT",
     "How many foundation credits are required for B.Tech ICT in 2020?",
     "How many foundation credits are required by the latest B.Tech ICT curriculum?",
     "How many credits does EL203 carry?",
