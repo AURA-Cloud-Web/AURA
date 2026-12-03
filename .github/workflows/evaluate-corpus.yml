@@ -1,14 +1,14 @@
-name: Public programme context pilot
+name: Public answer grounding pilot
 
 on:
   workflow_dispatch:
     inputs:
       phase:
         type: choice
-        options: [scope]
+        options: [scope, date]
         default: scope
       approval:
-        description: Owner approves the seven public checks with RUN_PROGRAMME_SCOPE_7_TURNS
+        description: Owner approval for the selected seven-turn pilot
         type: string
         required: true
       arm:
@@ -38,7 +38,9 @@ concurrency:
 
 jobs:
   diagnose:
-    if: inputs.approval == 'RUN_PROGRAMME_SCOPE_7_TURNS'
+    if: >-
+      (inputs.phase == 'scope' && inputs.approval == 'RUN_PROGRAMME_SCOPE_7_TURNS') ||
+      (inputs.phase == 'date' && inputs.approval == 'RUN_SOURCE_DATE_7_TURNS')
     runs-on: ubuntu-latest
     timeout-minutes: 110
     env:
@@ -63,7 +65,10 @@ jobs:
       LLM_PROVIDER_ORDER: groq
       GROQ_UTILITY_MODEL: openai/gpt-oss-20b
       GROQ_MODEL: openai/gpt-oss-120b
-      APP_SHA: ${{ inputs.arm == 'candidate' && '3912c2283116dd54600aebe55f20a92959ea22d0' || 'ce5d92aef13e8ff3285dd688bf3500f532c0a909' }}
+      APP_SHA: >-
+        ${{ inputs.phase == 'date' &&
+        (inputs.arm == 'candidate' && '2e05bb291318cc341d3b5c27d920f69e55b197da' || '3912c2283116dd54600aebe55f20a92959ea22d0') ||
+        (inputs.arm == 'candidate' && '3912c2283116dd54600aebe55f20a92959ea22d0' || 'ce5d92aef13e8ff3285dd688bf3500f532c0a909') }}
       PYTHONPATH: ${{ github.workspace }}/app/server:${{ github.workspace }}/app/server/rag:${{ github.workspace }}/app/server/rag/eval
       PHASE: ${{ inputs.phase }}
       ARM: ${{ inputs.arm }}

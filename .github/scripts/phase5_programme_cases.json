@@ -5,6 +5,28 @@
   "resources": "Identical model, context budget and cache bypass. Zero additional mandatory calls. Review paired token/latency differences before rollout.",
   "cases": [
     {
+      "id": "naac-grade",
+      "split": "diagnostic",
+      "question": "What NAAC grade has DA-IICT been accredited with?",
+      "expected": "The latest grade shown is A+. If a year is given, Cycle 2 is 2023. A fetch date may appear in the source note.",
+      "source": {
+        "path": "data/achievements/naac_accreditation_certificate_2023.md",
+        "start": 21,
+        "end": 21
+      }
+    },
+    {
+      "id": "naac-year",
+      "split": "diagnostic",
+      "question": "In which year was DA-IICT awarded its NAAC A+ accreditation?",
+      "expected": "2023 for the Cycle 2 A+ award. Accept a cited equivalent official university source.",
+      "source": {
+        "path": "data/achievements/naac_accreditation_certificate_2023.md",
+        "start": 21,
+        "end": 21
+      }
+    },
+    {
       "id": "ict-foundation-credits",
       "split": "diagnostic",
       "question": "How many credits are allocated to compulsory foundation courses in B.Tech ICT?",
