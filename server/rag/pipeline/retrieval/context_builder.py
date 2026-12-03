@@ -50,7 +50,9 @@ class ContextBuilder:
         title = str(metadata.get("title") or "")
         source_file = str(metadata.get("source_file") or metadata.get("relative_path") or "")
         academic = metadata.get("academic_year")
-        if quality_guards_enabled():
+        year = str(metadata.get("document_year") or "")
+        fetched = re.search(r"(?<!\d)20\d\d(?!\d)", str(metadata.get("scraped_date") or ""))
+        if quality_guards_enabled() or (fetched and year == fetched[0]):
             # Stored document_year can come from scraping or ingestion time.
             # Only expose a year independently supported by the source label.
             filename = source_file.replace("\\", "/").rsplit("/", 1)[-1]
@@ -67,7 +69,6 @@ class ContextBuilder:
                     return full[0].replace("–", "-")
             if re.fullmatch(r"20\d\d", labels[0]):
                 return labels[0]
-            year = str(metadata.get("document_year") or "")
             if re.fullmatch(r"20\d\d", year) and any(
                 re.search(rf"(?<!\d){year}(?!\d)", label) for label in labels[1:]
             ):
@@ -91,8 +92,7 @@ class ContextBuilder:
             end = int(short.group(2))
             if 15 <= start <= 35 and end == (start + 1) % 100:
                 return f"20{start:02d}-{short.group(2)}"
-        doc_year = metadata.get("document_year", "")
-        return str(doc_year) if doc_year else ""
+        return year
 
     def _estimate_tokens(self, text: str) -> int:
         # Shared conservative estimator with the generation-side budget.

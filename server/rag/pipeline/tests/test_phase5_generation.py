@@ -78,8 +78,9 @@ def test_current_date_is_ist_and_next_holiday_prompt_is_grounded(monkeypatch):
 
 
 @pytest.mark.parametrize("streaming", [True, False])
-def test_undated_capacity_conflict_keeps_fetch_dates_only_in_note(monkeypatch, streaming):
-    monkeypatch.setenv("AURA_RAG_QUALITY_GUARDS", "true")
+@pytest.mark.parametrize("guards", ["true", "false"])
+def test_undated_capacity_conflict_keeps_fetch_dates_only_in_note(monkeypatch, streaming, guards):
+    monkeypatch.setenv("AURA_RAG_QUALITY_GUARDS", guards)
     chunks = [{"metadata": {"title": title, "relative_path": title + ".md", "text": text,
                             "document_year": 2026, "scraped_date": date}} for title, text, date in [
         ("Resource Centre", "Capacity is 450 users.", "2026-06-01"),
@@ -112,9 +113,11 @@ def test_undated_capacity_conflict_keeps_fetch_dates_only_in_note(monkeypatch, s
     ({"academic_year": "2023-24"}, "2023-24"),
     ({"title": "Handbook", "text": "The building opened in 2026."}, ""),
 ])
-def test_guarded_rule_year_needs_a_source_label(monkeypatch, fields, expected):
-    monkeypatch.setenv("AURA_RAG_QUALITY_GUARDS", "true")
-    assert ContextBuilder._rule_year_from_metadata({"document_year": 2026, **fields}) == expected
+@pytest.mark.parametrize("guards", ["true", "false"])
+def test_rule_year_matching_fetch_year_needs_a_source_label(monkeypatch, fields, expected, guards):
+    monkeypatch.setenv("AURA_RAG_QUALITY_GUARDS", guards)
+    metadata = {"document_year": 2026, "scraped_date": "2026-05-30", **fields}
+    assert ContextBuilder._rule_year_from_metadata(metadata) == expected
 
 
 def test_verified_source_year_without_fetch_date_is_labelled_correctly(monkeypatch):
