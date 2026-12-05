@@ -1097,18 +1097,22 @@ class RetrievalPipeline:
         # retrieval only.
         standalone_query = query
 
-        course_credit = self._course_credit_evidence(standalone_query, allowed_roles, academic_scope)
-        if course_credit is not None:
+        course_file = self._course_file_evidence(standalone_query, allowed_roles, academic_scope)
+        course_evidence = course_file or self._course_credit_evidence(
+            standalone_query, allowed_roles, academic_scope,
+        )
+        if course_evidence is not None:
             return {"search": {
                 "original_query": original_query,
                 "corrected_query": standalone_query,
                 "standalone_query": standalone_query,
                 "plan": {"top_k": 1},
-                "relevant": [course_credit],
+                "relevant": [course_evidence],
                 "pool_size": 1,
                 "requires_complete_list": False,
                 "retrieval_intent": "general",
                 "title_hint": None,
+                "course_file": course_file is not None,
             }}
 
         query = get_institution_resolver().resolve(query)
@@ -1711,6 +1715,58 @@ class RetrievalPipeline:
             "title_hint": title_hint,
         }}
 
+    def _course_overviews(self, question, allowed_roles, academic_scope, academic_year=None, limit=8):
+        codes = set(re.findall(r"\b([A-Z]{2,5})[ -]?(\d{3})\b", question.upper()))
+        lexical = getattr(getattr(self, "retriever", None), "bm25", None)
+        if lexical is None or len(codes) != 1:
+            return []
+        course_filter = {
+            "course_code": "".join(next(iter(codes))),
+            "applicability_scope": "course",
+            "h2": "Course Overview",
+            "authorization": {"$in": allowed_roles},
+        }
+        if academic_year:
+            course_filter["academic_year"] = academic_year
+        filters = self._combine_filters(course_filter, self._academic_scope_filter(academic_scope))
+        hits = lexical.retrieve(question, top_k=limit, metadata_filter=filters, allowed_roles=allowed_roles)
+        return self._eligible_results(hits, academic_scope)
+
+    def _course_file_evidence(self, question, allowed_roles, academic_scope) -> dict | None:
+        """Open an available course policy when the user asks for the document itself."""
+        from pipeline.ingestion.chunking.metadata_extractors import (
+            academic_year_start, normalize_academic_year_label,
+        )
+
+        request = re.fullmatch(
+            r"\s*(?:please\s+)?(?:(?:show|find|open|get|give)(?:\s+me)?\s+)?(?:the\s+)?"
+            r"(?:course\s+(?:file|policy)|syllabus)\s+(?:of|for)\s+([^?;!\n]+?)\s*[?.!]?\s*",
+            question, re.I,
+        )
+        if request is None:
+            return None
+        reference = request[1]
+        if re.search(r"\b(?:and|or)\s+(?:also|what|how|who|when|show|list|give|tell)\b", reference, re.I):
+            return None
+        terms = set(re.findall(r"\b(autumn|winter)\b", reference.lower()))
+        academic_year = normalize_academic_year_label(reference)
+        if len(terms) > 1 or (re.search(r"\b20\d{2}\b", reference) and not academic_year):
+            return None
+
+        candidates = []
+        for hit in self._course_overviews(question, allowed_roles, academic_scope, academic_year, limit=64):
+            metadata = hit["metadata"]
+            if not (metadata.get("relative_path") or "").startswith("data/academics/course policies/"):
+                continue
+            offering_terms = set(re.findall(r"\b(autumn|winter)\b", (metadata.get("title") or "").lower()))
+            if terms and not terms.issubset(offering_terms):
+                continue
+            year = academic_year_start(metadata.get("academic_year")) or 0
+            candidates.append(((year, "winter" in offering_terms), hit))
+
+        # Within an academic year, the winter offering follows autumn.
+        return max(candidates, key=lambda candidate: candidate[0])[1] if candidates else None
+
     def _course_credit_evidence(self, question, allowed_roles, academic_scope) -> dict | None:
         """Resolve a credit lookup for one explicitly named course and offering."""
         from pipeline.ingestion.chunking.metadata_extractors import normalize_academic_year_label
@@ -1724,31 +1780,17 @@ class RetrievalPipeline:
         ):
             return None
 
-        codes = set(re.findall(r"\b([A-Z]{2,5})[ -]?(\d{3})\b", question.upper()))
         terms = re.findall(r"\b(autumn|winter)(?:\s+semester)?\s+(20\d{2}[-–]\d{2})\b", question, re.I)
-        lexical = getattr(getattr(self, "retriever", None), "bm25", None)
-        if lexical is None or len(codes) != 1 or len(terms) != 1:
+        if len(terms) != 1:
             return None
         term, year_label = terms[0]
         academic_year = normalize_academic_year_label(year_label)
         if not academic_year:
             return None
-        code = "".join(next(iter(codes)))
 
-        filters = self._combine_filters(
-            {
-                "course_code": code,
-                "applicability_scope": "course",
-                "academic_year": academic_year,
-                "h2": "Course Overview",
-                "authorization": {"$in": allowed_roles},
-            },
-            self._academic_scope_filter(academic_scope),
-        )
-        hits = lexical.retrieve(question, top_k=8, metadata_filter=filters, allowed_roles=allowed_roles)
         credit_row = re.compile(r"^Field: \*\*Credits\*\*\. Details: (\d+(?:-\d+)*)\b", re.M)
         matches = []
-        for hit in self._eligible_results(hits, academic_scope):
+        for hit in self._course_overviews(question, allowed_roles, academic_scope, academic_year):
             metadata = hit["metadata"]
             if term.lower() not in str(metadata.get("title") or "").lower().split():
                 continue
@@ -1954,13 +1996,14 @@ class RetrievalPipeline:
         return expanded if requires_complete_list else compress_candidates(s["standalone_query"], expanded)
 
     def _assemble_context(self, s, academic_scope=None):
-        final_chunks = self._select_final_chunks(s, academic_scope)
+        course_file = s.get("course_file", False)
+        final_chunks = self._select_final_chunks(s, academic_scope, expand_window=0 if course_file else None)
         built = self.builder.build(
             final_chunks,
             retrieval_intent=s["retrieval_intent"],
             requires_complete_list=s["requires_complete_list"],
         )
-        return {
+        context = {
             "query": s["original_query"],
             "corrected_query": s["corrected_query"],
             "standalone_query": s["standalone_query"],
@@ -1972,6 +2015,9 @@ class RetrievalPipeline:
             "top_k_before_rerank": s["pool_size"],
             "top_k_after_rerank": len(final_chunks),
         }
+        if course_file:
+            context["course_file"] = True
+        return context
 
     # ── Several questions in one message ────────────────────────────────
 

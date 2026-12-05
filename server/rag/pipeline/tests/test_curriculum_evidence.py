@@ -17,6 +17,7 @@ FOUNDATION_QUESTION = "How many credits are allocated to compulsory foundation c
 COURSE_QUESTION = "What is Embedded Hardware Design in Semester IV about?"
 CREDIT_QUESTION = "How many credits is IE402 Optimization in Autumn 2026–27?"
 CREDIT_POLICY = "data/academics/course policies/autumn/IE402_Optimization_Autumn25.md"
+COURSE_FILE_QUESTION = "Course file of IE402 Optimization"
 
 
 @pytest.fixture
@@ -155,4 +156,41 @@ def test_named_course_credit_uses_the_requested_term_before_broad_search(curricu
 def test_course_credit_lookup_preserves_access_and_term_constraints(curriculum_pipeline, role, question):
     with ContextThreadPoolExecutor(max_workers=2) as curriculum_pipeline.executor:
         result = curriculum_pipeline.get_context(question, user_role=role)
+    assert [chunk["id"] for chunk in result["chunks"]] == ["schedule"]
+
+
+def test_course_file_request_returns_latest_available_offering(curriculum_pipeline):
+    result = curriculum_pipeline.get_context(COURSE_FILE_QUESTION, user_role="student")
+    assert result["course_file"] is True
+    assert [chunk["id"] for chunk in result["chunks"]] == ["winter"]
+    assert result["sources"][0]["title"] == "IE402 Optimization Winter 2026-27"
+
+
+def test_course_file_request_returns_a_citation_before_generation(curriculum_pipeline):
+    from pipeline.aura_chat_graph import AuraChatGraph
+
+    graph = AuraChatGraph.__new__(AuraChatGraph)
+    graph.pipeline = curriculum_pipeline
+    result = graph._n_public_rag({
+        "query": "Show me the course file for IE402 Optimization in Autumn 2026–27",
+        "query_type": "PUBLIC",
+        "history": [],
+        "request_context": NS(effective_role="student"),
+    })["result"]
+    assert result["answer"] == "Open the citation to view **IE402 Optimization Autumn Semester 2026-27**."
+    assert len(result["sources"]) == 1
+    assert result["sources"][0]["path"] == CREDIT_POLICY
+
+
+@pytest.mark.parametrize(("role", "question"), [
+    ("guest", COURSE_FILE_QUESTION),
+    ("student", "Course file of IE402 Optimization in Autumn 2027–28"),
+    ("student", "Course file of IE402 Optimization in 2025"),
+    ("student", "Course file of IE402 and also tell me the course credits"),
+    ("student", "Course file of IE402 or MC311"),
+])
+def test_course_file_lookup_preserves_access_and_falls_back_on_other_requests(curriculum_pipeline, role, question):
+    with ContextThreadPoolExecutor(max_workers=2) as curriculum_pipeline.executor:
+        result = curriculum_pipeline.get_context(question, user_role=role)
+    assert not result.get("course_file")
     assert [chunk["id"] for chunk in result["chunks"]] == ["schedule"]

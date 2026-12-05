@@ -1404,6 +1404,15 @@ class AuraChatGraph:
         state["rag_context"] = retrieval_result.get("context", "")
         state["sources"] = retrieval_result.get("sources", [])
 
+        if query_type == "PUBLIC" and retrieval_result.get("course_file") and state["sources"]:
+            source = state["sources"][0]
+            state["result"] = AuraChatGraph._with_prefix(state, {
+                "answer": f"Open the citation to view **{source['title']}**.",
+                "sources": [source],
+                "is_personal_data": False,
+            })
+            return state
+
         if not state["chunks"] and query_type == "PUBLIC":
             reason = retrieval_result.get("abstention_reason")
             is_scope = (reason == "academic_scope_unavailable")
