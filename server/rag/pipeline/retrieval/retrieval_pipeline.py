@@ -1097,6 +1097,20 @@ class RetrievalPipeline:
         # retrieval only.
         standalone_query = query
 
+        course_credit = self._course_credit_evidence(standalone_query, allowed_roles, academic_scope)
+        if course_credit is not None:
+            return {"search": {
+                "original_query": original_query,
+                "corrected_query": standalone_query,
+                "standalone_query": standalone_query,
+                "plan": {"top_k": 1},
+                "relevant": [course_credit],
+                "pool_size": 1,
+                "requires_complete_list": False,
+                "retrieval_intent": "general",
+                "title_hint": None,
+            }}
+
         query = get_institution_resolver().resolve(query)
 
         logger.info(
@@ -1696,6 +1710,56 @@ class RetrievalPipeline:
             "retrieval_intent": retrieval_intent,
             "title_hint": title_hint,
         }}
+
+    def _course_credit_evidence(self, question, allowed_roles, academic_scope) -> dict | None:
+        """Resolve a credit lookup for one explicitly named course and offering."""
+        from pipeline.ingestion.chunking.metadata_extractors import normalize_academic_year_label
+
+        if not re.match(r"\s*(?:how many credits?\b|what (?:is|are) (?:the )?credits?\b)", question, re.I):
+            return None
+        if re.search(
+            r"\b(?:and|or|vs|versus|compared?|before|needs?|needed|required|"
+            r"prerequisites?|eligible|eligibility|earned|remaining|transfer)\b|[;?].+\w",
+            question, re.I,
+        ):
+            return None
+
+        codes = set(re.findall(r"\b([A-Z]{2,5})[ -]?(\d{3})\b", question.upper()))
+        terms = re.findall(r"\b(autumn|winter)(?:\s+semester)?\s+(20\d{2}[-–]\d{2})\b", question, re.I)
+        lexical = getattr(getattr(self, "retriever", None), "bm25", None)
+        if lexical is None or len(codes) != 1 or len(terms) != 1:
+            return None
+        term, year_label = terms[0]
+        academic_year = normalize_academic_year_label(year_label)
+        if not academic_year:
+            return None
+        code = "".join(next(iter(codes)))
+
+        filters = self._combine_filters(
+            {
+                "course_code": code,
+                "applicability_scope": "course",
+                "academic_year": academic_year,
+                "h2": "Course Overview",
+                "authorization": {"$in": allowed_roles},
+            },
+            self._academic_scope_filter(academic_scope),
+        )
+        hits = lexical.retrieve(question, top_k=8, metadata_filter=filters, allowed_roles=allowed_roles)
+        credit_row = re.compile(r"^Field: \*\*Credits\*\*\. Details: (\d+(?:-\d+)*)\b", re.M)
+        matches = []
+        for hit in self._eligible_results(hits, academic_scope):
+            metadata = hit["metadata"]
+            if term.lower() not in str(metadata.get("title") or "").lower().split():
+                continue
+            credit = credit_row.search(metadata["text"])
+            if credit:
+                matches.append((credit.group(1), hit))
+
+        # Duplicate policies may agree. Leave conflicting credit records to normal retrieval.
+        if len({credit for credit, _ in matches}) == 1:
+            return matches[0][1]
+        return None
 
     def _institutional_evidence(self, question, allowed_roles, academic_scope) -> dict | None:
         """Look up the institution's own section for an unambiguous owner and topic."""

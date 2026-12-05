@@ -1,4 +1,4 @@
-"""Exercise the legacy guest route with curriculum evidence outside its initial candidates."""
+"""Exercise curriculum and course evidence outside the initial retrieval candidates."""
 
 import json
 from types import SimpleNamespace as NS
@@ -15,6 +15,8 @@ ICT_POLICY = "data/academics/academic_requirements/academic_requirements_for_bte
 EVD_SYLLABUS = "data/academics/programs_of_study/undergraduate_programs/btech_evd.md"
 FOUNDATION_QUESTION = "How many credits are allocated to compulsory foundation courses in B.Tech ICT?"
 COURSE_QUESTION = "What is Embedded Hardware Design in Semester IV about?"
+CREDIT_QUESTION = "How many credits is IE402 Optimization in Autumn 2026–27?"
+CREDIT_POLICY = "data/academics/course policies/autumn/IE402_Optimization_Autumn25.md"
 
 
 @pytest.fixture
@@ -37,9 +39,25 @@ def curriculum_pipeline(tmp_path, monkeypatch):
                     programme_id="btech-evd", course_code="RS232", h3="EL203 Embedded Hardware Design (3-0-2-4)")
     schedule = row("schedule", EVD_SYLLABUS, "Semester IV courses", "EL203 Embedded Hardware Design, four credits.", 165,
                    programme_id="btech-evd", course_code="EL203", h3="Semester IV", applicability_scope="curriculum")
+    credits = row("credits", CREDIT_POLICY, "IE402 Optimization Autumn Semester 2026-27",
+                  "Field: **Course Code**. Details: IE402.\nField: **Credits**. Details: 3-0-2-4 (L-T-P-Cr).", 24,
+                  h2="Course Overview", course_code="IE402", academic_year="2026-27", applicability_scope="course")
+    credits["authorization"] = ["student", "faculty"]
+    other_term = {
+        **credits, "chunk_id": "winter", "title": "IE402 Optimization Winter 2026-27",
+        "relative_path": "data/academics/course policies/winter/IE402_Optimization.md",
+        "text": "Field: **Credits**. Details: 2-0-2-3 (L-T-P-Cr).",
+    }
+    restricted_credits = {
+        **credits, "chunk_id": "restricted-credits", "authorization": ["superadmin"],
+        "text": "Field: **Credits**. Details: 3-0-0-3 (L-T-P-Cr).",
+    }
     restricted = {**policy, "chunk_id": "private", "authorization": ["superadmin"]}
     metadata = tmp_path / "metadata.json"
-    metadata.write_text(json.dumps([restricted, schedule, policy, objective]), encoding="utf-8")
+    metadata.write_text(
+        json.dumps([restricted, schedule, policy, objective, other_term, restricted_credits, credits]),
+        encoding="utf-8",
+    )
 
     pipeline = RetrievalPipeline.__new__(RetrievalPipeline)
     pipeline.retriever = NS(bm25=BM25Retriever(str(metadata)))
@@ -113,3 +131,28 @@ def test_curriculum_section_does_not_override_other_requests(curriculum_pipeline
 
 def test_curriculum_section_requires_public_access(curriculum_pipeline):
     assert curriculum_pipeline._curriculum_evidence(FOUNDATION_QUESTION, ["superadmin"], None) is None
+
+
+def test_named_course_credit_uses_the_requested_term_before_broad_search(curriculum_pipeline):
+    def unexpected_plan(*args):
+        pytest.fail("an eligible course credit entry should bypass broad search")
+
+    curriculum_pipeline.planner.plan = unexpected_plan
+    result = curriculum_pipeline.get_context(CREDIT_QUESTION, user_role="student")
+    assert "3-0-2-4 (L-T-P-Cr)" in result["context"]
+    assert "2-0-2-3" not in result["context"]
+    assert [chunk["id"] for chunk in result["chunks"]] == ["credits"]
+    assert result["sources"][0]["path"] == CREDIT_POLICY
+    assert result["sources"][0]["start_line"] == 24
+
+
+@pytest.mark.parametrize(("role", "question"), [
+    ("guest", CREDIT_QUESTION),
+    ("student", "How many credits is IE402 Optimization in Autumn 2027–28?"),
+    ("student", "How many credits is IE402 Optimization in Autumn 2026–27 and Winter 2026–27?"),
+    ("student", "How many credits are required before taking IE402 Optimization in Autumn 2026–27?"),
+])
+def test_course_credit_lookup_preserves_access_and_term_constraints(curriculum_pipeline, role, question):
+    with ContextThreadPoolExecutor(max_workers=2) as curriculum_pipeline.executor:
+        result = curriculum_pipeline.get_context(question, user_role=role)
+    assert [chunk["id"] for chunk in result["chunks"]] == ["schedule"]
