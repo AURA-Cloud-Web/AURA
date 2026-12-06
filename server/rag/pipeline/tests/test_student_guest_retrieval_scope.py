@@ -251,7 +251,7 @@ def test_public_programme_policy_reaches_context_with_incomplete_tag(monkeypatch
     del pipeline._retrieve_dual_path
     pipeline._canonical_program_name = lambda name: name
     pipeline.builder = ContextBuilder()
-    pipeline.reranker.rerank = lambda query, results, plan: results
+    pipeline.reranker.rerank = lambda query, results, plan, **kwargs: results
     matcher = BM25Retriever.__new__(BM25Retriever)
 
     def row(chunk_id, text, score, role_name="public", tag=programme):

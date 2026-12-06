@@ -1655,6 +1655,7 @@ class RetrievalPipeline:
         rerank_query = get_institution_resolver().resolve(standalone_query)
         reranked = self.reranker.rerank(
             query=rerank_query,
+            fallback_query=standalone_query,
             results=results,
             plan=plan,
         )
@@ -2250,7 +2251,12 @@ class RetrievalPipeline:
         floor = MIN_RELEVANCE_SCORE
         if best >= MIN_RELEVANCE_SCORE:
             floor = max(floor, ratio * best)
-        return [c for c, p in zip(reranked, probs) if p is None or p >= floor]
+        relevant = [c for c, p in zip(reranked, probs) if p is None or p >= floor]
+        # With no model score, prefer a complete lexical match over a partial
+        # question frame. Preserve the reranker order within each tier.
+        if all(c.get('cross_score') is None for c in relevant):
+            relevant.sort(key=lambda c: c.get('fallback_relevance_score', 0.0), reverse=True)
+        return relevant
 
     def _expand_adjacent_chunks(self, candidates, window=1):
         """

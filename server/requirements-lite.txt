@@ -23,6 +23,8 @@ PyYAML
 numpy
 rapidfuzz>=3.5.0
 rank-bm25
+snowballstemmer==3.0.1
+openpyxl>=3.1,<4
 redis>=5.0.0
 
 requests

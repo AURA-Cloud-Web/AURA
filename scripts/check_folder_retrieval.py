@@ -1,0 +1,117 @@
+"""Replay folder questions with the local lexical index and guarded reranker; no provider calls."""
+import argparse
+import csv
+import json
+import os
+from pathlib import Path
+import re
+import sys
+from types import SimpleNamespace
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.extend([str(ROOT / 'server'), str(ROOT / 'server/rag')])
+
+from pipeline.llm_context import ContextThreadPoolExecutor
+from pipeline.retrieval.artifacts import artifact_dir, require_bundle
+from pipeline.retrieval.bm25_retriever import BM25Retriever
+from pipeline.retrieval.context_builder import ContextBuilder
+from pipeline.retrieval.entity_retriever import EntityRetriever
+from pipeline.retrieval.planned_retrieval import folder_of, retrieve_planned
+from pipeline.retrieval.rbac import get_allowed_roles
+
+
+def normalized(text):
+    return ' '.join(re.findall(r'\w+', text.casefold()))
+
+
+def run(route, guards=True):
+    from pipeline.retrieval.reranker import Reranker
+    from pipeline.retrieval.retrieval_pipeline import RetrievalPipeline
+
+    require_bundle()
+    path = artifact_dir() / 'metadata.json'
+    lexical = BM25Retriever(path)
+    pipeline = RetrievalPipeline.__new__(RetrievalPipeline)
+    pipeline.retriever = SimpleNamespace(bm25=lexical, index=None)
+    pipeline.entity_retriever = EntityRetriever(path, chunks=lexical.chunks)
+    pipeline.builder = ContextBuilder()
+    if route == 'legacy':
+        # Replay post-retrieval ranking and context assembly with a fixed
+        # generic plan and a real, role-filtered lexical candidate pool.
+        pipeline.planner = SimpleNamespace(plan=lambda *args: {'retrieval_intent': 'general', 'entities': {}})
+        pipeline.reranker = Reranker()
+        pipeline.chunk_by_coordinate = {}
+        pipeline._should_speculate = lambda query: False
+
+        def search(query, plan, allowed_roles, academic_scope=None, **kwargs):
+            filters = pipeline._combine_filters({'authorization': {'$in': allowed_roles}},
+                                                pipeline._academic_scope_filter(academic_scope))
+            return lexical.retrieve(query, top_k=30, metadata_filter=filters)
+        pipeline._retrieve_dual_path = search
+
+    def retrieve(question, folders, role):
+        if route == 'legacy':
+            return pipeline.get_context(question, user_role=role, standalone=True)
+        plan = {'sub_queries': [{'query': question, 'folders': folders, 'entities': {}}]}
+        return retrieve_planned(pipeline, plan, role)
+
+    with (ROOT / 'server/rag/eval/folder_questions.csv').open(encoding='utf-8') as handle:
+        cases = list(csv.DictReader(handle))
+    folders = {folder_of(c) for c in lexical.chunks}
+    if folders != {folder_of({'relative_path': c['document']}) for c in cases}:
+        raise ValueError('Question coverage differs from the indexed folders')
+    report = []
+    with ContextThreadPoolExecutor(max_workers=1) as pipeline._multi_pool:
+        pipeline.executor = pipeline._multi_pool
+        for case in cases:
+            path, question = case['document'], case['question']
+            folder = folder_of({'relative_path': path})
+            fact = normalized(case['answer_fragment'])
+            allowed = set(get_allowed_roles(case['role']))
+            targets = {c['chunk_id'] for c in lexical.chunks if c['relative_path'] == path and
+                       allowed.intersection(c['authorization']) and fact in normalized(c['text'])}
+            if not targets:
+                raise ValueError(f'Expected accessible passage missing for {question}')
+            # Supply the expected planner folder, never an expected document or answer.
+            result = retrieve(question, [folder], case['role'])
+            if case['role'] != 'public':
+                guest = retrieve(question, [folder], 'public')
+                if any('public' not in item['metadata']['authorization'] for item in guest['chunks']):
+                    raise ValueError(f'Restricted material returned to guest in {folder}')
+            docs = re.findall(r'<doc\b[^>]*>(.*?)</doc>', result['context'], re.S)
+            if len(docs) != len(result['chunks']):
+                raise ValueError('Context document mapping changed')
+            for c in result['chunks']:
+                if not allowed.intersection(c['metadata']['authorization']):
+                    raise ValueError('Out-of-scope result')
+            report.append({'question': question, 'folder': folder,
+                           'source': any(c['metadata']['relative_path'] == path for c in result['chunks']),
+                           'passage': any(c['id'] in targets and fact in normalized(body)
+                                          for c, body in zip(result['chunks'], docs))})
+        with (ROOT / 'server/rag/eval/abstention_dataset.csv').open(encoding='utf-8-sig') as handle:
+            for negative in csv.DictReader(handle):
+                query = negative['Question']
+                chunks = retrieve(query, [], 'public')['chunks']
+                if guards and chunks:
+                    raise AssertionError(f'Unexpected evidence for abstention case: {query}')
+    return report
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--output', required=True, type=Path)
+    parser.add_argument('--route', choices=('planned', 'legacy'), default='planned')
+    parser.add_argument('--quality-guards', action=argparse.BooleanOptionalAction, default=True,
+                        help='The default Render legacy route also supports soft ranking with guards off.')
+    args = parser.parse_args()
+    if args.route == 'planned' and not args.quality_guards:
+        parser.error('The offline planned route requires guards to select any context.')
+    os.environ.update(RERANKER_MODE='off', AURA_RAG_QUALITY_GUARDS=str(args.quality_guards).lower(),
+                      AURA_MMR_ENABLED='false', AURA_MULTI_QUERY_ENABLED='false', AURA_COMPRESSION_ENABLED='false')
+    rows = run(args.route, args.quality_guards)
+    args.output.write_text(json.dumps(rows, indent=2), encoding='utf-8')
+    print({key: sum(r[key] for r in rows) for key in ('source', 'passage')}, 'of', len(rows))
+    for row in rows:
+        if not row['passage']:
+            print(row['folder'], row['source'], row['question'])
+    raise SystemExit(0 if all(row['passage'] for row in rows) else 1)

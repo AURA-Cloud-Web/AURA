@@ -218,6 +218,13 @@ jobs:
           INTERNAL_RESOLVE_SECRET: test-resolve-secret
           PYTHONPATH: ${{ github.workspace }}/server:${{ github.workspace }}/server/rag
 
+      - name: Check answer passages across indexed folders
+        working-directory: ${{ github.workspace }}
+        run: |
+          python scripts/check_folder_retrieval.py --route planned --output "$RUNNER_TEMP/planned-folders.json"
+          python scripts/check_folder_retrieval.py --route legacy --output "$RUNNER_TEMP/legacy-folders.json"
+          python scripts/check_folder_retrieval.py --route legacy --no-quality-guards --output "$RUNNER_TEMP/render-folders.json"
+
   phase5-focused:
     if: github.event_name == 'workflow_dispatch' && inputs.check == 'phase5-focused'
     permissions:
