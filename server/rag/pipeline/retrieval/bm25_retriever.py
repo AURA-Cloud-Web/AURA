@@ -4,10 +4,16 @@ import logging
 import os
 import re
 import sys
+from array import array
+from collections import defaultdict
 
+import numpy as np
 from rank_bm25 import BM25Okapi
 
 logger = logging.getLogger(__name__)
+
+
+HEADING_FIELDS = ("title", "h1", "h2", "h3")
 
 
 class BM25Retriever:
@@ -47,9 +53,13 @@ class BM25Retriever:
             chunks = json.load(f)
 
         chunk_texts_lower = []
+        heading_postings = defaultdict(lambda: array("I"))
 
         def tokenized_chunks():
-            for chunk in chunks:
+            for index, chunk in enumerate(chunks):
+                headings = " ".join(str(chunk.get(field) or "") for field in HEADING_FIELDS)
+                for term in self.distinct_terms(headings):
+                    heading_postings[term].append(index)
                 text = self._build_text(chunk)
                 # Cached for phrase-adjacency boosting in retrieve().
                 chunk_texts_lower.append(text.lower())
@@ -71,6 +81,7 @@ class BM25Retriever:
         self.bm25 = BM25Okapi(
             corpus
         )
+        self._heading_postings = dict(heading_postings)
         try:
             self._metadata_mtime = os.path.getmtime(self.metadata_path)
         except OSError:
@@ -207,11 +218,8 @@ class BM25Retriever:
     }
 
 
-    def _tokenize(
-        self,
-        text
-    ):
-        
+    @classmethod
+    def _tokenize(cls, text):
         tokens = re.findall(
             r"[A-Za-z0-9_-]+",
             text.lower()
@@ -220,8 +228,12 @@ class BM25Retriever:
         return [
             token
             for token in tokens
-            if token not in self.STOPWORDS
+            if token not in cls.STOPWORDS
         ]
+
+    @classmethod
+    def distinct_terms(cls, text):
+        return set(cls._tokenize(text))
 
     # Fix BM-PHRASE: plain BM25 treats "sports officer" as two independent
     # bag-of-words tokens with no notion that they belong together, so a
@@ -468,6 +480,20 @@ class BM25Retriever:
                     if bonus:
                         scores[idx] += bonus
 
+        # A heading names the subject of a passage. Weight its coverage by
+        # corpus IDF so one generic heading word in a longer question has
+        # little influence. Repeated terms across nested headings count once.
+        term_weights = {term: max(0.0, self.bm25.idf.get(term, 0.0))
+                        for term in dict.fromkeys(query_tokens)}
+        total_weight = sum(term_weights.values())
+        if total_weight:
+            heading_mass = np.zeros_like(scores)
+            for term, weight in term_weights.items():
+                indices = self._heading_postings.get(term)
+                if indices is not None:
+                    heading_mass[np.frombuffer(indices, dtype=np.uintc)] += weight
+            scores += heading_mass * (heading_mass / total_weight)
+
         # nlargest is O(n log k) vs O(n log n) for a full sort, and matches
         # sorted(..., reverse=True)[:k] exactly (including tie order).
         ranked_indices = heapq.nlargest(
@@ -499,3 +525,16 @@ class BM25Retriever:
             })
 
         return results
+
+
+def heading_rank_factor(query_terms, metadata):
+    """Give a close relevance tie to a heading that names the entire query subject."""
+    if not query_terms:
+        return 1.0
+    specificity = 0.0
+    for field in HEADING_FIELDS:
+        terms = BM25Retriever.distinct_terms(str(metadata.get(field) or ""))
+        if query_terms <= terms:
+            specificity = max(specificity, len(query_terms) / len(terms))
+    # At most a 10% preference; a much better semantic match still wins.
+    return 1.0 + 0.1 * specificity
