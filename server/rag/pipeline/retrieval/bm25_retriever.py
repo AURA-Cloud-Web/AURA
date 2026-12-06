@@ -10,6 +10,8 @@ from collections import defaultdict
 import numpy as np
 from rank_bm25 import BM25Okapi
 
+from .course_codes import declared_codes, normalize_codes
+
 logger = logging.getLogger(__name__)
 
 
@@ -52,15 +54,16 @@ class BM25Retriever:
 
             chunks = json.load(f)
 
+        known_codes = {code for chunk in chunks for code in declared_codes(chunk)}
         chunk_texts_lower = []
         heading_postings = defaultdict(lambda: array("I"))
 
         def tokenized_chunks():
             for index, chunk in enumerate(chunks):
                 headings = " ".join(str(chunk.get(field) or "") for field in HEADING_FIELDS)
-                for term in self.distinct_terms(headings):
+                for term in self.distinct_terms(normalize_codes(headings, known_codes)):
                     heading_postings[term].append(index)
-                text = self._build_text(chunk)
+                text = normalize_codes(self._build_text(chunk), known_codes)
                 # Cached for phrase-adjacency boosting in retrieve().
                 chunk_texts_lower.append(text.lower())
                 tokens = self._tokenize(text)
@@ -82,6 +85,7 @@ class BM25Retriever:
             corpus
         )
         self._heading_postings = dict(heading_postings)
+        self._known_codes = known_codes
         try:
             self._metadata_mtime = os.path.getmtime(self.metadata_path)
         except OSError:
@@ -421,6 +425,8 @@ class BM25Retriever:
             else:
 
                 if chunk.get(key) != condition:
+                    if key == "course_code" and isinstance(condition, str) and condition in declared_codes(chunk):
+                        continue
                     return False
 
         return True
@@ -453,6 +459,7 @@ class BM25Retriever:
 
         self._refresh_if_stale()
 
+        query = normalize_codes(query, self._known_codes)
         query_tokens = (
             self._tokenize(query)
         )
