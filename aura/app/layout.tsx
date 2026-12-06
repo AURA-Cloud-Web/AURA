@@ -1,3 +1,4 @@
+import { Analytics } from '@vercel/analytics/next'
 import type { Metadata, Viewport } from 'next'
 import { Geist, Geist_Mono } from 'next/font/google'
 import { Toaster } from 'sonner'
@@ -60,8 +61,12 @@ export default function RootLayout({
         <Providers>
           {children}
           <Toaster theme="dark" position="top-center" />
-          {/* @vercel/analytics only works on Vercel; self-hosted nginx returns HTML 404 for /_vercel/insights. */}
-          {process.env.VERCEL === '1' && <Analytics />}
+          {/* Opt-in: /_vercel/insights/script.js only exists when Web Analytics is enabled
+              for the Vercel project. Without it the path returns an HTML 404, which causes
+              the MIME-type error in the console. Set NEXT_PUBLIC_VERCEL_ANALYTICS=1 after
+              enabling Analytics in the Vercel dashboard. */}
+          {process.env.VERCEL === '1' &&
+            process.env.NEXT_PUBLIC_VERCEL_ANALYTICS === '1' && <Analytics />}
         </Providers>
       </body>
     </html>
