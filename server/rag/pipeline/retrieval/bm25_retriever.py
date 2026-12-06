@@ -426,6 +426,23 @@ class BM25Retriever:
         return True
 
 
+    _SIBLING_SCORE_FACTOR = 0.85
+
+    def _discount_sibling_passages(self, scores, candidate_indices):
+        best_by_path = {}
+        for idx in candidate_indices:
+            path = self.chunks[idx].get("relative_path")
+            if not path or scores[idx] <= 0:
+                continue
+            best = best_by_path.get(path)
+            if best is None:
+                best_by_path[path] = idx
+            elif scores[idx] > scores[best]:
+                scores[best] *= self._SIBLING_SCORE_FACTOR
+                best_by_path[path] = idx
+            else:
+                scores[idx] *= self._SIBLING_SCORE_FACTOR
+
     def retrieve(
         self,
         query,
@@ -493,6 +510,11 @@ class BM25Retriever:
                 if indices is not None:
                     heading_mass[np.frombuffer(indices, dtype=np.uintc)] += weight
             scores += heading_mass * (heading_mass / total_weight)
+
+        # Keep each source's best passage at full strength. A modest discount
+        # on its additional passages lets a comparably relevant second source
+        # reach the reranker, while a much stronger sibling still ranks ahead.
+        self._discount_sibling_passages(scores, candidate_indices)
 
         # nlargest is O(n log k) vs O(n log n) for a full sort, and matches
         # sorted(..., reverse=True)[:k] exactly (including tie order).
