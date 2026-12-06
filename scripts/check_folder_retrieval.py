@@ -24,7 +24,7 @@ def normalized(text):
     return ' '.join(re.findall(r'\w+', text.casefold()))
 
 
-def run(route):
+def run(route, guards=True):
     from pipeline.retrieval.reranker import Reranker
     from pipeline.retrieval.retrieval_pipeline import RetrievalPipeline
 
@@ -91,7 +91,8 @@ def run(route):
         with (ROOT / 'server/rag/eval/abstention_dataset.csv').open(encoding='utf-8-sig') as handle:
             for negative in csv.DictReader(handle):
                 query = negative['Question']
-                if retrieve(query, [], 'public')['chunks']:
+                chunks = retrieve(query, [], 'public')['chunks']
+                if guards and chunks:
                     raise AssertionError(f'Unexpected evidence for abstention case: {query}')
     return report
 
@@ -100,10 +101,14 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', required=True, type=Path)
     parser.add_argument('--route', choices=('planned', 'legacy'), default='planned')
+    parser.add_argument('--quality-guards', action=argparse.BooleanOptionalAction, default=True,
+                        help='The default Render legacy route also supports soft ranking with guards off.')
     args = parser.parse_args()
-    os.environ.update(RERANKER_MODE='off', AURA_RAG_QUALITY_GUARDS='true',
+    if args.route == 'planned' and not args.quality_guards:
+        parser.error('The offline planned route requires guards to select any context.')
+    os.environ.update(RERANKER_MODE='off', AURA_RAG_QUALITY_GUARDS=str(args.quality_guards).lower(),
                       AURA_MMR_ENABLED='false', AURA_MULTI_QUERY_ENABLED='false', AURA_COMPRESSION_ENABLED='false')
-    rows = run(args.route)
+    rows = run(args.route, args.quality_guards)
     args.output.write_text(json.dumps(rows, indent=2), encoding='utf-8')
     print({key: sum(r[key] for r in rows) for key in ('source', 'passage')}, 'of', len(rows))
     for row in rows:

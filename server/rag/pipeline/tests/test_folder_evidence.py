@@ -59,3 +59,12 @@ def test_field_lookup_keeps_named_owner_and_qualifiers():
     assert fallback_relevance(question, record) > 0
     assert fallback_relevance(question.replace('Verma', 'Patel'), record) == 0
     assert fallback_relevance(question.replace('research areas', 'research grants'), record) == 0
+
+
+def test_default_soft_ranking_prioritizes_evidence_without_filtering(monkeypatch):
+    from pipeline.retrieval.retrieval_pipeline import RetrievalPipeline
+
+    monkeypatch.delenv('AURA_RAG_QUALITY_GUARDS', raising=False)
+    weak = {'id': 'unscored', 'fallback_relevance_score': 0.0}
+    strong = {'id': 'exact', 'fallback_relevance_score': 1.0}
+    assert RetrievalPipeline._drop_irrelevant([weak, strong]) == [strong, weak]

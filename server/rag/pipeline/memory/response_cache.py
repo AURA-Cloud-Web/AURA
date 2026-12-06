@@ -28,10 +28,10 @@ def _cache_version() -> str:
         prompt = hashlib.sha256(effective_prompt.encode()).hexdigest()[:8]
     except Exception:
         prompt = "noprompt"
-    # Invalidate answers written before cache isolation and LangChain retrieval.
+    # Invalidate cached answers selected with the previous retrieval ranking.
     route = "folder-v2" if unified else "legacy"
     quality = "quality-v1" if quality_guards_enabled() else "original"
-    return f"context-free-v6-{route}-{quality}-{corpus}-{prompt}"
+    return f"context-free-v7-{route}-{quality}-{corpus}-{prompt}"
 
 
 class ResponseCache:

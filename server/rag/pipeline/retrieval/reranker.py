@@ -7,7 +7,7 @@ import logging
 import threading
 from pipeline.india_time import now_ist
 from .bm25_retriever import BM25Retriever, heading_rank_factor
-from .relevance import fallback_relevance, quality_guards_enabled
+from .relevance import fallback_relevance
 from typing import Optional
 
 logger = logging.getLogger(__name__)
@@ -850,7 +850,7 @@ class Reranker:
                 "reranked_score"
             ] = final_score
 
-            if quality_guards_enabled() and cross_score is None:
+            if cross_score is None:
                 result['fallback_relevance_score'] = fallback_relevance(fallback_query or query, metadata)
 
             reranked.append(
