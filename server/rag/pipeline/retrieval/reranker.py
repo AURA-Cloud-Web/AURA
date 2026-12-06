@@ -6,6 +6,7 @@ import time
 import logging
 import threading
 from pipeline.india_time import now_ist
+from .bm25_retriever import BM25Retriever, heading_rank_factor
 from .relevance import fallback_relevance, quality_guards_enabled
 from typing import Optional
 
@@ -294,6 +295,7 @@ class Reranker:
         if not results:
             return []
 
+        query_terms = BM25Retriever.distinct_terms(query)
         pairs = []
 
         for result in results:
@@ -818,7 +820,7 @@ class Reranker:
 
             # All components are on comparable [0, 1] scales.
             final_score = (
-                (0.60 * norm_cross)
+                (0.60 * norm_cross * heading_rank_factor(query_terms, metadata))
                 +
                 (0.05 * dense_score)
                 +

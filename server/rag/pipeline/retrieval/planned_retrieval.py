@@ -6,6 +6,7 @@ import threading
 import time
 from pathlib import PurePosixPath
 
+from .bm25_retriever import BM25Retriever, heading_rank_factor
 from .rbac import get_allowed_roles
 from .topic_query import topic_query
 from .relevance import fallback_relevance, quality_guards_enabled, retrieval_fallback
@@ -198,7 +199,11 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None):
                     and (not c.get('retrieval_fallback') or
                          fallback_relevance(item['query'], c.get('metadata', {})) > 0)]
         best = relevant[0]['relevance_score'] if relevant else 0
-        relevant = [c for c in relevant if c['relevance_score'] >= best * 0.08][:cap]
+        relevant = [c for c in relevant if c['relevance_score'] >= best * 0.08]
+        query_terms = BM25Retriever.distinct_terms(item['query'])
+        relevant.sort(key=lambda c: c['relevance_score'] * heading_rank_factor(query_terms, c['metadata']),
+                      reverse=True)
+        relevant = relevant[:cap]
         selected.append(relevant)
         per_question.append({'index': index, 'question': item['query'], 'chunks': len(relevant), 'in_context': False})
     merged = pipeline._merge_question_chunks(selected)

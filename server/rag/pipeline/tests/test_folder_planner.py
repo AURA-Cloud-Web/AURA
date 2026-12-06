@@ -342,3 +342,21 @@ def test_known_public_question_degrades_on_unavailable_planner():
     out = graph._n_plan_turn({"query": "What are the hostel fees?"})
     assert out["folder_plan"]["sub_queries"][0]["query"] == "What are the hostel fees?"
     assert out["query_type"] == "PUBLIC"
+
+
+def test_close_matches_are_ranked_for_each_question_after_relevance_filtering(monkeypatch, pipeline):
+    questions = ["What is Aurora Fellowship?", "What are library hours?"]
+    candidates = [chunk(name) for name in ("Newsletter", "Aurora Fellowship", "Library Hours")]
+    candidates[0]["metadata"]["text"] = "News about Aurora Fellowship and library hours."
+    pipeline.retriever.bm25.retrieve = lambda *args, **kwargs: candidates
+    scores = {"Newsletter": .84, "Aurora Fellowship": .80, "Library Hours": .80}
+    monkeypatch.setattr(pr, "hosted_rerank", lambda q, hits: [
+        {**c, "relevance_score": scores[c["id"]]} for c in hits])
+    monkeypatch.setenv("AURA_MULTI_PER_QUESTION_TOP_K", "1")
+    request = {"sub_queries": [{"query": q, "folders": [], "entities": {}} for q in questions]}
+    result = pr.retrieve_planned(pipeline, request)
+    assert [(c["id"], c["questions"]) for c in result["chunks"]] == [
+        ("Aurora Fellowship", [1]), ("Library Hours", [2])]
+    monkeypatch.setenv("AURA_MIN_RELEVANCE_SCORE", ".82")
+    result = pr.retrieve_planned(pipeline, request)
+    assert [c["id"] for c in result["chunks"]] == ["Newsletter"]
