@@ -289,7 +289,8 @@ class Reranker:
         self,
         query,
         results,
-        plan
+        plan,
+        *, fallback_query=None
     ):
 
         if not results:
@@ -850,7 +851,7 @@ class Reranker:
             ] = final_score
 
             if quality_guards_enabled() and cross_score is None:
-                result['fallback_relevance_score'] = fallback_relevance(query, metadata)
+                result['fallback_relevance_score'] = fallback_relevance(fallback_query or query, metadata)
 
             reranked.append(
                 result

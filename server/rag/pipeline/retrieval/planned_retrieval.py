@@ -42,12 +42,16 @@ def rank_candidates(query, candidates):
             return fallback(), 'reranker_unavailable'
 
 
+def canonical_folder(name):
+    return "student_faculty" if name == "student&faculty" else name
+
+
 def folder_of(metadata):
     path = str(metadata.get('relative_path') or metadata.get('source_file') or '').replace('\\', '/')
     parts = PurePosixPath(path).parts
     if 'data' in parts:
         parts = parts[parts.index('data') + 1:]
-    return parts[0] if parts else ''
+    return canonical_folder(parts[0]) if parts else ''
 
 
 def candidate_records(candidates):
@@ -68,6 +72,7 @@ def fuse(pools, folders, boost=1.35):
             seen.add(key)
             item = merged.setdefault(key, {**candidate, 'multi_query_score': 0.0})
             item['multi_query_score'] += 1 / (60 + rank)
+    folders = {canonical_folder(folder) for folder in folders}
     for item in merged.values():
         if folder_of(item.get('metadata', {})) in folders:
             item['multi_query_score'] *= boost
@@ -195,10 +200,18 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None):
     ranked, degraded_reason = rank_candidates('\n'.join(q['query'] for q in questions), dedup)
     selected, per_question = [], []
     for index, item in enumerate(questions, 1):
-        relevant = [c for c in ranked if index in c['questions'] and c['relevance_score'] >= floor
-                    and (not c.get('retrieval_fallback') or
-                         fallback_relevance(item['query'], c.get('metadata', {})) > 0)]
-        best = relevant[0]['relevance_score'] if relevant else 0
+        relevant = []
+        for candidate in ranked:
+            if index not in candidate['questions']:
+                continue
+            if candidate.get('retrieval_fallback'):
+                score = fallback_relevance(item['query'], candidate.get('metadata', {}))
+                if score <= 0:
+                    continue
+                candidate = {**candidate, 'relevance_score': score}
+            if candidate['relevance_score'] >= floor:
+                relevant.append(candidate)
+        best = max((c['relevance_score'] for c in relevant), default=0)
         relevant = [c for c in relevant if c['relevance_score'] >= best * 0.08]
         query_terms = BM25Retriever.distinct_terms(item['query'])
         relevant.sort(key=lambda c: c['relevance_score'] * heading_rank_factor(query_terms, c['metadata']),
