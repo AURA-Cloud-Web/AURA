@@ -1716,12 +1716,14 @@ class RetrievalPipeline:
         }}
 
     def _course_overviews(self, question, allowed_roles, academic_scope, academic_year=None, limit=8):
-        codes = set(re.findall(r"\b([A-Z]{2,5})[ -]?(\d{3})\b", question.upper()))
+        from .course_codes import referenced_codes
+
+        codes = referenced_codes(question)
         lexical = getattr(getattr(self, "retriever", None), "bm25", None)
         if lexical is None or len(codes) != 1:
             return []
         course_filter = {
-            "course_code": "".join(next(iter(codes))),
+            "course_code": codes.pop(),
             "applicability_scope": "course",
             "h2": "Course Overview",
             "authorization": {"$in": allowed_roles},
