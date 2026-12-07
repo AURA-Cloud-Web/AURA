@@ -65,3 +65,10 @@ def test_compact_index_refresh_preserves_ranking_and_filters(indexes):
     assert result[0]["id"] == "new"
     assert len(compact.chunks) == 5
     assert compact._chunk_texts_lower[-1] == "noveluniquepolicy"
+
+
+def test_inflected_query_finds_singular_heading_without_crossing_role_filter(indexes):
+    _, compact, _ = indexes
+    hits = compact.retrieve("officers", top_k=1, metadata_filter={"authorization": {"$in": ["public"]}})
+    assert hits[0]["id"] == "a" and hits[0]["score"] > 0
+    assert compact.retrieve("CS302", top_k=1)[0]["score"] == 0

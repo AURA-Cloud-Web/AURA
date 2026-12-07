@@ -2,13 +2,11 @@
 import os
 import re
 import unicodedata
-from functools import lru_cache
-
-from snowballstemmer import EnglishStemmer
 
 from .abbreviations import definitions, requested_abbreviation
 from .course_codes import declared_codes, normalize_codes, referenced_codes
 from .topic_query import normalize_lookup_phrasing
+from .word_forms import word_root
 
 _STOPWORDS = frozenset("""a an the is are was were be been being do does did at by
 for from in of on to with and or as it its this that these those my me i we our
@@ -29,23 +27,12 @@ _DOTTED = re.compile(r"\b(?:[a-z]{1,2}\.)+[a-z]\b\.?", re.I | re.ASCII)
 _IDENTIFIER = re.compile(r"\b([a-z]{1,5})[-‐‑–](\d{3,})\b", re.I | re.ASCII)
 
 
-_IRREGULAR = {"alumna": "alumni", "alumnus": "alumni", "alumnae": "alumni", "kept": "keep", "per": "each"}
-
-
-@lru_cache(maxsize=8192)
-def _word_root(word):
-    # Snowball's stemmer is mutable. A cache miss owns its stemmer, so
-    # simultaneous requests cannot corrupt one another's tokens.
-    word = _IRREGULAR.get(word, word)
-    return EnglishStemmer().stemWord(word) if word.isalpha() and len(word) > 3 else word
-
-
 def _terms(text: str) -> set[str]:
     text = unicodedata.normalize("NFKC", text).casefold()
     text = re.sub(r"['’]s\b", "", text)
     text = _DOTTED.sub(lambda match: match[0].replace(".", ""), text)
     text = _IDENTIFIER.sub(r"\1\2", text)
-    return {_word_root(word) for word in re.findall(r"[^\W_]+", text) if word not in _STOPWORDS}
+    return {word_root(word) for word in re.findall(r"[^\W_]+", text) if word not in _STOPWORDS}
 
 
 # A query can use a reporting verb or a document descriptor that the source
@@ -118,8 +105,8 @@ def fallback_relevance(query: str, metadata: dict) -> float:
     if len(path) > 2 and path[0] == "data":
         evidence.update(_terms(path[1]))
     for word, pattern in _EQUIVALENTS:
-        if _word_root(word) in anchors - evidence and re.search(pattern, visible, re.I):
-            evidence.add(_word_root(word))
+        if word_root(word) in anchors - evidence and re.search(pattern, visible, re.I):
+            evidence.add(word_root(word))
     if re.search(r"\bhow long\b", query, re.I) and not re.search(
         r"\b(?:seconds?|minutes?|hours?|days?|weeks?|months?|semesters?|years?|permanent(?:ly)?|indefinite(?:ly)?)\b", body, re.I
     ):
@@ -128,7 +115,7 @@ def fallback_relevance(query: str, metadata: dict) -> float:
         # In a quantity question "are offered" is a question frame. Keep
         # "offered" substantive for questions that ask about availability.
         if re.search(r"\b(?:are|is|were|was) offered\b", query, re.I):
-            anchors.discard(_word_root("offered"))
+            anchors.discard(word_root("offered"))
     if re.search(r"\b(?:how (?:many|much)|quantity)\b", query, re.I):
         if not _NUMBER.search(body):
             return 0.0
