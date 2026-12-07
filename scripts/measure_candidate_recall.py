@@ -1,4 +1,5 @@
 """Measure first-stage lexical recall by question set and cutoff on the local bundle."""
+import argparse
 import csv
 import json
 from collections import Counter, defaultdict
@@ -11,8 +12,9 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.extend([str(ROOT / 'server'), str(ROOT / 'server/rag')])
 
 from pipeline.retrieval.artifacts import artifact_dir, require_bundle
-from pipeline.retrieval.bm25_retriever import BM25Retriever
+from pipeline.retrieval.bm25_retriever import BM25Retriever, heading_rank_factor
 from pipeline.retrieval.rbac import get_allowed_roles
+from pipeline.retrieval.relevance import fallback_relevance
 
 
 def normalized(text):
@@ -30,7 +32,11 @@ def csv_rows(path):
 
 
 def main():
-    require_bundle()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--export-pools', type=Path, help='Write role-filtered top-30 IDs and judgments for offline model evaluation')
+    args = parser.parse_args()
+    manifest = require_bundle()
+    pools = []
     index = BM25Retriever(artifact_dir() / 'metadata.json')
     data = ROOT / 'server/rag/eval'
     paths, urls = defaultdict(list), defaultdict(list)
@@ -47,11 +53,20 @@ def main():
         roles = get_allowed_roles(role)
         fact = normalized(answer)
         targets = {key for key, labels, text in records if set(roles).intersection(labels) and fact and fact in text}
-        if not targets:
+        if not targets and group not in ('unsupported', 'absent_subject'):
             return False
         hits = index.retrieve(question, top_k=50, metadata_filter={'authorization': {'$in': roles}})
         rank = next((i for i, hit in enumerate(hits, 1) if hit['id'] in targets), 51)
-        ranks[group].append(rank)
+        if args.export_pools:
+            terms = index.distinct_terms(question)
+            pools.append({
+                'question': question, 'group': group, 'roles': roles, 'targets': sorted(targets),
+                'pool': [hit['id'] for hit in hits[:30]],
+                'guarded_scores': [fallback_relevance(question, hit['metadata']) *
+                                   heading_rank_factor(terms, hit['metadata']) for hit in hits[:30]],
+            })
+        if targets:
+            ranks[group].append(rank)
         return True
 
     for case in csv_rows(data / 'folder_questions.csv'):
@@ -71,6 +86,16 @@ def main():
         if measure('additional', question, answer, 'public', urls[source_key(case['Expected Source'] or '')]):
             counts[category] += 1
             seen.add(question)
+    if args.export_pools:
+        for case in csv_rows(data / 'abstention_dataset.csv'):
+            measure('unsupported', case['Question'], '', 'public', [])
+        for case in csv_rows(data / 'absent_subject_questions.csv'):
+            marker = normalized(case['absent_subject'])
+            if any(marker in text for records in paths.values() for _, _, text in records):
+                raise ValueError(f"Negative-control subject now occurs in corpus: {marker}")
+            measure('absent_subject', case['question'], '', 'public', [])
+        args.export_pools.write_text(json.dumps({'metadata_sha256': manifest['sha256']['metadata.json'],
+                                               'cases': pools}), encoding='utf-8')
     for group, results in ranks.items():
         print(group, len(results), {k: sum(r <= k for r in results) for k in (1, 4, 10, 30, 50)})
 

@@ -79,11 +79,11 @@ def fuse(pools, folders, boost=1.35):
     return sorted(merged.values(), key=lambda c: c['multi_query_score'], reverse=True)
 
 
-def cap_candidates(fused, topical):
+def cap_candidates(fused, topical, limit=30):
     # Keep the bounded topic view intact; taking only its first few hits can
     # drop short sections before reranking (observed at topic rank six).
-    topic_ids = {c['id'] for c in topical[:10]}
-    regular = [c['id'] for c in fused if c['id'] not in topic_ids][:30 - len(topic_ids)]
+    topic_ids = {c['id'] for c in topical[:min(10, limit)]}
+    regular = [c['id'] for c in fused if c['id'] not in topic_ids][:limit - len(topic_ids)]
     kept = topic_ids | set(regular)
     return [c for c in fused if c['id'] in kept]
 
@@ -130,6 +130,7 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None):
     questions = plan['sub_queries']
     roles = get_allowed_roles(user_role)
     floor = float(os.getenv('AURA_MIN_RELEVANCE_SCORE', '0.02'))
+    pool_size = min(100, max(1, int(os.getenv('AURA_CANDIDATE_TOP_K', '30'))))
     cap = max(1, int(os.getenv('AURA_MULTI_PER_QUESTION_TOP_K', '4')))
     boost = max(1.0, float(os.getenv('AURA_FOLDER_RRF_BOOST', '1.35')))
 
@@ -137,7 +138,7 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None):
         metadata_filter = pipeline._combine_filters(
             {"authorization": {"$in": roles}}, pipeline._academic_scope_filter(academic_scope))
         lexical = pipeline.retriever.bm25.retrieve(
-            item['query'], top_k=30, metadata_filter=metadata_filter, allowed_roles=roles)
+            item['query'], top_k=pool_size, metadata_filter=metadata_filter, allowed_roles=roles)
         topic = topic_query(item['query'])
         topical = ([c for c in pipeline.retriever.bm25.retrieve(
             topic, top_k=10, metadata_filter=metadata_filter, allowed_roles=roles)
@@ -169,7 +170,7 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None):
         ids = {c['id'] for c in eligible if permitted(c)}
         pools = [[c for c in pool if c['id'] in ids] for pool in (lexical, dense, entities, topical)]
         fused = fuse(pools, item['folders'], boost)
-        fused = cap_candidates(fused, pools[-1])
+        fused = cap_candidates(fused, pools[-1], pool_size)
         stages = {name: candidate_records(pool) for name, pool in zip(('lexical', 'dense', 'entity', 'topic'), pools)}
         return fused, {**stages, 'fused': candidate_records(fused)}
 
