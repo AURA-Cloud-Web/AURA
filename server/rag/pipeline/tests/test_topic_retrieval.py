@@ -156,3 +156,9 @@ def test_legacy_guest_context_leads_with_the_requested_vision(tmp_path, monkeypa
     assert university_context["sources"][0]["start_line"] == 19
     assert "knowledge-led society" in university_context["context"].split("</doc>")[0]
     assert [source["path"] for source in sports_context["sources"]] == [sports["relative_path"]]
+
+
+def test_small_candidate_budget_counts_reserved_topic_hits():
+    fused = [{'id': str(i)} for i in range(12)]
+    assert pr.cap_candidates(fused, fused[4:], limit=3) == fused[4:7]
+    assert pr.cap_candidates(fused, fused[10:], limit=3) == [fused[0], *fused[10:]]

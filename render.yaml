@@ -44,6 +44,14 @@ services:
       # Enable only after retrieval quality and the approved baseline pass.
       - key: AURA_UNIFIED_PLANNER
         value: "false"
+      - key: AURA_CANDIDATE_TOP_K
+        value: "30"
+      - key: AURA_MULTI_PER_QUESTION_TOP_K
+        value: "4"
+      - key: AURA_MIN_RELEVANCE_SCORE
+        value: "0.02"
+      - key: AURA_ANSWER_TOP_P
+        value: "0.9"
       - key: AURA_MULTI_QUERY_ENABLED
         value: "false"
       - key: AURA_MMR_ENABLED
