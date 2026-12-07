@@ -10,6 +10,7 @@ from collections import defaultdict
 import numpy as np
 from rank_bm25 import BM25Okapi
 
+from .abbreviations import definitions, requested_abbreviation
 from .course_codes import declared_codes, normalize_codes
 
 logger = logging.getLogger(__name__)
@@ -55,11 +56,14 @@ class BM25Retriever:
             chunks = json.load(f)
 
         known_codes = {code for chunk in chunks for code in declared_codes(chunk)}
+        definition_postings = defaultdict(list)
         chunk_texts_lower = []
         heading_postings = defaultdict(lambda: array("I"))
 
         def tokenized_chunks():
             for index, chunk in enumerate(chunks):
+                for abbreviation in set(definitions(chunk.get("text") or "")):
+                    definition_postings[abbreviation].append(index)
                 headings = " ".join(str(chunk.get(field) or "") for field in HEADING_FIELDS)
                 for term in self.distinct_terms(normalize_codes(headings, known_codes)):
                     heading_postings[term].append(index)
@@ -84,6 +88,7 @@ class BM25Retriever:
         self.bm25 = BM25Okapi(
             corpus
         )
+        self._definition_postings = dict(definition_postings)
         self._heading_postings = dict(heading_postings)
         self._known_codes = known_codes
         try:
@@ -517,6 +522,10 @@ class BM25Retriever:
                 if indices is not None:
                     heading_mass[np.frombuffer(indices, dtype=np.uintc)] += weight
             scores += heading_mass * (heading_mass / total_weight)
+
+        abbreviation = requested_abbreviation(query)
+        if abbreviation in self._definition_postings:
+            scores[self._definition_postings[abbreviation]] += float(scores.max()) + 1.0
 
         # Keep each source's best passage at full strength. A modest discount
         # on its additional passages lets a comparably relevant second source

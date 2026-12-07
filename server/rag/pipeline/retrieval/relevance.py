@@ -6,6 +6,7 @@ from functools import lru_cache
 
 from snowballstemmer import EnglishStemmer
 
+from .abbreviations import definitions, requested_abbreviation
 from .course_codes import declared_codes, normalize_codes, referenced_codes
 from .topic_query import normalize_lookup_phrasing
 
@@ -75,6 +76,9 @@ def fallback_relevance(query: str, metadata: dict) -> float:
     # Fusion ranks, BM25 scores and boosted retrieval order are not calibrated
     # probabilities. Require every substantive query term in the evidence;
     # two terms prevent generic one-word matches from opening the gate.
+    abbreviation = requested_abbreviation(query)
+    if abbreviation and abbreviation in definitions(metadata.get("text") or ""):
+        return 1.0
     codes = declared_codes(metadata)
     # Keep a spaced department prefix attached to its number in the fallback;
     # otherwise "IT 402" loses "it" as a stop word and matches any "402".
