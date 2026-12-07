@@ -13,3 +13,10 @@ def test_both_definition_orders_and_unrelated_parentheses():
 def test_qualified_queries_keep_their_scope():
     assert requested_abbreviation('What does ABC stand for in the transport policy?') is None
     assert requested_abbreviation('What time does ABC open?') is None
+
+
+
+def test_definition_in_prose_preserves_existing_lexical_match():
+    assert fallback_relevance('What is the full form of RL?', {
+        'text': 'The full form of RL is Radio Lab.'
+    }) == 1
