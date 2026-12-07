@@ -1,6 +1,6 @@
 "use client"
 
-import { type FormEvent, type KeyboardEvent, useEffect, useState } from "react"
+import { type FormEvent, type KeyboardEvent, useEffect, useRef, useState } from "react"
 import TextareaAutosize from "react-textarea-autosize"
 import { ArrowUp, Mic, Square, Loader2 } from "lucide-react"
 import { cn } from "@/lib/utils"
@@ -50,6 +50,7 @@ export function Composer({
   campusPulseEnabled = false,
   variant = "docked",
 }: ComposerProps) {
+  const inputRef = useRef<HTMLTextAreaElement>(null)
   const [showMic, setShowMic] = useState(false)
   const { data: session, status } = useSession()
 
@@ -109,6 +110,20 @@ export function Composer({
         onSubmit={handleSubmit}
         className="mx-auto w-full max-w-3xl 2xl:max-w-5xl px-4 pb-3 md:pb-4"
       >
+        {campusPulseEnabled && role === "student" && showInput && !inputText && !loading && !isRecording && (
+          <div className="mb-2 flex flex-wrap gap-2">
+            {[
+              ["Review a course", "Post a course review for "],
+              ["Review a course by professor", "Post a course review for Professor "],
+            ].map(([label, prompt]) => (
+              <button type="button" key={label}
+                className="rounded-full border border-theme-gray-light px-3 py-1 text-sm text-neutral-300 hover:text-white"
+                onClick={() => { setInputText(prompt); inputRef.current?.focus() }}>
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
         {quotaExhausted ? (
           <div className="flex flex-col items-center justify-center rounded-[26px] border border-theme-gray-light bg-theme-gray/80 px-4 py-7 text-center shadow-[0_18px_50px_-24px_rgba(0,0,0,0.9)] backdrop-blur-xl">
             <p className="mb-3.5 text-sm text-neutral-400">
@@ -155,6 +170,7 @@ export function Composer({
               )}
             >
             <TextareaAutosize
+              ref={inputRef}
               value={inputText}
               onChange={(e) => setInputText(e.target.value.slice(0, MAX_CHARS))}
               onKeyDown={handleKeyDown}
