@@ -11,6 +11,7 @@ import numpy as np
 from rank_bm25 import BM25Okapi
 
 from .abbreviations import definitions, requested_abbreviation
+from .word_forms import word_root
 from .course_codes import declared_codes, normalize_codes
 
 logger = logging.getLogger(__name__)
@@ -88,6 +89,14 @@ class BM25Retriever:
         self.bm25 = BM25Okapi(
             corpus
         )
+        variants = defaultdict(list)
+        for token in self.bm25.idf:
+            if token.isalpha() and len(token) > 3:
+                variants[word_root(token)].append(token)
+        self._word_variants = {
+            root: sorted(words, key=lambda word: (len(word), word))
+            for root, words in variants.items()
+        }
         self._definition_postings = dict(definition_postings)
         self._heading_postings = dict(heading_postings)
         self._known_codes = known_codes
@@ -484,6 +493,16 @@ class BM25Retriever:
                 query_tokens
             )
         )
+
+        # Keep exact words at full strength. Share a bounded secondary score
+        # across their inflections so a larger word family has no extra weight.
+        for token in dict.fromkeys(query_tokens):
+            if not token.isalpha() or len(token) <= 3:
+                continue
+            forms = [word for word in self._word_variants.get(word_root(token), ())
+                     if word != token][:3]
+            if forms:
+                scores += (0.4 / len(forms)) * self.bm25.get_scores(forms)
 
         # Fix BM-PHRASE: nudge ranking toward chunks that contain the
         # query's words together as an adjacent phrase (e.g. "sports
