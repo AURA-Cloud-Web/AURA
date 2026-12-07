@@ -257,6 +257,22 @@ describe("faculty chat presentation", () => {
 })
 
 describe("Campus Pulse contribution quota", () => {
+  it("shows course and instructor entry points for enabled students and lets them edit before sending", () => {
+    mockSession("student")
+    const props = {
+      inputText: "", setInputText: vi.fn(), loading: false, isRecording: false,
+      isTranscribing: false, onSend: vi.fn(), onMicClick: vi.fn(),
+    }
+    const { rerender } = render(<Composer {...props} />)
+    expect(screen.queryByRole("button", { name: "Review a course" })).toBeNull()
+    rerender(<Composer {...props} campusPulseEnabled />)
+    fireEvent.click(screen.getByRole("button", { name: "Review a course" }))
+    expect(props.setInputText).toHaveBeenCalledWith("Post a course review for ")
+    fireEvent.click(screen.getByRole("button", { name: "Review a course by professor" }))
+    expect(props.setInputText).toHaveBeenCalledWith("Post a course review for Professor ")
+    expect(props.onSend).not.toHaveBeenCalled()
+  })
+
   it("lets a signed-in student submit feedback at zero free questions when Pulse is enabled", () => {
     mockSession("student")
     const onSend = vi.fn()

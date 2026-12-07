@@ -59,9 +59,9 @@ See [rag/README.md](rag/README.md) for RAG-specific notes. Database schema overv
 
 ## Campus Pulse
 
-Campus Pulse is an opt-in chat feature for course reviews, dining feedback, hostel reports and campus tips. Students can draft feedback and reply with `confirm` or `discard` in the same thread within five minutes. Guests see counts and averages. Signed-in students can also read moderated review excerpts. Official documents and peer feedback have separate citations.
+Campus Pulse is enabled in the Render image. It is a chat feature for course reviews, dining feedback, hostel reports and campus tips. Students can draft feedback and reply with `confirm` or `discard` in the same thread within five minutes. Guests see counts and averages. Signed-in students can also read moderated review excerpts. Official documents and peer feedback have separate citations.
 
-From the repository root, use the existing migration account for migrations and the application connection for the seed. Re-running the seed refreshes entity aliases from the corpus.
+The Render image migrates and seeds the catalogue at startup. In other deployments, from the repository root, use the existing migration account for migrations and the application connection for the seed. Re-running the seed refreshes entity aliases from the corpus.
 
 ```bash
 python server/db/migrate.py
