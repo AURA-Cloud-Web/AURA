@@ -399,7 +399,13 @@ def sync_timetable(
 
     # Load existing event map and per-slot target calendars
     existing = get_synced_event_map(erp_id)
-    existing_calendars = get_synced_event_calendars(erp_id)
+    try:
+        try:
+            existing_calendars = get_synced_event_calendars(erp_id) if existing else {}
+        except Exception:
+            existing_calendars = {} if existing else {}
+    except Exception:
+        existing_calendars = {}
 
     # Apply scope filter
     filtered_slots = _filter_slots(timetable_slots, scope, subject_code, tz=tz)
