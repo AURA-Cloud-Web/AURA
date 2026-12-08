@@ -71,4 +71,4 @@ def test_inflected_query_finds_singular_heading_without_crossing_role_filter(ind
     _, compact, _ = indexes
     hits = compact.retrieve("officers", top_k=1, metadata_filter={"authorization": {"$in": ["public"]}})
     assert hits[0]["id"] == "a" and hits[0]["score"] > 0
-    assert compact.retrieve("CS302", top_k=1)[0]["score"] == 0
+    assert compact.retrieve("CS302", top_k=1) == []

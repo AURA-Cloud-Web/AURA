@@ -14,6 +14,9 @@ export async function GET(
   }
 
   const { id } = await params
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
+    return NextResponse.json({ error: "Invalid query ID format" }, { status: 400 })
+  }
 
   const internalToken = await signInternalJwt({
     role: "admin",
@@ -23,7 +26,7 @@ export async function GET(
   })
 
   try {
-    const res = await fetch(backendUrl(`/admin/queries/${id}`), {
+    const res = await fetch(backendUrl(`/admin/queries/${encodeURIComponent(id)}`), {
       headers: {
         Authorization: `Bearer ${internalToken}`,
       },

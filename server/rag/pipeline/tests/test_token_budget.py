@@ -98,7 +98,7 @@ def test_from_env_falls_back_to_hosted_provider_window(monkeypatch):
     # Hosted Gemini/Groq models have >=128K; the old 4096 vLLM figure would clamp
     # retrieved context to ~1.6k tokens.
     assert b.config.max_model_len == 32768
-    assert b.config.max_retrieved_context_tokens == 3000
+    assert b.config.max_retrieved_context_tokens == 4600
 
 
 def test_remote_tokenize_is_off_by_default(monkeypatch):

@@ -41,7 +41,7 @@ BRANCH_PROGRAM_NAMES = {
 # 20 BM25 + up to 24 entity chunks ≈ 60-90 pairs) dominates retrieval latency
 # — especially on the CPU fallback path — while stage 2 only ever consumes
 # the top ~18. See _trim_stage1_pool for how entity-matched chunks are kept.
-STAGE1_RERANK_POOL_CAP = max(1, int(os.getenv("STAGE1_RERANK_POOL_CAP", "30")))
+STAGE1_RERANK_POOL_CAP = max(1, int(os.getenv("AURA_CANDIDATE_TOP_K", os.getenv("STAGE1_RERANK_POOL_CAP", "30"))))
 
 # Minimum cross-encoder relevance (sigmoid of the bge-reranker logit) for a
 # chunk to reach the answer model. When nothing clears it, AURA says it could
@@ -1014,7 +1014,6 @@ class RetrievalPipeline:
         """
         search = self._search_context(
             query, history, user_role, academic_scope, identity, title_hint, standalone,
-            public_programme_search=user_role in {"guest", "public"} and academic_scope is None,
         )
         if search.get("final") is not None:
             return search["final"]
@@ -1029,8 +1028,6 @@ class RetrievalPipeline:
         identity=None,
         title_hint: str = None,
         standalone: bool = False,
-        *,
-        public_programme_search: bool = False,
     ):
         """Plan, retrieve and rerank for one question.
 
@@ -1039,6 +1036,7 @@ class RetrievalPipeline:
         chunks for _select_final_chunks / _assemble_context.
         """
         allowed_roles = get_allowed_roles(user_role)
+        public_programme_search = "public" in allowed_roles
         original_query = query
 
         query_lower = query.lower()
@@ -1122,7 +1120,7 @@ class RetrievalPipeline:
             original_query, standalone_query, query,
         )
 
-        future_plan = self.executor.submit(self.planner.plan, query, academic_scope)
+        future_plan = self.executor.submit(self.planner.plan, query, academic_scope, identity)
 
         # Scope-derived programme names are soft retrieval signals. Keeping them
         # separate from planner entities lets the entity path use them without
@@ -1615,7 +1613,7 @@ class RetrievalPipeline:
         primary = None
         curriculum_primary = None
         if (
-            user_role in {"guest", "public"}
+            "public" in allowed_roles
             and not title_hint
             and not requires_complete_list
             and len(decomposed_queries or []) <= 1
@@ -1647,18 +1645,20 @@ class RetrievalPipeline:
         # STAGE1_RERANK_POOL_CAP / _trim_stage1_pool.
         results = self._trim_stage1_pool(results)
 
-        # One cross-encoder pass over the matched (unexpanded) chunks, scored
-        # against the clean standalone question plus alias hints — never the
-        # retrieval string with appended section names and expanded terms.
-        # Neighbouring chunks are attached only after ranking, so the chunk
-        # that matched is the one that gets scored and kept.
-        rerank_query = get_institution_resolver().resolve(standalone_query)
-        reranked = self.reranker.rerank(
-            query=rerank_query,
-            fallback_query=standalone_query,
-            results=results,
-            plan=plan,
-        )
+        # If decomposed sub-queries were already reranked per leg, keep their
+        # per-leg scores instead of re-reranking against a joined query (which
+        # can evict one leg of a comparison via the relative cutoff).
+        reranked = [r for r in results if decomposed_queries and r.get("reranked_score") is not None]
+        pending = [r for r in results if not decomposed_queries or r.get("reranked_score") is None]
+        if pending:
+            reranked.extend(self.reranker.rerank(
+                query=get_institution_resolver().resolve(standalone_query),
+                fallback_query=standalone_query,
+                results=pending,
+                plan=plan,
+            ))
+        if decomposed_queries:
+            reranked.sort(key=lambda c: c.get("reranked_score") or 0.0, reverse=True)
         relevant = self._drop_irrelevant(reranked, requires_complete_list=requires_complete_list)
         if primary:
             relevant.sort(key=lambda item: item["id"] != primary["id"])
@@ -1828,6 +1828,14 @@ class RetrievalPipeline:
             self._academic_scope_filter(academic_scope),
         )
         hits = lexical.retrieve(question, top_k=8, metadata_filter=filters, allowed_roles=allowed_roles)
+        if not hits and heading != "Milestones":
+            # Exact public sections can be identified even when the heading's BM25 IDF is zero.
+            hits = [
+                {"id": chunk["chunk_id"], "metadata": chunk, "score": 1.0}
+                for chunk in getattr(lexical, "chunks", ())
+                if "public" in (chunk.get("authorization") or ())
+                and lexical._matches_filter(chunk, filters)
+            ]
         if heading == "Milestones":
             terms = set(re.findall(r"[a-z]+", topic or question.lower()))
             terms -= BM25Retriever.STOPWORDS | {
@@ -2258,7 +2266,7 @@ class RetrievalPipeline:
             relevant.sort(key=lambda c: c.get('fallback_relevance_score', 0.0), reverse=True)
         return relevant
 
-    def _expand_adjacent_chunks(self, candidates, window=1):
+    def _expand_adjacent_chunks(self, candidates, window=1, *, expand_ids=None, neighbor_is_eligible=None):
         """
         Attach neighbouring chunks (window before and after) to each final
         candidate so an answer that spans a chunk boundary stays intact.
@@ -2280,7 +2288,7 @@ class RetrievalPipeline:
             metadata = cand.get("metadata", {})
             doc_id = metadata.get("document_id")
             chunk_idx = metadata.get("chunk_index")
-            if not doc_id or chunk_idx is None:
+            if not doc_id or chunk_idx is None or (expand_ids is not None and cand["id"] not in expand_ids):
                 expanded_candidates.append(cand)
                 continue
 
@@ -2291,13 +2299,13 @@ class RetrievalPipeline:
             for offset in range(window, 0, -1):
                 key = (doc_id, chunk_idx - offset)
                 prev_chunk = self.chunk_by_coordinate.get(key)
-                if prev_chunk and key not in selected:
+                if prev_chunk and key not in selected and (neighbor_is_eligible is None or neighbor_is_eligible(prev_chunk)):
                     before.append(prev_chunk.get("text", ""))
                     source_ranges.append(prev_chunk)
             for offset in range(1, window + 1):
                 key = (doc_id, chunk_idx + offset)
                 next_chunk = self.chunk_by_coordinate.get(key)
-                if next_chunk and key not in selected:
+                if next_chunk and key not in selected and (neighbor_is_eligible is None or neighbor_is_eligible(next_chunk)):
                     after.append(next_chunk.get("text", ""))
                     source_ranges.append(next_chunk)
 
@@ -2330,8 +2338,7 @@ class RetrievalPipeline:
                                  *, public_programme_search=False):
         """
         Runs dual-path retrieval: Entity Path (BM25 + Semantic fused via RRF) and
-        Semantic Path (Top 50 cosine similarity). Norms both pools using Min-Max and
-        combines them with an equal 50/50 weighted sum.
+        Semantic Path (Top 50 cosine similarity), then combines them by rank.
         """
         # Issue 2 fix: "latest"/"this semester"/... becomes a hard document_year
         # filter applied to both paths below, not just a reranker-side boost.
@@ -2442,7 +2449,8 @@ class RetrievalPipeline:
                 metadata_filter=lexical_filter,
                 allowed_roles=allowed_roles,
             )
-            for rank, res in enumerate(lexical_results, start=1):
+            lexical_hits = (res for res in lexical_results if (res.get("score") or 0) > 0)
+            for rank, res in enumerate(lexical_hits, start=1):
                 chunk_id = res["id"]
                 if chunk_id not in entity_pool:
                     entity_pool[chunk_id] = {
@@ -2456,15 +2464,6 @@ class RetrievalPipeline:
             chunk_item = dict(info["chunk"])
             chunk_item["entity_score"] = info["rrf_score"]
             entity_list.append(chunk_item)
-
-        # Min-Max normalize entity path scores
-        if entity_list:
-            scores = [c["entity_score"] for c in entity_list]
-            min_val = min(scores)
-            max_val = max(scores)
-            val_range = max_val - min_val
-            for c in entity_list:
-                c["normalized_score"] = (c["entity_score"] - min_val) / val_range if val_range > 0 else 1.0
 
         # 2. Semantic Path: Top-50 vector search (using the Pinecone index query directly)
         semantic_list = []
@@ -2537,60 +2536,43 @@ class RetrievalPipeline:
                 from pipeline.query_diagnostics import record_degraded
                 record_degraded('retrieval.dense_unavailable')
 
-        # Min-Max normalize semantic path scores
-        if semantic_list:
-            scores = [c["semantic_score"] for c in semantic_list]
-            min_val = min(scores)
-            max_val = max(scores)
-            val_range = max_val - min_val
-            for c in semantic_list:
-                c["normalized_score"] = (c["semantic_score"] - min_val) / val_range if val_range > 0 else 1.0
-
         logger.debug(
             "fusion inputs dense=%d lexical=%d", len(semantic_list), len(entity_list)
         )
 
-        # 3. Global 50/50 Fusion
-        # Fix RP2 (cont.): cosine_score is tracked through the fused pool
-        # so it survives into the final_candidates list for the router.
+        # 3. Reciprocal Rank Fusion (replaces Min-Max 50/50 which inflated single
+        # weak lexical or dense hits to normalized_score=1.0).
+        entity_ranked = sorted(entity_list, key=lambda c: c.get("entity_score", 0.0), reverse=True)
+        semantic_ranked = sorted(semantic_list, key=lambda c: c.get("semantic_score", 0.0), reverse=True)
+        rrf_k = 60.0
         fused_pool = {}
-        for c in entity_list:
+        for rank, c in enumerate(entity_ranked, start=1):
             chunk_id = c["id"]
             fused_pool[chunk_id] = {
                 "id": chunk_id,
                 "metadata": c["metadata"],
                 "score": c.get("score", 0.0),
                 "cosine_score": c.get("cosine_score", 0.0),
-                "entity_norm": c["normalized_score"],
-                "semantic_norm": 0.0
+                "fusion_score": 1.0 / (rrf_k + rank),
             }
-        for c in semantic_list:
+        for rank, c in enumerate(semantic_ranked, start=1):
             chunk_id = c["id"]
+            rrf_add = 1.0 / (rrf_k + rank)
             if chunk_id not in fused_pool:
                 fused_pool[chunk_id] = {
                     "id": chunk_id,
                     "metadata": c["metadata"],
                     "score": c.get("score", 0.0),
                     "cosine_score": c.get("cosine_score", 0.0),
-                    "entity_norm": 0.0,
-                    "semantic_norm": c["normalized_score"]
+                    "fusion_score": rrf_add,
                 }
             else:
-                fused_pool[chunk_id]["semantic_norm"] = c["normalized_score"]
-                # Prefer the semantic path's cosine_score (it's the raw Pinecone value)
+                fused_pool[chunk_id]["fusion_score"] += rrf_add
                 fused_pool[chunk_id]["cosine_score"] = c.get("cosine_score", 0.0)
 
-        final_candidates = []
-        for chunk_id, info in fused_pool.items():
-            final_score = 0.5 * info["entity_norm"] + 0.5 * info["semantic_norm"]
-            cand = {
-                "id": chunk_id,
-                "metadata": info["metadata"],
-                "score": info["score"],
-                "cosine_score": info.get("cosine_score", 0.0),
-                "fusion_score": final_score
-            }
-            final_candidates.append(cand)
+        final_candidates = list(fused_pool.values())
+        for candidate in final_candidates:
+            candidate["rrf_score"] = candidate["fusion_score"]
 
         # Sort candidates by final fusion score descending
         final_candidates.sort(key=lambda x: x["fusion_score"], reverse=True)

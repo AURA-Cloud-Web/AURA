@@ -193,7 +193,7 @@ class TokenBudget:
             # 1600 left the model 2-3 truncated documents, a direct cause of
             # guessed answers. 3000 fits an 8192 window beside the ~1k-token
             # system prompt; smaller windows are clamped below.
-            max_retrieved_context_tokens=_env_int("AURA_MAX_CONTEXT_TOKENS", 3000),
+            max_retrieved_context_tokens=_env_int("AURA_MAX_CONTEXT_TOKENS", 4600),
             safety_margin_tokens=_env_int("AURA_TOKEN_SAFETY_MARGIN", 64),
             # Off by default: /tokenize is a vLLM-only endpoint that Gemini and Groq do
             # not expose, so the local estimate is used. Legacy opt-in only.

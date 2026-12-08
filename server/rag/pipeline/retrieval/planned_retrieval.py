@@ -4,10 +4,10 @@ import math
 import os
 import threading
 import time
-from pathlib import PurePosixPath
 
 from .bm25_retriever import BM25Retriever, heading_rank_factor
 from .rbac import get_allowed_roles
+from .reranker import canonical_folder, folder_of, rerank_document_text, reranker_mode
 from .topic_query import topic_query
 from .relevance import fallback_relevance, quality_guards_enabled, retrieval_fallback
 from pipeline.query_diagnostics import record_degraded
@@ -15,47 +15,95 @@ from pipeline.query_diagnostics import record_degraded
 logger = logging.getLogger(__name__)
 _rerank_lock = threading.Lock()
 _rerank_retry_at = 0.0
+_voyage_session_lock = threading.Lock()
+_voyage_session = None
+_pinecone_client_lock = threading.Lock()
+_pinecone_client = None
+
+
+def _get_voyage_session():
+    global _voyage_session
+    if _voyage_session is None:
+        with _voyage_session_lock:
+            if _voyage_session is None:
+                import requests
+                from urllib3.util.retry import Retry
+
+                session = requests.Session()
+                retries = Retry(
+                    total=2, backoff_factor=0.25, allowed_methods={"POST"},
+                    status_forcelist=(429, 500, 502, 503, 504),
+                    respect_retry_after_header=False,
+                )
+                adapter = requests.adapters.HTTPAdapter(
+                    pool_connections=16, pool_maxsize=16, max_retries=retries,
+                )
+                session.mount('https://', adapter)
+                _voyage_session = session
+    return _voyage_session
+
+
+def _get_pinecone_client():
+    global _pinecone_client
+    if _pinecone_client is None:
+        with _pinecone_client_lock:
+            if _pinecone_client is None:
+                from pinecone import Pinecone
+                _pinecone_client = Pinecone(api_key=os.environ['PINECONE_API_KEY'], timeout=10)
+    return _pinecone_client
+
+
+def _soft_fallback(query, candidates):
+    """Keep fused rank and use lexical evidence as a secondary signal."""
+    if quality_guards_enabled():
+        return retrieval_fallback(query, candidates)
+    return [
+        {
+            **candidate,
+            "cross_score": None,
+            "relevance_score": 0.0,
+            "fallback_relevance_score": fallback_relevance(query, candidate.get("metadata", {})),
+        }
+        for candidate in sorted(candidates, key=lambda c: c.get("multi_query_score", 0), reverse=True)
+    ]
 
 
 def rank_candidates(query, candidates):
-    """Never treat fusion ranks as calibrated relevance after a service failure."""
+    """Score candidates with a hosted provider or retain the fused pool for fallback."""
     global _rerank_retry_at
-    mode = os.getenv('RERANKER_MODE', 'off').lower()
-    fallback = lambda: retrieval_fallback(query, candidates) if quality_guards_enabled() else []
+    mode = reranker_mode("off")
     if mode == 'off':
         record_degraded('retrieval.reranker_disabled')
-        return fallback(), 'reranker_disabled'
-    if mode != 'pinecone':
-        raise ValueError('Unified retrieval supports RERANKER_MODE=off or pinecone')
+        return _soft_fallback(query, candidates), 'reranker_disabled'
+    if mode not in {'pinecone', 'voyage'}:
+        raise ValueError('Unified retrieval supports RERANKER_MODE=off, voyage, or pinecone')
     if not candidates:
         return [], None
-    # The lock guards only the cooldown flag. Holding it across the network call
-    # would serialize every concurrent request behind one 10 s rerank timeout.
     with _rerank_lock:
         cooling = time.monotonic() < _rerank_retry_at
     if cooling:
         record_degraded('retrieval.reranker_cooldown')
-        return fallback(), 'reranker_cooldown'
+        return _soft_fallback(query, candidates), 'reranker_cooldown'
     try:
+        if mode == 'voyage':
+            return voyage_rerank(query, candidates), None
         return hosted_rerank(query, candidates), None
     except Exception:
+        if mode == 'voyage' and os.getenv('PINECONE_API_KEY'):
+            try:
+                record_degraded('retrieval.voyage_fallback_pinecone')
+                return hosted_rerank(query, candidates), 'voyage_fallback_pinecone'
+            except Exception:
+                pass
         record_degraded('retrieval.reranker_unavailable')
         with _rerank_lock:
             _rerank_retry_at = time.monotonic() + 60
-        logger.warning('Hosted reranking unavailable; cooldown active, guarded_fallback=%s', quality_guards_enabled())
-        return fallback(), 'reranker_unavailable'
+        logger.warning('Hosted reranking (%s) unavailable; cooldown active, guarded_fallback=%s', mode, quality_guards_enabled())
+        return _soft_fallback(query, candidates), 'reranker_unavailable'
 
 
-def canonical_folder(name):
-    return "student_faculty" if name == "student&faculty" else name
-
-
-def folder_of(metadata):
-    path = str(metadata.get('relative_path') or metadata.get('source_file') or '').replace('\\', '/')
-    parts = PurePosixPath(path).parts
-    if 'data' in parts:
-        parts = parts[parts.index('data') + 1:]
-    return canonical_folder(parts[0]) if parts else ''
+def document_key(metadata):
+    return metadata.get('relative_path') or metadata.get('source_file') or metadata.get('document_id')
 
 
 def candidate_records(candidates):
@@ -76,6 +124,8 @@ def fuse(pools, folders, boost=1.35):
             seen.add(key)
             item = merged.setdefault(key, {**candidate, 'multi_query_score': 0.0})
             item['multi_query_score'] += 1 / (60 + rank)
+            if candidate.get('entity_match'):
+                item['entity_match'] = True
     folders = {canonical_folder(folder) for folder in folders}
     for item in merged.values():
         if folder_of(item.get('metadata', {})) in folders:
@@ -84,12 +134,60 @@ def fuse(pools, folders, boost=1.35):
 
 
 def cap_candidates(fused, topical, limit=30):
-    # Keep the bounded topic view intact; taking only its first few hits can
-    # drop short sections before reranking (observed at topic rank six).
+    # Keep the bounded topic view and entity-matched hits intact before filling
+    # remaining slots from fused RRF order.
     topic_ids = {c['id'] for c in topical[:min(10, limit)]}
-    regular = [c['id'] for c in fused if c['id'] not in topic_ids][:limit - len(topic_ids)]
-    kept = topic_ids | set(regular)
+    entity_budget = max(0, limit - len(topic_ids))
+    entity_ids = [c['id'] for c in fused if c.get('entity_match') and c['id'] not in topic_ids]
+    reserved = topic_ids | set(entity_ids[:entity_budget])
+    regular = [c['id'] for c in fused if c['id'] not in reserved][:max(0, limit - len(reserved))]
+    kept = reserved | set(regular)
     return [c for c in fused if c['id'] in kept]
+
+
+def voyage_rerank(query, candidates):
+    """Voyage AI hosted reranker (rerank-3-lite by default, 200M free tokens)."""
+    if not candidates:
+        return []
+    candidates = candidates[:100]
+    api_key = os.environ.get('VOYAGE_API_KEY', '').strip()
+    if not api_key:
+        raise RuntimeError('VOYAGE_API_KEY is not set')
+    model = os.getenv('VOYAGE_RERANK_MODEL', 'rerank-3-lite').strip() or 'rerank-3-lite'
+    session = _get_voyage_session()
+    resp = session.post(
+        'https://api.voyageai.com/v1/rerank',
+        headers={'Authorization': f'Bearer {api_key}', 'Content-Type': 'application/json'},
+        json={
+            'model': model,
+            'query': query,
+            'documents': [rerank_document_text(c) for c in candidates],
+            'top_k': len(candidates),
+            'truncation': True,
+        },
+        timeout=10,
+    )
+    resp.raise_for_status()
+    rows = resp.json().get('data') or []
+    output, seen = [], set()
+    for row in rows:
+        index = row.get('index')
+        score = row.get('relevance_score')
+        if (type(index) is not int or index not in range(len(candidates)) or index in seen
+                or type(score) not in (int, float) or not 0 <= score <= 1):
+            raise ValueError('Invalid Voyage reranker response')
+        seen.add(index)
+        prob = float(score)
+        clamped = min(1 - 1e-7, max(1e-7, prob))
+        output.append({
+            **candidates[index],
+            'relevance_score': prob,
+            'reranked_score': prob,
+            'cross_score': math.log(clamped / (1 - clamped)),
+        })
+    if len(seen) != len(candidates):
+        raise ValueError('Incomplete Voyage reranker response')
+    return sorted(output, key=lambda c: c['relevance_score'], reverse=True)
 
 
 def hosted_rerank(query, candidates):
@@ -97,18 +195,13 @@ def hosted_rerank(query, candidates):
     if not candidates:
         return []
     candidates = candidates[:100]
-    from pinecone import Pinecone
-    client = Pinecone(api_key=os.environ['PINECONE_API_KEY'], timeout=10)
-    try:
-        response = client.inference.rerank(
-            model='bge-reranker-v2-m3', query=query,
-            documents=[{'id': str(i), 'text': '\n'.join(str(c.get('metadata', {}).get(k) or '')
-                        for k in ('title', 'h1', 'h2', 'h3', 'text'))} for i, c in enumerate(candidates)],
-            top_n=len(candidates), return_documents=False,
-            parameters={'truncate': 'END'},
-        )
-    finally:
-        client.close()
+    client = _get_pinecone_client()
+    response = client.inference.rerank(
+        model='bge-reranker-v2-m3', query=query,
+        documents=[{'id': str(i), 'text': rerank_document_text(c)} for i, c in enumerate(candidates)],
+        top_n=len(candidates), return_documents=False,
+        parameters={'truncate': 'END'},
+    )
     rows = response.data if hasattr(response, 'data') else response['data']
     output, seen = [], set()
     for row in rows:
@@ -125,57 +218,104 @@ def hosted_rerank(query, candidates):
     return sorted(output, key=lambda c: c['relevance_score'], reverse=True)
 
 
-def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None):
+def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None, *, include_folder_dense=True):
     from .artifacts import require_bundle
     require_bundle()
     if pipeline.retriever.bm25 is None or pipeline.entity_retriever is None:
         raise RuntimeError("Lexical/entity retrievers unavailable; install the retrieval bundle")
     local_chunks = {c['chunk_id']: c for c in pipeline.retriever.bm25.chunks}
+    from institution_resolver import get_institution_resolver
+
     questions = plan['sub_queries']
     roles = get_allowed_roles(user_role)
     floor = float(os.getenv('AURA_MIN_RELEVANCE_SCORE', '0.02'))
+    rel_ratio = float(os.getenv('AURA_RELATIVE_RELEVANCE_RATIO', '0.20'))
     pool_size = min(100, max(1, int(os.getenv('AURA_CANDIDATE_TOP_K', '30'))))
-    cap = max(1, int(os.getenv('AURA_MULTI_PER_QUESTION_TOP_K', '4')))
+    bm25_top_k = max(40, pool_size)
+    single_cap = max(1, int(os.getenv('AURA_FINAL_TOP_K', '5')))
+    multi_cap = max(1, int(os.getenv('AURA_MULTI_PER_QUESTION_TOP_K', '4')))
+    cap = single_cap if len(questions) == 1 else multi_cap
     boost = max(1.0, float(os.getenv('AURA_FOLDER_RRF_BOOST', '1.35')))
+    resolver = get_institution_resolver()
+
+    def _canonicalize_entities(raw_entities):
+        norm = dict(raw_entities or {})
+        if norm.get('faculty_name') and hasattr(pipeline, '_resolve_person_name'):
+            res = pipeline._resolve_person_name(norm['faculty_name'])
+            if res.get('confidence', 0.0) >= 85.0 and res.get('matches'):
+                norm['faculty_name'] = res['matches'][0]['name']
+        if norm.get('program_name') and hasattr(pipeline, '_canonical_program_name'):
+            canonical = pipeline._canonical_program_name(norm['program_name'])
+            if canonical:
+                norm['program_name'] = canonical
+        return norm
+
+    def permitted(metadata):
+        labels = metadata.get('authorization') or []
+        labels = [labels] if isinstance(labels, str) else labels
+        labels = {'public' if role == 'guest' else role for role in labels}
+        if user_role == 'student' and academic_scope is None:
+            return 'public' in labels
+        return bool(labels.intersection(roles))
 
     def search(item):
+        raw_query = item['query']
+        search_query = pipeline._expand_semesters(resolver.resolve(raw_query))
         metadata_filter = pipeline._combine_filters(
             {"authorization": {"$in": roles}}, pipeline._academic_scope_filter(academic_scope))
-        lexical = pipeline.retriever.bm25.retrieve(
-            item['query'], top_k=pool_size, metadata_filter=metadata_filter, allowed_roles=roles)
-        topic = topic_query(item['query'])
+        lexical = [c for c in pipeline.retriever.bm25.retrieve(
+            search_query, top_k=bm25_top_k, metadata_filter=metadata_filter, allowed_roles=roles)
+            if (c.get('score') or 0) > 0]
+        topic = topic_query(raw_query)
         topical = ([c for c in pipeline.retriever.bm25.retrieve(
             topic, top_k=10, metadata_filter=metadata_filter, allowed_roles=roles)
-            if c.get('score', 0) > 0] if topic else [])
+            if (c.get('score') or 0) > 0] if topic else [])
+        target_folders = {canonical_folder(f) for f in (item.get('folders') or [])}
+        folder_lexical = []
+        if target_folders:
+            folder_filter = pipeline._combine_filters(
+                metadata_filter, {"cluster": {"$in": sorted(target_folders)}})
+            folder_lexical = [c for c in pipeline.retriever.bm25.retrieve(
+                search_query, top_k=20, metadata_filter=folder_filter, allowed_roles=roles)
+                if (c.get('score') or 0) > 0]
         dense = []
+        folder_dense = []
         if pipeline.retriever.index is not None:
             try:
-                response = pipeline.retriever.index.query(
-                    vector=pipeline.retriever.embed_query(item['query']), top_k=50,
-                    include_metadata=True, filter=metadata_filter)
-                # The deployed bundle is authoritative for active IDs and access
-                # labels. Old namespace leftovers must not resurrect retired files.
-                dense = [{**c, 'metadata': local_chunks[c['id']]}
-                         for c in response.get('matches', []) if c['id'] in local_chunks]
+                q_vec = pipeline.retriever.embed_query(search_query)
+                if q_vec is not None:
+                    response = pipeline.retriever.index.query(
+                        vector=q_vec, top_k=50,
+                        include_metadata=True, filter=metadata_filter)
+                    dense = [{**c, 'metadata': local_chunks[c['id']]}
+                             for c in response.get('matches', []) if c['id'] in local_chunks]
+                    if target_folders and include_folder_dense:
+                        f_resp = pipeline.retriever.index.query(
+                            vector=q_vec, top_k=20,
+                            include_metadata=True, filter=folder_filter)
+                        folder_dense = [{**c, 'metadata': local_chunks[c['id']]}
+                                        for c in f_resp.get('matches', []) if c['id'] in local_chunks]
+                else:
+                    record_degraded('retrieval.dense_unavailable')
             except Exception:
                 record_degraded('retrieval.dense_unavailable')
                 logger.exception('Dense retrieval failed; lexical and entity candidates remain available')
-        entities = pipeline.entity_retriever.retrieve_by_entities(
-            item.get('entities', {}), allowed_roles=roles, academic_scope=academic_scope)
-        hits = lexical + dense
+        canon_entities = _canonicalize_entities(item.get('entities', {}))
+        entities = [
+            {**c, 'entity_match': True}
+            for c in pipeline.entity_retriever.retrieve_by_entities(
+                canon_entities, allowed_roles=roles, academic_scope=academic_scope)
+        ]
+        hits = lexical + folder_lexical + dense + folder_dense
         eligible = pipeline._eligible_results(hits + entities + topical, academic_scope)
-        def permitted(chunk):
-            labels = chunk.get('metadata', {}).get('authorization') or []
-            labels = [labels] if isinstance(labels, str) else labels
-            labels = ['public' if r == 'guest' else r for r in labels]
-            if user_role == 'student' and academic_scope is None and 'public' not in labels:
-                return False
-            return bool(set(labels).intersection(roles))
-        ids = {c['id'] for c in eligible if permitted(c)}
-        pools = [[c for c in pool if c['id'] in ids] for pool in (lexical, dense, entities, topical)]
+        ids = {c['id'] for c in eligible if permitted(c.get('metadata', {}))}
+        all_pools = (lexical, dense, entities, topical, folder_lexical, folder_dense)
+        pools = [[c for c in pool if c['id'] in ids] for pool in all_pools]
         fused = fuse(pools, item['folders'], boost)
-        fused = cap_candidates(fused, pools[-1], pool_size)
-        stages = {name: candidate_records(pool) for name, pool in zip(('lexical', 'dense', 'entity', 'topic'), pools)}
+        fused = cap_candidates(fused, pools[3], pool_size)
+        names = ('lexical', 'dense', 'entity', 'topic', 'folder_lexical', 'folder_dense')
+        stages = {name: candidate_records(pool) for name, pool in zip(names, pools)}
+        logger.debug('Planned retrieval lanes: %s', {name: len(rows) for name, rows in stages.items()})
         return fused, {**stages, 'fused': candidate_records(fused)}
 
     futures = [pipeline._multi_executor().submit(search, item) for item in questions]
@@ -191,11 +331,14 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None):
             pools.append([])
             search_stages.append({'failed': True})
     combined = pipeline._merge_question_chunks(pools)
-    # Collapse exact content duplicates after authorization, retaining all question memberships.
+    # Collapse exact content duplicates within the same source path so boilerplate
+    # headers in different documents do not erase distinct sources.
     dedup, by_text = [], {}
     for chunk in combined:
-        text = ' '.join(chunk.get('metadata', {}).get('text', '').split())
-        key = text or str(chunk['id'])
+        meta = chunk.get('metadata', {}) or {}
+        rel_path = str(meta.get('relative_path') or meta.get('source_file') or '')
+        text = ' '.join(str(meta.get('text', '')).split())
+        key = (rel_path, text) if text else ('', str(chunk['id']))
         if key in by_text:
             previous = by_text[key]
             previous['questions'] = sorted(set(previous['questions'] + chunk['questions']))
@@ -218,25 +361,48 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None):
                 best_scored[c['id']] = c
     ranked = sorted(best_scored.values(), key=lambda c: c['relevance_score'], reverse=True)
     selected, per_question = [], []
+    expand_ids = set()
     for index, item in enumerate(questions, 1):
+        question_ranked, reason = outcomes[index - 1]
+        threshold = 0.55 if reranker_mode("off") == "voyage" and reason is None else 0.45
         relevant = []
-        for candidate in ranked_by_question[index - 1]:
+        for candidate in question_ranked:
             if candidate.get('retrieval_fallback'):
                 score = fallback_relevance(item['query'], candidate.get('metadata', {}))
                 if score <= 0:
                     continue
                 candidate = {**candidate, 'relevance_score': score}
-            if candidate['relevance_score'] >= floor:
+            if (candidate['relevance_score'] >= floor
+                    or candidate.get('fallback_relevance_score', 0) > 0):
                 relevant.append(candidate)
         best = max((c['relevance_score'] for c in relevant), default=0)
-        relevant = [c for c in relevant if c['relevance_score'] >= best * 0.08]
+        relevant = [c for c in relevant if c['relevance_score'] >= best * rel_ratio]
         query_terms = BM25Retriever.distinct_terms(item['query'])
-        relevant.sort(key=lambda c: c['relevance_score'] * heading_rank_factor(query_terms, c['metadata']),
-                      reverse=True)
+        relevant.sort(
+            key=lambda c: (c['relevance_score'] * heading_rank_factor(query_terms, c['metadata']),
+                           c.get('multi_query_score', 0), c.get('fallback_relevance_score', 0)),
+            reverse=True,
+        )
+        leader = relevant[0] if relevant else None
+        if leader and reason in {None, 'voyage_fallback_pinecone'} and leader['relevance_score'] >= threshold:
+            document = document_key(leader['metadata'])
+            if document:
+                relevant = [
+                    c for c in relevant if document_key(c['metadata']) == document
+                    or c['relevance_score'] >= 0.35 * leader['relevance_score']
+                ]
+                expand_ids.add(leader['id'])
         relevant = relevant[:cap]
         selected.append(relevant)
         per_question.append({'index': index, 'question': item['query'], 'chunks': len(relevant), 'in_context': False})
     merged = pipeline._merge_question_chunks(selected)
+    if expand_ids and getattr(pipeline, 'chunk_by_coordinate', None):
+        merged = pipeline._expand_adjacent_chunks(
+            merged, window=1, expand_ids=expand_ids,
+            neighbor_is_eligible=lambda meta: permitted(meta) and (
+                academic_scope is None or academic_scope.document_is_eligible(meta)
+            ),
+        )
     built = pipeline.builder.build(merged, retrieval_intent='general', widen=True, n_questions=len(questions))
     included = [merged[i] for i in built.get('included', range(len(merged)))]
     for item in per_question:

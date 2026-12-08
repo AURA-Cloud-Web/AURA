@@ -37,7 +37,7 @@ def test_multi_query_score_precedes_other_retrieval_scores():
 @pytest.mark.parametrize("failure", [503, 500, "timeout", "missing_scores"])
 def test_remote_rerank_failure_matches_off_mode_without_torch(monkeypatch, failure):
     monkeypatch.setenv("RERANKER_SERVICE_URL", "http://rerank.invalid")
-    monkeypatch.setattr(reranker, "RERANKER_OFF", False)
+    monkeypatch.setenv("RERANKER_MODE", "local")
     monkeypatch.setattr(reranker, "RERANKER_REMOTE_ATTEMPTS", 2)
     monkeypatch.setattr(reranker.time, "sleep", Mock())
     response = Mock(status_code=failure if isinstance(failure, int) else 200)
@@ -48,7 +48,7 @@ def test_remote_rerank_failure_matches_off_mode_without_torch(monkeypatch, failu
     monkeypatch.setattr(reranker, "_get_rerank_session", lambda: SimpleNamespace(post=post))
     instance = reranker.Reranker()
     fallback = instance.rerank("policy", copy.deepcopy(candidates()), {})
-    monkeypatch.setattr(reranker, "RERANKER_OFF", True)
+    monkeypatch.setenv("RERANKER_MODE", "off")
     off = reranker.Reranker().rerank("policy", copy.deepcopy(candidates()), {})
     assert fallback == off
     assert [item["id"] for item in fallback] == ["second", "first"]
@@ -58,7 +58,7 @@ def test_remote_rerank_failure_matches_off_mode_without_torch(monkeypatch, failu
 
 def test_remote_rerank_success_needs_no_torch(monkeypatch):
     monkeypatch.setenv("RERANKER_SERVICE_URL", "http://rerank.invalid")
-    monkeypatch.setattr(reranker, "RERANKER_OFF", False)
+    monkeypatch.setenv("RERANKER_MODE", "local")
     response = Mock(status_code=200)
     response.json.return_value = {"scores": [0.5, 2.0]}
     monkeypatch.setattr(reranker, "_get_rerank_session", lambda: SimpleNamespace(post=Mock(return_value=response)))

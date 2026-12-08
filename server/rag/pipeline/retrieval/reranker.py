@@ -5,6 +5,7 @@ import re
 import time
 import logging
 import threading
+from pathlib import PurePosixPath
 from pipeline.india_time import now_ist
 from .bm25_retriever import BM25Retriever, heading_rank_factor
 from .relevance import fallback_relevance
@@ -26,7 +27,47 @@ RERANKER_LOCAL_BATCH_SIZE = max(1, int(os.getenv("RERANKER_LOCAL_BATCH_SIZE", "8
 # reranker service (e.g. a 512 MB free tier). Candidates are ranked on their
 # retrieval order plus the usual boosts, and carry cross_score=None, which
 # RetrievalPipeline._drop_irrelevant keeps.
-RERANKER_OFF = os.getenv("RERANKER_MODE", "").strip().lower() == "off"
+
+
+def reranker_mode(default="local"):
+    return (os.getenv("RERANKER_MODE") or default).strip().lower()
+
+
+def canonical_folder(name):
+    return "student_faculty" if name == "student&faculty" else name
+
+
+def folder_of(metadata):
+    path = str(metadata.get("relative_path") or metadata.get("source_file") or "").replace("\\", "/")
+    parts = PurePosixPath(path).parts
+    if "data" in parts:
+        parts = parts[parts.index("data") + 1:]
+    return canonical_folder(parts[0]) if parts else ""
+
+
+def rerank_document_text(candidate):
+    metadata = candidate.get("metadata") or {}
+
+    def text(field):
+        value = metadata.get(field)
+        if isinstance(value, (list, tuple)):
+            return ", ".join(str(item).strip() for item in value if item)
+        return str(value).strip() if value else ""
+
+    sections = " > ".join(filter(None, (text(field) for field in ("h1", "h2", "h3"))))
+    fields = (
+        ("Folder", folder_of(metadata)),
+        ("Document", text("title")),
+        ("Programme", text("program_name")),
+        ("Year", text("academic_year") or text("document_year")),
+        ("Faculty", text("faculty_name")),
+        ("Section", sections),
+    )
+    header = " | ".join(f"{label}: {value}" for label, value in fields if value)
+    body = text("text")
+    return "\n".join(filter(None, (header, body)))
+
+
 # Same precedence as RetrievalPipeline._trim_stage1_pool's best_score.
 _RETRIEVAL_SCORE_KEYS = ("multi_query_score", "fusion_score", "reranked_score", "entity_score", "score", "cosine_score")
 
@@ -137,8 +178,7 @@ class Reranker:
         # Prefer remote RERANKER_SERVICE_URL; only load the local cross-encoder
         # eagerly when no remote is configured (lazy fallback still happens in rerank).
         if (not unified_planning()
-                and not RERANKER_OFF
-                and os.getenv("RERANKER_MODE", "").strip().lower() != "pinecone"
+                and reranker_mode() not in {"off", "pinecone", "voyage"}
                 and not (os.getenv("RERANKER_SERVICE_URL") or "").strip()):
             self._ensure_local_model()
 
@@ -297,39 +337,14 @@ class Reranker:
             return []
 
         query_terms = BM25Retriever.distinct_terms(query)
-        pairs = []
-
-        for result in results:
-
-            metadata = result["metadata"]
-
-            text = "\n".join(
-                filter(
-                    None,
-                    [
-                        metadata.get("title"),
-                        metadata.get("category"),
-                        metadata.get("cluster"),
-                        metadata.get("h1"),
-                        metadata.get("h2"),
-                        metadata.get("h3"),
-                        metadata.get("text")
-                    ]
-                )
-            )
-
-            MAX_RERANK_CHARS = 1600 # Approx 400 tokens
-            if len(text) > MAX_RERANK_CHARS:
-                text = text[:MAX_RERANK_CHARS]
-
-            pairs.append(
-                [query, text]
-            )
-
-        hosted_mode = os.getenv("RERANKER_MODE", "").strip().lower() == "pinecone"
-        reranker_service_url = None if RERANKER_OFF or hosted_mode else os.getenv("RERANKER_SERVICE_URL")
-        cross_scores = [None] * len(results) if RERANKER_OFF else None
-        retrieval_strength = self._retrieval_rank_scores(results) if RERANKER_OFF else None
+        max_rerank_chars = 1600
+        pairs = [[query, rerank_document_text(result)[:max_rerank_chars]] for result in results]
+        mode = reranker_mode()
+        reranker_off = mode == "off"
+        hosted_mode = mode in {"pinecone", "voyage"}
+        reranker_service_url = None if reranker_off or hosted_mode else os.getenv("RERANKER_SERVICE_URL")
+        cross_scores = [None] * len(results) if reranker_off else None
+        retrieval_strength = self._retrieval_rank_scores(results) if reranker_off else None
 
         if hosted_mode:
             from .planned_retrieval import rank_candidates
