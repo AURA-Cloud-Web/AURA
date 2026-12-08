@@ -406,8 +406,16 @@ class BM25Retriever:
             if isinstance(condition, dict):
 
                 if "$eq" in condition:
+                    target = condition["$eq"]
+                    if chunk.get(key) != target:
+                        if not (key == "course_code" and isinstance(target, str) and target in declared_codes(chunk)):
+                            return False
 
-                    if chunk.get(key) != condition["$eq"]:
+                elif "$ne" in condition:
+                    target = condition["$ne"]
+                    if chunk.get(key) == target:
+                        return False
+                    if key == "course_code" and isinstance(target, str) and target in declared_codes(chunk):
                         return False
 
                 # Fix BM1: $in operator was not handled. When the retrieval
@@ -417,24 +425,50 @@ class BM25Retriever:
                 # compared the chunk's string value to the dict object → always
                 # False → zero BM25 results for all multi-program queries.
                 elif "$in" in condition:
+                    allowed = condition["$in"]
                     val = chunk.get(key)
                     if isinstance(val, list):
-                        # Array intersection: True if any element in val is in condition["$in"]
-                        if not any(v in condition["$in"] for v in val):
-                            return False
+                        matched = any(v in allowed for v in val)
                     else:
-                        if val not in condition["$in"]:
+                        matched = val in allowed
+                    if not matched and key == "course_code":
+                        matched = bool(declared_codes(chunk).intersection(str(v) for v in allowed))
+                    if not matched:
+                        return False
+
+                elif "$nin" in condition:
+                    forbidden = condition["$nin"]
+                    val = chunk.get(key)
+                    if isinstance(val, list):
+                        if any(v in forbidden for v in val):
                             return False
+                    elif val in forbidden:
+                        return False
+                    if key == "course_code" and declared_codes(chunk).intersection(str(v) for v in forbidden):
+                        return False
+
+                elif "$gt" in condition:
+                    value = chunk.get(key)
+                    if not isinstance(value, (int, float)) or value <= condition["$gt"]:
+                        return False
 
                 elif "$gte" in condition:
                     value = chunk.get(key)
                     if not isinstance(value, (int, float)) or value < condition["$gte"]:
                         return False
 
+                elif "$lt" in condition:
+                    value = chunk.get(key)
+                    if not isinstance(value, (int, float)) or value >= condition["$lt"]:
+                        return False
+
                 elif "$lte" in condition:
                     value = chunk.get(key)
                     if not isinstance(value, (int, float)) or value > condition["$lte"]:
                         return False
+
+                else:
+                    return False
 
             else:
 
@@ -551,11 +585,15 @@ class BM25Retriever:
         # reach the reranker, while a much stronger sibling still ranks ahead.
         self._discount_sibling_passages(scores, candidate_indices)
 
+        # Never pad candidate pools with 0.0-score chunks: zero-score padding
+        # receives non-zero RRF ranks downstream and evicts true dense/entity hits.
+        positive_indices = [idx for idx in candidate_indices if scores[idx] > 0.0]
+
         # nlargest is O(n log k) vs O(n log n) for a full sort, and matches
         # sorted(..., reverse=True)[:k] exactly (including tie order).
         ranked_indices = heapq.nlargest(
             top_k,
-            candidate_indices,
+            positive_indices,
             key=scores.__getitem__
         )
 

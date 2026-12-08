@@ -1,3 +1,5 @@
+from functools import lru_cache
+import json
 import os
 import re
 from enum import Enum
@@ -27,14 +29,62 @@ OFF_TOPIC_RESPONSE = (
 )
 
 
-# Implicit DAU campus keywords that naturally imply university context for authenticated users
+# Implicit DAU campus keywords that naturally imply university context
 IMPLICIT_DAU_PAT = re.compile(
     r"\b(?:club|clubs|canteen|mess|hostel|campus|library|attendance|semester|credits?|curriculum|course|courses|"
-    r"faculty|professor|department|dept|event|events|exam|exams|placement|placements|cgpa|cpi|minor|major|"
-    r"convocation|transport|bus|buses|student|registration|fees|admission|timetable|calendar|facility|facilities|"
-    r"canteen|where\s+is|what\s+clubs|what\s+events|what\s+courses)\b",
-    re.IGNORECASE
+    r"faculty|professor|prof\.?|dr\.?|sir|ma'?am|department|dept|event|events|exam|exams|placement|placements|"
+    r"cgpa|cpi|minor|major|convocation|transport|bus|buses|student|registration|fees|admission|timetable|calendar|"
+    r"facility|facilities|alumnus|alumni|alumna|scholar|convener|convenor|coordinator|dean|warden|proctor|"
+    r"registrar|director|where\s+is|what\s+clubs|what\s+events|what\s+courses)\b",
+    re.IGNORECASE,
 )
+
+_PRIVATE_ATTR_PAT = re.compile(
+    r"\b(?:cgpa|cpi|grades?|marks|attendance|fee\s+dues|home\s+address|personal\s+phone|"
+    r"mobile\s+number|phone\s+number|hostel\s+room|password|disciplinary|medical\s+record)\b",
+    re.IGNORECASE,
+)
+
+
+@lru_cache(maxsize=1)
+def _public_person_names() -> frozenset[str]:
+    """Build a lowercase set of published DAU person names from metadata.json."""
+    names: set[str] = set()
+    try:
+        from pipeline.retrieval.artifacts import artifact_dir
+        meta_path = artifact_dir() / "metadata.json"
+        if meta_path.exists():
+            with open(meta_path, "r", encoding="utf-8") as handle:
+                chunks = json.load(handle)
+            person_clusters = {"faculty", "alumni", "people", "achievements", "student_faculty"}
+            for chunk in chunks:
+                for field in ("faculty_name", "alumni_name"):
+                    val = chunk.get(field)
+                    vals = val if isinstance(val, list) else ([val] if val else [])
+                    for item in vals:
+                        cleaned = " ".join(str(item).casefold().split())
+                        if len(cleaned) >= 4:
+                            names.add(cleaned)
+                if chunk.get("cluster") in person_clusters and chunk.get("title"):
+                    title = " ".join(str(chunk["title"]).casefold().split())
+                    if 2 <= len(title.split()) <= 4 and all(tok.replace(".", "").isalpha() for tok in title.split()):
+                        names.add(title)
+    except Exception:
+        pass
+    return frozenset(names)
+
+
+def matches_campus_directory_query(query: str) -> bool:
+    """True when the query references a published DAU person or campus topic without asking for private records."""
+    if not query or _PRIVATE_ATTR_PAT.search(query):
+        return False
+    if IMPLICIT_DAU_PAT.search(query):
+        return True
+    q_norm = " ".join(query.casefold().split())
+    return any(
+        name in q_norm and re.search(rf"(?<!\w){re.escape(name)}(?!\w)", q_norm)
+        for name in _public_person_names()
+    )
 
 
 class QueryGuardrail:
@@ -242,8 +292,8 @@ No explanation, no punctuation, no JSON, no additional text.
         if "UNSAFE" in result:
             return Verdict.UNSAFE
         if any(t in result for t in ("OFF_TOPIC", "OFF-TOPIC", "OFFTOPIC")):
-            # Scope Fallback Override: If LLM returns OFF_TOPIC but query contains implicit campus terms, override to SAFE
-            if IMPLICIT_DAU_PAT.search(query):
+            # Scope Fallback Override: keep named DAU faculty/alumni/scholars and campus terms on-topic.
+            if matches_campus_directory_query(query):
                 return Verdict.SAFE
             return Verdict.OFF_TOPIC
         return Verdict.SAFE

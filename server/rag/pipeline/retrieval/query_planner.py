@@ -1,3 +1,4 @@
+from functools import lru_cache
 import json
 import logging
 import os
@@ -113,11 +114,37 @@ COURSE_NAME_TO_CODE = {
 }
 
 
+@lru_cache(maxsize=1)
+def _course_name_index() -> dict[str, list[str]]:
+    """Merge static course-name defaults with dynamic mappings from metadata.json."""
+    mapping: dict[str, list[str]] = {k: list(v) for k, v in COURSE_NAME_TO_CODE.items()}
+    try:
+        from .artifacts import artifact_dir
+        meta_path = artifact_dir() / "metadata.json"
+        if meta_path.exists():
+            with open(meta_path, "r", encoding="utf-8") as handle:
+                chunks = json.load(handle)
+            for chunk in chunks:
+                cname = (chunk.get("course_name") or "").strip().lower()
+                ccode = chunk.get("course_code")
+                if not cname or len(cname) < 4 or not ccode:
+                    continue
+                codes = ccode if isinstance(ccode, list) else [ccode]
+                bucket = mapping.setdefault(cname, [])
+                for code in codes:
+                    code_s = str(code).strip().upper()
+                    if code_s and code_s not in bucket:
+                        bucket.append(code_s)
+    except Exception as exc:
+        logger.debug("Dynamic course-name index unavailable: %s", exc)
+    return mapping
+
+
 def resolve_course_name_to_code(query: str, entities: dict) -> dict:
     """Resolve an informal course_name entity ('Data Structures') to its exact
-    course_code(s) via COURSE_NAME_TO_CODE, so timetable lookups keyed by code
-    don't fail on natural-language course names. Never overrides a course_code
-    the planner already extracted."""
+    course_code(s) via the course catalogue index, so timetable lookups keyed by
+    code don't fail on natural-language course names. Never overrides a
+    course_code the planner already extracted."""
     if not entities or entities.get("course_code"):
         return entities
 
@@ -130,13 +157,13 @@ def resolve_course_name_to_code(query: str, entities: dict) -> dict:
     if not candidates and query:
         candidates.append(query)
 
+    course_map = _course_name_index()
+    ordered_items = sorted(course_map.items(), key=lambda kv: len(kv[0]), reverse=True)
     for candidate in candidates:
         cand_lower = str(candidate).strip().lower()
         if not cand_lower:
             continue
-        for name, codes in COURSE_NAME_TO_CODE.items():
-            # The catalogue name must appear whole; a fragment like "data"
-            # must not map to "data structures".
+        for name, codes in ordered_items:
             if name in cand_lower:
                 entities["course_code"] = codes if len(codes) > 1 else codes[0]
                 return entities
@@ -557,16 +584,19 @@ class QueryPlanner:
 
                 preferred_section_type = "event"
 
-            # Fix QP1: for "general" intent (placement, hostel, campus life,
-            # ragging, transport etc.) no required_sections were ever set, so
-            # the reranker couldn't boost relevant section headings. Populate
-            # them now from the retrieval_hints the LLM already provided (if any),
-            # so planner-supplied hints are always honoured.
-            if not required_sections and hints.get("required_sections"):
-                required_sections = hints["required_sections"]
+            # Preserve LLM-supplied required_sections (e.g. exact job titles like
+            # "Sports Officer" or "Warden") alongside intent defaults instead of
+            # overwriting them.
+            llm_sections = hints.get("required_sections") or []
+            if isinstance(llm_sections, str):
+                llm_sections = [llm_sections]
+            merged_sections = list(dict.fromkeys([
+                *(sec.strip() for sec in llm_sections if isinstance(sec, str) and sec.strip()),
+                *required_sections,
+            ]))
 
             hints["preferred_section_type"] = preferred_section_type
-            hints["required_sections"] = required_sections
+            hints["required_sections"] = merged_sections
 
             entities = plan["entities"]
             

@@ -138,7 +138,7 @@ class Reranker:
         # eagerly when no remote is configured (lazy fallback still happens in rerank).
         if (not unified_planning()
                 and not RERANKER_OFF
-                and os.getenv("RERANKER_MODE", "").strip().lower() != "pinecone"
+                and os.getenv("RERANKER_MODE", "").strip().lower() not in {"pinecone", "voyage"}
                 and not (os.getenv("RERANKER_SERVICE_URL") or "").strip()):
             self._ensure_local_model()
 
@@ -326,7 +326,7 @@ class Reranker:
                 [query, text]
             )
 
-        hosted_mode = os.getenv("RERANKER_MODE", "").strip().lower() == "pinecone"
+        hosted_mode = os.getenv("RERANKER_MODE", "").strip().lower() in {"pinecone", "voyage"}
         reranker_service_url = None if RERANKER_OFF or hosted_mode else os.getenv("RERANKER_SERVICE_URL")
         cross_scores = [None] * len(results) if RERANKER_OFF else None
         retrieval_strength = self._retrieval_rank_scores(results) if RERANKER_OFF else None

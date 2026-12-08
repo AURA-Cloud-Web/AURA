@@ -1122,7 +1122,7 @@ class RetrievalPipeline:
             original_query, standalone_query, query,
         )
 
-        future_plan = self.executor.submit(self.planner.plan, query, academic_scope)
+        future_plan = self.executor.submit(self.planner.plan, query, academic_scope, identity)
 
         # Scope-derived programme names are soft retrieval signals. Keeping them
         # separate from planner entities lets the entity path use them without
@@ -1615,7 +1615,7 @@ class RetrievalPipeline:
         primary = None
         curriculum_primary = None
         if (
-            user_role in {"guest", "public"}
+            "public" in allowed_roles
             and not title_hint
             and not requires_complete_list
             and len(decomposed_queries or []) <= 1
@@ -1647,18 +1647,24 @@ class RetrievalPipeline:
         # STAGE1_RERANK_POOL_CAP / _trim_stage1_pool.
         results = self._trim_stage1_pool(results)
 
-        # One cross-encoder pass over the matched (unexpanded) chunks, scored
-        # against the clean standalone question plus alias hints — never the
-        # retrieval string with appended section names and expanded terms.
-        # Neighbouring chunks are attached only after ranking, so the chunk
-        # that matched is the one that gets scored and kept.
-        rerank_query = get_institution_resolver().resolve(standalone_query)
-        reranked = self.reranker.rerank(
-            query=rerank_query,
-            fallback_query=standalone_query,
-            results=results,
-            plan=plan,
+        # If decomposed sub-queries were already reranked per leg, keep their
+        # per-leg scores instead of re-reranking against a joined query (which
+        # can evict one leg of a comparison via the relative cutoff).
+        already_reranked = bool(
+            decomposed_queries
+            and results
+            and all(r.get("reranked_score") is not None for r in results if not r.get("entity_match"))
         )
+        if already_reranked:
+            reranked = sorted(results, key=lambda c: c.get("reranked_score", 0.0), reverse=True)
+        else:
+            rerank_query = get_institution_resolver().resolve(standalone_query)
+            reranked = self.reranker.rerank(
+                query=rerank_query,
+                fallback_query=standalone_query,
+                results=results,
+                plan=plan,
+            )
         relevant = self._drop_irrelevant(reranked, requires_complete_list=requires_complete_list)
         if primary:
             relevant.sort(key=lambda item: item["id"] != primary["id"])
@@ -2537,60 +2543,41 @@ class RetrievalPipeline:
                 from pipeline.query_diagnostics import record_degraded
                 record_degraded('retrieval.dense_unavailable')
 
-        # Min-Max normalize semantic path scores
-        if semantic_list:
-            scores = [c["semantic_score"] for c in semantic_list]
-            min_val = min(scores)
-            max_val = max(scores)
-            val_range = max_val - min_val
-            for c in semantic_list:
-                c["normalized_score"] = (c["semantic_score"] - min_val) / val_range if val_range > 0 else 1.0
-
         logger.debug(
             "fusion inputs dense=%d lexical=%d", len(semantic_list), len(entity_list)
         )
 
-        # 3. Global 50/50 Fusion
-        # Fix RP2 (cont.): cosine_score is tracked through the fused pool
-        # so it survives into the final_candidates list for the router.
+        # 3. Reciprocal Rank Fusion (replaces Min-Max 50/50 which inflated single
+        # weak lexical or dense hits to normalized_score=1.0).
+        entity_ranked = sorted(entity_list, key=lambda c: c.get("entity_score", 0.0), reverse=True)
+        semantic_ranked = sorted(semantic_list, key=lambda c: c.get("semantic_score", 0.0), reverse=True)
+        rrf_k = 60.0
         fused_pool = {}
-        for c in entity_list:
+        for rank, c in enumerate(entity_ranked, start=1):
             chunk_id = c["id"]
             fused_pool[chunk_id] = {
                 "id": chunk_id,
                 "metadata": c["metadata"],
                 "score": c.get("score", 0.0),
                 "cosine_score": c.get("cosine_score", 0.0),
-                "entity_norm": c["normalized_score"],
-                "semantic_norm": 0.0
+                "fusion_score": 1.0 / (rrf_k + rank),
             }
-        for c in semantic_list:
+        for rank, c in enumerate(semantic_ranked, start=1):
             chunk_id = c["id"]
+            rrf_add = 1.0 / (rrf_k + rank)
             if chunk_id not in fused_pool:
                 fused_pool[chunk_id] = {
                     "id": chunk_id,
                     "metadata": c["metadata"],
                     "score": c.get("score", 0.0),
                     "cosine_score": c.get("cosine_score", 0.0),
-                    "entity_norm": 0.0,
-                    "semantic_norm": c["normalized_score"]
+                    "fusion_score": rrf_add,
                 }
             else:
-                fused_pool[chunk_id]["semantic_norm"] = c["normalized_score"]
-                # Prefer the semantic path's cosine_score (it's the raw Pinecone value)
+                fused_pool[chunk_id]["fusion_score"] += rrf_add
                 fused_pool[chunk_id]["cosine_score"] = c.get("cosine_score", 0.0)
 
-        final_candidates = []
-        for chunk_id, info in fused_pool.items():
-            final_score = 0.5 * info["entity_norm"] + 0.5 * info["semantic_norm"]
-            cand = {
-                "id": chunk_id,
-                "metadata": info["metadata"],
-                "score": info["score"],
-                "cosine_score": info.get("cosine_score", 0.0),
-                "fusion_score": final_score
-            }
-            final_candidates.append(cand)
+        final_candidates = list(fused_pool.values())
 
         # Sort candidates by final fusion score descending
         final_candidates.sort(key=lambda x: x["fusion_score"], reverse=True)

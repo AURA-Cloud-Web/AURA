@@ -115,9 +115,15 @@ PERSONAL_KEYWORDS_PAT = re.compile(
     re.IGNORECASE
 )
 
+# Only treat explicit naming phrasing or a 1-2 word name (never sentences like
+# "I am a prospective student" or "I'm looking for hostel fees") as SET_NAME.
 NAME_SETTING_PAT = re.compile(
-    r"^\s*(?:please\s+)?(?:call\s+me|my\s+name\s+is|i\s+am|i'm)\s+([a-zA-Z\s]{2,30})\s*$",
-    re.IGNORECASE
+    r"^\s*(?:please\s+)?(?:"
+    r"(?:call\s+me|my\s+name\s+is)\s+[a-zA-Z]{2,20}(?:\s+[a-zA-Z]{2,20})?"
+    r"|(?:i\s+am|i'm)\s+(?!(?:a|an|the|looking|asking|trying|interested|from|in|here|new|prospective|student|faculty|guest)\b)"
+    r"[a-zA-Z]{2,20}(?:\s+[a-zA-Z]{2,20})?"
+    r")\s*[.!]?\s*$",
+    re.IGNORECASE,
 )
 
 # Multi-intent keyword maps
