@@ -10,6 +10,7 @@ import psycopg2.pool
 import psycopg2.extras
 from contextlib import contextmanager
 from typing import Optional
+from urllib.parse import urlparse
 
 _pool: Optional[psycopg2.pool.ThreadedConnectionPool] = None
 # Fix LOAD-3: _init_pool had no lock, so concurrent first callers could each
@@ -64,6 +65,7 @@ def _with_retries(fn):
 
 
 def _init_pool() -> psycopg2.pool.ThreadedConnectionPool:
+    global AUTH_DB_POOL_MIN, AUTH_DB_POOL_MAX, _checkout_slots
     url = os.environ.get("AUTH_DB_URL")
     if not url:
         raise RuntimeError(
@@ -71,9 +73,16 @@ def _init_pool() -> psycopg2.pool.ThreadedConnectionPool:
             "Set it to a PostgreSQL connection string, e.g. "
             "postgresql://aura_app:pass@localhost:5432/aura_auth"
         )
+    AUTH_DB_POOL_MIN = int(os.environ.get("AUTH_DB_POOL_MIN", str(AUTH_DB_POOL_MIN)))
+    AUTH_DB_POOL_MAX = int(os.environ.get("AUTH_DB_POOL_MAX", str(AUTH_DB_POOL_MAX)))
+    _checkout_slots = threading.BoundedSemaphore(AUTH_DB_POOL_MAX)
+    kwargs = {"cursor_factory": psycopg2.extras.RealDictCursor}
+    parsed = urlparse(url)
+    host = (parsed.hostname or "").lower()
+    if "sslmode=" not in url and host not in ("", "localhost", "127.0.0.1", "::1"):
+        kwargs["sslmode"] = "require"
     return psycopg2.pool.ThreadedConnectionPool(
-        minconn=AUTH_DB_POOL_MIN, maxconn=AUTH_DB_POOL_MAX, dsn=url,
-        cursor_factory=psycopg2.extras.RealDictCursor,
+        minconn=AUTH_DB_POOL_MIN, maxconn=AUTH_DB_POOL_MAX, dsn=url, **kwargs,
     )
 
 

@@ -28,9 +28,11 @@ Also exposes the Web Push subscribe/unsubscribe endpoints used by the "class
 in 10 minutes" reminder feature.
 """
 
+import ipaddress
 import os
 import uuid
 from typing import Optional
+from urllib.parse import urlparse
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
@@ -190,10 +192,36 @@ def get_vapid_public_key():
     return {"publicKey": key}
 
 
+_ALLOWED_PUSH_HOSTS = (
+    "fcm.googleapis.com",
+    "android.googleapis.com",
+    "updates.push.services.mozilla.com",
+    "push.services.mozilla.com",
+    "web.push.apple.com",
+    "notify.windows.com",
+)
+
+
+def _validate_push_endpoint(endpoint: str) -> None:
+    parsed = urlparse(endpoint.strip())
+    host = (parsed.hostname or "").lower()
+    if parsed.scheme != "https" or not host or parsed.username or parsed.password:
+        raise HTTPException(status_code=400, detail="Push endpoint must be a valid HTTPS URL.")
+    try:
+        ipaddress.ip_address(host)
+        raise HTTPException(status_code=400, detail="IP-literal push endpoints are not permitted.")
+    except ValueError:
+        pass
+    if not any(host == allowed or host.endswith("." + allowed) for allowed in _ALLOWED_PUSH_HOSTS):
+        raise HTTPException(status_code=400, detail="Unsupported Web Push service domain.")
+
+
 @push_router.post("/subscribe")
 def subscribe_to_push(body: PushSubscriptionIn, identity: Identity = Depends(require_identity)):
     if identity.role != "student":
         raise HTTPException(status_code=403, detail="Only students can subscribe to timetable reminders.")
+
+    _validate_push_endpoint(body.endpoint)
 
     existing = db_conn.query(
         "SELECT id FROM push_subscriptions WHERE endpoint = %s", (body.endpoint,)

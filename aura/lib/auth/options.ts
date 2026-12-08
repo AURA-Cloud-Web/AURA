@@ -332,19 +332,21 @@ export const authOptions: NextAuthOptions = {
     maxAge: 30 * 24 * 60 * 60, // 30 days
     updateAge: 24 * 60 * 60, // refresh JWT at most once per day
   },
-  // Force Secure cookies in production (NextAuth also sets httpOnly + SameSite=lax).
-  useSecureCookies: process.env.NODE_ENV === "production",
+  // Use Secure cookies only over HTTPS so local `next start` / Playwright HTTP builds work.
+  useSecureCookies:
+    process.env.NEXTAUTH_URL?.startsWith("https://") ?? process.env.NODE_ENV === "production",
   cookies: {
     sessionToken: {
       name:
-        process.env.NODE_ENV === "production"
+        (process.env.NEXTAUTH_URL?.startsWith("https://") ?? process.env.NODE_ENV === "production")
           ? "__Secure-next-auth.session-token"
           : "next-auth.session-token",
       options: {
         httpOnly: true,
         sameSite: "lax",
         path: "/",
-        secure: process.env.NODE_ENV === "production",
+        secure:
+          process.env.NEXTAUTH_URL?.startsWith("https://") ?? process.env.NODE_ENV === "production",
         // Explicit maxAge makes this a persistent cookie (not a session cookie).
         // Without this the browser discards it on close even if maxAge is set
         // in the NextAuth session config above.

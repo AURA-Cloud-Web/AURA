@@ -46,7 +46,11 @@ export async function proxy(req: NextRequest) {
     )
   }
 
-  const token = await getToken({ req, secret, secureCookie: process.env.NODE_ENV === "production" })
+  const isHttps =
+    req.nextUrl.protocol === "https:" ||
+    req.headers.get("x-forwarded-proto") === "https" ||
+    (process.env.NEXTAUTH_URL?.startsWith("https://") ?? false)
+  const token = await getToken({ req, secret, secureCookie: isHttps })
 
   // Already signed in → skip the login page and go straight to the app.
   if (token && token.role !== "guest" && pathname === "/login") {

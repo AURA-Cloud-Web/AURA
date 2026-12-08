@@ -1509,8 +1509,9 @@ class AuraChatGraph:
                 **gen_kwargs,
             )
 
-        # Apply post-generation privacy filter
-        answer = privacy_filter.filter_response_text(answer, query=state["query"])
+        # Apply post-generation privacy filter (preserve student's own roll number on personal turns)
+        own_erp_id = state["identity"].erp_id if (is_personal and state.get("identity")) else None
+        answer = privacy_filter.filter_response_text(answer, query=state["query"], own_erp_id=own_erp_id)
 
         cited_sources = filter_sources_by_citations(
             state.get("sources", []),

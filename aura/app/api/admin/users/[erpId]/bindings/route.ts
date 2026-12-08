@@ -5,6 +5,8 @@ import { authOptions } from "@/lib/auth/options"
 import { signInternalJwt } from "@/lib/auth/internal-jwt"
 import { backendUrl } from "@/lib/api/backend"
 
+const ERP_ID_RE = /^[A-Za-z0-9_-]{1,64}$/
+
 const bindingSchema = z.object({
   binding: z.string().min(1).max(512),
   expires_at: z.string().max(64).nullable().optional(),
@@ -20,6 +22,9 @@ export async function GET(
   }
 
   const { erpId } = await params
+  if (!ERP_ID_RE.test(erpId)) {
+    return NextResponse.json({ error: "Invalid ERP ID format" }, { status: 400 })
+  }
 
   const internalToken = await signInternalJwt({
     role: "admin",
@@ -29,7 +34,7 @@ export async function GET(
   })
 
   try {
-    const res = await fetch(backendUrl(`/admin/users/${erpId}/bindings`), {
+    const res = await fetch(backendUrl(`/admin/users/${encodeURIComponent(erpId)}/bindings`), {
       headers: {
         Authorization: `Bearer ${internalToken}`,
       },
@@ -62,6 +67,9 @@ export async function POST(
   }
 
   const { erpId } = await params
+  if (!ERP_ID_RE.test(erpId)) {
+    return NextResponse.json({ error: "Invalid ERP ID format" }, { status: 400 })
+  }
   let rawBody: unknown
   try {
     rawBody = await req.json()
@@ -83,7 +91,7 @@ export async function POST(
   })
 
   try {
-    const res = await fetch(backendUrl(`/admin/users/${erpId}/bindings`), {
+    const res = await fetch(backendUrl(`/admin/users/${encodeURIComponent(erpId)}/bindings`), {
       method: "POST",
       headers: {
         "Content-Type": "application/json",

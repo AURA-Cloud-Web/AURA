@@ -163,7 +163,12 @@ class ResponsePrivacyFilter:
 
         return "\n".join(filtered_lines)
 
-    def filter_response_text(self, response_text: str, query: str = "") -> str:
+    def filter_response_text(
+        self,
+        response_text: str,
+        query: str = "",
+        own_erp_id: Optional[str] = None,
+    ) -> str:
         """
         Post-generation sanitizer: Scans final LLM response text to guarantee no leak
         of living entity PII (Student ID, Personal Mobile Number, UUIDs).
@@ -184,11 +189,26 @@ class ResponsePrivacyFilter:
 
         sanitized = response_text
 
-        # 1. Redact Student IDs if leaked in text (always -- a helpline
-        #    mention elsewhere has no bearing on whether a different
-        #    sentence's student ID should be shown).
-        sanitized = re.sub(r"(?i)(?:student\s*id|roll\s*number|roll\s*no|student\s*#)\s*[:=]?\s*20\d{7}", "Student ID: [REDACTED]", sanitized)
-        sanitized = STUDENT_ID_PAT.sub("[REDACTED_ID]", sanitized)
+        # 1. Redact Student IDs if leaked in text, while exempting the
+        #    requester's own ERP roll number on personal ERP turns.
+        own_id = str(own_erp_id).strip() if own_erp_id else ""
+
+        def _redact_labeled_id(m: re.Match) -> str:
+            if own_id and m.group(1) == own_id:
+                return m.group(0)
+            return "Student ID: [REDACTED]"
+
+        def _redact_bare_id(m: re.Match) -> str:
+            if own_id and m.group(0) == own_id:
+                return m.group(0)
+            return "[REDACTED_ID]"
+
+        sanitized = re.sub(
+            r"(?i)(?:student\s*id|roll\s*number|roll\s*no|student\s*#)\s*[:=]?\s*(20\d{7})",
+            _redact_labeled_id,
+            sanitized,
+        )
+        sanitized = STUDENT_ID_PAT.sub(_redact_bare_id, sanitized)
 
         # 2. Redact personal Phone / Mobile numbers -- line by line, exempting
         #    only the line that actually mentions a public helpline term.
@@ -209,7 +229,12 @@ class ResponsePrivacyFilter:
         return sanitized
 
 
-def sanitize_response(response_text: str, user_role: str = "student", query: str = "") -> str:
+def sanitize_response(
+    response_text: str,
+    user_role: str = "student",
+    query: str = "",
+    own_erp_id: Optional[str] = None,
+) -> str:
     """Convenience helper to sanitize an LLM output string."""
     privacy_filter = ResponsePrivacyFilter(user_role=user_role)
-    return privacy_filter.filter_response_text(response_text, query=query)
+    return privacy_filter.filter_response_text(response_text, query=query, own_erp_id=own_erp_id)

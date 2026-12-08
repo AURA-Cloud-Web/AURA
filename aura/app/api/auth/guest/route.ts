@@ -5,6 +5,7 @@ import {
   readOrMintGuestCookies,
   guestErpId,
   guestCookieOptions,
+  useSecureAuthCookies,
   GUEST_ID_COOKIE,
   GUEST_SECRET_COOKIE,
 } from "@/lib/auth/guest-identity"
@@ -41,8 +42,8 @@ export async function GET() {
     maxAge: SESSION_MAX_AGE,
   })
 
-  const isProduction = process.env.NODE_ENV === "production"
-  const sessionCookieName = isProduction
+  const secureCookies = useSecureAuthCookies()
+  const sessionCookieName = secureCookies
     ? "__Secure-next-auth.session-token"
     : "next-auth.session-token"
 
@@ -66,7 +67,7 @@ export async function GET() {
     sameSite: "lax",
     path: "/",
     maxAge: SESSION_MAX_AGE,
-    secure: isProduction,
+    secure: secureCookies,
   })
 
   return response

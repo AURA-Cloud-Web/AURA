@@ -30,6 +30,7 @@ from api.middleware.security_headers import SecurityHeadersMiddleware
 from api.routes.admin_routes import router as admin_router
 from api.routes.calendar_routes import router as calendar_router
 from api.routes.chat_routes import router as chat_router
+from api.routes.document_routes import router as document_router
 from api.routes.health_routes import router as health_router
 from api.routes.identity_routes import router as identity_router
 from api.routes.llm_key_routes import router as llm_key_router
@@ -116,6 +117,7 @@ def create_app() -> FastAPI:
     application.include_router(history_router)
     application.include_router(llm_key_router)
     application.include_router(speech_router)
+    application.include_router(document_router)
     application.include_router(health_router)
     application.include_router(bug_report_router)
 

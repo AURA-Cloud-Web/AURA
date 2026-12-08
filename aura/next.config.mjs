@@ -13,6 +13,7 @@ const withSerwist = withSerwistInit({
 })
 
 const isDev = process.env.NODE_ENV === "development"
+const isHttps = !isDev && (process.env.NEXTAUTH_URL?.startsWith("https://") ?? false)
 
 // Pragmatic, nonce-free Content-Security-Policy. 'unsafe-inline' is required
 // because Next.js emits inline bootstrap/hydration scripts and styles; moving
@@ -35,7 +36,7 @@ const contentSecurityPolicy = [
   "connect-src 'self'",
   "worker-src 'self' blob:",
   "manifest-src 'self'",
-  "upgrade-insecure-requests",
+  ...(isHttps ? ["upgrade-insecure-requests"] : []),
 ].join("; ")
 
 const securityHeaders = [

@@ -3,6 +3,7 @@
 # and callers must tell the user their records can't be loaded.
 
 import os
+import threading
 import psycopg2
 import psycopg2.pool
 import psycopg2.extras
@@ -12,21 +13,24 @@ from typing import Optional
 # ── SQL mode setup ────────────────────────────────────────────────────────
 
 _sql_pool: Optional[psycopg2.pool.ThreadedConnectionPool] = None
+_sql_pool_lock = threading.Lock()
 
 
 def _get_sql_pool() -> psycopg2.pool.ThreadedConnectionPool:
     global _sql_pool
     if _sql_pool is None:
-        _sql_pool = psycopg2.pool.ThreadedConnectionPool(
-            minconn=2, maxconn=10,
-            host=os.environ["ERP_DB_HOST"],
-            port=os.environ.get("ERP_DB_PORT", "5432"),
-            dbname=os.environ["ERP_DB_NAME"],
-            user=os.environ.get("ERP_DB_USER", "aura_readonly"),
-            password=os.environ["ERP_DB_PASS"],
-            sslmode="require",
-            options="-c default_transaction_read_only=on",
-        )
+        with _sql_pool_lock:
+            if _sql_pool is None:
+                _sql_pool = psycopg2.pool.ThreadedConnectionPool(
+                    minconn=2, maxconn=10,
+                    host=os.environ["ERP_DB_HOST"],
+                    port=os.environ.get("ERP_DB_PORT", "5432"),
+                    dbname=os.environ["ERP_DB_NAME"],
+                    user=os.environ.get("ERP_DB_USER", "aura_readonly"),
+                    password=os.environ["ERP_DB_PASS"],
+                    sslmode="require",
+                    options="-c default_transaction_read_only=on",
+                )
     return _sql_pool
 
 
@@ -53,12 +57,22 @@ class ERPConnector:
             )
         p = _get_sql_pool()
         conn = p.getconn()
+        broken = False
         try:
             with conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cur:
                 cur.execute(sql, params)
                 return [dict(r) for r in cur.fetchall()]
+        except (psycopg2.OperationalError, psycopg2.InterfaceError):
+            broken = True
+            raise
+        except Exception:
+            try:
+                conn.rollback()
+            except Exception:
+                broken = True
+            raise
         finally:
-            p.putconn(conn)
+            p.putconn(conn, close=broken or bool(getattr(conn, "closed", 0)))
 
     # ── Student identity ──────────────────────────────────────────────────
 
@@ -105,19 +119,14 @@ class ERPConnector:
     def get_grades(self, roll_number: str, semester: Optional[int] = None,
                    course_code: Optional[str] = None) -> list[dict]:
         if self._mode == "sql":
-            if semester and course_code:
-                return self._q(
-                    "SELECT course_code, course_name, semester, grade, grade_points FROM course_grades WHERE roll_number=%s AND semester=%s AND course_code=%s",
-                    (roll_number, semester, course_code),
-                )
-            if semester:
-                return self._q(
-                    "SELECT course_code, course_name, semester, grade, grade_points FROM course_grades WHERE roll_number=%s AND semester=%s ORDER BY course_code",
-                    (roll_number, semester),
-                )
             return self._q(
-                "SELECT course_code, course_name, semester, grade, grade_points FROM course_grades WHERE roll_number=%s ORDER BY semester, course_code",
-                (roll_number,),
+                """SELECT course_code, course_name, semester, grade, grade_points
+                   FROM course_grades
+                   WHERE roll_number=%s
+                     AND (%s IS NULL OR semester=%s)
+                     AND (%s IS NULL OR course_code=%s)
+                   ORDER BY semester, course_code""",
+                (roll_number, semester, semester, course_code, course_code),
             )
         return []
 

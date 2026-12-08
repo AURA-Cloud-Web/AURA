@@ -67,11 +67,17 @@ export function guestErpId(values: GuestCookieValues): string {
 }
 
 /** Cookie options shared by both guest cookies. */
+export function useSecureAuthCookies(): boolean {
+  const nextAuthUrl = process.env.NEXTAUTH_URL
+  if (nextAuthUrl) return nextAuthUrl.startsWith("https://")
+  return process.env.NODE_ENV === "production"
+}
+
 export function guestCookieOptions() {
   return {
     httpOnly: true as const,
     sameSite: "lax" as const,
-    secure: process.env.NODE_ENV === "production",
+    secure: useSecureAuthCookies(),
     path: "/",
     maxAge: GUEST_COOKIE_MAX_AGE,
   }
