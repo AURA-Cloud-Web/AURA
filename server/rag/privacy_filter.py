@@ -118,16 +118,34 @@ class ResponsePrivacyFilter:
 
         q_lower = query.lower()
 
-        # Exempt public institutional helplines & emergency contacts
-        if any(term in q_lower for term in PUBLIC_HELPLINE_TERMS):
+        # Check if query requests student ID / roll number (never a public helpline)
+        requests_student_id = any(
+            term in q_lower for term in ("student id", "student number", "roll number", "erp id", "uid")
+        )
+        if requests_student_id:
+            if not self.is_authorized:
+                refusal = (
+                    "Personal mobile numbers and Student IDs are restricted private records under the university privacy policy "
+                    "and cannot be disclosed."
+                )
+                return True, refusal
             return False, None
 
-        # Check if query requests private mobile / phone number of an individual
-        requests_mobile = any(term in q_lower for term in ("mobile", "phone", "contact number", "cell number", "whatsapp number"))
-        # Check if query requests student ID / roll number
-        requests_student_id = any(term in q_lower for term in ("student id", "student number", "roll number", "erp id", "uid"))
+        mobile_terms = ("mobile", "phone", "contact number", "cell number", "whatsapp number")
+        private_person_cues = ("personal", "private", "cell number", "whatsapp", "convenor", "student", "professor", "prof ", "faculty", "alumni", "alumnus", "scholar")
+        clauses = [c.strip() for c in re.split(r"[?.!;\n]+|\band\b", q_lower) if c.strip()] or [q_lower]
 
-        if requests_mobile or requests_student_id:
+        requests_private_mobile = False
+        for clause in clauses:
+            if not any(term in clause for term in mobile_terms):
+                continue
+            has_helpline = any(term in clause for term in PUBLIC_HELPLINE_TERMS)
+            has_private_cue = any(cue in clause for cue in private_person_cues)
+            if not has_helpline or has_private_cue:
+                requests_private_mobile = True
+                break
+
+        if requests_private_mobile:
             if not self.is_authorized:
                 refusal = (
                     "Personal mobile numbers and Student IDs are restricted private records under the university privacy policy "
@@ -137,19 +155,28 @@ class ResponsePrivacyFilter:
 
         return False, None
 
-    def sanitize_retrieved_context(self, context_text: str) -> str:
+    def sanitize_retrieved_context(self, context_text: str, own_erp_id: Optional[str] = None) -> str:
         """
         Filter raw text chunks retrieved from vector search to remove embedded personal PII
         (student IDs, personal mobile numbers) unless the user is authorized.
-        Preserves public helplines and emergency contacts.
+        Preserves public helplines, emergency contacts, and the requester's own ERP ID when specified.
         """
         if not context_text or self.is_authorized:
             return context_text
 
-        sanitized = context_text
-        
-        # Scrub 9-digit Student IDs when listed as private attributes
-        sanitized = re.sub(r"(?i)(?:student\s*id|roll\s*no|roll\s*number|erp\s*id)\s*[:=]?\s*20\d{7}", "[REDACTED_STUDENT_ID]", sanitized)
+        own_id = str(own_erp_id).strip() if own_erp_id else ""
+
+        def _scrub_ctx_id(m: re.Match) -> str:
+            if own_id and m.group(1) == own_id:
+                return m.group(0)
+            return "[REDACTED_STUDENT_ID]"
+
+        # Scrub 9-digit Student IDs when listed as private attributes (except requester's own ID)
+        sanitized = re.sub(
+            r"(?i)(?:student\s*id|roll\s*no|roll\s*number|erp\s*id)\s*[:=]?\s*(20\d{7})",
+            _scrub_ctx_id,
+            context_text,
+        )
         
         # Scrub personal mobile numbers except lines labeled as helpline/emergency/security/desk
         lines = sanitized.splitlines()

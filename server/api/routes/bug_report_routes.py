@@ -99,6 +99,8 @@ async def submit_bug_report(
         except HTTPException:
             raise
         except Exception as e:
+            if dest_path is not None:
+                dest_path.unlink(missing_ok=True)
             logger.error("[bug-report] failed to save screenshot: %s", e)
             raise HTTPException(status_code=500, detail="Could not save screenshot")
 

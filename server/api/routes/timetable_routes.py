@@ -28,18 +28,16 @@ Also exposes the Web Push subscribe/unsubscribe endpoints used by the "class
 in 10 minutes" reminder feature.
 """
 
-import ipaddress
 import os
 import uuid
 from typing import Optional
-from urllib.parse import urlparse
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 
 import db.connection as db_conn
 from api.auth import require_identity, Identity
-from pipeline.timetable import service
+from pipeline.timetable import notifier, service
 from pipeline.timetable.service import TimetableError
 from pipeline.google_calendar import timetable_sync
 
@@ -192,28 +190,11 @@ def get_vapid_public_key():
     return {"publicKey": key}
 
 
-_ALLOWED_PUSH_HOSTS = (
-    "fcm.googleapis.com",
-    "android.googleapis.com",
-    "updates.push.services.mozilla.com",
-    "push.services.mozilla.com",
-    "web.push.apple.com",
-    "notify.windows.com",
-)
-
-
-def _validate_push_endpoint(endpoint: str) -> None:
-    parsed = urlparse(endpoint.strip())
-    host = (parsed.hostname or "").lower()
-    if parsed.scheme != "https" or not host or parsed.username or parsed.password:
-        raise HTTPException(status_code=400, detail="Push endpoint must be a valid HTTPS URL.")
+def _validate_push_endpoint(endpoint: str) -> str:
     try:
-        ipaddress.ip_address(host)
-        raise HTTPException(status_code=400, detail="IP-literal push endpoints are not permitted.")
-    except ValueError:
-        pass
-    if not any(host == allowed or host.endswith("." + allowed) for allowed in _ALLOWED_PUSH_HOSTS):
-        raise HTTPException(status_code=400, detail="Unsupported Web Push service domain.")
+        return notifier.validate_push_endpoint(endpoint)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
 @push_router.post("/subscribe")
@@ -221,10 +202,10 @@ def subscribe_to_push(body: PushSubscriptionIn, identity: Identity = Depends(req
     if identity.role != "student":
         raise HTTPException(status_code=403, detail="Only students can subscribe to timetable reminders.")
 
-    _validate_push_endpoint(body.endpoint)
+    endpoint = _validate_push_endpoint(body.endpoint)
 
     existing = db_conn.query(
-        "SELECT id FROM push_subscriptions WHERE endpoint = %s", (body.endpoint,)
+        "SELECT id FROM push_subscriptions WHERE endpoint = %s", (endpoint,)
     )
     if existing:
         db_conn.execute(
@@ -232,13 +213,13 @@ def subscribe_to_push(body: PushSubscriptionIn, identity: Identity = Depends(req
                SET erp_id = %s, p256dh = %s, auth_key = %s, user_agent = %s,
                    is_active = TRUE, last_seen_at = now()
                WHERE endpoint = %s""",
-            (identity.erp_id, body.keys.p256dh, body.keys.auth, body.user_agent, body.endpoint),
+            (identity.erp_id, body.keys.p256dh, body.keys.auth, body.user_agent, endpoint),
         )
     else:
         db_conn.execute(
             """INSERT INTO push_subscriptions (id, erp_id, endpoint, p256dh, auth_key, user_agent)
                VALUES (%s, %s, %s, %s, %s, %s)""",
-            (str(uuid.uuid4()), identity.erp_id, body.endpoint, body.keys.p256dh, body.keys.auth, body.user_agent),
+            (str(uuid.uuid4()), identity.erp_id, endpoint, body.keys.p256dh, body.keys.auth, body.user_agent),
         )
     return {"status": "subscribed"}
 

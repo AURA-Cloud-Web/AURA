@@ -5,7 +5,16 @@ import { authOptions } from "@/lib/auth/options"
 import { signInternalJwt } from "@/lib/auth/internal-jwt"
 import { backendUrl } from "@/lib/api/backend"
 
-const ERP_ID_RE = /^[A-Za-z0-9_-]{1,64}$/
+const ERP_ID_RE = /^[A-Za-z0-9_.-]{1,64}$/
+
+function isValidErpId(erpId: string): boolean {
+  return (
+    ERP_ID_RE.test(erpId) &&
+    erpId !== "." &&
+    erpId !== ".." &&
+    !erpId.includes("..")
+  )
+}
 
 const bindingSchema = z.object({
   binding: z.string().min(1).max(512),
@@ -22,7 +31,7 @@ export async function GET(
   }
 
   const { erpId } = await params
-  if (!ERP_ID_RE.test(erpId)) {
+  if (!isValidErpId(erpId)) {
     return NextResponse.json({ error: "Invalid ERP ID format" }, { status: 400 })
   }
 
@@ -67,7 +76,7 @@ export async function POST(
   }
 
   const { erpId } = await params
-  if (!ERP_ID_RE.test(erpId)) {
+  if (!isValidErpId(erpId)) {
     return NextResponse.json({ error: "Invalid ERP ID format" }, { status: 400 })
   }
   let rawBody: unknown

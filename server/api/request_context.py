@@ -117,11 +117,14 @@ def _sync_scope_snapshot(erp_id: str) -> None:
 
         db_conn.execute(
             """
-            INSERT INTO student_academic_profile (erp_id, profile_version, synced_at, academic_status)
-            VALUES (%s, 1, NOW(), 'active')
+            INSERT INTO student_academic_profile (
+                erp_id, profile_version, synced_at, academic_status, source_system
+            )
+            VALUES (%s, 1, NOW(), 'active', 'aura_scope_refresh')
             ON CONFLICT (erp_id) DO UPDATE SET
                profile_version = COALESCE(student_academic_profile.profile_version, 0) + 1,
                synced_at = NOW(),
+               updated_at = NOW(),
                academic_status = COALESCE(student_academic_profile.academic_status, 'active')
             """,
             (erp_id,),

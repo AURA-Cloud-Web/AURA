@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server"
+import { NextRequest, NextResponse } from "next/server"
 import { cookies } from "next/headers"
 import { encode } from "next-auth/jwt"
 import {
@@ -22,7 +22,7 @@ const SESSION_MAX_AGE = 8 * 60 * 60 // 8 h — matches authOptions
  *
  * Flow: /login → (click "Continue as Guest") → /api/auth/guest → /
  */
-export async function GET() {
+export async function GET(req: NextRequest) {
   const cookieStore = await cookies()
   const guestCookies = readOrMintGuestCookies(cookieStore)
   const erpId = guestErpId(guestCookies)
@@ -42,7 +42,7 @@ export async function GET() {
     maxAge: SESSION_MAX_AGE,
   })
 
-  const secureCookies = shouldUseSecureAuthCookies()
+  const secureCookies = shouldUseSecureAuthCookies(req)
   const sessionCookieName = secureCookies
     ? "__Secure-next-auth.session-token"
     : "next-auth.session-token"
@@ -57,7 +57,7 @@ export async function GET() {
   })
 
   // Set the guest identity cookies (used by /api/chat for quota keying).
-  const guestOpts = guestCookieOptions()
+  const guestOpts = guestCookieOptions(req)
   response.cookies.set(GUEST_ID_COOKIE, guestCookies.guestId, guestOpts)
   response.cookies.set(GUEST_SECRET_COOKIE, guestCookies.guestSecret, guestOpts)
 

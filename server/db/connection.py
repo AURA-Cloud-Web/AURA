@@ -79,8 +79,21 @@ def _init_pool() -> psycopg2.pool.ThreadedConnectionPool:
     kwargs = {"cursor_factory": psycopg2.extras.RealDictCursor}
     parsed = urlparse(url)
     host = (parsed.hostname or "").lower()
-    if "sslmode=" not in url and host not in ("", "localhost", "127.0.0.1", "::1"):
-        kwargs["sslmode"] = "require"
+    if not host and "host=" in url.lower():
+        for part in url.split():
+            if part.lower().startswith("host="):
+                host = part.split("=", 1)[1].strip("'\"").lower()
+                break
+    explicit_sslmode = os.environ.get("AUTH_DB_SSLMODE", "").strip().lower()
+    if "sslmode=" not in url.lower():
+        if explicit_sslmode:
+            kwargs["sslmode"] = explicit_sslmode
+        elif (
+            host not in ("", "localhost", "127.0.0.1", "::1")
+            and "." in host
+            and not host.endswith((".local", ".internal"))
+        ):
+            kwargs["sslmode"] = "require"
     return psycopg2.pool.ThreadedConnectionPool(
         minconn=AUTH_DB_POOL_MIN, maxconn=AUTH_DB_POOL_MAX, dsn=url, **kwargs,
     )

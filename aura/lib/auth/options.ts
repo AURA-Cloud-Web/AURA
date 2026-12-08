@@ -2,6 +2,7 @@ import { NextAuthOptions, DefaultSession } from "next-auth"
 import GoogleProvider from "next-auth/providers/google"
 import CredentialsProvider from "next-auth/providers/credentials"
 import { backendUrl } from "@/lib/api/backend"
+import { shouldUseSecureAuthCookies } from "@/lib/auth/guest-identity"
 import {
   getGoogleOAuthCredentials,
   getNextAuthSecret,
@@ -184,7 +185,7 @@ async function lookupErpIdentity(email: string): Promise<ErpIdentity | null> {
 
 const DEMO_EMAILS = new Set([
   "demo.student@dau.ac.in",
-  "demo.faculty@daiict.ac.in",
+  "demo.faculty@dau.ac.in",
   "demo.admin@dau.ac.in",
 ])
 
@@ -305,7 +306,7 @@ export const authOptions: NextAuthOptions = {
               }
               if (
                 facultyPw &&
-                credentials?.email === "demo.faculty@daiict.ac.in" &&
+                credentials?.email === "demo.faculty@dau.ac.in" &&
                 credentials?.password === facultyPw
               ) {
                 return { id: "demo-fac", email: credentials.email, name: "Demo Faculty" }
@@ -333,20 +334,17 @@ export const authOptions: NextAuthOptions = {
     updateAge: 24 * 60 * 60, // refresh JWT at most once per day
   },
   // Use Secure cookies only over HTTPS so local `next start` / Playwright HTTP builds work.
-  useSecureCookies:
-    process.env.NEXTAUTH_URL?.startsWith("https://") ?? process.env.NODE_ENV === "production",
+  useSecureCookies: shouldUseSecureAuthCookies(),
   cookies: {
     sessionToken: {
-      name:
-        (process.env.NEXTAUTH_URL?.startsWith("https://") ?? process.env.NODE_ENV === "production")
-          ? "__Secure-next-auth.session-token"
-          : "next-auth.session-token",
+      name: shouldUseSecureAuthCookies()
+        ? "__Secure-next-auth.session-token"
+        : "next-auth.session-token",
       options: {
         httpOnly: true,
         sameSite: "lax",
         path: "/",
-        secure:
-          process.env.NEXTAUTH_URL?.startsWith("https://") ?? process.env.NODE_ENV === "production",
+        secure: shouldUseSecureAuthCookies(),
         // Explicit maxAge makes this a persistent cookie (not a session cookie).
         // Without this the browser discards it on close even if maxAge is set
         // in the NextAuth session config above.
@@ -415,7 +413,7 @@ export const authOptions: NextAuthOptions = {
           token.currentYear = 3
           token.currentSem = 5
           token.currentSec = "A"
-        } else if (demoAccountsEnabled && user.email === "demo.faculty@daiict.ac.in") {
+        } else if (demoAccountsEnabled && user.email === "demo.faculty@dau.ac.in") {
           token.role = "faculty"
           token.erpId = "FAC123"
           token.department = "ICT"

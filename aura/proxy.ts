@@ -2,6 +2,7 @@ import { NextResponse } from "next/server"
 import type { NextRequest } from "next/server"
 import { getToken } from "next-auth/jwt"
 
+import { shouldUseSecureAuthCookies } from "@/lib/auth/guest-identity"
 import { getNextAuthSecret } from "@/lib/auth/secrets"
 
 /** Paths that never need an auth check at all (assets, NextAuth internals, etc.) */
@@ -46,11 +47,11 @@ export async function proxy(req: NextRequest) {
     )
   }
 
-  const isHttps =
-    req.nextUrl.protocol === "https:" ||
-    req.headers.get("x-forwarded-proto") === "https" ||
-    (process.env.NEXTAUTH_URL?.startsWith("https://") ?? false)
-  const token = await getToken({ req, secret, secureCookie: isHttps })
+  const token = await getToken({
+    req,
+    secret,
+    secureCookie: shouldUseSecureAuthCookies(req),
+  })
 
   // Already signed in → skip the login page and go straight to the app.
   if (token && token.role !== "guest" && pathname === "/login") {

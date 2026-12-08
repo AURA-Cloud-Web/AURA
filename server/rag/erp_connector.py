@@ -71,8 +71,15 @@ class ERPConnector:
             except Exception:
                 broken = True
             raise
+        else:
+            try:
+                conn.rollback()
+            except Exception:
+                broken = True
         finally:
-            p.putconn(conn, close=broken or bool(getattr(conn, "closed", 0)))
+            closed_val = getattr(conn, "closed", 0)
+            is_closed = isinstance(closed_val, int) and not isinstance(closed_val, bool) and closed_val != 0
+            p.putconn(conn, close=broken or is_closed)
 
     # ── Student identity ──────────────────────────────────────────────────
 

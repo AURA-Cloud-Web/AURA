@@ -5,10 +5,40 @@ import { backendUrl } from "@/lib/api/backend"
 import { NextResponse } from "next/server"
 import { signInternalJwt } from "@/lib/auth/internal-jwt"
 
+const ALLOWED_PUSH_HOSTS = [
+  "fcm.googleapis.com",
+  "android.googleapis.com",
+  "updates.push.services.mozilla.com",
+  "push.services.mozilla.com",
+  "web.push.apple.com",
+  "push.apple.com",
+  "notify.windows.com",
+]
+
+function isAllowedPushEndpoint(raw: string): boolean {
+  try {
+    const parsed = new URL(raw.trim())
+    if (parsed.protocol !== "https:") return false
+    if (parsed.username || parsed.password) return false
+    if (parsed.port && parsed.port !== "443") return false
+    const host = parsed.hostname.toLowerCase()
+    if (!host) return false
+    return ALLOWED_PUSH_HOSTS.some((allowed) => host === allowed || host.endsWith(`.${allowed}`))
+  } catch {
+    return false
+  }
+}
+
 // Shape of a standard browser PushSubscription (subscription.toJSON()) plus the
 // UA string the client attaches. Validated so we never forward unbounded input.
 const subscribeSchema = z.object({
-  endpoint: z.string().min(1).max(2048).url(),
+  endpoint: z
+    .string()
+    .trim()
+    .min(1)
+    .max(2048)
+    .url()
+    .refine(isAllowedPushEndpoint, { message: "Unsupported Web Push endpoint" }),
   keys: z.object({
     p256dh: z.string().min(1).max(256),
     auth: z.string().min(1).max(256),

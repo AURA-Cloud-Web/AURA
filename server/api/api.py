@@ -31,7 +31,7 @@ from api.auth import require_identity, Identity
 from api.middleware.security_headers import SecurityHeadersMiddleware
 from api.routes.identity_routes import router as identity_router
 from api.routes.llm_key_routes import router as llm_key_router
-from api.routes.admin_routes import router as admin_router, _require_admin
+from api.routes.admin_routes import router as admin_router
 from api.routes.calendar_routes import router as calendar_router
 from api.routes.timetable_routes import router as timetable_router, push_router, profile_router
 from api.routes.chat_routes import router as chat_router
@@ -308,8 +308,8 @@ async def speech(
         if temp_path and os.path.exists(temp_path):
             os.remove(temp_path)
 
-from api.routes.document_routes import DATA_ROOT, router as document_router
-from api.routes.health_routes import router as health_router
+from api.routes.document_routes import DATA_ROOT, get_document, router as document_router
+from api.routes.health_routes import health_detail, router as health_router
 
 app.include_router(document_router)
 app.include_router(health_router)

@@ -66,18 +66,35 @@ export function guestErpId(values: GuestCookieValues): string {
   return deriveErpId(values.guestId, values.guestSecret)
 }
 
-/** Cookie options shared by both guest cookies. */
-export function shouldUseSecureAuthCookies(): boolean {
-  const nextAuthUrl = process.env.NEXTAUTH_URL
+/** Cookie options shared by both guest cookies and NextAuth config. */
+export function shouldUseSecureAuthCookies(req?: {
+  nextUrl?: { protocol?: string }
+  headers?: { get(name: string): string | null }
+}): boolean {
+  const nextAuthUrl = process.env.NEXTAUTH_URL?.trim()
   if (nextAuthUrl) return nextAuthUrl.startsWith("https://")
+  if (req) {
+    const proto = req.headers
+      ?.get("x-forwarded-proto")
+      ?.split(",")[0]
+      ?.trim()
+      .toLowerCase()
+    if (proto === "https") return true
+    if (proto === "http") return false
+    if (req.nextUrl?.protocol === "https:") return true
+    if (req.nextUrl?.protocol === "http:") return false
+  }
   return process.env.NODE_ENV === "production"
 }
 
-export function guestCookieOptions() {
+export function guestCookieOptions(req?: {
+  nextUrl?: { protocol?: string }
+  headers?: { get(name: string): string | null }
+}) {
   return {
     httpOnly: true as const,
     sameSite: "lax" as const,
-    secure: shouldUseSecureAuthCookies(),
+    secure: shouldUseSecureAuthCookies(req),
     path: "/",
     maxAge: GUEST_COOKIE_MAX_AGE,
   }
