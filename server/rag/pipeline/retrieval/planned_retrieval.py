@@ -408,7 +408,7 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None):
         selected.append(relevant)
         per_question.append({'index': index, 'question': item['query'], 'chunks': len(relevant), 'in_context': False})
     merged = pipeline._merge_question_chunks(selected)
-    if merged and hasattr(pipeline, '_expand_adjacent_chunks'):
+    if merged and hasattr(pipeline, '_expand_adjacent_chunks') and getattr(pipeline, 'chunk_by_coordinate', None):
         merged = pipeline._eligible_results(
             pipeline._expand_adjacent_chunks(merged, window=1),
             academic_scope,
