@@ -49,8 +49,17 @@ def _speech_provider() -> str:
     return SPEECH_PROVIDER.strip().lower()
 
 
+GROQ_SPEECH_MODEL = os.environ.get("GROQ_SPEECH_MODEL", "whisper-large-v3-turbo").strip() or "whisper-large-v3-turbo"
+_INITIAL_GROQ_SPEECH_MODEL = GROQ_SPEECH_MODEL
+
+
 def _groq_speech_model() -> str:
-    return os.environ.get("GROQ_SPEECH_MODEL", "whisper-large-v3-turbo").strip() or "whisper-large-v3-turbo"
+    if GROQ_SPEECH_MODEL != _INITIAL_GROQ_SPEECH_MODEL:
+        return GROQ_SPEECH_MODEL.strip() or "whisper-large-v3-turbo"
+    env_val = os.environ.get("GROQ_SPEECH_MODEL")
+    if env_val is not None:
+        return env_val.strip() or "whisper-large-v3-turbo"
+    return GROQ_SPEECH_MODEL.strip() or "whisper-large-v3-turbo"
 
 if not os.path.exists(CONFIG_PATH):
     raise FileNotFoundError(
