@@ -35,11 +35,18 @@ _WHISPER_CACHE = os.environ.get("WHISPER_CACHE_DIR", "/tmp/whisper-cache")
 
 # SPEECH_PROVIDER=groq sends audio to Whisper on Groq (GROQ_API_KEY) instead of
 # loading openai-whisper and torch in-process, for hosts without the memory.
+SPEECH_PROVIDER = os.environ.get("SPEECH_PROVIDER", "").strip().lower()
+_INITIAL_SPEECH_PROVIDER = SPEECH_PROVIDER
 _groq_client = None
 
 
 def _speech_provider() -> str:
-    return os.environ.get("SPEECH_PROVIDER", "").strip().lower()
+    if SPEECH_PROVIDER != _INITIAL_SPEECH_PROVIDER:
+        return SPEECH_PROVIDER.strip().lower()
+    env_val = os.environ.get("SPEECH_PROVIDER")
+    if env_val is not None:
+        return env_val.strip().lower()
+    return SPEECH_PROVIDER.strip().lower()
 
 
 def _groq_speech_model() -> str:
