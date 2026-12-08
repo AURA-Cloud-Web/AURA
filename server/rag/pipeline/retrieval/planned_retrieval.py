@@ -218,7 +218,7 @@ def hosted_rerank(query, candidates):
     return sorted(output, key=lambda c: c['relevance_score'], reverse=True)
 
 
-def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None):
+def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None, *, include_folder_dense=True):
     from .artifacts import require_bundle
     require_bundle()
     if pipeline.retriever.bm25 is None or pipeline.entity_retriever is None:
@@ -289,7 +289,7 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None):
                         include_metadata=True, filter=metadata_filter)
                     dense = [{**c, 'metadata': local_chunks[c['id']]}
                              for c in response.get('matches', []) if c['id'] in local_chunks]
-                    if target_folders:
+                    if target_folders and include_folder_dense:
                         f_resp = pipeline.retriever.index.query(
                             vector=q_vec, top_k=20,
                             include_metadata=True, filter=folder_filter)
