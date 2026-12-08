@@ -302,10 +302,9 @@ def main():
 
     # 5. Refresh entity index and reseal manifest.json checksums when present
     logger.info("Rebuilding entity index...")
+    build_entity_index(METADATA_FILE, ENTITY_INDEX_FILE)
     if (VECTOR_STORE_DIR / "manifest.json").exists():
         seal_retrieval_bundle(VECTOR_STORE_DIR)
-    else:
-        build_entity_index(METADATA_FILE, ENTITY_INDEX_FILE)
 
     logger.info("INCREMENTAL SYNC COMPLETED SUCCESSFULLY!")
 

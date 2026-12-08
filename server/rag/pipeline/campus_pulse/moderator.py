@@ -30,9 +30,19 @@ def command(text):
     return match[1].lower() if match else None
 
 
+_ABUSE_SIGNAL = re.compile(
+    r"\b(?:fuck(?:ing|ed|er)?|shit(?:ty)?|bitch|asshole|bastard|dick|cunt|slut|whore|"
+    r"chutiya|madarchod|bhenchod|harami|kamina|gandu|randi)\b|"
+    r"\b(?:useless|incompetent|worthless|stupid)\s+(?:prof(?:essor)?|teacher|instructor|lecturer)\b|"
+    r"\b(?:kill|hurt|attack)\s+(?:him|her|them|the (?:professor|teacher))\b",
+    re.I,
+)
+
+
 def write_signal(text):
     text = text.strip()
-    return bool(SUBJECT.search(text) and WRITE.search(text) and "?" not in text and not QUESTION.search(text)
+    return bool(SUBJECT.search(text) and (WRITE.search(text) or _ABUSE_SIGNAL.search(text))
+                and "?" not in text and not QUESTION.search(text)
                 and not re.search(r"\b(?:do not|don't|never) (?:post|submit|publish|report)\b", text, re.I))
 
 

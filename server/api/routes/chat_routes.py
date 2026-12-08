@@ -201,7 +201,8 @@ def _chat_reservation(key, identity, user_keys, ctx):
     reservation = question_reservation(key, identity.role, bool(user_keys))
     if ctx and (ctx.pulse_draft_id or (ctx.pulse_write_only and identity.role == "student")):
         reservation.waive_identity()
-        reservation.buckets.clear()
+        if ctx.pulse_draft_id:
+            reservation.buckets.clear()
     return reservation
 
 
