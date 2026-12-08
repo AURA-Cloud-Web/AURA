@@ -1,6 +1,7 @@
 import heapq
 import json
 import logging
+import operator
 import os
 import re
 import sys
@@ -18,6 +19,8 @@ logger = logging.getLogger(__name__)
 
 
 HEADING_FIELDS = ("title", "h1", "h2", "h3")
+_RANGE_OPERATORS = {"$gt": operator.gt, "$gte": operator.ge, "$lt": operator.lt, "$lte": operator.le}
+_FIELD_OPERATORS = {"$eq", "$ne", "$in", "$nin", "$exists", *_RANGE_OPERATORS}
 
 
 class BM25Retriever:
@@ -403,79 +406,37 @@ class BM25Retriever:
             if key == "authorization" and os.environ.get("DISABLE_DLS_FILTER", "").lower() == "true":
                 continue
 
-            if isinstance(condition, dict):
+            value = chunk.get(key)
+            codes = declared_codes(chunk) if key == "course_code" else set()
+            if not isinstance(condition, dict):
+                if value != condition and not (isinstance(condition, str) and condition in codes):
+                    return False
+                continue
 
-                if "$eq" in condition:
-                    target = condition["$eq"]
-                    if chunk.get(key) != target:
-                        if not (key == "course_code" and isinstance(target, str) and target in declared_codes(chunk)):
-                            return False
+            unknown = condition.keys() - _FIELD_OPERATORS
+            if unknown:
+                raise ValueError(f"Unsupported BM25 filter operator(s): {', '.join(sorted(unknown))}")
 
-                elif "$ne" in condition:
-                    target = condition["$ne"]
-                    if chunk.get(key) == target:
+            values = value if isinstance(value, list) else [value]
+            for op, target in condition.items():
+                if op == "$exists":
+                    if (key in chunk and value is not None) != target:
                         return False
-                    if key == "course_code" and isinstance(target, str) and target in declared_codes(chunk):
+                elif op in _RANGE_OPERATORS:
+                    if type(value) not in (int, float) or type(target) not in (int, float):
                         return False
-
-                # Fix BM1: $in operator was not handled. When the retrieval
-                # pipeline builds a multi-value filter (e.g. two programs in a
-                # comparison query), it uses {"program_name": {"$in": [v1, v2]}}.
-                # BM25 previously fell through to the outer else branch and
-                # compared the chunk's string value to the dict object → always
-                # False → zero BM25 results for all multi-program queries.
-                elif "$in" in condition:
-                    allowed = condition["$in"]
-                    val = chunk.get(key)
-                    if isinstance(val, list):
-                        matched = any(v in allowed for v in val)
-                    else:
-                        matched = val in allowed
-                    if not matched and key == "course_code":
-                        matched = bool(declared_codes(chunk).intersection(str(v) for v in allowed))
-                    if not matched:
+                    if not _RANGE_OPERATORS[op](value, target):
                         return False
-
-                elif "$nin" in condition:
-                    forbidden = condition["$nin"]
-                    val = chunk.get(key)
-                    if isinstance(val, list):
-                        if any(v in forbidden for v in val):
-                            return False
-                    elif val in forbidden:
+                elif op in {"$eq", "$ne"}:
+                    matched = value == target or (isinstance(target, str) and target in codes)
+                    if op == "$ne" and isinstance(value, list):
+                        matched = matched or target in value
+                    if matched != (op == "$eq"):
                         return False
-                    if key == "course_code" and declared_codes(chunk).intersection(str(v) for v in forbidden):
-                        return False
-
-                elif "$gt" in condition:
-                    value = chunk.get(key)
-                    if not isinstance(value, (int, float)) or value <= condition["$gt"]:
-                        return False
-
-                elif "$gte" in condition:
-                    value = chunk.get(key)
-                    if not isinstance(value, (int, float)) or value < condition["$gte"]:
-                        return False
-
-                elif "$lt" in condition:
-                    value = chunk.get(key)
-                    if not isinstance(value, (int, float)) or value >= condition["$lt"]:
-                        return False
-
-                elif "$lte" in condition:
-                    value = chunk.get(key)
-                    if not isinstance(value, (int, float)) or value > condition["$lte"]:
-                        return False
-
                 else:
-                    return False
-
-            else:
-
-                if chunk.get(key) != condition:
-                    if key == "course_code" and isinstance(condition, str) and condition in declared_codes(chunk):
-                        continue
-                    return False
+                    matched = any(item in target for item in values) or bool(codes.intersection(target))
+                    if matched != (op == "$in"):
+                        return False
 
         return True
 
@@ -589,7 +550,7 @@ class BM25Retriever:
         # sorted(..., reverse=True)[:k] exactly (including tie order).
         ranked_indices = heapq.nlargest(
             top_k,
-            candidate_indices,
+            (idx for idx in candidate_indices if scores[idx] > 0.0),
             key=scores.__getitem__
         )
 

@@ -114,6 +114,9 @@ COURSE_NAME_TO_CODE = {
 }
 
 
+_NON_COURSE_NAMES = {"admin", "canteen", "sac-1", "bungalows", "food court", "research 1"}
+
+
 @lru_cache(maxsize=1)
 def _course_name_index() -> dict[str, list[str]]:
     """Merge static course-name defaults with dynamic mappings from metadata.json."""
@@ -125,16 +128,22 @@ def _course_name_index() -> dict[str, list[str]]:
             with open(meta_path, "r", encoding="utf-8") as handle:
                 chunks = json.load(handle)
             for chunk in chunks:
-                cname = (chunk.get("course_name") or "").strip().lower()
-                ccode = chunk.get("course_code")
-                if not cname or len(cname) < 4 or not ccode:
+                course_names = chunk.get("course_name")
+                names = course_names if isinstance(course_names, list) else [course_names]
+                code = chunk.get("course_code")
+                if not code:
                     continue
-                codes = ccode if isinstance(ccode, list) else [ccode]
-                bucket = mapping.setdefault(cname, [])
-                for code in codes:
-                    code_s = str(code).strip().upper()
-                    if code_s and code_s not in bucket:
-                        bucket.append(code_s)
+                for name in names:
+                    if not isinstance(name, str):
+                        continue
+                    normalized = " ".join(name.casefold().split())
+                    if len(normalized) < 4 or normalized in _NON_COURSE_NAMES:
+                        continue
+                    bucket = mapping.setdefault(normalized, [])
+                    for value in code if isinstance(code, list) else [code]:
+                        code_text = str(value).strip().upper()
+                        if code_text and code_text not in bucket:
+                            bucket.append(code_text)
     except Exception as exc:
         logger.debug("Dynamic course-name index unavailable: %s", exc)
     return mapping
@@ -160,11 +169,11 @@ def resolve_course_name_to_code(query: str, entities: dict) -> dict:
     course_map = _course_name_index()
     ordered_items = sorted(course_map.items(), key=lambda kv: len(kv[0]), reverse=True)
     for candidate in candidates:
-        cand_lower = str(candidate).strip().lower()
+        cand_lower = " ".join(str(candidate).casefold().split())
         if not cand_lower:
             continue
         for name, codes in ordered_items:
-            if name in cand_lower:
+            if re.search(rf"\b{re.escape(name)}\b", cand_lower):
                 entities["course_code"] = codes if len(codes) > 1 else codes[0]
                 return entities
 

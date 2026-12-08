@@ -1,5 +1,3 @@
-from functools import lru_cache
-import json
 import os
 import re
 from enum import Enum
@@ -46,49 +44,81 @@ _PRIVATE_ATTR_PAT = re.compile(
 )
 
 
-@lru_cache(maxsize=1)
-def _public_person_names() -> frozenset[str]:
-    """Build a lowercase set of published DAU person names from metadata.json."""
+_DIRECTORY_HEADING = {"people": "h2", "achievements": "h3", "student_faculty": "h2"}
+_DIRECTORY_ROLE_PAT = re.compile(
+    r"\b(?:professors?|faculty|phd scholars?|doctoral scholars?|alumni|alumnus|alumna|"
+    r"conveners?|convenors?|coordinators?|dean|warden|proctor|registrar)\b", re.I,
+)
+_PERSON_LOOKUP_PAT = re.compile(
+    r"^(?i:who is|tell me about|information about)\s+(?:(?i:Dr|Prof)\.?\s+)?"
+    r"(?:[A-Z][^\W\d_]+[ .'-]+){1,3}[A-Z][^\W\d_]+[?.!]?\s*$",
+)
+
+
+def _public_person_names(chunks=(), faculty_initials_map=None) -> frozenset[str]:
+    """Index public names from the lexical index already loaded by retrieval."""
     names: set[str] = set()
-    try:
-        from pipeline.retrieval.artifacts import artifact_dir
-        meta_path = artifact_dir() / "metadata.json"
-        if meta_path.exists():
-            with open(meta_path, "r", encoding="utf-8") as handle:
-                chunks = json.load(handle)
-            person_clusters = {"faculty", "alumni", "people", "achievements", "student_faculty"}
-            for chunk in chunks:
-                for field in ("faculty_name", "alumni_name"):
-                    val = chunk.get(field)
-                    vals = val if isinstance(val, list) else ([val] if val else [])
-                    for item in vals:
-                        cleaned = " ".join(str(item).casefold().split())
-                        if len(cleaned) >= 4:
-                            names.add(cleaned)
-                if chunk.get("cluster") in person_clusters and chunk.get("title"):
-                    title = " ".join(str(chunk["title"]).casefold().split())
-                    if 2 <= len(title.split()) <= 4 and all(tok.replace(".", "").isalpha() for tok in title.split()):
-                        names.add(title)
-    except Exception:
-        pass
+    for chunk in chunks:
+        labels = chunk.get("authorization") or ()
+        labels = (labels,) if isinstance(labels, str) else labels
+        if not {"guest", "public"}.intersection(labels):
+            continue
+        cluster = chunk.get("cluster")
+        fields = [chunk.get("faculty_name"), chunk.get("alumni_name")]
+        if cluster in {"faculty", "alumni"}:
+            fields.append(chunk.get("title"))
+        if cluster in _DIRECTORY_HEADING:
+            fields.append(chunk.get(_DIRECTORY_HEADING[cluster]))
+        for field in fields:
+            for raw in field if isinstance(field, list) else (field,):
+                if not isinstance(raw, str):
+                    continue
+                heading = raw.split("(", 1)[0]
+                for person in re.split(r"\s+&\s+", heading):
+                    name = " ".join(person.casefold().split())
+                    tokens = name.split()
+                    if 2 <= len(tokens) <= 5 and all(
+                        token.replace(".", "").replace("-", "").replace("'", "").isalpha()
+                        for token in tokens
+                    ):
+                        names.add(name)
+    for initials, person in (faculty_initials_map or {}).items():
+        normalized = " ".join(person.casefold().split())
+        if normalized in names:
+            names.add(initials.upper())
     return frozenset(names)
 
 
-def matches_campus_directory_query(query: str) -> bool:
-    """True when the query references a published DAU person or campus topic without asking for private records."""
-    if not query or _PRIVATE_ATTR_PAT.search(query):
-        return False
-    if IMPLICIT_DAU_PAT.search(query):
-        return True
-    q_norm = " ".join(query.casefold().split())
-    return any(
-        name in q_norm and re.search(rf"(?<!\w){re.escape(name)}(?!\w)", q_norm)
-        for name in _public_person_names()
-    )
+def _mentions_public_person(query, person_names):
+    normalized = " ".join(query.casefold().split())
+    for name in person_names:
+        text = query if name.isupper() else normalized
+        if name in text and re.search(rf"(?<!\w){re.escape(name)}(?!\w)", text):
+            return True
+    return False
+
+
+def matches_directory_person_query(query: str, person_names=()) -> bool:
+    return bool(query and not _PRIVATE_ATTR_PAT.search(query) and (
+        _DIRECTORY_ROLE_PAT.search(query)
+        or _mentions_public_person(query, person_names)
+        or _PERSON_LOOKUP_PAT.fullmatch(query.strip())
+    ))
+
+
+def matches_campus_directory_query(query: str, person_names=()) -> bool:
+    """Preserve the scope decision for questions requesting private data."""
+    return bool(query and not _PRIVATE_ATTR_PAT.search(query) and (
+        IMPLICIT_DAU_PAT.search(query) or _mentions_public_person(query, person_names)
+    ))
 
 
 class QueryGuardrail:
-    def __init__(self):
+    def __init__(self, pipeline=None):
+        bm25 = getattr(getattr(pipeline, "retriever", None), "bm25", None)
+        self.public_person_names = _public_person_names(
+            getattr(bm25, "chunks", ()), getattr(pipeline, "faculty_initials_map", None),
+        )
         load_dotenv()
         self.model = InferenceRouter.model_name()
         self.system_prompt = """
@@ -293,7 +323,7 @@ No explanation, no punctuation, no JSON, no additional text.
             return Verdict.UNSAFE
         if any(t in result for t in ("OFF_TOPIC", "OFF-TOPIC", "OFFTOPIC")):
             # Scope Fallback Override: keep named DAU faculty/alumni/scholars and campus terms on-topic.
-            if matches_campus_directory_query(query):
+            if matches_campus_directory_query(query, self.public_person_names):
                 return Verdict.SAFE
             return Verdict.OFF_TOPIC
         return Verdict.SAFE
