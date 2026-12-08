@@ -1,5 +1,6 @@
 # Shared /documents/{doc_path:path} citation source viewer router.
 from pathlib import Path
+import sys
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.concurrency import run_in_threadpool
@@ -8,6 +9,13 @@ from api.auth import Identity, require_identity
 
 router = APIRouter(tags=["documents"])
 DATA_ROOT = (Path(__file__).resolve().parents[3] / "data").resolve()
+
+
+def _data_root() -> Path:
+    api_mod = sys.modules.get("api.api")
+    if api_mod is not None and hasattr(api_mod, "DATA_ROOT"):
+        return Path(api_mod.DATA_ROOT).resolve()
+    return DATA_ROOT
 
 
 @router.get("/documents/{doc_path:path}")
@@ -28,8 +36,9 @@ async def get_document(
             raise HTTPException(404, "Document not found")
         return {"path": normalised, "content": content, "total_lines": content.count("\n") + 1}
 
-    candidate = (DATA_ROOT / normalised).resolve()
-    if DATA_ROOT not in candidate.parents and candidate != DATA_ROOT:
+    root = _data_root()
+    candidate = (root / normalised).resolve()
+    if root not in candidate.parents and candidate != root:
         raise HTTPException(status_code=400, detail="Invalid document path")
 
     if candidate.suffix.lower() != ".md":
