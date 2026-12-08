@@ -61,7 +61,12 @@ class ERPConnector:
         try:
             with conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cur:
                 cur.execute(sql, params)
-                return [dict(r) for r in cur.fetchall()]
+                rows = [dict(r) for r in cur.fetchall()]
+            try:
+                conn.rollback()
+            except Exception:
+                broken = True
+            return rows
         except (psycopg2.OperationalError, psycopg2.InterfaceError):
             broken = True
             raise
@@ -71,11 +76,6 @@ class ERPConnector:
             except Exception:
                 broken = True
             raise
-        else:
-            try:
-                conn.rollback()
-            except Exception:
-                broken = True
         finally:
             closed_val = getattr(conn, "closed", 0)
             is_closed = isinstance(closed_val, int) and not isinstance(closed_val, bool) and closed_val != 0

@@ -1,5 +1,6 @@
 """Regression tests for Wave 1 (P0) security, RBAC, SSRF, DB, and privacy fixes."""
 
+import asyncio
 from types import SimpleNamespace
 from unittest.mock import MagicMock
 
@@ -178,8 +179,7 @@ def test_graph_blocks_explicit_third_party_privacy_request_but_allows_own_profil
     assert AuraChatGraph._check_explicit_privacy(g, self_state) is False
 
 
-@pytest.mark.asyncio
-async def test_bug_report_unlinks_screenshot_on_db_failure(tmp_path, monkeypatch):
+def test_bug_report_unlinks_screenshot_on_db_failure(tmp_path, monkeypatch):
     monkeypatch.setattr(bug_report_routes, "BUG_REPORT_UPLOAD_DIR", tmp_path)
 
     class _BadConn:
@@ -197,11 +197,13 @@ async def test_bug_report_unlinks_screenshot_on_db_failure(tmp_path, monkeypatch
     upload.read = MagicMock(side_effect=lambda *_a: _async_val(chunks.pop(0)))
 
     with pytest.raises(bug_report_routes.HTTPException) as exc:
-        await bug_report_routes.submit_bug_report(
-            query_text="Broken chart",
-            category="other",
-            image=upload,
-            identity=Identity("GUEST-1", "guest"),
+        asyncio.run(
+            bug_report_routes.submit_bug_report(
+                query_text="Broken chart",
+                category="other",
+                image=upload,
+                identity=Identity("GUEST-1", "guest"),
+            )
         )
     assert exc.value.status_code == 500
     assert list(tmp_path.iterdir()) == []
