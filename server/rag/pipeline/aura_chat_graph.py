@@ -373,6 +373,48 @@ class AuraChatGraph:
 
     # ── Nodes (each mirrors one guarded step of AuraChat.chat()) ────────
 
+    def _check_explicit_privacy(self, state: AuraState) -> bool:
+        """Fail-closed check for queries explicitly asking for private student IDs / personal phones."""
+        query = state.get("query") or ""
+        identity = state.get("identity")
+        role = getattr(identity, "role", None) if identity else None
+        if role not in (None, "guest"):
+            from personal_query_classifier import is_pure_profile_query
+            if is_pure_profile_query(query):
+                return False
+        request_context = state.get("request_context")
+        user_role = request_context.effective_role if request_context else "public"
+        from privacy_filter import ResponsePrivacyFilter
+        blocked, refusal = ResponsePrivacyFilter(user_role=user_role).check_explicit_privacy_request(query)
+        if blocked:
+            state["result"] = {
+                "answer": refusal,
+                "sources": [],
+                "is_personal_data": False,
+                "is_guardrail": True,
+                "status": "flagged",
+                "failure_stage": "strict_guardrail",
+                "failure_reason": "PRIVACY_POLICY_BLOCK",
+            }
+            state["is_guardrail"] = True
+            return True
+        return False
+
+    @staticmethod
+    def _sanitize_short_circuit_result(state: AuraState) -> None:
+        res = state.get("result")
+        if not isinstance(res, dict) or not res.get("answer"):
+            return
+        request_context = state.get("request_context")
+        user_role = request_context.effective_role if request_context else "public"
+        identity = state.get("identity")
+        is_personal = bool(state.get("is_personal") or res.get("is_personal_data"))
+        own_erp_id = getattr(identity, "erp_id", None) if (is_personal and identity) else None
+        from privacy_filter import ResponsePrivacyFilter
+        res["answer"] = ResponsePrivacyFilter(user_role=user_role).filter_response_text(
+            res["answer"], query=state.get("query", ""), own_erp_id=own_erp_id
+        )
+
     def _n_plan_turn(self, state):
         from pipeline.model_call_budget import allow_tool_workflow
         from pipeline.guardrails.wellness_guardrail import WellnessGuardrail
@@ -380,6 +422,8 @@ class AuraChatGraph:
             state["result"] = {"answer": self.wellness.get_response(), "sources": [],
                                "is_guardrail": True, "status": "flagged",
                                "failure_stage": "wellness_guardrail", "failure_reason": "WELLNESS_CRISIS"}
+            return state
+        if AuraChatGraph._check_explicit_privacy(self, state):
             return state
         try:
             plan = self.pipeline.planner.plan_turn(state["query"], state.get("history"), state.get("summary"))
@@ -429,6 +473,8 @@ class AuraChatGraph:
         return state
 
     def _n_safety_guardrail(self, state: AuraState) -> AuraState:
+        if AuraChatGraph._check_explicit_privacy(self, state):
+            return state
         # Calendar connect/sync is a deterministic, student-scoped automation.
         # Avoid an unrelated LLM safety-classifier round trip for allow-listed
         # calendar turns; the downstream role, OAuth-scope, timetable ownership,
@@ -858,6 +904,7 @@ class AuraChatGraph:
             )
         state["result"] = {"answer": ans, "sources": [], "is_personal_data": True, "is_guardrail": True}
         state["is_guardrail"] = True
+        AuraChatGraph._sanitize_short_circuit_result(state)
         return state
 
     @staticmethod
@@ -884,6 +931,7 @@ class AuraChatGraph:
             )
         state = AuraChatGraph._timetable_read_single(self, state)
         if state.get("result") is not None:
+            AuraChatGraph._sanitize_short_circuit_result(state)
             return state
         # "what about tomorrow?" after a timetable answer only becomes a
         # timetable question once resolved. Read-only, so the resolved text is
@@ -996,6 +1044,7 @@ class AuraChatGraph:
         state = AuraChatGraph._personal_tools_single(self, state)
         if state.get("result") is not None:
             state["result"] = AuraChatGraph._with_prefix(state, state["result"])
+            AuraChatGraph._sanitize_short_circuit_result(state)
         return state
 
     def _personal_tools_single(self, state: AuraState) -> AuraState:
@@ -1454,9 +1503,10 @@ class AuraChatGraph:
 
         from privacy_filter import ResponsePrivacyFilter
         privacy_filter = ResponsePrivacyFilter(user_role=user_role)
+        own_erp_id = state["identity"].erp_id if (is_personal and state.get("identity")) else None
 
         combined_context = "\n\n".join(filter(None, [erp_context, rag_context]))
-        combined_context = privacy_filter.sanitize_retrieved_context(combined_context)
+        combined_context = privacy_filter.sanitize_retrieved_context(combined_context, own_erp_id=own_erp_id)
 
         has_rag = query_type in ("PUBLIC", "MIXED") and bool(rag_context)
 
@@ -1482,10 +1532,48 @@ class AuraChatGraph:
             gen_kwargs["followup_type"] = followup_type
 
         on_delta = state.get("on_delta")
+        stream_buffer = []
+        _PII_CANDIDATE_RE = re.compile(r"(?:\b20\d|\+?91|[6-9]\d{4,}|[0-9a-fA-F]{6,}-|\b(?:mobile|phone|student|roll|contact)\b)", re.IGNORECASE)
+
+        def _flush_stream_line(text_segment: str) -> None:
+            if not text_segment or on_delta is None:
+                return
+            redacted = privacy_filter.filter_response_text(
+                text_segment, query=state["query"], own_erp_id=own_erp_id
+            )
+            if redacted:
+                on_delta(redacted)
+
+        def _safe_on_delta(chunk: str) -> None:
+            if not chunk or on_delta is None:
+                return
+            stream_buffer.append(chunk)
+            joined = "".join(stream_buffer)
+            if "\n" in joined:
+                lines = joined.splitlines(keepends=True)
+                stream_buffer.clear()
+                for part in lines[:-1]:
+                    _flush_stream_line(part)
+                tail = lines[-1]
+                if tail.endswith("\n"):
+                    _flush_stream_line(tail)
+                else:
+                    stream_buffer.append(tail)
+                    joined = tail
+            if stream_buffer:
+                current = "".join(stream_buffer)
+                if not _PII_CANDIDATE_RE.search(current) and not re.search(r"[\da-fA-F+]{1,12}$", current):
+                    stream_buffer.clear()
+                    _flush_stream_line(current)
+
         prefix_parts = state.get("prefix_parts") or []
         if prefix_parts and on_delta is not None:
-            # Tool answers were produced before generation; show them at once.
-            on_delta(compose_answer(prefix_parts, "") + "\n\n")
+            # Tool answers were produced before generation; filter before emitting.
+            prefix_text = compose_answer(prefix_parts, "")
+            redacted_prefix = privacy_filter.filter_response_text(
+                prefix_text, query=state["query"], own_erp_id=own_erp_id
+            )
+            on_delta(redacted_prefix + "\n\n")
 
         with track_segment("generation_time"):
             # on_delta / summary are stored on state by chat() and must be
@@ -1501,7 +1589,7 @@ class AuraChatGraph:
                 profile=state.get("display_profile"),
                 system_addendum=(PERSONAL_DATA_SYSTEM_ADDENDUM if is_personal else
                                  pulse.GROUNDING if state.get("folder_plan", {}).get("pulse_filter") else None),
-                on_delta=on_delta,
+                on_delta=(_safe_on_delta if on_delta is not None else None),
                 on_profile_update=state.get("on_profile_update"),
                 profile_erp_id=state.get("identity").erp_id if state.get("identity") else None,
                 summary=(state.get("summary") or None),
@@ -1509,8 +1597,12 @@ class AuraChatGraph:
                 **gen_kwargs,
             )
 
-        # Apply post-generation privacy filter
-        answer = privacy_filter.filter_response_text(answer, query=state["query"])
+        if stream_buffer and on_delta is not None:
+            _flush_stream_line("".join(stream_buffer))
+            stream_buffer.clear()
+
+        # Apply post-generation privacy filter (preserve student's own roll number on personal turns)
+        answer = privacy_filter.filter_response_text(answer, query=state["query"], own_erp_id=own_erp_id)
 
         cited_sources = filter_sources_by_citations(
             state.get("sources", []),

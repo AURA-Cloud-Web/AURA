@@ -50,17 +50,14 @@ function LoginCard() {
   }
 
   const handleDemoSignIn = async (role: "student" | "faculty" | "admin") => {
-    setLoading(`demo-${role}`)
     const email = role === "student"
       ? "demo.student@dau.ac.in"
       : role === "faculty"
-        ? "demo.faculty@daiict.ac.in"
+        ? "demo.faculty@dau.ac.in"
         : "demo.admin@dau.ac.in"
-    const password = role === "student"
-      ? "Student@123"
-      : role === "faculty"
-        ? "Faculty@123"
-        : "Admin@123"
+    const password = window.prompt(`Enter dev password for ${email}:`)
+    if (!password) return
+    setLoading(`demo-${role}`)
 
     try {
       const res = await signIn("credentials", {
