@@ -1530,7 +1530,7 @@ class AuraChatGraph:
                 context=combined_context,
                 plan=retrieval_result.get("plan") if has_rag else None,
                 history=state.get("history") or [],
-                profile=self._answer_profile(state),
+                profile=AuraChatGraph._answer_profile(self, state),
                 system_addendum=(PERSONAL_DATA_SYSTEM_ADDENDUM if is_personal else
                                  pulse.GROUNDING if state.get("folder_plan", {}).get("pulse_filter") else None),
                 on_delta=on_delta,

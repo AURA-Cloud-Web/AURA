@@ -585,15 +585,11 @@ class BM25Retriever:
         # reach the reranker, while a much stronger sibling still ranks ahead.
         self._discount_sibling_passages(scores, candidate_indices)
 
-        # Never pad candidate pools with 0.0-score chunks: zero-score padding
-        # receives non-zero RRF ranks downstream and evicts true dense/entity hits.
-        positive_indices = [idx for idx in candidate_indices if scores[idx] > 0.0]
-
         # nlargest is O(n log k) vs O(n log n) for a full sort, and matches
         # sorted(..., reverse=True)[:k] exactly (including tie order).
         ranked_indices = heapq.nlargest(
             top_k,
-            positive_indices,
+            candidate_indices,
             key=scores.__getitem__
         )
 

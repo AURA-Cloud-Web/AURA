@@ -88,10 +88,10 @@ def _rerank_document_text(candidate):
 
 
 def rank_candidates(query, candidates):
-    """Score candidates with Voyage or Pinecone hosted reranker, with soft fallback."""
+    """Score candidates with Voyage or Pinecone hosted reranker, failing closed unless guards are enabled."""
     global _rerank_retry_at
     mode = os.getenv('RERANKER_MODE', 'off').strip().lower()
-    fallback = lambda: _soft_fallback(query, candidates)
+    fallback = lambda: retrieval_fallback(query, candidates) if quality_guards_enabled() else []
     if mode == 'off':
         record_degraded('retrieval.reranker_disabled')
         return fallback(), 'reranker_disabled'
@@ -222,13 +222,17 @@ def hosted_rerank(query, candidates):
     if not candidates:
         return []
     candidates = candidates[:100]
-    client = _get_pinecone_client()
-    response = client.inference.rerank(
-        model='bge-reranker-v2-m3', query=query,
-        documents=[{'id': str(i), 'text': _rerank_document_text(c)} for i, c in enumerate(candidates)],
-        top_n=len(candidates), return_documents=False,
-        parameters={'truncate': 'END'},
-    )
+    from pinecone import Pinecone
+    client = Pinecone(api_key=os.environ['PINECONE_API_KEY'], timeout=10)
+    try:
+        response = client.inference.rerank(
+            model='bge-reranker-v2-m3', query=query,
+            documents=[{'id': str(i), 'text': _rerank_document_text(c)} for i, c in enumerate(candidates)],
+            top_n=len(candidates), return_documents=False,
+            parameters={'truncate': 'END'},
+        )
+    finally:
+        client.close()
     rows = response.data if hasattr(response, 'data') else response['data']
     output, seen = [], set()
     for row in rows:
@@ -282,8 +286,9 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None):
         search_query = pipeline._expand_semesters(resolver.resolve(raw_query))
         metadata_filter = pipeline._combine_filters(
             {"authorization": {"$in": roles}}, pipeline._academic_scope_filter(academic_scope))
-        lexical = pipeline.retriever.bm25.retrieve(
+        lexical = [c for c in pipeline.retriever.bm25.retrieve(
             search_query, top_k=bm25_top_k, metadata_filter=metadata_filter, allowed_roles=roles)
+            if c.get('score', 0) > 0]
         topic = topic_query(raw_query)
         topical = ([c for c in pipeline.retriever.bm25.retrieve(
             topic, top_k=10, metadata_filter=metadata_filter, allowed_roles=roles)
@@ -293,8 +298,9 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None):
         if target_folders:
             folder_filter = pipeline._combine_filters(
                 metadata_filter, {"cluster": {"$in": sorted(target_folders)}})
-            folder_lexical = pipeline.retriever.bm25.retrieve(
+            folder_lexical = [c for c in pipeline.retriever.bm25.retrieve(
                 search_query, top_k=20, metadata_filter=folder_filter, allowed_roles=roles)
+                if c.get('score', 0) > 0]
         dense = []
         folder_dense = []
         if pipeline.retriever.index is not None:
