@@ -5,7 +5,7 @@ import {
   readOrMintGuestCookies,
   guestErpId,
   guestCookieOptions,
-  useSecureAuthCookies,
+  shouldUseSecureAuthCookies,
   GUEST_ID_COOKIE,
   GUEST_SECRET_COOKIE,
 } from "@/lib/auth/guest-identity"
@@ -42,7 +42,7 @@ export async function GET() {
     maxAge: SESSION_MAX_AGE,
   })
 
-  const secureCookies = useSecureAuthCookies()
+  const secureCookies = shouldUseSecureAuthCookies()
   const sessionCookieName = secureCookies
     ? "__Secure-next-auth.session-token"
     : "next-auth.session-token"
