@@ -51,9 +51,8 @@ def _refresh_access_token(erp_id: str, refresh_token: str, current_scope: str) -
     resp.raise_for_status()
     data       = resp.json()
     new_access = data["access_token"]
-    expiry     = datetime.datetime.utcnow() + datetime.timedelta(
-        seconds=data.get("expires_in", 3600)
-    )
+    now_utc = datetime.datetime.now(datetime.timezone.utc)
+    expiry = now_utc + datetime.timedelta(seconds=data.get("expires_in", 3600))
     # Persist the refreshed token — preserve the caller-supplied scope so a
     # student's SCOPE_EVENTS grant isn't silently downgraded to SCOPE_READONLY.
     store_tokens(erp_id, new_access, refresh_token,
@@ -63,10 +62,12 @@ def _refresh_access_token(erp_id: str, refresh_token: str, current_scope: str) -
 
 def _get_valid_access_token(erp_id: str) -> str:
     tokens = get_tokens(erp_id)
-    expiry = datetime.datetime.fromisoformat(tokens["token_expiry"])
-    # Refresh if expires within 5 minutes; pass scope so _refresh_access_token
-    # doesn't need to do a second vault read to retrieve it.
-    if datetime.datetime.utcnow() >= expiry - datetime.timedelta(minutes=5):
+    raw_expiry = str(tokens["token_expiry"]).replace("Z", "+00:00")
+    expiry = datetime.datetime.fromisoformat(raw_expiry)
+    if expiry.tzinfo is None:
+        expiry = expiry.replace(tzinfo=datetime.timezone.utc)
+    now_utc = datetime.datetime.now(datetime.timezone.utc)
+    if now_utc >= expiry - datetime.timedelta(minutes=5):
         return _refresh_access_token(
             erp_id,
             tokens["refresh_token"],

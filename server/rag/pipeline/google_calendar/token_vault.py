@@ -108,12 +108,14 @@ def _connect():
             erp_id          TEXT NOT NULL,
             slot_key        TEXT NOT NULL,
             google_event_id TEXT NOT NULL,
+            calendar_id     TEXT DEFAULT 'primary',
             slot_hash       TEXT,
             updated_at      TEXT NOT NULL,
             PRIMARY KEY (erp_id, slot_key)
         )
     """)
     _add_column_if_missing(conn, "gcal_synced_events", "slot_hash", "TEXT")
+    _add_column_if_missing(conn, "gcal_synced_events", "calendar_id", "TEXT DEFAULT 'primary'")
 
     # ── Retry queue ───────────────────────────────────────────────────────────
     # Failed individual slot syncs are queued here for automatic retry.
@@ -126,8 +128,13 @@ def _connect():
             payload     TEXT NOT NULL,
             attempt     INTEGER DEFAULT 0,
             next_retry  TEXT NOT NULL,
-            last_error  TEXT
+            last_error  TEXT,
+            UNIQUE (erp_id, slot_key)
         )
+    """)
+    conn.execute("""
+        CREATE UNIQUE INDEX IF NOT EXISTS idx_gcal_retry_unique
+        ON gcal_retry_queue (erp_id, slot_key)
     """)
 
     # ── Dead Letter Queue ─────────────────────────────────────────────────────
@@ -242,9 +249,7 @@ def is_linked(erp_id: str) -> bool:
 # --- synced-event tracking (student write flow only) -----------------------
 
 def get_synced_event_map(erp_id: str) -> dict[str, tuple[str, str | None]]:
-    """Returns {slot_key: (google_event_id, slot_hash)} for everything AURA
-    has previously written to this student's calendar.
-    slot_hash may be None for events synced before change detection was added."""
+    """Returns {slot_key: (google_event_id, slot_hash)} for backwards compatibility."""
     with _connect() as conn:
         rows = conn.execute(
             "SELECT slot_key, google_event_id, slot_hash FROM gcal_synced_events WHERE erp_id = ?",
@@ -253,22 +258,34 @@ def get_synced_event_map(erp_id: str) -> dict[str, tuple[str, str | None]]:
     return {row[0]: (row[1], row[2]) for row in rows}
 
 
+def get_synced_event_calendars(erp_id: str) -> dict[str, str]:
+    """Returns {slot_key: calendar_id} so exam-calendar events clean up properly."""
+    with _connect() as conn:
+        rows = conn.execute(
+            "SELECT slot_key, calendar_id FROM gcal_synced_events WHERE erp_id = ?",
+            (erp_id,),
+        ).fetchall()
+    return {row[0]: (row[1] or "primary") for row in rows}
+
+
 def record_synced_event(
     erp_id: str,
     slot_key: str,
     google_event_id: str,
     slot_hash: str | None = None,
+    calendar_id: str = "primary",
 ) -> None:
     with _connect() as conn:
         conn.execute(
             """INSERT INTO gcal_synced_events
-                 (erp_id, slot_key, google_event_id, slot_hash, updated_at)
-               VALUES (?, ?, ?, ?, datetime('now'))
+                 (erp_id, slot_key, google_event_id, calendar_id, slot_hash, updated_at)
+               VALUES (?, ?, ?, ?, ?, datetime('now'))
                ON CONFLICT(erp_id, slot_key) DO UPDATE SET
                  google_event_id = excluded.google_event_id,
+                 calendar_id     = excluded.calendar_id,
                  slot_hash       = excluded.slot_hash,
                  updated_at      = excluded.updated_at""",
-            (erp_id, slot_key, google_event_id, slot_hash),
+            (erp_id, slot_key, google_event_id, calendar_id or "primary", slot_hash),
         )
 
 

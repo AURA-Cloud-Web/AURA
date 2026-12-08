@@ -20,19 +20,24 @@ from __future__ import annotations
 import json
 import sqlite3
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 import os
 from typing import Literal
 
 SyncState = Literal["PENDING", "RUNNING", "COMPLETED", "FAILED", "CANCELLED"]
 
-_DB_PATH = Path(os.environ.get("GOOGLE_CALENDAR_VAULT_DB", "/var/lib/aura/gcal_tokens.db"))
+_STALE_JOB_MINUTES = 10
+
+
+def _db_path() -> Path:
+    return Path(os.environ.get("GOOGLE_CALENDAR_VAULT_DB", "/var/lib/aura/gcal_tokens.db"))
 
 
 def _connect() -> sqlite3.Connection:
-    _DB_PATH.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
-    conn = sqlite3.connect(_DB_PATH, timeout=15, check_same_thread=False)
+    db_path = _db_path()
+    db_path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    conn = sqlite3.connect(db_path, timeout=15, check_same_thread=False)
     conn.row_factory = sqlite3.Row
     # WAL mode allows concurrent reads during writes — required when
     # sync_status, audit_log, and token_vault all write to the same DB.
@@ -163,8 +168,15 @@ def get_latest_job(erp_id: str) -> dict | None:
 
 
 def has_running_job(erp_id: str) -> bool:
-    """Guard against duplicate concurrent syncs for the same student."""
+    """Guard against duplicate concurrent syncs while expiring crashed/stuck jobs."""
+    stale_cutoff = (datetime.now(timezone.utc) - timedelta(minutes=_STALE_JOB_MINUTES)).isoformat()
     with _connect() as conn:
+        conn.execute(
+            """UPDATE gcal_sync_jobs
+               SET status='FAILED', completed_at=?, errors='["Sync job timed out"]'
+               WHERE erp_id=? AND status IN ('PENDING','RUNNING') AND triggered_at < ?""",
+            (_now_iso(), erp_id, stale_cutoff),
+        )
         row = conn.execute(
             "SELECT 1 FROM gcal_sync_jobs WHERE erp_id=? AND status IN ('PENDING','RUNNING')",
             (erp_id,),

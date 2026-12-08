@@ -78,8 +78,14 @@ def get_available_slots(
     for ev in events:
         if not ev.get("is_busy"):
             continue
-        start = _parse_time(ev.get("start"))
-        end   = _parse_time(ev.get("end"))
+        raw_start = ev.get("start") or ""
+        raw_end = ev.get("end") or ""
+        # Date-only strings ("YYYY-MM-DD") denote all-day events — block the full workday.
+        if len(raw_start) == 10 and "T" not in raw_start:
+            busy.append((WORK_START, WORK_END))
+            continue
+        start = _parse_time(raw_start)
+        end   = _parse_time(raw_end)
         if start and end and start < end:
             busy.append((start, end))
 

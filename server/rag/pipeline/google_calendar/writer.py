@@ -32,6 +32,7 @@ import requests
 from .client import get_valid_access_token
 from .token_vault import (
     get_synced_event_map,
+    get_synced_event_calendars,
     record_synced_event,
     forget_synced_event,
     get_preferences,
@@ -46,8 +47,9 @@ _EVENTS_URL  = "https://www.googleapis.com/calendar/v3/calendars/{cal_id}/events
 _BATCH_URL   = "https://www.googleapis.com/batch/calendar/v3"
 _BATCH_LIMIT = 50  # Google's max operations per batch request
 
-# Semester end date — required for RRULE UNTIL bound
-_SEMESTER_END = os.environ.get("GOOGLE_CALENDAR_SEMESTER_END", "")
+# Semester end date — read lazily so env changes after import are honoured.
+def _semester_end_env() -> str:
+    return os.environ.get("GOOGLE_CALENDAR_SEMESTER_END", "").strip()
 
 # Day-of-week index → RRULE BYDAY code
 _RRULE_DAY = ["MO", "TU", "WE", "TH", "FR", "SA", "SU"]
@@ -75,16 +77,17 @@ class CalendarWriteError(Exception):
 # ---------------------------------------------------------------------------
 
 def _semester_end_date() -> datetime.date:
-    if not _SEMESTER_END:
+    raw = _semester_end_env()
+    if not raw:
         raise CalendarWriteError(
             "GOOGLE_CALENDAR_SEMESTER_END is not configured — "
             "set it to the last day of the semester before timetable sync can run."
         )
     try:
-        return datetime.date.fromisoformat(_SEMESTER_END)
+        return datetime.date.fromisoformat(raw)
     except ValueError:
         raise CalendarWriteError(
-            f"GOOGLE_CALENDAR_SEMESTER_END is not a valid YYYY-MM-DD date: {_SEMESTER_END!r}"
+            f"GOOGLE_CALENDAR_SEMESTER_END is not a valid YYYY-MM-DD date: {raw!r}"
         )
 
 
@@ -225,9 +228,15 @@ def _batch_upsert(
     except MaxRetriesExceeded as exc:
         raise CalendarWriteError(f"Batch API failed after retries: {exc.last_exc}") from exc
 
-    # Parse multipart response
+    # Parse multipart response (strip optional quotes and trailing Content-Type params).
     results: dict[str, dict] = {}
-    resp_boundary = resp.headers.get("Content-Type", "").split("boundary=")[-1].strip()
+    ct = resp.headers.get("Content-Type", "")
+    resp_boundary = ""
+    for part in ct.split(";"):
+        part = part.strip()
+        if part.lower().startswith("boundary="):
+            resp_boundary = part.split("=", 1)[1].strip().strip('"').strip("'")
+            break
     if not resp_boundary:
         raise CalendarWriteError("Batch response missing Content-Type boundary")
 
@@ -379,8 +388,9 @@ def sync_timetable(
     access_token = get_valid_access_token(erp_id)
     hdrs         = _make_headers(access_token)
 
-    # Load existing event map: {slot_key: (google_event_id, stored_hash)}
+    # Load existing event map and per-slot target calendars
     existing = get_synced_event_map(erp_id)
+    existing_calendars = get_synced_event_calendars(erp_id)
 
     # Apply scope filter
     filtered_slots = _filter_slots(timetable_slots, scope, subject_code, tz=tz)
@@ -478,7 +488,7 @@ def sync_timetable(
             if meta["action"] == "create":
                 if status in (200, 201):
                     gid = body.get("id", "")
-                    record_synced_event(erp_id, meta["key"], gid, meta["hash"])
+                    record_synced_event(erp_id, meta["key"], gid, meta["hash"], calendar_id=meta["target_cal"])
                     created += 1
                 elif status == 404:
                     # Calendar not found — fallback to primary
@@ -496,7 +506,7 @@ def sync_timetable(
 
             elif meta["action"] == "update":
                 if status in (200, 204):
-                    record_synced_event(erp_id, meta["key"], meta["event_id"], meta["hash"])
+                    record_synced_event(erp_id, meta["key"], meta["event_id"], meta["hash"], calendar_id=meta["target_cal"])
                     updated += 1
                 elif status == 404:
                     # Event was deleted on Google's side — re-create it, in the
@@ -517,7 +527,7 @@ def sync_timetable(
                             operation="recreate_deleted",
                         )
                         gid = resp.json().get("id", "")
-                        record_synced_event(erp_id, meta["key"], gid, meta["hash"])
+                        record_synced_event(erp_id, meta["key"], gid, meta["hash"], calendar_id=meta["target_cal"])
                         created += 1
                     except (MaxRetriesExceeded, requests.RequestException) as exc:
                         errors.append(
@@ -538,10 +548,12 @@ def sync_timetable(
         for key, (event_id, _) in existing.items():
             if key in seen_keys:
                 continue
+            _event_id = event_id
+            _cal = existing_calendars.get(key) or cal_id
             try:
                 with_backoff(
                     lambda: requests.delete(
-                        _EVENTS_URL.format(cal_id=cal_id) + f"/{event_id}",
+                        _EVENTS_URL.format(cal_id=_cal) + f"/{_event_id}",
                         headers=hdrs,
                         timeout=10,
                     ),
@@ -549,10 +561,18 @@ def sync_timetable(
                 )
                 forget_synced_event(erp_id, key)
                 removed += 1
+            except requests.HTTPError as exc:
+                # 404/410 Gone means the event was already deleted on Google Calendar.
+                if exc.response is not None and exc.response.status_code in (404, 410):
+                    forget_synced_event(erp_id, key)
+                    removed += 1
+                else:
+                    logger.warning("Calendar cleanup HTTP error for %s (erp_id=%s): %s", _event_id, erp_id, exc)
+                    errors.append("Could not remove one stale calendar event — may need manual deletion.")
             except MaxRetriesExceeded as exc:
                 logger.warning(
                     "Calendar cleanup failed for slot %s (erp_id=%s): %s",
-                    event_id, erp_id, exc.last_exc,
+                    _event_id, erp_id, exc.last_exc,
                 )
                 errors.append("Could not remove one stale calendar event — may need manual deletion.")
 
@@ -582,19 +602,18 @@ def unsync_all(erp_id: str, *, keep_events: bool = False) -> int:
     removed = 0
 
     if not keep_events:
-        # Load the student's preferred calendar so we delete from the right calendar
         try:
             prefs = get_preferences(erp_id)
             _unsync_cal = prefs.get("calendar_id", "primary")
         except Exception:
             _unsync_cal = "primary"
+        existing_calendars = get_synced_event_calendars(erp_id)
         access_token = get_valid_access_token(erp_id)
         hdrs = _make_headers(access_token)
         for key, (event_id, _) in existing.items():
+            _event_id = event_id
+            _cal = existing_calendars.get(key) or _unsync_cal
             try:
-                # Capture loop variables to avoid closure-in-loop capture bug
-                _event_id = event_id
-                _cal      = _unsync_cal
                 with_backoff(
                     lambda: requests.delete(
                         _EVENTS_URL.format(cal_id=_cal) + f"/{_event_id}",
@@ -605,10 +624,16 @@ def unsync_all(erp_id: str, *, keep_events: bool = False) -> int:
                 )
                 forget_synced_event(erp_id, key)
                 removed += 1
+            except requests.HTTPError as exc:
+                if exc.response is not None and exc.response.status_code in (404, 410):
+                    forget_synced_event(erp_id, key)
+                    removed += 1
+                else:
+                    logger.warning("Failed to remove synced event %s for %s: %s", _event_id, erp_id, exc)
             except MaxRetriesExceeded as exc:
                 logger.warning(
                     "Failed to remove synced event %s for %s: %s",
-                    event_id, erp_id, exc.last_exc,
+                    _event_id, erp_id, exc.last_exc,
                 )
     else:
         # Keep events on Google but clear AURA's tracking

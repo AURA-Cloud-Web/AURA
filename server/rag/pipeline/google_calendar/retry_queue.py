@@ -139,22 +139,35 @@ def _process_due_retries() -> None:
         try:
             access_token = get_valid_access_token(erp_id)
             hdrs = _make_headers(access_token)
-            from .token_vault import get_preferences
+            from .token_vault import get_preferences, get_synced_event_map, record_synced_event
+            from .change_detector import slot_hash
             prefs = get_preferences(erp_id)
-            cal_id = prefs.get("calendar_id", "primary")
+            exam_cal = prefs.get("exam_calendar_id")
+            cal_id = exam_cal if exam_cal and slot.get("session_type") == "exam" else prefs.get("calendar_id", "primary")
             body = _event_body(slot, tz=prefs.get("timezone", "Asia/Kolkata"),
                                reminders=prefs.get("reminders", [30, 10]),
                                holidays=[], cal_id=cal_id)
-            resp = with_backoff(
-                lambda: requests.post(
-                    _EVENTS_URL.format(cal_id=cal_id),
-                    headers=hdrs, json=body, timeout=10,
-                ),
-                operation=f"retry_slot_{slot_key}",
-            )
-            from .token_vault import record_synced_event
-            from .change_detector import slot_hash
-            record_synced_event(erp_id, slot_key, resp.json().get("id", ""), slot_hash(slot))
+            existing = get_synced_event_map(erp_id)
+            if slot_key in existing:
+                event_id, _ = existing[slot_key]
+                resp = with_backoff(
+                    lambda: requests.patch(
+                        _EVENTS_URL.format(cal_id=cal_id) + f"/{event_id}",
+                        headers=hdrs, json=body, timeout=10,
+                    ),
+                    operation=f"retry_patch_slot_{slot_key}",
+                )
+                gid = resp.json().get("id") or event_id
+            else:
+                resp = with_backoff(
+                    lambda: requests.post(
+                        _EVENTS_URL.format(cal_id=cal_id),
+                        headers=hdrs, json=body, timeout=10,
+                    ),
+                    operation=f"retry_post_slot_{slot_key}",
+                )
+                gid = resp.json().get("id", "")
+            record_synced_event(erp_id, slot_key, gid, slot_hash(slot), calendar_id=cal_id)
             # Success — remove from retry queue
             with _vault_connect() as conn:
                 conn.execute("DELETE FROM gcal_retry_queue WHERE id = ?", (row_id,))

@@ -113,9 +113,17 @@ class PreferenceUpdate(BaseModel):
     exam_calendar_id: str | None = None
 
 
+def _require_calendar_sync():
+    if not calendar_sync_enabled():
+        raise HTTPException(503, CALENDAR_UNAVAILABLE)
+
+
+sync_router = APIRouter(dependencies=[Depends(_require_calendar_sync)])
+
+
 # ── Faculty slot lookup ──────────────────────────────────────────────────────
 
-@router.get("/slots/{faculty_erp_id}")
+@sync_router.get("/slots/{faculty_erp_id}")
 def get_faculty_slots(
     faculty_erp_id: str = Path(..., min_length=1, max_length=64),
     date: str = Query(..., min_length=10, max_length=10, description="Date in YYYY-MM-DD format"),
@@ -143,7 +151,7 @@ def get_faculty_slots(
 
 # ── Own meetings (for the dashboard's merged schedule view) ────────────────
 
-@router.get("/meetings")
+@sync_router.get("/meetings")
 def get_my_calendar_meetings(
     date: str = Query(..., min_length=10, max_length=10, description="Date in YYYY-MM-DD format"),
     identity: Identity = Depends(require_identity),
@@ -191,12 +199,7 @@ def _post_oauth_redirect(return_to: str) -> str:
     return f"{origin}{path}?calendar=connected"
 
 
-def _require_calendar_sync():
-    if not calendar_sync_enabled():
-        raise HTTPException(503, CALENDAR_UNAVAILABLE)
-
-
-sync_router = APIRouter(dependencies=[Depends(_require_calendar_sync)])
+# sync_router is defined above so /slots and /meetings also honour calendar_sync_enabled().
 
 
 @sync_router.get("/connect")
@@ -336,8 +339,12 @@ def disconnect_calendar(identity: Identity = Depends(require_identity)):
     erp_id = identity.erp_id
 
     if identity.role == "student":
-        # 1. Remove all AURA-created events BEFORE dropping the token
-        unsync_all(erp_id)
+        # 1. Best-effort event cleanup before dropping the token — an already-revoked
+        # Google token must never trap the student from disconnecting.
+        try:
+            unsync_all(erp_id)
+        except Exception as exc:
+            logger.warning("Calendar disconnect cleanup skipped for %s: %s", erp_id, exc)
 
     # 2. Revoke Google OAuth token (best-effort — never blocks disconnect)
     revoke_oauth_token(erp_id)

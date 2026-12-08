@@ -65,10 +65,10 @@ def _run_nightly_sync() -> None:
         for row in rows:
             erp_id = row[0]
             try:
-                # Resolve cohort from DB so we build the correct timetable
+                # Resolve cohort from DB; infer dynamic year/sem and skip unconfigured sections.
                 identity_rows = db_conn.query(
                     """
-                    SELECT current_year, current_sem, current_sec
+                    SELECT current_year, current_sem, current_sec, current_lab_group, dept, email
                     FROM user_identity_map
                     WHERE erp_id = %s AND is_active = TRUE
                     LIMIT 1
@@ -82,12 +82,26 @@ def _run_nightly_sync() -> None:
                     continue
 
                 r = identity_rows[0]
+                yr, sem, sec, dept = r.get("current_year"), r.get("current_sem"), r.get("current_sec"), r.get("dept")
+                if yr is None or sem is None or not dept:
+                    from api.routes.identity_routes import _infer_role_and_cohort
+                    inferred = _infer_role_and_cohort(r.get("email") or f"{erp_id}@dau.ac.in")
+                    if inferred.get("role") == "student":
+                        yr = yr if yr is not None else inferred.get("current_year")
+                        sem = sem if sem is not None else inferred.get("current_sem")
+                        dept = dept or inferred.get("dept")
+                if yr is None or sem is None or not sec:
+                    logger.debug("[scheduler] Cohort incomplete for %s — skipping auto-sync.", erp_id)
+                    continue
+
                 cohort = _CohortLookup(
                     role="student",
                     erp_id=erp_id,
-                    current_year=r.get("current_year") or 1,
-                    current_sem=r.get("current_sem") or 1,
-                    current_sec=r.get("current_sec") or "A",
+                    current_year=yr,
+                    current_sem=sem,
+                    current_sec=sec,
+                    current_lab_group=r.get("current_lab_group"),
+                    dept=dept,
                 )
                 effective = get_effective_timetable(cohort)
                 slots = effective.get("timetable", [])
