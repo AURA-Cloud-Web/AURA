@@ -29,17 +29,21 @@ def rank_candidates(query, candidates):
         raise ValueError('Unified retrieval supports RERANKER_MODE=off or pinecone')
     if not candidates:
         return [], None
+    # The lock guards only the cooldown flag. Holding it across the network call
+    # would serialize every concurrent request behind one 10 s rerank timeout.
     with _rerank_lock:
-        if time.monotonic() < _rerank_retry_at:
-            record_degraded('retrieval.reranker_cooldown')
-            return fallback(), 'reranker_cooldown'
-        try:
-            return hosted_rerank(query, candidates), None
-        except Exception:
-            record_degraded('retrieval.reranker_unavailable')
+        cooling = time.monotonic() < _rerank_retry_at
+    if cooling:
+        record_degraded('retrieval.reranker_cooldown')
+        return fallback(), 'reranker_cooldown'
+    try:
+        return hosted_rerank(query, candidates), None
+    except Exception:
+        record_degraded('retrieval.reranker_unavailable')
+        with _rerank_lock:
             _rerank_retry_at = time.monotonic() + 60
-            logger.warning('Hosted reranking unavailable; cooldown active, guarded_fallback=%s', quality_guards_enabled())
-            return fallback(), 'reranker_unavailable'
+        logger.warning('Hosted reranking unavailable; cooldown active, guarded_fallback=%s', quality_guards_enabled())
+        return fallback(), 'reranker_unavailable'
 
 
 def canonical_folder(name):
@@ -198,13 +202,25 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None):
         else:
             by_text[key] = chunk
             dedup.append(chunk)
-    ranked, degraded_reason = rank_candidates('\n'.join(q['query'] for q in questions), dedup)
+    # Score each sub-question's candidates against that sub-question alone. One
+    # joined query gives a chunk a single score for every question, so passages
+    # answering a sibling question outrank the right ones for this question.
+    def rerank(index_item):
+        index, item = index_item
+        return rank_candidates(item['query'], [c for c in dedup if index in c['questions']])
+    outcomes = list(pipeline._multi_executor().map(rerank, enumerate(questions, 1)))
+    ranked_by_question = [ranked for ranked, _ in outcomes]
+    degraded_reason = next((reason for _, reason in outcomes if reason), None)
+    best_scored = {}
+    for question_ranked in ranked_by_question:
+        for c in question_ranked:
+            if c['id'] not in best_scored or c['relevance_score'] > best_scored[c['id']]['relevance_score']:
+                best_scored[c['id']] = c
+    ranked = sorted(best_scored.values(), key=lambda c: c['relevance_score'], reverse=True)
     selected, per_question = [], []
     for index, item in enumerate(questions, 1):
         relevant = []
-        for candidate in ranked:
-            if index not in candidate['questions']:
-                continue
+        for candidate in ranked_by_question[index - 1]:
             if candidate.get('retrieval_fallback'):
                 score = fallback_relevance(item['query'], candidate.get('metadata', {}))
                 if score <= 0:

@@ -61,21 +61,44 @@ def pipeline(monkeypatch):
     p._multi_pool.shutdown()
 
 
-def test_one_rerank_with_authorization_and_per_question_cap(monkeypatch, pipeline):
+def test_each_question_reranked_against_its_own_query_with_authorization_and_cap(monkeypatch, pipeline):
     seen = []
     def rerank(query, chunks):
-        seen.append(chunks)
+        seen.append((query, chunks))
         assert all(c['id'] != 'private' for c in chunks)
         return [{**c, 'relevance_score': .8, 'reranked_score': .8} for c in chunks]
     monkeypatch.setattr(pr, 'hosted_rerank', rerank)
     monkeypatch.setenv('AURA_MULTI_PER_QUESTION_TOP_K', '1')
     result = pr.retrieve_planned(pipeline, plan())
-    assert len(seen) == 1
+    assert sorted(query for query, _ in seen) == sorted(q['query'] for q in plan()['sub_queries'])
     assert all(q['chunks'] == 1 and q['in_context'] for q in result['per_question'])
     assert result['citation_map']
     trace = result['retrieval_stages']
     assert len(trace['queries']) == 2 and trace['reranked'] and trace['selected']
     assert all(c['id'] != 'private' for stages in trace['queries'] for pool in stages.values() for c in pool)
+
+
+def test_sibling_question_chunks_do_not_displace_each_questions_own_evidence(monkeypatch, pipeline):
+    def text_chunk(name, folder, text):
+        c = chunk(name, folder)
+        c['metadata']['text'] = text
+        return c
+    pool = [text_chunk('syllabus', 'academics', 'mtech ict curriculum credits'),
+            text_chunk('salary', 'placements', 'mtech ict placements package')]
+    pipeline.retriever.bm25.retrieve = lambda *a, **kw: list(pool)
+
+    def overlap(query, chunks):
+        words = query.lower().split()
+        return [{**c, 'relevance_score': sum(w in c['metadata']['text'].split() for w in words) / len(words)}
+                for c in chunks]
+    monkeypatch.setattr(pr, 'hosted_rerank', overlap)
+    monkeypatch.setenv('AURA_MULTI_PER_QUESTION_TOP_K', '1')
+    plan_ = {**plan(), 'sub_queries': [
+        {'query': 'mtech ict curriculum', 'folders': ['academics'], 'entities': {}},
+        {'query': 'mtech ict placements', 'folders': ['placements'], 'entities': {}}]}
+    result = pr.retrieve_planned(pipeline, plan_)
+    owner = {i: [c['id'] for c in result['chunks'] if i in c['questions']] for i in (1, 2)}
+    assert owner == {1: ['syllabus'], 2: ['salary']}
 
 
 @pytest.mark.parametrize('failure', ['down', 'below_floor'])
@@ -304,13 +327,14 @@ def test_reranker_failure_cools_down_then_recovers(monkeypatch, pipeline):
     rerank = Mock(side_effect=RuntimeError('rate limit'))
     monkeypatch.setattr(pr, 'hosted_rerank', rerank)
     assert pr.retrieve_planned(pipeline, plan())['abstention_reason'] == 'reranker_unavailable'
+    calls_after_failure = rerank.call_count
     assert pr.retrieve_planned(pipeline, plan())['abstention_reason'] == 'reranker_cooldown'
-    assert rerank.call_count == 1
+    assert rerank.call_count == calls_after_failure
     clock[0] = 61.0
     rerank.side_effect = lambda q, cs: [{**c, 'relevance_score': .8} for c in cs]
     result = pr.retrieve_planned(pipeline, plan())
     assert result['chunks'] and result['degraded'] == []
-    assert rerank.call_count == 2
+    assert rerank.call_count == calls_after_failure + len(plan()['sub_queries'])
 
 
 def test_shared_request_budget_bounds_all_workers_and_tool_calls():
