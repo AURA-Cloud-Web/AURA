@@ -288,11 +288,11 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None):
             {"authorization": {"$in": roles}}, pipeline._academic_scope_filter(academic_scope))
         lexical = [c for c in pipeline.retriever.bm25.retrieve(
             search_query, top_k=bm25_top_k, metadata_filter=metadata_filter, allowed_roles=roles)
-            if c.get('score', 0) > 0]
+            if c.get('score') is None or c['score'] > 0]
         topic = topic_query(raw_query)
         topical = ([c for c in pipeline.retriever.bm25.retrieve(
             topic, top_k=10, metadata_filter=metadata_filter, allowed_roles=roles)
-            if c.get('score', 0) > 0] if topic else [])
+            if c.get('score') is None or c['score'] > 0] if topic else [])
         target_folders = {canonical_folder(f) for f in (item.get('folders') or [])}
         folder_lexical = []
         if target_folders:
@@ -300,7 +300,7 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None):
                 metadata_filter, {"cluster": {"$in": sorted(target_folders)}})
             folder_lexical = [c for c in pipeline.retriever.bm25.retrieve(
                 search_query, top_k=20, metadata_filter=folder_filter, allowed_roles=roles)
-                if c.get('score', 0) > 0]
+                if c.get('score') is None or c['score'] > 0]
         dense = []
         folder_dense = []
         if pipeline.retriever.index is not None:
