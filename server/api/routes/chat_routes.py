@@ -199,10 +199,9 @@ def _cache_write_options(options, result):
 
 def _chat_reservation(key, identity, user_keys, ctx):
     reservation = question_reservation(key, identity.role, bool(user_keys))
-    if ctx and (ctx.pulse_draft_id or (ctx.pulse_write_only and not user_keys)):
+    if ctx and (ctx.pulse_draft_id or (ctx.pulse_write_only and identity.role == "student")):
         reservation.waive_identity()
-        if ctx.pulse_draft_id:
-            reservation.buckets.clear()
+        reservation.buckets.clear()
     return reservation
 
 
@@ -378,7 +377,7 @@ async def chat(
                 raise asyncio.TimeoutError
             await asyncio.wait((worker,), timeout=wait_time)
         result = await asyncio.wait_for(asyncio.shield(worker), max(0, deadline - time.monotonic()))
-        if not user_keys and identity.role == "student" and result.get("pulse_contribution"):
+        if identity.role == "student" and result.get("pulse_contribution"):
             reservation.waive_identity()
         remaining = reservation.finish(_successful_answer(result, identity.role))
     except asyncio.TimeoutError:
@@ -654,7 +653,7 @@ async def chat_stream(
             )
             # The answer has already streamed, so a disconnect from here on
             # still uses the question.
-            outcome["free_contribution"] = (not user_keys and identity.role == "student" and
+            outcome["free_contribution"] = (identity.role == "student" and
                                             isinstance(result, dict) and result.get("pulse_contribution"))
             outcome["successful"] = _successful_answer(result, identity.role)
             check_client_connected()

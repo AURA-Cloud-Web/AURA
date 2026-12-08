@@ -237,9 +237,7 @@ def extract_curriculum_chunks(body, metadata, file_path):
             else:
                 sem_raw = table_semester or ""
 
-            sem_roman = roman_map.get(sem_raw.lower(), sem_raw)
-            if not sem_roman:
-                sem_roman = "I"
+            sem_roman = roman_map.get(sem_raw.lower(), sem_raw) or None
                 
             credits_raw = row[col_credits].strip() if col_credits != -1 and col_credits < len(row) else ""
             credits_val = credits_raw
@@ -250,10 +248,11 @@ def extract_curriculum_chunks(body, metadata, file_path):
                 
             course_type = row[col_type].strip() if col_type != -1 and col_type < len(row) else "Core"
             
+            sem_label = f"Semester {sem_roman}" if sem_roman else "Unspecified"
             chunk_text = (
                 f"Course Name: {course_name}\n"
                 f"Course Code: {course_code}\n"
-                f"Semester: {sem_roman}\n"
+                f"Semester: {sem_roman or 'Unspecified'}\n"
                 f"Credits: {credits_val}"
             )
             
@@ -261,7 +260,7 @@ def extract_curriculum_chunks(body, metadata, file_path):
                 "text": chunk_text,
                 "h1": "Curriculum Course Details",
                 "h2": f"{course_name} ({course_code})",
-                "h3": f"Semester {sem_roman}",
+                "h3": sem_label,
                 "section_type": "curriculum",
                 "semester": sem_roman,
                 "course_code": course_code,
@@ -270,11 +269,12 @@ def extract_curriculum_chunks(body, metadata, file_path):
                 "credits": credits_val
             })
             
-            if sem_roman not in semester_courses:
-                semester_courses[sem_roman] = []
-            semester_courses[sem_roman].append(
-                f"- {course_code} | {course_name} ({course_type}, Credits: {credits_val})"
-            )
+            if sem_roman:
+                if sem_roman not in semester_courses:
+                    semester_courses[sem_roman] = []
+                semester_courses[sem_roman].append(
+                    f"- {course_code} | {course_name} ({course_type}, Credits: {credits_val})"
+                )
             
     for sem, courses_list in semester_courses.items():
         courses_str = "\n".join(courses_list)
@@ -736,10 +736,12 @@ def process_markdown_file(file_path):
         else:
             fm_course_code = re.sub(r"[\s\-]", "", str(fm_course_code_raw)).upper()
             
+    rel_lower = relative_path.lower()
     is_single_course_doc = (
         bool(fm_course_code) or
         category in ["courses", "course_policy", "course"] or
-        "course_policy" in relative_path.lower()
+        "course_policy" in rel_lower or
+        "course policies" in rel_lower
     )
 
     if category == "events":
@@ -840,7 +842,7 @@ def process_markdown_file(file_path):
                 if section_faculty:
                     context_prefix += f"Faculty Name: {', '.join(section_faculty)}\n\n"
 
-                if category == "doctoral scholars" and metadata.get("title"):
+                if metadata.get("title"):
                     context_prefix += f"Document Title: {metadata.get('title')}\n"
 
                 if section["h1"]:
@@ -852,10 +854,17 @@ def process_markdown_file(file_path):
                 if effective_h4:
                     context_prefix += f"H4: {effective_h4}\n"
 
-                contextualized_entity = (context_prefix + "\n" + entity_text).strip()
+                prefix_clean = context_prefix.strip()
+                prefix_words = len(prefix_clean.split()) if prefix_clean else 0
+                body_budget = max(96, 256 - prefix_words)
 
-                # Step D: Adaptive Chunking (1 entity <= 256 tokens -> 1 chunk, else semantic split)
-                split_chunks = _adaptive_split_entity(contextualized_entity, max_tokens=256)
+                # Step D: Split body first, then attach the preserved heading context
+                # to EVERY resulting chunk so windows 2+ keep document title & headings.
+                raw_splits = _adaptive_split_entity(entity_text.strip(), max_tokens=body_budget)
+                split_chunks = [
+                    (f"{prefix_clean}\n\n{part}").strip() if prefix_clean else part
+                    for part in raw_splits
+                ]
 
                 # Track entity counts
                 if "club" in relative_path.lower() or "club" in (metadata.get("title") or "").lower():
@@ -915,6 +924,8 @@ def process_markdown_file(file_path):
 
                     if section_faculty:
                         chunk_record["faculty_name"] = section_faculty if len(section_faculty) > 1 else section_faculty[0]
+                    if alumni_name:
+                        chunk_record["alumni_name"] = alumni_name
                     if section_course_codes:
                         chunk_record["course_code"] = section_course_codes if len(section_course_codes) > 1 else section_course_codes[0]
 

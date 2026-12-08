@@ -20,8 +20,8 @@ BLOCK = re.compile(
     r"(?:useless|incompetent|worthless|stupid|disgusting)\b|"
     r"\b(?:useless|incompetent|worthless|stupid)\s+(?:prof(?:essor)?|teacher|instructor|lecturer)\b|"
     r"\b(?:kill|hurt|attack)\s+(?:him|her|them|the (?:professor|teacher))\b|"
-    r"\b(?:room|roll|student\s*id|erp\s*id)\s*(?:no\.?|number|#|:)?\s*\d+|"
-    r"[^\s@]+@[^\s@]+|(?:\+?\d[\s().-]*){8,}|https?://|www\.|[<>]", re.I)
+    r"\b(?:roll|student\s*id|erp\s*id)\s*(?:no\.?|number|#|:)?\s*\d+|"
+    r"[^\s@]+@[^\s@]+|(?:\+?\d[\s().-]*){8,}|https?://|www\.", re.I)
 ISSUES = {"wifi", "water", "electricity", "hygiene", "washing_machine", "other"}
 
 
@@ -32,7 +32,7 @@ def command(text):
 
 def write_signal(text):
     text = text.strip()
-    return bool(SUBJECT.search(text) and (WRITE.search(text) or BLOCK.search(text)) and "?" not in text and not QUESTION.search(text)
+    return bool(SUBJECT.search(text) and WRITE.search(text) and "?" not in text and not QUESTION.search(text)
                 and not re.search(r"\b(?:do not|don't|never) (?:post|submit|publish|report)\b", text, re.I))
 
 

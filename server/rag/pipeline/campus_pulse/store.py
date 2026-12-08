@@ -64,11 +64,14 @@ def publish(actor, draft):
         if draft["category"] == "hostel":
             outcome = _issue(cur, actor, draft)
         else:
-            cur.execute("""INSERT INTO campus_reviews(entity_id,semester_tag,author_hash,overall_rating,metrics,body)
-                           VALUES (%s,%s,%s,%s,%s,%s) ON CONFLICT(entity_id,semester_tag,author_hash)
-                           DO UPDATE SET overall_rating=excluded.overall_rating,metrics=excluded.metrics,
+            cur.execute("""INSERT INTO campus_reviews(entity_id,semester_tag,author_hash,author_programme,author_entry_year,overall_rating,metrics,body)
+                           VALUES (%s,%s,%s,%s,%s,%s,%s,%s) ON CONFLICT(entity_id,semester_tag,author_hash)
+                           DO UPDATE SET author_programme=COALESCE(excluded.author_programme,campus_reviews.author_programme),
+                                         author_entry_year=COALESCE(excluded.author_entry_year,campus_reviews.author_entry_year),
+                                         overall_rating=excluded.overall_rating,metrics=excluded.metrics,
                                          body=excluded.body,created_at=now(),status='published'""",
-                        (entity, draft["semester"], actor, draft["rating"], Json(draft["metrics"]), draft["body"]))
+                        (entity, draft["semester"], actor, draft.get("author_programme"), draft.get("author_entry_year"),
+                         draft["rating"], Json(draft["metrics"]), draft["body"]))
             cur.execute("""SELECT count(*) AS n,round(avg(overall_rating),1) AS rating FROM campus_reviews
                            WHERE entity_id=%s AND semester_tag=%s AND status='published'""", (entity, draft["semester"]))
             stats = cur.fetchone()
@@ -79,8 +82,12 @@ def publish(actor, draft):
         return outcome
 
 
-def semester():
+def semester(category: str = "course"):
     today = now_ist()
+    if category == "food":
+        # Food reviews are displayed on a 24h rolling window; key by date so a
+        # student reviewing a different dish/day doesn't overwrite earlier posts.
+        return today.date().isoformat()
     return f"{today.year}-{'autumn' if today.month >= 7 else 'winter'}"
 
 

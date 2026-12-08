@@ -1,8 +1,19 @@
 import re
-from transformers import AutoTokenizer
 from config import (MODEL_NAME, CHUNK_SIZE, CHUNK_OVERLAP)
 
-tokenizer = AutoTokenizer.from_pretrained(MODEL_NAME)
+_tokenizer = None
+
+
+def _get_tokenizer():
+    global _tokenizer
+    if _tokenizer is None:
+        from transformers import AutoTokenizer
+        _tokenizer = AutoTokenizer.from_pretrained(MODEL_NAME)
+    return _tokenizer
+
+
+def tokenizer(*args, **kwargs):
+    return _get_tokenizer()(*args, **kwargs)
 
 # Fix H: how far back (in tokens) from a raw boundary we'll search for a
 # sentence-ending punctuation to snap the cut to a clean sentence edge.

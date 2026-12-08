@@ -64,7 +64,7 @@ export function Composer({
   // remainingQuota is null only while it is still unknown - or for a role the
   // server has exempted - and in that case sending is never blocked here.
   const quotaExhausted = remainingQuota === 0
-  const pulseStudent = session?.user?.role === "student" && campusPulseEnabled && !quotaHasOwnKey
+  const pulseStudent = session?.user?.role === "student" && campusPulseEnabled
   const showInput = !quotaExhausted || isGuest || pulseStudent
   const canSend = inputText.trim().length > 0 && !loading && !isRecording && showInput
   const nearLimit = inputText.length >= MAX_CHARS * 0.9

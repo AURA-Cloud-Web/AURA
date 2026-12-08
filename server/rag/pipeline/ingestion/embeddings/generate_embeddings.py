@@ -165,7 +165,18 @@ def main():
     chunks = load_chunks(CHUNKS_FILE)
     print(f"Loaded {len(chunks)} chunks")
 
-    texts = [chunk["text"] for chunk in chunks]
+    def _embedding_text(chunk):
+        text = str(chunk.get("text") or "")
+        title = str(chunk.get("title") or "").strip()
+        headings = " > ".join(str(chunk.get(k) or "").strip() for k in ("h1", "h2", "h3") if chunk.get(k))
+        if title and f"Document Title: {title}" not in text[:250]:
+            prefix = f"Document Title: {title}"
+            if headings and f"H1:" not in text[:250]:
+                prefix += f" | Section: {headings}"
+            return f"{prefix}\n{text}"
+        return text
+
+    texts = [_embedding_text(chunk) for chunk in chunks]
 
     print("Generating embeddings...")
     embeddings, model_name = generate_embeddings(texts, EMBEDDING_URL, BATCH_SIZE)

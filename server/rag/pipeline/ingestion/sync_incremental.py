@@ -17,6 +17,7 @@ if __package__ in (None, ""):
     sys.path.append(str(INGESTION_DIR.parents[1]))  # standalone CLI pipeline imports
 
 from pipeline.ingestion.build_entity_index import build_entity_index
+from pipeline.ingestion.build_retrieval_bundle import seal as seal_retrieval_bundle
 from pipeline.ingestion.chunking.chunk_quality import annotate_duplicate_chunks, compute_content_hash
 from pipeline.retrieval.pinecone_client import connect_for_ingestion, embedding_provider
 from pipeline.ingestion.embeddings.generate_embeddings import generate_embeddings
@@ -58,7 +59,18 @@ def main():
         return path_str
 
     logger.info("Scanning directory: %s", DATA_DIR)
-    md_files = list(DATA_DIR.rglob("*.md"))
+    canonical_aliases = {
+        "academics/about_us_v2.md": "academics/about_us.md",
+        "academics/accreditation/nirf_v2.md": "academics/accreditation/nirf.md",
+    }
+    md_files = [
+        f for f in DATA_DIR.rglob("*.md")
+        if f.name.lower() != "readme.md"
+        and not (
+            get_canonical_path(f) in canonical_aliases
+            and (DATA_DIR / canonical_aliases[get_canonical_path(f)]).exists()
+        )
+    ]
 
     # 1. First, pre-calculate hashes of all files on disk
     current_file_hashes = {}
@@ -154,6 +166,10 @@ def main():
     for md_file in files_to_process:
         try:
             chunks = process_markdown_file(md_file)
+            file_hash = current_file_hashes.get(get_canonical_path(md_file))
+            if file_hash:
+                for chunk in chunks:
+                    chunk["file_hash"] = file_hash
             new_chunks.extend(chunks)
             logger.info("Processed %s -> %d chunks", md_file.name, len(chunks))
         except Exception as e:
@@ -284,9 +300,12 @@ def main():
             )
         logger.info("Pinecone sync complete.")
 
-    # 5. Refresh entity index
+    # 5. Refresh entity index and reseal manifest.json checksums when present
     logger.info("Rebuilding entity index...")
-    build_entity_index(METADATA_FILE, ENTITY_INDEX_FILE)
+    if (VECTOR_STORE_DIR / "manifest.json").exists():
+        seal_retrieval_bundle(VECTOR_STORE_DIR)
+    else:
+        build_entity_index(METADATA_FILE, ENTITY_INDEX_FILE)
 
     logger.info("INCREMENTAL SYNC COMPLETED SUCCESSFULLY!")
 
