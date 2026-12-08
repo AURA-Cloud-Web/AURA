@@ -57,7 +57,7 @@ def test_mmr_selects_diverse_evidence(monkeypatch):
     monkeypatch.setenv("AURA_MMR_LAMBDA", "0.3")
     backend = SimpleNamespace(embed_query=lambda _: [1, 0],
                               embed_documents=lambda _: [[1, 0], [.999, .001], [.7, .7]])
-    candidates = [chunk("a"), chunk("duplicate"), chunk("diverse")]
+    candidates = [{**chunk(name), "score": 1.0} for name in ("a", "duplicate", "diverse")]
     assert [c["id"] for c in diversify("fee", candidates, backend, 2)][:2] == ["a", "diverse"]
 
 
@@ -124,7 +124,7 @@ def test_invalid_sampling_rejected(monkeypatch, value):
 
 def test_sampling_default_and_override(monkeypatch):
     monkeypatch.delenv("AURA_ANSWER_TOP_P", raising=False)
-    assert answer_top_p() == .9
+    assert answer_top_p() == .15
     monkeypatch.setenv("AURA_ANSWER_TOP_P", ".75")
     assert answer_top_p() == .75
 
@@ -172,7 +172,7 @@ def test_complete_retrieval_path_with_all_features_enabled(monkeypatch):
         assert "Select verbatim evidence" in text
         return AIMessage(content='{"0": [[1, 1]], "1": [[1, 1]]}')
     monkeypatch.setattr(AuraChatModel, "invoke", lambda self, prompt, *a, **kw: model(prompt, **kw))
-    candidates = [chunk("a"), chunk("duplicate"), chunk("diverse")]
+    candidates = [{**chunk(name), "score": 1.0} for name in ("a", "duplicate", "diverse")]
     backend = Retriever.__new__(Retriever)
     backend.index = None
     backend.bm25 = SimpleNamespace(retrieve=Mock(return_value=candidates))

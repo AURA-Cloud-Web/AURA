@@ -283,7 +283,7 @@ class AuraChatGraph:
     def __init__(self):
         self.pipeline = RetrievalPipeline()
         self.generator = AnswerGenerator()
-        self.guardrail = QueryGuardrail()
+        self.guardrail = QueryGuardrail(self.pipeline)
         self.wellness = WellnessGuardrail()
         self.understander = QueryUnderstanding()
 
@@ -343,7 +343,13 @@ class AuraChatGraph:
                 return intent
             if intent in {"pulse_query", "hybrid_rag_pulse"}:
                 return "pulse_read"
-            return "public_rag" if intent == "public_rag" else "safety_guardrail"
+            if intent == "public_rag" and state.get("query_type") == "PUBLIC":
+                return "public_rag"
+            # plan_turn already evaluated safety and wellness; avoid re-running
+            # redundant safety_guardrail / wellness_check / understand LLM calls.
+            if intent in {"timetable", "personal"}:
+                return "profile_fast_path"
+            return "safety_guardrail"
         graph.add_conditional_edges("plan_turn", after_plan)
 
         # Every node whose logic can short-circuit checks state["result"];
@@ -447,11 +453,32 @@ class AuraChatGraph:
                 return state
         ctx = state.get("request_context")
         write_only = bool(ctx and getattr(ctx, "pulse_write_only", False))
+        from pipeline.guardrails.query_guardrail import matches_campus_directory_query
         safety = plan["safety"]
+        directory_names = getattr(getattr(self, "guardrail", None), "public_person_names", ())
+        if safety == "off_topic" and matches_campus_directory_query(state["query"], directory_names):
+            safety = "safe"
+            plan["safety"] = "safe"
+            if not plan.get("sub_queries"):
+                plan["sub_queries"] = [{"query": state["query"], "folders": ["faculty", "people"], "entities": {}}]
+                plan["intent"] = "public_rag"
         if safety != "safe":
+            stage = "wellness_guardrail" if safety == "wellness" else "safety_guardrail"
+            reason = (
+                "WELLNESS_CRISIS" if safety == "wellness"
+                else "OFF_TOPIC" if safety == "off_topic"
+                else "UNSAFE_QUERY"
+            )
             answer = (self.wellness.get_response() if safety == "wellness" else OFF_TOPIC_RESPONSE if safety == "off_topic"
                       else "I cannot fulfill requests that violate safety, privacy or security boundaries.")
-            state["result"] = {"answer": answer, "sources": [], "is_guardrail": True, "status": "flagged"}
+            state["result"] = {
+                "answer": answer,
+                "sources": [],
+                "is_guardrail": True,
+                "status": "flagged",
+                "failure_stage": stage,
+                "failure_reason": reason,
+            }
             return state
         if pulse_enabled() and plan["intent"] in {"pulse_contribute", "pulse_query", "hybrid_rag_pulse"}:
             if not write_only or plan["intent"] == "pulse_contribute":
@@ -459,8 +486,21 @@ class AuraChatGraph:
                 return state
         if write_only:
             return pulse.private(state, "Please include the course, venue or hostel wing with the feedback to publish.")
-        if plan["intent"] != "public_rag" or self._has_personal_action_signal(state["query"], state.get("history") or []):
+        if plan["intent"] == "public_rag" and AuraChatGraph._has_personal_action_signal(
+            state["query"], state.get("history") or []
+        ):
             allow_tool_workflow()
+            state["folder_plan"] = {}
+            return state
+        if plan["intent"] != "public_rag":
+            allow_tool_workflow()
+            if plan["intent"] in {"personal", "timetable"}:
+                state["folder_plan"] = {"intent": plan["intent"]}
+            state["safety_verdict"] = Verdict.SAFE
+            if plan.get("sub_queries"):
+                state["questions"] = [q["query"] for q in plan["sub_queries"]]
+                state["standalone_query"] = " ".join(state["questions"])
+                state["standalone_resolved"] = True
             return state
         if not plan["sub_queries"]:
             state["result"] = {"answer": "Which programme, person or document are you asking about?", "sources": []}
@@ -1424,7 +1464,7 @@ class AuraChatGraph:
         # follow-up rewrite, so they never leak into the question the answer
         # model sees.
         with track_segment("retrieval_time"):
-            if state.get("folder_plan"):
+            if query_type == "PUBLIC" and state.get("folder_plan", {}).get("intent") == "public_rag":
                 from pipeline.retrieval.planned_retrieval import retrieve_planned
                 retrieval_result = retrieve_planned(self.pipeline, state["folder_plan"], user_role, state.get("academic_scope"))
             elif len(rag_questions) > 1:
@@ -1465,11 +1505,17 @@ class AuraChatGraph:
         if not state["chunks"] and query_type == "PUBLIC":
             reason = retrieval_result.get("abstention_reason")
             is_scope = (reason == "academic_scope_unavailable")
-            answer = (
-                ACADEMIC_SCOPE_UNAVAILABLE_RESPONSE
-                if is_scope
-                else RETRIEVAL_FAILURE_RESPONSE
-            )
+            from pipeline.guardrails.query_guardrail import matches_directory_person_query
+
+            answer = ACADEMIC_SCOPE_UNAVAILABLE_RESPONSE if is_scope else RETRIEVAL_FAILURE_RESPONSE
+            directory_names = getattr(getattr(self, "guardrail", None), "public_person_names", ())
+            if not is_scope and matches_directory_person_query(state["query"], directory_names):
+                answer = (
+                    "I couldn't find a matching university directory entry. "
+                    "Could you share the person's department, course, or club?"
+                )
+                if user_role in {"guest", "public"}:
+                    answer += " If you have a DAU account, you can also sign in and try again."
             state["result"] = AuraChatGraph._with_prefix(
                 state,
                 {
@@ -1586,7 +1632,7 @@ class AuraChatGraph:
                 context=combined_context,
                 plan=retrieval_result.get("plan") if has_rag else None,
                 history=state.get("history") or [],
-                profile=state.get("display_profile"),
+                profile=AuraChatGraph._answer_profile(self, state),
                 system_addendum=(PERSONAL_DATA_SYSTEM_ADDENDUM if is_personal else
                                  pulse.GROUNDING if state.get("folder_plan", {}).get("pulse_filter") else None),
                 on_delta=(_safe_on_delta if on_delta is not None else None),
@@ -1608,7 +1654,7 @@ class AuraChatGraph:
             state.get("sources", []),
             retrieval_result.get("citation_map", {}),
             answer,
-            strict=bool(state.get("folder_plan")),
+            strict=state.get("folder_plan", {}).get("intent") in {"public_rag", "pulse_query", "hybrid_rag_pulse"},
         )
 
         cleaned_answer = strip_sources_marker(answer)
@@ -1691,6 +1737,7 @@ class AuraChatGraph:
         if not scope:
             return display_profile or None
         profile = {
+            **display_profile,
             "role": "student",
             "programme": scope.programme_id,
             "degree_level": scope.degree_level,

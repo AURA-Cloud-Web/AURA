@@ -124,7 +124,7 @@ class AuraChat:
     def __init__(self):
         self.pipeline   = RetrievalPipeline()
         self.generator  = AnswerGenerator()
-        self.guardrail  = QueryGuardrail()
+        self.guardrail  = QueryGuardrail(self.pipeline)
         self.wellness   = WellnessGuardrail()
 
         erp = ERPConnector()

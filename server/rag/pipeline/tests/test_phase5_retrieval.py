@@ -1,7 +1,6 @@
 """Offline relevance/failover checks; no claim of hosted-model calibration."""
 import csv
 import math
-import sys
 from pathlib import Path
 from types import SimpleNamespace as NS
 from unittest.mock import Mock
@@ -23,23 +22,27 @@ def test_hosted_probability_logit_and_document_contract(monkeypatch, score):
     def rerank(**kwargs):
         request.update(kwargs)
         return {"data": [{"index": 0, "score": score}]}
-    close = Mock()
-    monkeypatch.setitem(sys.modules, "pinecone", NS(Pinecone=lambda **kw:
-                        NS(inference=NS(rerank=rerank), close=close)))
+    import pinecone
+
+    client = NS(inference=NS(rerank=rerank))
+    factory = Mock(return_value=client)
+    monkeypatch.setenv("PINECONE_API_KEY", "synthetic-test-key")
+    monkeypatch.setattr(pinecone, "Pinecone", factory)
+    monkeypatch.setattr(pr, "_pinecone_client", None)
     result = pr.hosted_rerank("hostel fees", [candidate("hostel", "Hostel fees: 50000")])[0]
     assert math.isfinite(result["cross_score"])
     assert RetrievalPipeline._sigmoid(result["cross_score"]) == pytest.approx(max(1e-7, min(1 - 1e-7, score)))
     assert result["relevance_score"] == score
     assert request["parameters"] == {"truncate": "END"}
-    close.assert_called_once()
+    assert pr._get_pinecone_client() is client
+    factory.assert_called_once()
 
 
 def test_hosted_pool_is_bounded_to_100(monkeypatch):
     def rerank(**kwargs):
         assert len(kwargs["documents"]) == kwargs["top_n"] == 100
         return {"data": [{"index": i, "score": .5} for i in range(100)]}
-    monkeypatch.setitem(sys.modules, "pinecone", NS(Pinecone=lambda **kw:
-                        NS(inference=NS(rerank=rerank), close=lambda: None)))
+    monkeypatch.setattr(pr, "_get_pinecone_client", lambda: NS(inference=NS(rerank=rerank)))
     assert len(pr.hosted_rerank("q", [candidate(str(i), "text") for i in range(101)])) == 100
 
 
@@ -47,8 +50,8 @@ def test_hosted_pool_is_bounded_to_100(monkeypatch):
     [{"index": 1, "score": .8}], [{"index": 0, "score": 2}],
     [{"index": 0, "score": .8}, {"index": 0, "score": .8}]])
 def test_malformed_hosted_response_is_not_partial_evidence(monkeypatch, rows):
-    monkeypatch.setitem(sys.modules, "pinecone", NS(Pinecone=lambda **kw:
-                        NS(inference=NS(rerank=lambda **kw: {"data": rows}), close=lambda: None)))
+    monkeypatch.setattr(pr, "_get_pinecone_client",
+                        lambda: NS(inference=NS(rerank=lambda **kw: {"data": rows})))
     with pytest.raises(ValueError):
         pr.hosted_rerank("q", [candidate("hostel", "Hostel fees")])
 
@@ -103,7 +106,6 @@ def test_unscored_fusion_ranks_cannot_bypass_floor(monkeypatch):
 def test_legacy_hosted_mode_never_loads_local_model(monkeypatch):
     monkeypatch.setenv("RERANKER_MODE", "pinecone")
     monkeypatch.setenv("AURA_RAG_QUALITY_GUARDS", "true")
-    monkeypatch.setattr(reranker, "RERANKER_OFF", False)
     monkeypatch.setattr(reranker.Reranker, "_ensure_local_model", Mock(side_effect=AssertionError("Local model")))
     monkeypatch.setattr(pr, "hosted_rerank", Mock(side_effect=RuntimeError("quota")))
     monkeypatch.setattr(pr, "_rerank_retry_at", 0.0)
@@ -122,7 +124,7 @@ def test_ist_new_year_drives_retrieval_and_reranker_recency(monkeypatch):
     pipeline = RetrievalPipeline.__new__(RetrievalPipeline)
     assert pipeline._recency_filter({}, "latest fee rules") == {"document_year": {"$gte": 2026}}
     assert pipeline._recency_filter({"entities": {"rule_year": "2023"}}, "latest fee rules") is None
-    monkeypatch.setattr(reranker, "RERANKER_OFF", True)
+    monkeypatch.setenv("RERANKER_MODE", "off")
     instance = reranker.Reranker.__new__(reranker.Reranker)
     instance.H1_BOOST, instance.H2_BOOST, instance.H3_BOOST = .1, .2, .15
     monkeypatch.setattr(instance, "_retrieval_rank_scores", lambda rows: [.5] * len(rows))

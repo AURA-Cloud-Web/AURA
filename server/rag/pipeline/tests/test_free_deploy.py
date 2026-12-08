@@ -56,7 +56,7 @@ def test_hosted_ingestion_batches_retries_and_normalizes(monkeypatch):
 
 
 def test_reranker_off_preserves_retrieval_order_without_models(monkeypatch):
-    monkeypatch.setattr(reranker, "RERANKER_OFF", True)
+    monkeypatch.setenv("RERANKER_MODE", "off")
     monkeypatch.setattr(reranker.Reranker, "_ensure_local_model", Mock(side_effect=AssertionError))
     monkeypatch.setattr(reranker, "_get_rerank_session", Mock(side_effect=AssertionError))
     results = [
