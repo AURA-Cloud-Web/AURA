@@ -71,6 +71,7 @@ async def submit_bug_report(
         raise HTTPException(status_code=400, detail=f"Unknown category: {category}")
 
     image_rel_path: str | None = None
+    dest_path: Path | None = None
 
     if image is not None and image.filename:
         if os.getenv("AURA_BUG_REPORT_SCREENSHOTS", "false" if is_production() else "true").lower() != "true":
@@ -98,6 +99,8 @@ async def submit_bug_report(
         except HTTPException:
             raise
         except Exception as e:
+            if dest_path is not None:
+                dest_path.unlink(missing_ok=True)
             logger.error("[bug-report] failed to save screenshot: %s", e)
             raise HTTPException(status_code=500, detail="Could not save screenshot")
 
@@ -116,6 +119,8 @@ async def submit_bug_report(
                 )
                 row = cur.fetchone()
     except Exception as e:
+        if dest_path is not None:
+            dest_path.unlink(missing_ok=True)
         logger.error("[bug-report] insert failed: %s", e)
         raise HTTPException(status_code=500, detail="Could not submit report")
 

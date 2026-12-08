@@ -22,18 +22,17 @@ export async function apiFetch(input: RequestInfo | URL, init?: RequestInit): Pr
   })
 
   if (response.status === 401) {
-    // Guests have no NextAuth session — a 401 on a protected route should not
-    // force signOut (which can cascade into noisy auth errors). Only bounce
-    // signed-in users whose cookie/session actually expired.
-    const hasSession = await fetch("/api/auth/session", { credentials: "same-origin" })
+    // When a signed-in user's NextAuth cookie expires, /api/auth/session returns `{}`
+    // (no user). Skip logout only for active guest sessions hitting protected routes.
+    const sessionRole = await fetch("/api/auth/session", { credentials: "same-origin" })
       .then(async (res) => {
-        if (!res.ok) return false
-        const data = (await res.json().catch(() => null)) as { user?: unknown } | null
-        return Boolean(data?.user)
+        if (!res.ok) return null
+        const data = (await res.json().catch(() => null)) as { user?: { role?: string } } | null
+        return data?.user?.role ?? null
       })
-      .catch(() => false)
+      .catch(() => null)
 
-    if (hasSession) {
+    if (sessionRole !== "guest") {
       console.error("[auth-client] 401 Unauthorized — session missing or expired")
       toastError("Your session expired. Please sign in again.")
       await logout()
