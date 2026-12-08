@@ -47,9 +47,18 @@ _EVENTS_URL  = "https://www.googleapis.com/calendar/v3/calendars/{cal_id}/events
 _BATCH_URL   = "https://www.googleapis.com/batch/calendar/v3"
 _BATCH_LIMIT = 50  # Google's max operations per batch request
 
-# Semester end date — read lazily so env changes after import are honoured.
+# Semester end date — read lazily while preserving _SEMESTER_END for test monkeypatching.
+_SEMESTER_END = os.environ.get("GOOGLE_CALENDAR_SEMESTER_END", "")
+_INITIAL_SEMESTER_END = _SEMESTER_END
+
+
 def _semester_end_env() -> str:
-    return os.environ.get("GOOGLE_CALENDAR_SEMESTER_END", "").strip()
+    if _SEMESTER_END != _INITIAL_SEMESTER_END:
+        return _SEMESTER_END.strip()
+    env_val = os.environ.get("GOOGLE_CALENDAR_SEMESTER_END")
+    if env_val is not None:
+        return env_val.strip()
+    return _SEMESTER_END.strip()
 
 # Day-of-week index → RRULE BYDAY code
 _RRULE_DAY = ["MO", "TU", "WE", "TH", "FR", "SA", "SU"]
