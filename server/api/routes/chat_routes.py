@@ -372,12 +372,17 @@ async def chat(
         )
         while req is not None and not worker.done():
             if await req.is_disconnected():
+                if worker.done():
+                    break
                 return JSONResponse({"code": "CLIENT_DISCONNECTED"}, status_code=499)
             wait_time = min(0.1, deadline - time.monotonic())
             if wait_time <= 0:
                 raise asyncio.TimeoutError
             await asyncio.wait((worker,), timeout=wait_time)
         result = await asyncio.wait_for(asyncio.shield(worker), max(0, deadline - time.monotonic()))
+        if req is not None and await req.is_disconnected() and _successful_answer(result, identity.role):
+            reservation.finish(True)
+            return JSONResponse({"code": "CLIENT_DISCONNECTED"}, status_code=499)
         if not user_keys and identity.role == "student" and result.get("pulse_contribution"):
             reservation.waive_identity()
         remaining = reservation.finish(_successful_answer(result, identity.role))

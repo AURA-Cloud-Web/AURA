@@ -165,9 +165,11 @@ def post_electives(body: ElectiveSelectionsIn, identity: Identity = Depends(requ
     if identity.role != "student":
         raise HTTPException(status_code=403, detail="Only students have elective selections.")
     try:
-        return service.save_elective_selections(identity, body.course_codes)
+        result = service.save_elective_selections(identity, body.course_codes)
     except TimetableError as e:
         raise HTTPException(status_code=e.status_code, detail=str(e))
+    result["calendar_sync"] = timetable_sync.resync_if_linked(identity)
+    return result
 
 
 class PushSubscriptionKeys(BaseModel):
@@ -282,15 +284,17 @@ def post_cohort_profile(body: SaveCohortIn, identity: Identity = Depends(require
     if identity.role != "student":
         raise HTTPException(status_code=403, detail="Only students can set their cohort.")
     try:
-        return service.update_student_cohort(
+        result = service.update_student_cohort(
             identity,
             year=body.year,
             sem=body.semester,
             sec=body.section,
-            lab_group=body.lab_group
+            lab_group=body.lab_group,
         )
     except service.TimetableError as e:
         raise HTTPException(status_code=e.status_code, detail=str(e))
+    result["calendar_sync"] = timetable_sync.resync_if_linked(identity)
+    return result
 
 
 @profile_router.get("/cohort-options")
@@ -304,20 +308,31 @@ def get_cohort_options(identity: Identity = Depends(require_identity)):
     if identity.role not in ("student", "faculty", "admin"):
         raise HTTPException(status_code=403, detail="Sign in to view cohort options.")
 
-    rows = db_conn.query(
-        "SELECT DISTINCT program, year, sem, sec FROM timetable_master WHERE program IS NOT NULL ORDER BY program, year, sem, sec"
-    )
-    
+    if service.CURRENT_SEMESTER_LABEL:
+        rows = db_conn.query(
+            "SELECT DISTINCT program, branch, year, sem, sec FROM timetable_master "
+            "WHERE program IS NOT NULL AND semester_label = %s ORDER BY program, year, sem, sec",
+            (service.CURRENT_SEMESTER_LABEL,),
+        )
+    else:
+        rows = db_conn.query(
+            "SELECT DISTINCT program, branch, year, sem, sec FROM timetable_master "
+            "WHERE program IS NOT NULL ORDER BY program, year, sem, sec"
+        )
+
     by_program = {}
     for r in rows:
         prog = r["program"] or "BTech"
-        if "btech" in prog.lower():
+        low = prog.lower()
+        if "btech" in low:
             prog_key = "BTech"
-        elif "mtech" in prog.lower():
+        elif "bs-ms" in low or "bsms" in low:
+            prog_key = "BS-MS"
+        elif "mtech" in low:
             prog_key = "MTech"
-        elif "msc" in prog.lower():
+        elif "msc" in low:
             prog_key = "MSc"
-        elif "phd" in prog.lower() or "ph.d" in prog.lower():
+        elif "phd" in low or "ph.d" in low:
             prog_key = "PhD"
         else:
             prog_key = prog
@@ -325,52 +340,55 @@ def get_cohort_options(identity: Identity = Depends(require_identity)):
         year = r["year"]
         sem = r["sem"]
         sec = r["sec"]
-        
+        branch = (r.get("branch") or "").strip()
+
         if year is None or sem is None or year <= 0:
             continue
-            
+
         if prog_key not in by_program:
             by_program[prog_key] = {
                 "program": prog_key,
-                "branches": [],
-                "years": {}
+                "branches": set(),
+                "years": {},
             }
-            
+
+        if branch:
+            by_program[prog_key]["branches"].add(branch)
+
         years_dict = by_program[prog_key]["years"]
         if year not in years_dict:
             years_dict[year] = {
                 "year": year,
                 "semesters": set(),
-                "sections": set()
+                "sections": set(),
             }
-            
+
         if sem:
             years_dict[year]["semesters"].add(sem)
         if sec:
             years_dict[year]["sections"].add(sec)
-            
+
+    default_branches = {
+        "BTech": ["ICT", "ICT-CS", "MnC", "EVD", "CSAI", "ECEAI"],
+        "BS-MS": ["DS + AI", "IT"],
+        "MSc": ["AA", "DS", "IT"],
+        "MTech": ["Core"],
+    }
     options = []
     for prog_key, data in by_program.items():
-        years_list = []
-        for yr, ydata in sorted(data["years"].items()):
-            years_list.append({
+        years_list = [
+            {
                 "year": yr,
-                "semesters": sorted(list(ydata["semesters"])),
-                "sections": sorted(ydata["sections"])
-            })
-        
-        branches = []
-        if prog_key == "BTech":
-            branches = ["ICT", "ICT-CS", "MnC", "EVD"]
-        elif prog_key == "MSc":
-            branches = ["AA", "DS", "IT"]
-        elif prog_key == "MTech":
-            branches = ["Core"]
-            
+                "semesters": sorted(ydata["semesters"]),
+                "sections": sorted(ydata["sections"]),
+            }
+            for yr, ydata in sorted(data["years"].items())
+        ]
+        branches = sorted(data["branches"]) if data["branches"] else default_branches.get(prog_key, [])
         options.append({
             "program": prog_key,
             "branches": branches,
-            "years": years_list
+            "years": years_list,
         })
         
     return {"options": options}

@@ -126,7 +126,9 @@ class InMemoryQuotaStore:
     def refund(self, buckets, member):
         with self._lock:
             for key in buckets:
-                self._buckets[key].pop(member, None)
+                bucket = self._buckets.get(key)
+                if bucket is not None:
+                    bucket.pop(member, None)
 
     def remaining(self, key, limit):
         with self._lock:
@@ -141,8 +143,14 @@ class RedisQuotaStore:
 
     def __init__(self, redis_url: str):
         import redis
-        self._r = redis.Redis.from_url(redis_url, decode_responses=True)
+        self._r = redis.Redis.from_url(
+            redis_url,
+            decode_responses=True,
+            socket_timeout=2,
+            socket_connect_timeout=2,
+        )
         self._prefix = os.environ.get("REDIS_QUOTA_PREFIX", "aura:quota:")
+        self._fallback = InMemoryQuotaStore()
 
     def _key(self, key: str) -> str:
         return f"{self._prefix}{key}"
@@ -152,35 +160,41 @@ class RedisQuotaStore:
             return {}
         now = time.time()
         keys = list(buckets)
-        result = self._r.eval(
-            """
-            for i, key in ipairs(KEYS) do
-              redis.call('ZREMRANGEBYSCORE', key, '-inf', ARGV[1])
-              if redis.call('ZCARD', key) >= tonumber(ARGV[4+i]) then
-                return {0, i}
-              end
-            end
-            local remaining = {1}
-            for i, key in ipairs(KEYS) do
-              redis.call('ZADD', key, ARGV[2], ARGV[3])
-              redis.call('EXPIRE', key, ARGV[4])
-              table.insert(remaining, tonumber(ARGV[4+i]) - redis.call('ZCARD', key))
-            end
-            return remaining
-            """,
-            len(keys), *(self._key(key) for key in keys), f"({_day_start(now)}", now,
-            member, QUOTA_WINDOW_SECONDS + 60, *buckets.values(),
-        )
+        try:
+            result = self._r.eval(
+                """
+                for i, key in ipairs(KEYS) do
+                  redis.call('ZREMRANGEBYSCORE', key, '-inf', ARGV[1])
+                  if redis.call('ZCARD', key) >= tonumber(ARGV[4+i]) then
+                    return {0, i}
+                  end
+                end
+                local remaining = {1}
+                for i, key in ipairs(KEYS) do
+                  redis.call('ZADD', key, ARGV[2], ARGV[3])
+                  redis.call('EXPIRE', key, ARGV[4])
+                  table.insert(remaining, tonumber(ARGV[4+i]) - redis.call('ZCARD', key))
+                end
+                return remaining
+                """,
+                len(keys), *(self._key(key) for key in keys), f"({_day_start(now)}", now,
+                member, QUOTA_WINDOW_SECONDS + 60, *buckets.values(),
+            )
+        except Exception:
+            return self._fallback.reserve(buckets, member)
         if not result[0]:
             key = keys[result[1] - 1]
             raise QuotaExceeded(buckets[key], platform=key == PLATFORM_BUCKET)
         return dict(zip(keys, result[1:]))
 
     def refund(self, buckets, member):
-        with self._r.pipeline() as pipe:
-            for key in buckets:
-                pipe.zrem(self._key(key), member)
-            pipe.execute()
+        try:
+            with self._r.pipeline() as pipe:
+                for key in buckets:
+                    pipe.zrem(self._key(key), member)
+                pipe.execute()
+        except Exception:
+            self._fallback.refund(buckets, member)
 
     def check_and_increment(self, key, limit):
         return self.reserve({key: limit}, uuid.uuid4().hex)[key]
@@ -189,11 +203,14 @@ class RedisQuotaStore:
         now = time.time()
         cutoff = _day_start(now)
         rkey = self._key(key)
-        pipe = self._r.pipeline()
-        pipe.zremrangebyscore(rkey, "-inf", f"({cutoff}")
-        pipe.zcard(rkey)
-        _, count = pipe.execute()
-        return max(0, limit - int(count))
+        try:
+            pipe = self._r.pipeline()
+            pipe.zremrangebyscore(rkey, "-inf", f"({cutoff}")
+            pipe.zcard(rkey)
+            _, count = pipe.execute()
+            return max(0, limit - int(count))
+        except Exception:
+            return self._fallback.remaining(key, limit)
 
 
 def _build_store() -> QuotaStore:

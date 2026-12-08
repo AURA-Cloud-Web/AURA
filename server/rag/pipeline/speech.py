@@ -35,8 +35,15 @@ _WHISPER_CACHE = os.environ.get("WHISPER_CACHE_DIR", "/tmp/whisper-cache")
 
 # SPEECH_PROVIDER=groq sends audio to Whisper on Groq (GROQ_API_KEY) instead of
 # loading openai-whisper and torch in-process, for hosts without the memory.
-SPEECH_PROVIDER = os.environ.get("SPEECH_PROVIDER", "").strip().lower()
-GROQ_SPEECH_MODEL = os.environ.get("GROQ_SPEECH_MODEL", "whisper-large-v3-turbo")
+_groq_client = None
+
+
+def _speech_provider() -> str:
+    return os.environ.get("SPEECH_PROVIDER", "").strip().lower()
+
+
+def _groq_speech_model() -> str:
+    return os.environ.get("GROQ_SPEECH_MODEL", "whisper-large-v3-turbo").strip() or "whisper-large-v3-turbo"
 
 if not os.path.exists(CONFIG_PATH):
     raise FileNotFoundError(
@@ -74,15 +81,17 @@ def _get_model() -> Any:
 
 
 def _transcribe_with_groq(audio_path: str, prompt: str) -> str:
-    from openai import OpenAI
-
-    client = OpenAI(
-        api_key=os.environ.get("GROQ_API_KEY", ""),
-        base_url="https://api.groq.com/openai/v1",
-    )
+    global _groq_client
+    if _groq_client is None:
+        from openai import OpenAI
+        _groq_client = OpenAI(
+            api_key=os.environ.get("GROQ_API_KEY", ""),
+            base_url="https://api.groq.com/openai/v1",
+            timeout=30.0,
+        )
     with open(audio_path, "rb") as audio:
-        result = client.audio.transcriptions.create(
-            model=GROQ_SPEECH_MODEL,
+        result = _groq_client.audio.transcriptions.create(
+            model=_groq_speech_model(),
             file=audio,
             prompt=prompt,
             language="en",
@@ -159,7 +168,7 @@ def transcribe_audio(audio_path: str, initial_prompt: str = None) -> str:
     try:
         active_prompt = initial_prompt if initial_prompt else TARGET_VOCAB
 
-        if SPEECH_PROVIDER == "groq":
+        if _speech_provider() == "groq":
             raw_text = _transcribe_with_groq(audio_path, active_prompt).strip()
         else:
             result = _get_model().transcribe(

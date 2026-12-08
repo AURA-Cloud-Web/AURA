@@ -16,7 +16,10 @@ from pipeline.query_diagnostics import safe_diagnostics
 logger = logging.getLogger(__name__)
 
 # Known sentinel response strings for classification
-_OFF_TOPIC = "I can only answer questions related to Dhirubhai Ambani University"
+_OFF_TOPIC_MARKERS = (
+    "I can only help with questions about Dhirubhai Ambani University",
+    "I can only answer questions related to Dhirubhai Ambani University",
+)
 _GENERIC_DENIAL = "I'm not able to retrieve that information."
 _ACADEMIC_SCOPE = "I don't have your academic programme details on file yet"
 _RETRIEVAL_FAILURE = "I could not find specific information about that in the university's knowledge base."
@@ -63,10 +66,10 @@ def classify_query_outcome(
     if _SAFETY_DENIAL in answer:
         return "flagged", "safety_guardrail", "UNSAFE_QUERY"
 
-    if _OFF_TOPIC in answer:
+    if any(marker in answer for marker in _OFF_TOPIC_MARKERS):
         return "flagged", "safety_guardrail", "OFF_TOPIC"
 
-    if _WELLNESS_NEEDLE in answer or "91372 84152" in answer or "14416" in answer:
+    if _WELLNESS_NEEDLE in answer or "9152987821" in answer or "91-9820466726" in answer:
         return "flagged", "wellness_guardrail", "WELLNESS_CRISIS"
 
     if answer.startswith(_GENERIC_DENIAL):

@@ -152,15 +152,16 @@ function KeyCard({
 }
 
 export default function ApiKeysSettingsPage() {
-  const { status: sessionStatus } = useSession()
+  const { data: session, status: sessionStatus } = useSession()
   const router = useRouter()
   const { data, state, busy, error, notice, save, remove } = useLlmKeys()
+  const isGuest = session?.user?.role === "guest"
 
   useEffect(() => {
-    if (sessionStatus === "unauthenticated") router.push("/login")
-  }, [sessionStatus, router])
+    if (sessionStatus === "unauthenticated" || isGuest) router.push("/login")
+  }, [sessionStatus, isGuest, router])
 
-  if (sessionStatus === "loading" || sessionStatus === "unauthenticated") {
+  if (sessionStatus === "loading" || sessionStatus === "unauthenticated" || isGuest) {
     return (
       <div className="flex h-screen items-center justify-center bg-theme-black">
         <Loader2 className="size-8 animate-spin text-theme-yellow" />

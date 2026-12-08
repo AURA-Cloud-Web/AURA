@@ -98,6 +98,7 @@ export default function AdminBindingsClient() {
   const [latencyHours, setLatencyHours] = useState(24)
 
   useEffect(() => {
+    if (activeTab !== "latency") return
     async function fetchLatency() {
       setLatencyLoading(true)
       setLatencyError(null)
@@ -118,7 +119,7 @@ export default function AdminBindingsClient() {
       }
     }
     fetchLatency()
-  }, [latencyHours])
+  }, [activeTab, latencyHours])
 
   const handleSearch = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -130,7 +131,7 @@ export default function AdminBindingsClient() {
     setErpId(searchQuery.trim())
 
     try {
-      const res = await fetch(`/api/admin/users/${searchQuery.trim()}/bindings`)
+      const res = await fetch(`/api/admin/users/${encodeURIComponent(searchQuery.trim())}/bindings`)
       const data = await res.json()
       if (!res.ok) {
         throw new Error(data.error || "Failed to fetch bindings")
@@ -155,7 +156,7 @@ export default function AdminBindingsClient() {
     setSuccess(null)
 
     try {
-      const res = await fetch(`/api/admin/users/${erpId}/bindings`, {
+      const res = await fetch(`/api/admin/users/${encodeURIComponent(erpId)}/bindings`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

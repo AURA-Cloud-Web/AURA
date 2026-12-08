@@ -27,8 +27,21 @@ def shared_cache_scope(body: ChatRequest, identity: Identity,
         if request_context and (request_context.pulse_write_only or request_context.pulse_draft_id):
             return None
         from pipeline.campus_pulse.retriever import versions
+        from pipeline.redis_client import _get_redis
+        import json as _json
         try:
-            freshness["campus_pulse"] = versions()
+            rclient = _get_redis()
+            cached_v = rclient.get("pulse:versions:v1") if rclient else None
+            if cached_v:
+                freshness["campus_pulse"] = _json.loads(cached_v)
+            else:
+                vmap = versions()
+                freshness["campus_pulse"] = vmap
+                if rclient:
+                    try:
+                        rclient.set("pulse:versions:v1", _json.dumps(vmap), ex=30)
+                    except Exception:
+                        pass
         except Exception:
             return None
     if identity.role == "guest":

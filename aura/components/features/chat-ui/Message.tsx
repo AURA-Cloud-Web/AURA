@@ -130,7 +130,7 @@ export function Message({
   }
 
   const retryable = Boolean(message.error_code && [
-    "RAG_PIPELINE_ERROR", "RETRIEVAL_EMPTY", "VLLM_TIMEOUT", "REQUEST_DEADLINE", "MODEL_BUDGET_EXCEEDED",
+    "RAG_PIPELINE_ERROR", "VLLM_TIMEOUT", "REQUEST_DEADLINE", "MODEL_BUDGET_EXCEEDED",
   ].includes(message.error_code))
 
   return (

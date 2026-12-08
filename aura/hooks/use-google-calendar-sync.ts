@@ -191,7 +191,13 @@ export function useGoogleCalendarSync() {
     setStatus("syncing")
     setError(null)
     try {
-      await fetch("/api/calendar/disconnect", { method: "DELETE" })
+      const res = await fetch("/api/calendar/disconnect", { method: "DELETE" })
+      if (!res.ok) {
+        const data = (await res.json().catch(() => null)) as { error?: string; detail?: string } | null
+        setError(data?.error || data?.detail || "Could not disconnect Google Calendar.")
+        setStatus("connected")
+        return
+      }
       setLastSync(null)
       setStatus("not_connected")
     } catch {

@@ -171,11 +171,15 @@ export function QueryTraceDashboard() {
   }, [fetchTraces])
 
   // Copy query text helper
-  const handleCopyQuery = (text: string) => {
-    navigator.clipboard.writeText(text)
-    setCopiedQuery(true)
-    toastSuccess("Query copied to clipboard")
-    setTimeout(() => setCopiedQuery(false), 2000)
+  const handleCopyQuery = async (text: string) => {
+    try {
+      await navigator.clipboard.writeText(text)
+      setCopiedQuery(true)
+      toastSuccess("Query copied to clipboard")
+      setTimeout(() => setCopiedQuery(false), 2000)
+    } catch {
+      toastError("Could not copy query")
+    }
   }
 
   // Format date helper
@@ -539,10 +543,10 @@ export function QueryTraceDashboard() {
                         {item.latency_total_ms != null ? (
                           <span
                             className={
-                              item.latency_total_ms > 3000
-                                ? "text-amber-400"
-                                : item.latency_total_ms > 6000
+                              item.latency_total_ms > 6000
                                 ? "text-red-400"
+                                : item.latency_total_ms > 3000
+                                ? "text-amber-400"
                                 : "text-neutral-300"
                             }
                           >

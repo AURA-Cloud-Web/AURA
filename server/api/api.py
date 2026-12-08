@@ -55,17 +55,14 @@ elif is_production():
     )
 
 
-# ── Latency Logging Middleware ───────────────────────────────────────────
-from pipeline.latency_tracker import init_tracker, reset_tracker
-from db.connection import execute
+# ── Latency & Prometheus Middleware (pure ASGI — safe for SSE streams) ───
 import time
 from fastapi import Response
-from api.metrics import REQUEST_COUNT, REQUEST_LATENCY, STAGE_LATENCY, metrics_response
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
+from api.metrics import REQUEST_COUNT, REQUEST_LATENCY, metrics_response
+from api.middleware.latency import register_latency_middleware
 
 # ── Prometheus scrape endpoint (architecture doc: aura-prometheus) ────────
-# Never routed through the public NGINX edge — see .github/deploy/nginx.conf, which
-# only proxies /api/*, /backend/, and /. Prometheus scrapes this container
-# directly over the internal Docker network.
 async def metrics():
     body, content_type = metrics_response()
     return Response(content=body, media_type=content_type)
@@ -75,65 +72,36 @@ if not is_production():
     app.add_api_route("/metrics", metrics, methods=["GET"])
 
 
-@app.middleware("http")
-async def prometheus_request_middleware(request, call_next):
-    if request.url.path == "/metrics":
-        return await call_next(request)
-    t0 = time.time()
-    response = await call_next(request)
-    duration = time.time() - t0
-    route = request.scope.get("route")
-    path = getattr(route, "path", "unmatched")
-    REQUEST_LATENCY.labels(method=request.method, path=path).observe(duration)
-    REQUEST_COUNT.labels(method=request.method, path=path, status=response.status_code).inc()
-    return response
+class _PrometheusASGIMiddleware:
+    def __init__(self, asgi_app: ASGIApp) -> None:
+        self.app = asgi_app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http" or scope.get("path") == "/metrics":
+            await self.app(scope, receive, send)
+            return
+        t0 = time.time()
+        status_code = 500
+
+        async def _send(message: Message) -> None:
+            nonlocal status_code
+            if message["type"] == "http.response.start":
+                status_code = message["status"]
+            await send(message)
+
+        try:
+            await self.app(scope, receive, _send)
+        finally:
+            duration = time.time() - t0
+            route = scope.get("route")
+            path = getattr(route, "path", "unmatched")
+            method = scope.get("method", "GET")
+            REQUEST_LATENCY.labels(method=method, path=path).observe(duration)
+            REQUEST_COUNT.labels(method=method, path=path, status=status_code).inc()
 
 
-@app.middleware("http")
-async def log_latency_middleware(request, call_next):
-    if request.url.path != "/chat":
-        return await call_next(request)
-        
-    data, token = init_tracker()
-    t0 = time.time()
-    try:
-        response = await call_next(request)
-        total_time = time.time() - t0
-
-        # Feed the same per-stage breakdown into Prometheus histograms so
-        # Grafana can chart the doc's critical-path stages (§Understanding
-        # the Critical Path) alongside the Postgres-backed latency_logs
-        # table used for durable analytics/admin reporting.
-        STAGE_LATENCY.labels(stage="guardrail").observe(data.get("guardrail_time", 0.0))
-        STAGE_LATENCY.labels(stage="retrieval").observe(data.get("retrieval_time", 0.0))
-        STAGE_LATENCY.labels(stage="generation").observe(data.get("generation_time", 0.0))
-        STAGE_LATENCY.labels(stage="total").observe(total_time)
-
-        # Log asynchronously in the background so we do not block the client's HTTP response
-        from fastapi.background import BackgroundTasks
-        bg_tasks = BackgroundTasks()
-        
-        def _write_log():
-            try:
-                execute(
-                    "INSERT INTO latency_logs (guardrail_time, retrieval_time, generation_time, total_time) "
-                    "VALUES (%s, %s, %s, %s)",
-                    (
-                        data.get("guardrail_time", 0.0),
-                        data.get("retrieval_time", 0.0),
-                        data.get("generation_time", 0.0),
-                        total_time
-                    )
-                )
-            except Exception as e:
-                logger.warning("[latency_middleware] Failed to log latency: %s", e)
-                
-        bg_tasks.add_task(_write_log)
-        response.background = bg_tasks
-        
-        return response
-    finally:
-        reset_tracker(token)
+app.add_middleware(_PrometheusASGIMiddleware)
+register_latency_middleware(app)
 
 app.add_middleware(
     CORSMiddleware,

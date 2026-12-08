@@ -37,6 +37,6 @@ export function prefetchDocumentContent(path: string): Promise<string> {
       inflight.delete(path)
     })
 
-  if (!path.startsWith("campus_pulse/")) inflight.set(path, request)
+  inflight.set(path, request)
   return request
 }

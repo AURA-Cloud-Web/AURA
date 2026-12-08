@@ -726,24 +726,22 @@ export function useAuraChat() {
 
   const deleteThread = useCallback(
     (id: string) => {
-      setThreads((prev) => {
-        const next = prev.filter((t) => t.id !== id)
-        if (id === activeThreadId) {
-          if (next[0]) {
-            setActiveThreadIdState(next[0].id)
-            setMessages(next[0].messages)
-          } else {
-            setActiveThreadIdState(null)
-            setMessages([])
-          }
+      const next = threads.filter((t) => t.id !== id)
+      setThreads(next)
+      if (id === activeThreadId) {
+        if (next[0]) {
+          setActiveThreadIdState(next[0].id)
+          setMessages(next[0].messages)
+        } else {
+          setActiveThreadIdState(null)
+          setMessages([])
         }
-        // Persist the omission so a later history GET cannot revive the thread.
-        syncThreadsToServer(next)
-        return next
-      })
+      }
+      // Keep network side-effects outside React state updaters (StrictMode safe).
+      syncThreadsToServer(next)
       forgetThreadMemory(id)
     },
-    [activeThreadId, syncThreadsToServer],
+    [threads, activeThreadId, syncThreadsToServer],
   )
 
   const saveProfile = useCallback(async (p: StudentProfile) => {
@@ -1051,29 +1049,60 @@ export function useAuraChat() {
           return
         }
 
+        // Legitimate abstentions (RETRIEVAL_EMPTY) are valid answers, not pipeline errors.
+        const isHardError = Boolean(streamErrorCode && streamErrorCode !== "RETRIEVAL_EMPTY")
         const finalMessages: ChatMessage[] = [
           ...baseMessages,
           {
             ...assistantMsg,
             content: assistantText,
             is_personal_data: isPersonalData || undefined,
-            is_error: Boolean(streamErrorCode) || undefined,
-            error_code: streamErrorCode,
+            is_error: isHardError || undefined,
+            error_code: isHardError ? streamErrorCode : undefined,
             calendar_action: calendarAction,
-            // Always persist the resolved list (even when empty) so a reply with
-            // no sources is stored as "no sources" rather than `undefined` — an
-            // `undefined` value here would fall back to the shared
-            // `activeCitations` state in MessageList and could show the
-            // previous message's source card on an answer that has none.
             citations,
           },
         ]
         setMessages(finalMessages)
-        persistMessages(threadId, finalMessages)
+        const updatedAt = threadUpdatedAt(finalMessages)
+        const baseExists = threads.some((t) => t.id === threadId)
+        let nextThreads = sortThreadsByRecency(
+          baseExists
+            ? threads.map((t) =>
+                t.id === threadId
+                  ? {
+                      ...t,
+                      messages: finalMessages,
+                      title: deriveTitle(priorMessages[0]?.content ?? trimmed),
+                      updatedAt,
+                      ...(newSummary !== undefined
+                        ? {
+                            summary: newSummary,
+                            summaryTurnCount:
+                              tailStart + foldedSourceCount(backendHistory.sourceIndices, foldedTurns),
+                          }
+                        : {}),
+                    }
+                  : t,
+              )
+            : [
+                {
+                  id: threadId,
+                  title: deriveTitle(trimmed),
+                  messages: finalMessages,
+                  updatedAt,
+                  ...(newSummary !== undefined
+                    ? {
+                        summary: newSummary,
+                        summaryTurnCount:
+                          tailStart + foldedSourceCount(backendHistory.sourceIndices, foldedTurns),
+                      }
+                    : {}),
+                },
+                ...threads,
+              ],
+        )
 
-        // Hard overflow: fork a fresh thread seeded with the summary and defer
-        // the switch (pendingContinuationRef) so the just-read answer stays on
-        // screen; the user's next message continues in the new thread.
         if (continuationSummary) {
           const contId = uid()
           const carriedSummary = newSummary ?? continuationSummary
@@ -1086,18 +1115,16 @@ export function useAuraChat() {
             continuedFromId: threadId,
             updatedAt: Date.now(),
           }
-          setThreads((prev) => sortThreadsByRecency([contThread, ...prev]))
+          nextThreads = sortThreadsByRecency([contThread, ...nextThreads])
           pendingContinuationRef.current = { fromId: threadId, toId: contId }
           toastSuccess(
             "This chat is getting long — I'll continue in a new thread and keep the summary.",
           )
         }
 
+        setThreads(nextThreads)
         if (session?.user?.email) {
-          setThreads((current) => {
-            syncThreadsToServer(current)
-            return current
-          })
+          syncThreadsToServer(nextThreads)
         }
       } catch (err) {
         if (controller.signal.aborted || !mountedRef.current) return
@@ -1124,31 +1151,29 @@ export function useAuraChat() {
 
   const handleClearChat = useCallback(() => {
     if (activeThreadId) {
-      setThreads((prev) => {
-        const next = sortThreadsByRecency(
-          prev.map((t) =>
-            t.id === activeThreadId
-              ? {
-                  ...t,
-                  messages: [],
-                  summary: undefined,
-                  summaryTurnCount: undefined,
-                  continuedFromId: undefined,
-                  updatedAt: Date.now(),
-                }
-              : t,
-          ),
-        )
-        syncThreadsToServer(next)
-        return next
-      })
+      const next = sortThreadsByRecency(
+        threads.map((t) =>
+          t.id === activeThreadId
+            ? {
+                ...t,
+                messages: [],
+                summary: undefined,
+                summaryTurnCount: undefined,
+                continuedFromId: undefined,
+                updatedAt: Date.now(),
+              }
+            : t,
+        ),
+      )
+      setThreads(next)
+      syncThreadsToServer(next)
       forgetThreadMemory(activeThreadId)
     }
     setMessages([])
     setActiveCitations([])
     setErrorMessage(null)
     pendingContinuationRef.current = null
-  }, [activeThreadId, syncThreadsToServer])
+  }, [threads, activeThreadId, syncThreadsToServer])
 
   /** Re-ask the last user turn without duplicating it in history. */
   const handleRegenerate = useCallback(() => {

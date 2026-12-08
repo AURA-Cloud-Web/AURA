@@ -328,17 +328,19 @@ function AccountFooter({
             className="absolute bottom-[calc(100%-0.25rem)] left-3 right-3 z-20 overflow-hidden rounded-xl border border-theme-gray-light bg-theme-gray shadow-2xl"
           >
             {!isGuest ? (
-              <MenuItem
-                icon={<LayoutDashboard className="size-4" />}
-                label="Dashboard"
-                onClick={() => go("/dashboard")}
-              />
+              <>
+                <MenuItem
+                  icon={<LayoutDashboard className="size-4" />}
+                  label="Dashboard"
+                  onClick={() => go("/dashboard")}
+                />
+                <MenuItem
+                  icon={<Settings className="size-4" />}
+                  label="Settings"
+                  onClick={() => go("/settings")}
+                />
+              </>
             ) : null}
-            <MenuItem
-              icon={<Settings className="size-4" />}
-              label="Settings"
-              onClick={() => go("/settings")}
-            />
             <MenuItem
               icon={<Pencil className="size-4" />}
               label="Edit profile"

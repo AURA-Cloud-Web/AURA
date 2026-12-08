@@ -24,11 +24,11 @@ export function TimetableSetupCard({ onComplete }: TimetableSetupCardProps) {
   const {
     data: electivesData,
     loading: electivesLoading,
-    error: electivesError,
     saveSelections,
   } = useElectives()
 
   const [step, setStep] = useState<Step>("year")
+  const [selectedProgram, setSelectedProgram] = useState<string>("BTech")
   const [selectedYear, setSelectedYear] = useState<number | null>(null)
   const [selectedSem, setSelectedSem] = useState<number | null>(null)
   const [selectedSection, setSelectedSection] = useState<string | null>(null)
@@ -36,18 +36,23 @@ export function TimetableSetupCard({ onComplete }: TimetableSetupCardProps) {
   const [selectedElectives, setSelectedElectives] = useState<string[]>([])
   const [error, setError] = useState<string | null>(null)
 
-  // Derive available sections from options, or use a sensible default
-  const availableSections = (() => {
-    if (options.length > 0) {
-      const yr = options[0]?.years?.find((y) => y.year === selectedYear)
-      if (yr?.sections?.length) return yr.sections
-    }
-    // Fallback: all known sections for BTech
-    return ["A", "B", "C", "D"]
-  })()
+  const programOption = options.find((o) => o.program === selectedProgram) ?? options[0]
+  const yearOptions = programOption?.years?.length
+    ? programOption.years.map((y) => ({
+        value: y.year,
+        label: y.year === 1 ? "1st Year" : y.year === 2 ? "2nd Year" : y.year === 3 ? "3rd Year" : `${y.year}th Year`,
+        sem: y.semesters[0] ?? y.year * 2 - 1,
+        sections: y.sections,
+      }))
+    : YEAR_OPTIONS.map((y) => ({ ...y, sections: ["A", "B", "C", "D"] }))
 
-  const electives =
-    electivesData?.electives?.filter((e) => !e.selected) ?? []
+  const activeYearOption = yearOptions.find((y) => y.value === selectedYear)
+  const availableSections = activeYearOption?.sections?.length
+    ? activeYearOption.sections
+    : ["A", "B", "C", "D"]
+
+  // Keep all electives (including already-selected ones) so saving doesn't wipe existing choices.
+  const electives = electivesData?.electives ?? []
 
   const handleYearNext = () => {
     if (!selectedYear) return
@@ -75,7 +80,7 @@ export function TimetableSetupCard({ onComplete }: TimetableSetupCardProps) {
     const finalLabGroup = overrideLabGroup !== undefined ? overrideLabGroup : selectedLabGroup;
     try {
       await saveCohort({
-        program: "BTech",
+        program: programOption?.program || selectedProgram,
         year: selectedYear,
         semester: selectedSem,
         section: selectedSection,
@@ -111,9 +116,9 @@ export function TimetableSetupCard({ onComplete }: TimetableSetupCardProps) {
         This only takes a few seconds.
       </p>
 
-      {(error || cohortError || electivesError) && (
+      {(error || cohortError) && (
         <p className="mb-4 rounded-lg border border-theme-red/30 bg-theme-red/10 px-3 py-2 text-xs text-red-400">
-          {error || cohortError || electivesError}
+          {error || cohortError}
         </p>
       )}
 
@@ -123,8 +128,31 @@ export function TimetableSetupCard({ onComplete }: TimetableSetupCardProps) {
           <p className="mb-3 text-xs font-medium text-neutral-300">
             Step 1 of 4 — Which year are you in?
           </p>
+          {options.length > 1 && (
+            <div className="mb-3 flex flex-wrap gap-1.5">
+              {options.map((opt) => (
+                <button
+                  key={opt.program}
+                  type="button"
+                  onClick={() => {
+                    setSelectedProgram(opt.program)
+                    setSelectedYear(null)
+                    setSelectedSem(null)
+                    setSelectedSection(null)
+                  }}
+                  className={`rounded-lg border px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                    (programOption?.program ?? selectedProgram) === opt.program
+                      ? "border-theme-yellow bg-theme-yellow/10 text-theme-yellow"
+                      : "border-theme-gray-light bg-theme-gray-light/40 text-neutral-400"
+                  }`}
+                >
+                  {opt.program}
+                </button>
+              ))}
+            </div>
+          )}
           <div className="grid grid-cols-2 gap-2">
-            {YEAR_OPTIONS.map((opt) => (
+            {yearOptions.map((opt) => (
               <button
                 key={opt.value}
                 type="button"

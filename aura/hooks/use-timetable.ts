@@ -74,7 +74,9 @@ export function useTimetable() {
       if (err instanceof Error && err.name === "AbortError") return
       setError(err instanceof Error ? err.message : "Failed to load timetable")
     } finally {
-      setLoading(false)
+      if (controllerRef.current === controller) {
+        setLoading(false)
+      }
     }
   }, [])
 
