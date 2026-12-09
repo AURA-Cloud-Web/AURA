@@ -111,13 +111,13 @@ export function usePushNotifications() {
       const subscription = await registration?.pushManager.getSubscription()
       if (subscription) {
         const endpoint = subscription.endpoint
-        await subscription.unsubscribe()
         const res = await fetch(`/api/push/subscribe?endpoint=${encodeURIComponent(endpoint)}`, {
           method: "DELETE",
         })
         if (!res.ok) {
           throw new Error("Failed to remove push subscription")
         }
+        await subscription.unsubscribe()
       }
       setStatus("unsubscribed")
     } catch (err) {

@@ -1,5 +1,7 @@
 "use client"
 
+import { clearDocumentCache } from "@/lib/document-cache"
+
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import type {
   ChatMessage,
@@ -347,7 +349,18 @@ function readGuestLimit(): number {
 
 export function useAuraChat() {
   const [threads, setThreads] = useState<StoredThread[]>([])
-  const [activeThreadId, setActiveThreadIdState] = useState<string | null>(null)
+  const threadsRef = useRef<StoredThread[]>([])
+  const deletedThreadsRef = useRef(new Set<string>())
+  const commitThreads = useCallback((next: StoredThread[]) => {
+    threadsRef.current = next
+    setThreads(next)
+  }, [])
+  const [activeThreadId, setActiveThread] = useState<string | null>(null)
+  const activeThreadIdRef = useRef<string | null>(null)
+  const setActiveThreadIdState = useCallback((id: string | null) => {
+    activeThreadIdRef.current = id
+    setActiveThread(id)
+  }, [])
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [inputText, setInputText] = useState("")
   const [loading, setLoading] = useState(false)
@@ -483,12 +496,7 @@ export function useAuraChat() {
   const pendingContinuationRef = useRef<{ fromId: string; toId: string } | null>(null)
   const lastVolumeUpdateRef = useRef(0)
   const mountedRef = useRef(true)
-  const activeThreadIdRef = useRef<string | null>(null)
   const loadingRef = useRef(false)
-
-  useEffect(() => {
-    activeThreadIdRef.current = activeThreadId
-  }, [activeThreadId])
 
   useEffect(() => {
     loadingRef.current = loading
@@ -509,8 +517,10 @@ export function useAuraChat() {
     activeThreadIdRef.current = null
     pendingContinuationRef.current = null
     // A session switch must clear live data as well as select different disk keys.
+    clearDocumentCache()
+    deletedThreadsRef.current.clear()
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setThreads([])
+    commitThreads([])
     setMessages([])
     setActiveThreadIdState(null)
     setStudentProfile(DEFAULT_PROFILE)
@@ -531,7 +541,7 @@ export function useAuraChat() {
         const storedActiveId = localStorage.getItem(ACTIVE_THREAD_KEY)
         const initialThread = storedActiveId === "" ? undefined
           : sorted.find((thread) => thread.id === storedActiveId) ?? sorted[0]
-        setThreads(sorted)
+        commitThreads(sorted)
         if (initialThread) {
           activeThreadIdRef.current = initialThread.id
           setActiveThreadIdState(initialThread.id)
@@ -544,7 +554,7 @@ export function useAuraChat() {
       /* ignore corrupt storage */
     }
     setHydratedScope(storageScope)
-  }, [storageScope, STORAGE_KEY, ACTIVE_THREAD_KEY, PROFILE_KEY])
+  }, [storageScope, STORAGE_KEY, ACTIVE_THREAD_KEY, PROFILE_KEY, commitThreads, setActiveThreadIdState])
 
   useEffect(() => {
     // Never merge a response that belonged to the account we just left.
@@ -555,51 +565,51 @@ export function useAuraChat() {
         .then(res => { if (!res.ok) throw new Error("History unavailable"); return res.json() })
         .then(data => {
           if (!cancelled && data.threads && Array.isArray(data.threads)) {
-            setThreads(prev => {
-              const map = new Map<string, StoredThread>()
-              const activity = (t: StoredThread) =>
-                t.updatedAt ?? threadUpdatedAt(t.messages, 0)
-              for (const t of data.threads as StoredThread[]) {
-                const safeMessages = Array.isArray(t.messages) ? t.messages : []
-                map.set(t.id, {
-                  ...t,
-                  messages: safeMessages,
-                  updatedAt: t.updatedAt ?? threadUpdatedAt(safeMessages, 0),
-                })
+            const prev = threadsRef.current
+            const map = new Map<string, StoredThread>()
+            const activity = (t: StoredThread) =>
+              t.updatedAt ?? threadUpdatedAt(t.messages, 0)
+            for (const t of data.threads as StoredThread[]) {
+              if (deletedThreadsRef.current.has(t.id)) continue
+              const safeMessages = Array.isArray(t.messages) ? t.messages : []
+              map.set(t.id, {
+                ...t,
+                messages: safeMessages,
+                updatedAt: t.updatedAt ?? threadUpdatedAt(safeMessages, 0),
+              })
+            }
+            for (const t of prev) {
+              const existing = map.get(t.id)
+              if (!existing || activity(t) >= activity(existing)) {
+                map.set(t.id, t)
               }
-              for (const t of prev) {
-                const existing = map.get(t.id)
-                if (!existing || activity(t) >= activity(existing)) {
-                  map.set(t.id, t)
-                }
-              }
-              const merged = sortThreadsByRecency(Array.from(map.values()))
+            }
+            const merged = sortThreadsByRecency(Array.from(map.values()))
 
-              const activeId = activeThreadIdRef.current
-              if (!prev.length && merged[0]) {
-                setActiveThreadIdState(merged[0].id)
-                setMessages(merged[0].messages)
-              } else if (activeId && !loadingRef.current) {
-                // Only replace the open transcript when the merge actually
-                // chose a newer copy. Never clobber while a reply is streaming.
-                const active = merged.find((t) => t.id === activeId)
-                const prevActive = prev.find((t) => t.id === activeId)
-                if (
-                  active &&
-                  (!prevActive || activity(active) > activity(prevActive))
-                ) {
-                  setMessages(active.messages)
-                }
+            const activeId = activeThreadIdRef.current
+            if (!prev.length && merged[0]) {
+              setActiveThreadIdState(merged[0].id)
+              setMessages(merged[0].messages)
+            } else if (activeId && !loadingRef.current) {
+              // Only replace the open transcript when the merge actually
+              // chose a newer copy. Never clobber while a reply is streaming.
+              const active = merged.find((t) => t.id === activeId)
+              const prevActive = prev.find((t) => t.id === activeId)
+              if (
+                active &&
+                (!prevActive || activity(active) > activity(prevActive))
+              ) {
+                setMessages(active.messages)
               }
+            }
 
-              return merged
-            })
+            commitThreads(merged)
           }
         })
         .catch(() => {})
     }
     return () => { cancelled = true }
-  }, [session?.user?.email, hasHydrated, storageScope])
+  }, [session?.user?.email, hasHydrated, storageScope, commitThreads, setActiveThreadIdState])
 
   useEffect(() => {
     if (!hasHydrated) return
@@ -673,9 +683,9 @@ export function useAuraChat() {
   const persistMessages = useCallback(
     (threadId: string, next: ChatMessage[], title?: string) => {
       const updatedAt = threadUpdatedAt(next)
-      setThreads((prev) =>
+      commitThreads(
         sortThreadsByRecency(
-          prev.map((t) =>
+          threadsRef.current.map((t) =>
             t.id === threadId
               ? { ...t, messages: next, title: title ?? t.title, updatedAt }
               : t,
@@ -683,7 +693,7 @@ export function useAuraChat() {
         ),
       )
     },
-    [],
+    [commitThreads],
   )
 
   const syncThreadsToServer = useCallback(
@@ -703,12 +713,12 @@ export function useAuraChat() {
       setLoading(false)
       setThinkingStep(undefined)
       setActiveThreadIdState(id)
-      const thread = threads.find((t) => t.id === id)
+      const thread = threadsRef.current.find((t) => t.id === id)
       setMessages(thread ? thread.messages : [])
       setActiveCitations([])
       setErrorMessage(null)
     },
-    [threads],
+    [setActiveThreadIdState],
   )
 
   const startNewChat = useCallback(() => {
@@ -722,28 +732,24 @@ export function useAuraChat() {
     setActiveCitations([])
     setErrorMessage(null)
     setInputText("")
-  }, [])
+  }, [setActiveThreadIdState])
 
   const deleteThread = useCallback(
     (id: string) => {
-      setThreads((prev) => {
-        const next = prev.filter((t) => t.id !== id)
-        if (id === activeThreadId) {
-          if (next[0]) {
-            setActiveThreadIdState(next[0].id)
-            setMessages(next[0].messages)
-          } else {
-            setActiveThreadIdState(null)
-            setMessages([])
-          }
-        }
-        // Persist the omission so a later history GET cannot revive the thread.
-        syncThreadsToServer(next)
-        return next
-      })
+      const next = threadsRef.current.filter((t) => t.id !== id)
+      deletedThreadsRef.current.add(id)
+      commitThreads(next)
+      if (id === activeThreadIdRef.current) {
+        if (next[0]) setActiveThreadId(next[0].id)
+        else startNewChat()
+      }
+      const pending = pendingContinuationRef.current
+      if (pending && (pending.fromId === id || pending.toId === id)) pendingContinuationRef.current = null
+      // Keep network side-effects outside React state updaters (StrictMode safe).
+      syncThreadsToServer(next)
       forgetThreadMemory(id)
     },
-    [activeThreadId, syncThreadsToServer],
+    [commitThreads, setActiveThreadId, startNewChat, syncThreadsToServer],
   )
 
   const saveProfile = useCallback(async (p: StudentProfile) => {
@@ -757,7 +763,7 @@ export function useAuraChat() {
   }, [PROFILE_KEY, hasHydrated])
 
   const insertGreeting = useCallback((text: string) => {
-    const existing = threads.find(
+    const existing = threadsRef.current.find(
       (thread) =>
         thread.messages.length === 1 &&
         thread.messages[0]?.role === "assistant" &&
@@ -777,10 +783,10 @@ export function useAuraChat() {
       messages: [msg],
       updatedAt: msg.timestamp,
     }
-    setThreads((prev) => sortThreadsByRecency([newThread, ...prev]))
+    commitThreads(sortThreadsByRecency([newThread, ...threadsRef.current]))
     setActiveThreadIdState(threadId)
     setMessages([msg])
-  }, [threads])
+  }, [commitThreads, setActiveThreadIdState])
 
   const handleSendMessage = useCallback(
     async (text: string, options?: { regenerate?: boolean }) => {
@@ -864,7 +870,7 @@ export function useAuraChat() {
             messages: [userMsg],
             updatedAt: userMsg.timestamp,
           }
-          setThreads((prev) => sortThreadsByRecency([newThread, ...prev]))
+          commitThreads(sortThreadsByRecency([newThread, ...threadsRef.current]))
           setActiveThreadIdState(threadId)
         }
         baseMessages = [...priorMessages, userMsg]
@@ -884,7 +890,7 @@ export function useAuraChat() {
       // tail itself (ConversationMemory.prepare folds once the span passes
       // AURA_MAX_TAIL_TURNS, well under the API's 20-turn history cap) and
       // reports foldedTurns so this pointer advances on the next request.
-      const activeThread = threads.find((t) => t.id === threadId)
+      const activeThread = threadsRef.current.find((t) => t.id === threadId)
       const priorSummaryCount = activeThread?.summaryTurnCount ?? 0
       const threadSummary = activeThread?.summary
       const tailStart = computeHistoryTailStart(priorSummaryCount, priorMessages.length)
@@ -1016,25 +1022,13 @@ export function useAuraChat() {
 
         if (controller.signal.aborted || !mountedRef.current) return
 
-        // Persist this turn's rolling-memory bookkeeping onto the thread so the
-        // next request sends the updated digest and the advanced tail pointer.
+        // Persist a completed compaction even if the answer itself fails.
         if (newSummary !== undefined) {
-          const capturedSummary = newSummary
-          const advancedCount = tailStart + foldedSourceCount(backendHistory.sourceIndices, foldedTurns)
-          setThreads((prev) =>
-            sortThreadsByRecency(
-              prev.map((t) =>
-                t.id === threadId
-                  ? {
-                      ...t,
-                      summary: capturedSummary,
-                      summaryTurnCount: advancedCount,
-                      updatedAt: t.updatedAt ?? threadUpdatedAt(t.messages),
-                    }
-                  : t,
-              ),
-            ),
-          )
+          const summary = newSummary
+          const summaryTurnCount = tailStart + foldedSourceCount(backendHistory.sourceIndices, foldedTurns)
+          commitThreads(threadsRef.current.map((thread) =>
+            thread.id === threadId ? { ...thread, summary, summaryTurnCount } : thread,
+          ))
         }
 
         // Empty reply or mid-stream failure with no usable text — roll back the
@@ -1051,29 +1045,61 @@ export function useAuraChat() {
           return
         }
 
+        // Legitimate abstentions (RETRIEVAL_EMPTY) are valid answers, not pipeline errors.
+        const isHardError = Boolean(streamErrorCode && streamErrorCode !== "RETRIEVAL_EMPTY")
         const finalMessages: ChatMessage[] = [
           ...baseMessages,
           {
             ...assistantMsg,
             content: assistantText,
             is_personal_data: isPersonalData || undefined,
-            is_error: Boolean(streamErrorCode) || undefined,
-            error_code: streamErrorCode,
+            is_error: isHardError || undefined,
+            error_code: isHardError ? streamErrorCode : undefined,
             calendar_action: calendarAction,
-            // Always persist the resolved list (even when empty) so a reply with
-            // no sources is stored as "no sources" rather than `undefined` — an
-            // `undefined` value here would fall back to the shared
-            // `activeCitations` state in MessageList and could show the
-            // previous message's source card on an answer that has none.
             citations,
           },
         ]
         setMessages(finalMessages)
-        persistMessages(threadId, finalMessages)
+        const updatedAt = threadUpdatedAt(finalMessages)
+        const latestThreads = threadsRef.current
+        const baseExists = latestThreads.some((t) => t.id === threadId)
+        let nextThreads = sortThreadsByRecency(
+          baseExists
+            ? latestThreads.map((t) =>
+                t.id === threadId
+                  ? {
+                      ...t,
+                      messages: finalMessages,
+                      title: deriveTitle(priorMessages[0]?.content ?? trimmed),
+                      updatedAt,
+                      ...(newSummary !== undefined
+                        ? {
+                            summary: newSummary,
+                            summaryTurnCount:
+                              tailStart + foldedSourceCount(backendHistory.sourceIndices, foldedTurns),
+                          }
+                        : {}),
+                    }
+                  : t,
+              )
+            : [
+                {
+                  id: threadId,
+                  title: deriveTitle(trimmed),
+                  messages: finalMessages,
+                  updatedAt,
+                  ...(newSummary !== undefined
+                    ? {
+                        summary: newSummary,
+                        summaryTurnCount:
+                          tailStart + foldedSourceCount(backendHistory.sourceIndices, foldedTurns),
+                      }
+                    : {}),
+                },
+                ...latestThreads,
+              ],
+        )
 
-        // Hard overflow: fork a fresh thread seeded with the summary and defer
-        // the switch (pendingContinuationRef) so the just-read answer stays on
-        // screen; the user's next message continues in the new thread.
         if (continuationSummary) {
           const contId = uid()
           const carriedSummary = newSummary ?? continuationSummary
@@ -1086,18 +1112,16 @@ export function useAuraChat() {
             continuedFromId: threadId,
             updatedAt: Date.now(),
           }
-          setThreads((prev) => sortThreadsByRecency([contThread, ...prev]))
+          nextThreads = sortThreadsByRecency([contThread, ...nextThreads])
           pendingContinuationRef.current = { fromId: threadId, toId: contId }
           toastSuccess(
             "This chat is getting long — I'll continue in a new thread and keep the summary.",
           )
         }
 
+        commitThreads(nextThreads)
         if (session?.user?.email) {
-          setThreads((current) => {
-            syncThreadsToServer(current)
-            return current
-          })
+          syncThreadsToServer(nextThreads)
         }
       } catch (err) {
         if (controller.signal.aborted || !mountedRef.current) return
@@ -1119,36 +1143,40 @@ export function useAuraChat() {
         }
       }
     },
-    [activeThreadId, messages, threads, persistMessages, studentProfile, session, syncQuotaFromServer, syncThreadsToServer, hasHydrated, PROFILE_KEY],
+    [activeThreadId, messages, persistMessages, studentProfile, session, syncQuotaFromServer, syncThreadsToServer, hasHydrated, PROFILE_KEY, commitThreads, setActiveThreadIdState],
   )
 
   const handleClearChat = useCallback(() => {
+    abortRef.current?.abort()
+    abortRef.current = null
+    loadingRef.current = false
+    setLoading(false)
+    setThinkingStep(undefined)
+    const activeThreadId = activeThreadIdRef.current
     if (activeThreadId) {
-      setThreads((prev) => {
-        const next = sortThreadsByRecency(
-          prev.map((t) =>
-            t.id === activeThreadId
-              ? {
-                  ...t,
-                  messages: [],
-                  summary: undefined,
-                  summaryTurnCount: undefined,
-                  continuedFromId: undefined,
-                  updatedAt: Date.now(),
-                }
-              : t,
-          ),
-        )
-        syncThreadsToServer(next)
-        return next
-      })
+      const next = sortThreadsByRecency(
+        threadsRef.current.map((t) =>
+          t.id === activeThreadId
+            ? {
+                ...t,
+                messages: [],
+                summary: undefined,
+                summaryTurnCount: undefined,
+                continuedFromId: undefined,
+                updatedAt: Date.now(),
+              }
+            : t,
+        ),
+      )
+      commitThreads(next)
+      syncThreadsToServer(next)
       forgetThreadMemory(activeThreadId)
     }
     setMessages([])
     setActiveCitations([])
     setErrorMessage(null)
     pendingContinuationRef.current = null
-  }, [activeThreadId, syncThreadsToServer])
+  }, [commitThreads, syncThreadsToServer])
 
   /** Re-ask the last user turn without duplicating it in history. */
   const handleRegenerate = useCallback(() => {
@@ -1278,7 +1306,6 @@ export function useAuraChat() {
       const mimeTypes = [
         "audio/webm",
         "audio/mp4",
-        "audio/aac",
         "audio/ogg",
         "audio/wav",
       ]
@@ -1418,6 +1445,7 @@ export function useAuraChat() {
     activeThreadId: hasHydrated ? activeThreadId : null,
     setActiveThreadId,
     startNewChat,
+    storageScope,
     deleteThread,
     studentProfile: hasHydrated ? studentProfile : DEFAULT_PROFILE,
     saveProfile,

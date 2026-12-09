@@ -1,6 +1,7 @@
 """Thread-scoped short-lived drafts and idempotent, transactional publication."""
 import hashlib
 import json
+import logging
 import uuid
 
 from db.connection import get_conn, query
@@ -8,6 +9,10 @@ from pipeline.india_time import now_ist
 from pipeline.model_call_budget import remaining_seconds
 from pipeline.redis_client import _get_redis
 from psycopg2.extras import Json
+from redis.exceptions import RedisError
+
+logger = logging.getLogger(__name__)
+VERSIONS_CACHE_KEY = "pulse:versions:v1"
 
 
 def draft_key(actor, thread):
@@ -64,23 +69,43 @@ def publish(actor, draft):
         if draft["category"] == "hostel":
             outcome = _issue(cur, actor, draft)
         else:
-            cur.execute("""INSERT INTO campus_reviews(entity_id,semester_tag,author_hash,overall_rating,metrics,body)
-                           VALUES (%s,%s,%s,%s,%s,%s) ON CONFLICT(entity_id,semester_tag,author_hash)
-                           DO UPDATE SET overall_rating=excluded.overall_rating,metrics=excluded.metrics,
+            cur.execute("""INSERT INTO campus_reviews(entity_id,semester_tag,author_hash,author_programme,author_entry_year,overall_rating,metrics,body)
+                           VALUES (%s,%s,%s,%s,%s,%s,%s,%s) ON CONFLICT(entity_id,semester_tag,author_hash)
+                           DO UPDATE SET author_programme=COALESCE(excluded.author_programme,campus_reviews.author_programme),
+                                         author_entry_year=COALESCE(excluded.author_entry_year,campus_reviews.author_entry_year),
+                                         overall_rating=excluded.overall_rating,metrics=excluded.metrics,
                                          body=excluded.body,created_at=now(),status='published'""",
-                        (entity, draft["semester"], actor, draft["rating"], Json(draft["metrics"]), draft["body"]))
-            cur.execute("""SELECT count(*) AS n,round(avg(overall_rating),1) AS rating FROM campus_reviews
-                           WHERE entity_id=%s AND semester_tag=%s AND status='published'""", (entity, draft["semester"]))
+                        (entity, draft["semester"], actor, draft.get("author_programme"), draft.get("author_entry_year"),
+                         draft["rating"], Json(draft["metrics"]), draft["body"]))
+            stats_query = """SELECT count(*) AS n,round(avg(overall_rating),1) AS rating FROM campus_reviews
+                             WHERE entity_id=%s AND status='published'"""
+            if draft["category"] == "food":
+                cur.execute(stats_query + " AND created_at >= now() - interval '24 hours'", (entity,))
+                period = "The last 24 hours’"
+            else:
+                cur.execute(stats_query + " AND semester_tag=%s", (entity, draft["semester"]))
+                period = "This term’s"
             stats = cur.fetchone()
-            outcome = f"Published anonymously. This term’s average is {stats['rating']}/5 across {stats['n']} review(s)."
+            outcome = f"Published anonymously. {period} average is {stats['rating']}/5 across {stats['n']} review(s)."
         cur.execute("UPDATE campus_pulse_versions SET version=version+1 WHERE category=%s", (draft["category"],))
         cur.execute("INSERT INTO campus_pulse_receipts VALUES (%s,%s)", (draft["id"], outcome))
         remaining_seconds()
-        return outcome
+    # The new version is visible to other readers once the transaction commits.
+    try:
+        client = _get_redis()
+        if client is not None:
+            client.delete(VERSIONS_CACHE_KEY)
+    except RedisError:
+        logger.warning("Could not invalidate the Campus Pulse versions cache", exc_info=True)
+    return outcome
 
 
-def semester():
+def semester(category: str = "course", dish: str | None = None):
     today = now_ist()
+    if category == "food":
+        # Keep the key within campus_reviews.semester_tag's 16-character limit.
+        day = today.date().isoformat()
+        return f"{day}:{hashlib.sha256(dish.encode()).hexdigest()[:5]}" if dish else day
     return f"{today.year}-{'autumn' if today.month >= 7 else 'winter'}"
 
 

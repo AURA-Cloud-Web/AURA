@@ -38,7 +38,8 @@ YEAR4_SEM7_ROW = {
     "course_name": "Year 4 elective (different course, same code)", "session_type": "lecture", "room": "R9",
     "faculty_name": "Y", "course_type": "Elective",
 }
-ALL_ROWS = [YEAR2_SEM3_ROW, YEAR4_SEM7_ROW]
+GLOBAL_ROW = {**YEAR2_SEM3_ROW, "id": 1000, "year": 0, "sem": 0, "course_code": "SC999"}
+ALL_ROWS = [YEAR2_SEM3_ROW, YEAR4_SEM7_ROW, GLOBAL_ROW]
 
 
 def _fake_query_factory(cohort_rows):
@@ -51,27 +52,24 @@ def _fake_query_factory(cohort_rows):
         if "user_identity_map" in sql:
             return cohort_rows
         if "timetable_master" in sql and "Elective" in sql:
-            # Electives are currently globally pooled (year=0, sem=0)
-            return [r for r in ALL_ROWS if r.get("is_elective")]
+            assert "year = %s AND sem = %s" in sql
+            assert "year = 0 AND sem = 0" in sql
+            return [row for row in ALL_ROWS if (row["year"], row["sem"]) in {params[:2], (0, 0)}]
         if "student_elective_selections" in sql:
             return []
         return []
     return _query
 
 
-import pytest
-
-@pytest.mark.skip(reason="Electives are currently globally pooled (year=0, sem=0)")
 def test_get_all_elective_rows_is_scoped_to_year_and_sem(monkeypatch):
     monkeypatch.setattr(service.db_conn, "query", _fake_query_factory([]))
     rows = service.get_all_elective_rows(2, 3)
-    assert [r["id"] for r in rows] == [101]
+    assert [r["id"] for r in rows] == [101, 1000]
 
     rows = service.get_all_elective_rows(4, 7)
-    assert [r["id"] for r in rows] == [999]
+    assert [r["id"] for r in rows] == [999, 1000]
 
 
-@pytest.mark.skip(reason="Electives are currently globally pooled (year=0, sem=0)")
 def test_save_elective_selections_cannot_pick_a_different_cohorts_offering(monkeypatch):
     """A Year 2 Sem 3 student asking for course_code SC452 must resolve to
     THEIR OWN cohort's SC452 (master_id 101) — never the Year 4 Sem 7

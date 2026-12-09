@@ -117,21 +117,26 @@ def _sync_scope_snapshot(erp_id: str) -> None:
 
         db_conn.execute(
             """
-            INSERT INTO student_academic_profile (erp_id, profile_version, synced_at, academic_status)
-            VALUES (%s, 1, NOW(), 'active')
+            INSERT INTO student_academic_profile (
+                erp_id, profile_version, synced_at, academic_status, source_system
+            )
+            VALUES (%s, 1, NOW(), 'active', 'aura_scope_refresh')
             ON CONFLICT (erp_id) DO UPDATE SET
                profile_version = COALESCE(student_academic_profile.profile_version, 0) + 1,
                synced_at = NOW(),
+               updated_at = NOW(),
                academic_status = COALESCE(student_academic_profile.academic_status, 'active')
             """,
             (erp_id,),
         )
+        # Update existing current snapshot timestamp only; creating a brand-new
+        # enrollment snapshot requires NOT NULL academic_term & source_system
+        # from the ERP sync job and targets the partial unique index WHERE is_current.
         db_conn.execute(
             """
-            INSERT INTO student_enrollment_snapshot (erp_id, is_current, current_semester, captured_at)
-            VALUES (%s, TRUE, NULL, NOW())
-            ON CONFLICT (erp_id, is_current) DO UPDATE SET
-               captured_at = NOW()
+            UPDATE student_enrollment_snapshot
+            SET captured_at = NOW()
+            WHERE erp_id = %s AND is_current = TRUE
             """,
             (erp_id,),
         )
@@ -163,6 +168,9 @@ class AcademicScopeResolver:
     """Resolves the canonical student context once for a request."""
 
     def resolve(self, identity: Identity, effective_role: str) -> RequestContext:
+        if identity.role == "guest":
+            return RequestContext(identity=identity, effective_role=effective_role, academic_scope=None)
+
         try:
             from pipeline.personal_data.tracking_store import get_tracking_flags
             tracking_flags = get_tracking_flags(identity.erp_id)

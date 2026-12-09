@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation"
 import { LayoutDashboard, ArrowLeft, Settings, ArrowRight, Eye, EyeOff } from "lucide-react"
 import { TimetableCard } from "@/components/features/dashboard/TimetableCard"
 import { InstallPromptBanner } from "@/components/features/chat-ui/InstallPromptBanner"
+import { NotificationToggle } from "@/components/features/chat-ui/StudentDashboard"
 import { chatStorageKeys } from "@/lib/auth/chat-storage"
 
 interface StudentAcademicDashboardProps {
@@ -21,7 +22,7 @@ const QUICK_PROMPTS = [
   "When is the next exam?",
 ]
 
-/** Student dashboard — shows only the timetable card (Google Calendar-backed). */
+/** Student dashboard with timetable and class reminders. */
 export function StudentAcademicDashboard({
   userName,
   departmentName = "Information & Communication Technology",
@@ -132,7 +133,10 @@ export function StudentAcademicDashboard({
 
           {/* Timetable — full width */}
           {(!isMounted || showTimetable) && (
-            <TimetableCard />
+            <>
+              <div className="mb-3 flex justify-end"><NotificationToggle /></div>
+              <TimetableCard />
+            </>
           )}
 
           {/* Quick actions */}

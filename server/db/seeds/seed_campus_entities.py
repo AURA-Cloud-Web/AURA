@@ -27,8 +27,10 @@ def catalogue(data=DATA, index_path=None):
         row = entries.setdefault(f"{category}:{slug}", [category, code, title, set()])
         row[3].update(normalize(a) for a in (title, code or "", *aliases) if a)
 
-    for path in sorted((data / "academics/course policies").rglob("*.md")):
-        content = path.read_text()
+    academics = data / "academics"
+    course_policies = (academics / "course policies").rglob("*.md")
+    for path in sorted([*course_policies, *academics.glob("course_policy_*.md")]):
+        content = path.read_text(encoding="utf-8")
         match = re.search(r'^course_code:\s*["\']?(' + COURSE + r')\b', content, re.M)
         if not match:
             continue
@@ -39,8 +41,23 @@ def catalogue(data=DATA, index_path=None):
         aliases = re.split(r",|;|\s+and\s+", instructor[1]) if instructor else []
         aliases = [alias for display in aliases for alias in faculty_aliases(display)]
         add("course", code, name, aliases, code)
-    for path in sorted((data / "academics/timetable").glob("*.md")):
-        for line in path.read_text().splitlines():
+    initials = {}
+    abbreviations = data / "faculty/faculty_name_abbreviations_raw.txt"
+    if abbreviations.is_file():
+        for line in abbreviations.read_text(encoding="utf-8").splitlines():
+            entry = re.match(r"^\s*(.+?)\s*\(([A-Za-z0-9]+)\)", line)
+            if entry:
+                initials[entry[2].upper()] = entry[1].strip()
+
+    tables = {path: path.read_text(encoding="utf-8").splitlines()
+              for path in sorted((academics / "timetable").glob("*.md"))}
+    faculty_table = academics / "timetable/Faculty_Timetable_Autumn2026-27.md"
+    for line in tables.get(faculty_table, ()):
+        entry = re.fullmatch(r"##\s+(.+?)\s+\(([A-Za-z0-9]+)\)", line)
+        if entry:
+            initials.setdefault(entry[2].upper(), entry[1])
+    for lines in tables.values():
+        for line in lines:
             cells = [cell.strip() for cell in line.strip("|").split("|")]
             if len(cells) != 5 or not re.fullmatch(r"Monday|Tuesday|Wednesday|Thursday|Friday|Saturday", cells[0]):
                 continue
@@ -49,27 +66,38 @@ def catalogue(data=DATA, index_path=None):
                 continue
             code = match[1].replace(" ", "")
             name = match[2] or code
-            faculty = re.fullmatch(r"([A-Za-z][A-Za-z .'-]{4,})\s+\(\w+\)", cells[3])
-            add("course", code, name, faculty_aliases(faculty[1]) if faculty else [], code)
+            faculty = re.fullmatch(r"(.+?)\s+\(([A-Za-z0-9]+)\)", cells[3])
+            display = faculty[1] if faculty else initials.get(cells[3].strip("()").upper(), cells[3])
+            add("course", code, name, faculty_aliases(display), code)
             if entries["course:" + code][2] == code:
                 entries["course:" + code][2] = name
 
-    food = (data / "infrastructure/food_court_v2.md").read_text()
-    for title in re.findall(r"^\| (Food Court \d+|Amul Outlet) \|", food, re.M):
-        add("food", normalize(title).replace(" ", "-"), title)
+    food_path = next(
+        (p for p in (data / "infrastructure/food_court_v2.md", data / "infrastructure/food_court.md") if p.exists()),
+        None,
+    )
+    if food_path is not None:
+        food = food_path.read_text(encoding="utf-8")
+        for title in re.findall(r"^\| (Food Court \d+|Amul Outlet) \|", food, re.M):
+            add("food", normalize(title).replace(" ", "-"), title)
     add("food", "canteen", "Campus canteen", ["canteen", "cafeteria", "mess"])
     add("food", "night-canteen", "Night canteen")
-    halls = (data / "infrastructure/halls_of_residence_v2.md").read_text()
-    for listing in re.findall(r"\d+ wings: ([^|(~]+)", halls):
-        span = re.search(r"([A-Z]) to ([A-Z])", listing)
-        letters = ([chr(i) for i in range(ord(span[1]), ord(span[2]) + 1)] if span
-                   else re.findall(r"\b[A-Z]\b", listing))
-        for letter in letters:
-            add("hostel", "wing-" + letter.lower(), "Wing " + letter, ["Hall " + letter, "Hostel " + letter])
+    halls_path = next(
+        (p for p in (data / "infrastructure/halls_of_residence_v2.md", data / "infrastructure/halls_of_residence.md") if p.exists()),
+        None,
+    )
+    if halls_path is not None:
+        halls = halls_path.read_text(encoding="utf-8")
+        for listing in re.findall(r"\d+ wings: ([^|(~]+)", halls):
+            span = re.search(r"([A-Z]) to ([A-Z])", listing)
+            letters = ([chr(i) for i in range(ord(span[1]), ord(span[2]) + 1)] if span
+                       else re.findall(r"\b[A-Z]\b", listing))
+            for letter in letters:
+                add("hostel", "wing-" + letter.lower(), "Wing " + letter, ["Hall " + letter, "Hostel " + letter])
     # Only associate a faculty alias from the ingestion index when the same
     # chunk identifies exactly one course and that course is in the catalogue.
     if index_path and index_path.is_file():
-        index = json.loads(index_path.read_text())
+        index = json.loads(index_path.read_text(encoding="utf-8"))
         by_chunk = {}
         for code, chunks in index.get("course_code", {}).items():
             for chunk in chunks:
@@ -81,6 +109,19 @@ def catalogue(data=DATA, index_path=None):
                     row = entries.get("course:" + next(iter(codes)))
                     if row:
                         row[3].update(faculty_aliases(name))
+    # Drop ambiguous first-name aliases ("<first> sir" / "<first> ma am") when
+    # multiple courses share the same alias so Campus Pulse matches stay unique.
+    alias_counts = {}
+    for row in entries.values():
+        if row[0] == "course":
+            for alias in row[3]:
+                if alias.endswith((" sir", " ma am")):
+                    alias_counts[alias] = alias_counts.get(alias, 0) + 1
+    ambiguous = {a for a, n in alias_counts.items() if n > 1}
+    if ambiguous:
+        for row in entries.values():
+            if row[0] == "course":
+                row[3] -= ambiguous
     add("tip", "campus", "Campus tips", ["campus", "campus tip"])
     return entries
 

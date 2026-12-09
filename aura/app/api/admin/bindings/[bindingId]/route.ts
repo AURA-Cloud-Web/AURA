@@ -14,6 +14,9 @@ export async function DELETE(
   }
 
   const { bindingId } = await params
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(bindingId)) {
+    return NextResponse.json({ error: "Invalid binding ID format" }, { status: 400 })
+  }
 
   const internalToken = await signInternalJwt({
     role: "admin",
@@ -23,7 +26,7 @@ export async function DELETE(
   })
 
   try {
-    const res = await fetch(backendUrl(`/admin/bindings/${bindingId}`), {
+    const res = await fetch(backendUrl(`/admin/bindings/${encodeURIComponent(bindingId)}`), {
       method: "DELETE",
       headers: {
         Authorization: `Bearer ${internalToken}`,

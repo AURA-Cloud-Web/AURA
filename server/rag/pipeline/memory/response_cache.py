@@ -44,7 +44,12 @@ class ResponseCache:
         if self.redis_url:
             try:
                 import redis
-                self._r = redis.Redis.from_url(self.redis_url, decode_responses=True)
+                self._r = redis.Redis.from_url(
+                    self.redis_url,
+                    decode_responses=True,
+                    socket_timeout=2,
+                    socket_connect_timeout=2,
+                )
             except Exception as e:
                 logger.warning("Failed to initialize Redis for response cache: %s", e)
 

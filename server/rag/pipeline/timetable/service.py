@@ -15,7 +15,7 @@ import logging
 import os
 import re
 from dataclasses import dataclass
-from typing import Optional
+from typing import Any, Dict, Optional, Union
 from zoneinfo import ZoneInfo
 
 import db.connection as db_conn
@@ -83,6 +83,8 @@ class _CohortLookup:
     current_year: int
     current_sem: int
     current_sec: str
+    current_lab_group: Optional[str] = None
+    dept: Optional[str] = None
 
 
 class TimetableError(Exception):
@@ -333,6 +335,22 @@ def _exclude_electives(rows: list[dict]) -> list[dict]:
     the 'sec is blank' rows the common-fallback query matches — leaks into
     every student's timetable regardless of whether they've picked it."""
     return [row for row in rows if not _is_elective(row.get("course_type", ""))]
+def _resolve_lab_group(identity) -> Optional[str]:
+    lab_group = _field(identity, "current_lab_group")
+    erp_id = _field(identity, "erp_id")
+    if lab_group or not erp_id or isinstance(identity, _CohortLookup):
+        return lab_group
+    try:
+        rows = db_conn.query(
+            "SELECT current_lab_group FROM user_identity_map WHERE erp_id = %s AND is_active = TRUE",
+            (erp_id,),
+        )
+        return rows[0].get("current_lab_group") if rows else None
+    except Exception:
+        logger.warning("Could not resolve the student's lab group", exc_info=True)
+        return None
+
+
 def _require_cohort(identity, *, allow_incomplete=False):
     role = _field(identity, "role")
     if role != "student":
@@ -499,10 +517,10 @@ def get_all_elective_rows(year: int, sem: int) -> list[dict]:
                       course_type
                FROM timetable_master
                WHERE (course_type ILIKE '%%Elective%%' OR program ILIKE '%%Elective%%')
-                 AND year = 0 AND sem = 0
+                 AND ((year = %s AND sem = %s) OR (year = 0 AND sem = 0))
                  AND semester_label = %s
                ORDER BY course_code, day_of_week, start_time""",
-            (CURRENT_SEMESTER_LABEL,),
+            (year, sem, CURRENT_SEMESTER_LABEL),
         )
     return db_conn.query(
         """SELECT id, year, sem, sec, day_of_week, start_time, end_time,
@@ -510,8 +528,9 @@ def get_all_elective_rows(year: int, sem: int) -> list[dict]:
                   course_type
            FROM timetable_master
            WHERE (course_type ILIKE '%%Elective%%' OR program ILIKE '%%Elective%%')
-             AND year = 0 AND sem = 0
+             AND ((year = %s AND sem = %s) OR (year = 0 AND sem = 0))
            ORDER BY course_code, day_of_week, start_time""",
+        (year, sem),
     )
 
 
@@ -530,7 +549,7 @@ def get_effective_timetable(identity) -> dict:
 
     erp_id = _field(identity, "erp_id")
     dept = _resolve_dept(identity)
-    lab_group = _field(identity, "current_lab_group")
+    lab_group = _resolve_lab_group(identity)
 
     # An empty section matches only the classes shared across sections.
     rows = get_master_rows(year, sem, sec or "", dept, lab_group)
@@ -604,9 +623,27 @@ def list_my_changes(identity) -> list[dict]:
     ]
 
 
-def _find_master_id(year: int, sem: int, sec: str, day_of_week: int,
-                     start_time: Optional[str], course_code: Optional[str]) -> Optional[str]:
-    rows = get_master_rows(year, sem, sec)
+def _find_master_id(
+    year: int,
+    sem: int,
+    sec: str,
+    day_of_week: int,
+    start_time: Optional[str],
+    course_code: Optional[str],
+    *,
+    dept: Optional[str] = None,
+    lab_group: Optional[str] = None,
+    erp_id: Optional[str] = None,
+) -> Optional[str]:
+    rows = _narrow_by_course_branch_map(get_master_rows(year, sem, sec, dept, lab_group), dept)
+    rows = _exclude_electives(rows)
+    if erp_id:
+        selected_ids = _get_selected_elective_ids(erp_id)
+        if selected_ids:
+            rows.extend(
+                r for r in get_all_elective_rows(year, sem)
+                if str(r["id"]) in selected_ids
+            )
     for row in rows:
         if row["day_of_week"] != day_of_week:
             continue
@@ -653,7 +690,12 @@ def apply_change(
     if kind in ("replace", "remove"):
         if day_of_week is None:
             raise TimetableError("Please tell me which day the class you want to change is on.")
-        master_id = _find_master_id(year, sem, sec, day_of_week, start_time, course_code)
+        master_id = _find_master_id(
+            year, sem, sec, day_of_week, start_time, course_code,
+            dept=_resolve_dept(identity),
+            lab_group=_resolve_lab_group(identity),
+            erp_id=_field(identity, "erp_id"),
+        )
         if master_id is None:
             raise TimetableError(
                 "I couldn't find a matching class on your timetable for that day/time/course — "
@@ -675,7 +717,7 @@ def apply_change(
         for slot in effective["timetable"]:
             if slot["day_of_week"] != day_of_week:
                 continue
-            if kind == "replace" and master_id is not None and slot.get("master_id") == master_id:
+            if kind == "replace" and master_id is not None and slot.get("master_id") == str(master_id):
                 continue
             if _slots_overlap(start_time, end_time, slot["start_time"], slot["end_time"]):
                 raise TimetableError(
@@ -728,22 +770,38 @@ def find_slots_starting_in(erp_id: str, minutes_from_now: int, now: Optional[dat
     target_dow = target.weekday()  # Monday=0 .. Sunday=6, matches our schema
 
     rows = db_conn.query(
-        """SELECT current_year, current_sem, current_sec, role
+        """SELECT current_year, current_sem, current_sec, current_lab_group, dept, email, role
            FROM user_identity_map WHERE erp_id = %s AND is_active = TRUE""",
         (erp_id,),
     )
     if not rows or rows[0]["role"] != "student":
         return []
     profile = rows[0]
-    if profile["current_year"] is None or profile["current_sem"] is None or not profile["current_sec"]:
+    yr = profile.get("current_year")
+    sem = profile.get("current_sem")
+    sec = profile.get("current_sec")
+    dept = profile.get("dept")
+    if (yr is None or sem is None or not dept) and (profile.get("email") or erp_id):
+        try:
+            from api.routes.identity_routes import _infer_role_and_cohort
+            inferred = _infer_role_and_cohort(profile.get("email") or f"{erp_id}@dau.ac.in")
+            if inferred.get("role") == "student":
+                yr = yr if yr is not None else inferred.get("current_year")
+                sem = sem if sem is not None else inferred.get("current_sem")
+                dept = dept or inferred.get("dept")
+        except Exception:
+            pass
+    if yr is None or sem is None or not sec:
         return []
 
     pseudo_identity = _CohortLookup(
         role="student",
         erp_id=erp_id,
-        current_year=profile["current_year"],
-        current_sem=profile["current_sem"],
-        current_sec=profile["current_sec"],
+        current_year=yr,
+        current_sem=sem,
+        current_sec=sec,
+        current_lab_group=profile.get("current_lab_group"),
+        dept=dept,
     )
     effective = get_effective_timetable(pseudo_identity)
     return [
@@ -756,18 +814,20 @@ def find_slots_starting_in(erp_id: str, minutes_from_now: int, now: Optional[dat
 
 
 def get_faculty_rows(faculty_name: str) -> list[dict]:
-    """Get all master rows where faculty_name matches (case-insensitive).
-    Also matches combined faculty like 'SS/VS' when queried with 'SS' or 'VS'."""
+    """Get all master rows where faculty_name matches an exact slash-separated token."""
+    where = "UPPER(%s) = ANY(string_to_array(REPLACE(UPPER(COALESCE(faculty_name, '')), ' ', ''), '/'))"
+    params: list = [faculty_name.replace(" ", "")]
+    if CURRENT_SEMESTER_LABEL:
+        where += " AND semester_label = %s"
+        params.append(CURRENT_SEMESTER_LABEL)
     return db_conn.query(
-        """SELECT id, year, sem, sec, day_of_week, start_time, end_time,
+        f"""SELECT id, year, sem, sec, day_of_week, start_time, end_time,
                   course_code, course_name, session_type, room, faculty_name,
                   batch_raw, branch, program, credits, course_type
            FROM timetable_master
-           WHERE UPPER(faculty_name) = UPPER(%s)
-              OR UPPER(faculty_name) LIKE '%%' || UPPER(%s) || '/%%'
-              OR UPPER(faculty_name) LIKE '%%/' || UPPER(%s) || '%%'
+           WHERE {where}
            ORDER BY day_of_week, start_time""",
-        (faculty_name, faculty_name, faculty_name),
+        tuple(params),
     )
 
 
@@ -920,6 +980,9 @@ def get_timetable_for_cohort(
     if year is not None:
         where.append("year = %s")
         params.append(int(year))
+    if CURRENT_SEMESTER_LABEL:
+        where.append("semester_label = %s")
+        params.append(CURRENT_SEMESTER_LABEL)
 
     rows = db_conn.query(
         f"""SELECT id, year, sem, sec, day_of_week, start_time, end_time,
@@ -1095,12 +1158,15 @@ def save_elective_selections(identity, course_codes: list[str]) -> dict:
     }
 
 
+_UNSET = object()
+
+
 def update_student_cohort(
-    identity: Union[Identity, Dict[str, Any]],
+    identity: Union[Any, Dict[str, Any]],
     year: Optional[int] = None,
     sem: Optional[int] = None,
     sec: Optional[str] = None,
-    lab_group: Optional[str] = None,
+    lab_group: Any = _UNSET,
 ) -> Dict[str, Any]:
     """Updates the student's cohort (year, semester, section) in user_identity_map."""
     role = _field(identity, "role")
@@ -1111,12 +1177,16 @@ def update_student_cohort(
     cur_year = _field(identity, "current_year")
     cur_sem = _field(identity, "current_sem")
     cur_sec = _field(identity, "current_sec")
-    cur_lab = _field(identity, "current_lab_group")
 
     new_year = int(year) if year is not None else cur_year
     new_sem = int(sem) if sem is not None else cur_sem
     new_sec = str(sec).strip().upper() if sec else cur_sec
-    new_lab = str(lab_group).strip().upper() if lab_group else cur_lab
+    if lab_group is _UNSET:
+        new_lab = _resolve_lab_group(identity)
+    elif lab_group is None or not str(lab_group).strip():
+        new_lab = None
+    else:
+        new_lab = str(lab_group).strip().upper()
 
     if new_year is None or new_sem is None or not new_sec:
         raise TimetableError(
@@ -1126,15 +1196,16 @@ def update_student_cohort(
 
     # Validate against timetable_master
     # Note: we don't strictly require lab_group to match because they might not have a lab group selected yet
+    section_filter = "sec = %s" if new_sec != "ALL" else "(sec = %s OR sec = '')"
     if CURRENT_SEMESTER_LABEL:
         check = db_conn.query(
-            "SELECT 1 FROM timetable_master WHERE year = %s AND sem = %s AND sec = %s "
+            f"SELECT 1 FROM timetable_master WHERE year = %s AND sem = %s AND {section_filter} "
             "AND semester_label = %s LIMIT 1",
             (new_year, new_sem, new_sec, CURRENT_SEMESTER_LABEL),
         )
     else:
         check = db_conn.query(
-            "SELECT 1 FROM timetable_master WHERE year = %s AND sem = %s AND sec = %s LIMIT 1",
+            f"SELECT 1 FROM timetable_master WHERE year = %s AND sem = %s AND {section_filter} LIMIT 1",
             (new_year, new_sem, new_sec),
         )
     if not check:
@@ -1144,8 +1215,10 @@ def update_student_cohort(
         )
 
     db_conn.execute(
-        "UPDATE user_identity_map SET current_year = %s, current_sem = %s, current_sec = %s, current_lab_group = %s WHERE erp_id = %s",
-        (new_year, new_sem, new_sec, new_lab, erp_id),
+        """UPDATE user_identity_map SET current_year = %s, current_sem = %s, current_sec = %s,
+           current_lab_group = CASE WHEN %s THEN current_lab_group ELSE %s END
+           WHERE erp_id = %s""",
+        (new_year, new_sem, new_sec, lab_group is _UNSET, new_lab, erp_id),
     )
 
     if isinstance(identity, dict):

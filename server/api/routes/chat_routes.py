@@ -173,7 +173,7 @@ def _resolve_request(body: ChatRequest, identity: Identity, req: Request):
             academic_scope=None,
         )
     try:
-        request_context = pulse.request_context(request_context, body.question, body.threadId)
+        request_context = pulse.request_context(request_context, body.question, body.threadId, history)
     except Exception as exc:
         raise HTTPException(503, "Campus Pulse could not check your pending draft. Please retry.") from exc
     return history, display_profile, request_context, quota_key, quota_limit, user_keys
@@ -199,7 +199,7 @@ def _cache_write_options(options, result):
 
 def _chat_reservation(key, identity, user_keys, ctx):
     reservation = question_reservation(key, identity.role, bool(user_keys))
-    if ctx and (ctx.pulse_draft_id or (ctx.pulse_write_only and not user_keys)):
+    if ctx and (ctx.pulse_draft_id or (ctx.pulse_write_only and identity.role == "student")):
         reservation.waive_identity()
         if ctx.pulse_draft_id:
             reservation.buckets.clear()
@@ -372,15 +372,19 @@ async def chat(
         )
         while req is not None and not worker.done():
             if await req.is_disconnected():
+                if worker.done():
+                    break
                 return JSONResponse({"code": "CLIENT_DISCONNECTED"}, status_code=499)
             wait_time = min(0.1, deadline - time.monotonic())
             if wait_time <= 0:
                 raise asyncio.TimeoutError
             await asyncio.wait((worker,), timeout=wait_time)
         result = await asyncio.wait_for(asyncio.shield(worker), max(0, deadline - time.monotonic()))
-        if not user_keys and identity.role == "student" and result.get("pulse_contribution"):
+        if identity.role == "student" and result.get("pulse_contribution"):
             reservation.waive_identity()
-        remaining = reservation.finish(_successful_answer(result, identity.role))
+        successful = _successful_answer(result, identity.role)
+        disconnected = successful and req is not None and await req.is_disconnected()
+        remaining = reservation.finish(successful)
     except asyncio.TimeoutError:
         record_query_trace_async(
             query_text=body.question, user_role=identity.role, erp_id=identity.erp_id,
@@ -439,6 +443,8 @@ async def chat(
             is_personal_data=bool(result.get("is_personal_data") or getattr(request_context, "pulse_write_only", False)),
             diagnostics=diagnostics.snapshot(),
         )
+        if disconnected:
+            return JSONResponse({"code": "CLIENT_DISCONNECTED"}, status_code=499)
         if is_shared_public and _successful_answer(result, identity.role) and not result.get("is_personal_data"):
             ans = result["answer"]
             if not result.get("pulse_cache_skip") and not _is_cacheable_error_answer(ans):
@@ -654,7 +660,7 @@ async def chat_stream(
             )
             # The answer has already streamed, so a disconnect from here on
             # still uses the question.
-            outcome["free_contribution"] = (not user_keys and identity.role == "student" and
+            outcome["free_contribution"] = (identity.role == "student" and
                                             isinstance(result, dict) and result.get("pulse_contribution"))
             outcome["successful"] = _successful_answer(result, identity.role)
             check_client_connected()

@@ -15,7 +15,7 @@ async function readError(res: Response, fallback: string): Promise<string> {
  * Settings > API keys. Keys are write-only from the browser's point of view: the
  * server returns only whether one is saved and its last four characters.
  */
-export function useLlmKeys() {
+export function useLlmKeys({ enabled = true } = {}) {
   const [data, setData] = useState<LlmKeysResponse | null>(null)
   const [state, setState] = useState<LoadState>("loading")
   const [busy, setBusy] = useState<LlmProvider | null>(null)
@@ -31,6 +31,7 @@ export function useLlmKeys() {
   }, [])
 
   useEffect(() => {
+    if (!enabled) return
     let cancelled = false
     void (async () => {
       try {
@@ -49,7 +50,7 @@ export function useLlmKeys() {
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [enabled])
 
   /** Runs a PUT/DELETE; resolves to the fresh server state, or null on failure (error is set). */
   const mutate = useCallback(

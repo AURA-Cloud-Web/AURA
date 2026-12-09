@@ -52,6 +52,7 @@ from pipeline.generation.answer_generator import (
 from pipeline.guardrails.query_guardrail import (
     OFF_TOPIC_RESPONSE,
     QueryGuardrail,
+    SAFETY_DENIAL_RESPONSE,
     Verdict,
 )
 from pipeline.guardrails.wellness_guardrail import WellnessGuardrail
@@ -283,7 +284,7 @@ class AuraChatGraph:
     def __init__(self):
         self.pipeline = RetrievalPipeline()
         self.generator = AnswerGenerator()
-        self.guardrail = QueryGuardrail()
+        self.guardrail = QueryGuardrail(self.pipeline)
         self.wellness = WellnessGuardrail()
         self.understander = QueryUnderstanding()
 
@@ -343,7 +344,13 @@ class AuraChatGraph:
                 return intent
             if intent in {"pulse_query", "hybrid_rag_pulse"}:
                 return "pulse_read"
-            return "public_rag" if intent == "public_rag" else "safety_guardrail"
+            if intent == "public_rag" and state.get("query_type") == "PUBLIC":
+                return "public_rag"
+            # plan_turn already evaluated safety and wellness; avoid re-running
+            # redundant safety_guardrail / wellness_check / understand LLM calls.
+            if intent in {"timetable", "personal"}:
+                return "profile_fast_path"
+            return "safety_guardrail"
         graph.add_conditional_edges("plan_turn", after_plan)
 
         # Every node whose logic can short-circuit checks state["result"];
@@ -373,6 +380,48 @@ class AuraChatGraph:
 
     # ── Nodes (each mirrors one guarded step of AuraChat.chat()) ────────
 
+    def _check_explicit_privacy(self, state: AuraState) -> bool:
+        """Fail-closed check for queries explicitly asking for private student IDs / personal phones."""
+        query = state.get("query") or ""
+        identity = state.get("identity")
+        role = getattr(identity, "role", None) if identity else None
+        if role not in (None, "guest"):
+            from personal_query_classifier import is_pure_profile_query
+            if is_pure_profile_query(query):
+                return False
+        request_context = state.get("request_context")
+        user_role = request_context.effective_role if request_context else "public"
+        from privacy_filter import ResponsePrivacyFilter
+        blocked, refusal = ResponsePrivacyFilter(user_role=user_role).check_explicit_privacy_request(query)
+        if blocked:
+            state["result"] = {
+                "answer": refusal,
+                "sources": [],
+                "is_personal_data": False,
+                "is_guardrail": True,
+                "status": "flagged",
+                "failure_stage": "strict_guardrail",
+                "failure_reason": "PRIVACY_POLICY_BLOCK",
+            }
+            state["is_guardrail"] = True
+            return True
+        return False
+
+    @staticmethod
+    def _sanitize_short_circuit_result(state: AuraState) -> None:
+        res = state.get("result")
+        if not isinstance(res, dict) or not res.get("answer"):
+            return
+        request_context = state.get("request_context")
+        user_role = request_context.effective_role if request_context else "public"
+        identity = state.get("identity")
+        is_personal = bool(state.get("is_personal") or res.get("is_personal_data"))
+        own_erp_id = getattr(identity, "erp_id", None) if (is_personal and identity) else None
+        from privacy_filter import ResponsePrivacyFilter
+        res["answer"] = ResponsePrivacyFilter(user_role=user_role).filter_response_text(
+            res["answer"], query=state.get("query", ""), own_erp_id=own_erp_id
+        )
+
     def _n_plan_turn(self, state):
         from pipeline.model_call_budget import allow_tool_workflow
         from pipeline.guardrails.wellness_guardrail import WellnessGuardrail
@@ -380,6 +429,8 @@ class AuraChatGraph:
             state["result"] = {"answer": self.wellness.get_response(), "sources": [],
                                "is_guardrail": True, "status": "flagged",
                                "failure_stage": "wellness_guardrail", "failure_reason": "WELLNESS_CRISIS"}
+            return state
+        if AuraChatGraph._check_explicit_privacy(self, state):
             return state
         try:
             plan = self.pipeline.planner.plan_turn(state["query"], state.get("history"), state.get("summary"))
@@ -403,11 +454,32 @@ class AuraChatGraph:
                 return state
         ctx = state.get("request_context")
         write_only = bool(ctx and getattr(ctx, "pulse_write_only", False))
+        from pipeline.guardrails.query_guardrail import matches_campus_directory_query
         safety = plan["safety"]
+        directory_names = getattr(getattr(self, "guardrail", None), "public_person_names", ())
+        if safety == "off_topic" and matches_campus_directory_query(state["query"], directory_names):
+            safety = "safe"
+            plan["safety"] = "safe"
+            if not plan.get("sub_queries"):
+                plan["sub_queries"] = [{"query": state["query"], "folders": ["faculty", "people"], "entities": {}}]
+                plan["intent"] = "public_rag"
         if safety != "safe":
+            stage = "wellness_guardrail" if safety == "wellness" else "safety_guardrail"
+            reason = (
+                "WELLNESS_CRISIS" if safety == "wellness"
+                else "OFF_TOPIC" if safety == "off_topic"
+                else "UNSAFE_QUERY"
+            )
             answer = (self.wellness.get_response() if safety == "wellness" else OFF_TOPIC_RESPONSE if safety == "off_topic"
-                      else "I cannot fulfill requests that violate safety, privacy or security boundaries.")
-            state["result"] = {"answer": answer, "sources": [], "is_guardrail": True, "status": "flagged"}
+                      else SAFETY_DENIAL_RESPONSE)
+            state["result"] = {
+                "answer": answer,
+                "sources": [],
+                "is_guardrail": True,
+                "status": "flagged",
+                "failure_stage": stage,
+                "failure_reason": reason,
+            }
             return state
         if pulse_enabled() and plan["intent"] in {"pulse_contribute", "pulse_query", "hybrid_rag_pulse"}:
             if not write_only or plan["intent"] == "pulse_contribute":
@@ -415,8 +487,21 @@ class AuraChatGraph:
                 return state
         if write_only:
             return pulse.private(state, "Please include the course, venue or hostel wing with the feedback to publish.")
-        if plan["intent"] != "public_rag" or self._has_personal_action_signal(state["query"], state.get("history") or []):
+        if plan["intent"] == "public_rag" and AuraChatGraph._has_personal_action_signal(
+            state["query"], state.get("history") or []
+        ):
             allow_tool_workflow()
+            state["folder_plan"] = {}
+            return state
+        if plan["intent"] != "public_rag":
+            allow_tool_workflow()
+            if plan["intent"] in {"personal", "timetable"}:
+                state["folder_plan"] = {"intent": plan["intent"]}
+            state["safety_verdict"] = Verdict.SAFE
+            if plan.get("sub_queries"):
+                state["questions"] = [q["query"] for q in plan["sub_queries"]]
+                state["standalone_query"] = " ".join(state["questions"])
+                state["standalone_resolved"] = True
             return state
         if not plan["sub_queries"]:
             state["result"] = {"answer": "Which programme, person or document are you asking about?", "sources": []}
@@ -429,6 +514,8 @@ class AuraChatGraph:
         return state
 
     def _n_safety_guardrail(self, state: AuraState) -> AuraState:
+        if AuraChatGraph._check_explicit_privacy(self, state):
+            return state
         # Calendar connect/sync is a deterministic, student-scoped automation.
         # Avoid an unrelated LLM safety-classifier round trip for allow-listed
         # calendar turns; the downstream role, OAuth-scope, timetable ownership,
@@ -456,7 +543,7 @@ class AuraChatGraph:
         state["safety_verdict"] = verdict
         if verdict is Verdict.UNSAFE:
             state["result"] = {
-                "answer": "I am sorry, but I cannot fulfill this request as it violates safety, privacy, or security boundaries.",
+                "answer": SAFETY_DENIAL_RESPONSE,
                 "sources": [],
                 "is_guardrail": True,
                 "status": "flagged",
@@ -648,9 +735,12 @@ class AuraChatGraph:
 
         if any(v is Verdict.UNSAFE for v in verdicts):
             state["result"] = {
-                "answer": "I am sorry, but I cannot fulfill this request as it violates safety, privacy, or security boundaries.",
+                "answer": SAFETY_DENIAL_RESPONSE,
                 "sources": [],
                 "is_guardrail": True,
+                "status": "flagged",
+                "failure_stage": "safety_guardrail",
+                "failure_reason": "UNSAFE_QUERY",
             }
             state["is_guardrail"] = True
             return questions
@@ -662,6 +752,9 @@ class AuraChatGraph:
                 "answer": OFF_TOPIC_RESPONSE,
                 "sources": [],
                 "is_guardrail": True,
+                "status": "flagged",
+                "failure_stage": "safety_guardrail",
+                "failure_reason": "OFF_TOPIC",
             }
             state["is_guardrail"] = True
             return questions
@@ -858,6 +951,7 @@ class AuraChatGraph:
             )
         state["result"] = {"answer": ans, "sources": [], "is_personal_data": True, "is_guardrail": True}
         state["is_guardrail"] = True
+        AuraChatGraph._sanitize_short_circuit_result(state)
         return state
 
     @staticmethod
@@ -884,6 +978,7 @@ class AuraChatGraph:
             )
         state = AuraChatGraph._timetable_read_single(self, state)
         if state.get("result") is not None:
+            AuraChatGraph._sanitize_short_circuit_result(state)
             return state
         # "what about tomorrow?" after a timetable answer only becomes a
         # timetable question once resolved. Read-only, so the resolved text is
@@ -996,6 +1091,7 @@ class AuraChatGraph:
         state = AuraChatGraph._personal_tools_single(self, state)
         if state.get("result") is not None:
             state["result"] = AuraChatGraph._with_prefix(state, state["result"])
+            AuraChatGraph._sanitize_short_circuit_result(state)
         return state
 
     def _personal_tools_single(self, state: AuraState) -> AuraState:
@@ -1214,7 +1310,7 @@ class AuraChatGraph:
                     is_safe_strict = self.guardrail.is_safe_strict(state["query"])
             if not is_safe_strict:
                 state["result"] = AuraChatGraph._with_prefix(state, {
-                    "answer": "I am sorry, but I cannot fulfill this request as it violates safety, privacy, or security boundaries.",
+                    "answer": SAFETY_DENIAL_RESPONSE,
                     "sources": [],
                     "is_personal_data": False,
                     "is_guardrail": True,
@@ -1375,7 +1471,7 @@ class AuraChatGraph:
         # follow-up rewrite, so they never leak into the question the answer
         # model sees.
         with track_segment("retrieval_time"):
-            if state.get("folder_plan"):
+            if query_type == "PUBLIC" and state.get("folder_plan", {}).get("intent") == "public_rag":
                 from pipeline.retrieval.planned_retrieval import retrieve_planned
                 retrieval_result = retrieve_planned(self.pipeline, state["folder_plan"], user_role, state.get("academic_scope"))
             elif len(rag_questions) > 1:
@@ -1416,11 +1512,17 @@ class AuraChatGraph:
         if not state["chunks"] and query_type == "PUBLIC":
             reason = retrieval_result.get("abstention_reason")
             is_scope = (reason == "academic_scope_unavailable")
-            answer = (
-                ACADEMIC_SCOPE_UNAVAILABLE_RESPONSE
-                if is_scope
-                else RETRIEVAL_FAILURE_RESPONSE
-            )
+            from pipeline.guardrails.query_guardrail import matches_directory_person_query
+
+            answer = ACADEMIC_SCOPE_UNAVAILABLE_RESPONSE if is_scope else RETRIEVAL_FAILURE_RESPONSE
+            directory_names = getattr(getattr(self, "guardrail", None), "public_person_names", ())
+            if not is_scope and matches_directory_person_query(state["query"], directory_names):
+                answer = (
+                    "I couldn't find a matching university directory entry. "
+                    "Could you share the person's department, course, or club?"
+                )
+                if user_role in {"guest", "public"}:
+                    answer += " If you have a DAU account, you can also sign in and try again."
             state["result"] = AuraChatGraph._with_prefix(
                 state,
                 {
@@ -1454,9 +1556,10 @@ class AuraChatGraph:
 
         from privacy_filter import ResponsePrivacyFilter
         privacy_filter = ResponsePrivacyFilter(user_role=user_role)
+        own_erp_id = state["identity"].erp_id if (is_personal and state.get("identity")) else None
 
         combined_context = "\n\n".join(filter(None, [erp_context, rag_context]))
-        combined_context = privacy_filter.sanitize_retrieved_context(combined_context)
+        combined_context = privacy_filter.sanitize_retrieved_context(combined_context, own_erp_id=own_erp_id)
 
         has_rag = query_type in ("PUBLIC", "MIXED") and bool(rag_context)
 
@@ -1482,10 +1585,48 @@ class AuraChatGraph:
             gen_kwargs["followup_type"] = followup_type
 
         on_delta = state.get("on_delta")
+        stream_buffer = []
+        _PII_CANDIDATE_RE = re.compile(r"(?:\b20\d|\+?91|[6-9]\d{4,}|[0-9a-fA-F]{6,}-|\b(?:mobile|phone|student|roll|contact)\b)", re.IGNORECASE)
+
+        def _flush_stream_line(text_segment: str) -> None:
+            if not text_segment or on_delta is None:
+                return
+            redacted = privacy_filter.filter_response_text(
+                text_segment, query=state["query"], own_erp_id=own_erp_id
+            )
+            if redacted:
+                on_delta(redacted)
+
+        def _safe_on_delta(chunk: str) -> None:
+            if not chunk or on_delta is None:
+                return
+            stream_buffer.append(chunk)
+            joined = "".join(stream_buffer)
+            if "\n" in joined:
+                lines = joined.splitlines(keepends=True)
+                stream_buffer.clear()
+                for part in lines[:-1]:
+                    _flush_stream_line(part)
+                tail = lines[-1]
+                if tail.endswith("\n"):
+                    _flush_stream_line(tail)
+                else:
+                    stream_buffer.append(tail)
+                    joined = tail
+            if stream_buffer:
+                current = "".join(stream_buffer)
+                if not _PII_CANDIDATE_RE.search(current) and not re.search(r"[\da-fA-F+]{1,12}$", current):
+                    stream_buffer.clear()
+                    _flush_stream_line(current)
+
         prefix_parts = state.get("prefix_parts") or []
         if prefix_parts and on_delta is not None:
-            # Tool answers were produced before generation; show them at once.
-            on_delta(compose_answer(prefix_parts, "") + "\n\n")
+            # Tool answers were produced before generation; filter before emitting.
+            prefix_text = compose_answer(prefix_parts, "")
+            redacted_prefix = privacy_filter.filter_response_text(
+                prefix_text, query=state["query"], own_erp_id=own_erp_id
+            )
+            on_delta(redacted_prefix + "\n\n")
 
         with track_segment("generation_time"):
             # on_delta / summary are stored on state by chat() and must be
@@ -1498,10 +1639,10 @@ class AuraChatGraph:
                 context=combined_context,
                 plan=retrieval_result.get("plan") if has_rag else None,
                 history=state.get("history") or [],
-                profile=state.get("display_profile"),
+                profile=AuraChatGraph._answer_profile(self, state),
                 system_addendum=(PERSONAL_DATA_SYSTEM_ADDENDUM if is_personal else
                                  pulse.GROUNDING if state.get("folder_plan", {}).get("pulse_filter") else None),
-                on_delta=on_delta,
+                on_delta=(_safe_on_delta if on_delta is not None else None),
                 on_profile_update=state.get("on_profile_update"),
                 profile_erp_id=state.get("identity").erp_id if state.get("identity") else None,
                 summary=(state.get("summary") or None),
@@ -1509,14 +1650,18 @@ class AuraChatGraph:
                 **gen_kwargs,
             )
 
-        # Apply post-generation privacy filter
-        answer = privacy_filter.filter_response_text(answer, query=state["query"])
+        if stream_buffer and on_delta is not None:
+            _flush_stream_line("".join(stream_buffer))
+            stream_buffer.clear()
+
+        # Apply post-generation privacy filter (preserve student's own roll number on personal turns)
+        answer = privacy_filter.filter_response_text(answer, query=state["query"], own_erp_id=own_erp_id)
 
         cited_sources = filter_sources_by_citations(
             state.get("sources", []),
             retrieval_result.get("citation_map", {}),
             answer,
-            strict=bool(state.get("folder_plan")),
+            strict=state.get("folder_plan", {}).get("intent") in {"public_rag", "pulse_query", "hybrid_rag_pulse"},
         )
 
         cleaned_answer = strip_sources_marker(answer)
@@ -1599,6 +1744,7 @@ class AuraChatGraph:
         if not scope:
             return display_profile or None
         profile = {
+            **display_profile,
             "role": "student",
             "programme": scope.programme_id,
             "degree_level": scope.degree_level,

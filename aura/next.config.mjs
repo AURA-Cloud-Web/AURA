@@ -13,6 +13,11 @@ const withSerwist = withSerwistInit({
 })
 
 const isDev = process.env.NODE_ENV === "development"
+const nextAuthUrl = process.env.NEXTAUTH_URL?.trim() || ""
+const isHttps =
+  !isDev &&
+  !nextAuthUrl.startsWith("http://") &&
+  process.env.ALLOW_INSECURE_HTTP !== "true"
 
 // Pragmatic, nonce-free Content-Security-Policy. 'unsafe-inline' is required
 // because Next.js emits inline bootstrap/hydration scripts and styles; moving
@@ -35,14 +40,18 @@ const contentSecurityPolicy = [
   "connect-src 'self'",
   "worker-src 'self' blob:",
   "manifest-src 'self'",
-  "upgrade-insecure-requests",
+  ...(isHttps ? ["upgrade-insecure-requests"] : []),
 ].join("; ")
 
 const securityHeaders = [
-  {
-    key: "Strict-Transport-Security",
-    value: "max-age=63072000; includeSubDomains; preload",
-  },
+  ...(isHttps
+    ? [
+        {
+          key: "Strict-Transport-Security",
+          value: "max-age=63072000; includeSubDomains; preload",
+        },
+      ]
+    : []),
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "X-Frame-Options", value: "DENY" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },

@@ -1,6 +1,7 @@
 """Exercise real section processing without downloading an offline tokenizer."""
 
 import importlib.util
+import json
 from pathlib import Path
 import re
 import sys
@@ -71,10 +72,15 @@ def test_heading_aware_ids_preserve_distinct_phd_sections(processor, monkeypatch
     monkeypatch.setenv("AURA_HIERARCHICAL_CHUNK_IDS", "true")
     strict = processor.process_markdown_file(path)
     assert [chunk["text"] for chunk in strict] == [chunk["text"] for chunk in original]
-    assert len({chunk["chunk_id"] for chunk in strict}) > len({chunk["chunk_id"] for chunk in original})
-    for chunk_id in {chunk["chunk_id"] for chunk in strict}:
-        headings = {(c["h1"], c["h2"], c["h3"]) for c in strict if c["chunk_id"] == chunk_id}
-        assert len(headings) == 1
+    assert strict
+    for legacy_chunk, chunk in zip(original, strict):
+        headings = [chunk.get(level) or "" for level in ("h1", "h2", "h3")]
+        fourth_level = re.search(r"^H4: (.+)$", chunk["text"], re.MULTILINE)
+        headings.append(fourth_level[1] if fourth_level else "")
+        assert chunk["chunk_id"] == processor.generate_deterministic_chunk_id(
+            str(path), chunk["text"], json.dumps(headings, ensure_ascii=False),
+        )
+        assert chunk["chunk_id"] != legacy_chunk["chunk_id"]
 
 
 def test_heading_id_mode_is_opt_in(processor, monkeypatch):
