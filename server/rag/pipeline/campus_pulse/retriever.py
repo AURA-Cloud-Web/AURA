@@ -81,8 +81,8 @@ def document(category, entity, search, student):
         except Exception:
             pass
     summary = _summary(category, entity, search, student)
-    # A conservative byte cap also bounds tokens for punctuation and non-ASCII text.
-    text = ("Campus Pulse — anonymous student reports (" + category + ")\n" + summary).encode()[:600].decode(errors="ignore")
+    # 2400 bytes (~600 tokens) keeps aggregate rows and student review excerpts intact.
+    text = ("Campus Pulse — anonymous student reports (" + category + ")\n" + summary).encode()[:2400].decode(errors="ignore")
     if client:
         try:
             client.set(cache_key, text, ex=ttl(category))
@@ -92,7 +92,7 @@ def document(category, entity, search, student):
 
 
 def source_document(path, student):
-    match = re.fullmatch(r"campus_pulse/(course|food|hostel|tip)/([a-zA-Z0-9-]{1,64}|_all)(?:/([A-Z2-7]{1,448}))?\.md", path)
+    match = re.fullmatch(r"campus_pulse/(course|food|hostel|tip)/([a-zA-Z0-9_-]{1,64}|_all)(?:/([A-Z2-7]{1,448}))?\.md", path)
     if not match:
         raise ValueError("Invalid Campus Pulse source")
     category, slug, encoded = match.groups()

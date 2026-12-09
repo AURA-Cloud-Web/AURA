@@ -5,7 +5,7 @@ import unicodedata
 
 COMMAND = re.compile(r"\s*(confirm|post|publish|yes|submit review|cancel|discard)[.!]?\s*", re.I)
 WRITE = re.compile(
-    r"^(?:please )?(?:post|submit|share|log|report|review|rate)\b|\b[1-5]\s*/\s*5\b|"
+    r"^(?:please )?(?:post|submit|publish|share|log|report|review|rate)\b|\b[1-5]\s*/\s*5\b|"
     r"\b(?:i found|i tried|in my experience|my experience|i recommend|i rated)\b|"
     r"\b(?:broken|fixed|restored|resolved|dead|outage|not working|same issue|for me too)\b|"
     r"\b(?:grading|workload|labs?|exams?|attendance|food|dosa)\b.{0,28}"
@@ -14,14 +14,21 @@ SUBJECT = re.compile(r"\b(?:[a-z]{2,4}\s?\d{3,4}|reviews?|grading|workload|labs?
 DISHES = ("masala dosa", "plain dosa", "dosa", "idli", "samosa", "pav bhaji", "thali", "sandwich",
           "paratha", "biryani", "noodles", "pizza", "poha", "uttapam", "dal", "ice cream")
 QUESTION = re.compile(r"^(?:can|could|would|should|do|does|did|is|are|was|were|what|which|who|how|why|where|when|tell me|show me)\b", re.I)
-BLOCK = re.compile(
-    r"\b(?:fuck\w*|shit\w*|bitch\w*|asshole|bastard|idiot|moron|retard\w*|nigg\w*|fagg\w*|chutiya|madarchod)\b|"
+_ABUSE = (
+    r"\b(?:fuck\w*|shit\w*|bitch\w*|asshole|bastard|idiot|moron|retard\w*|nigg\w*|fagg\w*|"
+    r"dick|cunt|slut|whore|chutiya|madarchod|bhenchod|harami|kamina|gandu|randi)\b|"
     r"\b(?:prof(?:essor)?|teacher|instructor|lecturer|he|she)(?:\s+\w+){0,5}\s+"
     r"(?:useless|incompetent|worthless|stupid|disgusting)\b|"
     r"\b(?:useless|incompetent|worthless|stupid)\s+(?:prof(?:essor)?|teacher|instructor|lecturer)\b|"
-    r"\b(?:kill|hurt|attack)\s+(?:him|her|them|the (?:professor|teacher))\b|"
-    r"\b(?:room|roll|student\s*id|erp\s*id)\s*(?:no\.?|number|#|:)?\s*\d+|"
-    r"[^\s@]+@[^\s@]+|(?:\+?\d[\s().-]*){8,}|https?://|www\.|[<>]", re.I)
+    r"\b(?:kill|hurt|attack)\s+(?:him|her|them|the (?:professor|teacher))\b"
+)
+_ABUSE_SIGNAL = re.compile(_ABUSE, re.I)
+BLOCK = re.compile(
+    _ABUSE + r"|\b(?:roll|student\s*id|erp\s*id)\s*(?:no\.?|number|#|:)?\s*\d+|"
+    r"[^\s@]+@[^\s@]+|(?:\+?\d[\s().-]*){8,}|https?://|www\.", re.I,
+)
+_NEGATED_WRITE = re.compile(r"\b(?:do\s+not|don['’]t|never)\s+(?:post|submit|publish|report)\b", re.I)
+_FOLLOWUP_WRITE = re.compile(r"\b(?:it|this|that|same|still|also|again)\b|\b[1-5]\s*/\s*5\b", re.I)
 ISSUES = {"wifi", "water", "electricity", "hygiene", "washing_machine", "other"}
 
 
@@ -30,17 +37,24 @@ def command(text):
     return match[1].lower() if match else None
 
 
-def write_signal(text):
-    text = text.strip()
-    return bool(SUBJECT.search(text) and (WRITE.search(text) or BLOCK.search(text)) and "?" not in text and not QUESTION.search(text)
-                and not re.search(r"\b(?:do not|don't|never) (?:post|submit|publish|report)\b", text, re.I))
+def _normalize(text):
+    return "".join(c for c in unicodedata.normalize("NFKC", text) if unicodedata.category(c) != "Cf")
+
+
+def write_signal(text, history=None):
+    text = _normalize(text).strip()
+    subject = SUBJECT.search(text)
+    recent_subject = any(SUBJECT.search(str(turn.get("content") or "")) for turn in (history or [])[-4:])
+    if not subject and not recent_subject:
+        return False
+    if _ABUSE_SIGNAL.search(text):
+        return True
+    return bool((subject or _FOLLOWUP_WRITE.search(text)) and WRITE.search(text) and "?" not in text
+                and not QUESTION.search(text) and not _NEGATED_WRITE.search(text))
 
 
 def safe(text):
-    if not isinstance(text, str):
-        return False
-    normalized = unicodedata.normalize("NFKC", text)
-    return not BLOCK.search("".join(c for c in normalized if unicodedata.category(c) != "Cf"))
+    return isinstance(text, str) and not BLOCK.search(_normalize(text))
 
 
 def hostel_action(text):

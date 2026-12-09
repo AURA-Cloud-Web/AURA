@@ -300,7 +300,7 @@ def test_chat_api_contributes_at_zero_quota(graph, services, monkeypatch, stream
 
 
 def test_food_search_citation_visibility_and_draft_expiry(graph, services):
-    from api.api import get_document
+    from api.routes.document_routes import get_document
     from fastapi import HTTPException
     rows, cache = services
     actor = author(context().identity)
@@ -359,3 +359,64 @@ def test_answer_cache_refreshes_on_publication(graph, services):
                   "category": "course", "semester": store.semester(), "rating": 3, "metrics": {}, "body": review["clean_summary"]})
     fresh = shared_cache_scope(question, guest.identity, guest)
     assert fresh != key_scope and cache.get(question.question, scope=fresh) is None
+
+
+@pytest.mark.parametrize("word", ["bhenchod", "dick", "idiot", "moron", "useless teacher"])
+def test_history_aware_pulse_blocks_abuse_before_planning(graph, word):
+    history = [{"role": "user", "content": "We were discussing IT314 reviews."}]
+    query = f"{word}?"
+    ctx = nodes.request_context(context(), query, "t", history)
+    assert ctx.pulse_write_only
+    result = graph.chat(query, history=history, request_context=ctx)
+    assert result["pulse_contribution"]
+    assert "remove personal details or insults" in result["answer"]
+    graph.generator.generate.assert_not_called()
+
+
+def test_history_aware_write_intent_honors_negation():
+    history = [{"role": "assistant", "content": "Which details should I include in your hostel report?"}]
+    assert moderator.write_signal("Report it as still broken.", history)
+    assert not moderator.write_signal("Share my timetable.", history)
+    assert not moderator.write_signal("I found it still broken but don’t publish this.", history)
+    assert not moderator.write_signal("Do not report it. It is still broken.", history)
+
+
+def test_distinct_food_dishes_keep_separate_daily_reviews(graph, services):
+    rows, _ = services
+    actor = author(context().identity)
+    entity = "food:night-canteen"
+    store.publish("older-review", {
+        "id": str(uuid.uuid4()), "entity": entity, "category": "food", "action": "new_review",
+        "semester": store.semester("food", "masala dosa"), "rating": 1,
+        "metrics": {"dish": "masala dosa"}, "body": "An older review.",
+    })
+    rows("UPDATE campus_reviews SET created_at = now() - interval '25 hours' RETURNING review_id")
+    for dish, rating in (("masala dosa", 5), ("idli", 3)):
+        result = store.publish(actor, {
+            "id": str(uuid.uuid4()), "entity": entity, "category": "food", "action": "new_review",
+            "semester": store.semester("food", dish), "rating": rating,
+            "metrics": {"dish": dish}, "body": f"The {dish} was freshly prepared.",
+        })
+    assert "last 24 hours" in result
+    assert "4.0/5 across 2" in result
+    assert len(rows("SELECT review_id FROM campus_reviews")) == 3
+
+
+def test_seeder_reads_flat_course_policy_and_resolves_timetable_initials(tmp_path):
+    from db.seeds.seed_campus_entities import catalogue
+
+    academics = tmp_path / "academics"
+    timetable = academics / "timetable"
+    faculty = tmp_path / "faculty"
+    timetable.mkdir(parents=True)
+    faculty.mkdir()
+    (academics / "course_policy_it314.md").write_text(
+        'course_code: "IT314"\n# IT314: Software Engineering\n', encoding="utf-8",
+    )
+    (faculty / "faculty_name_abbreviations_raw.txt").write_text("Example Researcher (ER) ER\n", encoding="utf-8")
+    (timetable / "Faculty_Timetable_Autumn2026-27.md").write_text(
+        "| Monday | 08:00-08:50 | IT314 | ER | R1 |\n", encoding="utf-8",
+    )
+    course = catalogue(tmp_path)["course:IT314"]
+    assert course[2] == "Software Engineering"
+    assert "professor example researcher" in course[3]

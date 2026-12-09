@@ -151,9 +151,11 @@ def test_incremental_sync_embeds_tiny_fixture_without_local_models(monkeypatch, 
     monkeypatch.setattr(sync, "METADATA_FILE", metadata_file)
     monkeypatch.setattr(sync, "EMBEDDINGS_FILE", vectors_file)
     monkeypatch.setattr(sync, "ENTITY_INDEX_FILE", tmp_path / "entity_index.json")
-    monkeypatch.setattr(sync, "process_markdown_file", Mock(return_value=[{
+    chunk = {
         "chunk_id": "new", "text": "Test policy", "path": str(source),
-    }]))
+        "document_id": "test-policy", "relative_path": "data/policy.md", "authorization": ["public"],
+    }
+    monkeypatch.setattr(sync, "process_markdown_file", Mock(return_value=[chunk, {**chunk}]))
     build_index = Mock()
     monkeypatch.setattr(sync, "build_entity_index", build_index)
     index = Mock()

@@ -11,6 +11,7 @@ logger = logging.getLogger(__name__)
 # Entity fields checked in priority order (same as ENTITY_FIELDS in builder)
 ENTITY_FIELDS = [
     "faculty_name",
+    "alumni_name",
     "course_code",
     "program_name",
     "event_name",

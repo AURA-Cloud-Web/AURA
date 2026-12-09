@@ -45,22 +45,26 @@ def deduplicate_chunks(chunks):
     return list(unique.values()), len(chunks) - len(unique)
 
 
+# Prefer the curated copies with explicit audience metadata and current policy details.
+CANONICAL_SOURCE_ALIASES = {
+    "academics/about_us_v2.md": "academics/about_us.md",
+    "academics/accreditation/nirf_v2.md": "academics/accreditation/nirf.md",
+}
+
+
 def build(data, output):
     chunking = Path(__file__).parent / 'chunking'
     sys.path.insert(0, str(chunking))
     from process_corpus import process_markdown_file
     from parser import extract_frontmatter
     output.mkdir(parents=True, exist_ok=False)
-    # Reviewed source aliases: retain the curated version with explicit audience
-    # metadata; the v2 copies contain scrape-format noise and older NIRF data.
-    canonical = {'academics/about_us_v2.md': 'academics/about_us.md',
-                 'academics/accreditation/nirf_v2.md': 'academics/accreditation/nirf.md'}
     chunks, coverage, aliases, seen, errors = [], {}, {}, {}, []
     for path in sorted(data.rglob('*.md'), key=lambda p: ('_v2' in p.stem, str(p))):
         relative = path.relative_to(data).as_posix()
         # Directory READMEs are contributor inventories, not university facts.
-        if relative in canonical and (data / canonical[relative]).exists():
-            aliases[relative] = canonical[relative]
+        canonical = CANONICAL_SOURCE_ALIASES.get(relative)
+        if canonical and (data / canonical).exists():
+            aliases[relative] = canonical
             continue
         if path.name.lower() == 'readme.md':
             continue
@@ -90,10 +94,10 @@ def build(data, output):
     coverage.update(counts)
     manifest = {'coverage': coverage, 'aliases': aliases, 'errors': errors,
                 'duplicate_chunk_rows_removed': duplicate_rows, 'chunk_count': len(chunks)}
-    (output / 'coverage.json').write_text(json.dumps(manifest, indent=2))
+    (output / 'coverage.json').write_text(json.dumps(manifest, indent=2), encoding='utf-8')
     if errors:
         raise ValueError(f'{len(errors)} ingestion errors; see {output / "coverage.json"}')
-    (output / 'metadata.json').write_text(json.dumps(chunks, ensure_ascii=False))
+    (output / 'metadata.json').write_text(json.dumps(chunks, ensure_ascii=False), encoding='utf-8')
     return seal(output, manifest)
 
 
@@ -101,10 +105,10 @@ def seal(output, manifest=None, corpus_version=None):
     """Rebuild entity mappings and checksums after embedding stamps metadata."""
     from pipeline.ingestion.build_entity_index import build_entity_index
     if manifest is None:
-        manifest = json.loads((output / 'manifest.json').read_text())
+        manifest = json.loads((output / 'manifest.json').read_text(encoding='utf-8'))
     if manifest.get('errors'):
         raise ValueError('Cannot seal a bundle with ingestion errors')
-    chunks = json.loads((output / 'metadata.json').read_text())
+    chunks = json.loads((output / 'metadata.json').read_text(encoding='utf-8'))
     if not chunks or len({c['chunk_id'] for c in chunks}) != len(chunks):
         raise ValueError('Bundle must contain nonempty, uniquely identified chunks')
     manifest['chunk_count'] = len(chunks)
@@ -112,7 +116,7 @@ def seal(output, manifest=None, corpus_version=None):
     manifest['sha256'] = {name: hashlib.sha256((output / name).read_bytes()).hexdigest()
                           for name in ('metadata.json', 'entity_index.json')}
     manifest['corpus_version'] = corpus_version or hashlib.sha256(json.dumps(manifest['sha256'], sort_keys=True).encode()).hexdigest()[:16]
-    (output / 'manifest.json').write_text(json.dumps(manifest, indent=2))
+    (output / 'manifest.json').write_text(json.dumps(manifest, indent=2), encoding='utf-8')
     return manifest
 
 
