@@ -1,9 +1,10 @@
 # Health probes — public /health; admin-only /health/detail.
 import os
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends
 
-from api.auth import Identity, require_identity
+from api.auth import Identity
+from api.routes.admin_routes import _require_admin
 
 router = APIRouter(tags=["health"])
 
@@ -15,9 +16,7 @@ async def health():
 
 
 @router.get("/health/detail")
-async def health_detail(identity: Identity = Depends(require_identity)):
-    if identity.role != "admin":
-        raise HTTPException(status_code=403, detail="Forbidden")
+async def health_detail(_identity: Identity = Depends(_require_admin)):
     return {
         "INTERNAL_JWT_SECRET": bool(os.getenv("INTERNAL_JWT_SECRET")),
         "AUTH_DB_URL": bool(os.getenv("AUTH_DB_URL")),

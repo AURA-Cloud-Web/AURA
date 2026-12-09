@@ -20,9 +20,13 @@ from __future__ import annotations
 
 import asyncio
 import datetime
+import inspect
+import ipaddress
 import json
 import logging
 import os
+import socket
+from urllib.parse import urlparse
 
 import db.connection as db_conn
 from .. import redis_client
@@ -48,6 +52,72 @@ def _get_active_subscriptions() -> list[dict]:
     )
 
 
+ALLOWED_PUSH_HOSTS = (
+    "fcm.googleapis.com",
+    "android.googleapis.com",
+    "updates.push.services.mozilla.com",
+    "push.services.mozilla.com",
+    "web.push.apple.com",
+    "push.apple.com",
+    "notify.windows.com",
+)
+
+
+def validate_push_endpoint(endpoint: str) -> str:
+    """Validate and normalize a Web Push endpoint URL, raising ValueError if unsafe."""
+    cleaned = (endpoint or "").strip()
+    parsed = urlparse(cleaned)
+    host = (parsed.hostname or "").lower()
+    if (
+        parsed.scheme != "https"
+        or not host
+        or parsed.username
+        or parsed.password
+        or parsed.port not in (None, 443)
+    ):
+        raise ValueError("Push endpoint must be a valid HTTPS URL.")
+    try:
+        ipaddress.ip_address(host)
+        raise ValueError("IP-literal push endpoints are not permitted.")
+    except ValueError as exc:
+        if "IP-literal" in str(exc):
+            raise
+    if not any(host == allowed or host.endswith("." + allowed) for allowed in ALLOWED_PUSH_HOSTS):
+        raise ValueError("Unsupported Web Push service domain.")
+    try:
+        infos = socket.getaddrinfo(host, None)
+    except socket.gaierror:
+        infos = []
+    for info in infos:
+        ip_raw = info[4][0].split("%", 1)[0]
+        addr = ipaddress.ip_address(ip_raw)
+        if (
+            addr.is_private
+            or addr.is_loopback
+            or addr.is_link_local
+            or addr.is_reserved
+            or addr.is_multicast
+            or addr.is_unspecified
+        ):
+            raise ValueError("Push endpoint resolves to a non-public IP address.")
+    return cleaned
+
+
+def _no_redirect_session():
+    try:
+        import requests
+    except ImportError:
+        return None
+
+    class _NoRedirectSession(requests.Session):
+        def resolve_redirects(self, *args, **kwargs):
+            raise requests.TooManyRedirects("Redirects are not permitted for Web Push endpoints.")
+
+    sess = _NoRedirectSession()
+    sess.max_redirects = 0
+    return sess
+
+
 def send_push(subscription: dict, title: str, body: str, url: str = "/dashboard") -> bool:
     """Sends one Web Push message. Returns False (and deactivates the
     subscription) if the push service reports it's gone (410/404)."""
@@ -56,21 +126,35 @@ def send_push(subscription: dict, title: str, body: str, url: str = "/dashboard"
         logger.warning("VAPID_PRIVATE_KEY not configured — skipping push send (dev/demo mode).")
         return False
     try:
+        endpoint = validate_push_endpoint(str(subscription.get("endpoint") or ""))
+    except ValueError as exc:
+        logger.warning("Blocked unsafe push endpoint for subscription %s: %s", subscription.get("id"), exc)
+        return False
+    try:
         from pywebpush import webpush, WebPushException
     except ImportError:
         logger.warning("pywebpush not installed — run `pip install pywebpush` to enable push notifications.")
         return False
 
     payload = json.dumps({"title": title, "body": body, "url": url})
+    kwargs = {}
+    try:
+        if "requests_session" in inspect.signature(webpush).parameters:
+            session = _no_redirect_session()
+            if session is not None:
+                kwargs["requests_session"] = session
+    except (TypeError, ValueError):
+        pass
     try:
         webpush(
             subscription_info={
-                "endpoint": subscription["endpoint"],
+                "endpoint": endpoint,
                 "keys": {"p256dh": subscription["p256dh"], "auth": subscription["auth_key"]},
             },
             data=payload,
             vapid_private_key=vapid_private_key,
             vapid_claims={"sub": _vapid_contact_email()},
+            **kwargs,
         )
         return True
     except WebPushException as e:

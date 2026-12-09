@@ -237,9 +237,7 @@ def extract_curriculum_chunks(body, metadata, file_path):
             else:
                 sem_raw = table_semester or ""
 
-            sem_roman = roman_map.get(sem_raw.lower(), sem_raw)
-            if not sem_roman:
-                sem_roman = "I"
+            sem_roman = roman_map.get(sem_raw.lower(), sem_raw) or None
                 
             credits_raw = row[col_credits].strip() if col_credits != -1 and col_credits < len(row) else ""
             credits_val = credits_raw
@@ -250,10 +248,11 @@ def extract_curriculum_chunks(body, metadata, file_path):
                 
             course_type = row[col_type].strip() if col_type != -1 and col_type < len(row) else "Core"
             
+            sem_label = f"Semester {sem_roman}" if sem_roman else "Unspecified"
             chunk_text = (
                 f"Course Name: {course_name}\n"
                 f"Course Code: {course_code}\n"
-                f"Semester: {sem_roman}\n"
+                f"Semester: {sem_roman or 'Unspecified'}\n"
                 f"Credits: {credits_val}"
             )
             
@@ -261,7 +260,7 @@ def extract_curriculum_chunks(body, metadata, file_path):
                 "text": chunk_text,
                 "h1": "Curriculum Course Details",
                 "h2": f"{course_name} ({course_code})",
-                "h3": f"Semester {sem_roman}",
+                "h3": sem_label,
                 "section_type": "curriculum",
                 "semester": sem_roman,
                 "course_code": course_code,
@@ -270,11 +269,12 @@ def extract_curriculum_chunks(body, metadata, file_path):
                 "credits": credits_val
             })
             
-            if sem_roman not in semester_courses:
-                semester_courses[sem_roman] = []
-            semester_courses[sem_roman].append(
-                f"- {course_code} | {course_name} ({course_type}, Credits: {credits_val})"
-            )
+            if sem_roman:
+                if sem_roman not in semester_courses:
+                    semester_courses[sem_roman] = []
+                semester_courses[sem_roman].append(
+                    f"- {course_code} | {course_name} ({course_type}, Credits: {credits_val})"
+                )
             
     for sem, courses_list in semester_courses.items():
         courses_str = "\n".join(courses_list)
@@ -494,40 +494,62 @@ def _split_bold_entity_blocks(content):
     return [content]
 
 
-# bge-base-en-v1.5 embeds at most 512 tokens and silently drops the rest.
-# Leave headroom for the query instruction and special tokens.
-_EMBED_TOKEN_LIMIT = 480
+def _embed_token_limit():
+    return 2048 if os.getenv("EMBEDDING_PROVIDER", "").strip().lower() == "pinecone" else 480
 
 
 def _embed_token_len(text):
     return len(_embed_tokenizer(text, add_special_tokens=False, truncation=False)["input_ids"])
 
 
-def _enforce_embed_limit(chunks):
-    """Re-split any chunk the embedding model would truncate. max_tokens in
-    this module counts words, which can exceed the model limit on tables,
-    URLs and code."""
-    out = []
+def _enforce_embed_limit(chunks, prefix=""):
+    """Repeat document headings while keeping the complete passage within the model budget."""
+    limit = _embed_token_limit()
+    prefix_tokens = _embed_token_len(prefix) if prefix else 0
+    if prefix_tokens > limit - 64:
+        offsets = _embed_tokenizer(
+            prefix, add_special_tokens=False, truncation=False, return_offsets_mapping=True,
+        )["offset_mapping"]
+        prefix = prefix[:offsets[limit - 65][1]].rstrip()
+        prefix_tokens = _embed_token_len(prefix)
+    available = limit - prefix_tokens
+    split_budget = available if limit == 2048 else min(256, available)
+    rendered = []
+
+    def with_prefix(body):
+        return f"{prefix}\n\n{body}" if prefix else body
+
     for chunk in chunks:
-        if _embed_token_len(chunk) > _EMBED_TOKEN_LIMIT:
-            out.extend(split_section(chunk))
-        else:
-            out.append(chunk)
-    return out
+        if _embed_token_len(with_prefix(chunk)) <= limit:
+            rendered.append(with_prefix(chunk))
+            continue
+        for piece in split_section(chunk, max_tokens=split_budget):
+            if _embed_token_len(with_prefix(piece)) <= limit:
+                rendered.append(with_prefix(piece))
+                continue
+            # Oversized individual table rows can outgrow even the table splitter.
+            offsets = _embed_tokenizer(
+                piece, add_special_tokens=False, truncation=False, return_offsets_mapping=True,
+            )["offset_mapping"]
+            start = 0
+            while start < len(offsets):
+                end = min(start + available, len(offsets))
+                fragment = with_prefix(piece[offsets[start][0]:offsets[end - 1][1]].strip())
+                while _embed_token_len(fragment) > limit and end > start + 1:
+                    end -= 1
+                    fragment = with_prefix(piece[offsets[start][0]:offsets[end - 1][1]].strip())
+                rendered.append(fragment)
+                start = end
+    return rendered
 
 
-def _adaptive_split_entity(entity_text, max_tokens=256):
-    """
-    Adaptive Chunking (max_tokens is a word budget):
-    - If entity <= max_tokens words -> Return exactly 1 chunk.
-    - Else split into overlapping line windows.
-    Every chunk is finally held under the embedding model's token limit.
-    """
-    # Only the first window carries the heading prefix and table header, so an
-    # entity that already fits must not be split on line count alone.
+def _adaptive_split_entity(entity_text, max_tokens=256, prefix=""):
+    """Split long bodies at line boundaries, then apply the budget including headings."""
     if 0 < len(entity_text.split()) <= max_tokens:
-        return _enforce_embed_limit([entity_text.strip()])
-    return _enforce_embed_limit(LineTextSplitter(max_words=max_tokens).split_text(entity_text))
+        pieces = [entity_text.strip()]
+    else:
+        pieces = LineTextSplitter(max_words=max_tokens).split_text(entity_text)
+    return _enforce_embed_limit(pieces, prefix)
 
 
 _CANONICAL_FACULTY_NAMES = None
@@ -683,12 +705,23 @@ def process_markdown_file(file_path):
     file_lines = raw_content.replace("\r\n", "\n").split("\n")
 
     metadata, body = extract_frontmatter(raw_content)
-    academic_applicability = extract_academic_applicability(metadata, file_path, body)
 
     content_clean = raw_content.lstrip("\ufeff").replace("\r\n", "\n")
     match = re.match(r"^---\n(.*?)\n---\n", content_clean, re.DOTALL)
     frontmatter_offset = match.group(0).count('\n') if match else 0
 
+    if cluster == "alumni" and file_path.stem.startswith("alumni_"):
+        post_header = re.match(r'^[ \t\n]*title:[ \t]*"([^"\n]+)"([^\n]*)\n', body)
+        if post_header and re.search(r'\bcategory:\s*"Alumni Profile"', post_header[2]):
+            metadata.setdefault("title", post_header[1])
+            metadata.setdefault("category", "Alumni Profile")
+            url = re.search(r'\burl:\s*"([^"]+)"', post_header[2])
+            if url:
+                metadata.setdefault("url", url[1])
+            body = body[post_header.end():]
+            frontmatter_offset += post_header[0].count('\n')
+
+    academic_applicability = extract_academic_applicability(metadata, file_path, body)
     document_year, academic_year = resolve_document_academic_year(metadata, file_path, body)
 
     authorization = metadata.get("authorization") or metadata.get("authorisation") or ["public"]
@@ -736,10 +769,12 @@ def process_markdown_file(file_path):
         else:
             fm_course_code = re.sub(r"[\s\-]", "", str(fm_course_code_raw)).upper()
             
+    rel_lower = relative_path.lower()
     is_single_course_doc = (
         bool(fm_course_code) or
         category in ["courses", "course_policy", "course"] or
-        "course_policy" in relative_path.lower()
+        "course_policy" in rel_lower or
+        "course policies" in rel_lower
     )
 
     if category == "events":
@@ -840,7 +875,7 @@ def process_markdown_file(file_path):
                 if section_faculty:
                     context_prefix += f"Faculty Name: {', '.join(section_faculty)}\n\n"
 
-                if category == "doctoral scholars" and metadata.get("title"):
+                if metadata.get("title"):
                     context_prefix += f"Document Title: {metadata.get('title')}\n"
 
                 if section["h1"]:
@@ -852,10 +887,15 @@ def process_markdown_file(file_path):
                 if effective_h4:
                     context_prefix += f"H4: {effective_h4}\n"
 
-                contextualized_entity = (context_prefix + "\n" + entity_text).strip()
+                prefix_clean = context_prefix.strip()
+                prefix_words = len(prefix_clean.split()) if prefix_clean else 0
+                body_budget = max(96, 256 - prefix_words)
 
-                # Step D: Adaptive Chunking (1 entity <= 256 tokens -> 1 chunk, else semantic split)
-                split_chunks = _adaptive_split_entity(contextualized_entity, max_tokens=256)
+                # Step D: Split body first, then attach the preserved heading context
+                # to EVERY resulting chunk so windows 2+ keep document title & headings.
+                split_chunks = _adaptive_split_entity(
+                    entity_text.strip(), max_tokens=body_budget, prefix=prefix_clean,
+                )
 
                 # Track entity counts
                 if "club" in relative_path.lower() or "club" in (metadata.get("title") or "").lower():
@@ -915,6 +955,8 @@ def process_markdown_file(file_path):
 
                     if section_faculty:
                         chunk_record["faculty_name"] = section_faculty if len(section_faculty) > 1 else section_faculty[0]
+                    if alumni_name:
+                        chunk_record["alumni_name"] = alumni_name
                     if section_course_codes:
                         chunk_record["course_code"] = section_course_codes if len(section_course_codes) > 1 else section_course_codes[0]
 

@@ -1303,7 +1303,6 @@ export function useAuraChat() {
       const mimeTypes = [
         "audio/webm",
         "audio/mp4",
-        "audio/aac",
         "audio/ogg",
         "audio/wav",
       ]

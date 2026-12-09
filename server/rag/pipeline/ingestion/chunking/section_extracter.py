@@ -68,12 +68,12 @@ def extract_sections(markdown_text, start_line_offset=1):
                 current_content = []
                 section_start_line = line_num
 
+            elif level == 4:
+                # Preserve H4 markers so process_corpus._split_content_by_subheadings()
+                # can selectively split entity-level H4s while keeping structural H4s inline.
+                current_content.append(f"#### {title}")
+
             else:
-                # Fix D: H4–H6 headings were previously treated as plain body
-                # text (falling to the else branch below), losing structural
-                # context like "Research Area: VLSI" on faculty pages.
-                # Fold them into the current section content as bold lines
-                # so embeddings and BM25 capture the semantic signal.
                 current_content.append(f"**{title}**")
 
         else:

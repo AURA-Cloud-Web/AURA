@@ -155,7 +155,7 @@ class ConversationMemory:
             32768,
         )
         self.reserved_answer = _env_int("AURA_MAX_ANSWER_TOKENS", 1024)
-        self.reserved_context = _env_int("AURA_MAX_CONTEXT_TOKENS", 3000)
+        self.reserved_context = _env_int("AURA_MAX_CONTEXT_TOKENS", 4600)
         # The system prompt (answer_generator.SYSTEM_PROMPT) is a large, static
         # prefix; reserve a flat estimate rather than importing/measuring it here.
         self.reserved_system = _env_int("AURA_RESERVED_SYSTEM_TOKENS", 1100)

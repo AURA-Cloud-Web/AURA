@@ -50,8 +50,14 @@ services:
         value: "4"
       - key: AURA_MIN_RELEVANCE_SCORE
         value: "0.02"
+      - key: RERANKER_MODE
+        value: pinecone
+      - key: AURA_MAX_CONTEXT_TOKENS
+        value: "4600"
+      - key: AURA_RELATIVE_RELEVANCE_RATIO
+        value: "0.20"
       - key: AURA_ANSWER_TOP_P
-        value: "0.9"
+        value: "0.15"
       - key: AURA_MULTI_QUERY_ENABLED
         value: "false"
       - key: AURA_MMR_ENABLED

@@ -62,7 +62,8 @@ export async function POST(req: Request) {
   if (!ALLOWED_AUDIO_EXT.has(ext)) {
     return Response.json({ error: `Unsupported file type: ${ext || "(none)"}` }, { status: 400 })
   }
-  if (file.type && !ALLOWED_AUDIO_MIME.has(file.type.toLowerCase())) {
+  const baseMime = file.type ? file.type.split(";")[0].trim().toLowerCase() : ""
+  if (baseMime && !ALLOWED_AUDIO_MIME.has(baseMime)) {
     return Response.json({ error: `Unsupported content type: ${file.type}` }, { status: 400 })
   }
 

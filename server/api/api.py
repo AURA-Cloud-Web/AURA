@@ -31,7 +31,7 @@ from api.auth import require_identity, Identity
 from api.middleware.security_headers import SecurityHeadersMiddleware
 from api.routes.identity_routes import router as identity_router
 from api.routes.llm_key_routes import router as llm_key_router
-from api.routes.admin_routes import router as admin_router, _require_admin
+from api.routes.admin_routes import router as admin_router
 from api.routes.calendar_routes import router as calendar_router
 from api.routes.timetable_routes import router as timetable_router, push_router, profile_router
 from api.routes.chat_routes import router as chat_router
@@ -276,71 +276,8 @@ async def speech(
         if temp_path and os.path.exists(temp_path):
             os.remove(temp_path)
 
-@app.get("/health")
-async def health():
-    # Public: only confirms the server is alive. No secrets, no env detail.
-    return {"status": "online", "service": "AURA API"}
+from api.routes.document_routes import DATA_ROOT, get_document, router as document_router
+from api.routes.health_routes import health_detail, router as health_router
 
-# ── /documents ────────────────────────────────────────────────────────────
-# Phase C (FE-3/BE-2): serves the raw markdown source behind a citation card
-# so the frontend side-drawer can render it and scroll/highlight the exact
-# lines a chunk was drawn from. `doc_path` is the "path" field the frontend
-# receives on each citation — this is ContextBuilder's `relative_path`
-# (e.g. "infrastructure/ict_infrastructure.md" or
-# "data/infrastructure/ict_infrastructure.md"), never a filesystem path
-# supplied by the client, so we resolve it strictly under DATA_ROOT below.
-DATA_ROOT = (server_dir.parent / "data").resolve()
-
-@app.get("/documents/{doc_path:path}")
-async def get_document(
-    doc_path: str,
-    identity: Identity = Depends(require_identity),  # verifies Next.js JWT
-):
-    # Citations may carry either "data/foo/bar.md" or "foo/bar.md" — accept
-    # both by stripping a leading "data/" segment before resolving.
-    normalised = doc_path[len("data/"):] if doc_path.startswith("data/") else doc_path
-
-    if normalised.startswith("campus_pulse/"):
-        from pipeline.campus_pulse import enabled
-        from pipeline.campus_pulse.retriever import source_document
-        if not enabled() or not normalised.endswith(".md"):
-            raise HTTPException(404, "Document not found")
-        try:
-            content = await run_in_threadpool(source_document, normalised, identity.role == "student")
-        except ValueError:
-            raise HTTPException(404, "Document not found")
-        return {"path": normalised, "content": content, "total_lines": content.count("\n") + 1}
-
-    candidate = (DATA_ROOT / normalised).resolve()
-
-    # Path-traversal guard: the resolved path must stay inside DATA_ROOT.
-    if DATA_ROOT not in candidate.parents and candidate != DATA_ROOT:
-        raise HTTPException(status_code=400, detail="Invalid document path")
-
-    if candidate.suffix.lower() != ".md":
-        raise HTTPException(status_code=400, detail="Only markdown sources can be viewed")
-
-    if not candidate.is_file():
-        raise HTTPException(status_code=404, detail="Document not found")
-
-    try:
-        content = candidate.read_text(encoding="utf-8")
-    except UnicodeDecodeError as exc:
-        raise HTTPException(status_code=500, detail="Could not read document") from exc
-
-    from api.document_access import require_document_access
-    await run_in_threadpool(require_document_access, identity, candidate, content)
-
-    return {
-        "path": normalised,
-        "content": content,
-        "total_lines": content.count("\n") + 1,
-    }
-
-@app.get("/health/detail")
-def health_detail(_identity: Identity = Depends(_require_admin)):
-    return {
-        "INTERNAL_JWT_SECRET":    bool(os.getenv("INTERNAL_JWT_SECRET")),
-        "AUTH_DB_URL":            bool(os.getenv("AUTH_DB_URL")),
-        "ERP_DB_HOST":            bool(os.getenv("ERP_DB_HOST")),
-    }
+app.include_router(document_router)
+app.include_router(health_router)
