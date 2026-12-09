@@ -376,6 +376,7 @@ def test_history_aware_pulse_blocks_abuse_before_planning(graph, word):
 def test_history_aware_write_intent_honors_negation():
     history = [{"role": "assistant", "content": "Which details should I include in your hostel report?"}]
     assert moderator.write_signal("Report it as still broken.", history)
+    assert not moderator.write_signal("Share my timetable.", history)
     assert not moderator.write_signal("I found it still broken but don’t publish this.", history)
     assert not moderator.write_signal("Do not report it. It is still broken.", history)
 

@@ -28,6 +28,7 @@ BLOCK = re.compile(
     r"[^\s@]+@[^\s@]+|(?:\+?\d[\s().-]*){8,}|https?://|www\.", re.I,
 )
 _NEGATED_WRITE = re.compile(r"\b(?:do\s+not|don['’]t|never)\s+(?:post|submit|publish|report)\b", re.I)
+_FOLLOWUP_WRITE = re.compile(r"\b(?:it|this|that|same|still|also|again)\b|\b[1-5]\s*/\s*5\b", re.I)
 ISSUES = {"wifi", "water", "electricity", "hygiene", "washing_machine", "other"}
 
 
@@ -42,15 +43,14 @@ def _normalize(text):
 
 def write_signal(text, history=None):
     text = _normalize(text).strip()
-    subject = SUBJECT.search(text) or any(
-        SUBJECT.search(str(turn.get("content") or "")) for turn in (history or [])[-4:]
-    )
-    if not subject:
+    subject = SUBJECT.search(text)
+    recent_subject = any(SUBJECT.search(str(turn.get("content") or "")) for turn in (history or [])[-4:])
+    if not subject and not recent_subject:
         return False
     if _ABUSE_SIGNAL.search(text):
         return True
-    return bool(WRITE.search(text) and "?" not in text and not QUESTION.search(text)
-                and not _NEGATED_WRITE.search(text))
+    return bool((subject or _FOLLOWUP_WRITE.search(text)) and WRITE.search(text) and "?" not in text
+                and not QUESTION.search(text) and not _NEGATED_WRITE.search(text))
 
 
 def safe(text):
