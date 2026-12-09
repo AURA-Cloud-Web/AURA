@@ -1,7 +1,7 @@
 import { getServerSession, type Session } from "next-auth"
 import { authOptions } from "@/lib/auth/options"
 import { backendUrl } from "@/lib/api/backend"
-import { NextResponse, type NextRequest } from "next/server"
+import { NextResponse } from "next/server"
 import { signInternalJwt } from "@/lib/auth/internal-jwt"
 
 function buildToken(session: Session | null) {
@@ -39,7 +39,7 @@ function publicSyncState(status: unknown): PublicSyncState {
   return "idle"
 }
 
-export async function GET(request?: NextRequest) {
+export async function GET(request: Request) {
   const session = await getServerSession(authOptions)
   const token = buildToken(session)
   if (!token) {
@@ -47,7 +47,7 @@ export async function GET(request?: NextRequest) {
   }
 
   try {
-    const jobId = request?.nextUrl.searchParams.get("job_id")
+    const jobId = new URL(request.url).searchParams.get("job_id")
     const query = jobId ? `?${new URLSearchParams({ job_id: jobId })}` : ""
     const res = await fetch(backendUrl(`/calendar/timetable/sync/status${query}`), {
       cache: "no-store",
