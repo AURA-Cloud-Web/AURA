@@ -26,13 +26,14 @@ interface ElectivesResponse {
   electives: ElectiveCourse[]
 }
 
-export function useElectives() {
+export function useElectives({ enabled = true } = {}) {
   const [data, setData] = useState<ElectivesResponse | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
 
   const refetch = useCallback(async (signal?: AbortSignal) => {
+    if (!enabled) return
     setLoading(true)
     setError(null)
     try {
@@ -51,7 +52,7 @@ export function useElectives() {
     } finally {
       if (!signal?.aborted) setLoading(false)
     }
-  }, [])
+  }, [enabled])
 
   const saveSelections = useCallback(async (courseCodes: string[]) => {
     setSaving(true)
@@ -78,11 +79,12 @@ export function useElectives() {
   }, [refetch])
 
   useEffect(() => {
+    if (!enabled) return
     const controller = new AbortController()
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void refetch(controller.signal)
     return () => controller.abort()
-  }, [refetch])
+  }, [enabled, refetch])
 
-  return { data, loading, error, saving, refetch, saveSelections }
+  return { data: enabled ? data : null, loading: enabled && loading, error: enabled ? error : null, saving, refetch, saveSelections }
 }

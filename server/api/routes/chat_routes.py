@@ -372,6 +372,8 @@ async def chat(
         )
         while req is not None and not worker.done():
             if await req.is_disconnected():
+                if worker.done():
+                    break
                 return JSONResponse({"code": "CLIENT_DISCONNECTED"}, status_code=499)
             wait_time = min(0.1, deadline - time.monotonic())
             if wait_time <= 0:
@@ -380,7 +382,9 @@ async def chat(
         result = await asyncio.wait_for(asyncio.shield(worker), max(0, deadline - time.monotonic()))
         if identity.role == "student" and result.get("pulse_contribution"):
             reservation.waive_identity()
-        remaining = reservation.finish(_successful_answer(result, identity.role))
+        successful = _successful_answer(result, identity.role)
+        disconnected = successful and req is not None and await req.is_disconnected()
+        remaining = reservation.finish(successful)
     except asyncio.TimeoutError:
         record_query_trace_async(
             query_text=body.question, user_role=identity.role, erp_id=identity.erp_id,
@@ -439,6 +443,8 @@ async def chat(
             is_personal_data=bool(result.get("is_personal_data") or getattr(request_context, "pulse_write_only", False)),
             diagnostics=diagnostics.snapshot(),
         )
+        if disconnected:
+            return JSONResponse({"code": "CLIENT_DISCONNECTED"}, status_code=499)
         if is_shared_public and _successful_answer(result, identity.role) and not result.get("is_personal_data"):
             ans = result["answer"]
             if not result.get("pulse_cache_skip") and not _is_cacheable_error_answer(ans):

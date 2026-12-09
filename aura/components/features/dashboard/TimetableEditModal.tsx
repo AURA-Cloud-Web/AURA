@@ -187,8 +187,9 @@ export function TimetableEditModal({
                 <input
                   type="time"
                   value={startTime}
+                  disabled={mode === "edit"}
                   onChange={(e) => setStartTime(e.target.value)}
-                  className={inputClass}
+                  className={`${inputClass} ${mode === "edit" ? "opacity-60 cursor-not-allowed" : ""}`}
                 />
               </div>
               <div>

@@ -168,6 +168,9 @@ class AcademicScopeResolver:
     """Resolves the canonical student context once for a request."""
 
     def resolve(self, identity: Identity, effective_role: str) -> RequestContext:
+        if identity.role == "guest":
+            return RequestContext(identity=identity, effective_role=effective_role, academic_scope=None)
+
         try:
             from pipeline.personal_data.tracking_store import get_tracking_flags
             tracking_flags = get_tracking_flags(identity.erp_id)
