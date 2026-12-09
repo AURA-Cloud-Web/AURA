@@ -298,7 +298,7 @@ def post_cohort_profile(body: SaveCohortIn, identity: Identity = Depends(require
             year=body.year,
             sem=body.semester,
             sec=body.section,
-            lab_group=body.lab_group,
+            lab_group=body.lab_group if "lab_group" in body.model_fields_set else service._UNSET,
         )
     except service.TimetableError as e:
         raise HTTPException(status_code=e.status_code, detail=str(e))
@@ -332,7 +332,7 @@ def get_cohort_options(identity: Identity = Depends(require_identity)):
     by_program = {}
     for r in rows:
         prog = r["program"] or "BTech"
-        low = prog.lower()
+        low = prog.lower().replace(".", "")
         if "btech" in low:
             prog_key = "BTech"
         elif "bs-ms" in low or "bsms" in low:
@@ -341,7 +341,7 @@ def get_cohort_options(identity: Identity = Depends(require_identity)):
             prog_key = "MTech"
         elif "msc" in low:
             prog_key = "MSc"
-        elif "phd" in low or "ph.d" in low:
+        elif "phd" in low:
             prog_key = "PhD"
         else:
             prog_key = prog

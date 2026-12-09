@@ -9,6 +9,8 @@ from pathlib import Path
 from typing import Any, Optional
 
 from pipeline.exceptions import ContextLengthExceeded
+from pipeline.guardrails.query_guardrail import OFF_TOPIC_RESPONSE, SAFETY_DENIAL_RESPONSE
+from pipeline.guardrails.wellness_guardrail import WELLNESS_CONTACT_BLOCK
 from pipeline.token_budget import is_context_length_error
 from pipeline.latency_tracker import get_tracker_data
 from pipeline.query_diagnostics import safe_diagnostics
@@ -16,16 +18,10 @@ from pipeline.query_diagnostics import safe_diagnostics
 logger = logging.getLogger(__name__)
 
 # Known sentinel response strings for classification
-_OFF_TOPIC_MARKERS = (
-    "I can only help with questions about Dhirubhai Ambani University",
-    "I can only answer questions related to Dhirubhai Ambani University",
-)
 _GENERIC_DENIAL = "I'm not able to retrieve that information."
 _ACADEMIC_SCOPE = "I don't have your academic programme details on file yet"
 _RETRIEVAL_FAILURE = "I could not find specific information about that in the university's knowledge base."
-_SAFETY_DENIAL = "violates safety, privacy, or security boundaries"
 _SOFT_FAILURE = "Sorry, I encountered an error while generating a response"
-_WELLNESS_NEEDLE = "Counseling Centre"
 
 
 def classify_query_outcome(
@@ -63,13 +59,13 @@ def classify_query_outcome(
     answer = (result.get("answer") or "").strip()
     sources = result.get("sources") or []
 
-    if _SAFETY_DENIAL in answer:
+    if answer.startswith(SAFETY_DENIAL_RESPONSE):
         return "flagged", "safety_guardrail", "UNSAFE_QUERY"
 
-    if any(marker in answer for marker in _OFF_TOPIC_MARKERS):
+    if answer.startswith(OFF_TOPIC_RESPONSE):
         return "flagged", "safety_guardrail", "OFF_TOPIC"
 
-    if _WELLNESS_NEEDLE in answer or "9152987821" in answer or "91-9820466726" in answer:
+    if WELLNESS_CONTACT_BLOCK.strip() in answer:
         return "flagged", "wellness_guardrail", "WELLNESS_CRISIS"
 
     if answer.startswith(_GENERIC_DENIAL):

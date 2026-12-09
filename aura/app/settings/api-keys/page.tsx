@@ -154,8 +154,9 @@ function KeyCard({
 export default function ApiKeysSettingsPage() {
   const { data: session, status: sessionStatus } = useSession()
   const router = useRouter()
-  const { data, state, busy, error, notice, save, remove } = useLlmKeys()
   const isGuest = session?.user?.role === "guest"
+  const { data, state, busy, error, notice, save, remove } =
+    useLlmKeys({ enabled: sessionStatus === "authenticated" && !isGuest })
 
   useEffect(() => {
     if (sessionStatus === "unauthenticated" || isGuest) router.push("/login")

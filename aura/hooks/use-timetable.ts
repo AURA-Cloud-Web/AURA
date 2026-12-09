@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react"
 
 export interface TimetableSlot {
   id: string
+  master_id?: string | null
   day_of_week: number
   day: string
   start_time: string

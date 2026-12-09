@@ -393,8 +393,11 @@ def add_binding(
     expires_at = body.expires_at.strip() if isinstance(body.expires_at, str) and body.expires_at.strip() else None
     if expires_at is not None:
         try:
-            datetime.datetime.fromisoformat(expires_at.replace("Z", "+00:00"))
-        except ValueError:
+            parsed_expiry = datetime.datetime.fromisoformat(expires_at.replace("Z", "+00:00"))
+            if parsed_expiry.tzinfo is None:
+                parsed_expiry = parsed_expiry.replace(tzinfo=datetime.timezone.utc)
+            expires_at = parsed_expiry.astimezone(datetime.timezone.utc).isoformat()
+        except (ValueError, OverflowError):
             raise HTTPException(status_code=400, detail="expires_at must be a valid ISO-8601 datetime.")
 
     db_conn.execute(
@@ -407,7 +410,7 @@ def add_binding(
         "erp_id":     erp_id,
         "binding":    binding,
         "granted_by": admin.erp_id,
-        "expires_at": body.expires_at,
+        "expires_at": expires_at,
     }
 
 

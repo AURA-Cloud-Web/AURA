@@ -1,12 +1,18 @@
 """Server-verified namespaces for context-free public questions."""
 from __future__ import annotations
 from dataclasses import asdict
+import json
+import logging
 import os
 import re
 from typing import TYPE_CHECKING
 
+from redis.exceptions import RedisError
+
 from pipeline.retrieval.rbac import get_allowed_roles
 from pipeline.retrieval.relevance import quality_guards_enabled
+
+logger = logging.getLogger(__name__)
 
 if TYPE_CHECKING:
     from api.auth import Identity
@@ -27,23 +33,28 @@ def shared_cache_scope(body: ChatRequest, identity: Identity,
         if request_context and (request_context.pulse_write_only or request_context.pulse_draft_id):
             return None
         from pipeline.campus_pulse.retriever import versions
+        from pipeline.campus_pulse.store import VERSIONS_CACHE_KEY
         from pipeline.redis_client import _get_redis
-        import json as _json
+        rclient = None
+        vmap = None
         try:
             rclient = _get_redis()
-            cached_v = rclient.get("pulse:versions:v1") if rclient else None
+            cached_v = rclient.get(VERSIONS_CACHE_KEY) if rclient is not None else None
             if cached_v:
-                freshness["campus_pulse"] = _json.loads(cached_v)
-            else:
+                vmap = json.loads(cached_v)
+        except (RedisError, ValueError):
+            logger.debug("Could not read the Campus Pulse versions cache", exc_info=True)
+        if not isinstance(vmap, dict):
+            try:
                 vmap = versions()
-                freshness["campus_pulse"] = vmap
-                if rclient:
-                    try:
-                        rclient.set("pulse:versions:v1", _json.dumps(vmap), ex=30)
-                    except Exception:
-                        pass
-        except Exception:
-            return None
+            except Exception:
+                return None
+            if rclient is not None:
+                try:
+                    rclient.set(VERSIONS_CACHE_KEY, json.dumps(vmap), ex=30, nx=True)
+                except RedisError:
+                    logger.debug("Could not cache Campus Pulse versions", exc_info=True)
+        freshness["campus_pulse"] = vmap
     if identity.role == "guest":
         return freshness
     if not quality_guards_enabled() or request_context is None:

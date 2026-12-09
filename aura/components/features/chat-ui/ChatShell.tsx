@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { WifiOff } from "lucide-react"
 import { useAuraChat } from "@/hooks/use-aura-chat"
+import { useGoogleCalendarSync } from "@/hooks/use-google-calendar-sync"
 import { usePWAInstall } from "@/hooks/use-pwa-install"
 import { DocumentViewerProvider } from "@/hooks/use-document-viewer"
 import { Sidebar } from "./Sidebar"
@@ -24,6 +25,7 @@ export function ChatShell() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const { data: session } = useSession()
+  const calendarSync = useGoogleCalendarSync({ enabled: chat.hasHydrated && Boolean(session?.user && session.user.role !== "guest") })
   const promptHandled = useRef(false)
   const greetingDone = useRef(false)
   const [sidebarOpen, setSidebarOpen] = useState(false)
@@ -130,7 +132,7 @@ export function ChatShell() {
   )
 
   return (
-    <DocumentViewerProvider>
+    <DocumentViewerProvider key={chat.storageScope ?? "pending-session"}>
       <div className="flex h-[100dvh] overflow-hidden bg-theme-black text-neutral-100">
         <Sidebar
           threads={chat.threads}
@@ -192,6 +194,7 @@ export function ChatShell() {
             {hasMessages ? (
               <div className="flex-1 overflow-y-auto chat-v2-scroll">
                 <MessageList
+                  calendarSync={calendarSync}
                   messages={chat.messages}
                   loading={chat.loading}
                   thinkingStep={chat.thinkingStep}

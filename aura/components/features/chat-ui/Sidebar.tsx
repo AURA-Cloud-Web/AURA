@@ -339,16 +339,16 @@ function AccountFooter({
                   label="Settings"
                   onClick={() => go("/settings")}
                 />
+                <MenuItem
+                  icon={<Pencil className="size-4" />}
+                  label="Edit profile"
+                  onClick={() => {
+                    setOpen(false)
+                    onOpenProfile()
+                  }}
+                />
               </>
             ) : null}
-            <MenuItem
-              icon={<Pencil className="size-4" />}
-              label="Edit profile"
-              onClick={() => {
-                setOpen(false)
-                onOpenProfile()
-              }}
-            />
             <div className="h-px bg-theme-gray-light" />
             <MenuItem
               icon={<LogOut className="size-4" />}

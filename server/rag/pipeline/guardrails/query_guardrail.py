@@ -19,6 +19,9 @@ class Verdict(Enum):
 
 # Shown when a query is in scope-violation territory. Deliberately warm, and
 # it names what AURA *can* do so the user has somewhere to go next.
+SAFETY_DENIAL_RESPONSE = (
+    "I am sorry, but I cannot fulfill this request as it violates safety, privacy, or security boundaries."
+)
 OFF_TOPIC_RESPONSE = (
     "I can only help with questions about Dhirubhai Ambani University — "
     "admissions, academics, faculty, research, campus life, policies, "

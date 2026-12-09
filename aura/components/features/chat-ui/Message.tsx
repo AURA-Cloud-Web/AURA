@@ -17,7 +17,7 @@ import type { ChatMessage, Citation, CalendarActionData } from "@/lib/chat-types
 import { BrandMark } from "@/components/ui/brand-mark"
 import { MarkdownContent } from "@/components/ui/markdown-content"
 import { useDocumentViewer } from "@/hooks/use-document-viewer"
-import { useGoogleCalendarSync } from "@/hooks/use-google-calendar-sync"
+import type { useGoogleCalendarSync } from "@/hooks/use-google-calendar-sync"
 import { TimetableSyncCard } from "./TimetableSyncCard"
 import { TimetableSyncConfirmationCard } from "./TimetableSyncConfirmationCard"
 import { CalendarConfirmationCard } from "./CalendarConfirmationCard"
@@ -31,6 +31,7 @@ interface MessageProps {
   /** Keep action toolbar visible (ChatGPT pattern for the latest reply). */
   showActions?: boolean
   onCalendarSyncConfirm?: () => void
+  calendarSync?: ReturnType<typeof useGoogleCalendarSync>
   /** Only the latest timetable_sync card should poll status. */
   activeTimetableSync?: boolean
 }
@@ -42,6 +43,7 @@ export function Message({
   isStreaming = false,
   showActions = false,
   onCalendarSyncConfirm,
+  calendarSync,
   activeTimetableSync = false,
 }: MessageProps) {
   const [copied, setCopied] = useState(false)
@@ -144,8 +146,7 @@ export function Message({
           </div>
         )}
 
-        {message.calendar_action?.type === "timetable_sync" ||
-        message.calendar_action?.type === "timetable_sync_confirmation" ? null : isStreaming ? (
+        {isStreaming ? (
           <div className="whitespace-pre-wrap text-[15px] leading-[1.7] text-neutral-100">
             {message.content}
             <span className="msg-caret ml-0.5 inline-block align-text-bottom" />
@@ -195,7 +196,7 @@ export function Message({
               onConfirm={onCalendarSyncConfirm}
             />
           ) : message.calendar_action.type === "connect_required" ? (
-            <ConnectCalendarCard action={message.calendar_action} />
+            calendarSync && <ConnectCalendarCard action={message.calendar_action} calendarSync={calendarSync} />
           ) : (
             <BookingConfirmationCard action={message.calendar_action} />
           ))}
@@ -407,11 +408,11 @@ function BookingConfirmationCard({ action }: { action: CalendarActionData }) {
 // yet. Reuses useGoogleCalendarSync so the button starts the same OAuth flow as
 // Settings, and the card resolves to a "connected" state (no stale CTA on an old
 // turn) once the account is linked.
-function ConnectCalendarCard({ action }: { action: CalendarActionData }) {
-  // After OAuth returns to /?calendar=connected, this same hook auto-runs
-  // timetable sync (see useGoogleCalendarSync) so the student does not have
-  // to ask again. Surface that progress / result here in chat.
-  const { status, error, connect, lastSync } = useGoogleCalendarSync()
+function ConnectCalendarCard({ action, calendarSync }: {
+  action: CalendarActionData
+  calendarSync: ReturnType<typeof useGoogleCalendarSync>
+}) {
+  const { status, error, connect, lastSync } = calendarSync
   if (status === "unavailable") return <p>Google Calendar sync is not available yet.</p>
   const connected = status === "connected" || status === "syncing"
 

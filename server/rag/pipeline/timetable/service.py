@@ -335,6 +335,22 @@ def _exclude_electives(rows: list[dict]) -> list[dict]:
     the 'sec is blank' rows the common-fallback query matches — leaks into
     every student's timetable regardless of whether they've picked it."""
     return [row for row in rows if not _is_elective(row.get("course_type", ""))]
+def _resolve_lab_group(identity) -> Optional[str]:
+    lab_group = _field(identity, "current_lab_group")
+    erp_id = _field(identity, "erp_id")
+    if lab_group or not erp_id or isinstance(identity, _CohortLookup):
+        return lab_group
+    try:
+        rows = db_conn.query(
+            "SELECT current_lab_group FROM user_identity_map WHERE erp_id = %s AND is_active = TRUE",
+            (erp_id,),
+        )
+        return rows[0].get("current_lab_group") if rows else None
+    except Exception:
+        logger.warning("Could not resolve the student's lab group", exc_info=True)
+        return None
+
+
 def _require_cohort(identity, *, allow_incomplete=False):
     role = _field(identity, "role")
     if role != "student":
@@ -533,7 +549,7 @@ def get_effective_timetable(identity) -> dict:
 
     erp_id = _field(identity, "erp_id")
     dept = _resolve_dept(identity)
-    lab_group = _field(identity, "current_lab_group")
+    lab_group = _resolve_lab_group(identity)
 
     # An empty section matches only the classes shared across sections.
     rows = get_master_rows(year, sem, sec or "", dept, lab_group)
@@ -677,7 +693,7 @@ def apply_change(
         master_id = _find_master_id(
             year, sem, sec, day_of_week, start_time, course_code,
             dept=_resolve_dept(identity),
-            lab_group=_field(identity, "current_lab_group"),
+            lab_group=_resolve_lab_group(identity),
             erp_id=_field(identity, "erp_id"),
         )
         if master_id is None:
@@ -701,7 +717,7 @@ def apply_change(
         for slot in effective["timetable"]:
             if slot["day_of_week"] != day_of_week:
                 continue
-            if kind == "replace" and master_id is not None and slot.get("master_id") == master_id:
+            if kind == "replace" and master_id is not None and slot.get("master_id") == str(master_id):
                 continue
             if _slots_overlap(start_time, end_time, slot["start_time"], slot["end_time"]):
                 raise TimetableError(
@@ -800,7 +816,7 @@ def find_slots_starting_in(erp_id: str, minutes_from_now: int, now: Optional[dat
 def get_faculty_rows(faculty_name: str) -> list[dict]:
     """Get all master rows where faculty_name matches an exact slash-separated token."""
     where = "UPPER(%s) = ANY(string_to_array(REPLACE(UPPER(COALESCE(faculty_name, '')), ' ', ''), '/'))"
-    params: list = [faculty_name.strip()]
+    params: list = [faculty_name.replace(" ", "")]
     if CURRENT_SEMESTER_LABEL:
         where += " AND semester_label = %s"
         params.append(CURRENT_SEMESTER_LABEL)
@@ -1161,13 +1177,12 @@ def update_student_cohort(
     cur_year = _field(identity, "current_year")
     cur_sem = _field(identity, "current_sem")
     cur_sec = _field(identity, "current_sec")
-    cur_lab = _field(identity, "current_lab_group")
 
     new_year = int(year) if year is not None else cur_year
     new_sem = int(sem) if sem is not None else cur_sem
     new_sec = str(sec).strip().upper() if sec else cur_sec
     if lab_group is _UNSET:
-        new_lab = cur_lab
+        new_lab = _resolve_lab_group(identity)
     elif lab_group is None or not str(lab_group).strip():
         new_lab = None
     else:
@@ -1181,15 +1196,16 @@ def update_student_cohort(
 
     # Validate against timetable_master
     # Note: we don't strictly require lab_group to match because they might not have a lab group selected yet
+    section_filter = "sec = %s" if new_sec != "ALL" else "(sec = %s OR sec = '')"
     if CURRENT_SEMESTER_LABEL:
         check = db_conn.query(
-            "SELECT 1 FROM timetable_master WHERE year = %s AND sem = %s AND sec = %s "
+            f"SELECT 1 FROM timetable_master WHERE year = %s AND sem = %s AND {section_filter} "
             "AND semester_label = %s LIMIT 1",
             (new_year, new_sem, new_sec, CURRENT_SEMESTER_LABEL),
         )
     else:
         check = db_conn.query(
-            "SELECT 1 FROM timetable_master WHERE year = %s AND sem = %s AND sec = %s LIMIT 1",
+            f"SELECT 1 FROM timetable_master WHERE year = %s AND sem = %s AND {section_filter} LIMIT 1",
             (new_year, new_sem, new_sec),
         )
     if not check:
@@ -1199,8 +1215,10 @@ def update_student_cohort(
         )
 
     db_conn.execute(
-        "UPDATE user_identity_map SET current_year = %s, current_sem = %s, current_sec = %s, current_lab_group = %s WHERE erp_id = %s",
-        (new_year, new_sem, new_sec, new_lab, erp_id),
+        """UPDATE user_identity_map SET current_year = %s, current_sem = %s, current_sec = %s,
+           current_lab_group = CASE WHEN %s THEN current_lab_group ELSE %s END
+           WHERE erp_id = %s""",
+        (new_year, new_sem, new_sec, lab_group is _UNSET, new_lab, erp_id),
     )
 
     if isinstance(identity, dict):

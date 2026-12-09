@@ -1,6 +1,5 @@
 """
-File-based JSON store for flexible key-value tracking of non-sensitive user facts
-(e.g., DOB, age, interests) as requested by the user.
+Per-user tracking flags in Postgres, with a file store for local development.
 """
 
 import contextlib
@@ -87,6 +86,25 @@ def get_tracking_flags(erp_id: str) -> dict:
     """Returns the tracked facts for the given user."""
     if not erp_id:
         return {}
+    if os.environ.get("AUTH_DB_URL", "").strip():
+        from db.connection import get_conn, query
+        from psycopg2.extras import Json
+
+        rows = query("SELECT flags FROM user_tracking_flags WHERE erp_id = %s", (str(erp_id),))
+        if rows:
+            return rows[0]["flags"]
+        legacy = _read_store().get(str(erp_id), {})
+        if not legacy:
+            return {}
+        # Import a surviving local record once, keeping any concurrently saved flags.
+        with get_conn() as conn, conn.cursor() as cur:
+            cur.execute(
+                """INSERT INTO user_tracking_flags (erp_id, flags) VALUES (%s, %s)
+                   ON CONFLICT (erp_id) DO NOTHING""",
+                (str(erp_id), Json(legacy)),
+            )
+            cur.execute("SELECT flags FROM user_tracking_flags WHERE erp_id = %s", (str(erp_id),))
+            return cur.fetchone()["flags"]
     store = _read_store()
     return store.get(str(erp_id), {})
 
@@ -97,7 +115,25 @@ def update_tracking_flags(erp_id: str, new_flags: dict) -> dict:
     """
     if not erp_id:
         return {}
-        
+    if os.environ.get("AUTH_DB_URL", "").strip():
+        from db.connection import get_conn
+        from psycopg2.extras import Json
+
+        removed = [key for key, value in new_flags.items() if value is None]
+        saved = {key: value for key, value in new_flags.items() if value is not None}
+        initial = {**_read_store().get(str(erp_id), {}), **saved}
+        for key in removed:
+            initial.pop(key, None)
+        with get_conn() as conn, conn.cursor() as cur:
+            cur.execute(
+                """INSERT INTO user_tracking_flags (erp_id, flags) VALUES (%s, %s)
+                   ON CONFLICT (erp_id) DO UPDATE
+                   SET flags = (user_tracking_flags.flags - %s::text[]) || %s::jsonb
+                   RETURNING flags""",
+                (str(erp_id), Json(initial), removed, Json(saved)),
+            )
+            return cur.fetchone()["flags"]
+
     with _exclusive_store_lock():
         try:
             store = _read_store(strict=True)

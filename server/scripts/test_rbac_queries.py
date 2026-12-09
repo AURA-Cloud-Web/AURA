@@ -1,30 +1,26 @@
 import os
 import sys
 from pathlib import Path
-from unittest.mock import MagicMock, patch
-
-# ── DYNAMIC SYSTEM MODULE MOCKING ──────────────────────────────────────────
-# Inject mock modules into sys.modules to prevent ModuleNotFoundErrors 
-# for third-party libraries and their sub-packages that might not be installed.
-sys.modules['groq'] = MagicMock()
-sys.modules['pinecone'] = MagicMock()
-sys.modules['redis'] = MagicMock()
-sys.modules['psycopg2'] = MagicMock()
-sys.modules['psycopg2.pool'] = MagicMock()
-sys.modules['psycopg2.extras'] = MagicMock()
+from unittest.mock import patch
 
 # Ensure repo server/ and server/rag/ are in python path
-repo_dir = Path(r"C:\Users\Kaveesha\OneDrive\Desktop\DAU-pwa")
+repo_dir = Path(__file__).resolve().parents[2]
 server_dir = repo_dir / "server"
 rag_dir = server_dir / "rag"
-sys.path.insert(0, str(server_dir))
 sys.path.insert(0, str(rag_dir))
+sys.path.insert(0, str(server_dir))
 
 # Mock basic environment configuration
 os.environ.setdefault("INTERNAL_JWT_SECRET", "test-secret")
 os.environ.setdefault("INTERNAL_RESOLVE_SECRET", "test-resolve-secret")
+os.environ["AURA_UNIFIED_PLANNER"] = "false"
+os.environ["AURA_CAMPUS_PULSE_ENABLED"] = "false"
+os.environ["EMBEDDING_PROVIDER"] = "pinecone"
+os.environ["RERANKER_MODE"] = "off"
 
-from pipeline.aura_chat import AuraChat, GENERIC_DENIAL
+from pipeline.aura_chat import GENERIC_DENIAL
+from pipeline.aura_chat_graph import AuraChatGraph
+from pipeline.guardrails.query_guardrail import Verdict
 from access_control import AccessDecision
 
 # ANSI colors for beautiful terminal reporting
@@ -176,8 +172,9 @@ def run_rbac_test_suite():
 
         # Mock the external dependency interfaces
         with patch('personal_query_classifier.PersonalQueryClassifier.classify') as mock_classify, \
-             patch('pipeline.guardrails.query_guardrail.QueryGuardrail.is_safe', return_value=True), \
+             patch('pipeline.guardrails.query_guardrail.QueryGuardrail.classify', return_value=Verdict.SAFE), \
              patch('pipeline.guardrails.query_guardrail.QueryGuardrail.is_safe_strict', return_value=True), \
+             patch('pipeline.guardrails.wellness_guardrail.WellnessGuardrail.check', return_value=False), \
              patch('pipeline.retrieval.retrieval_pipeline.RetrievalPipeline.get_context') as mock_get_context, \
              patch('pipeline.generation.answer_generator.AnswerGenerator.generate', return_value="Mocked LLM Response"), \
              patch('db.connection.query') as mock_db_query, \
@@ -238,8 +235,7 @@ def run_rbac_test_suite():
 
             identity = MockIdentity(case['erp_id'], case['role'], case['dept'])
 
-            # Instantiate and invoke AuraChat
-            bot = AuraChat()
+            bot = AuraChatGraph()
             response = bot.chat(case['query'], identity=identity)
 
             # Verify actual result against expectations

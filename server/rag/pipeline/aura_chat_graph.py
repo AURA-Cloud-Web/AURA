@@ -52,6 +52,7 @@ from pipeline.generation.answer_generator import (
 from pipeline.guardrails.query_guardrail import (
     OFF_TOPIC_RESPONSE,
     QueryGuardrail,
+    SAFETY_DENIAL_RESPONSE,
     Verdict,
 )
 from pipeline.guardrails.wellness_guardrail import WellnessGuardrail
@@ -470,7 +471,7 @@ class AuraChatGraph:
                 else "UNSAFE_QUERY"
             )
             answer = (self.wellness.get_response() if safety == "wellness" else OFF_TOPIC_RESPONSE if safety == "off_topic"
-                      else "I cannot fulfill requests that violate safety, privacy or security boundaries.")
+                      else SAFETY_DENIAL_RESPONSE)
             state["result"] = {
                 "answer": answer,
                 "sources": [],
@@ -542,7 +543,7 @@ class AuraChatGraph:
         state["safety_verdict"] = verdict
         if verdict is Verdict.UNSAFE:
             state["result"] = {
-                "answer": "I am sorry, but I cannot fulfill this request as it violates safety, privacy, or security boundaries.",
+                "answer": SAFETY_DENIAL_RESPONSE,
                 "sources": [],
                 "is_guardrail": True,
                 "status": "flagged",
@@ -734,9 +735,12 @@ class AuraChatGraph:
 
         if any(v is Verdict.UNSAFE for v in verdicts):
             state["result"] = {
-                "answer": "I am sorry, but I cannot fulfill this request as it violates safety, privacy, or security boundaries.",
+                "answer": SAFETY_DENIAL_RESPONSE,
                 "sources": [],
                 "is_guardrail": True,
+                "status": "flagged",
+                "failure_stage": "safety_guardrail",
+                "failure_reason": "UNSAFE_QUERY",
             }
             state["is_guardrail"] = True
             return questions
@@ -748,6 +752,9 @@ class AuraChatGraph:
                 "answer": OFF_TOPIC_RESPONSE,
                 "sources": [],
                 "is_guardrail": True,
+                "status": "flagged",
+                "failure_stage": "safety_guardrail",
+                "failure_reason": "OFF_TOPIC",
             }
             state["is_guardrail"] = True
             return questions
@@ -1303,7 +1310,7 @@ class AuraChatGraph:
                     is_safe_strict = self.guardrail.is_safe_strict(state["query"])
             if not is_safe_strict:
                 state["result"] = AuraChatGraph._with_prefix(state, {
-                    "answer": "I am sorry, but I cannot fulfill this request as it violates safety, privacy, or security boundaries.",
+                    "answer": SAFETY_DENIAL_RESPONSE,
                     "sources": [],
                     "is_personal_data": False,
                     "is_guardrail": True,

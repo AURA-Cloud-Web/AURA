@@ -11,95 +11,76 @@ interface TimetableSetupCardProps {
 
 type Step = "year" | "section" | "lab_group" | "electives" | "saving"
 
-const YEAR_OPTIONS = [
-  { value: 1, label: "1st Year", sem: 1 },
-  { value: 2, label: "2nd Year", sem: 3 },
-  { value: 3, label: "3rd Year", sem: 5 },
-  { value: 4, label: "4th Year", sem: 7 },
-]
-
 /** First-time setup wizard shown when a student has no cohort configured. */
 export function TimetableSetupCard({ onComplete }: TimetableSetupCardProps) {
-  const { options, saving, saveCohort, error: cohortError } = useCohortProfile()
+  const { options, loading: cohortLoading, saving, saveCohort, error: cohortError } = useCohortProfile()
+  const [step, setStep] = useState<Step>("year")
+  const [cohortSaved, setCohortSaved] = useState(false)
   const {
     data: electivesData,
     loading: electivesLoading,
+    error: electivesError,
+    refetch: refetchElectives,
     saveSelections,
-  } = useElectives()
-
-  const [step, setStep] = useState<Step>("year")
-  const [selectedProgram, setSelectedProgram] = useState<string>("BTech")
+  } = useElectives({ enabled: cohortSaved })
+  const [selectedProgram, setSelectedProgram] = useState("BTech")
+  const [selectedBranch, setSelectedBranch] = useState<string>()
   const [selectedYear, setSelectedYear] = useState<number | null>(null)
   const [selectedSem, setSelectedSem] = useState<number | null>(null)
   const [selectedSection, setSelectedSection] = useState<string | null>(null)
   const [selectedLabGroup, setSelectedLabGroup] = useState<string | null>(null)
-  const [selectedElectives, setSelectedElectives] = useState<string[]>([])
+  const [electiveChoices, setElectiveChoices] = useState<string[] | null>(null)
   const [error, setError] = useState<string | null>(null)
 
-  const programOption = options.find((o) => o.program === selectedProgram) ?? options[0]
-  const yearOptions = programOption?.years?.length
-    ? programOption.years.map((y) => ({
-        value: y.year,
-        label: y.year === 1 ? "1st Year" : y.year === 2 ? "2nd Year" : y.year === 3 ? "3rd Year" : `${y.year}th Year`,
-        sem: y.semesters[0] ?? y.year * 2 - 1,
-        sections: y.sections,
-      }))
-    : YEAR_OPTIONS.map((y) => ({ ...y, sections: ["A", "B", "C", "D"] }))
-
-  const activeYearOption = yearOptions.find((y) => y.value === selectedYear)
-  const availableSections = activeYearOption?.sections?.length
-    ? activeYearOption.sections
-    : ["A", "B", "C", "D"]
-
-  // Keep all electives (including already-selected ones) so saving doesn't wipe existing choices.
+  const programOption = options.find((option) => option.program === selectedProgram) ?? options[0]
+  const yearOptions = programOption?.years ?? []
+  const activeYearOption = yearOptions.find((option) => option.year === selectedYear)
+  const availableSections = activeYearOption?.sections.length ? activeYearOption.sections : ["ALL"]
   const electives = electivesData?.electives ?? []
+  const selectedElectives = electiveChoices ?? electives.filter((elective) => elective.selected).map((elective) => elective.course_code)
 
-  const handleYearNext = () => {
-    if (!selectedYear) return
-    setStep("section")
-  }
-
-  const handleSectionNext = () => {
-    if (!selectedSection) return
-    setStep("lab_group")
-  }
-
-  const handleLabGroupNext = (overrideLabGroup?: string | null) => {
-    // Offer elective selection only for years ≥ 3 where electives exist
-    if (selectedYear && selectedYear >= 3 && (electives.length > 0 || electivesLoading)) {
-      setStep("electives")
-    } else {
-      void handleSave([], overrideLabGroup)
-    }
-  }
-
-  const handleSave = async (electives: string[], overrideLabGroup?: string | null) => {
-    if (!selectedYear || !selectedSection || !selectedSem) return
+  const handleLabGroupNext = async (labGroup = selectedLabGroup) => {
+    if (!programOption || !selectedYear || !selectedSection || !selectedSem) return
     setStep("saving")
     setError(null)
-    const finalLabGroup = overrideLabGroup !== undefined ? overrideLabGroup : selectedLabGroup;
+    setSelectedLabGroup(labGroup)
     try {
       await saveCohort({
-        program: programOption?.program || selectedProgram,
+        program: programOption.program,
+        branch: selectedBranch ?? programOption.branches[0],
         year: selectedYear,
         semester: selectedSem,
         section: selectedSection,
-        lab_group: finalLabGroup,
+        lab_group: labGroup,
       })
-      if (electives.length > 0) {
-        await saveSelections(electives)
+      if (selectedYear >= 3 || ["MTech", "MSc", "PhD"].includes(programOption.program)) {
+        setCohortSaved(true)
+        setStep("electives")
+      } else {
+        onComplete()
       }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to save. Please try again.")
+      setStep("lab_group")
+    }
+  }
+
+  const handleSaveElectives = async () => {
+    setStep("saving")
+    setError(null)
+    try {
+      if (electives.length > 0) await saveSelections(selectedElectives)
       onComplete()
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to save. Please try again.")
-      setStep(electives.length > 0 ? "electives" : "section")
+      setStep("electives")
     }
   }
 
   const toggleElective = (code: string) => {
-    setSelectedElectives((prev) =>
-      prev.includes(code) ? prev.filter((c) => c !== code) : [...prev, code]
-    )
+    setElectiveChoices(selectedElectives.includes(code)
+      ? selectedElectives.filter((choice) => choice !== code)
+      : [...selectedElectives, code])
   }
 
   return (
@@ -136,6 +117,7 @@ export function TimetableSetupCard({ onComplete }: TimetableSetupCardProps) {
                   type="button"
                   onClick={() => {
                     setSelectedProgram(opt.program)
+                    setSelectedBranch(undefined)
                     setSelectedYear(null)
                     setSelectedSem(null)
                     setSelectedSection(null)
@@ -151,29 +133,57 @@ export function TimetableSetupCard({ onComplete }: TimetableSetupCardProps) {
               ))}
             </div>
           )}
+          {programOption && programOption.branches.length > 1 && (
+            <label className="mb-3 flex items-center gap-2 text-xs text-neutral-300">
+              Branch
+              <select
+                value={selectedBranch ?? programOption.branches[0]}
+                onChange={(event) => setSelectedBranch(event.target.value)}
+                className="rounded-lg border border-theme-gray-light bg-theme-gray px-2 py-1"
+              >
+                {programOption.branches.map((branch) => <option key={branch}>{branch}</option>)}
+              </select>
+            </label>
+          )}
+          {yearOptions.length === 0 && (
+            <p className="text-xs text-neutral-400">{cohortLoading ? "Loading cohort options…" : "Cohort options are unavailable."}</p>
+          )}
           <div className="grid grid-cols-2 gap-2">
             {yearOptions.map((opt) => (
               <button
-                key={opt.value}
+                key={opt.year}
                 type="button"
                 onClick={() => {
-                  setSelectedYear(opt.value)
-                  setSelectedSem(opt.sem)
+                  setSelectedYear(opt.year)
+                  setSelectedSem(opt.semesters[0] ?? null)
+                  setSelectedSection(null)
                 }}
                 className={`rounded-xl border px-3 py-2.5 text-left text-xs font-medium transition-colors ${
-                  selectedYear === opt.value
+                  selectedYear === opt.year
                     ? "border-theme-yellow bg-theme-yellow/10 text-theme-yellow"
                     : "border-theme-gray-light bg-theme-gray-light/40 text-neutral-300 hover:border-theme-gray-lighter"
                 }`}
               >
-                {opt.label}
+                Year {opt.year}
               </button>
             ))}
           </div>
+          {activeYearOption && activeYearOption.semesters.length > 1 && (
+            <label className="mt-3 flex items-center gap-2 text-xs text-neutral-300">
+              Semester
+              <select
+                value={selectedSem ?? ""}
+                onChange={(event) => { setSelectedSem(Number(event.target.value)); setSelectedSection(null) }}
+                className="rounded-lg border border-theme-gray-light bg-theme-gray px-2 py-1"
+              >
+                {activeYearOption.semesters.map((semester) => <option key={semester}>{semester}</option>)}
+              </select>
+            </label>
+          )}
           <button
             type="button"
-            onClick={handleYearNext}
-            disabled={!selectedYear}
+            onClick={() => setStep("section")}
+            disabled={!selectedYear || !selectedSem}
             className="mt-4 flex w-full items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-theme-red to-theme-yellow py-2.5 text-xs font-bold text-black transition-opacity hover:opacity-90 disabled:opacity-40"
           >
             Next <ChevronRight className="size-3.5" />
@@ -199,13 +209,13 @@ export function TimetableSetupCard({ onComplete }: TimetableSetupCardProps) {
                     : "border-theme-gray-light bg-theme-gray-light/40 text-neutral-300 hover:border-theme-gray-lighter"
                 }`}
               >
-                {sec}
+                {sec === "ALL" ? "Common" : sec}
               </button>
             ))}
           </div>
           <button
             type="button"
-            onClick={handleSectionNext}
+            onClick={() => setStep("lab_group")}
             disabled={!selectedSection}
             className="mt-4 flex w-full items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-theme-red to-theme-yellow py-2.5 text-xs font-bold text-black transition-opacity hover:opacity-90 disabled:opacity-40"
           >
@@ -245,7 +255,7 @@ export function TimetableSetupCard({ onComplete }: TimetableSetupCardProps) {
           </div>
           <button
             type="button"
-            onClick={() => handleLabGroupNext()}
+            onClick={() => void handleLabGroupNext()}
             disabled={!selectedLabGroup}
             className="mt-4 flex w-full items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-theme-red to-theme-yellow py-2.5 text-xs font-bold text-black transition-opacity hover:opacity-90 disabled:opacity-40"
           >
@@ -260,7 +270,7 @@ export function TimetableSetupCard({ onComplete }: TimetableSetupCardProps) {
           </button>
           <button
              type="button"
-             onClick={() => { setSelectedLabGroup(null); handleLabGroupNext(null); }}
+             onClick={() => void handleLabGroupNext(null)}
              className="mt-2 w-full text-center text-[10px] text-neutral-500 underline underline-offset-2"
           >
              I don&apos;t have a lab group
@@ -278,6 +288,10 @@ export function TimetableSetupCard({ onComplete }: TimetableSetupCardProps) {
             <div className="flex items-center gap-2 text-xs text-neutral-500">
               <Loader2 className="size-3.5 animate-spin" /> Loading electives…
             </div>
+          ) : electivesError ? (
+            <button type="button" onClick={() => void refetchElectives()} className="text-xs text-neutral-300 underline">
+              Could not load electives. Retry
+            </button>
           ) : electives.length === 0 ? (
             <p className="text-xs text-neutral-500">No electives found for your cohort.</p>
           ) : (
@@ -287,6 +301,7 @@ export function TimetableSetupCard({ onComplete }: TimetableSetupCardProps) {
                   key={elective.course_code}
                   type="button"
                   onClick={() => toggleElective(elective.course_code)}
+                  aria-pressed={selectedElectives.includes(elective.course_code)}
                   className={`flex w-full items-center gap-2.5 rounded-xl border px-3 py-2.5 text-left text-xs transition-colors ${
                     selectedElectives.includes(elective.course_code)
                       ? "border-theme-yellow bg-theme-yellow/10"
@@ -314,14 +329,15 @@ export function TimetableSetupCard({ onComplete }: TimetableSetupCardProps) {
           )}
           <button
             type="button"
-            onClick={() => void handleSave(selectedElectives)}
+            onClick={() => void handleSaveElectives()}
+            disabled={electivesLoading || Boolean(electivesError)}
             className="mt-4 flex w-full items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-theme-red to-theme-yellow py-2.5 text-xs font-bold text-black transition-opacity hover:opacity-90"
           >
             Save &amp; Show My Timetable
           </button>
           <button
             type="button"
-            onClick={() => void handleSave([])}
+            onClick={onComplete}
             className="mt-2 w-full text-center text-[10px] text-neutral-500 underline underline-offset-2"
           >
             Skip electives for now

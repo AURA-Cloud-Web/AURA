@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 
 export type CalendarSyncStatus = "loading" | "unavailable" | "not_connected" | "connected" | "syncing"
 
@@ -10,6 +10,15 @@ interface SyncResult {
   removed?: number
   errors?: string[]
 }
+
+interface SyncPollResult extends SyncResult {
+  state: "idle" | "syncing" | "completed" | "failed"
+  hasWarnings?: boolean
+}
+
+const SYNC_ROUTE = "/api/calendar/timetable/sync"
+const POLL_INTERVAL_MS = 2000
+const POLL_TIMEOUT_MS = 120_000
 
 export interface ConnectOptions {
   /** Frontend path to land on after OAuth. Must be allowlisted by the backend. */
@@ -73,20 +82,23 @@ function resolveReturnTo(preferred?: string): string {
  * iOS, so there's no service-worker/push plumbing needed here (contrast
  * with use-push-notifications.ts, AURA's own separate reminder channel).
  */
-export function useGoogleCalendarSync() {
+export function useGoogleCalendarSync({ enabled = true } = {}) {
   const [status, setStatus] = useState<CalendarSyncStatus>("loading")
   const [lastSync, setLastSync] = useState<SyncResult | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [justConnected, setJustConnected] = useState(false)
+  const operationRef = useRef<AbortController | null>(null)
 
   const checkStatus = useCallback(async () => {
+    if (!enabled || operationRef.current) return
     try {
       const res = await fetch("/api/calendar/status", { cache: "no-store" })
       if (!res.ok) {
-        setStatus("not_connected")
+        if (!operationRef.current) setStatus("not_connected")
         return
       }
       const data = await res.json()
+      if (operationRef.current) return
       if (data.available === false) {
         setStatus("unavailable")
         return
@@ -97,11 +109,12 @@ export function useGoogleCalendarSync() {
       const canUse = "can_sync_timetable" in data ? data.can_sync_timetable : data.linked
       setStatus(canUse ? "connected" : "not_connected")
     } catch {
-      setStatus("not_connected")
+      if (!operationRef.current) setStatus("not_connected")
     }
-  }, [])
+  }, [enabled])
 
   useEffect(() => {
+    if (!enabled) return
     // OAuth callback redirects to {return_to}?calendar=connected.
     // sessionStorage keeps the pending auto-sync if a later hook instance
     // mounts after the URL flag was already consumed (e.g. chat CTA card).
@@ -112,11 +125,16 @@ export function useGoogleCalendarSync() {
       setJustConnected(true)
     }
     void checkStatus()
-  }, [checkStatus])
+    return () => {
+      operationRef.current?.abort()
+      operationRef.current = null
+    }
+  }, [enabled, checkStatus])
 
   // Re-check when the tab becomes visible again so Connect CTAs in chat
   // don't stay stuck on "not connected" after the user linked elsewhere.
   useEffect(() => {
+    if (!enabled) return
     const refresh = () => {
       if (document.visibilityState === "visible") void checkStatus()
     }
@@ -126,7 +144,7 @@ export function useGoogleCalendarSync() {
       document.removeEventListener("visibilitychange", refresh)
       window.removeEventListener("focus", refresh)
     }
-  }, [checkStatus])
+  }, [enabled, checkStatus])
 
   const connect = useCallback(async (opts?: ConnectOptions) => {
     setError(null)
@@ -150,26 +168,59 @@ export function useGoogleCalendarSync() {
   }, [])
 
   const sync = useCallback(async () => {
+    if (!enabled || operationRef.current) return
+    const controller = new AbortController()
+    operationRef.current = controller
     setStatus("syncing")
     setError(null)
+    setLastSync(null)
     try {
-      const res = await fetch("/api/calendar/timetable/sync", { method: "POST" })
+      const res = await fetch(SYNC_ROUTE, { method: "POST", signal: controller.signal })
       const data = await res.json()
       if (!res.ok) {
-        // Bug 2 fix: FastAPI HTTPException serialises to {detail: "..."},
-        // not {error: "..."}. Read detail first, fall back to error for
-        // non-FastAPI error shapes.
-        setError(data.detail || data.error || "Failed to sync your timetable.")
-        setStatus("connected")
+        if (!controller.signal.aborted) setError(data.detail || data.error || "Failed to sync your timetable.")
         return
       }
-      setLastSync(data)
-      setStatus("connected")
+      if (res.status !== 202 && !data.job_id) {
+        if (!controller.signal.aborted) setLastSync(data)
+        return
+      }
+
+      if (typeof data.job_id !== "string" || !data.job_id) {
+        setError("The calendar service did not return a sync job.")
+        return
+      }
+      const params = new URLSearchParams({ job_id: data.job_id })
+      const deadline = Date.now() + POLL_TIMEOUT_MS
+      while (!controller.signal.aborted && Date.now() < deadline) {
+        const poll = await fetch(`${SYNC_ROUTE}?${params}`, { cache: "no-store", signal: controller.signal })
+        if (!poll.ok) {
+          setError("Could not check the progress of your calendar sync.")
+          return
+        }
+        const job = await poll.json() as SyncPollResult
+        if (controller.signal.aborted) return
+        if (job.state === "completed") {
+          const { created, updated, removed, hasWarnings } = job
+          setLastSync({ created, updated, removed, errors: hasWarnings ? ["Some events could not be synced."] : [] })
+          return
+        }
+        if (job.state === "failed") {
+          setError("Could not sync your timetable. Please try again.")
+          return
+        }
+        await new Promise((resolve) => setTimeout(resolve, POLL_INTERVAL_MS))
+      }
+      if (!controller.signal.aborted) setError("Your timetable sync is still running. Check Google Calendar again shortly.")
     } catch {
-      setError("Network error while syncing your timetable.")
-      setStatus("connected")
+      if (!controller.signal.aborted) setError("Network error while syncing your timetable.")
+    } finally {
+      if (operationRef.current === controller) {
+        operationRef.current = null
+        if (!controller.signal.aborted) setStatus("connected")
+      }
     }
-  }, [])
+  }, [enabled])
 
   // Right after the OAuth connect flow finishes, automatically run the
   // first sync so the student doesn't have to click twice — connect, then
@@ -188,10 +239,14 @@ export function useGoogleCalendarSync() {
   }, [justConnected, status, sync])
 
   const disconnect = useCallback(async () => {
+    if (!enabled || operationRef.current) return
+    const controller = new AbortController()
+    operationRef.current = controller
     setStatus("syncing")
     setError(null)
     try {
-      const res = await fetch("/api/calendar/disconnect", { method: "DELETE" })
+      const res = await fetch("/api/calendar/disconnect", { method: "DELETE", signal: controller.signal })
+      if (controller.signal.aborted) return
       if (!res.ok) {
         const data = (await res.json().catch(() => null)) as { error?: string; detail?: string } | null
         setError(data?.error || data?.detail || "Could not disconnect Google Calendar.")
@@ -201,10 +256,14 @@ export function useGoogleCalendarSync() {
       setLastSync(null)
       setStatus("not_connected")
     } catch {
-      setError("Network error while disconnecting.")
-      setStatus("connected")
+      if (!controller.signal.aborted) {
+        setError("Network error while disconnecting.")
+        setStatus("connected")
+      }
+    } finally {
+      if (operationRef.current === controller) operationRef.current = null
     }
-  }, [])
+  }, [enabled])
 
   return { status, lastSync, error, justConnected, connect, sync, disconnect }
 }

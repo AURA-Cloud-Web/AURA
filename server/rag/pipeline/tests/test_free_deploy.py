@@ -78,11 +78,12 @@ def test_groq_speech_does_not_load_whisper(monkeypatch, tmp_path):
         transcriptions=SimpleNamespace(create=create),
     )))
     monkeypatch.setattr(openai, "OpenAI", client)
-    monkeypatch.setattr(speech, "SPEECH_PROVIDER", "groq")
+    monkeypatch.setenv("SPEECH_PROVIDER", "groq")
+    monkeypatch.setenv("GROQ_SPEECH_MODEL", "whisper-large-v3")
     monkeypatch.setattr(speech, "_get_model", Mock(side_effect=AssertionError))
     monkeypatch.setattr(speech, "clean_transcription", lambda text: text)
     assert speech.transcribe_audio(str(audio), "DAU") == "the library hours"
-    assert create.call_args.kwargs["model"] == speech.GROQ_SPEECH_MODEL
+    assert create.call_args.kwargs["model"] == "whisper-large-v3"
     assert create.call_args.kwargs["prompt"] == "DAU"
     assert create.call_args.kwargs["language"] == "en"
     assert create.call_args.kwargs["file"].closed

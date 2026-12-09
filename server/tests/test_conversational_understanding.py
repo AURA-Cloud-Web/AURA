@@ -13,7 +13,8 @@ from pipeline.guardrails.query_guardrail import QueryGuardrail, Verdict, IMPLICI
 from pipeline.guardrails.wellness_guardrail import WellnessGuardrail
 from pipeline.retrieval.query_planner import QueryPlanner, rewrite_personalized_academic_query
 from pipeline.retrieval.query_rewriter import QueryRewriter
-from pipeline.aura_chat import AuraChat, SimpleIdentity, is_greeting_or_meta
+from pipeline.aura_chat import is_greeting_or_meta
+from pipeline.aura_chat_graph import SimpleIdentity
 
 
 class TestConversationalUnderstanding(unittest.TestCase):
