@@ -40,6 +40,7 @@ Setup checklist (IT team):
 import os
 import json
 import sqlite3
+from contextlib import closing, contextmanager
 from pathlib import Path
 from cryptography.fernet import Fernet
 
@@ -64,16 +65,44 @@ def _fernet() -> Fernet:
     return Fernet(key)
 
 
-def _connect():
-    db_path = Path(os.environ.get("GOOGLE_CALENDAR_VAULT_DB",
-                                   "/var/lib/aura/gcal_tokens.db"))
-    # mode=0o700 restricts a vault dir AURA creates itself; it does not loosen
-    # (or tighten) an already-existing shared parent such as /tmp.
-    db_path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
-    conn = sqlite3.connect(db_path, timeout=15, check_same_thread=False)
-    conn.row_factory = sqlite3.Row
-    conn.execute("PRAGMA journal_mode=WAL")
+def uses_postgres() -> bool:
+    return bool(os.environ.get("AUTH_DB_URL", "").strip())
 
+
+class _PostgresConnection:
+    """Expose the same execute-and-fetch interface as sqlite3.Connection."""
+
+    def __init__(self, cursor):
+        self._cursor = cursor
+
+    def execute(self, statement, params=()):
+        self._cursor.execute(statement.replace("?", "%s"), params)
+        return self._cursor
+
+
+@contextmanager
+def _connect(*, immediate=False):
+    if uses_postgres():
+        from db.connection import get_conn
+
+        with get_conn() as conn, conn.cursor() as cur:
+            yield _PostgresConnection(cur)
+        return
+
+    path = Path(os.environ.get("GOOGLE_CALENDAR_VAULT_DB", "/var/lib/aura/gcal_tokens.db"))
+    path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    with closing(sqlite3.connect(path, timeout=15)) as conn, conn:
+        conn.row_factory = sqlite3.Row
+        conn.execute("PRAGMA journal_mode=WAL")
+        conn.execute("BEGIN IMMEDIATE")
+        _init_sqlite(conn, path)
+        conn.commit()
+        if immediate:
+            conn.execute("BEGIN IMMEDIATE")
+        yield conn
+
+
+def _init_sqlite(conn: sqlite3.Connection, db_path: Path) -> None:
     # ── Core token storage ────────────────────────────────────────────────────
     conn.execute("""
         CREATE TABLE IF NOT EXISTS gcal_tokens (
@@ -108,12 +137,14 @@ def _connect():
             erp_id          TEXT NOT NULL,
             slot_key        TEXT NOT NULL,
             google_event_id TEXT NOT NULL,
+            calendar_id     TEXT DEFAULT 'primary',
             slot_hash       TEXT,
             updated_at      TEXT NOT NULL,
             PRIMARY KEY (erp_id, slot_key)
         )
     """)
     _add_column_if_missing(conn, "gcal_synced_events", "slot_hash", "TEXT")
+    _add_column_if_missing(conn, "gcal_synced_events", "calendar_id", "TEXT DEFAULT 'primary'")
 
     # ── Retry queue ───────────────────────────────────────────────────────────
     # Failed individual slot syncs are queued here for automatic retry.
@@ -126,9 +157,16 @@ def _connect():
             payload     TEXT NOT NULL,
             attempt     INTEGER DEFAULT 0,
             next_retry  TEXT NOT NULL,
-            last_error  TEXT
+            last_error  TEXT,
+            UNIQUE (erp_id, slot_key)
         )
     """)
+    if not _sqlite_has_index(conn, "idx_gcal_retry_unique"):
+        conn.execute("""DELETE FROM gcal_retry_queue WHERE id NOT IN (
+            SELECT max(id) FROM gcal_retry_queue GROUP BY erp_id, slot_key
+        )""")
+        conn.execute("CREATE UNIQUE INDEX idx_gcal_retry_unique ON gcal_retry_queue (erp_id, slot_key)")
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_gcal_retry_due ON gcal_retry_queue (next_retry)")
 
     # ── Dead Letter Queue ─────────────────────────────────────────────────────
     # Slots that failed all retry attempts land here for manual investigation.
@@ -155,28 +193,58 @@ def _connect():
             created_at  TEXT NOT NULL
         )
     """)
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS gcal_sync_jobs (
+            job_id TEXT PRIMARY KEY, erp_id TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'PENDING',
+            scope TEXT NOT NULL DEFAULT 'full', subject_code TEXT, triggered_at TEXT NOT NULL,
+            started_at TEXT, completed_at TEXT, created INTEGER DEFAULT 0, updated INTEGER DEFAULT 0,
+            skipped INTEGER DEFAULT 0, removed INTEGER DEFAULT 0, errors TEXT DEFAULT '[]'
+        )
+    """)
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_gcal_sync_jobs_erp ON gcal_sync_jobs (erp_id, triggered_at DESC)")
+    if not _sqlite_has_index(conn, "idx_gcal_sync_jobs_active"):
+        conn.execute("""
+            UPDATE gcal_sync_jobs SET status = 'CANCELLED', completed_at = CURRENT_TIMESTAMP
+            WHERE job_id IN (
+                SELECT job_id FROM (
+                    SELECT job_id, row_number() OVER (PARTITION BY erp_id ORDER BY triggered_at DESC, job_id DESC) AS position
+                    FROM gcal_sync_jobs WHERE status IN ('PENDING', 'RUNNING')
+                ) WHERE position > 1
+            )
+        """)
+        conn.execute("""
+            CREATE UNIQUE INDEX idx_gcal_sync_jobs_active ON gcal_sync_jobs (erp_id)
+            WHERE status IN ('PENDING', 'RUNNING')
+        """)
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS gcal_audit_log (
+            id INTEGER PRIMARY KEY AUTOINCREMENT, erp_id TEXT NOT NULL, action TEXT NOT NULL,
+            status TEXT NOT NULL, detail TEXT, ts TEXT NOT NULL
+        )
+    """)
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_gcal_audit_erp ON gcal_audit_log (erp_id, ts DESC)")
 
     # Restrict DB permissions (OAuth tokens are sensitive)
     try:
         os.chmod(db_path, 0o600)
     except OSError:
         pass
-    conn.commit()
-    return conn
+
+
+def _sqlite_has_index(conn: sqlite3.Connection, name: str) -> bool:
+    return conn.execute("SELECT 1 FROM sqlite_master WHERE type = 'index' AND name = ?", (name,)).fetchone() is not None
 
 
 def _add_column_if_missing(conn: sqlite3.Connection, table: str, column: str, defn: str) -> None:
     """Idempotent column migration for SQLite (no IF NOT EXISTS on ADD COLUMN)."""
-    try:
+    metadata = conn.execute(f"PRAGMA table_info({table})").fetchall()
+    if not any(row["name"] == column for row in metadata):
         conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {defn}")
-        conn.commit()
-    except sqlite3.OperationalError:
-        pass  # Column already exists
 
 
 def store_tokens(erp_id: str, access_token: str, refresh_token: str,
-                  token_expiry: str, scope: str = SCOPE_READONLY) -> None:
-    """Called by the OAuth callback handler after the user grants consent."""
+                  token_expiry: str, scope: str = SCOPE_READONLY, *, refresh_only: bool = False) -> None:
+    """Store a new OAuth grant or refresh one that is still linked."""
 
     blob = json.dumps({
         "access_token":  access_token,
@@ -185,9 +253,17 @@ def store_tokens(erp_id: str, access_token: str, refresh_token: str,
     }).encode()
     encrypted = _fernet().encrypt(blob)
     with _connect() as conn:
+        if refresh_only:
+            updated = conn.execute(
+                "UPDATE gcal_tokens SET encrypted_blob = ? WHERE erp_id = ? AND scope = ?",
+                (encrypted, erp_id, scope),
+            )
+            if updated.rowcount != 1:
+                raise CalendarNotLinked("Google Calendar was disconnected while refreshing its token.")
+            return
         conn.execute(
             """INSERT INTO gcal_tokens (erp_id, encrypted_blob, scope, linked_at)
-               VALUES (?, ?, ?, datetime('now'))
+               VALUES (?, ?, ?, CURRENT_TIMESTAMP)
                ON CONFLICT(erp_id) DO UPDATE SET
                  encrypted_blob = excluded.encrypted_blob,
                  scope          = excluded.scope,
@@ -207,9 +283,9 @@ def get_tokens(erp_id: str) -> dict:
             f"No Google Calendar linked for {erp_id}. "
             "Ask the user to connect their calendar first."
         )
-    decrypted = _fernet().decrypt(row[0])
+    decrypted = _fernet().decrypt(bytes(row["encrypted_blob"]))
     data = json.loads(decrypted)
-    data["scope"] = row[1]
+    data["scope"] = row["scope"]
     return data
 
 
@@ -218,7 +294,7 @@ def get_scope(erp_id: str) -> str | None:
         row = conn.execute(
             "SELECT scope FROM gcal_tokens WHERE erp_id = ?", (erp_id,)
         ).fetchone()
-    return row[0] if row else None
+    return row["scope"] if row else None
 
 
 def has_write_scope(erp_id: str) -> bool:
@@ -229,6 +305,11 @@ def unlink_calendar(erp_id: str) -> None:
     with _connect() as conn:
         conn.execute("DELETE FROM gcal_tokens WHERE erp_id = ?", (erp_id,))
         conn.execute("DELETE FROM gcal_synced_events WHERE erp_id = ?", (erp_id,))
+        conn.execute("DELETE FROM gcal_retry_queue WHERE erp_id = ?", (erp_id,))
+        conn.execute("""
+            UPDATE gcal_sync_jobs SET status = 'CANCELLED', completed_at = CURRENT_TIMESTAMP
+            WHERE erp_id = ? AND status IN ('PENDING', 'RUNNING')
+        """, (erp_id,))
 
 
 def is_linked(erp_id: str) -> bool:
@@ -242,15 +323,23 @@ def is_linked(erp_id: str) -> bool:
 # --- synced-event tracking (student write flow only) -----------------------
 
 def get_synced_event_map(erp_id: str) -> dict[str, tuple[str, str | None]]:
-    """Returns {slot_key: (google_event_id, slot_hash)} for everything AURA
-    has previously written to this student's calendar.
-    slot_hash may be None for events synced before change detection was added."""
+    """Returns {slot_key: (google_event_id, slot_hash)} for backwards compatibility."""
     with _connect() as conn:
         rows = conn.execute(
             "SELECT slot_key, google_event_id, slot_hash FROM gcal_synced_events WHERE erp_id = ?",
             (erp_id,),
         ).fetchall()
-    return {row[0]: (row[1], row[2]) for row in rows}
+    return {row["slot_key"]: (row["google_event_id"], row["slot_hash"]) for row in rows}
+
+
+def get_synced_event_calendars(erp_id: str) -> dict[str, str]:
+    """Returns {slot_key: calendar_id} so exam-calendar events clean up properly."""
+    with _connect() as conn:
+        rows = conn.execute(
+            "SELECT slot_key, calendar_id FROM gcal_synced_events WHERE erp_id = ?",
+            (erp_id,),
+        ).fetchall()
+    return {row["slot_key"]: (row["calendar_id"] or "primary") for row in rows}
 
 
 def record_synced_event(
@@ -258,17 +347,20 @@ def record_synced_event(
     slot_key: str,
     google_event_id: str,
     slot_hash: str | None = None,
+    calendar_id: str = "primary",
 ) -> None:
     with _connect() as conn:
         conn.execute(
             """INSERT INTO gcal_synced_events
-                 (erp_id, slot_key, google_event_id, slot_hash, updated_at)
-               VALUES (?, ?, ?, ?, datetime('now'))
+                 (erp_id, slot_key, google_event_id, calendar_id, slot_hash, updated_at)
+               SELECT ?, ?, ?, ?, ?, CURRENT_TIMESTAMP
+               WHERE EXISTS (SELECT 1 FROM gcal_tokens WHERE erp_id = ?)
                ON CONFLICT(erp_id, slot_key) DO UPDATE SET
                  google_event_id = excluded.google_event_id,
+                 calendar_id     = excluded.calendar_id,
                  slot_hash       = excluded.slot_hash,
                  updated_at      = excluded.updated_at""",
-            (erp_id, slot_key, google_event_id, slot_hash),
+            (erp_id, slot_key, google_event_id, calendar_id or "primary", slot_hash, erp_id),
         )
 
 
@@ -298,11 +390,11 @@ def get_preferences(erp_id: str) -> dict:
     if not row:
         raise CalendarNotLinked(f"No calendar linked for {erp_id}")
     return {
-        "calendar_id":    row[0] or "primary",
-        "timezone":       row[1] or "Asia/Kolkata",
-        "sync_policy":    row[2] or "overwrite",
-        "reminders":      [int(m) for m in (row[3] or "30,10").split(",") if m.strip()],
-        "exam_calendar_id": row[4],
+        "calendar_id":    row["preferred_calendar_id"] or "primary",
+        "timezone":       row["preferred_timezone"] or "Asia/Kolkata",
+        "sync_policy":    row["sync_policy"] or "overwrite",
+        "reminders":      [int(m) for m in (row["reminder_minutes"] or "30,10").split(",") if m.strip()],
+        "exam_calendar_id": row["exam_calendar_id"],
     }
 
 

@@ -1,88 +1,47 @@
-"""
-sync_status.py — Sync job lifecycle tracking.
-
-Tracks the status of every calendar sync job so:
-  - Students can poll "is my sync done yet?" after the async job is enqueued.
-  - Operations team can see failure rates and debug stuck jobs.
-  - We avoid running duplicate sync jobs for the same student.
-
-Status state machine:
-  PENDING → RUNNING → COMPLETED
-                    ↘ FAILED
-  (any state) → CANCELLED  (if student disconnects mid-sync)
-
-Job record is keyed by UUID job_id. The latest job per erp_id is returned
-by get_latest_status() for the "my sync status" frontend polling endpoint.
-"""
+"""Durable lifecycle for timetable-to-Google-Calendar sync jobs."""
 
 from __future__ import annotations
 
 import json
-import sqlite3
 import uuid
-from datetime import datetime, timezone
-from pathlib import Path
-import os
-from typing import Literal
+from datetime import datetime, timedelta, timezone
 
-SyncState = Literal["PENDING", "RUNNING", "COMPLETED", "FAILED", "CANCELLED"]
+from .token_vault import _connect
 
-_DB_PATH = Path(os.environ.get("GOOGLE_CALENDAR_VAULT_DB", "/var/lib/aura/gcal_tokens.db"))
-
-
-def _connect() -> sqlite3.Connection:
-    _DB_PATH.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
-    conn = sqlite3.connect(_DB_PATH, timeout=15, check_same_thread=False)
-    conn.row_factory = sqlite3.Row
-    # WAL mode allows concurrent reads during writes — required when
-    # sync_status, audit_log, and token_vault all write to the same DB.
-    conn.execute("PRAGMA journal_mode=WAL")
-    conn.execute("""
-        CREATE TABLE IF NOT EXISTS gcal_sync_jobs (
-            job_id       TEXT PRIMARY KEY,
-            erp_id       TEXT NOT NULL,
-            status       TEXT NOT NULL DEFAULT 'PENDING',
-            scope        TEXT NOT NULL DEFAULT 'full',
-            subject_code TEXT,
-            triggered_at TEXT NOT NULL,
-            started_at   TEXT,
-            completed_at TEXT,
-            created      INTEGER DEFAULT 0,
-            updated      INTEGER DEFAULT 0,
-            skipped      INTEGER DEFAULT 0,
-            removed      INTEGER DEFAULT 0,
-            errors       TEXT DEFAULT '[]'
-        )
-    """)
-    conn.commit()
-    return conn
+_STALE_JOB_MINUTES = 10
+_ACTIVE = "status IN ('PENDING', 'RUNNING')"
 
 
 def _now_iso() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
-def create_job(erp_id: str, scope: str = "full", subject_code: str | None = None) -> str:
-    """Create a new PENDING job record. Returns the new job_id UUID."""
+def acquire_job(erp_id: str, scope: str = "full", subject_code: str | None = None) -> str | None:
+    """Expire stale jobs and reserve the single active job for this student."""
+    now = datetime.now(timezone.utc)
+    cutoff = (now - timedelta(minutes=_STALE_JOB_MINUTES)).isoformat()
     job_id = str(uuid.uuid4())
-    with _connect() as conn:
+    with _connect(immediate=True) as conn:
         conn.execute(
-            """
-            INSERT INTO gcal_sync_jobs
-              (job_id, erp_id, status, scope, subject_code, triggered_at)
-            VALUES (?, ?, 'PENDING', ?, ?, ?)
-            """,
-            (job_id, erp_id, scope, subject_code, _now_iso()),
+            f"""UPDATE gcal_sync_jobs SET status = 'FAILED', completed_at = ?, errors = ?
+                WHERE erp_id = ? AND {_ACTIVE} AND triggered_at < ?""",
+            (now.isoformat(), json.dumps(["Sync job timed out"]), erp_id, cutoff),
         )
-    return job_id
+        row = conn.execute(
+            """INSERT INTO gcal_sync_jobs (job_id, erp_id, scope, subject_code, triggered_at)
+               VALUES (?, ?, ?, ?, ?) ON CONFLICT DO NOTHING RETURNING job_id""",
+            (job_id, erp_id, scope, subject_code, now.isoformat()),
+        ).fetchone()
+    return row["job_id"] if row else None
 
 
-def mark_running(job_id: str) -> None:
+def mark_running(job_id: str) -> bool:
     with _connect() as conn:
-        conn.execute(
-            "UPDATE gcal_sync_jobs SET status='RUNNING', started_at=? WHERE job_id=?",
+        return conn.execute(
+            """UPDATE gcal_sync_jobs SET status = 'RUNNING', started_at = ?
+               WHERE job_id = ? AND status = 'PENDING'""",
             (_now_iso(), job_id),
-        )
+        ).rowcount == 1
 
 
 def mark_completed(
@@ -93,80 +52,55 @@ def mark_completed(
     skipped: int = 0,
     removed: int = 0,
     errors: list[str] | None = None,
-) -> None:
+) -> bool:
     with _connect() as conn:
-        conn.execute(
-            """
-            UPDATE gcal_sync_jobs
-            SET status='COMPLETED', completed_at=?,
-                created=?, updated=?, skipped=?, removed=?, errors=?
-            WHERE job_id=?
-            """,
-            (
-                _now_iso(),
-                created, updated, skipped, removed,
-                json.dumps(errors or []),
-                job_id,
-            ),
-        )
+        return conn.execute(
+            f"""UPDATE gcal_sync_jobs SET status = 'COMPLETED', completed_at = ?,
+                created = ?, updated = ?, skipped = ?, removed = ?, errors = ?
+                WHERE job_id = ? AND {_ACTIVE}""",
+            (_now_iso(), created, updated, skipped, removed, json.dumps(errors or []), job_id),
+        ).rowcount == 1
 
 
-def mark_failed(job_id: str, errors: list[str]) -> None:
+def mark_failed(job_id: str, errors: list[str]) -> bool:
     with _connect() as conn:
-        conn.execute(
-            """
-            UPDATE gcal_sync_jobs
-            SET status='FAILED', completed_at=?, errors=?
-            WHERE job_id=?
-            """,
+        return conn.execute(
+            f"""UPDATE gcal_sync_jobs SET status = 'FAILED', completed_at = ?, errors = ?
+                WHERE job_id = ? AND {_ACTIVE}""",
             (_now_iso(), json.dumps(errors), job_id),
-        )
+        ).rowcount == 1
 
 
-def mark_cancelled(job_id: str) -> None:
+def mark_cancelled(job_id: str) -> bool:
     with _connect() as conn:
-        conn.execute(
-            "UPDATE gcal_sync_jobs SET status='CANCELLED', completed_at=? WHERE job_id=?",
+        return conn.execute(
+            f"""UPDATE gcal_sync_jobs SET status = 'CANCELLED', completed_at = ?
+                WHERE job_id = ? AND {_ACTIVE}""",
             (_now_iso(), job_id),
-        )
+        ).rowcount == 1
+
+
+def _job_dict(row) -> dict | None:
+    if row is None:
+        return None
+    job = dict(row)
+    errors = job.get("errors")
+    job["errors"] = json.loads(errors) if isinstance(errors, str) else errors or []
+    for field in ("triggered_at", "started_at", "completed_at"):
+        if isinstance(job.get(field), datetime):
+            job[field] = job[field].isoformat()
+    return job
 
 
 def get_job(job_id: str) -> dict | None:
     with _connect() as conn:
-        row = conn.execute(
-            "SELECT * FROM gcal_sync_jobs WHERE job_id=?", (job_id,)
-        ).fetchone()
-    if not row:
-        return None
-    d = dict(row)
-    d["errors"] = json.loads(d.get("errors") or "[]")
-    return d
+        return _job_dict(conn.execute("SELECT * FROM gcal_sync_jobs WHERE job_id = ?", (job_id,)).fetchone())
 
 
 def get_latest_job(erp_id: str) -> dict | None:
-    """Return the most recently triggered job for this student."""
     with _connect() as conn:
-        row = conn.execute(
-            """
-            SELECT * FROM gcal_sync_jobs
-            WHERE erp_id=?
-            ORDER BY triggered_at DESC
-            LIMIT 1
-            """,
+        return _job_dict(conn.execute(
+            """SELECT * FROM gcal_sync_jobs WHERE erp_id = ?
+               ORDER BY triggered_at DESC, job_id DESC LIMIT 1""",
             (erp_id,),
-        ).fetchone()
-    if not row:
-        return None
-    d = dict(row)
-    d["errors"] = json.loads(d.get("errors") or "[]")
-    return d
-
-
-def has_running_job(erp_id: str) -> bool:
-    """Guard against duplicate concurrent syncs for the same student."""
-    with _connect() as conn:
-        row = conn.execute(
-            "SELECT 1 FROM gcal_sync_jobs WHERE erp_id=? AND status IN ('PENDING','RUNNING')",
-            (erp_id,),
-        ).fetchone()
-    return row is not None
+        ).fetchone())

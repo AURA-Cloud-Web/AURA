@@ -54,9 +54,9 @@ ALLOWED_HTTP_WRITE_MODULES = {
         ),
     },
     "retry_queue.py": {
-        "methods": {"post"},
+        "methods": {"post", "patch"},
         "reason": (
-            "Retries a failed Google Calendar event creation for the same "
+            "Retries a failed Google Calendar event creation or update for the same "
             "authenticated user and slot previously approved for timetable "
             "sync. Added in a206b1cd (#303)."
         ),

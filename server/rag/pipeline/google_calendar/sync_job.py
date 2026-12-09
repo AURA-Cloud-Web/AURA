@@ -25,15 +25,13 @@ from __future__ import annotations
 
 import logging
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime, timezone
 
 from .writer import sync_timetable, CalendarWriteError
 from .sync_status import (
-    create_job,
+    acquire_job,
     mark_running,
     mark_completed,
     mark_failed,
-    has_running_job,
 )
 from .audit_log import log_action
 from .retry_queue import enqueue_failed_slots
@@ -60,18 +58,18 @@ def enqueue_sync(
     Raises ValueError if a sync is already running for this student
     (prevents double-submit on slow connections).
     """
-    if has_running_job(erp_id):
+    job_id = acquire_job(erp_id, scope=scope, subject_code=subject_code)
+    if job_id is None:
         raise ValueError(
             f"A sync job is already running for {erp_id}. "
             "Wait for it to complete before starting another."
         )
 
-    job_id = create_job(erp_id, scope=scope, subject_code=subject_code)
-    _executor.submit(
-        _run_sync_job,
-        job_id, erp_id, timetable_slots,
-        scope, subject_code, holidays or [],
-    )
+    try:
+        _executor.submit(_run_sync_job, job_id, erp_id, timetable_slots, scope, subject_code, holidays or [])
+    except RuntimeError:
+        mark_failed(job_id, errors=["Could not schedule the sync worker."])
+        raise
     logger.info(
         "[sync_job] Enqueued job %s for %s (scope=%s)", job_id, erp_id, scope
     )
@@ -87,7 +85,8 @@ def _run_sync_job(
     holidays: list,
 ) -> None:
     """Background worker — runs in a ThreadPoolExecutor thread."""
-    mark_running(job_id)
+    if not mark_running(job_id):
+        return
     logger.info("[sync_job:%s] Starting sync for %s", job_id, erp_id)
 
     try:
@@ -110,28 +109,35 @@ def _run_sync_job(
         return
 
     # Queue individual slot errors for retry
+    errors = list(result.get("errors") or [])
     if result.get("failed_slots"):
-        enqueue_failed_slots(erp_id, result["failed_slots"])
+        try:
+            enqueue_failed_slots(erp_id, result["failed_slots"], holidays=holidays)
+        except Exception:
+            errors.append("Automatic retry could not be scheduled.")
+            logger.exception("[sync_job:%s] Failed to enqueue retries", job_id)
 
-    status = "partial" if result.get("errors") else "success"
-    mark_completed(
+    status = "partial" if errors else "success"
+    completed = mark_completed(
         job_id,
         created=result.get("created", 0),
         updated=result.get("updated", 0),
         skipped=result.get("skipped", 0),
         removed=result.get("removed", 0),
-        errors=result.get("errors"),
+        errors=errors,
     )
+    if not completed:
+        return
     log_action(
         erp_id,
         "sync",
         status,
-        {"job_id": job_id, **result},
+        {"job_id": job_id, **result, "errors": errors},
     )
     logger.info(
         "[sync_job:%s] Completed for %s — created=%d updated=%d skipped=%d removed=%d errors=%d",
         job_id, erp_id,
         result.get("created", 0), result.get("updated", 0),
         result.get("skipped", 0), result.get("removed", 0),
-        len(result.get("errors", [])),
+        len(errors),
     )
