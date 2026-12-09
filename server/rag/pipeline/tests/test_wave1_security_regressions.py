@@ -94,7 +94,7 @@ def test_subscribe_to_push_accepts_allowlisted_push_host(monkeypatch):
 
 
 def test_send_push_rejects_unsafe_db_endpoint_before_webpush(monkeypatch):
-    monkeypatch.setattr(notifier, "VAPID_PRIVATE_KEY", "test-key")
+    monkeypatch.setenv("VAPID_PRIVATE_KEY", "test-key")
     called = []
     monkeypatch.setitem(
         __import__("sys").modules,
