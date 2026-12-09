@@ -55,10 +55,7 @@ _INITIAL_SEMESTER_END = _SEMESTER_END
 def _semester_end_env() -> str:
     if _SEMESTER_END != _INITIAL_SEMESTER_END:
         return _SEMESTER_END.strip()
-    env_val = os.environ.get("GOOGLE_CALENDAR_SEMESTER_END")
-    if env_val is not None:
-        return env_val.strip()
-    return _SEMESTER_END.strip()
+    return os.environ.get("GOOGLE_CALENDAR_SEMESTER_END", "").strip()
 
 # Day-of-week index → RRULE BYDAY code
 _RRULE_DAY = ["MO", "TU", "WE", "TH", "FR", "SA", "SU"]
@@ -183,6 +180,29 @@ def _make_headers(access_token: str) -> dict:
         "Authorization": f"Bearer {access_token}",
         "Content-Type":  "application/json",
     }
+
+
+def _stored_event_calendars(erp_id: str, existing: dict) -> dict[str, str]:
+    if not existing:
+        return {}
+    try:
+        return get_synced_event_calendars(erp_id)
+    except Exception:
+        logger.warning("Could not load the saved event calendars", exc_info=True)
+        return {}
+
+
+def _delete_calendar_event(calendar_id: str, event_id: str, headers: dict) -> None:
+    try:
+        with_backoff(
+            lambda: requests.delete(
+                _EVENTS_URL.format(cal_id=calendar_id) + f"/{event_id}", headers=headers, timeout=10,
+            ),
+            operation="delete_synced_event",
+        )
+    except requests.HTTPError as exc:
+        if exc.response is None or exc.response.status_code not in (404, 410):
+            raise
 
 
 # ---------------------------------------------------------------------------
@@ -399,13 +419,7 @@ def sync_timetable(
 
     # Load existing event map and per-slot target calendars
     existing = get_synced_event_map(erp_id)
-    try:
-        try:
-            existing_calendars = get_synced_event_calendars(erp_id) if existing else {}
-        except Exception:
-            existing_calendars = {} if existing else {}
-    except Exception:
-        existing_calendars = {}
+    existing_calendars = _stored_event_calendars(erp_id, existing)
 
     # Apply scope filter
     filtered_slots = _filter_slots(timetable_slots, scope, subject_code, tz=tz)
@@ -445,6 +459,19 @@ def sync_timetable(
             holidays=_holidays,
             cal_id=target_cal,
         )
+
+        saved_calendar = existing_calendars.get(key)
+        if key in existing and saved_calendar and saved_calendar != target_cal:
+            try:
+                _delete_calendar_event(saved_calendar, existing[key][0], hdrs)
+                forget_synced_event(erp_id, key)
+            except (MaxRetriesExceeded, requests.RequestException) as exc:
+                errors.append(f"{slot.get('course_code', '?')}: could not remove the event from its previous calendar.")
+                failed_slots.append(slot)
+                logger.warning("Could not move synced slot %s to its new calendar: %s", key, exc)
+                continue
+            existing.pop(key)
+            removed += 1
 
         if key in existing:
             event_id, stored_hash = existing[key]
@@ -563,32 +590,13 @@ def sync_timetable(
         for key, (event_id, _) in existing.items():
             if key in seen_keys:
                 continue
-            _event_id = event_id
-            _cal = existing_calendars.get(key) or cal_id
+            calendar_id = existing_calendars.get(key) or cal_id
             try:
-                with_backoff(
-                    lambda: requests.delete(
-                        _EVENTS_URL.format(cal_id=_cal) + f"/{_event_id}",
-                        headers=hdrs,
-                        timeout=10,
-                    ),
-                    operation="delete_stale",
-                )
+                _delete_calendar_event(calendar_id, event_id, hdrs)
                 forget_synced_event(erp_id, key)
                 removed += 1
-            except requests.HTTPError as exc:
-                # 404/410 Gone means the event was already deleted on Google Calendar.
-                if exc.response is not None and exc.response.status_code in (404, 410):
-                    forget_synced_event(erp_id, key)
-                    removed += 1
-                else:
-                    logger.warning("Calendar cleanup HTTP error for %s (erp_id=%s): %s", _event_id, erp_id, exc)
-                    errors.append("Could not remove one stale calendar event — may need manual deletion.")
-            except MaxRetriesExceeded as exc:
-                logger.warning(
-                    "Calendar cleanup failed for slot %s (erp_id=%s): %s",
-                    _event_id, erp_id, exc.last_exc,
-                )
+            except (MaxRetriesExceeded, requests.RequestException) as exc:
+                logger.warning("Could not remove synced event %s for %s: %s", event_id, erp_id, exc)
                 errors.append("Could not remove one stale calendar event — may need manual deletion.")
 
     return {
@@ -614,50 +622,26 @@ def unsync_all(erp_id: str, *, keep_events: bool = False) -> int:
     Returns the count of events removed (or cleared from tracking).
     """
     existing = get_synced_event_map(erp_id)
-    removed = 0
+    if not existing:
+        return 0
 
-    if not keep_events:
+    if keep_events:
+        for key in existing:
+            forget_synced_event(erp_id, key)
+        return len(existing)
+
+    try:
+        fallback_calendar = get_preferences(erp_id).get("calendar_id", "primary")
+    except Exception:
+        fallback_calendar = "primary"
+    calendars = _stored_event_calendars(erp_id, existing)
+    headers = _make_headers(get_valid_access_token(erp_id))
+    removed = 0
+    for key, (event_id, _) in existing.items():
         try:
-            prefs = get_preferences(erp_id)
-            _unsync_cal = prefs.get("calendar_id", "primary")
-        except Exception:
-            _unsync_cal = "primary"
-        existing_calendars = get_synced_event_calendars(erp_id)
-        access_token = get_valid_access_token(erp_id)
-        hdrs = _make_headers(access_token)
-        for key, (event_id, _) in existing.items():
-            _event_id = event_id
-            _cal = existing_calendars.get(key) or _unsync_cal
-            try:
-                with_backoff(
-                    lambda: requests.delete(
-                        _EVENTS_URL.format(cal_id=_cal) + f"/{_event_id}",
-                        headers=hdrs,
-                        timeout=10,
-                    ),
-                    operation="unsync_delete",
-                )
-                forget_synced_event(erp_id, key)
-                removed += 1
-            except requests.HTTPError as exc:
-                if exc.response is not None and exc.response.status_code in (404, 410):
-                    forget_synced_event(erp_id, key)
-                    removed += 1
-                else:
-                    logger.warning("Failed to remove synced event %s for %s: %s", _event_id, erp_id, exc)
-            except MaxRetriesExceeded as exc:
-                logger.warning(
-                    "Failed to remove synced event %s for %s: %s",
-                    _event_id, erp_id, exc.last_exc,
-                )
-    else:
-        # Keep events on Google but clear AURA's tracking
-        for key in list(existing):
+            _delete_calendar_event(calendars.get(key) or fallback_calendar, event_id, headers)
             forget_synced_event(erp_id, key)
             removed += 1
-        logger.info(
-            "[unsync] Cleared %d tracking records for %s (events kept on Google Calendar).",
-            removed, erp_id,
-        )
-
+        except (MaxRetriesExceeded, requests.RequestException) as exc:
+            logger.warning("Failed to remove synced event %s for %s: %s", event_id, erp_id, exc)
     return removed

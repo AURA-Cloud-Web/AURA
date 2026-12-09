@@ -51,7 +51,6 @@ def _run_nightly_sync() -> None:
     try:
         from .token_vault import _connect as _vault_connect, SCOPE_EVENTS
         from pipeline.timetable.service import _CohortLookup, get_effective_timetable
-        from pipeline.timetable import service as timetable_service
         from .sync_job import enqueue_sync
         import db.connection as db_conn
 
@@ -63,14 +62,14 @@ def _run_nightly_sync() -> None:
 
         synced = 0
         for row in rows:
-            erp_id = row[0]
+            erp_id = row["erp_id"]
             try:
                 # Resolve cohort from DB; infer dynamic year/sem and skip unconfigured sections.
                 identity_rows = db_conn.query(
                     """
                     SELECT current_year, current_sem, current_sec, current_lab_group, dept, email
                     FROM user_identity_map
-                    WHERE erp_id = %s AND is_active = TRUE
+                    WHERE erp_id = %s AND is_active = TRUE AND role = 'student'
                     LIMIT 1
                     """,
                     (erp_id,),

@@ -39,6 +39,16 @@ CREATE TABLE IF NOT EXISTS gcal_sync_jobs (
     errors       JSONB NOT NULL DEFAULT '[]'::jsonb
 );
 CREATE INDEX IF NOT EXISTS idx_gcal_sync_jobs_erp ON gcal_sync_jobs(erp_id, triggered_at DESC);
+WITH duplicates AS (
+    SELECT job_id, row_number() OVER (PARTITION BY erp_id ORDER BY triggered_at DESC, job_id DESC) AS position
+    FROM gcal_sync_jobs
+    WHERE status IN ('PENDING', 'RUNNING')
+)
+UPDATE gcal_sync_jobs
+SET status = 'CANCELLED', completed_at = now()
+WHERE job_id IN (SELECT job_id FROM duplicates WHERE position > 1);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_gcal_sync_jobs_active ON gcal_sync_jobs (erp_id)
+    WHERE status IN ('PENDING', 'RUNNING');
 
 CREATE TABLE IF NOT EXISTS gcal_retry_queue (
     id          BIGSERIAL PRIMARY KEY,
@@ -50,6 +60,7 @@ CREATE TABLE IF NOT EXISTS gcal_retry_queue (
     last_error  TEXT,
     UNIQUE (erp_id, slot_key)
 );
+CREATE INDEX IF NOT EXISTS idx_gcal_retry_due ON gcal_retry_queue (next_retry);
 
 CREATE TABLE IF NOT EXISTS gcal_dlq (
     id          BIGSERIAL PRIMARY KEY,
@@ -80,6 +91,7 @@ BEGIN
     FOREACH grantee IN ARRAY ARRAY['PUBLIC','anon','authenticated'] LOOP
         IF grantee = 'PUBLIC' OR EXISTS (SELECT FROM pg_roles WHERE rolname = grantee) THEN
             EXECUTE 'REVOKE ALL ON gcal_tokens, gcal_synced_events, gcal_sync_jobs, gcal_retry_queue, gcal_dlq, gcal_audit_log FROM ' || grantee;
+            EXECUTE 'REVOKE ALL ON SEQUENCE gcal_retry_queue_id_seq, gcal_dlq_id_seq, gcal_audit_log_id_seq FROM ' || grantee;
         END IF;
     END LOOP;
 END $$;

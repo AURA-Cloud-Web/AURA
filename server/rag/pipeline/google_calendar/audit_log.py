@@ -21,42 +21,11 @@ from __future__ import annotations
 
 import json
 import logging
-import sqlite3
 from datetime import datetime, timezone
-from pathlib import Path
 from typing import Any
-import os
+from .token_vault import _connect
 
 logger = logging.getLogger("aura.gcal.audit")
-
-def _db_path() -> Path:
-    return Path(os.environ.get("GOOGLE_CALENDAR_VAULT_DB", "/var/lib/aura/gcal_tokens.db"))
-
-
-def _connect() -> sqlite3.Connection:
-    db_path = _db_path()
-    db_path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
-    conn = sqlite3.connect(db_path, timeout=15, check_same_thread=False)
-    conn.row_factory = sqlite3.Row
-    conn.execute("PRAGMA journal_mode=WAL")
-    conn.execute("""
-        CREATE TABLE IF NOT EXISTS gcal_audit_log (
-            id      INTEGER PRIMARY KEY AUTOINCREMENT,
-            erp_id  TEXT NOT NULL,
-            action  TEXT NOT NULL,
-            status  TEXT NOT NULL,
-            detail  TEXT,
-            ts      TEXT NOT NULL
-        )
-    """)
-    # Index for fast per-user lookup
-    conn.execute("""
-        CREATE INDEX IF NOT EXISTS idx_audit_erp
-        ON gcal_audit_log (erp_id, ts DESC)
-    """)
-    conn.commit()
-    return conn
-
 
 def log_action(
     erp_id: str,
@@ -105,10 +74,12 @@ def get_history(erp_id: str, limit: int = 50) -> list[dict]:
     result = []
     for row in rows:
         d = dict(row)
-        if d.get("detail"):
+        if isinstance(d.get("detail"), str):
             try:
                 d["detail"] = json.loads(d["detail"])
             except (ValueError, TypeError):
                 pass
+        if isinstance(d.get("ts"), datetime):
+            d["ts"] = d["ts"].isoformat()
         result.append(d)
     return result

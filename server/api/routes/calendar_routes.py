@@ -224,7 +224,7 @@ def start_calendar_oauth(
         "typ":       GCAL_OAUTH_STATE_TYP,
         "iss":       GCAL_OAUTH_STATE_ISSUER,
         "aud":       GCAL_OAUTH_STATE_AUDIENCE,
-        "exp":       datetime.datetime.utcnow() + datetime.timedelta(minutes=10),
+        "exp":       datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(minutes=10),
     }
     state_token = jwt.encode(state_payload, secret, algorithm=ALGORITHM)
     scope = CALENDAR_SCOPE_EVENTS if identity.role == "student" else CALENDAR_SCOPE_READONLY
@@ -289,7 +289,7 @@ def calendar_oauth_callback(
     access_token  = data.get("access_token")
     refresh_token = data.get("refresh_token")
     expires_in    = data.get("expires_in", 3600)
-    expiry        = (datetime.datetime.utcnow() + datetime.timedelta(seconds=expires_in)).isoformat()
+    expiry        = (datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(seconds=expires_in)).isoformat()
 
     if not refresh_token:
         raise HTTPException(
@@ -347,7 +347,10 @@ def disconnect_calendar(identity: Identity = Depends(require_identity)):
             logger.warning("Calendar disconnect cleanup skipped for %s: %s", erp_id, exc)
 
     # 2. Revoke Google OAuth token (best-effort — never blocks disconnect)
-    revoke_oauth_token(erp_id)
+    try:
+        revoke_oauth_token(erp_id)
+    except Exception as exc:
+        logger.warning("Calendar revocation skipped for %s: %s", erp_id, exc)
 
     # 3. Drop local token + synced events
     unlink_calendar(erp_id)
@@ -473,7 +476,8 @@ def update_calendar_preferences(
     if not is_linked(identity.erp_id):
         raise HTTPException(status_code=409, detail="No Google Calendar linked.")
 
-    kwargs = {k: v for k, v in body.model_dump().items() if v is not None}
+    kwargs = {k: v for k, v in body.model_dump(exclude_unset=True).items()
+              if v is not None or k == "exam_calendar_id"}
     update_preferences(identity.erp_id, **kwargs)
     log_action(identity.erp_id, "preferences_update", "success", kwargs)
     return {"status": "updated", "preferences": get_preferences(identity.erp_id)}
