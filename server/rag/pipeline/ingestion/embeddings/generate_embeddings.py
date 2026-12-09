@@ -1,5 +1,6 @@
 import json
 import os
+import re
 import sys
 import time
 from pathlib import Path
@@ -160,21 +161,24 @@ def generate_embeddings(texts, embedding_url, batch_size=32):
     return embeddings, model_name
 
 
+def _embedding_text(chunk):
+    text = str(chunk.get("text") or "")
+    title = str(chunk.get("title") or "").strip()
+    headings = " > ".join(str(chunk[field]).strip()
+                          for field in ("h1", "h2", "h3", "h4") if chunk.get(field))
+    prefix = []
+    if title and not re.search(rf"(?m)^Document Title:[ \t]*{re.escape(title)}[ \t]*$", text):
+        prefix.append(f"Document Title: {title}")
+    if headings and not re.search(r"(?m)^H[1-4]:", text):
+        prefix.append(f"Section: {headings}")
+    return "\n".join([*prefix, text])
+
+
+
 def main():
     print("Loading chunks...")
     chunks = load_chunks(CHUNKS_FILE)
     print(f"Loaded {len(chunks)} chunks")
-
-    def _embedding_text(chunk):
-        text = str(chunk.get("text") or "")
-        title = str(chunk.get("title") or "").strip()
-        headings = " > ".join(str(chunk.get(k) or "").strip() for k in ("h1", "h2", "h3") if chunk.get(k))
-        if title and f"Document Title: {title}" not in text[:250]:
-            prefix = f"Document Title: {title}"
-            if headings and f"H1:" not in text[:250]:
-                prefix += f" | Section: {headings}"
-            return f"{prefix}\n{text}"
-        return text
 
     texts = [_embedding_text(chunk) for chunk in chunks]
 

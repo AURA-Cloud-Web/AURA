@@ -113,7 +113,7 @@ def _split_large_table(table_text, max_tokens=None):
 
 _TABLE_RE = re.compile(r"(?m)^\|.*\|[\r\n]+\|[-:| ]+\|[\r\n]+(?:^\|.*\|[\r\n]*)+")
 
-def split_section(text):
+def split_section(text, max_tokens=None):
     # Split section into ~CHUNK_SIZE-token chunks with CHUNK_OVERLAP overlap.
     # Fix for Issue 5 (Table Chunking Fragmentation): Markdown tables are
     # detected via regex, and if a chunk's raw token boundary falls inside a
@@ -121,11 +121,13 @@ def split_section(text):
     # remains intact in a single chunk (even if it exceeds soft token limits).
     # Boundaries outside tables are snapped to nearest sentence end.
     
+    overlap = CHUNK_OVERLAP if max_tokens is None else min(CHUNK_OVERLAP, max_tokens // 4)
+    max_tokens = CHUNK_SIZE if max_tokens is None else max_tokens
     encoded = tokenizer(text, add_special_tokens=False, truncation=False, return_offsets_mapping=True)
     tokens = encoded.get("input_ids", [])
     offsets = encoded.get("offset_mapping", [])
 
-    if len(tokens) <= CHUNK_SIZE:
+    if len(tokens) <= max_tokens:
         return [text]
 
     # Find character ranges of all Markdown tables, and how many tokens each
@@ -143,7 +145,7 @@ def split_section(text):
     start = 0
 
     while start < len(tokens):
-        raw_end = start + CHUNK_SIZE
+        raw_end = start + max_tokens
 
         # Fix I: a table bigger than one whole chunk is handled as its own
         # unit -- close whatever chunk precedes it right at the table's edge,
@@ -162,7 +164,7 @@ def split_section(text):
         if raw_end < len(tokens):
             char_pos = offsets[raw_end][0]
             for (t_start, t_end), t_tokens in zip(table_ranges, table_token_counts):
-                if t_start < char_pos < t_end and t_tokens > CHUNK_SIZE:
+                if t_start < char_pos < t_end and t_tokens > max_tokens:
                     oversized_table = (t_start, t_end)
                     break
 
@@ -177,7 +179,7 @@ def split_section(text):
                 lead_text = text[char_start:char_end].strip()
                 if lead_text:
                     chunks.append(lead_text)
-            chunks.extend(_split_large_table(text[t_start:t_end]))
+            chunks.extend(_split_large_table(text[t_start:t_end], max_tokens))
             resume = boundary
             while resume < len(tokens) and offsets[resume][0] < t_end:
                 resume += 1
@@ -217,7 +219,7 @@ def split_section(text):
             break
 
         # Advance by (snapped_chunk_size - overlap); never go backwards
-        advance = max(1, (end - start) - CHUNK_OVERLAP)
+        advance = max(1, end - start - overlap)
         start += advance
 
     return chunks

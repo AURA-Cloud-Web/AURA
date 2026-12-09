@@ -72,22 +72,28 @@ def publish(actor, draft):
                                          body=excluded.body,created_at=now(),status='published'""",
                         (entity, draft["semester"], actor, draft.get("author_programme"), draft.get("author_entry_year"),
                          draft["rating"], Json(draft["metrics"]), draft["body"]))
-            cur.execute("""SELECT count(*) AS n,round(avg(overall_rating),1) AS rating FROM campus_reviews
-                           WHERE entity_id=%s AND semester_tag=%s AND status='published'""", (entity, draft["semester"]))
+            stats_query = """SELECT count(*) AS n,round(avg(overall_rating),1) AS rating FROM campus_reviews
+                             WHERE entity_id=%s AND status='published'"""
+            if draft["category"] == "food":
+                cur.execute(stats_query + " AND created_at >= now() - interval '24 hours'", (entity,))
+                period = "The last 24 hours’"
+            else:
+                cur.execute(stats_query + " AND semester_tag=%s", (entity, draft["semester"]))
+                period = "This term’s"
             stats = cur.fetchone()
-            outcome = f"Published anonymously. This term’s average is {stats['rating']}/5 across {stats['n']} review(s)."
+            outcome = f"Published anonymously. {period} average is {stats['rating']}/5 across {stats['n']} review(s)."
         cur.execute("UPDATE campus_pulse_versions SET version=version+1 WHERE category=%s", (draft["category"],))
         cur.execute("INSERT INTO campus_pulse_receipts VALUES (%s,%s)", (draft["id"], outcome))
         remaining_seconds()
         return outcome
 
 
-def semester(category: str = "course"):
+def semester(category: str = "course", dish: str | None = None):
     today = now_ist()
     if category == "food":
-        # Food reviews are displayed on a 24h rolling window; key by date so a
-        # student reviewing a different dish/day doesn't overwrite earlier posts.
-        return today.date().isoformat()
+        # Keep the key within campus_reviews.semester_tag's 16-character limit.
+        day = today.date().isoformat()
+        return f"{day}:{hashlib.sha256(dish.encode()).hexdigest()[:5]}" if dish else day
     return f"{today.year}-{'autumn' if today.month >= 7 else 'winter'}"
 
 

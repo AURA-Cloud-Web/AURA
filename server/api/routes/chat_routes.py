@@ -173,7 +173,7 @@ def _resolve_request(body: ChatRequest, identity: Identity, req: Request):
             academic_scope=None,
         )
     try:
-        request_context = pulse.request_context(request_context, body.question, body.threadId)
+        request_context = pulse.request_context(request_context, body.question, body.threadId, history)
     except Exception as exc:
         raise HTTPException(503, "Campus Pulse could not check your pending draft. Please retry.") from exc
     return history, display_profile, request_context, quota_key, quota_limit, user_keys
