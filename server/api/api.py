@@ -39,7 +39,7 @@ from api.routes.memory_routes import router as memory_router
 from api.routes.history_routes import router as history_router
 from api.routes.bug_report_routes import router as bug_report_router
 
-from api.deps import warm_aura_in_background
+from api.deps import warm_aura
 from api.middleware.public_api import create_public_api, is_production
 from pipeline.google_calendar import calendar_sync_enabled
 
@@ -163,7 +163,7 @@ async def _start_timetable_scheduler():
     print(f"[metrics] pid {os.getpid()}: {_metrics_status()}", flush=True)
 
     if os.getenv("AURA_WARMUP", "1") != "0":
-        warm_aura_in_background()
+        await warm_aura()
 
     from pipeline.timetable.notifier import start_scheduler
     start_scheduler()

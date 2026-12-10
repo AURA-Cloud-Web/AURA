@@ -16,18 +16,39 @@ def test_production_registration_and_warmup():
     # Production route registration happens at import time. Use a fresh
     # interpreter so a dev configuration loaded by another test cannot leak in.
     code = """
-from unittest.mock import patch
+import os
+import sys
+from types import SimpleNamespace
+from unittest.mock import Mock, patch
 from fastapi.testclient import TestClient
-from api import api, app
+from api import api, app, deps
 for application in (api.app, app.app):
-    client = TestClient(application)
-    for path in ("/docs", "/redoc", "/openapi.json", "/metrics"):
-        assert client.get(path).status_code == 404, path
+    graph = object()
+    build = Mock(return_value=graph)
+    module = SimpleNamespace(AuraChatGraph=build)
+    with patch.object(deps, "_aura", None), \\
+         patch.dict(sys.modules, {"pipeline.aura_chat_graph": module}), \\
+         patch("pipeline.timetable.notifier.start_scheduler"), \\
+         patch("pipeline.timetable.notifier.stop_scheduler"), TestClient(application) as client:
+        build.assert_called_once_with()
+        assert deps.get_aura().chatbot is graph
+        build.assert_called_once_with()
+        for path in ("/docs", "/redoc", "/openapi.json", "/metrics"):
+            assert client.get(path).status_code == 404, path
+        assert client.get("/health").status_code == 200
+
+with patch.dict(os.environ, {"AURA_WARMUP": "0"}), patch.object(deps, "_aura", None), TestClient(app.app):
+    assert deps._aura is None
+
+graph = object()
+build = Mock(side_effect=[RuntimeError("test graph setup error"), graph])
+with patch.object(deps, "_aura", None), \\
+     patch.dict(sys.modules, {"pipeline.aura_chat_graph": SimpleNamespace(AuraChatGraph=build)}), \\
+     TestClient(app.app) as client:
     assert client.get("/health").status_code == 200
-with patch.object(api, "warm_aura_in_background") as warm, \\
-     patch("pipeline.timetable.notifier.start_scheduler"), \\
-     patch("pipeline.timetable.notifier.stop_scheduler"), TestClient(api.app):
-    warm.assert_called_once_with()
+    assert deps._aura is None
+    assert deps.get_aura().chatbot is graph
+    assert build.call_count == 2
 """
     root = Path(__file__).resolve().parents[2]
     env = dict(os.environ, ENV="production", PROD_FRONTEND_ORIGIN="https://example.test",
