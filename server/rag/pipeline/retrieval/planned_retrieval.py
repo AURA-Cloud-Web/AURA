@@ -21,6 +21,21 @@ _pinecone_client_lock = threading.Lock()
 _pinecone_client = None
 
 
+
+def _rerank_http_timeout(default_seconds: float = 6.0):
+    """Bound rerank HTTP wait to remaining chat budget; return None if too little time remains for generation."""
+    try:
+        from pipeline.model_call_budget import remaining_seconds
+        rem = remaining_seconds()
+    except Exception:
+        return default_seconds
+    if rem is None:
+        return default_seconds
+    if rem <= 8.0:
+        return None
+    return min(default_seconds, max(2.0, rem - 8.0))
+
+
 def _get_voyage_session():
     global _voyage_session
     if _voyage_session is None:
@@ -31,7 +46,7 @@ def _get_voyage_session():
 
                 session = requests.Session()
                 retries = Retry(
-                    total=2, backoff_factor=0.25, allowed_methods={"POST"},
+                    total=1, backoff_factor=0.2, allowed_methods={"POST"},
                     status_forcelist=(429, 500, 502, 503, 504),
                     respect_retry_after_header=False,
                 )
@@ -84,6 +99,9 @@ def rank_candidates(query, candidates):
     if cooling:
         record_degraded('retrieval.reranker_cooldown')
         return _soft_fallback(query, candidates), 'reranker_cooldown'
+    if _rerank_http_timeout(6.0) is None:
+        record_degraded('retrieval.reranker_budget_skip')
+        return _soft_fallback(query, candidates), 'reranker_budget_skip'
     try:
         if mode == 'voyage':
             return voyage_rerank(query, candidates), None
@@ -165,7 +183,7 @@ def voyage_rerank(query, candidates):
             'top_k': len(candidates),
             'truncation': True,
         },
-        timeout=10,
+        timeout=_rerank_http_timeout(6.0) or 6.0,
     )
     resp.raise_for_status()
     rows = resp.json().get('data') or []

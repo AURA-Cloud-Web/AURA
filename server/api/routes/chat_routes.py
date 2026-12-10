@@ -683,7 +683,7 @@ async def chat_stream(
                 try:
                     kind, payload = await asyncio.wait_for(events.get(), max(0, deadline - time.monotonic()))
                     if kind in ("done", "error"):
-                        await asyncio.wait_for(asyncio.shield(worker), max(0, deadline - time.monotonic()))
+                        await asyncio.wait_for(asyncio.shield(worker), max(2.0, deadline - time.monotonic()))
                 except asyncio.TimeoutError:
                     kind, payload = "error", TimeoutError("AURA reached its time limit. Try one question at a time.")
                 if kind == "delta":
