@@ -131,7 +131,7 @@ MT1001 is a Core UG course designed as a theoretical course for BS/MS students i
 
 | Resource | Type | Link |
 |---|---|---|
-| MT1001_Discrete Mathematics - Sandeep Sharma.pdf | PDF | [Download PDF]({ORIGINAL_URL}) |
+| MT1001_Discrete Mathematics - Sandeep Sharma.pdf | PDF | PDF URL unavailable |
 
 ---
 

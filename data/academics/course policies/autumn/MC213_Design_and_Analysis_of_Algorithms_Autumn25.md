@@ -123,7 +123,7 @@ None stated in source document beyond what is captured above.
 
 | Resource | Type | Link |
 |---|---|---|
-| MC213__2026-27__MC213_Design and Analysis of Algorithms - Subhasish Basak.pdf | PDF | [Download PDF]({ORIGINAL_URL}) |
+| MC213__2026-27__MC213_Design and Analysis of Algorithms - Subhasish Basak.pdf | PDF | PDF URL unavailable |
 
 ---
 

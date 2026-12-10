@@ -121,7 +121,7 @@ IE494 is a Technical Elective course for B.Tech students in Semester V/VII, offe
 
 | Resource | Type | Link |
 |---|---|---|
-| IE494__2026-27__IE494_ Big_Data_Processing_Course_File_Autumn26_PMJ - PM Jat.pdf | PDF | [Download PDF]({ORIGINAL_URL}) |
+| IE494__2026-27__IE494_ Big_Data_Processing_Course_File_Autumn26_PMJ - PM Jat.pdf | PDF | PDF URL unavailable |
 
 ---
 

@@ -130,7 +130,7 @@ PC-613 is offered to PG MSc IT students, in the Autumn Semester (AY 2026-27).
 
 | Resource | Type | Link |
 |---|---|---|
-| PC613__2026-27__PC613 - Communication Skills_ NEW - Nandini Banerjee.pdf | PDF | [Download PDF]({ORIGINAL_URL}) |
+| PC613__2026-27__PC613 - Communication Skills_ NEW - Nandini Banerjee.pdf | PDF | PDF URL unavailable |
 
 ---
 

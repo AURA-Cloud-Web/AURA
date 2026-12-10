@@ -118,7 +118,7 @@ None stated in source document beyond what is captured above.
 
 | Resource | Type | Link |
 |---|---|---|
-| DS603__2026-27__DS603_Data Structures & Algorithms with Python_Autumn26 - Maniklal Das.pdf | PDF | [Download PDF]({ORIGINAL_URL}) |
+| DS603__2026-27__DS603_Data Structures & Algorithms with Python_Autumn26 - Maniklal Das.pdf | PDF | PDF URL unavailable |
 
 ---
 

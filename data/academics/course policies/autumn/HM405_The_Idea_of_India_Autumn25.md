@@ -147,7 +147,7 @@ The source document elaborates at length on the intellectual-history framing of 
 
 | Resource | Type | Link |
 |---|---|---|
-| HM405_The Idea of India_Autum26 - Gangeya Mukherji.pdf | PDF | [Download PDF]({ORIGINAL_URL}) |
+| HM405_The Idea of India_Autum26 - Gangeya Mukherji.pdf | PDF | PDF URL unavailable |
 
 ---
 

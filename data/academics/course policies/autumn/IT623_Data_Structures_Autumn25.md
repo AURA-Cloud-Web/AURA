@@ -149,7 +149,7 @@ None stated in source document beyond what is captured above.
 
 | Resource | Type | Link |
 |---|---|---|
-| IT623__2026-27__IT623_DataStructures_Autumn26nter25 - Supantha Pandit.pdf | PDF | [Download PDF]({ORIGINAL_URL}) |
+| IT623__2026-27__IT623_DataStructures_Autumn26nter25 - Supantha Pandit.pdf | PDF | PDF URL unavailable |
 
 ---
 

@@ -140,7 +140,7 @@ HM216 (Purbasha Das section) is an HSS Core course for Semester 3 BTech students
 
 | Resource | Type | Link |
 |---|---|---|
-| HM216__2026-27__HM216_Science Technology and Society_Autumn26 - Purbasha Das.pdf | PDF | [Download PDF]({ORIGINAL_URL}) |
+| HM216__2026-27__HM216_Science Technology and Society_Autumn26 - Purbasha Das.pdf | PDF | PDF URL unavailable |
 
 ---
 

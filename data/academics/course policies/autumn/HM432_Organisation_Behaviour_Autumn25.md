@@ -134,7 +134,7 @@ HM432 is an Elective course for 7th Semester B.Tech students, offered in the Aut
 
 | Resource | Type | Link |
 |---|---|---|
-| HM432 _Organizational Behaviour 2026 - Nandini Banerjee.pdf | PDF | [Download PDF]({ORIGINAL_URL}) |
+| HM432 _Organizational Behaviour 2026 - Nandini Banerjee.pdf | PDF | PDF URL unavailable |
 
 ---
 

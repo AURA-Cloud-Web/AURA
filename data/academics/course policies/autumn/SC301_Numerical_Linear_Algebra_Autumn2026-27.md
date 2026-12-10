@@ -125,7 +125,7 @@ None stated in source document beyond what is captured above.
 
 | Resource | Type | Link |
 |---|---|---|
-| SC301_Numerical_Linear_Algebra - Aditya Tatu.pdf | PDF | [Download PDF]({ORIGINAL_URL}) |
+| SC301_Numerical_Linear_Algebra - Aditya Tatu.pdf | PDF | PDF URL unavailable |
 
 ---
 

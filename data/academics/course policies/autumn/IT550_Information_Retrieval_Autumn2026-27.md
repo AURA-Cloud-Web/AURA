@@ -130,7 +130,7 @@ None stated in source document beyond what is captured above.
 
 | Resource | Type | Link |
 |---|---|---|
-| IT550_ Information Retireval - Sandip Modha.pdf | PDF | [Download PDF]({ORIGINAL_URL}) |
+| IT550_ Information Retireval - Sandip Modha.pdf | PDF | PDF URL unavailable |
 
 ---
 

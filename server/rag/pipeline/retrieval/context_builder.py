@@ -60,13 +60,14 @@ class ContextBuilder:
             for raw in labels:
                 # Exclude ISO dates before looking for an academic-year range.
                 label_text = re.sub(r"(?<!\d)20\d\d-\d\d-\d\d(?!\d)", "", raw)
+                # Keep the full-year form already exposed in answer context.
+                full = re.search(r"(?<!\d)(20\d\d)[-–](20\d\d)(?!\d)", label_text)
+                if full and int(full[2]) == int(full[1]) + 1:
+                    return f"{full[1]}-{full[2]}"
                 if normalize_academic_year_label:
                     label = normalize_academic_year_label(label_text)
                     if label:
                         return label
-                full = re.search(r"(?<!\d)(20\d\d)[-–](20\d\d)(?!\d)", label_text)
-                if full and int(full[2]) == int(full[1]) + 1:
-                    return full[0].replace("–", "-")
             if re.fullmatch(r"20\d\d", labels[0]):
                 return labels[0]
             if re.fullmatch(r"20\d\d", year) and any(
@@ -115,6 +116,8 @@ class ContextBuilder:
     def _sanitize_chunk_text(cls, text: str) -> str:
         if not text:
             return text
+        # Corpus v1 contains unresolved PDF links in otherwise valid chunks.
+        text = text.replace("[Download PDF]({ORIGINAL_URL})", "PDF URL unavailable")
         # Escape only our own structural tag names, so unrelated "<" / ">" in a
         # chunk (code, inequalities) stay untouched.
         sanitized = re.sub(

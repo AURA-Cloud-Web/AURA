@@ -126,7 +126,7 @@ IC104 (referred to internally as EL111 in the source document) is a Core UG cour
 
 ## Additional Notes
 
-- The document header reads "EL 111 -- Basic Electronic Circuits (3-0-2-4), AY: 2025-2026," which differs from the filename's course code (IC104) and folder placement (this batch is labeled New Courses 2026-27). This suggests the course may have been renumbered from EL111 to IC104, or that this file was carried over from a prior offering; the discrepancy should be confirmed against the current course catalog.
+- The transcribed header identifies the sheet as EL111 for AY 2025–2026. DAU’s [Autumn 2026–27 exam schedule](https://www.daiict.ac.in/sites/default/files/other-files/Final-Version_Autumn_2026-27_End-Sem-Exam_Schedule_all_programs.pdf#page=2) lists Basic Electronic Circuits under IC104. The older sheet’s assessment rules and credits require separate confirmation for that offering.
 - The evaluation/assessment method is explicitly marked "(Tentative)" in the source.
 
 ---
@@ -135,7 +135,7 @@ IC104 (referred to internally as EL111 in the source document) is a Core UG cour
 
 | Resource | Type | Link |
 |---|---|---|
-| IC104_Basic_Electronic_Circuits_Course_File - Pankaj Kumar.pdf | PDF | [Download PDF]({ORIGINAL_URL}) |
+| IC104_Basic_Electronic_Circuits_Course_File - Pankaj Kumar.pdf | PDF | PDF URL unavailable |
 
 ---
 

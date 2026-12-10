@@ -5,7 +5,7 @@ import re
 # (ingest timestamp) never masquerades as the roster/policy year — that bug made
 # "Club Committee Data 24-25" surface as rule_year=2026 and beat newer C_DCs sheets.
 _ACADEMIC_YEAR_RE = re.compile(
-    r"(?:(?P<y4>20\d{2})|(?<!\d)(?P<y2>\d{2}))[_\-\u2013](?P<yend>\d{2})(?!\d)"
+    r"(?<!\d)(?P<start>20\d{2}|\d{2})[ \t]*[_/\-\u2013\u2014][ \t]*(?P<end>20\d{2}|\d{2})(?!\d)"
 )
 
 
@@ -17,21 +17,13 @@ def normalize_academic_year_label(text: str | None) -> str | None:
     """
     if not text:
         return None
-    match = _ACADEMIC_YEAR_RE.search(str(text))
-    if not match:
-        return None
-    start = int(match.group("y4") or f"20{match.group('y2')}")
-    end_raw = match.group("yend")
-    end = int(end_raw) if len(end_raw) == 4 else (start // 100) * 100 + int(end_raw)
-    # Two-digit end years wrap the century boundary (e.g. 1999-00).
-    if end < start:
-        end += 100
-    if end != start + 1:
-        return None
-    # Bound to plausible DAU academic years; rejects room/time ranges like 10-11.
-    if start < 2015 or start > 2035:
-        return None
-    return f"{start}-{end % 100:02d}"
+    for match in _ACADEMIC_YEAR_RE.finditer(str(text)):
+        start_raw, end_raw = match.group("start", "end")
+        start = int(start_raw) if len(start_raw) == 4 else 2000 + int(start_raw)
+        end = int(end_raw) if len(end_raw) == 4 else (start // 100) * 100 + int(end_raw)
+        if 2015 <= start <= 2035 and end == start + 1:
+            return f"{start}-{end % 100:02d}"
+    return None
 
 
 def academic_year_start(label: str | None) -> int | None:
@@ -48,7 +40,7 @@ def resolve_document_academic_year(metadata: dict, file_path, body: str = "") ->
     Preference order (title/filename beat scraped_date on purpose):
       1. Explicit frontmatter academic label (document_year/year/academic_year
          when it parses as YYYY-YY)
-      2. Academic-year pattern in title, original_name, or filename
+      2. Academic-year pattern in title, original name, filename, or semester
       3. Bare 20xx calendar year in title / filename / path / body head
       4. Bare numeric frontmatter year (last among calendar-year sources)
       5. scraped_date year (ingest time — last resort only)
@@ -76,7 +68,7 @@ def resolve_document_academic_year(metadata: dict, file_path, body: str = "") ->
             return academic_year_start(label) or int(label[:4]), label
 
     # 2. Title / filename academic labels beat bare calendar years.
-    for candidate in (title, original_name, path_name, path_str):
+    for candidate in (title, original_name, path_name, metadata.get("semester"), path_str):
         label = normalize_academic_year_label(candidate)
         if label:
             return academic_year_start(label) or int(label[:4]), label

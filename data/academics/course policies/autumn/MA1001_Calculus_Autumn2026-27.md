@@ -121,7 +121,7 @@ The source document includes the full text of Appendix - II (Program Outcomes 1-
 
 | Resource | Type | Link |
 |---|---|---|
-| MA1001_Calculus_Autumn26 - Pushpendra Kumar.pdf | PDF | [Download PDF]({ORIGINAL_URL}) |
+| MA1001_Calculus_Autumn26 - Pushpendra Kumar.pdf | PDF | PDF URL unavailable |
 
 ---
 

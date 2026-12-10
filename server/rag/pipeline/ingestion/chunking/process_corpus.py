@@ -706,6 +706,8 @@ def process_markdown_file(file_path):
     file_lines = raw_content.replace("\r\n", "\n").split("\n")
 
     metadata, body = extract_frontmatter(raw_content)
+    if "{ORIGINAL_URL}" in body:
+        raise ValueError(f"Unresolved source URL placeholder in {relative_path}")
 
     content_clean = raw_content.lstrip("\ufeff").replace("\r\n", "\n")
     match = re.match(r"^---\n(.*?)\n---\n", content_clean, re.DOTALL)

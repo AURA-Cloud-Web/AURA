@@ -122,7 +122,7 @@ None stated in source document beyond what is captured above.
 
 | Resource | Type | Link |
 |---|---|---|
-| MA613__2026-27__MA613_EarthObservationSystems_Autumn26 - Swati Priya.pdf | PDF | [Download PDF]({ORIGINAL_URL}) |
+| MA613__2026-27__MA613_EarthObservationSystems_Autumn26 - Swati Priya.pdf | PDF | PDF URL unavailable |
 
 ---
 
