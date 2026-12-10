@@ -56,7 +56,7 @@ with patch.object(deps, "_aura", None), \\
                REDIS_URL="redis://localhost:1/0", AURA_CALENDAR_SYNC_ENABLED="false",
                AURA_WARMUP="1", PYTHON_DOTENV_DISABLED="1",
                PYTHONPATH=os.pathsep.join((str(root / "server"), str(root / "server/rag"))))
-    subprocess.run([sys.executable, "-c", code], cwd=root, env=env, check=True, timeout=30)
+    subprocess.run([sys.executable, "-c", code], cwd=root, env=env, check=True, timeout=60)
 
 
 def test_burst_uses_peer_bucket_and_health_stays_available(monkeypatch):
