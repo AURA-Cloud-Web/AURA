@@ -10,6 +10,7 @@ from .rbac import get_allowed_roles
 from .reranker import canonical_folder, folder_of, rerank_document_text, reranker_mode
 from .topic_query import topic_query
 from .relevance import fallback_relevance, quality_guards_enabled, retrieval_fallback
+from pipeline.llm_context import ContextThreadPoolExecutor
 from pipeline.query_diagnostics import record_degraded
 
 logger = logging.getLogger(__name__)
@@ -19,7 +20,15 @@ _voyage_session_lock = threading.Lock()
 _voyage_session = None
 _pinecone_client_lock = threading.Lock()
 _pinecone_client = None
+_PINECONE_RERANK_WORKERS = 2
+_pinecone_rerank_pool = ContextThreadPoolExecutor(
+    max_workers=_PINECONE_RERANK_WORKERS, thread_name_prefix="pinecone-rerank",
+)
+_pinecone_rerank_slots = threading.BoundedSemaphore(_PINECONE_RERANK_WORKERS)
 
+
+class _RerankBusy(RuntimeError):
+    """Existing calls are using all hosted rerank workers."""
 
 
 def _rerank_http_timeout(default_seconds: float = 6.0):
@@ -33,7 +42,7 @@ def _rerank_http_timeout(default_seconds: float = 6.0):
         return default_seconds
     if rem <= 8.0:
         return None
-    return min(default_seconds, max(2.0, rem - 8.0))
+    return min(default_seconds, rem - 8.0)
 
 
 def _get_voyage_session():
@@ -83,6 +92,26 @@ def _soft_fallback(query, candidates):
     ]
 
 
+def _bounded_hosted_rerank(query, candidates, timeout):
+    # The SDK takes a client-wide timeout. Limit the caller's wait and keep
+    # a timed-out call's slot occupied until the SDK actually returns.
+    slots = _pinecone_rerank_slots
+    if not slots.acquire(blocking=False):
+        raise _RerankBusy
+    try:
+        future = _pinecone_rerank_pool.submit(hosted_rerank, query, candidates)
+    except BaseException:
+        slots.release()
+        raise
+    future.add_done_callback(lambda _: slots.release())
+    try:
+        return future.result(timeout=timeout)
+    except TimeoutError:
+        future.cancel()
+        record_degraded('retrieval.reranker_deadline')
+        raise
+
+
 def rank_candidates(query, candidates):
     """Score candidates with a hosted provider or retain the fused pool for fallback."""
     global _rerank_retry_at
@@ -99,18 +128,25 @@ def rank_candidates(query, candidates):
     if cooling:
         record_degraded('retrieval.reranker_cooldown')
         return _soft_fallback(query, candidates), 'reranker_cooldown'
-    if _rerank_http_timeout(6.0) is None:
+    timeout = _rerank_http_timeout()
+    if timeout is None:
         record_degraded('retrieval.reranker_budget_skip')
         return _soft_fallback(query, candidates), 'reranker_budget_skip'
     try:
         if mode == 'voyage':
             return voyage_rerank(query, candidates), None
-        return hosted_rerank(query, candidates), None
+        return _bounded_hosted_rerank(query, candidates, timeout), None
+    except _RerankBusy:
+        record_degraded('retrieval.reranker_busy')
+        return _soft_fallback(query, candidates), 'reranker_busy'
     except Exception:
         if mode == 'voyage' and os.getenv('PINECONE_API_KEY'):
             try:
-                record_degraded('retrieval.voyage_fallback_pinecone')
-                return hosted_rerank(query, candidates), 'voyage_fallback_pinecone'
+                timeout = _rerank_http_timeout()
+                if timeout is not None:
+                    ranked = _bounded_hosted_rerank(query, candidates, timeout)
+                    record_degraded('retrieval.voyage_fallback_pinecone')
+                    return ranked, 'voyage_fallback_pinecone'
             except Exception:
                 pass
         record_degraded('retrieval.reranker_unavailable')

@@ -1,6 +1,7 @@
 """Offline relevance/failover checks; no claim of hosted-model calibration."""
 import csv
 import math
+import threading
 from pathlib import Path
 from types import SimpleNamespace as NS
 from unittest.mock import Mock
@@ -54,6 +55,48 @@ def test_malformed_hosted_response_is_not_partial_evidence(monkeypatch, rows):
                         lambda: NS(inference=NS(rerank=lambda **kw: {"data": rows})))
     with pytest.raises(ValueError):
         pr.hosted_rerank("q", [candidate("hostel", "Hostel fees")])
+
+
+def test_reranker_wait_leaves_the_full_answer_budget(monkeypatch):
+    from pipeline import model_call_budget
+
+    monkeypatch.setattr(model_call_budget, "remaining_seconds", lambda: 9.0)
+    assert pr._rerank_http_timeout() == 1.0
+    monkeypatch.setattr(model_call_budget, "remaining_seconds", lambda: 8.0)
+    assert pr._rerank_http_timeout() is None
+
+
+def test_slow_pinecone_falls_back_and_retains_its_slot_until_done(monkeypatch):
+    release = threading.Event()
+    entered = threading.Event()
+    finished = threading.Event()
+    candidates = [candidate("hostel", "Hostel fees: 50000")]
+
+    def rerank(*args):
+        entered.set()
+        try:
+            assert release.wait(3)
+            return candidates
+        finally:
+            finished.set()
+
+    monkeypatch.setenv("RERANKER_MODE", "pinecone")
+    monkeypatch.setenv("AURA_RAG_QUALITY_GUARDS", "true")
+    monkeypatch.setattr(pr, "_rerank_retry_at", 0.0)
+    monkeypatch.setattr(pr, "_rerank_http_timeout", lambda: 0.1)
+    monkeypatch.setattr(pr, "_pinecone_rerank_slots", threading.BoundedSemaphore(1))
+    monkeypatch.setattr(pr, "hosted_rerank", rerank)
+
+    try:
+        ranked, reason = pr.rank_candidates("hostel fees", candidates)
+        assert reason == "reranker_unavailable"
+        assert [item["id"] for item in ranked] == ["hostel"]
+        assert entered.is_set() and not finished.is_set()
+        with pytest.raises(pr._RerankBusy):
+            pr._bounded_hosted_rerank("hostel fees", candidates, timeout=0.1)
+    finally:
+        release.set()
+        assert finished.wait(3)
 
 
 def test_quota_failure_uses_guarded_order_and_cooldown_then_recovers(monkeypatch):
