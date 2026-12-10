@@ -1,6 +1,10 @@
 """Render Markdown table rows while retaining their source coordinates."""
 
 
+def normalize_source_line(line):
+    return " ".join(line.replace("**", "").replace("__", "").replace("*", "").split())
+
+
 def linearized_lines(lines):
     """Yield (one-based source line, text) using the ingestion table format."""
     position = 0

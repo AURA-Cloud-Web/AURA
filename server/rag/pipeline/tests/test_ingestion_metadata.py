@@ -66,6 +66,13 @@ def test_flattened_table_row_keeps_original_line_number():
     assert find_line_range_in_file(text, lines, section_start=2) == (4, 4)
 
 
+def test_exact_citation_anchor_wins_over_earlier_shared_prefix():
+    earlier = "**Specialization Electives III/IV:**"
+    target = "**Specialization Electives III/IV:** Next Generation Communication Systems."
+    lines = ["## Programme", earlier, "", target]
+    assert find_line_range_in_file(target, lines, section_start=2) == (4, 4)
+
+
 def test_process_markdown_file_metadata(tmp_path):
     # Create the required "data" directory structure in the temp path
     data_dir = tmp_path / "data" / "academics"

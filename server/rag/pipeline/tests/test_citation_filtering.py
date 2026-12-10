@@ -89,6 +89,35 @@ def test_citation_map_preserves_distinct_line_locations_on_same_page():
     assert built["citation_map"] == {1: 0, 2: 1}
 
 
+def test_citation_map_keeps_distinct_files_with_one_url_and_span():
+    url = "https://dau.ac.in/programmes"
+    first = _chunk("Undergraduate", url=url, path="data/academics/undergraduate.md")
+    second = _chunk("Doctoral", url=url, path="data/academics/doctoral.md")
+    for chunk in (first, second):
+        chunk["metadata"].update(start_line=11, end_line=14)
+
+    built = ContextBuilder().build([first, second])
+    kept = filter_sources_by_citations(built["sources"], built["citation_map"], "Answer.\n\n[Sources: 2]")
+
+    assert [item["path"] for item in kept] == ["data/academics/doctoral.md"]
+
+
+def test_public_single_line_legacy_span_includes_unique_prose(tmp_path, monkeypatch):
+    from pipeline.retrieval import table_citations
+
+    monkeypatch.setattr(table_citations, "_DATA_ROOT", tmp_path)
+    paragraph = "**Specialization Electives III/IV:** Next Generation Communication Systems."
+    (tmp_path / "curriculum.md").write_text(
+        f"# Curriculum\nSpecialization Electives III/IV\n\n{paragraph}\n", encoding="utf-8"
+    )
+    chunk = _chunk("Curriculum", path="data/curriculum.md", text=paragraph)
+    chunk["metadata"].update(start_line=2, end_line=2, authorization=["public"])
+
+    source, = ContextBuilder().build([chunk])["sources"]
+
+    assert (source["start_line"], source["end_line"]) == (2, 4)
+
+
 @pytest.mark.parametrize("chunk_id,start,end,expected", [
     ("aed4f68e-2490-50ae-a5aa-249319d82b42", 101, 103, 104),
     ("2cb04585-75fe-5b68-a941-e3c838cdf3cd", 43, 60, 61),

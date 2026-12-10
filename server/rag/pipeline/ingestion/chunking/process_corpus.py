@@ -29,7 +29,7 @@ if "metadata_extractors" not in sys.modules:
 
 from parser import extract_frontmatter
 from section_extracter import extract_sections
-from markdown_tables import linearized_lines
+from markdown_tables import linearized_lines, normalize_source_line
 from chunker import split_section, tokenizer as _embed_tokenizer
 from chunk_id_generator import generate_deterministic_chunk_id
 from metadata_extractors import (
@@ -651,41 +651,42 @@ def find_line_range_in_file(chunk_text, file_lines, section_start=1, section_end
             continue
         if line_clean.startswith(("H1:", "H2:", "H3:", "H4:", "Faculty Name:", "Document Title:", "Course Name:", "Course Code:", "Semester:", "Credits:")):
             continue
-        line_clean = line_clean.replace("**", "").replace("__", "").replace("*", "").strip()
+        line_clean = normalize_source_line(line_clean)
         if len(line_clean) > 5:
             lines_to_search.append(line_clean)
 
     if not lines_to_search:
         return section_start, section_end or len(file_lines)
 
-    first_match = None
-    last_match = None
-
     search_range_start = max(0, section_start - 1)
     search_range_end = len(file_lines) if section_end is None else min(len(file_lines), section_end)
-    table_lines = {
-        search_range_start + number - 1: value.replace("**", "").replace("__", "").replace("*", "").strip()
-        for number, value in linearized_lines(file_lines[search_range_start:search_range_end])
-        if file_lines[search_range_start + number - 1].lstrip().startswith("|")
-    }
-
+    section_lines = file_lines[search_range_start:search_range_end]
+    source_lines = [
+        (index, normalize_source_line(line))
+        for index, line in enumerate(section_lines, search_range_start + 1)
+    ]
+    source_lines.extend(
+        (search_range_start + number, normalize_source_line(value))
+        for number, value in linearized_lines(section_lines)
+        if section_lines[number - 1].lstrip().startswith("|")
+    )
+    matched_lines = []
     for phrase in lines_to_search:
-        for idx in range(search_range_start, search_range_end):
-            file_line = file_lines[idx].replace("**", "").replace("__", "").replace("*", "").strip()
-            if not file_line:
-                continue
-            if phrase in file_line or file_line in phrase or phrase == table_lines.get(idx):
-                if first_match is None or idx < first_match:
-                    first_match = idx
-                if last_match is None or idx > last_match:
-                    last_match = idx
-                break
+        exact = [number for number, line in source_lines if phrase == line]
+        if exact:
+            matched_lines.append(min(exact))
+            continue
+        # A token boundary can split a source line. Short markers and
+        # ambiguous fragments make unreliable anchors.
+        fragments = {
+            number for number, line in source_lines
+            if min(len(phrase), len(line)) >= 12 and (phrase in line or line in phrase)
+        }
+        if len(fragments) == 1:
+            matched_lines.extend(fragments)
 
-    if first_match is not None and last_match is not None:
-        return first_match + 1, last_match + 1
-    elif first_match is not None:
-        return first_match + 1, first_match + 1
-    
+    if matched_lines:
+        return min(matched_lines), max(matched_lines)
     return section_start, section_end or len(file_lines)
 
 
