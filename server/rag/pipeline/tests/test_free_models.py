@@ -142,7 +142,7 @@ def test_incremental_sync_embeds_tiny_fixture_without_local_models(monkeypatch, 
     data = tmp_path / "data"
     data.mkdir()
     source = data / "policy.md"
-    source.write_text("Test policy", encoding="utf-8")
+    source.write_text("---\nauthorization: [public]\n---\nTest policy", encoding="utf-8")
     metadata_file = tmp_path / "metadata.json"
     metadata_file.write_text("[]", encoding="utf-8")
     vectors_file = tmp_path / "embeddings.npy"

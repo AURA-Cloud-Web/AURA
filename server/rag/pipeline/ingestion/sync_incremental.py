@@ -26,6 +26,7 @@ from pipeline.ingestion.build_retrieval_bundle import (
 )
 from pipeline.ingestion.build_retrieval_bundle import seal as seal_retrieval_bundle
 from pipeline.ingestion.chunking.chunk_quality import annotate_duplicate_chunks, compute_content_hash
+from pipeline.ingestion.chunking.parser import extract_frontmatter
 from pipeline.retrieval.pinecone_client import connect_for_ingestion, embedding_provider
 from pipeline.ingestion.embeddings.generate_embeddings import _embedding_text, generate_embeddings
 
@@ -42,17 +43,8 @@ def process_markdown_file(file_path):
     chunking_dir = str(INGESTION_DIR / "chunking")
     if chunking_dir not in sys.path:
         sys.path.append(chunking_dir)
-    from parser import extract_frontmatter
     from process_corpus import process_markdown_file as process
-
-    metadata, _ = extract_frontmatter(file_path.read_text(encoding="utf-8"))
-    roles = source_roles(metadata)
-    chunks = process(file_path)
-    for chunk in chunks:
-        if source_roles(chunk) != roles:
-            raise ValueError("Chunk authorization differs from source")
-        chunk["authorization"] = roles
-    return chunks
+    return process(file_path)
 
 
 def _write_metadata_and_refresh_index(metadata, manifest, source_digest, *, content_changed=False):
@@ -201,10 +193,16 @@ def main():
             chunks = process_markdown_file(md_file)
             if not chunks:
                 raise ValueError("Source generated no chunks")
+            raw = md_file.read_text(encoding="utf-8")
             file_hash = current_file_hashes.get(get_canonical_path(md_file))
-            if source_file_hash(md_file.read_text(encoding="utf-8")) != file_hash:
+            if source_file_hash(raw) != file_hash:
                 raise ValueError("Source changed during chunking; run the refresh again")
+            frontmatter, _ = extract_frontmatter(raw)
+            roles = source_roles(frontmatter)
             for chunk in chunks:
+                if source_roles(chunk) != roles:
+                    raise ValueError("Chunk authorization differs from source")
+                chunk["authorization"] = roles
                 chunk["file_hash"] = file_hash
             new_chunks.extend(chunks)
             logger.info("Processed %s -> %d chunks", md_file.name, len(chunks))

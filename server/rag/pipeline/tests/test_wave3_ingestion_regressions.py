@@ -111,7 +111,8 @@ def test_file_hash_only_backfill_reseals_utf8_bundle_without_reembedding(monkeyp
 def test_hosted_refresh_rechunks_unverified_source_without_local_vectors(monkeypatch, tmp_path, upload_fails):
     data = tmp_path / "data"
     data.mkdir()
-    (data / "sample.md").write_text("Updated policy", encoding="utf-8")
+    updated_source = "---\nauthorization: [public]\n---\nUpdated policy"
+    (data / "sample.md").write_text(updated_source, encoding="utf-8")
     metadata_file = tmp_path / "metadata.json"
     common = {"relative_path": "data/sample.md", "document_id": "doc", "authorization": ["public"]}
     old_rows = [{**common, "chunk_id": "keep", "text": "Heading"}, {**common, "chunk_id": "old", "text": "Old policy"}]
@@ -151,6 +152,6 @@ def test_hosted_refresh_rechunks_unverified_source_without_local_vectors(monkeyp
     index.delete_ids.assert_called_once_with(["old"])
     stored = json.loads(metadata_file.read_text(encoding="utf-8"))
     assert [c["text"] for c in stored] == ["Heading", "Updated policy"]
-    assert {c["file_hash"] for c in stored} == {source_file_hash("Updated policy")}
+    assert {c["file_hash"] for c in stored} == {source_file_hash(updated_source)}
     assert require_bundle()["source_corpus_sha256"] != old_digest
     assert not vectors_file.exists()
