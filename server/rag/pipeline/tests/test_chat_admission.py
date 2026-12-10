@@ -7,7 +7,10 @@ of queueing unbounded — and that the slot is always released on exit.
 
 import asyncio
 import sys
+import threading
 from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import AsyncMock
 
 import pytest
 from fastapi import HTTPException
@@ -61,6 +64,74 @@ def test_chat_slot_releases_even_when_body_raises(monkeypatch):
         return sem._value
 
     assert asyncio.run(scenario()) == 1  # not leaked despite the error
+
+
+@pytest.mark.parametrize("stream", [False, True])
+def test_cached_chat_uses_worker_threads_for_redis(monkeypatch, stream):
+    from api.auth import Identity
+    from api.schemas import ChatRequest
+
+    operations = []
+
+    def read(*args, **kwargs):
+        operations.append(("get", threading.get_ident()))
+        return {"answer": "cached", "sources": []}
+
+    def remaining(*args):
+        operations.append(("remaining", threading.get_ident()))
+        return 2
+
+    monkeypatch.setattr(chat_routes, "get_response_cache", lambda: SimpleNamespace(get=read))
+    monkeypatch.setattr(chat_routes, "peek_remaining", remaining)
+    monkeypatch.setattr(
+        chat_routes, "_prepare_request", AsyncMock(return_value=(([], None, None, "guest", 3, None), {})),
+    )
+    monkeypatch.setattr(chat_routes, "record_query_trace_async", lambda **kwargs: None)
+
+    async def scenario():
+        route = chat_routes.chat_stream if stream else chat_routes.chat
+        await route(None, ChatRequest(question="example"), Identity(erp_id="guest", role="guest"))
+        return threading.get_ident()
+
+    loop_thread = asyncio.run(scenario())
+    assert [name for name, _ in operations] == ["get", "remaining"]
+    assert all(thread != loop_thread for _, thread in operations)
+
+
+def test_cancelled_chat_refunds_after_pending_quota_reserve(monkeypatch):
+    started = threading.Event()
+    release = threading.Event()
+    calls = []
+
+    def reserve(*args):
+        started.set()
+        assert release.wait(3)
+        calls.append("reserve")
+        return 2
+
+    monkeypatch.setattr(chat_routes, "_reserve_question", reserve)
+    reservation = SimpleNamespace(refund=lambda: calls.append("refund"))
+
+    async def scenario():
+        sem = asyncio.Semaphore(1)
+        monkeypatch.setattr(chat_routes, "chat_queue_lock", sem)
+        request = asyncio.create_task(chat_routes._start_worker(
+            lambda: pytest.fail("A cancelled request must not start generation"),
+            reservation, asyncio.Lock(), None, None, None,
+        ))
+        assert await asyncio.to_thread(started.wait, 3)
+        request.cancel()
+        try:
+            await asyncio.sleep(0)
+            assert calls == []
+        finally:
+            release.set()
+        with pytest.raises(asyncio.CancelledError):
+            await request
+        await asyncio.wait_for(sem.acquire(), 1)
+
+    asyncio.run(scenario())
+    assert calls == ["reserve", "refund"]
 
 
 class _MemResult:
