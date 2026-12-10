@@ -148,7 +148,7 @@ SC612 is a Program Core course for PG students, offered in the Autumn Semester (
 
 | Resource | Type | Link |
 |---|---|---|
-| SC612__2026-27__SC612_Discrete Mathematics_Autumn26 - Gopinath Panda.pdf | PDF | [Download PDF]({ORIGINAL_URL}) |
+| SC612__2026-27__SC612_Discrete Mathematics_Autumn26 - Gopinath Panda.pdf | PDF | PDF URL unavailable |
 
 ---
 

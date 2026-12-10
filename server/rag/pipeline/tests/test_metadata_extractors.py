@@ -23,7 +23,7 @@ from pathlib import Path
 chunking_dir = Path(__file__).resolve().parent.parent / "ingestion" / "chunking"
 sys.path.insert(0, str(chunking_dir))
 
-from metadata_extractors import resolve_document_academic_year
+from metadata_extractors import normalize_academic_year_label, resolve_document_academic_year
 
 
 def test_underscore_separated_filename_year_is_detected():
@@ -69,6 +69,17 @@ def test_academic_year_label_still_beats_bare_year_in_filename():
     document_year, academic_year = resolve_document_academic_year(metadata, path, "")
     assert document_year == 2025
     assert academic_year == "2025-26"
+
+
+def test_full_academic_year_and_an_earlier_unrelated_range():
+    assert normalize_academic_year_label("Rooms 10-12, AY 2025–2026") == "2025-26"
+    assert normalize_academic_year_label("AY 2026 - 2027") == "2026-27"
+    assert normalize_academic_year_label("Scraped 2026-08-09") is None
+
+
+def test_semester_year_is_kept_when_the_filename_has_no_year():
+    metadata = {"title": "Course file", "semester": "Autumn 2026 / 2027", "scraped_date": "2025-08-01"}
+    assert resolve_document_academic_year(metadata, Path("course_policy.md")) == (2026, "2026-27")
 
 
 def test_hyphenated_filename_year_still_detected():

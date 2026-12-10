@@ -118,6 +118,13 @@ def test_public_single_line_legacy_span_includes_unique_prose(tmp_path, monkeypa
     assert (source["start_line"], source["end_line"]) == (2, 4)
 
 
+def test_legacy_source_placeholder_is_removed_from_answer_context():
+    chunk = _chunk("Course file", text="Source: [Download PDF]({ORIGINAL_URL})")
+    context = ContextBuilder().build([chunk])["context"]
+    assert "{ORIGINAL_URL}" not in context
+    assert "PDF URL unavailable" in context
+
+
 @pytest.mark.parametrize("chunk_id,start,end,expected", [
     ("aed4f68e-2490-50ae-a5aa-249319d82b42", 101, 103, 104),
     ("2cb04585-75fe-5b68-a941-e3c838cdf3cd", 43, 60, 61),

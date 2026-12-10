@@ -119,7 +119,7 @@ None stated in source document beyond what is captured above.
 
 | Resource | Type | Link |
 |---|---|---|
-| IC105_MathsI(Calculus)_Autumn26 - Sayantan Paul.pdf | PDF | [Download PDF]({ORIGINAL_URL}) |
+| IC105_MathsI(Calculus)_Autumn26 - Sayantan Paul.pdf | PDF | PDF URL unavailable |
 
 ---
 

@@ -127,7 +127,7 @@ IT585 is a Core course for M.Tech ML-Specialization students in the 1st semester
 
 | Resource | Type | Link |
 |---|---|---|
-| IT585_Foundations of Machine Learning_Aut26-27 - Srimanta Mandal.pdf | PDF | [Download PDF]({ORIGINAL_URL}) |
+| IT585_Foundations of Machine Learning_Aut26-27 - Srimanta Mandal.pdf | PDF | PDF URL unavailable |
 
 ---
 

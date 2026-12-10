@@ -120,7 +120,7 @@ None stated in source document beyond what is captured above.
 
 | Resource | Type | Link |
 |---|---|---|
-| ED311__2026-27__ED311_DSP Hardware_Autumn26 - YASH AGRAWAL.pdf | PDF | [Download PDF]({ORIGINAL_URL}) |
+| ED311__2026-27__ED311_DSP Hardware_Autumn26 - YASH AGRAWAL.pdf | PDF | PDF URL unavailable |
 
 ---
 

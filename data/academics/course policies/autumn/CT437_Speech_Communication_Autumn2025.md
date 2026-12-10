@@ -150,7 +150,7 @@ CT437 (BTech) / CT540 (PhD/MTech) is a Technical Elective offered across multipl
 
 | Resource | Type | Link |
 |---|---|---|
-| CT437__2026-27__CT437 - Speech_Communication.pdf | PDF | [Download PDF]({ORIGINAL_URL}) |
+| CT437__2026-27__CT437 - Speech_Communication.pdf | PDF | PDF URL unavailable |
 
 ---
 

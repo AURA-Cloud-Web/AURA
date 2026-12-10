@@ -21,7 +21,7 @@ def processor(monkeypatch):
 
     monkeypatch.setitem(sys.modules, "chunker", SimpleNamespace(
         tokenizer=tokenize, split_section=lambda text: [text]))
-    for name in ("parser", "section_extracter", "chunk_id_generator", "metadata_extractors",
+    for name in ("parser", "section_extracter", "markdown_tables", "chunk_id_generator", "metadata_extractors",
                  "program_names", "line_splitter", "process_corpus"):
         spec = importlib.util.spec_from_file_location(name, CHUNKING / f"{name}.py")
         module = importlib.util.module_from_spec(spec)
@@ -45,6 +45,12 @@ def test_narrative_curriculum_is_not_dropped(processor, tmp_path):
     assert any("required credits before graduation" in chunk["text"] for chunk in chunks)
     assert all(chunk["authorization"] == ["student", "faculty"] for chunk in chunks)
     assert all(chunk["programme_id"] == "btech-ict" for chunk in chunks)
+
+
+def test_chunking_rejects_unresolved_pdf_link(processor, tmp_path):
+    path = document(tmp_path, "# Curriculum\n[Download PDF]({ORIGINAL_URL})\n")
+    with pytest.raises(ValueError, match="Unresolved source URL placeholder"):
+        processor.process_markdown_file(path)
 
 
 def test_structured_courses_keep_custom_chunks_without_raw_duplicates(processor, tmp_path):

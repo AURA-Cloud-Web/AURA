@@ -133,7 +133,7 @@ None stated in source document beyond what is captured above.
 
 | Resource | Type | Link |
 |---|---|---|
-| IE403__2026-27__IE403_Human-Computer Interaction - kalyan sasidhar P S.pdf | PDF | [Download PDF]({ORIGINAL_URL}) |
+| IE403__2026-27__IE403_Human-Computer Interaction - kalyan sasidhar P S.pdf | PDF | PDF URL unavailable |
 
 ---
 

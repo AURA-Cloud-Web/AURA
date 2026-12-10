@@ -151,7 +151,7 @@ Not specified in source document (no program/semester placement table is present
 
 | Resource | Type | Link |
 |---|---|---|
-| HM484_Modern European Philosophy_Winter 26 - Bharani Kollipara.pdf | PDF | [Download PDF]({ORIGINAL_URL}) |
+| HM484_Modern European Philosophy_Winter 26 - Bharani Kollipara.pdf | PDF | PDF URL unavailable |
 
 ---
 

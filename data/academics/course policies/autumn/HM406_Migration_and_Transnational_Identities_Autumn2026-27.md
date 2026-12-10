@@ -142,7 +142,7 @@ HM406 is a Humanities Elective offered to UG students in the Autumn Semester (AY
 
 | Resource | Type | Link |
 |---|---|---|
-| HM406_Migration and Transnational Identities.docx - Ratna Bharati Bhamidipati.pdf | PDF | [Download PDF]({ORIGINAL_URL}) |
+| HM406_Migration and Transnational Identities.docx - Ratna Bharati Bhamidipati.pdf | PDF | PDF URL unavailable |
 
 ---
 

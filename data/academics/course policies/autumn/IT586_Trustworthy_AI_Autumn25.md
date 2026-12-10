@@ -119,7 +119,7 @@ This source document is unusually minimal compared to other course files in this
 
 | Resource | Type | Link |
 |---|---|---|
-| IT586__2026-27__IT586 - Trustworthy_AI - Ajeet Kumar Singh.pdf | PDF | [Download PDF]({ORIGINAL_URL}) |
+| IT586__2026-27__IT586 - Trustworthy_AI - Ajeet Kumar Singh.pdf | PDF | PDF URL unavailable |
 
 ---
 

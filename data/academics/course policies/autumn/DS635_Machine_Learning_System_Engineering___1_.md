@@ -120,7 +120,7 @@ None stated in source document beyond what is captured above.
 
 | Resource | Type | Link |
 |---|---|---|
-| DS635__2026-27__DS635_Machine Learning System Engineering_Autumn26 - Ankush Chander.pdf | PDF | [Download PDF]({ORIGINAL_URL}) |
+| DS635__2026-27__DS635_Machine Learning System Engineering_Autumn26 - Ankush Chander.pdf | PDF | PDF URL unavailable |
 
 ---
 

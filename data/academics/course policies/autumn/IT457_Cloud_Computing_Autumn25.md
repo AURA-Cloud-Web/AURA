@@ -144,7 +144,7 @@ IT457 is offered as a Technical Elective for BTech ICT & ICT-CS students, an MnC
 
 | Resource | Type | Link |
 |---|---|---|
-| IT457__2026-27__IT457_CloudComputing - kalyan sasidhar P S.pdf | PDF | [Download PDF]({ORIGINAL_URL}) |
+| IT457__2026-27__IT457_CloudComputing - kalyan sasidhar P S.pdf | PDF | PDF URL unavailable |
 
 ---
 
