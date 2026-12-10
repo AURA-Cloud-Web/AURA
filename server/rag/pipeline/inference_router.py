@@ -243,6 +243,7 @@ class _Completions:
         return self._cand.model
 
     def create(self, **kwargs):
+        is_utility = ((kwargs.get("extra_body") or {}).get("aura_tier") == "utility")
         cand = self._cand
         provider = cand.provider
         model = self.model_for(kwargs.get("extra_body"))
@@ -261,7 +262,7 @@ class _Completions:
         from pipeline.model_call_budget import consume_call, limited_public_request
         remaining = consume_call()
         if remaining is not None:
-            kwargs["timeout"] = min(InferenceRouter._read_timeout(), remaining)
+            kwargs["timeout"] = min(InferenceRouter._read_timeout(utility=is_utility), remaining)
 
         def wire_create():
             from pipeline.query_diagnostics import record_attempt, record_degraded
@@ -308,7 +309,7 @@ class _Completions:
         record_degraded("provider.gemini.empty_output_retry")
         remaining = consume_call()
         if remaining is not None:
-            kwargs["timeout"] = min(InferenceRouter._read_timeout(), remaining)
+            kwargs["timeout"] = min(InferenceRouter._read_timeout(utility=is_utility), remaining)
         return wire_create()
 
 
@@ -360,8 +361,10 @@ class InferenceRouter:
         return _env_float("LLM_CONNECT_TIMEOUT", 5.0)
 
     @staticmethod
-    def _read_timeout() -> float:
-        return _env_float("LLM_READ_TIMEOUT", 45.0)
+    def _read_timeout(utility: bool = False) -> float:
+        if utility:
+            return _env_float("LLM_UTILITY_READ_TIMEOUT", 12.0)
+        return _env_float("LLM_READ_TIMEOUT", 28.0)
 
     # ── Candidate discovery ──────────────────────────────────────────────────
     @classmethod
@@ -609,7 +612,11 @@ class InferenceRouter:
                     from pipeline.model_call_budget import remaining_seconds
                     delay = cls._backoff_delay(retry_delay, str(last_exc or ""))
                     remaining = remaining_seconds()
-                    time.sleep(delay if remaining is None else min(delay, remaining))
+                    if remaining is not None:
+                        if delay > max(0.0, remaining - 6.0):
+                            break
+                        delay = min(delay, 3.0)
+                    time.sleep(delay)
                     remaining_seconds()
                     retry_delay *= 2
                     round_tried.clear()
