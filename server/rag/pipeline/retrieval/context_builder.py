@@ -60,6 +60,10 @@ class ContextBuilder:
             for raw in labels:
                 # Exclude ISO dates before looking for an academic-year range.
                 label_text = re.sub(r"(?<!\d)20\d\d-\d\d-\d\d(?!\d)", "", raw)
+                # Keep the full-year form already exposed in answer context.
+                full = re.search(r"(?<!\d)(20\d\d)[-–](20\d\d)(?!\d)", label_text)
+                if full and int(full[2]) == int(full[1]) + 1:
+                    return f"{full[1]}-{full[2]}"
                 if normalize_academic_year_label:
                     label = normalize_academic_year_label(label_text)
                     if label:
