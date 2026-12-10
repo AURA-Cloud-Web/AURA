@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 
 from pipeline.ingestion import sync_incremental as sync
-from pipeline.ingestion.build_retrieval_bundle import seal
+from pipeline.ingestion.build_retrieval_bundle import seal, source_corpus_hash, source_file_hash
 from pipeline.ingestion.embeddings.generate_embeddings import _embedding_text
 from pipeline.retrieval.artifacts import require_bundle
 
@@ -86,7 +86,8 @@ def test_file_hash_only_backfill_reseals_utf8_bundle_without_reembedding(monkeyp
     }], ensure_ascii=False), encoding="utf-8")
     vectors = tmp_path / "embeddings.npy"
     np.save(vectors, np.ones((1, 2)))
-    seal(tmp_path, {"errors": []}, corpus_version="existing-release")
+    source_digest = source_corpus_hash({"sample.md": source_file_hash("An indexed résumé")})
+    seal(tmp_path, {"errors": [], "source_corpus_sha256": source_digest}, corpus_version="existing-release")
 
     monkeypatch.setattr(sync, "DATA_DIR", data)
     monkeypatch.setattr(sync, "METADATA_FILE", metadata_file)
@@ -104,3 +105,53 @@ def test_file_hash_only_backfill_reseals_utf8_bundle_without_reembedding(monkeyp
         "Élodie Example": ["id1"],
     }
     connect.assert_not_called()
+
+
+@pytest.mark.parametrize("upload_fails", [False, True])
+def test_hosted_refresh_rechunks_unverified_source_without_local_vectors(monkeypatch, tmp_path, upload_fails):
+    data = tmp_path / "data"
+    data.mkdir()
+    updated_source = "---\nauthorization: [public]\n---\nUpdated policy"
+    (data / "sample.md").write_text(updated_source, encoding="utf-8")
+    metadata_file = tmp_path / "metadata.json"
+    common = {"relative_path": "data/sample.md", "document_id": "doc", "authorization": ["public"]}
+    old_rows = [{**common, "chunk_id": "keep", "text": "Heading"}, {**common, "chunk_id": "old", "text": "Old policy"}]
+    metadata_file.write_text(json.dumps(old_rows), encoding="utf-8")
+    old_digest = source_corpus_hash({"sample.md": source_file_hash("Old policy")})
+    seal(tmp_path, {"errors": [], "source_corpus_sha256": old_digest}, corpus_version="old-version")
+
+    monkeypatch.setattr(sync, "DATA_DIR", data)
+    monkeypatch.setattr(sync, "METADATA_FILE", metadata_file)
+    vectors_file = tmp_path / "embeddings.npy"
+    monkeypatch.setattr(sync, "EMBEDDINGS_FILE", vectors_file)
+    monkeypatch.setenv("EMBEDDING_PROVIDER", "pinecone")
+    monkeypatch.setenv("AURA_RETRIEVAL_ARTIFACT_DIR", str(tmp_path))
+    chunk = Mock(return_value=[
+        {**common, "chunk_id": "keep", "text": "Heading"},
+        {**common, "chunk_id": "new", "text": "Updated policy"},
+    ])
+    monkeypatch.setattr(sync, "process_markdown_file", chunk)
+    monkeypatch.setattr(sync, "generate_embeddings", Mock(return_value=(np.ones((2, 2)), "pinecone/test")))
+    index = Mock()
+    if upload_fails:
+        index.upsert_chunks.side_effect = RuntimeError("upload failed")
+    monkeypatch.setattr(sync, "connect_for_ingestion", Mock(return_value=index))
+
+    if upload_fails:
+        with pytest.raises(RuntimeError, match="upload failed"):
+            sync.main()
+        index.delete_ids.assert_not_called()
+        assert json.loads(metadata_file.read_text(encoding="utf-8")) == old_rows
+        assert require_bundle()["corpus_version"] == "old-version"
+        return
+
+    sync.main()
+
+    chunk.assert_called_once_with(data / "sample.md")
+    assert [call[0] for call in index.method_calls] == ["upsert_chunks", "delete_ids"]
+    index.delete_ids.assert_called_once_with(["old"])
+    stored = json.loads(metadata_file.read_text(encoding="utf-8"))
+    assert [c["text"] for c in stored] == ["Heading", "Updated policy"]
+    assert {c["file_hash"] for c in stored} == {source_file_hash(updated_source)}
+    assert require_bundle()["source_corpus_sha256"] != old_digest
+    assert not vectors_file.exists()

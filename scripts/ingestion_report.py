@@ -18,6 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.append(str(ROOT / "server"))
 sys.path.append(str(ROOT / "server/rag"))
 from api.academic_scope_persist import _DEPT_TO_PROGRAMME  # noqa: E402
+from pipeline.ingestion.build_retrieval_bundle import source_corpus_hash, source_file_hash  # noqa: E402
 from pipeline.ingestion.chunking.metadata_extractors import extract_academic_applicability  # noqa: E402
 from pipeline.retrieval.pinecone_client import MAX_METADATA_BYTES  # noqa: E402
 
@@ -74,17 +75,18 @@ def prepare(data_dir, process_file=None, documents_only=False):
     files = sorted(data_dir.rglob("*.md"))
     if not files:
         raise ValueError("No source documents")
-    sources, digest = [], hashlib.sha256()
+    sources, file_hashes = [], {}
     for path in files:
-        raw = path.read_bytes()
-        relative = "data/" + path.relative_to(data_dir).as_posix()
-        digest.update(f"{path.relative_to(data_dir).as_posix()}\0{hashlib.sha256(raw).hexdigest()}\n".encode())
-        metadata, body, problem = parse_document(raw.decode("utf-8"))
+        raw = path.read_text(encoding="utf-8")
+        name = path.relative_to(data_dir).as_posix()
+        relative = "data/" + name
+        file_hashes[name] = source_file_hash(raw)
+        metadata, body, problem = parse_document(raw)
         if problem or not authorization(metadata):
             raise ValueError(f"Invalid front matter or authorization: {relative}")
         if not body.strip():
             raise ValueError(f"Empty source: {relative}")
-        sources.append({"relative_path": relative, "authorization": authorization(metadata),
+        sources.append({"relative_path": relative, "authorization": authorization(metadata), "file_hash": file_hashes[name],
                         **extract_academic_applicability(metadata, Path(relative), body)})
 
     required = sorted({programme for programme, _ in _DEPT_TO_PROGRAMME.values()})
@@ -96,7 +98,7 @@ def prepare(data_dir, process_file=None, documents_only=False):
             if student_accessible(source["authorization"]):
                 coverage[programme]["student_accessible_documents"].append(source["relative_path"])
     report = {
-        "corpus_sha256": digest.hexdigest(), "source_documents": len(files),
+        "corpus_sha256": source_corpus_hash(file_hashes), "source_documents": len(files),
         "embedding_model": EMBEDDING_MODEL, "embedding_dimension": EMBEDDING_DIMENSION,
         "embedding_calls": 0, "vector_writes": 0, "documents_only": documents_only,
         "documents": summarize_records(sources), "programme_coverage": coverage,
@@ -133,6 +135,7 @@ def prepare(data_dir, process_file=None, documents_only=False):
                     raise ValueError("Empty chunk")
                 if authorization(chunk) != source["authorization"]:
                     raise ValueError("Chunk authorization differs from source")
+                chunk["file_hash"] = source["file_hash"]
         except ValueError as exc:
             report["chunking_failures"].append({"relative_path": source["relative_path"], "failure": str(exc)})
             continue
