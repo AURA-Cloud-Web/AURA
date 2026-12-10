@@ -12,6 +12,18 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 
+def source_file_hash(text):
+    normalized = text.replace("\r\n", "\n").replace("\r", "\n")
+    return hashlib.sha256(normalized.encode("utf-8")).hexdigest()
+
+
+def source_corpus_hash(relative_file_hashes):
+    digest = hashlib.sha256()
+    for name, file_hash in sorted(relative_file_hashes.items()):
+        digest.update(f"{name}\0{file_hash}\n".encode("utf-8"))
+    return digest.hexdigest()
+
+
 def source_roles(metadata):
     from access_control import ROLE_ALLOWED_SETS
     value = metadata.get('authorization', metadata.get('authorisation'))
@@ -79,10 +91,12 @@ def build(data, output):
                 continue
             seen[key] = relative
             rows = process_markdown_file(path)
+            file_hash = source_file_hash(raw)
             for row in rows:
                 if source_roles(row) != roles:
                     raise ValueError('Chunk authorization differs from source')
                 row['authorization'] = roles
+                row['file_hash'] = file_hash
             coverage[relative] = len(rows)
             if body.strip() and not rows:
                 errors.append(f'{relative}: zero chunks')
