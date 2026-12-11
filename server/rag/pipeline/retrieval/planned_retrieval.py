@@ -9,7 +9,7 @@ from .bm25_retriever import BM25Retriever, heading_rank_factor
 from .rbac import get_allowed_roles
 from .reranker import canonical_folder, folder_of, rerank_document_text, reranker_mode
 from .topic_query import topic_query
-from .relevance import fallback_relevance, quality_guards_enabled, retrieval_fallback
+from .relevance import _lookup_terms, _terms, fallback_relevance, quality_guards_enabled, retrieval_fallback
 from pipeline.llm_context import ContextThreadPoolExecutor
 from pipeline.query_diagnostics import record_degraded
 
@@ -272,12 +272,90 @@ def hosted_rerank(query, candidates):
     return sorted(output, key=lambda c: c['relevance_score'], reverse=True)
 
 
+def _paired_sibling_relevance(query, candidate, pool):
+    """Score a candidate paired with a close/preamble sibling chunk from the same doc."""
+    meta = candidate.get('metadata') or {}
+    doc = document_key(meta)
+    cand_idx = meta.get('chunk_index')
+    if not doc or cand_idx is None:
+        return 0.0
+    anchors = _lookup_terms(query)
+    if not anchors:
+        return 0.0
+    cand_text = str(meta.get('text') or '')
+    if not (anchors & _terms(cand_text)):
+        return 0.0
+    cand_idx = int(cand_idx)
+    best = 0.0
+    for other in pool:
+        if other.get('id') == candidate.get('id'):
+            continue
+        ometa = other.get('metadata') or {}
+        if document_key(ometa) != doc or ometa.get('chunk_index') is None:
+            continue
+        other_idx = int(ometa['chunk_index'])
+        if abs(cand_idx - other_idx) > 2 and other_idx != 0 and cand_idx != 0:
+            continue
+        combined = {
+            **meta,
+            'h2': ' '.join(filter(None, (str(meta.get('h2') or ''), str(ometa.get('h2') or '')))),
+            'h3': ' '.join(filter(None, (str(meta.get('h3') or ''), str(ometa.get('h3') or '')))),
+            'text': cand_text + '\n' + str(ometa.get('text') or ''),
+        }
+        score = fallback_relevance(query, combined)
+        if score > 0:
+            best = max(best, round(0.75 * score, 4))
+    return best
+
+
+def _expand_curriculum_details(pipeline, merged, expand_ids, neighbor_is_eligible):
+    """Pair a Curriculum Course Details summary card with its same-doc syllabus chunk."""
+    chunks = getattr(getattr(getattr(pipeline, 'retriever', None), 'bm25', None), 'chunks', None) or ()
+    if not chunks or not expand_ids:
+        return merged
+    seen_ids = {c['id'] for c in merged}
+    extras = []
+    for c in merged:
+        if c['id'] not in expand_ids:
+            continue
+        meta = c.get('metadata') or {}
+        if meta.get('h1') != 'Curriculum Course Details':
+            continue
+        code = str(meta.get('course_code') or '').strip().upper()
+        rel_path = meta.get('relative_path')
+        if not code or not rel_path:
+            continue
+        for candidate in chunks:
+            cid = candidate.get('chunk_id')
+            if not cid or cid in seen_ids or candidate.get('relative_path') != rel_path:
+                continue
+            if candidate.get('h1') == 'Curriculum Course Details':
+                continue
+            heading_blob = f"{candidate.get('h2') or ''} {candidate.get('h3') or ''}".upper()
+            if code not in heading_blob or not neighbor_is_eligible(candidate):
+                continue
+            seen_ids.add(cid)
+            extras.append({
+                'id': cid,
+                'metadata': candidate,
+                'score': c.get('score', 0.0),
+                'relevance_score': c.get('relevance_score', 0.0),
+                'questions': list(c.get('questions', [])),
+                'expanded': True,
+            })
+            break
+    return merged + extras
+
+
 def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None, *, include_folder_dense=True):
     from .artifacts import require_bundle
     require_bundle()
     if pipeline.retriever.bm25 is None or pipeline.entity_retriever is None:
         raise RuntimeError("Lexical/entity retrievers unavailable; install the retrieval bundle")
-    local_chunks = {c['chunk_id']: c for c in pipeline.retriever.bm25.chunks}
+    local_chunks = (
+        getattr(pipeline.entity_retriever, "_chunk_map", None)
+        or {c['chunk_id']: c for c in pipeline.retriever.bm25.chunks}
+    )
     from institution_resolver import get_institution_resolver
 
     questions = plan['sub_queries']
@@ -285,7 +363,7 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None, *,
     floor = float(os.getenv('AURA_MIN_RELEVANCE_SCORE', '0.02'))
     rel_ratio = float(os.getenv('AURA_RELATIVE_RELEVANCE_RATIO', '0.20'))
     pool_size = min(100, max(1, int(os.getenv('AURA_CANDIDATE_TOP_K', '30'))))
-    bm25_top_k = max(40, pool_size)
+    bm25_top_k = max(60, pool_size)
     single_cap = max(1, int(os.getenv('AURA_FINAL_TOP_K', '5')))
     multi_cap = max(1, int(os.getenv('AURA_MULTI_PER_QUESTION_TOP_K', '4')))
     cap = single_cap if len(questions) == 1 else multi_cap
@@ -424,6 +502,8 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None, *,
             if candidate.get('retrieval_fallback'):
                 score = fallback_relevance(item['query'], candidate.get('metadata', {}))
                 if score <= 0:
+                    score = _paired_sibling_relevance(item['query'], candidate, question_ranked)
+                if score <= 0:
                     continue
                 candidate = {**candidate, 'relevance_score': score}
             if (candidate['relevance_score'] >= floor
@@ -438,7 +518,7 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None, *,
             reverse=True,
         )
         leader = relevant[0] if relevant else None
-        if leader and reason in {None, 'voyage_fallback_pinecone'} and leader['relevance_score'] >= threshold:
+        if leader and (reason in {None, 'voyage_fallback_pinecone'} or leader.get('retrieval_fallback')) and leader['relevance_score'] >= threshold:
             document = document_key(leader['metadata'])
             if document:
                 relevant = [
@@ -450,13 +530,16 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None, *,
         selected.append(relevant)
         per_question.append({'index': index, 'question': item['query'], 'chunks': len(relevant), 'in_context': False})
     merged = pipeline._merge_question_chunks(selected)
+    is_neighbor_eligible = lambda meta: permitted(meta) and (
+        academic_scope is None or academic_scope.document_is_eligible(meta)
+    )
     if expand_ids and getattr(pipeline, 'chunk_by_coordinate', None):
         merged = pipeline._expand_adjacent_chunks(
             merged, window=1, expand_ids=expand_ids,
-            neighbor_is_eligible=lambda meta: permitted(meta) and (
-                academic_scope is None or academic_scope.document_is_eligible(meta)
-            ),
+            neighbor_is_eligible=is_neighbor_eligible,
         )
+    if expand_ids:
+        merged = _expand_curriculum_details(pipeline, merged, expand_ids, is_neighbor_eligible)
     built = pipeline.builder.build(merged, retrieval_intent='general', widen=True, n_questions=len(questions))
     included = [merged[i] for i in built.get('included', range(len(merged)))]
     for item in per_question:
