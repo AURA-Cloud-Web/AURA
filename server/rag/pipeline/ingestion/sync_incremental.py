@@ -19,6 +19,7 @@ if __package__ in (None, ""):
 from pipeline.ingestion.build_entity_index import build_entity_index
 from pipeline.ingestion.build_retrieval_bundle import (
     CANONICAL_SOURCE_ALIASES,
+    collect_canonical_sources,
     deduplicate_chunks,
     source_corpus_hash,
     source_file_hash,
@@ -89,17 +90,11 @@ def main():
         return path_str.rsplit("/data/", 1)[-1]
 
     logger.info("Scanning directory: %s", DATA_DIR)
-    all_source_files = list(DATA_DIR.rglob("*.md"))
+    all_source_files = sorted(DATA_DIR.rglob("*.md"), key=lambda p: ("_v2" in p.stem, str(p)))
     if not all_source_files:
         raise ValueError(f"No Markdown sources found in {DATA_DIR}")
-    md_files = [
-        f for f in all_source_files
-        if f.name.lower() != "readme.md"
-        and not (
-            get_canonical_path(f) in CANONICAL_SOURCE_ALIASES
-            and (DATA_DIR / CANONICAL_SOURCE_ALIASES[get_canonical_path(f)]).exists()
-        )
-    ]
+    canonical_records, _aliases, _errors = collect_canonical_sources(DATA_DIR)
+    md_files = [record[0] for record in canonical_records]
 
     current_file_hashes, legacy_file_hashes, relative_hashes = {}, {}, {}
     for f in all_source_files:
