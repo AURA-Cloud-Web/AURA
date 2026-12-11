@@ -17,14 +17,14 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Anurag Agarwal | B.Tech | Engineering Team Lead | GlobalSign | Gandhinagar |
 | Anurag Reddy | B.Tech | Student | Rochester Institute of Technology | Rochester |
 | Anurag Repaka | B.Tech | Software Engineer | Microsoft | Kirkland |
-| Archit Gajjar | B.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | | Ahmedabad |
+| Archit Gajjar | B.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | Ahmedabad |
 | arjun londhey | M.Tech | Senior Software Engineer | Contentful | Bernau bei Berlin |
 | Ashish Dubey | B.Tech | - | - | - |
 | Asnani Akash | M.Sc | Sales Head | Appstar Solution | Ahmedabad |
 | Astha Kadakia | M.Sc | Analyst | HSBC | Bangalore |
 | Avinash Pericherla | B.Tech | Software Engineer 2 | Juniper Networks | Bangalore |
 | Avinash Srivastava | B.Tech | Engineering Manager | zupee | Gurgaon |
-| Bharathi Golla | B.Tech | Member of Google student club,DAIICT | Dhirubhai Ambani Institute of Information and | Communication Technology | Ahmedabad |
+| Bharathi Golla | B.Tech | Member of Google student club,DAIICT | Dhirubhai Ambani Institute of Information and Communication Technology | Ahmedabad |
 | Bharat Garg | B.Tech | - | - | - |
 | Bharat Narayana Jetti | B.Tech | - | - | - |
 | Bhavesh Dharmani | Ph.D | - | - | - |

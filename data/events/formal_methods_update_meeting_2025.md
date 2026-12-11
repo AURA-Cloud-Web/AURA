@@ -1,4 +1,4 @@
-﻿---
+---
 title: "Formal Methods Update Meeting 2025"
 url: "https://www.daiict.ac.in/events/6827"
 category: "Events"
@@ -31,7 +31,3 @@ This meeting is sponsored by IARCS, DA-IICT and TCS Research .
 Click here for further details.
 
 # Event Photographs
-
-# Important Information
-
-_No important information found._

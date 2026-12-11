@@ -1,4 +1,4 @@
-﻿---
+---
 title: "Academic Bank of Credit: Interactive Student Session"
 url: "https://www.daiict.ac.in/events/6834"
 category: "Events"
@@ -59,8 +59,3 @@ To provide a platform for students to raise doubts, clarify misconceptions , and
 # 8. Promote NEP 2020 Goals
 
 To align student understanding with the broader goals of equity, accessibility, and quality education under NEP 2020.
-
-# Important Information
-
-_No important information found._
-

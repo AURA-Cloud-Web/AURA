@@ -8,12 +8,6 @@ team: "Team C"
 authorization: ["public"]
 ---
 
-# Overview
-
-Title: National Seminar on Navigating the IP Landscape
-Publication: Sandesh
-Date: 12-12-2024
-
 # Main Content
 
 Title: National Seminar on Navigating the IP Landscape

@@ -19,9 +19,9 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Jagdish Mali | M.Sc | Digital Marketing Executive | VNMT Solutions - NetSuite Alliance Partner | Ahmedabad |
 | Jaydeepsinh Sarvaiya | M.Sc | SDE 3 | HUBILO | Bangalore |
 | Jayesh Vekariya | M.Sc | Lead Engineer | Apexon | Ahmedabad |
-| Jignesh Chudashma | M.Sc | Student | Dhirubhai Ambani Institute of Information and Communication Technology | | Ahmedabad |
+| Jignesh Chudashma | M.Sc | Student | Dhirubhai Ambani Institute of Information and Communication Technology | Ahmedabad |
 | Jitendra Gupta | M.Tech | Senior Software Engineer | Datami | Bangalore |
-| Karan Soni | M.Sc | Student | Dhirubhai Ambani Institute of Information and Communication Technology | | Ahmedabad |
+| Karan Soni | M.Sc | Student | Dhirubhai Ambani Institute of Information and Communication Technology | Ahmedabad |
 | Kartick Chandra Sahu | M.Sc | Program Manager cum Agronomist | Watershed Organisation Trust (WOTR) | Ghandinagar |
 | Kashyap Ashara | M.Sc | Technical Lead (Engineering) | Crest Data Systems | Ahmedabad |
 | Kaushal Tailor | M.Sc | Graphic, Web and UI/UX Designer | HUBILO | Ahmedabad |

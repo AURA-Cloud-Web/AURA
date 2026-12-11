@@ -18,13 +18,13 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Abdullah Memon | M.Sc | Student | Dhirubhai Ambani Institute of Information and Communication Technology | India |
 | Aditya Singhania | B.Tech | - | - | - |
 | Dhruv Shah | B.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | India |
-| Manan Pareek | B.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | | Ahmedabad |
+| Manan Pareek | B.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | Ahmedabad |
 | Naitik Ravat | B.Tech | - | - | - |
 | Nirmal | B.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | India |
 | Piyanshu Agrawal | B.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | India |
-| Pranav Patel | B.Tech | Pre-Final Year Student | DAIICT | Core Member | India |
-| Raj Kariya | B.Tech | System Engineer | Dhirubhai Ambani Institute of Information and Communication | Technology | Ghandinagar |
+| Pranav Patel | B.Tech | Pre-Final Year Student | DAIICT Core Member | India |
+| Raj Kariya | B.Tech | System Engineer | Dhirubhai Ambani Institute of Information and Communication Technology | Ghandinagar |
 | Ramya Patel | B.Tech | - | - | - |
 | Rishi Arora | B.Tech | Executive Committee Member | IEEE Student Branch | DA-IICT, Anand |
 | Sahil Lakdawala | B.Tech | studying | DAIICT | India |
-| Sahil Singh | B.Tech | Executive Committee Member | IEEE Student Branch | DA-IICT, Ghandinagar | 7/7/26, 6:55 PM | 82/551 |
+| Sahil Singh | B.Tech | Executive Committee Member | IEEE Student Branch | DA-IICT, Ghandinagar |

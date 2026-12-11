@@ -8,19 +8,12 @@ team: "Team C"
 authorization: ["public"]
 ---
 
-# Overview
-
-Title:  Machine vs machine: AI trained to detect hate speech, deepfakes online
-Publication: The Times of India
-Date: 16-12-2024
-URL: Click here
-
 # Main Content
 
 Title:  Machine vs machine: AI trained to detect hate speech, deepfakes online
 Publication: The Times of India
-Date: 16-12-2024
-URL: Click here
+Date: 16-12-2024
+URL: Click here
 
 # Important Information
 

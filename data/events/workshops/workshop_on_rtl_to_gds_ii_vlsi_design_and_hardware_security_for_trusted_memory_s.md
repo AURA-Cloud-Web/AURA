@@ -1,4 +1,4 @@
-﻿---
+---
 title: "Workshop on RTL to GDS-II: VLSI Design and Hardware Security for Trusted Memory Systems"
 url: "https://www.daiict.ac.in/events/7059"
 category: "Events"
@@ -39,10 +39,6 @@ Prof. Yash Agrawal (+91-9882114669 | yash_agrawal@dau.ac.in )
 # AIP Cell, DAU:
 
 Mr. Pankit Gandhi (+91-079-68261666 | aip@dau.ac.in )
-
-# Important Information
-
-_No important information found._
 
 # Contact Information
 

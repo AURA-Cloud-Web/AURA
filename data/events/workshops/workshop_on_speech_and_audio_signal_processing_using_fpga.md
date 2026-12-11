@@ -1,4 +1,4 @@
-﻿---
+---
 title: "Workshop on Speech and Audio Signal Processing using FPGA"
 url: "https://www.daiict.ac.in/events/6759"
 category: "Events"
@@ -56,4 +56,6 @@ Supported by the Centre for Entrepreneurship Development (CED), a Government of 
 
 # Downloadable Resources
 
-| Resource | Type | Link | | --- | --- | --- | | Program Schedule | PDF | [https://www.daiict.ac.in/sites/default/files/other-files/Schedule_2_Workshop-on-Speech-and-Audio-Processing-using-FPGA-2025.pdf](https://www.daiict.ac.in/sites/default/files/other-files/Schedule_2_Workshop-on-Speech-and-Audio-Processing-using-FPGA-2025.pdf) |
+| Resource | Type | Link |
+| --- | --- | --- |
+| Program Schedule | PDF | [https://www.daiict.ac.in/sites/default/files/other-files/Schedule_2_Workshop-on-Speech-and-Audio-Processing-using-FPGA-2025.pdf](https://www.daiict.ac.in/sites/default/files/other-files/Schedule_2_Workshop-on-Speech-and-Audio-Processing-using-FPGA-2025.pdf) |

@@ -1,4 +1,4 @@
-﻿---
+---
 title: "Convocation/20th"
 url: "https://www.daiict.ac.in/20th-convocation-dhirubhai-ambani-university"
 category: "Events"
@@ -93,4 +93,7 @@ He is a Fellow of the Institute of Electrical and Electronics Engineers (IEEE) a
 
 # Downloadable Resources
 
-| Resource | Type | Link | | --- | --- | --- | | Media Coverages | PDF | [https://www.daiict.ac.in/sites/default/files/other-files/DAU_20th-Convocation_Media-Coverage_2026.pdf](https://www.daiict.ac.in/sites/default/files/other-files/DAU_20th-Convocation_Media-Coverage_2026.pdf) | | 20th Convocation Booklet | PDF | [https://www.daiict.ac.in/sites/default/files/other-files/Convocation-Booklet_JAN-26.pdf](https://www.daiict.ac.in/sites/default/files/other-files/Convocation-Booklet_JAN-26.pdf) |
+| Resource | Type | Link |
+| --- | --- | --- |
+| Media Coverages | PDF | [https://www.daiict.ac.in/sites/default/files/other-files/DAU_20th-Convocation_Media-Coverage_2026.pdf](https://www.daiict.ac.in/sites/default/files/other-files/DAU_20th-Convocation_Media-Coverage_2026.pdf) |
+| 20th Convocation Booklet | PDF | [https://www.daiict.ac.in/sites/default/files/other-files/Convocation-Booklet_JAN-26.pdf](https://www.daiict.ac.in/sites/default/files/other-files/Convocation-Booklet_JAN-26.pdf) |

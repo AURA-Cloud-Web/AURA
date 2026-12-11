@@ -1,4 +1,4 @@
-﻿---
+---
 title: "CSPMI Lab — Communications, Signal Processing & Machine Intelligence"
 category: "Research"
 source: "research_areas/communications_and_signal_processing.md + dean_research.md (scraped 2026-06-01)"

@@ -26,5 +26,5 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Vaibhav Rao | B.Tech | Director - Mergers and Acquisitions | Schneider Electric | Mumbai |
 | Vaibhav Saini | B.Tech | Software Engineer II | Microsoft | Seattle |
 | Varun Bhatia | B.E | - | - | - |
-| Ved Surtani | B.Tech | VP, Platform Engineering | Tekion Corp | Bangalore | 7/7/26, 6:55 PM | 136/551 |
+| Ved Surtani | B.Tech | VP, Platform Engineering | Tekion Corp | Bangalore |
 | Venkata Ravisankar Jayanthi | M.Tech | Technical Staff Engineer | Microchip Technology (India) Private Limited | Bangalore |

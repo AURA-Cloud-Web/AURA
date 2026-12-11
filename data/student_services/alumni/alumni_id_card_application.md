@@ -38,11 +38,10 @@ This application is hosted on Google Forms and is used by the university adminis
 | **State** | Short Text | Required |
 | **Country** | Short Text | Required |
 | **Current Profession and Organization** | Short Text | Required |
-| **Upload Your Photo (Passport-size or Clear Selfie)** | File Upload | Required (Max 10 MB). Guidelines:<br>• JPG format only, max 5 MB.<br>• Size should be 300 x 400 pixels (approx.).<br>• Plain white background required.<br>• Face centered, front-facing, clearly visible.<br>• **Filename must be your Student ID** |
+| **Upload Your Photo (Passport-size or Clear Selfie)** | File Upload | Required (Max 10 MB). Guidelines:; JPG format only, max 5 MB.; Size should be 300 x 400 pixels (approx.).; Plain white background required.; Face centered, front-facing, clearly visible.; **Filename must be your Student ID** |
 | **Declaration** | Checkbox | Required: *I confirm that the photo I have uploaded is mine, and I consent to its use for creating my Alumni ID Card.* |
 
 # Related Links
 
 - [Google Form - Alumni E-card Request Form](https://forms.gle/ybqqfjP5rer3KcnN6)
 - [DAU Alumni Directory](https://www.daiict.ac.in/alumni)
-

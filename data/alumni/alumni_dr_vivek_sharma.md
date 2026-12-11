@@ -1,7 +1,12 @@
 ---
+title: "Dr. Vivek Sharma"
+url: "https://alumni.dau.edu.in/alumni_dr_vivek_sharma.md"
+category: "Alumni Profile"
+scraped_by: "AI Agent"
+scraped_date: "2026-07-08"
+team: "Alumni Team"
 authorization: ["superadmin"]
 ---
-title: "Dr. Vivek Sharma" url: "https://alumni.dau.edu.in/alumni_dr_vivek_sharma.md" category: "Alumni Profile" scraped_by: "AI Agent" scraped_date: "2026-07-08" team: "Alumni Team"
 # Dr. Vivek Sharma
 
 ## Profile Overview

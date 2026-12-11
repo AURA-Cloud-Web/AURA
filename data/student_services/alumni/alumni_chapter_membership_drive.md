@@ -36,4 +36,3 @@ authorization: ["public"]
 # Related Links
 
 - [Register Now](https://forms.gle/JWNmexeoaKUsCgui9)
-

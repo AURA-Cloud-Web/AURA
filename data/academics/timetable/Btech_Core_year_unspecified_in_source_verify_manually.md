@@ -1,7 +1,11 @@
 ---
+title: "Timetable — B.Tech Core / Open Electives (Autumn 2026-27)"
+category: "Academics"
+source_type: "XLSX"
+source_file: "Lecture_TT_Autumn2026-27_v9.xlsx"
 authorization: ["superadmin"]
 ---
-# Timetable — Btech Core (year unspecified in source — verify manually) (Autumn 2026-27)
+# Timetable — B.Tech Core / Open Electives (Autumn 2026-27)
 
 Source: official DAU Autumn 2026-27 lecture timetable.
 
@@ -12,7 +16,7 @@ Source: official DAU Autumn 2026-27 lecture timetable.
 | Monday | 17:00-17:50 | CS374 | PK2 | CEP-202 |
 | Friday | 17:00-17:50 | CS374 | PK2 | CEP-203 |
 
-## Electives (open to all sections/years — check availability before selecting)
+## Electives (Open to All Sections / Years)
 
 | Day | Time | Course | Faculty | Room |
 |---|---|---|---|---|

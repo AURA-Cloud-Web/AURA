@@ -54,7 +54,6 @@ authorization: ["student", "faculty"]
 - 9. Grievances Committee
 - 10. Amendments to the Constitution
 
-
 ### 1 The Election Commission
 
 The Election Commission (“the EC”) is an independent and autonomous body, constituted by a set of students, responsible for organizing and conducting periodic, free and fair elections of the student representatives to be a part of the

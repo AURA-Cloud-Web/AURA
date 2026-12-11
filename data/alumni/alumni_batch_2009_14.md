@@ -16,11 +16,11 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Sumit Bagla | B.Tech | - | - | - |
 | Sumit Pandey | B.Tech | Senior Designer | Cogniter Technologies | Oslo |
 | Surya Narayana Psv | B.Tech | Lead Consultant | Infosys Alumni | Richardson |
-| Suvansh Lal | B.Tech | North, Central & Eastern Europe (NCEE) - Security Strategy Risk & Compliance Leader | | IBM | Paris |
+| Suvansh Lal | B.Tech | North, Central & Eastern Europe (NCEE) - Security Strategy Risk & Compliance Leader | IBM | Paris |
 | Swapnil Khandelwal | B.Tech | - | - | - |
 | Swapnil Kumar | MSc. | Test Analyst | Royal Bank of Scotland | Gurgaon |
 | Tilak Koneru | B.Tech | Vice President | Goldman Sachs | Bengaluru |
-| Tushi Dey | M.Sc | Assistant Manager, Advisory services | PwC | Mumbai |
+| Tushi Dey | M.Sc | Assistant Manager, Advisory services | PwC | Mumbai |
 | Udaya Bhaskar | B.Tech | - | - | - |
 | Umang Merwana | B.Tech | Senior Product Manager | PayPal | Bengaluru |
 | Umesh LAd | M.Tech | MTS - Electrical (EEE parts) | mda | Brampton |

@@ -16,7 +16,7 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Pratik Jain | B.Tech | AVP Product | Smallcase | Gurgaon |
 | Priyal Jain | B.Tech | Software Development Engineer 2, Alexa | Amazon | Gandhi Nagar |
 | Priyanka Meena | B.Tech | Senior Product Designer | Target Corporation | Bangalore |
-| Purvit Shah | M.Sc | Corporate Sales Manager | Unicorn- JAMF |42Gears |Mobility| Helping to Manage | Smartphones | Laptops, Tablets, and Desktops and multiple operating systems such as iOS, | Android, Windows, macOS, and Chrome OS. |
+| Purvit Shah | M.Sc | Corporate Sales Manager | Unicorn- JAMF 42Gears Mobility Helping to Manage Smartphones | Laptops, Tablets, and Desktops and multiple operating systems such as iOS Android, Windows, macOS, and Chrome OS. |
 | Rahul Ponnurusamy | B.Tech ICT | Co-Founder | DataGaze | Chennai, India |
 | Raikva Gandhi | B.Tech | - | - | - |
 | Rajat Gupta | B.Tech | Software Development Engineer II | Flipkart | Bangalore |

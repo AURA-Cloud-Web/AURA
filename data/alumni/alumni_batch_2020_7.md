@@ -14,7 +14,7 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Name | Programme | Role | Company | City |
 |------|-----------|------|---------|------|
 | Mudra Desai | B.Tech | Software Engineer | Yelp | Jalalpur |
-| Neel Prajapati | M.Sc | Software Engineer | NetAnalytics LLC | Freelance Math Tutor | Palanpur |
+| Neel Prajapati | M.Sc | Software Engineer | NetAnalytics LLC Freelance Math Tutor | Palanpur |
 | Nidhi Gupta | B.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | India |
 | nikesh parekh | B.Tech | Senior Software Engineer | Tekion Corp | Ahmedabad |
 | Nilay Shah | B.Tech | SDE 2 | Innovaccer Inc | Bangalore |
@@ -24,7 +24,7 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Nishi Doshi | B.Tech | Course Producer | USC Viterbi School of Engineering | Sunnyvale |
 | Nishtha Pandya | B.Tech | Graduate Student | Northeastern University | Ghandinagar |
 | Pankil Panchal | B.Tech | Software Engineer | VIDA Digital Identity | Ahmedabad |
-| Parth Mangukiya | M.Sc | Software Development Engineer 1 | Fynd (Shopsense Retail Technologies Ltd.) | ex- | CDAC | BITS WILP Grad '19 | Jalalpur |
+| Parth Mangukiya | M.Sc | Software Development Engineer 1 | Fynd (Shopsense Retail Technologies Ltd.) ex- CDAC BITS WILP Grad '19 | Jalalpur |
 | Poojan Dhameliya | B.Tech | SDE-2 | ShareChat | Ahmedabad |
 | Prachi Naik | M.Tech | Software Engineer II | Google | Bangalore |
 | Prahar Modi | B.Tech | Project Associate, Kaatru | Indian Institute of Technology Madras | Ahmedabad |

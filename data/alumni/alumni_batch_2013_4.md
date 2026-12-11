@@ -26,5 +26,5 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Digvijay panchratna | M.Tech | - | - | - |
 | Dimple Rudakia | M.Sc | Project Manager | OpenXcell ( CMMI Level 3 ) | Ahmedabad |
 | Dipak Shah | M.Sc | Technical Lead | Nividous Software Solutions | Ahmedabad |
-| Dipesh Shah | B.Tech | Everything mobile | Buystars | Bengaluru | 7/7/26, 6:55 PM | 155/551 |
+| Dipesh Shah | B.Tech | Everything mobile | Buystars | Bengaluru |
 | Dishant | M.Sc | - | - | - |

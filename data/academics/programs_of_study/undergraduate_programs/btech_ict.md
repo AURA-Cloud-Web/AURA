@@ -10,13 +10,13 @@ authorization: ["public"]
 
 # Overview
 
-**DA-IICT offers a unique four-year undergraduate program in Information and Communication Technology (ICT) leading to the degree of:**
+**DA-IICT offers a unique four-year undergraduate program in Information and Communication Technology (ICT) leading to the degree of:**
 
 # Main Content
 
 ## Program Overview
 
-**DA-IICT offers a unique four-year undergraduate program in Information and Communication Technology (ICT) leading to the degree of:**
+**DA-IICT offers a unique four-year undergraduate program in Information and Communication Technology (ICT) leading to the degree of:**
 
 * **B.Tech. (ICT)**
 * **B.Tech. (Honours) in ICT with minor in Robotics and Autonomous Systems**
@@ -181,7 +181,7 @@ Details on the application process, admission criteria, fee structure and financ
 #### HSS I (Language & Literature)
 
 This course introduces students to the study of the English language and literature at the undergraduate level. It follows a two-pronged approach: first, teaching the English language through literature; secondly, introducing the students to the world of literature and teaching them strategies of reading and comprehending.  
-**Course Material:**   
+**Course Material:**   
 The texts for the course are selected by the Instructor from a wide range of short stories, poetry, essays, folktales, artworks, TED talks, videos, and films. This material focuses on the intersections of class, gender, race and other questions that are crucial to the understanding of lived human experience.
 
 #### Introduction to Programming
@@ -562,9 +562,7 @@ References:
 
 YoonSeok Pyo, HanCheol Cho, RyuWoon Jung, and TaeHoon Lim, Robot Programming (1st eds), ROBOTIS Co., Ltd. 2017, ISBN 979-11-962307-1-5
 
-
 ## Downloadable Resources
 
 - [Program Outcomes (POs) & Course Outcomes (COs) of The Program](https://www.daiict.ac.in/sites/default/files/other-files/POs-PSOs-COs_ver2.pdf)
 - [Syllabus of The Program](https://www.daiict.ac.in/sites/default/files/other-files/Syllabus.pdf)
-

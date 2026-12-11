@@ -16,11 +16,11 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Sushmita | M.Des | Design Lead | Sage Turtle | New Delhi |
 | Tarang Ranpara | M.Tech | Member Of Technical Staff (SDE) | Oracle | Bangalore |
 | Tejaswa Alia | B.Tech | M&A Analyst | MergerCircle | Paris |
-| Tipsi Jadav | B.Tech | Teaching Assistant | Dhirubhai Ambani Institute of Information and Communication | Technology | Mehsana |
+| Tipsi Jadav | B.Tech | Teaching Assistant | Dhirubhai Ambani Institute of Information and Communication Technology | Mehsana |
 | Tushar Patil | B.Tech | Software Engineer | Gameskraft | Vadodara |
-| Visaj Shah | B.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | | Surat |
+| Visaj Shah | B.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | Surat |
 | Vishal Patel | B.Tech | Senior Product Engineer | Sprinklr | Gurgaon |
 | Vishwa Shah | B.Tech | - | - | - |
-| Vyom Saraf | B.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | | Ghandinagar |
-| Yagnik Sakhiya | B.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | | Jalalpur |
+| Vyom Saraf | B.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | Ghandinagar |
+| Yagnik Sakhiya | B.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | Jalalpur |
 | Yagnik Vaghela | B.Tech | - | - | - |

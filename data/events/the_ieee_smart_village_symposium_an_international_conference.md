@@ -1,4 +1,4 @@
-﻿---
+---
 title: "The IEEE Smart Village Symposium, an international conference"
 url: "https://www.daiict.ac.in/events/6532"
 category: "Events"
@@ -26,10 +26,6 @@ Explore key topics such as community engagement, sustainability, and the role of
 
 # For more information , click here
 
-# Important Information
-
-_No important information found._
-
 # Related Links
 
 - [click here](https://www.daiict.ac.in/sites/default/files/other-files/IEEE-2024-Smart-Village-Symposium_Brochure.pdf)
@@ -40,4 +36,6 @@ _No important information found._
 
 # Downloadable Resources
 
-| Resource | Type | Link | | --- | --- | --- | | click here | PDF | [https://www.daiict.ac.in/sites/default/files/other-files/IEEE-2024-Smart-Village-Symposium_Brochure.pdf](https://www.daiict.ac.in/sites/default/files/other-files/IEEE-2024-Smart-Village-Symposium_Brochure.pdf) |
+| Resource | Type | Link |
+| --- | --- | --- |
+| click here | PDF | [https://www.daiict.ac.in/sites/default/files/other-files/IEEE-2024-Smart-Village-Symposium_Brochure.pdf](https://www.daiict.ac.in/sites/default/files/other-files/IEEE-2024-Smart-Village-Symposium_Brochure.pdf) |

@@ -37,6 +37,6 @@ Whether you are passionate about building intelligent systems, shaping digital f
 
 ## Featured Dual Degree Programs
 
-|  |  |
+| Program | Description |
 | --- | --- |
-| **BS–MS in Information Technology** A rigorous five-year integrated program that combines computational foundations with advanced software systems, cybersecurity, and emerging technologies such as distributed systems, cloud computing, and human-computer interaction.  [Learn More](https://www.daiict.ac.in/bs-ms-information-technology) | **BS–MS in Data Science & Artificial Intelligence** A comprehensive five-year dual degree that integrates mathematics, statistics, machine learning, scalable AI systems, and ethical technology practices, enabling graduates to lead in research, innovation, and data-driven transformation.  [Learn More](https://www.daiict.ac.in/bs-ms-data-science-artificial-intelligence) |
+| **BS–MS in Information Technology** A rigorous five-year integrated program that combines computational foundations with advanced software systems, cybersecurity, and emerging technologies such as distributed systems, cloud computing, and human-computer interaction.  [Learn More](https://www.daiict.ac.in/bs-ms-information-technology) | **BS–MS in Data Science & Artificial Intelligence** A comprehensive five-year dual degree that integrates mathematics, statistics, machine learning, scalable AI systems, and ethical technology practices, enabling graduates to lead in research, innovation, and data-driven transformation.  [Learn More](https://www.daiict.ac.in/bs-ms-data-science-artificial-intelligence) |

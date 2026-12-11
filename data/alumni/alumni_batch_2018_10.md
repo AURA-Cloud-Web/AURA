@@ -13,7 +13,7 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 
 | Name | Programme | Role | Company | City |
 |------|-----------|------|---------|------|
-| Vandit Modi | B.Tech | Green Card Holder | Looking for Full-time Opportunity to Work in California | | BCforward | San Jose |
+| Vandit Modi | B.Tech | Green Card Holder | Looking for Full-time Opportunity to Work in California BCforward | San Jose |
 | Vatsal Thakkar | B.Tech | Cloud Engineer | Google | Bangalore |
 | Vikas Parmar | B.Tech | Security Engineer | Flatiron Health | New York City |
 | Vimal prajapati | BE | Product Analytics | Apna | Bangalore |
@@ -21,4 +21,4 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Vineeth Penugonda | B.E | Student | Student | India |
 | Viral Pandey | B.Tech | Data Scientist | nference | Cambridge |
 | Vishal Garg | M.Sc | Associate Lead Site Reliability Engineer | Media.net | Bangalore |
-| vivek | B.Tech | Software engineer | Goldman Sachs | DA-IICT'18 | Bangalore |
+| vivek | B.Tech | Software engineer | Goldman Sachs DA-IICT'18 | Bangalore |

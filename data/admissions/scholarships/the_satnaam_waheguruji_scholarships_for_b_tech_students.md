@@ -28,12 +28,10 @@ The Satnaam WaheGuruji B.Tech Merit-cum-Means Scholarships, effective from the a
 
 **Eligibility and details of Scholarships**
 
-| Type of Scholarship | No. of Scholarships | | Eligibility conditions | Scholarship Band |
-| --- | --- | --- | --- | --- |
-| Merit-cum-Means Scholarships | Two (2)  For First Year Students | (1) | SPI score 7.0 or above + annual family income below Rs. 18 lakh | 25% of the semester tuition fees |
-| (1) | CPI score 7.0 or above + annual family income below Rs. 18 lakh |
-| Two (2)  For Second Year Students | (1) | SPI score 7.0 or above + annual family income below Rs. 18 lakh | 25% of the semester tuition fees |
-| (1) | CPI score 7.0 or above + annual family income below Rs. 18 lakh |
+| Type of Scholarship | No. of Scholarships | Eligibility Conditions | Scholarship Band |
+| --- | --- | --- | --- |
+| Merit-cum-Means Scholarships | Two (2) For First Year Students | (1) SPI score 7.0 or above + annual family income below Rs. 18 lakh; (1) CPI score 7.0 or above + annual family income below Rs. 18 lakh | 25% of Tuition Fee Waiver |
+| Merit-cum-Means Scholarships | Two (2) For Second Year Students | (1) SPI score 7.0 or above + annual family income below Rs. 18 lakh; (1) CPI score 7.0 or above + annual family income below Rs. 18 lakh | 25% of Tuition Fee Waiver |
 
 ### Other conditions
 

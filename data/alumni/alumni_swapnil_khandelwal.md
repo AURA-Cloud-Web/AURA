@@ -1,7 +1,12 @@
 ---
+title: "Swapnil Khandelwal"
+url: "https://alumni.dau.edu.in/alumni_swapnil_khandelwal.md"
+category: "Alumni Profile"
+scraped_by: "AI Agent"
+scraped_date: "2026-07-08"
+team: "Alumni Team"
 authorization: ["superadmin"]
 ---
-title: "Swapnil Khandelwal" url: "https://alumni.dau.edu.in/alumni_swapnil_khandelwal.md" category: "Alumni Profile" scraped_by: "AI Agent" scraped_date: "2026-07-08" team: "Alumni Team"
 # Swapnil Khandelwal
 
 ## Profile Overview

@@ -20,7 +20,7 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Puneet Kala | B.Tech | Global Automation and QA leader | Aesir Context Marketing | Bangalore |
 | Raagi Sukhlecha | B.Tech | Software Development Manager | Amazon | Seattle |
 | Rachit Govila | B.Tech | - | - | - |
-| Radhika Kedia | B.Tech | Sr. Product Manager - Demand Forecasting, Supply Chain Optimization Technologies | | Amazon | New York City |
+| Radhika Kedia | B.Tech | Sr. Product Manager - Demand Forecasting, Supply Chain Optimization Technologies | Amazon | New York City |
 | Raghuvir Songhela | B.Tech | Software Developer | Amazon | Seattle |
 | Rajan Mistry | M.Sc | Frontend Engineer | GitLab | Indianapolis |
 | Rashi Joshi | B.Tech | Product Manager II | microsoft | Hyderabad |

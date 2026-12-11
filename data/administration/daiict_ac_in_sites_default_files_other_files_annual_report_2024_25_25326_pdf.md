@@ -595,11 +595,11 @@ contribute to national development and global
 progress. 
 Through its schools, DAU offers a growing 
 portfolio of academic programs: 
- School of Technology – anchored by DA-
+- School of Technology – anchored by DA-
 IICT, offering undergraduate, postgraduate, 
 and doctoral programs in ICT, Computing, 
 Electronics, and allied disciplines. 
- School of Law – offering integrated and 
+- School of Law – offering integrated and 
 postgraduate law programs that blend legal 
 education with an understanding of 
 technology and innovation. 
@@ -822,14 +822,10 @@ smooth process from start to finish.
 Undergraduate Programs 
 Admissions were offered in the following 
 undergraduate courses: 
- 
-B.Tech. (ICT) 
- 
-B.Tech. (Honours) in ICT with minor CS 
- 
-B.Tech. (MnC) 
- 
-B.Tech. (EVD) 
+- B.Tech. (ICT) 
+- B.Tech. (Honours) in ICT with minor CS 
+- B.Tech. (MnC) 
+- B.Tech. (EVD) 
 The total approved intake across these 
 programs was 432 seats, distributed as 252, 90, 
 50, and 40, respectively. Admissions to 
@@ -849,14 +845,12 @@ Admission Committee for Professional Courses
 (ACPC), Government of Gujarat. 
 Admissions at the institute were categorized 
 into three groups: All India, NRI, and Gujarat. 
- 
-All India Category: Admissions were 
+- All India Category: Admissions were 
 based on the All India Rank of JEE Main 
 2024, adhering to the reservation 
 guidelines for eligible categories. 
  
- 
-NRI Category: This included Non-
+- NRI Category: This included Non-
 Resident Indians, Foreign Nationals, 
 and Persons of Indian Origin. Selection 
 was 
@@ -867,8 +861,7 @@ candidates’
 performance in their 10th and 12th 
 grades, SAT II, or JEE Main 2024. 
  
- 
-Gujarat Category: Applicants with 
+- Gujarat Category: Applicants with 
 Gujarat domicile were eligible under 
 this 
 category. 
@@ -884,26 +877,20 @@ M.Tech. in Information and Communication
 Technology (ICT) 
 The M.Tech. (ICT) program was structured 
 around four cutting-edge specializations: 
- 
-Machine Learning (ML): 32 seats 
- 
-Software Systems (SS): 26 seats 
- 
-VLSI and Embedded Systems (VLSI&ES): 16 
+- Machine Learning (ML): 32 seats 
+- Software Systems (SS): 26 seats 
+- VLSI and Embedded Systems (VLSI&ES): 16 
 seats 
- 
-Wireless 
+- Wireless 
 Communication 
 and 
 Signal 
 Processing (WCSP): 10 seats 
 Admissions were conducted through two 
 channels: GATE and Non-GATE. 
- 
-In the GATE channel, candidates were 
+- In the GATE channel, candidates were 
 shortlisted based on their GATE scores. 
- 
-The selection of candidates in Non-GATE 
+- The selection of candidates in Non-GATE 
 category was based on the entrance test 
 conducted at selected centers all over the 
 country based on the GATE CSE and ECE 
@@ -916,25 +903,21 @@ opportunities for students with diverse
 strengths while maintaining high standards of 
 selection. 
 Master of Science (M.Sc.) Programs: 
- 
-M.Sc. (IT): Intake of 120 students, selected 
+- M.Sc. (IT): Intake of 120 students, selected 
 through an entrance test conducted at 
 selected centers all over the country. 
- 
-M.Sc. (DS): Intake of 60 students, with 
+- M.Sc. (DS): Intake of 60 students, with 
 selection of candidates based on an 
 entrance test conducted at designated 
 centers nationwide. 
- 
-M.Sc. (AA): Intake of 30 students, 
+- M.Sc. (AA): Intake of 30 students, 
 Admissions were based on the entrance 
 exam conducted at selected centers all 
 over the country, interview, and academic 
 scores from 10th, 12th, and graduation. 
  
 Master of Design (M.Des.) Program: 
- 
-M.Des. 
+- M.Des. 
 (Communication 
 Design): 
 Specializations in Visual Communication 
@@ -951,10 +934,8 @@ performance.
 Doctor of Philosophy (Ph.D.) 
 Admission to the Ph.D program was through 
 the following tracks: 
- 
-Ph.D. (Regular & Part-Time) 
- 
-Ph.D. (Rolling)  
+- Ph.D. (Regular & Part-Time) 
+- Ph.D. (Rolling)  
 DA-IICT offers Ph.D. programs in a wide range 
 of research domains, including Communication 
 and Signal Processing, Algorithms and Theory 
@@ -1186,7 +1167,7 @@ through Memorandums of Understanding
 the reporting period, have significantly 
 contributed to the enhancement of academic 
 exchange and research development. 
- Anand Agricultural University: Develop 
+- Anand Agricultural University: Develop 
 and deliver programs to elevate the quality 
 of education in the PG program. Focus on 
 enhancing 
@@ -1194,7 +1175,7 @@ student
 skills 
 through 
 internships and vocational training. 
- Bureau of Indian Standards: Collaborate on 
+- Bureau of Indian Standards: Collaborate on 
 standardization and conformity assessment 
 initiatives 
 based 
@@ -1204,7 +1185,7 @@ and
 reciprocity. Contribute to standardization 
 activities, conduct R&D projects, and build 
 infrastructure to support relevant research. 
- Civil Hospital Ahmedabad (IKDRC): Foster 
+- Civil Hospital Ahmedabad (IKDRC): Foster 
 academic 
 and 
 research 
@@ -1219,11 +1200,11 @@ seminars, workshops, and internships, and
 exchange faculty/staff for joint research 
 guidance at the doctoral and postgraduate 
 levels. 
- Enago - Crimson Interactive Pvt Ltd: 
+- Enago - Crimson Interactive Pvt Ltd: 
 Partnership to establish the Enago Scholars 
 Doctoral Fellowships, focusing on research 
 across diverse fields. 
- Erisha Space Private Limited, New Delhi: A 
+- Erisha Space Private Limited, New Delhi: A 
 Memorandum of Understanding (MoU) 
 between DAIICT and Erisha Space Private 
 Limited 
@@ -1232,7 +1213,7 @@ foster
 innovation 
 and 
 collaboration. 
- Gujarat Council on Science & Technology 
+- Gujarat Council on Science & Technology 
 (GUJCOST): The GUJCOST Supercomputer 
 Facility is designed to enhance research 
 capabilities 
@@ -1247,7 +1228,7 @@ the grassroots level.
 SSIP programme organised by Business Club
 
 30 
- Indian 
+- Indian 
 Institute 
 of 
 Management, 
@@ -1262,7 +1243,7 @@ low-income
 households, studying TV viewing patterns 
 among women and children with semi-to-
 low literacy backgrounds. 
- Indian Institute of Remote Sensing (IIRS): 
+- Indian Institute of Remote Sensing (IIRS): 
 Partnering 
 to 
 offer 
@@ -1273,13 +1254,13 @@ curriculum development and hands-on
 learning. The initiative aims to boost 
 student skills via internships and vocational 
 training. 
- Institute of Seismological Research (ISR): 
+- Institute of Seismological Research (ISR): 
 Focused on fostering academic research 
 and technical exchanges, this partnership 
 supports joint conferences, workshops, 
 seminars, and training programs aimed at 
 advancing scientific knowledge. 
- Jadavpur University: This collaboration 
+- Jadavpur University: This collaboration 
 enhances academic exchanges and student 
 programs, 
 while 
@@ -1288,24 +1269,24 @@ faculty
 opportunities for teaching and conducting 
 seminars. It also includes facilitating 
 national and international scholarships. 
- Rishabh Integrated Skill Enhancement 
+- Rishabh Integrated Skill Enhancement 
 (RISE): Promotes the exchange of teaching 
 materials, faculty, staff, and students. It 
 also organizes joint seminars, conferences, 
 workshops, and training programs to 
 strengthen educational initiatives. 
- Sardar Vallabhbhai National Institute of 
+- Sardar Vallabhbhai National Institute of 
 Technology (SVNIT): A partnership for 
 academic and research collaboration, 
 including student exchange programs, 
 aimed at enhancing research and technical 
 cooperation. 
- Smt. GR Doshi & Smt. KM Mehta Institute 
+- Smt. GR Doshi & Smt. KM Mehta Institute 
 of Kidney Diseases and Research Centre, 
 Ahmedabad: Focuses on advancing medical 
 research and educational exchange to 
 contribute to the healthcare sector. 
- Tata Consultancy Services (TCS): Provides 
+- Tata Consultancy Services (TCS): Provides 
 opportunities for DA-IICT’s PhD candidates 
 to join the TCS Research Scholar Program, 
 fostering 
@@ -1313,7 +1294,7 @@ academic
 and 
 research 
 development. 
- TCG CREST: Aimed at joint academic and 
+- TCG CREST: Aimed at joint academic and 
 research 
 initiatives, 
 this 
@@ -1325,12 +1306,12 @@ workshops,
 and 
 facilitating the exchange of scholarly 
 information, faculty, and students. 
- University of Hildesheim: For academic 
+- University of Hildesheim: For academic 
 and research collaboration, exchange of 
 faculty, staff and students and exchange of 
 academic information, scholarly 
 information, materials and publications 
- Garuda Aerospace Pvt. Ltd.: Garuda 
+- Garuda Aerospace Pvt. Ltd.: Garuda 
 Aerospace with an objective of bringing 
 industry interface to the students of DA-
 IICT. Garuda Aerospace, India’s Drone 
@@ -4099,38 +4080,31 @@ Dr. Maniklal Das
 Dean (Faculty) 
 Honorary Work/Positions Held on Professional Bodies
 Prof Anish Mathuria  
- 
-Examiner for PhD Comprehensive Viva, IIT 
+- Examiner for PhD Comprehensive Viva, IIT 
 Hyderabad   
  
 Prof Bhaskar Chaudhury 
- 
-Member of Plasma Science Society of 
+- Member of Plasma Science Society of 
 India (PSSI). 
- 
-Member of the Division of Plasma Physics- 
+- Member of the Division of Plasma Physics- 
 Association of Asia Pacific Physical 
 Societies. 
- 
-Member, Doctoral Committees, HBNI, 
+- Member, Doctoral Committees, HBNI, 
 Mumbai 
- 
-External Expert, Promotional Review 
+- External Expert, Promotional Review 
 Committee for Scientists at Institute for 
 Plasma Research, Department of Atomic 
 Energy, Gov. of India. 
  
 Prof Kalyan Sasidhar 
- 
-RAC 
+- RAC 
 member, 
 Nirma 
 University, 
 Computer Science department. 
  
 Prof Minal Bhise 
- 
-Academic Member, Board of Studies, 
+- Academic Member, Board of Studies, 
 Computer 
 Science 
 and 
@@ -4139,28 +4113,24 @@ Department (SoT), PDEU, Gandhinagar
 (2023-2026) 
  
 Prof Niteesh Kumar Upadhyay 
- 
-Appointed as Adjunct Professor at Sohar 
+- Appointed as Adjunct Professor at Sohar 
 University, Oman (2025-2028) 
  
 Prof. Rutu Parekh 
- 
-Technical Advisor, Gujarat Maritime 
+- Technical Advisor, Gujarat Maritime 
 Board 
 (GMB), 
 Govt. 
 of 
 Gujarat, 
 Gandhinagar, since November 25, 2024. 
- 
-Member of the Board of Semiconductor 
+- Member of the Board of Semiconductor 
 Technologies, 
 Gujarat 
 Technological 
 University (GTU), January 27, 2025. 
 Prof. Srimanta Mandal 
- 
-Technical 
+- Technical 
 Verification 
 Committee 
 Member 
@@ -4182,48 +4152,37 @@ by
 Directorate 
 of 
 Agriculture, Gujarat State 
- 
-IEEE Senior Member 
- 
-IUPRAI Life Member 
- 
-ISRS Life Member 
+- IEEE Senior Member 
+- IUPRAI Life Member 
+- ISRS Life Member 
  
 Prof Tapas Kumar Maiti 
- 
-Mentor of CoE on Industry 4.0 (Kalpataru), 
+- Mentor of CoE on Industry 4.0 (Kalpataru), 
 Vizag, Govt. of India, Nov. 2024 to date 
  
 Prof Yash Agrawal 
- 
-IEEE Education Activity Chair, Gujarat 
+- IEEE Education Activity Chair, Gujarat 
 Section 
- 
-IEEE Chair of Joint Chapter of Solid State 
+- IEEE Chair of Joint Chapter of Solid State 
 Circuits and Electron Devices (SSC and ED) 
 Societies 
  
 Prof Yash Vasavada 
- 
-Senior Member, IEEE 
- 
-Member IEEE Communications Society 
+- Senior Member, IEEE 
+- Member IEEE Communications Society 
 (ComSoc) 
- 
-Member 
+- Member 
 IEEE 
 Vehicular 
 Technology 
 Society (VTS) 
- 
-Member, Doctoral Committee, Gujarat 
+- Member, Doctoral Committee, Gujarat 
 Technological University (GTU) 
  
 Fellowships/Visiting Scholarships 
  
 Prof. Niteesh Kumar Upadhyay 
- 
-Completed 
+- Completed 
 research 
 fellowship 
 at 
@@ -4238,232 +4197,165 @@ Reviewing of Book/Journal/Conference
 Papers 
  
 Prof. Anupam Rana 
- 
-PLOS ONE (Public Library of Science, San 
+- PLOS ONE (Public Library of Science, San 
 Francisco, US), ISSN: 1932-6203, SOURCE-
 WORK-ID: 
 f59740b-5a1e-4498-8167-
 6cf50452c538. 
  
 Prof. Arpita Mal 
- 
-Linear and Multilinear Algebra,  
- 
-Advances in Operator Theory,  
- 
-Proceedings-Mathematical 
+- Linear and Multilinear Algebra,  
+- Advances in Operator Theory,  
+- Proceedings-Mathematical 
 Sciences, 
 often on topics related to operator 
 theory, Banach spaces, and orthogonality. 
 Prof. Bhaskar Chaudhury 
- 
-IEEE Transactions on Antennas and 
+- IEEE Transactions on Antennas and 
 Propagation,  
- 
-IEEE Transactions on Artificial Intelligence,  
- 
-IEEE Transactions on Plasma Science,  
- 
-Nuclear Fusion,  
- 
-Plasma Physics and Controlled Fusion,  
- 
-Fusion Engineering and Design,  
- 
-Journal of Parallel and Distributed 
+- IEEE Transactions on Artificial Intelligence,  
+- IEEE Transactions on Plasma Science,  
+- Nuclear Fusion,  
+- Plasma Physics and Controlled Fusion,  
+- Fusion Engineering and Design,  
+- Journal of Parallel and Distributed 
 Computing,  
- 
-Journal of Phys. D: Applied Physics,  
- 
-Physics of Plasmas (Reviewed Book). 
+- Journal of Phys. D: Applied Physics,  
+- Physics of Plasmas (Reviewed Book). 
  
 Prof. Gopinath Panda 
- 
-Communications in Statistics - Simulation 
+- Communications in Statistics - Simulation 
 and Computation,  
- 
-Theory and Methods,  
- 
-Contemporary Mathematics,  
- 
-Engineering Reports,  
- 
-IEEE Access,  
- 
-IEEE Transactions on Systems,  
- 
-Man and Cybernetics,  
- 
-International Journal of Information 
+- Theory and Methods,  
+- Contemporary Mathematics,  
+- Engineering Reports,  
+- IEEE Access,  
+- IEEE Transactions on Systems,  
+- Man and Cybernetics,  
+- International Journal of Information 
 Technology and Decision Making,  
- 
-Journal of Control and Decision,  
- 
-Journal of Electronic & Information 
+- Journal of Control and Decision,  
+- Journal of Electronic & Information 
 Systems,  
- 
-Mathematical Reviews,  
- 
-Quality 
+- Mathematical Reviews,  
+- Quality 
 Technology 
 & 
 Quantitative 
 Management,  
- 
-Stochastic Models,  
- 
-The Journal of Supercomputing,  
- 
-Yugoslav Journal of Operations Research 
+- Stochastic Models,  
+- The Journal of Supercomputing,  
+- Yugoslav Journal of Operations Research 
  
 Prof. Manish Kumar 
- 
-IEEE Communications Letters,  
- 
-IEEE Sensors Journal,  
- 
-IEEE 
+- IEEE Communications Letters,  
+- IEEE Sensors Journal,  
+- IEEE 
 Advanced 
 Networks 
 and 
 Telecommunication Systems (ANTS). 
  
 Prof. Manish Chaturvedi 
- 
-IEEE 
+- IEEE 
 Transactions 
 on 
 Intelligent 
 Transportation Systems,  
- 
-Journal of Intelligent Transportation 
+- Journal of Intelligent Transportation 
 Systems - Springer Japan 
  
 Prof. Manoj Raut 
- 
-IEEE 
+- IEEE 
 Transactions 
 on 
 Intelligent 
 Transportation Systems,
 
 58 
- 
-Journal of Intelligent Transportation 
+- Journal of Intelligent Transportation 
 Systems - Springer Japan 
  
 Prof. Minal Bhise 
- 
-29th International Database Engineered 
+- 29th International Database Engineered 
 Applications 
 Symposium 
 IDEAS, 
 Newcastle, UK, 2025,  
- 
-Knowledge and Information Systems, 
+- Knowledge and Information Systems, 
 Springer Nature,  
- 
-Future Generation Computer Systems 
+- Future Generation Computer Systems 
 FGCS, Elsevier 2025 
  
 Prof. Parul Gupta 
- 
-Global Business Review journal (Sage; 
+- Global Business Review journal (Sage; 
 ABDC: C; SCIMAGO: Q2), 2025  
- 
-Indian Journal of Human Development 
+- Indian Journal of Human Development 
 Sage; SCIMAGO: Q2), 2024 
  
 Prof. Prosenjit Kundu 
- 
-Physical Review Letters,  
- 
-Physical Review E,  
- 
-Chaos, Chaos Solitons and Fractals 
+- Physical Review Letters,  
+- Physical Review E,  
+- Chaos, Chaos Solitons and Fractals 
  
 Prof. Rachit Chhaya 
- 
-ICML conference,  
- 
-ICLR conference,  
- 
-Neurips conference,  
- 
-AAAI (All A* ML conferences),  
- 
-AISTATS(A) conference 
+- ICML conference,  
+- ICLR conference,  
+- Neurips conference,  
+- AAAI (All A* ML conferences),  
+- AISTATS(A) conference 
  
 Prof. Rutu Parekh 
- 
-Analog Integrated Circuits and Signal 
+- Analog Integrated Circuits and Signal 
 Processing, Feb 2025,  
- 
-IET Circuits, Devices & Systems, Wiley, 
+- IET Circuits, Devices & Systems, Wiley, 
 Jan. 2025,  
- 
-Silicon, Jan. 2025 
+- Silicon, Jan. 2025 
  
 Prof. Satvik Gupta 
- 
-Horror Studies, ISSN 20403275, ONLINE 
+- Horror Studies, ISSN 20403275, ONLINE 
 ISSN 20403283,  
- 
-Horror Studies in March 2025 
+- Horror Studies in March 2025 
  
 Prof. Shefali Jha 
- 
-Journal of Urdu Studies in Jan 2025 
+- Journal of Urdu Studies in Jan 2025 
  
 Prof. Sreeja Rajendran 
- 
-IEEE Transactions on Reliability,  
- 
-IEEE INDICON 2024 
+- IEEE Transactions on Reliability,  
+- IEEE INDICON 2024 
  
  
 Prof. Srimanta Mandal 
- 
-ICVGIP 2024,  
- 
-CVIP 2024,  
- 
-ICPR 2024 
+- ICVGIP 2024,  
+- CVIP 2024,  
+- ICPR 2024 
  
 Prof. Sudip Bera 
- 
-Linear and Multilinear Algebra,  
- 
-Indian Journal of Pure and Applied 
+- Linear and Multilinear Algebra,  
+- Indian Journal of Pure and Applied 
 Mathematics 
  
 Prof. Sujay Kadam 
- 
-IEEE 6th International Conference on 
+- IEEE 6th International Conference on 
 Computational Intelligence and Networks, 
 CINE 2024,  
  
 Prof. Tapas K. Maiti 
- 
-IEEE International Symposium on Circuits 
+- IEEE International Symposium on Circuits 
 and Systems, 2025, London, UK,  
- 
-IEEE 
+- IEEE 
 India 
 Council 
 International 
 Conference (INDICON)-2024,  
- 
-International Symposium on Devices, 
+- International Symposium on Devices, 
 Circuits and Systems (ISDCS2025), 2025, 
 Kolkata, India,  
- 
-Distributed Autonomous Robotic Systems 
+- Distributed Autonomous Robotic Systems 
 Oct 2024, Manhattan, New York City, USA 
  
 Prof. Yash Vasavada 
- 
-ICASSP 2025 - International Conference 
+- ICASSP 2025 - International Conference 
 on 
 Acoustics, 
 Speech, 
@@ -4474,21 +4366,17 @@ Processing held in April 2025.
 Journal Editorship 
  
 Prof. Bhaskar Chaudhury 
- 
-Editorial Board Member, Nature Scientific 
+- Editorial Board Member, Nature Scientific 
 Reports 
  
 Prof. Manish Kumar 
- 
-Editor: IoT and Wireless Communication 
+- Editor: IoT and Wireless Communication 
 Networks (Springer Book Series) 
  
 Prof. Mukesh Tiwari 
- 
-Editor and Editorial Board Member, 
+- Editor and Editorial Board Member, 
 International Journal of Modern Physics B,  
- 
-Editor and Editorial Board Member, 
+- Editor and Editorial Board Member, 
 Modern 
 Physics 
 Letters 
@@ -4500,13 +4388,11 @@ Scientific)
 Invited Lectures/Talks/Courses 
  
 Prof. Anupam Rana 
- 
-Moderated panel discussion on “Retail 
+- Moderated panel discussion on “Retail 
 Experiences & Technology in Luxury 
 segment” at 14th Gujarat Gold Jewellery 
 Show, Gandhinagar on 27/12/2024.  
- 
-Presented Seminar on “Design in the Age 
+- Presented Seminar on “Design in the Age 
 of 
 Intelligence” 
 on 
@@ -4516,8 +4402,7 @@ Ahmedabad Management Association
 (AMA), Ahmedabad. 
  
 Prof Arnab Kumar Ray 
- 
-In July–November 2024, taught two units 
+- In July–November 2024, taught two units 
 (thirty lectures) of a third-semester 
 course on econophysics for the M.Sc. 
 Physics programme of St. Xavier’s College 
@@ -4526,8 +4411,7 @@ Affiliated
 to 
 Gujarat 
 University), Ahmedabad, India. 
- 
-Nonlinear dynamics and dynamics of 
+- Nonlinear dynamics and dynamics of 
 networks, Dhirubhai Ambani Institute of 
 Information 
 and 
@@ -4538,8 +4422,7 @@ India,
 December 7, 2024. 
  
 Prof. Bhaskar Chaudhury 
- 
-Invited talk titled "Utilizing Deep Neural 
+- Invited talk titled "Utilizing Deep Neural 
 Networks to Derive Electron Scattering 
 Cross Sections from Swarm Data " at 
 Fourth Conference on Plasma Simulation 
@@ -4551,8 +4434,7 @@ of
 Geomagnetism, Navi Mumbai. 
  
 Prof. Arpita Mal 
- 
-39th annual conference of the Ramanujan 
+- 39th annual conference of the Ramanujan 
 Mathematical Society, RMS 2024, Christ 
 (Deemed to be University), Bengaluru. 
 90th annual conference of the Indian 
@@ -4560,8 +4442,7 @@ Mathematical Society, IMS 2024, MIT
 World Peace University, Pune. 
  
 Prof. Jenson Joseph 
- 
-Invited 
+- Invited 
 to 
 teach 
 the 
@@ -4572,24 +4453,20 @@ of its Science and Liberal Arts program
 (Aug 26-30, 2024) 
  
 Prof. Kalyani Sasidhar 
- 
-"Distinguished Speaker, Neuroconclave 
+- "Distinguished Speaker, Neuroconclave 
 June 2025, ""Smartphone Mediated 
 Tracking and Analysis of Sleep Patterns in 
 Indian College Students", Germany. 
- 
-Invited talk at IIT Bombay, "Smartphones 
+- Invited talk at IIT Bombay, "Smartphones 
 as integrated platforms for Mental health 
 sensing," March 2025. 
  
 Prof. Minal Bhise 
- 
-Concurrency Control Protocols, PDEU, 
+- Concurrency Control Protocols, PDEU, 
 April 2024. 
  
 Prof. Nabin Sahu 
- 
-Invited talk at the National Conference on 
+- Invited talk at the National Conference on 
 "Recent 
 Trends 
 of 
@@ -4599,21 +4476,18 @@ Mathematical Sciences" 30th-31st, May
 2025 at Fakir Mohan University, Odisha 
  
 Prof. Niteesh Kumar Upadhyay 
- 
-Delivered a keynote at 𝟱𝘁𝗵 𝗜𝗻𝘁𝗲𝗿𝗻𝗮𝘁𝗶𝗼𝗻𝗮𝗹 
+- Delivered a keynote at 𝟱𝘁𝗵 𝗜𝗻𝘁𝗲𝗿𝗻𝗮𝘁𝗶𝗼𝗻𝗮𝗹 
 𝗬𝗼𝘂𝘁𝗵 𝗙𝗼𝗿𝘂𝗺, held at the United Nations 
 Conference Centre, Thailand, on 21st–
 22nd August 2025 on “Inclusive Cities, 
 Informed Citizens: Empowering Human 
 Rights through Education, Law, and Local 
 Governance”.  
- 
-Delivered a Guest Lecture on Artificial 
+- Delivered a Guest Lecture on Artificial 
 Intelligence and Law at Pridi Banomyong 
 Faculty of Law, Dhurakij Pundit University, 
 Thailand on 22nd August 2025  
- 
-Delivered a Guest Lecture on Artificial 
+- Delivered a Guest Lecture on Artificial 
 Intelligence 
 and 
 Human 
@@ -4628,8 +4502,7 @@ Diplomacy (UWED) Uzbekistan on 22nd
 September, 2025. 
  
 Prof. Parul Gupta 
- 
-Invited 
+- Invited 
 to 
 teach 
 "Statistics 
@@ -4648,22 +4521,19 @@ Management Studies, IIT Delhi (Monsoon
 2024) 
  
 Prof. Prosenjit Kundu 
- 
-Invited for a talk at IIT Indore Nov 4, 2024, 
+- Invited for a talk at IIT Indore Nov 4, 2024, 
 Title: Dimension reduction in network of 
 dynamical systems, in the Department 
 Physics, IIT Indore. 
  
 Prof. Rachit Chhaya 
- 
-Invited Lecture at Nirma University, Title: 
+- Invited Lecture at Nirma University, Title: 
 Large Scale Linear Regression using, Date: 
 25/07/2025
 
 60 
 Prof. Rutu Parekh 
- 
-Expert 
+- Expert 
 Talk 
 Session 
 on, 
@@ -4671,12 +4541,10 @@ on,
 Tomorrow: The Transformative Power of 
 Nanotechnology.”, Thursday, 31st July 
 2025, Navrachana University, Vadodara. 
- 
-Expert Talk Session on, Nanotechnology, 
+- Expert Talk Session on, Nanotechnology, 
 for AI CONCLAVE 2.0, 11th July 2025, 
 Silver Oak University, Ahmedabad. 
- 
-Expert Talk on, “Nano Electronics” – on 
+- Expert Talk on, “Nano Electronics” – on 
 3nd July 2025, from 12:00 PM to 1:15 PM, 
 AIU-AADC sponsored FDP on “Next Gen of 
 Design, 
@@ -4686,8 +4554,7 @@ Semiconductor
 Technologies” 
 GTU), 
 Ahmedabad. 
- 
-Expert Talk on, “High Voltage Chip Design” 
+- Expert Talk on, “High Voltage Chip Design” 
 – on 4rd July 2025, from 12:00 PM to 1:15 
 PM, AIU-AADC sponsored FDP on “Next 
 Gen of Design, Manufacturing, Packaging 
@@ -4695,17 +4562,14 @@ Semiconductor
 Technologies” 
 GTU), 
 Ahmedabad. 
- 
-Keynote Speaker, topic, Revolutionizing 
+- Keynote Speaker, topic, Revolutionizing 
 the Future: The Role of Embedded 
 Systems and IoT in Smart Technologies, 
 STEP Talk conducted at the IEEE Charusat 
 SB, on December 27, 2024.Charusat. 
- 
-Expert talk on, Nano CMOS Technology, 7 
+- Expert talk on, Nano CMOS Technology, 7 
 August, 2024 Einfochips, Ahmedabad. 
- 
-Organized 
+- Organized 
 (as 
 a 
 Chair 
@@ -4716,12 +4580,10 @@ talk on, 2D Materials for Nanoelectronics
 by Dr. Sangeeta Singh Assistant Professor 
 NIT Patna, 26th December 2024. 
 Prof. Shefali Jha 
- 
-"Family Matters: Politics, Publics and 
+- "Family Matters: Politics, Publics and 
 Proper Names", Invited Talk at IIT 
 Gandhinagar (HSS), 9/20/2024 
- 
-"United by Suspicion? Democracy and 
+- "United by Suspicion? Democracy and 
 Minority 
 Publics", 
 Invited 
@@ -4733,16 +4595,13 @@ Ahmedabad,
 10/15/2025 
  
 Prof. Sourish Dasgupta 
- 
-Delivered Lecture at IIT Delhi 
+- Delivered Lecture at IIT Delhi 
  
 Prof. Tapas Kumar Maiti 
- 
-Lectures for Advanced Robotics, Training 
+- Lectures for Advanced Robotics, Training 
 of Teachers course, IIT Patna, T. K. Maiti, 
 July 4, 2024, to July 8, 2024., Instructor 
- 
-Hands-On 
+- Hands-On 
 Introduction 
 to 
 Robot 
@@ -4751,22 +4610,16 @@ on Artificial Intelligence, RSC Bhavnagar,
 Gujarat, T. K. Maiti, 19-10-2024 
  
 Prof. Yash Agrawal 
- 
-M.Tech. Thesis External Examiner at NIT 
+- M.Tech. Thesis External Examiner at NIT 
 Hamirpur, HP, 01-06-2024 
- 
-Expert and Committee Member for 3D 
+- Expert and Committee Member for 3D 
 Professional TCAD EDA Platform 
- 
-Nirma University, 01-07-2024 
- 
-External Subject Expert of the Interview 
+- Nirma University, 01-07-2024 
+- External Subject Expert of the Interview 
 Panel for the Faculty of Engineering and 
 Technology 
- 
-Ganpat University, 01-04-2025 
- 
-Expert 
+- Ganpat University, 01-04-2025 
+- Expert 
 Talk 
 on 
 Hands-on 
@@ -4781,8 +4634,7 @@ Postgraduate Orientation Programme, 2024.
 
 61 
 Prof. Yash Vasavada 
- 
-Conducted CSSTEAP (Centre for Space 
+- Conducted CSSTEAP (Centre for Space 
 Science and Technology Education in Asia 
 and the Pacific) Satellite Communications 
 (SATCOM) 
@@ -4794,8 +4646,7 @@ Signals
 and 
 Systems, 
 December 2024 
- 
-Delivered an Invited Lecture on "5G and 
+- Delivered an Invited Lecture on "5G and 
 Next-Generation 
 Wireless 
 Communications: A Physical Layer and 
@@ -4806,18 +4657,15 @@ Conference/Workshop Session Chair
 (Conferences/Workshop Participation) 
  
 Prof Arpita Mal 
- 
-39th annual conference of the Ramanujan 
+- 39th annual conference of the Ramanujan 
 Mathematical Society, RMS 2024, Christ 
 (Deemed to be University), Bengaluru.  
- 
-90th annual conference of the Indian 
+- 90th annual conference of the Indian 
 Mathematical Society, IMS 2024, MIT 
 World Peace University, Pune. 
  
 Prof Anupam Rana 
- 
-Conference Paper presented on the topic 
+- Conference Paper presented on the topic 
 “Designing 
 Memorable 
 Moments: 
@@ -4835,8 +4683,7 @@ Conference
 on 
 Management (NICOM-2025) on 8/1/2025 
 at Nirma University, Ahmedabad.  
- 
-Conference Paper presented on the topic 
+- Conference Paper presented on the topic 
 “Eco souvenir: Sustainable bamboo toy 
 design” 
 at 
@@ -4852,8 +4699,7 @@ IIT
 Hyderabad. 
  
 Prof Arnab Kumar Ray 
- 
-Conference 
+- Conference 
 on 
 Topics 
 in 
@@ -4867,8 +4713,7 @@ Gandhinagar,
 India, 
 December 7–9, 2024. 
 Prof. Bhaskar Chaudhury 
- 
-Invited talk titled "Utilizing Deep Neural 
+- Invited talk titled "Utilizing Deep Neural 
 Networks to Derive Electron Scattering 
 Cross Sections from Swarm Data " at 
 Fourth Conference on Plasma Simulation 
@@ -4880,12 +4725,10 @@ of
 Geomagnetism, Navi Mumbai. 
  
 Prof Gopinath Panda 
- 
-Ganit Sammelan @ IIT Gandhinagar 
+- Ganit Sammelan @ IIT Gandhinagar 
  
 Prof Jensen Joseph 
- 
-Invited as a speaker at the National 
+- Invited as a speaker at the National 
 Seminar on "New Cinemas: Now and 
 Then"; English Group, School of Arts and 
 Sciences, 
@@ -4893,45 +4736,38 @@ Azim
 Premji 
 University, 
 Bengaluru (26-27 February 2025);  
- 
-Title of the paper: "Ideology and Allegory 
+- Title of the paper: "Ideology and Allegory 
 Today: Thinking with the Contemporary 
 Indian New Wave" 
  
 Prof Manish Kumar 
- 
-Session Chair of Session "mmWave with 
+- Session Chair of Session "mmWave with 
 ML" at IEEE 100th Vehicular Technology 
 Conference, Washington, DC, USA  
  
 Prof Mukesh Tiwari 
- 
-Nonlinear Dynamics and Chaos, ATM 
+- Nonlinear Dynamics and Chaos, ATM 
 School on Ordinary Differential Equations, 
 Dynamical Systems, and Chaos using 
 MATLAB, NCM-ATM School, January 4-9, 
 2025. 
- 
-Probability Theory and Random Variables 
+- Probability Theory and Random Variables 
 in ACM India Winter School 2024 on 
 Algorithms for Big Data and Machine 
 Learning, December 2024.  
- 
-Complex Systems and Complex Networks: 
+- Complex Systems and Complex Networks: 
 in Pre-conference school CTCS 2024, 
 December 7, 2024. 
  
 Prof Nabin Sahu 
- 
-Chaired the paper presentation session at 
+- Chaired the paper presentation session at 
 the National Conference on "Recent 
 Trends of Research in Mathematical 
 Sciences", Date 30th-31st, May 2025 at 
 Fakir mohan University, Odisha 
  
 Prof Parul Gupta 
- 
-Was a presenter and discussant at the 6th 
+- Was a presenter and discussant at the 6th 
 Annual 
 Economics 
 Conference, 
@@ -4939,16 +4775,14 @@ Ahmedabad University (January 2025)
 
 62 
 Prof. Prosenjit Kundu 
- 
-Conference on Topics in Complex Systems 
+- Conference on Topics in Complex Systems 
 (CTCS 2024) during 7-9 December 2024 at 
 Dhirubhai Ambani Institute of Information 
 and Communication Technology, Role: 
 Convenor 
  
 Prof. Rachit Chhaya 
- 
-Organised 
+- Organised 
 ACM 
 Winter 
 school 
@@ -4961,12 +4795,10 @@ December 16 - December 24, 2024,
 DAIICT, Gandhinagar 
  
 Prof. Srimanta Mandal 
- 
-Attended International Conference on 
+- Attended International Conference on 
 Pattern Recognition (ICPR 2024) at 
 Kolkata, Dec 2024, Kolkata 
- 
-Attended 
+- Attended 
 National 
 Conference 
 on 
@@ -4975,13 +4807,11 @@ Image Processing and Graphics, July 2025,
 IIT Jammu 
  
 Prof. Sujay Kadam 
- 
-IEEE APSCON 2025 - Robotic and Digital 
+- IEEE APSCON 2025 - Robotic and Digital 
 Twin Track/Session Chair 
  
 Prof. Yash Agrawal 
- 
-One 
+- One 
 Week 
 Workshop 
 on 
@@ -4989,38 +4819,30 @@ Artificial
 Intelligence and its Application using VLSI 
 Design and Technology Workshop Chair, 
 17 June- 21 June 2024 
- 
-IEEE 
+- IEEE 
 Expert 
 Talks 
 on 
 JEE 
 and 
 Opportunities, Session Chair 
- 
-IEEE Expert Talk on Quantum AI, Session 
+- IEEE Expert Talk on Quantum AI, Session 
 Chair 
- 
-IEEE Expert Talk on Semiconductor 
+- IEEE Expert Talk on Semiconductor 
 Opportunities and Challenges, Session 
 Chair 
- 
-IEEE Expert Talk on Electrical Design for 
+- IEEE Expert Talk on Electrical Design for 
 Advanced Packaging, Session Chair 
- 
-IEEE Education Activity Week Awareness 
+- IEEE Education Activity Week Awareness 
 Talk, Session Chair 
- 
-One Week Workshop on Speech and 
+- One Week Workshop on Speech and 
 Audio Signal Processing using FPGA, 
 Session Chair, 16 June - 20 June 2025 
- 
-One Week Workshop on Arduino and 
+- One Week Workshop on Arduino and 
 FPGA based Embedded System Design, 
 Session Chair, 23 June - 27 June 2025 
 Prof. Niteesh Kumar Upadhyay 
- 
-Presented papers on the topics “Legal 
+- Presented papers on the topics “Legal 
 Clinics, SDGs and Beyond,” “Breaking 
 Stereotypes: 
 Leveraging 
@@ -5041,8 +4863,7 @@ University, Warsaw, Poland, on 24th July
 Conference Program Committee 
  
 Prof Arnab Kumar Ray 
- 
-Member of the organising committee of 
+- Member of the organising committee of 
 Conference 
 on 
 Topics 
@@ -5058,12 +4879,10 @@ India,
 December 8–9, 2024. 
  
 Prof Bhaskar Chaudhary 
- 
-Technical Program Committee Member; 
+- Technical Program Committee Member; 
 31st IEEE High Performance Computing, 
 Data, & Analytics (HiPC), 2024. 
- 
-Technical Program Committee Member; 
+- Technical Program Committee Member; 
 IEEE 
 Microwaves, 
 Antennas, 
@@ -5074,21 +4893,18 @@ Conference
 Hyderabad, 2024. 
  
 Prof Gopinath Panda 
- 
-12-th 
+- 12-th 
 International 
 Conference 
 on 
 Mathematics and Computing 
  
 Prof Kalyani Sasidhar 
- 
-TPC member, IEEE Guwahati Subsection 
+- TPC member, IEEE Guwahati Subsection 
 Conference, IEEE-GCON 2025 
  
 Prof Mukesh Tiwari 
- 
-Organizer (with Madhukant Sharma), 
+- Organizer (with Madhukant Sharma), 
 Teachers Enrichment Workshop (TEW) on 
 Ordinary 
 Differential 
@@ -5096,48 +4912,40 @@ Equations,
 Dynamical Systems and Chaos Using 
 MATLAB, NCM-ATM School, January 4-9, 
 2025. 
- 
-Organizer (with Madhukant Sharma) One 
+- Organizer (with Madhukant Sharma) One 
 Day Workshop on Exploring Differential
 
 63 
 Equations through MATLAB: Applications 
 and Insights, DA-IICT, January 3, 2025.  
- 
-Organizer (with Aditya Tatu, Rachit Chaya, 
+- Organizer (with Aditya Tatu, Rachit Chaya, 
 and V Sunitha), ACM India Winter School 
 on Algorithms for Big Data and Machine 
 Learning, DA-IICT, December 16-24, 2024.  
- 
-Conference on Topics in Complex Systems 
+- Conference on Topics in Complex Systems 
 (CTCS-2024), DA-IICT, December - 8-9, 
 2024, Co-convenor  
- 
-Organizer (with Prosenjit Kundu), One Day 
+- Organizer (with Prosenjit Kundu), One Day 
 Symposium on Complex Systems, October 
 24, 2024. 
  
 Prof Minal Bhise 
- 
-29th International Database Engineered 
+- 29th International Database Engineered 
 Applications 
 Symposium 
 IDEAS, 
 Newcastle, UK, 2025 
- 
-The 10th IEEE International Conference 
+- The 10th IEEE International Conference 
 on Fog and Mobile Edge Computing FMEC, 
 Florida, USA, 2025 
  
 Prof Prosenjit Kundu 
- 
-Complex Networks and its Applications 
+- Complex Networks and its Applications 
 2024, 10-12 December 2024, Istanbul, 
 Turkey 
  
 Prof. Tapas Kumar Maiti 
- 
-DARS2024 program committee, The 17th 
+- DARS2024 program committee, The 17th 
 International Symposium on Distributed, 
 Autonomous Robotic Systems, NY, USA, 
 October 28-30, 2024 
@@ -5145,8 +4953,7 @@ October 28-30, 2024
 Sponsored Research Projects 
  
 Prof Abhishek Jindal  
- 
-Title: Artificial General Intelligence and 
+- Title: Artificial General Intelligence and 
 Machine Learning for High Precision 
 Positioning for 6G Networks; Funding 
 Agency: DoT, Min of Communication, GoI, 
@@ -5157,8 +4964,7 @@ Date:
 13/05/2025; Duration:  3Y; Authors: Rajni 
 Kant, Deepak K. Ghodgaonkar, Abhishek 
 Jindal. 
- 
-Title: Energy Efficient and Reliable 
+- Title: Energy Efficient and Reliable 
 Solutions to Monitoring, Data Collection, 
 and Security of Non Centralized Wireless 
 Mesh Networks: Routing Protocols and 
@@ -5167,17 +4973,14 @@ Amount: 4597000; Date: 24/08/2025;
 Duration:  3Y; Authors:  Abhishek Jindal, 
 Manish Kumar 
 Prof Arpita Mal 
- 
-Title: INSPIRE faculty fellowship; Agency: 
+- Title: INSPIRE faculty fellowship; Agency: 
 DST; Amount: 7 lakhs. 
  
 Prof Anish Mathuria 
- 
-PI, DRDO 
+- PI, DRDO 
  
 Prof Anupam Rana 
- 
-PI of SELC Project: A-14. Design and 
+- PI of SELC Project: A-14. Design and 
 Development 
 of 
 Interactive 
@@ -5189,8 +4992,7 @@ BSES Rajdhani Power Ltd. / BSES Yamuna
 Power Ltd. (CSR). 
  
 Prof Arpit Rana 
- 
-Title: Building a Renewable Energy Data 
+- Title: Building a Renewable Energy Data 
 Ecosystem for Informed Decision-Making; 
 Agency: SELC; Amount: 10500000; Date:  
 8/24/2025; Duration:  3Y; Authors:  Arpit 
@@ -5201,8 +5003,7 @@ Tathagata
 Bandyopadhyay. 
  
 Prof Bhaskar Chaudhury 
- 
-Title: Investigation of Energy Distribution 
+- Title: Investigation of Energy Distribution 
 Functions (EDFs) using 2D-3V PIC-MCC 
 Simulation and Machine Learning assisted 
 extraction 
@@ -5216,8 +5017,7 @@ SERB CRG Scheme; Amount:  2855688;
 Date: 21.8.24; Duration: 3Y; PI/ CO-PI: 
 Prof Bhaskar Chaudhury-PI Prof Yash 
 Vasavada - Co-PI. 
- 
-Title: Knowledge Discovery for Application 
+- Title: Knowledge Discovery for Application 
 of Plasma Science and Engineering to 
 Renewable and Green Energy Strategy; 
 Agency: SELC; Amount:  4190000; Date: 
@@ -5225,8 +5025,7 @@ Agency: SELC; Amount:  4190000; Date:
 Bhaskar Chaudhury-PI  
  
 Prof Biswajit Mishra 
- 
-Title: 
+- Title: 
 Battery-less 
 Devices: 
 Energy 
@@ -5234,8 +5033,7 @@ Autonomy in Future Electronic Systems;
 Agency: SELC; Amount:  4210000; Date: 
 24/08/2025; Duration: 3Y; PI/ CO-PI: 
 Biswajit Mishra; Prof Kalyan Sasidhar. 
- 
-Title: WIN-A Wi-Fi and INS assisted NavIC 
+- Title: WIN-A Wi-Fi and INS assisted NavIC 
 for 
 extended 
 semi-outdoor/indoor 
@@ -5246,16 +5044,14 @@ Amount:  2416640; Date: 17.11.24;
 Duration: 3Y; PI/ CO-PI: P.S Kalyan 
 Sasidhar-PI, Co-PIs Yash Vasavada, and 
 Chandreyee Chowdhury. 
- 
-Title: Edge Computing based Energy 
+- Title: Edge Computing based Energy 
 Optimization; Agency: SELC; Amount:  
 1646000; Date: 24/08/2025; Duration: 2Y; 
 PI/ CO-PI: P. S. Kalyan Sasidhar, Bhaskar 
 Chaudhury, Amit Mankodi. 
  
 Prof Manish Kumar 
- 
-Title: Artificial General Intelligence and 
+- Title: Artificial General Intelligence and 
 Machine Learning for High Precision 
 Positioning for 6G Networks; Agency: 
 Telecom Centres of Excellence (TCoE), 
@@ -5266,16 +5062,14 @@ Telecom
 Government of India; Amount: 58 Lakhs. 
  
 Prof Pankaj Kumar 
- 
-Title: Improving Efficiency of Solar Energy 
+- Title: Improving Efficiency of Solar Energy 
 Harvesting using Metasurface Design; 
 Agency: SELC; Amount: 4540000; Date: 
 24/08/2025; Duration: 3Y; PI/ CO-PI: 
 Pankaj Kumar. 
  
 Prof. Pritam Anand 
- 
-Title: 
+- Title: 
 Utilising 
 Satellite 
 based 
@@ -5286,35 +5080,30 @@ RAC-ISRO; Amount: 2326860; Date:
 21/01/2025; Duration: 3 Year; Prof 
 Pritam Anand- PI Dr. Hemant Kumar 
 Meena - Co-PI. 
- 
-Title: Quantifying the Uncertainty in Wind 
+- Title: Quantifying the Uncertainty in Wind 
 Power Generation for Effective Decisions; 
 Agency: SELC; Total Sanctioned Amount: 
 4035000; Date: 24/08/2025; Duration: 3 
 Year; PI/ CO-PI: Pritam Anand. 
  
 Prof. Sreeja Rajendran 
- 
-Title: Secure and Energy Efficient Mixed 
+- Title: Secure and Energy Efficient Mixed 
 Domain Compute in Memory based AI 
 accelerator chip for Edge applications; 
 Agency: Chip to Startup Program, MeitY, 
 2024-2029; Co-PI.  
- 
-Title: Building Renewable Energy Data 
+- Title: Building Renewable Energy Data 
 Ecosystem for Informed Decision-Making; 
 Agency: Smart Energy Learning Center, 
 DAU; Co-PI. 
  
 Prof Prosenjit Kundu 
- 
-Title: Complex Network Modelling of 
+- Title: Complex Network Modelling of 
 Carbon Emission and a data-driven 
 construction of a Carbon Price Index at 
 SELC @ DAU; Agency: BSES New Delhi, 
 Date: Jan 2025. 
- 
-Title: Complex Network Modelling of 
+- Title: Complex Network Modelling of 
 Carbon Emission and a data driven 
 construction of a Carbon Price Index; 
 Agency: SELC; Total Sanctioned Amount: 
@@ -5330,8 +5119,7 @@ School of Technology faculty members at the ICC workshop
 
 65 
 Prof. Rutu Parekh 
- 
-Title: Design, Fabrication, Validation and 
+- Title: Design, Fabrication, Validation and 
 Characterization of a low noise, high 
 speed, high volatage, analogue/mixed 
 signal (AMS) bias driver ASIC for imagaing 
@@ -5342,28 +5130,24 @@ Prof D Boolchandani --Co-PI (MNIT
 Jaipur). 
  
 Prof. Sourish Dasgupta 
- 
-Title: Harnessing LLMs for Automatic 
+- Title: Harnessing LLMs for Automatic 
 Taxonomy Construction and Expansion: A 
 Self-Supervised Prompting Framework; 
 Agency: Microsoft Academic Grant; Co-PI. 
- 
-Title: An Empirical Analysis on Deriving 
+- Title: An Empirical Analysis on Deriving 
 Test Cases from Natural Language Text 
 using MBT Approach; Agency: Govt of 
 India, SAC-ISRO; Co-PI. 
  
 Prof. Sudip Bera 
- 
-Title: Applications of Commuting graphs 
+- Title: Applications of Commuting graphs 
 of study the centralizers of non-abelian 
 groups; Agency: NBHM, DAE GoI; Amt: 
 1975700; Date: 10/09/2025; Duration: 3 
 Years; PI/CO PI: Prof Sudip Bera. 
  
 Prof. Sujay Kadam 
- 
-Title: Real-Time Infrastructure Monitoring 
+- Title: Real-Time Infrastructure Monitoring 
 to Reduce Carbon Emission at Energy 
 Generation; Agency: SELC; Amt: 8990000; 
 Date: 24-08-2025; Duration: 3 years; 
@@ -5371,24 +5155,21 @@ PI/CO PI: Sujay Kadam, Tapas Kumar
 Maiti. 
  
 Prof. Tapas Kumar Maiti 
- 
-Title: Energy Efficient Smart Metering 
+- Title: Energy Efficient Smart Metering 
 System Using Edge Computing; Agency: 
 SELC; Amt: 8470000; Date: 24-08-2025; 
 Duration: 3 years; PI/CO PI: Tapas Kumar 
 Maiti. 
  
 Prof. Vinay Palaparthy 
- 
-Title: Secure and Energy-efficient Mixed-
+- Title: Secure and Energy-efficient Mixed-
 domain Compute in Memory Based AI 
 Accelerator Chip for Edge Applications; 
 Agency: GoI, E&IT, MeitY; Amt: 9600000; 
 Date: 15/01/2024; Duration: 5 Year; PI/CO 
 PI: Prof Vinay S Palaparthy /Prof Yash 
 Agarwal /Prof Sreeja Ravindran. 
- 
-Title: Fifth Edition of ANRF/SERB- U 
+- Title: Fifth Edition of ANRF/SERB- U 
 Alberta 
 Overseas 
 Visiting 
@@ -5407,8 +5188,7 @@ Scheme; Amt: 2331050; Date: 14.8.24;
 Duration: 1 Year; PI/CO PI: Prof Vinay S 
 Palaparthy/ Mr. Kamlesh S Patle (PhD 
 scholar). 
- 
-Title: An Open Generic Self-Healing 
+- Title: An Open Generic Self-Healing 
 Hardware to Monitor IoT Nodes Life and 
 Improve In-Field Reliability; Agency: SELC; 
 Amt: 
@@ -5419,8 +5199,7 @@ Duration: 3 years; List of Authors: Vinay
 Palaparthy, Yash Agrawal, Sujay Kadam. 
  
 Prof. Yash Agrawal 
- 
-Title: Drone based Coal Mine Health 
+- Title: Drone based Coal Mine Health 
 Survey and Monitoring; Agency: SELC; 
 Amt: 
 2390000; 
@@ -5428,8 +5207,7 @@ Date:
 24-08-2025; 
 Duration: 3 years; PI/CO PI: Yash Agrawal, 
 Vinay Palaparthy, Sujay Kadam. 
- 
-Title: An Open Generic Self-Healing 
+- Title: An Open Generic Self-Healing 
 Hardware to Monitor IoT Nodes Life and 
 Improve In-Filed Reliability; Agency: SELC; 
 Amt: 2200000; Date: 24-08-2025; PI/CO 
@@ -5437,8 +5215,7 @@ PI: Vinay Palaparthy, Yash Agrawal, Sujay
 Kadam. 
  
 Prof. Yash Vasavada 
- 
-Title: Investigation of Energy Distribution 
+- Title: Investigation of Energy Distribution 
 Functions (EDFs) using 2D-3V PIC-MCC 
 Simulation and Machine Learning assisted 
 extraction 
@@ -5452,8 +5229,7 @@ SERB CRG Scheme; Amt: 2855688; Date:
 21/08/2024; Duration: 3 Years; PI/CO PI: 
 Prof Bhaskar Chaudhury-PI Prof Yash 
 Vasavada - Co-PI. 
- 
-Title: WIN-A Wi-Fi and INS assisted NavIC 
+- Title: WIN-A Wi-Fi and INS assisted NavIC 
 for 
 extended 
 semi-outdoor/indoor 
@@ -5462,8 +5238,7 @@ location services; Agency: SAC-ISRO; Amt:
 Years; PI/CO PI: Prof P.S Kalyan Sasidhar-
 PI Prof Yash Vasavada- Co-PI and Dr 
 Chandreyee Chowdhury. 
- 
-Title: Development of a Machine Learning 
+- Title: Development of a Machine Learning 
 based Framework for Real-Time Anomaly 
 Detection in Electricity Consumption
 
@@ -5475,8 +5250,7 @@ PI: Yash Vasavada, Pritam Anand.
 Visit to Institutes/Industries 
  
 Prof Arpita Mal 
- 
-Visit to the Department of Mathematics of 
+- Visit to the Department of Mathematics of 
 Jadavpur University for collaboration 
 purposes from 24th February to 26th 
 February 2025isit to the Department of 
@@ -5488,69 +5262,55 @@ from
 February to 26th February 2025 
  
 Prof Anupam Rana 
- 
-Studio Carbon (Multidisciplinary Design 
+- Studio Carbon (Multidisciplinary Design 
 Studio), Gandhinagar for collaboration on 
 23/01/2025.  
- 
-Plush Hive (Augmented Reality Product 
+- Plush Hive (Augmented Reality Product 
 development), 
 Ahmedabad 
 for 
 Augmented reality technology products 
 as a part of IUxD curricula on 4/3/2025.  
- 
-SAPTI-Stone Park & Training Institute, 
+- SAPTI-Stone Park & Training Institute, 
 Ambaji. Regarding digital heritage site 
 project (M. Des. Thesis) on 7/2/2025. 
  
 Prof Kalyan Sasidhar 
- 
-Visiting Senior Research fellow, University 
+- Visiting Senior Research fellow, University 
 of Bath, UK June-July 2025 
  
 Prof Minal Bhise 
- 
-PDEU, Expert Lecture on Concurrency 
+- PDEU, Expert Lecture on Concurrency 
 Control Protocols, 2024 
  
 Prof Prosenjit Kundu 
- 
-IIT Indore, during Nov 4-5, 2024, invited 
+- IIT Indore, during Nov 4-5, 2024, invited 
 for a talk and for a collaboration 
  
 Prof. Rutu Parekh 
- 
-einfochips, ISRO 
+- einfochips, ISRO 
  
 Prof. Srimanta Mandal 
- 
-Matrix Comsec, 03-08-2024 
+- Matrix Comsec, 03-08-2024 
  
 Prof. Sujay Kadam 
- 
-eInfoChips, Ahmedabad (March 13,2025) 
- 
-TATA IIS Ahmedabad (March 11, 2025) 
+- eInfoChips, Ahmedabad (March 13,2025) 
+- TATA IIS Ahmedabad (March 11, 2025) 
 Prof. Tapas Kumar Maiti 
- 
-TATA Indian Institute of Skills (IIS), 
+- TATA Indian Institute of Skills (IIS), 
 Ahmedabad, Gujarat, 11-03-2025 
- 
-eInfoChips, Ahmedabad, Gujarat, 27-03-
+- eInfoChips, Ahmedabad, Gujarat, 27-03-
 2025 
  
 Awards 
  
 Prof Ajay Beniwal 
- 
-Awarded INSPIRE Faculty Fellowship @ 
+- Awarded INSPIRE Faculty Fellowship @ 
 1.25 lakh per month along with research 
 grant of Rs 7.0 lakh per year for the 5 years 
  
 Prof Arpita Mal 
- 
-Best paper award (Subhash Bhatt Award) 
+- Best paper award (Subhash Bhatt Award) 
 from the Indian Mathematical Society: 
 23rd December 2024. Conference name: 
 90th annual conference of the Indian 
@@ -5558,8 +5318,7 @@ Mathematical Society, MIT World Peace
 University, Pune. 
  
 Prof Jensen Joseph 
- 
-Prof Jensen Joseph’s journal article titled 
+- Prof Jensen Joseph’s journal article titled 
 “Ideology as the Economy of the Image: A 
 Drishyam (2013) Hypothesis,” published 
 in Diotimas: A Journal of New Readings 
@@ -5569,18 +5328,15 @@ Gandhi University, Kerala’s new BA
 English program. 
  
 Prof Minal Bhise 
- 
-Recognized as an IEEE Senior Member 
+- Recognized as an IEEE Senior Member 
  
 Prof. Sujay Kadam 
- 
-Mentor for ROBOFEST 4.0 Winners of 
+- Mentor for ROBOFEST 4.0 Winners of 
 Level 2: Proof-of-concept and Level 1 
 Ideation (Prize money of ₹50k and ₹2L) 
  
 Prof. Yash Agrawal 
- 
-Received Best Paper Award for the paper 
+- Received Best Paper Award for the paper 
 “Emerging 
 In-memory 
 compute 
@@ -7094,16 +6850,16 @@ Total
 653 
  
 Winners of the President’s Gold Medals 
- B Tech (ICT): Bopparam Gangaraju, Harsh 
+- B Tech (ICT): Bopparam Gangaraju, Harsh 
 Patel, Poriya Neel 
- B Tech (Honours) ICT with Minor in CS: 
+- B Tech (Honours) ICT with Minor in CS: 
 Thakrar Parth Nitinbhai 
- B Tech (MnC): Suthar Nisarg  
- M Tech (ICT): Bagwe Sarvesh 
- M Sc (IT): Pradhuman Ramawat 
- M Sc (DS): Shreya Arora 
- M Sc (AA): Abhi Gupta 
- M Des (CD): Aditya Chaturvedi 
+- B Tech (MnC): Suthar Nisarg  
+- M Tech (ICT): Bagwe Sarvesh 
+- M Sc (IT): Pradhuman Ramawat 
+- M Sc (DS): Shreya Arora 
+- M Sc (AA): Abhi Gupta 
+- M Des (CD): Aditya Chaturvedi 
 In a pre-Convocation ceremony, the University 
 instituted the Faculty Appreciation Awards for 
 the first time, recognising 24 faculty members 
@@ -7417,144 +7173,144 @@ pursuit of excellence.
 93 
 Faculty Appointments 
 The following faculty have joined the University during 2024-25: 
- Parth Mehta, Adjunct Faculty, on 01 August 2024 
- Ankush Chander, Adjunct Faculty, on 01 August 2024 
- Kalgi Gandhi, Adjunct Faculty, on 01 August 2024 
- Swati Priya, Adjunct Faculty, on 01 August 2024 
- Gangeya Mukherji, Adjunct Faculty, on 01 August 2024 
- K Narayana Chandran, Adjunct Faculty, on 01 August 2024 
- Rudranil Das, Adjunct Faculty, on 01 August 2024 
- Prosenjit Ganguly, Adjunct Faculty, on 01 August 2024 
- Anupam Rana, Associate Professor, on 17 October 2024 
- Aatman Shukla, Assistant Professor, on 04 November 2024 
- Ajeet Kumar Singh, Adjunct Faculty, on 01 January 2025 
- Samit Bhattacharya, Adjunct Faculty, on 01 January 2025 
- Kishore Chandrakant Supekar, Professor of Practice, on 01 January 2025 
- Binay Bhushan Chakrabarti, Adjunct Faculty, on 01 January 2025 
- Gonsai Mona Bharatpuri, Adjunct Faculty, on 01 January 2025 
- Niteesh Kumar Upadhyay, Associate Professor, on 26 March 2025 
- Hasit Bhupatrai Seth, Non-Resident Senior Fellow, on 10 March 2025 
- Shouvik Kumar Guha, Non-Resident Fellow, on 10 March 2025 
- Vasanthika Srinath, Non-Resident Fellow, on 10 March 2025 
- Ashish Srivastava, Non-Resident Fellow, on 10 March 2025 
- Mohit K Dubey, Non-Resident Fellow, on 10 March 2025 
- Ajit Kumar Mishra, Honorary Professor, on 10 March 2025 
- Shashi Ratnaker Singh, Professor of Practice, on 10 March 2025 
- Keerthana Medarametla, Non-Resident Fellow, on 10 March 2025 
- Srinivas Yanamandra, Non-Resident Senior Fellow, on 10 March 2025 
- Ajit Mishra, Non-Resident Fellow, on 10 March 2025 
- Ankush Chander, Assistant Professor, on 01 April 2025 
- Manuj Bhardwaj, Assistant Professor, on 15 April 2025 
- Vini Singh, Associate Professor, on 17 April 2025 
- Satvik Gupta, Assistant Professor, on 19 May 2025 
- Manish S Chaturvedi, Assistant Professor, on 20 May 2025 
- Abhishek Tilva, Assistant Professor, on 02 June 2025 
- Abhishek Gupta, Assistant Professor, on 04 June 2025 
- Pushpendra Kumar, Assistant Professor, on 09 June 2025 
- Ankit Vijayvargiya, Assistant Professor, on 16 June 2025 
- Parul Gupta, Assistant Professor, on 16 June 2025 
- Nidhi Singh, Non-Resident Fellow, on 24 June 2025 
- Subhas C. Nandy, Chair Adjunct Faculty, on 07 July 2025 
- Gopendra Vikram Singh, Assistant Professor, on 21 July 2025 
+- Parth Mehta, Adjunct Faculty, on 01 August 2024 
+- Ankush Chander, Adjunct Faculty, on 01 August 2024 
+- Kalgi Gandhi, Adjunct Faculty, on 01 August 2024 
+- Swati Priya, Adjunct Faculty, on 01 August 2024 
+- Gangeya Mukherji, Adjunct Faculty, on 01 August 2024 
+- K Narayana Chandran, Adjunct Faculty, on 01 August 2024 
+- Rudranil Das, Adjunct Faculty, on 01 August 2024 
+- Prosenjit Ganguly, Adjunct Faculty, on 01 August 2024 
+- Anupam Rana, Associate Professor, on 17 October 2024 
+- Aatman Shukla, Assistant Professor, on 04 November 2024 
+- Ajeet Kumar Singh, Adjunct Faculty, on 01 January 2025 
+- Samit Bhattacharya, Adjunct Faculty, on 01 January 2025 
+- Kishore Chandrakant Supekar, Professor of Practice, on 01 January 2025 
+- Binay Bhushan Chakrabarti, Adjunct Faculty, on 01 January 2025 
+- Gonsai Mona Bharatpuri, Adjunct Faculty, on 01 January 2025 
+- Niteesh Kumar Upadhyay, Associate Professor, on 26 March 2025 
+- Hasit Bhupatrai Seth, Non-Resident Senior Fellow, on 10 March 2025 
+- Shouvik Kumar Guha, Non-Resident Fellow, on 10 March 2025 
+- Vasanthika Srinath, Non-Resident Fellow, on 10 March 2025 
+- Ashish Srivastava, Non-Resident Fellow, on 10 March 2025 
+- Mohit K Dubey, Non-Resident Fellow, on 10 March 2025 
+- Ajit Kumar Mishra, Honorary Professor, on 10 March 2025 
+- Shashi Ratnaker Singh, Professor of Practice, on 10 March 2025 
+- Keerthana Medarametla, Non-Resident Fellow, on 10 March 2025 
+- Srinivas Yanamandra, Non-Resident Senior Fellow, on 10 March 2025 
+- Ajit Mishra, Non-Resident Fellow, on 10 March 2025 
+- Ankush Chander, Assistant Professor, on 01 April 2025 
+- Manuj Bhardwaj, Assistant Professor, on 15 April 2025 
+- Vini Singh, Associate Professor, on 17 April 2025 
+- Satvik Gupta, Assistant Professor, on 19 May 2025 
+- Manish S Chaturvedi, Assistant Professor, on 20 May 2025 
+- Abhishek Tilva, Assistant Professor, on 02 June 2025 
+- Abhishek Gupta, Assistant Professor, on 04 June 2025 
+- Pushpendra Kumar, Assistant Professor, on 09 June 2025 
+- Ankit Vijayvargiya, Assistant Professor, on 16 June 2025 
+- Parul Gupta, Assistant Professor, on 16 June 2025 
+- Nidhi Singh, Non-Resident Fellow, on 24 June 2025 
+- Subhas C. Nandy, Chair Adjunct Faculty, on 07 July 2025 
+- Gopendra Vikram Singh, Assistant Professor, on 21 July 2025 
  
 Staff Appointments 
- Ayar Kalpeshbhai Ratnabhai, Library Trainee, on 01 August 2024 
- Khasiya Jayeshkumar Hirabhai, Library Trainee, on 01 August 2024 
- Rathva Hiteshkumar Pravinbhai, Library Trainee, on 01 August 2024 
- Ankur Maurya, Library Trainee, on 05 August 2024 
- Divyam Mishra, Deputy Chief Finance Officer (Accounts), on 12 August 2024 
- Vankar Manojkumar Kanubhai, Av and Biometric Attendant, on 20 August 2024 
- Manimaaran Pillai, Executive Assistant to Director School Of Law&COO, on 29 August 2024
+- Ayar Kalpeshbhai Ratnabhai, Library Trainee, on 01 August 2024 
+- Khasiya Jayeshkumar Hirabhai, Library Trainee, on 01 August 2024 
+- Rathva Hiteshkumar Pravinbhai, Library Trainee, on 01 August 2024 
+- Ankur Maurya, Library Trainee, on 05 August 2024 
+- Divyam Mishra, Deputy Chief Finance Officer (Accounts), on 12 August 2024 
+- Vankar Manojkumar Kanubhai, Av and Biometric Attendant, on 20 August 2024 
+- Manimaaran Pillai, Executive Assistant to Director School Of Law&COO, on 29 August 2024
 
 94 
- Kanzariya Vishalbhai Jagdishbhai, Horticulture Supervisor, on 02 September 2024 
- Umang Ranchhodbhai Patel, Research and Development Officer, on 05 December 2024 
- Ajay Varma, Executive-Admission and Academics, on 02 January 2025 
- Rashmi Tukaram Kumbar, Librarian, on 06 January 2025 
- Rajvi Darshankumar Punambhai, Executive - Stores and Purchase, on 10 January 2025 
- Priteshkumar Panchal, Executive Assistant-Secretarial Staff, on 27 January 2025 
- Saltan Hegan, Admissions Assistant, on 01 March 2025 
- Patel Jayeshkumar Ishwarbhai, Junior Accountant, on 01 March 2025 
- Deepali Sharma, Assistant Manager-Placement, on 05 March 2025 
- Kinjal Vipulkumar Charadva, Admissions Assistant, on 10 March 2025 
- Shivani Chaudhary, Manager-Admissions Dau Sol, on 17 March 2025 
- Divyesh Vyas, Manager-Administration & Director's Office, SoL, on 21 March 2025 
- Vasaiwala Krunal, Assistant Librarian, SoL, on 01 April 2025 
- Shesh Narayan Shukla, Head - Admissions, SoL, on 04 April 2025 
- Ishan Sodhani, Manager - Admissions, SoL, on 07 April 2025 
- Saloni Mir, Graphic Designer and Social Media Executive, SoL, on 09 April 2025 
- Devika Rana, Manager – Admission, SoL, on 24 June 2025 
- Ishvarbhai Kalubhai Ravat, Multi-Tasking Assistant, on 01 April 2025 
- Parmar Jashvantbhai Devabhai, Multi-Tasking Assistant, on 01 April 2025 
- Babulal Kurilal Kalal, Multi-Tasking Assistant, on 01 April 2025 
- Patel Kunjalbhai Mahendrabhai, Electrician, on 01 April 2025 
- Shukla Maulikkumar Kanaiyalal, Electrician, on 01 April 2025 
- Mahendrabhai Harjibhai Chauhan, Facility Assistant, on 01 April 2025 
- Solanki Babubhai Kacharabhai, Plumber, on 01 April 2025 
- Makvana Surajkumar Ganpatji, Plant Operator, on 01 April 2025 
- Prakash Ratan Chavan, Multi-Tasking Assistant, on 01 April 2025 
- Aniruddhsinh Gajendrasinh Raol, Senior Electrician, on 01 April 2025 
- Saksena Anilkumar Amrutbhai, Electrician, on 01 April 2025 
- Prakashkumar Punjabhai Solanki, Electrician, on 01 April 2025 
- Chavan Anand Ashok, Senior Library Information Assistant, on 05 May 2025 
- Manoranjan Satpathy, Senior Library Information Assistant, on 04 June 2025 
- Karbi Chaturvedi, Research Associate, SoL, on 13 May 2025 
- Pallavi Suresh Kapadane, Executive-HR, on 01 May 2025 
- Mahendrasinh Naransinh Dabhi, on 07 April 2025 
- Mrigankshekhar Mahapatra, Executive Assistant - Dean Students, on 02 June 2025 
- Desai Akash Pratapbhai, Senior Manager-DCEI, on 01 May 2025 
- Juhi Patel, Assistant Manager – PR and Social Media, on 26 June 2025 
- Arti Rathod, Junior Civil Engineer, on 01 July 2025 
- Gyanesh Pandya, Assistant Hr Officer, on 01 July 2025 
+- Kanzariya Vishalbhai Jagdishbhai, Horticulture Supervisor, on 02 September 2024 
+- Umang Ranchhodbhai Patel, Research and Development Officer, on 05 December 2024 
+- Ajay Varma, Executive-Admission and Academics, on 02 January 2025 
+- Rashmi Tukaram Kumbar, Librarian, on 06 January 2025 
+- Rajvi Darshankumar Punambhai, Executive - Stores and Purchase, on 10 January 2025 
+- Priteshkumar Panchal, Executive Assistant-Secretarial Staff, on 27 January 2025 
+- Saltan Hegan, Admissions Assistant, on 01 March 2025 
+- Patel Jayeshkumar Ishwarbhai, Junior Accountant, on 01 March 2025 
+- Deepali Sharma, Assistant Manager-Placement, on 05 March 2025 
+- Kinjal Vipulkumar Charadva, Admissions Assistant, on 10 March 2025 
+- Shivani Chaudhary, Manager-Admissions Dau Sol, on 17 March 2025 
+- Divyesh Vyas, Manager-Administration & Director's Office, SoL, on 21 March 2025 
+- Vasaiwala Krunal, Assistant Librarian, SoL, on 01 April 2025 
+- Shesh Narayan Shukla, Head - Admissions, SoL, on 04 April 2025 
+- Ishan Sodhani, Manager - Admissions, SoL, on 07 April 2025 
+- Saloni Mir, Graphic Designer and Social Media Executive, SoL, on 09 April 2025 
+- Devika Rana, Manager – Admission, SoL, on 24 June 2025 
+- Ishvarbhai Kalubhai Ravat, Multi-Tasking Assistant, on 01 April 2025 
+- Parmar Jashvantbhai Devabhai, Multi-Tasking Assistant, on 01 April 2025 
+- Babulal Kurilal Kalal, Multi-Tasking Assistant, on 01 April 2025 
+- Patel Kunjalbhai Mahendrabhai, Electrician, on 01 April 2025 
+- Shukla Maulikkumar Kanaiyalal, Electrician, on 01 April 2025 
+- Mahendrabhai Harjibhai Chauhan, Facility Assistant, on 01 April 2025 
+- Solanki Babubhai Kacharabhai, Plumber, on 01 April 2025 
+- Makvana Surajkumar Ganpatji, Plant Operator, on 01 April 2025 
+- Prakash Ratan Chavan, Multi-Tasking Assistant, on 01 April 2025 
+- Aniruddhsinh Gajendrasinh Raol, Senior Electrician, on 01 April 2025 
+- Saksena Anilkumar Amrutbhai, Electrician, on 01 April 2025 
+- Prakashkumar Punjabhai Solanki, Electrician, on 01 April 2025 
+- Chavan Anand Ashok, Senior Library Information Assistant, on 05 May 2025 
+- Manoranjan Satpathy, Senior Library Information Assistant, on 04 June 2025 
+- Karbi Chaturvedi, Research Associate, SoL, on 13 May 2025 
+- Pallavi Suresh Kapadane, Executive-HR, on 01 May 2025 
+- Mahendrasinh Naransinh Dabhi, on 07 April 2025 
+- Mrigankshekhar Mahapatra, Executive Assistant - Dean Students, on 02 June 2025 
+- Desai Akash Pratapbhai, Senior Manager-DCEI, on 01 May 2025 
+- Juhi Patel, Assistant Manager – PR and Social Media, on 26 June 2025 
+- Arti Rathod, Junior Civil Engineer, on 01 July 2025 
+- Gyanesh Pandya, Assistant Hr Officer, on 01 July 2025 
  
 Project Staff Appointments 
- Dhara Nehalkumar Shah, Junior Research Fellow, on 16 September 2024 
- Pandya Kalp Kinjalbhai, Junior Research Fellow, on 16 September 2024 
- Neha, Project Associate-I, on 14 October 2024 
- Libin Biju Varghese, Junior Research Fellow, on 22 October 2024 
- Bhargav Deven Dave, Research Scientist, on 04 November 2024 
- Mayurkumar N Shrimali, Language Editor, on 04 November 2024 
- Vyas Aryan Yogeshbhai, Project Assistant, on 04 November 2024 
- Nikitaben Akash Nagar, Language Editor, on 04 November 2024 
- Patel Vibhuti Kishorbhai, Junior Computer Scientist, on 04 November 2024 
- Kachhadiya Kishan Rameshbhai, Junior Computer Scientist, on 04 November 2024
+- Dhara Nehalkumar Shah, Junior Research Fellow, on 16 September 2024 
+- Pandya Kalp Kinjalbhai, Junior Research Fellow, on 16 September 2024 
+- Neha, Project Associate-I, on 14 October 2024 
+- Libin Biju Varghese, Junior Research Fellow, on 22 October 2024 
+- Bhargav Deven Dave, Research Scientist, on 04 November 2024 
+- Mayurkumar N Shrimali, Language Editor, on 04 November 2024 
+- Vyas Aryan Yogeshbhai, Project Assistant, on 04 November 2024 
+- Nikitaben Akash Nagar, Language Editor, on 04 November 2024 
+- Patel Vibhuti Kishorbhai, Junior Computer Scientist, on 04 November 2024 
+- Kachhadiya Kishan Rameshbhai, Junior Computer Scientist, on 04 November 2024
 
 95 
- Khushi Dharmendra Mistry, Language Editor, on 04 November 2024 
- Nikita Kumari, Junior Research Fellow, on 02 January 2025 
- Jaimin Leuva, Junior Research Fellow, on 22 January 2025 
- Avinash Dharmraj Pawar, Ta/Ra, on 02 January 2025 
- Khilav Manish Bhatt, Intern, on 01 February 2025 
- Riya Jitendra Shah, Intern, on 01 February 2025 
- Mishra Mirtunjay, Junior Research Fellow, on 15 February 2025 
- Adarsh Gupta, Junior Research Fellow, on 01 March 2025 
- Shyam Saktawat, Junior Research Fellow, on 01 March 2025 
- Parashar Karan Sanjaybhai, Junior Research Fellow, on 01 April 2025 
- Govindam Sharma, Postdoc, on 28 April 2025 
- Mehta Shruti Kameshbhai, Junior Research Fellow, on 01 May 2025 
- Achal Nareshraoji Banabakode, Junior Research Fellow, on 01 May 2025 
- Devashree Panchal, Junior Research Fellow, on 01 May 2025 
- Sumegha M T, Junior Research Fellow, on 15 May 2025 
- Devansh Vora, Junior Research Fellow, on 19 May 2025 
- Ruturajsinh Bharatsinh Chauhan, Junior Research Fellow, on 01 June 2025 
- Mohinuddin Holy, Junior Research Fellow, on 01 June 2025 
- Bhavin Bhavani Jayeukhbhai, Junior Research Fellow, on 01 June 2025 
- Pooja Yogi, Junior Research Fellow, on 01 June 2025 
- Harshil Hemant Bhandari, Junior Research Fellow, on 01 June 2025 
- Shubham Ketanbhai Kukadiya, Junior Research Fellow, on 02 June 2025 
- Thakor Dhruvilsinh Nileshkumar, Junior Research Fellow, on 02 June 2025 
- Sandeep Patro, Junior Research Fellow, on 02 June 2025 
- Dheeraj Pratap Singh, Junior Research Fellow, on 02 June 2025 
- G Shanmukha Narayana, Junior Research Fellow, on 19 June 2025 
- Vipul Vinayak Mishra, Junior Research Fellow, on 01 July 2025 
- Upashana Goswami, Project Personnel Category A, on 11 July 2025 
- Patel Dharmi Mehulbhai, Part Time Research Assistant, on 11 July 2025 
- Joshi Parshv Bhargav, Part Time Research Assistant, on 11 July 2025 
- Trivedi Nisarg Kirankumar, Part Time Research Assistant, on 11 July 2025 
- Jay Lavingiya, Part Time Research Assistant, on 11 July 2025 
- Aastha Barot, Part Time Research Assistant, on 11 July 2025 
- Tiwari Satyam Ratneshbhai, Part Time Research Assistant, on 11 July 2025 
- Ronak Goswami, Junior Research Fellow, on 18 July 2025 
+- Khushi Dharmendra Mistry, Language Editor, on 04 November 2024 
+- Nikita Kumari, Junior Research Fellow, on 02 January 2025 
+- Jaimin Leuva, Junior Research Fellow, on 22 January 2025 
+- Avinash Dharmraj Pawar, Ta/Ra, on 02 January 2025 
+- Khilav Manish Bhatt, Intern, on 01 February 2025 
+- Riya Jitendra Shah, Intern, on 01 February 2025 
+- Mishra Mirtunjay, Junior Research Fellow, on 15 February 2025 
+- Adarsh Gupta, Junior Research Fellow, on 01 March 2025 
+- Shyam Saktawat, Junior Research Fellow, on 01 March 2025 
+- Parashar Karan Sanjaybhai, Junior Research Fellow, on 01 April 2025 
+- Govindam Sharma, Postdoc, on 28 April 2025 
+- Mehta Shruti Kameshbhai, Junior Research Fellow, on 01 May 2025 
+- Achal Nareshraoji Banabakode, Junior Research Fellow, on 01 May 2025 
+- Devashree Panchal, Junior Research Fellow, on 01 May 2025 
+- Sumegha M T, Junior Research Fellow, on 15 May 2025 
+- Devansh Vora, Junior Research Fellow, on 19 May 2025 
+- Ruturajsinh Bharatsinh Chauhan, Junior Research Fellow, on 01 June 2025 
+- Mohinuddin Holy, Junior Research Fellow, on 01 June 2025 
+- Bhavin Bhavani Jayeukhbhai, Junior Research Fellow, on 01 June 2025 
+- Pooja Yogi, Junior Research Fellow, on 01 June 2025 
+- Harshil Hemant Bhandari, Junior Research Fellow, on 01 June 2025 
+- Shubham Ketanbhai Kukadiya, Junior Research Fellow, on 02 June 2025 
+- Thakor Dhruvilsinh Nileshkumar, Junior Research Fellow, on 02 June 2025 
+- Sandeep Patro, Junior Research Fellow, on 02 June 2025 
+- Dheeraj Pratap Singh, Junior Research Fellow, on 02 June 2025 
+- G Shanmukha Narayana, Junior Research Fellow, on 19 June 2025 
+- Vipul Vinayak Mishra, Junior Research Fellow, on 01 July 2025 
+- Upashana Goswami, Project Personnel Category A, on 11 July 2025 
+- Patel Dharmi Mehulbhai, Part Time Research Assistant, on 11 July 2025 
+- Joshi Parshv Bhargav, Part Time Research Assistant, on 11 July 2025 
+- Trivedi Nisarg Kirankumar, Part Time Research Assistant, on 11 July 2025 
+- Jay Lavingiya, Part Time Research Assistant, on 11 July 2025 
+- Aastha Barot, Part Time Research Assistant, on 11 July 2025 
+- Tiwari Satyam Ratneshbhai, Part Time Research Assistant, on 11 July 2025 
+- Ronak Goswami, Junior Research Fellow, on 18 July 2025 
  
  
 Learning and Development 
@@ -7752,61 +7508,61 @@ ICC workshop
 
 98 
 Faculty Resignations/Retirements 
- Lavneet Singh, Adjunct Faculty, on 07 August 2024 
- Manish Kumar Gupta, Professor, on 01 October 2024 
- Manish Khare, Assistant Professor, on 30 September 2024 
- Bakul Gohel, Assistant Professor, on 30 November 2024 
- Nidhi Singh, Non-Resident Fellow, on 24 June 2025 
+- Lavneet Singh, Adjunct Faculty, on 07 August 2024 
+- Manish Kumar Gupta, Professor, on 01 October 2024 
+- Manish Khare, Assistant Professor, on 30 September 2024 
+- Bakul Gohel, Assistant Professor, on 30 November 2024 
+- Nidhi Singh, Non-Resident Fellow, on 24 June 2025 
 Staff Resignations/Retirements 
- Manish Mankad, Librarian, on 30 September 2024 
- Bhumi Chavda, Assistant, on 11 October 2024 
- Santosh, Assistant Accounts Officer, on 01 January 2025 
- Geeta Mehta, Chief Accounts Officer, on 01 January 2025 
- Yamini Krishna Bhoware, Library Trainee, on 31 August 2024 
- Soni Singh, Library Trainee, on 31 August 2024 
- Nisha Varma, Library Trainee, on 31 August 2024 
- Sneha Krunal Varma, Manager-Placement, on 01 January 2025 
- Rathva Hiteshkumar Pravinbhai, Library Trainee, on 01 January 2025 
- Payosanee Lodha, Manager-Alumni Affairs and Executive-Director's office, on 21 April 2025 
- P R Venugopal, Executive Secretary, on 25 April 2025 
- Ajit Kumar Motwani, Principal Advisor to The Director, on 31 May 2025 
- Gyanesh Pandya, Assistant Hr Officer, on 30 June 2025 
- Saloni Mir, Graphic Designer and Social Media Executive, on 23 July 2025 
- Varshaa Ratnaparke, Communication Consultant, on 31 July 2025 
- Khasiya Jayeshkumar Hirabhai, Library Trainee, on 31 July 2025 
- Ayar Kalpeshbhai Ratnabhai, Library Trainee, on 31 July 2025 
- Ankur Maurya, Library Trainee, on 31 July 2025 
- Patel Jayeshkumar Ishwarbhai, Aip/Cep Officer and Junior Accountant, on 31 July 2025 
+- Manish Mankad, Librarian, on 30 September 2024 
+- Bhumi Chavda, Assistant, on 11 October 2024 
+- Santosh, Assistant Accounts Officer, on 01 January 2025 
+- Geeta Mehta, Chief Accounts Officer, on 01 January 2025 
+- Yamini Krishna Bhoware, Library Trainee, on 31 August 2024 
+- Soni Singh, Library Trainee, on 31 August 2024 
+- Nisha Varma, Library Trainee, on 31 August 2024 
+- Sneha Krunal Varma, Manager-Placement, on 01 January 2025 
+- Rathva Hiteshkumar Pravinbhai, Library Trainee, on 01 January 2025 
+- Payosanee Lodha, Manager-Alumni Affairs and Executive-Director's office, on 21 April 2025 
+- P R Venugopal, Executive Secretary, on 25 April 2025 
+- Ajit Kumar Motwani, Principal Advisor to The Director, on 31 May 2025 
+- Gyanesh Pandya, Assistant Hr Officer, on 30 June 2025 
+- Saloni Mir, Graphic Designer and Social Media Executive, on 23 July 2025 
+- Varshaa Ratnaparke, Communication Consultant, on 31 July 2025 
+- Khasiya Jayeshkumar Hirabhai, Library Trainee, on 31 July 2025 
+- Ayar Kalpeshbhai Ratnabhai, Library Trainee, on 31 July 2025 
+- Ankur Maurya, Library Trainee, on 31 July 2025 
+- Patel Jayeshkumar Ishwarbhai, Aip/Cep Officer and Junior Accountant, on 31 July 2025 
  
 Project Staff Resignations 
- Priyanka, Junior Research Fellow, on 31 August 2024 
- Vishwajeet Singh Bhadouria, Junior Research Fellow, on 08 August 2024 
- Surupendu Gangopadhyay, Research Scholar, on 28 August 2024 
- Libin Biju Varghese, Junior Research Fellow, on 31 August 2024 
- Mukesh Chandra Karmi, Junior Research Fellow, on 31 August 2024 
- Janvi Bhatt, Junior Research Fellow, on 31 August 2024 
- Italiya Nirajkumar V, Junior Research Fellow, on 01 October 2024 
- S Uthiraa, Project Personnel, on 01 October 2024 
- Thakor Naitik Vikramsinh, Junior Research Fellow, on 31 October 2024 
- Khushi Dharmendra Mistry, Language Editor, on 01 December 2024 
- Priyank M Oza, Junior Research Fellow, on 15 January 2025 
- Devkaran Vinod Maru, Junior Research Fellow, on 31 March 2025 
- Jaimin Leuva, Junior Research Fellow, on 21 April 2025 
- Pooja Yogi, Junior Research Fellow, on 31 May 2025 
- Dharmi Patel, Research Assistant, on 30 June 2025 
- Thakor Dhruvilsinh Nileshkumar, Junior Research Fellow, on 30 June 2025 
- Arth Juhul Shah, Research Assistant, on 31 July 2025 
- Achal Nareshraoji Banabakode, Junior Research Fellow, on 31 July 2025 
- Sandeep Patro, Junior Research Fellow, on 31 July 2025 
- Dheeraj Pratap Singh, Junior Research Fellow, on 31 July 2025 
- G Shanmukha Narayana, Junior Research Fellow, on 31 August 2025
+- Priyanka, Junior Research Fellow, on 31 August 2024 
+- Vishwajeet Singh Bhadouria, Junior Research Fellow, on 08 August 2024 
+- Surupendu Gangopadhyay, Research Scholar, on 28 August 2024 
+- Libin Biju Varghese, Junior Research Fellow, on 31 August 2024 
+- Mukesh Chandra Karmi, Junior Research Fellow, on 31 August 2024 
+- Janvi Bhatt, Junior Research Fellow, on 31 August 2024 
+- Italiya Nirajkumar V, Junior Research Fellow, on 01 October 2024 
+- S Uthiraa, Project Personnel, on 01 October 2024 
+- Thakor Naitik Vikramsinh, Junior Research Fellow, on 31 October 2024 
+- Khushi Dharmendra Mistry, Language Editor, on 01 December 2024 
+- Priyank M Oza, Junior Research Fellow, on 15 January 2025 
+- Devkaran Vinod Maru, Junior Research Fellow, on 31 March 2025 
+- Jaimin Leuva, Junior Research Fellow, on 21 April 2025 
+- Pooja Yogi, Junior Research Fellow, on 31 May 2025 
+- Dharmi Patel, Research Assistant, on 30 June 2025 
+- Thakor Dhruvilsinh Nileshkumar, Junior Research Fellow, on 30 June 2025 
+- Arth Juhul Shah, Research Assistant, on 31 July 2025 
+- Achal Nareshraoji Banabakode, Junior Research Fellow, on 31 July 2025 
+- Sandeep Patro, Junior Research Fellow, on 31 July 2025 
+- Dheeraj Pratap Singh, Junior Research Fellow, on 31 July 2025 
+- G Shanmukha Narayana, Junior Research Fellow, on 31 August 2025
 
 99 
- Mishra Mirtunjay, Junior Research Fellow, on 31 August 2025 
- Khilav Manish Bhatt, Intern, on 31 August 2025 
- Adarsh Gupta, Junior Research Fellow, on 31 August 2025 
- Upashana Goswami, Project Personnel Category A, on 31 August 2025 
- Tiwari Satyam Ratneshbhai, Part Time Research Assistant, on 31 August 2025 
+- Mishra Mirtunjay, Junior Research Fellow, on 31 August 2025 
+- Khilav Manish Bhatt, Intern, on 31 August 2025 
+- Adarsh Gupta, Junior Research Fellow, on 31 August 2025 
+- Upashana Goswami, Project Personnel Category A, on 31 August 2025 
+- Tiwari Satyam Ratneshbhai, Part Time Research Assistant, on 31 August 2025 
  
 Administrative Initiatives & Developments 
 During the reporting period, the Institute 
@@ -7820,8 +7576,7 @@ These efforts aimed to enhance the campus
 environment, promote eco-friendly practices, 
 strengthen compliance, and support smooth 
 day-to-day operations. 
- 
-Beautification and landscaping works 
+- Beautification and landscaping works 
 were carried out at the Lotus Pond Centre 
 in October 2024 to enhance the aesthetic 
 appeal and overall ambience of the area. 
@@ -7835,8 +7590,7 @@ greenery
 and 
 environmental 
 sustainability. 
- 
-Landscaping and garden development 
+- Landscaping and garden development 
 activities were undertaken around the 
 Admin Block and Faculty Blocks in March 
 2025 to enhance campus aesthetics. In 
@@ -7844,8 +7598,7 @@ June 2025, a plantation drive was
 conducted near the workshop area 
 adjoining the hostel to strengthen green 
 cover and improve the local microclimate. 
- 
-As 
+- As 
 part 
 of 
 the 
@@ -7859,14 +7612,12 @@ activities were continued from August
 2024 to July 2025, resulting in the 
 production and sale of 118 bags of organic 
 compost. 
- 
-To promote eco-friendly campus mobility, 
+- To promote eco-friendly campus mobility, 
 two electric cars were inducted for office 
 use in May 2025, followed by the 
 procurement of one electric golf cart in 
 June 2025. 
- 
-In addition, training sessions were 
+- In addition, training sessions were 
 conducted for outsourced staff in July 
 2025, 
 focusing 
@@ -7976,14 +7727,11 @@ Further enhancing its ICT capabilities, DAU
 subscribes to campus-wide licenses for 
 essential scientific and productivity software, 
 including: 
- 
-MATLAB, LabVIEW, Netsim Academic, 
+- MATLAB, LabVIEW, Netsim Academic, 
 Netsim Standard 
- 
-Cadence EDA Suite, Adobe CCT, Turnitin, 
+- Cadence EDA Suite, Adobe CCT, Turnitin, 
 Grammarly 
- 
-Microsoft Campus Agreement, Google 
+- Microsoft Campus Agreement, Google 
 Education Plus Subscription. 
 Resource Centre 
 The Resource Centre (RC) is a vital hub for 
@@ -8058,20 +7806,17 @@ RC launched its first quarterly newsletter RC
 Post, containing information about the 
 collection, facilities and services. 
 New Initiatives at RC 
- 
-Faculty & Staff Reading Zone: An exclusive 
+- Faculty & Staff Reading Zone: An exclusive 
 space for the staff/faculty to work in peace 
 away from their offices or unwind after a 
 long day is created on the ground floor of 
 A wing at the RC. 
- 
-Kindle Read-Treat @ RC DAU: The RC 
+- Kindle Read-Treat @ RC DAU: The RC 
 loans Amazon Kindle e-readers to DAU 
 users to browse and read e-books, 
 newspapers, magazines, and Audible 
 audiobooks, among other content. 
- 
-Soul Studio @ Resource Centre: RC has 
+- Soul Studio @ Resource Centre: RC has 
 created a stress-free zone with the 
 objective of encouraging the use of library 
 resources to develop emotional, thinking, 
@@ -8079,28 +7824,24 @@ and social skills by providing resources and
 space for students to read books, watch 
 inspirational movies, and engage in 
 activities that promote self-healing. 
- 
-‘Makers-Korner’ - collaborative space: As 
+- ‘Makers-Korner’ - collaborative space: As 
 a part of the National Science Day 
 celebrations, RC has introduced a new 
 service in the form of a collaborative space 
 called ‘Makers-Korner’ where students can 
 create, learn, and share ideas using various 
 materials and tools. 
- 
-RC-Cues: It is a monthly service provided 
+- RC-Cues: It is a monthly service provided 
 through email that draws attention to the 
 sources that enhance the students' 
 research skills. 
- 
-Shelf to Stand (S2S): A display of a special 
+- Shelf to Stand (S2S): A display of a special 
 collection curated exclusively for the DAU
 
 103 
 community to browse in their leisure 
 hours. 
- 
-B & B Curation Tools: The Book Review and 
+- B & B Curation Tools: The Book Review and 
 Biblio- A Review of Books (B & B) are made 
 available at the faculty cum staff reading 
 area to browse and suggest resources from 
@@ -8108,8 +7849,7 @@ them, which will help in the holistic
 development of the students as well as add 
 value to the RC collection. 
 RC Activities 
- 
-Take-Away 
+- Take-Away 
 Complimentary 
 Books 
 Display: A Take-Away Complimentary 
@@ -8119,24 +7859,21 @@ from 30th December 2024 to 17th Jan
 and a majority of these books were taken 
 away by the DAU community over two 
 weeks. 
- 
-Discussion of Percy Jackson & The 
+- Discussion of Percy Jackson & The 
 Olympians: The Lightning Thief: RC 
 organized a spirited discussion of Percy 
 Jackson & The Olympians: The Lightning 
 Thief on 17th Jan 2025 in collaboration 
 with the Readers Society. Ms. Nandini led 
 the discussion. 
- 
-Literature Quiz: RC collaborated with the 
+- Literature Quiz: RC collaborated with the 
 Readers Society and Headrush (Quiz Club) 
 for the Literature Quiz on 30th Jan 2025. 
 Gunesha Shahu (Headrush), Aditya Desai & 
 Hemal Chavda (Readers Society). The 
 winning team was Guru Vyas & Siddharth 
 Rambhia. 
- 
-Book Talk: RC organized a special Book 
+- Book Talk: RC organized a special Book 
 Talk on 19th Feb 2025 by Mr. Eisuke 
 Tachikawa, a renowned designer and the 
 author of “Evolutionary Creativity” (2021) 
@@ -8151,8 +7888,7 @@ displayed a few outstanding titles in its
 collection to create awareness about the 
 books available in the RC collection in the 
 fields of design and creativity. 
- 
-Debate Competition “Knightly Kindles Vs 
+- Debate Competition “Knightly Kindles Vs 
 Titanic Tomes”: RC observed National 
 Science 
 Day 
@@ -8172,8 +7908,7 @@ with the Debate Society, was organized on
 from the BTech, MTech and PhD programs. 
 Prof Hemant Patil and Prof Cyril Jos were 
 the Judges. 
- 
-National Science Day: RC marked the 
+- National Science Day: RC marked the 
 celebration of National Science Day on 
 28th Feb 2025 through a discussion on 
 “Developing Scientific Tempor: Role of 
@@ -8190,16 +7925,14 @@ the topic of “Science in Indian Classical
 Music” was led by Mrs. Kuntala Dasgupta, 
 Music Faculty and the participants were 
 Ms. Bilva & team. 
- 
-International Women’s Day: RC @ DAIICT 
+- International Women’s Day: RC @ DAIICT 
 used Padlet, a collaborative wall to collect 
 the suggestions from women faculty, staff 
 and PhD students on the occasion of 
 international Women’s Day with an 
 objective to make the RC more amenable 
 and vibrant to all. 
- 
-Book Discussion by Readers Society: The 
+- Book Discussion by Readers Society: The 
 readers Society gathered on 19th Mar 
 2025 to discuss pride and prejudice by Jane 
 Austen, a timeless classic known for its 
@@ -8212,11 +7945,9 @@ insightful social critique. The discussion
 revolved around key themes, character 
 portrayals and comparisons between the 
 book and its various adaptations. 
- 
-An orientation session on Project Muse by 
+- An orientation session on Project Muse by 
 Mr. Anurag Gupta on 1st April 2025. 
- 
-RC observes World Book & Copyright Day 
+- RC observes World Book & Copyright Day 
 2025: The Resource Centre at DAU 
 observed the World Book & Copyright Day 
 (WBCD) on 23rd April 2025. Various 
@@ -8238,8 +7969,7 @@ newsletter RC Post covering the details of
 the collection, facilities and services at RC 
 of the months - January to March 2025 was 
 also released to mark the day. 
- 
-RC observes Gujarat Sthapana Diwas & 
+- RC observes Gujarat Sthapana Diwas & 
 International Labour Day 2025: RC
 
 105 
@@ -8279,12 +8009,10 @@ Charulatha Harshe, the campus Doctor,
 educated them on the importance of 
 personal hygiene and cleanliness in the RC 
 premises. 
- 
-RFID Implementation was completed in 
+- RFID Implementation was completed in 
 June’25 with the tagging and programming 
 of nearly 35000 books at the RC. 
- 
-Orientation & RC Tour of PG Batch 2025: 
+- Orientation & RC Tour of PG Batch 2025: 
 An orientation programme for the PG 
 students (batch 2025) was conducted by 
 the Librarian on 17th July 2025. She gave 
@@ -8317,8 +8045,7 @@ Regular maintenance and improvement of
 utilities, common areas, and essential services 
 were undertaken to ensure uninterrupted 
 campus operations are as follows:  
- 
-Converted Indian-style water closets 
+- Converted Indian-style water closets 
 (IWC) to European water closets (EWC) 
 across multiple hostel wings, including 
 Wing C, D, G, and H (HoR – Men Old; 36 
@@ -8326,8 +8053,7 @@ toilets), Wings J and K (HoR – Women; 24
 toilets), and LR and MP Wings (HoR – Men 
 New; 48 toilets), enhancing hygiene and 
 user comfort. 
- 
-Constructed new office spaces at the 
+- Constructed new office spaces at the 
 Administration 
 parking 
 area 
@@ -8337,8 +8063,7 @@ approximately
 14 
 employees, along with dedicated gents’ 
 and ladies’ washroom facilities. 
- 
-Replaced 
+- Replaced 
 outdated 
 window 
 air-
@@ -8346,8 +8071,7 @@ conditioning units (installed prior to 2011)
 with energy-efficient split AC units in 
 employees’ offices (approximately 90 
 units). 
- 
-Established a new Central Store at SAC 1 
+- Established a new Central Store at SAC 1 
 (Ground Floor) for Estate, Administration, 
 and Stationery operations, including a 
 dedicated 
@@ -8358,61 +8082,49 @@ store
 personnel.
 
 106 
- 
-Developed a new M.Des (IUxD) classroom 
+- Developed a new M.Des (IUxD) classroom 
 in CEP 002, equipped with appropriate 
 furniture, 
 electrical 
 fittings, 
 and 
 supporting infrastructure. 
- 
-Created a workshop of approximately 
+- Created a workshop of approximately 
 1,600 sq. ft. near the G Wing parking area 
 for the Engineering Design Laboratory. 
- 
-Set up the CSys Laboratory in CEP 009 with 
+- Set up the CSys Laboratory in CEP 009 with 
 air-conditioning units, furniture, and 
 required electrical points. 
- 
-Established an AIP Training Room in CEP 
+- Established an AIP Training Room in CEP 
 211, including the provision of air-
 conditioning and necessary electrical 
 infrastructure. 
- 
-Installed roller curtains and mosquito nets 
+- Installed roller curtains and mosquito nets 
 on windows in employees’ offices to 
 improve comfort and safety. 
- 
-Provided safety grills for windows in 
+- Provided safety grills for windows in 
 ground-floor 
 employees’ 
 offices 
 to 
 enhance security. 
- 
-Installed mosquito nets on windows and 
+- Installed mosquito nets on windows and 
 door ventilators in residents’ rooms 
 across all three hostels. 
- 
-Renovated and made operational the 
+- Renovated and made operational the 
 existing Ladies’ Washroom (9 toilets) 
 located beneath the Open Air Theatre 
 (OAT). 
- 
-Provided a wicket gate facility along the 
+- Provided a wicket gate facility along the 
 boundary wall near the Director General’s 
 parking area to improve access control. 
- 
-Set up a new service counter for AMUL 
+- Set up a new service counter for AMUL 
 dairy products within the campus. 
- 
-Installed 25-litre storage electric geysers 
+- Installed 25-litre storage electric geysers 
 in all five food courts and student mess 
 kitchens to ensure adequate hot water 
 supply. 
- 
-Installed approximately 24 ceiling fans 
+- Installed approximately 24 ceiling fans 
 across cafeteria dining sheds and the 
 passage areas of the student mess.
  
@@ -10233,39 +9945,29 @@ Annexure 5: Lab Equipment Details
  
 Equipment Detail 
 Qty 
- 
-D link make L3 switch with 24 Ethernet port - model : DGS-1510-28X with 
+- D link make L3 switch with 24 Ethernet port - model : DGS-1510-28X with 
 accessories 
 01 
- 
-Dlink make wi-fi nano adapter with 300MBPS, model : DWA-131, Tenda, 
+- Dlink make wi-fi nano adapter with 300MBPS, model : DWA-131, Tenda, 
 AX300.Model : W311MI 
 40 
  
- 
-TP-link 8 port 10/100Mbps fast ethernet switch with external power adapter 
+- TP-link 8 port 10/100Mbps fast ethernet switch with external power adapter 
 40 
- 
-Digital IC tester , model : DICT-01 
+- Digital IC tester , model : DICT-01 
 01 
- 
-Micro log Bio handheld portable attendance data logger with finger print 
+- Micro log Bio handheld portable attendance data logger with finger print 
 biometric reader to support upto 3000 biometric users 
 06 
- 
-Creality Ender 3 V3 SE 3D printer 
+- Creality Ender 3 V3 SE 3D printer 
 01 
- 
-Studio master make VAK30 series Professional Audio Brand Main Controller 
+- Studio master make VAK30 series Professional Audio Brand Main Controller 
 01 
- 
-Studio master 30 series C Microphone system Table Top Chairman Unit 
+- Studio master 30 series C Microphone system Table Top Chairman Unit 
 01 
- 
-Studio master 30 series D Microphone system Table Top Delegate Unit 
+- Studio master 30 series D Microphone system Table Top Delegate Unit 
 06 
- 
-Ahuja make AI202 Audio Interface 2 x 2 
+- Ahuja make AI202 Audio Interface 2 x 2 
 01
 
 135 

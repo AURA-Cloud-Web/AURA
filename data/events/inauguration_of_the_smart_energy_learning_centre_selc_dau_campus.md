@@ -1,4 +1,4 @@
-﻿---
+---
 title: "Inauguration of the Smart Energy Learning Centre (SELC), DAU campus"
 url: "https://www.daiict.ac.in/events/6727"
 category: "Events"
@@ -25,7 +25,3 @@ We are honored to have Shri Anil Mukim, IAS (Retd.), Chairman of the Gujarat Ele
 The inaugural ceremony scheduled for April 15, 2025, at 10:30 AM, and will take place at the SELC Foyer, Club House (SAC-2) on the DAU campus.
 
 The generous funding support from BSES Rajdhani Power Limited and BSES Yamuna Power Limited, two leading power distribution companies. Their visionary contribution has been instrumental in bringing this project to fruition, enabling us to create a hub that will drive meaningful advancements in the energy sector.
-
-# Important Information
-
-_No important information found._

@@ -13,7 +13,7 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 
 | Name | Programme | Role | Company | City |
 |------|-----------|------|---------|------|
-| Aditya S Dave | B.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | | Ahmedabad |
+| Aditya S Dave | B.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | Ahmedabad |
 | Aditya Vaish | B.Tech | - | - | - |
 | Mrunali Parmar | B.Tech | Student | Dhirubhai Ambani University | India |
 | Parth Agrawal | B.Tech | - | - | - |

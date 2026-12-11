@@ -17,7 +17,7 @@ Software Systems and Networking
 ### Faculty
 
 * **[Prof. Amit Mankodi:](https://www.daiict.ac.in/faculty/amit-mankodi)** Embedded Systems, Computer Networks, High Performance Computing, Machine Learning
-* [**Prof. Anish Mathuria:**](https://www.daiict.ac.in/faculty/anish-mathuria) Security and Privacy in Computer Systems
+* [**Prof. Anish Mathuria:**](https://www.daiict.ac.in/faculty/anish-mathuria) Security and Privacy in Computer Systems
 * **[Prof. Kalyan Sasidhar:](https://www.daiict.ac.in/faculty/p-s-kalyan-sasidhar)** Mobile and Pervasive Computing which include Wireless Sensor Networks, Mobile Phone Based Sensing
 * **[Prof. Manik Lal Das:](https://www.daiict.ac.in/faculty/maniklal-das)** Cyber Security, Privacy, Cryptography, Algorithms
 * **[Prof. Manish Chaturvedi:](https://www.daiict.ac.in/faculty/manish-chaturvedi)** Intelligent Transportation Systems, Scalable Protocol Design, Internet of Things
@@ -38,8 +38,6 @@ Software Systems and Networking
 
 #### *More Information Through Figure*
 
-
-
 ### Sponsored Research
 
 [Faculty Handbook](https://www.daiict.ac.in/sites/default/files/other-files/Faculty-Handbook.pdf)
@@ -47,13 +45,13 @@ Software Systems and Networking
 | PI/Co-PI | Project Title | Funding Agency | Duration | Amount |
 | --- | --- | --- | --- | --- |
 | Prof. Anish Mathuria | Vulnerability Research on QUIC implementations | CAIR-DRDO | 2022-24 | Rs. 22.6 lakhs |
-| Security proofs and multidisciplinary evaluation for dynamic hierarchical key assignment schemes | DST and Japan Science & Technology | 2009-13 | Rs. 31.9 lakhs |
-| Study of Privacy, Accountability and Ownership in IoT | Indo-French Centre for the Promotion of Advanced Research | 2016-18 | Rs. 17.67 lakhs |
-| Security and Privacy for IoT: Scenarios and Applications | DST and Spanish Ministry of Science and Technology | 2010-13 | Rs. 21.44 lakhs |
+| Prof. Anish Mathuria | Security proofs and multidisciplinary evaluation for dynamic hierarchical key assignment schemes | DST and Japan Science & Technology | 2009-13 | Rs. 31.9 lakhs |
+| Prof. Anish Mathuria | Study of Privacy, Accountability and Ownership in IoT | Indo-French Centre for the Promotion of Advanced Research | 2016-18 | Rs. 17.67 lakhs |
+| Prof. Anish Mathuria | Security and Privacy for IoT: Scenarios and Applications | DST and Spanish Ministry of Science and Technology | 2010-13 | Rs. 21.44 lakhs |
 | Prof. Minal Bhise | Service–oriented Architecture for spatial Data Integration and Spatial reasoning | Department of Science and Technology, Govt. of India | 2011-2014 | Rs. 35,00,000/- |
 | Prof. Saurabh Tiwari | UCMA: A Toolset to Automatically Analyse Functional Requirements Specified in the Use Cases | DST-SERB | 2 Years | - |
-| An empirical analysis on Deriving Test Cases from Natural Language text using MBT approach" | ISRO | 3 Years | - |
-| Vulnerability Research on QUIC Implementations | DRDO | 1.6 Years | - |
+| Prof. Saurabh Tiwari | An empirical analysis on Deriving Test Cases from Natural Language text using MBT approach" | ISRO | 3 Years | - |
+| Prof. Saurabh Tiwari | Vulnerability Research on QUIC Implementations | DRDO | 1.6 Years | - |
 
 ### Current Publications
 
@@ -67,7 +65,7 @@ Software Systems and Networking
 * Dhrumil Patel, **Anish Mathuria** and Aditya Basu, Automatic Generation of Compact Printable Shellcodes for x86, 14th USENIX Workshop on Offensive Technologies (WOOT’20), August 2020.
 * Pranav Verma, **Anish Mathuria** and Sourish Dasgupta, Faster Rating Update via Integer-Based Homomorphic Encryption, 17th International Conference on Information Systems Security (ICISS’21), LNCS vol. 13146, pages 218-236, Springer, December 2021.
 
-For more details: [Click here](http://intranet.daiict.ac.in/~anish_mathuria/)
+For more details: [Click here](http://intranet.daiict.ac.in/~anish_mathuria/)
 
 #### Prof. Kalyan Sasidhar
 
@@ -101,7 +99,7 @@ For more details: [Click here](http://intranet.daiict.ac.in/~anish_mathuria/)
 * Shivani Balwani, **Saurabh Tiwari**, Sourish Dasgupta, and Akhilesh Sharma, AutoReco: A Tool for Recommending Requirements for their Non-Conformance with Requirement Templates (RTs), In 31st IEEE International Requirements Engineering 2023 conference (RE 2023), Leibniz Universität Hannover, Germany, September 4-8, 2023.
 * Prahar Pandya and **Saurabh Tiwari**, CORMS: A GitHub and Gerrit based Hybrid Code Reviewer Recommendation Approach for Modern Code Review, In 30th ACM Joint European Software Engineering Conference and Symposium on the Foundations of Software Engineering (ESEC/FSE 2022), pp 546–557, Research Paper/Technical Track, NUS, Singapore, 14 - 18 November 2022.
 
-For more details: [Click here](https://sites.google.com/view/saurabhtiwari/)
+For more details: [Click here](https://sites.google.com/view/saurabhtiwari/)
 
 ### Media Gallery
 
@@ -135,8 +133,6 @@ Information will be available soon
 - [Please visit](https://scholar.google.com/citations?user=irIm3lUAAAAJ&hl=en&oi=sra)
 - [For more details](https://sites.google.com/view/saurabhtiwari/)
 
-
 ## Downloadable Resources
 
 - [Faculty Handbook](https://www.daiict.ac.in/sites/default/files/other-files/Faculty-Handbook.pdf) (PDF)
-

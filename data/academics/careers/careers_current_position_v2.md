@@ -49,4 +49,3 @@ authorization: ["public"]
 - [Join Our Team at Smart Energy Learning Centre! - Junior Research Fellow (4 openings)](https://www.daiict.ac.in/node/6510)
 - [JRF Opening under sponsored research project financed by Space Applications Center- ISRO Ahmedabad](https://www.daiict.ac.in/node/6806)
 - [Advertisement for the Junior Research Fellow (JRF) position under the SAC-ISRO funded research project](https://www.daiict.ac.in/node/6798)
-

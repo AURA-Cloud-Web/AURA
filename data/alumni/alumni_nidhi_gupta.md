@@ -1,7 +1,12 @@
 ---
+title: "Nidhi Gupta"
+url: "https://alumni.dau.edu.in/alumni_nidhi_gupta.md"
+category: "Alumni Profile"
+scraped_by: "AI Agent"
+scraped_date: "2026-07-08"
+team: "Alumni Team"
 authorization: ["superadmin"]
 ---
-title: "Nidhi Gupta" url: "https://alumni.dau.edu.in/alumni_nidhi_gupta.md" category: "Alumni Profile" scraped_by: "AI Agent" scraped_date: "2026-07-08" team: "Alumni Team"
 # Nidhi Gupta
 
 ## Profile Overview

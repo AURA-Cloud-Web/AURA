@@ -17,9 +17,7 @@ authorization: ["faculty", "student"]
 Academic Requirements for the M. Tech (CS&ML) Program
 (Effective from 2021-22 batch)
 
-
 Master of Technology in Communication Systems and Machine Learning (CS&ML) is a full-time two-year (four semesters) program. The program is jointly offered by DA-IICT and CR Rao AIMSCS.
-
 
 from time to time, as per the needs and requirements. The rules deal only with the post-
 admission academic activities of this program. Eligibility for admission, admission procedures etc.
@@ -143,7 +141,6 @@ A student is awarded a letter grade in each course he/she is registered for, ind
 performance in that course. These letter grades are assigned points on a 10-point scale as
 described in the table below:
 
-
 | Letter Grade | Grade Points | Explanation |
 |---|---|---|
 | AA | 10 |  |
@@ -157,7 +154,6 @@ described in the table below:
 | F | 0 | Fail |
 | I | - | Incomplete |
 | P* | - | Pass |
-
 
 *For Pass/Fail and Audit Courses only.
 
@@ -199,7 +195,6 @@ Organizations. The Table below indicates the aspects of the student’s degree p
 be specified by the agreement. All other requirements would be as indicated in the Academic
 Requirements for M Tech (CS & ML) Program.
 
-
 | Requirement | Sponsored M Tech |
 |---|---|
 | Course Work | 40 credits. |
@@ -208,7 +203,6 @@ Requirements for M Tech (CS & ML) Program.
 | Infrastructure (for Research & Course work) | DA-IICT and sponsoring agency respectively for the part in which student stays at DA-IICT and at the sponsoring agency. |
 | Financial Support (TA/RA) | Not Applicable unless indicated in the agreement |
 | Intellectual Property Rights | DA-IICT jointly with sponsoring agency as specified in the agreement. |
-
 
 4
 
@@ -230,11 +224,9 @@ computations.
 
 3.2 Minimum CPI requirements for graduation in the program:
 
-
 | Program | CPI for Graduation |
 |---|---|
 | MTech (CS & ML) | 6.0 |
-
 
 3.3 Academic Probation and Dismissal:
 
@@ -341,7 +333,6 @@ Semester-wise Course Sequence
 
 (L-lecture, T-tutorial, P-practical, C-credit)
 
-
 | Semester-wise Courses and Credits | L | T | P | C |
 |---|---|---|---|---|
 | Semester I |  |  |  |  |
@@ -372,10 +363,7 @@ Semester-wise Course Sequence
 | Credits for the Elective Courses | 12 | 0 | 8 | 16 |
 | Research Credits (including Research Seminar) | 1 | 0 | 40 | 21 |
 
-
-
 The credit structure of a course is given by a sequence of 4 numbers: (1) Number of lecture hours per week (L), (2) Number of tutorial hours per week (T), (3) Number of lab hours per week (P), and (4) the Total credit of the course (C). 1 lecture hour/week contributes 1 credit; 1 tutorial hour/week contributes 1 credit; 2 laboratory hours/week contribute 1 credit
-
 
 Representative List of Electives
 

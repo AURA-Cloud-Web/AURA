@@ -17,12 +17,12 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Laxit Gavshinde | B.Tech | Senior Team Lead | The MathWorks | Hyderabad |
 | Madhu Shree Mangtani | B.Tech | - | - | - |
 | Manan Jain | B.Tech | Head of Pre-Sales, APAC | Pismo Art Furnishings Gallery | Singapore |
-| Manish Gupta | M.Sc | Assistant Manager | KPMG Global Services | CSM | Bengaluru |
+| Manish Gupta | M.Sc | Assistant Manager | KPMG Global Services CSM | Bengaluru |
 | Manish Puglia | B.Tech | - | - | - |
 | Moti Lal Samsukha | B.Tech | - | - | - |
 | Murali Podile | B.Tech | - | - | - |
 | M Deepak | B.Tech | - | - | - |
-| Neha Agarwal | M.Sc | - | - | - |
+| Neha Agarwal | M.Sc | - | - | - |
 | Neha Gupta | B.Tech | - | - | - |
 | Neha Kadam | M.Des | - | - | - |
 | Nidhi Agarwal | M.Des | - | - | - |

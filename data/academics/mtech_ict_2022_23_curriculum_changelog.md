@@ -1,4 +1,4 @@
-﻿---
+---
 title: "M.Tech ICT (2022-23) Curriculum Change Log vs Previous Version"
 category: "Academics"
 synthesized_by: "Knowledge Gap Fix"

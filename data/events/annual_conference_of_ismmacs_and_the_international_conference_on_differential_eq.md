@@ -1,4 +1,4 @@
-﻿---
+---
 title: "Annual Conference of ISMMACS and the International Conference on Differential Equations: T…"
 url: "https://www.daiict.ac.in/events/6907"
 category: "Events"
@@ -35,10 +35,6 @@ https://ismmacs.daiict.ac.in/
 # Dr. Madhu Kant Sharma , Associate Professor, DAU
 
 # madhukant_sharma@dau.ac.in
-
-# Important Information
-
-_No important information found._
 
 # Related Links
 

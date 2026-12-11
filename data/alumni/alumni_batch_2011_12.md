@@ -24,7 +24,7 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Rajat Agrawal | B.Tech | Senior scrum master | FEI Systems | Columbia |
 | Rajesh kumar sharma | B.Tech | software | HP Software | Jaipur |
 | Rajesh Sharma | B.Tech | - | - | - |
-| Rakesh Choudhary | B.Tech | SDL Tridion and AEM consultant | freelancer | Jaipur | 7/7/26, 6:55 PM | 228/551 |
+| Rakesh Choudhary | B.Tech | SDL Tridion and AEM consultant | freelancer | Jaipur |
 | Rama Krishna Murthy | B.Tech | - | - | - |
 | Ravi Bhandari | B.Tech | Program Manager | Jodhpur City Knowledge and Innovation Foundation | Mumbai |
 | Ravi Vagadia | M.Sc | Site Reliability Engineer | Apple Inc. | Singapore |

@@ -1,4 +1,4 @@
-﻿---
+---
 title: "Summer School on Speech Signal Processing (S4P) - July 05-09, 2025"
 url: "https://www.daiict.ac.in/events/6620"
 category: "Events"
@@ -37,10 +37,6 @@ Here’s your chance to learn from the experts on Automatic Speech Recognition (
 For any queries email: s4p.daiict@gmail.com
 
 # For more information , Click here
-
-# Important Information
-
-_No important information found._
 
 # Contact Information
 

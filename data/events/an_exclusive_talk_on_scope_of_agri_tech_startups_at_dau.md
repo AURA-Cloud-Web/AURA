@@ -1,4 +1,4 @@
-﻿---
+---
 title: "An Exclusive Talk on Scope of Agri-Tech Startups at DAU"
 url: "https://www.daiict.ac.in/events/6626"
 category: "Events"
@@ -29,7 +29,3 @@ Discover the future of agriculture with Dr. Sangram K. Lenka as he explores the 
 # Time : 4 PM
 
 Register now
-
-# Important Information
-
-_No important information found._

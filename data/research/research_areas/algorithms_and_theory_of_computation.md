@@ -21,18 +21,16 @@ Theoretical Computer Science is a discipline at the interface between Mathematic
 ### Faculty
 
 * **[Prof. Manoj Raut:](https://www.daiict.ac.in/faculty/manoj-raut)** Mathematical Logic
-* [**Prof. Puneet Bhateja**:](https://www.daiict.ac.in/faculty/puneet-bhateja) Formal verification and testing
-* [**Prof. Rahul Muthu**:](https://www.daiict.ac.in/faculty/rahul-muthu) My research work is broadly in the areas of Algorithms and Graph Theory. Problems I am currently working on are:
+* [**Prof. Puneet Bhateja**:](https://www.daiict.ac.in/faculty/puneet-bhateja) Formal verification and testing
+* [**Prof. Rahul Muthu**:](https://www.daiict.ac.in/faculty/rahul-muthu) My research work is broadly in the areas of Algorithms and Graph Theory. Problems I am currently working on are:
   + Weight Assignment and counting minimum spanning trees in the resulting weighted graphs
   + Realization Graphs an their characterization
-* [**Dr. Supantha Pandit**:](https://www.daiict.ac.in/faculty/supantha-pandit) Theoretical Computer Science, Computational Geometry, Approximation Algorithms, Distributed Computing
+* [**Dr. Supantha Pandit**:](https://www.daiict.ac.in/faculty/supantha-pandit) Theoretical Computer Science, Computational Geometry, Approximation Algorithms, Distributed Computing
 * **[Prof. Sunitha V:](https://www.daiict.ac.in/faculty/sunitha-v)** Theory, Algorithms (Parallel, Distributed, Dynamic), Applications of Graphs
 
 ### Research Groups and Labs
 
 #### *More Information Through Figure*
-
-
 
 ### Sponsored Research
 
@@ -77,7 +75,7 @@ Theoretical Computer Science is a discipline at the interface between Mathematic
 * Supantha Pandit, Covering and packing of triangles intersecting a straight line. Disctere Applied Mathematics 2022, volume 319, pp. 92-110.
 * Joseph S. B. Mitchell and Supantha Pandit, Minimum Membership Covering and Hitting, Theoretical Computer Science, Volume 876, 2021, pp. 1-11.
 
-For more details: [Click here](https://sites.google.com/view/supantha/)
+For more details: [Click here](https://sites.google.com/view/supantha/)
 
 #### Prof. Sunitha V
 
@@ -102,8 +100,6 @@ Information will be available soon
 - [For more details](https://sites.google.com/view/supantha/)
 - [Please visit](https://scholar.google.ca/citations?hl=en&user=_6LOQFkAAAAJ)
 
-
 ## Downloadable Resources
 
 - [Faculty Handbook](https://www.daiict.ac.in/sites/default/files/other-files/Faculty-Handbook.pdf) (PDF)
-

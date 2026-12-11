@@ -31,9 +31,9 @@ Annual Report
 Cover Page Credit:
 Our student, Aditya Chaturvedi, composed this abstract Art as part of the Fundamentals of Design 2 module of the 
 MDes course under the guidance of Prof Binita Desai. The task was to choose the works of a famous artist and, 
-using them, create a composition that reects the artist's novel work. Aditya chose David Hockney (b. 1937), a 
-well-known artist procient in using diverse media. His paintings, inspired by the nature he observed from the top 
-of Hollywood Hills from 1980s to 2000s reect his masterful use of textures and colours and served as the 
+using them, create a composition that reflects the artist's novel work. Aditya chose David Hockney (b. 1937), a 
+well-known artist proficient in using diverse media. His paintings, inspired by the nature he observed from the top 
+of Hollywood Hills from 1980s to 2000s reflect his masterful use of textures and colours and served as the 
 inspiration for this artwork. This composition selected colours and textures present in Mr. Hockney's works, 
 primarily his Hollywood paintings, attempting to emulate their overall look and feel.
 
@@ -121,12 +121,12 @@ Secretary, Department of Science & Technology,
 Government of Gujarat, Gandhinagar
 Shri Punit Garg 
 Representative of DA-IICT Society, Executive Director and 
-Chief Executive Ofcer, Reliance Infrastructure Limited
+Chief Executive Officer, Reliance Infrastructure Limited
 Dr. Aloknath De 
-Chief Technical Ofcer, Samsung R&D Institute India, 
+Chief Technical Officer, Samsung R&D Institute India, 
 Bengaluru
 Shri Shrikant Kulkarni 
-Chief Business Ofcer, Reliance Power Limited, Mumbai
+Chief Business Officer, Reliance Power Limited, Mumbai
 Ms. Alpna J Doshi 
 Founder and CEO, Board Director, Stralynn Consulting 
 Services, Inc.
@@ -150,7 +150,7 @@ Director's Page
 The academic year 2022-23 marked the end of the pandemic which ravaged the world. During the 
 pandemic the normal human life went for a toss. The individuals were forced to live in isolation, the 
 teaching and learning went online, the institutes became desolate places, the lives were no longer 
-normal. From the middle of 2022 the institute slowly prodded back to normalcy and the ofine classes 
+normal. From the middle of 2022 the institute slowly prodded back to normalcy and the offline classes 
 started from the autumn semester. In the annals of human history, this period will be remembered as 
 transitioning from despair to hope. 
 The pandemic brought unforeseen challenges. The semiconductor industry faced a huge shortage of 
@@ -162,11 +162,11 @@ to become a hub of the semiconductor manufacturing industry. Some multinationals
 set up manufacturing units in India. In the next few years, there will be a good demand for electronics 
 engineer with VLSI specialization. Considering this fact, the Institute has introduced a unique four-year B. 
 Tech in Electronics and VLSI Design (EVD) from the Academic Year 2023-24 to produce VLSI industry-
-ready engineers. In the rst two years, the curriculum offers courses to build a strong foundation in the 
+ready engineers. In the first two years, the curriculum offers courses to build a strong foundation in the 
 discipline and in the next two years, it trains the students to specialize in VLSI System Design and 
 Electronics System Design to acquire both technical and entrepreneurial skills for becoming a leader in 
 the industry.
-Our faculty members continue producing signicant research outputs that are being published in 
+Our faculty members continue producing significant research outputs that are being published in 
 leading peer-reviewed journals and conference proceedings. We have several ongoing projects funded 
 by the Ministry of Electronics and Information Technology, Dept. of Space, Govt. of India, SERB under 
 Dept., of Science and Technology, Govt. of India, GUJCOST, Government of Gujarat, SAC-ISRO, TIHIIT 
@@ -248,7 +248,7 @@ research domains in major Indian and
 International technology corporations and 
 institutions. They are spread worldwide and have 
 made a name for themselves in their respective 
-elds. 
+fields. 
  
 DA-IICT designs and offers Continuing 
 Education Programs to upgrade the skills of 
@@ -271,7 +271,7 @@ DA-IICT is spread over 50 acres of land in
 Gandhinagar, the Capital City of Gujarat. The 
 campus is caringly planned and designed. The 
 full green coverage on the campus with trees, 
-lawns and bushes bearing exotic owers 
+lawns and bushes bearing exotic flowers 
 surrounding the buildings and pathways, all instill 
 an awareness of the environment among 
 students and enrich their learning. The 
@@ -294,7 +294,7 @@ feature of the academic programs is that they are
 interdisciplinary, and have an effective 
 combination of core and elective courses in ICT, 
 Basic Sciences, Humanities, Social Sciences, 
-Design, Management and project-based, exible 
+Design, Management and project-based, flexible 
 learning and internships in rural, industrial and 
 research environments. In the case of the M.Tech 
 Programs, there are specializations and 
@@ -303,7 +303,7 @@ and elective courses, all the programs involve
 internships and projects. The curricula of the 
 programs are periodically reviewed by the 
 Curriculum Review Committees, vetted by the 
-Board of Studies and nally approved by the 
+Board of Studies and finally approved by the 
 Academic Council. The Review Committees take 
 feedback from experts from academia, industry, 
 alumni and employers on curriculum revision or 
@@ -335,15 +335,15 @@ B.Tech (MnC)
 B.Tech. (EVD)
 M.Tech. (ICT)
 2001
-* Inclusive of NRI/Foreign Students. Exclusive of supernumerary seats lled in by the Admission Committee for 
+* Inclusive of NRI/Foreign Students. Exclusive of supernumerary seats filled in by the Admission Committee for 
 Professional Courses, Government of Gujarat.
 ADMISSIONS FOR 2022-23 BATCHES
 Admission to undergraduate (UG), postgraduate 
 (PG) programs started in March-April 2022. 
 Applications for admission to all the programs 
-were to be made by lling forms online. The 
+were to be made by filling forms online. The 
 details of all admission processes and 
-notication were made available on the DA-IICT 
+notification were made available on the DA-IICT 
 website. Further, advertisements were published 
 Table 1: Academic Programs 
 M.Tech (E&CE) with specialization in 
@@ -408,7 +408,7 @@ B.Tech. (ICT-CS)
 B.Tech. (MnC) 
 The approved intake in these programs were 
 262, 120 and 50 respectively: a total of 432 seats. 
-The seats in UG programs were lled under three 
+The seats in UG programs were filled under three 
 different categories: All India, NRI and Gujarat. 
 For the UG programs, admissions to 50% seats 
 were carried out by the institute (this includes 
@@ -467,7 +467,7 @@ on aggregate scores received by applicants
 in the entrance exam. 
 • M.Sc. (DS): The intake in the program was 
 60. Admission to the program was through 
-qualication in the DA-IICT entrance exam, 
+qualification in the DA-IICT entrance exam, 
 followed by an interview. 
 • M.Sc. (AA): This was a new program with 30 
 seats, introduced in 2022-23. Admissions and 
@@ -519,7 +519,7 @@ shortlisting was based on valid GATE
 score/UGC-NET JRF/M.Phil. Degree/Statement 
 of Purpose (SoP), while in the other mode, 
 shortlisting was based on the DA-IICT entrance 
-exam marks. The nal selection in both the 
+exam marks. The final selection in both the 
 modes was made through interviews.
 Admissions in the Ph.D. (Rolling) program were 
 based on a research presentation and interview. 
@@ -589,14 +589,14 @@ program was that a boot camp was organized
 with a variety of activities to prepare the students 
 for the transition to academic life at the Institute.
 FINANCIAL SUPPORT
-The Institute provides nancial support in the 
+The Institute provides financial support in the 
 form of fellowships, scholarships and Teaching 
 and Research Assistantships to eligible 
 students. 
 DA-IICT Merit Scholarship
 UG-Merit Scholarship
 These Merit Scholarships are awarded to the top 
-ve students admitted to the B.Tech program 
+five students admitted to the B.Tech program 
 having an All India Rank not exceeding 5000 in 
 the JEE Main Examination. During the academic 
 year 2022-23, in the Autumn semester twelve 
@@ -607,7 +607,7 @@ semester, Rs.11,18,000 was disbursed as part of
 the UG-Merit scholarship.
 UG-DAFS Merit Scholarship
 The DAFS Merit Scholarships are awarded to the 
-top ve students admitted to the B.Tech program 
+top five students admitted to the B.Tech program 
 having 8 (eight) or above SPI in their respective 
 semesters. During the academic year 2022-23, in 
 the Autumn semester, nine students and in the 
@@ -632,7 +632,7 @@ Merit scholarship.
 DA-IICT Merit-cum-Means Scholarship
 UG Merit-cum-Means Scholarship
 The Merit-Cum-Means Scholarships are 
-awarded to ve students each semester, based 
+awarded to five students each semester, based 
 on good academic performance, and the annual 
 income of their parent(s)/guardian (s) not 
 exceeding Rs. 4.50 lakh. Six students in the 
@@ -645,7 +645,7 @@ Assistantships, disbursed through monthly
 fellowship/scholarships to PhD Scholars and 
 M.Tech (ICT) students. Eligible B.Tech (ICT) 
 students are also offered half-time Teaching 
-Assistantships in their nal year of studies. During 
+Assistantships in their final year of studies. During 
 the reporting year, 41 PhD Scholars and 132 
 M.Tech students received assistantships.  A total 
 amount of Rs. 2,45,12,026 was disbursed. 
@@ -656,11 +656,11 @@ The Government of Gujarat has designated DA-
 IICT as one of the Institutions to guide 
 undergraduate students in the preparation and 
 submission of applications for the Chief Minister 
-Scholarship and MYSY. The Registrar's Ofce 
+Scholarship and MYSY. The Registrar's Office 
 guides and assists students from DA-IICT as well 
 as students from other Institutions to apply for the 
 'Mukhyamantri Yuva Swavlamban Yojana 
-(MYSY).' The Scheme provides nancial help to 
+(MYSY).' The Scheme provides financial help to 
 bright and needy undergraduate students whose 
 parents' income is up to Rs.6.00 lakh. Four 
 hundred ninety-three B.Tech students have 
@@ -709,7 +709,7 @@ infrastructure support for R&D Projects of
 relevance to standardization.
 • Civil Hospital Ahmedabad (IKDRC): For 
 academic and research collaboration, to 
-design and offer joint certicate courses, 
+design and offer joint certificate courses, 
 undergraduate and/or postgraduate 
 teaching programs leading to Degrees. To 
 exchange information on teaching, and 
@@ -734,7 +734,7 @@ Technology, Govt Of Gujarat: The
 GUJCOST supercomputer facility aims to 
 provide capacity building among students 
 and faculties with advanced technologies to 
-perform high-end computations for scientic, 
+perform high-end computations for scientific, 
 engineering and academic programs to 
 address and catalyse the research using 
 modelling, simulation and data analysis. 
@@ -767,7 +767,7 @@ advancement and dissemination of learning.
 (ISR): For academic and research 
 collaboration, exchange and technical 
 resource sharing between the two institutions 
-for scientic and technical research/study, to 
+for scientific and technical research/study, to 
 share the knowledge and conduct 
 conferences, workshops, seminars, and 
 short-term training programs.
@@ -800,7 +800,7 @@ Research Centre Ahmedabad
 suitable full-time PhD candidates of DA-IICT 
 for the TCS Research Scholar Program.
 • TCG CREST: For academic and research 
-collaboration for joint certicate/diploma 
+collaboration for joint certificate/diploma 
 programs, PhD and PG programmes, 
 research publications, joint research 
 workshops, course offerings, scholar 
@@ -813,14 +813,14 @@ Annual Report
 16
 Continuing Education Program
 The Continuing Education Program (CEP) has 
-been identied as one of the focus areas of DA-
+been identified as one of the focus areas of DA-
 IICT. CEP is a long-term revenue-generating 
-activity for the institute. The CEP Ofce (with the 
+activity for the institute. The CEP Office (with the 
 guidance of the CEP Advisory Committee in 
 appropriate situations and support from the 
-Social Media Ofce) has the primary 
+Social Media Office) has the primary 
 responsibility to open up parallel revenue 
-channels for the CEP Ofce and, in turn, for DA-
+channels for the CEP Office and, in turn, for DA-
 IICT, leading to infrastructural development and 
 research fund corpus-building. Apart from that, a 
 successful CEP program adds to the branding of 
@@ -842,15 +842,15 @@ be reinvested in building the CEP activity –
 infrastructure, human resources, system, and 
 methodology - eventually making it self-
 sustaining. The programs should eventually lead 
-to nancial independence (Account, audit, and 
+to financial independence (Account, audit, and 
 signatories) and be managed by the Chair of the 
-CEP Ofce in consultation with the Director, 
+CEP Office in consultation with the Director, 
 DAIICT, and assigned CEP Advisory Committee. 
 The infrastructure and systems so developed 
 would be shareable with all faculty bodies for 
 research and teaching purposes based on 
-availability. Till nancial independence is 
-achieved, the CEP Ofce would be entitled to an 
+availability. Till financial independence is 
+achieved, the CEP Office would be entitled to an 
 annual operating budget as approved by the 
 Institute.
 Categories of the CEP Program
@@ -866,21 +866,21 @@ employees/staff, or External partners (called
 Collaboration Partners) who come together to 
 develop and deliver a comprehensive Continuing 
 Education initiative which would be open for 
-specic or generic target audiences that are not 
-afliated with the collaboration partner(s). 
+specific or generic target audiences that are not 
+affiliated with the collaboration partner(s). 
 The sponsor agencies include (but are not limited 
-to) for-prot corporate bodies, universities, 
-educational institutes, Non-prot organizations, 
-Government Departments, etc. The CEP Ofce 
-negotiates terms of reference and nancial 
+to) for-profit corporate bodies, universities, 
+educational institutes, Non-profit organizations, 
+Government Departments, etc. The CEP Office 
+negotiates terms of reference and financial 
 aspects with the Sponsor Agency/Collaboration 
 Partner.
 Institute-driven Continuing Education 
-Programs under MoU: In specic cases where 
+Programs under MoU: In specific cases where 
 DA-IICT already has a standing MoU with the 
-Sponsor Agency, the CEP Ofce would formulate 
+Sponsor Agency, the CEP Office would formulate 
 a suitable CEP proposal as per the directive from 
-the Director's ofce and specic requirements 
+the Director's office and specific requirements 
 within the scope of the MoU. 
 There will be a designated DA-IICT faculty (called 
 Anchor Faculty) for all institute-driven CEP 
@@ -891,8 +891,8 @@ the course.
 II.  Faculty-driven Continuing Education 
 Programs: This program has been designed for 
 any regular DA-IICT faculty member (called 
-Anchor Faculty) to design and oat CEP courses 
-for specic target audiences – either individually 
+Anchor Faculty) to design and float CEP courses 
+for specific target audiences – either individually 
 or as a group with other DA-IICT faculty members 
 or with an Industrial partner, or with faculties from 
 other reputed universities. 
@@ -926,11 +926,11 @@ have a minimum of 40 lecture-cum-lab hours
 hour). Efforts should be made to offer as many 
 long-term and targeted CEPs as possible.
 In some cases, the brand value of the CEP 
-certicate from DA-IICT may increase if co-
+certificate from DA-IICT may increase if co-
 branded with relevant industry/research institute 
 partners. These partners may charge a fee for 
 using their brand name for the program and the 
-certication. Such costs will be factored in for 
+certification. Such costs will be factored in for 
 relevant collaborations. 
 DAIICT was also selected as an Anchor Institute 
 by the Center for Entrepreneurship Development 
@@ -945,7 +945,7 @@ The objective of this Anchor Institute Program is
 to achieve the ultimate goal of making students of 
 Gujarat “industry ready” through well-trained 
 faculty members of Gujarat-based engineering 
-colleges. Over the last ve years, AIP programs 
+colleges. Over the last five years, AIP programs 
 have been run on topics such as Operating 
 Systems, Digital and Analog Communication 
 Systems, Image Processing using VLSI 
@@ -977,7 +977,7 @@ among others. Over 150 companies actively
 participated in on-campus placement drives for 
 the graduating batch of 2022-23. There were 
 more than 20 companies engaged with DA-IICT 
-to provide summer internships to pre-nal year 
+to provide summer internships to pre-final year 
 students through the campus placement 
 process. Notable among them were BNY Mellon 
 Technology, Barclays, Microsoft, Morgan 
@@ -991,9 +991,9 @@ campus placement process.
 Furthermore, the institution helps students to 
 prepare for placements by conducting mock 
 assessments and interview preparation sessions 
-for pre-nal year students, aiming to enhance 
+for pre-final year students, aiming to enhance 
 their performance and increase their chances of 
-securing internships and nal job offers from 
+securing internships and final job offers from 
 participating companies in the campus 
 placement process.
 Placements and Internship
@@ -1038,7 +1038,7 @@ place in the areas of Information and
 Communication Technology. They take 
 advantage of multiple initiatives, and participate 
 and do well in contests at national and global 
-levels. These help them nd employment 
+levels. These help them find employment 
 opportunities in the increasingly diverse domains 
 offered by the spectrum of recruiters visiting DA-
 IICT. 
@@ -1057,7 +1057,7 @@ opportunities presented by the development of
 19
 rural India. A Rural internship is for three weeks at 
 the end of their Third Semester, during December 
-vacation. A ve-member Rural Internship 
+vacation. A five-member Rural Internship 
 Committee appointed by the Director is 
 responsible for the Rural Internship.
 For the academic year 2022-2023, two batches 
@@ -1665,7 +1665,7 @@ batch of B.Tech (ICT), the sixth batch of B.Tech
 (Honours) in ICT with a minor in Computational 
 Science, the nineteenth batch of M.Tech (ICT) 
 and M.Sc (IT), the thirteenth batch of M.Des (CD), 
-second batch of M.Tech (EC), rst batch of M.Sc 
+second batch of M.Tech (EC), first batch of M.Sc 
 (DS) and 5 PhD Scholars, all numbering 563 
 students. The following students were awarded 
 the President's Gold Medal for scholastic 
@@ -1757,20 +1757,20 @@ Annual Report
 26
 The Chief Guest at the Convocation was Dr. 
 Subhasis Chaudhuri (Director, IIT Bombay). He 
-began his speech by reecting on India's past, to 
+began his speech by reflecting on India's past, to 
 provide a better understanding of the 
 development of education, comparing the 
 ancient Indian tradition of the 'Gurukulam' to 
 Plato's school in Greece, Dr. Chaudhuri pointed 
 out that in the Gurukulam system, the students 
-had to full various responsibilities, such as 
+had to fulfil various responsibilities, such as 
 household chores and manual labour. This 
 represented the cost of obtaining an education, 
 similar to part-time jobs or teaching 
 assistantships today. He underlined the 
 importance of recognizing the fact that 
 sustaining a robust educational system requires 
-nancial support.
+financial support.
  
 Dr. Chaudhuri observed that India's current gross 
 enrollment ratio in higher education stands at 
@@ -1787,7 +1787,7 @@ question of depression
 among students and 
 highlighted possible 
 gaps between aspirations and reality as a 
-signicant factor in its prevalence. He stressed 
+significant factor in its prevalence. He stressed 
 that building meaningful relationships and 
 maintaining mental well-being were vital aspects 
 of personal and professional growth. 
@@ -1799,7 +1799,7 @@ honing their observational abilities as a key tool
 for problem-solving in engineering and life in 
 general. He also highlighted the creation of 
 multiple unicorns in India as evidence that 
-entrepreneurship is ourishing here. He advised 
+entrepreneurship is flourishing here. He advised 
 them to consider starting their businesses or 
 contributing to established ones to foster 
 innovation, job possibilities, and wealth 
@@ -1831,14 +1831,14 @@ DA-IICT has been a research-led University since
 its inception in 2001. Since its founding, the 
 Institute has had a vibrant research environment. 
 This has brought dynamism to all academic 
-activities. It stands for a conuence of several 
+activities. It stands for a confluence of several 
 interrelated disciplines, from Technology and 
 Basic Sciences to the Humanities and Social 
 Sciences catering to both academia and 
 industry. The Institute aims to encourage basic, 
 applied and developing research conducted by 
 students and faculty alike. The Institute's 
-encouragement is reected in the policies it has 
+encouragement is reflected in the policies it has 
 formulated for research activities and 
 professional development. Although the needs 
 of the faculty are as diverse as the disciplines 
@@ -1859,7 +1859,7 @@ priority. Besides, all efforts to participate in
 bilateral, international and multi-institutional 
 research grants aimed at solving critical 
 problems will be duly supported. In this 
-challenging scal climate, when the traditional 
+challenging fiscal climate, when the traditional 
 individual research grant has become 
 increasingly competitive, multi-institutional 
 grants can be an important source of funding for 
@@ -1882,7 +1882,7 @@ Table 7: New Projects
 An empirical analysis on Deriving Test Cases from Natural 
 Language Text using MBT approach 
 Detection of trace Elements using Micro-sensor array in 
-Human Spaceight
+Human Spaceflight
 Development of Robotic Computing Accelerator 
 Discourse Integrated Dravidian Language to Dravidian 
 Language Machine Translation (DL-DiscoMT) - Under - 
@@ -1979,8 +1979,8 @@ Design and simulation of Physical layer and Medium Access
 Control (IMAC) Layer Functionalities of Future Mobile 
 Satellite Systems 
 Design of a Novel and Ultra-Low power All Digital Front 
-Acquisition with Congurable Time of Digital converter and 
-Integrated Application Specic Processor for Detection of 
+Acquisition with Configurable Time of Digital converter and 
+Integrated Application Specific Processor for Detection of 
 Myocardial Infarctions 
 Development of an Integrated Intelligent Surveillance System 
 for Suspicious Behaviour Analysis
@@ -2018,7 +2018,7 @@ Respond Project - Design and simulation of Beamforming
 Algorithms and Baseband Technologies for SATCOM 
 Respond Project - Satellite Network Simulator (SNS) with 
 ULPC and ACM features 
-SAR Polarimetric Image classication using Wishart Mixture 
+SAR Polarimetric Image classification using Wishart Mixture 
 model and Convolution Neural Networks 
 Setting up of Anchor Institute by DA-IICT
 Speech to Speech Machine Translation (SSMT) : Pilot 
@@ -2121,7 +2121,7 @@ the presence of Dr. Ranendu Ghosh (Acting Registrar) and
 Shri Hasendrasinh Jhala (Head- HR & Administration).
 Mr. Viral Dave, DA-IICT Ph. D. student, was the instructor, and 
 participants acquired the knowledge and on-hand practice 
-of various tools of GIS. A “Participation Certicate” was 
+of various tools of GIS. A “Participation Certificate” was 
 awarded to all the participants.
 Workshop on "Research 
 with Multiple Arrows in 
@@ -2205,7 +2205,7 @@ Design and Technology'
 17th - 22nd 
 July 2023
 The one-week workshop aimed to introduce the basic 
-concepts of Articial Intelligence and Machine Learning 
+concepts of Artificial Intelligence and Machine Learning 
 followed by its applications in the area of VLSI Design and 
 Technology. The scope of AI/ML at various levels of 
 abstraction were covered in detail. Hands-on-training and 
@@ -2281,7 +2281,7 @@ Prajose John (Sr. Software expert)
 Annual Report
 34
 Faculty Publications
-Publications reect faculty and staff interests and 
+Publications reflect faculty and staff interests and 
 their research initiatives. The publications have 
 appeared primarily in peer-reviewed conferences 
 and journals. A majority of these publications 
@@ -2291,7 +2291,7 @@ postgraduate and undergraduate students in
 research.
 During the reporting year, the faculty published 
 one book, edited four volumes, reviewed two 
-books, contributed fty three chapters in books 
+books, contributed fifty three chapters in books 
 and one hundred twenty six  papers in journals 
 and conferences along with ten technical papers.
 Books
@@ -2306,7 +2306,7 @@ B r i s t o l ,  U K ,  D e c .  2 0 2 2 .  I S B N :
 Edited Books
 1. 
 Biswajit Mishra, Jimson Mathew and 
-Priyadarsan Patra Eds., "Articial 
+Priyadarsan Patra Eds., "Artificial 
 Intelligence Driven Circuits and Systems," 
 Select Proceedings of ISED 2021, Lecture 
 Notes in Electrical Engineering, vol 811. 
@@ -2372,9 +2372,9 @@ p p .  1 1 7 - 1 3 0 ,  d o i :  1 0 . 1 2 0 1 /
 9781003320333, ISBN: 9781003320333.
 3. 
 Neha Arora and Biswajit Mishra, "An 
-Efcient and Affordable R-Pi Based 
+Efficient and Affordable R-Pi Based 
 Cardiac Disease Detection System," in 
-Articial Intelligence Driven Circuits and 
+Artificial Intelligence Driven Circuits and 
 Systems, Lecture Notes in Electrical 
 Engineering, vol 811., Mishra B., Mathew J., 
 Patra P. (eds), 2022, Gandhinagar, Gujarat, 
@@ -2384,7 +2384,7 @@ pp. 1-15, doi: 10.1007/978-981-16-6940-
 Yasha Mehta and Biswajit Mishra, 
 "Performance Evaluation of IoT Enabled 
 Pedometer for Estrus Detection in Dairy 
-Cows in India," in Articial Intelligence 
+Cows in India," in Artificial Intelligence 
 Driven Circuits and Systems, Lecture Notes 
 in Electrical Engineering, vol 811., Mishra 
 B., Mathew J., Patra P. (eds), 2022, 
@@ -2393,9 +2393,9 @@ Gandhinagar, Gujarat, pp. 17-28, doi:
 9789811669408.
 5. 
 Siddhant Gupta and Hemant A. Patil, 
-"Analysis and Classication of Dysarthric 
+"Analysis and Classification of Dysarthric 
 Speech," in Biomedical Signal and Image 
-Processing with Articial Intelligence. 
+Processing with Artificial Intelligence. 
 E A I / S p r i n g e r  I n n o v a t i o n s  i n 
 Communication and Computing, Chirag 
 Paunwala, Mita Paunwala, Rahul Kher, 
@@ -2409,7 +2409,7 @@ Date: 13 Sep. 2022]
 Priyanka Gupta, Shrishti Singh, Gauri 
 Prajapati, and Hemant A. Patil, "Voice 
 Privacy in Biometrics," Biomedical Signal 
-and Image Processing with Articial 
+and Image Processing with Artificial 
 Intelligence. EAI/Springer Innovations in 
 Communication and Computing, Chirag 
 Paunwala, Mita Paunwala, Rahul Kher, 
@@ -2423,7 +2423,7 @@ doi: 10.1007/978-3-031-15816-2_1, ISBN:
 Aditya Pusuluri, Aastha Kachhi, and 
 Hemant A. Patil, "Analysis of Time-
 Averaged Feature Extraction Techniques 
-on Infant Cry Classication," in Speech and 
+on Infant Cry Classification," in Speech and 
 Computer. SPECOM 2022. Lecture Notes 
 in Computer Science, vol 13721., 
 P r a s a n n a ,  S . R . M . ,  K a r p o v,  A . , 
@@ -2435,7 +2435,7 @@ Springer, Cham, 10 Nov. 2022, pp.
 Aastha Kachhi, Anand Therattil, Priyanka 
 Gupta, and Hemant A. Patil, "Continuous 
 Wavelet Transform for Severity-Level 
-Classication of Dysarthria," in Speech and 
+Classification of Dysarthria," in Speech and 
 Computer. SPECOM 2022. Lecture Notes
 
 Annual Report
@@ -2448,7 +2448,7 @@ Springer, Cham, 10 Nov. 2022, pp.
 2_27, ISBN: 9783031209802.
 9. 
 Priyanka Gupta, and Hemant A. Patil, 
-"Signicance of Distance on Pop Noise for 
+"Significance of Distance on Pop Noise for 
 Voice Liveness Detection," in Speech and 
 Computer. SPECOM 2022. Lecture Notes 
 in Computer Science, vol 13721., 
@@ -2459,8 +2459,8 @@ Springer, Cham, 10 Nov. 2022, pp.
 2_20, ISBN: 9783031209802.
 10. Aastha Kachhi, Anand Therattil, Ankur T. 
 Patil, Hardik B. Sailor, and Hemant A. Patil, 
-"Signicance of Energy Features for 
-Severity Classication of Dysarthria," in 
+"Significance of Energy Features for 
+Severity Classification of Dysarthria," in 
 Speech and Computer. SPECOM 2022. 
 Lecture Notes in Computer Science, vol 
 13721., Prasanna, S.R.M., Karpov, A., 
@@ -2561,7 +2561,7 @@ N o v.  2 0 2 2 ,  p p .  6 0 – 7 2 ,  I S B N :
 9783031172922. doi: 10.1007/978-3-031-
 17292-2_5.
 19. Jeni Shah, and Manjunath V. Joshi, 
-"Classication of imbalanced bioassay 
+"Classification of imbalanced bioassay 
 data with features learned using stacked 
 autoencoder," in Proceedings Volume 
 12701, Fifteenth International Conference 
@@ -2594,7 +2594,7 @@ J.K., Tanwar, S. (eds), Springer, Singapore,
 5037-7_74.
 22. Harshil Gandhi, Koushik Agrawal, Urvi Oza, 
 and Pankaj Kumar, "Diabetic Retinopathy 
-Classication Using Pixel-Level Lesion 
+Classification Using Pixel-Level Lesion 
 Segmentation," in Futuristic Trends in 
 Networks and Computing Technologies. 
 Lecture Notes in Electrical Engineering, vol 
@@ -2614,7 +2614,7 @@ Wierzcho, S.T., Chhabra, J.K., Tanwar, S.
 pp. 13–24, ISBN: 9789811950377. doi: 
 10.1007/978-981-19-5037-7_2.
 24. Manan Shah, and Pankaj Kumar, "On the 
-Efcacy of Deep Image Denoising for 
+Efficacy of Deep Image Denoising for 
 Computer Vision Applications," in Futuristic 
 Trends in Networks and Computing 
 Technologies. Lecture Notes in Electrical 
@@ -2641,7 +2641,7 @@ Kamps,Jaap et al. (eds), Springer, Cham,
 Partha Pratim Das, Paul Clough, Samiran 
 Chattopadhyay, and Prasenjit Majumder, 
 "Can we predict useful comments in source 
-codes? - Analysis of ndings from 
+codes? - Analysis of findings from 
 Information Retrieval in Software 
 Engineering Track @ FIRE 2022," in FIRE 
 '22: Proceedings of the 14th Annual 
@@ -2656,7 +2656,7 @@ Madhu, Tharindu Ranasinghe, Marcos
 Zampieri, Kai North, and Damith Premasiri, 
 "Overview of the HASOC Subtrack at FIRE 
 2022: Hate Speech and Offensive Content 
-Identication in English and Indo-Aryan 
+Identification in English and Indo-Aryan 
 Languages," in Proceedings of the 14th 
 Annual Meeting of the Forum for 
 Information Retrieval Evaluation: FIRE 
@@ -2870,7 +2870,7 @@ doi: 10.1145/3578527.3578547, ISBN:
 45. Nidhi Pandya, and Saurabh Tiwari, 
 "Similarities in Challenges faced by 
 Developers: Investigations on Stack 
-Overow and GitHub," in Proceedings of 
+Overflow and GitHub," in Proceedings of 
 ISEC2023: 16th Innovations in Software 
 Engineering Conference, Sonali Agarwal, 
 Abhik Roychoudhury, Rahul Purandare, 
@@ -2945,7 +2945,7 @@ Cham, pp. 254–269, 09 Nov. 2022, doi:
 10.1007/978-3-031-21017-4_17, ISBN: 
 9783031210174. (In Conference 2022)
 52. Harsh Advani, Jimmy Patel and Tapas 
-Kumar Maiti, "Hardware-Efcient Q-
+Kumar Maiti, "Hardware-Efficient Q-
 Learning Accelerator for Robot Path 
 Planning," in Emerging Electronic Devices, 
 Circuits and Systems. Lecture Notes in 
@@ -2958,7 +2958,7 @@ pp. 1-10, doi: 10.1007/978-981-99-0055-
 K. Kalita and Vinay S. Palaparthy, 
 "Reduced Graphene Oxide Soil Moisture 
 Sensor with Improved Stability and Testing 
-on Vadose Zone Soils," in Articial 
+on Vadose Zone Soils," in Artificial 
 Intelligence Driven Circuits and Systems, 
 Lecture Notes in Electrical Engineering, vol 
 811., Mishra, B., Mathew, J., Patra, P. (eds), 
@@ -3042,7 +3042,7 @@ Abhin Kakkad, and Arnab K. Ray, "Global
 dynamics of GDP and trade," International 
 J o u r n a l  o f  M o d e r n  P h y s i c s  C : 
 Computational Physics and Physical 
-Computation, World Scientic, ISSN: 1793-
+Computation, World Scientific, ISSN: 1793-
 6586, vol. 34, no. 02, article no. 2350020, 
 p p .  1 - 1 6 ,  F e b .  2 0 2 3 ,  d o i : 
 10.1142/S0129183123500201. [Published 
@@ -3068,7 +3068,7 @@ Systems and Technology, Wiley, ISSN:
 287-298, doi: 10.1002/ima.22786. 
 [Published Date: 07 Jul. 2022]
 11. Pratik Ghosh, and Bhaskar Chaudhury, 
-"Efcient Dynamic Mesh Renement 
+"Efficient Dynamic Mesh Refinement 
 Technique for Simulation of HPM 
 Breakdown-Induced Plasma Pattern 
 Formation," IEEE Transactions on Plasma 
@@ -3106,7 +3106,7 @@ Computation: Practice and Experience,
 John Wiley and Sons, vol. 34 no. 24, 01 Nov. 
 2022. doi: 10.1002/cpe.7217.
 15. Neha Arora, and Biswajit Mishra, 
-"Detection and Classication of Atrial and 
+"Detection and Classification of Atrial and 
 Ventricular Cardiovascular Diseases to 
 Improve the Cardiac Health Literacy for 
 Resource Constrained Regions," IET 
@@ -3117,14 +3117,14 @@ Engineering and Technology (IET), ISSN
 Pre-Print
 16. Gopinath Panda, and Veena Goswami 
 "Analysis of a Discrete-time Queue with 
-Modied Batch Service Policy and Batch-
+Modified Batch Service Policy and Batch-
 size-dependent Service," Methodology and 
 Computing in Applied Probability, Springer, 
 ISSN 1573-7713, vol. 25, no. 1, Mar. 2023, 
 Article no. 5, doi: 10.1007/s11009-023-
 09985-2. [Published Date: 31 Jan. 2023]
 17. Kuldeep Khoria, Ankur T. Patil and Hemant 
-A. Patil, "On Signicance of Constant-Q 
+A. Patil, "On Significance of Constant-Q 
 Transform for Pop Noise Detection," 
 Computer, Speech and Language, Elsevier, 
 ISSN 0885-2308, vol. 77, Jan. 2023, article 
@@ -3147,7 +3147,7 @@ Santana, Mario Lemes Proença Junior, and
 Hemant A. Patil, "Multiple voice disorders 
 in the same individual: Investigating 
 handcrafted features, multi-label 
-classication algorithms, and base-
+classification algorithms, and base-
 learners," Speech Communication, 
 Elsevier, ISSN 1872-7182, vol. 152, Jul. 
 2 0 2 3 ,  A r t i c l e  n o . 1 0 2 9 5 2 ,  d o i : 
@@ -3157,7 +3157,7 @@ and V. Sunitha, "Implementation of
 quantum hitting times of cubelike graphs 
 on IBM’s Qiskit platform," International 
 Journal of Quantum Information, World 
-Scientic, vol. 20, Issue 07, article no.: 
+Scientific, vol. 20, Issue 07, article no.: 
 2250020, 03 Aug. 2022, ISSN: 1793-6918, 
 doi: 10.1142/S0219749922500204.
 21. Jenson Joseph, "Editorial: Media Studies 
@@ -3219,7 +3219,7 @@ j.future.2022.03.011.
 Manish Khare, "Effect of Reconstruction 
 Losses in Discriminative and Generative 
 Learning based Networks for the Person 
-Re-identication," Procedia Computer 
+Re-identification," Procedia Computer 
 Science, Elsevier, ISSN: 1877-0509, vol. 
 218, pp. 1994-2006, 31 Jan. 2023, doi: 
 10.1016/j.procs.2023.01.176.
@@ -3237,8 +3237,8 @@ Ashish Khare, "Micro-Network based
 Convolutional Neural Network with the 
 integration of multilayer feature fusion 
 strategy for human activity recognition ", 
-International Journal on Articial 
-Intelligence Tools, World Scientic 
+International Journal on Artificial 
+Intelligence Tools, World Scientific 
 Publishing, vol. 31, no. 08, pp. 2250045, 
 I S S N :  1 7 9 3 - 6 3 4 9 ,  2 0 2 2 .  d o i : 
 10.1142/S0218213022500452
@@ -3340,7 +3340,7 @@ ISSN: 0957-4174, vol. 211, Article no.
 10.1016/j.eswa.2022.118472.[Published 
 date : 20 Aug. 2023]
 41. Pritam Anand, Amisha Bharti, and 
-Reshma Rastogi, "Time efcient variants of 
+Reshma Rastogi, "Time efficient variants of 
 Twin Extreme Learning Machine," Intelligent 
 Systems with Applications, Elsevier, ISSN: 
 2667-3053, Feb. 2023, article no. 200169, 
@@ -3386,7 +3386,7 @@ d o i :
 46. Swati Priya, and Ranendu Ghosh, 
 "Monitoring effects of heavy metal stress on 
 biochemical and spectral parameters of 
-cotton using hyperspectral reectance," 
+cotton using hyperspectral reflectance," 
 E n v i r o n m e n t a l  M o n i t o r i n g  a n d 
 Assessment, Springer, ISSN: 1573-2959, 
 vol. 195, no. 1, Article number: 112, Jan. 
@@ -3410,14 +3410,14 @@ Tunneling Diode," Trends in Sciences, vol.
 19, no. 15, ISSN: 2774-0226, 1 Aug. 2022, 
 pp. 5615. doi: 10.48048/tis.2022.5615
 50. Archana Nigam, and Sanjay Srivastava, 
-"Hybrid deep learning models for trafc 
+"Hybrid deep learning models for traffic 
 stream variables prediction during rainfall," 
 Multimodal Transportation, Elsevier, ISSN: 
 2 7 7 2 - 5 8 6 3 ,  M a r .  2 0 2 3 ,  d o i : 
 10.1016/j.multra.2022.100052. [Published 
 Date: 11 Nov. 2022]
 51. Archana Nigam and Sanjay Srivastava, 
-"Weather impact on macroscopic trafc 
+"Weather impact on macroscopic traffic 
 stream variables prediction using recurrent 
 learning approach," Journal of Intelligent 
 Transportation Systems, Taylor & Francis 
@@ -3495,7 +3495,7 @@ Agrawal, Hitesh Borkar, Jitendra Gangwar,
 Anil K. Roy and Vinay S. Palaparthy, 
 "Experimental Investigation of Leaf 
 Wetness Sensing Properties of MoS2 
-Nanoowers-Based Flexible Leaf Wetness 
+Nanoflowers-Based Flexible Leaf Wetness 
 Sensor," IEEE Sensors Letters, IEEE, vol. 7, 
 no. 2, pp. 1-4, article no. 1500204, ISSN: 
 2 4 7 5 - 1 4 7 2 ,  F e b .  2 0 2 3 ,  d o i : 
@@ -3526,7 +3526,7 @@ Kajal Kumar Dey, Yash Agrawal, Davender
 Sing, Yashpal Sharma, Ramovatar, Vinay 
 S. Palaparthy and Jitendra Gangwar, 
 "Highly Sensitive Hierarchical MoS2 
-Nanoowers for In-Situ Soil Moisture 
+Nanoflowers for In-Situ Soil Moisture 
 Sensing," Sensors and Actuators B: 
 Chemical, Elsevier, vol. 372, Article# 
 132572, ISSN: 0925-4005, 01 Dec. 2022, 
@@ -3535,7 +3535,7 @@ doi: 10.1016/j.snb.2022.132572.
 RiyaSaini, Yash Agrawal, and Vinay S. 
 Palaparthy, "Temperature compensated 
 and soil density calibrated soil moisture 
-proling sensor with multi-sensing point for 
+profiling sensor with multi-sensing point for 
 i n - s i t u  a g r i c u l t u r e  a p p l i c a t i o n , " 
 Measurement, Elsevier, vol. 201, Article# 
 111703, ISSN: 0263-2241, 30 Sep. 2022, 
@@ -3595,7 +3595,7 @@ India, Elsevier, 7-8 Sep. 2022, pp. 1-6. (In
 Journal Papers 2023)
 6. 
 Anand Pol, Bakul Gohel, and Manish 
-Khare, "Vocal/Music Classication using 
+Khare, "Vocal/Music Classification using 
 Incremental Learning Approach," In 
 International Conference on Signal and 
 Information Processing (IConSIP 2022), 
@@ -3618,7 +3618,7 @@ Satyadev Patel, Dhwanil Shah, Krish Shah,
 Darsh Rank, Malhaar Thakore, Aditya Arya, 
 Pratik Ghosh, and Bhaskar Chaudhury, 
 "A Shared Memory-based Dynamic Mesh 
-Renement Technique for Simulations of 
+Refinement Technique for Simulations of 
 Plasma," In IEEE 29th International 
 Conference on High Performance 
 Computing, Data and Analytics Workshop 
@@ -3628,7 +3628,7 @@ Computing, Data and Analytics Workshop
 Bhaskar Chaudhury, Durgesh Mishra, 
 Teja V Reddy, Miral Shah and Mainak 
 Bandyopadhyay "Investigating the 
-inuence of ion mass on plasma 
+influence of ion mass on plasma 
 characteristics in low temperature ExB 
 p l a s m a s  u s i n g  2 D - 3 V  P I C - M C C 
 simulations," In 75th Annual Gaseous 
@@ -3699,7 +3699,7 @@ Malaysia, 17-18 Aug. 2022, pp. 72-75, doi:
 16. Aastha Kachhi, Shreya Chaturvedi, 
 Hemant A. Patil, and Dipesh Kumar 
 Singh, "Data Augmentation for Infant Cry 
-Classication," In 13th International 
+Classification," In 13th International 
 Symposium on Chinese Spoken Language 
 Processing (ISCSLP 2022), Singapore, 11-
 14 Dec. 2022, pp. 433-435. doi: 
@@ -3725,7 +3725,7 @@ Belgrade, Serbia, IEEE, 29 Aug. - 02 Sept.,
 10.23919/EUSIPCO55093.2022.9909533.
 19. Aastha Kachhi, Priyanka Gupta and 
 Hemant A. Patil, "Features Motivated from 
-Uncertainty Principle for Classication of 
+Uncertainty Principle for Classification of 
 Normal vs. Pathological Infant Cry," In 
 European Signal Processing Conference 
 (EUSIPCO 2022), Belgrade, Serbia, 29 
@@ -3760,9 +3760,9 @@ Belgrade, Serbia, IEEE, 29 Aug. - 02 Sept.,
 EUSIPCO55093.2022.9909946.
 23. Priyanka Gupta, Piyushkumar K . 
 Chodingala and Hemant A. Patil, 
-"Signicance of Quadrature and In-Phase 
+"Significance of Quadrature and In-Phase 
 Components for Synthetic Spoofed 
-Speech Detection," In Asia-Pacic Signal 
+Speech Detection," In Asia-Pacific Signal 
 and Information Processing Association 
 Annual Summit and Conference (APSIPA 
 ASC 2022), Chiang Mai, Thailand, 7-10 
@@ -3774,7 +3774,7 @@ Hemant A. Patil, M. Ali Basha Shaik, and
 Vikram Vij "Smoothed Teager Energy 
 Cepstral Feature for Replay Attack 
 Detection on Voice Assistants," In Asia-
-Pacic Signal and Information Processing 
+Pacific Signal and Information Processing 
 Association Annual Summit and 
 Conference (APSIPA ASC 2022), Chiang 
 Mai, Thailand, 7-10 Nov. 2022, pp. 82-88, 
@@ -3783,16 +3783,16 @@ d o i : 1 0 . 2 3 9 1 9 / A P S I P A A S C
 25. Ankur T. Patil, Aastha Kachhi and Hemant 
 A. Patil, "Subband Teager Energy 
 Representations for Infant Cry Analysis and 
-Classication," In 30th European Signal 
+Classification," In 30th European Signal 
 Processing Conference (EUSIPCO 2022), 
 Belgrade, Serbia, IEEE, 29 Aug. - 02 Sept., 
 2 0 2 2 .  p p .  1 3 1 3 - 1 3 1 7 ,  d o i : 
 10.23919/EUSIPCO55093.2022.9909974.
 26. Aastha Kachhi, Anand Therattil, Ankur T. 
 Patil, Hardik B. Sailor and Hemant A. Patil, 
-"Teager Energy Cepstral Coefcients for 
-Classication of Dysarthric Speech 
-Severity-Level," In Asia-Pacic Signal and 
+"Teager Energy Cepstral Coefficients for 
+Classification of Dysarthric Speech 
+Severity-Level," In Asia-Pacific Signal and 
 Information Processing Association Annual 
 Summit and Conference (APSIPA ASC 
 2022), Chiang Mai, Thailand, 7-10 Nov. 
@@ -3884,7 +3884,7 @@ Antenna and Microwave Symposium
 Partha Pratim Das, Paul Clough, Samiran 
 Chattopadhyay, and Prasenjit Majumder, 
 "Can we predict useful comments in source 
-codes? - Analysis of ndings from 
+codes? - Analysis of findings from 
 Information Retrieval in Software 
 Engineering Track @ FIRE 2022," in Forum 
 for Information Retrieval Evaluation (FIRE 
@@ -3893,7 +3893,7 @@ for Information Retrieval Evaluation (FIRE
 38. Sandip Modha, Thomas Mandl, Prasenjit 
 Majumder, Shrey Satapara, Tithi Patel, and 
 Hiren Madhu, "Overview of the HASOC 
-Subtrack at FIRE 2022: Identication of 
+Subtrack at FIRE 2022: Identification of 
 Conversational Hate-Speech in Hindi-
 English Code-Mixed and German 
 Language," In Forum for Information 
@@ -3906,7 +3906,7 @@ Madhu, Tharindu Ranasinghe, Marcos
 Zampieri, Kai North, and Damith Premasiri, 
 "Overview of the HASOC Subtrack at FIRE 
 2022: Hate Speech and Offensive Content 
-Identication in English and Indo-Aryan 
+Identification in English and Indo-Aryan 
 Languages," In Forum for Information 
 Retrieval Evaluation (FIRE 2022), Kolkata, 
 India, CEUR Workshop Proceedings, 9-13 
@@ -3972,7 +3972,7 @@ d o i : 1 0 . 1 1 0 9 / R 1 0 - H T C
 Paul Enoiu, "Combining Model-Based 
 Testing and Automated Analysis of 
 Behavioural Models using GraphWalker 
-and UPPAAL," In 29th Asia-Pacic Software 
+and UPPAAL," In 29th Asia-Pacific Software 
 Engineering Conference (APSEC 2022), 
 Japan, IEEE, 06-09 Dec. 2022, pp. 452-
 4 5 6 ,  d o i :  1 0 . 1 1 0 9 /  A P S E C 
@@ -4096,7 +4096,7 @@ p p .  1 - 5 ,  d o i :  1 0 . 1 1 0 9 / W A M S
 57261.2023.10242942.
 60. Prabhanshu Yadav, Bibin Baby John, 
 Arunangshu Dutta, and Yash Vasavada, "A 
-Spectrally Efcient MIMO System with 
+Spectrally Efficient MIMO System with 
 Sparse Matrix Precoding," In IEEE Wireless 
 Antenna and Microwave Symposium 
 (WAMS 2023), Ahmedabad, India, IEEE, 
@@ -4120,7 +4120,7 @@ Annual Report
 p p .  1 - 5 ,  d o i :  1 0 . 1 1 0 9 /  W A M S 
 57261.2023.10242818.
 63. Yash Vasavada, and Gurpreet Singh, 
-"Learning to Invert the Amplier 
+"Learning to Invert the Amplifier 
 Nonlinearity," In IEEE International 
 Conference on Advanced Networks and 
 Telecommunications Systems (ANTS 
@@ -4158,8 +4158,8 @@ technique for plasma density estimation,"
 3. 
 Amit Kumar Dwivedi, Naveen Kumar, 
 Hardik Gajera, Manik Lal Das, and 
-Antriksh Goswami, "An Efcient and 
-Veriable Ownership Transfer of Cloud 
+Antriksh Goswami, "An Efficient and 
+Verifiable Ownership Transfer of Cloud 
 Data," 10 Jul. 2023, pp. 1-10, techrxiv: 
 23622513.v1.
 4. 
@@ -4168,7 +4168,7 @@ Map," arXiv, 28 Oct 2022, arXiv:
 2210.16165.
 5. 
 Sourav Deb, Isha Kikani and Manish 
-Kumar Gupta, "On the Classication of 
+Kumar Gupta, "On the Classification of 
 Codes over Non-Unital Ring of Order 4," 
 arXiv Preprint, 18 Aug. 2022, arXiv: 
 2208.08710.
@@ -4195,8 +4195,8 @@ Participants in Federated Learning," pp. 1-
 13,07 Jun. 2023, arXiv:2306.04207.
 10. Shashank Mujumdar, Stuti Mehta, Hima 
 Patel, and Suman K. Mitra "Identifying 
-Semantically Difcult Samples to Improve 
-Text Classication," arXiv Preprint, 13 Feb. 
+Semantically Difficult Samples to Improve 
+Text Classification," arXiv Preprint, 13 Feb. 
 2023, arXiv: 2302.06155v1.
 
 55
@@ -4206,7 +4206,7 @@ Annual Report
 Awards and Professional Activities
 The faculty and staff continued to be actively 
 involved in international, national, state and local 
-level professional activities and made signicant 
+level professional activities and made significant 
 contributions at all levels. They also received 
 fellowships and presented a large number of 
 invited talks all over the country and abroad. 
@@ -4233,7 +4233,7 @@ Association (ISCA).
 • Honorary Member, DMP (Data for Modeling 
 plasmas).
 • Member of Division of Plasma Physics- 
-Association of Asia Pacic Physical Societies.
+Association of Asia Pacific Physical Societies.
 • Member, Doctoral Committees, HBNI, 
 Mumbai
 • Member, International Low-Temperature 
@@ -4281,11 +4281,11 @@ Nirma University, Ahmedabad
 University, Ahmedabad
 • M e m b e r,  I n t e r n a t i o n a l  S p e e c h 
 Communication Association
-• Member, Asia-Pacic Signal and Information 
+• Member, Asia-Pacific Signal and Information 
 Processing Association
 • Member, IEEE 
 • Member, IEEE Signal Processing Society 
-• Afliate member, IEEE Speech and Language 
+• Affiliate member, IEEE Speech and Language 
 Technical Committee 
 • Member, IEEE Circuits and Systems Society, 
 USA
@@ -4307,7 +4307,7 @@ Madhukant Sharma
 Society.
 • Lifetime Member of the Ramanujan 
 Mathematical Society.
-• A f l i a t e  M e m b e r  o f  t h e  A m e r i c a n 
+• A f fil i a t e  M e m b e r  o f  t h e  A m e r i c a n 
 Mathematical Society.
 Manik Lal Das
 • Senior Member, Institute of Electrical and 
@@ -4383,8 +4383,8 @@ Technology (CHARUSAT), Changa, Gujarat
 • Member of the Board of Studies (BOS) for 
 SATCOM (Satellite Communications) Course 
 conducted by Centre for Space Science and 
-Technology Education in Asia and the Pacic 
-(CSSTEAP – afliated to the United Nations), 
+Technology Education in Asia and the Pacific 
+(CSSTEAP – affiliated to the United Nations), 
 IIRS Campus, Dehradun (Headquarters) & 
 SAC Campus, Ahmedabad
 • Member of Board of Studies (BOS), Indus 
@@ -4519,7 +4519,7 @@ of Engineering and Technology Management
 Yash Agrawal
 • Member, Editorial Board, Journal of Electronic 
 Research and Application (JERA), Bio-
-Byword Scientic Publishing, Sydney, 
+Byword Scientific Publishing, Sydney, 
 Australia
 • Member, Editorial Board, Frontiers of 
 Mechatronical Engineering (FME), EnPress 
@@ -4595,7 +4595,7 @@ Publication
 • Signal Image and Video Processing, Springer.
 • IET Computer Vision, IET Publication.
 • Journal of Medical Imaging and Health 
-Informatics, American Scientic Publisher
+Informatics, American Scientific Publisher
 • Computational Intelligence
 • International Journal on Computational Vision 
 and Robotics, Interscience Publication 
@@ -4623,7 +4623,7 @@ Nabin Kumar Sahu
 • Journal of Applied Mathematics and 
 Computing, Springer
 • Asian European Journal of Mathematics, 
-World Scientic
+World Scientific
 • International Journal of Mathematics and 
 Mathematical Sciences, February 2020
 Prosenjit Kundu
@@ -4682,8 +4682,8 @@ IET Publishing
 • IET Micro and Nano Letters
 • IET Microwaves, Antennas and Propagation
 • IET Generation, Transmission and Distribution
-• World Scientic Journal of Circuits, Systems, 
-and Computers, World Scientic
+• World Scientific Journal of Circuits, Systems, 
+and Computers, World Scientific
 • International Journal of Circuit Theory and 
 Applications, John Wiley & Sons Ltd
 • International Journal of Numerical Modelling 
@@ -4705,13 +4705,13 @@ Electrical and Electronic Engineering
 • Elsevier Alexandria Engineering Journal
 • Elsevier Microelectronics Journal
 • Elsevier Microelectronics Reliability
-• American Scientic Pub., Nanoelectronics 
+• American Scientific Pub., Nanoelectronics 
 and Optoelectronics
 • Springer, Nuclear Science and Techniques
 INVITED LECTURES/TALKS/COURSES
 Bhaskar Chaudhury
 • Invited Lecture, LE STUDIUM On-line Meeting 
-on Articial Intelligence for Plasma Science, 
+on Artificial Intelligence for Plasma Science, 
 Orléans - France, Nov 2022.
 Deepak Ghodgaonkar
 • Delivered Invited Lecture entitled Microwave 
@@ -4738,7 +4738,7 @@ CONFERENCE/WORKSHOP SESSION
 CHAIR (CONFERENCES/WORKSHOP 
 PARTICIPATION)
 Bakul Gohel
-• Comprehensive Online Certicate Course on 
+• Comprehensive Online Certificate Course on 
 IPR, FICCI-IP Education Centre (IPEC), New 
 Delhi.
 Deepak Ghodgaonkar
@@ -4807,7 +4807,7 @@ geomagnetism based indoor navigation
 system using smartphones, Sponsor: DST-
 NRDMS
 Manik Lal Das
-• Principal Scientic Advisor,  Speech to 
+• Principal Scientific Advisor,  Speech to 
 Speech Machine Translation (SSMT): Pilot 
 System, Sponsor: Govt Of India
 Manish K Gupta
@@ -4850,7 +4850,7 @@ Space Application Centre, ISRO, Ahmedabad
 Saurabh Tiwari
 • Principal Investigator, UCMA: A Toolset to 
 Automatically Alyze Functional Requirements 
-Specied in the Use Cases, Sponsor: DST-
+Specified in the Use Cases, Sponsor: DST-
 SERB
 Sujay Kadam
 • Principal Investigator, A Robotic Arm Platform 
@@ -4859,7 +4859,7 @@ Studies (RAPPer-HML), Sponsor: DA-IICT
 through Seed Grant
 Suman K Mitra
 • Principal Investigator, SAR Polarimetric image 
-classication using Wishart Mixture Model 
+classification using Wishart Mixture Model 
 and Convolution Neural Networks. Sponsor: 
 ISRO
 Sunitha Vadivel Murugan
@@ -4969,11 +4969,11 @@ Assistant, on  23 January 2023.
 Leader, on 01 August 2022.
 3. Ashvin Chaudhari joined as System 
 Administrator, on 01 August 2022.
-4. Vipul Makwana joined as Media Ofcer, on 
+4. Vipul Makwana joined as Media Officer, on 
 24 July 2023.
 5. Jaydeep Panchal joined as Junior 
 Accountant, on 24 January 2022.
-6. Rahul Rajput joined as Sports Ofcer, on 01 
+6. Rahul Rajput joined as Sports Officer, on 01 
 November 2022.
 7. Himatsinh Rana joined as Driver, on 01 April 
 2023.
@@ -4985,9 +4985,9 @@ Attendant, on 22 August 2022
 Biometric Attendant, on 22 August 2022
 11. Mayuri K Mistry joined as Academic 
 Assistant, on 01 March 2023. 
-12. Jayesh I Patel joined as AIP/CEP Ofcer, on 
+12. Jayesh I Patel joined as AIP/CEP Officer, on 
 20 March 2023.
-13. Aparna Singh joined as Media Ofcer, on 24 
+13. Aparna Singh joined as Media Officer, on 24 
 April 2023.
 Project Staff:
 1. Viral Dave joined as Junior Research Fellow, 
@@ -5050,19 +5050,19 @@ Fellow, on 04 December 2019 continues.
 27. Miral Shah joined as  Senior Research Fellow 
 22 March 2016 to  31 March 2020.
 Staff Resignation
-1. Aparna Singh, Media Ofcer, on 16 June 
+1. Aparna Singh, Media Officer, on 16 June 
 2023.
-2. Vipul Makwana, Media Ofcer, on 31 March 
+2. Vipul Makwana, Media Officer, on 31 March 
 2023.
 3. Pawan Kohil, Library Trainee, on 14 February 
 2023.
 4. Kirtisinh Vaghela, Administrative Assistant, 
 on 10 Feb 2023.
-5. Parth Vayeda, CEP Ofcer, on 16 December 
+5. Parth Vayeda, CEP Officer, on 16 December 
 2022.
 6. Sujani Shah, Incubation Assistant, on 
 14 October 2022.
-7. Vishal Pratap, Singh Sports Ofcer, on 13 
+7. Vishal Pratap, Singh Sports Officer, on 13 
 April 2022.
 8. Sachin A Parmar, Library Trainee on 31 July 
 2023.
@@ -5086,7 +5086,7 @@ these activities. The Institute of Electrical and
 Electronics Engineers (IEEE) Student Branch at 
 DA-IICT has made consistent efforts to make the 
 students aware of the various opportunities that 
-exist in the eld of electronics and electrical 
+exist in the field of electronics and electrical 
 engineering through many educational 
 programs. These activities provide a variety of 
 engagement opportunities to students on the 
@@ -5117,7 +5117,7 @@ a stage play by the DTG.
 PG Boot Camp (7th September 2022)
 During the pandemic, BootCamp was organized 
 in a virtual environment. The Alumni Association 
-initiated the student chapter in the ofine mode. 
+initiated the student chapter in the offline mode. 
 The PG BootCamp is an event organized by the 
 Alumni Association student chapter, inviting the 
 alumni of M. Des to share their ideas on design. It 
@@ -5127,12 +5127,12 @@ number of design enthusiasts.
 Ganesh Chaturthi (4th - 8th September 2022)
 College students gathered on campus to 
 celebrate Ganesh Chaturthi, a vibrant and joyous 
-festival that lasts for ve days. The campus came 
+festival that lasts for five days. The campus came 
 alive with music, dance, and traditional rituals as 
 students offered prayers and sought blessings 
 from Lord Ganesha. It's a time of unity, cultural 
 richness, and a sense of community as they 
-immerse the idols in water on the nal day, 
+immerse the idols in water on the final day, 
 marking the conclusion of the festivities.
 
 Annual Report
@@ -5153,7 +5153,7 @@ Tarang 2022: Garba Night (30th September)
 The cultural committee hosted garba nights 
 during Navratri, the festival of nine days and nine 
 nights, which comes as a resurrecting event to 
-kindle our spirits and infuse new condence in us. 
+kindle our spirits and infuse new confidence in us. 
 Tarang 2022 was organized on the 30th of 
 September 2022. 
 Ramleela (19th April 2023)
@@ -5162,8 +5162,8 @@ celebrated through a dramatic enactment of the
 story of the victory of good over evil. The play was 
 directed by sophomores and the actors were 
 mostly freshers. For the newcomers, it was a 
-helpful condence boost. Ravan Dahan, the 
-burning of the efgy of Ravan, the demon king 
+helpful confidence boost. Ravan Dahan, the 
+burning of the effigy of Ravan, the demon king 
 was also carried out after Ramleela. The play was 
 written, directed and performed by the DA-IICT 
 Theatres Group (DTG), which is praiseworthy.  
@@ -5183,16 +5183,16 @@ arrival of longer days, the end of the winter
 season and commemorates the Sun’s journey to 
 the northern hemisphere. The students gathered 
 at the venue in large numbers and enjoyed the 
-warmth of the bonre as well as each other’s 
+warmth of the bonfire as well as each other’s 
 company. 
 Makarsankranti (14th January 2023)
 Makar Sankranti or Uttarayan refers to the 
-specic solar day in reverence to deity Surya 
+specific solar day in reverence to deity Surya 
 (Sun) that is observed in January every year. It 
 marks the transition into Makara (Capricorn), 
 making the end of the month with winter solstice 
 and longer days. The students enthusiastically 
-ew kites and enjoyed the celebration.
+flew kites and enjoyed the celebration.
 Raaga N’ Rhyme (8th - 9th February 2023)
 Raaga and Rhyme is a music and rhyme 
 competition that drew a sizable number of 
@@ -5257,10 +5257,10 @@ Management Committee (HMC) worked as an
 interface between the administration and the 
 hostel residents to keep the hostels clean and 
 promote good hygiene practices among hostels. 
-The HMC members visited rooms, and oors and 
+The HMC members visited rooms, and floors and 
 evaluated them based on various parameters. 
-The rooms and the oors with the highest marks 
-were shortlisted and awarded on the nal day. 
+The rooms and the floors with the highest marks 
+were shortlisted and awarded on the final day. 
 Annual Festival Committee
 HackOut ‘22 (23rd-25th September 2023) A 
 72-hour hackathon titled HackOut'22 was 
@@ -5315,16 +5315,16 @@ emerged victorious! In a night of electrifying
 energy, the most prominent DJs from across the 
 nation took center stage, casting a spell on the 
 crowd. The attendees gave in to the beats that 
-lled the air as they became engrossed in 
+filled the air as they became engrossed in 
 pulsating rhythms and melodies. EDM 
 (Electronic dance music) sensation Vanmoon, 
 known for his unique perspective and musical 
-nesse, took charge of the EDM night and left 
+finesse, took charge of the EDM night and left 
 indelible mark through his performance.
 RAMPAGE UNVEILS FUN FUSION OF 
 FASHION AND CREATIVITY –
 In a dazzling display of style and innovation, 
-Rampage set the stage on re with students, 
+Rampage set the stage on fire with students, 
 faculty and staff participating with equal 
 enthusiasm. The event provided a great platform 
 for emerging young designers to showcase their 
@@ -5337,10 +5337,10 @@ the world of machine learning by teaching them
 the fundamentals of linear regression. 
 Introduction To Python/Numpy (11th 
 January 2023) The session, designed primarily 
-for rst and second-year students, provided 
+for first and second-year students, provided 
 them with an introduction to Python and the 
 Numpy library so they could begin further 
-investigations into the eld of machine learning 
+investigations into the field of machine learning 
 and create fascinating projects. 
 Hands-on Session on Blockchains (21st 
 February 2023) Two business speakers from a 
@@ -5372,7 +5372,7 @@ Intra DAIICT Chess Tournament (11th April
 Press Club
 Intra-DA Spell Bee was organized (23 
 September) with 50 students entering the 
-contest. Dushyant Pathak bagged rst place and
+contest. Dushyant Pathak bagged first place and
 
 71
 Dhruv Charan was declared runner up.
@@ -5393,14 +5393,14 @@ Stage Play and Street Play (18th-22nd
 November 2022) 
 The club gave stage play and street play 
 performances at WAVES ‘22 BITS Goa. The team 
-secured a spot in the nals for their award-
+secured a spot in the finals for their award-
 winning street play titled Nasha. One of the 
 members of the club, Darsh Rank,  received the 
 Best Actor award.
 Stage Play, Street Play and Mime (16th-19th 
 March 2023) At Synapse ‘23, DTG took part in 
 the stage play, street play and mime competition.  
-They secured the rst position for their street play 
+They secured the first position for their street play 
 and mime performance. The students gave a 
 spectacular performance that left the audience 
 spellbound. 
@@ -5409,7 +5409,7 @@ Book Sale Drive (5th April 2023)
 We collected books from all students that were 
 no longer relevant to them and resold them at half 
 or a quarter of the MRP. The advantage was two 
-fold- rst; the books would be reused instead of 
+fold- first; the books would be reused instead of 
 being thrown away after only one use. Second, 
 the funds collected would be used to carry out 
 more activities for Sambhav. 
@@ -5457,13 +5457,13 @@ at the end of the adrenaline-pumping 36 hours!
 Annual Report
 72
 We had a mid-evaluation with the mentors who 
-were professionals in the eld and guided the 
+were professionals in the field and guided the 
 teams to improve their solutions to the problem 
 statement. At the end of 36 hours, there was a 
 presentation round where each team presented 
 their ideas to the judges and the team with the 
 most amazing applications was rewarded with 
-well-deserved cash prizes and certicates. Tic 
+well-deserved cash prizes and certificates. Tic 
 Tech Toe '22 was indeed a home for all the 
 passionate and energetic tech makers to 
 connect and grow together!
@@ -5474,12 +5474,12 @@ technical carnivals - i.Fest '22 Reality Reloaded!
 With the energy of resurgence, Team i.Fest '22 
 came forward to celebrate the revival of the real 
 world with more than 20 technical and cultural 
-events. The festival kicked off on the rst day with 
+events. The festival kicked off on the first day with 
 a lot of enthusiasm and featured a hilarious Stand 
 Up Night with Chirayu Mistry as well as inquisitive 
 events like ioHunt and RoboclashOn the second 
 day, coding events like RepoReboot, i.Relay and 
-Catch the ag (xing bugs in websites) were held 
+Catch the flag (fixing bugs in websites) were held 
 alongside many other cultural events such as 
 i.Clash and SellOut. CryptoTrade - an online 
 trading event of dummy currencies attracted 
@@ -5495,13 +5495,13 @@ GeeksforGeeks), Roopa Venkatkrishnan
 (Director at Sapient Wealth) and Ashris 
 Choudhury (Creator, India in Pixels), who inspired 
 the students to think about the future of 
-technology, the importance of nances and the 
+technology, the importance of finances and the 
 power of creativity. Mr Rajeev Jyoti (Director, 
 INSPACE technical) came to acknowledge us 
 about the future of potential start-ups in Space 
 Science and Technology. A rocking Artist Night by 
 the music band When Chai Met Toast added 
-glory to the fun-lled fest. The carnival ended with 
+glory to the fun-filled fest. The carnival ended with 
 a joyful and heartwarming event - Drum Circle by 
 Rujul Vora.
 The Debate Club 
@@ -5514,18 +5514,18 @@ Blockchain 101: The Building Blocks of
 Decentralised Computing (3rd April 2023)
 This session about Blockchain Development was 
 conducted by Mr. Mukesh Makwana, a leading 
-expert in the eld. The session covered the 
+expert in the field. The session covered the 
 basics of Blockchain technology, its real-world 
 applications, and future potential, and was highly 
 engaging and interactive. Mr. Makwana used 
 practical examples and shared insider tips, 
 making the session highly valuable for attendees 
-interested in the eld. The session was followed 
+interested in the field. The session was followed 
 by a Q&A, allowing attendees to ask questions 
 and clarify their doubts. Overall, the event 
 provided a comprehensive understanding of 
 Blockchain development and was an excellent 
-opportunity for those interested in the eld to 
+opportunity for those interested in the field to 
 learn from an expert.
 Manual Robotics Workshop (24th April 
 2023) 
@@ -5536,7 +5536,7 @@ guided them through the process of building the
 car and acquainted them with Arduino and other 
 useful hardware components (which the kit 
 contained). The participants had to make the car 
-in teams of ve people. It was a great event where 
+in teams of five people. It was a great event where 
 the participants learned new things and enjoyed 
 the building process.
 
@@ -5558,7 +5558,7 @@ is noteworthy that the participants did not require
 any prior knowledge about the subject as the 
 basics of every concept were comprehensively 
 covered during the workshop. This ensured that 
-all participants could benet from the workshop 
+all participants could benefit from the workshop 
 regardless of their level of expertise on the 
 subject.
 Headrush Quizzing Club
@@ -5581,7 +5581,7 @@ Gandhinagar.
 Khelaiya Club
 Natyanjali at Waves ‘22 (18th-22nd 
 November 2022) 
-The team secured the rst prize as a result of their 
+The team secured the first prize as a result of their 
 spectacular performance. 
 Microsoft Student Technical Club (MSTC) 
 Introduction to Data Visualization (29th 
@@ -5592,7 +5592,7 @@ visualization libraries. The session covered a
 basic introduction to two python libraries - 
 pandas and matplotlib. It was open for all 
 batches.
-Hacktoberfest Simplied (6th October 2022) 
+Hacktoberfest Simplified (6th October 2022) 
 Introduction to Open-Source and Hacktoberfest.
 Hands-on Session on Linux and Network 
 Programming (16th November 2022) 
@@ -5631,11 +5631,11 @@ The club members participated in various
 musical events including solo, duet, and band 
 performances. The team comprising of Dev Vora, 
 Abhimanyu Negi, Malavika Nair, Isha K, Anjali 
-Jilariya and Vansh Joshi secured rst prize in 
+Jilariya and Vansh Joshi secured first prize in 
 SOTA. In the solo competition, Dev Vora secured 
 second place.
 Flare ‘23 (14th-16th April 2023) The band 
-secured rst and second position in the Battle-of-
+secured first and second position in the Battle-of-
 Bands competition.
 Photography and Movie Making Club 
 (PMMC)
@@ -5686,7 +5686,7 @@ to get acquainted with audio editing and graphic
 designing.
 Weekly Poetry Recitation Competition (9th 
 April 2023)
-It was a stage event held specically for rst-year 
+It was a stage event held specifically for first-year 
 students and involved four art forms; poetry, 
 storytelling, mimicry, and monologue.
 Research Club 
@@ -5754,7 +5754,7 @@ batch)  currently working at DX/UX Research at
 Intel Corporation shared their invaluable 
 experiences. The talk was organized in hybrid 
 mode. They made the students recognize that in 
-the technological eld, everyone is so focused on 
+the technological field, everyone is so focused on 
 getting high packages that they are unwilling to 
 explore other opportunities available to them 
 after college graduation. In this talk, the students 
@@ -5771,7 +5771,7 @@ STUDENT ACHIEVEMENTS
 DA-IICT Cricket team performed extremely well in 
 the cricket tournament organised by IIT, 
 Gandhinagar (October, 2022) and reached 
-Men’s, Semi-nal.
+Men’s, Semi-final.
 The sports contingent participated in the 
 Concourse National Sports Festival (03rd- 
 06th November 2022).
@@ -5779,7 +5779,7 @@ The results are as follows:
 • 
 Volleyball Boys, Runners up 
 • 
-Football Boys, Semi-nalists 
+Football Boys, Semi-finalists 
 • 
 Cricket, Runners up
 • 
@@ -5800,8 +5800,8 @@ February 2023). The results are as follows:
 • Carrom, Winner
 • Volleyball Boys, Runners up
 • Chess Mix, Runners up
-• Table Tennis Men’s, Semi-nalists
-• Cricket Men’s, Semi-nalists 
+• Table Tennis Men’s, Semi-finalists
+• Cricket Men’s, Semi-finalists 
 The sports contingent participated in the BITS- 
 SPREE National Sports Festival (11th-16th 
 April 2023) 
@@ -5820,25 +5820,25 @@ increasing the sitting/reading space within the
 existing area.
 RC Space management
 We endeavour to accommodate a maximum 
-number of users without sacricing reading 
-comfort. The library witnessed a signicant 
+number of users without sacrificing reading 
+comfort. The library witnessed a significant 
 increase in its user base post-COVID. Hence, we 
 embarked upon RC space management project 
 to accomplish both challenges. The library users' 
 feedback and suggestions were kept in mind 
 while re-designing the space. 
-The rst step was to integrate all the physical 
+The first step was to integrate all the physical 
 resources in one place. The library now has all the 
 books, daily newspapers and audio-visual 
-material on the ground oor. This also helps users 
+material on the ground floor. This also helps users 
 with special needs to browse and use the 
 collection without climbing the stairs.
 RC users' long-felt need for a larger reading hall 
-was satised when an air-conditioned reading 
+was satisfied when an air-conditioned reading 
 hall in the A-wing was made available to 
 Resource Centre
 students. A separate laptop charging bay has 
-been created on the same oor to facilitate quick 
+been created on the same floor to facilitate quick 
 and easy charging. A similar re-design at the B-
 wing resulted in additional reading space. The 
 library can now accommodate close to 600 
@@ -5899,7 +5899,7 @@ integrated all its services and resources under
 one link. The site usage has been encouraging 
 since its launch.
 Our journey to strengthen e-resources 
-accelerated when we added ve e-book readers 
+accelerated when we added five e-book readers 
 (Kindle) and a subscription to its unlimited e-
 library. Additional devices will be added subject 
 to their popularity amongst RC users.
@@ -5914,7 +5914,7 @@ RC accepted two interns, one from Gujarat
 University and the other from the Central 
 University of Gujarat, for a one-month project 
 internship.
-Swati Mitra, Assistant Ofcer, completed her 
+Swati Mitra, Assistant Officer, completed her 
 Bachelor of Library and Information Science 
 (BLISc) degree.
 Events and Invitations
@@ -5933,11 +5933,11 @@ book enclave in New Delhi.
 • Invited as host and moderator at the ADINET-
 DAIICT webinar 'How to prepare for the job 
 interview.'
-• Presented a paper 'Rening library spaces' at 
+• Presented a paper 'Refining library spaces' at 
 CEPT University for the Librarians Day 
 Seminar 2022.
 Shashikumara AA, Deputy Librarian participated 
-in a ve-day workshop on “Geographical 
+in a five-day workshop on “Geographical 
 Information Systems (GIS)”, organized by 
 Dhirubhai Ambani Institute of Information and 
 Communication Technology (DAIICT) 
@@ -5975,7 +5975,7 @@ DA-IICT has a modern eco-friendly, fully
 networked campus through high-end enterprise-
 grade Layer-3   CO switch with 10G support and 
 with 1Gbps internet bandwidth. Campus LAN 
-infrastructure with 1Gbps optical bre cable 
+infrastructure with 1Gbps optical fibre cable 
 connectivity between various buildings. The 
 students on the campus have access to high-
 speed Wi-Fi connectivity. This helps them access 
@@ -5998,12 +5998,12 @@ Performance Computing (HPC) Cluster to meet
 the computing requirements of the BTech (ICT) 
 Computational Science Program. Another setup 
 of four High-end computing servers is also 
-deployed for research scholars. For efcient use 
+deployed for research scholars. For efficient use 
 of these servers, provisions were made for off-
 campus access for faculty and postgraduate 
 students via VPN whenever required.
 The Institute has also subscribed to campus-
-wide licenses of popular scientic software like 
+wide licenses of popular scientific software like 
 MATLAB, LabVIEW, Netsim Academic, Netsim 
 Standard, Cadence Electronic Design 
 Automation Suite, Adobe CCT, Turnitin, 
@@ -6039,7 +6039,7 @@ replacement of damaged plants as well as
 for new plantation for campus green area.
 • 
 Disabled-friendly washrooms on the ground 
-oor of HoR Men, HoR Women and RC 
+floor of HoR Men, HoR Women and RC 
 Building. 
 • 
 Extension of the existing solar power plant 
@@ -6051,7 +6051,7 @@ Renovation of the 12000 square meter main
 gate ring road using paver blocks. 
 • 
 New EVD LAB near staircase area of ground 
-oor of CEP Block and at Lab B of Lab Ext. 
+floor of CEP Block and at Lab B of Lab Ext. 
 block of Lab building with 40 seating 
 capacity in each lab. 
 • 
@@ -6060,7 +6060,7 @@ No. 5 and near the rear gate of the main
 canteen. 
 • 
 New Reading Hall with 200 seating capacity 
-on the rst oor of the Resource Center.
+on the first floor of the Resource Center.
 • 
 Replacements of existing road signage and 
 building signage (Faculty Blocks, CEP and 
@@ -6085,7 +6085,7 @@ Secretary
 Director, DA-IICT, Gandhinagar
 Director, Indraprastha Institute of Information Technology, Delhi
 Professor, IIT Kharagpur
-Chief Technical Ofcer, Sprinklr, Gurugram, Haryana
+Chief Technical Officer, Sprinklr, Gurugram, Haryana
 Distinguished Scientist, Space Application Centre, ISRO, 
 Ahmedabad
 Dean (Academic Programs), DA-IICT, Gandhinagar
@@ -6113,10 +6113,10 @@ Prof. Saurabh Tiwari, Member
 Prof. Bhaskar Chaudhury, Member
 Prof. Rahul Muthu, Member
 Prof. Shefali Jha, Member
-Dean (Academic Programs), DA-IICT (Ex-Ofcio)
+Dean (Academic Programs), DA-IICT (Ex-Officio)
 DA-IICT, Gandhinagar
-Dean (R&D), DA-IICT (Ex-Ofcio)
-(Convenor, PG Programs), DA-IICT (Ex-ofcio)
+Dean (R&D), DA-IICT (Ex-Officio)
+(Convenor, PG Programs), DA-IICT (Ex-officio)
 Associate Dean (Academic Programs), DA-IICT
 DA-IICT, Gandhinagar
 DA-IICT, Gandhinagar
@@ -6132,13 +6132,13 @@ Prof. Bhaskar Chaudhury, Member
 Prof. Madhumita Mazumdar, Member
 Prof. P.M. Jat, Member
 Prof. Yash Vasavada, Member
-Dean (Academic Programs), DA-IICT (Ex-Ofcio)
-(Convenor, PG Programs), DA-IICT (Ex-Ofcio)
+Dean (Academic Programs), DA-IICT (Ex-Officio)
+(Convenor, PG Programs), DA-IICT (Ex-Officio)
 DA-IICT, Gandhinagar
-Dean (R&D), Member, DA-IICT (Ex-Ofcio)
+Dean (R&D), Member, DA-IICT (Ex-Officio)
 Associate Dean (Academic Programs), Member, DA-IICT
 DA-IICT, Gandhinagar
-(Convenor, UG Programs), DA-IICT (Ex-Ofcio)
+(Convenor, UG Programs), DA-IICT (Ex-Officio)
 DA-IICT, Gandhinagar
 Prof. K.S. Dasgupta
 Dr. Anil Roy 
@@ -6246,16 +6246,16 @@ Prof. P M Jat, Member, Member
 International Collaborative Academic 
 Program Committee
 Prof. Anish Mathuria, Convenor
-Dean-AP (ex-ofcio), Member
+Dean-AP (ex-officio), Member
 Prof. Anjan Ghosh, Member
 Prof. Prasenjit Majumder, Member
 Laboratory Committee 
-Dean (Academic Programs) (ex-ofcio), 
+Dean (Academic Programs) (ex-officio), 
 Convenor
-PG Convenor (ex-ofcio), Member
-UG Convenor (ex-ofcio), Member
+PG Convenor (ex-officio), Member
+UG Convenor (ex-officio), Member
 Prof Abhishek Jindal, Member
-Lab Superintendent (ex-ofcio Invitee)
+Lab Superintendent (ex-officio Invitee)
 Research Promotion Committee
 Prof. Anjan Ghosh Convenor
 Prof. Biswajit Mishra, Member
@@ -6265,25 +6265,25 @@ Prof. Bhaskar Chaudhury, Member
 ICT Committee 
 Prof. Kalyan Sasidhar- Convenor
 Prof. Vinay Palaparthy- Co-Convenor
-Dean (Academic Programs) (ex-ofcio), Member
+Dean (Academic Programs) (ex-officio), Member
 Associate Dean (Academic Programs), Member
 Prof. Rajib Lochan Das, Member
-Executive Registrar (ex-ofcio), Member
-Manager (IT & Systems) (ex-ofcio), Member
-Lab Superintendent (ex-ofcio), Member
+Executive Registrar (ex-officio), Member
+Manager (IT & Systems) (ex-officio), Member
+Lab Superintendent (ex-officio), Member
 Placement Committee 
 Prof. Ahlad Kumar-Convener
 Prof. Supantha Pandit, Member
 Prof. Nalin Kumar Sharma, Member
-MTech Coordinator, (ex-ofcio)
-MSc (IT) Coordinator, (ex-ofcio)
+MTech Coordinator, (ex-officio)
+MSc (IT) Coordinator, (ex-officio)
 
 Annual Report
 84
-MSc (DS) Coordinator, (ex-ofcio) 
-MSc (AA) Coordinator, (ex-ofcio)
-BSI Coordinator, (ex-ofcio) 
-Placement Ofcer, (ex-ofcio)
+MSc (DS) Coordinator, (ex-officio) 
+MSc (AA) Coordinator, (ex-officio)
+BSI Coordinator, (ex-officio) 
+Placement Officer, (ex-officio)
 Resource Centre Committee 
 Prof. Madhumita Mazumdar - Convener
 Prof Gautam Dutta, Member
@@ -6313,13 +6313,13 @@ Prof. Amit Bhatt- Convenor
 Prof. Sreeja Rajendran, Member
 Prof. Arpit Rana, Member
 Prof. Madhukant Sharma, Member
-CEP Ofcer (ex-ofcio), Member
+CEP Officer (ex-officio), Member
 Annual Report Committee 
 Executive Registrar- Convenor
 Dean (Academic Programs), Member
 Dean (R & D), Member
 Dean (Students), Member
-Convenor, Placement Committee, (ex-ofcio), 
+Convenor, Placement Committee, (ex-officio), 
 Member
 Prof. Anish Mathuria, Member
 Prof. Shweta Garg, Member
@@ -6327,20 +6327,20 @@ Manish Mankad, (Librarian), Member
 Social Media Committee
 Prof. Amit Mankodi-Convener
 Prof. Sourish Dasgupta, Member
-Dy. Registrar (ex-ofcio), Member
-Social Media Ofcer (ex-ofcio), Member 
+Dy. Registrar (ex-officio), Member
+Social Media Officer (ex-officio), Member 
 Disciplinary Action Committee
 Dean (Students)-Convener
-Warden, HOR-Men, (ex-ofcio), Member
-Warden, HOR-Women, (ex-ofcio), Member
-Dy. Registrar, (ex-ofcio), Member
+Warden, HOR-Men, (ex-officio), Member
+Warden, HOR-Women, (ex-officio), Member
+Dy. Registrar, (ex-officio), Member
 Student Representatives – two students (to be 
 nominated, Member 
 Gender Cell 
 Prof. V Sunitha- Convenor
 Prof. Shruti Bhilare, Co-Convenor
-Dean (Academic Programs) (ex-ofcio), Member
-Warden, HOR-Women (ex-ofcio), Member
+Dean (Academic Programs) (ex-officio), Member
+Warden, HOR-Women (ex-officio), Member
 Ms. Geeta Mehta, Member
 One representative from NGO, Member
 One Lawyer, Member
@@ -6357,8 +6357,8 @@ Committee)
 International Student Cell
 Admissions Convenor- Convenor
 Prof. Nabin Kumar Sahu, Member
-Executive Registrar, (ex-ofcio), Member
-Dean (Academic Programs), (ex-ofcio), 
+Executive Registrar, (ex-officio), Member
+Dean (Academic Programs), (ex-officio), 
 Member 
 Rural Internship Committee
 Prof. P. Kalyan Sasidhar- Convener
@@ -6368,12 +6368,12 @@ Prof. Pritam Anand, Member
 B Te c h ,  M S c ,  M D e s  a n d  M Te c h 
 Project/Thesis Award Committee
 Associate Dean (Academic Programs), (ex-
-ofcio), Convenor
+officio), Convenor
 
 85
-Associate Dean (R & D), (ex-ofcio), Member
-UG Convenor, (ex-ofcio), Member
-PG Convenor, (ex-ofcio), Member
+Associate Dean (R & D), (ex-officio), Member
+UG Convenor, (ex-officio), Member
+PG Convenor, (ex-officio), Member
 Domain Experts (internal/external), invitee 
 Member
 Data Depository and Management 
@@ -6384,13 +6384,13 @@ Shri Shashikumara AA, Deputy Librarian, Co-
 Convenor
 Shri Satyabir Singh, Senior Secretary, Dean AP, 
 Member
-Shri Santosh Pandit, Assistant Accounts Ofcer,  
+Shri Santosh Pandit, Assistant Accounts Officer,  
 Member
-Shri Gyanesh Pandya, Assistant HR Ofcer, 
+Shri Gyanesh Pandya, Assistant HR Officer, 
 Member
 Shri Rahul Prajapati, Asst Registrar, Member
 Shri Pankit Gandhi, Secretary FB 3, Member
-Shri Jayesh Patel, AIP/CEP ofcer, Member
+Shri Jayesh Patel, AIP/CEP officer, Member
 Director IQAC
 Prof. Anil K. Roy
 
@@ -6400,7 +6400,7 @@ Annexure 2
 THESES, PROJECTS AND REPORTS 
 PhD Theses
 1. 
-D a v e ,  V i r a l  A . ,  D e s e r t i c a t i o n 
+D a v e ,  V i r a l  A . ,  D e s e r t i fic a t i o n 
 characterization using predictive soil 
 modelling and pattern recognition; xv, 145 
 p.; 2023. (Supervisor: Ranendu Ghosh)
@@ -6418,7 +6418,7 @@ Resources; xviii, 209 p.; 2023. (Supervisor:
 Minal Bhise)
 4. 
 Patil, Ankur T., Handcrafted Features for 
-Anti-Spoong; xxxv, 276 p.; 2023. 
+Anti-Spoofing; xxxv, 276 p.; 2023. 
 (Supervisor: Hemant A. Patil)
 M.Tech Theses
 1. 
@@ -6428,7 +6428,7 @@ Based Authentication System; vi, 33 p.;
 Manjunath V. Joshi)
 2. 
 Balwani, Shivani, Automated Analysis of 
-Natural Language Textual Specications: 
+Natural Language Textual Specifications: 
 Conformance and Non-Conformance with 
 Requirement Templates (RTs); viii, 60 p.; 
 2023. (Supervisor: Saurabh Tiwari)
@@ -6439,7 +6439,7 @@ Based Bi-LSTM Networks; vii, 37 p.; 2023.
 (Supervisor: Manish Khare)
 4. 
 Bharadwaj, Hemani, Multi-Model Person 
-Re-identication: Combining Facial and 
+Re-identification: Combining Facial and 
 Body Features; ix, 43 p.; 2023. (Supervisor: 
 Manish Khare and Bakul Gohel)
 5. 
@@ -6448,7 +6448,7 @@ Removal from video using Deep Learning;
 viii, 36 p.; 2023. (Supervisor: Manish Khare 
 and Bakul Gohel)
 6. 
-Doshi, Nisarg, Tissue-Specic Analysis of 
+Doshi, Nisarg, Tissue-Specific Analysis of 
 Super Resolution Methods for Medical 
 Images; xi, 39 p.; 2023. (Supervisor: Bakul 
 Gohel)
@@ -6515,7 +6515,7 @@ interaction, crowd density and mobility
 pattern using smartphone sensing; vi, 48 p.; 
 2023. (Supervisor: P. S. Kalyan Sasidhar)
 22. Mishra, Rohit Ajaykumar, Model Based 
-Testing and Model Checking: An Efcient 
+Testing and Model Checking: An Efficient 
 Combination; viii, 44 p.; 2023. (Supervisor: 
 Saurabh Tiwari)
 23. Modi, Parth, Translation of Hindi in Roman 
@@ -6526,7 +6526,7 @@ Joshi)
 Architectures for Integrated Circuits; vii, 61 
 p.; 2023. (Supervisor: Tapas Kumar Maiti)
 25. Pandya, Utkarsh Samirbhai, Polarimetric 
-SAR Image Classication using Gaussian 
+SAR Image Classification using Gaussian 
 Context Transformer in Complex-Valued 
 Convolutional Neural Networks; xi, 81 p.; 
 2023. (Supervisor: Srimanta Mandal)
@@ -6537,7 +6537,7 @@ Characteristics; vii, 47 p.; 2023.
 (Supervisor: Mukesh Tiwari and Bakul 
 Gohel)
 27. Patel, Vraj, Position Estimation of Intelligent 
-Articial Systems Using 3D Point Cloud; vii, 
+Artificial Systems Using 3D Point Cloud; vii, 
 56 p.; 2023. (Supervisor: Tapas Kumar 
 Maiti)
 28. P a t h a k ,  Ya s h ,  E x p l a n a t i o n s  b y 
@@ -6558,7 +6558,7 @@ Robustness of Face Recognition System
 against Adversarial Attacks; ix, 38 p.; 2023. 
 (Supervisor: Shruti Bhilare)
 32. Savaliya, Harshkumar Mukeshbhai, 
-Uncertainty Modeling in Signicant Wave 
+Uncertainty Modeling in Significant Wave 
 Height Forecast; viii, 36 p.; 2023. 
 (Supervisor: Pritam Anand)
 33. Shah, Divya, Automatic localization of 
@@ -6571,7 +6571,7 @@ Of Smartphones As An Edge Device; ix, 57
 p.; 2023. (Supervisor: P. S. Kalyan Sasidhar)
 35. Sharma, Devesh, Graph Neural Network 
 B a s e d  S e m a n t i c  M a p p i n g  a n d 
-Classication of Dataset for Robotics 
+Classification of Dataset for Robotics 
 Applications; vii, 47 p.; 2023. (Supervisor: P 
 M Jat and Tapas Kumar Maiti)
 36. Sharma, Harsh, Non-Homogeneous Haze 
@@ -6589,8 +6589,8 @@ Palaparthy and Saurabh Tiwari)
 
 Annual Report
 88
-39. Singh, Mayank, Study of Trafc Simulation 
-Model for Heterogeneous Trafc; vii, 49 p.; 
+39. Singh, Mayank, Study of Traffic Simulation 
+Model for Heterogeneous Traffic; vii, 49 p.; 
 2023. (Supervisor: Archana Nigam and 
 Sanjay Srivastava)
 40. Thakar, Swapnil, Analysing User Reviews 
@@ -6718,7 +6718,7 @@ Theory
 Bhateja, Puneet
 PhD (Computer Science)
 Chennai Mathematical Institute
-Formal Methods used for Testing and Verication
+Formal Methods used for Testing and Verification
 Bhatt, Amit
 PhD (Electrical Engineering)
 North Carolina State University, USA
@@ -6767,7 +6767,7 @@ Dasgupta, Sourish
 PhD (Computer Science)
 University of Missouri-Kansas City, USA
 Distributed Multi-Agent System, Service Oriented 
-Architecture, Semantic Web, articial intelligence
+Architecture, Semantic Web, artificial intelligence
 Desai, Binita
 BFA (Fine Arts) MS University,
 Baroda, Animation National Institute of 
@@ -6957,7 +6957,7 @@ Pandya, Vishvajit
 PhD (Anthropology) 
 University of Chicago, USA
 Material Culture, Design and Communication Culture, 
-Visual Anthropology, Rituals and History with specic 
+Visual Anthropology, Rituals and History with specific 
 reference to Colonialism
 Parekh, Rutu
 PhD (Electrical Engineering)Sherbrooke 
@@ -7091,7 +7091,7 @@ Development of the Cognitive viewpoint in Information
 Science
 Cyril, Jos 
 PhD (Pursuing), Centre for Development 
-Studies, Trivandrum Afliated to Jawaharlal 
+Studies, Trivandrum Affiliated to Jawaharlal 
 Nehru University, India
 Applied Economics
 Dasgupta, Kuntala
@@ -7138,7 +7138,7 @@ Patel, Narendra
 Dip. in Fine Arts, Kala Neketan, Jabalpur,
 Dip. in Visual Communication (Animation 
 Film), NID, Ahmedabad
-Film and Animation lm, HFX, Communication Design, 
+Film and Animation film, HFX, Communication Design, 
 eLearning, Photography, Web Design, Multimedia, 
 Graphics user Interface, Software Development, 
 Printing Technology
@@ -7162,7 +7162,7 @@ IIM Ahmedabad
 Data Analysis, Applied Econometrics and Time Series 
 Analysis, Forecasting, Survey Data, Data Science, 
 Empirical Macroeconomics, Expectations Formation 
-and Disagreement in Ination Expectations.
+and Disagreement in Inflation Expectations.
 Singh, Harpreet Jattana
 PhD - Pursuing (Microelectronics – SOI 
 CMOS Process Integration & Modelling)
@@ -7187,7 +7187,7 @@ Jigar P Yagnik, Deputy Registrar (Academic)
 Jalpesh Pandya, Deputy Registrar (Academic 
 and Data Depository) 
 Rahul Prajapati, Assistant Registrar
-Vipul Makwana Media Ofcer
+Vipul Makwana Media Officer
 Dinesh Prajapati, Senior Programmer
 Nandini Banerjee, Student Counselor
 Nitu Singh Bhadauria, Student Counselor
@@ -7197,20 +7197,20 @@ Mayuri Mistry, Academic Assistant
 Administration & HR
 Hasendrasinh Jhala, Head-HR & Admin.
 Rajesh V Patel, Senior Estate Engineer
-Sudhir Dave, Senior Commercial Ofcer
+Sudhir Dave, Senior Commercial Officer
 Bhavesh Shah, Senior Stores Assistant
-Kiritkumar Pandya, Administrative Ofcer
-Gyanesh Pandya, Assistant HR Ofcer
-Nikita P Raval, Receptionist-Cum-Ofce 
+Kiritkumar Pandya, Administrative Officer
+Gyanesh Pandya, Assistant HR Officer
+Nikita P Raval, Receptionist-Cum-Office 
 Assistant
 Keshurbhai M Zala, General Assistant
 Bahadursinh M Veghela, Driver
 Himatsinh Rana, Driver
 Accounts
-Geeta Mehta, Chief Accounts Ofcer
-Santosh Pandit, Assistant Accounts Ofcer
+Geeta Mehta, Chief Accounts Officer
+Santosh Pandit, Assistant Accounts Officer
 Jaydeep Panchal, Junior Accountant 
-Director/Dean/Registrar/Faculty Ofces
+Director/Dean/Registrar/Faculty Offices
 Venugopal PR, Executive Secretary to Director
 Abhilash Bhaskaran, Senior Secretary to 
 Registrar
@@ -7224,12 +7224,12 @@ Placement & Continuing Education Program
 (CEP/AIP)
 Sneha Thakker, Manager-Placement
 Anuradha Srivastava, Secretary
-Jayesh Patel, Ofcer AIP/CEP 
+Jayesh Patel, Officer AIP/CEP 
 Resource Centre (Library)
 Manish Mankad, Librarian 
 Shashikumara A A, Deputy Librarian
-Gautham N, Library Information Ofcer
-Swati Mitra, Assistant Ofcer
+Gautham N, Library Information Officer
+Swati Mitra, Assistant Officer
 Manish Goswami, RC Assistant
 Mukesh Shrimali, RC Assistant
 Pavan Kohli, Library Trainee
@@ -7257,8 +7257,8 @@ Naresh Patel, Senior Laboratory Assistant
 Dharmik Mehta, Laboratory Assistant
 Chirag Nayak, Laboratory Assistant
 Govind Prajapati, Laboratory Assistant
-Sports ofce
-Rahul Rajput, Sports ofcer
+Sports office
+Rahul Rajput, Sports officer
 Shirish Varma, Sports Assistant
 Hostels
 Jitendra Parmar, Senior Hostel Supervisor

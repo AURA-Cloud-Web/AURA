@@ -16,7 +16,7 @@ Master of Technology in Information and Communication Technology – MTech (ICT)
 
 ## Important Dates
 
-|  |  |
+| Milestone / Event | Date |
 | --- | --- |
 | Online application website opens | **24 March 2026** |
 | Last date for submission of online applications **(Closed)** | **05 June 2026** |
@@ -69,9 +69,8 @@ Students of the M.Tech program are required to complete a set of program core co
 
 Admission will be through two channels i.e. GATE and Non-GATE. The possession of a valid GATE score in a discipline specific to the specialization is mentioned in the following table along with seat distribution**:**
 
-| Specialization | GATE Discipline | All India Seats | | |
+| Specialization | GATE Discipline | Seats through GATE* | Seats through Non-GATE | Total Seats |
 | --- | --- | --- | --- | --- |
-| Seats through GATE\* | Seats through Non-GATE | Total Number of Seats Mode |
 | Machine Learning | CS/EC/EE/DA | 18 | 6 | 24 |
 | Software Systems | CS | 15 | 5 | 20 |
 | VLSI and Embedded Systems | EC/EE/IN | 9 | 3 | 12 |
@@ -111,7 +110,7 @@ Admission will be through two channels i.e. GATE and Non-GATE. The possession of
 | The aggregate marks in the qualifying degree should not be less than 60% or equivalent as per the norm set by the degree awarding Institute/University. | The aggregate marks in the qualifying degree should not be less than 65% or equivalent as per the norm set by the degree awarding Institute/University. |
 | **A candidate with a qualifying degree in any one of the following:**  * BE/BTech or equivalent degree (CS/IT, ECE, ICT, Instrumentation & Control, Electrical, Instrumentation) * BS/ BSc (Honours)/BSc (4 years) or equivalent degree (EE, ECE, Instrumentation, Physics) * M.Sc./MS or equivalent degree in Electronics / Physics. | |
 
-Candidates appearing in their final degree examination and expecting to complete it by July 2026 may also apply. However, their final admission will be subject to the condition that they obtain an aggregate of marks required based on mode of admission i.e. GATE/Non-GATE, or its equivalent as per the norms set by the degree granting Institute/University. All admitted candidates have to submit their degree certificates or proof of completion of degree, before 30 October 2026 failing which their admission is liable to cancellation.
+Candidates appearing in their final degree examination and expecting to complete it by July 2026 may also apply. However, their final admission will be subject to the condition that they obtain an aggregate of marks required based on mode of admission i.e. GATE/Non-GATE, or its equivalent as per the norms set by the degree granting Institute/University. All admitted candidates have to submit their degree certificates or proof of completion of degree, before 30 October 2026 failing which their admission is liable to cancellation.
 
 ****Age:**** There is no age limit applicable to this program**.**
 
@@ -148,7 +147,7 @@ The candidates can give up to two preferred specializations based on their eligi
 
 ****Negative Marking**:** For each correct answer a candidate will get +4 and for each incorrect answer there will be a negative mark of -1**.**
 
-****Exam Syllabus**:** The syllabus for the Non-GATE entrance test will be based on the GATE 2026 EC and CS disciplines syllabus**.**
+****Exam Syllabus**:** The syllabus for the Non-GATE entrance test will be based on the GATE 2026 EC and CS disciplines syllabus**.**
 
 ****EC Syllabus applicable to following specializations**:**
 
@@ -167,8 +166,8 @@ The candidates can give up to two preferred specializations based on their eligi
 
 #### **Sample Question Paper**:
 
-* A sample question paper for EC can be found **[here (PDF)](https://www.daiict.ac.in/sites/default/files/other-files/MTech-ECE_Sample_QP_2025.PDF)**
-* A sample question paper for CS can be found **[here (PDF)](https://www.daiict.ac.in/sites/default/files/other-files/MTech-CSE_Sample_QP_2025.PDF)**
+* A sample question paper for EC can be found **[here (PDF)](https://www.daiict.ac.in/sites/default/files/other-files/MTech-ECE_Sample_QP_2025.PDF)**
+* A sample question paper for CS can be found **[here (PDF)](https://www.daiict.ac.in/sites/default/files/other-files/MTech-CSE_Sample_QP_2025.PDF)**
 
 ### **Tie-breaker for Non-GATE Merit:**
 
@@ -178,9 +177,8 @@ In case of tie, the marks in Engineering Mathematics section in the entrance tes
 
 At the time of counselling an amount of Rs. 1,43,500/- (Rs. 1,18,500/- towards Tuition Fee for the First Semester and Rs. 25,000/- towards Caution Deposit) is to be paid. The registration fee is payable at the time of registration and hostel rent on allotment of the hostel room**.**
 
-|  |  |
-| --- | --- |
 | Tuition fee**\*** | Rs. 1,18,500 per Semester |
+| --- | --- |
 | Registration Fee | Rs. 2,500 per Semester |
 | Caution Deposit | Rs. 25,000 (Refundable at the end of the program) |
 | Hostel Rent | Rs. 37,800 per semester |
@@ -202,7 +200,7 @@ The refund policy for the withdrawing candidates will be in accordance with the 
 
 ## **Scholarships at DAU**
 
-DAU (Formerly DA-IICT) encourages bright young students to join its undergraduate, postgraduate and doctoral programs. The institute is committed to ensuring that every talented and deserving aspirant has access to its programs. Over the last five years, more than 3500 students across UG and PG have benefitted from the various scholarships offered at DAU (Formerly DA-IICT).
+DAU (Formerly DA-IICT) encourages bright young students to join its undergraduate, postgraduate and doctoral programs. The institute is committed to ensuring that every talented and deserving aspirant has access to its programs. Over the last five years, more than 3500 students across UG and PG have benefitted from the various scholarships offered at DAU (Formerly DA-IICT).
 
 * The Institute offers several merit cum means scholarships for students aspiring to join its UG and PG programs.
 * UG and PG aspirants can also apply for scholarships provided by the Government of Gujarat. Additionally, DAU also offers scholarships that have been instituted by its alumni.
@@ -257,11 +255,11 @@ Below is the consolidated eligibility mapping (both accepted GATE papers and qua
 
 ### What is the intake for M.Tech. (ICT) through GATE - All India Category?
 
-Total intake is **47**with 18 seats in Machine Learning, 15 in Software Systems, 9 in VLSI and Embedded Systems and 5 in Wireless Communication and Signal Processing through GATE.
+Total intake is **47**with 18 seats in Machine Learning, 15 in Software Systems, 9 in VLSI and Embedded Systems and 5 in Wireless Communication and Signal Processing through GATE.
 
 ### What is the intake for M.Tech. (ICT) for NON-GATE candidates - All India Category?
 
-Total intake is 16 where 6 seats in Machine Learning, 5 in Software systems and 3 in VLSI and Embedded Systems and 2 in Wireless Communication and Signal Processing for NON-GATE candidates.
+Total intake is 16 where 6 seats in Machine Learning, 5 in Software systems and 3 in VLSI and Embedded Systems and 2 in Wireless Communication and Signal Processing for NON-GATE candidates.
 
 ### What is the eligibility criteria for Machine Learning | Software Systems for GATE qualified candidates?
 
@@ -376,7 +374,7 @@ No, all the rooms in the hostels are Non-A.C.
 
 ### Is MCA offered by DAU (Formerly DA-IICT)?
 
-No, DAU (Formerly DA-IICT) does not offer the MCA.
+No, DAU (Formerly DA-IICT) does not offer the MCA.
 
 ### Are distance learning courses available at DAU (Formerly DA-IICT)?
 
@@ -395,7 +393,6 @@ Application fee (non-refundable) is Rs. 1500/- plus GST@ 18%. (Total: Rs. 1770/-
 **Voice Call:** **079 69 08 08 08**
 
 **Email:** **pg\_admissions[at]dau[dot]ac[dot]in**
-
 
 ## Related Links
 
@@ -418,4 +415,3 @@ Application fee (non-refundable) is Rs. 1500/- plus GST@ 18%. (Total: Rs. 1770/-
 - [click here](https://www.daiict.ac.in/sites/default/files/other-files/MTech_GATE%20_CS_2025_Syllabus.pdf)
 - [here (PDF)](https://www.daiict.ac.in/sites/default/files/other-files/MTech-ECE_Sample_QP_2025.PDF)
 - [here (PDF)](https://www.daiict.ac.in/sites/default/files/other-files/MTech-CSE_Sample_QP_2025.PDF)
-

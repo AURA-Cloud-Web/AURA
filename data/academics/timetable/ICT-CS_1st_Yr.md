@@ -1,4 +1,8 @@
 ---
+title: "Timetable — B.Tech ICT-CS — 1st Year (Autumn 2026-27)"
+category: "Academics"
+source_type: "XLSX"
+source_file: "Lecture_TT_Autumn2026-27_v9.xlsx"
 authorization: ["superadmin"]
 ---
 # Timetable — B.Tech ICT-CS — 1st Year (Autumn 2026-27)
@@ -7,7 +11,7 @@ Source: derived from the official DAU Autumn 2026-27 combined lecture timetable,
 
 ## Important context
 
-DA-IICT's 1st-year curriculum runs on a shared "Common Curriculum Framework" — Intro to ICT, Calculus, Programming, Basic Electronic Circuits, Language & Literature are the same Institute Core courses for every branch, split into four room-capacity sections (A–D) that mix students across branches. The only branch-specific signal in the raw timetable data is a set of six parallel "PC1" (Program Core 1) sessions, all run at the same three time slots (Mon 9, Wed 8, Thu 10), each in a different room:
+DA-IICT's 1st-year curriculum runs on a shared Common Curriculum Framework: Institute Core courses (Introduction to ICT, Calculus, Programming, Basic Electronic Circuits, Language & Literature) are shared across branches and split into four sections (A–D). Branch identity appears in six parallel Program Core 1 (PC1) sessions held at the same three time slots (Mon 9, Wed 8, Thu 10) across different rooms:
 
 - PC1 (ICT) — Rm CEP-106, faculty RM
 - PC1 (MNC) — Rm CEP-204, faculty VS
@@ -16,7 +20,7 @@ DA-IICT's 1st-year curriculum runs on a shared "Common Curriculum Framework" —
 - PC1 (unlabeled #1) — Rm CEP-108, faculty SB2
 - PC1 (unlabeled #2) — Rm CEP-206, faculty AB
 
-**Flag — please verify:** the source timetable has no PC1 row explicitly labeled "ICT-CS." I've assigned the first unlabeled PC1 session (faculty SB2, Rm CEP-108) to ICT-CS as a best guess, since it's one of two unlabeled sessions alongside "ECE-AI" below and DA-IICT does list ICT-CS as a direct-entry option in some years. If SB2 doesn't ring a bell as an ICT/CS faculty member to you, this is very possibly swapped with the ECE-AI file — check faculty initials against your registrar's list and swap if needed.
+Note: The source timetable does not explicitly label a PC1 row for ICT-CS; the unlabeled PC1 session (faculty SB2, Rm CEP-108) is listed provisionally below.
 
 ## Program Core (PC1) — ICT-CS
 

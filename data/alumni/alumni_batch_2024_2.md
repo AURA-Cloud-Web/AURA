@@ -15,13 +15,13 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 |------|-----------|------|---------|------|
 | Harsh Acharya | B.Tech | - | - | - |
 | Harsh Prajapati | B.Tech | SDE | Deutsche India | Pvt Ltd, Pune., Pune |
-| Harsh Ramoliya | B.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | | Ahmedabad |
+| Harsh Ramoliya | B.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | Ahmedabad |
 | Harsh Vadi | B.Tech | - | - | - |
-| Hemang Joshi | B.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | | Ahmedabad |
+| Hemang Joshi | B.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | Ahmedabad |
 | Ishaan Rawal | B.Tech | - | - | - |
 | Jaimin Satani | B.Tech | HFT Developer | Silverleaf Capital Services | Mumbai |
 | Kartik Singhvi | B.Tech | - | - | - |
-| KASHISH SHROFF | B.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | | Ahmedabad |
+| KASHISH SHROFF | B.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | Ahmedabad |
 | Khushi Sanepara | B.Tech | - | - | - |
 | Kishan Sangani | B.Tech | SDE 2 | Sprinklr | Gurgaon |
 | Krupal Shah | B.Tech | - | - | - |

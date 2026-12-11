@@ -214,37 +214,36 @@ organizations constitute the Student Body Government.
 
 ### Table Section 1 of 5
 
-| Committee | B.Tech |  |  | M.Tech/PhD | MSc (IT) | MSc (DS) | Selection |
+| Committee | B.Tech 1st Year | B.Tech 2nd Year | B.Tech 3rd Year | M.Tech/PhD | MSc (IT) | MSc (DS) | Selection |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-|  | 1st Year | 2nd Year | 3rd Year |  |  |   |
-| Academic | 4(1) | 4(1) | 3(1) | 1 | 1 | 1  |
+| Academic | 4(1) | 4(1) | 3(1) | 1 | 1 | 1 |  |
 
 ### Table Section 2 of 5
 
-| Committee | B.Tech |  |  | M.Tech/PhD | MSc (IT) | MSc (DS) | Selection |
+| Committee | B.Tech 1st Year | B.Tech 2nd Year | B.Tech 3rd Year | M.Tech/PhD | MSc (IT) | MSc (DS) | Selection |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | AFC | 5(2) | 5 | 2 | 0 | 0 | 0 | 1 (Masters) |
 | CMC | 1 | 1 | 1 | 1 | 1 | 0 | 2 |
 
 ### Table Section 3 of 5
 
-| Committee | B.Tech |  |  | M.Tech/PhD | MSc (IT) | MSc (DS) | Selection |
+| Committee | B.Tech 1st Year | B.Tech 2nd Year | B.Tech 3rd Year | M.Tech/PhD | MSc (IT) | MSc (DS) | Selection |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Cultural | 4 | 4 | 3 | 2 |  |  | 3 (Open) |
-| HMC | Wing-wise; 1 member per floor |  |  |  |  |   |
+| HMC | Wing-wise; 1 member per floor |  |  |  |  |  |  |
 
 ### Table Section 4 of 5
 
-| Committee | B.Tech |  |  | M.Tech/PhD | MSc (IT) | MSc (DS) | Selection |
+| Committee | B.Tech 1st Year | B.Tech 2nd Year | B.Tech 3rd Year | M.Tech/PhD | MSc (IT) | MSc (DS) | Selection |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Sports | 3 | 3(2) | 2 | 0 | 0 | 0 | 2 (Masters) + 1 (Open) |
 | SPC | 3(3) | 4(5) | 9 | 0(4) | 0 | 0 | 4 (MSc) + 2 (MDes) |
 
 ### Table Section 5 of 5
 
-| Committee | B.Tech |  |  | M.Tech/PhD | MSc (IT) | MSc (DS) | Selection |
+| Committee | B.Tech 1st Year | B.Tech 2nd Year | B.Tech 3rd Year | M.Tech/PhD | MSc (IT) | MSc (DS) | Selection |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| TSC | 2(2) | 1(2) | 1 | 0 | 0 | 0  |
+| TSC | 2(2) | 1(2) | 1 | 0 | 0 | 0 |  |
 
 • To contest for the Academic Committee, the additional criteria is applied:
 

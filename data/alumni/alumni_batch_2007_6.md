@@ -18,7 +18,7 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Kunal Patel | M.Sc | EC Member For Gujarat Chapter | Telemedicine Society of India | Ahmedabad |
 | Kunal Sabhani | B.Tech | Automation Systems PCN Specialist | Chevron | Perth |
 | Kunjan Shah | M.Sc | Engineering Manager | Castlight Health | Hyderabad |
-| K Venkata Narayana Swaroop | B.Tech | senior sw engineer | Infosys | Hyderabad | 7/7/26, 6:55 PM | 371/551 |
+| K Venkata Narayana Swaroop | B.Tech | senior sw engineer | Infosys | Hyderabad |
 | Layacharan Sandadi | B.Tech | Manager, Finance Leadership Development Program | eBay | San Francisco |
 | Madhumita Dhar | B.Tech | Software Engineer | Dassault Systèmes | India |
 | Mayank Saxena | B.Tech | Consultant - Ecommerce | Infosys | Pune |

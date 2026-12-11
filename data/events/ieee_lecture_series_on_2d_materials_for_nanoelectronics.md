@@ -1,4 +1,4 @@
-﻿---
+---
 title: "IEEE Lecture Series on 2D Materials for Nanoelectronics"
 url: "https://www.daiict.ac.in/events/6583"
 category: "Events"
@@ -25,10 +25,6 @@ Dr. Singh will discuss how these atomically thin materials, with exceptional ele
 Register Now : Click Here
 
 For queries, contact Mr. Jayesh Patel at 079-68261662 . Don’t miss this opportunity to engage with cutting-edge research!
-
-# Important Information
-
-_No important information found._
 
 # Contact Information
 

@@ -86,12 +86,10 @@ have to register for two area core courses, whose list is made available by the 
 The two core courses offered by an area need to be done by all the students registered in the
 PhD program of that area. In addition to the two core courses, the student needs to register
 
-
 |  | Regular PhD candidates are allowed to |
 |---|---|
 | take a maximum of one MOOC to fulfil their minimum course credit requirements throughout |  |
 | the entire PhD program (this MOOC should be the Research Methodology course). |  |
-
 
 (iii) The core courses will be informed by the PhD coordinator during the orientation program.
 Students are recommended to get in touch with the area coordinators for specific questions
@@ -203,7 +201,6 @@ Section 2 includes any semester in which the student has ‘withdrawn’ status.
 
 2.1 Ph D Program:
 
-
 | Category | Minimum Total Credits | Minimum Course Credits | Minimum Research Credits | Normal Duration (Years) | Maximum Duration (Years) |
 |---|---|---|---|---|---|
 | Regular (Full-time) – MTech/ME/MS/MPhil | 72 | 12 | 48 | 4-5 | 6 |
@@ -214,7 +211,6 @@ Section 2 includes any semester in which the student has ‘withdrawn’ status.
 | Sponsored/External (Part-time) – MSc | 80 | 20 | 48 | 5-6 | 7 |
 | Sponsored/External (Part-time) – MA | 80 | 21 to 24 | 48 | 5-6 | 7 |
 | Sponsored/External (Part-time) – BTech/BE/MCA | 80 | 24 | 48 | 5-6 | 7 |
-
 
 Table 1: Course work requirement for the PhD program
 
@@ -300,7 +296,6 @@ A student is awarded a letter grade in each course he/she is registered for, ind
 overall performance in that course. These letter grades are assigned points on a 10-point scale as
 described in the table below:
 
-
 | Letter Grade | Grade Points | Explanation |
 |---|---|---|
 | AA | 10 |  |
@@ -315,7 +310,6 @@ described in the table below:
 | I | - | Incomplete |
 | P* | - | Pass |
 
-
 *For Pass/Fail and Audit Courses only.
 
 ---
@@ -323,7 +317,6 @@ described in the table below:
 ---
 
 Marks to Grade mapping for courses done on UGC recognised online platforms
-
 
 | Total Marks (out of 100) | Letter Grade |
 |---|---|
@@ -337,7 +330,6 @@ Marks to Grade mapping for courses done on UGC recognised online platforms
 | >= 25 | DE |
 | < 25 | F |
 | Certificate not submitted | I: Incomplete |
-
 
 a) If a student does not complete all the requirements for a course for a genuine reason, the
 instructor may award grade ‘I’ (Incomplete). An ‘I’ grade must be converted by the instructor
@@ -368,12 +360,10 @@ as well as for the degree.
 e) In case a course is repeated or substituted, the old grade will also appear on the transcript
 although it will not be taken into account while computing the CPI.
 
-
 | If a student is on leave for a part of the semester or submits his/her thesis in the middle of a |
 |---|
 | semester, the PGC may reduce research credits the student has registered for in the |
 | semester. |
-
 
 f)
 
@@ -387,17 +377,14 @@ require to fulfill the following additional requirements:
 
 a) Candidates must be sponsored by their employers for pursuing PhD studies in the Institute.
 
-
 | b) At the time of application, the candidate is required to submit a letter of recommendation (LoR) |  |
 |---|---|
 |  | from a faculty at DA-IICT who agrees to be the supervisor. With the LoR, it is assumed that |
 |  | the area of research, problem statement has been discussed and agreed upon, and a mutual |
 |  | understanding is established between the student and the recommender. |
 
-
 c) Candidates are required to do course work and appear for the comprehensive examination as
 prescribed in Academic Requirement of the PhD program of the Institute.
-
 
 | Sponsorship letter should be submitted in the prescribed format at the time of the PhD |  |
 |---|---|
@@ -406,9 +393,7 @@ prescribed in Academic Requirement of the PhD program of the Institute.
 |  | employed should provide an undertaking that the candidate will be released to fulfill the course |
 |  | work requirement and comprehensive examination. |
 
-
 d)
-
 
 | e) The Sponsorship Certificate should mention that the candidate’s services shall be retained |  |
 |---|---|
@@ -416,13 +401,11 @@ d)
 |  | Institute and the candidate will be allowed to go back to his/her parent organization where |
 |  | he/she will be doing the research work. |
 
-
 f) Sponsored/external candidates should possess a minimum of two years job experience in an
 organization of repute.
 
 g) Sponsored/external candidates will not receive any stipend/scholarship from the Institute and
 the candidate will not be assigned any teaching assistantship.
-
 
 | Requirement | Sponsored / External Ph D |
 |---|---|
@@ -431,7 +414,6 @@ the candidate will not be assigned any teaching assistantship.
 | Financial Support (TA/RA) | Not Applicable unless indicated in the agreement |
 | Intellectual Property Rights | DA-IICT jointly with sponsoring agency as specified in the agreement. |
 
-
 2.6 Residency requirement
 Residency during a semester implies that a student is available on the campus of the Institute for
 course work and research activities during all working days of the semester.
@@ -439,22 +421,18 @@ course work and research activities during all working days of the semester.
 • Students enrolled under the Regular category should fulfill residency requirements during
 course work credits and research credits, both.
 
-
 | • Students enrolled under Sponsored and External category are not required to be |  |
 |---|---|
 |  | residential while earning the course work credits and research credits. However, for a |
 |  | minimum number of working days (10) every semester, the student is required to be |
 
-
 ---
 *Page Split*
 ---
 
-
 | residential. These days can include the RPS. The supervisor maintains the attendance sheet |
 |---|
 | and submits the same to the Dean (AP) office at the end of each semester. |
-
 
 Under certain special circumstances the sponsored and external candidates may be permitted to
 earn course credits from an organization of repute on the basis of the recommendations of the
@@ -486,11 +464,9 @@ computations.
 
 3.2 Minimum CPI requirements for graduation in the program:
 
-
 | Program | CPI for Graduation |
 |---|---|
 | Ph D | 7.0 |
-
 
 3.3 Academic Probation and Dismissal:
 A student whose CPI falls below the minimum required for graduation at the end of any semester
@@ -563,14 +539,12 @@ December.
 student can appear for only one PhD Comprehensive examination (each of the parts) in a
 given semester.
 
-
 | 5.7 When a student has not passed the comprehensive examination in his/her first attempt, a |  |
 |---|---|
 |  | second comprehensive examination will be conducted by the same board that was constituted |
 |  | earlier unless decided otherwise by the Dean (Academic Programs). In case the duration |
 |  | between the first examination and the desired second one is considered to be short, he/she |
 |  | may not be allowed to appear for the second examination. |
-
 
 A student will have to discontinue the program, if he/she fails to pass either of the
 5.8

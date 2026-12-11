@@ -17,7 +17,7 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Komal Agarwal | B.Tech | Technology Consultant | McKinsey and Company | Indianapolis |
 | Kranthi Kumar | B.Tech | - | - | - |
 | Krishna Chaitanya | B.Tech | - | - | - |
-| Krishna Mahajan | B.Tech | Cognitive Software Engineer | IBM Watson Health Group - Asia Pacific & Great China | Group | Raleigh |
+| Krishna Mahajan | B.Tech | Cognitive Software Engineer | IBM Watson Health Group - Asia Pacific & Great China Group | Raleigh |
 | Krutarth Patel | B.Tech | Director of Engineering | EVgo | Princeton |
 | Kuldeep dhoot | M.Tech | Senior faculty | Engineers academy jaipur | Jaipur |
 | Kunjan Doshi | M.Sc | Lead Engineer | SAP | Bengaluru |

@@ -32,7 +32,7 @@ Course Materials There is no required textbook. We will refer to selected books 
 nternet resources.   Most of the lab content s will be based on SEED labs - Hands -On Labs for
 Security Education  (https://seedsecuritylabs.org/labs.html ).
 
-Reference  Computer Security and the Internet: Tools and Jewels from Malware to Bitcoin, Second
+Reference - Computer Security and the Internet: Tools and Jewels from Malware to Bitcoin, Second
 Edition  by Paul C. van Oorschot. Springe r, 2021.  It is freely available at
 https://people.scs.carleton.ca/~paulv/toolsjewels.html
 
@@ -43,7 +43,7 @@ There wi ll be two mid -semester exa ms at the officially scheduled time for the
 quizzes for any reason.  There will be  no final  exam . Project presen tations will be held during
 the end -of-term class periods.
 
- 40%    mid-semester  exams  20% project  20%  lab assignment s  20% in-class pop-quizzes .
+- 40%    mid-semester  exams - 20% project - 20%  lab assignment s - 20% in-class pop-quizzes .
 
 Course Project Students (in teams of 2) will be responsible for a semester long project about
 computer security. The project can involve design/implementation or survey/analysis. The topic of

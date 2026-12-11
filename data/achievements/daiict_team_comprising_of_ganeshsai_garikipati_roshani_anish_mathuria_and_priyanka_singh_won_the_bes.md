@@ -10,14 +10,6 @@ authorization: ["public"]
 
 # DAIICT Team comprising of Ganeshsai Garikipati, Roshani, Anish Mathuria and Priyanka Singh won the best student paper award at SPACE ’20
 
-# Overview
-
-https://cse.iitkgp.ac.in/conf/SPACE2020/best_papers.php
-
 # Main Content
 
 https://cse.iitkgp.ac.in/conf/SPACE2020/best_papers.php
-
-# Important Information
-
-_No important information found._

@@ -1,7 +1,12 @@
 ---
+title: "Shyam Vaghela"
+url: "https://alumni.dau.edu.in/alumni_shyam_vaghela.md"
+category: "Alumni Profile"
+scraped_by: "AI Agent"
+scraped_date: "2026-07-07"
+team: "Alumni Team"
 authorization: ["superadmin"]
 ---
-title: "Shyam Vaghela" url: "https://alumni.dau.edu.in/alumni_shyam_vaghela.md" category: "Alumni Profile" scraped_by: "AI Agent" scraped_date: "2026-07-07" team: "Alumni Team"
 # Shyam Vaghela
 
 ## Profile Overview

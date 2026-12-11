@@ -46,22 +46,16 @@ Page 2 of 7
 Annexure - 1 
  
 Bid Terms & Conditions: 
- 
-The bidder should invariably submit bid documents in sealed covers. 
- 
-All documents issued to tenderers for the purpose of tendering shall be submitted by him only duly filled in and 
+- The bidder should invariably submit bid documents in sealed covers. 
+- All documents issued to tenderers for the purpose of tendering shall be submitted by him only duly filled in and 
 signed on every page as a token of acceptance of conditions and completed in all respect. 
- 
-Method of work, specifications, mode of measurements and other details wherever not mentioned should be 
+- Method of work, specifications, mode of measurements and other details wherever not mentioned should be 
 followed as per EIC. 
- 
-The contractor must study the quantities and specifications / make & model of material before quoting the rates. 
- 
-Tender Fee The bidder will have to submit Non-refundable Bid Processing Fees of Rs.5900/- on or before 
+- The contractor must study the quantities and specifications / make & model of material before quoting the rates. 
+- Tender Fee The bidder will have to submit Non-refundable Bid Processing Fees of Rs.5900/- on or before 
 date & hours of submission of bid in a sealed cover at Dhirubhai Ambani University. Tender Fee should be paid 
 through NEFT/RTGS as per below bank details. The tender without tender fee will not considered.  
- 
-Security Deposit: 5% of basic order value to be deposited with DAU in 7 working days after receipt of work 
+- Security Deposit: 5% of basic order value to be deposited with DAU in 7 working days after receipt of work 
 order. The same amount will be returned in 30 days after completion of project and completion of punch 
 points/balance works. No interest shall be paid on Security Deposit amount. Client reserves the right to encase 
 or deducts any sum due to failure of any conditions of contract without reference to contractor. 
@@ -90,18 +84,15 @@ Account Type
 Savings 
  
  
- 
-The work includes material and labour. No extra cost to be paid for wastage, carting, loading, unloading, lodging 
+- The work includes material and labour. No extra cost to be paid for wastage, carting, loading, unloading, lodging 
 & boarding etc. The bidder should clearly indicate applicable taxes, freight, pkg & fwdg charges etc. The transit 
 insurance should be in the scope of bidder.  
- 
-Rejection of Bid:  
+- Rejection of Bid:  
 o 
 Dhirubhai Ambani University reserves the right to reject any Bid, and the bidding process and reject all 
 bids at any time prior to award of Contract, without thereby incurring any liability to the affected 
 Bidder(s) or any obligation to inform the affected Bidder(s) of the grounds for such decision. 
- 
-Award of Contract: 
+- Award of Contract: 
 o 
 Award Criteria: The Criteria for selection will be the lowest cost for the technically qualified bids. 
 o 
@@ -110,77 +101,56 @@ and/or fraudulent practices, the client shall decide next bidder to be awarded t
 
 Page 3 of 7 
  
- 
-General Terms and conditions: 
- 
-The Contractor will maintain the equipment and other properties of DAU in good condition. Damage to any 
+- General Terms and conditions: 
+- The Contractor will maintain the equipment and other properties of DAU in good condition. Damage to any 
 equipment, appliances and other properties (both movable and immovable of DAU due to negligence. 
 Commission /omission of the contractor or his employees or agents shall be brought to the notice of the DAU 
 for recovery of such damages from the amounts payable to the Contractor.  
- 
-The Contractor shall be responsible for loading, unloading, shifting, safety and security of their material, tools 
+- The Contractor shall be responsible for loading, unloading, shifting, safety and security of their material, tools 
 & tackles. 
- 
-The Contractor shall be responsible for boarding and lodging of their manpower with require safety, security, 
+- The Contractor shall be responsible for boarding and lodging of their manpower with require safety, security, 
 proper supervision on movement and liasioning work. 
- 
-The Contractor shall be responsible for cleaning of sites/area etc. complete.  
- 
-The total tender value shall include all taxes, levies / duties paid or payable in execution of the contract. cost of 
+- The Contractor shall be responsible for cleaning of sites/area etc. complete.  
+- The total tender value shall include all taxes, levies / duties paid or payable in execution of the contract. cost of 
 transportation, lodging & unloading, lodging & boarding of Contractor's employee. Also include cost of labour, 
 tools tackles etc. 
- 
-Contractor shall make himself and their staff fully conversant with the locations and the type of job be carried 
+- Contractor shall make himself and their staff fully conversant with the locations and the type of job be carried 
 out therein so that he clearly understands the scope of work and assess the requirement of resources required 
 to complete the work. The Contractor shall contact the Contract Administrator for this purpose. 
- 
-DAU reserve the right to off load or total quantum of the job depending upon the exigencies. 
- 
-Material used shall be strictly as per specifications / Make & Model. 
- 
-Power shall be provided at one convenient point at free of cost by owner. If wastage of supplied electricity is 
+- DAU reserve the right to off load or total quantum of the job depending upon the exigencies. 
+- Material used shall be strictly as per specifications / Make & Model. 
+- Power shall be provided at one convenient point at free of cost by owner. If wastage of supplied electricity is 
 made by contractor’s labour, reasonable amount shall be recovered from contractor’s bill as compensation. 
- 
-There shall be no objection from the contractor for any other agencies working on the same site. 
- 
-The contractor shall have to give detailed working schedule of the execution for the work justifying expected 
+- There shall be no objection from the contractor for any other agencies working on the same site. 
+- The contractor shall have to give detailed working schedule of the execution for the work justifying expected 
 progress of work. If the progress of the work is not satisfactory, a second agency shall be employed by the 
 client for some part of same work. 
- 
-In case the Contractor fails to provide any services in time or fails to ensure the job carried out at the fullest 
+- In case the Contractor fails to provide any services in time or fails to ensure the job carried out at the fullest 
 satisfaction of the Contract Administrator, whose decision will be final and binding on the Contractor. The 
 Institute has every rights to engage another agency or get the job done by employing any other Contractor and 
 the charges for the same together with consequential expenses incurred / losses suffered by the Institute will 
 be recovered from the Contractor. 
- 
-The Contractor shall subject to the provisions of the contract and with the care and diligence execute and 
+- The Contractor shall subject to the provisions of the contract and with the care and diligence execute and 
 maintain the works and provide all labour including, the supervision thereof. 
- 
-The Engineer shall be at liberty to object to and require the Contractor to remove forthwith from the work any 
+- The Engineer shall be at liberty to object to and require the Contractor to remove forthwith from the work any 
 person employed by the Contractor in or about the execution of maintenance of the works who, in the opinion 
 of the Engineer, misconducts himself, or is incompetent or negligent in the proper performance of his duties or 
 who employment is otherwise considered by the Engineer to be undesirable and such person shall not be again 
 employed upon the works without the written permission of the Engineer.  
- 
-Apart from one-year overall execution warranty the bidder shall mention warranty against each item as per 
+- Apart from one-year overall execution warranty the bidder shall mention warranty against each item as per 
 manufacturer’s policy. 
- 
-Workmen Compensation Act: 
+- Workmen Compensation Act: 
 The contractor shall make payment of compensation in case of accidental injury during maintenance work in 
 accordance with the provisions of Act. the contractor shall insure all of his workman under the Workmen 
 Compensation Act by way by taking an Insurance Policy to cover himself against all claims and shall extend 
 these legal heir within the specified time. 
- 
-Contractor to follow all safety norms. 
- 
-All statutory liabilities towards contractor’s employee shall be sole responsibility of the Contractor. 
- 
-The entry to the project site is prohibited for minor labor and labor with minors.
+- Contractor to follow all safety norms. 
+- All statutory liabilities towards contractor’s employee shall be sole responsibility of the Contractor. 
+- The entry to the project site is prohibited for minor labor and labor with minors.
 
 Page 4 of 7 
  
- 
-Maintenance Service:  
+- Maintenance Service:  
 o 
 Free maintenance services shall be provided by the Contractor during the period of warranty. 
 o 
@@ -188,54 +158,37 @@ In case, contractor is not providing satisfactory support & doing delay in provi
 DAU reserves right to repair / rectify at risk & cost of the Contractor. 
  
  
- 
-Scope of contractor: 
- 
-To carry out the jobs in a manner as per instruction of CA. job to be performed at all heights and locations using 
+- Scope of contractor: 
+- To carry out the jobs in a manner as per instruction of CA. job to be performed at all heights and locations using 
 necessary scaffolding structure with all safety measures.  
- 
-Providing certificate for manufacturing warranty/guarantee on letterhead with sign and stamp. 
- 
-The contractor shall complete this work in stipulated time frame. 
- 
-A full time qualified and experienced supervisor shall be kept in charge of the execution. 
- 
-The site shall be cleared totally after the completion of work to the satisfaction of Engineer In Charge/Client. 
- 
-Shifting of all kinds of raw material from designated site to working site and shifting of debris from working 
+- Providing certificate for manufacturing warranty/guarantee on letterhead with sign and stamp. 
+- The contractor shall complete this work in stipulated time frame. 
+- A full time qualified and experienced supervisor shall be kept in charge of the execution. 
+- The site shall be cleared totally after the completion of work to the satisfaction of Engineer In Charge/Client. 
+- Shifting of all kinds of raw material from designated site to working site and shifting of debris from working 
 site to designated place. 
- 
-Material & Manpower entry: The Contactor shall keep register at the Security Main gate for proper entry of raw 
+- Material & Manpower entry: The Contactor shall keep register at the Security Main gate for proper entry of raw 
 materials, tools & tackles, labours etc. 
- 
-Termination: Contract can be terminated within the contract period at the discretion of DAU by giving simple 
+- Termination: Contract can be terminated within the contract period at the discretion of DAU by giving simple 
 notice without assigning any reason thereof. 
- 
-Defective work: charges for rectification of defective work and other consequent damages to DAU shall be 
+- Defective work: charges for rectification of defective work and other consequent damages to DAU shall be 
 borne by the contractor.  
- 
-Disputes: Any disputes and /or difference of opinion arising out of the work concerning this shall be referred to 
+- Disputes: Any disputes and /or difference of opinion arising out of the work concerning this shall be referred to 
 the director of the institute whose decision shall be final and binding on you. All legal disputes arising out of 
 this contract will be subject to Gandhinagar jurisdiction.  
- 
-Completion Date: As per execution schedule approve. 
- 
-Warranty and Defects Liability Period: 12 months from the date of completion of project. 
- 
-Liquidated Damages: Due  to  any  delay  in  completion  of the work as per the agreed schedule  under  this  
+- Completion Date: As per execution schedule approve. 
+- Warranty and Defects Liability Period: 12 months from the date of completion of project. 
+- Liquidated Damages: Due  to  any  delay  in  completion  of the work as per the agreed schedule  under  this  
 contract, the Contractor shall be liable to pay  to  DAU as Liquidated Damages and not as penalty, a sum  rate 
 of 0.5% of the Total Work Order Value per week of delay  or  pro-rata  part  thereof by which delay has occurred 
 subject to the  maximum  of  10%  of  the  Total  Work Order Value.   
- 
-Mobilization advance Guarantee: The Contractor should submit cheque of equivalent amount of mobilization 
+- Mobilization advance Guarantee: The Contractor should submit cheque of equivalent amount of mobilization 
 advance payment which will be kept as Guarantee (not to deposit in DAU accounts). 
- 
-Payment: Advance payment of 20% of basic order value shall be released against mobilization cheque. The 
+- Payment: Advance payment of 20% of basic order value shall be released against mobilization cheque. The 
 contractor will be submitted running account bill for the work completed with approved measurement in 
 phase manner, and will be released in 10 days after deduction of retention, proportionate advance and 
 applicable taxes.  
- 
-Retention: The retention money of 2.5% shall be deducted from each RA bill. The 50% of total retention 
+- Retention: The retention money of 2.5% shall be deducted from each RA bill. The 50% of total retention 
 money will be released after six months of completion of project and balance will be released after successful 
 completion of defect liability period. 
 QUANTITY SURVEYING 

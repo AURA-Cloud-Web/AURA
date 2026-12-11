@@ -15,12 +15,12 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 |------|-----------|------|---------|------|
 | Aishwarya uphad | M.Tech | - | - | - |
 | Akash Gajjar | B.Tech | Power Programmer Level II | Infosys Alumni | Gainesville |
-| Akriti Thakur | B.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | | Ahmedabad |
+| Akriti Thakur | B.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | Ahmedabad |
 | Akshay Mallipeddi | B.Tech | Data and Applied Scientist 2 | Microsoft | Mountain View |
 | Akshit Soni | B.Tech | Software Engineer 2 | Microsoft | Hyderabad |
 | Ami Pandat | M.Tech | - | - | - |
 | Anand Chauhan | B.Tech | - | - | - |
-| Aneri Patel | B.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | | Ahmedabad |
+| Aneri Patel | B.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | Ahmedabad |
 | Ankita Jaikishan Menghani | M.Sc | - | - | - |
 | Ankit Boghra | M.Sc | Senior Engineer | Polygon Technologies Pvt. Ltd. | Dubai |
 | Anupriya Jaju | B.Tech | Software Engineer | Google | Ajmer |

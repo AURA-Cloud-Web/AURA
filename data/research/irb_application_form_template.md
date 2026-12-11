@@ -18,7 +18,6 @@ This document is a DOCX resource from DA-IICT / DAU. Content below has been extr
 
 ## Main Content
 
-
 INSTITUTIONAL REVIEW BOARD APPLICATION FORM TEMPLATE
 
 Note: Researchers applying for IRB approval should prepare a document containing the information asked for in the below format. Not all information asked for in the form may be relevant to a particular project, in which case, the principal investigator may skip certain form heads; however, he/she must make sure to be as thorough as possible in details.

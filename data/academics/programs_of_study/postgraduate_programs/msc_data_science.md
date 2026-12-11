@@ -89,7 +89,7 @@ This comprehensive curriculum ensures that graduates are well-prepared to tackle
 
 ### List of Electives
 
-|  |  |
+| Category | Elective Courses |
 | --- | --- |
 | * **Mathematics**   + Operational Research   + Numerical Methods for Data Science  * **Statistics**   + Advanced Statistical Tools for Data Science   + Time Series Forecasting   + Applied Forecasting Methods  * **Data Engineering**   + Knowledge Graphs and Analytics  * **Machine Learning**   + Neural Natural Language Processing   + Computer Vision   + Digital Image Processing   + Deep Reinforcement Learning   + Multimodal Machine Learning   + Generative AI   + Federated Learning | * **Domain Specific Applications**   + Information Retrieval   + Recommendation Systems   + Health Informatics   + Bioinformatics   + Econometrics   + Information Systems Security   + Speech Communication   + Policy Analysis |
 
@@ -196,9 +196,8 @@ Upon completing the M.Sc. in Data Science, students may qualify to undertake a P
 
 At the time of counselling an amount of Rs. 1,80,000 (Rs. 1,50,000/- towards Tuition Fee for the First Semester, Rs. 5,000 for Value Added Courses, and Rs. 25,000/- towards a Caution Deposit) - The registration fee is payable at the time of registration and hostel rent on allotment of the hostel room.
 
-|  |  |
-| --- | --- |
 | Tuition fee | Rs. 1,50,000 per Semester |
+| --- | --- |
 | Value Added Courses | Rs. 5,000 per Semester |
 | Registration Fee | Rs. 2,500 per Semester (including summer semester) |
 | Caution Deposit | Rs. 25,000 (Refundable at the end of the program) |
@@ -234,5 +233,3 @@ The following links will be activated soon.
 * Minor Project Policy
 * Minor Project Poster Template
 * Major Project Thesis Template
-
-

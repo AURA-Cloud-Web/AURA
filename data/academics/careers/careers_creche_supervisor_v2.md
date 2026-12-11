@@ -8,10 +8,6 @@ team: "Team D"
 authorization: ["public"]
 ---
 
-# Overview
-
-27 April 2026
-
 # Main Content
 
 27 April 2026
@@ -55,4 +51,3 @@ Eligibility Criteria:
 # Related Links
 
 - [Apply Here](https://forms.gle/s97uCtJberHhaNBH6)
-

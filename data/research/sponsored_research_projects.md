@@ -112,7 +112,7 @@ Year 2024
 
 * Principal Investigator (PI) - Prof. Bhaskar Chaudhury
 * Co-PI - Prof. Yash Vasavada
-* Date of Commencement – 21.8.2024
+* Date of Commencement – 21.8.2024
 * Total sanctioned budget - Rs. 28,55,688
 * Duration - 3 Years
 * Funding Agency - ANRF-SERB CRG Scheme
@@ -120,7 +120,7 @@ Year 2024
 **Fifth Edition of ANRF/SERB – U Alberta Overseas Visiting Doctoral Fellowship – 2023 – Supported by Anusandhan National Research Foundation(ANRF) and University of Alberta,Edmonton Canada**
 
 * Principal Investigator (PI) - Prof. Vinay S Palaparthy
-* Date of Commencement – 14.8.2024
+* Date of Commencement – 14.8.2024
 * Total sanctioned budget - Rs. 23,31,050
 * Duration - 1 Year
 * Funding Agency - ANRF,SERB OVDF Schement
@@ -128,7 +128,7 @@ Year 2024
 **Secure and Energy-efficient Mixed-domain Compute in Memory Based AI Accelerator Chip for Edge Applications**
 
 * Principal Investigator (PI) - Prof. Vinay S Palaparthy
-* Date of Commencement – 14.3.2024
+* Date of Commencement – 14.3.2024
 * Total sanctioned budget - Rs. 96,00,000
 * Duration - 5 Years
 * Funding Agency - Govt of India, Minsitry of E&IT, MeitY
@@ -136,7 +136,7 @@ Year 2024
 **Impact of Climate Change on Crop Yield and Plant Disease for Major Crops In Gujarat using In-house IoT Enabled Sensor System**
 
 * Principal Investigator (PI) - Prof. Vinay S Palaparthy
-* Date of Commencement – 06.3.2024
+* Date of Commencement – 06.3.2024
 * Total sanctioned budget - Rs. 12,00,000
 * Duration - 2 Years
 * Funding Agency - Govt of Gujarat, Climate Change Dept.
@@ -144,7 +144,7 @@ Year 2024
 **Highly Sensitive and Selective E-nose to Detect Hazardous Formaldehyde VOC in Human Spaceflight**
 
 * Principal Investigator (PI) - Prof. Vinay S Palaparthy
-* Date of Commencement – 23.2.2024
+* Date of Commencement – 23.2.2024
 * Total sanctioned budget - Rs. 21,34,000
 * Duration - 2 Years
 * Funding Agency - Govt of India, DST-SERB
@@ -152,7 +152,7 @@ Year 2024
 **A Novel Orthogonal Measurements (Sensors+Images) for Accurate Plant Disease Predictions using In-house developed TRL-6 IoT Enabled System and Machine Learning**
 
 * Principal Investigator (PI) - Prof. Vinay S Palaparthy
-* Date of Commencement – 08.2.2024
+* Date of Commencement – 08.2.2024
 * Total sanctioned budget - Rs. 12,41,000
 * Duration - 2 Years
 * Funding Agency - TIH-DRISHTI CHANAKYA, Fellowship IIT, Indore
@@ -162,7 +162,7 @@ Year 2023
 **Detection of trace Elements using Micro-sensor array in Human Spaceflight**
 
 * Principal Investigator (PI) - Prof. Vinay S Palaparthy
-* Date of Commencement – 16.2.2023
+* Date of Commencement – 16.2.2023
 * Total sanctioned budget - Rs. 20,04,880
 * Duration - 2 Years
 * Funding Agency - ISRO-RAC
@@ -170,7 +170,7 @@ Year 2023
 **Development of Robotic Computing Accelerator**
 
 * Principal Investigator (PI) - Prof. Tapas Kumar Maiti, Co-PI: Prof. Srimanta Mandal
-* Date of Commencement – 30.1.2023
+* Date of Commencement – 30.1.2023
 * Total sanctioned budget - Rs. 14,53,230
 * Duration - 2 Years
 * Funding Agency - SERB, DST
@@ -178,7 +178,7 @@ Year 2023
 **Optical Camera Based Smart Navigation System for Assisting Total Knee Arthroplasty**
 
 * Principal Investigator (PI) - Prof. Anil K Roy, Co-PI: Prof. Bakul Gohel
-* Date of Commencement – 20.1.2023
+* Date of Commencement – 20.1.2023
 * Total sanctioned budget - Rs. 52,75,308
 * Duration - 3 Years
 * Funding Agency - CSR-IKDRC, Govt of Gujarat
@@ -188,7 +188,7 @@ Year 2022
 **KAVACH-Futuristic Flexible electronics based Communication system for Monitoring soldier's condition during warfare**
 
 * Principal Investigator (PI) - Prof. Rutu Parekh
-* Date of Commencement – 31.3.2022
+* Date of Commencement – 31.3.2022
 * Total sanctioned budget - Rs. 16,90,000
 * Duration - 2 Years
 * Funding Agency - GUJCOST, GOVT OF GUJARAT
@@ -196,7 +196,7 @@ Year 2022
 **Miniaturization and calibration of an IoT enabled ultra-low power consuming heart monitoring of patient with cardiovascular diseases for resource constrained regions**
 
 * Principal Investigator (PI) - Prof. Biswajit Mishra
-* Date of Commencement – 31.3.2022
+* Date of Commencement – 31.3.2022
 * Total sanctioned budget - Rs. 26,85,000
 * Duration - 2 Years
 * Funding Agency - GUJCOST, GOVT OF GUJARAT
@@ -204,7 +204,7 @@ Year 2022
 **Prototyping Dog Jacket for Real Time Rescue Operation inspired by Robotics Technology**
 
 * Principal Investigator (PI) - Prof. Tapas Kumar Maiti
-* Date of Commencement – 31.3.2022
+* Date of Commencement – 31.3.2022
 * Total sanctioned budget - Rs. 19,83,200
 * Duration - 3 Years
 * Funding Agency - GUJCOST, GOVT OF GUJARAT
@@ -213,7 +213,7 @@ Year 2022
 
 * Principal Investigator (PI) - Prof. Jaideep Mulherkar
 * Co-PI - Prof. Gautam Datta
-* Date of Commencement – 15.3.2022
+* Date of Commencement – 15.3.2022
 * Total sanctioned budget - Rs. 23,11,595
 * Duration - 3 Years
 * Funding Agency - Govt of India, Ministry of Electronics & Information Technology
@@ -262,7 +262,7 @@ Year 2022
 
 * Principal Investigator (PI) - Prof. Anish Mathuria
 * Co-PI - Prof. Saurabh Tiwari
-* Date of Commencement – 12.1.2022
+* Date of Commencement – 12.1.2022
 * Total sanctioned budget - Rs. 22,66,572
 * Duration - 1.5 Years
 * Funding Agency - DRDO Bengluru
@@ -272,7 +272,7 @@ Year 2021
 **A forensic Tool for Land Revenue Documents Forgery Detection**
 
 * Principal Investigator (PI) - Prof. Priyanka Singh
-* Date of Commencement – 25.3.21
+* Date of Commencement – 25.3.21
 * Total sanctioned budget: 10.45 lakh
 * Duration: 2 Years
 * Funding Agency: GoG, GUJCOST
@@ -351,7 +351,7 @@ Year 2020
 
 Year 2019
 
-**Teachers Association for Research Excellence  (TARE)**
+**Teachers Association for Research Excellence  (TARE)**
 
 * Principal Investigator (PI) - Prof V Sunitha
 * Commencement of Project – 27.2.2019
@@ -443,21 +443,21 @@ Year 2017
 
 **UCMA: A Toolset to Automatically Analyze Functional Requirements Specified in the Use Cases**
 
-* Sponsoring Agency: SERB/DST
+* Sponsoring Agency: SERB/DST
 * Principal Investigator (PI)/ Co-PI: Prof. Saurabh Tiwari
 * Commencement of the Project: 1/10/2017
 * Duration: 2 years
 
 **Development of Microwave Absorbers in 1 to 8 GHz Range**
 
-* Sponsoring Agency: ISRO/DoS
-* Principal Investigator (PI)/ Co-PI: Prof Deepak Ghodgaonkar and Prof. Sanjeev Gupta
+* Sponsoring Agency: ISRO/DoS
+* Principal Investigator (PI)/ Co-PI: Prof Deepak Ghodgaonkar and Prof. Sanjeev Gupta
 * Commencement of the Project: 1/10/2017
-* Duration: 3 years
+* Duration: 3 years
 
 **Desertification and Land Degradation Monitoring, Vulnerability Assessment and Combating Plan**
 
-* Sponsoring Agency: ISRO/DoS
+* Sponsoring Agency: ISRO/DoS
 * Principal Investigator (PI)/ Co-PI: Prof Ranendu Ghosh
 * Commencement of the Project: 7/3/2017
 * Duration: 4 years
@@ -471,7 +471,7 @@ Year 2017
 
 **Enhanced Burst Demodulator Design and Simulation**
 
-* Sponsoring Agency: ISRO/DoS
+* Sponsoring Agency: ISRO/DoS
 * Principal Investigator (PI)/ Co-PI: Prof Yash Vasavada
 * Commencement of the Project: 10/16/2017
 * Duration: 1 year
@@ -480,15 +480,15 @@ Year 2016
 
 **Detection of Heavy Metal Pollution in Vegetation and Characterization of Soil Clay Minerals using AVIRIS-NG Data**
 
-* Sponsoring Agency: ISRO/DoS
-* Principal Investigator (PI)/ Co-PI: Prof. Ranendu Ghosh and Prof. P.S. Kalyan Sasidhar
+* Sponsoring Agency: ISRO/DoS
+* Principal Investigator (PI)/ Co-PI: Prof. Ranendu Ghosh and Prof. P.S. Kalyan Sasidhar
 * Commencement of the Project: 12/1/2016
 * Duration: 2 Years
 
 **Development of Ultra Low Power And Low Voltage Time to Digital Converter(TDC) for Space Applications**
 
-* Sponsoring Agency: ISRO/DoS
-* Principal Investigator (PI)/ Co-PI: Prof. Biswajit Mishra
+* Sponsoring Agency: ISRO/DoS
+* Principal Investigator (PI)/ Co-PI: Prof. Biswajit Mishra
 * Commencement of the Project: 11/1/2016
 * Duration: 2 Years
 
@@ -511,9 +511,9 @@ Year 2015
 **Knowledge Compilation in Modal and Multimodal Logic**
 
 * Sponsoring Agency: NBHM
-* Principal Investigator (PI)/ Co-PI: Prof Deepak Ghodgaonkar and Prof. Sanjeev Gupta
-* Commencement of the Project: 2/2/2015
-* Duration: 2 Years
+* Principal Investigator (PI)/ Co-PI: Prof Deepak Ghodgaonkar and Prof. Sanjeev Gupta
+* Commencement of the Project: 2/2/2015
+* Duration: 2 Years
 
 **Techno Feasibility Study on Automation of Hydroponics and Green House Cultivation**
 
@@ -541,7 +541,7 @@ Year 2014
 **Speech based Access of Agriculture Commodity Prices and Weather Information in 12 Indian Languages/ Dialects (ASR) Consortium-Phase-II**
 
 * Sponsoring Agency: DeitY
-* Principal Investigator (PI)/ Co-PI: Prof. Hemant Patil and Prof. M.V. Joshi
+* Principal Investigator (PI)/ Co-PI: Prof. Hemant Patil and Prof. M.V. Joshi
 * Commencement of the Project: 8/7/2014
 * Duration: 2 Years
 
@@ -554,8 +554,8 @@ Year 2014
 
 **Ultra Wide Band Dielectric Resonator Antenna**
 
-* Sponsoring Agency: ISRO/DoS
-* Principal Investigator (PI)/ Co-PI: Prof Deepak Ghodgaonkar and Prof. Sanjeev Gupta
+* Sponsoring Agency: ISRO/DoS
+* Principal Investigator (PI)/ Co-PI: Prof Deepak Ghodgaonkar and Prof. Sanjeev Gupta
 * Commencement of the Project: 10/31/2014
 * Duration: 2 Years +
 
@@ -564,9 +564,9 @@ Year 2013
 **Developing of Infant Cry Analyzer using Source and System Features**
 
 * Sponsoring Agency: DST
-* Principal Investigator (PI)/ Co-PI: Prof. Hemant Patil
+* Principal Investigator (PI)/ Co-PI: Prof. Hemant Patil
 * Commencement of the Project: 1/16/2013
-* Duration: 3 years
+* Duration: 3 years
 
 Year 2012
 
@@ -574,12 +574,12 @@ Year 2012
 
 * Sponsoring Agency: DIT
 * Principal Investigator (PI)/ Co-PI: Prof. Hemant Patil and Prof. M.V. Joshi
-* Commencement of the Project: 2/16/2012
-* Duration: 3 years
+* Commencement of the Project: 2/16/2012
+* Duration: 3 years
 
 **Design, development and hardware implementation of BPSK, QPSK and other modulation schemes as part of Software Defined Radio (SDR)/ Cognitive Radio (CR) for use in SATCOM Terminals**
 
-* Sponsoring Agency: ISRO/DoS
+* Sponsoring Agency: ISRO/DoS
 * Principal Investigator (PI)/ Co-PI: Prof. Vijay Kumar Chakka and Prof. Rahul Dubey
 * Commencement of the Project: 2/17/2012
 * Duration: 2 Years
@@ -589,14 +589,14 @@ Year 2012
 * Sponsoring Agency: DST
 * Principal Investigator (PI)/ Co-PI: Dr. Indrani Choudhury Singh
 * Commencement of the Project: 4/4/2012
-* Duration: 3 years
+* Duration: 3 years
 
 **Techniques for Robust Face Recognition with Pose Variation**
 
 * Sponsoring Agency: BRNS/DAE
 * Principal Investigator (PI)/ Co-PI: Prof. Suman Mitra and Prof. Mehul Raval
 * Commencement of the Project: 7/25/2012
-* Duration: 3 years
+* Duration: 3 years
 
 Year 2011
 
@@ -605,7 +605,7 @@ Year 2011
 * Sponsoring Agency: DST
 * Principal Investigator (PI)/ Co-PI: Prof. Manjunath Joshi and Prof. Hemant Patil
 * Commencement of the Project: 2/15/2011
-* Duration: 3 years
+* Duration: 3 years
 
 **Value Addition in Grassroots Technologies**
 
@@ -619,7 +619,7 @@ Year 2011
 * Sponsoring Agency: DIT
 * Principal Investigator (PI)/ Co-PI: Prof. Prasenjit Majumder and Prof. Suman Mitra
 * Commencement of the Project: 5/10/2011
-* Duration: 3 years
+* Duration: 3 years
 
 **Distortion and accuracy improvement in sample-and-hold circuits for analog-digital converters**
 
@@ -633,14 +633,14 @@ Year 2011
 * Sponsoring Agency: DST
 * Principal Investigator (PI)/ Co-PI: Prof. Minal Bhise and Prof. Sanjay Chaudhary
 * Commencement of the Project: 10/17/2011
-* Duration: 3 years
+* Duration: 3 years
 
 **Development of Prosodically Guided Phonetic Engine for searching speech database in Indian-Languages**
 
 * Sponsoring Agency: DIT
 * Principal Investigator (PI)/ Co-PI: Prof. Hemant Patil and Prof. M.V. Joshi
 * Commencement of the Project: 12/23/2011
-* Duration: 3 years
+* Duration: 3 years
 
 **Semantic web based persar, SPARQL query builder and information extraction from social networks**
 
@@ -662,7 +662,7 @@ Year 2010
 
 * Sponsoring Agency: DST
 * Principal Investigator (PI)/ Co-PI: Prof. Manik Lal Das and Prof. Anish Mathuria
-* Commencement of the Project: 4/20/2010
+* Commencement of the Project: 4/20/2010
 * Duration: 3 Years
 
 **Securing Biometric Data using Data Hiding Techniques**
@@ -686,14 +686,14 @@ Year 2009
 * Sponsoring Agency: PRL/DAE
 * Principal Investigator (PI)/ Co-PI: Prof. Prabhat Ranjan
 * Commencement of the Project: 2/19/2009
-* Duration: 2 Years
+* Duration: 2 Years
 
 **Security Proofs and Multidisciplinary Evaluation for Dynamic Hierarchical Key Assignment Schemes**
 
 * Sponsoring Agency: DST
 * Principal Investigator (PI)/ Co-PI: Prof. Anish Mathuria and Prof. Manik Lal Das
 * Commencement of the Project: 3/3/2009
-* Duration: 3 Years
+* Duration: 3 Years
 
 **Robust Ultra Low Power Double Gate MOSFET Design of Analog, Digital and SRAM Memory Circuits**
 
@@ -727,4 +727,3 @@ Year 2009
 
 - [Click Here!](https://www.daiict.ac.in/sites/default/files/other-files/Policy-on-the_Sponsored-Projects-23.5.24.pdf) (PDF)
 - [Compendium of Recent Sponsored Research Projects](https://www.daiict.ac.in/sites/default/files/other-files/Compendium-of-Recent-Sponsored-Research-Projects.pdf) (PDF)
-

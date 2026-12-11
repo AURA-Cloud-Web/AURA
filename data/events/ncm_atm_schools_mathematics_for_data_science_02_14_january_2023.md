@@ -1,4 +1,4 @@
-﻿---
+---
 title: "NCM-ATM Schools - Mathematics for Data Science (02-14 January 2023)"
 url: "https://www.daiict.ac.in/events/5183"
 category: "Events"
@@ -41,10 +41,6 @@ https://www.daiict.ac.in/contact-0
 https://www.daiict.ac.in/location
 
 Note: Food and accommodation will be provided as per ATM school/ institute norms.
-
-# Important Information
-
-_No important information found._
 
 # Related Links
 

@@ -15,7 +15,7 @@ Professor Manish K. Gupta just published an article in the News/Views section of
 # Main Content
 
 Professor Manish K. Gupta just published an article in the News/Views section of Nature Computational Science on DNA data storage. Please see https://lnkd.in/dmFcH3CZ
-Read the full article at: https://rdcu.be/cL4w6
+Read the full article at: https://rdcu.be/cL4w6
 
 # Important Information
 

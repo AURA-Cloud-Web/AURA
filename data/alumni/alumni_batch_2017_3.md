@@ -21,10 +21,10 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Dhaval Vora | B.Tech | Senior Associate | Morgan Stanley | Mumbai |
 | Dhruman Daxini | B.Tech | Quintiq Specialist | The Logic Factory | Ahmedabad |
 | Dhruva Mehta | M.Sc | Information Technology Software Developer | Peoples Choice Warranty | India |
-| Dhruvi Shah | M.Sc | Student | Dhirubhai Ambani Institute of Information and Communication Technology | | Ghandinagar |
+| Dhruvi Shah | M.Sc | Student | Dhirubhai Ambani Institute of Information and Communication Technology | Ghandinagar |
 | Dhwanit Kumar Singh | B.Tech | Senior Analyst | Everest Group | Gurgaon |
 | Dhyan Patel | M.Sc | Senior Associate, Technology L-1 | Publicis Sapient | Bangalore |
-| Digant Doshi | M.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | | Ahmedabad |
+| Digant Doshi | M.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | Ahmedabad |
 | Divyesh Parmar | B.Tech | Software Engineer | Airmeet | Bhavnagar |
-| Dwimitra | B.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | | Ghandinagar |
+| Dwimitra | B.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | Ghandinagar |
 | Foram | B.Tech | Software Engineer | Myntra Pvt Ltd | Bangalore |

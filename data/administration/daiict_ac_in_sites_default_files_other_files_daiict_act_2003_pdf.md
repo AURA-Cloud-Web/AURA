@@ -201,9 +201,7 @@ Indemnity.
 
 [2003 : Guj. 6         Dhirubhai Ambani Institute of Information and Communication Technology Act, 2004 
  
-GUJARAT ACT NO. 6 OF 2003. 1  
- 
-[THE DHIRUBHAI AMBANI INSTITUTE OF 
+GUJARAT ACT NO. 6 OF 2003. 1 - [THE DHIRUBHAI AMBANI INSTITUTE OF 
 INFORMATION AND COMMUNICATION TECHNOLOGY ACT, 2004] 
 [6th March, 2003] 
  
@@ -1180,7 +1178,7 @@ Institute or any other person in respect of anything which is done in good faith
 purporting to be done in pursuance of this Act or any Regulation made thereunder. 
 1 For Statement of objects and reasons see Gujarat Government Gazette, Extraordinary, Part V, 
 dated the 21st February, 2003, Pages 5-25 and 26. 
- This Act was assented to by the Governor on the 6th March, 2003. 
+- This Act was assented to by the Governor on the 6th March, 2003. 
 2  Clause (h) was deleted by Guj. 19 of 2007, s. 2(1). 
 3  These words were substituted for the words “the Dhirubhai Ambani Foundation,  Mumbai”,   
 ibid., s. 2(2). 

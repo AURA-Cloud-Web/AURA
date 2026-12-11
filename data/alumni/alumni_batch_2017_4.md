@@ -13,9 +13,9 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 
 | Name | Programme | Role | Company | City |
 |------|-----------|------|---------|------|
-| Gaurav Majmudar | M.Sc | Software Engineer | Conga (APTTUS)| QA | Salesforce | CPQ | Ahmedabad |
+| Gaurav Majmudar | M.Sc | Software Engineer | Conga (APTTUS) QA Salesforce CPQ | Ahmedabad |
 | Gauruv Singh | B.Tech | Product Manager | Lyearn | Gurgaon |
-| Geetika Sharma | M.Sc | Oracle HCM Solution Architect | HTC Global Services (India) Private Ltd | Ahmedabad | 7/7/26, 6:55 PM | 145/551 |
+| Geetika Sharma | M.Sc | Oracle HCM Solution Architect | HTC Global Services (India) Private Ltd | Ahmedabad |
 | Hardik Thakkar | M.Sc | Lead Software Engineer | TechExtensor (An ISO 9001:2015 certified) | Ahmedabad |
 | harshil sukhadia | B.Tech | Technology Analyst Intern | Morgan Stanley | Ahmedabad |
 | Harshita Sahijwani | B.Tech | Applied Scientist Intern | Amazon | North Atlanta |

@@ -82,7 +82,6 @@ Table
 | 9 | Parul University, Vadodara |
 | 10 | Pandit Deendayal Energy University, Gandhinagar |
 
-
 AND WHEREAS the Government of Gujarat considers it necessary
 to exempt the Universities mentioned in the Table from certain
 

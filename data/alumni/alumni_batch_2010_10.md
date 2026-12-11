@@ -26,5 +26,5 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Raunak Agrawal | B.Tech | - | - | - |
 | Rishi Josan | B.Tech | Senior Software Engineer | Google | New York City |
 | Ritesh | B.Tech | Senior consultant | "Luxoft"​ | Bangalore |
-| Ritu Agrawal | M.Sc | Sr. Business Analyst | ElegantJ BI Business Intelligence & Corporate Performance | Management | Ahmedabad |
+| Ritu Agrawal | M.Sc | Sr. Business Analyst | ElegantJ BI Business Intelligence & Corporate Performance Management | Ahmedabad |
 | Rohan | B.Tech | - | - | - |

@@ -21,9 +21,9 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Meha Chinai | M.Sc | Technology Analyst | Insurance Australia Group | Sydney |
 | Mili Shrivastava | B.Tech | SDE II | CSG International | Bangalore |
 | Mohd Afzal Husain | B.Tech | - | - | - |
-| Mrinal Kanti Rai | B.Tech | Product Design Ledership | Google | Bangalore | 7/7/26, 6:55 PM | 454/551 |
+| Mrinal Kanti Rai | B.Tech | Product Design Ledership | Google | Bangalore |
 | Mudit Mittal | B.Tech | Product Design | Stealth | Cupertino |
-| Mukul Kabra | M.Tech | Engineering Manager | Vihaan Networks | Gurgaon | 7/7/26, 6:55 PM | 254/551 |
+| Mukul Kabra | M.Tech | Engineering Manager | Vihaan Networks | Gurgaon |
 | Murthy Kolukuluri | M.Sc | - | - | - |
 | Namit Kumar | B.Tech | - | - | - |
 | Narendra Yadala | B.Tech | Founder | AasPaas | Hyderabad |

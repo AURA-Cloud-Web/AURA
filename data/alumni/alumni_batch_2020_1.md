@@ -26,5 +26,5 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Ankit Pandey | B.Tech | Student | zomato | Gurgaon |
 | Arnav Saha | B.Tech | Assistant Service Manager | Schindler India Pvt. Ltd. | Pune |
 | Ashikkumar Kapadiya | M.Tech | Senior Machine Learning Engineer | Qualcomm Incorporated | Ahmedabad |
-| ATUL RAIZADA | M.Tech | Quality Assurance Engineer | Shiprocket | Ahmedabad | 7/7/26, 6:55 PM | 165/551 |
+| ATUL RAIZADA | M.Tech | Quality Assurance Engineer | Shiprocket | Ahmedabad |
 | Ayushi Shah | M.Sc | Software Engineer | Cygnet Infotech Pvt. Ltd. | Ahmedabad |

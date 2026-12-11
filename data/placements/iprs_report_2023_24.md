@@ -64,8 +64,6 @@ The official, audited UG and PG Placement Reports for the previous academic year
 * For Undergraduate data (B.Tech programs): Refer to `iprs_ug_report_2023_24`
 * For Postgraduate data (M.Tech, M.Sc, M.Des programs): Refer to `iprs_pg_report_2023_24`
 
-
-
 # Independent Placement Reporting Standards (IPRS)
 
 ## Undergraduate (UG) Placement Report 2023-2024

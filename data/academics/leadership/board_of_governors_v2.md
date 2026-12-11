@@ -24,7 +24,7 @@ The Board of Governors is the highest governing body of Dhirubhai Ambani Univers
 
 | Name | Designation / Role |
 |------|-------------------|
-| Prof. Tridip Suhrud | Expert Academician; Provost â€“ CEPT University and Director â€“ L.D. Institute of Indology, Ahmedabad |
+| Prof. Tridip Suhrud | Expert Academician; Provost – CEPT University and Director – L.D. Institute of Indology, Ahmedabad |
 | Ambassador T. S. Tirumurti | Expert, Indian Foreign Service (Retired); Former Secretary to the Government of India; Former Permanent Representative of India to the United Nations in New York |
 | Dr. Tathagata Bandyopadhyay | Director General, Dhirubhai Ambani University, Gandhinagar (ex-officio) |
 | Additional Chief Secretary | Department of Higher & Technical Education, Government of Gujarat, Gandhinagar (ex-officio) |

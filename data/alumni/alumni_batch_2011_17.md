@@ -25,4 +25,4 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Vishal Koladiya | B.Tech | - | - | - |
 | Vivek Goswami | B.Tech | Senior Product Manager | Amazon | Santa Barbara |
 | V D REDDY ANNAPUREDDY | B.Tech | - | - | - |
-| yasmin ahmed | M.Sc | Onsite Coordinator | Infosys | BI developer | Colorado Springs |
+| yasmin ahmed | M.Sc | Onsite Coordinator | Infosys BI developer | Colorado Springs |

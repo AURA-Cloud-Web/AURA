@@ -17,7 +17,7 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Shubham Srivastava | B.Tech | - | - | - |
 | siddharth | B.E | - | - | - |
 | Siddharth Kothari | B.Tech | Founder and CEO | Appbase | Inc., Indianapolis |
-| Siddharth Solanki | B.Tech | Administrative Officer | UNITED INDIA INSURANCE COMPANY LIMITED | | Gandhinagar |
+| Siddharth Solanki | B.Tech | Administrative Officer | UNITED INDIA INSURANCE COMPANY LIMITED | Gandhinagar |
 | Sifa Vahora | M.Sc | Senior Technical Business Analyst | Ontario Institute for Cancer Research | Toronto |
 | Smit Patel | B.Tech | Engineering | Instawork | Bangalore |
 | Sneha Maheshwari | B.Tech | Assistant Program Manager | IDH | The Sustainable Trade Initiative, Gurgaon |

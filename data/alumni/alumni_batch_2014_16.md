@@ -16,7 +16,7 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Utkarsh Patel | M.Sc | Staff Engineer | XWP | Ahmedabad |
 | Utsav Bhavsar | M.Sc | Senior Software Engineer | Cognizant Technology Solutions | Guelph |
 | Utsav Patel | B.Tech | Senior Software Engineer | ThousandEyes | San Francisco |
-| Vaibhav Devpura | B.Tech | Co-Founder | Zeda.io | Ex Webileapps | Bangalore |
+| Vaibhav Devpura | B.Tech | Co-Founder | Zeda.io Ex Webileapps | Bangalore |
 | Vaibhav Gupta | B.Tech | Machine Learning Engineer (Applied Research) | LinkedIn | Seattle |
 | Vaibhav Shah | M.Sc | Assistant Consultant | Tata Consultancy Services | Mumbai |
 | Vaishali Behl | B.Tech | Software Developer | housing.com | Vadodara |

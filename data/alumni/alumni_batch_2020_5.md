@@ -22,7 +22,7 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | KAVISHA MEHTA | M.Tech | Senior Associate Consultant | Infosys Alumni | Pune |
 | Kavit Shah | B.Tech | Software Engineer | ICIMS | India |
 | Keval Mehta | M.Sc | Student | Saint mary's school | Rajkot |
-| Khushboo Tolat | M.Sc | Intern | AmaShines at Dhirubhai Ambani Institute of Information and Communication | Technology. | Ahmedabad |
+| Khushboo Tolat | M.Sc | Intern | AmaShines at Dhirubhai Ambani Institute of Information and Communication Technology. | Ahmedabad |
 | Kirtana Sunil Phatnani | B.Tech | Imagineer, Fractal Cerebral | Fractal Analytics | Ahmedabad |
 | Kirtan Patel | B.Tech | - | - | - |
 | Kirtiraj Patil | M.Tech | Associate Technology L2 | Publicis Sapient | Pune |

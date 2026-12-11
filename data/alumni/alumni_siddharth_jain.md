@@ -1,7 +1,12 @@
 ---
+title: "Siddharth Jain"
+url: "https://alumni.dau.edu.in/alumni_siddharth_jain.md"
+category: "Alumni Profile"
+scraped_by: "AI Agent"
+scraped_date: "2026-07-08"
+team: "Alumni Team"
 authorization: ["superadmin"]
 ---
-title: "Siddharth Jain" url: "https://alumni.dau.edu.in/alumni_siddharth_jain.md" category: "Alumni Profile" scraped_by: "AI Agent" scraped_date: "2026-07-08" team: "Alumni Team"
 # Siddharth Jain
 
 ## Profile Overview

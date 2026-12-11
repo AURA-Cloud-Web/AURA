@@ -40,4 +40,3 @@ I believe that with our collective efforts, commitment and zeal, DAU will take o
 
 - [About us / Message from president](https://daiict.ac.in/dhirubhai-ambani-university-launches-its-visual-identity)
 - [Dhirubhai Ambani University Website](https://www.daiict.ac.in)
-

@@ -25,6 +25,6 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Akash Desai | B.Tech | Software Engineer | Google | San Francisco |
 | Akash Dobariya | M.Sc | - | - | - |
 | Akash Pandey | B.Tech | - | - | - |
-| Akash Sharma | B.Tech | An experienced IT Professional | VP of Engineering | Gray Routes AI | Toronto, Mumbai |
+| Akash Sharma | B.Tech | An experienced IT Professional | VP of Engineering Gray Routes AI | Toronto, Mumbai |
 | Akhil Ahuja | B.Tech | Site Reliability Engineering Manager | LinkedIn | Bangalore |
 | Akshat Garg | B.Tech | - | - | - |

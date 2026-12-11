@@ -18,7 +18,6 @@ This document is a DOCX resource from DA-IICT / DAU. Content below has been extr
 
 ## Main Content
 
-
 CONSENT FOR PARTICIPATION IN A RESEARCH STUDY
 
 Any participant should sign only after ascertaining that the details mentioned below are explained to him satisfactorily. For online studies, the specified details must be included in the privacy policy of the online platform before the study starts.

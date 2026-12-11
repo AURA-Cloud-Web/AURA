@@ -43,8 +43,6 @@ For more information, please send e-mail to specific research groups, or to **de
 - [here](https://www.daiict.ac.in/areas)
 - [more…](http://ceid.daiict.ac.in/)
 
-
 ## Downloadable Resources
 
 - [Read More - R&D @ DA-IICT](https://www.daiict.ac.in/sites/default/files/other-files/Coffee-Table-Booklet.pdf) (PDF)
-

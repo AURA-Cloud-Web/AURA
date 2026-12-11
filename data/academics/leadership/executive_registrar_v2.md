@@ -14,17 +14,15 @@ Profile of Mr. Siddharth Swaminarayan, the Executive Registrar of Dhirubhai Amba
 
 # Main Content
 
-
-
 ### Mr. Siddharth Swaminarayan
 
 Mr. Siddharth Swaminarayan has over **four decades** of extensive and variegated experience as a direct recruit officer in the **Government of Gujarat** and an academic administrator of higher and professional institutions of repute.
 
 ### Education
 
-- Bachelor's Degree in Commerce â€” **Gujarat University**
-- Master's Degree in Commerce â€” **Gujarat University**
-- MBA â€” **B K School of Business Management, Ahmedabad**
+- Bachelor's Degree in Commerce — **Gujarat University**
+- Master's Degree in Commerce — **Gujarat University**
+- MBA — **B K School of Business Management, Ahmedabad**
 
 ### Institutional Experience
 

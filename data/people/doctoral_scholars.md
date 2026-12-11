@@ -1405,7 +1405,7 @@ List of doctoral scholars and their academic details.
 - Advisor: Prof. Anish Mathuria
 - Year of Joining : July 2010
 - Year of Graduation: June 2017
-- Thesis Topic: Efﬁcient, Revocable and Auditable Access over Encrypted Cloud Data
+- Thesis Topic: Efficient, Revocable and Auditable Access over Encrypted Cloud Data
 - Post PhD employment: IIIT Vadodara
 - Journals/Conferences/books/book chapters: Journals Journal of… View More...
 - Awards/honors/research visits: Research Visit: twice, for a period of nearly 2 months each time: Matsu… View More...
@@ -1502,7 +1502,7 @@ List of doctoral scholars and their academic details.
 - Year of Joining : July, 2008
 - Year of Graduation: January, 2016
 - Thesis Topic: Some New Methods for Multi-resolution image fusion
-- Post PhD employment: Assistant Professor at SVNIT,  Surat. Also, awarded ERCIM post-doctoral fellowship at NTNU, Norway
+- Post PhD employment: Assistant Professor at SVNIT,  Surat. Also, awarded ERCIM post-doctoral fellowship at NTNU, Norway
 - Journals/Conferences/books/book chapters: Journals TGRS, TBIOM… View More...
 - Awards/honors/research visits: During Phd I received travel grant to attend ICME-2011, IGARSS-2011 and IGARSS-2014. Further, I a… View More...
 - Personal webpage: https://sites.google.com/site/kpupla/home
@@ -1526,7 +1526,7 @@ List of doctoral scholars and their academic details.
 - Year of Joining : January, 2010
 - Year of Graduation: January, 2016
 - Thesis Topic: Crying for a Reason: A signal Processing Approach to Infant Cry Analysis
-- Post PhD employment: Healthark Insights LLP,  Spearline Labs India P Limited
+- Post PhD employment: Healthark Insights LLP,  Spearline Labs India P Limited
 - Journals/Conferences/books/book chapters: Journals Ans… View More...
 - Awards/honors/research visits: Received Second prize (Cash Prize: INR 75,000 | Value approx.: USD 1250)… View More...
 - Personal webpage: ---

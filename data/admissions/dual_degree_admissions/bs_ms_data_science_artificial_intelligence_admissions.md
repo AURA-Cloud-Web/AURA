@@ -10,13 +10,13 @@ authorization: ["public"]
 
 # Overview
 
-The BS–MS Dual Degree in Data Science & Artificial Intelligence is a comprehensive five-year program that builds expertise across the full spectrum of data-driven intelligence: from foundational mathematics to advanced autonomous AI systems.
+The BS–MS Dual Degree in Data Science & Artificial Intelligence is a comprehensive five-year program that builds expertise across the full spectrum of data-driven intelligence: from foundational mathematics to advanced autonomous AI systems.
 
 # Main Content
 
 ## Important Dates
 
-|  |  |
+| Milestone / Event | Date |
 | --- | --- |
 | The online application website opens | **30 March 2026** (note: the official program brochure PDF states 23rd March 2026 — the two DAU sources disagree by one week; this field reflects the live admissions webpage) |
 | Last date for submission of online applications **(Closed)** for DAU Entrance Test channel applicants only | **05 June 2026** |
@@ -35,11 +35,11 @@ The BS–MS Dual Degree in Data Science & Artificial Intelligence is a comprehe
 
 ## Program Overview
 
-The BS–MS Dual Degree in Data Science & Artificial Intelligence is a comprehensive five-year program that builds expertise across the full spectrum of data-driven intelligence: from foundational mathematics to advanced autonomous AI systems.
+The BS–MS Dual Degree in Data Science & Artificial Intelligence is a comprehensive five-year program that builds expertise across the full spectrum of data-driven intelligence: from foundational mathematics to advanced autonomous AI systems.
 
 ### Progressive Learning Path
 
-The program follows a carefully structured year-wise progression that advances students from foundational understanding to independent innovation:
+The program follows a carefully structured year-wise progression that advances students from foundational understanding to independent innovation:
 
 #### **Year 1 – Foundations**
 
@@ -65,7 +65,7 @@ This progression ensures steady development from technical competence to critica
 
 ### Beyond Technical Training
 
-**Technology does not exist in isolation. The program integrates courses in**:
+**Technology does not exist in isolation. The program integrates courses in**:
 
 * Humanities and Social Sciences
 * Economics of Data and AI
@@ -329,9 +329,8 @@ Only those candidates whose date of birth falls on or after 01 October 2001 are 
 
 At the time of counselling, an amount of Rs. 1,75,000 (Rs. 1,50,000/- towards Tuition Fee for the First Semester and Rs. 25,000/- towards a Caution Deposit) - The registration fee is payable at the time of registration and hostel rent on allotment of the hostel room.
 
-|  |  |
-| --- | --- |
 | Tuition fee | Rs. 1,50,000 per semester |
+| --- | --- |
 | Registration Fee | Rs. 2,500 per Semester |
 | Caution Deposit | Rs. 25,000 (Refundable at the end of the program) |
 | Hostel Rent (including Food and Transportation)  For Off Campus Hostel within short distance | Rs. 2,00,000/- per year for double occupancy  Rs. 1,60,000/- per year for triple occupancy  One-time Rs. 15,000/ refundable security deposit, |
@@ -340,11 +339,10 @@ At the time of counselling, an amount of Rs. 1,75,000 (Rs. 1,50,000/- towards Tu
 
 ### For International / NRI Students
 
-At the time of counselling, an amount of US $7,000 (US $6,000/- towards Tuition Fee for the First Semester and US $1,000/- towards a Caution Deposit) - The registration fee is payable at the time of registration and hostel rent on allotment of the hostel room.
+At the time of counselling, an amount of US $7,000 (US $6,000/- towards Tuition Fee for the First Semester and US $1,000/- towards a Caution Deposit) - The registration fee is payable at the time of registration and hostel rent on allotment of the hostel room.
 
-|  |  |
-| --- | --- |
 | Tuition fee | US $6,000 per semester |
+| --- | --- |
 | Registration Fee | US $100 per Semester |
 | Caution Deposit | US $1,000 (Refundable at the end of the program) |
 | Hostel Rent (including Food and Transportation)  For Off Campus Hostel within short distance | Rs. 2,00,000/- per year for double occupancy  Rs. 1,60,000/- per year for triple occupancy  One-time Rs. 15,000/ refundable security deposit, |
@@ -396,7 +394,7 @@ The Institute provides financial support in the form of scholarships to eligible
 
 ### 1. What is a BS–MS dual degree program?
 
-A BS–MS dual degree program is an integrated five-year academic pathway that combines undergraduate and postgraduate study in a single structured curriculum. Students progress from foundational coursework to advanced specialisation and graduate-level study without needing to apply separately for a master’s degree.
+A BS–MS dual degree program is an integrated five-year academic pathway that combines undergraduate and postgraduate study in a single structured curriculum. Students progress from foundational coursework to advanced specialisation and graduate-level study without needing to apply separately for a master’s degree.
 
 ### 2. How is a dual degree different from a traditional B.Tech. or B.Sc. program?
 
@@ -408,7 +406,7 @@ Students receive both a **Bachelor of Science – Honours (BS) degree and a Mast
 
 ### 4. Are there exit options during the program?
 
-Yes. In line with the National Education Policy (NEP 2020), the program offers structured exit options:
+Yes. In line with the National Education Policy (NEP 2020), the program offers structured exit options:
 
 * After **3 years** – Bachelor of Science (B.Sc.)
 * After **4 years** – Bachelor of Science - Honours (BS)
@@ -418,7 +416,7 @@ These exits provide flexibility while maintaining academic rigour.
 
 ### 5. What is the duration of the program?
 
-The program is **five years (ten semesters)** and follows a progressive learning structure that moves from foundational concepts to advanced specialisation and research or industry engagement.
+The program is **five years (ten semesters)** and follows a progressive learning structure that moves from foundational concepts to advanced specialisation and research or industry engagement.
 
 ### 6. What kind of courses will students study?
 
@@ -431,7 +429,7 @@ Students study a balanced curriculum that includes:
 * Domain applications
 * Ethics, governance, and social impact of technology
 
-The program also includes electives, projects, internships, and research opportunities.
+The program also includes electives, projects, internships, and research opportunities.
 
 ### 7. Are internships and projects part of the program?
 
@@ -452,9 +450,9 @@ Graduates may also pursue **Ph.D. programs, research careers, or entrepreneurshi
 
 ### 9. Can students pursue higher studies after completing the program?
 
-Yes. The integrated M.S. degree provides strong preparation for **Ph.D. programs and advanced research opportunities** at leading universities and research institutions worldwide.
+Yes. The integrated M.S. degree provides strong preparation for **Ph.D. programs and advanced research opportunities** at leading universities and research institutions worldwide.
 
-### 10. Is the program suitable for students interested in research?
+### 10. Is the program suitable for students interested in research?
 
 Yes. The curriculum emphasises analytical foundations, advanced AI techniques, and research-driven projects. Students can pursue **thesis-based research** in their final year.
 
@@ -482,11 +480,11 @@ Students can participate in **technical clubs, hackathons, research groups, inno
 
 ### 15. When does the application process begin?
 
-The application process typically begins **in March each academic year**, with the program commencing in **July/August**. Applicants are encouraged to check the official admissions page regularly for updated timelines.
+The application process typically begins **in March each academic year**, with the program commencing in **July/August**. Applicants are encouraged to check the official admissions page regularly for updated timelines.
 
 ### 16. Is mathematics required in Class XII?
 
-Yes. Since the program involves advanced topics in data science, computing, and artificial intelligence, **a strong background in mathematics is essential**.
+Yes. Since the program involves advanced topics in data science, computing, and artificial intelligence, **a strong background in mathematics is essential**.
 
 ### 17. Are scholarships or financial assistance available?
 
@@ -502,14 +500,13 @@ Applicants can monitor the progress of their application through the **online ad
 
 ### 20. How can students apply to the program?
 
-Applications can be submitted through the **online admission portal** of Dhirubhai Ambani University. Detailed eligibility criteria, admission processes, and timelines are available on the program admission page.
+Applications can be submitted through the **online admission portal** of Dhirubhai Ambani University. Detailed eligibility criteria, admission processes, and timelines are available on the program admission page.
 
 ## For Inquiries
 
 **Voice Call:** **079 69 08 08 08**
 
-**Email: dd\_admissions[at]dau[dot]ac[dot]in**
-
+**Email: dd\_admissions[at]dau[dot]ac[dot]in**
 
 ## Related Links
 
@@ -525,4 +522,3 @@ Applications can be submitted through the **online admission portal** of Dhirubh
 ## Downloadable Resources
 
 - [Breadcrumb Program Brochure](https://www.daiict.ac.in/sites/default/files/other-files/BS-MS_DS_AI_2026.pdf)
-

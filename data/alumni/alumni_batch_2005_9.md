@@ -22,9 +22,9 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Rupendra Kota | B.Tech | Senior Technical Architect | Infosys Alumni | City of London |
 | R Shriram | B.Tech | Financial Analysis Consultant | Dell | Hyderabad |
 | sagar mediratta | B.Tech | - | - | - |
-| Saket Bhanawat | B.Tech | Principal | ZS Associates | Los Angeles | 7/7/26, 6:55 PM | 337/551 |
+| Saket Bhanawat | B.Tech | Principal | ZS Associates | Los Angeles |
 | Sandeep Bansal | B.Tech | - | - | - |
-| Sandeep Srivastava | B.Tech | Associate General Manager - Joint Value Creation (Raw Material Sourcing) | Asian Paints | Limited | Mumbai |
+| Sandeep Srivastava | B.Tech | Associate General Manager - Joint Value Creation (Raw Material Sourcing) | Asian Paints Limited | Mumbai |
 | Sanjay Gianchandani | B.Tech | - | - | - |
 | Santosh Kumar Sahu | M.Sc | - | - | - |
 | Saran Makam | B.Tech | Head Of Information Security | POSHMARK | Pleasanton |

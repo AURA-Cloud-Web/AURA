@@ -19,7 +19,3 @@ Congratulations to our recent B.Tech. graduate, Chaitanya Sheth (202101030), on 
 Congratulations to our recent B.Tech. graduate, Chaitanya Sheth (202101030), on publishing a research article in IEEE Sensors Journal, a Q1 ranked Journal.
 
 Chaitanya Sheth , Kandarp Devmurari , Manish Kumar , and Kunwar Pritiraj Rajput , " UASPAR: Utility-Based Adaptive Sensor Placement and Reconfiguration for Energy-Efficient Wireless Sensor Networks ", July 2025
-
-# Important Information
-
-_No important information found._

@@ -24,7 +24,7 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Swarnim | B.Tech | - | - | - |
 | SYAMALA R KRISHNA REDDY | M.Tech | - | - | - |
 | Tejas Dalal | M.Tech | Trainee | eInfochips Ltd | Ahmedabad |
-| Tripti Tiwari | M.Tech | Student | DAIICT at Dhirubhai Ambani Institute of Information and Communication | Technology | Bengaluru |
-| Trivedi Nirav Prashantkumar | M.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | | Gandhinagar |
+| Tripti Tiwari | M.Tech | Student | DAIICT at Dhirubhai Ambani Institute of Information and Communication Technology | Bengaluru |
+| Trivedi Nirav Prashantkumar | M.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | Gandhinagar |
 | Udit Pandey | B.Tech | Decision Scientist | MuSigma | Bangalore |
 | Unnikrishnan Patel | B.Tech | - | - | - |

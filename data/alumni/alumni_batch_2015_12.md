@@ -14,7 +14,7 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Name | Programme | Role | Company | City |
 |------|-----------|------|---------|------|
 | Sagar Patel | M.Tech | ASIC Physical Design Engineer | Google | Bangalore |
-| Saharsh Yashlaha | B.Tech | Associate | JP Morgan Chase | Ex Core Founding Team AUI Systems Pvt. Ltd. | Bangalore |
+| Saharsh Yashlaha | B.Tech | Associate | JP Morgan Chase Ex Core Founding Team AUI Systems Pvt. Ltd. | Bangalore |
 | Sakshi Gupta | B.Tech | Designer 2 | Adobe Inc | San Francisco |
 | Sanchit Agarwal | B.Tech | Member | Roundtable International | Inc, Gandhinagar |
 | Sanket S Patel | Ph.D | - | - | - |

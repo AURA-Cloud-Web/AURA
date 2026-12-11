@@ -15,7 +15,6 @@ authorization: ["public"]
 ## Version History
 - **Ver 1.0** (Effective: 28 May 2025) — First iteration of the award policy.
 
-
 ## Overview
 
 This document is a PDF resource from DA-IICT / DAU. Content below has been extracted and structured for the DAU PWA knowledge base.
@@ -44,15 +43,15 @@ II
 Q2 journals as per Scimago ranking, or B ranked conferences as per either 
 Core.edu or Aminer, or in one of the DAU Approved conferences 
 Notes:  
- Refer to Appendix A for a list of DAU Approved conferences. 
- The primary affiliation of the student – as listed the published paper – is required to 
+- Refer to Appendix A for a list of DAU Approved conferences. 
+- The primary affiliation of the student – as listed the published paper – is required to 
 be DA-IICT or DAU. 
- To be eligible for an award during the Pre-Convocation Day ceremony held in year Y, 
+- To be eligible for an award during the Pre-Convocation Day ceremony held in year Y, 
 the publication date (as per the DOI) must be between January 1 and December 31 of 
 the calendar year Y–1. 
- Only those conference papers published in the main technical track of the conference 
+- Only those conference papers published in the main technical track of the conference 
 (excluding the workshops, tutorials, invited talks, etc.) are eligible. 
- When a paper is published, and its DOI is listed, the student can apply for this award 
+- When a paper is published, and its DOI is listed, the student can apply for this award 
 by filling out this Google Form. The last date for submitting this form is the 3rd January 
 of Year 𝑌 for the application to be considered for the award at the pre-convocation
 

@@ -27,8 +27,6 @@ Any students of above category (other than c), should write to Controller of Exa
 final registration details (course name, code and CI name) as per e-campus and the type of assistance required for
 examination of each registered course. The application should reach at the beginning of the semester.
 
-
-
 Entitlements:
 
 The student of any of above category can ask for:
@@ -40,8 +38,6 @@ The student of any of above category can ask for:
              writer the examination.
 
     iii)     Both of the above
-
-
 
 On request, following arrangements can be done by CoE:
 

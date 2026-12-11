@@ -197,13 +197,13 @@ The entire batch of students was eligible for sitting in the Final Placements.
 | :--- | :---: |
 | 1. Number of students eligible for placements | 264 |
 | 2. Number of students who did not seek placement through the institute | 0 |
-| &nbsp;&nbsp;&nbsp;&nbsp;2a. Company-sponsored or already employed | 0 |
-| &nbsp;&nbsp;&nbsp;&nbsp;2b. Continuing education | 0 |
-| &nbsp;&nbsp;&nbsp;&nbsp;2c. Postponing job search | 0 |
-| &nbsp;&nbsp;&nbsp;&nbsp;2d. Entrepreneurship (Starting a new business) | 0 |
-| &nbsp;&nbsp;&nbsp;&nbsp;2e. Returning to / joining family business | 0 |
-| &nbsp;&nbsp;&nbsp;&nbsp;2f. Sought placement outside the campus placement process | 0 |
-| &nbsp;&nbsp;&nbsp;&nbsp;2g. Did not seek placements for other reasons | 0 |
+|     2a. Company-sponsored or already employed | 0 |
+|     2b. Continuing education | 0 |
+|     2c. Postponing job search | 0 |
+|     2d. Entrepreneurship (Starting a new business) | 0 |
+|     2e. Returning to / joining family business | 0 |
+|     2f. Sought placement outside the campus placement process | 0 |
+|     2g. Did not seek placements for other reasons | 0 |
 | 3. Total who sought Placements through the institute | 264 |
 | 4. Total offers accepted | 264 |
 | 5. Number unplaced, if any | 0 |

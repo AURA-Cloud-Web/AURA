@@ -23,7 +23,7 @@ authorization: ["public"]
 
 Master of Technology in Communication Systems and Machine Learning (CS&ML) — a full-time, 2-year (4-semester) program jointly offered by DA-IICT and CR Rao AIMSCS, Hyderabad. Covers post-admission academic activities only. Dean (Academic Programs)/Registrar may issue implementing instructions; the Director, as Academic Council Chairman, may relax/exempt provisions in exceptional cases.
 
-> This document's rule structure closely mirrors [Academic Requirements for the M.Tech (EC) Program](./Academic-Requirements-for-MTech-EC-Program-2022-23.md) and [Academic Requirements for the M.Tech (ICT) Program](./Academic-Requirements-for-MTech-ICT-Program-2022-23.md) — same Registration categories, Late Registration, Academic Advising, Adding/Dropping/Withdrawal, Audit Courses, the AA–F grading table, S/X research-credit grading, and Teaching Assistantship provisions. **This program has a substantially different credit structure and semester load**, detailed below.
+> This document's rule structure closely mirrors [Academic Requirements for the M.Tech (EC) Program](./academic_requirements_for_mtech_ec_program_2022_23.md) and [Academic Requirements for the M.Tech (ICT) Program](./academic_requirements_for_mtech_ict_program_2022_23.md) — same Registration categories, Late Registration, Academic Advising, Adding/Dropping/Withdrawal, Audit Courses, the AA–F grading table, S/X research-credit grading, and Teaching Assistantship provisions. **This program has a substantially different credit structure and semester load**, detailed below.
 
 ## 1. Registration
 

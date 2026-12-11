@@ -20,16 +20,6 @@ DAIICT has been very active in the area of the CEP. There are 50-plus faculty me
 
 DAIICT is also selected as an Anchor Institute by the Center for Entrepreneurship Development (CED), Department of Industries, Government of Gujarat, in the specialization area of Information and Communication Technology. This is a 5-year program. Under this program, nodal institutes are selected within Gujarat, and DAIICT faculty members train faculty members from these nodal institutes. The objective of this Anchor Institute Program is to achieve the ultimate goal of making students of Gujarat “industry ready” through well-trained faculty members of Gujarat-based engineering colleges. Over the last five years, AIP programs have been run on topics such as Operating Systems, Digital and Analog Communication Systems, Image Processing using VLSI Architectures, Multicore Processor Architecture & Parallel Programming, Data Structures, Software Engineering, Programming, .Net and C#, Real-time and Embedded Systems, and others.
 
-
-
-
-
-
-
-
-
-
-
 * [List of workshops held under AIP
 
   
@@ -47,9 +37,7 @@ We at DA-IICT CEP are ready to assist your organization/institute/working indivi
 
 - [Courses Through AIP & CEP](https://www.daiict.ac.in/courses-through-aip-cep)
 
-
 ## Downloadable Resources
 
 - [List of workshops held under AIP  (69.8 KB)](https://www.daiict.ac.in/sites/default/files/other-files/List-of-Completed-Programs-under-the-Anchor-Institute-Program-at-DAU_DA-IICT.pdf) (PDF)
 - [List of workshops held under CEP  (70.0 KB)](https://www.daiict.ac.in/sites/default/files/other-files/List-of-Completed-Programs-under-the_Continuing-Education-Program_at_DAU_DA-IICT.pdf) (PDF)
-

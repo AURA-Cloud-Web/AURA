@@ -14,8 +14,6 @@ Dhirubhai Ambani University (DAU) invites applications from motivated and eligib
 
 # Main Content
 
-
-
 ## Advertisement for University Post-Doctoral Fellows Position
 
 Dhirubhai Ambani University (DAU) invites applications from motivated and eligible candidates with an established record of high-quality research for the position of University Post-Doctoral Fellow (UPDF) in the areas of Computer Science, Information and Communication Technology, Communication and Signal Processing, Electronics & VLSI, Mathematical and Physical Sciences, and Humanities and Social Sciences.

@@ -1,4 +1,4 @@
-﻿---
+---
 title: "A talk by our Alumni, Dr. Ronak Kosti"
 url: "https://www.daiict.ac.in/events/6648"
 category: "Events"
@@ -37,7 +37,3 @@ During his postdoctoral research, Ronak contributed to the ICONOGRAPHICS and Fot
 # Talk abstract :
 
 In the field of computational humanities, images of artworks and their contexts are core to understanding the underlying semantic information. However, the highly complex and sophisticated representation of these artworks makes it difficult, even for the experts, to analyze the scene. From the computer vision perspective, the task of analyzing such artworks can be divided into sub-problems by taking a bottom-up approach. In this talk, we focus on the core tasks of computer vision (object detection, pose estimation and gesture recognition) and how to approach research questions in Computational Humanities with data and models' perspective.
-
-# Important Information
-
-_No important information found._

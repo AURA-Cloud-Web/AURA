@@ -16,7 +16,7 @@ The M.Sc. (Agriculture Analytics) is Jointly offered by DAU (Formerly DA-IICT), 
 
 ## Important Dates
 
-|  |  |
+| Milestone / Event | Date |
 | --- | --- |
 | Online application website opens | **24 March 2026** |
 | Last date for submission of online applications **(Closed)** | **05 June 2026** |
@@ -43,7 +43,7 @@ A unique feature of this program is introduction of value added courses to be of
 
 ## Program Structure
 
-The M.Sc. Agriculture Analytics Program follows a full time four-semester pattern and the curriculum consists of three semesters of course work followed by a one-semester project/research work on a specified topic. During summer semester, Value Added Courses (VAC) will be organized at DAU (Formerly DA-IICT) by the Industries/Academia. The VAC comes with certification after successful completion
+The M.Sc. Agriculture Analytics Program follows a full time four-semester pattern and the curriculum consists of three semesters of course work followed by a one-semester project/research work on a specified topic. During summer semester, Value Added Courses (VAC) will be organized at DAU (Formerly DA-IICT) by the Industries/Academia. The VAC comes with certification after successful completion
 
 The detailed Program structure can be found [here](https://www.daiict.ac.in/msc-agriculture-analytics)
 
@@ -69,9 +69,8 @@ The decision of the concerned authorities of DAU (Formerly DA-IICT), AAU and IIR
 
 At the time of counselling an amount of Rs. 1,50,000/- (Rs. 1,00,000/- towards Tuition Fee for the first semester, Rs. 25,000/- as Caution Deposit (refundable) and Rs. 25,000/- (per semester) as value added course fee) is payable. The Registration Fee is payable at the time of Registration and hostel rent on allotment of Hostel Room.
 
-|  |  |
-| --- | --- |
 | Tuition fee | Rs. 1,00,000 per Semester |
+| --- | --- |
 | Value Added Course fee | Rs. 25,000/- per semester. |
 | Registration Fee | Rs. 2,500 per Semester |
 | Caution Deposit | Rs. 25,000 (Refundable at the end of the program) |
@@ -95,7 +94,7 @@ The refund policy for the withdrawing candidates will be in accordance with the 
 DAU (Formerly DA-IICT) encourages bright young students to join its undergraduate, postgraduate and doctoral programs. The institute is committed to ensuring that every talented and deserving aspirant has access to its programs. Over the last five years, more than 3500 students across UG and PG have benefitted from the various scholarships offered at DAU (Formerly DA-IICT).
 
 * The Institute offers several merit cum means scholarships for students aspiring to join its UG and PG programs.
-* UG and PG aspirants can also apply for scholarships provided by the Government of Gujarat. Additionally, DAU also offers scholarships that have been instituted by its alumni.
+* UG and PG aspirants can also apply for scholarships provided by the Government of Gujarat. Additionally, DAU also offers scholarships that have been instituted by its alumni.
 * Aspirants to the PhD program can benefit from the various fellowships available at the Institute.
 
 ### Financial Support
@@ -104,7 +103,7 @@ The Institute provides financial support in the form of scholarships to eligible
 
 ### PG Scholarships - Fellowships
 
-[DAU Scholarships to M.Sc. (AA) Students](https://www.daiict.ac.in/da-iict-scholarships-msc-agriculture-analytics-students) | [Scholarships Offered to Students](https://www.daiict.ac.in/scholarships-offered-students)
+[DAU Scholarships to M.Sc. (AA) Students](https://www.daiict.ac.in/da-iict-scholarships-msc-agriculture-analytics-students) | [Scholarships Offered to Students](https://www.daiict.ac.in/scholarships-offered-students)
 
 ## Selection Process
 
@@ -112,7 +111,7 @@ There will be three components to the process: (1) an entrance test, (2) an inte
 
 The candidates are shortlisted for the interview on the basis of an entrance test.
 
-The entrance test to be conducted at selected centers all over the country. The tentative list of centers is: DAU (Formerly DA-IICT) Gandhinagar, Ahmedabad, Bhopal, Benguluru, Chennai, Mumbai, Hyderabad, Patna, Jaipur, Kolkata, New Delhi, Pune, Rajkot, Surat, Udaipur, Bhavnagar, Bhilai, Bhubaneswar, Chandigarh, Guwahati, Jammu, Kochi, Lucknow, Pant Nagar, Porbandar, Ranchi and Vijayawada.
+The entrance test to be conducted at selected centers all over the country. The tentative list of centers is: DAU (Formerly DA-IICT) Gandhinagar, Ahmedabad, Bhopal, Benguluru, Chennai, Mumbai, Hyderabad, Patna, Jaipur, Kolkata, New Delhi, Pune, Rajkot, Surat, Udaipur, Bhavnagar, Bhilai, Bhubaneswar, Chandigarh, Guwahati, Jammu, Kochi, Lucknow, Pant Nagar, Porbandar, Ranchi and Vijayawada.
 
 Interview will be held for the shortlisted candidates based on their performance in the entrance test.
 
@@ -200,14 +199,14 @@ Standard form of a quadratic equation ??2+??+?=0,(?≠0). Solution of the quadra
 [A sample question paper can be found here (PDF).](https://www.daiict.ac.in/sites/default/files/other-files/MSc_AA_Sample_QP_2025.PDF)
 
 **Note:**  
-The decision of the Competent Authorities of DAU (Formerly DA-IICT) regarding eligibility and selection of any candidate shall be final.
+The decision of the Competent Authorities of DAU (Formerly DA-IICT) regarding eligibility and selection of any candidate shall be final.
 
 ## How to apply
 
 * Candidates submit online application by clicking on the link given below. Application fee (non-refundable) is Rs. 1500/- plus GST@ 18%. (Total: Rs. 1770/-).  
   Click here to Apply Online
 * The Candidate has to satisfy the eligibility criteria in order for her/his application to be considered for final admission.
-* Eligible Candidates have to appear for DAU (Formerly DA-IICT) Entrance Test conducted at selected centers in the country. The online application procedure will guide you through the necessary procedures for application fee payment, registering for entrance test.
+* Eligible Candidates have to appear for DAU (Formerly DA-IICT) Entrance Test conducted at selected centers in the country. The online application procedure will guide you through the necessary procedures for application fee payment, registering for entrance test.
 * The short-listed candidates will be offered admission (confirmed/waitlisted) in order of their merit. Counseling will be done online. Applicants are advised, from the date of announcement of first merit list, to check for website to know about the steps they need to take to continue with the counseling process.
 * The candidates who have accepted admission offers will be asked to appear for registration, document verification and payment of fees. Subsequent to this there will be orientation for those who have been given confirmed admission.
 
@@ -223,7 +222,7 @@ In case multiple candidates have same combined scores (of the entrance test and 
 
 ### What is program structure of M.Sc. (AA)?
 
-The M.Sc. Agriculture Analytics Program follows a full time four-semester pattern and the curriculum consists of three semesters of course work followed by a one-semester project/research work on a specified topic. During summer semester, Value Added Courses (VAC) will be organized at DAU (Formerly DA-IICT) by the Industries. The VAC comes with certification after successful completion.
+The M.Sc. Agriculture Analytics Program follows a full time four-semester pattern and the curriculum consists of three semesters of course work followed by a one-semester project/research work on a specified topic. During summer semester, Value Added Courses (VAC) will be organized at DAU (Formerly DA-IICT) by the Industries. The VAC comes with certification after successful completion.
 
 [**Download**](https://www.daiict.ac.in/sites/default/files/other-files/MSc_AA_2026.pdf) the brochure for detailed program structure.
 
@@ -231,11 +230,11 @@ The M.Sc. Agriculture Analytics Program follows a full time four-semester patter
 
 There will be three components to the process: **(1)** an online proctored entrance test **(2)** an interview and **(3)** Academic Credential consisting marks obtained in 10th, 12th and graduation.
 
-### Is there any management quota in M.Sc. (AA) Program?
+### Is there any management quota in M.Sc. (AA) Program?
 
 No. Admission to M.Sc. (AA) program is completely based on merit list.
 
-### Is hostel facility available in DAU (Formerly DA-IICT) for the M.Sc. (AA) Program?
+### Is hostel facility available in DAU (Formerly DA-IICT) for the M.Sc. (AA) Program?
 
 All girls admitted to the M.Sc. program will be eligible for on-campus hostel accommodation., For boys, it is subject to availability. Hostels / PG accommodation will be arranged in second and third semesters at IIRS and AAU respectively.
 
@@ -245,26 +244,26 @@ The exact hostel fees for the second semester (at IIRS, Dehradun) and the third 
 
 Hostel or PG accommodation will be arranged for students at the IIRS and AAU campuses during their respective semesters, and the fees must be paid directly to the host institution. Only the DAU campus hostel rent is fixed at Rs. 37,800 per semester (applicable for Semesters 1 and 4).
 
-### What are the job prospects after completion of M.Sc. (AA) from DAU (Formerly DA-IICT)?
+### What are the job prospects after completion of M.Sc. (AA) from DAU (Formerly DA-IICT)?
 
 After completing post graduation in Agriculture Analytics, the students are likely to be engaged as Data Analyst in various agritech startup in India (250 nos. approx.) and abroad.
 
 ### Is there any scholarship facility available to M.Sc. (AA) students?
 
-The institute helps students to get scholarships from agencies (including state/central Govt.) by providing necessary documents. The institute also provides scholarships for details **click here.**
+The institute helps students to get scholarships from agencies (including state/central Govt.) by providing necessary documents. The institute also provides scholarships for details **click here.**
 
 ### My final year result is not declared. can I apply?
 
-Such candidates can apply. However, the final admission will be subject to meeting the announced eligibility criteria. In case the candidate fails to meet the eligibility criteria, his/her admission is liable to be cancelled.
+Such candidates can apply. However, the final admission will be subject to meeting the announced eligibility criteria. In case the candidate fails to meet the eligibility criteria, his/her admission is liable to be cancelled.
 
 ### I have no programming proficiency. Can I get admission into the M.Sc. (AA) program?
 
 There is no test in programming. Programming will be taught in the first semester at DAIICT.  
-Please visit this link **https://www.daiict.ac.in/admissions-msc-agriculture-analytics**
+Please visit this link **https://www.daiict.ac.in/admissions-msc-agriculture-analytics**
 
 ### Is the M.Sc degree recognized by government institutes/organizations?
 
-DAU (Formerly DA-IICT) is included in the list of Universities maintained by the University Grants Commission under Section 2(f) of the UGC Act, 1956. Hence all the degrees awarded by DAU are recognized by the Central/State Govt. and other agencies.
+DAU (Formerly DA-IICT) is included in the list of Universities maintained by the University Grants Commission under Section 2(f) of the UGC Act, 1956. Hence all the degrees awarded by DAU are recognized by the Central/State Govt. and other agencies.
 
 ### Can I do M.Sc. (AA) in part time?
 
@@ -301,7 +300,7 @@ No
 
 ### What is the syllabus for Entrance test of M.Sc. (AA)?
 
-Please visit this link **https://www.daiict.ac.in/admissions-msc-agriculture-analytics**
+Please visit this link **https://www.daiict.ac.in/admissions-msc-agriculture-analytics**
 
 ### What is exam duration?
 
@@ -375,7 +374,6 @@ No, DAIICT does not offer the MCA.
 
 **Email:** **pg\_admissions[at]dau[dot]ac[dot]in**
 
-
 ## Related Links
 
 - [M.Tech. (ICT)](https://www.daiict.ac.in/admission-mtech-ict)
@@ -387,11 +385,10 @@ No, DAIICT does not offer the MCA.
 - [https://www.daiict.ac.in/](https://www.daiict.ac.in/)
 - [http://www.aau.in/](http://www.aau.in/)
 - [https://www.iirs.gov.in/](https://www.iirs.gov.in/)
-- [DAU Scholarships to M.Sc. (AA) Students](https://www.daiict.ac.in/da-iict-scholarships-msc-agriculture-analytics-students)
+- [DAU Scholarships to M.Sc. (AA) Students](https://www.daiict.ac.in/da-iict-scholarships-msc-agriculture-analytics-students)
 - [Scholarships Offered to Students](https://www.daiict.ac.in/scholarships-offered-students)
 
 ## Downloadable Resources
 
 - [Breadcrumb Program Brochure](https://www.daiict.ac.in/sites/default/files/other-files/MSc_AA_2026.pdf)
 - [A sample question paper can be found here (PDF).](https://www.daiict.ac.in/sites/default/files/other-files/MSc_AA_Sample_QP_2025.PDF)
-

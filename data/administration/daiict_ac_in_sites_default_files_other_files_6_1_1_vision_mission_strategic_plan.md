@@ -1467,13 +1467,13 @@ conduct the Convocation ceremony of the institute.
 34 
 Plan to introduce new academic programs with 
  
- Greater flexibility 
- No hard separations 
- Multidisciplinary and holistic education across science, social 
+- Greater flexibility 
+- No hard separations 
+- Multidisciplinary and holistic education across science, social 
 sciences, humanities, and arts to ensure the unity & integrity of 
 all knowledge. 
- Emphasis on conceptual understanding 
- Outstanding research is a prerequisite for outstanding education 
+- Emphasis on conceptual understanding 
+- Outstanding research is a prerequisite for outstanding education 
 and development. 
  
 DA-IICT aspire to grow in the following directions  
@@ -1495,50 +1495,48 @@ professor of practice.
  
 Long Term Strategy 
  
- Launching more UG/PG programs on AI and ML, Data Science, 
+- Launching more UG/PG programs on AI and ML, Data Science, 
 Digital Informatics, NLP, Design and ICT by 2023 - 2024.  
- Increase Academic and Research collaboration with premier 
+- Increase Academic and Research collaboration with premier 
 National and International Institutes for starting new PG level 
 joint programs by 2025. New collaborative program with industry.  
- Increasing the student strength to 3000 by 2028.  
- Incorporating at least 15 foreign nationals as adjunct faculty and 
+- Increasing the student strength to 3000 by 2028.  
+- Incorporating at least 15 foreign nationals as adjunct faculty and 
 including more industry personnel and distinguished alumnus as 
 professor of practice by 2027.  
- Increasing the infrastructure two folds to facilitate teaching, 
+- Increasing the infrastructure two folds to facilitate teaching, 
 learning and research by 2030.  
- To create a better brand name for the institute by entering into 
+- To create a better brand name for the institute by entering into 
 the top 50 of the NIRF ranking by 2024.
 
 35 
 Increase the student strength to 3000+ by 2028 
- Introducing new UG Programs from the next academic year;  
- Enhancing Academic and Research collaboration with premier 
+- Introducing new UG Programs from the next academic year;  
+- Enhancing Academic and Research collaboration with premier 
 National and International Institutes for starting new PG level 
 joint programs;  
- Increasing the intake of UG students (PAN India);  
- Increasing the intake of UG students (Foreign nationals/NRIs);  
- Increasing the intake of PG students;  
- Increasing the intake of PhD students;  
- Introducing Online Distance Learning (ODL) as part of NEP 
+- Increasing the intake of UG students (PAN India);  
+- Increasing the intake of UG students (Foreign nationals/NRIs);  
+- Increasing the intake of PG students;  
+- Increasing the intake of PhD students;  
+- Introducing Online Distance Learning (ODL) as part of NEP 
 initiatives; 
  
 Plans to accommodate on campus 3000+ students strength 
  
- Significant enhancement of infrastructure to facilitate teaching, 
+- Significant enhancement of infrastructure to facilitate teaching, 
 learning and research 
- Smart Class rooms, Labs, Computing Facilities 
- Significant enhancement of the Hostels to accommodate 
+- Smart Class rooms, Labs, Computing Facilities 
+- Significant enhancement of the Hostels to accommodate 
 students on campus; 
- Additional faculty strengths to reach the Faculty : Student Ratio 
+- Additional faculty strengths to reach the Faculty : Student Ratio 
 1 : 25 
- Financial Outlay for Infrastructure, ICT Equipment, Additional 
+- Financial Outlay for Infrastructure, ICT Equipment, Additional 
 Faculties; 
- Establishing a strong research collaboration with leading 
+- Establishing a strong research collaboration with leading 
 industries in the field of ICT in India; 
- 
-Adding foreign nationals as adjunct faculty; 
- 
-Inclusion of more industry personnel and distinguished alumnus as 
+- Adding foreign nationals as adjunct faculty; 
+- Inclusion of more industry personnel and distinguished alumnus as 
 Professor of Practice.
 
 36 

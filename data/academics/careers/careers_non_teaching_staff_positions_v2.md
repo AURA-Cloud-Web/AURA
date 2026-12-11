@@ -65,4 +65,3 @@ Sorry...No Job Openings
 - [Executive - Finance and Accounts](https://www.daiict.ac.in/executive-finance-and-accounts)
 - [RESOURCE CENTRE (LIBRARY) TRAINEES 2025-26](https://rc.daiict.ac.in/news/advertisement-for-resource-centre-trainees-2025/)
 - [Assistant Manager - Quality and Accreditation Cell (QAC)](https://www.daiict.ac.in/assistant-manager-quality-and-accreditation-cell-qac)
-

@@ -13,7 +13,6 @@ authorization: ["public"]
 ## Version History
 - **Ver 1.0** (Effective: 15 May 2024) — Annual GRC composition date; first version.
 
-
 ## Overview
 
 ## Main Content
@@ -67,7 +66,7 @@ The grievance redressal procedure has three levels of which, Level-III is the hi
 
 ## Grievance Redressal Handling Committee (GRHC) of the Institute
 
-|     |     |
+| Member | Role |
 | --- | --- |
 | Prof. Madhumita Mazumdar | **Chairperson** |
 | Dean-Academic Programs | **Member** |
@@ -109,7 +108,7 @@ Prevention of grievances is also important. All primary complaints, if not atten
 
 ## Grievance Submission Mechanism
 
-- Digitally through an Online Portal regulated by the Institute. [Click Here](https://grc.daiict.ac.in:8443/)
+- Digitally through an Online Portal regulated by the Institute. [Click Here](https://grc.daiict.ac.in:8443/)
 - Filled-in Hardcopy form and email the same to grievance handling authority as mentioned in Table 1, 2, 3. Hardcopy form can be collected from Deans office, Registrar’s office, IQAC office and Hostel Wardens.
 
 ## Declaration

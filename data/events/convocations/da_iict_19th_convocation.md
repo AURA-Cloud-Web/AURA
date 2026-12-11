@@ -1,4 +1,4 @@
-﻿---
+---
 title: "DA-IICT 19th Convocation"
 url: "https://www.daiict.ac.in/events/6576"
 category: "Events"
@@ -45,7 +45,3 @@ Dr. S. Somanath took his B. Tech in Mechanical Engineering from TKM College of E
 He is a Fellow of Indian National Academy of Engineering (INAE), Fellow of Indian National Academy of Science (INSA), Fellow of Aeronautical Society of India (AeSI), Astronautical Society of India (ASI) and a member of International Academy of Astronautics (IAA). He is the President (Elect) of AeSI and President of Society of Aerospace Quality and Reliability (SAQR). National Aeronautics Prize from AeSI, Space gold medal from ASI, Gold medal from Aerospace Engineering Department, Platinum Jubilee award and Distinguished alumni award of IISc, Bangalore, Distinguished fellow award from IIT Kanpur and Karnataka Rajyotsava award were presented to him. Recipient of Hall of Fame Award by the International Astronautical Federation.
 
 He has published papers in journals and conferences in the area of structural dynamics and control, materials modelling, dynamic analysis of separation mechanisms, vibration and acoustic testing, launch vehicle design and launch services management. Dr. S. Somanath has been a delegate to UN-COPUOS, vice President of International Astronautical Federation (IAF) and participated in International Astronautical Congress (IAC) held at different countries.
-
-# Important Information
-
-_No important information found._

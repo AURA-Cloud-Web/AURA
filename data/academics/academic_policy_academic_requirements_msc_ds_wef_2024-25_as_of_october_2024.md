@@ -126,7 +126,6 @@ for, indicating his/her overall performance in that course. These letter
 grades are assigned points on a 10-point scale as described in the table
 below:
 
-
 | Letter Grade | Grade Points | Explanation |
 |---|---|---|
 | AA | 10 |  |
@@ -140,7 +139,6 @@ below:
 | F | 0 | Fail |
 | I | - | Incomplete |
 | P* | - | Pass |
-
 
 *This is for Pass in Audit Courses only.
 
@@ -181,11 +179,9 @@ up to two decimal places.
 
 3.2. Minimum CPI requirements for graduation in the program:
 
-
 | Program | CPI for Graduation |
 |---|---|
 | M Sc (DS) | 6.0 |
-
 
 3.3. Academic Probation and Dismissal:
 A student whose CPI falls below the minimum required for graduation at the
@@ -238,7 +234,6 @@ Appendix A
 
 Master of Science (Data Science) Curriculum Structure
 
-
 |  |  |  |  |  |
 |---|---|---|---|---|
 |  | Course |  | Course Name | Credits (L-T-P) |
@@ -251,11 +246,9 @@ Master of Science (Data Science) Curriculum Structure
 | DS605 |  |  | Fundamentals of Machine Learning | 4 Credits (3-0-2) |
 |  |  |  | Total Semester Credits | 20 Credits (15-1-8) |
 
-
 Semester I (Autumn I): Foundation Courses
 
 Semester II (Winter I): Advanced Courses
-
 
 |  |  |  |  |  |
 |---|---|---|---|---|
@@ -269,13 +262,11 @@ Semester II (Winter I): Advanced Courses
 | XXXXX |  |  | Technical Elective - 1 | 4 Credits (3-0-2) |
 |  |  |  | Total Semester Credits | 19 Credits (14-0-10) |
 
-
 ---
 *Page Split*
 ---
 
 Summer Semester: Fostering-for-Industry
-
 
 |  |  |  |  |  |
 |---|---|---|---|---|
@@ -286,7 +277,6 @@ Summer Semester: Fostering-for-Industry
 | DS629 |  | Minor Project** |  | 2 Credits (0-0-4) |
 |  |  | Total Semester Credits |  | 6 Credits (1-0-10) |
 
-
 *The students must have a Pass grade for Value Added Courses (1-0-6-4), which would be offered in the
 Summer Semester after their second semester. The Value Added courses can have multiple modules with a
 minimum of 60 hrs of training covered from different modules.
@@ -295,7 +285,6 @@ minimum of 60 hrs of training covered from different modules.
 supervisor. The evaluation mechanism may be similar to BMP.
 
 Semester III (Autumn II): Specialized Courses
-
 
 |  |  |  |  |
 |---|---|---|---|
@@ -307,9 +296,7 @@ Semester III (Autumn II): Specialized Courses
 | DS639 |  | Minor Project (Continued…) | 4 Credits (0-0-8) |
 |  |  | Total Semester Credits | 15 Credits (9-0-12) |
 
-
 Semester IV (Winter II): Training/ Research
-
 
 |  |  |  |  |
 |---|---|---|---|
@@ -318,13 +305,11 @@ Semester IV (Winter II): Training/ Research
 | DS649 |  | Industrial Training/ Major Project (Pass/ Fail) | 16 Credits (0-0-32) |
 |  |  | Total Semester Credits | 16 Credits (0-0-32) |
 
-
 ---
 *Page Split*
 ---
 
 Tentative List of Electives
-
 
 | Mathematics ● Operational Research ● Numerical Methods for Data Science Statistics ● Advanced Statistical Tools for Data Science ● Time Series Forecasting ● Applied Forecasting Methods Data Engineering ● Knowledge Graphs and Analytics Machine Learning ● Neural Natural Language Processing ● Computer Vision ● Digital Image Processing ● Deep Reinforcement Learning ● Multimodal Machine Learning ● Generative AI ● Federated Learning | Domain Specific Applications ● Information Retrieval ● Recommendation Systems ● Health Informatics ● Bioinformatics ● Econometrics ● Information Systems Security ● Speech Communication ● Policy Analysis |
 |---|---|

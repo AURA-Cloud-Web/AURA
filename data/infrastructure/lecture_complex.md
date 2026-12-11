@@ -29,7 +29,3 @@ The Lecture Complex is a page on the DAU website (https://www.daiict.ac.in/lectu
 - Wheelchair-accessibility claim — not found on the live page.
 
 **Recommendation:** This page should be re-scraped once DA-IICT publishes descriptive text on this URL, or verified against a campus infrastructure brochure/document if one exists.
-
-
-
-

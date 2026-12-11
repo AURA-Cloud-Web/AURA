@@ -1,4 +1,4 @@
-﻿---
+---
 title: "IQAC Member Appointment Authority – DAU Specific"
 category: "Governance"
 synthesized_by: "Knowledge Gap Fix"

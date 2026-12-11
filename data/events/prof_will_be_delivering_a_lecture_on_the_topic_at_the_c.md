@@ -1,4 +1,4 @@
-﻿---
+---
 title: "Prof. ?????? ? ????? will be delivering a lecture on the topic “??? ????? ?? ???” at the C…"
 url: "https://www.daiict.ac.in/events/5622"
 category: "Events"
@@ -23,7 +23,3 @@ DAIICT professor ?????? ? ????? will be delivering a lecture on the topic “???
 In the lecture, Professor ?????? ? ????? will talk about convergence of life and computation. He will focus on research problems related to DNA Computing, Chemical Computing, Synthetic Biology, DNA Origami etc. He will show how the magic of DNA can create wonderful things in the area of DNA nanotechnology with potential applications in drug delivery systems and vaccines.
 
 Since 2006, he has been with the Dhirubhai Ambani Institute of Information and Communication Technology (DA-IICT), Gandhinagar, India and currently works as a professor. His areas of interest are the elegant applications of mathematics in emerging technologies. His group is well known for developing open-source software products (for example, DNA Pen, 3DNA, DNA Cloud) in DNA nanotechnology.
-
-# Important Information
-
-_No important information found._

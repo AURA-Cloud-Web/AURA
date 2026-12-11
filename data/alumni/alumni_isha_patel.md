@@ -1,7 +1,12 @@
 ---
+title: "Isha Patel"
+url: "https://alumni.dau.edu.in/alumni_isha_patel.md"
+category: "Alumni Profile"
+scraped_by: "AI Agent"
+scraped_date: "2026-07-08"
+team: "Alumni Team"
 authorization: ["superadmin"]
 ---
-title: "Isha Patel" url: "https://alumni.dau.edu.in/alumni_isha_patel.md" category: "Alumni Profile" scraped_by: "AI Agent" scraped_date: "2026-07-08" team: "Alumni Team"
 # Isha Patel
 
 ## Profile Overview

@@ -149,7 +149,6 @@ X
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | XX | X | X | X |  |  |  |  | X | X |  | X |
 
-
 ## Important Information
 
 - **Course Code:** UNKNOWN

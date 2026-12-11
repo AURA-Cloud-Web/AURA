@@ -1,4 +1,4 @@
-﻿---
+---
 title: "Internal Complaints Committee (ICC) — Terms of Reference"
 category: "Governance"
 source: "Committees_T&R_2024-25_updated.pdf (DA-IICT, 15 June 2024)"

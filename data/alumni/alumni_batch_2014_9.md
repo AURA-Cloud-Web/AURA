@@ -20,7 +20,7 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Mayur Patel | M.Sc | Senior Software Engineer | Saba Software | Pune |
 | Meera Iyer | M.Sc IT | Technical Director | Ministry of Electronics and IT | New Delhi, India |
 | Meet Bhavsar | M.Sc | - | - | - |
-| Meghana Jain | B.Tech | Senior Software Developer | Myntra Designs Pvt. Ltd. | Bangalore | 7/7/26, 6:55 PM | 56/551 |
+| Meghana Jain | B.Tech | Senior Software Developer | Myntra Designs Pvt. Ltd. | Bangalore |
 | Mehul Kaklotar | M.Sc | Lead Web Engineer | W Pros | Pune |
 | Misty | B.Tech | Software Engineer | N A | Bangalore |
 | Mohit Choudhary | B.Tech | Zonal Head | OfBusiness.com (OFB Tech Pvt Ltd) | Hyderabad |

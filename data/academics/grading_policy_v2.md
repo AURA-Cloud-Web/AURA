@@ -61,4 +61,3 @@ For students pursuing B.Tech (Honours) in ICT with a minor:
 
 ### 4. Grade Appeal Process
 Students who believe there is an error in their assigned grade can appeal through the Controller of Examination (CoE) within the timeline specified in the academic calendar. The appeal is reviewed by the Course Instructor and Dean (Academic Programs).
-

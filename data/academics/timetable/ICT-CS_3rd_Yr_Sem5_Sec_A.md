@@ -1,11 +1,15 @@
 ---
+title: "Timetable — B.Tech ICT-CS — 3rd Year (Semester 5), Section A (Autumn 2026-27)"
+category: "Academics"
+source_type: "XLSX"
+source_file: "Lecture_TT_Autumn2026-27_v9.xlsx"
 authorization: ["superadmin"]
 ---
 # Timetable — B.Tech ICT-CS — 3rd Year (Semester 5), Section A (Autumn 2026-27)
 
 Source: derived from the official DAU Autumn 2026-27 combined lecture timetable, filtered to this branch/year by course code.
 
-Note: Same core schedule as ICT (Software Engineering, Digital Communication, Computer Networks), plus the ICT-CS-specific specialization course Numerical and Computational Methods (CS374). IT304 code-vs-IT305 caveat applies here too.
+Note: Shares the core schedule with ICT (Software Engineering, Digital Communication, Computer Networks — listed as IT304 in the timetable / IT305 in course policies), plus Numerical and Computational Methods (CS374).
 
 ## Core schedule — Section A
 

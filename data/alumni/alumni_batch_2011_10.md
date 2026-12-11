@@ -23,8 +23,8 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Nikunj Kasera | B.Tech | - | - | - |
 | Nishith Sharma | B.Tech | ASIC Digital Design Engineer, Staff | Synopsys | Noida |
 | Nitin Jain | B.Tech | - | - | - |
-| Pankaj Jangid | B.Tech | Engineering Manager | Fynd (Shopsense Retail Technologies Ltd.) | ex-CDAC | BITS | WILP Grad '19 | Gurgaon |
-| Pankaj Srivastava | B.Tech | Assistant Director | Directorate of Revenue Intelligence | Government of India, | Indianapolis |
-| Parakkalam Bindiya Sundaran | M.Sc | Stay | home mom | Ahmedabad | 7/7/26, 6:55 PM | 200/551 |
+| Pankaj Jangid | B.Tech | Engineering Manager | Fynd (Shopsense Retail Technologies Ltd.) ex-CDAC BITS WILP Grad '19 | Gurgaon |
+| Pankaj Srivastava | B.Tech | Assistant Director | Directorate of Revenue Intelligence | Government of India Indianapolis |
+| Parakkalam Bindiya Sundaran | M.Sc | Stay | home mom | Ahmedabad |
 | Parth Gupta | M.Tech | Applied Science Manager | Amazon | Valencia |
 | Patel Mehul Trikamlal | M.Tech | - | - | - |

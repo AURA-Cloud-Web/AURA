@@ -21,10 +21,10 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Shashi Kumar | B.Tech | Senior Manager(Strategic Alliances and Partnership) | buddy4study.com | Noida |
 | Shivakrishna DASI | M.Tech | - | - | - |
 | Shobhit Jain | B.Tech | Specialist - Engineering and Analytics | CEMtics | Gurgaon |
-| Shri Krishna Goyal | B.Tech | Software Engineer | Juniper Networks | Bengaluru | 7/7/26, 6:55 PM | 76/551 |
+| Shri Krishna Goyal | B.Tech | Software Engineer | Juniper Networks | Bengaluru |
 | Shruti Agrawal | B.Tech | - | - | - |
 | Sneha Jain | B.Tech | President | Forever Leaf | Dallas |
 | Sneha Singhvi | B.Tech | Senior Manager | HCL Technologies pvt ltd | Bangalore |
 | Sneha Yarala | B.Tech | - | - | - |
-| Sodha Hardik Bhikhalal | M.Sc | Vice President - Solution Architect @ Barclays | Event-driven processing, Spring Boot | | OCJP | AWS Solution Architect - Associate | Barclays Global Service Centre Private | limited | Pune |
+| Sodha Hardik Bhikhalal | M.Sc | Vice President - Solution Architect @ Barclays | Event-driven processing, Spring Boot OCJP AWS Solution Architect - Associate Barclays Global Service Centre Private limited | Pune |
 | Sompura Bhumika Tushar | M.Sc | - | - | - |
