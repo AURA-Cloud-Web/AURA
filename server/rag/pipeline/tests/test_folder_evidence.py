@@ -93,3 +93,24 @@ def test_reading_list_requires_content_and_correct_course():
     assert fallback_relevance(question, section)
     assert not fallback_relevance(question, {**section, "text": "Coming soon"})
     assert not fallback_relevance(question, {**section, "title": "CS411 Systems"})
+
+
+@pytest.mark.parametrize(('question', 'text'), [
+    ("what is BMP project that stundets do B tech students ?",
+     "B.Tech Mini Project (BMP) is a course offered to B.Tech (ICT) students."),
+    ("What is the curiculum for B.Tech ICT?",
+     "Curriculum for B.Tech ICT covers core courses."),
+    ("Who can apply for the scolarship?",
+     "Merit scholarship invites applications from eligible students."),
+])
+def test_typo_tolerance_recovers_long_word_typos_only(question, text):
+    assert fallback_relevance(question, {"text": text}) > 0
+
+
+def test_typo_tolerance_keeps_unrelated_terms_and_identifiers_blocked():
+    assert fallback_relevance("What is the tuition fee for the MBBS program at DAU?",
+                              {"text": "B.Tech tuition fee at DAU is listed here."}) == 0
+    assert fallback_relevance("Who heads the aerospace engineering department?",
+                              {"text": "Dr. X heads the mechanical engineering department."}) == 0
+    assert fallback_relevance("Who audited XZ-987655 in 2024?",
+                              {"text": "Audit of XZ987654 in 2024."}) == 0

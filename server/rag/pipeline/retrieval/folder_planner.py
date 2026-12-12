@@ -34,6 +34,7 @@ Return JSON only: {"intent":"public_rag|timetable|personal|greeting",
 "folders":["folder"], "entities":{"faculty_name":"optional name", "program_name":"optional programme",
 "course_code":"optional code", "event_name":"optional event"}}]}.
 Resolve references from recent history and summary; never invent a missing subject.
+Fix obvious spelling typos in sub_queries while keeping names, course codes and acronyms exact.
 Split the request into 1 to 3 questions, with 1 or 2 target folders each. Preserve
 programme, degree, year and distinctions between programmes. Include all requested
 parts. Folder hints are soft ranking signals, never permissions. Do not use user

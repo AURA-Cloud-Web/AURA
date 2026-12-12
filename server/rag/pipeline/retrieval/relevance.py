@@ -3,6 +3,9 @@ import os
 import re
 import unicodedata
 
+from rapidfuzz import fuzz
+from rapidfuzz.distance import DamerauLevenshtein
+
 from .abbreviations import definitions, requested_abbreviation
 from .course_codes import declared_codes, normalize_codes, referenced_codes
 from .topic_query import _INSTITUTION, normalize_lookup_phrasing
@@ -117,6 +120,36 @@ def _lookup_terms(query):
     return _terms(text) - _LOOKUP_WORDS
 
 
+def _term_in_evidence(term: str, evidence: set[str]) -> bool:
+    if term in evidence:
+        return True
+    if not (len(term) >= 6 and term.isalpha()):
+        return False
+    for ev in evidence:
+        if not (len(ev) >= 6 and ev.isalpha() and ev[0] == term[0] and abs(len(ev) - len(term)) <= 1):
+            continue
+        if DamerauLevenshtein.distance(term, ev) == 1:
+            return True
+        if len(term) == len(ev) and sorted(term) == sorted(ev) and fuzz.ratio(term, ev) >= 85:
+            return True
+    return False
+
+
+def _terms_match(required: set[str], evidence: set[str]) -> bool:
+    if not required or not required.intersection(evidence):
+        return False
+    fuzzy = 0
+    for term in required:
+        if term in evidence:
+            continue
+        if not _term_in_evidence(term, evidence):
+            return False
+        fuzzy += 1
+        if fuzzy > 2:
+            return False
+    return True
+
+
 def fallback_relevance(query: str, metadata: dict) -> float:
     # Fusion ranks, BM25 scores and boosted retrieval order are not calibrated
     # probabilities. Require every substantive query term in the evidence;
@@ -166,7 +199,7 @@ def fallback_relevance(query: str, metadata: dict) -> float:
         subject = terms - _terms("full name")
         if subject <= evidence and any(word_root(key.lower()) in subject for key in definitions(visible)):
             return 1.0
-    if len(terms) >= 2 and terms <= evidence:
+    if len(terms) >= 2 and _terms_match(terms, evidence):
         return 1.0
 
     anchors = _lookup_terms(normalized_query)
@@ -238,11 +271,11 @@ def fallback_relevance(query: str, metadata: dict) -> float:
         if not _NUMBER.search(body):
             return 0.0
         anchors -= _terms("amount")
-    if len(anchors) < 2 or not anchors <= evidence:
+    if len(anchors) < 2 or not _terms_match(anchors, evidence):
         return 0.0
     if re.match(r"\s*what (?:is|are|(?:kind|type) of)\b", query, re.I):
         for sentence in re.split(r"[.!?\n]", body):
-            if re.search(r"\b(?:is|are)\b", sentence, re.I) and anchors <= _terms(sentence):
+            if re.search(r"\b(?:is|are)\b", sentence, re.I) and _terms_match(anchors, _terms(sentence)):
                 return 0.95
     return 0.8
 
