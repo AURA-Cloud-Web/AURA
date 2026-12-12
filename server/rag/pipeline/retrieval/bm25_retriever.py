@@ -24,6 +24,61 @@ _RANGE_OPERATORS = {"$gt": operator.gt, "$gte": operator.ge, "$lt": operator.lt,
 _FIELD_OPERATORS = {"$eq", "$ne", "$in", "$nin", "$exists", *_RANGE_OPERATORS}
 
 
+_INTERN_KEYS = ("relative_path", "source_file", "category", "cluster", "document_id", "chunking_strategy", "file_hash")
+
+
+def _load_compact_json_array(path):
+    """Stream-decode a large JSON array so multi-byte text never buffers the full file in UCS-4."""
+    decoder = json.JSONDecoder()
+    chunks = []
+    buf = ""
+    idx = 0
+    started = False
+    with open(path, "r", encoding="utf-8") as f:
+        while True:
+            while idx < len(buf) and (buf[idx].isspace() or (started and buf[idx] == ",")):
+                idx += 1
+            if not started:
+                if idx < len(buf):
+                    if buf[idx] != "[":
+                        raise ValueError(f"Expected JSON array in {path}")
+                    started = True
+                    idx += 1
+                    continue
+            elif idx < len(buf) and buf[idx] == "]":
+                break
+            if idx >= len(buf):
+                more = f.read(262_144)
+                if not more:
+                    break
+                buf = more
+                idx = 0
+                continue
+            try:
+                obj, next_idx = decoder.raw_decode(buf, idx)
+            except json.JSONDecodeError:
+                more = f.read(262_144)
+                if not more:
+                    raise
+                buf = buf[idx:] + more
+                idx = 0
+                continue
+            if isinstance(obj, dict):
+                for key in _INTERN_KEYS:
+                    val = obj.get(key)
+                    if isinstance(val, str):
+                        obj[key] = sys.intern(val)
+                auth = obj.get("authorization")
+                if isinstance(auth, list):
+                    obj["authorization"] = [sys.intern(r) if isinstance(r, str) else r for r in auth]
+            chunks.append(obj)
+            idx = next_idx
+            if idx >= 131_072:
+                buf = buf[idx:]
+                idx = 0
+    return chunks
+
+
 class BM25Retriever:
 
     def __init__(self, metadata_path):
@@ -52,13 +107,16 @@ class BM25Retriever:
         self.rebuild_index()
 
     def rebuild_index(self):
-        with open(
-            self.metadata_path,
-            "r",
-            encoding="utf-8"
-        ) as f:
+        if self._compact and os.path.getsize(self.metadata_path) > 1_048_576:
+            chunks = _load_compact_json_array(self.metadata_path)
+        else:
+            with open(
+                self.metadata_path,
+                "r",
+                encoding="utf-8"
+            ) as f:
 
-            chunks = json.load(f)
+                chunks = json.load(f)
 
         known_codes = {code for chunk in chunks for code in declared_codes(chunk)}
         definition_postings = defaultdict(list)
