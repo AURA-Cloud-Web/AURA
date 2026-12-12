@@ -339,6 +339,27 @@ def test_pulse_only_question_and_empty_feedback(graph, monkeypatch):
     assert len(calls) == graph.generator.generate.call_count == 1
 
 
+def test_course_feedback_prefix_and_exact_read(graph, services):
+    graph.pipeline.planner.plan_turn = Mock(side_effect=RuntimeError("planner offline"))
+    question = "give me feedback on course IT31"
+    result = graph.chat(question, request_context=context())
+    assert "full course code" in result["answer"] and "IT314" in result["answer"]
+    assert not result["sources"]
+    history = [{"role": "user", "content": question}, {"role": "assistant", "content": result["answer"]}]
+    empty = graph.chat("IT-314", request_context=context(), history=history)
+    assert "No published student reviews for IT314" in empty["answer"]
+    store.publish(author(context().identity), {"id": str(uuid.uuid4()), "entity": "course:IT314",
+                  "category": "course", "action": "new_review", "semester": store.semester(),
+                  "rating": 4, "metrics": {}, "body": "The labs helped with the project."})
+    for text in ("IT 314 reviews", "Show me student feedback for IT314", "give me feedback on course IT314"):
+        response = graph.chat(text, request_context=context("guest"))
+        assert "4.0/5" in response["answer"] and "labs helped" not in response["answer"]
+        assert response["sources"][0]["path"] == "campus_pulse/course/IT314.md"
+    assert "couldn't find" in graph.chat("feedback on XY9999", request_context=context())["answer"]
+    graph.pipeline.planner.plan_turn.assert_not_called()
+    graph.generator.generate.assert_not_called()
+
+
 def test_answer_cache_refreshes_on_publication(graph, services):
     from api.routes.chat_routes import _cache_write_options
     from api.schemas import ChatRequest

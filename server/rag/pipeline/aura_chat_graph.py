@@ -437,6 +437,12 @@ class AuraChatGraph:
             if review:
                 state["folder_plan"] = review
                 return state
+            from pipeline.campus_pulse import course_feedback
+            if not getattr(state.get("request_context"), "pulse_write_only", False):
+                feedback = course_feedback.lookup(state)
+                if feedback:
+                    state["result"] = feedback
+                    return state
         try:
             plan = self.pipeline.planner.plan_turn(state["query"], state.get("history"), state.get("summary"))
         except Exception:
