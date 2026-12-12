@@ -432,6 +432,11 @@ class AuraChatGraph:
             return state
         if AuraChatGraph._check_explicit_privacy(self, state):
             return state
+        if pulse_enabled():
+            review = pulse.review_plan(state)
+            if review:
+                state["folder_plan"] = review
+                return state
         try:
             plan = self.pipeline.planner.plan_turn(state["query"], state.get("history"), state.get("summary"))
         except Exception:

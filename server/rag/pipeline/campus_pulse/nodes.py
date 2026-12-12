@@ -1,6 +1,7 @@
 """Chat routes for peer contributions and community queries."""
 import json
 import logging
+import re
 from dataclasses import replace
 
 from pipeline.inference_router import InferenceRouter
@@ -27,6 +28,41 @@ def private(state, message):
     return state
 
 
+_REVIEW = re.compile(
+    r"^(?:please\s+)?(?:post|submit|share|publish)\s+(?:(?:a|my)\s+)?"
+    r"(?P<category>food|course)\s+review\s+(?:for|of)\s+(?P<subject>.+)", re.I | re.S
+)
+_FOOD_HELP = ("Which campus venue served it? Include the venue, your rating and a short comment. "
+              "For example, “Night canteen, 4/5, fresh and crispy.”")
+_COURSE_HELP = ("Which course was this for? Include the course code, rating and a short comment. "
+                "For example, “IT314, 4/5, the labs helped with the project.”")
+
+
+_RATING = re.compile(r"\b[1-5]\s*/\s*5\b")
+_DETAILS = "What rating and short comment would you give it? For example, “4/5, good value for money.”"
+
+
+def review_plan(state):
+    """Route explicit review actions without depending on the general planner."""
+    message = getattr(state.get("request_context"), "pulse_review_message", None) or state["query"].strip()
+    match = _REVIEW.match(message)
+    if not match or not moderator.write_signal(message) or not moderator.safe(message):
+        return None
+    category = match["category"].lower()
+    target = re.split(r"[:,;\n]|\s+[–—-]\s+|\b[1-5]\s*/\s*5\b", match["subject"], 1)[0].strip()
+    if category == "food":
+        target = re.split(r"\s+(?:at|from)\s+", target, flags=re.I)[-1]
+    terms = [target] if target else []
+    if category == "course":
+        codes = re.findall(r"\b[A-Za-z]{2,4}[- ]?\d{3,4}[A-Za-z]?\b", target)
+        terms = codes or terms
+    return {
+        "intent": "pulse_contribute", "safety": "safe", "sub_queries": [],
+        "review_message": message,
+        "pulse_filter": {"category": category, "lookup_terms": terms, "contribution_action": "new_review"},
+    }
+
+
 def request_context(ctx, question, thread, history=None):
     if not enabled() or not thread:
         return ctx
@@ -34,15 +70,30 @@ def request_context(ctx, question, thread, history=None):
     actor = author(ctx.identity)
     if not actor:
         return ctx
-    if moderator.command(question):
+    command = moderator.command(question)
+    if command:
         try:
-            draft = store.pending(store.draft_key(actor, thread))
+            key = store.draft_key(actor, thread)
+            draft = store.pending(key)
+            if not draft and command in {"cancel", "discard"} and store.redis_client().delete(key + ":review"):
+                return replace(ctx, pulse_write_only=True)
         except Exception:
             # Fail open when Redis is unreachable so unrelated "yes"/"confirm"
             # replies (e.g. timetable confirmations) are not blocked with 503.
             logger.warning("Campus Pulse pending draft lookup failed", exc_info=True)
             return ctx
         return replace(ctx, pulse_draft_id=draft["id"] if draft else None)
+    # Private exchanges are intentionally omitted from prompt history.
+    # Recover only the short-lived subject for an explicit rated reply.
+    if _RATING.search(question) and not _REVIEW.match(question.strip()):
+        try:
+            prompt = store.pending(store.draft_key(actor, thread) + ":review")
+        except Exception:
+            prompt = None
+        if prompt:
+            message = prompt["prefix"] + question
+            if moderator.write_signal(message) and not moderator.QUESTION.search(question.strip()):
+                return replace(ctx, pulse_write_only=True, pulse_review_message=message)
     return replace(ctx, pulse_write_only=moderator.write_signal(question, history))
 
 
@@ -50,6 +101,8 @@ def confirm(state):
     ctx = state.get("request_context")
     if ctx and ctx.pulse_write_only and not moderator.safe(state["query"]):
         return private(state, "Please remove personal details or insults from your feedback.")
+    if ctx and ctx.pulse_write_only and moderator.command(state["query"]) in {"cancel", "discard"}:
+        return private(state, "Review cancelled.")
     if not ctx or not ctx.pulse_draft_id:
         return state
     action = moderator.command(state["query"])
@@ -75,6 +128,26 @@ def extract(model, query, entity, category, action):
     return json.loads(response.choices[0].message.content)
 
 
+def clarify(state, key, category, query, *, known=False):
+    match = _REVIEW.match(query)
+    if not match:
+        return private(state, _FOOD_HELP if category == "food" else _COURSE_HELP)
+    subject = re.split(r"[:,;\n]", match["subject"], 1)[0].strip()
+    prefix = f"Post a {category} review for "
+    if known:
+        prefix += subject + ": "
+    elif category == "food":
+        # Keep a dish without guessing which venue served it.
+        prefix += re.split(r"\s+(?:at|from)\s+", subject, flags=re.I)[0] + " at "
+    try:
+        if store.pending(key):
+            return private(state, "A draft is already pending here. Confirm or discard it before starting another review.")
+        store.redis_client().set(key + ":review", json.dumps({"prefix": prefix[:200]}), ex=300)
+    except Exception:
+        return private(state, "Review storage is unavailable. Nothing was published. Please try again later.")
+    return private(state, _DETAILS if known else (_FOOD_HELP if category == "food" else _COURSE_HELP))
+
+
 def contribute(state, model):
     ctx = state.get("request_context")
     actor = author(ctx.identity) if ctx else None
@@ -82,7 +155,7 @@ def contribute(state, model):
         return private(state, "Sign in with your DAU student account to contribute to Campus Pulse.")
     if not ctx.pulse_thread:
         return private(state, "Please open a chat thread to submit and confirm your feedback.")
-    query = state["query"]
+    query = state["folder_plan"].get("review_message", state["query"])
     if not moderator.write_signal(query, state.get("history")):
         return private(state, "To share your experience, say “Post a review” or “Report an issue” with the details.")
     if not moderator.safe(query):
@@ -97,14 +170,25 @@ def contribute(state, model):
         key = store.draft_key(actor, ctx.pulse_thread)
         rows = entities.matches(category, filters["lookup_terms"])
         if len(rows) != 1:
+            if category in {"food", "course"}:
+                return clarify(state, key, category, query)
             return private(state, "Which course code, venue or hostel wing is this for? Include it with your feedback.")
         entity = rows[0]
         recent = [str(t.get("content", "")) for t in (state.get("history") or [])[-6:]]
         subject_context = " " + entities.normalize(" ".join([*recent, query])) + " "
         if not any(" " + alias + " " in subject_context for alias in entity["aliases"]):
             return private(state, "Please include the course code, venue or hostel wing with the feedback to publish.")
-        raw = extract(model, query, entity, category, action)
+        if state["folder_plan"].get("review_message") and not _RATING.search(query) and not re.search(r"[:,;\n]", query):
+            return clarify(state, key, category, query, known=True)
+        try:
+            raw = extract(model, query, entity, category, action)
+        except Exception:
+            return private(state, "I couldn’t process the feedback. Nothing was published. Please try again later.")
         data = moderator.validate(raw, category, query)
+        if category in {"course", "food"}:
+            ratings = _RATING.findall(query)
+            if len(ratings) == 1:
+                data["rating"] = int(ratings[0][0])
         scope = getattr(ctx, "academic_scope", None)
         draft = {
             **data,
@@ -123,8 +207,6 @@ def contribute(state, model):
         if not store.save(key, draft):
             return private(state, "A previous draft is pending here. To submit this feedback, reply “discard”, then send it again.")
     except ValueError as exc:
-        if isinstance(exc, json.JSONDecodeError):
-            return private(state, "I couldn’t read the feedback. Please restate your experience.")
         return private(state, str(exc))
     except Exception:
         return private(state, "Campus Pulse couldn’t prepare a draft. Please try again.")
