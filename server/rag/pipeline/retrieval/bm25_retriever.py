@@ -1,3 +1,4 @@
+import gc
 import heapq
 import json
 import logging
@@ -92,17 +93,24 @@ class BM25Retriever:
         self.bm25 = BM25Okapi(
             corpus
         )
+        if self._compact:
+            gc.collect()
         variants = defaultdict(list)
         for token in self.bm25.idf:
             if token.isalpha() and len(token) > 3:
                 variants[word_root(token)].append(token)
+        # Single-member families never produce an alternate word (word != token).
         self._word_variants = {
             root: sorted(words, key=lambda word: (len(word), word))
             for root, words in variants.items()
+            if len(words) > 1
         }
+        del variants
         self._definition_postings = dict(definition_postings)
         self._heading_postings = dict(heading_postings)
         self._known_codes = known_codes
+        if self._compact:
+            gc.collect()
         try:
             self._metadata_mtime = os.path.getmtime(self.metadata_path)
         except OSError:

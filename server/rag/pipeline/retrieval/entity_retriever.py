@@ -2,6 +2,7 @@
 # Implements Step 2→3 of the professor's algorithm:
 # retrieval_pipeline.py to form the unified "chunk pool" before reranking.
 
+import gc
 import json
 import logging
 from pathlib import Path
@@ -57,6 +58,7 @@ class EntityRetriever:
             )
             self._entity_index: dict[str, dict[str, list[str]]] = {}
         else:
+            gc.collect()
             with open(entity_index_path, "r", encoding="utf-8") as f:
                 self._entity_index = json.load(f)
             total = sum(
@@ -70,16 +72,20 @@ class EntityRetriever:
                 entity_index_path,
             )
 
-        # Lowercased mirror of the index so case-insensitive fallback lookups
-        # are O(1) instead of a linear scan over every key in the field map.
-        # setdefault keeps the FIRST key on case-collisions, matching the old
-        # scan's first-match-wins behaviour.
+        # Share existing chunk_id string objects from _chunk_map instead of
+        # retaining 260k+ duplicate UUID strings allocated during JSON parse,
+        # and build the O(1) lowercased mirror sharing those exact lists.
+        chunk_id_pool = {cid: cid for cid in self._chunk_map}
         self._entity_index_lower: dict[str, dict[str, list[str]]] = {}
         for field, field_map in self._entity_index.items():
             lower_map: dict[str, list[str]] = {}
             for key, ids in field_map.items():
-                lower_map.setdefault(key.lower(), ids)
+                shared_ids = [chunk_id_pool.get(cid, cid) for cid in ids]
+                field_map[key] = shared_ids
+                lower_map.setdefault(key.lower(), shared_ids)
             self._entity_index_lower[field] = lower_map
+        del chunk_id_pool
+        gc.collect()
 
     # ── Public API ─────────────────────────────────────────────────────────
 
