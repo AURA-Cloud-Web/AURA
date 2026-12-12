@@ -13,7 +13,7 @@ import numpy as np
 from rank_bm25 import BM25Okapi
 
 from .abbreviations import definitions, requested_abbreviation
-from .word_forms import word_root
+from .word_forms import normalize_degrees, word_root
 from .course_codes import declared_codes, normalize_codes
 
 logger = logging.getLogger(__name__)
@@ -309,7 +309,7 @@ class BM25Retriever:
     def _tokenize(cls, text):
         tokens = re.findall(
             r"[A-Za-z0-9_-]+",
-            text.lower()
+            normalize_degrees(text.lower())
         )
 
         return [
@@ -622,6 +622,17 @@ class BM25Retriever:
                 if indices is not None:
                     heading_mass[np.frombuffer(indices, dtype=np.uintc)] += weight
             scores += heading_mass * (heading_mass / total_weight)
+
+        # Score only a bounded shortlist and keep all access filters intact.
+        # Inherited titles can otherwise crowd out the actual answer.
+        from .relevance import answer_matcher, fallback_relevance
+        matches = answer_matcher(query)
+        if matches:
+            shortlist = heapq.nlargest(150, candidate_indices, key=scores.__getitem__)
+            for idx in shortlist:
+                chunk = self.chunks[idx]
+                if scores[idx] > 0 and matches(chunk):
+                    scores[idx] *= 1.0 + 0.5 * fallback_relevance(query, chunk)
 
         abbreviation = requested_abbreviation(query)
         if abbreviation in self._definition_postings:

@@ -68,3 +68,28 @@ def test_default_soft_ranking_prioritizes_evidence_without_filtering(monkeypatch
     weak = {'id': 'unscored', 'fallback_relevance_score': 0.0}
     strong = {'id': 'exact', 'fallback_relevance_score': 1.0}
     assert RetrievalPipeline._drop_irrelevant([weak, strong]) == [strong, weak]
+
+
+@pytest.mark.parametrize("degree", ["M.Sc.", "M Sc", "MSc"])
+def test_degree_punctuation_preserves_level(degree):
+    question = "What is the MSc optics duration?"
+    assert fallback_relevance(question, {"text": f"{degree} optics is a two-year programme."})
+    assert not fallback_relevance(question, {"text": "B.Sc. optics is a three-year programme."})
+
+
+def test_directory_topics_require_named_card_and_content():
+    question = "What are Tina Shah's research areas?"
+    card = {"relative_path": "data/faculty/sample.md", "h3": "Tina Shah",
+            "text": "tina@example.org\n\nOptics, Imaging, Signal Processing"}
+    assert fallback_relevance(question, card)
+    assert not fallback_relevance(question, {**card, "h3": "Tina Roy"})
+    assert not fallback_relevance(question, {**card, "text": "tina@example.org"})
+
+
+def test_reading_list_requires_content_and_correct_course():
+    section = {"h2": "Reference Books", "title": "CS410 Systems",
+               "text": "1. A. Author, Systems and Design, 2024."}
+    question = "Which books are recommended for CS410?"
+    assert fallback_relevance(question, section)
+    assert not fallback_relevance(question, {**section, "text": "Coming soon"})
+    assert not fallback_relevance(question, {**section, "title": "CS411 Systems"})

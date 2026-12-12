@@ -9,7 +9,7 @@ from .bm25_retriever import BM25Retriever, heading_rank_factor
 from .rbac import get_allowed_roles
 from .reranker import canonical_folder, folder_of, rerank_document_text, reranker_mode
 from .topic_query import topic_query
-from .relevance import _lookup_terms, _terms, fallback_relevance, quality_guards_enabled, retrieval_fallback
+from .relevance import answer_matcher, _lookup_terms, _terms, fallback_relevance, quality_guards_enabled, retrieval_fallback
 from pipeline.llm_context import ContextThreadPoolExecutor
 from pipeline.query_diagnostics import record_degraded
 
@@ -556,6 +556,8 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None, *,
         ]
         max_mqs = max((float(c.get('multi_query_score', 0) or 0) for c in relevant), default=0.0)
 
+        matches_answer = answer_matcher(item["query"])
+
         def _full_heading_owner(c):
             meta = c.get('metadata') or {}
             return (
@@ -580,7 +582,11 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None, *,
                 + 0.10 * mqs_norm
                 + folder_bonus
             )
-            return (is_primary, _full_heading_owner(c), combined, c.get('multi_query_score', 0), c.get('fallback_relevance_score', 0))
+            # A heading-only match should not crowd out a specific answer
+            # when the model is unavailable and lexical scores are tied.
+            concrete = bool(c.get("retrieval_fallback") and c["relevance_score"] >= 1.0
+                            and matches_answer and matches_answer(meta))
+            return (is_primary, concrete, _full_heading_owner(c), combined, c.get('multi_query_score', 0), c.get('fallback_relevance_score', 0))
 
         relevant.sort(key=_rank_key, reverse=True)
         leader = relevant[0] if relevant else None
