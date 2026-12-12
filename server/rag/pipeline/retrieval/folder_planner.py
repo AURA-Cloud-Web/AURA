@@ -56,10 +56,10 @@ Folders:\n''' + json.dumps(FOLDERS)
 PULSE_INTENTS = {"pulse_query", "hybrid_rag_pulse", "pulse_contribute"}
 PULSE_PROMPT = """
 Campus Pulse adds three intents. Use pulse_query for student experience, food recommendations or
-active hostel issues; hybrid_rag_pulse for official information plus peer experience (put the
+active hostel issues. Use professor for teaching feedback about a named professor, course for a course even if named by instructor; hybrid_rag_pulse for official information plus peer experience (put the
 official questions in sub_queries); pulse_contribute only for sharing one's own feedback or
 reporting, confirming or resolving an issue. Keep questions about official rules in public_rag.
-For these three intents include rewritten_query (the entire self-contained request, including the peer part) and pulse_filter: category (course,food,hostel,tip), lookup_terms
+For these three intents include rewritten_query (the entire self-contained request, including the peer part) and pulse_filter: category (course,professor,food,hostel,tip), lookup_terms
 (up to four exact course codes, titles, instructor names, venues or wing names; empty for a
 category-wide read), contribution_action (new_review,new_issue,confirm_issue,resolve_issue
 or null for reads). Optional search: dish name for food, or for hostel one of wifi,water,
@@ -98,7 +98,7 @@ def validate_plan(raw):
                 raise ValueError("Invalid rewritten Campus Pulse question")
             plan["rewritten_query"] = rewritten.strip()
         fields = raw.get("pulse_filter")
-        if not isinstance(fields, dict) or fields.get("category") not in {"course", "food", "hostel", "tip"}:
+        if not isinstance(fields, dict) or fields.get("category") not in {"course", "professor", "food", "hostel", "tip"}:
             raise ValueError("Invalid Campus Pulse category")
         terms = fields.get("lookup_terms")
         if not isinstance(terms, list) or len(terms) > 4 or any(not isinstance(t, str) or not 1 <= len(t) <= 100 for t in terms):

@@ -2,6 +2,8 @@
 import re
 import unicodedata
 
+from .dishes import DISHES
+
 
 COMMAND = re.compile(r"\s*(confirm|post|publish|yes|submit review|cancel|discard)[.!]?\s*", re.I)
 WRITE = re.compile(
@@ -11,8 +13,6 @@ WRITE = re.compile(
     r"\b(?:grading|workload|labs?|exams?|attendance|food|dosa)\b.{0,28}"
     r"\b(?:easy|hard|fair|unfair|strict|moderate|heavy|light|chill|crispy|great|poor)\b", re.I)
 SUBJECT = re.compile(r"\b(?:[a-z]{2,4}\s?\d{3,4}|reviews?|grading|workload|labs?|exams?|attendance|food|canteen|mess|dosa|hostel|hall|wing|water cooler|wifi|wi-fi|campus tip|report an? issue)\b", re.I)
-DISHES = ("masala dosa", "plain dosa", "dosa", "idli", "samosa", "pav bhaji", "thali", "sandwich",
-          "paratha", "biryani", "noodles", "pizza", "poha", "uttapam", "dal", "ice cream")
 QUESTION = re.compile(r"^(?:can|could|would|should|do|does|did|is|are|was|were|what|which|who|how|why|where|when|tell me|show me)\b", re.I)
 _ABUSE = (
     r"\b(?:fuck\w*|shit\w*|bitch\w*|asshole|bastard|idiot|moron|retard\w*|nigg\w*|fagg\w*|"
@@ -73,6 +73,8 @@ def hostel_action(text):
 def validate(raw, category, query):
     if not isinstance(raw, dict) or raw.get("missing_required_info"):
         raise ValueError("Please include the subject and the details you want to share.")
+    if category == "professor" and raw.get("teaching_only") is not True:
+        raise ValueError("Please focus on your experience of the teaching and leave out personal remarks.")
     body = raw.get("clean_summary")
     if not isinstance(body, str) or not 10 <= len(body.strip()) <= (500 if category == "hostel" else 1200) or not safe(body):
         raise ValueError("Please rephrase the feedback without personal details or insults.")

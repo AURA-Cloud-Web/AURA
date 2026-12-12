@@ -10,7 +10,7 @@ from pipeline.redis_client import _get_redis
 
 from . import entities
 
-CATEGORIES = {"course", "food", "hostel", "tip"}
+CATEGORIES = {"course", "professor", "food", "hostel", "tip"}
 
 
 def ttl(category):
@@ -95,7 +95,7 @@ def document(category, entity, search, student):
 
 
 def source_document(path, student):
-    match = re.fullmatch(r"campus_pulse/(course|food|hostel|tip)/([a-zA-Z0-9_-]{1,64}|_all)(?:/([A-Z2-7]{1,448}))?\.md", path)
+    match = re.fullmatch(r"campus_pulse/(course|professor|food|hostel|tip)/([a-zA-Z0-9_-]{1,64}|_all)(?:/([A-Z2-7]{1,448}))?\.md", path)
     if not match:
         raise ValueError("Invalid Campus Pulse source")
     category, slug, encoded = match.groups()
