@@ -62,11 +62,13 @@ def _write_metadata_and_refresh_index(metadata, manifest, source_digest, *, cont
         build_entity_index(METADATA_FILE, ENTITY_INDEX_FILE)
 
 
-def main():
+def main(*, prepare_only=False):
     load_dotenv()
 
     hosted = embedding_provider() == "pinecone"
     keep_local_embeddings = EMBEDDINGS_FILE.is_file()
+    if prepare_only and (not hosted or keep_local_embeddings):
+        raise ValueError("Offline preparation requires a hosted bundle without local vectors")
     if not METADATA_FILE.is_file() or (not hosted and not keep_local_embeddings):
         logger.error("Index metadata or the required local embeddings are missing. Install a base retrieval bundle first.")
         sys.exit(1)
@@ -230,7 +232,9 @@ def main():
             "EMBEDDING_SERVICE_URL", "http://localhost:8001"
         )
         texts = [_embedding_text(chunk) for chunk in new_chunks]
-        if hosted:
+        if prepare_only:
+            embedding_model = "pinecone/" + os.environ["PINECONE_EMBED_MODEL"]
+        elif hosted:
             new_embeddings, embedding_model = generate_embeddings(texts, embedding_url)
         else:
             embed_endpoint = f"{embedding_url.rstrip('/')}/embed"
@@ -302,6 +306,10 @@ def main():
     # rechunking must stay present, including on retry after a partial upload.
     new_ids = {chunk["chunk_id"] for chunk in new_chunks}
     stale_chunk_ids = sorted(set(stale_chunk_ids) - new_ids)
+    if prepare_only:
+        # Publication happens only after the generated bundle is reviewed and merged.
+        _write_metadata_and_refresh_index(next_metadata, manifest, source_digest, content_changed=True)
+        return
     if stale_chunk_ids or new_chunks:
         dimension = int(new_embeddings.shape[1]) if new_embeddings is not None else None
         logger.info("Connecting to Pinecone...")
