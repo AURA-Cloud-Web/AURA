@@ -421,7 +421,7 @@ If P1-5 fails, try in order:
 
 **Exit:** a 10-turn conversation keeps context, including after a backend restart.
 
-**Implementation checkpoint — 2026-11-14:** P3-1 through P3-7 are implemented on `codex/Madhav-phase3-memory`, based on consolidated Phase 2 commit `c4df525`. The owner explicitly approved cross-domain changes, deployment memory/pool settings and SQLite removal. Local checks passed: 194 focused backend tests, one fresh-database migration test (all migrations twice, with both API roles), 44 frontend tests, TypeScript and ESLint (zero errors; two existing dashboard warnings). Ten exchanges retain their summary/tail after a fresh backend process reads Postgres; 20 concurrent persistence clients share at most three connections. These are deterministic tests with fake inference, not a hosted answer-quality or production chat-load measurement. See [Phase 3 implementation report](reports/phase3/SESSION_REPORT.md). Deployment/migration activation, live model follow-up checks and the P7-8 evaluation remain unrun. The owner subsequently requested a Phase 3 PR with engineering decisions documented; its review depends on the still-open PR #5. Merging and production activation remain separate steps.
+**Implementation checkpoint — 2026-11-14:** P3-1 through P3-7 are implemented on `codex/Madhav-phase3-memory`, based on consolidated Phase 2 commit `c4df525`. The owner explicitly approved cross-domain changes, deployment memory/pool settings and SQLite removal. Local checks passed: 194 focused backend tests, one fresh-database migration test (all migrations twice, with both API roles), 44 frontend tests, TypeScript and ESLint (zero errors; two existing dashboard warnings). Ten exchanges retain their summary/tail after a fresh backend process reads Postgres; 20 concurrent persistence clients share at most three connections. These are deterministic tests with fake inference, not a hosted answer-quality or production chat-load measurement. See [Phase 3 implementation report](../../reports/phase3/SESSION_REPORT.md). Deployment/migration activation, live model follow-up checks and the P7-8 evaluation remain unrun. The owner subsequently requested a Phase 3 PR with engineering decisions documented; its review depends on the still-open PR #5. Merging and production activation remain separate steps.
 
 ### Phase 4: LangGraph, LLM budget and user keys
 
@@ -453,7 +453,7 @@ If P1-5 fails, try in order:
 
 The free Groq key's catalog omitted both Llama models named in P4-10. The router, Render blueprint and environment example now use Groq's listed replacements. The production unified-planner flag remains off pending the release checks. [Groq deprecation notice](https://console.groq.com/docs/deprecations)
 
-**Implementation checkpoint.** The public request budget now allows three total completion attempts, including provider failures, so a failed Gemini answer can fall back to the user's Groq key. The successful public path still uses two calls. Tool workflows have a ten-attempt ceiling, legacy routing has a twelve-attempt ceiling, and the API deadline is 45 seconds. The platform daily cap is 180. Both provider checks succeeded. The combined Phase 4 and evaluation/model regression suite passed 655 tests, with two existing live-key backend tests skipped. The 36 frontend tests, TypeScript and ESLint passed, with two existing dashboard warnings. Hosted retrieval, the deployed own-key journey, routing and permissions review, owner review of Settings copy and production activation remain pending. See [Phase 4 implementation report](reports/phase4/SESSION_REPORT.md).
+**Implementation checkpoint.** The public request budget now allows three total completion attempts, including provider failures, so a failed Gemini answer can fall back to the user's Groq key. The successful public path still uses two calls. Tool workflows have a ten-attempt ceiling, legacy routing has a twelve-attempt ceiling, and the API deadline is 45 seconds. The platform daily cap is 180. Both provider checks succeeded. The combined Phase 4 and evaluation/model regression suite passed 655 tests, with two existing live-key backend tests skipped. The 36 frontend tests, TypeScript and ESLint passed, with two existing dashboard warnings. Hosted retrieval, the deployed own-key journey, routing and permissions review, owner review of Settings copy and production activation remain pending. See [Phase 4 implementation report](../../reports/phase4/SESSION_REPORT.md).
 
 ### Phase 5: RAG quality and consistency
 
@@ -490,7 +490,7 @@ The free Groq key's catalog omitted both Llama models named in P4-10. The router
 
 **Exit:** a security pass finds no exposed endpoints or internals.
 
-**Local implementation checkpoint, 18 November 2026.** Phase 6 changes and the Phase 7 semester import passed local checks. The official cohort calendar, live configuration and release evaluation remain open. [Verification and deployment inputs](reports/phase6/LAUNCH_CHECKPOINT.md)
+**Local implementation checkpoint, 18 November 2026.** Phase 6 changes and the Phase 7 semester import passed local checks. The official cohort calendar, live configuration and release evaluation remain open. [Verification and deployment inputs](../../reports/phase6/LAUNCH_CHECKPOINT.md)
 
 ### Phase 7: Deployment
 

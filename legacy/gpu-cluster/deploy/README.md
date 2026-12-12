@@ -1,9 +1,7 @@
-> **Status:** this document and the `node2/`, `node3/` and `node4/` compose files, the deploy
-> scripts and `cd.yml` describe the previous four-node cluster (GPU vLLM nodes and a Qdrant node).
-> The application no longer needs either: LLM calls go to Gemini/Groq and vectors to Pinecone.
-> `node1/` and `docker-compose.prod.yml` have been updated accordingly. The node2/node3/node4
-> files and the CD steps that target them are obsolete and should be removed or replaced when
-> the new hosting target is chosen.
+> **Archived.** This directory and `../cd.yml` describe the four-node cluster AURA ran on before
+> it moved to Vercel, Render, Supabase, Upstash and Pinecone. Nothing here is deployed. Paths
+> below still assume the old `.github/deploy/` location. See [../README.md](../README.md) and
+> [docs/evolution.md](../../../docs/evolution.md).
 
 # AURA Production Multi-Node Deployment Topology
 
