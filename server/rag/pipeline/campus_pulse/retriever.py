@@ -39,6 +39,9 @@ def _summary(category, entity, search, excerpts):
                          f"{r['resolved_votes']} resolution vote(s)." for r in rows) or "No active matching student reports."
     where += " AND r.status='published'"
     if category == "food":
+        if not excerpts:
+            # Vendor names come from the student/faculty directory.
+            where += " AND e.entity_id NOT LIKE 'food:vendor-%%'"
         where += " AND r.created_at >= now() - interval '24 hours'"
     if search:
         where += " AND r.search_tsv @@ plainto_tsquery('english',%s)"
@@ -111,6 +114,8 @@ def source_document(path, student):
 def retrieve(filters, student):
     category, terms = filters["category"], filters["lookup_terms"]
     rows = entities.matches(category, terms)
+    if not student and any(row["entity_id"].startswith("food:vendor-") for row in rows):
+        return None
     if len(rows) > 1 or (terms and not rows):
         return None
     entity = rows[0]["entity_id"] if rows else ""

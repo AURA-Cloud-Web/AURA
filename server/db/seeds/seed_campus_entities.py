@@ -82,6 +82,18 @@ def catalogue(data=DATA, index_path=None):
             add("food", normalize(title).replace(" ", "-"), title)
     add("food", "canteen", "Campus canteen", ["canteen", "cafeteria", "mess"])
     add("food", "night-canteen", "Night canteen")
+    # Vendor list numbers are not food court IDs. Import only top-level
+    # business names, never the contact lines or menu prices below them.
+    for path in sorted((data / "student_faculty").glob("cafeteria_management_committee*.md")):
+        for section in re.split(r"^##\s+", path.read_text(encoding="utf-8"), flags=re.M):
+            if not section.casefold().startswith("canteen vendors"):
+                continue
+            for title in re.findall(r"^\d+\. +([^\n]+)$", section, re.M):
+                title = title.strip()
+                if not re.fullmatch(r"[^\W\d_][^\d\n:@|]{0,50}", title):
+                    continue
+                slug = normalize(title).replace(" ", "-")
+                add("food", "vendor-" + slug, title, [slug.replace("-", "")])
     halls_path = next(
         (p for p in (data / "infrastructure/halls_of_residence_v2.md", data / "infrastructure/halls_of_residence.md") if p.exists()),
         None,

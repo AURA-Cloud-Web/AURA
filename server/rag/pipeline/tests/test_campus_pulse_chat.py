@@ -492,3 +492,53 @@ def test_course_clarification_is_private_and_cancellable(graph, services):
     assert "cancelled" in turn("discard")["answer"]
     assert not nodes.request_context(context(), reply, thread).pulse_review_message
     assert not services[0]("SELECT review_id FROM campus_reviews")
+
+
+def test_vendor_review_from_dish_prompt(graph, services, monkeypatch):
+    rows, _ = services
+    thread = uuid.uuid4().hex
+    calls = completions(monkeypatch, [{"overall_rating": 2, "clean_summary": "The sambhar was not good."}])
+
+    def turn(text):
+        return graph.chat(text, request_context=nodes.request_context(context(), text, thread))["answer"]
+
+    assert "venue" in turn("Post a food review for dosa")
+    answer = turn("Shinestar,2/5, sambhar was not good")
+    assert "Shinestar" in answer and "2/5" in answer and "confirm" in answer
+    assert len(calls) == 1 and not rows("SELECT review_id FROM campus_reviews")
+    assert "Published anonymously" in turn("confirm")
+    assert rows("SELECT entity_id, overall_rating, metrics FROM campus_reviews") == [
+        {"entity_id": "food:vendor-shinestar", "overall_rating": 2, "metrics": {"dish": "dosa"}}]
+    filters = {"category": "food", "lookup_terms": ["Shine Star"]}
+    assert "Shinestar" in retriever.retrieve(filters, True)["text"]
+    assert retriever.retrieve(filters, False) is None
+    assert "Shinestar" not in retriever.document("food", "", "", False)
+    assert "Shinestar" not in retriever.source_document("campus_pulse/food/vendor-shinestar.md", False)
+
+
+def test_unknown_vendor_only_needs_name_correction(graph, services, monkeypatch):
+    thread = uuid.uuid4().hex
+    calls = completions(monkeypatch, [{"overall_rating": 4, "clean_summary": "The idli was soft and fresh."}])
+
+    def turn(text):
+        return graph.chat(text, request_context=nodes.request_context(context(), text, thread))["answer"]
+
+    assert "venue" in turn("Post a food review for idli")
+    answer = turn("Unknown vendor, 4/5, soft and fresh")
+    assert "only the venue" in answer and "Padma Kamal" in answer and not calls
+    assert not nodes.request_context(context(), "Padma Kamal", "other").pulse_review_message
+    draft = turn("PadmaKamal")
+    assert "Padma Kamal" in draft and "4/5" in draft and "confirm" in draft
+    assert "discarded" in turn("discard")
+
+def test_vendor_catalogue_excludes_contacts_and_menu(tmp_path):
+    from db.seeds.seed_campus_entities import catalogue
+
+    folder = tmp_path / "student_faculty"
+    folder.mkdir()
+    (folder / "cafeteria_management_committee_example.md").write_text(
+        "## Canteen Vendors & Contact List\n1. Example Stand\n   - Contact: 9876543210\n"
+        "2. Another Shop\n## Price List\n1. Sandwich\n", encoding="utf-8")
+    vendors = {k: v for k, v in catalogue(tmp_path).items() if k.startswith("food:vendor-")}
+    assert set(vendors) == {"food:vendor-example-stand", "food:vendor-another-shop"}
+    assert "9876543210" not in str(vendors)
