@@ -24,7 +24,7 @@ def normalized(text):
     return ' '.join(re.findall(r'\w+', text.casefold()))
 
 
-def run(route, guards=True):
+def run(route, guards=True, subfolders=False):
     from pipeline.retrieval.reranker import Reranker
     from pipeline.retrieval.retrieval_pipeline import RetrievalPipeline
 
@@ -55,8 +55,13 @@ def run(route, guards=True):
         plan = {'sub_queries': [{'query': question, 'folders': folders, 'entities': {}}]}
         return retrieve_planned(pipeline, plan, role)
 
-    with (ROOT / 'server/rag/eval/folder_questions.csv').open(encoding='utf-8') as handle:
+    fixture = 'subfolder_questions.csv' if subfolders else 'folder_questions.csv'
+    with (ROOT / 'server/rag/eval' / fixture).open(encoding='utf-8') as handle:
         cases = list(csv.DictReader(handle))
+    if subfolders:
+        expected = {Path(c['relative_path']).parent for c in lexical.chunks}
+        if expected != {Path(c['document']).parent for c in cases}:
+            raise ValueError('Subfolder coverage differs from indexed directories')
     folders = {folder_of(c) for c in lexical.chunks}
     if folders != {folder_of({'relative_path': c['document']}) for c in cases}:
         raise ValueError('Question coverage differs from the indexed folders')
@@ -84,7 +89,7 @@ def run(route, guards=True):
             for c in result['chunks']:
                 if not allowed.intersection(c['metadata']['authorization']):
                     raise ValueError('Out-of-scope result')
-            report.append({'question': question, 'folder': folder,
+            report.append({'question': question, 'folder': str(Path(path).parent) if subfolders else folder,
                            'source': any(c['metadata']['relative_path'] == path for c in result['chunks']),
                            'passage': any(c['id'] in targets and fact in normalized(body)
                                           for c, body in zip(result['chunks'], docs))})
@@ -103,12 +108,13 @@ if __name__ == '__main__':
     parser.add_argument('--route', choices=('planned', 'legacy'), default='planned')
     parser.add_argument('--quality-guards', action=argparse.BooleanOptionalAction, default=True,
                         help='The default Render legacy route also supports soft ranking with guards off.')
+    parser.add_argument('--subfolders', action='store_true', help='Check every indexed source directory')
     args = parser.parse_args()
     if args.route == 'planned' and not args.quality_guards:
         parser.error('The offline planned route requires guards to select any context.')
     os.environ.update(RERANKER_MODE='off', AURA_RAG_QUALITY_GUARDS=str(args.quality_guards).lower(),
                       AURA_MMR_ENABLED='false', AURA_MULTI_QUERY_ENABLED='false', AURA_COMPRESSION_ENABLED='false')
-    rows = run(args.route, args.quality_guards)
+    rows = run(args.route, args.quality_guards, args.subfolders)
     args.output.write_text(json.dumps(rows, indent=2), encoding='utf-8')
     print({key: sum(r[key] for r in rows) for key in ('source', 'passage')}, 'of', len(rows))
     for row in rows:

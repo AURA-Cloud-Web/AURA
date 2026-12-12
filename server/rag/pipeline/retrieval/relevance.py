@@ -6,7 +6,7 @@ import unicodedata
 from .abbreviations import definitions, requested_abbreviation
 from .course_codes import declared_codes, normalize_codes, referenced_codes
 from .topic_query import _INSTITUTION, normalize_lookup_phrasing
-from .word_forms import word_root
+from .word_forms import normalize_degrees, word_root
 
 _STOPWORDS = frozenset("""a an the is are was were be been being do does did at by
 for from in of on to with and or as it its this that these those my me i we our
@@ -30,6 +30,7 @@ _IDENTIFIER = re.compile(r"\b([a-z]{1,5})[-‐‑–](\d{3,})\b", re.I | re.ASCI
 def _terms(text: str) -> set[str]:
     text = unicodedata.normalize("NFKC", text).casefold()
     text = re.sub(r"['’]s\b", "", text)
+    text = normalize_degrees(text)
     text = _DOTTED.sub(lambda match: match[0].replace(".", ""), text)
     text = _IDENTIFIER.sub(r"\1\2", text)
     return {word_root(word) for word in re.findall(r"[^\W_]+", text) if word not in _STOPWORDS}
@@ -39,10 +40,48 @@ def _terms(text: str) -> set[str]:
 # omits ("what does the guide say about ...?"). Discount only these words,
 # never an arbitrary missing name, identifier, year, negation or attribute.
 _LOOKUP_WORDS = _terms("describe explain say show list give obtain earn "
-                       "cover guide document information detail need recommend")
+                       "cover guide document information detail need recommend highlight")
 # Common relations expressed differently in headings, prose and tables. Add
 # evidence-side equivalents; these do not remove a requested constraint.
+DURATION = re.compile(r"\b(?:\d+|one|two|three|four|five|six)[ -](?:years?|months?|semesters?)\b", re.I)
+_MONTH = r"(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*"
+_DATE = re.compile(rf"\b(?:\d{{1,2}}\s+{_MONTH}|{_MONTH}\s+\d{{1,2}}),?\s+\d{{4}}\b", re.I)
+_RESEARCH = re.compile(r"\b(?:speciali[sz]ation|research (?:interests?|areas?))\b", re.I)
+
+
+_ANSWER_CUES = (
+    (r"\b(?:how long|duration)\b", DURATION),
+    (r"\b(?:when|date)\b", _DATE),
+    (r"\b(?:books?|textbooks?|references?)\b", re.compile(r"\b(?:textbooks?|reference books?|bibliography)\b", re.I)),
+    (r"\b(?:e-?mail)\b", re.compile(r"@|\[at\]", re.I)),
+    (r"\b(?:page|website|link)\b", re.compile(r"https?://", re.I)),
+    (r"\bwho can apply\b", re.compile(r"\b(?:eligible|eligibility|invites applications)\b", re.I)),
+)
+
+
+def answer_matcher(query):
+    """Return a cheap cue for ranking, never a substitute for subject evidence."""
+    if _RESEARCH.search(query):
+        return lambda m: bool(m.get("h3") or _RESEARCH.search(str(m.get("h2") or "")))
+    for intent, pattern in _ANSWER_CUES:
+        if re.search(intent, query, re.I):
+            return lambda m: pattern.search(str(m.get("text") or ""))
+    if re.search(r"\b(?:subjects?|fields?)\b", query, re.I):
+        return lambda m: True  # use full lexical coverage for subject lists
+    return None
+
+
 _EQUIVALENTS = (
+    ("apply", r"\b(?:invites applications|eligible candidates|eligibility)\b"),
+    ("page", r"https?://"),
+    ("field", r"\b(?:disciplines?|fields? of study)\b"),
+    ("qualify", r"\b(?:eligible|eligibility|awards? .{0,40} to students|admitted through)\b"),
+    ("serve", r"\b(?:retired as|held the position of|served as)\b"),
+    ("cost", r"\bprice\b|₹"),
+    ("open", r"\b(?:commences?|begins?|starts?)\b"),
+    ("teach", r"\b(?:instructor|lecturer|taught by)\b"),
+    ("qualification", r"\b(?:eligibility|qualifications?|\d{1,2}th pass)\b"),
+    ("duration", DURATION.pattern),
     ("maximum", r"\b(?:up to|at most)\b"),
     ("minimum", r"\b(?:at least|no less than)\b"),
     ("required", r"\b(?:must|eligibility|eligible|requirements?)\b"),
@@ -72,6 +111,9 @@ def _lookup_terms(query):
     )
     text = re.sub(r"\btime\s+slots?\b", "time", text, flags=re.I)
     text = re.sub(r"\bminor\s+degree\b", "minor", text, flags=re.I)
+    text = re.sub(r"\bwhich (?:subjects|fields) (?:do|does|did)\b", " ", text, flags=re.I)
+    text = re.sub(r"\bwhich room hosts?\b", "room", text, flags=re.I)
+    text = re.sub(r"\bwhat happened (?:on|at|during)\b", " ", text, flags=re.I)
     return _terms(text) - _LOOKUP_WORDS
 
 
@@ -102,7 +144,7 @@ def fallback_relevance(query: str, metadata: dict) -> float:
                 return 1.0
             return float(metadata.get("applicability_scope") == "course" and
                          term in _terms(normalize_codes(headings, codes)))
-        if _INSTITUTION.search(normalized_query):
+        if _INSTITUTION.search(normalized_query) or re.search(r"\buniversity\b", normalized_query, re.I):
             headings = " ".join(str(metadata.get(k) or "") for k in ("title", "h1", "h2", "h3"))
             body_text = re.sub(r"^(?:H[1-4]|Document Title|Faculty Name):[^\n]*", "", str(metadata.get("text") or ""), flags=re.M)
             if term in _terms(headings) and len(_terms(body_text)) >= 2:
@@ -113,6 +155,17 @@ def fallback_relevance(query: str, metadata: dict) -> float:
                     return 0.95
                 return 0.8
         return 0.0
+    # A programme title repeats on every section. Prefer the section with
+    # an actual duration even when other sections repeat all query terms.
+    if re.search(r"\b(?:how long|duration)\b", query, re.I):
+        duration = DURATION.search(str(metadata.get("text") or ""))
+        subject = _lookup_terms(normalized_query) - _terms("degree duration")
+        if duration and len(subject) >= 2 and subject <= evidence:
+            return 1.0
+    if re.search(r"\bfull name of\b", query, re.I):
+        subject = terms - _terms("full name")
+        if subject <= evidence and any(word_root(key.lower()) in subject for key in definitions(visible)):
+            return 1.0
     if len(terms) >= 2 and terms <= evidence:
         return 1.0
 
@@ -123,6 +176,14 @@ def fallback_relevance(query: str, metadata: dict) -> float:
     # passage content as well as any title the passage inherits.
     body = re.sub(r"^(?:H[1-4]|Document Title|Faculty Name):[^\n]*", "", str(metadata.get("text") or ""), flags=re.M)
     body_terms = _terms(normalize_codes(body, refs))
+    # Bibliographies list titles and authors, seldom repeating "books".
+    # Require both a reading-list heading and a nonempty numbered list.
+    if anchors.intersection(_terms("books textbooks references")) and re.search(
+        r"\b(?:reference books?|textbooks?|references|bibliography)\b",
+        " ".join(str(metadata.get(k) or "") for k in ("h2", "h3")), re.I
+    ) and re.search(r"^\s*(?:\d+[.)]|[-*])\s+\S.{12,}", body, re.M):
+        body_terms.update(_terms("books textbooks references"))
+        evidence.update(_terms("books textbooks references"))
     for word, pattern in _EQUIVALENTS:
         root = word_root(word)
         if root in anchors:
@@ -130,6 +191,29 @@ def fallback_relevance(query: str, metadata: dict) -> float:
                 body_terms.add(root)
             if root not in evidence and re.search(pattern, visible, re.I):
                 evidence.add(root)
+    if re.search(r"\bhow long\b", query, re.I) and re.search(r"\b(?:degree|program(?:me)?)\b", visible, re.I):
+        anchors.discard(word_root("degree"))
+    if re.search(r"\bwho provides?\b", query, re.I) and re.search(r"\badministered (?:by|through)\b", body, re.I):
+        anchors -= _terms("provide services")
+    if "page" in anchors and anchors <= evidence and re.search(r"https?://", body):
+        if anchors - {"page"} <= _terms(str(metadata.get("title") or "")):
+            return 1.0
+    if _RESEARCH.search(query):
+        name = anchors - _terms("research interests areas specialization")
+        # Directory cards can list topics after the contact block without
+        # a label. Require a matching person heading and a separate list.
+        heading = str(metadata.get("h3") or "").split("](")[0]
+        directory_topics = (
+            str(metadata.get("relative_path", "")).startswith("data/faculty/")
+            and len(name) >= 2 and name <= _terms(heading)
+            and re.search(r"(?:@|\[at\])[^\n]+\n\s*\n[A-Za-z][^\n,]+,[^\n,]+,[^\n,]+", body)
+        )
+        if directory_topics or _RESEARCH.search(visible):
+            evidence.update(_terms("research interests areas"))
+            if body_terms and len(name) >= 2:
+                body_terms.add(word_root("research"))
+                if anchors <= evidence and (directory_topics or _RESEARCH.search(str(metadata.get("h2") or ""))):
+                    return 1.0
     if not anchors.intersection(body_terms):
         return 0.0
     # Folder provenance can identify the type of record (such as an alumni

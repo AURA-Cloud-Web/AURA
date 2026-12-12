@@ -50,17 +50,18 @@ from pipeline.timetable.xlsx_parser import (
 logger = logging.getLogger("aura.import_timetable")
 
 
-def _import_to_db(records: list[TimetableRecord], semester_label: str, db_url: str) -> int:
+def _import_to_db(records: list[TimetableRecord], semester_label: str, db_url: str, *, only_if_empty=False) -> int:
     """
     Insert parsed timetable records into the timetable_master table.
 
     Workflow:
-    1. Delete all existing rows for the given semester_label (idempotent re-import).
+    1. Replace the semester, or skip a populated lecture schedule in startup mode.
     2. Batch-insert the new records.
     3. Return the count of inserted rows.
     """
     try:
         import psycopg2
+        from psycopg2.extras import execute_batch
     except ImportError:
         logger.error("psycopg2 not installed. Run: pip install psycopg2-binary")
         sys.exit(1)
@@ -69,14 +70,17 @@ def _import_to_db(records: list[TimetableRecord], semester_label: str, db_url: s
     cur = conn.cursor()
 
     try:
-        # Clear existing data for this semester (idempotent)
-        cur.execute(
-            "DELETE FROM timetable_master WHERE semester_label = %s",
-            (semester_label,),
-        )
-        deleted = cur.rowcount
-        if deleted > 0:
-            logger.info("Cleared %d existing rows for semester '%s'.", deleted, semester_label)
+        if only_if_empty:
+            # Serialize overlapping container starts. Never delete rows referenced
+            # by student overrides or elective selections during deployment.
+            cur.execute("LOCK TABLE timetable_master IN SHARE ROW EXCLUSIVE MODE")
+            cur.execute("SELECT 1 FROM timetable_master WHERE semester_label = %s AND session_type = 'lecture' LIMIT 1",
+                        (semester_label,))
+            if cur.fetchone():
+                return 0
+        else:
+            cur.execute("DELETE FROM timetable_master WHERE semester_label = %s", (semester_label,))
+            logger.info("Cleared %d rows for semester '%s'.", cur.rowcount, semester_label)
 
         # Batch insert
         insert_sql = """
@@ -93,7 +97,7 @@ def _import_to_db(records: list[TimetableRecord], semester_label: str, db_url: s
                 %(branch)s, %(program)s, %(semester_label)s
             )
         """
-        count = 0
+        batch = []
         for r in records:
             params = {
                 "year": r.year,
@@ -114,8 +118,9 @@ def _import_to_db(records: list[TimetableRecord], semester_label: str, db_url: s
                 "program": r.program,
                 "semester_label": semester_label,
             }
-            cur.execute(insert_sql, params)
-            count += 1
+            batch.append(params)
+        execute_batch(cur, insert_sql, batch)
+        count = len(batch)
 
         conn.commit()
         logger.info("Inserted %d records for semester '%s'.", count, semester_label)
