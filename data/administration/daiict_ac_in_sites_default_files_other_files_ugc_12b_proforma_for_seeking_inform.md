@@ -658,7 +658,7 @@ e Also, refer to the Audited placement
 Annexure-G and Annexure-H,
 respectively.
 
-e Refer to https://www.daiict.ac.in/placement for
+e Refer to https://www.daiict.ac.in/placements for
 
 more information related to placement
 activities.

@@ -1,26 +1,26 @@
 ---
-title: "Careers / Current Position"
+title: "Research and Project Positions"
 url: "https://www.daiict.ac.in/current-position"
 category: "Academics"
 scraped_by: "Meet Virugama"
 scraped_date: "2026-08-09"
 team: "Team D"
 authorization: ["public"]
+verified_date: "2026-12-12"
 ---
 
-# Overview
+# Research and Project Positions
 
-This page lists the current open project positions, research fellowships, and other available positions at the university.
+Listed by DAU on 12 December 2026. Check the linked notices for deadlines.
 
-# Main Content
-
-## Current Open Positions
-
+- [Recruitment of a Research Associate under the DST-funded project](https://www.daiict.ac.in/node/7223)
+- [Advertisement of Post-doctoral Fellow under SELC project](https://www.daiict.ac.in/node/7209)
+- [Advertisement of Research Fellow under SELC project](https://www.daiict.ac.in/node/7211)
+- [Recruitment of a Research Fellow under the ANRF PMECRG-funded project](https://www.daiict.ac.in/node/7204)
+- [Advertisement of various project positions as manpower for MeitY Sponsored NLTM consortium project (Application deadline extended to Nov. 15, 2026)](https://www.daiict.ac.in/node/7200)
+- [JRF position for Bio-AI for One Health Project](https://www.daiict.ac.in/node/7172)
+- [Recruitment of a Research Fellow under the project 'Artificial General Intelligence and Machine Learning for High Precision Positioning for 6G Networks'](https://www.daiict.ac.in/node/7155)
 - [Recruitment of a Research Fellow on Edge Computing & AI under SELC Project](https://www.daiict.ac.in/node/7139)
 - [Recruitment of Research Interns under the SELC Project on IoT-enabled Eco-friendly Multisensor System (CO gas, Temperature, and Humidity) for Coal Mine Safety Monitoring: A Recycle and Reuse Approach](https://www.daiict.ac.in/node/7104)
-- [Recruitment of a Research Fellow under SELC Project on Smart Grid Fault Prevention](https://www.daiict.ac.in/node/7102)
 
-# Related Links
-
-- [Research Areas](https://www.daiict.ac.in/research-areas)
-- [Old Positions](https://www.daiict.ac.in/old-positions)
+[Old Position](https://www.daiict.ac.in/old-positions)

@@ -21,7 +21,7 @@ This document presents the course syllabus, policy guidelines, and lecture break
 Policy CT476 ( Microwave Engineering ) 1) Class Attenda nce= 15% 2) 1st In-sem= 15% 3) 2nd In sem=
 15% 4) Lab= 15% 5) Endsem= 40%
 
-Details of cours e content can be found at https://www.daiict.ac.in/btech -ict under sy llabus of
+Details of course content can be found at https://www.daiict.ac.in/btech-ict under syllabus of
 the program.
 
 Course Instructor: https://www.daiict.ac.in/faculty -details/5238

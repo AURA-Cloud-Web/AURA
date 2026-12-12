@@ -1,108 +1,69 @@
 ---
-title: "Faculty Contract"
-url: "https://www.daiict.ac.in/faculty-contract"
+title: "Teaching-Track Faculty"
+url: "https://www.daiict.ac.in/teaching-track-faculty"
 category: "Faculty"
 scraped_by: "Bhagyashree Khemwani"
 scraped_date: "2026-06-10"
 team: "Team C"
 authorization: ["faculty"]
+verified_date: "2026-12-12"
 ---
 
-# Special Recruitment Drive – Teaching Track Faculty (on Contract)
+# Teaching-Track Faculty
 
-Applications are invited from suitable candidates for teaching track faculty positions (on contract) in the area of **Computer Science** and **Data Science**.
+Listed by DAU on 12 December 2026. Check the linked notices for deadlines.
 
----
+### **Teaching-Track Faculty**
 
-## Eligible Areas
+**Applications are invited from suitable candidates for Teaching-Track Faculty (Assistant Teaching Professor) positions in the following area:**
 
-Candidates who satisfy the following eligibility criteria and have substantial industrial experience in the areas of:
-
-- **Software Engineering**
-- **Cloud Computing**
-- **Systems Programming**
-- **Computer Networking**
 - **Artificial Intelligence**
-- **Databases**
-- **Data Analytics**
-- And related areas
+- **Cloud Computing**
+- **Database Management Systems**
+- **Software Engineering**
+- **High Performance Computing**
+- **Cybersecurity**
+- **Data Science**
+- **Computer Architecture / Embedded Systems**
 
-are encouraged to apply for this position.
+**Minimum Eligibility**
 
----
+**(i)** A Master’s degree in Computer Science, Information Technology or allied disciplines from an Institute of repute. Candidates with a master’s degree in Statistics and Applied Mathematics with substantial experience in Data Analytics, Data Visualization are also encouraged to apply; and
+**(ii)** 5+ years of experience in the software industry and/or academia in the areas as mentioned above.
 
-## Contract Details
+**Tenure (Contractual)**
 
-- **Initial contract period:** 3 years
-- **Renewable:** Based on satisfactory performance
-- **Teaching Load:** Two courses per semester = **four courses in an academic year**
+Initial contract period is for 3 years, which may be renewed based on satisfactory performance. Candidates without a PhD degree, who joined as Teaching-track Faculty, will be encouraged to join the PhD studies at the University after fulfilling the admissions criteria of the PhD program, along with the primary job engagement.
 
----
+**Key Responsibilities**
 
-## PhD Opportunity
+- Contribute to teaching, particularly in areas aligned with the faculty member’s expertise, with a load of four (4) courses per academic year;
+- Contribute to curriculum development and academic programme enhancement;
+- Mentor undergraduate, postgraduate, and project students in research activities;
+- Integrate contemporary research findings and methodologies into teaching and learning;
+- Develop research projects that provide students with hands-on research experience;
+- Engage in collaborative research with faculty, industry, and external organizations;
+- Contribute to the development of research centres, laboratories, research groups, and institutional research initiatives; and
+- Undertake other academic and administrative responsibilities assigned by the University.
 
-Candidates without a PhD degree, who joined as Teaching Track Faculty, will be encouraged to join the PhD studies at the Institute after fulfilling the admissions criteria of the PhD program, along with the primary job engagement.
+## **Selection Process**
 
----
+#### The selection process includes:
 
-## Eligibility Criteria
+1.  Screening of applications.
+2.  Initial evaluation by respective Area-FRC.
+3.  Teaching demonstration.
+4.  Final presentation and interview.
 
-### (i) Educational Qualification
-A **Master's degree** in:
-- Computer Science
-- Information Technology
-- Or allied disciplines from an Institute of repute
+Applicants should email (i) a detailed CV; (ii) a statement on teaching interests; and (iii) names and contact details of three references to **dean_faculty@dau.ac.in**.
 
-**Also encouraged:** Candidates with a master's degree in:
-- Statistics
-- Applied Mathematics
-- Economics
-- Or allied areas with substantial experience in Data Analytics, Data Visualization
+**Subject line: Teaching-Track Faculty**
 
-### (ii) Experience
-**5+ years experience** in the **software industry** and/or **academia** in the areas as mentioned above (Software Engineering, Cloud Computing, Systems Programming, Computer Networking, AI, Databases, Data Analytics).
+- Compensation
+- Perquisites & Benefits
 
----
+**Minimum salary** for **Assistant Teaching Professor** is **INR 15 Lakh** per annum.
 
-## Remuneration
+(Exceptionally qualified and experienced candidates may be considered for higher compensation and additional incentives commensurate with their credentials, achievements, and potential contributions.)
 
-**INR 12 Lakh per annum CTI (consolidated)**
-
-Deserving candidates may be offered additional incentives commensurate with qualification and experience.
-
----
-
-## Benefits & Perquisites
-
-- **Insurance Coverage:** Rs. 10 lakh per year for self and family (floater). Premium paid by the Institute
-- **Medical support:** Doctors on campus. Basic medicines are disbursed from the Medical Centre
-- **Leave benefits:**
-  - 8 days of casual leave
-  - 60 days' vacation in a year
-
----
-
-## Application Process
-
-Applicants should submit:
-1. A detailed CV
-2. A statement of teaching interest
-
-**Next screening will be done by the end of December 2024.**  
-The screenings will continue till all the positions are filled.
-
----
-
-## How to Apply
-
-Applicants should email the following to **dean_faculty[at]dau[dot]ac[dot]in** with Subject line: **Teaching Track Faculty**
-
-**(a)** CV  
-**(b)** A statement on teaching interests/expertise  
-**(c)** Names and contact details of **two references**
-
----
-
-## Questions Answered by This Source
-
-- FAC096, FAC097, FAC104, FAC120
+Health insurance; Professional Development Allowances; Children education allowance; Research incentive, Vacation leave as per the regular faculty norms.

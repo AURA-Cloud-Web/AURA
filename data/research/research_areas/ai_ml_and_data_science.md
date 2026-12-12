@@ -24,7 +24,7 @@ Machine learning and Data science deals with data-aware mathematical models, alg
 * **[Prof. Anil Roy:](https://www.daiict.ac.in/faculty/anil-roy)** Assistive Technologies, Sensors and Sensing Applications, AI, ML, NLP
 * **[Prof. Arpit Rana:](https://www.daiict.ac.in/faculty/arpit-rana)** Applied Machine Learning, Recommendation Systems, Multimodality, and their applications in Digital Innovation and Transformation
 * **[Prof. Bhaskar Chaudhury:](https://www.daiict.ac.in/faculty/bhaskar-chaudhury)** Computational Plasma Physics, Data Driven Plasma Engineering, Computational Electromagnetics, High Performance Scientific Computing, Computational Data Science, Applications of AI/ML
-* **[Prof. Manjunath Joshi:](https://www.daiict.ac.in/faculty/manjunath-v-joshi)** Computer Vision, Responsible AI, Quantum Machine Leaning
+* **[Prof. Manjunath Joshi:](https://www.daiict.ac.in/institute-professor/manjunath-v-joshi)** Computer Vision, Responsible AI, Quantum Machine Leaning
 * **[Prof. Prasenjit Majumder:](https://www.daiict.ac.in/faculty/prasenjit-majumder)** Natural Language Processing, Information Retrieval, Cognitive Science
 * **[Prof. Pritam Anand:](https://www.daiict.ac.in/faculty/pritam-anand)** Forecasing Methods, Quantile Regression, Loss Function, Support Vector Machines
 * **[Prof. Rachit Chhaya:](https://www.daiict.ac.in/faculty/rachit-chhaya)** Coresets (Provable Sampling Algorithms for ML), Fairness in ML
@@ -161,7 +161,7 @@ Machine learning and Data science deals with data-aware mathematical models, alg
 - [Prof. Anil Roy:](https://www.daiict.ac.in/faculty/anil-roy)
 - [Prof. Arpit Rana:](https://www.daiict.ac.in/faculty/arpit-rana)
 - [Prof. Bhaskar Chaudhury:](https://www.daiict.ac.in/faculty/bhaskar-chaudhury)
-- [Prof. Manjunath Joshi:](https://www.daiict.ac.in/faculty/manjunath-v-joshi)
+- [Prof. Manjunath Joshi:](https://www.daiict.ac.in/institute-professor/manjunath-v-joshi)
 - [Prof. Prasenjit Majumder:](https://www.daiict.ac.in/faculty/prasenjit-majumder)
 - [Prof. Pritam Anand:](https://www.daiict.ac.in/faculty/pritam-anand)
 - [Prof. Rachit Chhaya:](https://www.daiict.ac.in/faculty/rachit-chhaya)

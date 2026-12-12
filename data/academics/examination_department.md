@@ -32,10 +32,10 @@ The Examination Department is led by the Controller of Examination. The departme
 
 * **Stay updated with the latest notifications regarding examination dates, form submissions, and results.**
 * **Exam Seat Portal** - Know your exam hall details online - [[Click Here](https://ssrs.daiict.ac.in/Exam_Seat_Arrangment/)]
-* **Upcoming Examinations: Autumn 2025-26: End Semester Examination (All programs/Batches other than UG 2025)** - [[Click Here](https://www.daiict.ac.in/sites/default/files/other-files/Autumn_2025-26_End_Sem-Exam_Schedule_%20except-UG-2025-batch%29_updated.pdf)]
+* **Archived: Autumn 2025-26: End Semester Examination (All programs/Batches other than UG 2025)** - [[Click Here](https://www.daiict.ac.in/sites/default/files/other-files/Autumn_2025-26_End_Sem-Exam_Schedule_%20except-UG-2025-batch%29_updated.pdf)]
 * **Check your e-Campus Registration:** [[Click Here](https://ecampus.daiict.ac.in/webapp/intranet/index.jsp)]
-* **Upcoming Examinations: Winter 2025-26: End Semester Examination** - [[Click Here](https://www.daiict.ac.in/sites/default/files/other-files/Schedule-for_Winter_2025-26_End_Semester_Exams_2026.pdf)]
-* **Check your Registration:** log in to the ERP portal and visit the “Academic” page for the Winter 2025–26 semester to verify their course registrations.
+* **Autumn 2026-27: End Semester Examination** - [[Click Here](https://www.daiict.ac.in/sites/default/files/other-files/Final-Version_Autumn_2026-27_End-Sem-Exam_Schedule_all_programs.pdf)]
+* **Check your Registration:** log in to the ERP portal and visit the “Academic” page to verify course registrations.
 
 ## Examination Rules & Regulations
 
@@ -49,6 +49,8 @@ To ensure a smooth and fair examination process, students must adhere to the fol
 
 * **Apply for Academic Records, Grade Card, CGR etc.** – [[Click Here](https://documents.daiict.ac.in/student/login)]
 * **Student ID Card** – [[Click Here](http://intranet.daiict.ac.in/~daiict_nt01/Announcement/Student%20ID%20Card%20Procedure.pdf)]
+
+* [Student ID card application form](https://intranet.daiict.ac.in/~daiict_nt01/Announcement/IDENTITY%20CARD%20APPLICATION%20FORM.pdf)
 
 ## Meet the Team
 
@@ -92,8 +94,8 @@ For any queries related to examinations, feel free to reach out to us:
 
 ## PDF Source
 
-- [Upcoming Examinations: Autumn 2025-26: End Semester Examination (All programs/Batches other than UG 2025)](https://www.daiict.ac.in/sites/default/files/other-files/Autumn_2025-26_End_Sem-Exam_Schedule_%20except-UG-2025-batch%29_updated.pdf)
-- [Upcoming Examinations: Winter 2025-26: End Semester Examination](https://www.daiict.ac.in/sites/default/files/other-files/Schedule-for_Winter_2025-26_End_Semester_Exams_2026.pdf)
+- [Archived: Autumn 2025-26: End Semester Examination (All programs/Batches other than UG 2025)](https://www.daiict.ac.in/sites/default/files/other-files/Autumn_2025-26_End_Sem-Exam_Schedule_%20except-UG-2025-batch%29_updated.pdf)
+- [Autumn 2026-27: End Semester Examination](https://www.daiict.ac.in/sites/default/files/other-files/Final-Version_Autumn_2026-27_End-Sem-Exam_Schedule_all_programs.pdf)
 - [Examination Rules for Students](https://www.daiict.ac.in/sites/default/files/other-files/Examination_Rules_for_Students.pdf)
 - [Rules & Guidelines for Conducting written examination for Person with Benchmark Disabilities](https://www.daiict.ac.in/sites/default/files/other-files/Rules_and_Guidelines_for_Conducting_written_examination_for_Person_with_Benchmark_Disabilities.pdf)
 - [Malpractices/Improper Conduct in Examinations and Consequences](https://www.daiict.ac.in/sites/default/files/other-files/Guidelines_of_Exams_Malpractices.pdf)

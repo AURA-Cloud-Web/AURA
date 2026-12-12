@@ -1,51 +1,26 @@
 ---
-title: "Careers / Current Position"
+title: "Research and Project Positions"
 url: "https://www.daiict.ac.in/current-position"
 category: "Academics"
 scraped_by: "Meet Virugama"
 scraped_date: "2026-05-31"
 team: "Team D"
 authorization: ["public"]
+verified_date: "2026-12-12"
 ---
 
-# Overview
+# Research and Project Positions
 
-[Research Areas](https://www.daiict.ac.in/research-areas)
+Listed by DAU on 12 December 2026. Check the linked notices for deadlines.
 
-# Main Content
+- [Recruitment of a Research Associate under the DST-funded project](https://www.daiict.ac.in/node/7223)
+- [Advertisement of Post-doctoral Fellow under SELC project](https://www.daiict.ac.in/node/7209)
+- [Advertisement of Research Fellow under SELC project](https://www.daiict.ac.in/node/7211)
+- [Recruitment of a Research Fellow under the ANRF PMECRG-funded project](https://www.daiict.ac.in/node/7204)
+- [Advertisement of various project positions as manpower for MeitY Sponsored NLTM consortium project (Application deadline extended to Nov. 15, 2026)](https://www.daiict.ac.in/node/7200)
+- [JRF position for Bio-AI for One Health Project](https://www.daiict.ac.in/node/7172)
+- [Recruitment of a Research Fellow under the project 'Artificial General Intelligence and Machine Learning for High Precision Positioning for 6G Networks'](https://www.daiict.ac.in/node/7155)
+- [Recruitment of a Research Fellow on Edge Computing & AI under SELC Project](https://www.daiict.ac.in/node/7139)
+- [Recruitment of Research Interns under the SELC Project on IoT-enabled Eco-friendly Multisensor System (CO gas, Temperature, and Humidity) for Coal Mine Safety Monitoring: A Recycle and Reuse Approach](https://www.daiict.ac.in/node/7104)
 
-[Research Areas](https://www.daiict.ac.in/research-areas)
-
-  * [Post-doctoral Fellow position for project CSR-25/BSES/A10-PK/SELC](https://www.daiict.ac.in/node/7076)
-
-  * [Research Fellow position for ISRO sponsored project](https://www.daiict.ac.in/node/7071)
-
-  * [Research Fellow position for project CSR-26/BSES/A18-RP/SELC](https://www.daiict.ac.in/node/7065)
-
-  * [Job Opening for Senior Research Engineer under TIH TDP project](https://www.daiict.ac.in/node/6988)
-
-  * [Advertisement for various project positions as manpower for MietY Sponsored NLTM consortium project](https://www.daiict.ac.in/node/6983)
-
-  * [Recruitment of a Research Fellow under SELC Project on Smart Grid Fault Prevention](https://www.daiict.ac.in/node/6924)
-
-  * [Recruitment of a Research Fellow under SELC Project on Optimizing EV Transit Bus Operations](https://www.daiict.ac.in/node/6925)
-
-  * [Join Our Team at Smart Energy Learning Centre! - Junior Research Fellow (4 openings)](https://www.daiict.ac.in/node/6510)
-
-  * [JRF Opening under sponsored research project financed by Space Applications Center- ISRO Ahmedabad](https://www.daiict.ac.in/node/6806)
-
-  * [Advertisement for the Junior Research Fellow (JRF) position under the SAC-ISRO funded research project](https://www.daiict.ac.in/node/6798)
-
-# Related Links
-
-- [Research Areas](https://www.daiict.ac.in/research-areas)
-- [Post-doctoral Fellow position for project CSR-25/BSES/A10-PK/SELC](https://www.daiict.ac.in/node/7076)
-- [Research Fellow position for ISRO sponsored project](https://www.daiict.ac.in/node/7071)
-- [Research Fellow position for project CSR-26/BSES/A18-RP/SELC](https://www.daiict.ac.in/node/7065)
-- [Job Opening for Senior Research Engineer under TIH TDP project](https://www.daiict.ac.in/node/6988)
-- [Advertisement for various project positions as manpower for MietY Sponsored NLTM consortium project](https://www.daiict.ac.in/node/6983)
-- [Recruitment of a Research Fellow under SELC Project on  Smart Grid Fault Prevention](https://www.daiict.ac.in/node/6924)
-- [Recruitment of a Research Fellow under SELC Project on Optimizing EV Transit Bus Operations](https://www.daiict.ac.in/node/6925)
-- [Join Our Team at Smart Energy Learning Centre! - Junior Research Fellow (4 openings)](https://www.daiict.ac.in/node/6510)
-- [JRF Opening under sponsored research project financed by Space Applications Center- ISRO Ahmedabad](https://www.daiict.ac.in/node/6806)
-- [Advertisement for the Junior Research Fellow (JRF) position under the SAC-ISRO funded research project](https://www.daiict.ac.in/node/6798)
+[Old Position](https://www.daiict.ac.in/old-positions)
