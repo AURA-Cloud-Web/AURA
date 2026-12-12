@@ -449,15 +449,30 @@ class AuraChatGraph:
                 if feedback:
                     state["result"] = feedback
                     return state
+        from pipeline.retrieval.comparisons import comparison_parts, reasoning_searches, structured_answer
+        parts = comparison_parts(state["query"])
         try:
             plan = self.pipeline.planner.plan_turn(state["query"], state.get("history"), state.get("summary"))
         except Exception:
+            # A local calculation reads only typed, role-filtered evidence.
+            # It cannot invoke a tool or forward an unchecked prompt.
+            result = structured_answer(self.pipeline, state)
+            if result:
+                state["result"] = result
+                return state
             topic = re.fullmatch(
                 r"(?:what (?:are|is) (?:the )?)?(?:(?:dau|university) )?"
                 r"(admission requirements|hostel fees|library hours|placement statistics)\??",
                 state["query"].strip(), re.IGNORECASE,
             )
-            if topic and not state.get("history") and not state.get("summary"):
+            searches = reasoning_searches(state["query"], parts)
+            if (searches and not topic and not getattr(state.get("request_context"), "pulse_write_only", False)
+                    and getattr(self, "guardrail", None)
+                    and self.guardrail.classify(state["query"]) == Verdict.SAFE):
+                plan = {"intent": "public_rag", "safety": "safe", "sub_queries": [
+                    {"query": part, "folders": [], "entities": {}} for part in searches]}
+                log_soft_failure("AURA-PLAN-001", "plan_turn", degraded_to="comparison_retrieval")
+            elif topic and not state.get("history") and not state.get("summary"):
                 folder = {"admission requirements": "admissions", "hostel fees": "student_services",
                           "library hours": "student_services", "placement statistics": "placements"}
                 plan = {"intent": "public_rag", "safety": "safe", "sub_queries": [
@@ -498,6 +513,11 @@ class AuraChatGraph:
                 "failure_reason": reason,
             }
             return state
+        if plan["intent"] in {"public_rag", "pulse_query"}:
+            result = structured_answer(self.pipeline, state)
+            if result:
+                state["result"] = result
+                return state
         if pulse_enabled() and plan["intent"] in {"pulse_contribute", "pulse_query", "hybrid_rag_pulse"}:
             if not write_only or plan["intent"] == "pulse_contribute":
                 state["folder_plan"] = plan
@@ -520,6 +540,13 @@ class AuraChatGraph:
                 state["standalone_query"] = " ".join(state["questions"])
                 state["standalone_resolved"] = True
             return state
+        if parts and len(plan["sub_queries"]) == 1:
+            # One side must not consume the other side's retrieval budget.
+            plan = {**plan, "sub_queries": [
+                {"query": part, "folders": plan["sub_queries"][0]["folders"], "entities": {}}
+                for part in parts]}
+        if parts and len(plan["sub_queries"]) == 2:
+            plan = {**plan, "comparison": True}
         if not plan["sub_queries"]:
             state["result"] = {"answer": "Which programme, person or document are you asking about?", "sources": []}
             return state
@@ -1584,7 +1611,12 @@ class AuraChatGraph:
         is_multi = len(questions) > 1
         followup_type = state.get("followup_type")
         resolved_query = state.get("standalone_query") or state["query"]
-        if is_multi:
+        if state.get("folder_plan", {}).get("comparison"):
+            # Evidence legs belong to a single comparison. Keep the original
+            # operation instead of asking the generator for unrelated answers.
+            gen_query = state["query"]
+            is_multi = False
+        elif is_multi:
             gen_query = " ".join(questions)
         elif has_rag:
             # The standalone (follow-up-resolved) question, never the

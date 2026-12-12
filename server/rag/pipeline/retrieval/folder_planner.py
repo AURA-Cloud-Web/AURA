@@ -50,6 +50,10 @@ unrelated to DAU. Private grades, attendance, profile and mixed public/private q
 use personal; own schedules and calendar actions use timetable. Public curricula and
 placements use public_rag. If a follow-up's subject cannot be resolved, return an empty
 sub_queries list.
+For logical questions use public_rag for published facts, including prices,
+eligibility rules and curricula. Keep the original units, thresholds, negations,
+programme, year and other constraints. For comparisons retrieve evidence for
+each alternative with the same attribute. Do not classify a budget as a food review.
 Folders:\n''' + json.dumps(FOLDERS)
 
 
