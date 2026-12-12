@@ -17,11 +17,11 @@ The summit aims to empower Micro, Small, and Medium Enterprises (MSMEs) by bring
 
 A key highlight of the summit will be **a special session on "AI and Innovation"** conducted by Dhirubhai Ambani University, focusing on how emerging AI technologies and innovative solutions can enhance productivity, improve business efficiency, and accelerate the digital transformation of MSMEs.
 
-### **Date:** **22 October 2026 (Thursday)**
+- **Date:** **22 October 2026 (Thursday)**
 
-### **Time: 11:00 AM – 2:00 PM**
+- **Time: 11:00 AM – 2:00 PM**
 
-### **Venue: Dhirubhai Ambani University Campus, Gandhinagar**
+- **Venue: Dhirubhai Ambani University Campus, Gandhinagar**
 
 Through this initiative, DAU reaffirms its commitment to bridging academia and industry, promoting technology-driven entrepreneurship, and supporting Gujarat's growing MSME ecosystem.
 

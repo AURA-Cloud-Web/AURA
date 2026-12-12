@@ -38,7 +38,7 @@ The program will feature **invited lectures and expert talks** by eminent expert
 
 ## Registration Details:
 
-### **Last Date for Registration: 6 December 2026**
+- **Last Date for Registration: 6 December 2026**
 
 ### **Registration Fees:**
 

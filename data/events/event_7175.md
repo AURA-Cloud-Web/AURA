@@ -27,7 +27,7 @@ Join us to reconnect with old friends, meet faculty members, revisit campus memo
 - Fun, Games & Networking
 - Closing Ceremony
 
-#### **Venue: On campus**
+- **Venue: On campus**
 
 [Registration Open!](https://forms.gle/gswjujdm8zdrdZ836)
 

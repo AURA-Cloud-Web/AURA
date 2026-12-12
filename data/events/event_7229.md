@@ -11,9 +11,9 @@ authorization: ["public"]
 
 19/12/2026 - 20/12/2026
 
-#### **Date: 19-20 December 2026**
+- **Date: 19-20 December 2026**
 
-#### **Venue: Dhirubhai Ambani University (formerly DA-IICT), Gandhinagar, Gujarat, India**
+- **Venue: Dhirubhai Ambani University (formerly DA-IICT), Gandhinagar, Gujarat, India**
 
 We are delighted to announce a **2-Day Workshop on Edge AI for Intelligent Energy Harvesting: Hands-on Development Using Arduino UNO Q,** sponsored by the Smart Energy Learning Center (SELC), Dhirubhai Ambani University (DAU), Gandhinagar, Gujarat, India.
 

@@ -17,11 +17,11 @@ Whether you're an entrepreneur looking to integrate AI into legacy systems, a de
 
 Join us for a **2-day, hands-on Claude Code Workshop** at **Dhirubhai Ambani University, Gandhinagar**, and explore how AI coding agents are changing software development.
 
-### **Date: 31 October – 1 November 2026**
+- **Date: 31 October – 1 November 2026**
 
-### **Venue: DAU, Gandhinagar**
+- **Venue: DAU, Gandhinagar**
 
-### **Registration Fee: ₹1,299 (incl. GST)**
+- **Registration Fee: ₹1,299 (incl. GST)**
 
 #### **Stand a chance to win prizes worth up to ₹10,000 in our Day 2 hands-on challenge!**
 
