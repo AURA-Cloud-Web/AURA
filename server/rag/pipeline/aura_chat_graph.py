@@ -432,6 +432,12 @@ class AuraChatGraph:
             return state
         if AuraChatGraph._check_explicit_privacy(self, state):
             return state
+        if pulse_enabled() and not getattr(state.get("request_context"), "pulse_write_only", False):
+            from pipeline.campus_pulse import rankings, professor_feedback
+            feedback = rankings.lookup(state) or professor_feedback.lookup(state)
+            if feedback:
+                state["result"] = feedback
+                return state
         if pulse_enabled():
             review = pulse.review_plan(state)
             if review:

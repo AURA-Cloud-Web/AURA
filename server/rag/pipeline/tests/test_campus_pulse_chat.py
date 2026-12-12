@@ -177,6 +177,7 @@ def services(monkeypatch):
         cur.execute("CREATE SCHEMA " + schema)
         cur.execute("SET search_path TO " + schema)
         cur.execute((Path(seed.__file__).resolve().parents[1] / "migrations/018_campus_pulse.sql").read_text())
+        cur.execute((Path(seed.__file__).resolve().parents[1] / "migrations/021_professor_feedback.sql").read_text())
         cur.execute("GRANT USAGE ON SCHEMA " + schema + " TO aura_app")
     @contextmanager
     def connection():
@@ -542,3 +543,70 @@ def test_vendor_catalogue_excludes_contacts_and_menu(tmp_path):
     vendors = {k: v for k, v in catalogue(tmp_path).items() if k.startswith("food:vendor-")}
     assert set(vendors) == {"food:vendor-example-stand", "food:vendor-another-shop"}
     assert "9876543210" not in str(vendors)
+
+
+def test_teaching_review_is_separate_and_confirmed(graph, services, monkeypatch):
+    rows, _ = services
+    thread = uuid.uuid4().hex
+    calls = completions(monkeypatch, [{"overall_rating": 4, "teaching_only": True,
+                                      "clean_summary": "Clear examples during lectures."}])
+
+    def turn(text):
+        return graph.chat(text, request_context=nodes.request_context(context(), text, thread))["answer"]
+
+    assert "No published" in turn("Give me feedback on Prof. Arpit Rana")
+    assert "teaching" in turn("Post a professor review for Arpit Rana")
+    assert "confirm" in turn("4/5, clear examples during lectures")
+    assert not rows("SELECT * FROM campus_reviews")
+    assert "Published anonymously" in turn("confirm")
+    assert "4.0/5" in turn("Show me reviews for Professor Arpit Rana")
+    assert "4.0/5" in turn("Give me feedback on Arpit Rana")
+    assert "Arpit Rana" in turn("Top 5 professors by rating")
+    assert "No published" in turn("Top 5 courses by rating")
+    assert "full faculty name" in turn("Feedback on prof Unknown")
+    assert len(calls) == 1
+    with pytest.raises(ValueError, match="teaching"):
+        moderator.validate(review, "professor", "Unrelated feedback")
+
+
+def test_rankings_by_cuisine_and_canteen(graph, services):
+    rows, _ = services
+
+    def rate(venue, dish, rating):
+        store.publish(uuid.uuid4().hex, {"id": str(uuid.uuid4()), "entity": "food:" + venue,
+            "category": "food", "action": "new_review", "semester": store.semester("food", dish),
+            "rating": rating, "metrics": {"dish": dish}, "body": "Freshly prepared food."})
+
+    def ask(text):
+        return graph.chat(text, request_context=context())["answer"]
+
+    rate("night-canteen", "uttapam", 5)
+    rows("UPDATE campus_reviews SET created_at=now()-interval '25 hours' RETURNING review_id")
+    rate("night-canteen", "plain dosa", 5)
+    rows("UPDATE campus_reviews SET status='hidden' WHERE metrics->>'dish'='plain dosa' RETURNING review_id")
+    rate("night-canteen", "idli", 4)
+    rate("vendor-shinestar", "masala dosa", 5)
+    rate("vendor-shinestar", "masala dosa", 3)
+    rate("vendor-shinestar", "pizza", 5)
+    for query in ("Top 5 foods of South Indian cuisine", "Top 5 dishes by cuisine South Indian"):
+        answer = ask(query)
+        assert answer.index("Masala Dosa") < answer.index("Idli")
+        assert "2 reviews" in answer and "4.00/5" in answer
+        assert all(name not in answer for name in ("Pizza", "Uttapam", "Plain Dosa"))
+    assert "Pizza" in ask("Top 5 dishes at Shinestar")
+    assert "Idli" not in ask("Top 5 foods of Shinestar")
+    assert "Pizza" not in ask("Top 5 South Indian dishes at Shinestar")
+    assert "Masala Dosa" not in ask("Top 1 dish at Shinestar canteen")
+    assert "No published" in ask("Top 5 Gujarati dishes")
+    assert "couldn’t identify" in ask("Top 5 dishes at Unknown Canteen")
+    assert "Pizza" not in graph.chat("Top 5 foods", request_context=context("guest"))["answer"]
+
+
+def test_course_ranking_uses_average_and_limit(graph, services):
+    for code, rating in (("IT314", 5), ("IT314", 1), ("CS374", 4)):
+        store.publish(uuid.uuid4().hex, {"id": str(uuid.uuid4()), "entity": "course:" + code,
+            "category": "course", "action": "new_review", "semester": store.semester(),
+            "rating": rating, "metrics": {}, "body": "The course included useful labs."})
+    result = graph.chat("Top 5 courses rating wise", request_context=context())["answer"]
+    assert result.index("CS374") < result.index("IT314") and "3.00/5" in result
+    assert "IT314" not in graph.chat("Top 1 course by rating", request_context=context())["answer"]

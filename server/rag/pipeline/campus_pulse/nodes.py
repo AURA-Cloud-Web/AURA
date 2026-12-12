@@ -30,7 +30,7 @@ def private(state, message):
 
 _REVIEW = re.compile(
     r"^(?:please\s+)?(?:post|submit|share|publish)\s+(?:(?:a|my)\s+)?"
-    r"(?P<category>food|course)\s+review\s+(?:for|of)\s+(?P<subject>.+)", re.I | re.S
+    r"(?P<category>food|course|professor|prof)\s+review\s+(?:for|of)\s+(?P<subject>.+)", re.I | re.S
 )
 _FOOD_HELP = ("Which campus venue served it? Include the venue, your rating and a short comment. "
               "For example, “Night canteen, 4/5, fresh and crispy.”")
@@ -49,6 +49,8 @@ def review_plan(state):
     if not match or not moderator.write_signal(message) or not moderator.safe(message):
         return None
     category = match["category"].lower()
+    if category == "prof":
+        category = "professor"
     target = re.split(r"[:,;\n]|\s+[–—-]\s+|\b[1-5]\s*/\s*5\b", match["subject"], 1)[0].strip()
     if category == "food":
         target = re.split(r"\s+(?:at|from)\s+", target, flags=re.I)[-1]
@@ -124,12 +126,18 @@ def confirm(state):
     return private(state, outcome)
 
 
+TEACHING = """Extract only first-hand feedback on teaching, explanations, course delivery or classroom support.
+Set teaching_only to true only for feedback focused on those topics. Otherwise set it to false.
+Never include names, personal attributes, private information, accusations or insults."""
+
+
 def extract(model, query, entity, category, action):
+    instructions = EXTRACT + ("\n" + TEACHING if category == "professor" else "")
     payload = {"message": query, "subject": entity["title"], "category": category, "action": action}
     response = InferenceRouter.call_with_rotation(
         lambda client: client.chat.completions.create(
             model=model, temperature=0, max_tokens=500, response_format={"type": "json_object"},
-            messages=[{"role": "system", "content": EXTRACT}, {"role": "user", "content": json.dumps(payload)}],
+            messages=[{"role": "system", "content": instructions}, {"role": "user", "content": json.dumps(payload)}],
             extra_body={**InferenceRouter.minimal_reasoning(), "aura_single_attempt": True}),
         max_retries=1, utility=True)
     return json.loads(response.choices[0].message.content)
@@ -166,6 +174,8 @@ def clarify(state, key, category, query, *, known=False):
         store.redis_client().set(key + ":review", json.dumps(prompt), ex=300)
     except Exception:
         return private(state, "Review storage is unavailable. Nothing was published. Please try again later.")
+    if known and category == "professor":
+        return private(state, "How would you rate the teaching? Include a rating and a comment, for example “4/5, clear explanations and helpful examples.”")
     return private(state, _DETAILS if known else (_FOOD_HELP if category == "food" else _COURSE_HELP))
 
 
@@ -191,6 +201,8 @@ def contribute(state, model):
         key = store.draft_key(actor, ctx.pulse_thread)
         rows = entities.matches(category, filters["lookup_terms"])
         if len(rows) != 1:
+            if category == "professor":
+                return private(state, "Please use the full faculty name in your professor review, followed by a rating and feedback on teaching.")
             if category in {"food", "course"}:
                 return clarify(state, key, category, query)
             return private(state, "Which course code, venue or hostel wing is this for? Include it with your feedback.")
@@ -209,7 +221,7 @@ def contribute(state, model):
         except Exception:
             return private(state, "I couldn’t process the feedback. Nothing was published. Please try again later.")
         data = moderator.validate(raw, category, query)
-        if category in {"course", "food"}:
+        if category in {"course", "food", "professor"}:
             ratings = _RATING.findall(query)
             if len(ratings) == 1:
                 data["rating"] = int(ratings[0][0])

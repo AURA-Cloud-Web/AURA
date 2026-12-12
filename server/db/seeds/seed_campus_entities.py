@@ -56,6 +56,16 @@ def catalogue(data=DATA, index_path=None):
         entry = re.fullmatch(r"##\s+(.+?)\s+\(([A-Za-z0-9]+)\)", line)
         if entry:
             initials.setdefault(entry[2].upper(), entry[1])
+    # A faculty name is a separate review subject, never a course average.
+    # Use a stable name key rather than initials that can be reassigned.
+    for display in initials.values():
+        aliases = faculty_aliases(display)
+        if not aliases or aliases[0] == "visiting faculty":
+            continue
+        name = aliases[0]
+        slug = name.replace(" ", "-")
+        if len(slug) <= 54:
+            add("professor", slug, display, [name, "prof " + name, "professor " + name, "dr " + name])
     for lines in tables.values():
         for line in lines:
             cells = [cell.strip() for cell in line.strip("|").split("|")]
