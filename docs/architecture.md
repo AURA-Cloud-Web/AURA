@@ -108,9 +108,10 @@ graph TD
    the wrong person.
 3. **Fusion.** Reciprocal rank fusion merges the lists, boosting the folders the plan chose, and
    keeps the best 30 candidates.
-4. **Reranking.** Pinecone's hosted `bge-reranker-v2-m3` scores each candidate against the question.
-   The call is bounded by the time left in the request. If it fails or is busy, a conservative
-   lexical check takes its place.
+4. **Reranking.** Voyage's hosted `rerank-3-lite` scores each candidate against the question. If
+   Voyage fails, Pinecone's `bge-reranker-v2-m3` takes over; Voyage comes first because Pinecone's
+   free plan allows only 500 rerank requests a month. Each call is bounded by the time left in the
+   request. If both fail or are busy, a conservative lexical check takes their place.
 5. **Relevance floor.** A chunk must pass an absolute score and a fraction of the best chunk's
    score. If nothing passes, AURA says it couldn't find the answer instead of guessing. Matching
    tolerates typos and acronyms.

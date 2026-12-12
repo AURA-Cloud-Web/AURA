@@ -72,7 +72,7 @@ it to the open web. Most of the pipeline was rebuilt along the way.
 | | Version 1: self-hosted | Version 2: on the web (this repository) |
 |---|---|---|
 | Model | Qwen3-32B-AWQ on **two vLLM GPU nodes**, behind a queue-aware router with a circuit breaker | **Groq and Gemini** behind one OpenAI-compatible router with failover, and users' own keys |
-| Retrieval | Qdrant; bge-m3 embeddings and a bge reranker on a GPU | **Pinecone** vectors, embeddings and reranking, plus BM25 and an entity index |
+| Retrieval | Qdrant; bge-m3 embeddings and a bge reranker on a GPU | **Pinecone** vectors and embeddings, **Voyage** reranking, plus BM25 and an entity index |
 | Hosting | Four machines: gateway, two GPU nodes, retrieval and monitoring | **Vercel, Render (512 MB), Supabase, Upstash** |
 | Operations | NGINX, Prometheus and Grafana, CD over SSH from a self-hosted runner | Query traces and an admin dashboard; deploys from GitHub Actions and a Render blueprint |
 
@@ -90,7 +90,7 @@ The whole story, with what each change required and what it cost, is in
     </td>
     <td width="50%" valign="top">
       <b>Hybrid retrieval that is allowed to say no</b><br>
-      Dense search, BM25 and an entity index for each planned folder, fused with RRF and reranked by <code>bge-reranker-v2-m3</code>. A chunk must clear an absolute and a relative score, or AURA says it couldn't find the answer. <a href="docs/architecture.md#retrieval">How</a>
+      Dense search, BM25 and an entity index for each planned folder, fused with RRF and reranked by Voyage's <code>rerank-3-lite</code>, with Pinecone's <code>bge-reranker-v2-m3</code> as the fallback. A chunk must clear an absolute and a relative score, or AURA says it couldn't find the answer. <a href="docs/architecture.md#retrieval">How</a>
     </td>
   </tr>
   <tr>
@@ -167,8 +167,8 @@ Each step in detail: [docs/architecture.md](docs/architecture.md).
 
 **Stack:** Next.js 16, React 19, Tailwind CSS 4, NextAuth and Serwist on the frontend; FastAPI,
 LangGraph and LangChain on Python 3.11 behind it; PostgreSQL with 24 SQL migrations, Redis and
-Pinecone. Models: `gpt-oss-120b` and `gpt-oss-20b` on Groq, Gemini 3.x, `bge-reranker-v2-m3`,
-`llama-text-embed-v2`, and `whisper-large-v3-turbo` for voice.
+Pinecone. Models: `gpt-oss-120b` and `gpt-oss-20b` on Groq, Gemini 3.x, Voyage `rerank-3-lite`
+(Pinecone `bge-reranker-v2-m3` as fallback), `llama-text-embed-v2`, and `whisper-large-v3-turbo` for voice.
 
 ## What's enforced
 
@@ -222,7 +222,7 @@ uvicorn api.api:app --host 127.0.0.1 --port 8000 --reload
 | `AUTH_DB_URL` | `postgresql://aura_app:pass@localhost:5434/aura_auth` |
 | `GROQ_API_KEY` | your Groq key (and `GEMINI_API_KEY`, optional) |
 | `PINECONE_API_KEY`, `PINECONE_INDEX` | your index |
-| `EMBEDDING_PROVIDER`, `RERANKER_MODE` | `pinecone` and `pinecone`, to use hosted models like production |
+| `EMBEDDING_PROVIDER`, `RERANKER_MODE` | `pinecone` and `voyage`, like production; without `VOYAGE_API_KEY`, reranking falls back to Pinecone |
 | `INTERNAL_JWT_SECRET`, `INTERNAL_RESOLVE_SECRET` | any long random strings; the frontend needs the same two |
 | `LLM_KEY_VAULT_KEY` | a Fernet key, to enable users' own keys |
 

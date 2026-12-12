@@ -50,8 +50,13 @@ services:
         value: "4"
       - key: AURA_MIN_RELEVANCE_SCORE
         value: "0.02"
+      # Voyage first: Pinecone's free Starter plan allows only 500 rerank
+      # requests a month. Without VOYAGE_API_KEY, or if Voyage fails, the code
+      # falls back to Pinecone's bge-reranker-v2-m3, then to a lexical check.
       - key: RERANKER_MODE
-        value: pinecone
+        value: voyage
+      - key: VOYAGE_RERANK_MODEL
+        value: rerank-3-lite
       - key: AURA_MAX_CONTEXT_TOKENS
         value: "4600"
       - key: AURA_RELATIVE_RELEVANCE_RATIO
@@ -103,6 +108,9 @@ services:
       - key: PINECONE_INDEX
         sync: false
       - key: PINECONE_INDEX_HOST
+        sync: false
+      # Voyage AI key for reranking (rerank-3-lite: 200M free tokens per account).
+      - key: VOYAGE_API_KEY
         sync: false
       # Fernet key; enables Settings > API keys (users' own Gemini/Groq keys).
       - key: LLM_KEY_VAULT_KEY
