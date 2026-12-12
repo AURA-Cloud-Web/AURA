@@ -11,6 +11,8 @@ verified_date: "2026-12-12"
 
 # Board of Governors
 
+The Board of Governors (BoG) is the highest governing body of Dhirubhai Ambani University (DAU). The university’s [NAAC self-study report](https://www.daiict.ac.in/sites/default/files/other-files/NAAC_Cycle-2_SSR_Submitted_2023.pdf) describes it as the highest decision-making body in the governance structure.
+
 ## President
 
 ### Mrs. Tina Anil Ambani
