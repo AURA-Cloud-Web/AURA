@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="150" viewBox="0 0 1000 150" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+<rect x="0.5" y="0.5" width="237.0" height="149" rx="12" fill="#0d1117" stroke="#30363d"/>
+<rect x="20.0" y="22" width="28" height="4" rx="2" fill="#ffa94d"/>
+<text x="20.0" y="74" font-size="36" font-weight="700" fill="#f0f6fc">26,658</text>
+<text x="20.0" y="104" font-size="14" fill="#9198a1">chunks from 1,675 campus</text>
+<text x="20.0" y="124" font-size="14" fill="#9198a1">documents, searched hybrid</text>
+<rect x="254.5" y="0.5" width="237.0" height="149" rx="12" fill="#0d1117" stroke="#30363d"/>
+<rect x="274.0" y="22" width="28" height="4" rx="2" fill="#ffa94d"/>
+<text x="274.0" y="74" font-size="36" font-weight="700" fill="#f0f6fc">1,689</text>
+<text x="274.0" y="104" font-size="14" fill="#9198a1">tests pass in CI on main:</text>
+<text x="274.0" y="124" font-size="14" fill="#9198a1">1,477 pipeline, 212 frontend</text>
+<rect x="508.5" y="0.5" width="237.0" height="149" rx="12" fill="#0d1117" stroke="#30363d"/>
+<rect x="528.0" y="22" width="28" height="4" rx="2" fill="#ffa94d"/>
+<text x="528.0" y="74" font-size="36" font-weight="700" fill="#f0f6fc">512 MB</text>
+<text x="528.0" y="104" font-size="14" fill="#9198a1">the whole backend fits one</text>
+<text x="528.0" y="124" font-size="14" fill="#9198a1">free Render instance</text>
+<rect x="762.5" y="0.5" width="237.0" height="149" rx="12" fill="#0d1117" stroke="#30363d"/>
+<rect x="782.0" y="22" width="28" height="4" rx="2" fill="#ffa94d"/>
+<text x="782.0" y="74" font-size="36" font-weight="700" fill="#f0f6fc">4 → 0</text>
+<text x="782.0" y="104" font-size="14" fill="#9198a1">servers we run: from a GPU</text>
+<text x="782.0" y="124" font-size="14" fill="#9198a1">cluster to free cloud plans</text>
+</svg>

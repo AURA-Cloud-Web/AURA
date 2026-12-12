@@ -1,204 +1,312 @@
-## Architecture Overview
+<p align="center">
+  <img alt="AURA" src="aura/public/aura-logo.svg" height="72">
+</p>
 
-AURA is an agentic RAG system: the PWA talks to a FastAPI gateway, LangGraph orchestrates retrieval and inference, Gemini and Groq serve the LLM, and Pinecone stores the vectors.
+<h1 align="center">AURA</h1>
+
+<p align="center">
+  <strong>The campus AI for Dhirubhai Ambani University, answering from the university's own documents and citing them.</strong><br>
+  Programmes, courses, policies, faculty, timetables and student reviews, asked in plain words.<br>
+  It started on a self-hosted GPU cluster and now runs on the web, on free plans.
+</p>
+
+<p align="center">
+  <a href="https://github.com/AURA-Cloud-Web/AURA/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/AURA-Cloud-Web/AURA/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="https://github.com/AURA-Cloud-Web/AURA/actions/workflows/deploy.yml"><img alt="Deploy" src="https://github.com/AURA-Cloud-Web/AURA/actions/workflows/deploy.yml/badge.svg"></a>
+  <a href="https://github.com/AURA-Cloud-Web/AURA/releases"><img alt="Release" src="https://img.shields.io/github/v/release/AURA-Cloud-Web/AURA?color=f2622e"></a>
+  <a href="https://aura-dau-web.vercel.app"><img alt="Live: aura-dau-web.vercel.app" src="https://img.shields.io/badge/live-aura--dau--web.vercel.app-f2622e"></a>
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-f2622e"></a>
+</p>
+
+<p align="center">
+  <a href="https://aura-dau-web.vercel.app"><b>Try it</b></a> &nbsp;·&nbsp;
+  <a href="#two-versions-one-project">Two versions</a> &nbsp;·&nbsp;
+  <a href="#inside">Inside</a> &nbsp;·&nbsp;
+  <a href="#how-it-works">How it works</a> &nbsp;·&nbsp;
+  <a href="#quick-start">Quick start</a> &nbsp;·&nbsp;
+  <a href="#documentation">Documentation</a>
+</p>
+
+<p align="center">
+  <img alt="The AURA chat as a guest: a sidebar with New chat and Report a Bug, the AURA mark in the middle, the line 'Your campus AI for programs, admissions, timetables, and everything DAU', four suggested questions about programmes, admissions, hostels and scholarships, and a message box showing 3 messages left." src="reports/phase6/guest-chat.png" width="100%">
+</p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/stats-dark.svg">
+    <img alt="26,658 chunks from 1,675 campus documents, searched hybrid. 1,689 tests pass in CI on main: 1,477 pipeline, 212 frontend. 512 MB: the whole backend fits one free Render instance. From 4 servers we ran, a GPU cluster, to none: free cloud plans." src="docs/assets/stats-light.svg" width="100%">
+  </picture>
+</p>
+
+What students need to know about their university is spread over hundreds of web pages and PDFs:
+curricula, credit rules, hostel rules, fee notices, faculty pages. AURA reads all of it and answers
+in plain words, with a citation to the exact source. When nothing it holds answers the question,
+it says so instead of guessing.
+
+- **Answers come from the university's own text.** Hybrid search over 1,675 documents, a reranker,
+  and a relevance floor below which AURA declines to answer. Citations are checked against the
+  source lines they point to.
+- **It knows who is asking.** Sign-in is limited to `@dau.ac.in` Google accounts. Students get
+  their own timetable, and their cohort is worked out from their student ID. Documents carry access
+  labels, so a guest never retrieves text meant for students or faculty.
+- **Students can add what documents don't say.** Campus Pulse collects anonymous reviews of
+  courses, professors, dishes and facilities, checks them before saving, and shows them next to
+  the official sources, kept separate.
+- **It runs for free.** Vercel, Render, Supabase, Upstash and Pinecone, all on free plans.
+  Users can add their own Groq or Gemini key to ask more.
+- **It's an installable PWA,** with voice input, an offline page and push notifications when a
+  class changes.
+
+> [!IMPORTANT]
+> **Free plans have limits.** The backend sleeps when idle, so the first question after a quiet
+> spell waits for it to start. Without their own API key a user gets 3 questions a day, and the
+> whole platform 180, because every answer costs the shared key. Google Calendar sync is built
+> but switched off in production.
+
+## Two versions, one project
+
+AURA began in [Aura-DAU/aura](https://github.com/Aura-DAU/aura), built at the university by a team
+of ten to run on its own hardware. This repository continues it with a team of three, and moves
+it to the open web. Most of the pipeline was rebuilt along the way.
+
+| | Version 1: self-hosted | Version 2: on the web (this repository) |
+|---|---|---|
+| Model | Qwen3-32B-AWQ on **two vLLM GPU nodes**, behind a queue-aware router with a circuit breaker | **Groq and Gemini** behind one OpenAI-compatible router with failover, and users' own keys |
+| Retrieval | Qdrant; bge-m3 embeddings and a bge reranker on a GPU | **Pinecone** vectors, embeddings and reranking, plus BM25 and an entity index |
+| Hosting | Four machines: gateway, two GPU nodes, retrieval and monitoring | **Vercel, Render (512 MB), Supabase, Upstash** |
+| Operations | NGINX, Prometheus and Grafana, CD over SSH from a self-hosted runner | Query traces and an admin dashboard; deploys from GitHub Actions and a Render blueprint |
+
+The whole story, with what each change required and what it cost, is in
+[docs/evolution.md](docs/evolution.md). The cluster's files are archived in
+[legacy/gpu-cluster/](legacy/gpu-cluster/).
+
+## Inside
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <b>A state machine, not one long prompt</b><br>
+      Each turn runs through a LangGraph graph: guardrails, one planning call, then personal tools, reviews or retrieval. Any node can end the turn early, so a greeting or an unsafe request never reaches the answer model. <a href="server/rag/pipeline/aura_chat_graph.py">Code</a>
+    </td>
+    <td width="50%" valign="top">
+      <b>Hybrid retrieval that is allowed to say no</b><br>
+      Dense search, BM25 and an entity index for each planned folder, fused with RRF and reranked by <code>bge-reranker-v2-m3</code>. A chunk must clear an absolute and a relative score, or AURA says it couldn't find the answer. <a href="docs/architecture.md#retrieval">How</a>
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <b>Citations checked against the source</b><br>
+      Every citation must point to lines that exist in the cited file. Sources the answer didn't use are dropped, and figures or dates the passages don't support get a caution. <a href="server/rag/pipeline/retrieval/table_citations.py">Code</a>
+    </td>
+    <td valign="top">
+      <b>Two providers, one interface</b><br>
+      The router speaks the OpenAI API to Groq and Gemini, absorbing Gemini's reasoning-model quirks: thinking that can only be lowered, output limits that count thinking, tool-call signatures. A failure moves to the next provider. <a href="server/rag/pipeline/inference_router.py">Code</a>
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <b>Access control at retrieval time</b><br>
+      Every chunk carries an access label, and every search filters on the user's role and academic scope. Admin rights come from live, unrevoked bindings, never from a token claim alone. <a href="server/rag/access_control.py">Code</a>
+    </td>
+    <td valign="top">
+      <b>Fair use of a shared key</b><br>
+      One daily counter per person in Redis: 3 questions, or 20 with their own key, which is encrypted with Fernet before it is stored. A disconnect stops the remaining stages and refunds the question. <a href="server/rag/pipeline/rate_limiter.py">Code</a>
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <b>Anonymous, moderated reviews</b><br>
+      A review's author is an HMAC of their university email: the same student is recognised, never named. Deterministic checks reject abuse before anything is saved, and the student confirms before it is posted. <a href="server/rag/pipeline/campus_pulse/">Code</a>
+    </td>
+    <td valign="top">
+      <b>A backend that fits in 512 MB</b><br>
+      No torch and no local models: embeddings and reranking are hosted, the BM25 index is compacted and loaded once, and migrations run at boot because the free plan has no shell. <a href="server/Dockerfile.render">Dockerfile</a>
+    </td>
+  </tr>
+</table>
+
+> [!TIP]
+> **If you read one page:** [docs/evolution.md](docs/evolution.md), on what it took to move a RAG
+> system from two GPUs and a vector database we ran ourselves to hosted APIs and free plans.
+
+## What it looks like
+
+<p align="center">
+  <img alt="The API keys page on a desktop: 2 of 3 questions left today, a note that adding a key raises the daily limit from 3 to 20, and a form each for a Groq key and a Google Gemini key." src="reports/phase4/api-keys-desktop.png" width="70%">
+  <img alt="The same API keys page on a phone." src="reports/phase4/api-keys-mobile.png" width="24.5%">
+</p>
+
+<sub>Settings, API keys: a user adds their own Groq or Gemini key to raise their daily limit. The
+key is encrypted before it is stored and only its last four characters are shown again.</sub>
+
+## How it works
 
 ```mermaid
-graph TB
-  U[Browser / PWA]
-
-  subgraph app [Application host]
-    N[NGINX / edge]
-    A[AURA Next.js]
-    B[FastAPI]
-    L[LangGraph]
-    PG[(PostgreSQL)]
-    R[(Redis)]
-    E[Embedding + Reranker]
-  end
-
-  subgraph hosted [Hosted APIs]
-    GM[Google Gemini]
-    GQ[Groq]
-    P[(Pinecone)]
-  end
-
-  U -->|HTTPS| N
-  N --> A --> B --> L
-  B --> PG
-  B --> R
-  L -->|InferenceRouter: first choice| GM
-  L -.->|failover| GQ
-  L --> E
-  L --> P
+graph LR
+  U[Browser / PWA] --> A[Next.js on Vercel<br/>NextAuth · BFF]
+  A -->|SSE · 15-minute JWT| B[FastAPI on Render]
+  B --> G{LangGraph}
+  G -->|guardrails · plan| L[Groq / Gemini]
+  G -->|dense · rerank| P[(Pinecone)]
+  G -->|BM25 · entities| X[In-process index]
+  B --> PG[(Supabase PostgreSQL)]
+  B --> R[(Upstash Redis)]
 ```
 
-Users can save their own Gemini or Groq key under **Settings > API keys**. Questions then run on their key (Gemini first) and the daily limit rises from 3 to 20; without a key the platform key is used. See `server/rag/.env.example` for the settings.
+1. **The frontend signs the user in** and calls the backend with a short-lived internal JWT. The
+   backend never sees a Google token.
+2. **The backend admits the request:** a per-client rate limit, the daily quota, and a time and
+   model-call budget for the whole turn.
+3. **One planning call** decides the intent and the corpus folders to search, and checks safety.
+4. **Retrieval** runs dense, BM25 and entity searches for each folder under the user's access
+   filter, fuses and reranks them, and drops anything below the relevance floor.
+5. **The answer streams back** with citations that were checked against their source lines. The
+   trace (stages, timings, provider, fallbacks) is saved for the admin dashboard.
 
-Compose files and CD (written for the previous multi-node cluster; see the note in that file): [`.github/deploy/README.md`](./.github/deploy/README.md).
+Each step in detail: [docs/architecture.md](docs/architecture.md).
 
----
+**Stack:** Next.js 16, React 19, Tailwind CSS 4, NextAuth and Serwist on the frontend; FastAPI,
+LangGraph and LangChain on Python 3.11 behind it; PostgreSQL with 24 SQL migrations, Redis and
+Pinecone. Models: `gpt-oss-120b` and `gpt-oss-20b` on Groq, Gemini 3.x, `bge-reranker-v2-m3`,
+`llama-text-embed-v2`, and `whisper-large-v3-turbo` for voice.
 
-## Getting Started
+## What's enforced
 
-### Prerequisites
+| When | What happens |
+|---|---|
+| No passage is relevant enough | AURA says it couldn't find the information instead of answering from unrelated text |
+| A guest asks a personal question | the personal tools refuse; guests only search public documents |
+| A document is labelled for students or faculty | it's filtered out of the search itself for anyone else, not hidden afterwards |
+| An admin's binding is revoked | admin routes refuse on the next request, whatever the token says |
+| A message shows signs of distress | it gets a fixed, reviewed reply with campus counselling contacts and never reaches the answer model |
+| The browser disconnects mid-answer | the remaining stages stop and the question is refunded |
+| A provider fails or times out | the router moves to the next provider; with a user's own key, only that user's keys are used |
+| The reranker fails or is busy | a conservative lexical check takes its place; after a failure, hosted reranking pauses for 60 s |
+| A retrieval bundle file is altered | its SHA-256 no longer matches the manifest and the backend refuses to load it |
+| The corpus changes | cached answers are keyed by corpus version, so a new corpus never serves an old answer |
 
-- **Node.js** 20+ and **npm** (frontend)
-- **Python** 3.14+ (backend)
+**What isn't proven yet.** The 1,689 tests pass in CI, and a hosted end-to-end run answered with
+a valid citation in 5 s ([evidence](reports/phase5/live-validation/RESULTS.md)). The full
+180-turn release evaluation against the [question sets](server/rag/eval/) has not been run, so
+answer accuracy is not yet measured as one number.
 
-### 1. Fork & clone
+## Quick start
 
-Fork the repo on GitHub, then clone your fork:
+The fastest way is the [live site](https://aura-dau-web.vercel.app): choose **Continue as Guest**.
+
+To run it yourself you need Node.js 22, Python 3.11, Docker, a Groq key and a Pinecone index
+loaded with the corpus.
 
 ```bash
-git clone https://github.com/<your-username>/DAU-pwa.git
-cd DAU-pwa
+git clone https://github.com/AURA-Cloud-Web/AURA.git && cd AURA
+docker compose up -d db                     # PostgreSQL on localhost:5434
 ```
 
-Add the upstream remote so you can pull future changes:
+**Backend**, from `server/`:
 
 ```bash
-git remote add upstream https://github.com/ossdaiict/DAU-pwa.git
-```
-
-### 2. Run the frontend
-
-```bash
-cd aura
-npm install
-cp .env.example .env.local   # fill in the documented values
-npm dev                     # http://localhost:3000
-```
-
-### 3. Run the backend
-
-```bash
-cd server/rag
-cp .env.example .env         # fill AUTH_DB_URL, GROQ, Pinecone, JWT secrets
-python -m venv venv
-source venv/bin/activate
-pip install -r requirements.txt
-cd ..
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements-lite.txt        # or requirements.txt for local models
+cp rag/.env.example rag/.env                # see the table below
 python db/migrate.py
 uvicorn api.api:app --host 127.0.0.1 --port 8000 --reload
 ```
 
----
+| In `server/rag/.env` | Value |
+|---|---|
+| `AUTH_DB_URL` | `postgresql://aura_app:pass@localhost:5434/aura_auth` |
+| `GROQ_API_KEY` | your Groq key (and `GEMINI_API_KEY`, optional) |
+| `PINECONE_API_KEY`, `PINECONE_INDEX` | your index |
+| `EMBEDDING_PROVIDER`, `RERANKER_MODE` | `pinecone` and `pinecone`, to use hosted models like production |
+| `INTERNAL_JWT_SECRET`, `INTERNAL_RESOLVE_SECRET` | any long random strings; the frontend needs the same two |
+| `LLM_KEY_VAULT_KEY` | a Fernet key, to enable users' own keys |
 
-## Branch Naming
-
-All work happens on personal feature branches — **never commit directly to `main`**.
-
-
-Create your branch from the latest `main`:
+**Frontend**, from `aura/`:
 
 ```bash
-git fetch upstream
-git checkout -b <name>/<feature> upstream/main
+npm ci
+cp .env.example .env.local                  # NEXTAUTH_SECRET, the two shared secrets, Google OAuth
+npm run dev                                 # http://localhost:3000
 ```
 
----
+Without Google OAuth credentials, set `ENABLE_DEMO_ACCOUNTS=true` and the demo passwords in
+`.env.local` to sign in as the demo student, faculty member or admin.
 
-## Making Changes
+<details>
+<summary><b>Loading the corpus into Pinecone</b></summary>
+<br>
 
-Keep changes scoped to your feature. Each domain is owned by a sub-team — don't edit files outside your area without coordinating first.
+The retrieval bundle for the current corpus (`metadata.json`, `entity_index.json` and
+`manifest.json`) is in [server/rag/pipeline/vector_store/](server/rag/pipeline/vector_store/).
+The vectors have to be in your own index: run the manual workflows
+[Empty Pinecone index setup](.github/workflows/setup-pinecone-index.yml), then
+[Corpus ingestion](.github/workflows/ingest-corpus.yml), first as a dry run. Data scripts are
+described in [scripts/README.md](scripts/README.md).
 
-| Domain | Owns |
-|--------|------|
-| Frontend | `aura/app/`, `aura/components/`, `aura/hooks/` |
-| Backend / Infra | `server/api/`, `server/db/`, CI/CD |
-| Agents | `server/rag/`, prompt engineering, model evaluation |
+</details>
 
----
+<details>
+<summary><b>Tests</b></summary>
+<br>
 
-## Commit Format
+```bash
+cd aura && npm run lint && npm run type-check && npm test    # 212 tests
+npm run test:e2e                                             # Playwright smoke tests
 
-Follow [Conventional Commits](https://www.conventionalcommits.org/):
+cd server/rag && pip install -r ../requirements.txt pytest
+PYTHONPATH=..:. pytest pipeline/tests                        # 1,477 tests
+cd .. && PYTHONPATH=.:rag pytest tests                       # API, database and ingestion tests
+```
+
+CI runs the frontend checks and a production build, the pipeline tests, a fresh-database
+migration test run twice, and a check that answer passages are found in every indexed folder.
+
+</details>
+
+## Repository layout
 
 ```
-<type>(<scope>): <short description>
+aura/                 Next.js PWA: app routes, chat UI, dashboard, service worker, BFF API routes
+server/
+  api/                FastAPI app, auth, middleware, routes
+  db/                 migrations, seeds, timetable import
+  rag/                the AI pipeline: LangGraph graph, retrieval, generation, guardrails,
+                      memory, timetable agent, Campus Pulse, Google Calendar, evaluation sets
+services/             optional local embedding and reranker service
+data/                 the corpus: 1,675 Markdown documents from public university sources
+scripts/              corpus audit, ingestion and retrieval checks
+reports/              evidence from each hardening phase
+docs/                 architecture, evolution, development notes
+legacy/gpu-cluster/   the archived self-hosted deployment
 ```
 
-Examples:
+## Documentation
 
-```
-feat(auth): add OTP login via university email
-fix(dashboard): correct timetable timezone offset
-perf(ai): enable prompt caching on search handler
-```
+| Page | Read it for |
+|---|---|
+| [Architecture](docs/architecture.md) | The path from a message to a cited answer, step by step |
+| [Evolution](docs/evolution.md) | Version 1 on GPUs, version 2 on the web, and what changed between them |
+| [GPU cluster](legacy/gpu-cluster/README.md) | The archived four-node deployment: vLLM, Qdrant, monitoring, CD |
+| [Backend](server/README.md) | Running the API, production settings, Campus Pulse |
+| [RAG runbook](server/rag/README.md) | Local setup of the pipeline |
+| [Releases](RELEASES.md) | How versions and GitHub Releases are cut |
+| [Launch checkpoint](reports/phase6/LAUNCH_CHECKPOINT.md) | What was verified before launch, and what wasn't |
+| [Development notes](docs/notes/) | The launch plan and integration notes written during the work |
+| [Contributing](CONTRIBUTING.md) | Branches, commits, checks and pull requests |
+| [Security](SECURITY.md) | How to report a vulnerability |
 
-Subject line must be 72 characters or fewer. For `fix` commits, add a body explaining the root cause.
+## Team
 
----
+Built and maintained by [Madhav Thesiya](https://github.com/madhavthesiya),
+[Parth Agrawal](https://github.com/ParthAgrawal-07) and [Meet Virugama](https://github.com/Meetvirugama).
 
-## Opening a Pull Request
+AURA grew out of [Aura-DAU/aura](https://github.com/Aura-DAU/aura), built by GDG On Campus and the
+AI Club at Dhirubhai Ambani University under the supervision of
+[Prof. Arpit Rana](https://www.linkedin.com/in/arpitrana/). Thanks to everyone on that team.
 
-1. Push your branch to your fork:
-
-   ```bash
-   git push origin <name>/<feature>
-   ```
-
-2. Open a PR on GitHub targeting the **`main`** branch.
-
-3. Fill in the PR template: summary, test plan, and screenshots for any UI changes.
-
-4. Link the related issue: `Closes #<issue-number>`.
-
-5. Request a review. Merging into `main` requires **at least 1 approval**.
-
-PRs are **squash-merged** into `main`. Direct pushes to `main` are blocked.
-
----
-
-## Further Reading
-
-- [`CLAUDE.md`](./CLAUDE.md) — full coding rules and conventions
-- [`AGENTS.md`](./AGENTS.md) — guidelines for AI coding agents on this project
-- [`LICENSE`](./LICENSE) — the AURA Source-Available License, in full
-
----
+AURA is a student project. It is not an official service of Dhirubhai Ambani University.
 
 ## License
 
-Copyright © 2026 **Dhirubhai Ambani University**. All rights reserved.
-
-AURA is released under the [AURA Source-Available License](./LICENSE). The source
-is public, but **this is not an open-source licence** — every right not listed
-below is reserved.
-
-**You may:**
-
-- read, study, and audit the source code
-- fork it and run it locally **for the purpose of preparing a contribution** back
-  to this repository (this is what the [Getting Started](#getting-started) steps are for)
-- quote short excerpts in academic work or talks, with attribution
-- report issues and open pull requests
-
-**You may not, without written permission from the University:**
-
-- run, host, or deploy AURA, or any fork or derivative of it
-- redistribute, publish, sell, or sublicense it
-- use it commercially, or as part of any revenue-generating product or service
-- adapt or deploy it for another university, college, school, or organisation
-- use the AURA, DAU, GDG On Campus, or AI Club names, logos, or marks
-- use the code or its outputs to train or evaluate AI/ML models
-
-Members of DAU — students, faculty, and staff working on this project through GDG
-On Campus or the AI Club — are authorised to use and deploy AURA for University
-purposes. That authorisation ends when you are no longer part of the University.
-
-Third-party dependencies keep their own licences; this licence does not cover
-them. See [`LICENSE`](./LICENSE) §6.
-
-**By opening a pull request**, you grant the University a perpetual, worldwide,
-royalty-free licence to use and relicense your contribution as part of AURA
-([`LICENSE`](./LICENSE) §5).
-
-To request permission beyond the above, contact the project maintainers through
-this repository.
-
----
-
-## Credits
-
-Built with ❤️ by **GDG On Campus** and the **AI Club** of Dhirubhai Ambani University, under the supervision of **[Prof. Arpit Rana](https://www.linkedin.com/in/arpitrana/)**.
+[MIT](LICENSE) for this repository's own work. Code that came from the original repository stays
+under that repository's terms; see [NOTICE](NOTICE).

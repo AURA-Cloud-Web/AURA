@@ -21,7 +21,7 @@
 
 # `/metrics` is intentionally unauthenticated (Prometheus scrapes it directly,
 # container-to-container, and it is never routed through the public NGINX
-# edge — see .github/deploy/nginx.conf, which only proxies /api/*, /backend/, and /).
+# edge — see legacy/gpu-cluster/deploy/nginx.conf, which only proxies /api/*, /backend/, and /).
 
 # ── Multiprocess mode (OBS-01) ────────────────────────────────────────────
 # Must run before prometheus_client is imported: that import binds

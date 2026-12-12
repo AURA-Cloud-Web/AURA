@@ -1,0 +1,43 @@
+AURA
+https://github.com/AURA-Cloud-Web/AURA
+
+Copyright (c) 2026 Madhav Thesiya, Parth Agrawal and Meet Virugama
+
+WHERE THIS PROJECT CAME FROM
+
+This repository continues AURA, a campus AI assistant first built at
+Dhirubhai Ambani University (DAU) by GDG On Campus and the AI Club, under the
+supervision of Prof. Arpit Rana, in:
+
+    https://github.com/Aura-DAU/aura
+
+Its first commit (23 October 2026) brought in code from that repository. That
+code is copyright Dhirubhai Ambani University and was published under the
+AURA Source-Available License, Version 1.0, which is kept in the original
+repository.
+
+WHAT THE MIT LICENSE COVERS
+
+The MIT License in the LICENSE file applies to work written for this
+repository by its contributors. It does not relicense code that came from the
+original repository: that code, and any part of a file that still contains
+it, remains under the original repository's terms until its copyright holder
+agrees otherwise. Before reusing code from this repository outside it, check
+its history with `git log --follow` or `git blame`.
+
+NAMES AND MARKS
+
+AURA is a student project. It is not an official service of Dhirubhai Ambani
+University. Neither license grants any right to use the names, logos or marks
+of Dhirubhai Ambani University, DA-IICT, GDG On Campus or the AI Club.
+
+THE CORPUS
+
+The documents in data/ were collected from public pages and PDFs published by
+Dhirubhai Ambani University. They remain the property of their publishers and
+are not covered by the MIT License.
+
+THIRD-PARTY COMPONENTS
+
+Dependencies, models and services used by this project keep their own
+licenses and terms.
