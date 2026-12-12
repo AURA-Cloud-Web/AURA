@@ -308,6 +308,16 @@ def _paired_sibling_relevance(query, candidate, pool):
     return best
 
 
+def _heading_coverage(query_terms, metadata):
+    """Fraction of effective query terms present anywhere in a chunk's heading hierarchy."""
+    if not query_terms:
+        return 0.0
+    heading_terms = set()
+    for field in ('title', 'h1', 'h2', 'h3'):
+        heading_terms.update(BM25Retriever.distinct_terms(str(metadata.get(field) or '')))
+    return len(query_terms & heading_terms) / len(query_terms)
+
+
 def _expand_curriculum_details(pipeline, merged, expand_ids, neighbor_is_eligible):
     """Pair a Curriculum Course Details summary card with its same-doc syllabus chunk."""
     chunks = getattr(getattr(getattr(pipeline, 'retriever', None), 'bm25', None), 'chunks', None) or ()
@@ -499,34 +509,103 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None, *,
         threshold = 0.55 if reranker_mode("off") == "voyage" and reason is None else 0.45
         relevant = []
         for candidate in question_ranked:
-            if candidate.get('retrieval_fallback'):
+            is_fallback = bool(candidate.get('retrieval_fallback'))
+            if is_fallback or quality_guards_enabled():
                 score = fallback_relevance(item['query'], candidate.get('metadata', {}))
                 if score <= 0:
                     score = _paired_sibling_relevance(item['query'], candidate, question_ranked)
                 if score <= 0:
                     continue
-                candidate = {**candidate, 'relevance_score': score}
+                candidate = (
+                    {**candidate, 'relevance_score': score}
+                    if is_fallback
+                    else {**candidate, 'fallback_relevance_score': score}
+                )
             if (candidate['relevance_score'] >= floor
                     or candidate.get('fallback_relevance_score', 0) > 0):
                 relevant.append(candidate)
-        best = max((c['relevance_score'] for c in relevant), default=0)
-        relevant = [c for c in relevant if c['relevance_score'] >= best * rel_ratio]
-        query_terms = BM25Retriever.distinct_terms(item['query'])
-        relevant.sort(
-            key=lambda c: (c['relevance_score'] * heading_rank_factor(query_terms, c['metadata']),
-                           c.get('multi_query_score', 0), c.get('fallback_relevance_score', 0)),
-            reverse=True,
+        primary = (
+            pipeline._institutional_evidence(item['query'], roles, academic_scope)
+            if hasattr(pipeline, '_institutional_evidence')
+            else None
         )
+        if primary and permitted(primary.get('metadata') or {}):
+            pid = primary['id']
+            existing = next((c for c in relevant if c['id'] == pid), None)
+            if existing is not None:
+                existing['relevance_score'] = max(float(existing.get('relevance_score', 0.0)), 0.95)
+                existing['fallback_relevance_score'] = max(float(existing.get('fallback_relevance_score', 0.0)), 0.95)
+            else:
+                relevant.append({
+                    **primary,
+                    'questions': [index],
+                    'relevance_score': max(float(primary.get('relevance_score', 0.0)), 0.95),
+                    'fallback_relevance_score': 0.95,
+                })
+        query_terms = BM25Retriever.distinct_terms(item['query'])
+        subject_terms = BM25Retriever.distinct_terms(topic_query(item['query']) or item['query'])
+        planned_folders = {canonical_folder(folder) for folder in (item.get('folders') or ())}
+        best = max((c['relevance_score'] for c in relevant), default=0)
+        relevant = [
+            c for c in relevant
+            if c['relevance_score'] >= best * rel_ratio
+            or (
+                c['relevance_score'] >= floor
+                and _heading_coverage(subject_terms, c.get('metadata') or {}) >= 1.0
+            )
+        ]
+        max_mqs = max((float(c.get('multi_query_score', 0) or 0) for c in relevant), default=0.0)
+
+        def _full_heading_owner(c):
+            meta = c.get('metadata') or {}
+            return (
+                len(subject_terms) >= 2
+                and _heading_coverage(subject_terms, meta) >= 1.0
+                and (not planned_folders or folder_of(meta) in planned_folders)
+            )
+
+        def _rank_key(c):
+            meta = c.get('metadata') or {}
+            is_primary = bool(primary and c['id'] == primary['id'])
+            heading_factor = max(
+                heading_rank_factor(query_terms, meta),
+                heading_rank_factor(subject_terms, meta),
+            )
+            heading_cov = _heading_coverage(subject_terms, meta)
+            mqs_norm = (float(c.get('multi_query_score', 0) or 0) / max_mqs) if max_mqs > 0 else 0.0
+            folder_bonus = 0.05 if (planned_folders and folder_of(meta) in planned_folders) else 0.0
+            combined = (
+                c['relevance_score'] * heading_factor
+                + 0.15 * heading_cov
+                + 0.10 * mqs_norm
+                + folder_bonus
+            )
+            return (is_primary, _full_heading_owner(c), combined, c.get('multi_query_score', 0), c.get('fallback_relevance_score', 0))
+
+        relevant.sort(key=_rank_key, reverse=True)
         leader = relevant[0] if relevant else None
-        if leader and (reason in {None, 'voyage_fallback_pinecone'} or leader.get('retrieval_fallback')) and leader['relevance_score'] >= threshold:
+        confident_leader = bool(
+            leader
+            and (reason in {None, 'voyage_fallback_pinecone'} or leader.get('retrieval_fallback'))
+            and leader['relevance_score'] >= threshold
+        )
+        if confident_leader:
             document = document_key(leader['metadata'])
             if document:
                 relevant = [
-                    c for c in relevant if document_key(c['metadata']) == document
+                    c for c in relevant
+                    if document_key(c['metadata']) == document
                     or c['relevance_score'] >= 0.35 * leader['relevance_score']
+                    or (_heading_coverage(subject_terms, c.get('metadata') or {}) >= 1.0 and c['relevance_score'] >= floor)
                 ]
                 expand_ids.add(leader['id'])
         relevant = relevant[:cap]
+        if confident_leader:
+            for c in relevant:
+                if (c.get('metadata') or {}).get('h1') == 'Curriculum Course Details' and (
+                    c['relevance_score'] >= threshold or c.get('retrieval_fallback')
+                ):
+                    expand_ids.add(c['id'])
         selected.append(relevant)
         per_question.append({'index': index, 'question': item['query'], 'chunks': len(relevant), 'in_context': False})
     merged = pipeline._merge_question_chunks(selected)
