@@ -57,6 +57,10 @@ services:
         value: voyage
       - key: VOYAGE_RERANK_MODEL
         value: rerank-3-lite
+      # MongoDB Atlas model API keys only work here; a key from the Voyage
+      # platform would need https://api.voyageai.com/v1 instead.
+      - key: VOYAGE_API_URL
+        value: https://ai.mongodb.com/v1
       - key: AURA_MAX_CONTEXT_TOKENS
         value: "4600"
       - key: AURA_RELATIVE_RELEVANCE_RATIO

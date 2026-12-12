@@ -101,6 +101,27 @@ def test_voyage_validates_score_and_falls_back(monkeypatch, row):
     assert session.post.call_args.kwargs["json"]["documents"] == ["Faculty: Alpha Person, Beta Person"]
 
 
+def test_voyage_ranks_candidates_at_the_configured_endpoint(monkeypatch):
+    monkeypatch.setenv("RERANKER_MODE", "voyage")
+    monkeypatch.setenv("VOYAGE_API_KEY", "synthetic-test-key")
+    monkeypatch.setenv("VOYAGE_API_URL", "https://ai.mongodb.com/v1/")
+    monkeypatch.setattr(planned, "_rerank_retry_at", 0.0)
+    first = {"id": "first", "metadata": {"faculty_name": ["Alpha Person"]}}
+    second = {"id": "second", "metadata": {"faculty_name": ["Beta Person"]}}
+    response = Mock()
+    response.json.return_value = {"data": [{"index": 1, "relevance_score": 0.9},
+                                           {"index": 0, "relevance_score": 0.2}]}
+    session = NS(post=Mock(return_value=response))
+    monkeypatch.setattr(planned, "_get_voyage_session", lambda: session)
+
+    ranked, degraded = planned.rank_candidates("question", [first, second])
+
+    assert degraded is None
+    assert [c["id"] for c in ranked] == ["second", "first"]
+    assert ranked[0]["relevance_score"] == 0.9
+    assert session.post.call_args.args[0] == "https://ai.mongodb.com/v1/rerank"
+
+
 def test_directory_no_evidence_returns_source_free_clarification():
     graph = AuraChatGraph.__new__(AuraChatGraph)
     graph.pipeline = NS(get_context=Mock(return_value={"chunks": [], "sources": []}))

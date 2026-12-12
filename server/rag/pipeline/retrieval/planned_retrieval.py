@@ -208,9 +208,12 @@ def voyage_rerank(query, candidates):
     if not api_key:
         raise RuntimeError('VOYAGE_API_KEY is not set')
     model = os.getenv('VOYAGE_RERANK_MODEL', 'rerank-3-lite').strip() or 'rerank-3-lite'
+    # Keys created in MongoDB Atlas only work against https://ai.mongodb.com/v1;
+    # keys from the Voyage platform use the default.
+    base_url = (os.getenv('VOYAGE_API_URL', '').strip() or 'https://api.voyageai.com/v1').rstrip('/')
     session = _get_voyage_session()
     resp = session.post(
-        'https://api.voyageai.com/v1/rerank',
+        f'{base_url}/rerank',
         headers={'Authorization': f'Bearer {api_key}', 'Content-Type': 'application/json'},
         json={
             'model': model,
