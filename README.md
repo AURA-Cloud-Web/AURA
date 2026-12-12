@@ -186,9 +186,14 @@ Pinecone. Models: `gpt-oss-120b` and `gpt-oss-20b` on Groq, Gemini 3.x, `bge-rer
 | The corpus changes | cached answers are keyed by corpus version, so a new corpus never serves an old answer |
 
 **What isn't proven yet.** The 1,689 tests pass in CI, and a hosted end-to-end run answered with
-a valid citation in 5 s ([evidence](reports/phase5/live-validation/RESULTS.md)). The full
-180-turn release evaluation against the [question sets](server/rag/eval/) has not been run, so
-answer accuracy is not yet measured as one number.
+a valid citation in 5 s ([evidence](reports/phase5/live-validation/RESULTS.md)). The 180-turn
+evaluation against the [question sets](server/rag/eval/) (60 questions, each asked three times) has
+run on two candidates. Between them, answers returning the expected source rose from 76/165 (46%)
+to 123/165 (75%), and repeat agreement from 80.14% to 88.26%
+([first review](reports/advanced-ai/RELEASE_EVALUATION_REVIEW.md),
+[follow-up](reports/advanced-ai/PUBLIC_PROGRAMME_RETRIEVAL_REVIEW.md)). Repeat agreement missed
+the planned 90% gate, and the release owner approved an 85% cutoff. Accuracy on all student
+questions is still unmeasured.
 
 ## Quick start
 
