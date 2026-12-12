@@ -274,7 +274,7 @@ def main():
     # Also a standalone electives reference file
     elec_path = OUT_DIR / "Electives_All.md"
     elec_path.write_text(
-        render_markdown("All Electives (Autumn 2026-27)", [], elective_records), encoding="utf-8"
+        render_markdown("All Electives", [], elective_records), encoding="utf-8"
     )
     written.append(("Electives (standalone)", elec_path, len(elective_records)))
 

@@ -83,7 +83,66 @@ def document_record(path, data_dir):
     }
 
 
-def audit(data_dir):
+def near_duplicates(records, data_dir):
+    """Find similar bodies for review only. Never infer identity or permissions."""
+    prefixes = defaultdict(list)
+    candidates = []
+    pairs = []
+    for record in records:
+        _, body, _ = parse_document((data_dir / record["path"]).read_text(encoding="utf-8"))
+        words = re.findall(r"\w+", body.casefold())
+        phrases = {" ".join(words[i:i + 5]) for i in range(len(words) - 4)}
+        if len(phrases) < 30:
+            continue
+        # At 90% Jaccard similarity, at most 10% of either set is absent
+        # from the other. Their sorted prefixes must share a phrase.
+        prefix = sorted(phrases)[:len(phrases) // 10 + 1]
+        matches = {i for phrase in prefix for i in prefixes[phrase]}
+        for i in sorted(matches):
+            other, previous = candidates[i]
+            if other["body_sha256"] == record["body_sha256"]:
+                continue  # Already in the exact-body report.
+            if 10 * min(len(phrases), len(previous)) < 9 * max(len(phrases), len(previous)):
+                continue
+            common = len(phrases & previous)
+            union = len(phrases) + len(previous) - common
+            if 10 * common >= 9 * union:
+                pairs.append({
+                    "paths": [other["path"], record["path"]],
+                    "similarity": round(common / union, 4),
+                    "authorization": [other["authorization"], record["authorization"]],
+                })
+        for phrase in prefix:
+            prefixes[phrase].append(len(candidates))
+        candidates.append((record, phrases))
+    return pairs
+
+
+def index_duplicates(metadata_path):
+    """Report repeated IDs and equal passages without copying text into the report."""
+    chunks = json.loads(metadata_path.read_text(encoding="utf-8"))
+    ids = Counter()
+    groups = defaultdict(list)
+    for chunk in chunks:
+        ids[chunk["chunk_id"]] += 1
+        text = " ".join(chunk["text"].split())
+        if text:
+            digest = hashlib.sha256(text.encode("utf-8")).hexdigest()
+            groups[digest].append({
+                "path": chunk["relative_path"], "chunk_id": chunk["chunk_id"],
+                "authorization": authorization(chunk),
+            })
+    repeated = [rows for rows in groups.values() if len(rows) > 1]
+    return {
+        "chunks": len(chunks),
+        "duplicate_ids": sorted(key for key, count in ids.items() if count > 1),
+        "repeated_passage_groups": len(repeated),
+        "extra_occurrences": sum(len(rows) - 1 for rows in repeated),
+        "repeated_passages": repeated,
+    }
+
+
+def audit(data_dir, *, check_near=False, index_metadata=None):
     records = [document_record(path, data_dir) for path in sorted(data_dir.rglob("*.md"))]
     bodies, sources = defaultdict(list), defaultdict(list)
     digest = hashlib.sha256()
@@ -97,7 +156,7 @@ def audit(data_dir):
     duplicates = [group for group in bodies.values() if len(group) > 1]
     source_groups = [group for group in sources.values() if len(group) > 1]
     issues = [r for r in records if r["issues"]]
-    return {
+    report = {
         "corpus_sha256": digest.hexdigest(),
         "summary": {"documents": len(records),
                     "issues": dict(Counter(issue for r in records for issue in r["issues"])),
@@ -105,6 +164,14 @@ def audit(data_dir):
                     "duplicate_body_groups": len(duplicates), "shared_source_groups": len(source_groups)},
         "issues": issues, "duplicate_bodies": duplicates, "shared_sources": source_groups,
     }
+    if check_near:
+        report["near_duplicates"] = near_duplicates(records, data_dir)
+        report["summary"]["near_duplicate_pairs"] = len(report["near_duplicates"])
+    if index_metadata:
+        report["index"] = index_duplicates(index_metadata)
+        report["summary"]["repeated_passage_groups"] = report["index"]["repeated_passage_groups"]
+        report["summary"]["duplicate_chunk_ids"] = len(report["index"]["duplicate_ids"])
+    return report
 
 
 def main():
@@ -112,8 +179,11 @@ def main():
     parser.add_argument("--data-dir", type=Path, default=Path("data"))
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--strict", action="store_true", help="Fail on YAML or authorization problems")
+    parser.add_argument("--near-duplicates", action="store_true",
+                        help="Flag pairs sharing at least 90%% of their combined five-word phrases")
+    parser.add_argument("--index-metadata", type=Path, help="Also inspect a retrieval metadata.json")
     args = parser.parse_args()
-    report = audit(args.data_dir)
+    report = audit(args.data_dir, check_near=args.near_duplicates, index_metadata=args.index_metadata)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
     print(json.dumps(report["summary"], sort_keys=True))

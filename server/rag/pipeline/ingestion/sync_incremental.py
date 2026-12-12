@@ -93,7 +93,9 @@ def main():
     all_source_files = sorted(DATA_DIR.rglob("*.md"), key=lambda p: ("_v2" in p.stem, str(p)))
     if not all_source_files:
         raise ValueError(f"No Markdown sources found in {DATA_DIR}")
-    canonical_records, _aliases, _errors = collect_canonical_sources(DATA_DIR)
+    canonical_records, _aliases, errors = collect_canonical_sources(DATA_DIR)
+    if errors:
+        raise ValueError(f"Refusing incremental sync with invalid sources: {errors[0]}")
     md_files = [record[0] for record in canonical_records]
 
     current_file_hashes, legacy_file_hashes, relative_hashes = {}, {}, {}

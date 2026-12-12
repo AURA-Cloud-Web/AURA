@@ -66,6 +66,7 @@ CANONICAL_SOURCE_ALIASES = {
     "academics/careers/careers_faculty_position_humanities_social_sciences_v2.md": "careers/careers_faculty_position_humanities_social_sciences.md",
     "academics/careers/careers_old_positions_v2.md": "careers/careers_old_positions.md",
     "academics/leadership/board_of_governors_v2.md": "governance/board_of_governors.md",
+    "academics/leadership/director_general_v2.md": "governance/director_general.md",
     "academics/leadership/executive_registrar_v2.md": "governance/executive_registrar.md",
     "academics/leadership/finance_committee_v2.md": "governance/finance_committee.md",
     "academics/leadership/founder_v2.md": "governance/founder.md",
@@ -126,15 +127,37 @@ CANONICAL_SOURCE_ALIASES = {
 }
 
 
-def _dedup_roles_key(metadata: dict) -> tuple[str, ...]:
-    raw = metadata.get("authorization")
-    if raw is None:
-        raw = metadata.get("authorisation")
-    if isinstance(raw, list):
-        return tuple(sorted(str(item).strip().lower() for item in raw if str(item).strip()))
-    if isinstance(raw, str) and raw.strip():
-        return (raw.strip().lower(),)
-    return ()
+def source_aliases(documents):
+    """Map reviewed copies and exact matches to one source per audience and scope.
+
+    documents maps data-relative paths to (metadata, body). Similarity scores
+    are deliberately excluded: shared templates can describe different cohorts.
+    """
+    from pipeline.ingestion.chunking.metadata_extractors import extract_academic_applicability
+
+    scopes = {}
+    for name, (metadata, body) in documents.items():
+        scope = extract_academic_applicability(metadata, Path("data") / name, body)
+        scopes[name] = (tuple(source_roles(metadata)), tuple(sorted(scope.items())))
+
+    aliases = {}
+    seen = {}
+    for name in sorted(documents, key=lambda n: ("_v2" in Path(n).stem, n)):
+        canonical = CANONICAL_SOURCE_ALIASES.get(name)
+        if canonical in documents and scopes[name] == scopes[canonical]:
+            aliases[name] = canonical
+            continue
+        metadata, body = documents[name]
+        url = metadata.get("url")
+        if not isinstance(url, str) or not url.startswith(("https://", "http://")) or not body.strip():
+            continue
+        key = (url, " ".join(body.split()), scopes[name])
+        if key in seen:
+            aliases[name] = seen[key]
+        else:
+            seen[key] = name
+    # A reviewed target can itself be an exact copy of another document.
+    return {name: aliases.get(target, target) for name, target in aliases.items()}
 
 
 def collect_canonical_sources(data):
@@ -144,30 +167,22 @@ def collect_canonical_sources(data):
         sys.path.insert(0, str(chunking))
     from parser import extract_frontmatter
 
-    records, aliases, seen, errors = [], {}, {}, []
+    records, documents, errors = [], {}, []
     for path in sorted(data.rglob('*.md'), key=lambda p: ('_v2' in p.stem, str(p))):
         relative = path.relative_to(data).as_posix()
         # Directory READMEs are contributor inventories, not university facts.
-        canonical = CANONICAL_SOURCE_ALIASES.get(relative)
-        if canonical and (data / canonical).exists():
-            aliases[relative] = canonical
-            continue
         if path.name.lower() == 'readme.md':
             continue
         try:
             raw = path.read_text(encoding='utf-8')
             metadata, body = extract_frontmatter(raw)
-            roles_key = _dedup_roles_key(metadata)
-            # Only collapse the same source and body with the same audience.
-            key = (metadata.get('url') or relative, ' '.join(body.split()), roles_key)
-            if key in seen:
-                aliases[relative] = seen[key]
-                continue
-            seen[key] = relative
+            source_roles(metadata)
+            documents[relative] = (metadata, body)
             records.append((path, relative, raw, metadata, body))
         except Exception as exc:
             errors.append(f'{relative}: {type(exc).__name__}: {exc}')
-    return records, aliases, errors
+    aliases = source_aliases(documents)
+    return [record for record in records if record[1] not in aliases], aliases, errors
 
 
 def build(data, output):
