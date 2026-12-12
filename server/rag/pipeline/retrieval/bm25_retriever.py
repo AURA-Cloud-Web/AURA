@@ -471,7 +471,8 @@ class BM25Retriever:
                 continue
             indices.sort(key=lambda i: float(scores[i]), reverse=True)
             for doc_rank, idx in enumerate(indices[1:], start=1):
-                scores[idx] *= self._SIBLING_SCORE_FACTOR ** min(doc_rank, 6)
+                exp = 1 if doc_rank <= 4 else min(doc_rank - 3, 6)
+                scores[idx] *= self._SIBLING_SCORE_FACTOR ** exp
 
     def retrieve(
         self,
