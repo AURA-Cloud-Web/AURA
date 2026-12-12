@@ -5,13 +5,17 @@ _QUERY = re.compile(
     r"(?:what does ([a-z][a-z-]{1,11}) stand for|what is the full form of ([a-z][a-z-]{1,11})"
     r"|what is ([a-z][a-z-]{1,11}) short for)(?: at (?:DAU|DA-IICT))?\s*\??", re.I
 )
+_BARE_QUERY = re.compile(
+    r"(?i:what\s+(?:is|are)(?:\s+(?:the|a|an))?\s+)([A-Z][A-Z-]{1,11})(?i:\s+at\s+(?:DAU|DA-IICT))?\s*\??"
+)
 _PARENS = re.compile(r"\(([^()\n]{2,120})\)")
-_WORD = re.compile(r"[A-Za-z]+")
+_WORD = re.compile(r"[A-Za-z]+(?:\.[A-Za-z]+)*")
 _CONNECTORS = {"a", "an", "of", "and", "the", "for", "in", "on", "to"}
 
 
 def requested_abbreviation(query):
-    match = _QUERY.fullmatch(query.strip())
+    text = query.strip()
+    match = _QUERY.fullmatch(text) or _BARE_QUERY.fullmatch(text)
     return next(group.upper() for group in match.groups() if group) if match else None
 
 
