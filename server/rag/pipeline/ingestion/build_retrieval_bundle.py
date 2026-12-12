@@ -199,10 +199,10 @@ def build(data, output):
     coverage.update(counts)
     manifest = {'coverage': coverage, 'aliases': aliases, 'errors': errors,
                 'duplicate_chunk_rows_removed': duplicate_rows, 'chunk_count': len(chunks)}
-    (output / 'coverage.json').write_text(json.dumps(manifest, indent=2), encoding='utf-8')
+    (output / 'coverage.json').write_text(json.dumps(manifest, indent=2), encoding='utf-8', newline='\n')
     if errors:
         raise ValueError(f'{len(errors)} ingestion errors; see {output / "coverage.json"}')
-    (output / 'metadata.json').write_text(json.dumps(chunks, ensure_ascii=False), encoding='utf-8')
+    (output / 'metadata.json').write_text(json.dumps(chunks, ensure_ascii=False), encoding='utf-8', newline='\n')
     return seal(output, manifest)
 
 
@@ -221,7 +221,7 @@ def seal(output, manifest=None, corpus_version=None):
     manifest['sha256'] = {name: hashlib.sha256((output / name).read_bytes()).hexdigest()
                           for name in ('metadata.json', 'entity_index.json')}
     manifest['corpus_version'] = corpus_version or hashlib.sha256(json.dumps(manifest['sha256'], sort_keys=True).encode()).hexdigest()[:16]
-    (output / 'manifest.json').write_text(json.dumps(manifest, indent=2), encoding='utf-8')
+    (output / 'manifest.json').write_text(json.dumps(manifest, indent=2), encoding='utf-8', newline='\n')
     return manifest
 
 

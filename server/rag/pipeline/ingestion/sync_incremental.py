@@ -49,7 +49,7 @@ def process_markdown_file(file_path):
 
 
 def _write_metadata_and_refresh_index(metadata, manifest, source_digest, *, content_changed=False):
-    METADATA_FILE.write_text(json.dumps(metadata, ensure_ascii=False), encoding="utf-8")
+    METADATA_FILE.write_text(json.dumps(metadata, ensure_ascii=False), encoding="utf-8", newline="\n")
     if manifest is not None:
         manifest["source_corpus_sha256"] = source_digest
         if content_changed:
