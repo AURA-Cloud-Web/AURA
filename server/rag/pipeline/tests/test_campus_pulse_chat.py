@@ -420,3 +420,75 @@ def test_seeder_reads_flat_course_policy_and_resolves_timetable_initials(tmp_pat
     course = catalogue(tmp_path)["course:IT314"]
     assert course[2] == "Software Engineering"
     assert "professor example researcher" in course[3]
+
+
+def test_food_shortcut_and_reply_without_planner(graph, monkeypatch):
+    graph.pipeline.planner.plan_turn = Mock(side_effect=RuntimeError("planner unavailable"))
+    question = "Post a food review for dosa"
+    cache = {}
+    monkeypatch.setattr(store, "redis_client", lambda: NS(
+        set=lambda key, value, ex: cache.update({key: value}), get=cache.get))
+    venue = {"entity_id": "food:night-canteen", "code": None, "title": "Night canteen",
+             "aliases": ["night canteen"]}
+    monkeypatch.setattr(entities, "matches", lambda category, terms: [venue] if terms == ["Night canteen"] else [])
+    save = Mock(return_value=True)
+    monkeypatch.setattr(store, "save", save)
+    calls = completions(monkeypatch, [{"overall_rating": 4, "clean_summary": "The dosa was crispy and fresh."}])
+    first = graph.chat(question, request_context=nodes.request_context(context(), question, "t"))
+    assert "venue" in first["answer"] and first["is_personal_data"] and not calls
+    save.assert_not_called()
+    history = []  # Private turns are omitted by the browser.
+    text = "Night canteen, 4/5, crispy and fresh."
+    ctx = nodes.request_context(context(), text, "t", history)
+    result = graph.chat(text, request_context=ctx, history=history)
+    assert "Night canteen" in result["answer"] and "confirm" in result["answer"]
+    assert save.call_args.args[1]["metrics"] == {"dish": "dosa"}
+    assert len(calls) == 1
+    graph.pipeline.planner.plan_turn.assert_not_called()
+
+
+@pytest.mark.parametrize("subject", ["IT-314", "Professor Test Name"])
+def test_course_shortcuts_use_catalogue_and_still_require_confirmation(graph, monkeypatch, subject):
+    question = f"Post a course review for {subject}: the labs helped with the project, 4/5."
+    match = Mock(return_value=[{**entity, "aliases": ["it314", "professor test name"]}])
+    monkeypatch.setattr(entities, "matches", match)
+    monkeypatch.setattr(store, "save", Mock(return_value=True))
+    calls = completions(monkeypatch, [review])
+    answer = graph.chat(question, request_context=nodes.request_context(context(), question, "t"))["answer"]
+    match.assert_called_once_with("course", [subject])
+    assert len(calls) == 1 and "IT314" in answer and "confirm" in answer
+
+
+def test_food_shortcut_real_publish(graph, services, monkeypatch):
+    rows, _ = services
+    thread = uuid.uuid4().hex
+    start = "Post a food review for idli"
+    result = graph.chat(start, request_context=nodes.request_context(context(), start, thread))
+    assert "venue" in result["answer"]
+    key = store.draft_key(author(context().identity), thread)
+    assert 0 < services[1].ttl(key + ":review") <= 300
+    question = "Night canteen, 4/5, soft and fresh."
+    assert not nodes.request_context(context(), question, "other").pulse_review_message
+    calls = completions(monkeypatch, [{"overall_rating": 4, "clean_summary": "The idli was soft and fresh."}])
+    draft = graph.chat(question, request_context=nodes.request_context(context(), question, thread))
+    assert "confirm" in draft["answer"] and len(calls) == 1
+    assert not store.pending(key + ":review")
+    assert not rows("SELECT review_id FROM campus_reviews")
+    result = graph.chat("confirm", request_context=nodes.request_context(context(), "confirm", thread))
+    assert "Published anonymously" in result["answer"]
+    assert rows("SELECT entity_id,metrics,overall_rating FROM campus_reviews") == [
+        {"entity_id": "food:night-canteen", "metrics": {"dish": "idli"}, "overall_rating": 4}]
+
+def test_course_clarification_is_private_and_cancellable(graph, services):
+    thread = uuid.uuid4().hex
+
+    def turn(text):
+        return graph.chat(text, request_context=nodes.request_context(context(), text, thread))
+
+    assert "rating" in turn("Post a course review for IT314")["answer"]
+    reply = "4/5, the labs helped with the project"
+    assert "IT314" in nodes.request_context(context(), reply, thread).pulse_review_message
+    assert "remove personal details" in turn("4/5, email student@example.com")["answer"]
+    assert "cancelled" in turn("discard")["answer"]
+    assert not nodes.request_context(context(), reply, thread).pulse_review_message
+    assert not services[0]("SELECT review_id FROM campus_reviews")
