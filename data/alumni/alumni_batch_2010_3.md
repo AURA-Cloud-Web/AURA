@@ -21,7 +21,7 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Anurag Gupta | B.Tech | AVP - Products | Acko General Insurance Company Limited | Bengaluru |
 | Anurag Nigam | B.Tech | Vice President - Strategy and Growth | Gokomodo | Jakarta |
 | Anurag Sharma | B.Tech | Associate | Mu Sigma | London |
-| Arjun Singhal | B.Tech | Design Engineer | Silicon laboratories | Singapore | 7/7/26, 6:55 PM | 237/551 |
+| Arjun Singhal | B.Tech | Design Engineer | Silicon laboratories | Singapore |
 | Arpita Verma | B.Tech | Senior Product Manager - Edge Workplace Search Experience | Microsoft | India |
 | Arpit Mithal | B.Tech | Software Development Manager | Amazon Web Services | Redmond |
 | Ashwin Jain | B.Tech | - | - | - |

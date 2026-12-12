@@ -14,10 +14,10 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Name | Programme | Role | Company | City |
 |------|-----------|------|---------|------|
 | Pallavi Daggumati | B.Tech | Clinical Operations Lead | Genentech | San Francisco |
-| Pankesh Patel | M.Tech | Research Scientist | ABB Corporate Research | Researcher in Internet of Things, Semantic | Web, Software Engineering areas, Bangalore |
+| Pankesh Patel | M.Tech | Research Scientist | ABB Corporate Research Researcher in Internet of Things, Semantic | Web, Software Engineering areas, Bangalore |
 | Pawan Gupta | B.Tech | - | - | - |
 | Phanikumar Kanumuri | B.Tech | - | - | - |
-| Poornachand Kalyampudi | B.Tech | Sr. Lead Data Analytics | Bidgely | Bangalore | 7/7/26, 6:55 PM | 103/551 |
+| Poornachand Kalyampudi | B.Tech | Sr. Lead Data Analytics | Bidgely | Bangalore |
 | Prabhu Dutta Das | B.Tech | Director Data Science & BI | Hoffmann Group | Munich |
 | Prachi Joshi | B.Tech | Senior Research and Development Scientist | General Motors | Warren |
 | Pradeep Nagireddy | B.Tech | Senior Manager | Rashtriya Ispat Nigam Limited | Vizag Steel Plant, Visakhapatnam |

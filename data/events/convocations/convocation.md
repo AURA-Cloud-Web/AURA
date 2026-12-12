@@ -1,4 +1,4 @@
-﻿---
+---
 title: "Convocation"
 url: "https://www.daiict.ac.in/dhirubhai-ambani-university-convocation-ceremonies"
 category: "Events"
@@ -10,24 +10,15 @@ authorization: ["public"]
 
 # Convocation
 
-# Overview
-
-_No overview available._
-
 # Main Content
 
-# DAU Convocations:
+DAU Convocations:
 
-# 20th Convocation, DAU (17 January 2026)
+20th Convocation, DAU (17 January 2026)
 
-# 19th Convocation, DAU (18 January 2025)
+19th Convocation, DAU (18 January 2025)
 
-# 18th Convocation, DA-IICT (27 January 2024)
-
-# Important Information
-
-_No important information found._
-
+18th Convocation, DA-IICT (27 January 2024)
 # Related Links
 
 - [20th Convocation, DAU(17 January 2026)](https://www.daiict.ac.in/20th-convocation-dhirubhai-ambani-university)

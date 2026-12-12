@@ -20,14 +20,12 @@ Congratulations! Abhi Gupta, student of the MSC AA 2022 batch, has received the 
 
 For more information, Click here
 
-# Important Information
-
-_No important information found._
-
 # Related Links
 
 - [Click here](https://www.daiict.ac.in/sites/default/files/other-files/Reliance-Foundation_Abhi_2023.pdf)
 
 # Downloadable Resources
 
-| Resource | Type | Link | | --- | --- | --- | | Click here | PDF | [https://www.daiict.ac.in/sites/default/files/other-files/Reliance-Foundation_Abhi_2023.pdf](https://www.daiict.ac.in/sites/default/files/other-files/Reliance-Foundation_Abhi_2023.pdf) |
+| Resource | Type | Link |
+| --- | --- | --- |
+| Click here | PDF | [https://www.daiict.ac.in/sites/default/files/other-files/Reliance-Foundation_Abhi_2023.pdf](https://www.daiict.ac.in/sites/default/files/other-files/Reliance-Foundation_Abhi_2023.pdf) |

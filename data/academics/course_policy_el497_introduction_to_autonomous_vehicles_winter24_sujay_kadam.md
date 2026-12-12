@@ -124,9 +124,9 @@ Program Outcomes (BTech.
 ICT): PO No.Programme OutcomesPO1Engineering knowledge: Apply the knowledge of mathematics, science,
 engineering fundamentals, and an engineering specialization to the solution of complex engineering
 problems.PO2Problem analysis: Identify, formulate, review research literature, and analyze complex
-engineering problems reaching substantiated conclusions using ﬁrst principles of mathematics,
+engineering problems reaching substantiated conclusions using first principles of mathematics,
 natural sciences, and engineering sciencesPO3Design/development of solutions: Design solutions for
-complex engineering problems and design system components or processes that meet the speciﬁed needs
+complex engineering problems and design system components or processes that meet the specified needs
 with appropriate consideration for the public health and safety, and the cultural, societal, and
 environmental considerations.PO4Conduct investigations of complex problems: Use research-based
 knowledge and research methods including design of experiments, analysis and interpretation of data,
@@ -143,7 +143,7 @@ practice.PO9Individual and team work: Function effectively as an individual, and
 leader in diverse teams, and in multidisciplinary settings.PO10Communication: Communicate
 effectively on complex engineering activities with the engineering community and with society at
 large, such as, being able to comprehend and write effective reports and design documentation, make
-effective presentations, and give and receive clear instructions.PO11Project management and ﬁnance:
+effective presentations, and give and receive clear instructions.PO11Project management and finance:
 Demonstrate knowledge and understanding of the engineering and management principles and apply these
 to one’s own work, as a member and leader in a team, to manage projects and in multidisciplinary
 environments.PO12Life-long learning: Recognize the need for, and have the preparation and ability to

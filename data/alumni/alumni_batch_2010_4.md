@@ -27,4 +27,4 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Dorav Kumar | B.Tech | Design Engineer | Qualcomm Incorporated | India |
 | Dr. Rajesh Iyer | M.Tech ICT | Assistant Professor | IISc Bangalore | Bengaluru, India |
 | D .Venkatesh | B.Tech | - | - | - |
-| D Naveen | B.Tech | Cluster Business Head | Swiggy | Ex-OYO | Ex-Airtel | IIML | Lucknow |
+| D Naveen | B.Tech | Cluster Business Head | Swiggy Ex-OYO Ex-Airtel IIML | Lucknow |

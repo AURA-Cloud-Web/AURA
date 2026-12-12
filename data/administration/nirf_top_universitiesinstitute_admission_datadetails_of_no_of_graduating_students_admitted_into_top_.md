@@ -13,7 +13,6 @@ temporal_note: "Historical dataset covering 2013-2016 academic years from the 20
 authorization: ["public"]
 ---
 
-
 # N.I.R.F. / Top Universities/Institute Admission Data/Details of No. of Graduating students admitted into Top University/Institute. (11.5 KB)
 
 ## Overview

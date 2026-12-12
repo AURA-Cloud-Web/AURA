@@ -15,16 +15,16 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 |------|-----------|------|---------|------|
 | Ruzvelt Christian | M.Tech | - | - | - |
 | Sabuwala Mustafa | B.Tech | Software Engineer | Google | Rajkot |
-| sagar shah | M.Sc | Software Engineer 2 | Dhirubhai Ambani Institute of Information and Communication | Technology | Ghandinagar |
+| sagar shah | M.Sc | Software Engineer 2 | Dhirubhai Ambani Institute of Information and Communication Technology | Ghandinagar |
 | sahil goel | B.E | - | - | - |
-| Sai Srikanth | B.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | | Warangal |
+| Sai Srikanth | B.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | Warangal |
 | Samriddhi Simlai | B.Tech | Social Entrepreneurship Fellowship | University of Washington | Seattle |
-| Sarthak khandekar | B.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | | Ahmedabad |
+| Sarthak khandekar | B.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | Ahmedabad |
 | Saurav Sharma | M.Des | Assistant Professor Faculty of Design | Manipal university | Jaipur, Jaipur |
-| Shaili Trivedi | M.Tech | Machine Learning Engineer | Infocusp Innovations| DAIICT | Nirma | Ex-Samsung | GCP | MLE certified, Ahmedabad |
+| Shaili Trivedi | M.Tech | Machine Learning Engineer | Infocusp Innovations DAIICT Nirma Ex-Samsung GCP | MLE certified, Ahmedabad |
 | Shaival Thakkar | M.Tech | Machine learning engineer III | FactSet Research Systems | Eluru |
 | Shaleen Gupta | B.Tech | Software Engineer | Google | Mountain View |
 | Sharvi Talati | B.Tech | Project Manager | SAK Instruments | Ahmedabad |
 | Sheetal | B.Tech | Student | DAIICT | Pune |
-| Shivam Bhavsar | B.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | | Ahmedabad |
+| Shivam Bhavsar | B.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | Ahmedabad |
 | Shivangini Kotiyal | M.Sc | Management Consultant | Accenture | Bangalore |

@@ -89,8 +89,9 @@ def build_entity_index(metadata_path: Path, output_path: Path) -> dict:
         )
 
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    with open(output_path, "w", encoding="utf-8") as f:
+    with open(output_path, "w", encoding="utf-8", newline="\n") as f:
         json.dump(entity_index, f, indent=2, ensure_ascii=False)
+        f.write("\n")
 
     logger.info("Entity index written to %s", output_path)
     return entity_index

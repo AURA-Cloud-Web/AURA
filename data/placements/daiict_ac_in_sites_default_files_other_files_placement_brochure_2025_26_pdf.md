@@ -68,8 +68,8 @@ Placement Cell
 33
 34
 
-Late Shri Dhirubhai H. Ambani (1932-2002)  
-Mrs. Tina Anil Ambani 
+Late Shri Dhirubhai H. Ambani (1932-2002)  
+Mrs. Tina Anil Ambani 
 Our Founder
 Our President
 1
@@ -165,8 +165,8 @@ Technology
 (ex-officio)
 3
 
-It is my pleasure to welcome you to the Dhirubhai Ambani University (Formerly DA-IICT). 
-Recognized as one of the premier technology institution’s in the country,  our legacy has its roots
+It is my pleasure to welcome you to the Dhirubhai Ambani University (Formerly DA-IICT). 
+Recognized as one of the premier technology institution’s in the country,  our legacy has its roots
 in our founder’s vision "to help build a knowledge-led society founded on intellectual
 competitiveness for global leadership.” I am also happy to share that this year marks two
 momentous milestones in our journey transitioning into a multidisciplinary university and
@@ -179,15 +179,15 @@ approach, based on a cutting-edge curriculum designed in sync with industry requ
 Further, corporate internships and the uniquely planned research and rural internships,
 complement our pedagogy, enhancing the overall professional and individual growth of our
 students.
-We are also proud of  our highly promising student community over the years, which is being 
+We are also proud of  our highly promising student community over the years, which is being 
 taught by faculty with stellar teaching and research credentials. Today, our 8,000 plus alumni
 who are spread across the world are making their presence felt in professional careers of their
-choice.   Their success is an outcome of the quality of academic and experiential learning
+choice.   Their success is an outcome of the quality of academic and experiential learning
 imparted along with the teaching mentoring support of our faculty members.
 I extend a warm invitation to you to visit us and meet our students to experience the diverse
 talent pool on campus. I am confident that you will find them a good fit for various job roles in
 your organization, making our association a mutually rewarding experience.
- 
+ 
 We look forward to building a long -lasting enduring association with your organization.
 Prof. Tathagata Bandyopadhyay
 Message from Director General
@@ -215,12 +215,12 @@ About Us
 The university also boasts a dynamic global alumni network of over 8,000 members, many of
 whom are successful entrepreneurs, researchers, and leaders across government and private
 sectors. Further fostering innovation and entrepreneurship, the Dhirubhai Ambani Centre for
-Entrepreneurship and Innovation provides a thriving ecosystem for startup growth.
+Entrepreneurship and Innovation provides a thriving ecosystem for startup growth.
 Our commitment to global engagement is reflected in active academic collaborations with
 esteemed institutions, such as the University of Dayton (USA), University of Oregon (USA),
 Texas A&M University (USA), University of Hildesheim (Germany), Università degli Studi di
 Milano-Bicocca (Italy), and the NUS.
-   
+   
 To become a first choice academic institute having high caliber students, a dynamic faculty, a
 sensitive administration, functioning within an atmosphere of innovative research,
 emphasizing academic cooperation and global collaboration. To nurture graduates to be
@@ -228,7 +228,7 @@ civically engaged individuals, who recognize their responsibility and role in th
 and the world.
 To help build a knowledge-led society founded on intellectual competitiveness for global
 leadership.
-Mission 
+Mission 
 Vision
 6
 
@@ -917,11 +917,11 @@ Press Release
 Prof. Hemant A. Patil
 Placement Convener
 Phone: (+91) 9924725240
-Email:  pc_convenor@daiict.ac.in
+Email:  pc_convenor@daiict.ac.in
 Prof. Saurabh Tiwari
 Jt. Placement Convener
-Phone:  (+91) 7968261618
-Email:  pc_jtconvenor@daiict.ac.in
+Phone:  (+91) 7968261618
+Email:  pc_jtconvenor@daiict.ac.in
 Mr. Souvik Sarkar
 Head - Career Planning,
 Placement & Marketing

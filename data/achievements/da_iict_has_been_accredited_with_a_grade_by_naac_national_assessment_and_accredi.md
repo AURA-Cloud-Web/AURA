@@ -10,14 +10,4 @@ authorization: ["public"]
 
 # DA-IICT has been accredited with A grade by NAAC (National Assessment and Accreditation Council) after their visit to the campus from 13th to 15th November, 2017.
 
-# Overview
-
-_No overview available._
-
-# Main Content
-
-_No main content extracted._
-
-# Important Information
-
-_No important information found._
+DA-IICT has been accredited with A grade by NAAC (National Assessment and Accreditation Council) after their visit to the campus from 13th to 15th November, 2017.

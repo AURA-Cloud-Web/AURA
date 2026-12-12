@@ -1,4 +1,4 @@
-﻿---
+---
 title: "Join us for the WorldQuant BRAIN International Quant Championship 2025 (IQC) Workshop"
 url: "https://www.daiict.ac.in/events/6704"
 category: "Events"
@@ -31,7 +31,3 @@ Join us for the WorldQuant BRAIN International Quant Championship 2025 (IQC) wor
 Form your team, develop Alphas, and take your quant skills to the next level! Bring your laptops and stay till the end for refreshments.
 
 Register now : Click Here
-
-# Important Information
-
-_No important information found._

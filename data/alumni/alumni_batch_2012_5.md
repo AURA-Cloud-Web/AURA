@@ -18,7 +18,7 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Jessy James | M.Sc | Senior Software Engineer | Capillary Technologies | Bengaluru |
 | Jitendra Rathore | B.Tech | - | - | - |
 | Kanu Baldaniya | M.Sc | - | - | - |
-| Kartikeya Rokde | M.Sc | Senior Software Engineering Manager | MOH Office for Healthcare Transformation | | Singapore |
+| Kartikeya Rokde | M.Sc | Senior Software Engineering Manager | MOH Office for Healthcare Transformation | Singapore |
 | Kartik Gosiya | M.Sc | - | - | - |
 | Kartik Parekh | B.Tech | Deals - Valuation specialist | PwC SDC (Kolkata) Pvt Ltd | Kolkata |
 | Kavin Parekh | B.Tech | Software Developer | Amazon India | Bangalore |

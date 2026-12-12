@@ -15,4 +15,4 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 |------|-----------|------|---------|------|
 | Yatin Raj Suman | M.Sc | Data Migration Specialist | eClinicalWorks | Dungarpur |
 | Yesha Shah | B.Tech | - | - | - |
-| Yognik Baghel | B.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | | Ahmedabad |
+| Yognik Baghel | B.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | Ahmedabad |

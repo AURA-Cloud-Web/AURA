@@ -1,5 +1,5 @@
 ---
-title: "Student"
+title: "DA-IICT Student Code of Conduct and DAC Guidelines"
 url: "https://intranet.daiict.ac.in/academics/DA-IICT_Student Code of Conduct and DAC Guidelines.pdf"
 category: "Academics"
 scraped_by: "Squad D Scraper"
@@ -10,12 +10,7 @@ pdf_name: "DA-IICT_Student Code of Conduct and DAC Guidelines.pdf"
 authorization: ["faculty", "student"]
 ---
 
-# Student (OFCONDUCTANDDACGUIDELINES)
-
-## Overview
-
-This document presents the detailed policy and syllabus structure for the course Student (OFCONDUCTANDDACGUIDELINES). It includes details on course objectives, credits, prerequisites, syllabus content, evaluation schemes, and contact information where available.
-
+# DA-IICT Student Code of Conduct and DAC Guidelines
 ## Main Content
 
 Student Code of Conduct and DAC Guidelines 

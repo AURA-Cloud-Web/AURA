@@ -1,4 +1,4 @@
-﻿---
+---
 title: "Two-Day Workshop on AI Engineering Bootcamp 2026"
 url: "https://www.daiict.ac.in/events/7069"
 category: "Events"
@@ -41,10 +41,6 @@ Prof. (Dr.) Abhishek Jindal , DAU (formerly DA-IICT) +91-9810644809 | Abhishek_j
 Mr. Pankit Gandhi (+91) 079-68261666, Mob : 9737755948 | E-mail: pankit_gandhi@dau.ac.in
 
 # Last date for Registration: 10 th May, 2026
-
-# Important Information
-
-_No important information found._
 
 # Contact Information
 

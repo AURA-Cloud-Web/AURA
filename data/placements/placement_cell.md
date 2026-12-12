@@ -38,68 +38,6 @@ DAU is distinguished by its unique Placement and Internship Affairs Action Commi
 
  
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
  
 
 ## Placement and Internship Affairs Committee (PIAAC)
@@ -112,11 +50,7 @@ The Placement and Internship Affairs Committee (PIAAC) oversees policies and ope
 
 ## Placement Statistics:
 
-
-
 #### Undergraduate Programs
-
-
 
 #### Postgraduate Programs
 
@@ -145,8 +79,6 @@ Our interdisciplinary curriculum seamlessly integrates technology with design, h
 Students undergo continuous hands-on learning through summer, winter, and rural internships, as well as industry-relevant projects. This real-world exposure equips them with strong problem-solving skills and a deep understanding of emerging industry needs. Our graduates are innovation-driven, research-oriented, and ready to contribute from day one. At Dhirubhai Ambani University, we don’t just prepare students for jobs—we nurture future-ready professionals who are primed to lead in an evolving digital economy.
 
 ## Recruiters:
-
-
 
 ## Placement Cell: Team
 
@@ -186,7 +118,7 @@ Students undergo continuous hands-on learning through summer, winter, and rural 
 
 #### Head - Career Planning, Placement & Marketing
 
-**Email**: **head\_cpm[at]dau[dot]ac[dot]in**
+**Email**: **head\_cpm[at]dau[dot]ac[dot]in**
 
 **Phone**: (+91) 079-68261609, (+91) 9320301228
 
@@ -570,8 +502,6 @@ Position: Member
 
 ---
 
-
-
 ## Related Links
 
 - [LinkedIn Profile](https://www.linkedin.com/in/jevik-rakholiya-7a6b481b5/)
@@ -628,11 +558,9 @@ Position: Member
 - [LinkedIn Profile](https://www.linkedin.com/in/hardik-bharvada-373813226/)
 - [LinkedIn Profile](https://www.linkedin.com/in/heer-chokshi-b3664a1b4/)
 
-
 ## Downloadable Resources
 
 - [Download](https://www.daiict.ac.in/sites/default/files/other-files/PIAAC-2025.pdf) (PDF)
 - [2023-2024](https://www.daiict.ac.in/sites/default/files/other-files/DAU-UG-Placement-Report-2023-2024.pdf) (PDF)
 - [2023-2024](https://www.daiict.ac.in/sites/default/files/other-files/DAU-PG-Placement-Report-2023-2024.pdf) (PDF)
 - [Download](https://www.daiict.ac.in/sites/default/files/other-files/Placement-Brochure_2025-26.pdf) (PDF)
-

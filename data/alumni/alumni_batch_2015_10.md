@@ -25,6 +25,6 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Pratik Patwari | B.Tech | Senior Software Engineer | BrowserStack | Pune |
 | Priyank Patel | M.Sc | Senior Application Engineer | Oracle | Ahmedabad |
 | Pushkar Dwivedi | B.Tech | Software Development Engineer II | Hotstar | Bangalore |
-| Rachit Chhaya | M.Tech | Assistant Professor | Dhirubhai Ambani Institute of Information and Communication | Technology | Ahmedabad |
+| Rachit Chhaya | M.Tech | Assistant Professor | Dhirubhai Ambani Institute of Information and Communication Technology | Ahmedabad |
 | Rajesh Gaur | B.Tech | Senior Software Engineer | Intuit | Bangalore |
 | Raj Buddhdev | B.Tech | Graduate Student in Computer Science | Arizona State University | Phoenix |

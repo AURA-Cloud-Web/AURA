@@ -14,9 +14,9 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Name | Programme | Role | Company | City |
 |------|-----------|------|---------|------|
 | Parth1728 | M.Sc | Master of Science in Data Science | DA-IICT | Ghandinagar |
-| Parth Kaneriya | M.Sc | Software Engineer | GrowExx || DAIICT'23 | Ahmedabad |
+| Parth Kaneriya | M.Sc | Software Engineer | GrowExx DAIICT'23 | Ahmedabad |
 | Prabhav Shah | B.Tech | Product Engineering Intern | Sprinklr | Ahmedabad |
-| PRAJAPATI JINALBEN KAMLESHBHAI | B.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | | Ahmedabad |
+| PRAJAPATI JINALBEN KAMLESHBHAI | B.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | Ahmedabad |
 | Prakruti Pathwar | B.Tech | Frontend Web Developer | Clomotech Pvt Ltd. | Noida |
 | Preeti Sharma | M.Des | Product Designer | Flits | India |
 | PRIYANSHU S | B.Tech | Cloud Engineer | Searce | Pune |
@@ -25,6 +25,6 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Ravinder Singh Khalsa | B.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | India |
 | Renish Gadhiya | M.Sc | - | - | - |
 | Romil Shah | M.Sc | Software Development Engineer II | Yocket | Bangalore |
-| Roneel Valambhia | B.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | | Rajkot |
+| Roneel Valambhia | B.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | Rajkot |
 | Sahil Chaudhari | B.Tech | Product Analyst | Sodales Labs India | Pune |
 | Sanny Dhameliya | B.Tech | - | - | - |

@@ -21,9 +21,9 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Ankit Chhaparwal | B.Tech | Software Engineer 2 | Juniper Networks | Gandhi Nagar |
 | Ankit Vora | M.E | Software Developer | Dream11 | Mumbai |
 | Anuroop | B.Tech | Student | University of Massachusetts Amherst | Sunderland |
-| Anushree | B.Tech | Research Associate | Tandem Research India | Mumbai | 7/7/26, 6:55 PM | 193/551 |
-| Arkit Vora | B.Tech | Mobile Application Lead Developer | ECOMI / ORBIS Blockchain Technologies Ltd | | Ahmedabad |
-| Arpit Sodani | M.Tech | Spark|Python|SQL. Consultant | Deloitte Tohmatsu Consulting LLC. | Mumbai |
+| Anushree | B.Tech | Research Associate | Tandem Research India | Mumbai |
+| Arkit Vora | B.Tech | Mobile Application Lead Developer | ECOMI / ORBIS Blockchain Technologies Ltd | Ahmedabad |
+| Arpit Sodani | M.Tech | Spark | Python SQL. Consultant Deloitte Tohmatsu Consulting LLC. | Mumbai |
 | Ashish Raval | M.Sc | Software Engineer | ShopClues | Bangalore |
 | Ashok Koduru | B.E | Software Engineer 2 | Intuit | Santa Clara |
 | Ashutosh | M.Sc | - | - | - |

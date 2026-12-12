@@ -66,7 +66,6 @@ Pass:>=25%
 
 CoursePlan:
 
-
 | Units | Topics | NumberofLectures |
 |---|---|---|
 | IntroductiontoNLP(andproject) | ● WhatisNLP(andNLU)? ● ApplicationsofNLP ● Syntaxvs.Semanticsvs.Pragmatics ● Introductionofprojecttopic | 2 |
@@ -75,13 +74,11 @@ CoursePlan:
 | LanguageModels(LMs) | ● LanguageModels ○ LanguageModels& Semantics ○ N-grammodeling ○ Skip-grammodeling(and Word2Vec) ○ ConditionalLMs ○ RNN-basedLMs ○ LSTM-basedLMs ○ GatedLMs ● IntroductiontoHuggingFace | 7 |
 | AttentionModeling | ● AttentioninLMs ○ GeneralizedAttention ○ SelfAttention | 3 |
 
-
 ---
 *Page Split*
 ---
 
 IT555: Deep Neural NLP & Applications
-
 
 | Transformer-basedLargeLMs (LLMs) | ● Encoder-Decoder-basedTransformer Model ● Encoder-onlyBERTModel ● Decoder-onlyGPTModel | 8 |
 |---|---|---|
@@ -89,7 +86,6 @@ IT555: Deep Neural NLP & Applications
 | DialogueBots:Thecaseof ChatGPT-styledLargeALMs | ● ReinforcementLearningviaHuman Feedback(RLHF) ● LLMsvs.Dialogue-basedALMs | 6 |
 | LLMsandReasoning | ● ReasoninginAI ● VariouscategoriesofNLPreasoning ● Reasoningw.r.tLLMs(whatitisand whatitisnot) | 2 |
 | Semanticrelatednesscomputation onhigh-dimensionalembedding space | ● Whatdoesitmeantosaytwotextual contentisrelated?-Variousnotions ofrelatedness ● Approachestomeasuringsemantic relatedness | 5 |
-
 
 Lectures:42(tentative)
 

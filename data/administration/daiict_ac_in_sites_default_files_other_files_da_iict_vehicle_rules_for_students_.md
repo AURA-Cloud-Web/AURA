@@ -37,21 +37,15 @@ Violating any of the above rules will result in disciplinary action as follows:
 1. Speeding 
 Description: Exceeding the specified speed limit on campus roads.  
 Punishment: 
- 
-First offense: Rs. 1500. 
- 
-Second offense: Fine of Rs. 2000. 
- 
-Third offense: Permanent suspension of vehicle entry. 
+- First offense: Rs. 1500. 
+- Second offense: Fine of Rs. 2000. 
+- Third offense: Permanent suspension of vehicle entry. 
 2. Not Wearing a Helmet 
 Description: Riding a two-wheeler without wearing a helmet.  
 Punishment: 
- 
-First offense: Fine of Rs. 500. 
- 
-Second offense: Fine of Rs. 1000. 
- 
-Third offense: Permanent suspension of vehicle entry. 
+- First offense: Fine of Rs. 500. 
+- Second offense: Fine of Rs. 1000. 
+- Third offense: Permanent suspension of vehicle entry. 
  
  
 Page 1 of 4
@@ -60,39 +54,28 @@ Page 1 of 4
 Description: Failing to carry a valid driving license or required vehicle documents 
 (registration, insurance, etc.).  
 Punishment: 
- 
-First offense: Fine of Rs. 2000. 
- 
-Second offense: Permanent suspension of vehicle entry. 
+- First offense: Fine of Rs. 2000. 
+- Second offense: Permanent suspension of vehicle entry. 
 4. Unauthorized Parking 
 Description: Parking in non-designated areas, blocking access points, or parking in reserved 
 spots.  
 Punishment: 
- 
-First offense: Written warning. 
- 
-Second offense: Fine of Rs. 500. 
- 
-Third offense: Permanent suspension of vehicle entry. 
+- First offense: Written warning. 
+- Second offense: Fine of Rs. 500. 
+- Third offense: Permanent suspension of vehicle entry. 
 5. Riding with More Than Two People 
 Description: Carrying more than two persons on a two-wheeler.  
 Punishment: 
- 
-First offense: Fine of Rs. 500. 
- 
-Second offense: Fine of Rs. 1000. 
- 
-Third offense: Permanent suspension of vehicle entry. 
+- First offense: Fine of Rs. 500. 
+- Second offense: Fine of Rs. 1000. 
+- Third offense: Permanent suspension of vehicle entry. 
 6. Reckless Driving 
 Description: Dangerous driving in an unsafe manner and riding on pathways meant for 
 walking.  
 Punishment: 
- 
-First offense: Fine of Rs. 1000. 
- 
-Second offense: Fine of Rs. 3000. 
- 
-Third offense: Permanent suspension of vehicle entry. 
+- First offense: Fine of Rs. 1000. 
+- Second offense: Fine of Rs. 3000. 
+- Third offense: Permanent suspension of vehicle entry. 
  
  
 Page 2 of 4
@@ -100,34 +83,25 @@ Page 2 of 4
 7. Driving Under the Influence (DUI) 
 Description: Operating a vehicle under the influence of alcohol or drugs.  
 Punishment: 
- 
-First offense: Permanent suspension of vehicle entry and DAC proceedings  
+- First offense: Permanent suspension of vehicle entry and DAC proceedings  
 8. Failure to Obey Security Personnel 
 Description: Ignoring instructions from security staff, such as refusing to stop for checks or 
 following parking guidelines.  
 Punishment: 
- 
-First offense: Fine of Rs. 500. 
- 
-Second offense: Fine of Rs. 1000. 
- 
-Third offense: Permanent suspension of vehicle entry. 
+- First offense: Fine of Rs. 500. 
+- Second offense: Fine of Rs. 1000. 
+- Third offense: Permanent suspension of vehicle entry. 
 9. Unauthorized Entry of Vehicle Without Sticker 
 Description: Entering the campus without the proper Institute-issued vehicle sticker.  
 Punishment: 
- 
-First offense: Fine of Rs. 1000. 
- 
-Second offense: Permanent suspension of vehicle entry  
+- First offense: Fine of Rs. 1000. 
+- Second offense: Permanent suspension of vehicle entry  
 10. Use of Horn in the campus 
 Description: Using a vehicle horn in campus.  
 Punishment: 
- 
-First offense: Rs. 500. 
- 
-Second offense: Fine of Rs. 1000. 
- 
-Third offense: Permanent suspension of vehicle entry 
+- First offense: Rs. 500. 
+- Second offense: Fine of Rs. 1000. 
+- Third offense: Permanent suspension of vehicle entry 
  
  
 Page 3 of 4
@@ -140,14 +114,10 @@ o All incidents must be reported on admin_officer@daiict.ac.in
 2. Collection of Details: 
 o Upon identifying a violation, the security staff or employee will collect the 
 following details: 
- 
-Student's name and ID. 
- 
-Photograph of the student or vehicle involved (if possible). 
- 
-Date and time of the incident. 
- 
-Description of the violation (details of the incident). 
+- Student's name and ID. 
+- Photograph of the student or vehicle involved (if possible). 
+- Date and time of the incident. 
+- Description of the violation (details of the incident). 
 3. Submission of Report: 
 o The collected information will be submitted to the Administrative Officer for 
 further action. 

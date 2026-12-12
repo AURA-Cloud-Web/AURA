@@ -392,4 +392,3 @@ Project PI – Prof. Prasenjit Majumder **p_majumder[at]dau[dot]ac[dot]in**)
 
 - [Careers / Current Position / Old Position](https://www.daiict.ac.in/old-positions)
 - [Dhirubhai Ambani University Website](https://www.daiict.ac.in)
-

@@ -13,10 +13,10 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 
 | Name | Programme | Role | Company | City |
 |------|-----------|------|---------|------|
-| Sumit Gahoi | B.Tech | Senior Associate | Sapient Corporation at Sapient Global Markets | New York City | 7/7/26, 6:55 PM | 317/551 |
+| Sumit Gahoi | B.Tech | Senior Associate | Sapient Corporation at Sapient Global Markets | New York City |
 | Sumit Kumar Jain | B.Tech | Sr ASIC Design Engineer | NVIDIA | Bengaluru |
 | Sumit Roshan | B.Tech | Area Sales Manager East | Reliance footprint Ltd | Bhubaneshwar |
-| sunil gandhi | M.Sc | Head Of Service Delivery, Director Software Engineering | Ordex Technology Solution | Inc | Ahmedabad |
+| sunil gandhi | M.Sc | Head Of Service Delivery, Director Software Engineering | Ordex Technology Solution Inc | Ahmedabad |
 | Surya Pratap (PMP, CSBA) | M.S | Manager | Deloitte | India |
 | Surya Pulipati | M.Tech | Senior Cyber Security Engineer | Macquarie Bank Ltd | Hyderabad |
 | Tamanna Shah | M.Sc | Software Engineer | Dovetail | New Jersey |

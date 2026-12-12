@@ -16,7 +16,7 @@ Undergraduate Admissions – All India Category
 
 ## Important Dates
 
-|  |  |
+| Milestone / Event | Date |
 | --- | --- |
 | Filling of online Application Forms commences on | **24 March 2026** |
 | On-line application closes on **(Closed)** | **22 June 2026** |
@@ -33,8 +33,8 @@ Undergraduate Admissions – All India Category
 
 * B.Tech. Information and Communication Technology (ICT) – **72**
 * B.Tech. (Honours) in ICT with minor in Computational Science – **54**
-* B.Tech. Mathematics and Computing – **54**
-* B.Tech. Electronics and VLSI Design – **24**
+* B.Tech. Mathematics and Computing – **54**
+* B.Tech. Electronics and VLSI Design – **24**
 * B.Tech. Computer Science and Artificial Intelligence – **72**
 * B.Tech. Electronics and Communication Engineering – Artificial Intelligence – **36**
 
@@ -97,13 +97,11 @@ For more details of the program, **click**
 
 ![Top_Recruiters_B.Tech-UG_01](https://www.daiict.ac.in/sites/default/files/other-images/Prominent-Recruiters_2025_v1.png)
 
-
-
 ## Eligibility Criteria
 
 ### Educational qualification
 
-The minimum academic qualification for admission to the programs is that the candidate must have passed with the minimum percentage of marks as prescribed by the AICTE from time to time in final examination of 10+2 (Class XII) or its equivalent referred to as the qualifying examination (mentioned below). The candidate must have passed in final examination of 10+2 (Class XII) or its equivalent with Mathematics, Physics and any one of Chemistry/Bio-technology/Computer Science/Biology. Candidates appearing in the qualifying examination in 2026 are also eligible to apply for consideration of provisional admission. All candidates who are offered provisional admission will be required to produce the proof of having passed the qualifying examination (10+2 examination or equivalent) to the Institute latest by 30 October 2026, failing which the provisional admission will stand, cancelled.
+The minimum academic qualification for admission to the programs is that the candidate must have passed with the minimum percentage of marks as prescribed by the AICTE from time to time in final examination of 10+2 (Class XII) or its equivalent referred to as the qualifying examination (mentioned below). The candidate must have passed in final examination of 10+2 (Class XII) or its equivalent with Mathematics, Physics and any one of Chemistry/Bio-technology/Computer Science/Biology. Candidates appearing in the qualifying examination in 2026 are also eligible to apply for consideration of provisional admission. All candidates who are offered provisional admission will be required to produce the proof of having passed the qualifying examination (10+2 examination or equivalent) to the Institute latest by 30 October 2026, failing which the provisional admission will stand, cancelled.
 
 If a candidate is found ineligible at a later date, even after admission to School of Technology, Dhirubhai Ambani University (Formerly DA-IICT), her/his admission will be cancelled. All admissions will be subject to verification of facts from the original testimonials/certificates/documents of the candidates. The decision of the competent authority at DAU (Formerly DA-IICT) regarding eligibility of any candidate shall be final.
 
@@ -124,11 +122,11 @@ If a candidate is found ineligible at a later date, even after admission to Scho
 
 ### Age
 
-Only those candidates whose date of birth falls **on or after 01 October 2001** are eligible. Date of birth as recorded in the 10th or 12th standard certificate, as issued by the Board/University only, will be taken as authentic. Candidates must produce this certificate in original as proof of their age at the time of counselling.
+Only those candidates whose date of birth falls **on or after 01 October 2001** are eligible. Date of birth as recorded in the 10th or 12th standard certificate, as issued by the Board/University only, will be taken as authentic. Candidates must produce this certificate in original as proof of their age at the time of counselling.
 
 ## Selection Criteria
 
-Admission to the B. Tech. programs will be based on the All India Rank of Joint Entrance Examination 2026 (JEE-2026) Main, which is conducted by the National Testing Agency, Government of India. Therefore, candidates who are appearing for JEE 2026 Main can only apply for these programs.
+Admission to the B. Tech. programs will be based on the All India Rank of Joint Entrance Examination 2026 (JEE-2026) Main, which is conducted by the National Testing Agency, Government of India. Therefore, candidates who are appearing for JEE 2026 Main can only apply for these programs.
 
 The short-listed candidates will be offered admission (confirmed/waitlisted) in order of their merit (based on the All India Ranking of JEE (Main) 2026).
 
@@ -140,9 +138,8 @@ The DAU (Formerly DA-IICT) reserves the right to change the eligibility, number 
 
 At the time of counselling an amount of Rs.2,17,500 (Rs.1,92,500 towards Tuition Fee for the First Semester and Rs. 25,000 towards Caution Deposit) is to be paid. Subsequently, fees are charged semester-wise, with the registration at the beginning of each semester.
 
-|  |  |
-| --- | --- |
 | Tuition fee**\*** | Rs.1,92,500 per Semester |
+| --- | --- |
 | Registration Fee | Rs. 2,500 per Semester |
 | Caution Deposit | Rs.25,000 (Refundable at the end of the Program) |
 | Hostel Rent | Rs. 37,800 per semester |
@@ -182,7 +179,7 @@ The refund policy for the withdrawing candidates is in accordance with the UGC r
     
   Click here to apply online
 * The Candidate has to satisfy the eligibility criteria in order for her/his application to be considered for final admission.
-* The admission to the candidates to the programs will be based on the All India Rank of Joint Entrance Examination 2026 (JEE-2026) Main. Therefore, candidates who are appearing for JEE 2026 Main can only apply for these programs.
+* The admission to the candidates to the programs will be based on the All India Rank of Joint Entrance Examination 2026 (JEE-2026) Main. Therefore, candidates who are appearing for JEE 2026 Main can only apply for these programs.
 * The short-listed candidates, based on the All India Ranking of JEE (Main) 2026, will be offered admission (confirmed/waitlisted) in order of their merit (based on the All India Ranking of JEE (Main) 2026). Counselling will be done online. Applicants are advised, from the date of announcement of first merit list, to check for e-mail communications from the Institute to learn about the admission status and steps they need to take to continue with the counselling process.
 * The candidates who have accepted admission offers will be asked to appear for registration, document verification and payment of fees. Subsequent to this there will be orientation for those who have been given confirmed admission.
 
@@ -223,7 +220,7 @@ Students are encouraged to apply for different other scholarships as follows:
 
 ## FAQs
 
-The frequently asked questions (FAQs) for the B.Tech. programs can be found **here.**
+The frequently asked questions (FAQs) for the B.Tech. programs can be found **here.**
 
 ## For Inquiries
 
@@ -233,10 +230,9 @@ The frequently asked questions (FAQs) for the B.Tech. programs can be found **h
 
 ## Important Notes
 
-*The information on admissions 2026 provided are to inform the prospective candidates about the programs and activities of DAU (Formerly DA-IICT) and are subject to change from time to time.*
+*The information on admissions 2026 provided are to inform the prospective candidates about the programs and activities of DAU (Formerly DA-IICT) and are subject to change from time to time.*
 
 The candidates will be bound by the rules and regulations of the Institute as applicable during their course of study at DAU. Students who have failed to achieve the minimum required academic performance at the end of second or fourth semester shall be discontinued from the Institute. Disputes, if any, relating to admission shall be subject to Gandhinagar, Gujarat, India jurisdiction only.
-
 
 ## Related Links
 
@@ -262,4 +258,3 @@ The candidates will be bound by the rules and regulations of the Institute as ap
 - [B. Tech. Electronics and VLSI Design (EVD) Program Brochure](https://www.daiict.ac.in/sites/default/files/other-files/BTech_EVD_2026.pdf)
 - [B.Tech. Computer Science and Artificial Intelligence (CS and AI) Program Brochure](https://www.daiict.ac.in/sites/default/files/other-files/BTech_CSandAI_2026.pdf)
 - [B.Tech. Electronics and Communication Engineering – Artificial Intelligence (ECE-AI) Program Brochure](https://www.daiict.ac.in/sites/default/files/other-files/BTech_ECE_AI_2026.pdf)
-

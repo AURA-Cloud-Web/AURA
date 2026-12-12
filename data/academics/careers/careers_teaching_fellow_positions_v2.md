@@ -50,4 +50,3 @@ _**If you’re driven by curiosity, research, and teaching, this could be the pe
 # Related Links
 
 - [Application form submission link](https://forms.gle/uz2z4RWWtkRJW8ZE6)
-

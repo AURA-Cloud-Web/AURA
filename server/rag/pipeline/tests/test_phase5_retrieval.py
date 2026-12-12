@@ -220,3 +220,207 @@ def test_gemini_sampling_opt_in_reaches_wire_without_extra_call(monkeypatch):
     assert create.call_count == 1
     assert create.call_args.kwargs["temperature"] == 0
     assert create.call_args.kwargs["top_p"] == .9
+
+
+@pytest.mark.parametrize(("query", "confusable_doc"), [
+    ("What is the tuition fee for the MBBS program at DAU?",
+     {"title": "Admissions - M.Sc.", "h2": "Fees Structure", "text": "M.Sc. tuition fee details at DAU."}),
+    ("Who heads the aerospace engineering department at DAU?",
+     {"title": "Faculty", "text": "Engineering faculty and department heads oversee research at DAU."}),
+    ("When does the DAU campus in Mumbai open for admissions?",
+     {"title": "M.Tech. Admissions", "h2": "Important Dates", "text": "Admissions open at the Gandhinagar campus in July."}),
+    ("What time does the DAU quidditch club practise?",
+     {"title": "Student Clubs", "text": "Student clubs and sports activities operate during campus hours."}),
+    ("What is the helicopter parking fee on the DAU campus?",
+     {"title": "Campus Parking Policy", "text": "Vehicle parking fee and hostel rules apply on campus."}),
+    ("How many credits do I need for the QZX7021 lab?",
+     {"title": "Academic Requirements", "h2": "Course Structure", "text": "Core credits and lab requirements for B.Tech."}),
+])
+def test_hosted_reranker_abstains_on_ungrounded_negative_queries(monkeypatch, query, confusable_doc):
+    from pipeline.llm_context import ContextThreadPoolExecutor
+    from pipeline.retrieval.context_builder import ContextBuilder
+
+    monkeypatch.setenv("AURA_RAG_QUALITY_GUARDS", "true")
+    monkeypatch.setenv("RERANKER_MODE", "pinecone")
+    monkeypatch.setenv("AURA_MIN_RELEVANCE_SCORE", "0.02")
+    monkeypatch.setattr(pr, "_rerank_retry_at", 0.0)
+    monkeypatch.setattr("pipeline.retrieval.artifacts.require_bundle", lambda: {})
+    doc = {
+        "id": "confusable",
+        "score": 0.6,
+        "metadata": {
+            **confusable_doc,
+            "relative_path": "data/admissions/confusable.md",
+            "authorization": ["public"],
+            "start_line": 1,
+            "end_line": 5,
+        },
+    }
+    monkeypatch.setattr(pr, "hosted_rerank", lambda q, cs: [{**c, "relevance_score": 0.71} for c in cs])
+    pipeline = RetrievalPipeline.__new__(RetrievalPipeline)
+    pipeline.retriever = NS(index=None, bm25=NS(chunks=[], retrieve=lambda *a, **kw: [doc]))
+    pipeline.entity_retriever = NS(retrieve_by_entities=lambda *a, **kw: [])
+    pipeline.builder = ContextBuilder()
+    pipeline._multi_pool = ContextThreadPoolExecutor(max_workers=2)
+    plan = {"sub_queries": [{"query": query, "folders": [], "entities": {}}]}
+    try:
+        out = pr.retrieve_planned(pipeline, plan)
+    finally:
+        pipeline._multi_pool.shutdown()
+    assert out["chunks"] == []
+    assert out["abstention_reason"] == "no_relevant_documents"
+
+
+def test_hosted_reranker_preserves_canonical_heading_owners_and_curriculum_expansion(monkeypatch):
+    from pipeline.llm_context import ContextThreadPoolExecutor
+    from pipeline.retrieval.context_builder import ContextBuilder
+
+    monkeypatch.setenv("AURA_RAG_QUALITY_GUARDS", "true")
+    monkeypatch.setenv("RERANKER_MODE", "pinecone")
+    monkeypatch.setenv("AURA_MIN_RELEVANCE_SCORE", "0.02")
+    monkeypatch.setenv("AURA_RELATIVE_RELEVANCE_RATIO", "0.20")
+    monkeypatch.setattr(pr, "_rerank_retry_at", 0.0)
+    monkeypatch.setattr("pipeline.retrieval.artifacts.require_bundle", lambda: {})
+
+    bog_target = {
+        "id": "bog-president",
+        "score": 0.9,
+        "metadata": {
+            "chunk_id": "bog-president",
+            "title": "Board of Governors",
+            "h1": "Main Content",
+            "h3": "President",
+            "relative_path": "data/governance/board_of_governors.md",
+            "authorization": ["public"],
+            "text": "Name: Mrs. Tina Anil Ambani. President on the Board of Governors.",
+            "start_line": 10,
+            "end_line": 14,
+        },
+    }
+    news_distractor = {
+        "id": "alum-news",
+        "score": 0.8,
+        "metadata": {
+            "chunk_id": "alum-news",
+            "title": "Induction of our alum to the Board of Governors, DAU",
+            "h1": "Main Content",
+            "relative_path": "data/achievements/induction.md",
+            "authorization": ["public"],
+            "text": "An alumnus was welcomed by the President to the Board of Governors at DAU.",
+            "start_line": 1,
+            "end_line": 8,
+        },
+    }
+    about_vision = {
+        "id": "about-vision",
+        "score": 0.9,
+        "metadata": {
+            "chunk_id": "about-vision",
+            "title": "About us",
+            "h2": "Vision",
+            "relative_path": "data/academics/about_us.md",
+            "authorization": ["public"],
+            "text": "To help build a knowledge-led society founded on intellectual competitiveness.",
+            "start_line": 1,
+            "end_line": 4,
+        },
+    }
+    sports_vision = {
+        "id": "sports-vision",
+        "score": 0.8,
+        "metadata": {
+            "chunk_id": "sports-vision",
+            "title": "Sports Complex",
+            "h1": "Sports Complex - DAU",
+            "h2": "Vision",
+            "relative_path": "data/infrastructure/sports_complex.md",
+            "authorization": ["public"],
+            "text": "All students will pursue an active lifestyle and vision for sports.",
+            "start_line": 1,
+            "end_line": 4,
+        },
+    }
+    curr_overview = {
+        "id": "curr-over",
+        "score": 0.9,
+        "metadata": {
+            "chunk_id": "curr-over",
+            "document_id": "evd-doc",
+            "title": "B.Tech. (EVD)",
+            "h1": "Semester Curriculum Overview",
+            "h2": "Semester IV Courses",
+            "relative_path": "data/academics/btech_evd.md",
+            "authorization": ["public"],
+            "text": "Semester IV includes Embedded Hardware Design in B.Tech. EVD.",
+            "start_line": 1,
+            "end_line": 5,
+        },
+    }
+    curr_detail = {
+        "id": "curr-detail",
+        "score": 0.85,
+        "metadata": {
+            "chunk_id": "curr-detail",
+            "document_id": "evd-doc",
+            "title": "B.Tech. (EVD)",
+            "h1": "Curriculum Course Details",
+            "h2": "Embedded Hardware Design (EL203)",
+            "course_code": "EL203",
+            "relative_path": "data/academics/btech_evd.md",
+            "authorization": ["public"],
+            "text": "Semester IV Embedded Hardware Design EL203 course.",
+            "start_line": 6,
+            "end_line": 9,
+        },
+    }
+    curr_syllabus = {
+        "chunk_id": "curr-syll",
+        "document_id": "evd-doc",
+        "title": "B.Tech. (EVD)",
+        "h1": "Main Content",
+        "h3": "EL203 Embedded Hardware Design (3-0-2-4)",
+        "relative_path": "data/academics/btech_evd.md",
+        "authorization": ["public"],
+        "text": "Course Objective: Covers Verilog HDL and digital design.",
+        "start_line": 50,
+        "end_line": 56,
+    }
+
+    scores = {
+        "bog-president": 0.10, "alum-news": 0.99,
+        "about-vision": 0.005, "sports-vision": 0.99,
+        "curr-over": 0.86, "curr-detail": 0.80,
+    }
+    monkeypatch.setattr(pr, "hosted_rerank", lambda q, cs: [{**c, "relevance_score": scores[c["id"]]} for c in cs])
+    all_chunks = [bog_target["metadata"], news_distractor["metadata"], about_vision["metadata"],
+                  sports_vision["metadata"], curr_overview["metadata"], curr_detail["metadata"], curr_syllabus]
+    pipeline = RetrievalPipeline.__new__(RetrievalPipeline)
+    pipeline.retriever = NS(index=None, bm25=NS(chunks=all_chunks, retrieve=lambda q, *a, **kw: []))
+    pipeline.entity_retriever = NS(chunks=all_chunks, _chunk_map={c["chunk_id"]: c for c in all_chunks},
+                                   retrieve_by_entities=lambda *a, **kw: [])
+    pipeline.builder = ContextBuilder()
+    pipeline._multi_pool = ContextThreadPoolExecutor(max_workers=2)
+    try:
+        pipeline.retriever.bm25.retrieve = lambda *a, **kw: [news_distractor, bog_target]
+        bog_out = pr.retrieve_planned(pipeline, {"sub_queries": [
+            {"query": "Who is the President on the Board of Governors of DAU?", "folders": ["governance"], "entities": {}}
+        ]})
+        assert bog_out["chunks"][0]["id"] == "bog-president"
+
+        pipeline.retriever.bm25.retrieve = lambda *a, **kw: [sports_vision, about_vision]
+        monkeypatch.setattr(pipeline, "_institutional_evidence", lambda *a, **kw: {
+            "id": "about-vision", "metadata": about_vision["metadata"], "score": 1.0
+        })
+        vision_out = pr.retrieve_planned(pipeline, {"sub_queries": [
+            {"query": "What is the vision of Dhirubhai Ambani University?", "folders": ["academics"], "entities": {}}
+        ]})
+        assert vision_out["chunks"][0]["id"] == "about-vision"
+
+        pipeline._institutional_evidence = lambda *a, **kw: None
+        pipeline.retriever.bm25.retrieve = lambda *a, **kw: [curr_overview, curr_detail]
+        curr_out = pr.retrieve_planned(pipeline, {"sub_queries": [
+            {"query": "What is Embedded Hardware Design in Semester IV about?", "folders": ["academics"], "entities": {}}
+        ]})
+        assert "Verilog HDL" in curr_out["context"]
+    finally:
+        pipeline._multi_pool.shutdown()

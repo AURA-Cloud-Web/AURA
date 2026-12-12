@@ -36,4 +36,3 @@ The application of **\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\
 
 *Signature of the Head of Organization*  
 *Name, address, and seal of the organization*
-

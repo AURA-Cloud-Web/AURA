@@ -14,8 +14,6 @@ Announcement of Dr. G. Venkatesh joining as the Director of the School of Techno
 
 # Main Content
 
-
-
 ### Dr. G. Venkatesh Joins as the Director, School of Technology, DAU
 
 We are pleased to announce that Dr. G. Venkatesh, an eminent academician and accomplished industry leader has joined as the Director of the School of Technology at Dhirubhai Ambani University.

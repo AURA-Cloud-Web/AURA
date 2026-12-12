@@ -176,7 +176,7 @@ The course PE-405 can be taken in Sem VI as PE-305. This would allow a student t
 
 | Sr. No. | Course Code | Course Name | Credits (L-T-P-C) |
 | --- | --- | --- | --- |
-| 1 | IC-101 | HSS I (Language and    Literature) | 3-0-0-3 |
+| 1 | IC-101 | HSS I (Language and    Literature) | 3-0-0-3 |
 | 2 | IC-102 | Introduction to Programming | 3-0-0-3 |
 | 3 | IC-103 | Programming Lab | 0-1-2-2 |
 | 4 | IC-104 | Basic Electronics | 3-0-2-4 |
@@ -186,9 +186,9 @@ The course PE-405 can be taken in Sem VI as PE-305. This would allow a student t
 
 ### SEMESTER-II
 
-| Sr. No. | Course Code | Course Name | | Credits (L-T-P-C) |
+| Sr. No. | Course Code | Course Name | Notes | Credits (L-T-P-C) |
 | --- | --- | --- | --- | --- |
-| 1 | IC-107 | HSS II (Approaches to Indian    Society) | | 3-0-0-3 |
+| 1 | IC-107 | HSS II (Approaches to Indian    Society) | | 3-0-0-3 |
 | 2 | IC-108 | Data structures | | 3-0-2-4 |
 | 3 | IC-109  IC-110 | Digital Logic  Computer Organization | 1st Half IC-109  2nd Half IC-110 | 3-0-2-4 |
 | 4 | IC-111 | Maths II (Linear Algebra) | | 3-1-0-4 |
@@ -203,7 +203,7 @@ The course PE-405 can be taken in Sem VI as PE-305. This would allow a student t
 | --- | --- | --- | --- |
 | 1 | IC-215 | HSS III (Science, Technology & Society) | 3-0-0-3 |
 | 2 | IC-216 | Object-Oriented Programming | 1-0-2-2 |
-| 3 | IC-217 | Maths III (Probability &  Statistics) | 3-1-0-4 |
+| 3 | IC-217 | Maths III (Probability &  Statistics) | 3-1-0-4 |
 | 4 | PC-203 | Signals and Systems | 3-0-2-4 |
 | 5 | PC-204 | Transmission Lines and Antennas | 3-1-0-4 |
 | 6 | PC-205 | Introduction to Artificial Intelligence | 3-0-2-4 |
@@ -257,5 +257,3 @@ The course PE-405 can be taken in Sem VI as PE-305. This would allow a student t
 | Sr. No. | Course Code | Course Name | Credits (L-T-P-C) |
 | --- | --- | --- | --- |
 | 1 | IC-424 | BTP/ITP | 0 |
-
-

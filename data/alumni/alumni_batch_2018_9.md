@@ -15,10 +15,10 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 |------|-----------|------|---------|------|
 | Smriti Sharma | B.Tech | Engineer/Scientist | KeyLogic Systems | South Park Township |
 | Sneha Mandan | B.Tech | Software Engineer | Google | Bangalore |
-| Sonal Damor | B.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | | Vadodara |
+| Sonal Damor | B.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | Vadodara |
 | Sreeraj R | M.Tech | Senior Machine Learning Engineer | ZS Associates at ZS Associates | Pune |
 | Srisai Karthik Neelamraju | B.Tech | Software Development Engineer II | Amazon Web Services | Seattle |
-| Suparshva Mehta | B.Tech | Software Engineer, FinOps Team | Funding Societies | Modalku Group | Bangalore |
+| Suparshva Mehta | B.Tech | Software Engineer, FinOps Team | Funding Societies Modalku Group | Bangalore |
 | Suraj Ogale | M.Tech | Software Engineer | Dassault Systèmes | Pune |
 | Surendra Babu Eeti | Ph.D | Design Engineer | ARF Design | Bengaluru |
 | Thakkar Kishan | M.Sc | - | - | - |

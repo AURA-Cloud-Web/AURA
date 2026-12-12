@@ -14,8 +14,6 @@ Dr. Bhaskar Chaudhury
 
 # Main Content
 
-
-
 Dr. Bhaskar Chaudhury
 
 Dr. Bhaskar Chaudhury completed his Ph.D. at Institute for Plasma Research, India (an R & D organization under the Department of Atomic Energy). Currently he serves as a Professor at DA-IICT. Prior to joining the faculty at DA-IICT, he worked as a researcher for around six years at LAPLACE Laboratory, CNRS, Toulouse, France. He has been involved in active research and teaching in the areas of Computational and Data Sciences, Computational Plasma Physics, High Performance Computing, and applications of Artificial Intelligence and Machine Learning.
@@ -31,4 +29,3 @@ The detailed information about his research and teaching activities can be found
 ## Related Links
 
 - [https://sites.google.com/site/bhaskarchaudhury/](https://sites.google.com/site/bhaskarchaudhury/)
-

@@ -26,7 +26,7 @@ Visvesvaraya Ph.D. scheme has been initiated by the Government with an objective
 
 **You may refer to the** **link**
 
-Apply for PhD Program at DAU **Click here**
+Apply for PhD Program at DAU **Click here**
 
 ## Eligibility Criteria
 
@@ -40,7 +40,7 @@ M.Tech./M.E./B.Tech/B.E./M.Sc. or equivalent degree in EC / EE / Electronics / I
 
 **AND**
 
-The candidate must be currently employed at an R&D Organization or University / Institution and must have at least three years of relevant experience. The candidate should submit a 'no objection certificate' (NOC) issued by the head of the organization / institution. A template for the NoC is attached as Annexure-I
+The candidate must be currently employed at an R&D Organization or University / Institution and must have at least three years of relevant experience. The candidate should submit a 'no objection certificate' (NOC) issued by the head of the organization / institution. A template for the NoC is attached as Annexure-I
 
 ### **Fellowship and Other Benefits**:
 
@@ -54,7 +54,7 @@ Some of the highlights of this scheme are the following:
 2. Research Contingency Grant support of Rs. 1,20,000 / year for support duration of PhD candidate.
 3. One Time International Conf. Support @ Rs. 1.5 Lakhs/Full Time PhD
 4. One Time Support for Visit to Labs abroad.  
-   **For more details**: **Click here**
+   **For more details**: **Click here**
 5. Reimbursement of Rent (as per GoI norms)
 
 #### **(b) For Part-time:**:
@@ -68,7 +68,7 @@ Support will be provided upto 5 years or the Ph.D. duration whichever is lesser.
 
 ## Selection Process
 
-#### (Only for C2S Program - **1 seat** for full-time PhD)
+#### (Only for C2S Program - **1 seat** for full-time PhD)
 
 #### **Entrance Test waiver**: Candidates meeting any of the following conditions can avail a waiver for the entrance test:
 
@@ -82,11 +82,11 @@ Support will be provided upto 5 years or the Ph.D. duration whichever is lesser.
 
 ### **Interview**:
 
-Candidates short-listed on the basis of the Entrance Test or who have availed a waiver for the entrance test should appear for an interview to be held at DA-IICT on the date mentioned in the ‘Important Dates’ webpage of the Admissions web portal. During the interview, the candidates will be evaluated on foundational as well as specialized topics of their educational background and research interests. For this purpose, the candidates have to submit a one-page statement of purpose (SoP) as a part of their application. A set of guidelines for preparing a SoP is available **[here](https://www.daiict.ac.in/sites/default/files/other-files/Guidelines-for-writing-the-statement-of-purpose.pdf)**
+Candidates short-listed on the basis of the Entrance Test or who have availed a waiver for the entrance test should appear for an interview to be held at DA-IICT on the date mentioned in the ‘Important Dates’ webpage of the Admissions web portal. During the interview, the candidates will be evaluated on foundational as well as specialized topics of their educational background and research interests. For this purpose, the candidates have to submit a one-page statement of purpose (SoP) as a part of their application. A set of guidelines for preparing a SoP is available **[here](https://www.daiict.ac.in/sites/default/files/other-files/Guidelines-for-writing-the-statement-of-purpose.pdf)**
 
 **The Ph.D. interview will be held physically at DA-IICT, Gandhinagar. The shortlisted Ph.D. (Regular) candidates for entrance test / interview will be provided to and from sleeper class train fare from the nearest railway station as per the communication address mentioned in their application. The lodging will be provided at DA-IICT**.
 
-Candidate also has to apply through institute PhD portal
+Candidate also has to apply through institute PhD portal
 
 Also the interested candidates need to send their resume and SoP to  
 **Prof. Vinay S. Palaparthy** at **vinay\_shrinivas[at]daiict[dot]ac[dot]in** (*Nodal Officer*)
@@ -95,19 +95,18 @@ Please write “**Application for Visvesvaraya Ph.D. scheme**” in the subject 
 
 ### **Important Dates**:
 
-|  |  |
+| Milestone / Event | Date |
 | --- | --- |
 | Application Deadline | **30 May 2025** |
 | Announcement of the Shortlisted Candidates | **10 June 2025** |
 | Written Examinations/Interviews | **15 June 2025** |
 | Announcement of Results | **TBD** |
 
-[NO OBJECTION CERTIFICATE](https://www.daiict.ac.in/sites/default/files/other-files/NO_OBJECTION_CERTIFICATE_Visvesvary-%20PhD-Fellowship.pdf) For Applying to the PhD Program (Part-time) Category at DA-IICT Gandhinagar under Visvesvaraya Ph.D. Scheme
+[NO OBJECTION CERTIFICATE](https://www.daiict.ac.in/sites/default/files/other-files/NO_OBJECTION_CERTIFICATE_Visvesvary-%20PhD-Fellowship.pdf) For Applying to the PhD Program (Part-time) Category at DA-IICT Gandhinagar under Visvesvaraya Ph.D. Scheme
 
 ## List of Beneficiaries
 
 #### We’re working on updating this section—stay tuned!
-
 
 ## Related Links
 
@@ -118,4 +117,3 @@ Please write “**Application for Visvesvaraya Ph.D. scheme**” in the subject 
 
 - [here](https://www.daiict.ac.in/sites/default/files/other-files/Guidelines-for-writing-the-statement-of-purpose.pdf)
 - [NO OBJECTION CERTIFICATE](https://www.daiict.ac.in/sites/default/files/other-files/NO_OBJECTION_CERTIFICATE_Visvesvary-%20PhD-Fellowship.pdf)
-

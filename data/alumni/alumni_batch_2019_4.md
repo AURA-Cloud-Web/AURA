@@ -15,7 +15,7 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 |------|-----------|------|---------|------|
 | Devansh Purohit | B.Tech | Software Engineer 2 | Postman | Bangalore |
 | Devisha Surti | M.Sc | Consultant | Acuver Consulting | Pune |
-| Dev Patel | B.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | | Ahmedabad |
+| Dev Patel | B.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | Ahmedabad |
 | Dhaiwat Naik | B.Tech | Senior Software Engineer | DotPe | Ahmedabad |
 | Dharmil Gandhi | B.Tech | Software Engineer | LinkedIn | Bangalore |
 | Dhaval Lila | B.Tech | SDE-2 | Amazon | Ahmedabad |

@@ -15,7 +15,7 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 |------|-----------|------|---------|------|
 | Pratik Shrivastava | B.Tech | Sr. Data Engineer | The Climate Corporation | St. Louis |
 | Pratyush Jain | B.Tech | CPU Engineer | Tenstorrent Inc | Austin |
-| Preet Shukla | M.Sc | Analyst II | Seagate Technology | Singapore Para Estate |
+| Preet Shukla | M.Sc | Analyst II | Seagate Technology | Singapore Para Estate |
 | Rachit Agrawal | B.Tech | Software Engineer | Google | Bengaluru |
 | Rachit Rastogi | M.Sc | Solution Engineer | Deloitte Consulting LLP | Orlando |
 | Raghu Ram Vempali | B.E | - | - | - |

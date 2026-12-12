@@ -1326,8 +1326,8 @@ badge of pride and connection.
 Please fill out this short form to
 help us process your request.
 Let’s keep the legacy alive!
-Welcome back, DAU (formerly
-DA-IICT) Alumni! 
+Welcome back, DAU (formerly
+DA-IICT) Alumni! 
 We're thrilled to reconnect with
 you. This quick form helps us
 update your profile, celebrate

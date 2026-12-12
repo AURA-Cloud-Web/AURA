@@ -1,4 +1,4 @@
-﻿---
+---
 title: "Two-day workshop on Design Thinking for Innovation and Entrepreneurship"
 url: "https://www.daiict.ac.in/events/6971"
 category: "Events"
@@ -27,7 +27,3 @@ The programme will be led by Dr Snigdha Majumder , an IDEO-certified Design Thin
 # Registration is free for all students and working professionals
 
 Registration URL
-
-# Important Information
-
-_No important information found._

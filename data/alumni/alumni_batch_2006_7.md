@@ -15,7 +15,7 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 |------|-----------|------|---------|------|
 | Nalamalapu Vinod Reddy | B.Tech | Sr Design Engineer | Apple at Apple Inc. | Austin |
 | Namita | B.Tech | - | - | - |
-| Naresh Manwani | M.Tech | Assistant Professor | International Institute Of Information Technology | Hyderabad, | Hyderabad |
+| Naresh Manwani | M.Tech | Assistant Professor | International Institute Of Information Technology | Hyderabad |
 | Naveen Goyal | B.Tech | Chief Manager | Union Bank of India | Mangalore |
 | Naveen Kumar Reddy Sanivarapu | B.Tech | ETL Lead | Cedars-Sinai at Cedars-Sinai | Los Angeles |
 | Nawaz Mohammed | B.Tech | - | - | - |

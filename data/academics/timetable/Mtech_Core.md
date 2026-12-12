@@ -1,4 +1,8 @@
 ---
+title: "Timetable — Mtech (Core) (Autumn 2026-27)"
+category: "Academics"
+source_type: "XLSX"
+source_file: "Lecture_TT_Autumn2026-27_v9.xlsx"
 authorization: ["superadmin"]
 ---
 # Timetable — Mtech (Core) (Autumn 2026-27)
@@ -28,7 +32,7 @@ Source: official DAU Autumn 2026-27 lecture timetable.
 | Friday | 11:00-11:50 | HM443 | SK1 | CEP-205 |
 | Friday | 11:00-11:50 | HM409 | AT3 | CEP-212 |
 
-## Electives (open to all sections/years — check availability before selecting)
+## Electives (Open to All Sections / Years)
 
 | Day | Time | Course | Faculty | Room |
 |---|---|---|---|---|

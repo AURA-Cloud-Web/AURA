@@ -9,15 +9,3 @@ authorization: ["public"]
 ---
 
 # This prize is globally awarded to the Student Branch Chapter which is very active throughout the year and has been very regular in submitting the event reports.
-
-# Overview
-
-_No overview available._
-
-# Main Content
-
-_No main content extracted._
-
-# Important Information
-
-_No important information found._

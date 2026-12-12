@@ -23,7 +23,7 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Bharat Singh | B.Tech | Associate Consultant | Praxis Global Alliance | New Delhi |
 | Bhavya Bansal | B.Tech | Software Development Engineer II | Amazon | Seattle |
 | Bhumika Singhania | B.Tech | - | - | - |
-| Bhuvaneswari Sarupuri | M.Tech | Student | University of Canterbury at University of Canterbury | Christchurch, New | Zealand, Christchurch |
+| Bhuvaneswari Sarupuri | M.Tech | Student | University of Canterbury at University of Canterbury Christchurch, New | Zealand, Christchurch |
 | Biman Gujral | B.Tech | Software Engineer | Google | Gandhinagar |
 | Chandraraj Solanki | B.Tech | - | - | - |
 | Chinmay Gajjar | M.Sc | Senior Software Engineering (Level 2) | EInfochips - An Arrow Company | Ahmedabad |

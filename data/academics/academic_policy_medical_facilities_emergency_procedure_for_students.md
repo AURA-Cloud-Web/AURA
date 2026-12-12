@@ -1,5 +1,5 @@
 ---
-title: "MEDICAL FACILITIES FOR STUDENTS OF DA-IICT"
+title: "Medical Facilities & Operating Procedure for Medical Emergency"
 url: "https://intranet.daiict.ac.in/academics/Medical Facilities & Emergency Procedure for Students.pdf"
 category: "Academics"
 scraped_by: "Squad D Scraper"
@@ -10,12 +10,7 @@ pdf_name: "Medical Facilities & Emergency Procedure for Students.pdf"
 authorization: ["faculty", "student"]
 ---
 
-# MEDICAL FACILITIES FOR STUDENTS OF DA-IICT (UNKNOWN)
-
-## Overview
-
-This document presents the detailed policy and syllabus structure for the course MEDICAL FACILITIES FOR STUDENTS OF DA-IICT (UNKNOWN). It includes details on course objectives, credits, prerequisites, syllabus content, evaluation schemes, and contact information where available.
-
+# Medical Facilities & Operating Procedure for Medical Emergency
 ## Main Content
 
 MEDICAL FACILITIES FOR STUDENTS OF DA-IICT
@@ -74,7 +69,6 @@ Phone No. |
 | Dr. Suresh Shah | 16.15 to 17.45 (Ext. # 593) | Plot No. 800, Sector 21 Gandhinagar Phone: (079) 23221115 |
 | Dr. (Mrs). Anjana Ved | 12.30 to 13.30 (Ext. # 593) | Abhinav Nursing Home Behind Dena Bank, Sector 16 Gandhinagar Phone: (079) 23222865 |
 
-
 | S.
 No. | Name of the Doctor | Specialisation | Clinic
 Phone No. | Residence
@@ -88,7 +82,6 @@ Phone No. |
 | 6 | Dr. Haresh Thekdi | Physician | 23220838 | 23223418 |
 | 7 | Dr. Y. Chhantbar | ENT Surgeon | 23222444 | 23221731 |
 | 8 | Dr. Darshan Pandya | Physician | 23224610 | 23232307 |
-
 
 ---
 *Page Split*
@@ -107,7 +100,6 @@ Dermatologist
 | 12 | Dr. Girdharilal Kaw | General Surgeon | 23238865 | 23229871 |
 | 13 | Dr. J. G. Tatu | General Surgeon | 23221239 | 23221634 |
 | 14 | Dr. Trupti Dhrangadhria | Dermatologist | 23226968 | 23224042 |
-
 
 Agreements with Hospitals (in Gandhinagar and Ahmedabad)
 
@@ -250,7 +242,6 @@ Mr. Soman Nair, Executive Registrar
 | Mr. Kirit Pandya, Assistant Administrative Officer | 30510592 | 9327043616 |
 | Mr. Hasendrasinh Jhala (Head – HR & Admn) | 30510591 | 9327043615 |
 | Mr. Soman Nair, Executive Registrar | 30510567 | 9327043614 |
-
 
 ## Important Information
 

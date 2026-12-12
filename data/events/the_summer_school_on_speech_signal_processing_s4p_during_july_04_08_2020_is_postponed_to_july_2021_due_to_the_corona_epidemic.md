@@ -8,10 +8,6 @@ team: "Team C"
 authorization: ["public"]
 ---
 
-# Overview
-
-The Summer School on Speech Signal Processing (S4P) during July 04-08, 2020 is postponed to July 2021 due to the Corona epidemic.
-
 # Main Content
 
 The Summer School on Speech Signal Processing (S4P) during July 04-08, 2020 is postponed to July 2021 due to the Corona epidemic.

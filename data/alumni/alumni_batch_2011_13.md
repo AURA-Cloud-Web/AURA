@@ -17,7 +17,7 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Rochak mathur | B.Tech | Product Manager | oyo rooms | Noida |
 | Rohit Boggarapu | B.Tech | - | - | - |
 | Roopal Jain | B.Tech | - | - | - |
-| Ruchita Agrawal | B.Tech | Head of International GTM Strategy and Insights @ Google for Startups Accelerator | | Google | New York City |
+| Ruchita Agrawal | B.Tech | Head of International GTM Strategy and Insights @ Google for Startups Accelerator | Google | New York City |
 | Ruchi Drolia | B.Tech | Program Manager | Disney+Hotstar | Mumbai |
 | Sachin Goyal | B.Tech | Principal Member Technical Staff | Oracle | Noida |
 | Sachin Patel | M.Sc | Senior Software Engineer | Pelago Networks | Singapore |

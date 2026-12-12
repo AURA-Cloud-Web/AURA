@@ -13,7 +13,6 @@ temporal_note: "Historical dataset covering 2013-2016 academic years from the 20
 authorization: ["public"]
 ---
 
-
 # N.I.R.F. / Top Universities/Institute Admission Data/Details of No. of PG and PhD students admitted from Top University/Institute. (13.3 KB)
 
 ## Overview

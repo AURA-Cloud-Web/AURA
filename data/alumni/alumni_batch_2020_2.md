@@ -17,7 +17,7 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Bhargav Ajudiya | B.Tech | Engineering | Scapian | Bangalore |
 | Bhautik Sutariya | M.Sc | Software Engineer | Zeta Interactive | Jalalpur |
 | Bhoomi Chaplot | M.Sc | Consultant | Capgemini | Bangalore |
-| Bishesh Oram | B.Tech | Associate General Manager | Sales Strategy | Lodha Group | Indianapolis |
+| Bishesh Oram | B.Tech | Associate General Manager | Sales Strategy Lodha Group | Indianapolis |
 | Brijesh Panara | B.Tech | Software Engineer III | Google | Rajkot |
 | Brij Shingala | M.Sc | Software Test Analyst | AdvantMed India LLP | Ahmedabad |
 | Chirag Chatwani | M.Sc | Associate Software Engineer | Panamax Inc. | Ahmedabad |
@@ -26,5 +26,5 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Darshan Kapadiya | B.Tech | Software Developer | Infineon Technologies | Bangalore |
 | Darshan Parmar | B.Tech | - | - | - |
 | Deepanshu Rajput | M.Sc | Junior Machine Learning Engineer | Omdena | Bijnor |
-| Devansh Saksena | B.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | | Ahmedabad |
+| Devansh Saksena | B.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | Ahmedabad |
 | Devarshi | M.Sc | Software developer | TruSource Technology Private Limited | Bangalore |

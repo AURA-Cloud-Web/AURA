@@ -1,7 +1,12 @@
 ---
+title: "Akash Pandey"
+url: "https://alumni.dau.edu.in/alumni_akash_pandey.md"
+category: "Alumni Profile"
+scraped_by: "AI Agent"
+scraped_date: "2026-07-08"
+team: "Alumni Team"
 authorization: ["superadmin"]
 ---
-title: "Akash Pandey" url: "https://alumni.dau.edu.in/alumni_akash_pandey.md" category: "Alumni Profile" scraped_by: "AI Agent" scraped_date: "2026-07-08" team: "Alumni Team"
 # Akash Pandey
 
 ## Profile Overview
@@ -13,7 +18,6 @@ title: "Akash Pandey" url: "https://alumni.dau.edu.in/alumni_akash_pandey.md" ca
 
 ## Biography
 Akash cleared UPSC CSE and works with the Income Tax department. DA-IICT Alumnus.
-
 
 ## Deep Web Search Insights
 - **IRS Officer — Income Tax Department, Mumbai:** Akash Pandey is noted in DA-IICT alumni records as an Indian Revenue Service (IRS) officer currently posted with the Income Tax department in Mumbai, having cleared the UPSC Civil Services Examination.

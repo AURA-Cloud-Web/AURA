@@ -17,7 +17,7 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Amit Srivastava | M.Tech | Associate Principal Consultant | LTIMindtree | Bangalore |
 | Anand | B.Tech | Senior data consultant | Sogeti USA | a CapGemini company, West Chester |
 | Ankit Bhargava | B.Tech | Working with Voice Assistant team | Volvo Cars | Bangalore |
-| Ankit Chawla | M.Sc | - | - | - |
+| Ankit Chawla | M.Sc | - | - | - |
 | Ankit Dahiya | B.Tech | Principal Salesforce Architect | Snowflake | San Jose |
 | Ankit Gupta | B.Tech | - | - | - |
 | Ankit Natani | B.Tech | - | - | - |

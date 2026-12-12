@@ -36,7 +36,7 @@ For capital expenditures of Rs. 1 lakh or above, a purchase committee is constit
 
 The office of Dean (Research) also oversees organisation and /or participation by faculty and research scholars in workshops, seminars and conferences. There is an Institute-wide policy to support presentation of research papers by faculty and research scholars at academic conferences in India or abroad. A Cumulative Professional Development Allowance (CPDA) of Rupees 3 lakhs is earmarked for every block of three years on reimbursable basis to the faculty (after confirmation of their service) for participating in both national and international conferences and workshops.
 
-The office of Dean (Research) also creates awareness of funding opportunities through Instituteâ€™s Research Promotion Committee. For new faculty, a seed grant of up to Rs. 5 lakhs is granted on approval of the proposal by Dean (Research) through the Instituteâ€™s Research Promotion Committee.
+The office of Dean (Research) also creates awareness of funding opportunities through Institute’s Research Promotion Committee. For new faculty, a seed grant of up to Rs. 5 lakhs is granted on approval of the proposal by Dean (Research) through the Institute’s Research Promotion Committee.
 
 Dean (Research) office also promotes Entrepreneurship and Innovation. A Centre for Entrepreneurship and Innovation at DA-IICT (CEID) is established at DA-IICT with Dean (Research) as its member of the Board of Governors. CEID has the status of a section 8 Company.
 

@@ -25,6 +25,6 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Akansh Goyal | B.Tech | Associate Consultant | Wipro Technologies | Pune |
 | Akash Patel | M.Sc | - | - | - |
 | Akhil Jain | B.Tech | Senior Associate | Capital One | Bengaluru |
-| Akhil  Rathore | M.Tech | principal design engg | Cadence Design Systems Pvt. Ltd | Bengaluru | 7/7/26, 6:55 PM | 108/551 |
+| Akhil  Rathore | M.Tech | principal design engg | Cadence Design Systems Pvt. Ltd | Bengaluru |
 | Alok Swain | B.Tech | Technical Lead | Magnon\TBWA | Noida |
 | Aman Kumar | B.Tech | - | - | - |

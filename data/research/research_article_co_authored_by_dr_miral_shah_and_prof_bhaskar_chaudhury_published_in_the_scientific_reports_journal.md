@@ -26,4 +26,3 @@ Using massively parallel 2D-3V Particle-In-Cell Monte Carlo Collisions (PIC-MCC)
 # Related Links
 
 - [http://www.nature.com/articles/s41598-023-45656-5](http://www.nature.com/articles/s41598-023-45656-5)
-

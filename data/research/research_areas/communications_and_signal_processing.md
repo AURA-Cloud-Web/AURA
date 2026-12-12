@@ -25,10 +25,10 @@ Research is being carried out for the development of new circuit topologies for 
 * **[Prof. Abhishek Jindal:](https://www.daiict.ac.in/faculty/abhishek-jindal)** Joint communication and radar for 6G; Multi-target sensing; Design and analysis of Intelligent reflecting surfaces; Massive MIMO and mm-Wave systems
 * **[Prof. Anjan Ghosh:](https://www.daiict.ac.in/adjunct-faculty/anjan-ghosh)** Photonics, Optical Wireless Communication, Medical Imaging
 * **[Prof. Deepak Ghodgaonkar:](https://www.daiict.ac.in/adjunct-faculty/deepak-ghodgaonkar)**Microwave Nondestructive Testing of Composite Materials and Microwave Imaging of Human Body
-* **[Prof. Hemant A. Patil:](https://www.daiict.ac.in/faculty/hemant-patil)** Speech Signal Processing, Anti-Spoofing for Voice Biometrics, Audio Deepfake Detection, Voice Liveliness Detection , Infant Cry Analysis and Classification, Dysarthric Severity-Level Classification
-* **[Prof. Manish Kumar:](https://www.daiict.ac.in/faculty/manish-kumar)** Next Generation Communication Networks, 5G/B5G, Optimization in IoT and Wireless Sensor Networks
-* **[Prof. Manjunath V. Joshi:](https://www.daiict.ac.in/faculty/manjunath-v-joshi)**  Computer Vision, Secured Machine Learning, Responsible AI, Quantum Machine Learning
-* **[Prof. Pankaj Kumar:](https://www.daiict.ac.in/faculty/pankaj-kumar)** Bio-Inspired Metasurface/Metamaterial Devices, Terahertz Devices, Semiconductor Device Modeling and Simulation
+* **[Prof. Hemant A. Patil:](https://www.daiict.ac.in/faculty/hemant-patil)** Speech Signal Processing, Anti-Spoofing for Voice Biometrics, Audio Deepfake Detection, Voice Liveliness Detection , Infant Cry Analysis and Classification, Dysarthric Severity-Level Classification
+* **[Prof. Manish Kumar:](https://www.daiict.ac.in/faculty/manish-kumar)** Next Generation Communication Networks, 5G/B5G, Optimization in IoT and Wireless Sensor Networks
+* **[Prof. Manjunath V. Joshi:](https://www.daiict.ac.in/faculty/manjunath-v-joshi)**  Computer Vision, Secured Machine Learning, Responsible AI, Quantum Machine Learning
+* **[Prof. Pankaj Kumar:](https://www.daiict.ac.in/faculty/pankaj-kumar)** Bio-Inspired Metasurface/Metamaterial Devices, Terahertz Devices, Semiconductor Device Modeling and Simulation
 * **[Prof. Rajib Lochan Das:](https://www.daiict.ac.in/faculty/rajib-lochan-das)** Adaptive Signal Processing, Compressive Sensing & Machine Learning
 * **[Prof. Yash Vasavada:](https://www.daiict.ac.in/faculty/yash-vasavada)** Spatial Modulation, Hybrid Beamforming, Nonlinearity Compensation Techniques, Interference Cancellation, NOMA, OTFS
 
@@ -44,8 +44,6 @@ Research is being carried out for the development of new circuit topologies for 
 
 #### *More Information Through Figure*
 
-
-
 ### Sponsored Research
 
 [Faculty Handbook](https://www.daiict.ac.in/sites/default/files/other-files/Faculty-Handbook.pdf)
@@ -54,15 +52,15 @@ Research is being carried out for the development of new circuit topologies for 
 | --- | --- | --- | --- | --- |
 | Prof. Bhaskar Chaudhury and Prof. Yash Vasavada | Satellite Network Simulator with ULPC and ACM Features | SAC ISRO | February 2020 to December 2023 | Rs. 14.18 Lakhs |
 | Dr. Deepak Ghodgaonkar | Development of Microwave Absorbers (Carbonyl Iron Filled Silicon Rubber Sheets) in 1 to 8 GHz range | SAC ISRO | August 2017 to 31 July 2021 | Rs. 22.17 lakhs |
-| Ultra Wide Band Dielectric Resonator Antennas | SAC ISRO | January 2015 to October 2018 | Rs. 15.76 lakhs |
-| Analysis of Radiation from Multidevice High Gain Amplifier and Interaction of Active MMIC with Package / Housing - Theory, Analysis and Measurement | SAC ISRO | May 2009 to December 2011 | Rs. 11.24 lakhs |
+| Dr. Deepak Ghodgaonkar | Ultra Wide Band Dielectric Resonator Antennas | SAC ISRO | January 2015 to October 2018 | Rs. 15.76 lakhs |
+| Dr. Deepak Ghodgaonkar | Analysis of Radiation from Multidevice High Gain Amplifier and Interaction of Active MMIC with Package / Housing - Theory, Analysis and Measurement | SAC ISRO | May 2009 to December 2011 | Rs. 11.24 lakhs |
 | Prof. Hemant A. Patil | Speech technologies in Indian languages' under the Project titled 'National Language Translation Mission (NLTM) : BHASHINI' | MeitY | 03 years | Rs. 85.26 lakhs |
-| DST FIST Project | DST | 05 years | Rs. 57 lakhs |
-| Development of TEXT to SPEECH SYNTHESIS (TTS) SYSTEM in Indian Languages: High quality text to speech synthesis and small footprint TTS integrated with disability aids | MeitY | 03 years | Rs. 76.90 lakhs |
-| Speech-Based Access of Agricultural Commodity Prices and Weather Information in 11 Indian Languages/Dialects | MeitY | 02 years | Rs. 44.70 lakhs |
-| Development of Prosodically Guided Phonetic Engine for Searching Speech Databases in Indian Languages | MetiY | 02 years | Rs. 50.60 lakhs |
-| Development of Infant Cry Analyzer using Source and System Features (Fast Track Award for Young Scientist) | DST | 03 years | Rs. 5.96 lakhs |
-| India Digital Heritage (IDH) – A DST Initiative | DST | 03 years | Rs. 37.60 lakhs |
+| Prof. Hemant A. Patil | DST FIST Project | DST | 05 years | Rs. 57 lakhs |
+| Prof. Hemant A. Patil | Development of TEXT to SPEECH SYNTHESIS (TTS) SYSTEM in Indian Languages: High quality text to speech synthesis and small footprint TTS integrated with disability aids | MeitY | 03 years | Rs. 76.90 lakhs |
+| Prof. Hemant A. Patil | Speech-Based Access of Agricultural Commodity Prices and Weather Information in 11 Indian Languages/Dialects | MeitY | 02 years | Rs. 44.70 lakhs |
+| Prof. Hemant A. Patil | Development of Prosodically Guided Phonetic Engine for Searching Speech Databases in Indian Languages | MetiY | 02 years | Rs. 50.60 lakhs |
+| Prof. Hemant A. Patil | Development of Infant Cry Analyzer using Source and System Features (Fast Track Award for Young Scientist) | DST | 03 years | Rs. 5.96 lakhs |
+| Prof. Hemant A. Patil | India Digital Heritage (IDH) – A DST Initiative | DST | 03 years | Rs. 37.60 lakhs |
 | Prof. Hemant Patil (PI) and Prof. Manjunath Joshi | Text to Speech for Gujarathi language | DIT, India | 2012–2014 | Rs. 76.9 lakhs |
 | Prof. Manjunath Joshi (PI), Prof. Mukesh Zaveri and Prof. Hemant Patil | Immersive Navigation for Walk Through Application | Indian Digital Heritage (IDH) project sponsored by DST, India | 2011–2016 | Rs 37.6 lakhs |
 | Prof. Manjunath Joshi | Consulatncy work on "OCR Enhancement" sponsored by FactSet UK Limited (“FactSet”) | Broadgate Quarter, One Snowden Street, London, EC2A 2DQ | 2018–2019 | Rs. 8.76 lakhs |
@@ -167,8 +165,6 @@ Research is being carried out for the development of new circuit topologies for 
 - [Sub-Nyquist Spectrum Sensing of Sparse Wideband Signals Using Low-Density Measurement Matrices](https://ieeexplore.ieee.org/abstract/document/9110795)
 - [One-Day Workshop on 5G and Beyond 5G Wireless Technologies](https://www.daiict.ac.in/events/5994)
 
-
 ## Downloadable Resources
 
 - [Faculty Handbook](https://www.daiict.ac.in/sites/default/files/other-files/Faculty-Handbook.pdf) (PDF)
-

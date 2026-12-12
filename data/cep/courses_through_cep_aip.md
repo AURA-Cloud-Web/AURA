@@ -108,8 +108,6 @@ Gandhinagar Gujarat, India
 
 #### [Prof. Manish Kumar](https://www.daiict.ac.in/faculty/manish-kumar)
 
-
-
 **Office:** #3102, FB-3, DA-IICT, Gandhinagar, Gujarat, India – 382007
 
 **Phone:** 079-68261678
@@ -120,8 +118,6 @@ Gandhinagar Gujarat, India
 
 #### [Dr. Sourish Dasgupta](https://www.daiict.ac.in/faculty/sourish-dasgupta)
 
-
-
 **Office:** #4102, FB-4, DA-IICT, Gandhinagar, Gujarat, India – 382007
 
 **Phone:** 079-68261624
@@ -129,8 +125,6 @@ Gandhinagar Gujarat, India
 **Email:** sourish\_dasgupta[at]daiict[dot]ac[dot]in
 
 #### [Prof. Gopinath Panda](https://www.daiict.ac.in/faculty/gopinath-panda)
-
-
 
 **Office:** #3203, FB-3, DA-IICT, Gandhinagar, Gujarat, India – 382007
 
@@ -140,8 +134,6 @@ Gandhinagar Gujarat, India
 
 #### [Prof. Jenson Joseph](https://www.daiict.ac.in/faculty/jenson-joseph)
 
-
-
 **Office:** #3205, FB-3, DA-IICT, Gandhinagar, Gujarat, India – 382007
 
 **Phone:** 079-68261536
@@ -149,8 +141,6 @@ Gandhinagar Gujarat, India
 **Email:** jenson\_joseph[at]daiict[dot]ac[dot]in
 
 #### [Prof. Bhaskar Chaudhury](https://www.daiict.ac.in/faculty/bhaskar-chaudhury) [Dean (Academic Programs), (ex-officio)](https://www.daiict.ac.in/dean-academic-programs)
-
-
 
 **Office:** #2204, FB-2, DA-IICT, Gandhinagar, Gujarat, India – 382007
 
@@ -170,7 +160,6 @@ Gandhinagar Gujarat, India
 - [Prof. Bhaskar Chaudhury](https://www.daiict.ac.in/faculty/bhaskar-chaudhury)
 - [Dean (Academic Programs), (ex-officio)](https://www.daiict.ac.in/dean-academic-programs)
 
-
 ## Downloadable Resources
 
 - [Continuing Education Program (CEP) Policy](https://www.daiict.ac.in/sites/default/files/other-files/CEP_Policy_May-2024.pdf) (PDF)
@@ -187,4 +176,3 @@ Gandhinagar Gujarat, India
 - [Workshop on Data Analysis using Python](https://www.daiict.ac.in/sites/default/files/other-files/Course-Outline-Python_June24.pdf) (PDF)
 - [Online Certificate Course on “Introduction to ML with Python”](https://www.daiict.ac.in/sites/default/files/other-files/Introduction-to-ML-with-Python.pdf) (PDF)
 - [Introduction to Java Backend](https://www.daiict.ac.in/sites/default/files/other-files/Introduction-to-Java-Backend.pdf) (PDF)
-

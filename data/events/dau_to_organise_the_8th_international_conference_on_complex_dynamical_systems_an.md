@@ -1,4 +1,4 @@
-﻿---
+---
 title: "DAU to organise the 8th International Conference on Complex Dynamical Systems and Applicat…"
 url: "https://www.daiict.ac.in/events/6864"
 category: "Events"
@@ -28,10 +28,6 @@ For more information and to register for the conference, please visit the websit
 
 Brochure
 
-# Important Information
-
-_No important information found._
-
 # Related Links
 
 - [https://cdsa.daiict.ac.in/index.html](https://cdsa.daiict.ac.in/index.html)
@@ -39,4 +35,6 @@ _No important information found._
 
 # Downloadable Resources
 
-| Resource | Type | Link | | --- | --- | --- | | Brochure | PDF | [https://www.daiict.ac.in/sites/default/files/other-files/CDSA2026.pdf](https://www.daiict.ac.in/sites/default/files/other-files/CDSA2026.pdf) |
+| Resource | Type | Link |
+| --- | --- | --- |
+| Brochure | PDF | [https://www.daiict.ac.in/sites/default/files/other-files/CDSA2026.pdf](https://www.daiict.ac.in/sites/default/files/other-files/CDSA2026.pdf) |

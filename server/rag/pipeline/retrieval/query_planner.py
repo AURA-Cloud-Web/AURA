@@ -115,38 +115,60 @@ COURSE_NAME_TO_CODE = {
 
 
 _NON_COURSE_NAMES = {"admin", "canteen", "sac-1", "bungalows", "food court", "research 1"}
+_COURSE_NAME_CACHE: tuple[str, dict[str, list[str]]] | None = None
 
 
-@lru_cache(maxsize=1)
+def _build_course_name_mapping(chunks) -> dict[str, list[str]]:
+    mapping: dict[str, list[str]] = {k: list(v) for k, v in COURSE_NAME_TO_CODE.items()}
+    for chunk in chunks or ():
+        course_names = chunk.get("course_name")
+        names = course_names if isinstance(course_names, list) else [course_names]
+        code = chunk.get("course_code")
+        if not code:
+            continue
+        for name in names:
+            if not isinstance(name, str):
+                continue
+            normalized = " ".join(name.casefold().split())
+            if len(normalized) < 4 or normalized in _NON_COURSE_NAMES:
+                continue
+            bucket = mapping.setdefault(normalized, [])
+            for value in code if isinstance(code, list) else [code]:
+                code_text = str(value).strip().upper()
+                if code_text and code_text not in bucket:
+                    bucket.append(code_text)
+    return mapping
+
+
+def seed_course_name_index(chunks, metadata_path=None) -> dict[str, list[str]]:
+    """Populate the cached course-name index from chunks already loaded in memory."""
+    global _COURSE_NAME_CACHE
+    from .artifacts import artifact_dir
+    target = metadata_path if metadata_path is not None else (artifact_dir() / "metadata.json")
+    mapping = _build_course_name_mapping(chunks)
+    _COURSE_NAME_CACHE = (str(target.resolve()), mapping)
+    return mapping
+
+
 def _course_name_index() -> dict[str, list[str]]:
     """Merge static course-name defaults with dynamic mappings from metadata.json."""
-    mapping: dict[str, list[str]] = {k: list(v) for k, v in COURSE_NAME_TO_CODE.items()}
+    global _COURSE_NAME_CACHE
     try:
         from .artifacts import artifact_dir
         meta_path = artifact_dir() / "metadata.json"
+        cache_key = str(meta_path.resolve())
+        cached = _COURSE_NAME_CACHE
+        if cached is not None and cached[0] == cache_key:
+            return cached[1]
         if meta_path.exists():
             with open(meta_path, "r", encoding="utf-8") as handle:
                 chunks = json.load(handle)
-            for chunk in chunks:
-                course_names = chunk.get("course_name")
-                names = course_names if isinstance(course_names, list) else [course_names]
-                code = chunk.get("course_code")
-                if not code:
-                    continue
-                for name in names:
-                    if not isinstance(name, str):
-                        continue
-                    normalized = " ".join(name.casefold().split())
-                    if len(normalized) < 4 or normalized in _NON_COURSE_NAMES:
-                        continue
-                    bucket = mapping.setdefault(normalized, [])
-                    for value in code if isinstance(code, list) else [code]:
-                        code_text = str(value).strip().upper()
-                        if code_text and code_text not in bucket:
-                            bucket.append(code_text)
+            mapping = _build_course_name_mapping(chunks)
+            _COURSE_NAME_CACHE = (cache_key, mapping)
+            return mapping
     except Exception as exc:
         logger.debug("Dynamic course-name index unavailable: %s", exc)
-    return mapping
+    return {k: list(v) for k, v in COURSE_NAME_TO_CODE.items()}
 
 
 def resolve_course_name_to_code(query: str, entities: dict) -> dict:

@@ -13,7 +13,7 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 
 | Name | Programme | Role | Company | City |
 |------|-----------|------|---------|------|
-| Siddharth Arora | B.Tech | Program Director (Oxford India Centre for Sustainable Development) | Somerville college | oxford | India |
+| Siddharth Arora | B.Tech | Program Director (Oxford India Centre for Sustainable Development) | Somerville college oxford | India |
 | Siva Rajesh Chinni | B.Tech | Applications Architect | Oracle | Austin |
 | sreeharsha r | B.Tech | - | - | - |
 | Sridhar Mandala | M.Sc | Senior Practice Architect | TEKsystems | Fort Mill |
@@ -21,10 +21,10 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Steve Nipps | B.Tech | Senior Consultant | Infosys Alumni | Hyderabad |
 | Sudheer Kolachina | B.Tech | Multilingual Speech and NLP Engineer | Logically Ltd | Cambridge |
 | Sumit Goyal | B.Tech | Infy | Infosys Alumni | Firozabad |
-| Sumit Ramani, FIA, FIAI, | BTech | Consulting Actuary | Actuaria Consultants | Chief Actuary | Bangalore |
+| Sumit Ramani, FIA, FIAI, | BTech | Consulting Actuary | Actuaria Consultants Chief Actuary | Bangalore |
 | Sumit Ramani | B.Tech | - | - | - |
 | Swati Gautam | B.Tech | Nutrition and Fitness Consultant | Freelancer. Self employed. | Bengaluru |
 | Swati Mukim | M.S | Director | Samishti Infotech Private Limited | New Delhi |
 | Taru Sardana | B.Tech | Associate Vice President | Natwest | Gurgaon |
-| Tushar Agrawal | B.Tech | Head of Product Management, AWS AI/ML Computer Vision - Amazon Rekognition | | Amazon Web Services | India |
+| Tushar Agrawal | B.Tech | Head of Product Management, AWS AI/ML Computer Vision - Amazon Rekognition | Amazon Web Services | India |
 | Ujjwal Sangal | B.Tech | General Manager | Times Group | New Delhi |

@@ -16,7 +16,7 @@ Undergraduate Admissions – Gujarat Category
 
 ## Important Dates
 
-|  |  |
+| Milestone / Event | Date |
 | --- | --- |
 | Registration and document verification at DAU campus for confirmed candidates | 01 August 2026 |
 | Orientation Program | 03-07 August 2026 |
@@ -28,8 +28,8 @@ Undergraduate Admissions – Gujarat Category
 
 * B.Tech. Information and Communication Technology (ICT) – **30**
 * B.Tech. (Honours) in ICT with minor in Computational Science – **22**
-* B.Tech. Mathematics and Computing – **22**
-* B.Tech. Electronics and VLSI Design – **10**
+* B.Tech. Mathematics and Computing – **22**
+* B.Tech. Electronics and VLSI Design – **10**
 * B.Tech. Computer Science and Artificial Intelligence – **30**
 * B.Tech. Electronics and Communication Engineering – Artificial Intelligence – **15**
 
@@ -92,15 +92,12 @@ For more details of the program, **click**
 
 ![Top_Recruiters_B.Tech-UG_01](https://www.daiict.ac.in/sites/default/files/other-images/Prominent-Recruiters_2025_v1.png)
 
-
-
 ## Fee Structure
 
 At the time of counselling an amount of Rs.2,17,500 (Rs.1,92,500 towards Tuition Fee for the First Semester and Rs. 25,000 towards Caution Deposit) is to be paid. Subsequently, fees are charged semester-wise, with the registration at the beginning of each semester.
 
-|  |  |
-| --- | --- |
 | Tuition fee**\*** | Rs.1,92,500 per Semester |
+| --- | --- |
 | Registration Fee | Rs. 2,500 per Semester |
 | Caution Deposit | Rs.25,000 (Refundable at the end of the Program) |
 | Hostel Rent | Rs. 37,800 per semester |
@@ -141,7 +138,7 @@ The refund policy for the withdrawing candidates is in accordance with the UGC r
 
 ## Scholarships at DAU
 
-DAU (Formerly DA-IICT) encourages bright young students to join its undergraduate, postgraduate and doctoral programs. The institute is committed to ensuring that every talented and deserving aspirant has access to its programs. Over the last five years, more than 3500 students across UG and PG have benefitted from the various scholarships offered at DAU (Formerly DA-IICT).
+DAU (Formerly DA-IICT) encourages bright young students to join its undergraduate, postgraduate and doctoral programs. The institute is committed to ensuring that every talented and deserving aspirant has access to its programs. Over the last five years, more than 3500 students across UG and PG have benefitted from the various scholarships offered at DAU (Formerly DA-IICT).
 
 * The Institute offers several merit cum means scholarships for students aspiring to join its UG and PG programs.
 * UG and PG aspirants can also apply for scholarships provided by the Government of Gujarat. Additionally, DAU also offers scholarships that have been instituted by its alumni.
@@ -174,7 +171,7 @@ Students are encouraged to apply for different other scholarships as follows:
 
 ## FAQs
 
-The frequently asked questions (FAQs) for the B.Tech. programs can be found **here.**
+The frequently asked questions (FAQs) for the B.Tech. programs can be found **here.**
 
 ## For Inquiries
 
@@ -184,10 +181,9 @@ The frequently asked questions (FAQs) for the B.Tech. programs can be found **h
 
 ## Important Notes
 
-*The information on admissions 2026 provided are to inform the prospective candidates about the programs and activities of DAU (Formerly DA-IICT) and are subject to change from time to time.*
+*The information on admissions 2026 provided are to inform the prospective candidates about the programs and activities of DAU (Formerly DA-IICT) and are subject to change from time to time.*
 
 The candidates will be bound by the rules and regulations of the Institute as applicable during their course of study at DAU. Students who have failed to achieve the minimum required academic performance at the end of second or fourth semester shall be discontinued from the Institute. Disputes, if any, relating to admission shall be subject to Gandhinagar, Gujarat, India jurisdiction only.
-
 
 ## Related Links
 
@@ -212,4 +208,3 @@ The candidates will be bound by the rules and regulations of the Institute as ap
 - [B.Tech. Electronics and VLSI Design (EVD) Program Brochure](https://www.daiict.ac.in/sites/default/files/other-files/BTech_EVD_2026.pdf)
 - [B.Tech. Computer Science and Artificial Intelligence (CS and AI) Program Brochure](https://www.daiict.ac.in/sites/default/files/other-files/BTech_CSandAI_2026.pdf)
 - [B.Tech. Electronics and Communication Engineering – Artificial Intelligence (ECE-AI) Program Brochure](https://www.daiict.ac.in/sites/default/files/other-files/BTech_ECE_AI_2026.pdf)
-

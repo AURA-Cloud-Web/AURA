@@ -20,7 +20,7 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Ajay Anaparthi | B.Tech | Senior Software Development Engineer | Amazon | Chengalpattu |
 | Ajay Kumar | B.Tech | Lead Data Scientist | Ericsson | Bengaluru |
 | Ajinkya Chhatre | M.Sc | Sr. Engineer | CrowdStrike | Pune |
-| Akansh Rai | M.Sc | Senior Software Engineer | EPAM Systems | Hyderabad | 7/7/26, 6:55 PM | 132/551 |
+| Akansh Rai | M.Sc | Senior Software Engineer | EPAM Systems | Hyderabad |
 | Akash Tiwari | B.Tech | Software Development Manager | Amazon | Bengaluru |
 | Akchya | M.Tech | Senior Consultant | Publicis Sapient | Calgary |
 | Akhil Chennuru | B.Tech | - | - | - |

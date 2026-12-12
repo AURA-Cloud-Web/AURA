@@ -5,7 +5,7 @@ import unicodedata
 
 from .abbreviations import definitions, requested_abbreviation
 from .course_codes import declared_codes, normalize_codes, referenced_codes
-from .topic_query import normalize_lookup_phrasing
+from .topic_query import _INSTITUTION, normalize_lookup_phrasing
 from .word_forms import word_root
 
 _STOPWORDS = frozenset("""a an the is are was were be been being do does did at by
@@ -49,13 +49,29 @@ _EQUIVALENTS = (
     ("won", r"\b(?:awarded|won|winner|selected for (?:the )?best)\b"),
     ("work", r"\b(?:employer|company|employed)\b"),
     ("keep", r"\b(?:retention|retained|stored)\b"),
+    ("retain", r"\b(?:retentions?|kept)\b"),
+    ("issue", r"\b(?:provides?|provided|providing|grants?|granted|authoriz\w*)\b"),
+    ("held", r"\b(?:celebrat\w*|organiz\w*|conduct\w*|took place|takes place|hosted|scheduled)\b"),
+    ("decide", r"\bdecisions?\b"),
+    ("december", r"\bdec\.?(?=\s+\d|\b)"),
+    ("scheduled", r"\b(?:timetable|timetables|timings?|\d{1,2}:\d{2}\s*[-–]\s*\d{1,2}:\d{2})\b"),
+    ("number", r"\b(?:contact\s+no\.?|phone\s*no\.?|telephone|phone)\b|\bno\.?(?=\s*:|\s*\(?\+?\d)"),
+    ("time", r"\b(?:\d{1,2}:\d{2}|\d{1,2}\s*(?:a\.?m\.?|p\.?m\.?)|midnight|noon)\b"),
+    ("award", r"\b(?:conferred|granted|bestowed|(?:doctorate|ph\.?d\.?|degree)\s+from)\b"),
 )
 _NUMBER = re.compile(r"\b(?:\d[\d,.]*|one|two|three|four|five|six|seven|eight|nine|ten|hundred|thousand)\b", re.I)
 
 
 def _lookup_terms(query):
-    text = re.sub(r"\b(?:how (?:many|much|long)|what (?:kind|type) of|falls? under|"
-                  r"counts? toward[s]?|according to)\b", " ", query, flags=re.I)
+    text = re.sub(
+        r"\b(?:how (?:many|much|long)|(?:are|is|were|was)\s+there|what (?:kind|type) of|"
+        r"falls? under|counts? toward[s]?|according to)\b",
+        " ",
+        query,
+        flags=re.I,
+    )
+    text = re.sub(r"\btime\s+slots?\b", "time", text, flags=re.I)
+    text = re.sub(r"\bminor\s+degree\b", "minor", text, flags=re.I)
     return _terms(text) - _LOOKUP_WORDS
 
 
@@ -79,14 +95,24 @@ def fallback_relevance(query: str, metadata: dict) -> float:
         # A bare identifier is specific only when the chunk identifies that
         # course. An incidental mention or a stale metadata tag is insufficient.
         term = next(iter(terms))
-        if term.upper() not in codes or term not in evidence:
-            return 0.0
-        headings = " ".join(str(metadata.get(k) or "") for k in ("title", "h1", "h2", "h3"))
-        identity = re.search(r"^Course Code:\s*([^\n]+)$", str(metadata.get("text") or ""), re.M | re.I)
-        if identity and normalize_codes(identity[1].strip(), codes).lower() == term:
-            return 1.0
-        return float(metadata.get("applicability_scope") == "course" and
-                     term in _terms(normalize_codes(headings, codes)))
+        if term.upper() in codes and term in evidence:
+            headings = " ".join(str(metadata.get(k) or "") for k in ("title", "h1", "h2", "h3"))
+            identity = re.search(r"^Course Code:\s*([^\n]+)$", str(metadata.get("text") or ""), re.M | re.I)
+            if identity and normalize_codes(identity[1].strip(), codes).lower() == term:
+                return 1.0
+            return float(metadata.get("applicability_scope") == "course" and
+                         term in _terms(normalize_codes(headings, codes)))
+        if _INSTITUTION.search(normalized_query):
+            headings = " ".join(str(metadata.get(k) or "") for k in ("title", "h1", "h2", "h3"))
+            body_text = re.sub(r"^(?:H[1-4]|Document Title|Faculty Name):[^\n]*", "", str(metadata.get("text") or ""), flags=re.M)
+            if term in _terms(headings) and len(_terms(body_text)) >= 2:
+                title_terms = _terms(str(metadata.get("title") or ""))
+                h1_terms = _terms(str(metadata.get("h1") or ""))
+                h2_exact = str(metadata.get("h2") or "").strip().casefold() == term
+                if "about" in title_terms or "overview" in h1_terms or h2_exact:
+                    return 0.95
+                return 0.8
+        return 0.0
     if len(terms) >= 2 and terms <= evidence:
         return 1.0
 
@@ -97,6 +123,13 @@ def fallback_relevance(query: str, metadata: dict) -> float:
     # passage content as well as any title the passage inherits.
     body = re.sub(r"^(?:H[1-4]|Document Title|Faculty Name):[^\n]*", "", str(metadata.get("text") or ""), flags=re.M)
     body_terms = _terms(normalize_codes(body, refs))
+    for word, pattern in _EQUIVALENTS:
+        root = word_root(word)
+        if root in anchors:
+            if root not in body_terms and re.search(pattern, body, re.I):
+                body_terms.add(root)
+            if root not in evidence and re.search(pattern, visible, re.I):
+                evidence.add(root)
     if not anchors.intersection(body_terms):
         return 0.0
     # Folder provenance can identify the type of record (such as an alumni
@@ -104,9 +137,6 @@ def fallback_relevance(query: str, metadata: dict) -> float:
     path = str(metadata.get("relative_path") or "").replace("\\", "/").split("/")
     if len(path) > 2 and path[0] == "data":
         evidence.update(_terms(path[1]))
-    for word, pattern in _EQUIVALENTS:
-        if word_root(word) in anchors - evidence and re.search(pattern, visible, re.I):
-            evidence.add(word_root(word))
     if re.search(r"\bhow long\b", query, re.I) and not re.search(
         r"\b(?:seconds?|minutes?|hours?|days?|weeks?|months?|semesters?|years?|permanent(?:ly)?|indefinite(?:ly)?)\b", body, re.I
     ):
@@ -120,6 +150,10 @@ def fallback_relevance(query: str, metadata: dict) -> float:
         if not _NUMBER.search(body):
             return 0.0
         anchors -= _terms("quantity")
+    if re.search(r"\bamount\b", query, re.I):
+        if not _NUMBER.search(body):
+            return 0.0
+        anchors -= _terms("amount")
     if len(anchors) < 2 or not anchors <= evidence:
         return 0.0
     if re.match(r"\s*what (?:is|are|(?:kind|type) of)\b", query, re.I):

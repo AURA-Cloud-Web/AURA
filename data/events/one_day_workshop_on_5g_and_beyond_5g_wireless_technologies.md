@@ -1,4 +1,4 @@
-﻿---
+---
 title: "One-Day Workshop on 5G and Beyond 5G Wireless Technologies"
 url: "https://www.daiict.ac.in/events/5994"
 category: "Events"
@@ -44,10 +44,6 @@ Email: abhishek_jindal@daiict.ac.in Phone: +91 7968261654
 
 For more information, Click here
 
-# Important Information
-
-_No important information found._
-
 # Related Links
 
 - [Click here](https://www.daiict.ac.in/sites/default/files/other-files/5G_WorkshopFlyer_Oct-2023.pdf)
@@ -61,4 +57,6 @@ _No important information found._
 
 # Downloadable Resources
 
-| Resource | Type | Link | | --- | --- | --- | | Click here | PDF | [https://www.daiict.ac.in/sites/default/files/other-files/5G_WorkshopFlyer_Oct-2023.pdf](https://www.daiict.ac.in/sites/default/files/other-files/5G_WorkshopFlyer_Oct-2023.pdf) |
+| Resource | Type | Link |
+| --- | --- | --- |
+| Click here | PDF | [https://www.daiict.ac.in/sites/default/files/other-files/5G_WorkshopFlyer_Oct-2023.pdf](https://www.daiict.ac.in/sites/default/files/other-files/5G_WorkshopFlyer_Oct-2023.pdf) |

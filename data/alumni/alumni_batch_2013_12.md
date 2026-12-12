@@ -20,7 +20,7 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Rohan Parikh | B.Tech | Software Engineer | Stripe | Seattle |
 | Ronil Merchant | B.Tech | Architect | Cleartrip.com | Bengaluru |
 | Rudrakshi Bargal | M.Sc | Solutions Engineer | Jumbo Supermarkten | Veghel |
-| Rupali Patel | M.Tech | Intern | Rotex Automation Limited | Vadodara | 7/7/26, 6:55 PM | 461/551 |
+| Rupali Patel | M.Tech | Intern | Rotex Automation Limited | Vadodara |
 | Rushabh Shah | B.Tech | - | - | - |
 | Sachin Dheeraj | B.Tech | Student | University of Texas at Austin | Austin |
 | Sagar Mohite | B.Tech | Engineering Manager, Data Visualization | Data Dog App | New York City |

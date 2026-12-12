@@ -1,4 +1,4 @@
-﻿---
+---
 title: "DCEI - DA-IICT Centre for Entrepreneurship and Incubation"
 url: "http://ceid.daiict.ac.in/"
 category: "Student Services"

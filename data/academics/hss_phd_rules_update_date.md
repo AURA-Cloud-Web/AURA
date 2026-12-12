@@ -1,4 +1,4 @@
-﻿---
+---
 title: "HSS PhD Rules – Most Recent Update / Revision Date"
 category: "Academics"
 synthesized_by: "Knowledge Gap Fix"

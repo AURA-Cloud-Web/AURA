@@ -19,7 +19,7 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Kshitij Mathur | B.Tech | Manager Key accounts and analytics | Capillary Technologies | Bangalore |
 | Kumar Nagmani | M.Sc | - | - | - |
 | Kunal Deshmukh | B.Tech ICT | Grade B Officer | Reserve Bank of India | Mumbai, India |
-| Kunj Rana | M.Tech | Design Engineer | Intel Corporation | Bangalore | 7/7/26, 6:55 PM | 208/551 |
+| Kunj Rana | M.Tech | Design Engineer | Intel Corporation | Bangalore |
 | Lalit Chowdhary | B.Tech | - | - | - |
 | Mahipal Singh Solanki | B.Tech | - | - | - |
 | Malav Bhavsar | B.Tech | Engineering | Persona | San Mateo |

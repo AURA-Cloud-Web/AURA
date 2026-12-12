@@ -28,7 +28,6 @@ Value Added Courses. M Sc (DS) 2025 students have to register in addition for Mi
 3. The following courses are tentatively being offered to the students with backlogs. A course is liable to be withdrawn due to
 non-availability of faculty or due to lack of sufficient registration.
 
-
 | Course |  |  | Code |  |  |
 |---|---|---|---|---|---|
 |  | Algebraic Structures |  |  | MC313 |  |
@@ -39,8 +38,6 @@ non-availability of faculty or due to lack of sufficient registration.
 | Digital Communications |  |  | CT304 |  |  |
 |  | Digital Logic and Computer Organization |  |  | IC121 |  |
 | Discrete Mathematics |  |  | SC205/MC123 |  |  |
-
-
 
 | Course |  |  | Code |  |  |
 |---|---|---|---|---|---|
@@ -53,7 +50,6 @@ non-availability of faculty or due to lack of sufficient registration.
 |  | Signals and Systems |  |  | CT204 |  |
 | Software Engineering |  |  | IT313 |  |  |
 
-
 4. Refer academic requirements, available in the folder http://intranet.daiict.ac.in/~daiict_nt01/Academic/ for the rules
 applicable to summer registration. For UG program see rule for Summer semester registration in the respective academic
 requirement PDF.
@@ -61,12 +57,10 @@ requirement PDF.
 5. Your application for registration, submitted through the ERP, will be deemed accepted only after the fees are deposited. The Fee
 schedule is as under:
 
-
 | Particular | All Programs |
 |---|---|
 | Tuition Fee* [for course(s) other than internship / Value Added Courses] | Rs. 25,000/- per course with maximum tuition fees applicable will not be more than the half of the semester tuition fee applicable to respective batch for students admitted through other than DAFS (NRI-FN) category. |
 | Registration Fee | Rs. 1,000/- |
-
 
 *Tuition Fee is not applicable to internships and thesis type of course. Therefore, the students, who are registering just for internships / value added courses,
 are required to pay registration fee only.

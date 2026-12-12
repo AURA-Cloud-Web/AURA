@@ -47,7 +47,6 @@ authorization: ["student", "faculty"]
 11. Laxmi Bakery
     - Jimitbhai: 9033537304
 
-
 ---
 
 ## Price List — Table 1 (Items 1–37)

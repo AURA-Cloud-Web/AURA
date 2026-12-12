@@ -27,8 +27,6 @@ authorization: ["faculty", "student"]
 | 6. Abstract Content | This course is designed to provide engineering students with a comprehensive set of management skills crucial for professional success. By blending theoretical concepts with reflective practices, students will cultivate essential abilities in self-management, interpersonal effectiveness, and strategic thinking. The course aims at the integration of key skills such as self-awareness, focus, resilience, collaboration, communication, time management, critical thinking, problem-solving, and strategic thinking. The course aims to develop well- rounded individuals who are prepared to thrive in dynamic and challenging professional environments. |
 | Suggested References | 1. Goleman, Daniel. Emotional Intelligence: Why It Can Matter More Than IQ. 2. Calvin C. Newport. Deep Work: Rules for Focused Success in a Distracted World 3. Lencioni, Patrick. The Five Dysfunctions of a Team: A Leadership Fable. 4. Rumelt, Richard P. Good Strategy Bad Strategy: The Difference and Why It Matters. |
 
-
-
 | This course is designed to provide engineering students with a comprehensive |
 |---|
 | set of management skills crucial for professional success. By blending |
@@ -40,13 +38,11 @@ authorization: ["faculty", "student"]
 | rounded individuals who are prepared to thrive in dynamic and challenging |
 | professional environments. |
 
-
 Page 1 of 2
 
 ---
 *Page Split*
 ---
-
 
 | Topic | Content (per 3-5 lectures) |
 |---|---|
@@ -62,30 +58,21 @@ Page 1 of 2
 | 10 | Minimalism, Simplifying for Effectiveness, Happiness and Well-being, Defining and Pursuing Happiness. |
 | 11 | Emotional Intelligence, Understanding and Managing Emotions |
 
-
-
 | Strategies and Mindsets for Lifelong Learning. | Cultivating Focus in a Distracted World |
 |---|---|
-
-
 
 | Critical Thinking, Decision Making | Problem-Solving Techniques. Strategic Thinking, |
 |---|---|
 | planning for Long-Term Success, Unlocking Creativity and Driving Innovation. Embracing |  |
 | Adaptability. |  |
 
-
-
 | Effective Delegation, Building Trust and Responsibility |
 |---|
 | management for productivity and balance |
 
-
-
 | Minimalism, Simplifying for Effectiveness, Happiness and Well-being, Defining and Pursuing |
 |---|
 | Happiness. |
-
 
 Page 2 of 2
 

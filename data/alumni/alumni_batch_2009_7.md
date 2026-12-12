@@ -13,10 +13,10 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 
 | Name | Programme | Role | Company | City |
 |------|-----------|------|---------|------|
-| Lokesh Borana | M.Tech | Sr. Software Engineer | Alchemy Solutions | Mumbai |
+| Lokesh Borana | M.Tech | Sr. Software Engineer | Alchemy Solutions | Mumbai |
 | Mahavir Jain | M.Tech | Program Manager | Texas Instruments | Bangalore |
-| Mahesh Kumar | M.Tech | SCIENTIST | SAC ISRO | Ahmedabad |
-| Mahesh Sutariya | M.Tech | Co-founder | Internet of Things Product Developer | Embedded Systems Developer | | Energy Cloud Technology | Surat |
+| Mahesh Kumar | M.Tech | SCIENTIST | SAC ISRO | Ahmedabad |
+| Mahesh Sutariya | M.Tech | Co-founder | Internet of Things Product Developer Embedded Systems Developer Energy Cloud Technology | Surat |
 | Malav Dalwadi | M.Sc | - | - | - |
 | Manish Agrawal | B.Tech | Assistant Director | DCPW (MHA) | New Delhi, Delhi |
 | Manish Golcha | B.Tech | Product Engineer | Sprinklr | New Delhi |
@@ -25,6 +25,6 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Milan Saini | B.Tech | - | - | - |
 | Mitu Goswami | M.S | Senior Specialist Quality Engineering - Program Management | LTIMindtree | Redmond |
 | Mohit Jain | B.Tech | - | - | - |
-| Mohit Rungta | B.Tech | AVP | HDFC Bank | Mumbai | 7/7/26, 6:55 PM | 125/551 |
+| Mohit Rungta | B.Tech | AVP | HDFC Bank | Mumbai |
 | Nagarjuna Chitneni | B.Tech | - | - | - |
 | Naga Vishnukanth Irukulapati | B.Tech | - | - | - |

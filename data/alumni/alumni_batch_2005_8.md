@@ -18,7 +18,7 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Niraj Kumar | B.Tech | Vice President | Citibank.N.A | Irving |
 | Nishant Dhall | B.Tech | Director | TVS Green | Karnal |
 | Nitin Sinha | M.S | Enterprise Architect | Techcarrot | Dubai |
-| Pankaj Jain | B.Tech | Co-founder | VSKOUT DATA SERVICES PRIVATE LIMITED | Gurgaon | 7/7/26, 6:55 PM | 397/551 |
+| Pankaj Jain | B.Tech | Co-founder | VSKOUT DATA SERVICES PRIVATE LIMITED | Gurgaon |
 | Pankaj Mangal | B.Tech | Founder | Art of Bicycle Trips | Bangalore |
 | Pankaj Periwal | B.Tech | Senior Director - India Operations | essence | New Delhi |
 | Pankil Shah | M.Sc | Principal Member Of Technical Staff | Oracle | Pune |

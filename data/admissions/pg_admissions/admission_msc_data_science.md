@@ -16,7 +16,7 @@ Data science integrates Mathematics, Statistics, and Machine Learning to compreh
 
 ## Important Dates
 
-|  |  |
+| Milestone / Event | Date |
 | --- | --- |
 | The online application website opens | **24 March 2026** |
 | Last date for submission of online applications **(Closed)** | **05 June 2026** |
@@ -36,9 +36,7 @@ The field of data science has experienced significant growth, particularly with 
 
 With advancements in data storage, cleaning, and computing technologies, data science has evolved beyond traditional mathematics and statistics, incorporating knowledge from computer science. The interdisciplinary nature of data science integrates skills from mathematics, statistics, computer science, and domain expertise to aid organizations in making critical decisions, reducing costs, and exploring new markets. Our Master's program in Data Science started in July 2020, is designed to equip students with foundational knowledge in mathematics, statistics, and computer science, along with domain-specific expertise in multimedia and business. The curriculum includes courses on data processing, database management, machine learning, programming in Python, and solution development to enhance technical and analytical skills. Value-added courses provide hands-on experience and industry-ready skills, ensuring graduates are well-prepared for careers in data science and analytics.
 
-
-
-Detailed program structure can be found **here**.
+Detailed program structure can be found **here**.
 
 **Degree Name:** MSc. in Data Science
 
@@ -67,8 +65,6 @@ The primary goal of the M.Sc. in Data Science program is to cultivate a competen
 
 ![Top_Recruiters_M.Tech](https://www.daiict.ac.in/sites/default/files/other-images/Placement-2025.jpg)
 
-
-
 ## Intake
 
 Intake: **60**
@@ -92,9 +88,8 @@ The decision of the concerned authorities of DAU (Formerly DA-IICT) regarding th
 
 At the time of counselling an amount of Rs. 1,80,000/- (Rs. 1,50,000/- towards Tuition Fee for the First Semester, Rs. 5,000 for Value Added Courses, and Rs. 25,000/- towards a Caution Deposit) - The registration fee is payable at the time of registration and hostel rent on allotment of the hostel room.
 
-|  |  |
-| --- | --- |
 | Tuition fee | Rs. 1,50,000 per Semester |
+| --- | --- |
 | Value Added Courses | Rs. 5,000 per Semester |
 | Registration Fee | Rs. 2,500 per Semester (including summer semester) |
 | Caution Deposit | Rs. 25,000 (Refundable at the end of the program) |
@@ -330,8 +325,7 @@ No, we don't offer any certification Program.
 
 **Voice Call:** **079 69 08 08 08**
 
-**Email: pg\_admissions[at]dau[dot]ac[dot]in**
-
+**Email: pg\_admissions[at]dau[dot]ac[dot]in**
 
 ## Related Links
 
@@ -352,4 +346,3 @@ No, we don't offer any certification Program.
 - [Breadcrumb Program Brochure](https://www.daiict.ac.in/sites/default/files/other-files/MSc_DS_2026.pdf)
 - [The detailed syllabus can be found here (syllabus.pdf)](https://www.daiict.ac.in/sites/default/files/other-files/MSc-DS_Entrance-Test_Syllabus.pdf)
 - [A sample question paper can be found here (pdf)](https://www.daiict.ac.in/sites/default/files/other-files/MSc_DS_Sample_QP_2025_0.PDF)
-

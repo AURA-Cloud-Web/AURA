@@ -65,18 +65,15 @@ sources to obtain real-world macroeconomic data. They will be able to analyse an
 communicate their findings in written and verbal formats. In doing so, they will be able to enhance their
 writing, presentation and analytical skills.
 
-
 | P1 | P2 | P3 | P4 | P5 | P6 | P7 | P8 | P9 | P10 | P11 | P12 |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 |  | X |  | X | X | X | X |  | X | X |  |  |
-
 
 ---
 *Page Split*
 ---
 
 Lecture Schedule
-
 
 | S. No. | Description | # of lectures |
 |---|---|---|

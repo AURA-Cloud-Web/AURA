@@ -17,7 +17,7 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Vamsi Krishna Patchamatla | B.Tech | Full Stack Developer | Annalect | New York City |
 | VARUN JAIN | B.Tech | Founding General Partner | Seventures Pvt Ltd | Menlo Park |
 | Varun Jasuja | B.Tech | Director, Software Product Development | Oracle | Hyderabad |
-| Vijay Patel | M.Sc | Chief Manager | Bank of Baroda | Ahmedabad | 7/7/26, 6:55 PM | 300/551 |
+| Vijay Patel | M.Sc | Chief Manager | Bank of Baroda | Ahmedabad |
 | Vikash Jain | M.S | Africa Marketing Manager | Sineria Holland BV | Nairobi |
 | Vinamra Jaiswal | B.Tech | Software Engineering Manager | Juniper Networks | Bangalore |
 | Vineet Jain | B.Tech | Senior Associate | Sapient Corporation Ltd. | Noida |

@@ -125,4 +125,3 @@ authorization: ["public"]
 | [(426 KB)](https://www.daiict.ac.in/sites/default/files/other-files/Admin-Parking-Office-Arrangement-Washroom-Works_150525.pdf) | PDF |
 | [(420 KB)](https://www.daiict.ac.in/sites/default/files/other-files/Admin-Parking-Office-Arrangement-Electrical_150525.pdf) | PDF |
 | [(567 KB)](https://www.daiict.ac.in/sites/default/files/other-files/Tender-for-replacement-of-Window-AC-with-Split-AC.pdf) | PDF |
-

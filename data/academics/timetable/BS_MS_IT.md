@@ -1,4 +1,8 @@
 ---
+title: "Timetable — BS-MS (IT) (Autumn 2026-27)"
+category: "Academics"
+source_type: "XLSX"
+source_file: "Lecture_TT_Autumn2026-27_v9.xlsx"
 authorization: ["superadmin"]
 ---
 # Timetable — BS-MS (IT) (Autumn 2026-27)
@@ -25,7 +29,7 @@ Source: official DAU Autumn 2026-27 lecture timetable.
 | Friday | 09:00-09:50 | MT1001 | SS1 | CEP-207 |
 | Friday | 10:00-10:50 | IT1002 | TKM | CEP-207 |
 
-## Electives (open to all sections/years — check availability before selecting)
+## Electives (Open to All Sections / Years)
 
 | Day | Time | Course | Faculty | Room |
 |---|---|---|---|---|

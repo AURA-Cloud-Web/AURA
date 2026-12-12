@@ -1,3 +1,4 @@
+import gc
 import heapq
 import json
 import logging
@@ -21,6 +22,61 @@ logger = logging.getLogger(__name__)
 HEADING_FIELDS = ("title", "h1", "h2", "h3")
 _RANGE_OPERATORS = {"$gt": operator.gt, "$gte": operator.ge, "$lt": operator.lt, "$lte": operator.le}
 _FIELD_OPERATORS = {"$eq", "$ne", "$in", "$nin", "$exists", *_RANGE_OPERATORS}
+
+
+_INTERN_KEYS = ("relative_path", "source_file", "category", "cluster", "document_id", "chunking_strategy", "file_hash")
+
+
+def _load_compact_json_array(path):
+    """Stream-decode a large JSON array so multi-byte text never buffers the full file in UCS-4."""
+    decoder = json.JSONDecoder()
+    chunks = []
+    buf = ""
+    idx = 0
+    started = False
+    with open(path, "r", encoding="utf-8") as f:
+        while True:
+            while idx < len(buf) and (buf[idx].isspace() or (started and buf[idx] == ",")):
+                idx += 1
+            if not started:
+                if idx < len(buf):
+                    if buf[idx] != "[":
+                        raise ValueError(f"Expected JSON array in {path}")
+                    started = True
+                    idx += 1
+                    continue
+            elif idx < len(buf) and buf[idx] == "]":
+                break
+            if idx >= len(buf):
+                more = f.read(262_144)
+                if not more:
+                    break
+                buf = more
+                idx = 0
+                continue
+            try:
+                obj, next_idx = decoder.raw_decode(buf, idx)
+            except json.JSONDecodeError:
+                more = f.read(262_144)
+                if not more:
+                    raise
+                buf = buf[idx:] + more
+                idx = 0
+                continue
+            if isinstance(obj, dict):
+                for key in _INTERN_KEYS:
+                    val = obj.get(key)
+                    if isinstance(val, str):
+                        obj[key] = sys.intern(val)
+                auth = obj.get("authorization")
+                if isinstance(auth, list):
+                    obj["authorization"] = [sys.intern(r) if isinstance(r, str) else r for r in auth]
+            chunks.append(obj)
+            idx = next_idx
+            if idx >= 131_072:
+                buf = buf[idx:]
+                idx = 0
+    return chunks
 
 
 class BM25Retriever:
@@ -51,13 +107,16 @@ class BM25Retriever:
         self.rebuild_index()
 
     def rebuild_index(self):
-        with open(
-            self.metadata_path,
-            "r",
-            encoding="utf-8"
-        ) as f:
+        if self._compact and os.path.getsize(self.metadata_path) > 1_048_576:
+            chunks = _load_compact_json_array(self.metadata_path)
+        else:
+            with open(
+                self.metadata_path,
+                "r",
+                encoding="utf-8"
+            ) as f:
 
-            chunks = json.load(f)
+                chunks = json.load(f)
 
         known_codes = {code for chunk in chunks for code in declared_codes(chunk)}
         definition_postings = defaultdict(list)
@@ -92,17 +151,24 @@ class BM25Retriever:
         self.bm25 = BM25Okapi(
             corpus
         )
+        if self._compact:
+            gc.collect()
         variants = defaultdict(list)
         for token in self.bm25.idf:
             if token.isalpha() and len(token) > 3:
                 variants[word_root(token)].append(token)
+        # Single-member families never produce an alternate word (word != token).
         self._word_variants = {
             root: sorted(words, key=lambda word: (len(word), word))
             for root, words in variants.items()
+            if len(words) > 1
         }
+        del variants
         self._definition_postings = dict(definition_postings)
         self._heading_postings = dict(heading_postings)
         self._known_codes = known_codes
+        if self._compact:
+            gc.collect()
         try:
             self._metadata_mtime = os.path.getmtime(self.metadata_path)
         except OSError:
@@ -309,6 +375,31 @@ class BM25Retriever:
 
         return segments
 
+    def _compile_phrase_segments(self, segments):
+        """Pre-compile per-segment phrase and word-boundary regexes once per query."""
+        compiled = []
+        for seg in segments:
+            content_words = [w for w in seg if w not in self.STOPWORDS]
+            if not content_words:
+                continue
+            phrase = " ".join(content_words) if len(content_words) >= 2 else None
+            word_patterns = [(w, re.compile(rf"\b{re.escape(w)}\b")) for w in content_words]
+            compiled.append((phrase, word_patterns))
+        return compiled
+
+    def _phrase_boost_compiled(self, chunk_text_lower, compiled_segments, bonus_unit):
+        bonus = 0.0
+        phrase_bonus = bonus_unit * self._PHRASE_MATCH_BONUS_FRAC
+        word_bonus = bonus_unit * self._WORD_MATCH_BONUS_FRAC
+        for phrase, word_patterns in compiled_segments:
+            if phrase is not None and phrase in chunk_text_lower:
+                bonus += phrase_bonus
+                continue
+            for w, pattern in word_patterns:
+                if w in chunk_text_lower and pattern.search(chunk_text_lower):
+                    bonus += word_bonus
+        return bonus
+
     def _phrase_boost(
         self,
         chunk_text_lower,
@@ -324,50 +415,40 @@ class BM25Retriever:
         so a chunk containing the aligned phrase is always preferred over
         one that only contains the words scattered independently.
         """
+        return self._phrase_boost_compiled(
+            chunk_text_lower,
+            self._compile_phrase_segments(segments),
+            bonus_unit,
+        )
 
-        bonus = 0.0
-
-        for seg in segments:
-
-            content_words = [
-                w for w in seg if w not in self.STOPWORDS
-            ]
-
-            if not content_words:
+    @staticmethod
+    def _strip_auth_filter(metadata_filter):
+        if not isinstance(metadata_filter, dict):
+            return metadata_filter
+        nf = {}
+        for k, v in metadata_filter.items():
+            if k == "authorization":
                 continue
+            if k in ("$and", "$or"):
+                nl = [BM25Retriever._strip_auth_filter(x) for x in v]
+                nl = [x for x in nl if x]
+                if nl:
+                    nf[k] = nl
+            else:
+                nf[k] = v
+        return nf
 
-            if len(content_words) >= 2:
-                phrase = " ".join(content_words)
-                if phrase in chunk_text_lower:
-                    bonus += bonus_unit * self._PHRASE_MATCH_BONUS_FRAC
-                    continue  # phrase match already covers these words
-
-            for w in content_words:
-                if re.search(rf"\b{re.escape(w)}\b", chunk_text_lower):
-                    bonus += bonus_unit * self._WORD_MATCH_BONUS_FRAC
-
-        return bonus
-
-    
     def _matches_filter(
         self,
         chunk,
-        metadata_filter
+        metadata_filter,
+        _check_env=True,
     ):
-        if os.getenv("DISABLE_DLS_FILTER", "false").lower() == "true" or os.getenv("DISABLE_PINECONE_DLS_FILTER", "false").lower() == "true":
-            def strip_auth(f):
-                if not isinstance(f, dict): return f
-                nf = {}
-                for k, v in f.items():
-                    if k == "authorization": continue
-                    elif k in ["$and", "$or"]:
-                        nl = [strip_auth(x) for x in v]
-                        nl = [x for x in nl if x]
-                        if nl: nf[k] = nl
-                    else:
-                        nf[k] = v
-                return nf
-            metadata_filter = strip_auth(metadata_filter)
+        if _check_env and (
+            os.getenv("DISABLE_DLS_FILTER", "false").lower() == "true"
+            or os.getenv("DISABLE_PINECONE_DLS_FILTER", "false").lower() == "true"
+        ):
+            metadata_filter = self._strip_auth_filter(metadata_filter)
 
         if not metadata_filter:
             return True
@@ -378,7 +459,8 @@ class BM25Retriever:
 
                 self._matches_filter(
                     chunk,
-                    condition
+                    condition,
+                    _check_env=False,
                 )
 
                 for condition in metadata_filter["$and"]
@@ -391,7 +473,8 @@ class BM25Retriever:
 
                 self._matches_filter(
                     chunk,
-                    condition
+                    condition,
+                    _check_env=False,
                 )
 
                 for condition in metadata_filter["$or"]
@@ -399,25 +482,25 @@ class BM25Retriever:
             )
 
         if "$not" in metadata_filter:
-            return not self._matches_filter(chunk, metadata_filter["$not"])
+            return not self._matches_filter(chunk, metadata_filter["$not"], _check_env=False)
 
         for key, condition in metadata_filter.items():
 
-            if key == "authorization" and os.environ.get("DISABLE_DLS_FILTER", "").lower() == "true":
+            if _check_env and key == "authorization" and os.environ.get("DISABLE_DLS_FILTER", "").lower() == "true":
                 continue
 
             value = chunk.get(key)
-            codes = declared_codes(chunk) if key == "course_code" else set()
+            codes = declared_codes(chunk) if key == "course_code" else ()
             if not isinstance(condition, dict):
                 if value != condition and not (isinstance(condition, str) and condition in codes):
                     return False
                 continue
 
-            unknown = condition.keys() - _FIELD_OPERATORS
-            if unknown:
+            if not all(op in _FIELD_OPERATORS for op in condition):
+                unknown = condition.keys() - _FIELD_OPERATORS
                 raise ValueError(f"Unsupported BM25 filter operator(s): {', '.join(sorted(unknown))}")
 
-            values = value if isinstance(value, list) else [value]
+            values = value if isinstance(value, list) else (value,)
             for op, target in condition.items():
                 if op == "$exists":
                     if (key in chunk and value is not None) != target:
@@ -434,7 +517,7 @@ class BM25Retriever:
                     if matched != (op == "$eq"):
                         return False
                 else:
-                    matched = any(item in target for item in values) or bool(codes.intersection(target))
+                    matched = any(item in target for item in values) or (bool(codes) and any(c in target for c in codes))
                     if matched != (op == "$in"):
                         return False
 
@@ -444,19 +527,18 @@ class BM25Retriever:
     _SIBLING_SCORE_FACTOR = 0.85
 
     def _discount_sibling_passages(self, scores, candidate_indices):
-        best_by_path = {}
+        by_path = defaultdict(list)
         for idx in candidate_indices:
             path = self.chunks[idx].get("relative_path")
-            if not path or scores[idx] <= 0:
+            if path and scores[idx] > 0:
+                by_path[path].append(idx)
+        for indices in by_path.values():
+            if len(indices) <= 1:
                 continue
-            best = best_by_path.get(path)
-            if best is None:
-                best_by_path[path] = idx
-            elif scores[idx] > scores[best]:
-                scores[best] *= self._SIBLING_SCORE_FACTOR
-                best_by_path[path] = idx
-            else:
-                scores[idx] *= self._SIBLING_SCORE_FACTOR
+            indices.sort(key=lambda i: float(scores[i]), reverse=True)
+            for doc_rank, idx in enumerate(indices[1:], start=1):
+                exp = 1 if doc_rank <= 4 else min(doc_rank - 3, 6)
+                scores[idx] *= self._SIBLING_SCORE_FACTOR ** exp
 
     def retrieve(
         self,
@@ -473,11 +555,17 @@ class BM25Retriever:
             self._tokenize(query)
         )
 
+        if metadata_filter and (
+            os.getenv("DISABLE_DLS_FILTER", "false").lower() == "true"
+            or os.getenv("DISABLE_PINECONE_DLS_FILTER", "false").lower() == "true"
+        ):
+            metadata_filter = self._strip_auth_filter(metadata_filter)
+
         if metadata_filter:
             candidate_indices = [
                 idx
                 for idx, chunk in enumerate(self.chunks)
-                if self._matches_filter(chunk, metadata_filter)
+                if self._matches_filter(chunk, metadata_filter, _check_env=False)
             ]
         else:
             # No filter → every chunk is a candidate; skip the per-chunk scan.
@@ -505,19 +593,17 @@ class BM25Retriever:
         # see _phrase_boost/_phrase_segments docstrings. Only bother when
         # the query actually has a real multi-word segment; a single-word
         # query gets no boost since there's no phrase to prioritize.
-        segments = self._phrase_segments(query)
-        has_multiword_segment = any(
-            len([w for w in seg if w not in self.STOPWORDS]) >= 2
-            for seg in segments
-        )
+        compiled_segments = self._compile_phrase_segments(self._phrase_segments(query))
+        has_multiword_segment = any(phrase is not None for phrase, _ in compiled_segments)
 
         if has_multiword_segment:
             raw_max = float(scores.max()) if len(scores) else 0.0
             if raw_max > 0.0:
+                texts_lower = self._chunk_texts_lower
                 for idx in candidate_indices:
-                    bonus = self._phrase_boost(
-                        self._chunk_texts_lower[idx],
-                        segments,
+                    bonus = self._phrase_boost_compiled(
+                        texts_lower[idx],
+                        compiled_segments,
                         raw_max,
                     )
                     if bonus:

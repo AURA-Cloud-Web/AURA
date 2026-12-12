@@ -9,15 +9,3 @@ authorization: ["public"]
 ---
 
 # Three of our B.Tech. students, Abhin Kakkad, Piyush Ajmeria and Rajat Garg are selected for the Postgraduate Management Program at IIM- Ahmedabad.
-
-# Overview
-
-_No overview available._
-
-# Main Content
-
-_No main content extracted._
-
-# Important Information
-
-_No important information found._

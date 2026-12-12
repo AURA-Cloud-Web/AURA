@@ -47,11 +47,11 @@ landmark 1997 judgment in Vishaka vs. State of Rajasthan, also known as the
  
 “Sexual Harassment’ includes such unwelcome sexually determined behavior 
 (whether directly or by implication) as:  
- Physical contact and advances; 
- A demand or request for sexual favours;  
- Sexually coloured remarks;  
- Showing pornography;  
- Any other unwelcome physical, verbal or non-verbal conduct of sexual 
+- Physical contact and advances; 
+- A demand or request for sexual favours;  
+- Sexually coloured remarks;  
+- Showing pornography;  
+- Any other unwelcome physical, verbal or non-verbal conduct of sexual 
 nature.” 
  
 b) A spectrum of action and conduct falls within the ambit of sexual harassment. 

@@ -10,13 +10,13 @@ authorization: ["public"]
 
 # Overview
 
-DA-IICT has modern eco-friendly, fully networked campus with 1GBps Internet link from NKN and 1GBps Internet link from Tata Teleservices and 10GBps Server-farm connectivity Campus LAN infrastructure with 1GBps optical fiber cable connectivity between various buildings with four L3 Manageable switch and around 75 L2 manageable/unmanageable network switches. Wireless network setup consists of 143 access points spread over various campus locations being managed at a centralized location using Ruckus 1200/SZVC series zone controllers.
+DA-IICT has modern eco-friendly, fully networked campus with 1GBps Internet link from NKN and 1GBps Internet link from Tata Teleservices and 10GBps Server-farm connectivity Campus LAN infrastructure with 1GBps optical fiber cable connectivity between various buildings with four L3 Manageable switch and around 75 L2 manageable/unmanageable network switches. Wireless network setup consists of 143 access points spread over various campus locations being managed at a centralized location using Ruckus 1200/SZVC series zone controllers.
 
 # Main Content
 
 ## IT Infrastructure
 
-DA-IICT has modern eco-friendly, fully networked campus with 1GBps Internet link from NKN and 1GBps Internet link from Tata Teleservices and 10GBps Server-farm connectivity Campus LAN infrastructure with 1GBps optical fiber cable connectivity between various buildings with four L3 Manageable switch and around 75 L2 manageable/unmanageable network switches. Wireless network setup consists of 143 access points spread over various campus locations being managed at a centralized location using Ruckus 1200/SZVC series zone controllers.
+DA-IICT has modern eco-friendly, fully networked campus with 1GBps Internet link from NKN and 1GBps Internet link from Tata Teleservices and 10GBps Server-farm connectivity Campus LAN infrastructure with 1GBps optical fiber cable connectivity between various buildings with four L3 Manageable switch and around 75 L2 manageable/unmanageable network switches. Wireless network setup consists of 143 access points spread over various campus locations being managed at a centralized location using Ruckus 1200/SZVC series zone controllers.
 
 There are over 1300 Desktop PCs and 75 Laptops deployed for use of faculty and staff. DA-IICT has its own Datacenter with 30 servers and with 10G switch for server farm to provide various IT services like email, web hosting, files sharing and software license management, campus management, Imaging of PCs, HPC cluster and other services. The Institute uses server consolidation and virtualization techniques to reduce power requirements. The Institute also uses open source online learning management for course content hosting and submission of assignment.
 
@@ -44,12 +44,10 @@ Sophos UTM Enterprise grade Firewall is used for internet authentication, gatewa
 
 ### DA-IICT Network Diagram:
 
-
-
 ### Green Computing:
 
 DA-IICT has adopted various schemes for green computing. All our servers have monitor blanking to conserve power. The Lab systems are configured with hibernate feature to save power when not in use. The printers dedicated for common use go into sleep mode when inactive. The server consolidation and virtualization techniques are used to reduce power usage.
 
 * Computer-student ratio : 1 : 1
 * Dedicated computing facilities: virtualization is being used to provide computer nodes to faculty for research as and when required.
-* LAN facility: Campus-wide LAN with 1GBps fiber backbone connectivity from core to distribution switch.
+* LAN facility: Campus-wide LAN with 1GBps fiber backbone connectivity from core to distribution switch.

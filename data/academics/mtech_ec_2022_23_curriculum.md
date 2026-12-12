@@ -1,4 +1,4 @@
-﻿---
+---
 title: "M.Tech Electronics & Communication (EC) 2022-23 Curriculum"
 category: "Academics"
 synthesized_by: "Knowledge Gap Fix"

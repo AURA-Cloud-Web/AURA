@@ -1,7 +1,12 @@
 ---
+title: "Tarun Kapoor"
+url: "https://alumni.dau.edu.in/alumni_tarun_kapoor.md"
+category: "Alumni Profile"
+scraped_by: "AI Agent"
+scraped_date: "2026-07-08"
+team: "Alumni Team"
 authorization: ["superadmin"]
 ---
-title: "Tarun Kapoor" url: "https://alumni.dau.edu.in/alumni_tarun_kapoor.md" category: "Alumni Profile" scraped_by: "AI Agent" scraped_date: "2026-07-08" team: "Alumni Team"
 # Tarun Kapoor
 
 ## Profile Overview

@@ -15,7 +15,7 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 |------|-----------|------|---------|------|
 | Janki Amrutiya | M.Sc | Business Technology Analyst | Deloitte Consulting US-India Pvt. Ltd. | Bangalore |
 | Jaydeep Solanki | B.Tech | The only Backend Developer | Deens Academy Whitefiled | Bangalore |
-| Jay Jivani | M.Sc | Project Manager | Jiva (a group of Olam International) | DAIICT Gold Medalist. Ex- | AKRSPI, NABARD, MHT-SEWA, SPIPA, Bangalore |
+| Jay Jivani | M.Sc | Project Manager | Jiva (a group of Olam International) DAIICT Gold Medalist. Ex- | AKRSPI, NABARD, MHT-SEWA, SPIPA, Bangalore |
 | Jay Mehta | B.Tech | General Manager | V2 Manufacturers | Vadodara |
 | Jeet Desai | M.Tech | Software Development Engineer | Amazon | Seattle |
 | Jigar Sharda | B.Tech | Software Engineer | Metallurgical and Materials Engineering | San Francisco |
@@ -24,7 +24,7 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Kanika Mehta | B.Tech | Senior User Experience Researcher | Grab | Singapore |
 | Kapil Rupavatiya | M.Sc | L2 Software Engineer | Awaaz.De - WE’RE HIRING! | Ahmedabad |
 | Karan Dave | B.Tech | - | - | - |
-| karthik pillai | M.Sc | Associate | Goldman Sachs | Business Analyst | Ahmedabad |
+| karthik pillai | M.Sc | Associate | Goldman Sachs Business Analyst | Ahmedabad |
 | Kavya Jain | B.Tech | Senior Software Engineer | howl. | Albany |
 | Ketav Patel | B.Tech | Founder | Ketalyst | Ahmedabad |
-| Ke Sha Shah | B.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | | Ahmedabad |
+| Ke Sha Shah | B.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | Ahmedabad |

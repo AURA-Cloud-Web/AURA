@@ -1,5 +1,5 @@
 ---
-title: "(DA-IICT)"
+title: "International Students Rules and Guidelines"
 url: "https://intranet.daiict.ac.in/academics/International Students_Rules and Guidelines.pdf"
 category: "Academics"
 scraped_by: "Squad D Scraper"
@@ -10,12 +10,7 @@ pdf_name: "International Students_Rules and Guidelines.pdf"
 authorization: ["faculty", "student"]
 ---
 
-# (DA-IICT) (UNKNOWN)
-
-## Overview
-
-This document presents the detailed policy and syllabus structure for the course (DA-IICT) (UNKNOWN). It includes details on course objectives, credits, prerequisites, syllabus content, evaluation schemes, and contact information where available.
-
+# International Students Rules and Guidelines
 ## Main Content
 
 Dhirubhai Ambani Institute of Information and Communication Technology 

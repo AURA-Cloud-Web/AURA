@@ -51,20 +51,19 @@ MATLAB by Peter Linz and Richard L. C. Wang (Jones and Barlett Publishers)
 
 After the end of this course:
 
- Problem analysis : Student should be able to Identify, formulate, review research literature, and
-analyze data science problems reaching substantiated conclusions using various numerical methods. 
-Design/development of solutions : Design solutions for complex data science problems and  develop
+- Problem analysis : Student should be able to Identify, formulate, review research literature, and
+analyze data science problems reaching substantiated conclusions using various numerical methods. - Design/development of solutions : Design solutions for complex data science problems and  develop
 the processes that meet the specified needs with appropriate  consideration for the public health
 and safety, and the cultural, societal, and environmental  considerations.
 
-  Conduct investigations of complex problems : Use research -based knowledge and research  methods
+- Conduct investigations of complex problems : Use research -based knowledge and research  methods
 including analysis and interpretation of data, and synthesis of the information to provide valid
 conclusions.
 
- Modern tool usage : Create, select, and apply appropriate techniques, resources, and modern
+- Modern tool usage : Create, select, and apply appropriate techniques, resources, and modern
 engineering and IT tools  with an understandin g of the limitations.
 
- Life-long learning : Recognize the need for, and have the preparation and ability to engage in
+- Life-long learning : Recognize the need for, and have the preparation and ability to engage in
 independent and life -long learning in the broadest context of technological change.
 
 P1 P2 P3 P4 P5 P6 P7 P8 P9 P10 P11 P12 X X X X       X

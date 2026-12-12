@@ -146,6 +146,8 @@ class RetrievalPipeline:
                 self.faculty_names_lower = [n.lower() for n in self.faculty_names]
                 self.faculty_names_map = {n.lower(): n for n in self.faculty_names}
                 logger.info("Loaded %d unique faculty names for fuzzy matching.", len(self.faculty_names))
+                from .query_planner import seed_course_name_index
+                seed_course_name_index(chunks, metadata_path)
             except Exception as e:
                 logger.warning("Failed to load faculty names from metadata.json: %s", e)
         else:

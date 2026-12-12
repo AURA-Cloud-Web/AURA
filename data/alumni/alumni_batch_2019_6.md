@@ -19,10 +19,10 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Jay Shrimali | B.Tech | Office Bearer, Markathon | Marketing Club | IIM Shillong, Ahmedabad |
 | Jeel Prajapati | B.Tech | SDE II | Amazon | Bangalore |
 | Kajal Gosaliya | B.Tech | Software Development Engineer 2 | Flipkart | Bangalore |
-| Kanu | M.Sc | Associate Technical Lead | Kuliza | 7/7/26 | 6:55 PM | 217/551 |
+| Kanu | M.Sc | Associate Technical Lead | Kuliza 7/7/26 6:55 PM | 217/551 |
 | Karan Master | B.Tech | Software Development Engineer 2 | Amazon | Hyderabad |
 | Karn Vadaliya | B.Tech | Software Engineer III | Google | India |
-| Kartik Mudgal | B.Tech | Data Engineer | Metyis | Ex-Fractal | Bangalore |
+| Kartik Mudgal | B.Tech | Data Engineer | Metyis Ex-Fractal | Bangalore |
 | Kaushik Makwana | B.Tech | Software Engineer - II | Glance | Bangalore |
 | Kavi Prajapati | B.Tech | Graduate Teaching Assistant | Stevens Institute of Technology | Jersey City |
 | Ketul Patel | M.Tech | Functional Verification Engineer | IBM | Bangalore |

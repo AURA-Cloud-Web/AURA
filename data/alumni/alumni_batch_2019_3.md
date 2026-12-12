@@ -15,11 +15,11 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 |------|-----------|------|---------|------|
 | Astha Bhavsar | M.Sc | - | - | - |
 | Atman Darji | B.Tech | Software Development Engineer II | Flipkart | Bangalore |
-| Atman J Darji | B.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | | Ghandinagar |
+| Atman J Darji | B.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | Ghandinagar |
 | bhagyashree solanki | B.Tech | - | - | - |
-| Bharat Vaghela | B.Tech | Cloud Security Engineer (SE2) | Microsoft | Bangalore | 7/7/26, 6:55 PM | 230/551 |
+| Bharat Vaghela | B.Tech | Cloud Security Engineer (SE2) | Microsoft | Bangalore |
 | Bhargav | B.Tech | - | - | - |
-| Bhumi Patel | M.Sc | Student | Dhirubhai Ambani Institute of Information and Communication Technology | | Bangalore |
+| Bhumi Patel | M.Sc | Student | Dhirubhai Ambani Institute of Information and Communication Technology | Bangalore |
 | Chahak Mehta | B.Tech | Research Assistant | Oden Institute for Computational Engineering and Sciences | Austin |
 | Chinmay Sharma | M.Tech | ASIC Physical Design Engineer | EInfochips - An Arrow Company | Ahmedabad |
 | Chintalapati Venkata Rama Rahul | B.Tech | Software Engineer II | Precisely | Hyderabad |

@@ -1,4 +1,4 @@
-﻿---
+---
 title: "Silver Jubilee Celebrations and Alumni Reunion: Honouring 25 Years of Excellence of DAU"
 url: "https://www.daiict.ac.in/events/6909"
 category: "Events"
@@ -50,4 +50,6 @@ Registration is essential to confirm attendance. Alumni are requested to complet
 
 # Downloadable Resources
 
-| Resource | Type | Link | | --- | --- | --- | | Click here | PDF | [https://www.daiict.ac.in/sites/default/files/other-files/FAQs-DAU_Silver-Jubliee-Alumni-Meet_Dec_27-28_2025.pdf](https://www.daiict.ac.in/sites/default/files/other-files/FAQs-DAU_Silver-Jubliee-Alumni-Meet_Dec_27-28_2025.pdf) |
+| Resource | Type | Link |
+| --- | --- | --- |
+| Click here | PDF | [https://www.daiict.ac.in/sites/default/files/other-files/FAQs-DAU_Silver-Jubliee-Alumni-Meet_Dec_27-28_2025.pdf](https://www.daiict.ac.in/sites/default/files/other-files/FAQs-DAU_Silver-Jubliee-Alumni-Meet_Dec_27-28_2025.pdf) |

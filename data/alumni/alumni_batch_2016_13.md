@@ -20,11 +20,11 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Valay Vaidya | B.Tech ICT | Civil Servant, IPS | Government of India | India |
 | Vedant Tikku | B.Tech | Product Engineer | Sprinklr | Gurgaon |
 | Vishnu Chaudhari | B.Tech | Columnist | NYK Daily | Vadodara |
-| Vishwaraj Sodha | B.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | | Ahmedabad |
+| Vishwaraj Sodha | B.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | Ahmedabad |
 | vishwa modi | B.Tech | AVP, Product Engineering | Sprinklr | Gurgaon |
 | Vraj Delhivala | B.Tech | Senior Software Engineer | LinkedIn | Cupertino |
 | Yash Deshpande | B.Tech | Design Specialist - UX | Dream11 | Mumbai |
 | yash jain | B.Tech | - | - | - |
 | Yash Thakkar | MSc. | - | - | - |
-| Zayn Shaikh | M.Sc | Delmia Quintiq IPE Consultant | Dassault Systèmes | Ahmedabad | 7/7/26, 6:55 PM | 457/551 |
+| Zayn Shaikh | M.Sc | Delmia Quintiq IPE Consultant | Dassault Systèmes | Ahmedabad |
 | Zunnun Narmawala | Ph.D | Associate Professor | Nirma Institute of Technology | Ahmedabad |

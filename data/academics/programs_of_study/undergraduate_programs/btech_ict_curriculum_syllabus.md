@@ -4,7 +4,7 @@ url: "https://www.daiict.ac.in/btech-ict"
 category: "Academics"
 scraped_by: "Antigravity OCR"
 scraped_date: "2026-06-15"
-source_pdf: "/Users/vedant_shah/Desktop/1-Curriculum-BTech-ICT.pdf"
+source_pdf: "1-Curriculum-BTech-ICT.pdf"
 authorization: ["public"]
 ---
 
@@ -22,13 +22,9 @@ DA-IICT offers two unique four-year undergraduate programmes leading to the Degr
 
 Program Outcomes (POs) As stated by NBA POs represent the knowledge, skills and attitudes the students should have acquired at the end of a four-year engineering program: P
 
-NDHINK
-
 ## Page 2
 
 POI: Engineering knowledge: Apply the knowledge of mathematics, science, engineering fundamentals, and an engineering specialization to the solution of complex engineering problems. PO2: Problem analysis: Identify, formulate , review research literature, and analyze complex engineering problems reaching substantiated conclusions using first principles of mathematics, natural sciences, and engineering sciences: PO3: Designldevelopment of solutions: Design solutions for complex engineering problems and design system components or processes that meet the specified needs with appropriate consideration for the public health and safety, and the cultural, societal, and environmental considerations_ PO4: Conduct investigations of complex problems: Use research-based knowledge and research methods including design of experiments, analysis and interpretation of data, and synthesis of the information to provide valid conclusions. POS: Modern tool usage: Create , select; and apply appropriate techniques; resources, and modern engineering and IT tools including prediction and modeling to complex engineering activities with an understanding of the limitations. PO6: The engineer and society: Apply   reasoning informed by the contextual knowledge to assess societal, health,  safety,  legal and cultural issues and the consequent responsibilities relevant to the professional engineering practice. PO7: Environment and  sustainability: Understand the  impact of the professional engineering   solutions in societal and environmental  contexts , and  demonstrate the knowledge of, and need for sustainable development: PO8: Ethics: Apply ethical principles and commit to professional ethics and responsibilities and norms of the engineering practice_ POg:   Individual and team work: Function  effectively as an individual, and as member or leader in diverse teams, and in multidisciplinary settings. PO1O: Communication: Communicate   effectively on complex engineering  activities with  the  engineering community and with  society at large, such as, being able to comprehend and write effective   reports   and  design   documentation, make effective presentations, and give and receive clear instructions AC
-
-NDHINE
 
 ## Page 3
 
@@ -37,10 +33,6 @@ PO11: Project management and finance: Demonstrate knowledge and understanding of
 Programme Specific Outcomes (PSOs) PSO1: To apply the theoretical concepts of   computer   engineering and   practical knowledge in analysis, design and development of computing systems and interdisciplinary applications. PSO2: Develop system solutions involving both hardware and software modules PSO3: To work as a socially responsible professional by applying ICT principles in real- world problems.
 
 Programme Educational Objectives (PEOs) PEOI: To prepare students with strong foundation of core principles in ICT, and knowledge in Basic Sciences and Humanities courses, by which they can solve and analyze real-world problems PEO2: To prepare students with the necessary theoretical background and practical knowledge   to work   professionally as software and hardware engineers, analysts, research scientists, entrepreneurs, developers, and project personnel. PEO3: To prepare graduates who will be successful professionals in   industry, government; academia, research, entrepreneurial pursuit and consulting firms. PEO4: To prepare students who will be socially responsible citizen with ethical and leadership qualities and effective interpersonal skills.
-
-N-Ic
-
-WDHINI
 
 ## Page 4
 
@@ -51,8 +43,6 @@ A unique feature of the program is the mandatory rural internship, which is expe
 After the completion of foundation courses, the student is required to take 6-8 week mandatory industriallresearch internship, which is offered in the summer break after the Gth semester. The student has a choice of taking an industrial internship or a research internship depending on hislher career goals.
 
 Finally, the student is required to take at least semester long BTech project (BTP) , during which helshe is required to demonstrate hislher ability to learn current areas of research andlor industrial  interest: A student in the program can choose to  divide his/her BTP work between 7th and 8th semester by taking 3 credits of BTP Part in 7th semester and 9 credits of BTP Part 2 in 8th semester. In this case, the student is not A-IIc
-
-JNDHINV
 
 ## Page 5
 
@@ -65,8 +55,6 @@ The curriculum accommodates 148 credits, out of which 129 credits for courses an
 Honours students also take additional five courses from the designation basket and obtain a minimum of 15 credits.
 
 CAllc
-
-WDHINV
 
 ## Page 6
 
@@ -202,8 +190,6 @@ Technical Electives
 
 The Technical electives fall in one of the groups of Electronics, Signal Processing and Communication, Information Technology and Computer Science, and Interdisciplinary: Every student is required to take a minimum of 4 Technical elective courses (12 credits) and up to a maximum of 6 courses (20 credits) . Any ICT elective course can be taken in place of a Technical elective. In other words; a student taking more than 3 ICT elective subjects   may  treat  the additional ICT   elective(s) as Technical   elective(s) , but the
 
-JNDHINY
-
 ## Page 10
 
 reverse  is not applicable. Appendix lists   the   representative courses of   Technical electives;
@@ -264,8 +250,6 @@ A student has option to do an Industrial Training Project (ITP) in the 8th semes
 
 QA-Ilc
 
-NDHINI
-
 ## Page 13
 
 Pass/Fail basis. Industry mentor will assess the performance of the student and submit the grade to the ITP coordinator,
@@ -310,8 +294,6 @@ Review of basic circuit laws: KCL, KVL, Thevenin and Norton's theorems, Superpos
 
 A-Ic
 
-NDHINT
-
 ## Page 15
 
 frequency response of first-order RC and RL circuits , filters, solution of initial-value problems. Use of SPICE circuit simulator and hardware based laboratory:
@@ -331,8 +313,6 @@ Primitive data types, control structures, structured programming; arrays,   stri
 Textbook:
 
 C How to Program Deitel & Deitel [PHI, 2010]:
-
-WDHINAS
 
 ## Page 16
 
@@ -376,8 +356,6 @@ Introduction to ICT (1-0-2-2)
 
 Course Objective: This course is designed to provide students contextual understanding of different facets of ICT  along with the practical exposure to basic engineering tools. Lectures will include expositions and discussions by panel of ICT experts from academia and industry. Lab work involves visualization of spaces and objects using engineering   drawing 2D, 3D visualization, animation,  projections, isometric views of lines, embedding of solids; work with lathes and CNC (Computer Numerical Control) machines for realizing complex machined parts; and working with circuit boards  and chips soldering, PCB  design, multi-layer  service-on-chip. The
 
-WDHINA
-
 ## Page 18
 
 laboratory  sessions   for  the first module   includes AutoCADI3D printer,  the second module includes lathes with CNC , and the third module is on PCB design accessories:
@@ -398,8 +376,6 @@ Readings:
 
 The texts for the classes are selected by the Instructor from a wide range of short stories, poetry, essays, folktales, artworks, TED talks, videos, films, etc. The selected literary   readings are approachable as well as complex   enough to   challenge the A-Iic
 
-'NDHINAS
-
 ## Page 19
 
 students. Some of these readings are chosen to further discussions on the intersections of class, gender; race and other issues that are crucial to the understanding of the lived human experiences_
@@ -415,8 +391,6 @@ SEMESTER Il
 Digital Logic and Computer Organization (3-0-2-4)
 
 Course objective: This course provides an introduction to the design and implementation of digital circuits and microprocessors. Topics include transistor network design;, Boolean algebra, combinational circuits, sequential circuits, finite state machine design, processor pipelines, and memory hierarchy. Design  methodology using both discrete components and hardware description languages is covered in the course.
-
-NDHINP
 
 NIlc
 
@@ -446,8 +420,6 @@ Data Structures (3-0-0-3)
 
 Course objective: The course aims to introduce the concept of data structures, and their indispensability in   implementing algorithms and also how they aid in   improving SA-Ilc
 
-ANDHIN
-
 ## Page 21
 
 performance. An extensive coverage of the well-known and important data structures and routineslalgorithms associated with them will be covered. Basic algorithms as well as some more advanced ones demonstrating the use of data structures are covered, The   course will also cover the analysis of the performance of data  structures   and algorithms, in terms of the time and space resources they consume
@@ -469,8 +441,6 @@ Textbook:
 Data Structures and Algorithms Aho, Hopcroft and Ullman [Addison-Wesley]
 
 A C
-
-NDHINE
 
 ## Page 22
 
@@ -522,8 +492,6 @@ Upon passing the courses student should have basic critical and analytical under
 
 Readings: The reading materials for this course will be selected by the instructor from the wide range of texts available in the resource centre. The pointers for reading will be provided to students by the course instructor. AIc }
 
-JNDHIN
-
 ## Page 24
 
 Electromagnetic Theory (3-1-0-4)
@@ -542,15 +510,11 @@ Exploratory Project 1 (0-1-0-1) and Exploratory Project 2 (0-0-2-1)
 
 Objective: This course allows students to explore their   surroundings to identify interesting problems that admit a hardware based solution and design and make such a product by leveraging the   engineering workshop  skills learnt in the first   semester. Students are expected to work in groups of 8 to 10 under a faculty mentor and conceive AIC
 
-NDHINY
-
 ## Page 25
 
 and implement a project over two semesters. The course will conclude with a class demonstration and exhibition. This course will be graded on Pass/Fail basis.
 
 KIc >
-
-WDHINE
 
 ## Page 26
 
@@ -571,8 +535,6 @@ Energy and Power signals, Periodicity, Complex exponential, impulse, step  signa
 Fourier analysis and LTI systems: Analysis of Periodic Signals: Fourier series (CTFS vs. DTFS) , Properties. Dirichlet   Conditions, Michelson's effect or Gibbs   Phenomenon, Analysis of Aperiodic signal: Fourier   transform, CTFT, DTFT, Properties, Hilbert transform, Energy Spectral Density (ESD) and Power Spectral Density (PSD) , Time and frequency-domain   representation: Significance of Fourier transform Phase   (Image Processing, Speech and Audio, Ocean Acoustics, etc:)
 
 Sampling and Reconstruction, Shannon's sampling theorem, Shannon's   Standard three-step Setup Limitation of  Shannon's Sampling Paradigm: A-Ilc
-
-NDHINP
 
 ## Page 27
 
@@ -600,8 +562,6 @@ Course Objective: Vectors   is an essential idea to understand numerous natural 
 
 AIlc
 
-JNDHINV
-
 ## Page 28
 
 Once abstracted these ideas unify several areas of physics; engineering and mathematics. This is essentially due to linear response   approximation in most applications. Vector spaces helps in understanding ideas in coding   theory and cryptography for ICT students_
@@ -623,8 +583,6 @@ Textbooks:
 Linear Algebra, Kenneth Hoffman; Ray Kunze Linear Algebra and its application David € . Lay Linear Algebra, Jin Ho Kwak; Sungpyo Hong
 
 GA-Ic
-
-NDHIN
 
 ## Page 29
 
@@ -664,8 +622,6 @@ Key OS abstractions: processes,  virtual   memory and  files, virtual   address 
 
 GA-Ic
 
-SNDHINV
-
 ## Page 31
 
 Process creation, process termination, reaping child processes , putting processes to sleep, loading and running programs, Unix shell
@@ -694,8 +650,6 @@ Probability and Statistics (3-0-1-4)
 
 Course   objective: The course  introduces  students to the basics of  probability and statistics. Probability theory has got wide scale applications in mathematics, engineering and finance. The student is introduced to the axiomatic way at looking at probability GA-Ilc
 
-WDHINA
-
 ## Page 32
 
 invented by Kolmogorov. The different types of random variables (both discrete and continuous) are introduced with context and examples. The student learns the limit theorems such as the central limit theorem with their applications. The course ends with some introductory statistics in the form of estimation and regression. The course has mathematical rigor but at the same   time   practical examples as well as an experimental approach where the students can simulate probabilistic situations on computer is encouraged.
@@ -719,8 +673,6 @@ Textbooks:
 A first course in probability , Sheldon Ross Probability and Statistics for Engineers, Sheldon Ross Introduction to Probability Grinsead and Snell
 
 A-Ilc
-
-WDHINP
 
 ## Page 33
 
@@ -805,8 +757,6 @@ Textbook:
 Introduction to Communication  Systems U. Madhow [Cambridge   University Press]: Digital Communications J G Proakis and M A Salehi [McGraw Hill]:
 
 A-Ilc )
-
-WNDHIN/
 
 ## Page 37
 
@@ -927,4 +877,3 @@ MIC)
 AIlC
 
 NDRV
-

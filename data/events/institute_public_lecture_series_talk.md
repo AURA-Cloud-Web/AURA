@@ -1,4 +1,4 @@
-﻿---
+---
 title: "Institute Public Lecture Series Talk"
 url: "https://www.daiict.ac.in/events/6540"
 category: "Events"
@@ -12,7 +12,7 @@ authorization: ["public"]
 
 # Overview
 
-Prof. Anand Sengupta, IIT Gandhinagar as the distinguished speaker for this month's edition of the DA-IICT Public Lecture Series. Prof. Sengupta's talk "Cosmic Harmonies: Key Discoveries from the Gravitational Wave Songbook" will discuss the remarkable discoveries that have happened since the detection of gravitational waves in 2015 and explore the future of this exciting field. Prof. Sengupta's research areas include the detection of gravitational waves and aspects of CMB data analysis.
+Prof. Anand Sengupta, IIT Gandhinagar as the distinguished speaker for this month's edition of the DA-IICT Public Lecture Series. Prof. Sengupta's talk "Cosmic Harmonies: Key Discoveries from the Gravitational Wave Songbook" will discuss the remarkable discoveries that have happened since the detection of gravitational waves in 2015 and explore the future of this exciting field. Prof. Sengupta's research areas include the detection of gravitational waves and aspects of CMB data analysis.
 
 # Main Content
 
@@ -24,14 +24,10 @@ Prof. Anand Sengupta, IIT Gandhinagar as the distinguished speaker for this mont
 
 # Date: 6 th November, 2024
 
-# Time: 4:30 pm
+# Time: 4:30 pm
 
 # Abstract:
 
-Prof. Anand Sengupta, IIT Gandhinagar as the distinguished speaker for this month's edition of the DA-IICT Public Lecture Series. Prof. Sengupta's talk "Cosmic Harmonies: Key Discoveries from the Gravitational Wave Songbook" will discuss the remarkable discoveries that have happened since the detection of gravitational waves in 2015 and explore the future of this exciting field. Prof. Sengupta's research areas include the detection of gravitational waves and aspects of CMB data analysis.
+Prof. Anand Sengupta, IIT Gandhinagar as the distinguished speaker for this month's edition of the DA-IICT Public Lecture Series. Prof. Sengupta's talk "Cosmic Harmonies: Key Discoveries from the Gravitational Wave Songbook" will discuss the remarkable discoveries that have happened since the detection of gravitational waves in 2015 and explore the future of this exciting field. Prof. Sengupta's research areas include the detection of gravitational waves and aspects of CMB data analysis.
 
 # ALL ARE WELCOME
-
-# Important Information
-
-_No important information found._

@@ -32,7 +32,6 @@ authorization: ["student", "faculty"]
 | Vraj Parikh | VICE Chair |
 | Harshil Narola | Secretary |
 
-
 ## Committee / Club: ACADEMIC COMMITTEE
 
 | Name | Role |
@@ -55,7 +54,6 @@ authorization: ["student", "faculty"]
 | Raj Nakrani | Member |
 | Bhavika Mulani | Member |
 
-
 ## Committee / Club: AI CLUB
 
 | Name | Role |
@@ -66,7 +64,6 @@ authorization: ["student", "faculty"]
 | Devarsh Vasani | Member |
 | Vedant Shah | Member |
 
-
 ## Committee / Club: BUSINESS CLUB
 
 | Name | Role |
@@ -76,7 +73,6 @@ authorization: ["student", "faculty"]
 | Daksh H Rathod | Member |
 | Dhvanit Vaghela | Member |
 | Satvik Parihar | Member |
-
 
 ## Committee / Club: CAFETERIA MANAGEMENT COMMITTEE
 
@@ -90,7 +86,6 @@ authorization: ["student", "faculty"]
 | Vatsalkumar Kamani | Member |
 | Yuvraj Odedara | Member |
 
-
 ## Committee / Club: CHESS CLUB
 
 | Name | Role |
@@ -100,7 +95,6 @@ authorization: ["student", "faculty"]
 | Dweep Kotecha | Member |
 | Krutant Jethva | Member |
 | Shubham Varmora | Member |
-
 
 ## Committee / Club: CUBING CLUB
 
@@ -112,7 +106,6 @@ authorization: ["student", "faculty"]
 | Krish Patel | Member |
 | Muktik Patel | Member |
 | Vatsal Mori | Member |
-
 
 ## Committee / Club: CULTURAL COMMITTEE
 
@@ -134,7 +127,6 @@ authorization: ["student", "faculty"]
 | Yash Chikhaliya | Member |
 | Yash Vaghela | Member |
 
-
 ## Committee / Club: CYBER INFORMATION AND NETWORKS
 
 | Name | Role |
@@ -143,7 +135,6 @@ authorization: ["student", "faculty"]
 | Poorva Vaishnav | Dy. Convener |
 | Kasak Sutaria | Member |
 | Quincy Vadi | Member |
-
 
 ## Committee / Club: DADC
 
@@ -156,7 +147,6 @@ authorization: ["student", "faculty"]
 | Khushi Pandya | Member |
 | Vedant Shah | Member |
 
-
 ## Committee / Club: DTG
 
 | Name | Role |
@@ -168,7 +158,6 @@ authorization: ["student", "faculty"]
 | Hiya Modi | Member |
 | Jaspreet Singh | Member |
 
-
 ## Committee / Club: ELECTION COMMISSION
 
 | Name | Role |
@@ -178,7 +167,6 @@ authorization: ["student", "faculty"]
 | Kenil Dhola | Election Commissioner |
 | Riya Soni | Election Commissioner |
 | Nupoor Londhe | Election Commissioner |
-
 
 ## Committee / Club: ELECTRONICS HOBBY CLUB
 
@@ -191,7 +179,6 @@ authorization: ["student", "faculty"]
 | Jeet Patel | Member |
 | Vyom Patel | Member |
 
-
 ## Committee / Club: FILM CLUB
 
 | Name | Role |
@@ -200,7 +187,6 @@ authorization: ["student", "faculty"]
 | Shrey Patel | Dy Convener |
 | Aasha Chanpa | Member |
 | Ishit Shripal | Member |
-
 
 ## Committee / Club: GOOGLE DEVELOPER GROUPS ON CAMP
 
@@ -213,7 +199,6 @@ authorization: ["student", "faculty"]
 | Neel Khatri | Member |
 | Param Savjani | Member |
 
-
 ## Committee / Club: HEADRUSH
 
 | Name | Role |
@@ -225,7 +210,6 @@ authorization: ["student", "faculty"]
 | Nikhil Gupta | Member |
 | Prithviraj Nalvaya | Member |
 
-
 ## Committee / Club: HERITAGE CLUB
 
 | Name | Role |
@@ -235,7 +219,6 @@ authorization: ["student", "faculty"]
 | Jainil Sutariya | Member |
 | Patel Shlok | Member |
 | Siddhant Sareen | Member |
-
 
 ## Committee / Club: HOSTEL MANAGEMENT COMMITTEE
 
@@ -269,7 +252,6 @@ authorization: ["student", "faculty"]
 | Akshat makwana | Member |
 | Prithvirajsinh Rajput | Member |
 
-
 ## Committee / Club: KHELAIYA CLUB
 
 | Name | Role |
@@ -280,7 +262,6 @@ authorization: ["student", "faculty"]
 | Manav Patel | Member |
 | Mrunali Parmar | Member |
 | Visha Sitapara | Member |
-
 
 ## Committee / Club: MICROSOFT STUDENT TECHNICAL CLU
 
@@ -293,7 +274,6 @@ authorization: ["student", "faculty"]
 | Rudra Desai | Member |
 | Vrund Kansara | Member |
 
-
 ## Committee / Club: MUSE - THE DESIGN CLUB
 
 | Name | Role |
@@ -304,7 +284,6 @@ authorization: ["student", "faculty"]
 | Dev Bhavsar | Member |
 | Diya Bhuva | Member |
 | Yashvi Patel | Member |
-
 
 ## Committee / Club: PMMC
 
@@ -319,7 +298,6 @@ authorization: ["student", "faculty"]
 | Ravat Yash | Member |
 | Sanya Vaishnavi | Member |
 
-
 ## Committee / Club: PRESS CLUB
 
 | Name | Role |
@@ -330,7 +308,6 @@ authorization: ["student", "faculty"]
 | Aditiya Thapiyal | Core Member |
 | Tanuj Kanani | Core Member |
 | Guru Vyas | Core Member |
-
 
 ## Committee / Club: PROGRAMMING CLUB
 
@@ -343,7 +320,6 @@ authorization: ["student", "faculty"]
 | Prayag Kalriya | Member |
 | Vansh Patel | Member |
 
-
 ## Committee / Club: RADIO CLUB
 
 | Name | Role |
@@ -354,7 +330,6 @@ authorization: ["student", "faculty"]
 | Prayag Kachhia | Member |
 | Rashi Krishnani | Member |
 
-
 ## Committee / Club: READERS SOCIETY
 
 | Name | Role |
@@ -364,7 +339,6 @@ authorization: ["student", "faculty"]
 | Affan Shaikh | Member |
 | Kashish Kanjariya | Member |
 | Prithviraj Nalvaya | Member |
-
 
 ## Committee / Club: RESEARCH CLUB
 
@@ -377,7 +351,6 @@ authorization: ["student", "faculty"]
 | Dhruwan Panchal | Core Member |
 | Sriram Abbaraju | Core Member |
 
-
 ## Committee / Club: SAMBHAV
 
 | Name | Role |
@@ -386,7 +359,6 @@ authorization: ["student", "faculty"]
 | Eternaltangent | Convener |
 | Dhruvinee Tandel | Dy. Convener |
 | Aditya Sable | Member |
-
 
 ## Committee / Club: SPORTS COMMITTEE
 
@@ -427,7 +399,6 @@ authorization: ["student", "faculty"]
 | Kavit Patel | Lawn Tennis |
 | Akshat Kadia | Athletics |
 
-
 ## Committee / Club: STUDENT PLACEMENT CELL
 
 | Name | Role |
@@ -466,7 +437,6 @@ authorization: ["student", "faculty"]
 | Yash Judal | Member |
 | Zenil Rupapareliya | Member |
 
-
 ## Committee / Club: SYNAPSE
 
 | Name | Role |
@@ -487,7 +457,6 @@ authorization: ["student", "faculty"]
 | Utsav Darji | Member |
 | Ved Dhanani | Member |
 
-
 ## Committee / Club: TECH SUPPORT COMMITTEE
 
 | Name | Role |
@@ -501,7 +470,6 @@ authorization: ["student", "faculty"]
 | Prince Patel | Member |
 | Yunus Kothari | Member |
 
-
 ## Committee / Club: THE DEBATING SOCIETY
 
 | Name | Role |
@@ -512,7 +480,6 @@ authorization: ["student", "faculty"]
 | Hemal Chavda | Member |
 | Rushil Soni | Member |
 | Tanmay Sarda | Member |
-
 
 ## Committee / Club: THE MUSIC CLUB
 

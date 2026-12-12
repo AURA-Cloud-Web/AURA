@@ -55,7 +55,7 @@ def _normalize_for_comparison(text: str) -> str:
     lines = text.replace("\r\n", "\n").strip().split("\n")
     body_lines = [
         ln for ln in lines
-        if not re.match(r"^(H[123]:|Faculty Name:|Document Title:)\s", ln)
+        if not re.match(r"^(H[1-4]:|Faculty Name:|Document Title:)\s", ln)
     ]
     collapsed = " ".join(" ".join(body_lines).split())
     return collapsed.lower()

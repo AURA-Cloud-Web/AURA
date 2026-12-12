@@ -1,4 +1,4 @@
-﻿---
+---
 title: "Faculty-Staff Sports Gathering"
 url: "https://www.daiict.ac.in/events/6167"
 category: "Events"
@@ -27,7 +27,3 @@ Their outstanding performances not only showcased remarkable sportsmanship but a
 # Let's also acknowledge the commendable efforts of Prof. Manish Kumar and Mr. Jayesh Patel, who secured the runners-up position in Badminton Doubles, and Mr. Chirag Nayak, the runner-up in Badminton Singles.
 
 Their outstanding performances not only showcased remarkable sportsmanship but also highlighted the essence of teamwork, reflecting the true spirit of DAIICT. Amidst cheers and applause, these moments of triumph will be cherished for years to come.
-
-# Important Information
-
-_No important information found._

@@ -63,4 +63,3 @@ This application is hosted on Google Forms and is used by the HR Department to s
 
 - [Google Form - Job Application for Non-Teaching Positions](https://forms.gle/s97uCtJberHhaNBH6)
 - [DAU Careers Page](https://www.daiict.ac.in/current-position)
-

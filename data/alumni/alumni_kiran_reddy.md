@@ -1,7 +1,12 @@
 ---
+title: "Kiran Reddy"
+url: "https://alumni.dau.edu.in/alumni_kiran_reddy.md"
+category: "Alumni Profile"
+scraped_by: "AI Agent"
+scraped_date: "2026-07-08"
+team: "Alumni Team"
 authorization: ["superadmin"]
 ---
-title: "Kiran Reddy" url: "https://alumni.dau.edu.in/alumni_kiran_reddy.md" category: "Alumni Profile" scraped_by: "AI Agent" scraped_date: "2026-07-08" team: "Alumni Team"
 # Kiran Reddy
 
 ## Profile Overview

@@ -21,10 +21,10 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Pooja Tiwari | M.Tech | - | - | - |
 | Pratham Daswani | M.Sc | Student | Make A Difference | Ahmedabad |
 | Prerna Gosai | B.Tech | Visual Designer | FITLAB | Miami |
-| pritesh lakkad | M.Sc | Full stack Developer | Flotomate with Back end Spring-hibernate and Front end Reactjs. | | Ahmedabad | 7/7/26, 6:55 PM | 441/551 |
-| Priyanka Raut | M.Sc | Assistant Manager - Technology | MULTI COMMODITY EXCHANGE CLEARING | CORPORATION LIMITED | Mumbai |
+| pritesh lakkad | M.Sc | Full stack Developer | Flotomate with Back end Spring-hibernate and Front end Reactjs. | Ahmedabad |
+| Priyanka Raut | M.Sc | Assistant Manager - Technology | MULTI COMMODITY EXCHANGE CLEARING CORPORATION LIMITED | Mumbai |
 | priyanka sharma | M.Tech | Senior Lead Engineer | Qualcomm Incorporated | Hyderabad |
 | Rachit Mishra | B.Tech | - | - | - |
-| Radadiya Arti Goganbhai | M.Sc | Student | Dhirubhai Ambani Institute of Information and Communication Technology | | Ghandinagar |
-| Rahul Kumar | B.Tech | Teaching Assistant | Dhirubhai Ambani Institute of Information and Communication | Technology | Ghandinagar |
+| Radadiya Arti Goganbhai | M.Sc | Student | Dhirubhai Ambani Institute of Information and Communication Technology | Ghandinagar |
+| Rahul Kumar | B.Tech | Teaching Assistant | Dhirubhai Ambani Institute of Information and Communication Technology | Ghandinagar |
 | Rahul Rathod | B.Tech | Founder | Interperso (EduPristine Pvt. Ltd) | Hyderabad |
