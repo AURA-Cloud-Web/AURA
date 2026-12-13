@@ -12,7 +12,7 @@ from collections import defaultdict
 import numpy as np
 from rank_bm25 import BM25Okapi
 
-from .section_intent import requested_sections, section_names, title_aliases
+from .section_intent import requested_sections, section_names, section_preference, title_aliases
 from .abbreviations import definitions, requested_abbreviation
 from .word_forms import normalize_degrees, word_root
 from .course_codes import declared_codes, normalize_codes
@@ -660,11 +660,14 @@ class BM25Retriever:
         # Inherited titles can otherwise crowd out the actual answer.
         from .relevance import answer_matcher, fallback_relevance
         matches = answer_matcher(query)
-        if matches:
+        preference = section_preference(query)
+        if matches or preference:
             shortlist = heapq.nlargest(150, candidate_indices, key=scores.__getitem__)
             for idx in shortlist:
                 chunk = self.chunks[idx]
-                if scores[idx] > 0 and matches(chunk):
+                if preference:
+                    scores[idx] *= preference(chunk)
+                if matches and scores[idx] > 0 and matches(chunk):
                     scores[idx] *= 1.0 + 0.5 * fallback_relevance(query, chunk)
 
         abbreviation = requested_abbreviation(query)

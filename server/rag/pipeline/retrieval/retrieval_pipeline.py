@@ -12,7 +12,7 @@ import re
 import math
 import logging
 from pipeline.india_time import now_ist
-from .relevance import quality_guards_enabled
+from .relevance import quality_guards_enabled, subject_supported
 
 logger = logging.getLogger(__name__)
 
@@ -1681,6 +1681,8 @@ class RetrievalPipeline:
         if decomposed_queries:
             reranked.sort(key=lambda c: c.get("reranked_score") or 0.0, reverse=True)
         relevant = self._drop_irrelevant(reranked, requires_complete_list=requires_complete_list)
+        if not decomposed_queries and not subject_supported(standalone_query, relevant):
+            relevant = []
         if primary:
             relevant.sort(key=lambda item: item["id"] != primary["id"])
         if (
