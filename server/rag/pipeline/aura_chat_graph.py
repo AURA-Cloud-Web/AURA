@@ -677,6 +677,16 @@ class AuraChatGraph:
                 r"(admission requirements|hostel fees|library hours|placement statistics)\??",
                 state["query"].strip(), re.IGNORECASE,
             )
+            # A standalone event lookup can still use role-filtered retrieval
+            # when the planner fails. Require a named, dated event and a
+            # separate safety verdict. Never infer a subject from prior turns.
+            event = re.fullmatch(
+                r"(?:what dates? did|when did|when (?:was|is)|where (?:was|is)) "
+                r"(?:the )?[a-z][\w-]*(?: [a-z][\w-]*){0,5} (?:19|20)\d{2} "
+                r"(?:workshop|conference|seminar|symposium|festival|summit|webinar)"
+                r"(?: run| held| take place| scheduled)?\??",
+                " ".join(q_text.split()), re.I,
+            )
             searches = reasoning_searches(state["query"], parts)
             if (searches and not topic and not getattr(state.get("request_context"), "pulse_write_only", False)
                     and getattr(self, "guardrail", None)
@@ -684,6 +694,13 @@ class AuraChatGraph:
                 plan = {"intent": "public_rag", "safety": "safe", "sub_queries": [
                     {"query": part, "folders": [], "entities": {}} for part in searches]}
                 log_soft_failure("AURA-PLAN-001", "plan_turn", degraded_to="comparison_retrieval")
+            elif (event and not q_hist and not state.get("summary")
+                  and not getattr(state.get("request_context"), "pulse_write_only", False)
+                  and getattr(self, "guardrail", None)
+                  and self.guardrail.classify(q_text) == Verdict.SAFE):
+                plan = {"intent": "public_rag", "safety": "safe", "sub_queries": [
+                    {"query": q_text, "folders": ["events"], "entities": {}}]}
+                log_soft_failure("AURA-PLAN-001", "plan_turn", degraded_to="event_retrieval")
             elif topic and not state.get("history") and not state.get("summary"):
                 folder = {"admission requirements": "admissions", "hostel fees": "student_services",
                           "library hours": "student_services", "placement statistics": "placements"}
