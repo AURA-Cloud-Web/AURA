@@ -200,3 +200,17 @@ def test_lambda_inference_budget(client, monkeypatch, limit, chars, count, size)
     docs = json.loads(client.invoke.call_args.kwargs["Payload"])["documents"]
     assert len(docs) == count
     assert all(len(doc) == size for doc in docs)
+
+
+@pytest.mark.parametrize(("field", "separator"), [
+    ("Funding Agency", " - "), ("Duration", ": "), ("Desired Skills", " – "),
+])
+def test_preserve_subject_and_requested_field(field, separator):
+    name = "Early warning systems for urban flooding"
+    key = field.split()[-1] if field.startswith("Desired") else field
+    question = f"What {key} are needed for {name}?" if key == "Skills" else f"What is the {key} of {name}?"
+    text = name + ". " + "Background. " * 70 + field + separator + "Unique value. " + "Notes. " * 50
+    excerpt, = provider.excerpts(question, [{"metadata": {"title": "Projects", "text": text}}])
+    assert name in excerpt
+    assert key + separator + "Unique value" in excerpt
+    assert len(excerpt) <= 255

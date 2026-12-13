@@ -67,6 +67,15 @@ def excerpts(query, candidates, *, max_chars=255):
     weights = {term: math.log((len(passages) + 2) / (1 + n))
                for term, n in frequency.items()}
     matches = answer_matcher(query)
+    # A question often repeats a long record title. Keep that identifying
+    # context and reserve space for an explicitly requested key/value pair.
+    field = re.match(
+        r"^(?:what|which)\s+(?:(?:is|are)\s+)?(?:the\s+)?"
+        r"([\w-]+(?:\s+[\w-]+){0,3}?)\s+(?:are|is|for|of|on|in)\b",
+        query, re.I,
+    )
+    label_pattern = (re.compile(r"\b" + re.escape(field[1]) + r"\s*[:–—-]\s*\S", re.I)
+                     if field else None)
 
     def score(window):
         overlap = sum(weights.get(word, 0) for word in words(window))
@@ -79,7 +88,15 @@ def excerpts(query, candidates, *, max_chars=255):
         size = max_chars - len(prefix)
         if len(body) > size:
             starts = [*range(0, len(body) - size, size // 3), len(body) - size]
-            body = max((body[i:i + size] for i in starts), key=score)
+            window = max((body[i:i + size] for i in starts), key=score)
+            if label_pattern and (match := label_pattern.search(body)):
+                # Preserve the original window when it already shows the value.
+                value = body[match.start():match.end() + 64]
+                if value not in window:
+                    tail = body[match.start():match.start() + size // 2]
+                    room = size - len(tail) - 5
+                    window = window[:room].rstrip() + " ... " + tail
+            body = window
         return prefix + body
 
     return [select(*passage) for passage in passages]
