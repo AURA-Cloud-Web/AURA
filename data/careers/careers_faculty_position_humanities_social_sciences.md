@@ -1,62 +1,94 @@
 ---
-title: "Careers / Faculty Positions / Humanities and Social Sciences"
+title: "Faculty Positions – Humanities and Social Sciences"
 url: "https://www.daiict.ac.in/faculty-positions-humanities-and-social-sciences"
 category: "Academics"
 scraped_by: "System Updater"
 scraped_date: "2026-08-09"
 team: "Team D"
 authorization: ["public"]
+verified_date: "2026-12-12"
 ---
 
-# Overview
+# Faculty Positions – Humanities and Social Sciences
 
-Dhirubhai Ambani University (formerly DA-IICT) periodically invites applications for faculty positions in **Humanities and Social Sciences (HSS)** at the Assistant Professor and Associate Professor levels. The institute seeks scholars whose research and teaching contribute to a multidisciplinary environment, bridging the humanities, social sciences, technology, data science, artificial intelligence, design, public policy, and sustainability.
+DAU invites applications from outstanding candidates for faculty positions in **Humanities and Social Sciences (HSS)** at the **Assistant Professor** and **Associate Professor** levels.
 
-# Main Content
+Applicants should hold a **Ph.D. in English Literature; Comparative Literature; ELT; Geography; Sociology; Anthropology; Environmental Sciences; or a closely related discipline** from a reputed institution and demonstrate a strong record of research excellence, scholarly achievement, and commitment to high-quality teaching.
 
-## Areas of Interest
+The University seeks scholars whose research and teaching can contribute to a multidisciplinary academic environment and engage with contemporary societal, technological, economic, and human challenges. While applications from all areas within Humanities and Social Sciences are welcome, the following domains are of particular interest:
 
-While applications from all areas in Humanities and Social Sciences are welcome, the institute is specifically looking for expertise in:
-* **English Literary Studies**
-* **English Language Teaching (ELT)**
-* **Social Anthropology**
-* **Science and Technology Studies**
-* **Urban Studies**
+- English Literary Studies
+- English Language Teaching
+- Social Anthropology
+- Science and Technology Studies
+- Urban Studies
 
-> [!NOTE]
-> The institute currently has faculty in Psychology, Social Psychology, Linguistics, Computational Social Science, and Economics, and is **not** actively hiring in these specific sub-areas at this time.
+Our HSS sub-areas also have faculty in Psychology, Social Psychology, Linguistics, Computational Social Science, Economics; and currently we are not actively looking for new hiring in these sub-areas.
 
-## Minimum Eligibility Criteria
+Candidates whose work bridges the humanities, social sciences, technology, data science, artificial intelligence, design, public policy, and sustainability are particularly encouraged to apply.
 
-### Educational Qualifications
-* A Ph.D. in a relevant discipline (e.g., English Literature, Comparative Literature, Geography, Sociology, Anthropology, etc.) with a first class or equivalent in the preceding degree and an excellent academic record throughout from a reputed institution.
-* Candidates who have submitted their thesis and are awaiting defense may also apply.
-* A strong research record with publications in reputed journals and conferences.
+#### **Minimum Eligibility Criteria**
 
-### Assistant Professor
-Requires a Ph.D. with strong research capabilities and a strong passion for teaching at undergraduate and postgraduate levels. Postdoctoral experience is preferred.
+Candidates must satisfy the following minimum requirements:
 
-### Associate Professor
-Requires a minimum of six years of post-Ph.D. teaching/research/professional experience, of which at least three years should be at the level of Assistant Professor (or equivalent) at higher educational institutions. An established record of scholarly achievement as evidenced by publications, external research grants/projects, and experience in doctoral supervision is expected.
+1.  A **Ph.D. degree** in a relevant discipline, with a First Class or equivalent grade in the preceding degree(s), and an excellent academic record throughout; and
+2.  A strong and sustained research record, evidenced by publications in reputed peer-reviewed journals and leading conferences, where applicable.
 
-> [!TIP]
-> We also welcome applications from candidates with a strong research background and relevant industry experience. New faculty members are eligible for a seed grant for research and are encouraged to engage in collaborative projects and industrial consultancy.
+### **Assistant Professor**
 
-## Application Submission Process
+Applicants should possess a Ph.D. degree, demonstrated research potential, and a strong commitment to excellence in teaching at both undergraduate and postgraduate levels.
 
-Prospective candidates are invited to submit their applications electronically by sending an email to **dean_faculty@dau.ac.in** with the Subject line: **“Application for Faculty Position in Humanities and Social Sciences”**. 
+Candidates with postdoctoral research experience, evidence of independent scholarship, and the potential to establish a vibrant research programme will be given preference.
 
-Please ensure your application includes the following documents:
+### **Associate Professor**
 
-1. **Curriculum Vitae (CV):** Detail your educational qualifications (starting from Class XII or equivalent, including institution names, years of completion, and marks/CGPA), academic, research, industrial, and professional experience, and a list of publications (journals, conferences, books, patents, etc.). Please provide names and contact information of three references who may be contacted for a letter of reference.
-2. **Research Statement:** Provide an overview of your research background and expertise, a summary of key contributions and outcomes, ongoing activities, clear short-term and long-term future research objectives, and potential opportunities for interdisciplinary collaboration and funding.
-3. **Teaching Statement:** Outline your teaching philosophy and approach, prior teaching and mentoring experience, a list of foundation/core/advanced courses you are qualified to teach, and any elective courses you propose that align with your expertise.
+Applicants should have a minimum of **six years of post-Ph.D. experience** in teaching, research, or relevant professional practice, of which at least **three years should be at the level of Assistant Professor** (or an equivalent position) at a higher educational institution, research institute, policy organization, or comparable academic setting.
 
-Faculty will be responsible for conducting independent research within their respective fields and teaching both undergraduate and postgraduate courses. Candidates with interdisciplinary expertise are strongly encouraged to apply. They will play an important role in contributing to the Institute’s mission through their teaching, research, and participation in various institutional activities.
+Candidates are expected to have an established record of scholarly achievement, demonstrated through:
 
-Selection Process: Shortlisted candidates will typically be invited to the Institute for a research seminar and an interview, which includes a teaching presentation. For candidates located overseas, these stages may be conducted in online mode.
+- High-quality publications in reputed journals and conferences;
+- Success in securing externally funded research grants and projects;
+- Experience in supervising doctoral students and mentoring research scholars;
+- Evidence of academic leadership, institution-building, and professional service.
 
-# Related Links
+## **Application Process**
 
-- [Faculty Profiles](https://www.daiict.ac.in/faculty)
-- [Official Recruitment Portal](https://www.daiict.ac.in/recruitment)
+Prospective candidates are invited to submit their applications via email to **dean_faculty@dau.ac.in** with the subject line:
+
+“**Application for Faculty Position in \[Discipline/Area\]**”
+
+(e.g., Computer Science, Artificial Intelligence, Data Science, Electronics and VLSI Design, Communications and Signal Processing, Mathematics and Statistics, Humanities and Social Sciences, Interaction Design)
+
+The application should include the following documents:
+
+### **1. Curriculum Vitae (CV)**
+
+The CV should provide comprehensive information on:
+
+- Educational qualifications, beginning from Class XII (or equivalent), including institution name, year of completion, marks/CGPA, and area of specialization, where applicable;
+- Academic, research, industrial, and professional experience;
+- Publications in journals, conferences, books, patents, and other scholarly outputs;
+- Research projects, grants, awards, recognitions, and professional activities;
+- Contact details of **three referees** who may be approached to provide letters of recommendation in support of the application.
+
+### **2. Research Statement**
+
+A concise statement describing:
+
+- Research background and areas of expertise;
+- Key research contributions and outcomes;
+- Ongoing research activities;
+- Short-term and long-term research plans;
+- Potential opportunities for interdisciplinary collaboration and external funding.
+
+### **3. Teaching Statement**
+
+A statement outlining:
+
+- Teaching philosophy and pedagogical approach;
+- Prior teaching and mentoring experience;
+- Foundation, core, and advanced courses the candidate is qualified and interested to teach;
+- Proposed elective courses aligned with the candidate’s expertise;
+- Contributions to curriculum development, experiential learning, or educational innovation, if any.
+
+[Faculty recruitment, compensation and benefits](https://www.daiict.ac.in/faculty-tenure)

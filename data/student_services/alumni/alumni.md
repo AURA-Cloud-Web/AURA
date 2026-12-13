@@ -10,6 +10,8 @@ authorization: ["public"]
 
 # Overview
 
+[DAU Alumni Reunion 2026](https://www.daiict.ac.in/events/7175) takes place on 18–19 December 2026 for the 2005, 2006, 2007 and 2008 batches (all streams).
+
 Main Alumni portal for Dhirubhai Ambani University (DAU, formerly DA-IICT), Gandhinagar — messages from leadership, alumni statistics, reunion/award announcements, and links to alumni services.
 
 # Main Content
@@ -22,7 +24,7 @@ Main Alumni portal for Dhirubhai Ambani University (DAU, formerly DA-IICT), Gand
 - Schedule a campus visit: https://forms.gle/U8hoehED2iRTd3i36
 - Data Privacy Policy: https://www.daiict.ac.in/alumni/data-privacy-policy
 
-## Message from Director General — Dr. Tathagata Bandyopadhyay
+## Archived message from the former Director General — Dr. Tathagata Bandyopadhyay
 Reflects on DA-IICT's 20+ years of contributions, the institute's evolution toward becoming a multidisciplinary "Dhirubhai Ambani University (DAU)" (adding law, management, health sciences), and recognitions such as Best University for Innovation in Gujarat (2017) and Centre of Excellence Award from the Gujarat Government (2022). Alumni contact: alumni_office[at]dau[dot]ac[dot]in
 
 ## Message from Dean (Alumni & External Relations) — Dr. Anil Roy
@@ -48,7 +50,7 @@ Inaugural awards recognizing alumni in three categories: (A) Academics & Researc
 - Events on campus — updates on recent/upcoming alumni events (photo gallery linked)
 - Campus Memories — nostalgia photo gallery
 - Alumni Office Team — Principal Advisor: Ajit K Motwani
-- Alumni Newsletter — "Alumni Connect" Vol. 1 No. 1 (Oct–Dec 2025) and Vol. 1 No. 2 (Jan–Mar 2026), both downloadable PDFs
+- Alumni Newsletter — "Alumni Connect" Vol. 1 No. 1 (Oct–Dec 2025) and Vol. 1 No. 2 (Jan–Mar 2026), both downloadable PDFs. [Vol. 1 No. 3 (Apr–Aug 2026)](https://www.daiict.ac.in/sites/default/files/other-files/Alumni-Connect_Vol-1_No-3_Apr-Aug_2026.pdf) is also available
 
 # Related Links
 

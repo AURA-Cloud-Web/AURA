@@ -25,7 +25,7 @@ Humanities, Social Sciences and Design
 * [**Prof. Purbasha Das**:](https://www.daiict.ac.in/faculty/purbasha-das) My current research brings together my interest in the history of transport and communication, urban history, economic history and legal history. The aim is to understand the connection between the development of public transport and the standard of living of people in urban areas of India. Some of the issues that the research looks into is the affordability of transport, the legality of monopolies and tgovernment safeguards provided for developing public transport.
 * **[Prof. Ratna Bharati Bhamidipati:](https://www.daiict.ac.in/faculty/ratna-bharati-bhamidipati)** Diaspora , Transnationalism, Migrant Subjectivity
 * **[Prof. Shefali Jha:](https://www.daiict.ac.in/faculty/shefali-jha)** Political Anthropology, Cultural Studies, Feminist Theory, Film Studies, Literary and Visual Cultures in South Asia
-* **[Prof. Vishvajit Pandya:](https://www.daiict.ac.in/faculty/vishvajit-pandya)** Material Culture, Design and Communication Culture, Visual Anthropology, Anthropology of Space, Rituals and History with specific reference to Colonialism South East Asia
+* **[Prof. Vishvajit Pandya:](https://www.daiict.ac.in/distinguished-professor/vishvajit-pandya)** Material Culture, Design and Communication Culture, Visual Anthropology, Anthropology of Space, Rituals and History with specific reference to Colonialism South East Asia
 
 ### Research Overview
 
@@ -97,7 +97,7 @@ Information will be available soon
 - [Prof. Purbasha Das :](https://www.daiict.ac.in/faculty/purbasha-das)
 - [Prof. Ratna Bharati Bhamidipati:](https://www.daiict.ac.in/faculty/ratna-bharati-bhamidipati)
 - [Prof. Shefali Jha:](https://www.daiict.ac.in/faculty/shefali-jha)
-- [Prof. Vishvajit Pandya:](https://www.daiict.ac.in/faculty/vishvajit-pandya)
+- [Prof. Vishvajit Pandya:](https://www.daiict.ac.in/distinguished-professor/vishvajit-pandya)
 - [BIRD STORIES: Classification, Conservation and Communication Design seminar!](https://www.daiict.ac.in/events/6254)
 - [Bharani Kollipara](https://philpapers.org/s/Bharani%2520Kollipara)
 - [Gadamer on Tradition: Historical Context and the Limits of Reflection: Springer,](https://link.springer.com/article/10.1007%252Fs10746-018-9459-7)

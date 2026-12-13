@@ -27,7 +27,7 @@ Research is being carried out for the development of new circuit topologies for 
 * **[Prof. Deepak Ghodgaonkar:](https://www.daiict.ac.in/adjunct-faculty/deepak-ghodgaonkar)**Microwave Nondestructive Testing of Composite Materials and Microwave Imaging of Human Body
 * **[Prof. Hemant A. Patil:](https://www.daiict.ac.in/faculty/hemant-patil)** Speech Signal Processing, Anti-Spoofing for Voice Biometrics, Audio Deepfake Detection, Voice Liveliness Detection , Infant Cry Analysis and Classification, Dysarthric Severity-Level Classification
 * **[Prof. Manish Kumar:](https://www.daiict.ac.in/faculty/manish-kumar)** Next Generation Communication Networks, 5G/B5G, Optimization in IoT and Wireless Sensor Networks
-* **[Prof. Manjunath V. Joshi:](https://www.daiict.ac.in/faculty/manjunath-v-joshi)**  Computer Vision, Secured Machine Learning, Responsible AI, Quantum Machine Learning
+* **[Prof. Manjunath V. Joshi:](https://www.daiict.ac.in/institute-professor/manjunath-v-joshi)**  Computer Vision, Secured Machine Learning, Responsible AI, Quantum Machine Learning
 * **[Prof. Pankaj Kumar:](https://www.daiict.ac.in/faculty/pankaj-kumar)** Bio-Inspired Metasurface/Metamaterial Devices, Terahertz Devices, Semiconductor Device Modeling and Simulation
 * **[Prof. Rajib Lochan Das:](https://www.daiict.ac.in/faculty/rajib-lochan-das)** Adaptive Signal Processing, Compressive Sensing & Machine Learning
 * **[Prof. Yash Vasavada:](https://www.daiict.ac.in/faculty/yash-vasavada)** Spatial Modulation, Hybrid Beamforming, Nonlinearity Compensation Techniques, Interference Cancellation, NOMA, OTFS
@@ -151,7 +151,7 @@ Research is being carried out for the development of new circuit topologies for 
 - [Prof. Deepak Ghodgaonkar:](https://www.daiict.ac.in/adjunct-faculty/deepak-ghodgaonkar)
 - [Prof. Hemant A. Patil:](https://www.daiict.ac.in/faculty/hemant-patil)
 - [Prof. Manish Kumar:](https://www.daiict.ac.in/faculty/manish-kumar)
-- [Prof. Manjunath V. Joshi:](https://www.daiict.ac.in/faculty/manjunath-v-joshi)
+- [Prof. Manjunath V. Joshi:](https://www.daiict.ac.in/institute-professor/manjunath-v-joshi)
 - [Prof. Pankaj Kumar:](https://www.daiict.ac.in/faculty/pankaj-kumar)
 - [Prof. Rajib Lochan Das:](https://www.daiict.ac.in/faculty/rajib-lochan-das)
 - [Prof. Yash Vasavada:](https://www.daiict.ac.in/faculty/yash-vasavada)

@@ -1,55 +1,101 @@
 ---
-title: "Careers/ Faculty on Tenure / Data Science"
-url: "https://www.daiict.ac.in/faculty-positions-data-science"
+title: "Faculty Positions – Data Science and Artificial Intelligence"
+url: "https://www.daiict.ac.in/faculty-positions-data-science-and-artificial-intelligence"
 category: "Academics"
 scraped_by: "Meet Virugama"
 scraped_date: "2026-05-31"
 team: "Team D"
 authorization: ["public"]
+verified_date: "2026-12-12"
 ---
 
-# Overview
+# Faculty Positions – Data Science and Artificial Intelligence
 
-Candidates must have a Ph.D. in Computer Science or Statistics allied areas from a reputed institution, and a good research record and background.
+DAU invites applications from outstanding candidates for faculty positions in **Data Science and Artificial Intelligence** at the **Assistant Professor** and **Associate Professor** levels.
 
-# Main Content
+While applications from all areas of Data Science and Artificial Intelligence are welcome, the Institute is particularly interested in candidates with expertise in the following domains:
 
-# Data Science
+- Data Visualization and Visual Analytics
+- Data Analytics and Business Analytics
+- Big Data Analytics and Large-Scale Data Processing
+- Statistical Learning and Predictive Analytics
+- Optimization Techniques and Operations Research
+- High-Performance Computing (HPC)
+- Distributed Data Systems
+- Social Network Analysis and Graph Analytics
+- Computational Modeling and Simulation
+- Decision Science and Intelligent Systems
+- Artificial Intelligence and Machine Learning
+- Artificial Intelligence and Ethics
 
-Candidates must have a Ph.D. in Computer Science or Statistics allied areas from a reputed institution, and a good research record and background. While candidature in all areas of **Data Science** would be considered, the following sub-areas are currently of special interest:
+Candidates working at the intersection of Data Science with Artificial Intelligence; Machine Learning; Computational Sciences; Healthcare; Agriculture; Sustainability; and Digital Transformation are particularly encouraged to apply.
 
-  * Data Visualization, Data Analytics, Big Data Analytics, Optimization Techniques, High Performance Computing, Cloud computing, Social network analysis, Modeling and Simulation
+### **Minimum Eligibility Criteria**
 
-# **Minimum Eligibility Criteria** (all disciplines except design area candidates)
+Candidates must satisfy the following minimum requirements:
 
-(i) Ph. D. with a first class or equivalent in the preceding degree and an excellent academic record throughout; and
-
-(ii) A strong research record with publications in reputed journals and conferences.
+1.  A **Ph.D. degree** in a relevant discipline, with a First Class or equivalent grade in the preceding degree(s), and an excellent academic record throughout; and
+2.  A strong and sustained research record, evidenced by publications in reputed peer-reviewed journals and leading international conferences.
 
 ### **Assistant Professor**
 
-Ph.D. with strong research capabilities and a strong passion for teaching at undergraduate and postgraduate levels. Postdoctoral experience is preferred.
+Applicants should possess a Ph.D. degree, demonstrated research potential, and a strong commitment to excellence in teaching at both undergraduate and postgraduate levels. Candidates with postdoctoral research experience and evidence of independent research capability will be given preference.
 
 ### **Associate Professor**
 
-A minimum of six years post-Ph.D. teaching/research/professional experience of which at least three years should be at the level of Assistant Professor at higher educational institutions. A strong research record as evidenced by publications, external research grants /projects, and experience in doctoral supervision is expected.
+Applicants should have a minimum of **six years of post-Ph.D. experience** in teaching, research, or relevant professional practice, of which at least **three years should be at the level of Assistant Professor** (or an equivalent position) at a higher educational institution or research organization.
 
-We also welcome applications from candidates with a strong research background and relevant industry experience.
+Candidates are expected to have an established record of scholarly achievement, demonstrated through:
 
-# **Application Submission Process**
+- High-quality publications in reputed journals and conferences;
+- Success in securing externally funded research grants and projects;
+- Experience in supervising doctoral students and mentoring research scholars; and
+- Evidence of academic leadership and professional contributions to the discipline.
 
-Prospective candidates should send an email to **dean_faculty[at]daiict[dot]ac[dot]in** with Subject as “ _Faculty position in Disciplines/Areas_ (e.g. Computer Science, Humanities & Social Sciences)". Please attach the following to your email:
+### **Industry Professionals**
 
-**(1)** CV with details about your education starting 12th standard board exams (mention marks/CGPA, year of passing, specialization if any), work experience, and publications. Please provide names of three references who may be contacted for a letter of reference in support of your candidature.
+DAU also welcomes applications from candidates with significant industry experience and a strong research and innovation profile. Professionals who have made substantial contributions in areas such as data-driven decision-making, analytics, artificial intelligence, large-scale computing, industrial R&D, or digital transformation, and who are passionate about teaching and mentoring students, are encouraged to apply.
 
-**(2)** A research statement giving research background, research outcomes, and future research plans.
+The University values individuals who can foster strong academia–industry collaborations, contribute to interdisciplinary research initiatives, and help bridge the gap between cutting-edge research and real-world applications.
 
-**(3)** A teaching statement giving teaching methodology, teaching experience, foundation/core courses you would like to teach, and elective courses you would like to teach.
+## **Application Process**
 
-Faculty will be responsible for conducting independent research within their respective fields and teaching both undergraduate and postgraduate courses. Candidates with interdisciplinary expertise are strongly encouraged to apply. They will play an important role in contributing to the Institute’s mission through their teaching, research, and participation in various institutional activities.
+Prospective candidates are invited to submit their applications via email to **dean_faculty@dau.ac.in** with the subject line:
 
-We encourage candidates to visit the Institute website for more information about the courses and research groups, in particular, the Faculty page, to get a sense of the **[faculty profile](https://www.daiict.ac.in/faculty)**.
+“**Application for Faculty Position in \[Discipline/Area\]**”
 
-# Related Links
+(e.g., Computer Science, Artificial Intelligence, Data Science, Electronics and VLSI Design, Communications and Signal Processing, Mathematics and Statistics, Humanities and Social Sciences, Interaction Design)
 
-- [faculty profile](https://www.daiict.ac.in/faculty)
+The application should include the following documents:
+
+### **1. Curriculum Vitae (CV)**
+
+The CV should provide comprehensive information on:
+
+- Educational qualifications, beginning from Class XII (or equivalent), including institution name, year of completion, marks/CGPA, and area of specialization, where applicable;
+- Academic, research, industrial, and professional experience;
+- Publications in journals, conferences, books, patents, and other scholarly outputs;
+- Research projects, grants, awards, recognitions, and professional activities;
+- Contact details of **three referees** who may be approached to provide letters of recommendation in support of the application.
+
+### **2. Research Statement**
+
+A concise statement describing:
+
+- Research background and areas of expertise;
+- Key research contributions and outcomes;
+- Ongoing research activities;
+- Short-term and long-term research plans;
+- Potential opportunities for interdisciplinary collaboration and external funding.
+
+### **3. Teaching Statement**
+
+A statement outlining:
+
+- Teaching philosophy and pedagogical approach;
+- Prior teaching and mentoring experience;
+- Foundation, core, and advanced courses the candidate is qualified and interested to teach;
+- Proposed elective courses aligned with the candidate’s expertise;
+- Contributions to curriculum development, experiential learning, or educational innovation, if any.
+
+[Faculty recruitment, compensation and benefits](https://www.daiict.ac.in/faculty-tenure)

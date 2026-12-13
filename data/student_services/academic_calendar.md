@@ -76,5 +76,6 @@ All archived PDFs are hosted under `https://www.daiict.ac.in/sites/default/files
 
 - [Original Page](https://www.daiict.ac.in/academic-calendar)
 - [Holiday List 2026 (PDF)](https://daiict.ac.in/sites/default/files/other-files/DAU_Holiday-List-2026.pdf)
+- [Holiday List 2027 (PDF)](https://www.daiict.ac.in/sites/default/files/other-files/Holiday-List-2027.pdf)
 - [Examination Department](https://www.daiict.ac.in/examination-department)
 - [DAU Website](https://www.daiict.ac.in)

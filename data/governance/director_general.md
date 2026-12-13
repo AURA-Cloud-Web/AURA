@@ -6,59 +6,19 @@ scraped_by: "Madhav Thesiya"
 scraped_date: "2026-08-09"
 team: "Team D"
 authorization: ["public"]
+verified_date: "2026-12-12"
 ---
 
-# Overview
+# Director General
 
-Dr. Tathagata Bandyopadhyay serves as the Director General of Dhirubhai Ambani University (formerly DA-IICT), bringing extensive academic and research experience in Statistics.
+Dr. G. Venkatesh is the Director General at Dhirubhai Ambani University (DAU).
 
-# Main Content
+## Dr. G. Venkatesh
 
-## Dr. Tathagata Bandyopadhyay
+Dr. Venkatesh is a Professor of Practice at IIT Madras. He is also a Fellow and Director of Sasken Communication Technologies Ltd, a leading Indian R&D services provider.
 
-Dr. Tathagata Bandyopadhyay earned his PhD, MSc, and BSc degrees in Statistics from the University of Calcutta. Before joining Dhirubhai Ambani University (formerly DA-IICT), he held the position of Dean (Faculty) and Professor at the Indian Institute of Management Ahmedabad.
+Dr Venkatesh is a graduate in electronics from IIT Madras, PhD in Computer Science from TIFR, Mumbai and was a faculty member of the Computer Science & Engineering Dept of IIT Bombay for 8 years where his research interests revolved around declarative languages and their application to the design of embedded systems. He moved to the industry when Sasken was being formed, where he was the Chief Technology and Strategy Officer for over two decades, and was responsible for Sasken’s IP licensing business that has generated a cumulative licensing/royalty revenue of over 200M\$ – fetching Sasken the DSIR innovation award in 2007 and the Indian Electronics and Semiconductor Association’s Technovation award in 2011. He was a visiting/adjunct faculty at IIM Bangalore for 10 years where he taught technology management and the applications of game theory to strategic thinking. He was a Chair Professor in the department of EE at IIT Madras for 3 years exploring complex embedded systems. His experience in the education and business fields led him to co-found Mylspot Education Services in 2015 and Agami Fintech Solutions in 2022. Since 2017, he has been appointed as a Professor of Practice at IIT Madras, where he teaches courses on technology & policy and computational economics. He is also closely involved with the activities of IITM’s Centre for Technology and Policy, where he works with state governments on policy related issues in the areas of education, health and technology. He is part of the founding team that created IITM’s online BSc degree in programming and data science, in which he teaches two courses -- computational thinking and managing businesses using data.
 
-## Academic Background
+Dr. Venkatesh was elected as a fellow of the Indian National Academy of Engineers in 2006 and the IETE in 2012. In recognition of his activities linking academics and industry, he won the Technomentor award of the Indian Electronics and Semiconductor Association in 2013 and the Vasvik award for industrial research in 2015.
 
-- **PhD, MSc, BSc** in Statistics from the University of Calcutta
-- Former **Dean (Faculty) and Professor** at the Indian Institute of Management Ahmedabad (IIMA)
-- Assumed the role of **Distinguished Professor** at DA-IICT in December 2021
-
-## International Experience
-
-Dr. Bandyopadhyay has extensive teaching experience and has visited several prestigious universities worldwide:
-
-- University of Nebraska, USA
-- University of Connecticut, USA
-- Michigan State University, USA
-- Iowa State University, USA
-- University of Georgia, USA
-- University of Windsor, Canada
-- Umea University, Sweden
-- National University of Singapore
-
-## Editorial Contributions
-
-- **Editor** of the Calcutta Statistical Association Bulletin (since 2009)
-- Editorial board member of:
-  - Sankhya
-  - Journal of the Indian Society of Agricultural Statistics
-  - Journal of Agricultural, Biological, and Environmental Statistics (a journal of the American Statistical Association)
-
-## Research & Mentorship
-
-- Authored over **70 research articles** in premier national and international journals
-- Supervised numerous **PhD students**
-- Served as a member of the **PhD Dissertation Committee** at the University of Calcutta and IIMA
-
-# Important Information
-
-- Dr. Bandyopadhyay is a distinguished statistician with over 70 published research articles
-- He has international academic experience across universities in the USA, Canada, Sweden, and Singapore
-- He previously served as Dean (Faculty) and Professor at IIM Ahmedabad
-- He has been editing the Calcutta Statistical Association Bulletin since 2009
-
-# Related Links
-
-- [DAU Website](https://www.daiict.ac.in)
-- [Director General Page](https://www.daiict.ac.in/director)
+Dr. Venkatesh serves on a number of government, industry and investor committees and boards in the areas of microelectronics, telecommunications and education. He is a director on the board of five companies, including the Section 8 companies IITM Pravartak and IIITDM MadeIT, both of which commercialise technology ideas through startups. He is also a founder of the Communications Systems and Networks Association which runs two premier international conferences in India - Comsnets (focused on network technology) and AIML systems (focused on AI and ML systems). He is a member of the governing council of the Centre for Excellence in Wireless Technology (CeWiT) at IIT Madras, board of governors of NIT Nagaland and Dhirubhai Ambani University, faculty selection & promotion committee of IIIT Bangalore, and has served as the chairman of the government’s Uchhatar Avishkar Yojana (UAY) expert committee on electronics, computing and telecommunication.

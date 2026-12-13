@@ -1,6 +1,6 @@
 ---
 title: "UG Admissions 2026-27: Comprehensive Guide"
-url: "https://www.daiict.ac.in/undergraduate-admissions"
+url: "https://www.daiict.ac.in/admissions"
 category: "Admissions"
 scraped_by: "Pushkar"
 scraped_date: "2026-08-09"

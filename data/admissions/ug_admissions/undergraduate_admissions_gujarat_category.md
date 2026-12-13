@@ -18,7 +18,7 @@ Undergraduate Admissions – Gujarat Category
 
 | Milestone / Event | Date |
 | --- | --- |
-| Registration and document verification at DAU campus for confirmed candidates | 01 August 2026 |
+| Registration and document verification at DAU campus for confirmed candidates | 31 July 2026 |
 | Orientation Program | 03-07 August 2026 |
 | Commencement of classes | 10 August 2026 |
 
