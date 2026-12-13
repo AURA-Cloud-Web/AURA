@@ -72,3 +72,23 @@ def test_inflected_query_finds_singular_heading_without_crossing_role_filter(ind
     hits = compact.retrieve("officers", top_k=1, metadata_filter={"authorization": {"$in": ["public"]}})
     assert hits[0]["id"] == "a" and hits[0]["score"] > 0
     assert compact.retrieve("CS302", top_k=1) == []
+
+
+def test_load_compact_json_array_matches_json_load_with_non_bmp_text(tmp_path):
+    from pipeline.retrieval.bm25_retriever import _load_compact_json_array
+
+    records = [
+        {
+            "chunk_id": f"id-{i}",
+            "text": f"🔹 Section {i}: " + ("policy text " * 20),
+            "relative_path": "data/policies/shared.md",
+            "authorization": ["public"],
+        }
+        for i in range(40)
+    ]
+    path = tmp_path / "large_like.json"
+    path.write_text(json.dumps(records, ensure_ascii=False), encoding="utf-8")
+    loaded = _load_compact_json_array(str(path))
+    assert loaded == records
+    assert loaded[0]["relative_path"] is loaded[1]["relative_path"]
+    assert loaded[0]["authorization"][0] is loaded[1]["authorization"][0]

@@ -295,7 +295,7 @@ def extract_academic_applicability(metadata, file_path, body):
         (r"m\.?\s*tech\s*\(?\s*ec\b", "mtech-ec", "postgraduate", None),
         (r"(?:m\.?\s*tech\s*\(?\s*cs\s*(?:and|&)?\s*ml|m\.?\s*tech\s*\(?\s*cs\b)", "mtech-cs-ml", "postgraduate", None),
         (r"bs[\s\-]*ms\s*\(?\s*(?:ds|data science|artificial intelligence)", "bs-ms-dsai", "undergraduate", None),
-        (r"bs[\s\-]*ms\s*\(?\s*it|information technology", "bs-ms-it", "undergraduate", None),
+        (r"bs[\s\-]*ms\s*[\(\-]?\s*(?:it|information technology)\b", "bs-ms-it", "undergraduate", None),
         (r"m\.?\s*des\.?\s*\(?\s*cd", "mdes-cd", "postgraduate", None),
         (r"m\.?\s*des\.?\s*\(?\s*iuxd", "mdes-iuxd", "postgraduate", None),
         (r"ph\.?\s*d", "phd", "doctoral", None),

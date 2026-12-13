@@ -13,12 +13,12 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 
 | Name | Programme | Role | Company | City |
 |------|-----------|------|---------|------|
-| Sarthak Patel | B.Tech | Associate Software Engineer | Dhirubhai Ambani Institute of Information and | Communication Technology | Bangalore |
+| Sarthak Patel | B.Tech | Associate Software Engineer | Dhirubhai Ambani Institute of Information and Communication Technology | Bangalore |
 | shailesh Jadhav | M.Sc | - | - | - |
 | Sharvil Sheth | B.Tech | - | - | - |
-| SHETH KUSHAL MANOJKUMAR | B.Tech | Software Engineer | Ontic | Noida | 7/7/26, 6:55 PM | 17/551 |
+| SHETH KUSHAL MANOJKUMAR | B.Tech | Software Engineer | Ontic | Noida |
 | THUMMAR OM RAJANIKANTBHAI | B.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | India |
 | Vaishnavi Deshmukh | M.Tech | - | - | - |
-| VISHVESH MAHESHBHAI PATEL | B.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | | Ahmedabad |
-| Vishvesh Patel | B.Tech | Convener of Student Body Government, DA-IICT. | Student Body Government | DA-IICT, | Ahmedabad |
+| VISHVESH MAHESHBHAI PATEL | B.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | Ahmedabad |
+| Vishvesh Patel | B.Tech | Convener of Student Body Government, DA-IICT. | Student Body Government | DA-IICT Ahmedabad |
 | Yash Pandia | M.Sc | - | - | - |

@@ -35,7 +35,10 @@ def pending(key):
 
 def save(key, payload):
     draft = {**payload, "id": str(uuid.uuid4())}
-    return redis_client().set(key, json.dumps(draft), ex=300, nx=True)
+    with redis_client().pipeline() as transaction:
+        transaction.set(key, json.dumps(draft), ex=300, nx=True)
+        transaction.delete(key + ":review")
+        return transaction.execute()[0]
 
 
 def finish(key, actor, draft_id, cancel):

@@ -48,11 +48,9 @@ Page 2 of 7
 Annexure - 1 
  
 General Terms & Conditions: 
- 
-The bidder should invariably submit bid documents in sealed covers namely [1] Bid Processing 
+- The bidder should invariably submit bid documents in sealed covers namely [1] Bid Processing 
 Fee and [2] Technical/ Financial Bid in a sealed Cover. 
- 
-Tender Fee The bidder will have to submit Non-refundable Bid Processing Fees of Rs.5900/- 
+- Tender Fee The bidder will have to submit Non-refundable Bid Processing Fees of Rs.5900/- 
 on or before date & hours of submission of bid in a sealed cover at Dhirubhai Ambani University. 
 Tender Fee should be in the form of Demand Draft or online through NEFT/RTGS. Banker’s 
 Cheque shall be drawn on a Nationalized Bank or any other scheduled bank or any bank 
@@ -80,24 +78,20 @@ Country
 INDIA 
 Account Type 
 Savings 
- 
-Security Deposit: 5% of total order value to be deposited with DAU in 7 working days after 
+- Security Deposit: 5% of total order value to be deposited with DAU in 7 working days after 
 receipt of purchase/ work order. The same amount will be returned in 30 days after 1 year of 
 work completion period after completion of punch points/balance works. No interest shall be paid 
 on Security Deposit amount.   
- 
-The bidder should clearly indicate applicable taxes, freight, pkg & fwdg charges etc. The transit 
+- The bidder should clearly indicate applicable taxes, freight, pkg & fwdg charges etc. The transit 
 insurance should be in the scope of bidder. The loading and unloading at any building / floor (two 
 floors) is in scope of bidder. 
- 
-Rejection of Bid:  
+- Rejection of Bid:  
 o 
 Dhirubhai Ambani University reserves the right to reject any Bid, and the bidding process 
 and reject all bids at any time prior to award of Contract, without thereby incurring any 
 liability to the affected Bidder(s) or any obligation to inform the affected Bidder(s) of the 
 grounds for such decision. 
- 
-Award of Contract: 
+- Award of Contract: 
 o 
 Award Criteria: The Criteria for selection will be the lowest cost for the technically 
 qualified bids. 
@@ -106,10 +100,8 @@ In case, the lowest bidder (L1) does not accept the award of contract or found t
 involved in corrupt and/or fraudulent practices, the next lowest bidder i.e. L2 will be 
 awarded the contract.  
  
- 
-Warranty: The bidder shall mention warranty against each item as per manufacturer policy. 
- 
-Maintenance Service:  
+- Warranty: The bidder shall mention warranty against each item as per manufacturer policy. 
+- Maintenance Service:  
 o 
 Free maintenance services shall be provided by the Bidder during the period of warranty. 
 o 
@@ -119,82 +111,57 @@ cost of the bidder.
 
 Page 3 of 7 
  
- 
-Supply Payment: The supplier will be submitted & running account bill against supplied quantity 
+- Supply Payment: The supplier will be submitted & running account bill against supplied quantity 
 in phase manner, and 75% of the running bill value will be released in 30 days and balance 
 amount will be released in 30 days after successful installation. 
- 
-Installation Payment: 30 days after successful installation & submission bill with measurement 
+- Installation Payment: 30 days after successful installation & submission bill with measurement 
 whichever is later. 
- 
-General Terms and conditions: 
- 
-The Contractor will maintain the equipment and other properties of DAU in good condition. 
+- General Terms and conditions: 
+- The Contractor will maintain the equipment and other properties of DAU in good condition. 
 Damage to any equipment, appliances and other properties (both movable and immovable of 
 DAU due to negligence. Commission /omission of the contractor or his employees or agents shall 
 be brought to the notice of the DAU for recovery of such damages from the amounts payable to 
 the Contractor.  
- 
-The Contractor shall be responsible for loading, unloading, shifting, safety and security of their 
+- The Contractor shall be responsible for loading, unloading, shifting, safety and security of their 
 material, tools & tackles. 
- 
-The Contractor shall be responsible for boarding and lodging of their manpower with require 
+- The Contractor shall be responsible for boarding and lodging of their manpower with require 
 safety, security, proper supervision on movement and liasioning work. 
- 
-The Contractor shall be responsible for cleaning of sites/area etc. complete.  
- 
-The total work order value shall include all taxes, levies / duties paid or payable in execution of 
+- The Contractor shall be responsible for cleaning of sites/area etc. complete.  
+- The total work order value shall include all taxes, levies / duties paid or payable in execution of 
 the contract. cost of transportation, lodging & unloading, lodging & boarding of Contractor's 
 employee. Also include cost of labour, tolls tackles etc. 
- 
-Contractor shall make himself and their staff fully conversant with the locations and the type of 
+- Contractor shall make himself and their staff fully conversant with the locations and the type of 
 job be carried out therein so that he clearly understands the scope of work and assess the 
 requirement of resources required to complete the work. The Contractor shall contact the 
 Contract Administrator for this purpose. 
- 
-DAU reserve the right to off load or total quantum of the job depending upon the exigencies. 
- 
-The delivery and installation shall be in phase manner. 
- 
-Lower side billing shall be on actual measurement.  
- 
-Material used shall be strictly as per specification. 
- 
-In case the Contractor fails to provide any services in time or fails to ensure the job carried out at 
+- DAU reserve the right to off load or total quantum of the job depending upon the exigencies. 
+- The delivery and installation shall be in phase manner. 
+- Lower side billing shall be on actual measurement.  
+- Material used shall be strictly as per specification. 
+- In case the Contractor fails to provide any services in time or fails to ensure the job carried out at 
 the fullest satisfaction of the Contract Administrator, whose decision will be final and binding on 
 the Contractor. The Institute has every rights to engage another agency or get the job done by 
 employing any other Contractor and the charges for the same together with consequential 
 expenses incurred / losses suffered by the Institute will be recovered from the Contractor. 
- 
-Workmen Compensation Act: 
- 
-The contractor shall make payment of compensation in case of accidental injury during 
+- Workmen Compensation Act: 
+- The contractor shall make payment of compensation in case of accidental injury during 
 maintenance work in accordance with the provisions of Act. the contractor shall insure all of his 
 workman under the Workmen Compensation Act by way by taking an Insurance Policy to cover 
 himself against all claims and shall extend these legal heir within the specified time. 
- 
-Contractor to follow all safety norms. 
- 
-All statutory liabilities towards contractor’s employee shall be sole responsibility of the 
+- Contractor to follow all safety norms. 
+- All statutory liabilities towards contractor’s employee shall be sole responsibility of the 
 Contractor. 
- 
-The entry to the project site is prohibited for minor labor and labor with minors.  
- 
-Scope of contractor: 
- 
-To carry out the jobs in a manner as per instruction of CA. job to be performed at all heights and 
+- The entry to the project site is prohibited for minor labor and labor with minors.  
+- Scope of contractor: 
+- To carry out the jobs in a manner as per instruction of CA. job to be performed at all heights and 
 locations using necessary scaffolding structure with all safety measures.  
- 
-Providing certificate for manufacturing warranty/guarantee on legal documents, test reports, 
+- Providing certificate for manufacturing warranty/guarantee on legal documents, test reports, 
 project reports. 
- 
-Termination: Contract can be terminated within the contract period at the discretion of DAU by 
+- Termination: Contract can be terminated within the contract period at the discretion of DAU by 
 giving simple notice without assigning any reason thereof. 
- 
-Defective work: charges for rectification of defective work and other consequent damages to 
+- Defective work: charges for rectification of defective work and other consequent damages to 
 DAU shall be borne by the contractor.  
- 
-Disputes: Any disputes and /or difference of opinion arising out of the work concerning this shall 
+- Disputes: Any disputes and /or difference of opinion arising out of the work concerning this shall 
 be referred to the director of the institute whose decision shall be final and binding on you. All 
 legal disputes arising out of this contract will be subject to Gandhinagar jurisdiction.
 

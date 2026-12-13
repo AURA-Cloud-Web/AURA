@@ -16,7 +16,7 @@ The M.Des. in Intelligent User Experience Design (IUxD) at Dhirubhai Ambani Univ
 
 ## Important Dates
 
-|  |  |
+| Milestone / Event | Date |
 | --- | --- |
 | Online application website opens | **24 March 2026** |
 | Last date for submission of online applications **(Closed)** | **05 June 2026** |
@@ -63,8 +63,6 @@ The program brochure can be found **[here](https://www.daiict.ac.in/sites/defaul
 
 ![Top_Recruiters_M.Tech](https://www.daiict.ac.in/sites/default/files/other-images/Placement-2025.jpg)
 
-
-
 ## Intake
 
 #### M.Des. (IUxD)
@@ -77,7 +75,7 @@ The program brochure can be found **[here](https://www.daiict.ac.in/sites/defaul
 
 A Bachelor’s Degree or equivalent from a statutory university in the fields of Design, Science, Engineering, Technology, Humanities, Social Sciences, Fine Arts, Applied Arts, Architecture and Performing Arts. Professional Diplomas from nationally recognized institutions such as NID, NIFT, CEPT, IDC will also be considered for eligibility. Candidates must have 55% marks or equivalent in the last qualifying degree/examination and are required to submit the provisional Degree certificate or proof of completion of Degree before 30 October 2026 failing which their admission is liable to cancellation.
 
-The decision of the concerned authorities of DAU (Formerly DA-IICT) regarding eligibility of any candidate shall be final.
+The decision of the concerned authorities of DAU (Formerly DA-IICT) regarding eligibility of any candidate shall be final.
 
 #### **Age**:
 
@@ -87,9 +85,8 @@ There is no age limit applicable to this program.
 
 At the time of admission an amount of Rs. 1,75,000/- (Rs. 1,50,000/- towards Tuition Fee for the First Semester and Rs. 25,000/- towards a Caution Deposit) is to be paid. The registration fee is payable at the time of registration and hostel rent on allotment of the hostel room.
 
-|  |  |
-| --- | --- |
 | Tuition fee | Rs. 1,50,000 per Semester |
+| --- | --- |
 | Registration Fee | Rs. 2,500 per Semester |
 | Caution Deposit | Rs. 25,000 (Refundable at the end of the program) |
 | Hostel Rent | Rs. 37,800 per semester |
@@ -284,7 +281,6 @@ DAU (Formerly DA-IICT) encourages bright young students to join its undergraduat
 
 ****Email:**pg\_admissions[at]dau[dot]ac[dot]in**
 
-
 ## Related Links
 
 - [M.Tech. (ICT)](https://www.daiict.ac.in/admission-mtech-ict)
@@ -303,4 +299,3 @@ DAU (Formerly DA-IICT) encourages bright young students to join its undergraduat
 - [M.Des. (IUxD) Program Brochure](https://www.daiict.ac.in/sites/default/files/other-files/MDes_IUxD_2026.pdf)
 - [here](https://www.daiict.ac.in/sites/default/files/other-files/MDes-IUxD_Brochure-25.pdf)
 - [A sample question paper can be found here (pdf)](https://www.daiict.ac.in/sites/default/files/other-files/MDes_IUxD_Sample_QP_25.pdf)
-

@@ -8,7 +8,7 @@ import threading
 from pathlib import PurePosixPath
 from pipeline.india_time import now_ist
 from .bm25_retriever import BM25Retriever, heading_rank_factor
-from .relevance import fallback_relevance
+from .relevance import _terms, answer_matcher, fallback_relevance
 from typing import Optional
 
 logger = logging.getLogger(__name__)
@@ -336,6 +336,8 @@ class Reranker:
         if not results:
             return []
 
+        matches_answer = answer_matcher(fallback_query or query)
+        question_terms = _terms(fallback_query or query) if matches_answer else set()
         query_terms = BM25Retriever.distinct_terms(query)
         max_rerank_chars = 1600
         pairs = [[query, rerank_document_text(result)[:max_rerank_chars]] for result in results]
@@ -867,6 +869,13 @@ class Reranker:
 
             if cross_score is None:
                 result['fallback_relevance_score'] = fallback_relevance(fallback_query or query, metadata)
+                if matches_answer and matches_answer(metadata):
+                    title = _terms(str(metadata.get("title") or ""))
+                    # Prefer a dedicated page over an unrelated record with
+                    # an incidental address or link in its footer.
+                    overview = str(metadata.get("h1") or "").casefold() == "overview"
+                    bonus = 0.2 if overview or (title and title <= question_terms) else 0.1
+                    result['reranked_score'] += bonus * result['fallback_relevance_score']
 
             reranked.append(
                 result

@@ -10,13 +10,13 @@ authorization: ["public"]
 
 # Overview
 
-The Master of Science (Information Technology) is an intensive two year post-graduate program (4 semesters) designed for students who wish to pursue a professional career in Information Technology. The courses are carefully designed to guide the students through basic concepts to the current practices in industry. Hands-on Laboratory experience is emphasized at every stage of the Program. In the last semester, the students are required to carry out an industry internship. At the end of the Program, it is expected that the students attain a sound theoretical foundation; an ability to analyze, conceptualize and design systems; and competency in modern software design and development tools. A typical graduate in IT at DAU (Formerly DA-IICT) can expect to build a career as a software engineer, an analyst or a system designer.
+The Master of Science (Information Technology) is an intensive two year post-graduate program (4 semesters) designed for students who wish to pursue a professional career in Information Technology. The courses are carefully designed to guide the students through basic concepts to the current practices in industry. Hands-on Laboratory experience is emphasized at every stage of the Program. In the last semester, the students are required to carry out an industry internship. At the end of the Program, it is expected that the students attain a sound theoretical foundation; an ability to analyze, conceptualize and design systems; and competency in modern software design and development tools. A typical graduate in IT at DAU (Formerly DA-IICT) can expect to build a career as a software engineer, an analyst or a system designer.
 
 # Main Content
 
 ## Important Dates
 
-|  |  |
+| Milestone / Event | Date |
 | --- | --- |
 | Online application website opens | **24 March 2026** |
 | Last date for submission of online applications **(Closed)** | **05 June 2026** |
@@ -30,7 +30,7 @@ The Master of Science (Information Technology) is an intensive two year post-gra
 
 ## Program Overview
 
-The Master of Science (Information Technology) is an intensive two year post-graduate program (4 semesters) designed for students who wish to pursue a professional career in Information Technology. The courses are carefully designed to guide the students through basic concepts to the current practices in industry. Hands-on Laboratory experience is emphasized at every stage of the Program. In the last semester, the students are required to carry out an industry internship. At the end of the Program, it is expected that the students attain a sound theoretical foundation; an ability to analyze, conceptualize and design systems; and competency in modern software design and development tools. A typical graduate in IT at DAU (Formerly DA-IICT) can expect to build a career as a software engineer, an analyst or a system designer.
+The Master of Science (Information Technology) is an intensive two year post-graduate program (4 semesters) designed for students who wish to pursue a professional career in Information Technology. The courses are carefully designed to guide the students through basic concepts to the current practices in industry. Hands-on Laboratory experience is emphasized at every stage of the Program. In the last semester, the students are required to carry out an industry internship. At the end of the Program, it is expected that the students attain a sound theoretical foundation; an ability to analyze, conceptualize and design systems; and competency in modern software design and development tools. A typical graduate in IT at DAU (Formerly DA-IICT) can expect to build a career as a software engineer, an analyst or a system designer.
 
 ## Program Structure
 
@@ -48,8 +48,6 @@ The detailed Program structure can be found [**here**](https://www.daiict.ac.in/
 
 ![Top_Recruiters_M.Tech](https://www.daiict.ac.in/sites/default/files/other-images/Placement-2025.jpg)
 
-
-
 ## Intake
 
 Total seats: **120**
@@ -58,7 +56,7 @@ Total seats: **120**
 
 A Bachelor’s degree holder from a recognized University in any stream with an aggregate of 60% marks, or its equivalent **as per the norms set by the degree granting institute/university**, in the qualifying degree examination is eligible to apply. Candidates appearing in their final Degree examination and expecting to complete it by July 2026 may also apply. However, their final admission will be subject to the condition that they obtain an aggregate of 60% marks, or its equivalent as per the norms set by the degree granting institute/university. All admitted candidates have to submit their degree certificates or proof of completion of Degree, before 30th October 2026 failing which their admission is liable to cancellation.
 
-The decision of the concerned authorities of DAU (Formerly DA-IICT) regarding eligibility of any candidate shall be final.
+The decision of the concerned authorities of DAU (Formerly DA-IICT) regarding eligibility of any candidate shall be final.
 
 **Age:** There is no age limit applicable to this program.
 
@@ -66,9 +64,8 @@ The decision of the concerned authorities of DAU (Formerly DA-IICT) regarding e
 
 At the time of counselling an amount of Rs. 1,75,000/- (Rs.1,50,000/- towards Tuition Fee for the First Semester and Rs.25,000/- towards a Caution Deposit) - The registration fee is payable at the time of registration and hostel rent on allotment of the hostel room.
 
-|  |  |
-| --- | --- |
 | Tuition fee | Rs.1,50,000 per Semester |
+| --- | --- |
 | Registration Fee | Rs. 2,500 per Semester |
 | Caution Deposit | Rs. 25,000 (Refundable at the end of the program) |
 | Hostel Rent | Rs. 37,800 per semester |
@@ -106,10 +103,10 @@ The Institute provides financial support in the form of scholarships to eligible
 
 ## Selection Process
 
-The selection of candidates will be based on the entrance test to be conducted at selected centers all over the country. The tentative list of centers is: DAU (Formerly DA-IICT) Gandhinagar, Ahmedabad, Bhopal, Benguluru, Chennai, Mumbai, Hyderabad, Patna, Jaipur, Kolkata, New Delhi, Pune, Rajkot, Surat, Udaipur, Bhavnagar, Bhilai, Bhubaneswar, Chandigarh, Guwahati, Jammu, Kochi, Lucknow, Pant Nagar, Porbandar, Ranchi and Vijayawada. The final merit list for admission will be prepared on the basis of the aggregate score in the entrance test.
+The selection of candidates will be based on the entrance test to be conducted at selected centers all over the country. The tentative list of centers is: DAU (Formerly DA-IICT) Gandhinagar, Ahmedabad, Bhopal, Benguluru, Chennai, Mumbai, Hyderabad, Patna, Jaipur, Kolkata, New Delhi, Pune, Rajkot, Surat, Udaipur, Bhavnagar, Bhilai, Bhubaneswar, Chandigarh, Guwahati, Jammu, Kochi, Lucknow, Pant Nagar, Porbandar, Ranchi and Vijayawada. The final merit list for admission will be prepared on the basis of the aggregate score in the entrance test.
 
 Note:  
-The decision of the Competent Authorities of DAU (Formerly DA-IICT) regarding eligibility and selection of any candidate shall be final.
+The decision of the Competent Authorities of DAU (Formerly DA-IICT) regarding eligibility and selection of any candidate shall be final.
 
 ### **Entrance Test:**
 
@@ -123,7 +120,7 @@ The candidate needs to solve 60 questions for the time duration of 90 minutes. A
 
 **Weightage:** sectional weights are as given below:
 
-|  |  |
+| Section / Subject | Weightage |
 | --- | --- |
 | Mathematics (10+2 standard) | 30% |
 | Quantitative aptitude and Logical Reasoning | 20% |
@@ -285,14 +282,13 @@ No, we don't offer any certification programs.
 
 ### Is MCA offered by DAU (Formerly DA-IICT)?
 
-No, DAU (Formerly DA-IICT) does not offer the MCA.
+No, DAU (Formerly DA-IICT) does not offer the MCA.
 
 ## For Inquiries
 
 **Voice Call:** **079 69 08 08 08**
 
 **Email:** **pg\_admissions[at]dau[dot]ac[dot]in**
-
 
 ## Related Links
 
@@ -310,4 +306,3 @@ No, DAU (Formerly DA-IICT) does not offer the MCA.
 
 - [Breadcrumb Program Brochure](https://www.daiict.ac.in/sites/default/files/other-files/MSc_IT_2026.pdf)
 - [A sample question paper can be found here (PDF).](https://www.daiict.ac.in/sites/default/files/other-files/MSc_IT_Sample_QP_2025.PDF)
-

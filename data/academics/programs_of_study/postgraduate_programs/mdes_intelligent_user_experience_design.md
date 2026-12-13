@@ -20,8 +20,8 @@ The M.Des. Program is a full-time Master’s program offering 2 specializations,
 
 The M.Des. Program is a full-time Master’s program offering 2 specializations, namely:
 
-* Specialization 1: Master of Design in Communication Design – M.Des. (CD)
-* Specialization 2: Master of Design in Intelligent User Experience Design M.Des. (IUxD)
+* Specialization 1: Master of Design in Communication Design – M.Des. (CD)
+* Specialization 2: Master of Design in Intelligent User Experience Design M.Des. (IUxD)
 
 **Please note that in the academic year AY-2026-27, admissions in the M.Des. Programme are being offered only for the IUxD specialization.**
 
@@ -39,7 +39,7 @@ The program brochure can be found **[here](https://www.daiict.ac.in/sites/defaul
 
 ### Graduate Outcome
 
-At the end of the two-year specialization, graduates will be crafting inclusive, accessible, and human-centered designs through research and user behavior analytics. The graduates will be able to collaborate with engineers and software specialists to integrate hardware, software, and design, to develop multi-device ecosystems. As design technologists, they will bridge technology and creativity, leveraging AI, AR/MR/XR, and IoT to create adaptive, intelligent experiences. Equipped with technical fluency and design expertise, they will contribute to interactive experiences across industries, ensuring innovation remains responsible and impactful.
+At the end of the two-year specialization, graduates will be crafting inclusive, accessible, and human-centered designs through research and user behavior analytics. The graduates will be able to collaborate with engineers and software specialists to integrate hardware, software, and design, to develop multi-device ecosystems. As design technologists, they will bridge technology and creativity, leveraging AI, AR/MR/XR, and IoT to create adaptive, intelligent experiences. Equipped with technical fluency and design expertise, they will contribute to interactive experiences across industries, ensuring innovation remains responsible and impactful.
 
 ## M.Des. (IUxD) Courses
 
@@ -68,7 +68,7 @@ The teaching approach for each course comprises a combination of lectures, semin
 
 ### Opportunities After M.Des (IUXD)
 
-Intelligent User Experience Design is a rapidly evolving field with applications across multiple industries. Graduates can contribute to Education by designing interactive learning tools and AR/VR platforms. Healthcare industry offers roles in telemedicine, wearables, and patient-centric designs. The Automotive sector demands intuitive dashboards and autonomous vehicle interfaces, while Retail & E-commerce benefit from smart shopping and conversational AI. Career paths include UX & HCI Researcher, UX Auditor, Mobile & Web Designer, AR/XR/MR Interaction Designer, IoT Product Designer, Phygital Retail Designer, and Social Intelligent Systems Designer and as entrepreneurs.
+Intelligent User Experience Design is a rapidly evolving field with applications across multiple industries. Graduates can contribute to Education by designing interactive learning tools and AR/VR platforms. Healthcare industry offers roles in telemedicine, wearables, and patient-centric designs. The Automotive sector demands intuitive dashboards and autonomous vehicle interfaces, while Retail & E-commerce benefit from smart shopping and conversational AI. Career paths include UX & HCI Researcher, UX Auditor, Mobile & Web Designer, AR/XR/MR Interaction Designer, IoT Product Designer, Phygital Retail Designer, and Social Intelligent Systems Designer and as entrepreneurs.
 
 ### Admission Process
 
@@ -181,8 +181,6 @@ Multiple subjects to be offered
 
 The Final Thesis Project serves as the culmination of students’ learning, allowing them to apply their knowledge and skills in real-world settings. Whether through an industry internship, a sponsored project, or a self-initiated venture, students will engage in hands-on problem-solving to address complex design challenges. This project provides an opportunity to integrate research, design thinking, prototyping, and user testing into a cohesive solution. Students will work independently or collaboratively, applying industry-standard methods to develop a functional prototype and a comprehensive project report. By the end of the course, they will have gained practical experience, demonstrating their ability to conceptualize, design, and execute a professional-grade project that reflects their expertise and readiness for the industry.
 
-
 ## Downloadable Resources
 
 - [here](https://www.daiict.ac.in/sites/default/files/other-files/MDes_IUxD_2026.pdf)
-

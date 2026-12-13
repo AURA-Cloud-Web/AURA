@@ -13,7 +13,7 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 
 | Name | Programme | Role | Company | City |
 |------|-----------|------|---------|------|
-| Vishv Brahmbhatt | B.Tech | Senior Software Engineer | eBay | Ahmedabad | 7/7/26, 6:55 PM | 305/551 |
+| Vishv Brahmbhatt | B.Tech | Senior Software Engineer | eBay | Ahmedabad |
 | Vrushin Goswami | M.Des | Design Researcher | Indian Institute of Technology Guwahati | North Guwahati |
 | Yash Luhadiya | B.Tech | Director Of Engineering | Ontic | Noida |
 | Yogin Patel | B.Tech | Senior Director | Sprinklr | Gurgaon |

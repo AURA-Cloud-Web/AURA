@@ -1,7 +1,12 @@
 ---
+title: "Gaurav Singh"
+url: "https://alumni.dau.edu.in/alumni_gaurav_singh.md"
+category: "Alumni Profile"
+scraped_by: "AI Agent"
+scraped_date: "2026-07-08"
+team: "Alumni Team"
 authorization: ["superadmin"]
 ---
-title: "Gaurav Singh" url: "https://alumni.dau.edu.in/alumni_gaurav_singh.md" category: "Alumni Profile" scraped_by: "AI Agent" scraped_date: "2026-07-08" team: "Alumni Team"
 # Gaurav Singh
 
 ## Profile Overview

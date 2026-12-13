@@ -73,20 +73,25 @@ def test_embedding_text_recognizes_title_after_long_faculty_header():
     assert _embedding_text({"h4": "A subsection", "text": "Body"}) == "Section: A subsection\nBody"
 
 
-def test_file_hash_only_backfill_reseals_utf8_bundle_without_reembedding(monkeypatch, tmp_path):
+@pytest.mark.parametrize("labeled", [True, False])
+def test_file_hash_only_backfill_reseals_utf8_bundle_without_reembedding(monkeypatch, tmp_path, labeled):
     data = tmp_path / "data"
     data.mkdir()
-    (data / "sample.md").write_text("An indexed résumé", encoding="utf-8")
+    source = "---\nauthorization: [public]\n---\nAn indexed résumé"
+    if not labeled:
+        source = "An indexed résumé"
+    (data / "sample.md").write_text(source, encoding="utf-8")
     metadata_file = tmp_path / "metadata.json"
     metadata_file.write_text(json.dumps([{
         "chunk_id": "id1",
         "relative_path": "data/sample.md",
         "alumni_name": "Élodie Example",
+        "authorization": ["public"],
         "text": "An indexed résumé",
     }], ensure_ascii=False), encoding="utf-8")
     vectors = tmp_path / "embeddings.npy"
     np.save(vectors, np.ones((1, 2)))
-    source_digest = source_corpus_hash({"sample.md": source_file_hash("An indexed résumé")})
+    source_digest = source_corpus_hash({"sample.md": source_file_hash(source)})
     seal(tmp_path, {"errors": [], "source_corpus_sha256": source_digest}, corpus_version="existing-release")
 
     monkeypatch.setattr(sync, "DATA_DIR", data)
@@ -96,6 +101,14 @@ def test_file_hash_only_backfill_reseals_utf8_bundle_without_reembedding(monkeyp
     connect = Mock(side_effect=AssertionError("Hash backfill cannot contact Pinecone"))
     monkeypatch.setattr(sync, "connect_for_ingestion", connect)
     monkeypatch.setattr(sync.requests, "post", Mock(side_effect=AssertionError("Hash backfill cannot embed")))
+
+    if not labeled:
+        before = metadata_file.read_bytes()
+        with pytest.raises(ValueError, match="invalid authorization"):
+            sync.main()
+        assert metadata_file.read_bytes() == before
+        connect.assert_not_called()
+        return
 
     sync.main()
 

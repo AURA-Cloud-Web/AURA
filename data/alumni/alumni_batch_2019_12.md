@@ -20,10 +20,10 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Shreemad Patel | B.Tech | Product Manager | eBay | San Jose |
 | Shruti Desai | B.Tech ICT | Senior Software Engineer | Microsoft | Hyderabad, India |
 | Shubham Atri | B.Tech | Digital Technology Leadership Program (DTLP) | GE Power | Bangalore |
-| shubham meena | B.Tech | Intern | Dhirubhai Ambani Institute of Information and Communication Technology | | Ahmedabad |
+| shubham meena | B.Tech | Intern | Dhirubhai Ambani Institute of Information and Communication Technology | Ahmedabad |
 | Shubhangi Mehrotra | B.Tech | Software development Engineer 2 | Amazon | Bangalore |
 | Shweta Sinwal | M.Des | UX Designer | Tata Consultancy Services | New Delhi |
-| Skeny Patel | B.Tech | Software Engineer | ServiceNow – The Enterprise Cloud Company | Pune | 7/7/26, 6:55 PM | 143/551 |
+| Skeny Patel | B.Tech | Software Engineer | ServiceNow – The Enterprise Cloud Company | Pune |
 | Smit Modi | B.Tech | Software Engineer Intern | Intel Corporation | Sunnyvale |
 | Smit Thakkar | B.Tech | Graduate Student in Computer Science | USC. Former SDE intern | Los Angeles |
 | Sravani Kalangi | B.Tech | Software Development Engineer | Amazon Web Services | Chennai |

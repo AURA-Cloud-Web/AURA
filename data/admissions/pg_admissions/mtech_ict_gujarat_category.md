@@ -16,7 +16,7 @@ Master of Technology in Information and Communication Technology – MTech (ICT)
 
 ## Important Dates
 
-|  |  |
+| Milestone / Event | Date |
 | --- | --- |
 | Registration and document verification at DAIICT campus for confirmed candidates | 20 July 2026 |
 | Orientation Program | 21-23 July 2026 |
@@ -49,11 +49,9 @@ Students of the M.Tech program are required to complete a set of program core co
 
 ![Top_Recruiters_M.Tech](https://www.daiict.ac.in/sites/default/files/other-images/Placement-2025.jpg)
 
-
-
 ## Intake
 
-**Number of seats Gujarat Category**: **21** (*see distribution below*)
+**Number of seats Gujarat Category**: **21** (*see distribution below*)
 
 Specialization wise seat distribution is given below:
 
@@ -69,9 +67,8 @@ Specialization wise seat distribution is given below:
 
 At the time of counselling an amount of Rs. 1,43,500/- (Rs. 1,18,500/- towards Tuition Fee for the First Semester and Rs. 25,000/- towards Caution Deposit) is to be paid. The registration fee is payable at the time of registration and hostel rent on allotment of the hostel room**.**
 
-|  |  |
-| --- | --- |
 | Tuition fee**\*** | Rs. 1,18,500 per Semester |
+| --- | --- |
 | Registration Fee | Rs. 2,500 per Semester |
 | Caution Deposit | Rs. 25,000 (Refundable at the end of the program) |
 | Hostel Rent | Rs. 37,800 per semester |
@@ -118,7 +115,6 @@ Seats under Gujarat Category will be filled as per the guidelines of ACPC. The c
 
 **Email:** **pg\_admissions[at]dau[dot]ac[dot]in**
 
-
 ## Related Links
 
 - [M.Tech. (ICT)](https://www.daiict.ac.in/admission-mtech-ict)
@@ -135,4 +131,3 @@ Seats under Gujarat Category will be filled as per the guidelines of ACPC. The c
 - [Software Systems (SS)](https://www.daiict.ac.in/sites/default/files/other-files/MTech_SS_2026.pdf)
 - [VLSI and Embedded Systems (VLSI & ES)](https://www.daiict.ac.in/sites/default/files/other-files/MTech_VLSI_ES_2026.pdf)
 - [Wireless Communication and Signal Processing (WCSP)](https://www.daiict.ac.in/sites/default/files/other-files/MTech_WCSP_2026.pdf)
-

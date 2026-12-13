@@ -111,7 +111,6 @@ A student is awarded a letter grade in each course he/she is registered for, ind
 overall performance in that course. These letter grades are assigned points on a 10-point
 scale as described in the table below:
 
-
 | Letter Grade | Grade Points | Explanation |
 |---|---|---|
 | AA | 10 |  |
@@ -124,7 +123,6 @@ scale as described in the table below:
 | DE | 3 |  |
 | F | 0 | Fail |
 | I | - | Incomplete |
-
 
 a) If a student does not complete all the requirements for a course for a genuine reason, the
 instructor may award grade ‘I’ (Incomplete). An ‘I’ grade must be converted by the instructor
@@ -157,11 +155,9 @@ CPI is calculated up to two (2) decimal places.
 Minimum CPI requirements for graduation in the program specialisation:
 3.2
 
-
 | Program | CPI for Graduation |
 |---|---|
 | MDes (CD) | 6.0 |
-
 
 3.3 Academic Probation and Dismissal:
 
@@ -218,7 +214,6 @@ Created as of March 2025.
 
 MDes (CD) –Masters of Design (Communication Design) Curriculum Structure
 
-
 | SEMESTER I |  |  |
 |---|---|---|
 | Course Name | Course Code | Credit |
@@ -227,8 +222,6 @@ MDes (CD) –Masters of Design (Communication Design) Curriculum Structure
 | History of Design | PC748 | 2-0-2-3 |
 | Fundamentals of Design - II | PC732 | 3-0-4-5 |
 | Image, Text & Sound | PC749 | 3-0-4-5 |
-
-
 
 | SEMESTER II |  |  |
 |---|---|---|
@@ -240,8 +233,6 @@ MDes (CD) –Masters of Design (Communication Design) Curriculum Structure
 | Multi-Modal Storytelling | PC724 | 2-0-2-3 |
 | Fundamentals of Filmmaking | PC751 | 2-0-4-4 |
 
-
-
 | SEMESTER III |  |  |
 |---|---|---|
 | Course Name | Course Code | Credit |
@@ -251,13 +242,10 @@ MDes (CD) –Masters of Design (Communication Design) Curriculum Structure
 | Research Project Seminar | PC740 | 2-0-4-4 |
 | Research Application: Constructing Narratives | PC745 | 2-0-4-4 |
 
-
-
 | SEMESTER IV |  |  |
 |---|---|---|
 | Course Name | Course Code | Credit |
 | Final Thesis Project | PC714 | 6-0-24-18 |
-
 
 Total Credit: 80
 

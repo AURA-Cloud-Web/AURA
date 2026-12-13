@@ -1,5 +1,5 @@
 ---
-title: "CERTIFICATE OF ACADEMIC ACCOMPLISHMENT"
+title: "Certificate of Academic Accomplishment"
 url: "https://intranet.daiict.ac.in/academics/Certificate of Academic Accomplishment.pdf"
 category: "Academics"
 scraped_by: "Squad D Scraper"
@@ -10,12 +10,7 @@ pdf_name: "Certificate of Academic Accomplishment.pdf"
 authorization: ["faculty", "student"]
 ---
 
-# CERTIFICATE OF ACADEMIC ACCOMPLISHMENT (UNKNOWN)
-
-## Overview
-
-This document presents the detailed policy and syllabus structure for the course CERTIFICATE OF ACADEMIC ACCOMPLISHMENT (UNKNOWN). It includes details on course objectives, credits, prerequisites, syllabus content, evaluation schemes, and contact information where available.
-
+# Certificate of Academic Accomplishment
 ## Main Content
 
 CERTIFICATE OF ACADEMIC ACCOMPLISHMENT

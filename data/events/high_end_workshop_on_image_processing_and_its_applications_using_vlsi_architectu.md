@@ -1,4 +1,4 @@
-﻿---
+---
 title: "High End Workshop on Image Processing and its Applications using VLSI Architectures"
 url: "https://www.daiict.ac.in/events/5636"
 category: "Events"
@@ -40,10 +40,6 @@ Event Organizers: Dr. Manish Khare and Dr. Yash Agrawal, DA-IICT Gandhinagar
 
 # For more information, Click here
 
-# Important Information
-
-_No important information found._
-
 # Related Links
 
 - [here](https://www.daiict.ac.in/sites/default/files/other-files/Brochure-DA-IICT_KARYASHALA_Workshop_03-08_%20July_2023.pdf)
@@ -51,4 +47,6 @@ _No important information found._
 
 # Downloadable Resources
 
-| Resource | Type | Link | | --- | --- | --- | | here | PDF | [https://www.daiict.ac.in/sites/default/files/other-files/Brochure-DA-IICT_KARYASHALA_Workshop_03-08_%20July_2023.pdf](https://www.daiict.ac.in/sites/default/files/other-files/Brochure-DA-IICT_KARYASHALA_Workshop_03-08_%20July_2023.pdf) |
+| Resource | Type | Link |
+| --- | --- | --- |
+| here | PDF | [https://www.daiict.ac.in/sites/default/files/other-files/Brochure-DA-IICT_KARYASHALA_Workshop_03-08_%20July_2023.pdf](https://www.daiict.ac.in/sites/default/files/other-files/Brochure-DA-IICT_KARYASHALA_Workshop_03-08_%20July_2023.pdf) |

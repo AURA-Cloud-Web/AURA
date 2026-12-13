@@ -1,58 +1,78 @@
 ---
 title: "Board of Governors"
-url: "https://daiict.ac.in/board-governors"
+url: "https://www.daiict.ac.in/board-governors"
 category: "Academic"
 scraped_by: "Madhav Thesiya"
 scraped_date: "2026-05-30"
 team: "Team D"
 authorization: ["public"]
+verified_date: "2026-12-12"
 ---
 
-# Overview
+# Board of Governors
 
-The Board of Governors is the highest governing body of Dhirubhai Ambani University (DAU), comprising distinguished leaders from academia, industry, government, and the university administration.
+The Board of Governors (BoG) is the highest governing body of Dhirubhai Ambani University (DAU). The university’s [NAAC self-study report](https://www.daiict.ac.in/sites/default/files/other-files/NAAC_Cycle-2_SSR_Submitted_2023.pdf) describes it as the highest decision-making body in the governance structure.
 
-# Main Content
+## President
 
-### President
+### Mrs. Tina Anil Ambani
 
-| Name | Role |
-|------|------|
-| Mrs. Tina Anil Ambani | Patron Trustee, Dhirubhai Ambani Memorial Trust (ex-officio) and Chairperson, Group CSR, Reliance Group |
+Patron Trustee Dhirubhai Ambani Memorial Trust (ex-officio) and Chairperson, Group CSR, Reliance Group
 
-### Members
+## Members
 
-| Name | Designation / Role |
-|------|-------------------|
-| Prof. Tridip Suhrud | Expert Academician; Provost â€“ CEPT University and Director â€“ L.D. Institute of Indology, Ahmedabad |
-| Ambassador T. S. Tirumurti | Expert, Indian Foreign Service (Retired); Former Secretary to the Government of India; Former Permanent Representative of India to the United Nations in New York |
-| Dr. Tathagata Bandyopadhyay | Director General, Dhirubhai Ambani University, Gandhinagar (ex-officio) |
-| Additional Chief Secretary | Department of Higher & Technical Education, Government of Gujarat, Gandhinagar (ex-officio) |
-| Principal Secretary | Department of Science & Technology, Govt. of Gujarat (ex-officio) |
-| Prof. Ramachandran, J | Representative of DA-IICT Society; Professor of Strategy (Retired), IIM Bangalore; Chairman of the Board, The Redington Group; Chairman of the Board, The Aditya Auto Group |
-| Dr. Aloknath De | Chief Technical Officer, Samsung R&D Institute India, Bengaluru |
-| Shri Shrikant Kulkarni | Power Industry Expert |
-| Shri Nikhil (Kunal) Dalal | Managing Director, JBCN Education, Mumbai |
-| Shri V.S. Sampath | Former Chief Election Commissioner of India |
-| Mr. Pavitar Singh | Co-founder and CEO, Unify Apps, Dubai, UAE |
-| Prof.(Dr.) Avinash Dadhich | Director, School of Law, Dhirubhai Ambani University, Gandhinagar (ex-officio) |
-| Prof. (Dr.) G. Venkatesh | Director, School of Technology, Dhirubhai Ambani University, Gandhinagar (ex-officio) |
-| Prof. Maniklal Das | Dean - Faculty, Dhirubhai Ambani University, Gandhinagar (ex-officio) |
-| Prof. Bhaskar Chaudhury | Dean - Academic Programs, Dhirubhai Ambani University, Gandhinagar (ex-officio) |
+### Ambassador T. S. Tirumurti
 
-### Non-Member Secretary
+Expert Indian Foreign Service (Retired); Former Secretary to the Government of India; Former Permanent Representative of India to the United Nations in New York
 
-| Name | Designation |
-|------|-------------|
-| Mr. Siddharth Swaminarayan | Executive Registrar, Dhirubhai Ambani University, Gandhinagar (ex-officio) |
+### Prof. (Dr.) G. Venkatesh
 
-# Important Information
+Director General Dhirubhai Ambani University, Gandhinagar
+(ex-officio)
 
-- The Board includes representation from academia, industry, government, and university administration
-- Several members serve in an ex-officio capacity by virtue of their institutional roles
-- Government representation includes the Additional Chief Secretary (Higher & Technical Education) and Principal Secretary (Science & Technology) of Gujarat
+### Additional Chief Secretary
 
-# Related Links
+Department of Higher & Technical Education, Government of Gujarat, Gandhinagar (ex-officio)
 
-- [DAU Website](https://www.daiict.ac.in)
-- [Board of Governors](https://daiict.ac.in/board-governors)
+### Principal Secretary
+
+Department of Science & Technology, Govt. of Gujarat (ex-officio)
+
+### Prof. Ramachandran, J
+
+Representative of DA-IICT Society Professor of Strategy (Retired), IIM Bangalore
+Chairman of the Board, The Redington Group
+Chairman of the Board, The Aditya Auto Group
+
+### Dr. Aloknath De
+
+Chief Technical Officer Samsung R&D Institute India, Bengaluru
+
+### Shri Shrikant Kulkarni
+
+Power Industry Expert
+
+### Shri Nikhil (Kunal) Dalal
+
+Managing Director JBCN Education, Mumbai
+
+### Shri V.S. Sampath
+
+Former Chief Election Commissioner of India
+
+### Prof. Maniklal Das
+
+Dean - Faculty Dhirubhai Ambani University, Gandhinagar
+(ex-officio)
+
+### Prof. Bhaskar Chaudhury
+
+Dean - Academic Programs Dhirubhai Ambani University, Gandhinagar
+(ex-officio)
+
+## Secretary
+
+### Mr. Prem Kumar Chopra
+
+Executive Registrar Dhirubhai Ambani University, Gandhinagar
+(ex-officio)

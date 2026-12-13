@@ -619,8 +619,9 @@ def test_group_common_slot_optimizer_ranking_privacy_and_fingerprint(isolated_en
 
 
 def test_directory_pg_erp_and_student_branches(isolated_env, monkeypatch):
+    import sys
+    import types
     import db.connection as db_conn
-    import erp_connector
 
     # 1. PostgreSQL identity_map + timetable_master branches
     monkeypatch.setattr(token_vault, "uses_postgres", lambda: True)
@@ -685,7 +686,7 @@ def test_directory_pg_erp_and_student_branches(isolated_env, monkeypatch):
         def get_student_profile(self, roll):
             return {"full_name": "ERP Student Name"} if roll == "220000999" else None
 
-    monkeypatch.setattr(erp_connector, "ERPConnector", FakeERP)
+    monkeypatch.setitem(sys.modules, "erp_connector", types.SimpleNamespace(ERPConnector=FakeERP))
     monkeypatch.setattr(directory_service, "_published_office_hours_faculty_ids", lambda: {"FAC_PG1"})
 
     pg_fac = directory_service.resolve_faculty("PG1", requester_identity={"erp_id": "220000301", "role": "student"})
@@ -954,8 +955,9 @@ def test_availability_service_rules_edge_cases_and_tentative_scoring(isolated_en
 
 
 def test_directory_matching_scores_relationship_tags_and_fallbacks(isolated_env, monkeypatch):
+    import sys
+    import types
     import db.connection as db_conn
-    import erp_connector
 
     # Verify _score_faculty_match across all matching levels
     sample = DirectoryParticipant(
@@ -998,7 +1000,7 @@ def test_directory_matching_scores_relationship_tags_and_fallbacks(isolated_env,
         def get_student_profile(self, r):
             return None
 
-    monkeypatch.setattr(erp_connector, "ERPConnector", RichERP)
+    monkeypatch.setitem(sys.modules, "erp_connector", types.SimpleNamespace(ERPConnector=RichERP))
     tags = directory_service._student_faculty_relationship_tags(
         {"erp_id": "220000401", "role": "student"},
         sample.model_copy(update={"has_office_hours": True}),

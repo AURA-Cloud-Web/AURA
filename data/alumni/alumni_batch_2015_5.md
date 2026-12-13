@@ -20,7 +20,7 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | geet gaurav sisodiya | B.Tech | Business Development Manager | EduMEasy | Kota |
 | Hardik Avaiya | M.Sc | Project Manager | StraViso | India |
 | Hardik Shiroya | M.Des | Visual Communication Designer | Streebo Mobility | Ahmedabad |
-| Harsh Kothari | B.Tech | Actively seeking full time opportunities starting May 2017 | Computer Science Grad | | University of Florida | Gainesville |
+| Harsh Kothari | B.Tech | Actively seeking full time opportunities starting May 2017 | Computer Science Grad University of Florida | Gainesville |
 | Harsh Nisar | B.Tech | - | - | - |
 | Himank Agrawal | B.Tech | - | - | - |
 | HIMANSHU SAHOO | B.Tech | Junior Engineer Intern | Saba Software | Pune |

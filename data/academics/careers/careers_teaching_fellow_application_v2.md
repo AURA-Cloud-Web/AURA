@@ -35,11 +35,10 @@ This application is hosted on Google Forms and is used by the university adminis
 | **PhD Degree and Institute Name** | Short Text | Optional |
 | **Current Employer** | Short Text | Optional |
 | **Year of Experiences** | Short Text | Optional |
-| **Area of Interest** | Radio Choice | Required. Options:<br>• Computer Science & Information Technology<br>• Data Science & Artificial Intelligence<br>• Electronics & Communication Engineering<br>• Electronics and VLSI<br>• Humanities and Social Sciences (HSS) |
+| **Area of Interest** | Radio Choice | Required. Options:; Computer Science & Information Technology; Data Science & Artificial Intelligence; Electronics & Communication Engineering; Electronics and VLSI; Humanities and Social Sciences (HSS) |
 | **Attach your CV** | File Upload | Required (Max 10 MB) |
 
 # Related Links
 
 - [Google Form - Teaching Fellow Application AY2026-27](https://forms.gle/uz2z4RWWtkRJW8ZE6)
 - [DAU Teaching Fellow Careers Page](https://www.daiict.ac.in/teaching-fellow-positions-open-dau)
-

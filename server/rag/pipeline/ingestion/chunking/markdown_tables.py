@@ -1,8 +1,19 @@
 """Render Markdown table rows while retaining their source coordinates."""
 
+import re
+
 
 def normalize_source_line(line):
     return " ".join(line.replace("**", "").replace("__", "").replace("*", "").split())
+
+
+def _split_table_row(line: str) -> list[str]:
+    stripped = line.strip()
+    cells = re.split(r"(?<!\\)\|", stripped)[1:-1]
+    return [
+        re.sub(r"\s*<br\s*/?>\s*", "; ", cell, flags=re.IGNORECASE).replace(r"\|", "|").strip()
+        for cell in cells
+    ]
 
 
 def linearized_lines(lines):
@@ -16,13 +27,13 @@ def linearized_lines(lines):
             and separator.startswith("|") and separator.endswith("|")
             and "-" in separator and all(char in " |:-" for char in separator)
         ):
-            headers = [cell.strip() for cell in line.split("|")[1:-1]]
+            headers = _split_table_row(line)
             position += 2
             while position < len(lines):
                 row = lines[position].strip()
                 if not (row.startswith("|") and row.endswith("|")):
                     break
-                values = [cell.strip() for cell in row.split("|")[1:-1]]
+                values = _split_table_row(row)
                 sections = []
                 for header, cell in zip(headers, values):
                     if cell:

@@ -29,7 +29,7 @@ The **B.Tech Project (BTP)** is a major capstone component of the B.Tech program
 
 | Resource | Link |
 |---|---|
-| **Examination Department** (BTP Presentation Dates) | [Examination Department — DAU](https://www.daiict.ac.in/examination) |
+| **Examination Department** (BTP Presentation Dates) | [Examination Department — DAU](https://www.daiict.ac.in/examination-department) |
 | **Dean AP Office** (Guidelines & Supervisor Allocation) | [Dean AP — DAU](https://www.daiict.ac.in/dean-academic-programs) |
 
 ## Process Overview

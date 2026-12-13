@@ -8,10 +8,6 @@ team: "Team C"
 authorization: ["public"]
 ---
 
-# Overview
-
-Ahmedabad Mirror, 9-01-2024, Page.3: News link
-
 # Main Content
 
 Ahmedabad Mirror, 9-01-2024, Page.3: News link

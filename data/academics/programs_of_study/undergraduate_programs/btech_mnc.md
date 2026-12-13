@@ -26,7 +26,7 @@ The program aims to provide exposure to the students who wish to build a profess
 
 The program brochure can be found [**here**](https://www.daiict.ac.in/sites/default/files/other-files/BTech_MnC_2026.pdf).
 
-### Program Outcomes (POs)
+### Program Outcomes (POs)
 
 | PO No. | Program Outcomes |
 | --- | --- |
@@ -43,7 +43,7 @@ The program brochure can be found [**here**](https://www.daiict.ac.in/sites/defa
 | PO11 | **Project management and finance:** Demonstrate knowledge and understanding of the engineering and management principles and apply these to one’s own work, as a member and leader in a team, to manage projects and in multidisciplinary environments. |
 | PO12 | **Life-long learning:** Recognize the need for, and have the preparation and ability to engage in independent and life-long learning in the broadest context of technological change. |
 
-### The Program Specific Outcomes (PSOs) set the following goal:
+### The Program Specific Outcomes (PSOs) set the following goal:
 
 After the successful completion of the BTech (MnC) program, students will have:
 
@@ -120,7 +120,7 @@ Details on the application process, admission criteria, fee structure and financ
 | --- | --- | --- | --- | --- |
 | Semester I | L-T-P-C | Winter Break | Semester II | L-T-P-C |
 | Mathematical, Algorithmic, and Computational Thinking | 3-1-0-4 |  | Functions of Single Variable and ODEs | 3-1-0—4 |
-| Computer Organization and Programming<br>Computer Organization and Programming Lab | 3-0-0—3<br>0-0-4—2 |  | Object Oriented Programming | 2-0-2—3 |
+| Computer Organization and Programming; Computer Organization and Programming Lab | 3-0-0—3; 0-0-4—2 |  | Object Oriented Programming | 2-0-2—3 |
 | Discrete Mathematics | 3-1-0—4 |  | Data Structures and Algorithms | 3-0-2—4 |
 | Digital Logic Design | 1-0-2—2 |  | Linear Algebra | 3-1-0—4 |
 | Language and Literature | 3-0-0—3 |  | Approaches to Indian Society | 3-0-0—3 |
@@ -168,9 +168,7 @@ Details on the application process, admission criteria, fee structure and financ
 | Independent Project – 2 / MnC Elective – 10 / BTP – 1 | 0-0-6—3 / 3-0-2—4 / 3-1-0—4 / 3-0-0—3 / 0-0-8—4 |  |  |  |
 | **Semester credits** | **18-23** |  | **Semester credits** | **12-13** |
 
-
 ## Downloadable Resources
 
 - [Program Outcomes (POs) & Course Outcomes (COs) of The Program](https://www.daiict.ac.in/sites/default/files/other-files/POs-PSOs-COs_ver2.pdf)
 - [Syllabus of The Program](https://www.daiict.ac.in/sites/default/files/other-files/Syllabus.pdf)
-

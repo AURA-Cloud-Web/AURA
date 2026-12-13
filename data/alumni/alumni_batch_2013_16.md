@@ -13,7 +13,7 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 
 | Name | Programme | Role | Company | City |
 |------|-----------|------|---------|------|
-| Vasu Gandhi | B.Tech | Technical Program Manager | Fynd (Shopsense Retail Technologies Ltd.) | ex-CDAC | | BITS WILP Grad '19 | Bangalore |
+| Vasu Gandhi | B.Tech | Technical Program Manager | Fynd (Shopsense Retail Technologies Ltd.) ex-CDAC BITS WILP Grad '19 | Bangalore |
 | Vikram Singh | M.Sc | Senior Software Engineer | Energy Exemplar | Bangalore |
 | Viral Shah | M.Sc | - | - | - |
 | Vishal Sood | B.Tech | director | Phi Infosoft pvt ltd | Chandigarh |

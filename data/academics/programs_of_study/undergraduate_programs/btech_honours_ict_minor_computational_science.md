@@ -195,9 +195,7 @@ The ICT-CS Program Core is designed to move from foundations to advanced AI and 
 
 Details on the application process, admission criteria, fee structure and financial assistance can be found [here](https://www.daiict.ac.in/admissions#tab-1)
 
-
 ## Downloadable Resources
 
 - [Program Outcomes (POs) & Course Outcomes (COs) of The Program](https://www.daiict.ac.in/sites/default/files/other-files/POs-PSOs-COs_ver2.pdf)
 - [Syllabus of The Program](https://www.daiict.ac.in/sites/default/files/other-files/Syllabus.pdf)
-

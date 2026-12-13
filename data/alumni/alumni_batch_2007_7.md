@@ -18,7 +18,7 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Naveen Neelapala | B.Tech | Principal Engineer - Device | Micron Technology | Hyderabad |
 | Navin Goel | B.Tech | Customer Engineer | Google | Amsterdam |
 | Navin Michael | B.Tech | Research Scientist | A*STAR Singapore Institute for Clinical Sciences (SICS) | Singapore |
-| Navneet Gupta | M.Tech | Doctoral Student | CEA - Commissariat à l'énergie atomique et aux énergies alternatives | | Paris |
+| Navneet Gupta | M.Tech | Doctoral Student | CEA - Commissariat à l'énergie atomique et aux énergies alternatives | Paris |
 | Neeraj Kumar Sinha | B.Tech | Insights and Analytics Lead | Novartis | Zurich |
 | Nidhi Gulatee | M.Des | General Manager | Jio Platforms Limited (JPL) | Mumbai |
 | Nikhil Goyal | B.Tech | Country Head | Deshbandhu Impex Pvt Ltd | New Delhi |
@@ -27,4 +27,4 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Nonit Rustagi | B.Tech | Senior Test Automation Engineer | BNP Paribas | Ahmedabad |
 | Parit Bansal | B.Tech | - | - | - |
 | Parul Rawal Bhardwaj | M.Sc | Associate Software Engineer | Hexaware Technologies | Herndon |
-| Pradeep Dhadda | B.Tech | Senior Staff Engineer | Infineon Technologies | Linz | 7/7/26, 6:55 PM | 403/551 |
+| Pradeep Dhadda | B.Tech | Senior Staff Engineer | Infineon Technologies | Linz |

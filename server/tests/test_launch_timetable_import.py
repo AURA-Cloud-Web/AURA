@@ -65,3 +65,37 @@ def test_replacement_preserves_other_programmes(postgres_db, tmp_path, program, 
         rows = cur.fetchall()
     assert [row["course_code"] for row in rows] == ["NEW", "OTHER"]
     assert rows[1]["id"] == other_id
+
+
+def test_render_seed_restores_empty_term_once_and_separates_programs(postgres_db, monkeypatch):
+    from db.seeds.seed_timetable import seed
+
+    migrations = Path(__file__).resolve().parents[1] / "db/migrations"
+    with get_conn() as conn, conn.cursor() as cur:
+        for name in ("001_auth_schema.sql", "004_student_profile_and_timetable.sql",
+                     "005_student_elective_selections.sql", "007_timetable_master_course_columns.sql",
+                     "009_timetable_master_lab_group.sql", "011_timetable_semester_label.sql"):
+            cur.execute((migrations / name).read_text())
+    monkeypatch.setenv("CURRENT_SEMESTER_LABEL", "Winter 2027")
+    assert seed() == 0
+    label = "Autumn 2026-27"
+    monkeypatch.setenv("CURRENT_SEMESTER_LABEL", label)
+    monkeypatch.setattr(service, "CURRENT_SEMESTER_LABEL", label)
+    student = {"erp_id": "TEST", "role": "student", "current_year": 1, "current_sem": 1,
+               "current_sec": "A", "dept": "ICT"}
+    assert not service.get_effective_timetable(student)["timetable"]
+    assert seed() > 0
+    slots = service.get_effective_timetable(student)["timetable"]
+    assert any(s["course_code"] == "IC101" and s["room"] == "CEP-103" for s in slots)
+    assert service.get_faculty_rows("AM")
+    for dept in ("MScIT", "MScDS", "BSMSIT", "BSMSDS", "MTech"):
+        other = service.get_effective_timetable({**student, "dept": dept})["timetable"]
+        assert other and all(s["course_code"] != "IC101" for s in other)
+    assert seed() == 0
+    assert service.get_effective_timetable(student)["timetable"] == slots
+    with get_conn() as conn, conn.cursor() as cur:
+        cur.execute("INSERT INTO timetable_overrides (erp_id, kind, master_id) VALUES (%s, 'remove', %s)",
+                    (student["erp_id"], slots[0]["master_id"]))
+        conn.commit()
+    assert seed() == 0
+    assert service.get_effective_timetable(student)["timetable"] == slots[1:]

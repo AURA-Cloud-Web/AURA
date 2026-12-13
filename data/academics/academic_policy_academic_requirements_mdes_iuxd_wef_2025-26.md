@@ -120,7 +120,6 @@ A student is awarded a letter grade in each course he/she is registered for,
 indicating his/her overall performance in that course. These letter grades are
 assigned points on a 10-point scale as described in the table below:
 
-
 | Letter Grade | Grade Points | Explanation |
 |---|---|---|
 | AA | 10 |  |
@@ -133,7 +132,6 @@ assigned points on a 10-point scale as described in the table below:
 | DE | 3 |  |
 | F | 0 | Fail |
 | I | - | Incomplete |
-
 
 a) If a student does not complete all the requirements for a course for a genuine
 reason, the instructor may award grade ‘I’ (Incomplete). An ‘I’ grade must be
@@ -177,11 +175,9 @@ decimal places.
 3.2 Minimum CPI requirements for graduation in the program: Minimum CPI
 requirements for graduation in the program:
 
-
 | Program | CPI for Graduation |
 |---|---|
 | M Des (IUxD) | 6.0 |
-
 
 3.3 Academic Probation and Dismissal:
 
@@ -240,7 +236,6 @@ March 2025
 MDes (IUxD) –Masters of Design (Intelligent User Experience Design)
 Curriculum Structure
 
-
 | No. |  |  | Semester |  |  | Subject title |  |  | Credits |  |  | Code |  |  |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | 1 |  |  | 1 |  |  | Orientation to Intelligent User-Experience Design |  |  | 2-0-2-3 |  |  | MI601 |  |  |
@@ -267,37 +262,25 @@ Curriculum Structure
 |  | No. |  |  | Semester |  |  | Subject title |  |  | Credits |  |  | Code |  |
 | 17 |  |  | 4 | 4 |  | Final Thesis / Capstone project |  |  | 6-0-24- 18 |  |  | MI631 |  |  |
 
-
-
 |  |
 |---|
 | No. |
-
-
 
 |  |
 |---|
 | Semester |
 
-
-
 |  |
 |---|
 | Subject title |
-
-
 
 |  |
 |---|
 | Credits |
 
-
-
 |  |
 |---|
 | Code |
-
-
 
 ## Important Information
 

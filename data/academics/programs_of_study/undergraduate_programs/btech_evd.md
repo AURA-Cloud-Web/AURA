@@ -259,7 +259,7 @@ Course Objective: This course aims to introduce problem solving techniques using
 * C Programming Language ~ Keningham and Ritchie (PHI, 1998)
 * Let Us C ~ Y Kanetkar (BPB, 2013)
 
-### IT113 Programming Lab  (0-0-2-1)
+### IT113 Programming Lab  (0-0-2-1)
 
 Course Objective: This course aims to provide hands-on practical knowledge on C programming on topics, exercises and use cases discussed in the course, Introduction to Programming.
 
@@ -334,7 +334,7 @@ Course Objective: This is an attempt to bring co-curricular activities within th
 
 ### EVD 121 Engineering Mathematics II (3-1-0-4)
 
-Course Objective: The course introduces students to the basics of probability and statistics. Probability theory has wide scale applications in mathematics, engineering and finance. The student is introduced to the axiomatic way of looking at probability invented by Kolmogorov. The different types of random variables (both, discrete and continuous) are introduced with context and examples. The student learns the limit theorems such as the central limit theorem with their applications.  The course ends with some introductory statistics in the form of estimation and regression. The course has mathematical rigor but at the same time practical examples as well as an experimental approach where the students can simulate probabilistic situations on a computer is encouraged.
+Course Objective: The course introduces students to the basics of probability and statistics. Probability theory has wide scale applications in mathematics, engineering and finance. The student is introduced to the axiomatic way of looking at probability invented by Kolmogorov. The different types of random variables (both, discrete and continuous) are introduced with context and examples. The student learns the limit theorems such as the central limit theorem with their applications.  The course ends with some introductory statistics in the form of estimation and regression. The course has mathematical rigor but at the same time practical examples as well as an experimental approach where the students can simulate probabilistic situations on a computer is encouraged.
 
 **Course Contents:**  
 *Probability:* Sample Space, Events, Axioms of Probability, Conditional Probabilities, Independence of Events, Bayes' Theorem, Random Variables, Types of Random Variables, Jointly Distributed Random Variables, Expectation, Variance, Sums of Random Variables, Covariance, Markov's and Chebyshev's Inequality, Law of Large numbers, Special Random Variables: Binomial, Poisson, Geometric, Uniform, Normal, Exponential, Chi~Square, Distribution, Sample Mean, Central Limit Theorem, Sample Variance.
@@ -369,7 +369,7 @@ Course Objective: This course provides an introduction to the design and impleme
 
 ### IT205 Data Structures (3-0-0-3)
 
-Course Objective: The course aims to introduce the concept of data structures, and their indispensability in implementing algorithms and also how they aid in improving performance.  An extensive coverage of the well-known and important data structures and routines/algorithms associated with them will be covered.  Basic algorithms as well as some more advanced ones demonstrating the use of data structures are covered. The course will also cover the analysis of the performance of data structures and algorithms, in terms of the time and space resources they consume.
+Course Objective: The course aims to introduce the concept of data structures, and their indispensability in implementing algorithms and also how they aid in improving performance.  An extensive coverage of the well-known and important data structures and routines/algorithms associated with them will be covered.  Basic algorithms as well as some more advanced ones demonstrating the use of data structures are covered. The course will also cover the analysis of the performance of data structures and algorithms, in terms of the time and space resources they consume.
 
 **Course Contents:**
 
@@ -411,7 +411,7 @@ Course Objective: The course is targeted at students of engineering who want to 
 **Resources & Textbooks:**
 
 * David J. Griffiths - Introduction to Electrodynamics (3rd Edition, PHI, 2012)
-* Matthew N.O.Sadiku  - Elements of Electromagnetics (3rd Edition, Oxford University Press Edition, 2001 )
+* Matthew N.O.Sadiku  - Elements of Electromagnetics (3rd Edition, Oxford University Press Edition, 2001 )
 * Electromagnetics, J. A. Edminister, Schaum’s Outlines, Tata McGraw Hill, New Delhi
 * Engineering Electromagnetics, 7th Ed.William H.Hayt, JR and John A. Buck, McGraw-Hil,l 2006
 * Fundamentals of Engineering Electromagnetics, 1st Ed. David K. Cheng, Prentice Hall, 1992
@@ -421,7 +421,7 @@ Course Objective: The course is targeted at students of engineering who want to 
 Course Objective: This course aims to construct a comparative framework for the understanding of different cultures with particular reference to social organization, politics, religion and symbolism illustrated with various ethnographic examples.
 
 **Course Contents:**  
-The course is designed to provide with the means to apply basic anthropological understandings of society and culture in the analysis of meanings, actions and explanations that is the basis for communication in the society.  Students will be expected to reflect upon the Indian society utilizing the readings and lectures.
+The course is designed to provide with the means to apply basic anthropological understandings of society and culture in the analysis of meanings, actions and explanations that is the basis for communication in the society.  Students will be expected to reflect upon the Indian society utilizing the readings and lectures.
 
 **Resources & Textbooks:** The reading materials for this course will be selected by the instructor from a wide range of texts available in the resource center. The pointers for reading will be provided to students by the course instructor.
 
@@ -437,7 +437,7 @@ Course Objective: This is an attempt to bring co-curricular activities within th
 
 ### ED211 Engineering Mathematics III (3-1-0-4)
 
-Course Objective:  In this two-part course, the first part covers the Fourier, Z and Laplace transformations taught here are the foundation for signal processing related courses. The second part covers the network analysis useful for circuit theory.
+Course Objective:  In this two-part course, the first part covers the Fourier, Z and Laplace transformations taught here are the foundation for signal processing related courses. The second part covers the network analysis useful for circuit theory.
 
 **Course Contents:**
 
@@ -495,7 +495,7 @@ Control Systems Module:
 
 * I. Otung (2001) ~ Communication Engineering Principles (Palgrave)
 * Dorf R C & Bishop R H (5) ~ Modern Control Systems (Pearson Prentice Hall)
-* Emanuel C. Ifeachor & Barrie W. Jervis ~ Digital Signal Processing: A Practical Approach  (2nd Edition, Prentice Hall, 2002)
+* Emanuel C. Ifeachor & Barrie W. Jervis ~ Digital Signal Processing: A Practical Approach  (2nd Edition, Prentice Hall, 2002)
 
 ### ED214 Electronic Design Lab (1-1-4-4)
 
@@ -514,7 +514,7 @@ Course Objective: This course is designed to encourage students to understand, e
 
 **Course Contents:**  
 The course will be organized around four units, consisting of class lectures, discussion, and presentations. The first unit will map the broad field of STS. Students will be introduced to some of the historical and sociological approaches to the understanding of science and technology. They will be introduced to the ideas and works of some of the key thinkers and writers in this field and the nature of contemporary debate on the subjects raised by them. In these lectures we will explore basic questions about what modern science is, the relationship between science and technology, and the role of historical, sociological and anthropological studies of science and technology in helping us think about these questions.  
-Following this broad introduction to STS in Unit One, in Units Two and Three, students will be introduced to debates on science and technology in the Indian context. Class lectures and reading in Unit Two will focus on the structural impacts of colonialism, developmental planning and liberalization on the growth and development of Indian scientific and technological endeavors in different domains, especially public health.  Unit Three will focus specifically on the lives and questions raised by women in the fields of science and technology in post liberalization India. Together, these units will allow us to analyze the contemporary moment, and explore frameworks that seek to make sense of it. In Unit Four, students will be encouraged to take up the theoretical questions raised in Units One to Three, and pursue a short research study as a Group Project. The focus this year will be on the gendered worlds of science and technology, where we will look into the different ways in which social relations shape these fields and their questions.
+Following this broad introduction to STS in Unit One, in Units Two and Three, students will be introduced to debates on science and technology in the Indian context. Class lectures and reading in Unit Two will focus on the structural impacts of colonialism, developmental planning and liberalization on the growth and development of Indian scientific and technological endeavors in different domains, especially public health.  Unit Three will focus specifically on the lives and questions raised by women in the fields of science and technology in post liberalization India. Together, these units will allow us to analyze the contemporary moment, and explore frameworks that seek to make sense of it. In Unit Four, students will be encouraged to take up the theoretical questions raised in Units One to Three, and pursue a short research study as a Group Project. The focus this year will be on the gendered worlds of science and technology, where we will look into the different ways in which social relations shape these fields and their questions.
 
 **Resources & Textbooks:**
 
@@ -566,9 +566,9 @@ Course Objective: This is an introductory course in VLSI Systems & Design.
 
 **Resources & Textbooks:**
 
-* [Digital Integrated Circuits ~ Jan M. Rabaey, Anantha Chandrakasan & Borivoje Nikolic (2nd Edition, A Prentice ~ Hall, 2003](http://bwrc.eecs.berkeley.edu/IcBook/)
+* [Digital Integrated Circuits ~ Jan M. Rabaey, Anantha Chandrakasan & Borivoje Nikolic (2nd Edition, A Prentice ~ Hall, 2003](http://bwrc.eecs.berkeley.edu/IcBook/)
 * Digital VLSI Chip Design with Cadence and Synopsys CAD Tools ~ Eric Brunvand (Addison Wesley, 2009)
-* CMOS VLSI Design: Circuits and Systems Perspective ~ N Weste & D. Harris (4th Edition, Addison Wesley, 2010)
+* CMOS VLSI Design: Circuits and Systems Perspective ~ N Weste & D. Harris (4th Edition, Addison Wesley, 2010)
 
 ### ED222 Digital IC Design and Tape out Lab (0-0-4-2)
 
@@ -718,14 +718,14 @@ Course Objective: The course is designed to cover the fundamental aspects of VLS
 
 **Resources & Textbooks:**
 
-* M.L. Bushnell & V.D. Agrawal ~ Essentials of Electronic Testing (Kluwer Academic Publishers, 2000)
-* LT, Wang, C ~ W, Wu and X. Wen ~ VLSI Test Principles and Architectures (Morgan Kaufman Publishers, 2006)
+* M.L. Bushnell & V.D. Agrawal ~ Essentials of Electronic Testing (Kluwer Academic Publishers, 2000)
+* LT, Wang, C ~ W, Wu and X. Wen ~ VLSI Test Principles and Architectures (Morgan Kaufman Publishers, 2006)
 * H. Fujiwara ~ Logic Testing and Design for testability (MIT Press, 1985)
-* N.K. Jha & S. Gupta ~ Testing of Digital Systems (Cambridge University Press, 2004)
+* N.K. Jha & S. Gupta ~ Testing of Digital Systems (Cambridge University Press, 2004)
 
 ### Specialization Electives
 
-### VLSI Technology  (3-0-0-3)
+### VLSI Technology  (3-0-0-3)
 
 Course Objective: This course will provide an introduction to physical principles of modern semiconductor devices and their advanced fabrication technology. This course is multi ~ disciplinary in nature.
 
@@ -785,7 +785,7 @@ Course Objective: This course provides an overview of the unique concepts and te
 
 ### Analog & Mixed Signal IC (2-0-4-4)
 
-Course Objective: The course covers topic on filters, PLL, LNAs, clock generation and power supply design.  This course is an introductory level course for analog/mixed ~ signal IC students.
+Course Objective: The course covers topic on filters, PLL, LNAs, clock generation and power supply design.  This course is an introductory level course for analog/mixed ~ signal IC students.
 
 **Course Contents:** This course will provide advanced circuit design concepts
 
@@ -817,7 +817,7 @@ Course Objective: This advanced level course discusses the evolution of modern c
 **Resources & Textbooks:**
 
 * John L. Hennessy & David A. Patterson ~ Computer Organization & Design: The Hardware / Software Interface (2013)
-* John L. Hennessy & David A. Patterson ~ Computer Architecture: A Quantitative Approach (2013)
+* John L. Hennessy & David A. Patterson ~ Computer Architecture: A Quantitative Approach (2013)
 
 ### Secure Hardware (3-0-2-4)
 
@@ -871,5 +871,3 @@ Course Objective: This course introduces the basic components of IoT and their i
 
 * The Internet of Things: Enabling Technologies, Platforms, and Use Cases ~ Eethurum Raj & Anupama C. Raman (CRC Press)
 * Internet of Things: A Hands~On Approach ~ Arshdeep Bahga & Vijay Madisetti (Universities Press)
-
-

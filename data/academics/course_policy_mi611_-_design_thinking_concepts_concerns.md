@@ -24,7 +24,6 @@ Design Thinking: Concepts & concerns
 
 Credit structure: 2-0-2-3
 
-
 |  | This course explores Design Thinking as a structured, human-centered approach to |
 |---|---|
 | problem-solving, fostering creativity and strategic innovation. Students will engage with key |  |
@@ -38,10 +37,8 @@ Credit structure: 2-0-2-3
 | professional contexts. This course equips students with practical tools to drive innovation and |  |
 | create meaningful user-centered solutions. |  |
 
-
 Course Structure: Module submission: 60%
 End Term Jury: 40%
-
 
 MI612:
 
@@ -49,18 +46,15 @@ Design Research Methods
 
 Credit structure: 2-0-2-3
 
-
 |  | This course provides a comprehensive understanding of design research, emphasizing |
 |---|---|
 | both quantitative and qualitative methodologies. Students will explore key UX research |  |
 | techniques, including diary studies, desk research, ethnographic research, surveys, field studies, |  |
 | card sorting, contextual inquiry, tree testing, and focus group interviews. The course equips |  |
 
-
 ---
 *Page Split*
 ---
-
 
 | students with essential research tools, enabling them to systematically engage with users, experts, |
 |---|
@@ -71,17 +65,14 @@ Credit structure: 2-0-2-3
 | be proficient in conducting rigorous research, ensuring that design outcomes are both meaningful |
 | and impactful. |
 
-
 Course Structure: Module submission: 60%
 End Term Jury: 40%
-
 
 MI613
 
 AI & Interaction Intelligence
 
 Credit structure: 2-0-4-4
-
 
 |  | This course explores the fundamentals of Artificial Intelligence (AI), focusing on its |
 |---|---|
@@ -94,10 +85,8 @@ Credit structure: 2-0-4-4
 | By the end, they will have a strong foundation in AI-driven design thinking, enabling them to |  |
 | conceptualize and develop intelligent, user-centered solutions. |  |
 
-
 Course Structure: Module submission: 60%
 End Term Jury: 40%
-
 
 ---
 *Page Split*
@@ -108,7 +97,6 @@ MI614:
 Intelligent Design Decisions
 
 Credit structure: 2-0-4-4
-
 
 |  | This course explores the principles of information design and data visualization, |
 |---|---|
@@ -122,17 +110,14 @@ Credit structure: 2-0-4-4
 | be able to create visually compelling, insightful, and functional information designs that enhance |  |
 | user experiences. |  |
 
-
 Course Structure: Module submission: 60%
 End Term Jury: 40%
-
 
 MI615:
 
 Human Factors (Physical and Cognitive Ergonomics) in Interaction Design
 
 Credit structure: 2-0-2-3
-
 
 |  | This course explores the critical role of human factors in designing user-friendly digital |
 |---|---|
@@ -145,7 +130,6 @@ Credit structure: 2-0-2-3
 | efficient digital solutions. By the end, they will develop a deep understanding of how human |  |
 | factors influence interaction design, enabling them to craft more effective and user-centric |  |
 | interfaces. |  |
-
 
 ---
 *Page Split*
@@ -160,7 +144,6 @@ User Interface Design
 
 Credit structure: 2-0-4-4
 
-
 |  | This course provides a comprehensive understanding of User Interface (UI) design, |
 |---|---|
 | focusing on creating intuitive and intelligent digital interactions. Students will explore the AEIOU |  |
@@ -172,7 +155,6 @@ Credit structure: 2-0-4-4
 | style guides. By the end, students will be able to design, prototype, and evaluate user-friendly |  |
 | interfaces, producing wireframes, IA structures, and interactive digital prototypes that align with |  |
 | user needs and industry standards. |  |
-
 
 Course Structure: Module submission: 60%
 End Term Jury: 40%

@@ -16,7 +16,7 @@ Undergraduate Admissions - NRI and Foreign National (DAFS) Category
 
 ## Important Dates
 
-|  |  |
+| Milestone / Event | Date |
 | --- | --- |
 | Filling of online Application Forms commences on | **24 March 2026** |
 | Last date for receiving completed Application Form for First Round **(Revised)** | 3 June 2026 |
@@ -35,8 +35,8 @@ Undergraduate Admissions - NRI and Foreign National (DAFS) Category
 
 * B.Tech. Information and Communication Technology (ICT) – **18**
 * B.Tech. (Honours) in ICT with minor in Computational Science – **14**
-* B.Tech. Mathematics and Computing – **14**
-* B.Tech. Electronics and VLSI Design – **06**
+* B.Tech. Mathematics and Computing – **14**
+* B.Tech. Electronics and VLSI Design – **06**
 * B.Tech. Computer Science and Artificial Intelligence – **18**
 * B.Tech. Electronics and Communication Engineering – Artificial Intelligence – **09**
 
@@ -99,8 +99,6 @@ For more details of the program, **click**
 
 ![Top_Recruiters_B.Tech-UG_01](https://www.daiict.ac.in/sites/default/files/other-images/Prominent-Recruiters_2025_v1.png)
 
-
-
 ## Eligibility Criteria
 
 ### Eligibility for applying under Direct Admission of Foreign and NRI Students (DAFS) category
@@ -116,13 +114,13 @@ For the purpose of admissions into the B Tech programs, the following categories
 
 ### Eligibility Criteria
 
-**1.** Only those candidates whose date of birth falls on or after **01 October 2001** are eligible to apply. The date of birth as recorded in the 10th or 12th standard certificate, issued by the Board/Examination Authority will be taken as authentic. Candidates must produce this certificate in original as proof of their age at the time of admission/counseling.
+**1.** Only those candidates whose date of birth falls on or after **01 October 2001** are eligible to apply. The date of birth as recorded in the 10th or 12th standard certificate, issued by the Board/Examination Authority will be taken as authentic. Candidates must produce this certificate in original as proof of their age at the time of admission/counseling.
 
 **2.** Candidates must have passed or must be appearing in the year of application the qualifying examination, i.e., XII standard or equivalent from any system of education as recognized by the Association of Indian University (AIU), New Delhi in Physics, Mathematics and Chemistry/Computer Science/Biotechnology/ Biology and must have secured a minimum GPA of 6 on a 10-point scale, if grades are awarded. In case marks are awarded, candidates must have secured minimum 60% aggregate in Physics, Mathematics and Chemistry/Computer Science /Biotechnology/Biology of the qualifying examination.
 
 **3.** Candidates who have completed the Class 12 (or equivalent) examination outside India or from any Board other than CBSE/ICSE/GHSEB/Any Indian Board should produce a certificate from the Association of Indian Universities (AIU) to the effect that the examination they have passed is equivalent to the Class 12 Examination. If the passing board of the qualifying examination is a foreign board having centre/s in India, approval letter issued to such school/centre by the respective State Government Education Department shall be required along with AIU equivalence certificate.
 
-**4.** Candidates who are appearing in the qualifying examination in the year of admission will be considered for provisional admission based on the submission of transcripts of their 11th standard and the first semester of their 12th standard (if issued) duly certified by their school authorities. All such candidates will be required to produce the proof of having passed the qualifying examination (XII standard or equivalent) latest by 30th October 2026 failing which the admission will stand cancelled.
+**4.** Candidates who are appearing in the qualifying examination in the year of admission will be considered for provisional admission based on the submission of transcripts of their 11th standard and the first semester of their 12th standard (if issued) duly certified by their school authorities. All such candidates will be required to produce the proof of having passed the qualifying examination (XII standard or equivalent) latest by 30th October 2026 failing which the admission will stand cancelled.
 
 ## Admission Criteria
 
@@ -130,11 +128,11 @@ Along with the minimum eligibility criteria as mentioned in point (a) if the can
 
 **(a)** Those who meet the eligibility criteria as pronounced above in Sl. No. 1 to 4.
 
-**(b)**If the students have passed qualifying examination from India, they should have appeared and secured All India Rank in JEE (Main) 2026 with a minimum score of 80 percentile to be considered eligible for admission.
+**(b)**If the students have passed qualifying examination from India, they should have appeared and secured All India Rank in JEE (Main) 2026 with a minimum score of 80 percentile to be considered eligible for admission.
 
 **OR**
 
-Those who have appeared for qualifying examination (XII standard or equivalent) outside India and secured in their XII Board final examinations separately an aggregate minimum GPA of 8 on a 10-point scale or 80% aggregate minimum marks in Physics and Mathematics. (If XII final examination is not conducted by the Board, the score of final examination conducted by the School will be accepted).
+Those who have appeared for qualifying examination (XII standard or equivalent) outside India and secured in their XII Board final examinations separately an aggregate minimum GPA of 8 on a 10-point scale or 80% aggregate minimum marks in Physics and Mathematics. (If XII final examination is not conducted by the Board, the score of final examination conducted by the School will be accepted).
 
 Applications successfully received for DAFS category in all aspects till **3 June 2026** will be considered for the first round of admissions which will be announced on **9 June 2026**. Based on the applications received and availability of Vacant seats further rounds will be announced as follows.
 
@@ -145,15 +143,14 @@ Further Round will be announced in case there are vacant seats available.
 
 ## Fee Structure
 
-|  |  |
-| --- | --- |
 | Tuition fee | US $6,000 per semester |
+| --- | --- |
 | Registration Fee | US $100 per semester |
 | Caution Deposit | US $1,000 (Refundable at the end of the Program) |
 | Hostel Rent | US $750 per semester |
 | Food | As per actual, as charged by the canteen/cafeteria. There are multiple food options available in the campus. (These expenses will be approximately US $80 per month) |
 
-On accepting admission, an amount of US $7,000 or its equivalent amount in Indian rupees at the time of payment (US$ 6,000 towards Tuition Fee for the First Semester, $ 1,000 as Caution Deposit) and at the time of registration US $850 (Registration Fee US $100 and Hostel Rent US $750) is payable. The fees can be paid in Indian rupees by bank transfer at the exchange rate prevailing on the date of payment. The last date for paying this fee will be notified to the candidate in the admission offer. If a candidate accepts the admission by paying the above amount but does not join, then only the caution deposit will be refunded. Subsequently, fees are charged semester-wise, with the registration at the beginning of each semester.
+On accepting admission, an amount of US $7,000 or its equivalent amount in Indian rupees at the time of payment (US$ 6,000 towards Tuition Fee for the First Semester, $ 1,000 as Caution Deposit) and at the time of registration US $850 (Registration Fee US $100 and Hostel Rent US $750) is payable. The fees can be paid in Indian rupees by bank transfer at the exchange rate prevailing on the date of payment. The last date for paying this fee will be notified to the candidate in the admission offer. If a candidate accepts the admission by paying the above amount but does not join, then only the caution deposit will be refunded. Subsequently, fees are charged semester-wise, with the registration at the beginning of each semester.
 
 #### **For B.Tech. (EVD)**
 
@@ -211,7 +208,7 @@ Further Round will be announced in case there are vacant seats available.
 
 **Note:** The original certificates will be returned to the students immediately after making necessary endorsements.
 
-* **Medical Examination:** Undergo medical examination and obtain a medical fitness certificate. As per the Government of India rules, all persons entering India on student VISA have to undergo a medical examination as prescribed by the Government of India. ISC through the Executive Registrar’s office would coordinate and facilitate the medical examination of international students through the institute’s facilities; the cost would be borne by the student. The result of the medical test would be communicated to the ISC and placed in the student file after consulting the Medical Officer of the Institute. Admission may be denied on health grounds at the discretion of DAU (Formerly DA-IICT) on the advice of the Medical Officer of the Institute.
+* **Medical Examination:** Undergo medical examination and obtain a medical fitness certificate. As per the Government of India rules, all persons entering India on student VISA have to undergo a medical examination as prescribed by the Government of India. ISC through the Executive Registrar’s office would coordinate and facilitate the medical examination of international students through the institute’s facilities; the cost would be borne by the student. The result of the medical test would be communicated to the ISC and placed in the student file after consulting the Medical Officer of the Institute. Admission may be denied on health grounds at the discretion of DAU (Formerly DA-IICT) on the advice of the Medical Officer of the Institute.
 * **Health Insurance:**The Institute will arrange medical insurance for all students admitted including international students on payment of a modest premium. The international students, particularly foreign nationals, have an option to take international medical insurance from their country of origin. In this case, they must submit a copy of the policy to the Executive Registrar’s office on the date of registration. The premium for the health insurance will be borne by the student.
 * **Police Registration:**Foreign national students are required to register with the local police authorities within a week of arrival. The Executive Registrar’s office will provide assistance for the same.
 * **Hostel Accommodation:** The B. Tech Programs are residential. All students admitted to the B. Tech program must compulsorily reside on campus. The fees charged would be as per the rules in force. For International Exchange Students, hostel accommodation would be provided as per the terms of the MoU under which the exchange program is implemented. The fees charged would be as specified in the MoU or exchange agreement.
@@ -234,16 +231,16 @@ Gandhinagar – 382 007, Gujarat, India.
 
 ## FAQs
 
-The frequently asked questions (FAQs) for the B.Tech. programs can be found **here.**
+The frequently asked questions (FAQs) for the B.Tech. programs can be found **here.**
 
 ## Scholarships
 
 ## Scholarships at DAU
 
-DAU (Formerly DA-IICT) encourages bright young students to join its undergraduate, postgraduate and doctoral programs. The institute is committed to ensuring that every talented and deserving aspirant has access to its programs. Over the last five years, more than 3500 students across UG and PG have benefitted from the various scholarships offered at DAU (Formerly DA-IICT).
+DAU (Formerly DA-IICT) encourages bright young students to join its undergraduate, postgraduate and doctoral programs. The institute is committed to ensuring that every talented and deserving aspirant has access to its programs. Over the last five years, more than 3500 students across UG and PG have benefitted from the various scholarships offered at DAU (Formerly DA-IICT).
 
 * The Institute offers several merit cum means scholarships for students aspiring to join its UG and PG programs.
-* UG and PG aspirants can also apply for scholarships provided by the Government of Gujarat. Additionally, DAU (Formerly DA-IICT) also offers scholarships that have been instituted by its alumni.
+* UG and PG aspirants can also apply for scholarships provided by the Government of Gujarat. Additionally, DAU (Formerly DA-IICT) also offers scholarships that have been instituted by its alumni.
 * Aspirants to the PhD program can benefit from the various fellowships available at the Institute.
 
 ### DAU Direct Admission of Foreign and NRI Students (DAFS) Merit Scholarship
@@ -262,10 +259,9 @@ Students are encouraged to apply for different other scholarships as follows:
 
 ## Important Notes
 
-*The information on admissions 2026 provided are to inform the prospective candidates about the programs and activities of DAU (Formerly DA-IICT) and are subject to change from time to time.*
+*The information on admissions 2026 provided are to inform the prospective candidates about the programs and activities of DAU (Formerly DA-IICT) and are subject to change from time to time.*
 
 The candidates will be bound by the rules and regulations of the Institute as applicable during their course of study at DAU (Formerly DA-IICT). Students who have failed to achieve the minimum required academic performance at the end of second or fourth semester shall be discontinued from the Institute. Disputes, if any, relating to admission shall be subject to Gandhinagar, Gujarat, India jurisdiction only.
-
 
 ## Related Links
 
@@ -288,4 +284,3 @@ The candidates will be bound by the rules and regulations of the Institute as ap
 - [B.Tech. Electronics and VLSI Design (EVD) Program Brochure](https://www.daiict.ac.in/sites/default/files/other-files/BTech_EVD_2026.pdf)
 - [B.Tech. Computer Science and Artificial Intelligence (CS and AI) Program Brochure](https://www.daiict.ac.in/sites/default/files/other-files/BTech_CSandAI_2026.pdf)
 - [B.Tech. Electronics and Communication Engineering – Artificial Intelligence (ECE-AI) Program Brochure](https://www.daiict.ac.in/sites/default/files/other-files/BTech_ECE_AI_2026.pdf)
-

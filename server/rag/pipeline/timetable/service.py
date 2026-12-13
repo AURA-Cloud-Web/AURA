@@ -247,16 +247,28 @@ def _narrow_by_dept(rows: list[dict], dept: Optional[str]) -> list[dict]:
     2nd/3rd-year Core batches called out in migration 007) are ambiguous by
     design and always kept, regardless of whether other rows in this set
     happen to match `dept`."""
-    needle = (dept or "").strip().lower()
+    needle = _normalize_dept(dept)
+    # Student identities encode the degree and branch together. The
+    # registrar workbook stores these in separate columns.
+    degree = next((prefix for prefix in ("BSMS", "MSC", "MTECH", "PHD") if needle.startswith(prefix)), None)
+    if needle in ("ICT", "ICTCS", "MNC", "EVD", "CSAI", "ECEAI"):
+        degree = "BTECH"
     if not needle or not rows:
         return rows
     out = []
     for r in rows:
-        branch = (r.get("branch") or "").strip()
+        program = _normalize_dept(r.get("program"))
+        if degree and program in {"BTECH", "MTECH", "MSC", "BSMS", "PHD"} and program != degree:
+            continue
+        branch = _normalize_dept(r.get("branch"))
         if not branch:
             out.append(r)
             continue
-        if needle in branch.lower():
+        if degree and program == degree and degree != "BTECH":
+            suffix = needle.removeprefix(degree)
+            if not suffix or branch == suffix or (suffix == "DS" and branch == "DSAI"):
+                out.append(r)
+        elif needle in branch:
             out.append(r)
     return out
 

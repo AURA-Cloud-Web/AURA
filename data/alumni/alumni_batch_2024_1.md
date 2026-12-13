@@ -13,14 +13,14 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 
 | Name | Programme | Role | Company | City |
 |------|-----------|------|---------|------|
-| Aakash Vaghela | M.Sc | Student | Dhirubhai Ambani Institute of Information and Communication Technology | | Jalalpur |
+| Aakash Vaghela | M.Sc | Student | Dhirubhai Ambani Institute of Information and Communication Technology | Jalalpur |
 | Abhimanyu Gupta | M.Sc | Product Manager | Emotorad | Pune |
 | Aditya Chaturvedi | M.Des | UI/UX Designer | Almashines Inc | Ahmedabad |
 | Aditya Nawal | B.Tech | Product Design Intern | Flits | Ghandinagar |
 | Ajeya | B.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | India |
 | Amrutha Burra | M.Tech | Project Engineer | Wipro Technologies | Hyderabad |
 | Arpan Shingala | B.Tech | - | - | - |
-| Arth Detroja | B.Tech | Associate content writer | DA-IICT Center for Entrepreneurship and Incubation (DCEI) | | Ghandinagar |
+| Arth Detroja | B.Tech | Associate content writer | DA-IICT Center for Entrepreneurship and Incubation (DCEI) | Ghandinagar |
 | Ayush Gandhi | B.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | India |
 | Daksh | M.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | India |
 | Dakshveer Singh Chauhan | B.Tech | Product Engineering Intern | Sprinklr | Gurgaon |

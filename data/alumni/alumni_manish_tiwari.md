@@ -1,7 +1,12 @@
 ---
+title: "Manish Tiwari"
+url: "https://alumni.dau.edu.in/alumni_manish_tiwari.md"
+category: "Alumni Profile"
+scraped_by: "AI Agent"
+scraped_date: "2026-07-08"
+team: "Alumni Team"
 authorization: ["superadmin"]
 ---
-title: "Manish Tiwari" url: "https://alumni.dau.edu.in/alumni_manish_tiwari.md" category: "Alumni Profile" scraped_by: "AI Agent" scraped_date: "2026-07-08" team: "Alumni Team"
 # Manish Tiwari
 
 ## Profile Overview

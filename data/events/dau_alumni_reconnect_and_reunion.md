@@ -21,7 +21,3 @@ We're happy to invite you to the DAU Alumni Reunion & Interaction on May 3rd, 20
 We're happy to invite you to the DAU Alumni Reunion & Interaction on May 3rd, 2025, at 6:00 PM . You can join us either on campus or online via Zoom. Our Director General , Prof. Tathagata Bandyopadhyay , will share his thoughts on strengthening alumni relations, followed by a Q&A session. Afterward, Please join us for hi tea and networking with fellow alumni. To register, click on the link https://rb.gy/1qnfec
 
 # Looking forward to your participation!
-
-# Important Information
-
-_No important information found._

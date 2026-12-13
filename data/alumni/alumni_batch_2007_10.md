@@ -16,7 +16,7 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Rakesh Babu Bangari | B.Tech | Data Engineering Manager | Amazon Web Services | Seattle |
 | Ramakrishna Reddy | B.Tech | Lead Consultant | Infosys | India |
 | Ramnath Iyer | B.Tech | - | - | - |
-| Ram Naresh Kumar Vangala | M.S | Research Scholar | Dhirubhai Ambani Institute of Information and Communication | Technology at DAIICT | Hyderabad |
+| Ram Naresh Kumar Vangala | M.S | Research Scholar | Dhirubhai Ambani Institute of Information and Communication Technology at DAIICT | Hyderabad |
 | Ranjit Singh | B.Tech | - | - | - |
 | Rashmi Singh | M.Des | Principal Interaction Designer | Boomtrain | Bangalore |
 | Raunak M Pagaria | B.Tech | Cluster head | Hdfc bank | Ahmedabad |
@@ -24,7 +24,7 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Reshamwala Dhvanil Hemendrabhai | M.Sc | Co-founder | Aixtor | Ahmedabad |
 | Riddhi Shah | M.Sc | - | - | - |
 | Rigveda Kadam | B.Tech | - | - | - |
-| Ritik Gupta | B.Tech | Product Manager, Customer experience strategy & Process excellence | PolicyBazaar | | New Delhi |
+| Ritik Gupta | B.Tech | Product Manager, Customer experience strategy & Process excellence | PolicyBazaar | New Delhi |
 | Rohan Puvvada | B.E | Staff Engineer | Qualcomm India Private Limited | Hyderabad |
 | Rohit Bansal | B.Tech | Sr. Solution Architect | ConnX Inc. | Udaipur |
 | Rohit Kumar Prasad | B.Tech | - | - | - |

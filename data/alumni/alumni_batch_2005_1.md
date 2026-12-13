@@ -26,5 +26,5 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Abhishek Tongia | B.Tech | - | - | - |
 | Aditya Jaiswal | B.Tech | - | - | - |
 | Aditya Sharda | B.Tech | Vice President | Goldman Sachs | Englishtown |
-| Aditya Shrivastava | M.S | Managing Enterprise Architect and Strategic Client Advisor | Capgemini America Inc. | | Alpharetta |
+| Aditya Shrivastava | M.S | Managing Enterprise Architect and Strategic Client Advisor | Capgemini America Inc. | Alpharetta |
 | Ajay Singh | B.Tech | Vice President | Goldman Sachs | Bengaluru |

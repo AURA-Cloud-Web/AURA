@@ -1,4 +1,4 @@
-﻿---
+---
 title: "BIRD STORIES: Classification, Conservation and Communication Design seminar!"
 url: "https://www.daiict.ac.in/events/6254"
 category: "Events"
@@ -25,7 +25,3 @@ Explore the fascinating world of birds through scholarly and creative lenses. Fr
 # Meet our speakers : Prof. Madhumita Mazumdar, Prof. Vishvajit Pandya, Prof. Anirban Duttagupta, and Ms. Jahnavi Trivedi.
 
 # ALL ARE WELCOME!
-
-# Important Information
-
-_No important information found._

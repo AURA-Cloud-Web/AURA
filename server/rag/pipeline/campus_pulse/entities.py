@@ -11,6 +11,8 @@ def normalize(term):
 
 def matches(category, terms):
     aliases = list(dict.fromkeys(filter(None, (normalize(t) for t in terms))))
+    if category == "food":
+        aliases = list(dict.fromkeys(aliases + [a.replace(" ", "") for a in aliases]))
     if not aliases:
         return []
     rows = query("""SELECT entity_id,title,code,aliases FROM campus_entities
@@ -19,3 +21,7 @@ def matches(category, terms):
     exact = [row for row in rows if row["code"] and normalize(row["code"]) in aliases]
     has_code = category == "course" and any(re.fullmatch(r"[a-z]{2,4}\d{3,4}[a-z]?", a) for a in aliases)
     return exact if has_code else rows
+
+def food_choices():
+    return [row["title"] for row in query(
+        "SELECT title FROM campus_entities WHERE category='food' ORDER BY title")]

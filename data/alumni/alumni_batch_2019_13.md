@@ -19,12 +19,12 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Utsav Rajvir | M.Sc | Software Engineer | OpenXcell ( CMMI Level 3 ) | Rajkot |
 | Vandan Bharat Thaker | M.Tech | Senior Data Engineer | GE | Bangalore |
 | Vidhi Katkoria | B.Tech | Graduate Research Assistant | UVA-Biocomplexity Institute | Bangalore |
-| Vidish Trivedi | B.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | | Ahmedabad |
+| Vidish Trivedi | B.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | Ahmedabad |
 | Vineet Mehta | B.Tech | Associate | Goldman Sachs | Bangalore |
 | Vishal Shingala | B.Tech | Software Engineer II | Postman | Bangalore |
 | vishnu chaudhry | B.Tech | - | - | - |
 | Vraj Mehta | B.Tech | Software Developer | World Customs Platform (WCP) | Sydney |
-| Vyshnavi Vanamala | B.Tech | Founder's Office | Weekday (YC W21) | Hiring Talent Acquisition Partner | Warangal |
+| Vyshnavi Vanamala | B.Tech | Founder's Office | Weekday (YC W21) Hiring Talent Acquisition Partner | Warangal |
 | Yash Kothari | B.Tech | Associate | Goldman Sachs | Bangalore |
 | Yash Vanzara | M.Sc | Platform Engineer | WiseGuy Research Consultants Pvt. Ltd. | City of London |
 | Yatri Dholakia | M.Sc | Frappe/ERPNext Developer | Arkay Apps Pvt. Ltd. | Bhuj |

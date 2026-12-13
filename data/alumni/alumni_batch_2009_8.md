@@ -23,7 +23,7 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Nikhil Prakash | B.Tech | Chief Engineer | Samsung Group | Noida |
 | Nirdesh Shukla | B.Tech | - | - | - |
 | Nishanth Koganti | B.Tech | - | - | - |
-| Nishant Doshi | M.Tech | Associate Professor | PDEU | Ghandinagar |
+| Nishant Doshi | M.Tech | Associate Professor | PDEU | Ghandinagar |
 | Nishant Srivastava | B.Tech | Transformation and Strategy Leader | we digit | Gurgaon |
 | Nitesh Jindal | B.Tech | Unix Engineer | HSBC | Pune |
 | Nitin Gopi | B.Tech | - | - | - |

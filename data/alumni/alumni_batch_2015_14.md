@@ -25,6 +25,6 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Upasana Chauhan | M.Sc | - | - | - |
 | Urvashi Gupta | B.Tech | - | - | - |
 | Vaibhavi Desai | B.Tech | - | - | - |
-| Vamshi Krishna Chenna | B.Tech | Seeking Summer Internship opportunities-May 2018, Computer Science Grad Student | | University of Southern California | Los Angeles |
+| Vamshi Krishna Chenna | B.Tech | Seeking Summer Internship opportunities-May 2018, Computer Science Grad Student | University of Southern California | Los Angeles |
 | Vandit Patel | B.Tech | - | - | - |
 | Vandit Sheth | B.Tech | - | - | - |

@@ -17,7 +17,7 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Dhrumil | B.Tech | Security Engineer | Acko | Bangalore |
 | Dhruvesh Asnani | B.Tech | Student | DA-IICT | Gandhinagar, Mandvi |
 | Dhruvil Patel | B.Tech | Software Engineer Intern | PropTiger.com | Gurgaon |
-| Dhvanee Mehta | B.Tech | Software Development Engineer || | Amazon | Ahmedabad |
+| Dhvanee Mehta | B.Tech | Software Development Engineer | Amazon | Ahmedabad |
 | Dipesh Dhameliya | B.Tech | Software Development Engineer 2 | Amazon Web Services | Ahmedabad |
 | Disha Mehta | M.Sc | Software Engineer | Rakuten Symphony | Jalalpur |
 | Divyesh Rajpura | M.Tech | Speech Recognition Engineer | Augnito | Mumbai |
@@ -25,6 +25,6 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Gamar Vishnu | B.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | India |
 | Ganeshsai Garikipati | B.Tech | - | - | - |
 | Gaurav Sofat | B.Tech | Analyst | Goldman Sachs | Ahmedabad |
-| Gautam | B.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | | Gurgaon |
+| Gautam | B.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | Gurgaon |
 | Geet Patel | B.Tech | - | - | - |
 | Hardik Modi | B.Tech | Senior Product Engineer | Sprinklr | Vadnagar |

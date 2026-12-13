@@ -1,6 +1,6 @@
 ---
 title: "Exhaustive DA-IICT Campus Navigation and Walking Directions"
-url: "https://www.daiict.ac.in/campus-directions"
+unavailable_url: "https://www.daiict.ac.in/campus-directions"
 category: "Infrastructure"
 scraped_by: "Madhav Thesiya"
 scraped_date: "2026-06-14"
@@ -16,7 +16,7 @@ authorization: ["public"]
 
 ## ⚠️ Re-scrape verification note (2026-08-06)
 
-`https://www.daiict.ac.in/campus-directions` **could not be found** — it does not appear in the live site's navigation menu (Infrastructure menu lists Resource Centre, ICT Infrastructure, Lecture Complex, Laboratory Complex, Halls of Residence, Food Court, Medical Facility, Campus Security, Sports Complex — no "Campus Directions" entry), and web searches for the exact URL return no results, suggesting this page either never existed at this address or has been removed. The building-code system used throughout this file (A, B, C... Lotus Point, LP, etc.) does not match any labeling convention found on daiict.ac.in's public materials, campus maps, or third-party descriptions of the campus. **This entire document should be treated as unverified/likely fabricated** and should not be relied on for real navigation until corroborated against an authoritative campus map (e.g., a published PDF campus map, if DA-IICT has one, or google_maps/places_search data for the campus).
+`/campus-directions` **could not be found** — it does not appear in the live site's navigation menu (Infrastructure menu lists Resource Centre, ICT Infrastructure, Lecture Complex, Laboratory Complex, Halls of Residence, Food Court, Medical Facility, Campus Security, Sports Complex — no "Campus Directions" entry), and web searches for the exact URL return no results, suggesting this page either never existed at this address or has been removed. The building-code system used throughout this file (A, B, C... Lotus Point, LP, etc.) does not match any labeling convention found on daiict.ac.in's public materials, campus maps, or third-party descriptions of the campus. **This entire document should be treated as unverified/likely fabricated** and should not be relied on for real navigation until corroborated against an authoritative campus map (e.g., a published PDF campus map, if DA-IICT has one, or google_maps/places_search data for the campus).
 
 **Recommendation:** Either (a) locate DA-IICT's actual published campus map/directions source and re-scrape from there, or (b) remove this file from the knowledge base until a verifiable source is found.
 

@@ -16,7 +16,7 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Jabbar Memon | M.Sc | SDE-3 | ZOOP.ONE | Pune |
 | Jahnavi Suthar | B.Tech | Software Engineer | COVIAM | Bangalore |
 | Jaimin Khanderia | B.Tech | - | - | - |
-| Jainam Mehta | M.Sc | Founder | Urban Naps | Featured on Shark Tank India Season 1 | Building Innovating | Workplace Wellness Solutions | Ahmedabad |
+| Jainam Mehta | M.Sc | Founder | Urban Naps Featured on Shark Tank India Season 1 Building Innovating Workplace Wellness Solutions | Ahmedabad |
 | JAINIKKUMAR RANPURA | M.Tech | R&D IC Design Engineer | Broadcom Inc | Bangalore |
 | Janki Gadhavi | M.Sc | Android Developer | Jump360 | Ahmedabad |
 | Jaspreet chhabra | M.Sc | Senior Software Engineer | Expedia | Bangalore |
@@ -27,4 +27,4 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Jitesh Lakhwani | M.Sc | Consultant | Deloitte | Bangalore |
 | Joshi Mrutyunjay Nileshkumar | B.E | - | - | - |
 | KALOLA VIVEKKUMAR | B.Tech | Senior Software Engineer | Vimeo | Pune |
-| Karan Patel | B.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | | Kalol |
+| Karan Patel | B.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | Kalol |

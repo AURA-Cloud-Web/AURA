@@ -14,7 +14,7 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Name | Programme | Role | Company | City |
 |------|-----------|------|---------|------|
 | Chaitanya Svn | B.Tech | Staff Engineer | Qualcomm Incorporated | Hyderabad |
-| Chandra Sekhar | M.Sc | Summer Research Intern | Indian Institute of Technology | Indore, Chennai |
+| Chandra Sekhar | M.Sc | Summer Research Intern | Indian Institute of Technology | Indore, Chennai |
 | Chandra Sekhar Movva | B.Tech | - | - | - |
 | chandra sekhar vorugunti | M.Sc | - | - | - |
 | Deepak Gupta | B.Tech | - | - | - |

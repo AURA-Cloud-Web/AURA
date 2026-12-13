@@ -41,13 +41,9 @@ authorization: ["faculty", "student"]
 |  |  |
 |  |  |
 
-
-
 | Text Book | 1) Principles of Microeconomics : Gregory Mankiw (GM) 2) Macroeconomics: Blanchard and Johnson (BJ) |
 |---|---|
 | Optional Readings | 1) Intermediate Microeconomics : Hal Varian (HV) 2) Macroeconomics: Dornbusch, Fischer, Startz (DFS ), 3) Macroeconomics: Gregory Mankiw (GM2). 4) Principle of Economics: Samuelson (SAM) |
-
-
 
 | Grading Policy: |
 |---|

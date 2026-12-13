@@ -3,6 +3,7 @@ import json
 import logging
 import os
 import re
+from pipeline.campus_pulse import unified_planning
 from pipeline.india_time import now_ist
 from pipeline.retrieval.relevance import quality_guards_enabled
 from pipeline.retrieval.artifacts import artifact_dir, require_bundle
@@ -18,7 +19,7 @@ def _cache_version() -> str:
     validated deployed bundle. Prompt changes invalidate answers independently.
     """
     corpus = (os.getenv("AURA_CORPUS_VERSION") or "0").strip()
-    unified = os.getenv("AURA_UNIFIED_PLANNER", "false").lower() == "true"
+    unified = unified_planning()
     try:
         from pipeline.generation.answer_generator import SYSTEM_PROMPT, ENTITY_SCOPE_ADDENDUM
         effective_prompt = SYSTEM_PROMPT + ENTITY_SCOPE_ADDENDUM

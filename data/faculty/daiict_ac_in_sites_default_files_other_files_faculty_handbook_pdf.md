@@ -2032,7 +2032,7 @@ Conduct for Faculty
 Annexure 1
 ORGANOGRAM*
 *Please see Governance page of our website for details
-(https://www.daiict.ac.in/leadership)
+(https://www.daiict.ac.in/organogram)
 
 Dhirubhai Ambani
 Institute of Information and Communication Technology

@@ -46,5 +46,3 @@ Competitive programming teaches participants to solve problems with prescribed c
 - Arjun Arul, Logic Labs
 
 We have around 40 students enrolled and learning Competitive Programming from the wonderful speakers throughout the program.
-
-

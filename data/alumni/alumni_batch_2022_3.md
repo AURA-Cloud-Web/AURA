@@ -15,16 +15,16 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 |------|-----------|------|---------|------|
 | jimil prajapati | B.Tech | Associate Consultant | Abjayon Inc. | Ahmedabad |
 | Karan Bhatia | B.Tech | Machine Learning Engineer | Jupiter Infrastructure Bangalore PVT LTd | Bangalore |
-| Kartavi Shah | B.Tech | Intern | Serve Consulting Limited | Tempe | 7/7/26, 6:55 PM | 116/551 |
+| Kartavi Shah | B.Tech | Intern | Serve Consulting Limited | Tempe |
 | Kashyap Nirmal | M.Tech | - | - | - |
 | Ketul Makwana | B.Tech | Senior Engineer | Geezy Tees | Ahmedabad |
-| Keval Thakarar | B.Tech | Software Engineer | Leena AI || DA-IICT (Gujcet 99.99 PR) | India |
+| Keval Thakarar | B.Tech | Software Engineer | Leena AI DA-IICT (Gujcet 99.99 PR) | India |
 | Keyur Kheni | B.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | India |
 | krishna savaliya | M.Tech | Associate | Fractal Analytics | Jalalpur |
 | Krutik Parmar | B.Tech | Core member, Research Club | Student Body Government | DA-IICT, Tempe |
 | Manan Joshi | B.Tech | SDE | Amazon | Indore |
 | Manish Khandar | B.Tech | Software Engineer I | Nium india | Mumbai |
-| Maulik Pipaliya | M.Sc | SDE-1 | Fynd (Shopsense Retail Technologies Ltd.) | ex-CDAC | BITS WILP Grad '19 | | Bangalore |
+| Maulik Pipaliya | M.Sc | SDE-1 | Fynd (Shopsense Retail Technologies Ltd.) ex-CDAC BITS WILP Grad '19 | Bangalore |
 | Meet Patel | B.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | India |
 | Mitesh Koradia | B.Tech | SDE | LeenaAI Pvt Ltd | Gurgaon |
 | Naman Dave | B.Tech | - | - | - |

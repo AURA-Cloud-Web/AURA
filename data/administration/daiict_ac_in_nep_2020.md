@@ -226,7 +226,7 @@ Apart from these courses, DAU is involved in creating IKS course on History in c
 
 IKS Coordinator: Dr. Purbasha Das
 
-Contact: **iks\[at\]dau\[dot\]ac\[dot\]in**
+Contact: **iks\[at\]dau\[dot\]ac\[dot\]in**
 
 ## Internationalization
 
@@ -315,11 +315,11 @@ DAU has a dedicated alumni office, headed by the Dean (Alumni & external Relatio
 
 ### NAD/ABC Cell at DAIICT:
 
-|     |     |
+| Sr. No. | Official & Designation |
 | --- | --- |
-| 1. | **Jigar Yagnik**<br> Deputy Registrar (Academic) and Controller of Examination<br> (Nodal Officer) |
-| 2. | **Dinesh Prajapati**<br> Jt. Controller of Examination |
-| 3. | **Jainik Patel**<br> Academic Assistant |
+| 1. | **Jigar Yagnik**; Deputy Registrar (Academic) and Controller of Examination; (Nodal Officer) |
+| 2. | **Dinesh Prajapati**; Jt. Controller of Examination |
+| 3. | **Jainik Patel**; Academic Assistant |
 
 **Contact ABC Cell**: coe\_office\[at\]dau\[dot\]ac\[dot\]in
 
@@ -352,7 +352,7 @@ Under the **[Unnat Bharat Abhiyan (UBA)](https://unnatbharatabhiyan.gov.in/)** s
 
 ## Contact
 
-**Email**: **nep\_coordinator\[at\]dau\[dot\]ac\[dot\]in**
+**Email**: **nep\_coordinator\[at\]dau\[dot\]ac\[dot\]in**
 
 ## Related Links
 

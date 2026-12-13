@@ -22,7 +22,7 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | R Aghu Ram | B.Tech | - | - | - |
 | Sachin Bharadwaj | B.Tech | - | - | - |
 | Sagar Das | B.Tech | Senior Director, Marketing Analytics | Auctane | Los Angeles |
-| Sakeat Gandotra | M.Sc | Chief Information Technology Architect, Souqa Lifestyle | SOUQA LIFESYTLE | | Bangalore |
+| Sakeat Gandotra | M.Sc | Chief Information Technology Architect, Souqa Lifestyle | SOUQA LIFESYTLE | Bangalore |
 | Sameer Dwivedi | B.Tech | - | - | - |
 | Sameer Joshi | B.Tech ICT | VP of Engineering | Oracle | Redwood City, USA |
 | Sameer Morey | B.Tech | Business Development Manager | Tata Consultancy Services | Montreal |

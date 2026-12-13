@@ -13,13 +13,13 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 
 | Name | Programme | Role | Company | City |
 |------|-----------|------|---------|------|
-| Soham Lakhani | B.Tech | Intelligence Officer, Directorate of Revenue Intelligence (DRI), | Central Board of Excise | and Customs | Surat |
-| Sonali Dubey | B.Tech | Human Resources Specialist | Co-Founder | KinectoTherapy | New Delhi |
+| Soham Lakhani | B.Tech | Intelligence Officer, Directorate of Revenue Intelligence (DRI), | Central Board of Excise and Customs | Surat |
+| Sonali Dubey | B.Tech | Human Resources Specialist | Co-Founder KinectoTherapy | New Delhi |
 | Sonu Ladia | B.Tech | Team Lead | Ashv Finance Private Limited | Bangalore |
 | Sonu Mandhat Ladia | B.Tech | Team Lead | Ashv Finance Private Limited | Bangalore |
 | Srinaga Nikhil | M.Tech | Student | Ecole Polytechnique de Montreal | Montreal |
 | Subhash Kumar Singh | M.Tech | Senior Chief Engineer | Samsung Group | Bangalore |
-| Subodh Asthana | B.Tech | Apple GPU Driver Engineer | Apple Inc. | Cupertino | 7/7/26, 6:55 PM | 202/551 |
+| Subodh Asthana | B.Tech | Apple GPU Driver Engineer | Apple Inc. | Cupertino |
 | suchi vashi | M.Sc | - | - | - |
 | Suhani Chauhan | B.Tech | Consultant | Deloitte US India offices | New Delhi |
 | Surya Jain | M.Sc | - | - | - |

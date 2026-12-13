@@ -20,7 +20,7 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Atin Jain | B.Tech | Space Segment Systems Engineer | constellr | Freiburg |
 | avadhesh gadia | B.Tech | Associate | Morgan Stanley | Kowloon |
 | Avik Ganguli | M.Des | - | - | - |
-| Awadhesh Mishra | M.Sc | computer | Dhirubhai Ambani Institute of Information and Communication Technology | | Ahmedabad |
+| Awadhesh Mishra | M.Sc | computer | Dhirubhai Ambani Institute of Information and Communication Technology | Ahmedabad |
 | Ayushya Chhari | B.Tech | Senior Consultant | Ernst and Young | Toronto |
 | Bhargav Kanakiya | B.Tech | Software Development Engineer | Eta Compute | Westlake Village |
 | Bhaskar Sinha | B.Tech | - | - | - |

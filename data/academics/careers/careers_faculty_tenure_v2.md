@@ -1,139 +1,206 @@
 ---
-title: "Careers/ Faculty on Tenure"
+title: "Faculty Recruitment"
 url: "https://www.daiict.ac.in/faculty-tenure"
 category: "Academics"
 scraped_by: "Meet Virugama"
 scraped_date: "2026-05-31"
 team: "Team D"
 authorization: ["public"]
+verified_date: "2026-12-12"
 ---
-
-# Overview
-
-Dhirubhai Ambani Institute of Information and Communication Technology (DA-IICT) invites applications for full-time faculty positions from highly motivated individuals with a good record of conducting independent, high-quality research and a strong commitment to teaching and educating a diverse group of students at both undergraduate and postgraduate levels.
-
-# Main Content
 
 # Faculty Recruitment
 
-Dhirubhai Ambani Institute of Information and Communication Technology (DA-IICT) invites applications for full-time faculty positions from highly motivated individuals with a good record of conducting independent, high-quality research and a strong commitment to teaching and educating a diverse group of students at both undergraduate and postgraduate levels.
+Listed by DAU on 12 December 2026. Check the linked notices for deadlines.
 
-### **Current Openings (We’re actively hiring…)**
+**Dhirubhai Ambani University (formerly known as DA-IICT)** invites applications for full-time faculty positions from highly motivated individuals with a demonstrated record of independent, high-quality research and a strong commitment to excellence in teaching and mentoring a diverse student community at both undergraduate and postgraduate levels.
 
-DA-IICT seeks highly motivated faculty members at the Assistant and Associate Professor levels in the broad areas of Computer Science, Data Science, Electronics and VLSI Design, Mathematics & Statistics, Humanities and Social Sciences, and Design.
+### **Current Openings**
 
-[Computer Science](https://www.daiict.ac.in/faculty-positions-computer-science) | [Data Science](https://www.daiict.ac.in/faculty-positions-data-science) | [Electronics and VLSI Design](https://www.daiict.ac.in/faculty-positions-electronics-and-vlsi-design)
+The University is actively recruiting faculty members at the **Assistant Professor** and **Associate Professor** levels in the following broad disciplines:
 
-[Mathematics & Statistics](https://www.daiict.ac.in/faculty-positions-mathematics-statistics) | [Humanities and Social Sciences](https://www.daiict.ac.in/faculty-positions-humanities-and-social-sciences) | [Communication Design](https://www.daiict.ac.in/faculty-positions-communication-design)
+- [Computer Science and Artificial Intelligence](https://www.daiict.ac.in/faculty-positions-computer-science-and-artificial-intelligence)
+- [Communication Engineering and Artificial Intelligence](https://www.daiict.ac.in/faculty-positions-communication-engineering-and-artificial-intelligence)
+- [Data Science and Artificial Intelligence](https://www.daiict.ac.in/faculty-positions-data-science-and-artificial-intelligence)
+- [Electronics and VLSI Design](https://www.daiict.ac.in/faculty-positions-electronics-and-vlsi-design)
+- [Statistics and Mathematics](https://www.daiict.ac.in/faculty-positions-statistics-and-mathematics)
+- [Humanities and Social Sciences](https://www.daiict.ac.in/faculty-positions-humanities-and-social-sciences)
+- [Intelligent User Experience Design](https://www.daiict.ac.in/faculty-positions-intelligent-user-experience-design)
 
-### **Minimum Eligibility Criteria** (all disciplines except design area candidates)
+**For details of eligibility criteria, requirements in different disciplines, Click the respective discipline mentioned above.**
 
-(**i**) Ph. D. with a first class or equivalent in the preceding degree and an excellent academic record throughout; and
+### **About the University**
 
-(**ii**) A strong research record with publications in reputed journals and conferences.
+DAU is a premier State Private University spread across a 50-acre campus in Gandhinagar, the capital city of Gujarat. In recognition of its academic and research excellence, the Government of Gujarat designated DAU as a **Centre of Excellence**.
 
-### **Assistant Professor**
+The University offers a range of undergraduate, postgraduate, and doctoral programmes in cutting-edge and interdisciplinary domains, including:
 
-Ph.D. with strong research capabilities and a strong passion for teaching at undergraduate and postgraduate levels. Postdoctoral experience is preferred.
+- **Computer Science and Artificial Intelligence**
+- **Information and Communication Technology**
+- **Mathematics and Computing**
+- **Electronics & Communication Engineering – Artificial Intelligence**
+- **Electronics and VLSI Design**
+- **Information Technology**
+- **Data Science and Artificial Intelligence**
+- **Agriculture Analytics**
+- **Intelligent Interaction Design**
 
-### **Associate Professor**
+The University also offers doctoral programmes in the following broad areas:
 
-A minimum of six years post-Ph.D. teaching/research/professional experience of which at least three years should be at the level of Assistant Professor at higher educational institutions. A strong research record as evidenced by publications, external research grants /projects, and experience in doctoral supervision is expected.
+- **Computer Science**
+- **Electronics and Communication**
+- **Mathematical, Physical, and Computational Sciences**
+- **Humanities, Social Sciences, and Design**
 
-We also welcome applications from candidates with a strong research background and relevant industry experience.
+Further details about the University’s academic programmes are available at **[DAU Programmes of Study](https://www.daiict.ac.in/programs-of-study).** Information on the research interests and current research activities of the faculty can be found on the University’s **[faculty](https://www.daiict.ac.in/faculty)** and **[research](https://www.daiict.ac.in/research-areas)** webpages.
 
-# **Application Submission Process**
+## **Application Process**
 
-Prospective candidates should send an email to **dean_faculty[at]daiict[dot]ac[dot]in** with Subject as “ _Faculty position in Disciplines/Areas_ (e.g. Computer Science, Humanities & Social Sciences)". Please attach the following to your email:
+Prospective candidates are invited to submit their applications via email to **dean_faculty@dau.ac.in** with the subject line:
 
-**(1)** CV with details about your education starting 12th standard board exams (mention marks/CGPA, year of passing, specialization if any), work experience, and publications. Please provide names of three references who may be contacted for a letter of reference in support of your candidature.
+“**Application for Faculty Position in \[Discipline/Area\]**”
 
-**(2)** A research statement giving research background, research outcomes, and future research plans.
+(e.g., Computer Science, Artificial Intelligence, Data Science, Electronics and VLSI Design, Communications and Signal Processing, Mathematics and Statistics, Humanities and Social Sciences, Interaction Design)
 
-**(3)** A teaching statement giving teaching methodology, teaching experience, foundation/core courses you would like to teach, and elective courses you would like to teach.
+The application should include the following documents:
 
-Faculty will be responsible for conducting independent research within their respective fields and teaching both undergraduate and postgraduate courses. Candidates with interdisciplinary expertise are strongly encouraged to apply. They will play an important role in contributing to the Institute’s mission through their teaching, research, and participation in various institutional activities.
+### **1. Curriculum Vitae (CV)**
 
-We encourage candidates to visit the Institute website for more information about the courses and research groups, in particular, the Faculty page, to get a sense of the **[faculty profile](https://www.daiict.ac.in/faculty)**.
+**The CV should provide comprehensive information on**:
 
-### **About the Institute**
+- Educational qualifications, beginning from Class XII (or equivalent), including institution name, year of completion, marks/CGPA, and area of specialization, where applicable;
+- Academic, research, industrial, and professional experience;
+- Publications in journals, conferences, books, patents, and other scholarly outputs;
+- Research projects, grants, awards, recognitions, and professional activities;
+- Contact details of **three referees** who may be approached to provide letters of recommendation in support of the application.
 
-DA-IICT, a State Private University, is spread over 50 acres of land located in Gandhinagar, the capital city of Gujarat, India. The State of Gujarat has recognised DA-IICT as a Center of Excellence in 2021. DA-IICT offers undergraduate and postgraduate programs in Information and Communication Technology, Mathematics & Computing, Electronics & VLSI Design, Information Technology, Computational and Data Sciences, Agriculture Analytics, and Communication Design. The Institute also offers a doctoral program in the following disciplines:
+### **2. Research Statement**
 
-Computer Science, Electronics & Communication, Mathematical, Physical & Computational Sciences, Humanities, Social Sciences & Design.
+**A concise statement describing**:
 
-Details about the academic programs can be found at **<https://www.daiict.ac.in/programs-of-study>** For details about current research areas and interests of our faculty, please visit **[here](https://www.daiict.ac.in/research-areas)**.
+- Research background and areas of expertise;
+- Key research contributions and outcomes;
+- Ongoing research activities;
+- Short-term and long-term research plans;
+- Potential opportunities for interdisciplinary collaboration and external funding.
 
-### **About the Faculty Positions at DA-IICT**
+### **3. Teaching Statement**
 
-DA-IICT has emphasized and encouraged research since its founding in 2001, and the potential for quality research has always been an important criterion in faculty selection. A fundamental principle followed at DA-IICT from the day one is that teaching and research must remain equally vital in shaping an academic institution.
+**A statement outlining**:
 
-  * Prospective Faculty
-  * Compensation Package
+- Teaching philosophy and pedagogical approach;
+- Prior teaching and mentoring experience;
+- Foundation, core, and advanced courses the candidate is qualified and interested to teach;
+- Proposed elective courses aligned with the candidate’s expertise;
+- Contributions to curriculum development, experiential learning, or educational innovation, if any.
 
-The Institute has over 1700 undergraduate students and 600 postgraduate students, who are selected on the basis of merit. Students who are admitted into the Ph.D. programme receive a generous stipend. M.Tech. students also get stipends in lieu of the work they do as Teaching Assistants.
-
-For details of academic programmes offered by DA-IICT
-
-  * **[Click here for UG](https://www.daiict.ac.in/programs-of-study)**
-  * **[Click here for PG](https://www.daiict.ac.in/programs-of-study#tab-2)**
-  * **[Click here for PhD](https://www.daiict.ac.in/programs-of-study#tab-3)**
-
-#### **Academics and Teaching Infrastructure**
-
-Faculty members are engaging in teaching of 3 courses in one academic year. Two courses to teach in one semester and one in the other semester. Faculty member teaching core courses in UG and PG is supported by Teaching Assistants (TAs). Number of TAs assigned depends on the registration of the course. Institute has three air-cooled lecture theatres with seating capacity of more than 300 students. These theatres are equipped with modern audio and video presentation systems. The regular class rooms and tutorial rooms are also equipped with audio-visual aids. Teaching and research laboratories are housed in a laboratory building located in between the lecture theatres and the classrooms. The entire campus is wi-fi enabled.
-
-#### **Research Environment**
-
-DA-IICT stands for a confluence of several interrelated disciplines, from technology and basic sciences to humanities and social sciences catering to both academia and industry. Our aim is to encourage basic, applied and developing ‎research conducted both by students and members of faculty alike. Our encouragement clearly reflects in the policies we have set up for research activities and professional development. Although the needs of our faculty are as diverse as the disciplines they represent, they however share the common goal of building their capacities to generate new ideas and ways of understanding the world.
-
-DA-IICT’s infrastructure, ranging from various well-equipped laboratories to Resource Centre (which provides online access to major digital libraries, including those of ACM, IEEE, Springer LNCS, JSTOR) matches the general expectations of inter-disciplinary research. Need-based funding is provided for setting up laboratories and acquiring new equipment. The faculty is also encouraged to seek out latest opportunities for research collaboration and funding. Partnerships with industry are a priority for DA-IICT. Besides, all efforts by faculty to participate in bilateral, international and multi-institutional research grants aimed at solving critical problems will be duly supported. There is provision for consulting work for which faculty members can avail one day per week. For details on our research activities,[visit this page.](https://www.daiict.ac.in/research-overview) Faculty publication list is [here.](https://www.daiict.ac.in/faculty-publications)
-
-#### **Quality of Living**
-
-Gandhinagar is organized into well laid out sectors and, in the sectors adjoining the Institute, a good choice of houses is available for rent. There are several schools in Gandhinagar, including Central Board schools like DPS, Gandhinagar, Hillwoods, Podar, Jamnabai Narsee school. More options for housing and schooling are available in Ahmedabad, which is only 30 km from the campus (within easy driving distance). Healthcare support includes a visiting doctor on the campus, a network of consulting doctors, and arrangement with hospitals, such as the Apollo.
-
-Being a capital city, Gandhinagar enjoys the uninterrupted water and power supply throughout the year. The airport and the railway station, both located in Ahmedabad, are within easy reach from the campus in Gandhinagar (20 minutes drive to the airport and about 50 minutes drive to the railway station). The airport has international connectivity, with direct flights to Europe and the USA. For more on Gandhinagar/Ahmedabad [**click here**.](https://www.daiict.ac.in/contact-0)
+- Compensation and Benefits
+- Prospective Faculty
 
 #### **Salary per year in Cost to the Institute (CTI) format**
 
-Assistant Professor: Minimum starting salary is **Rs. 17 Lakh** per annum  
-(Deserving candidates may be offered additional incentives commensurate with qualification and experience.)
+**Assistant Professor:** Minimum starting salary is **₹20 Lakh** per annum.
+(Exceptionally qualified and experienced candidates may be considered for higher compensation and additional incentives commensurate with their credentials, achievements, and potential contributions.)
 
 ### **Perquisites & Benefits**
 
-  * Seed Money Research Grant up to Rs. 10.00 lakh.
-  * Cumulative Professional Development Allowance of Rs. 3.00 lakh for every block of three years on a reimbursable basis to the faculty for participating in both national and international conferences and workshops.
-  * Medical Insurance Coverage of Rs. 10 lakh per year for self and family (floater). Premium paid by the Institute.
-  * Medical support: Doctors on campus. Basic medicines are disbursed from the Medical Centre.
-  * Accident Insurance Coverage ranging from Rs. 4.00 lakh to Rs. 12.00 lakh. Premium paid by the Institute.
-  * Leave benefits: Eligible for 8 days of casual leave; 60 days’ vacation in a year – if not availed, converted to 30 days of earned leave. Earned leave is cashable on cessation of employment.
-  * Career Progression: The Institute has a well-articulated career progression **[policy](https://www.daiict.ac.in/sites/default/files/other-files/Faculty-Promotion-Policy.pdf)**.
-  * Teaching Load: Three courses teaching load in an academic year. For new joinee, two courses (one in each semester) teaching load for the first year, and then three courses in the subsequent year.
-  * Research Incentives: Financial reward of Rs. 1 Lakh for publications in A*/A conferences and Q1 journals.
-  * Collaborative Research: Encouraged to do collaborative research with industry and academia in India and abroad.
+#### **Research Support and Professional Development**
 
-# Related Links
+- **Seed Research Grant:** Up to **₹10 Lakh** to support the establishment of research activities and laboratory infrastructure.
+- **Professional Development Allowance:** A cumulative allowance of **₹3 Lakh every three years** (on a reimbursable basis) to support participation in national and international conferences, workshops, and other professional development activities.
+- **Research Excellence Incentive:** Financial reward of **₹1 Lakh** for each publication in top-tier *A/A-ranked conferences*\* and Q1 journals.
 
-- [Computer Science](https://www.daiict.ac.in/faculty-positions-computer-science)
-- [Data Science](https://www.daiict.ac.in/faculty-positions-data-science)
-- [Electronics and VLSI Design](https://www.daiict.ac.in/faculty-positions-electronics-and-vlsi-design)
-- [Mathematics & Statistics](https://www.daiict.ac.in/faculty-positions-mathematics-statistics)
-- [Humanities and Social Sciences](https://www.daiict.ac.in/faculty-positions-humanities-and-social-sciences)
-- [Communication Design](https://www.daiict.ac.in/faculty-positions-communication-design)
-- [faculty profile](https://www.daiict.ac.in/faculty)
-- [https://www.daiict.ac.in/programs-of-study](https://www.daiict.ac.in/programs-of-study)
-- [here](https://www.daiict.ac.in/research-areas)
-- [Click here for PG](https://www.daiict.ac.in/programs-of-study#tab-2)
-- [Click here for PhD](https://www.daiict.ac.in/programs-of-study#tab-3)
-- [visit this page.](https://www.daiict.ac.in/research-overview)
-- [here.](https://www.daiict.ac.in/faculty-publications)
-- [click here.](https://www.daiict.ac.in/contact-0)
-- [policy](https://www.daiict.ac.in/sites/default/files/other-files/Faculty-Promotion-Policy.pdf)
+#### **Health, Insurance and Other Benefits**
 
-# Downloadable Resources
+- **Comprehensive Medical Insurance:** Health insurance coverage of up to **₹10 Lakh per annum** for the faculty member and eligible family members under a floater policy. The entire premium is borne by the Institute.
+- OPD medical reimbursement: **₹5000** per month for OPD medical expenses.
+- Children Education Allowances: **₹50000 per year** (₹25000 per child, and coverage up to two children.)
+- Leave Travel Concession: **₹1.5 Lakh** for a 4-year block**.**
+- Interest free loan up to **₹5 Lakh**.
+- On-campus medical facilities, including visiting doctors and access to basic medicines through the University’s Medical Centre.
 
-| Resource | Type |
-| --- | --- |
-| [policy](https://www.daiict.ac.in/sites/default/files/other-files/Faculty-Promotion-Policy.pdf) | PDF |
+#### **Leave and Work-Life Balance**
 
+- **Casual Leave**: 8 days per year.
+- **Special Casual Leave**: 15 days per year.
+- **Vacation:** Up to **60 days of vacation annually**. Unavailed vacation is converted to **earned leave** (up to 30 days per year).
+- **Earned Leave Encashment:** Accumulated earned leave is encashable upon separation from the University, as per applicable policies.
+
+#### **Career Growth**
+
+- **Career Progression ([Policy](https://www.daiict.ac.in/sites/default/files/other-files/Faculty-Promotion-Policy.pdf)):** A transparent and well-defined faculty career advancement framework that recognizes excellence in teaching, research, and institutional service.
+- **Teaching Load:** Faculty members typically teach **three courses per academic year**. To facilitate a smooth transition, newly appointed faculty members are assigned a reduced teaching load of **two courses during their first year** (one course per semester).
+
+#### **Research Collaboration and Industry Engagement**
+
+DAU actively encourages faculty members to pursue collaborative research and innovation initiatives with leading academic institutions, research laboratories, government agencies, and industry partners in India and abroad. The University provides a supportive environment for securing external research funding, undertaking interdisciplinary projects, and translating research outcomes into societal and industrial impact.
+
+### **Students and Academic Programmes**
+
+DAU is home to a vibrant and highly accomplished student community, comprising over **2000 undergraduate students** and **700 postgraduate students**, all admitted through a rigorous merit-based selection process.
+
+The University is committed to supporting research scholars and postgraduate students through attractive financial assistance schemes. **Ph.D. scholars receive a competitive fellowship/stipend**, while **M.Tech. students are provided financial support through Teaching Assistantships (TAs)** in recognition of their academic and instructional contributions.
+
+For details of the academic programmes offered by DAU:
+
+- **Undergraduate Programmes (UG) -** **[Click here](https://www.daiict.ac.in/programs-of-study)**
+- **Postgraduate Programmes (PG) -** **[Click here](https://www.daiict.ac.in/programs-of-study#tab-2)**
+- **Doctoral Programmes (Ph.D.) -** **[Click here](https://www.daiict.ac.in/programs-of-study#tab-3)**
+
+### **Academics and Teaching Infrastructure**
+
+DAU offers a teaching environment that promotes academic excellence while ensuring a balanced workload for faculty members. Typically, faculty members teach **three courses per academic year**, usually distributed as **two courses in one semester and one course in the other**.
+
+Faculty teaching core undergraduate and postgraduate courses are supported by **Teaching Assistants**, with the number of TAs allocated based on course enrolment. This support enables faculty members to devote greater attention to pedagogy, mentoring, and research.
+
+The University's teaching infrastructure includes:
+
+- Three state-of-the-art, air-conditioned lecture theatres, each with a seating capacity of over 300 students
+- Modern audio-visual and presentation facilities across all lecture theatres
+- Well-equipped classrooms and tutorial rooms with advanced teaching aids
+- Dedicated teaching and research laboratories housed in a centrally located laboratory complex
+- A fully Wi-Fi-enabled campus supporting seamless digital learning and collaboration
+
+### **Research Environment**
+
+Research and innovation form the cornerstone of DAU’s academic mission. The University brings together expertise from technology, computing, mathematics, basic sciences, humanities, social sciences, and design, creating a truly interdisciplinary ecosystem that serves both academia and industry.
+
+DAU actively encourages **fundamental, applied, and translational research** undertaken by faculty members and students. This commitment is reflected in the University’s policies that support research excellence, professional development, and academic collaboration.
+
+Faculty members benefit from:
+
+- A research-driven academic culture that values originality and impact
+- Strong institutional support for interdisciplinary and collaborative research
+- Opportunities to engage with industry, government, and international partners
+- Policies designed to foster innovation, knowledge creation, and societal impact
+
+The University's research infrastructure includes well-equipped laboratories and a modern Resource Centre that provides access to leading scholarly databases and digital libraries, including ACM, IEEE, Springer, JSTOR, and other major research repositories.
+
+Need-based institutional funding is available for establishing research laboratories, acquiring specialized equipment, and supporting emerging research initiatives. Faculty members are strongly encouraged to pursue external funding through national and international agencies, as well as collaborative projects with industry partners.
+
+Industry engagement is a strategic priority at DAU, and faculty initiatives involving consultancy, technology transfer, and collaborative research are actively supported. Faculty members may also undertake consultancy assignments in accordance with University norms, including the provision of dedicated time for such professional activities.
+
+For more information about research activities and faculty publications, please visit the respective [research](https://www.daiict.ac.in/research-overview) and [faculty](https://www.daiict.ac.in/faculty-publications) webpages.
+
+### **Quality of Living**
+
+Located in the capital city of Gujarat, Gandhinagar offers an excellent quality of life, combining modern urban infrastructure with a green, well-planned environment. The city is organized into well-developed sectors, and a variety of housing options are available in the neighbourhoods surrounding the Institute.
+
+Families relocating to Gandhinagar benefit from access to several reputed schools, including:
+
+- Delhi Public School Gandhinagar
+- Hillwoods School
+- Podar International School
+- Jamnabai Narsee School
+
+Additional housing and schooling options are available in nearby Ahmedabad, located approximately 30 kilometres from the campus and easily accessible by road.
+
+Healthcare support includes access to a visiting physician on campus, a network of consulting specialists, and collaborations with leading hospitals, including Apollo Hospitals.
+
+As the state capital, Gandhinagar benefits from reliable civic infrastructure, including uninterrupted water and power supply throughout the year. The campus also enjoys excellent connectivity:
+
+- Approximately 20 minutes from Sardar Vallabhbhai Patel International Airport
+- Approximately 50 minutes from Ahmedabad Railway Station
+- Convenient access to domestic and international air connectivity
+
+Together, these features make Gandhinagar and Ahmedabad an attractive destination for faculty members seeking a high-quality academic career alongside a comfortable and family-friendly lifestyle.

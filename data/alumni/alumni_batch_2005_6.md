@@ -13,13 +13,13 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 
 | Name | Programme | Role | Company | City |
 |------|-----------|------|---------|------|
-| Ishu Bhatia | B.Tech | Project Manager | Soroco India Pvt Ltd | Bangalore | 7/7/26, 6:55 PM | 417/551 |
+| Ishu Bhatia | B.Tech | Project Manager | Soroco India Pvt Ltd | Bangalore |
 | Jasan Changela | M.Tech | Technology Consulting Manager | Accenture | Melbourne |
 | Jayant Bhrara | B.Tech | Country Sales Director | Tech Mahindra | New Delhi |
 | Jinesh Gupta | B.Tech | - | - | - |
 | Jitesh Paliwal | B.Tech | Technical Architect | McDonald's Corporation | India |
 | Kapil Nawab | B.Tech | - | - | - |
-| Kapil Shah | M.Sc | Senior Director | Freddie Mac | Investments & Capital Markets | New York City |
+| Kapil Shah | M.Sc | Senior Director | Freddie Mac Investments & Capital Markets | New York City |
 | konjeti venkata sudhir | M.Tech | - | - | - |
 | Kripali Shah | M.Sc | Front office production management | JPMorgan Chase | London |
 | Krishna Udupi | B.Tech | Lead Software Architect | Honeywell International Inc. | Hyderabad |

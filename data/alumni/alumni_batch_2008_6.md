@@ -16,10 +16,10 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Kanhaiya Singh | M.Sc | Tech Lead | Envision Healthcare | Ahmedabad |
 | Kapil Goyal | B.Tech | Principal, Data Science & Analytics | Amazon | Mumbai |
 | Karan Sabharwal | B.Tech | Sr engineer | Qualcomm | San Diego |
-| Kaushal Yadav | B.Tech | Product Support Architect and Technical Team Lead | Oracle For ACME Products | | Bengaluru |
+| Kaushal Yadav | B.Tech | Product Support Architect and Technical Team Lead | Oracle For ACME Products | Bengaluru |
 | Kaustubh Bansal | B.Tech | Strategic Planning | Emerson Network Power | Mumbai |
 | Kaustubh Vivek Khole | B.E | - | - | - |
-| Kautuk Gupta | B.Tech | Data Solutions Architect | University of South Florida | Tampa | 7/7/26, 6:55 PM | 383/551 |
+| Kautuk Gupta | B.Tech | Data Solutions Architect | University of South Florida | Tampa |
 | Kaza Jaya Prakash | B.E | - | - | - |
 | Keshav Jhanwar | B.Tech | Partner | North India Cables | Bikaner |
 | Kriti Kansal | B.Tech | - | - | - |

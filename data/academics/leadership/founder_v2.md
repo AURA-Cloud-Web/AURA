@@ -10,13 +10,11 @@ authorization: ["public"]
 
 # Overview
 
-A tribute to the late Shri Dhirubhai H. Ambani (1932â€“2002), founder of Reliance and the visionary behind the establishment of DA-IICT (now Dhirubhai Ambani University).
+A tribute to the late Shri Dhirubhai H. Ambani (1932–2002), founder of Reliance and the visionary behind the establishment of DA-IICT (now Dhirubhai Ambani University).
 
 # Main Content
 
-
-
-### Late Dhirubhai H. Ambani (1932â€“2002)
+### Late Dhirubhai H. Ambani (1932–2002)
 
 Few men in history have made as dramatic a contribution to their country's economic fortunes as did the founder of Reliance, **Shri Dhirubhai H. Ambani**. Fewer still have left behind a legacy that is more enduring and timeless.
 
@@ -31,7 +29,7 @@ As with all great pioneers, there is more than one unique way of describing the 
 - **The architect of India's capital markets**
 - **The champion of shareholder interest**
 
-But the role Dhirubhai cherished most was perhaps that of **India's greatest wealth creator**. In one lifetime, he built â€” starting from the proverbial scratch â€” India's largest private sector enterprise.
+But the role Dhirubhai cherished most was perhaps that of **India's greatest wealth creator**. In one lifetime, he built — starting from the proverbial scratch — India's largest private sector enterprise.
 
 ### Vision for Education & Technology
 
@@ -52,7 +50,7 @@ The **Dhirubhai Ambani Institute of Information and Communication Technology (DA
 
 # Important Information
 
-- Dhirubhai H. Ambani (1932â€“2002) founded Reliance and built India's largest private sector enterprise
+- Dhirubhai H. Ambani (1932–2002) founded Reliance and built India's largest private sector enterprise
 - DA-IICT was established inspired by his vision of building intellectual competitiveness through technology education
 - He believed India needs to create ten times its technology professional resource base to succeed in the knowledge economy
 

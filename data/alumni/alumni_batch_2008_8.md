@@ -24,7 +24,7 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Parth Rao | M.Tech | Consultant | BPD Zenith Limited | Sydney |
 | Parul Sharma | B.Tech | - | - | - |
 | Pawan Chhajer | M.Sc | Technical Lead -TCS | Tata Consultancy Services | East Renton Highlands |
-| Phani Kanth | B.Tech | Salesforce.com Lead/Consultant | Wolters Kluwer U.S. (3x Salesforce Certified & Apttus | CPQ Certified) | Chicago |
+| Phani Kanth | B.Tech | Salesforce.com Lead/Consultant | Wolters Kluwer U.S. (3x Salesforce Certified & Apttus CPQ Certified) | Chicago |
 | Pradeep Singh | B.Tech | - | - | - |
 | Prashant Bambhaniya | M.Tech | Principal Software Engineer | Cadence Design Systems | Ahmedabad |
 | Prateek Khurana | B.Tech | - | - | - |

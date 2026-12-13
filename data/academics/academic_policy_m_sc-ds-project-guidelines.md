@@ -37,8 +37,7 @@ graded as Pass/Fail based on the students’ performance.
 
 Projects/ internships can be done in two modes: On-campus and Off-campus.
 
- On-campus Project: Under the supervision of a faculty member at DA-IICT.
-
+- On-campus Project: Under the supervision of a faculty member at DA-IICT.
 
 | Students should identify faculty mentors and explore project opportunities based on their research |  |  |
 |---|---|---|
@@ -47,11 +46,10 @@ Projects/ internships can be done in two modes: On-campus and Off-campus.
 | students during the first three semesters can be applied to solve a Data Driven/ Data Science |  |  |
 | problem. |  |  |
 
-
 Note: Student will be permitted to register maximum one course along with the project if the CPI
 of the student is less than 6.0 OR the student has a backlog of his/her course work.
 
- Off-campus: Industry internship or project under the supervision of a faculty member at a
+- Off-campus: Industry internship or project under the supervision of a faculty member at a
 reputed academic/research organization
 
 For off-campus projects, students need to identify an on-campus mentor before the start of the
@@ -158,7 +156,6 @@ Project on which the intern was working: 3-4 Lines details regarding project
 Feedback about performance of the Student
 (Please grade them on the scale of 10 on following parameters)
 
-
 | Sr. No. | Parameter | Grade out of 10 | Remarks |
 |---|---|---|---|
 | 1 | Sincerity and Diligence |  |  |
@@ -168,7 +165,6 @@ Feedback about performance of the Student
 | 5 | Quality of Work Produced |  |  |
 | 6 | Quantity of Work Produced |  |  |
 | 7 | Documentation Work |  |  |
-
 
 Knowledge / Skill that you expect our student to know and whether the student stood up to the
 expectations:

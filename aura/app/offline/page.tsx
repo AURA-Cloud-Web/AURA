@@ -38,7 +38,7 @@ export default function OfflinePage() {
 
         <p className="mb-8 text-sm text-neutral-400">
           It looks like your internet connection is unavailable. AURA requires an
-          active connection to search the knowledge base and query the ERP.
+          active connection to search the knowledge base.
         </p>
 
         <div className="flex flex-col gap-3">

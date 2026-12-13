@@ -1,68 +1,41 @@
 ---
-title: "Careers / Non-Teaching Staff Positions"
+title: "Non-Teaching Staff Positions"
 url: "https://www.daiict.ac.in/non-teaching-staff-positions"
 category: "Academics"
 scraped_by: "Meet Virugama"
 scraped_date: "2026-05-31"
 team: "Team D"
 authorization: ["public"]
+verified_date: "2026-12-12"
 ---
 
-# Overview
+# Non-Teaching Staff Positions
 
-Sorry...No Job Openings
+Listed by DAU on 12 December 2026. Check the linked notices for deadlines.
 
-# Main Content
+- Current Openings
+  - [Manager – Placements](https://www.daiict.ac.in/manager-placements)
+  - [Assistant Manager - Placements](https://www.daiict.ac.in/assistant-manager-placement-0)
+  - [Regional Manager – Corporate Relations & Outreach](https://www.daiict.ac.in/regional-manager-corporate-relations-outreach-0)
 
-Sorry...No Job Openings
+The University seeks to attract competent, dedicated and motivated professionals who can contribute to its institutional growth, operational excellence and commitment to quality and service.
 
-  * Current Openings 
-    * [Manager – Procurement & Commercial](https://www.daiict.ac.in/manager-procurement-commercial)
-  * Archive 
-    * [Crèche Supervisor](https://www.daiict.ac.in/creche-supervisor)
-    * [Regional Manager – Corporate Relations & Outreach](https://www.daiict.ac.in/regional-manager-corporate-relations-outreach)
-    * [Sr. Executive / Assistant Manager – Human Resources Dep.](https://www.daiict.ac.in/sr-executive-assistant-manager-human-resources-dep)
-    * [Executive Assistant - Director, School of Technology, DAU](https://www.daiict.ac.in/executive-assistant-director-school-technology-dau)
-    * [Assistant Manager / Manager - Continuing Education Programs (CEP)](https://www.daiict.ac.in/assistant-manager-manager-continuing-education-programs-cep)
-    * [Manager - Admissions](https://www.daiict.ac.in/manager-admissions)
-    * [Executive – Finance and Accounts](https://www.daiict.ac.in/executive-finance-and-accounts-0)
-    * [Female Warden/Hostel Supervisor](https://www.daiict.ac.in/female-wardenhostel-supervisor)
-    * [Executive / Sr. Executive - CEP-AIP](https://www.daiict.ac.in/executive-sr-executive-cep-aip)
-    * [Nurse – Medical Center](https://www.daiict.ac.in/nurse-medical-center)
-    * [Executive Assistant - Director, School of Technology](https://www.daiict.ac.in/executive-assistant-director-school-technology)
-    * [Executive - Finance and Accounts](https://www.daiict.ac.in/executive-finance-and-accounts)
-    * [RESOURCE CENTRE (LIBRARY) TRAINEES 2025-26](https://rc.daiict.ac.in/news/advertisement-for-resource-centre-trainees-2025/)
-    * [Assistant Manager - Quality and Accreditation Cell (QAC)](https://www.daiict.ac.in/assistant-manager-quality-and-accreditation-cell-qac)
-    * [Assistant Manager – Alumni Office](https://www.daiict.ac.in/assistant-manager-alumni-office)
-    * [Executive – Alumni Office](https://www.daiict.ac.in/executive-alumni-office)
-    * [Librarian](https://www.daiict.ac.in/librarian)
-    * [Executive Assistant to Director General](https://www.daiict.ac.in/executive-assistant-director-general)
-    * [Assistant Registrar (Academics and ERP)](https://www.daiict.ac.in/assistant-registrar-academics-and-erp)
-    * [Jr. Civil Engineer](https://www.daiict.ac.in/jr-civil-engineer)
-    * [Senior Library Information Assistant](https://www.daiict.ac.in/senior-library-information-assistant)
-    * [Assistant Manager - Placement](https://www.daiict.ac.in/assistant-manager-placement)
-    * [Executive - HR](https://www.daiict.ac.in/executive-hr)
-    * [Exam Assistant](https://www.daiict.ac.in/exam-assistant)
-    * [Horticulture Supervisor](https://www.daiict.ac.in/horticulture-supervisor)
-    * [Head - Career Planning & Placement](https://www.daiict.ac.in/head-career-planning-placement)
-    * [Marketing Manager](https://www.daiict.ac.in/applications-invited-post-marketing-manager)
-    * [R&D (Research and Development) Officer](https://www.daiict.ac.in/applications-invited-post-rd-research-and-development-officer)
+## Compensation and Benefits
 
-# Related Links
+Dhirubhai Ambani University offers a competitive compensation package in **Cost to the University (CTU) format**, along with a comprehensive range of benefits and employee-friendly policies designed to support the well-being, professional growth and work-life balance of its employees.
 
-- [Manager – Procurement & Commercial](https://www.daiict.ac.in/manager-procurement-commercial)
-- [Crèche Supervisor](https://www.daiict.ac.in/creche-supervisor)
-- [Regional Manager – Corporate Relations & Outreach](https://www.daiict.ac.in/regional-manager-corporate-relations-outreach)
-- [Sr. Executive / Assistant Manager – Human Resources Dep.](https://www.daiict.ac.in/sr-executive-assistant-manager-human-resources-dep)
-- [Executive Assistant - Director, School of Technology, DAU](https://www.daiict.ac.in/executive-assistant-director-school-technology-dau)
-- [Assistant Manager / Manager - Continuing Education Programs (CEP)](https://www.daiict.ac.in/assistant-manager-manager-continuing-education-programs-cep)
-- [Manager - Admissions](https://www.daiict.ac.in/manager-admissions)
-- [Executive – Finance and Accounts](https://www.daiict.ac.in/executive-finance-and-accounts-0)
-- [Female Warden/Hostel Supervisor](https://www.daiict.ac.in/female-wardenhostel-supervisor)
-- [Executive / Sr. Executive - CEP-AIP](https://www.daiict.ac.in/executive-sr-executive-cep-aip)
-- [Nurse – Medical Center](https://www.daiict.ac.in/nurse-medical-center)
-- [Executive Assistant - Director, School of Technology](https://www.daiict.ac.in/executive-assistant-director-school-technology)
-- [Executive - Finance and Accounts](https://www.daiict.ac.in/executive-finance-and-accounts)
-- [RESOURCE CENTRE (LIBRARY) TRAINEES 2025-26](https://rc.daiict.ac.in/news/advertisement-for-resource-centre-trainees-2025/)
-- [Assistant Manager - Quality and Accreditation Cell (QAC)](https://www.daiict.ac.in/assistant-manager-quality-and-accreditation-cell-qac)
+### **Health, Insurance & Other Benefits**
 
+- **Comprehensive Medical Insurance:** Health insurance coverage of up to ₹10 lakhs per annum for employees and eligible family members under a floater policy, with the entire premium borne by the University.
+- **OPD Medical Reimbursement:** Up to ₹5,000 per month towards OPD medical expenses.
+- **Children's Education Allowance:** Up to ₹50,000 per annum for a maximum of two children.
+- **Leave Travel Concession (LTC):** ₹1.5 lakh for every four-year block.
+- **Interest-Free Loan:** Facility of an interest-free loan up to ₹5 lakhs, subject to University policies.
+- **On-Campus Medical Facilities:** Access to medical facilities, visiting doctors and basic medicines through the University's Medical Centre.
+- **Creche Facility:** On-campus childcare facility for the children of employees.
+
+### **Leave & Work-Life Balance**
+
+- Casual Leave: 8 days per year.
+- Earned Leave: Up to 30 days per year, as per University policy.
+- Earned Leave Encashment: Accumulated earned leave is encashable upon separation from the University, subject to applicable policies.

@@ -20,3 +20,13 @@ def test_definition_in_prose_preserves_existing_lexical_match():
     assert fallback_relevance('What is the full form of RL?', {
         'text': 'The full form of RL is Radio Lab.'
     }) == 1
+
+
+def test_bare_acronym_and_dotted_prefix_definitions():
+    bmp_text = 'B.Tech Mini Project (BMP) is a course offered to B.Tech (ICT) students.'
+    assert 'BMP' in list(definitions(bmp_text))
+    assert requested_abbreviation('what is BMP?') == 'BMP'
+    assert requested_abbreviation('What is the BTP at DAU?') == 'BTP'
+    assert requested_abbreviation('What is robotics?') is None
+    assert fallback_relevance('what is BMP?', {'text': bmp_text}) == 1
+    assert fallback_relevance('What is MBBS?', {'text': bmp_text}) == 0

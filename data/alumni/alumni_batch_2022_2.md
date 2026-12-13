@@ -20,7 +20,7 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Dhruv Bhimani | B.Tech | Associate Data Scientist | Tekion Corp | Bhavnagar |
 | Dhruv Chavda | B.Tech | Software Development Engineer | MindTickle | Porbandar |
 | Dhyey Gami | B.Tech | Student | DAIICT | India |
-| Dishant Goti | B.Tech | Associate Software Engineer | Verse Innovations | Jalalpur | 7/7/26, 6:55 PM | 53/551 |
+| Dishant Goti | B.Tech | Associate Software Engineer | Verse Innovations | Jalalpur |
 | Harshal | B.Tech | Software engineer | Tekion | Bangalore |
 | Harshal Hingonia | M.Des | - | - | - |
 | Harsh Rajani | B.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | India |

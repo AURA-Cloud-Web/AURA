@@ -3,10 +3,13 @@ import os
 import re
 import unicodedata
 
+from rapidfuzz import fuzz
+from rapidfuzz.distance import DamerauLevenshtein
+
 from .abbreviations import definitions, requested_abbreviation
 from .course_codes import declared_codes, normalize_codes, referenced_codes
-from .topic_query import normalize_lookup_phrasing
-from .word_forms import word_root
+from .topic_query import _INSTITUTION, normalize_lookup_phrasing
+from .word_forms import normalize_degrees, word_root
 
 _STOPWORDS = frozenset("""a an the is are was were be been being do does did at by
 for from in of on to with and or as it its this that these those my me i we our
@@ -30,6 +33,7 @@ _IDENTIFIER = re.compile(r"\b([a-z]{1,5})[-‐‑–](\d{3,})\b", re.I | re.ASCI
 def _terms(text: str) -> set[str]:
     text = unicodedata.normalize("NFKC", text).casefold()
     text = re.sub(r"['’]s\b", "", text)
+    text = normalize_degrees(text)
     text = _DOTTED.sub(lambda match: match[0].replace(".", ""), text)
     text = _IDENTIFIER.sub(r"\1\2", text)
     return {word_root(word) for word in re.findall(r"[^\W_]+", text) if word not in _STOPWORDS}
@@ -39,24 +43,111 @@ def _terms(text: str) -> set[str]:
 # omits ("what does the guide say about ...?"). Discount only these words,
 # never an arbitrary missing name, identifier, year, negation or attribute.
 _LOOKUP_WORDS = _terms("describe explain say show list give obtain earn "
-                       "cover guide document information detail need recommend")
+                       "cover guide document information detail need recommend highlight")
 # Common relations expressed differently in headings, prose and tables. Add
 # evidence-side equivalents; these do not remove a requested constraint.
+DURATION = re.compile(r"\b(?:\d+|one|two|three|four|five|six)[ -](?:years?|months?|semesters?)\b", re.I)
+_MONTH = r"(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*"
+_DATE = re.compile(rf"\b(?:\d{{1,2}}\s+{_MONTH}|{_MONTH}\s+\d{{1,2}}),?\s+\d{{4}}\b", re.I)
+_RESEARCH = re.compile(r"\b(?:speciali[sz]ation|research (?:interests?|areas?))\b", re.I)
+
+
+_ANSWER_CUES = (
+    (r"\b(?:how long|duration)\b", DURATION),
+    (r"\b(?:when|date)\b", _DATE),
+    (r"\b(?:books?|textbooks?|references?)\b", re.compile(r"\b(?:textbooks?|reference books?|bibliography)\b", re.I)),
+    (r"\b(?:e-?mail)\b", re.compile(r"@|\[at\]", re.I)),
+    (r"\b(?:page|website|link)\b", re.compile(r"https?://", re.I)),
+    (r"\bwho can apply\b", re.compile(r"\b(?:eligible|eligibility|invites applications)\b", re.I)),
+)
+
+
+def answer_matcher(query):
+    """Return a cheap cue for ranking, never a substitute for subject evidence."""
+    if _RESEARCH.search(query):
+        return lambda m: bool(m.get("h3") or _RESEARCH.search(str(m.get("h2") or "")))
+    for intent, pattern in _ANSWER_CUES:
+        if re.search(intent, query, re.I):
+            return lambda m: pattern.search(str(m.get("text") or ""))
+    if re.search(r"\b(?:subjects?|fields?)\b", query, re.I):
+        return lambda m: True  # use full lexical coverage for subject lists
+    return None
+
+
 _EQUIVALENTS = (
+    ("apply", r"\b(?:invites applications|eligible candidates|eligibility)\b"),
+    ("page", r"https?://"),
+    ("field", r"\b(?:disciplines?|fields? of study)\b"),
+    ("qualify", r"\b(?:eligible|eligibility|awards? .{0,40} to students|admitted through)\b"),
+    ("serve", r"\b(?:retired as|held the position of|served as)\b"),
+    ("cost", r"\bprice\b|₹"),
+    ("open", r"\b(?:commences?|begins?|starts?)\b"),
+    ("teach", r"\b(?:instructor|lecturer|taught by)\b"),
+    ("qualification", r"\b(?:eligibility|qualifications?|\d{1,2}th pass)\b"),
+    ("duration", DURATION.pattern),
     ("maximum", r"\b(?:up to|at most)\b"),
     ("minimum", r"\b(?:at least|no less than)\b"),
     ("required", r"\b(?:must|eligibility|eligible|requirements?)\b"),
     ("won", r"\b(?:awarded|won|winner|selected for (?:the )?best)\b"),
     ("work", r"\b(?:employer|company|employed)\b"),
     ("keep", r"\b(?:retention|retained|stored)\b"),
+    ("retain", r"\b(?:retentions?|kept)\b"),
+    ("issue", r"\b(?:provides?|provided|providing|grants?|granted|authoriz\w*)\b"),
+    ("held", r"\b(?:celebrat\w*|organiz\w*|conduct\w*|took place|takes place|hosted|scheduled)\b"),
+    ("decide", r"\bdecisions?\b"),
+    ("december", r"\bdec\.?(?=\s+\d|\b)"),
+    ("scheduled", r"\b(?:timetable|timetables|timings?|\d{1,2}:\d{2}\s*[-–]\s*\d{1,2}:\d{2})\b"),
+    ("number", r"\b(?:contact\s+no\.?|phone\s*no\.?|telephone|phone)\b|\bno\.?(?=\s*:|\s*\(?\+?\d)"),
+    ("time", r"\b(?:\d{1,2}:\d{2}|\d{1,2}\s*(?:a\.?m\.?|p\.?m\.?)|midnight|noon)\b"),
+    ("award", r"\b(?:conferred|granted|bestowed|(?:doctorate|ph\.?d\.?|degree)\s+from)\b"),
 )
 _NUMBER = re.compile(r"\b(?:\d[\d,.]*|one|two|three|four|five|six|seven|eight|nine|ten|hundred|thousand)\b", re.I)
 
 
 def _lookup_terms(query):
-    text = re.sub(r"\b(?:how (?:many|much|long)|what (?:kind|type) of|falls? under|"
-                  r"counts? toward[s]?|according to)\b", " ", query, flags=re.I)
+    text = re.sub(
+        r"\b(?:how (?:many|much|long)|(?:are|is|were|was)\s+there|what (?:kind|type) of|"
+        r"falls? under|counts? toward[s]?|according to)\b",
+        " ",
+        query,
+        flags=re.I,
+    )
+    text = re.sub(r"\btime\s+slots?\b", "time", text, flags=re.I)
+    text = re.sub(r"\bminor\s+degree\b", "minor", text, flags=re.I)
+    text = re.sub(r"\bwhich (?:subjects|fields) (?:do|does|did)\b", " ", text, flags=re.I)
+    text = re.sub(r"\bwhich room hosts?\b", "room", text, flags=re.I)
+    text = re.sub(r"\bwhat happened (?:on|at|during)\b", " ", text, flags=re.I)
     return _terms(text) - _LOOKUP_WORDS
+
+
+def _term_in_evidence(term: str, evidence: set[str]) -> bool:
+    if term in evidence:
+        return True
+    if not (len(term) >= 6 and term.isalpha()):
+        return False
+    for ev in evidence:
+        if not (len(ev) >= 6 and ev.isalpha() and ev[0] == term[0] and abs(len(ev) - len(term)) <= 1):
+            continue
+        if DamerauLevenshtein.distance(term, ev) == 1:
+            return True
+        if len(term) == len(ev) and sorted(term) == sorted(ev) and fuzz.ratio(term, ev) >= 85:
+            return True
+    return False
+
+
+def _terms_match(required: set[str], evidence: set[str]) -> bool:
+    if not required or not required.intersection(evidence):
+        return False
+    fuzzy = 0
+    for term in required:
+        if term in evidence:
+            continue
+        if not _term_in_evidence(term, evidence):
+            return False
+        fuzzy += 1
+        if fuzzy > 2:
+            return False
+    return True
 
 
 def fallback_relevance(query: str, metadata: dict) -> float:
@@ -79,15 +170,36 @@ def fallback_relevance(query: str, metadata: dict) -> float:
         # A bare identifier is specific only when the chunk identifies that
         # course. An incidental mention or a stale metadata tag is insufficient.
         term = next(iter(terms))
-        if term.upper() not in codes or term not in evidence:
-            return 0.0
-        headings = " ".join(str(metadata.get(k) or "") for k in ("title", "h1", "h2", "h3"))
-        identity = re.search(r"^Course Code:\s*([^\n]+)$", str(metadata.get("text") or ""), re.M | re.I)
-        if identity and normalize_codes(identity[1].strip(), codes).lower() == term:
+        if term.upper() in codes and term in evidence:
+            headings = " ".join(str(metadata.get(k) or "") for k in ("title", "h1", "h2", "h3"))
+            identity = re.search(r"^Course Code:\s*([^\n]+)$", str(metadata.get("text") or ""), re.M | re.I)
+            if identity and normalize_codes(identity[1].strip(), codes).lower() == term:
+                return 1.0
+            return float(metadata.get("applicability_scope") == "course" and
+                         term in _terms(normalize_codes(headings, codes)))
+        if _INSTITUTION.search(normalized_query) or re.search(r"\buniversity\b", normalized_query, re.I):
+            headings = " ".join(str(metadata.get(k) or "") for k in ("title", "h1", "h2", "h3"))
+            body_text = re.sub(r"^(?:H[1-4]|Document Title|Faculty Name):[^\n]*", "", str(metadata.get("text") or ""), flags=re.M)
+            if term in _terms(headings) and len(_terms(body_text)) >= 2:
+                title_terms = _terms(str(metadata.get("title") or ""))
+                h1_terms = _terms(str(metadata.get("h1") or ""))
+                h2_exact = str(metadata.get("h2") or "").strip().casefold() == term
+                if "about" in title_terms or "overview" in h1_terms or h2_exact:
+                    return 0.95
+                return 0.8
+        return 0.0
+    # A programme title repeats on every section. Prefer the section with
+    # an actual duration even when other sections repeat all query terms.
+    if re.search(r"\b(?:how long|duration)\b", query, re.I):
+        duration = DURATION.search(str(metadata.get("text") or ""))
+        subject = _lookup_terms(normalized_query) - _terms("degree duration")
+        if duration and len(subject) >= 2 and subject <= evidence:
             return 1.0
-        return float(metadata.get("applicability_scope") == "course" and
-                     term in _terms(normalize_codes(headings, codes)))
-    if len(terms) >= 2 and terms <= evidence:
+    if re.search(r"\bfull name of\b", query, re.I):
+        subject = terms - _terms("full name")
+        if subject <= evidence and any(word_root(key.lower()) in subject for key in definitions(visible)):
+            return 1.0
+    if len(terms) >= 2 and _terms_match(terms, evidence):
         return 1.0
 
     anchors = _lookup_terms(normalized_query)
@@ -97,6 +209,44 @@ def fallback_relevance(query: str, metadata: dict) -> float:
     # passage content as well as any title the passage inherits.
     body = re.sub(r"^(?:H[1-4]|Document Title|Faculty Name):[^\n]*", "", str(metadata.get("text") or ""), flags=re.M)
     body_terms = _terms(normalize_codes(body, refs))
+    # Bibliographies list titles and authors, seldom repeating "books".
+    # Require both a reading-list heading and a nonempty numbered list.
+    if anchors.intersection(_terms("books textbooks references")) and re.search(
+        r"\b(?:reference books?|textbooks?|references|bibliography)\b",
+        " ".join(str(metadata.get(k) or "") for k in ("h2", "h3")), re.I
+    ) and re.search(r"^\s*(?:\d+[.)]|[-*])\s+\S.{12,}", body, re.M):
+        body_terms.update(_terms("books textbooks references"))
+        evidence.update(_terms("books textbooks references"))
+    for word, pattern in _EQUIVALENTS:
+        root = word_root(word)
+        if root in anchors:
+            if root not in body_terms and re.search(pattern, body, re.I):
+                body_terms.add(root)
+            if root not in evidence and re.search(pattern, visible, re.I):
+                evidence.add(root)
+    if re.search(r"\bhow long\b", query, re.I) and re.search(r"\b(?:degree|program(?:me)?)\b", visible, re.I):
+        anchors.discard(word_root("degree"))
+    if re.search(r"\bwho provides?\b", query, re.I) and re.search(r"\badministered (?:by|through)\b", body, re.I):
+        anchors -= _terms("provide services")
+    if "page" in anchors and anchors <= evidence and re.search(r"https?://", body):
+        if anchors - {"page"} <= _terms(str(metadata.get("title") or "")):
+            return 1.0
+    if _RESEARCH.search(query):
+        name = anchors - _terms("research interests areas specialization")
+        # Directory cards can list topics after the contact block without
+        # a label. Require a matching person heading and a separate list.
+        heading = str(metadata.get("h3") or "").split("](")[0]
+        directory_topics = (
+            str(metadata.get("relative_path", "")).startswith("data/faculty/")
+            and len(name) >= 2 and name <= _terms(heading)
+            and re.search(r"(?:@|\[at\])[^\n]+\n\s*\n[A-Za-z][^\n,]+,[^\n,]+,[^\n,]+", body)
+        )
+        if directory_topics or _RESEARCH.search(visible):
+            evidence.update(_terms("research interests areas"))
+            if body_terms and len(name) >= 2:
+                body_terms.add(word_root("research"))
+                if anchors <= evidence and (directory_topics or _RESEARCH.search(str(metadata.get("h2") or ""))):
+                    return 1.0
     if not anchors.intersection(body_terms):
         return 0.0
     # Folder provenance can identify the type of record (such as an alumni
@@ -104,9 +254,6 @@ def fallback_relevance(query: str, metadata: dict) -> float:
     path = str(metadata.get("relative_path") or "").replace("\\", "/").split("/")
     if len(path) > 2 and path[0] == "data":
         evidence.update(_terms(path[1]))
-    for word, pattern in _EQUIVALENTS:
-        if word_root(word) in anchors - evidence and re.search(pattern, visible, re.I):
-            evidence.add(word_root(word))
     if re.search(r"\bhow long\b", query, re.I) and not re.search(
         r"\b(?:seconds?|minutes?|hours?|days?|weeks?|months?|semesters?|years?|permanent(?:ly)?|indefinite(?:ly)?)\b", body, re.I
     ):
@@ -120,11 +267,15 @@ def fallback_relevance(query: str, metadata: dict) -> float:
         if not _NUMBER.search(body):
             return 0.0
         anchors -= _terms("quantity")
-    if len(anchors) < 2 or not anchors <= evidence:
+    if re.search(r"\bamount\b", query, re.I):
+        if not _NUMBER.search(body):
+            return 0.0
+        anchors -= _terms("amount")
+    if len(anchors) < 2 or not _terms_match(anchors, evidence):
         return 0.0
     if re.match(r"\s*what (?:is|are|(?:kind|type) of)\b", query, re.I):
         for sentence in re.split(r"[.!?\n]", body):
-            if re.search(r"\b(?:is|are)\b", sentence, re.I) and anchors <= _terms(sentence):
+            if re.search(r"\b(?:is|are)\b", sentence, re.I) and _terms_match(anchors, _terms(sentence)):
                 return 0.95
     return 0.8
 

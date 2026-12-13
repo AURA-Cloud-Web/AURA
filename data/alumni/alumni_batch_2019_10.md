@@ -22,7 +22,7 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Priyanshi Patsaria | M.Sc | Product analytics manager | Deutsche Telekom Digital Labs | Gurgaon |
 | Priyansh Sheth | M.Sc | Senior Software Engineer I | Deepintent | Pune |
 | Pruthviraj Bilagi | M.Des | Student | Student | Bangalore |
-| Rachesh Trivedi | M.Tech | Teaching Assistant | Dhirubhai Ambani Institute of Information and Communication | Technology | Gandhi Nagar |
+| Rachesh Trivedi | M.Tech | Teaching Assistant | Dhirubhai Ambani Institute of Information and Communication Technology | Gandhi Nagar |
 | Raj Jakasaniya | B.Tech | SDE II | Flipkart | Bangalore |
 | Raj Meghpara | B.Tech | Lead Product Engineer | Sprinklr | Gurgaon |
 | Raviram Mamidi | B.Tech | Technology Consultant | Arizona State University | Tempe |

@@ -20,9 +20,9 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Harish Vyas | B.Tech | Software Architect | appxconnect | Hyderabad |
 | Hari Chetlur | B.Tech | Senior Staff Software Engineer | ServiceNow – The Enterprise Cloud Company | Kirkland |
 | Hari Teja Reddy | B.Tech | Principal Consultant | Endava | City of London |
-| Harsha Vardhan | B.Tech | Software Engineer | Oracle | Bangalore | 7/7/26, 6:55 PM | 388/551 |
+| Harsha Vardhan | B.Tech | Software Engineer | Oracle | Bangalore |
 | Harsh Dhulia | B.Tech | - | - | - |
-| Harsh Verdhan Singh | M.Tech | Faculty | The LNM Institute of Information Technology at The LNM Institute of | Information Technology | Raipur |
+| Harsh Verdhan Singh | M.Tech | Faculty | The LNM Institute of Information Technology at The LNM Institute of Information Technology | Raipur |
 | Heta Thakkar | M.Sc | Assistant Professor | Maharaja Sayajirao University | Vadodara |
 | Himanshu Chauhan | B.Tech | - | - | - |
 | Hitesh Kamra | B.Tech | Associate | JP Morgan Services India Pvt Ltd | Mumbai |

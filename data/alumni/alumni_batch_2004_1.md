@@ -17,7 +17,7 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Ajit Sheth | M.Sc | Agile Product Owner | Swedbank | Stockholm |
 | Ashish Kumar Sharma | M.Tech | IP Sourcing Head - MDRF GPAM IDC | STMicroelectronics | Noida |
 | Chinmay Padhi | M.Sc | Test Manager | Infosys | India |
-| Dr. Vishal Pandya | M.Sc | Assistant Professor | Sutex Bank College of Computer Applications & Science | Amroli, | Surat., Surat |
+| Dr. Vishal Pandya | M.Sc | Assistant Professor | Sutex Bank College of Computer Applications & Science | Amroli Surat., Surat |
 | Ekata Mehul | M.Tech | CEO and Director | Blazing Arrows | Vadodara |
 | Gaurav Jindal | M.Tech | - | - | - |
 | Hardik Shah | M.Tech | Staff Engineer | Qualcomm | Gurgaon |
@@ -27,4 +27,4 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Kaustubh(Kay) Jaiswal, Mba | M.Sc | Program Manager | ING | Amsterdam |
 | Lalitkrushna Thakar | M.Tech | Scientist-SF | India space reseach organisation | Bangalore |
 | lalit thaker | M.Tech | Scientists-SG | Indian Space Research Organization | India |
-| MAYANK (MIKE) PATEL | M.S | Head Of Business Development | Privi Life Sciences USA Corp - Speciality Nutrients | Company | India |
+| MAYANK (MIKE) PATEL | M.S | Head Of Business Development | Privi Life Sciences USA Corp - Speciality Nutrients Company | India |

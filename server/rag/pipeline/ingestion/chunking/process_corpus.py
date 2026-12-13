@@ -31,7 +31,8 @@ from parser import extract_frontmatter
 from section_extracter import extract_sections
 from markdown_tables import linearized_lines, normalize_source_line
 from chunker import split_section, tokenizer as _embed_tokenizer
-from chunk_id_generator import generate_deterministic_chunk_id
+from chunk_id_generator import generate_deterministic_chunk_id, normalize_relative_path
+from chunk_quality import is_low_quality_chunk
 from metadata_extractors import (
     extract_academic_applicability,
     extract_event_metadata,
@@ -690,6 +691,44 @@ def find_line_range_in_file(chunk_text, file_lines, section_start=1, section_end
     return section_start, section_end or len(file_lines)
 
 
+def _strip_extracted_curriculum_tables(content: str, curriculum_chunks: list[dict]) -> str:
+    """Remove Markdown course tables already emitted by extract_curriculum_chunks while preserving prose."""
+    extracted_codes = {
+        str(chunk.get("course_code")).strip().upper()
+        for chunk in curriculum_chunks
+        if chunk.get("course_code")
+    }
+    lines = content.splitlines()
+    kept_lines = []
+    idx = 0
+    while idx < len(lines):
+        s = lines[idx].strip()
+        sep = lines[idx + 1].strip() if idx + 1 < len(lines) else ""
+        if (
+            s.startswith("|") and s.endswith("|")
+            and sep.startswith("|") and sep.endswith("|")
+            and "-" in sep and all(ch in " |:-" for ch in sep)
+        ):
+            block = [lines[idx], lines[idx + 1]]
+            j = idx + 2
+            while j < len(lines) and lines[j].strip().startswith("|") and lines[j].strip().endswith("|"):
+                block.append(lines[j])
+                j += 1
+            hdr_low = s.lower()
+            block_upper = "\n".join(block).upper()
+            looks_like_course_table = (
+                ("course" in hdr_low or "subject" in hdr_low)
+                and any(k in hdr_low for k in ("code", "credit", "l-t-p"))
+            ) or any(code in block_upper for code in extracted_codes)
+            if not looks_like_course_table:
+                kept_lines.extend(block)
+            idx = j
+            continue
+        kept_lines.append(lines[idx])
+        idx += 1
+    return "\n".join(kept_lines).strip()
+
+
 def process_markdown_file(file_path):
     file_path = Path(file_path)
     INGESTION_METRICS["files_processed"] += 1
@@ -789,7 +828,7 @@ def process_markdown_file(file_path):
 
     chunks = []
 
-    # Only suppress raw curriculum sections when custom extraction replaces them.
+    # Only suppress raw curriculum tables already emitted as structured curriculum chunks.
     curriculum_chunks = extract_curriculum_chunks(body, metadata, file_path)
     has_curriculum_chunks = bool(curriculum_chunks) and (
         "curriculum" in relative_path.lower() or "syllabus" in relative_path.lower()
@@ -798,9 +837,12 @@ def process_markdown_file(file_path):
     for section in sections:
         section_type = extract_section_type(section, subclusters)
 
-        # Curriculum Duplication Guard: Skip raw section processing if section_type is curriculum
+        # Curriculum Duplication Guard: strip extracted course tables, keep non-table curriculum prose.
         if section_type == "curriculum" and has_curriculum_chunks:
-            continue
+            stripped_content = _strip_extracted_curriculum_tables(section.get("content", ""), curriculum_chunks)
+            if len(re.sub(r"[^a-z0-9]", "", stripped_content.lower())) < 15:
+                continue
+            section = {**section, "content": stripped_content}
         
         # ── ENTITY DETECTION STAGE ──
         # Step A: Split section content by H3 / H4 sub-headings (selective H4 splitting)
@@ -1046,8 +1088,11 @@ def process_markdown_file(file_path):
 
         chunks.append(chunk_record)
 
+    # Filter low-quality / near-empty chunks before assigning contiguous document/chunk indices
+    chunks = [chunk for chunk in chunks if not is_low_quality_chunk(chunk.get("text", ""))]
+
     # Assign contiguous document_id, chunk_index, and total_chunks
-    document_id = str(uuid.uuid5(uuid.NAMESPACE_DNS, file_path.as_posix()))
+    document_id = str(uuid.uuid5(uuid.NAMESPACE_DNS, normalize_relative_path(relative_path)))
     total_chunks = len(chunks)
     for idx, chunk in enumerate(chunks):
         chunk["document_id"] = document_id

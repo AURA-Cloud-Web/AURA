@@ -1,4 +1,4 @@
-﻿---
+---
 title: "Engineering Academic Areas – Total Count at DAU"
 category: "Academics"
 synthesized_by: "Knowledge Gap Fix"

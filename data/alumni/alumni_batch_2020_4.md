@@ -19,7 +19,7 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Harsh Gundecha | M.Sc | SDE | Oye Rickshaw: The First & Last Mile Ride co. | India |
 | Havya Panchal | B.Tech | Software Engineer | Demandbase | Nadiad |
 | Hemalata Sastry | B.Tech | - | - | - |
-| Himadri Pandya | M.Tech | vGHC OSD2020 Mentor | Linux Kernel Bug Fixing Mentee | Former intern | Philips | | India |
+| Himadri Pandya | M.Tech | vGHC OSD2020 Mentor | Linux Kernel Bug Fixing Mentee Former intern Philips | India |
 | Hinal Vakharia | M.Tech | Software Engineer | MeasureOne | Ahmedabad |
 | INDRA PATHAK | M.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | India |
 | Isha Patel | B.Tech ICT | MS in CS Candidate | Georgia Tech | Atlanta, USA |

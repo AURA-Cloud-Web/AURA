@@ -1,4 +1,4 @@
-﻿---
+---
 title: "Intellectual Property Rights Returns 2023"
 url: "https://www.daiict.ac.in/events/5524"
 category: "Events"
@@ -9,10 +9,6 @@ authorization: ["public"]
 ---
 
 # Intellectual Property Rights Returns 2023
-
-# Overview
-
-_No overview available._
 
 # Main Content
 

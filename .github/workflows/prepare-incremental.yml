@@ -1,0 +1,61 @@
+name: Prepare incremental retrieval bundle
+on:
+  push:
+    branches: [main]
+    paths: ['data/**']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: aura-prepare-bundle
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      PYTHONPATH: server:server/rag
+      PYTHON_DOTENV_DISABLED: "1"
+      USE_TORCH: "0"
+      USE_TF: "0"
+      USE_FLAX: "0"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: python -m pip install -r server/requirements-lite.txt 'transformers>=4,<5' pytest
+      - name: Prepare changed documents without provider credentials
+        run: |
+          python scripts/incremental_bundle.py
+          python -m pytest -q server/tests/test_ingested_corpus.py server/tests/test_incremental_bundle.py
+      - name: Propose the sealed bundle on a separate branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          store=server/rag/pipeline/vector_store
+          git add "$store/metadata.json" "$store/entity_index.json" "$store/manifest.json" render.yaml
+          if git diff --cached --quiet; then
+            echo "Already synchronized." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          base=$(git rev-parse HEAD)
+          branch="automation/retrieval-$base"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "Refresh retrieval bundle for $base"
+          if ! git ls-remote --exit-code origin "refs/heads/$branch" > /dev/null; then
+            git push origin "HEAD:refs/heads/$branch"
+          fi
+          echo "Generated branch: $branch" >> "$GITHUB_STEP_SUMMARY"
+          if [ -z "$(gh pr list --head "$branch" --base main --json number --jq '.[].number')" ]; then
+            gh pr create --head "$branch" --base main --title "Refresh retrieval bundle for ${base:0:8}" \
+              --body "Prepared offline from $base. Merge only the latest bundle. Merging triggers incremental Pinecone publication." >> "$GITHUB_STEP_SUMMARY"
+          fi

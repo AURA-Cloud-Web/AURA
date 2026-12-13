@@ -14,8 +14,8 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Name | Programme | Role | Company | City |
 |------|-----------|------|---------|------|
 | Akshay Gajbhiya | B.Tech | Software Engineer II | Microsoft | Noida |
-| Akshay Jain | B.Tech | alumni | Dhirubhai Ambani Institute of Information and Communication Technology | | Ahmedabad |
-| Amandeep Singh Ghai | B.Tech | Sr. Software Developer | Dhirubhai Ambani Institute of Information and Communication | Technology | Ahmedabad |
+| Akshay Jain | B.Tech | alumni | Dhirubhai Ambani Institute of Information and Communication Technology | Ahmedabad |
+| Amandeep Singh Ghai | B.Tech | Sr. Software Developer | Dhirubhai Ambani Institute of Information and Communication Technology | Ahmedabad |
 | Aman Grover | B.Tech | Project Sales Manager | Grover's Hospital | Greater Sudbury |
 | Aman Jain | B.Tech | Lead Product Engineer | Sprinklr | Gurgaon |
 | Amit Bhoot | M.Sc | Business technology consultant | Cloudaction Technology Services Pvt. Ltd | Pune |

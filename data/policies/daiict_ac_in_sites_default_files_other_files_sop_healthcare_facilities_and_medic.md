@@ -15,7 +15,6 @@ authorization: ["public"]
 ## Version History
 - **Ver 1.0** (Effective: 16 January 2026) — Replaces and supersedes the prior Medical SOP.
 
-
 ## Overview
 
 This document is a PDF resource from DA-IICT / DAU. Content below has been extracted and structured for the DAU PWA knowledge base.
@@ -345,108 +344,108 @@ Annexure-2
 RGI Customer on Doctors Advice plans for  hospitalization ( Emergency / planned)Intimate your claim( In any of our claim intimation forums)Visit Network Hospi
 Claim process – CashlessRCare Team reviews the claim and take a decision bases the details providedPre auth approvalemail/SM
 
-Duly Completed Pre Auth Form
-Photo Identity proof of the patient 
-Health Card copy
-NEFT Details (Only applicable for reimbursement of the deposit amount if any)
-KYC (Identity proof with Address) of the proposer, where claim liability is above Rs I Lakh as per AML Guidelines 
-Pan Card copy of the claimant/Proposer
-Any other relevant document asked by cashless team at hospital
-Retain the photocopy of all the hospital bills/documents submitted to cashless team at the hospital for record purpose 
+- Duly Completed Pre Auth Form
+- Photo Identity proof of the patient 
+- Health Card copy
+- NEFT Details (Only applicable for reimbursement of the deposit amount if any)
+- KYC (Identity proof with Address) of the proposer, where claim liability is above Rs I Lakh as per AML Guidelines 
+- Pan Card copy of the claimant/Proposer
+- Any other relevant document asked by cashless team at hospital
+- Retain the photocopy of all the hospital bills/documents submitted to cashless team at the hospital for record purpose 
 List of Documents – Cashless The following documents to be submitted to the hospital cashless team while admission
 
 Emergency/Planned Hospitalization as advised by DoctorIntimate your claimUndergo treatment in the hospital and make paymentMember to submit all origi
 Claim process – ReimbursementRCare Team reviews the claim and take a decision bases the details providedSettlement lette
 
-Duly Completed claim form
-Photo Identity proof of the patient 
-Original bills with itemized break-up
-Payment receipts
-Hospital Discharge summary including complete medical history of the patient along with other details.
-Any other Investigation/ Diagnostic test reports etc. supported by the prescription from attending medical practitioner.
-NEFT Details (to enable direct credit of claim amount in bank account) and cancelled cheque
-CTS 2010 Cancelled Chequewith Insured name printed on Cheque, (if no name is mentioned on Cheque, please share bank statement or
-KYC (Identity proof with Address) of the proposer, where claim liability is above Rs I Lakh as per AML Guidelines
-Pan Card copy/Form 60 mandatory for the claim amount above 1 Lakh
-Legal heir/succession certificate , wherever applicable
-Any other relevant document required by Company/TPA for assessment of the claim.COVID’19Claims (Additional Documents)
-Insured Person Test Report From the ICMRauthorized COVID’19test Centre
-Original Home care prescribed certificate by  authorised medical practitioner 
-Home Quarantine Domiciliary summary
+- Duly Completed claim form
+- Photo Identity proof of the patient 
+- Original bills with itemized break-up
+- Payment receipts
+- Hospital Discharge summary including complete medical history of the patient along with other details.
+- Any other Investigation/ Diagnostic test reports etc. supported by the prescription from attending medical practitioner.
+- NEFT Details (to enable direct credit of claim amount in bank account) and cancelled cheque
+- CTS 2010 Cancelled Chequewith Insured name printed on Cheque, (if no name is mentioned on Cheque, please share bank statement or
+- KYC (Identity proof with Address) of the proposer, where claim liability is above Rs I Lakh as per AML Guidelines
+- Pan Card copy/Form 60 mandatory for the claim amount above 1 Lakh
+- Legal heir/succession certificate , wherever applicable
+- Any other relevant document required by Company/TPA for assessment of the claim.COVID’19Claims (Additional Documents)
+- Insured Person Test Report From the ICMRauthorized COVID’19test Centre
+- Original Home care prescribed certificate by  authorised medical practitioner 
+- Home Quarantine Domiciliary summary
 List of Documents - Reimbursement
 
 Claim Assistance* Please refer to your policy document for more details on the claim procedure or contact your relationship manager.Our Smart App on Google Playstore and iO
 ​(Paid)Within 24 hours for t
 
 Claim Assistance- Self I* Please refer to your policy document for more details on the claim procedure or contact your relationship manager.Intimate Claim to US
-Login to Self I Mobile App with your credentials or registered mobile number 
-Attach Policy with policy number and date of birth.
-Click on to Insta claim 
-Select the claimant details displayed 
-Select cashless or reimbursement
-Submit the claimClaim Status Check Through   
-Login to Self I  Mobile App with your credentials 
-Click on to Claim status tab
-Click the policy you have initiated the claim in
-Check or track the claim statusSelf I
+- Login to Self I Mobile App with your credentials or registered mobile number 
+- Attach Policy with policy number and date of birth.
+- Click on to Insta claim 
+- Select the claimant details displayed 
+- Select cashless or reimbursement
+- Submit the claimClaim Status Check Through   
+- Login to Self I  Mobile App with your credentials 
+- Click on to Claim status tab
+- Click the policy you have initiated the claim in
+- Check or track the claim statusSelf I
 
 Claim Assistance- BroBot* Please refer to your policy document for more details on the claim procedure or contact your relationship manager.Intimate Claim to 
-Logon to www.reliancegeneral.co.in
-Click on to BroBotdoodle in the right hand corner or the front page
-Say hi to BroBotand initiate the conversation by sharing the mobile number and OTP
-BroBotwill ask you to select Buy Policy/ Renew Policy /Policy servicing/ Claim related
-Select Claim related and ask for claim intimation
-Brobotwill share redirected claim Intimated link to website
-Share the relevant details and submit the claim
-Logon to www.reliancegeneral.co.in
-Click on to BroBotdoodle in the right hand corner or the front page
-Say hi to BroBotand initiate the conversation by sharing the mobile number and OTP
-BroBotwill ask you to select Buy Policy/ Renew Policy /Policy servicing/ Claim related
-Select Claim related and ask for claim Status check
-Brobotwill share redirected claim Intimated link to website
-Enter the policy number and check the claim StatusBro Bot
+- Logon to www.reliancegeneral.co.in
+- Click on to BroBotdoodle in the right hand corner or the front page
+- Say hi to BroBotand initiate the conversation by sharing the mobile number and OTP
+- BroBotwill ask you to select Buy Policy/ Renew Policy /Policy servicing/ Claim related
+- Select Claim related and ask for claim intimation
+- Brobotwill share redirected claim Intimated link to website
+- Share the relevant details and submit the claim
+- Logon to www.reliancegeneral.co.in
+- Click on to BroBotdoodle in the right hand corner or the front page
+- Say hi to BroBotand initiate the conversation by sharing the mobile number and OTP
+- BroBotwill ask you to select Buy Policy/ Renew Policy /Policy servicing/ Claim related
+- Select Claim related and ask for claim Status check
+- Brobotwill share redirected claim Intimated link to website
+- Enter the policy number and check the claim StatusBro Bot
 
 Claim Assistance- Website* Please refer to your policy document for more details on the claim procedure or contact your relationship manager.Intimate Claim to
-Logon to www.reliancegeneral.co.in
-Click Claims and Select health claims
-Select Claim Intimation in the quick links in the right hand side of the health claims page
-Select the product and policy number
-Share the relevant details and submit the claim
-Logon to www.reliancegeneral.co.in
-Click Claims and Select health claims
-Select policy number/Claim number in show my claim status TAB
-Get the claim Status details within no timeWebsite
+- Logon to www.reliancegeneral.co.in
+- Click Claims and Select health claims
+- Select Claim Intimation in the quick links in the right hand side of the health claims page
+- Select the product and policy number
+- Share the relevant details and submit the claim
+- Logon to www.reliancegeneral.co.in
+- Click Claims and Select health claims
+- Select policy number/Claim number in show my claim status TAB
+- Get the claim Status details within no timeWebsite
 
 Claim Assistance- WhatsApp* Please refer to your policy document for more details on the claim procedure or contact your relationship manager.Intimate Claim 
-WhatsApp with random text Eg: Hi on 7400422200with your registered mobile number
-WhatsApp gives you 3 options 1) Buy Policy 2) Renew Policy 3) Policy servicing/ Claim related
-Select No 3
-Type in your Query i.eHow to intimate the claim
-Our WhatsApp Number shares the link of claim intimation
-Share the relevant details and submit the claim
-WhatsApp with random text Eg: Hi on 7400422200with your registered mobile number
-WhatsApp gives you 3 options 1) Buy Policy 2) Renew Policy 3) Policy servicing/ Claim related
-Select No 3
-Type in your Query i.eHow to check the claim status
-Our WhatsApp Number shares the link of claim intimation
-Share the relevant details and submit the claimWhatsApp
+- WhatsApp with random text Eg: Hi on 7400422200with your registered mobile number
+- WhatsApp gives you 3 options 1) Buy Policy 2) Renew Policy 3) Policy servicing/ Claim related
+- Select No 3
+- Type in your Query i.eHow to intimate the claim
+- Our WhatsApp Number shares the link of claim intimation
+- Share the relevant details and submit the claim
+- WhatsApp with random text Eg: Hi on 7400422200with your registered mobile number
+- WhatsApp gives you 3 options 1) Buy Policy 2) Renew Policy 3) Policy servicing/ Claim related
+- Select No 3
+- Type in your Query i.eHow to check the claim status
+- Our WhatsApp Number shares the link of claim intimation
+- Share the relevant details and submit the claimWhatsApp
 
 Claim Assistance- Call Centre* Please refer to your policy document for more details on the claim procedure or contact your relationship manager.Intimate Claim
-Dial Tollfree Number 1800 3009
-Select The language 
-Enter the policy number following #
-Enter Claim Intimate number or Talk to our service executive for claim intimation 
-Dial Tollfree Number 1800 3009
-Select The language 
-Enter the  Claim number following # to know the claim statusCall Centre
+- Dial Tollfree Number 1800 3009
+- Select The language 
+- Enter the policy number following #
+- Enter Claim Intimate number or Talk to our service executive for claim intimation 
+- Dial Tollfree Number 1800 3009
+- Select The language 
+- Enter the  Claim number following # to know the claim statusCall Centre
 
 Claim Assistance- Webmail* Please refer to your policy document for more details on the claim procedure or contact your relationship manager.Intimate Claim t
-Write to rgicl.rcarehealth@relianceada.com
-Share your email ex. Claim intimation with policy number and other details if any
-Acknowledgement email followed by Response within 24 hours 
-Write to rgicl.rcarehealth@relianceada.com
-Share your Query i.eto check the claim status by sharing the claim number
-Acknowledgement email followed by Response within 24 hours Webmail
+- Write to rgicl.rcarehealth@relianceada.com
+- Share your email ex. Claim intimation with policy number and other details if any
+- Acknowledgement email followed by Response within 24 hours 
+- Write to rgicl.rcarehealth@relianceada.com
+- Share your Query i.eto check the claim status by sharing the claim number
+- Acknowledgement email followed by Response within 24 hours Webmail
 
 Submission TATSubmit Through
 •Scanned Documents to be Submitted With in 7 days from the date of discharge Original Scan*documen

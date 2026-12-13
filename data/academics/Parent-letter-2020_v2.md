@@ -53,7 +53,6 @@ Please also note that:
        (dean_students@daiict.ac.in, 079-68261649) in person or through phone/email about any
        issues/queries related to their ward.
 
-
 With sincere regards
 
 Convenor – UGC

@@ -50,4 +50,3 @@ This document is a PDF resource from DA-IICT / DAU. Content below has been extra
 | **2** | FRLS Grade Copper Wires | Finolex / Havells / Popper |
 | **3** | PVC Conduit Pipes / Casing Capping | Vraj Make only |
 | **4** | LED Light with 2 Years Warranty | Astha/Amex/Astro only |
-

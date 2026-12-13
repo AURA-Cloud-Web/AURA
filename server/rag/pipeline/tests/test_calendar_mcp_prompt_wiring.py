@@ -38,4 +38,5 @@ def test_calendar_mcp_prompt_overrides_generic_personal_data_refusals():
     assert "connect to my google calendar" in normalized_prompt
     assert "syncs their timetable automatically" in normalized_prompt
     assert "crisis counseling" in normalized_prompt
-    assert "student-records/ERP path" in normalized_prompt
+    assert "the personal-records reply" in normalized_prompt
+    assert "ERP" not in prompt

@@ -27,4 +27,4 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Swajan Jain | B.Tech | Intern | Almaconnect | New Delhi |
 | Tathagat Shah | B.Tech | Senior Product Engineer | Sprinklr | Ahmedabad |
 | Tejas Vasava | B.Tech | - | - | - |
-| valay kamol | B.Tech | Frontend Developer | SKIMBOX | Beyond Every Limitation | Ghandinagar |
+| valay kamol | B.Tech | Frontend Developer | SKIMBOX Beyond Every Limitation | Ghandinagar |

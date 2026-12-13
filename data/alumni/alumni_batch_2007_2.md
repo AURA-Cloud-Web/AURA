@@ -20,7 +20,7 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Amin Mansi Kirtibhai | M.Sc | Development | GK Software AG | Raleigh |
 | Amin Rohan Maheshkumar | M.Sc | - | - | - |
 | Amit | B.Tech | - | - | - |
-| Amitesh Kumar | B.Tech | Team Lead | Sabre Corporation | Bangalore | 7/7/26, 6:55 PM | 274/551 |
+| Amitesh Kumar | B.Tech | Team Lead | Sabre Corporation | Bangalore |
 | Amit Ambasta | B.Tech | Senior Architect | Delhivery | Gurgaon |
 | Amit Anand | B.Tech | - | - | - |
 | Amit Chandak | B.Tech | Sr. Applied Research Engineer | LinkedIn | Bangalore |

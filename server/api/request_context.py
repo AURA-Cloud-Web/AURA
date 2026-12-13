@@ -108,6 +108,7 @@ class RequestContext:
     pulse_thread: Optional[str] = None
     pulse_draft_id: Optional[str] = None
     pulse_write_only: bool = False
+    pulse_review_message: Optional[str] = field(default=None, repr=False)
 
 
 def _sync_scope_snapshot(erp_id: str) -> None:

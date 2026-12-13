@@ -18,7 +18,7 @@ This document lists the Grievance Redressal Authority levels for students at Dhi
 
 ## **Table 1:** Grievance Redressal Authority for Students
 
-| Nature of Grievances | Level-I<br> Grievance Handling Authority | Level-II<br> Grievance Handling Authority | Level-III<br> Grievance Handling Authority |
+| Nature of Grievances | Level-I; Grievance Handling Authority | Level-II; Grievance Handling Authority | Level-III; Grievance Handling Authority |
 | :-: | --- | --- | --- |
 | Matters related to Academics, Teaching-Learning and Evaluation | Program Convenor | Dean-Academic Programs | GRHC |
 | Matters related to Registration, Fees, Results and Transcripts | Program Convenor | Executive Registrar | GRHC |

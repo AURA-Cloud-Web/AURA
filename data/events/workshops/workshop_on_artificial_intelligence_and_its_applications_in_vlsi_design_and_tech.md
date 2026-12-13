@@ -1,4 +1,4 @@
-﻿---
+---
 title: "Workshop on Artificial Intelligence and its Applications in VLSI Design and Technology"
 url: "https://www.daiict.ac.in/events/6411"
 category: "Events"
@@ -72,10 +72,6 @@ Mr. Jayesh Patel CEP Office DA-IICT, Gandhinagar Tel.: (+91) 079-68261676 Email:
 | **Account Number** | 016501021384 |
 | **IFSC Code** | ICIC0000165 |
 
-# Important Information
-
-_No important information found._
-
 # Related Links
 
 - [DA-IICT](https://www.daiict.ac.in/)
@@ -93,4 +89,7 @@ _No important information found._
 
 # Downloadable Resources
 
-| Resource | Type | Link | | --- | --- | --- | | Click here | PDF | [https://www.daiict.ac.in/sites/default/files/other-files/Program-Schedule_%E2%80%9CArtificial-Intelligence_June-24.pdf](https://www.daiict.ac.in/sites/default/files/other-files/Program-Schedule_%E2%80%9CArtificial-Intelligence_June-24.pdf) | | here | PDF | [https://www.daiict.ac.in/sites/default/files/other-files/Course%20Outline_AI_VLSI_2024.pdf](https://www.daiict.ac.in/sites/default/files/other-files/Course%20Outline_AI_VLSI_2024.pdf) |
+| Resource | Type | Link |
+| --- | --- | --- |
+| Click here | PDF | [https://www.daiict.ac.in/sites/default/files/other-files/Program-Schedule_%E2%80%9CArtificial-Intelligence_June-24.pdf](https://www.daiict.ac.in/sites/default/files/other-files/Program-Schedule_%E2%80%9CArtificial-Intelligence_June-24.pdf) |
+| here | PDF | [https://www.daiict.ac.in/sites/default/files/other-files/Course%20Outline_AI_VLSI_2024.pdf](https://www.daiict.ac.in/sites/default/files/other-files/Course%20Outline_AI_VLSI_2024.pdf) |

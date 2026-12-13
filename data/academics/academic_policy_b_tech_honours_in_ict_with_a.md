@@ -1,5 +1,5 @@
 ---
-title: "B.Tech. (Honours) in ICT with a"
+title: "B.Tech. (Honours) in ICT with Minor in Robotics and Autonomous Systems"
 url: "https://intranet.daiict.ac.in/academics/Minor_RAS_Policy_Document.pdf"
 category: "Academics"
 scraped_by: "Squad D Scraper"
@@ -10,12 +10,7 @@ pdf_name: "Minor_RAS_Policy_Document.pdf"
 authorization: ["faculty", "student"]
 ---
 
-# B.Tech. (Honours) in ICT with a (UNKNOWN)
-
-## Overview
-
-This document presents the detailed policy and syllabus structure for the course B.Tech. (Honours) in ICT with a (UNKNOWN). It includes details on course objectives, credits, prerequisites, syllabus content, evaluation schemes, and contact information where available.
-
+# B.Tech. (Honours) in ICT with Minor in Robotics and Autonomous Systems
 ## Main Content
 
 B.Tech. (Honours) in ICT with a
@@ -65,7 +60,6 @@ TOTAL
 |  |  | Exploration Project | 0-1-0-1 |
 | TOTAL | 17 | TOTAL | 20 |
 
-
 | Semester-3 | L-T-P-
 C | Semester-4 | L-T-P-C |
 |---|---|---|---|
@@ -78,7 +72,6 @@ C | Semester-4 | L-T-P-C |
 | Exploration Project | 0-0-2-1 | Introduction to Robotics | 3-0-2-4 |
 | TOTAL | 19 | TOTAL | 19+(3/4) |
 
-
 | Semester-5 | L-T-P-C | Semester-6 | L-T-P-C |
 |---|---|---|---|
 | Software Engineering | 3-0-2-4 | Environmental Science | 3-0-0-3 |
@@ -89,7 +82,6 @@ C | Semester-4 | L-T-P-C |
 | Introduction to Autonomous Systems | 3-0-2-4 | Robot Programming | 1-0-2-3 |
 | Minor Elective-1*1 | 3-x-x-3/4 | Minor Elective-1/2*1/2 | 3-x-x-3/4 |
 | TOTAL | 19+(3/4) | TOTAL | 16+(3/4) |
-
 
 ---
 *Page Split*
@@ -105,7 +97,6 @@ C | Semester-4 | L-T-P-C |
 | Minor Elective-2*2 | 3-x-x-3/4 |  |  |
 | Overload Slot |  |  |  |
 | TOTAL | 13+4+(3/4) | TOTAL | 6+8+(3/4) |
-
 
 *1Minor Elective-1 course should be in the area of Machine Learning/ Artificial Intelligence/ IoT/
 Edge Computing or in any other area approved by the RAS group.
@@ -139,7 +130,6 @@ implies that a MMP can be done in either/both of the semesters 5 and 6.
 | BTP/ITP | 12 |  |  |
 | Exp Proj | 2 |  |  |
 | CoCurr | 4 |  |  |
-
 
 Graduation Requirement – BTech in ICT
 

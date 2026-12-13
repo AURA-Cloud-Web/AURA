@@ -14,8 +14,6 @@ The Organogram page presents the organizational hierarchy of Dhirubhai Ambani Un
 
 # Main Content
 
-
-
 ### Organizational Hierarchy
 
 President
@@ -41,15 +39,15 @@ Technology    of Law            Registrar
                                   (Alumni & External
                                       Relations)
 
-### Level 1 â€” Top Governance
+### Level 1 — Top Governance
 
 | Position | Reports To |
 |----------|------------|
-| **President** | â€” |
+| **President** | — |
 | **Board of Governors** | President |
 | **Director General** | Board of Governors |
 
-### Level 2 â€” Advisory & Financial Bodies
+### Level 2 — Advisory & Financial Bodies
 
 | Body | Reports To |
 |------|------------|
@@ -57,7 +55,7 @@ Technology    of Law            Registrar
 | **Board of Studies** | Director General |
 | **Finance Committee** | Director General |
 
-### Level 3 â€” Administrative Leadership
+### Level 3 — Administrative Leadership
 
 | Position | Reports To |
 |----------|------------|
@@ -67,7 +65,7 @@ Technology    of Law            Registrar
 | **Executive Registrar** | Director General |
 | **Librarian** | Director General |
 
-### Level 4 â€” Academic Leadership
+### Level 4 — Academic Leadership
 
 | Position | Reports To |
 |----------|------------|
@@ -82,7 +80,7 @@ Technology    of Law            Registrar
 
 - The university follows a hierarchical governance model headed by the **President**
 - The **Board of Governors** oversees the **Director General**
-- Two advisory bodies â€” **Academic Council** and **Board of Studies** â€” and the **Finance Committee** report to the Director General
+- Two advisory bodies — **Academic Council** and **Board of Studies** — and the **Finance Committee** report to the Director General
 - Five key administrative roles report to the Director General: Director of Technology, Director of Law, IQAC, Executive Registrar, and Librarian
 - Six Deans handle specialized academic and student functions
 - Faculty members serve under the Directors (Technology and Law)

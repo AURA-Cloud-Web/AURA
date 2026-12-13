@@ -1,4 +1,8 @@
 ---
+title: "Dhirubhai Ambani University"
+category: "Academics"
+source_type: "XLSX"
+source_file: "Lecture_TT_Autumn2026-27_v9.xlsx"
 authorization: ["superadmin"]
 ---
 # Dhirubhai Ambani University

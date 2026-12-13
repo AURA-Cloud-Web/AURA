@@ -8,12 +8,6 @@ team: "Team C"
 authorization: ["public"]
 ---
 
-# Overview
-
-Title: ACM India Winter School 2024 at DA-IICT
-Publication: Divya Bhaskar
-Date: 26-12-2024
-
 # Main Content
 
 Title: ACM India Winter School 2024 at DA-IICT

@@ -1,4 +1,4 @@
-﻿---
+---
 title: "PUBLIC LECTURE - Computational Thinking ... and the future of computing"
 url: "https://www.daiict.ac.in/events/6679"
 category: "Events"
@@ -10,20 +10,10 @@ authorization: ["public"]
 
 # PUBLIC LECTURE - Computational Thinking ... and the future of computing
 
-# Overview
-
-_No overview available._
-
 # Main Content
 
-# PUBLIC LECTURE - Computational Thinking ... and the future of computing
+PUBLIC LECTURE: Computational Thinking ... and the future of computing by Dr. G. Venkatesh
 
-# PUBLIC LECTURE: Computational Thinking ... and the future of computing by Dr. G. Venkatesh
+- Date: 20/03/2025, 04:30 PM
 
-# Date: 20/03/2025, 04:30 PM
-
-# Venue: LT-1
-
-# Important Information
-
-_No important information found._
+- Venue: LT-1

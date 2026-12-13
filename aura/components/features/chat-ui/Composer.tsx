@@ -115,6 +115,7 @@ export function Composer({
             {[
               ["Review a course", "Post a course review for "],
               ["Review a course by professor", "Post a course review for Professor "],
+              ["Review a professor", "Post a professor review for "],
               ["Review campus food", "Post a food review for "],
               ["Report a hostel issue", "Report a hostel issue in Wing "],
             ].map(([label, prompt]) => (
@@ -124,6 +125,27 @@ export function Composer({
                 {label}
               </button>
             ))}
+            {!quotaExhausted && (
+              <details className="group open:w-full">
+                <summary className="cursor-pointer rounded-full border border-theme-gray-light px-3 py-1 text-sm text-neutral-300 hover:text-white w-fit">
+                  Top rated
+                </summary>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {[
+                    ["By cuisine", "Top 5 dishes by cuisine "],
+                    ["By canteen", "Top 5 dishes at "],
+                    ["Courses", "Top 5 courses by rating"],
+                    ["Professors", "Top 5 professors by rating"],
+                  ].map(([label, prompt]) => (
+                    <button type="button" key={label}
+                      className="rounded-full border border-theme-gray-light px-3 py-1 text-sm text-neutral-300 hover:text-white"
+                      onClick={() => { setInputText(prompt); inputRef.current?.focus() }}>
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </details>
+            )}
           </div>
         )}
         {quotaExhausted ? (

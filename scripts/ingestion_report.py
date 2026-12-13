@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.append(str(ROOT / "server"))
 sys.path.append(str(ROOT / "server/rag"))
 from api.academic_scope_persist import _DEPT_TO_PROGRAMME  # noqa: E402
-from pipeline.ingestion.build_retrieval_bundle import source_corpus_hash, source_file_hash  # noqa: E402
+from pipeline.ingestion.build_retrieval_bundle import source_aliases, source_corpus_hash, source_file_hash  # noqa: E402
 from pipeline.ingestion.chunking.metadata_extractors import extract_academic_applicability  # noqa: E402
 from pipeline.retrieval.pinecone_client import MAX_METADATA_BYTES  # noqa: E402
 
@@ -75,7 +75,7 @@ def prepare(data_dir, process_file=None, documents_only=False):
     files = sorted(data_dir.rglob("*.md"))
     if not files:
         raise ValueError("No source documents")
-    sources, file_hashes = [], {}
+    sources, file_hashes, documents = [], {}, {}
     for path in files:
         raw = path.read_text(encoding="utf-8")
         name = path.relative_to(data_dir).as_posix()
@@ -86,9 +86,15 @@ def prepare(data_dir, process_file=None, documents_only=False):
             raise ValueError(f"Invalid front matter or authorization: {relative}")
         if not body.strip():
             raise ValueError(f"Empty source: {relative}")
+        documents[name] = (metadata, body)
         sources.append({"relative_path": relative, "authorization": authorization(metadata), "file_hash": file_hashes[name],
                         **extract_academic_applicability(metadata, Path(relative), body)})
 
+    # Validate and hash every source, but only embed canonical records.
+    aliases = source_aliases(documents)
+    selected = [(path, source) for path, source in zip(files, sources)
+                if path.relative_to(data_dir).as_posix() not in aliases and path.name.lower() != "readme.md"]
+    sources = [source for _, source in selected]
     required = sorted({programme for programme, _ in _DEPT_TO_PROGRAMME.values()})
     coverage = {programme: {"documents": [], "student_accessible_documents": []} for programme in required}
     for source in sources:
@@ -101,6 +107,7 @@ def prepare(data_dir, process_file=None, documents_only=False):
         "corpus_sha256": source_corpus_hash(file_hashes), "source_documents": len(files),
         "embedding_model": EMBEDDING_MODEL, "embedding_dimension": EMBEDDING_DIMENSION,
         "embedding_calls": 0, "vector_writes": 0, "documents_only": documents_only,
+        "aliases": aliases, "canonical_documents": len(selected),
         "documents": summarize_records(sources), "programme_coverage": coverage,
         "missing_programmes": [p for p, c in coverage.items() if not c["documents"]],
         "programmes_without_student_access": [p for p, c in coverage.items() if not c["student_accessible_documents"]],
@@ -121,7 +128,7 @@ def prepare(data_dir, process_file=None, documents_only=False):
         from process_corpus import process_markdown_file
         process_file = process_markdown_file
     chunks, seen = [], set()
-    for path, source in zip(files, sources):
+    for path, source in selected:
         try:
             file_chunks = process_file(path)
             if not file_chunks:
@@ -155,7 +162,7 @@ def prepare(data_dir, process_file=None, documents_only=False):
                                    for chunk, size in sizes if size > MAX_METADATA_BYTES - 256]
     if report["oversized_chunks"]:
         report["errors"].append("oversized_chunk_metadata")
-    report["chunked_documents"] = len(files) - len(report["chunking_failures"])
+    report["chunked_documents"] = len(selected) - len(report["chunking_failures"])
     if report["chunking_failures"]:
         report["errors"].append("chunk_validation_failed")
     if report["estimated_tokens"] >= TOKEN_BUDGET:

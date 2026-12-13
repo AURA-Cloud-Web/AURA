@@ -13,14 +13,14 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 
 | Name | Programme | Role | Company | City |
 |------|-----------|------|---------|------|
-| Jui Sunil Telavane | M.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | | Ghandinagar |
+| Jui Sunil Telavane | M.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | Ghandinagar |
 | JUI TELAVANE | M.Tech | Convener | Research Club DA-IICT | Ghandinagar |
-| Kishan Gajnotar | B.Tech | Software Engineer Intern | @Euler Motors | Student | Bhanvad |
-| Krunal Lukhi | B.Tech | Senior Software Engineer (Backend) | Ontic Technologies | DAIICT ’23 | India |
-| MAKWANA SIDDHARTH RAJUBHAI | B.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | | Ghandinagar |
+| Kishan Gajnotar | B.Tech | Software Engineer Intern | @Euler Motors Student | Bhanvad |
+| Krunal Lukhi | B.Tech | Senior Software Engineer (Backend) | Ontic Technologies DAIICT ’23 | India |
+| MAKWANA SIDDHARTH RAJUBHAI | B.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | Ghandinagar |
 | Manav Jain | B.Tech | - | - | - |
 | Maulik Sarvaiya | M.Tech | - | - | - |
-| Media Officer | PhD | Media Officer | Dhirubhai Ambani Institute of Information and Communication | Technology | India |
+| Media Officer | PhD | Media Officer | Dhirubhai Ambani Institute of Information and Communication Technology | India |
 | Meet Rathod | B.Tech | - | - | - |
 | Meet Shah | B.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | India |
 | Mihir Anilkumar Popat | M.Sc | DevOps Engineer | Growexx | Ahmedabad |

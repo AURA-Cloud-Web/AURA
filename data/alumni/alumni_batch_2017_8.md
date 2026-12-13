@@ -26,5 +26,5 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Parin Patel | B.Tech | Site Reliability Engineer | SpaceX | Chicago |
 | Parnavi Shah | B.Tech | Management Consultant | GEP Worldwide | Mumbai |
 | parshwa mehta | B.Tech | Software Engineer | Rippling | Bangalore |
-| Parth Kalaria | B.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | | Ghandinagar |
+| Parth Kalaria | B.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | Ghandinagar |
 | Parth Mangroliya | B.Tech | Senior Software Development Engineer | Hotstar | Bangalore |

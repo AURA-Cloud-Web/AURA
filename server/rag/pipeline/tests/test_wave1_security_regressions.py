@@ -11,50 +11,9 @@ from api import request_context
 from api.auth import Identity
 from api.routes import bug_report_routes, timetable_routes
 from db import connection as db_conn
-import erp_connector
 from privacy_filter import ResponsePrivacyFilter
 from pipeline.aura_chat_graph import AuraChatGraph
 from pipeline.timetable import notifier
-
-
-def test_get_grades_binds_course_code_when_semester_is_none(monkeypatch):
-    captured = {}
-
-    def fake_q(self, sql, params):
-        captured["sql"] = sql
-        captured["params"] = params
-        return [{"course_code": "IT314", "grade": "AA"}]
-
-    monkeypatch.setattr(erp_connector.ERPConnector, "_q", fake_q)
-    conn = erp_connector.ERPConnector.__new__(erp_connector.ERPConnector)
-    conn._mode = "sql"
-    rows = conn.get_grades("202401001", course_code="IT314")
-    assert rows == [{"course_code": "IT314", "grade": "AA"}]
-    assert "course_code=%s" in captured["sql"]
-    assert captured["params"] == ("202401001", None, None, "IT314", "IT314")
-
-
-def test_erp_connector_q_closes_on_operational_error_and_rolls_back_on_read(monkeypatch):
-    pool = MagicMock()
-    conn = MagicMock()
-    conn.closed = 0
-    cursor = conn.cursor.return_value.__enter__.return_value
-    pool.getconn.return_value = conn
-    monkeypatch.setattr(erp_connector, "_get_sql_pool", lambda: pool)
-
-    connector = erp_connector.ERPConnector.__new__(erp_connector.ERPConnector)
-    connector._mode = "sql"
-
-    cursor.fetchall.return_value = [{"ok": 1}]
-    assert connector._q("SELECT 1", ()) == [{"ok": 1}]
-    conn.rollback.assert_called_once()
-    pool.putconn.assert_called_with(conn, close=False)
-
-    pool.putconn.reset_mock()
-    cursor.execute.side_effect = erp_connector.psycopg2.OperationalError("drop")
-    with pytest.raises(erp_connector.psycopg2.OperationalError):
-        connector._q("SELECT 1", ())
-    pool.putconn.assert_called_with(conn, close=True)
 
 
 @pytest.mark.parametrize(
@@ -148,7 +107,6 @@ def test_graph_streaming_redacts_third_party_pii_before_on_delta():
         "is_personal": True,
         "identity": Identity("202401001", "student"),
         "request_context": SimpleNamespace(effective_role="student", tracking_flags={}),
-        "erp_context": "Roll Number: 202401001",
         "rag_context": "",
         "retrieval_result": {"standalone_query": "Show my ID", "plan": {}, "citation_map": {}},
         "sources": [],

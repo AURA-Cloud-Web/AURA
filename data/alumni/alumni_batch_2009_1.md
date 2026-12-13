@@ -14,10 +14,10 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Name | Programme | Role | Company | City |
 |------|-----------|------|---------|------|
 | Aakar Gupta | B.Tech | - | - | - |
-| Aastha Sharma | M.Sc | SAS Developer/Assistant Manager | Barclays Shared Services Limited | New Delhi |
+| Aastha Sharma | M.Sc | SAS Developer/Assistant Manager | Barclays Shared Services Limited | New Delhi |
 | Abhas Goyal | B.Tech | Associate Director of Engineering | Truecaller | Bengaluru |
 | Abhay Bhadani | M.Tech | - | - | - |
-| Abhinav Krishna | B.Tech | Principal Product Manager - Technical, Artificial General Intelligence (AGI) | Amazon | | Seattle |
+| Abhinav Krishna | B.Tech | Principal Product Manager - Technical, Artificial General Intelligence (AGI) | Amazon | Seattle |
 | Abhinav Nigam | B.Tech | Program Manager | Amazon | Hyderabad |
 | Abhinav Vijay | B.Tech | - | - | - |
 | Abhineet Kaur | M.Des | Head Of Design | Momspresso | Gurgaon |

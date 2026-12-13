@@ -21,7 +21,7 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Chaitanya Psr | B.Tech | Project Leader | The Boston Consulting Group (BCG) | New York City |
 | Chintan Agarwal | B.Tech | Vice President | Sumitomo Mitsui Banking Corporation | Singapore |
 | Christina Christdas | M.S | Technical Lead | Bio Pakaging Pte Ltd | Bangalore |
-| deepak agrawal | B.Tech | Engineering Manager | Flipkart | Bangalore | 7/7/26, 6:55 PM | 129/551 |
+| deepak agrawal | B.Tech | Engineering Manager | Flipkart | Bangalore |
 | Deepak Jagdish | B.Tech | - | - | - |
 | Deepti Singhal | M.Tech | - | - | - |
 | Dharma Teja Kolla | B.Tech | Lead Digital engineer | Sonata Software | Hyderabad |

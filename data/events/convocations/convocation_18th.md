@@ -1,4 +1,4 @@
-﻿---
+---
 title: "Convocation/18th"
 url: "https://www.daiict.ac.in/da-iict-18th-convocation"
 category: "Events"
@@ -75,4 +75,9 @@ English | Gujarati | Booklet | Media Coverages
 
 # Downloadable Resources
 
-| Resource | Type | Link | | --- | --- | --- | | English | DOCX | [https://www.daiict.ac.in/sites/default/files/other-files/ENG_Press_Release_18th-convocation-2024.docx](https://www.daiict.ac.in/sites/default/files/other-files/ENG_Press_Release_18th-convocation-2024.docx) | | Gujarati | PDF | [https://www.daiict.ac.in/sites/default/files/other-files/Gujarati_Press_Release_18th-convocation-2024.pdf](https://www.daiict.ac.in/sites/default/files/other-files/Gujarati_Press_Release_18th-convocation-2024.pdf) | | Booklet | PDF | [https://www.daiict.ac.in/sites/default/files/other-files/18th-Convocation-Booklet-2024.pdf](https://www.daiict.ac.in/sites/default/files/other-files/18th-Convocation-Booklet-2024.pdf) | | Media Coverages | PDF | [https://www.daiict.ac.in/sites/default/files/other-files/Media-Coverages-2024.pdf](https://www.daiict.ac.in/sites/default/files/other-files/Media-Coverages-2024.pdf) |
+| Resource | Type | Link |
+| --- | --- | --- |
+| English | DOCX | [https://www.daiict.ac.in/sites/default/files/other-files/ENG_Press_Release_18th-convocation-2024.docx](https://www.daiict.ac.in/sites/default/files/other-files/ENG_Press_Release_18th-convocation-2024.docx) |
+| Gujarati | PDF | [https://www.daiict.ac.in/sites/default/files/other-files/Gujarati_Press_Release_18th-convocation-2024.pdf](https://www.daiict.ac.in/sites/default/files/other-files/Gujarati_Press_Release_18th-convocation-2024.pdf) |
+| Booklet | PDF | [https://www.daiict.ac.in/sites/default/files/other-files/18th-Convocation-Booklet-2024.pdf](https://www.daiict.ac.in/sites/default/files/other-files/18th-Convocation-Booklet-2024.pdf) |
+| Media Coverages | PDF | [https://www.daiict.ac.in/sites/default/files/other-files/Media-Coverages-2024.pdf](https://www.daiict.ac.in/sites/default/files/other-files/Media-Coverages-2024.pdf) |

@@ -406,7 +406,7 @@ Placement Cell and its
 activities 
 https://www.dau.ac.in/placements  
  
-Placement website: https://www.daiict.ac.in/placement  
+Placement website: https://www.daiict.ac.in/placements
  
 Student Committees 
 https://www.dau.ac.in/dean-students#tab-1  

@@ -29,7 +29,7 @@ Many existing undergraduate programs focus either on traditional computer scienc
 * **Real-World & Multi-Domain Application** — Hands-on problem solving across finance, energy, healthcare, climate, and public policy.
 * **Flexible, Immersive Learning** — Multi-exit options, industry internships, applied projects, and research-driven capstones.
 
-This five-year integrated program is designed to bridge the gap between theory and deployment, innovation and responsibility, and analytics and intelligent system design.
+This five-year integrated program is designed to bridge the gap between theory and deployment, innovation and responsibility, and analytics and intelligent system design.
 
 ## Data Science vs. Artificial Intelligence
 
@@ -37,11 +37,11 @@ This five-year integrated program is designed to bridge the gap between theory 
 
 **Artificial Intelligence (AI)** focuses on building systems that can learn, adapt, reason, and make decisions autonomously.
 
-This program integrates both, preparing students to move from data understanding to intelligent system creation.
+This program integrates both, preparing students to move from data understanding to intelligent system creation.
 
-### Who Is This Program For?
+### Who Is This Program For?
 
-This program is designed for students who:
+This program is designed for students who:
 
 * **Have a strong interest in mathematics, statistics, and computing**, and want to understand the science behind intelligent systems — not just how to use them.
 * **Seek depth as well as application**, combining rigorous analytical training with hands-on system design and deployment.
@@ -49,15 +49,15 @@ This program is designed for students who:
 * **Are motivated by research, innovation, and real-world problem solving** across domains such as finance, healthcare, energy, climate, and public policy.
 * **Prefer a seamless five-year academic pathway**, progressing from strong foundations to advanced specialization and thesis-level work within a single integrated program.
 
-The program is ideal for students who aim to develop both intellectual depth and practical capability, preparing them for impactful careers in advanced data science and artificial intelligence.
+The program is ideal for students who aim to develop both intellectual depth and practical capability, preparing them for impactful careers in advanced data science and artificial intelligence.
 
-### Program Overview
+### Program Overview
 
-The BS–MS Dual Degree in Data Science & Artificial Intelligence is a comprehensive five-year program that builds expertise across the full spectrum of data-driven intelligence: from foundational mathematics to advanced autonomous AI systems.
+The BS–MS Dual Degree in Data Science & Artificial Intelligence is a comprehensive five-year program that builds expertise across the full spectrum of data-driven intelligence: from foundational mathematics to advanced autonomous AI systems.
 
 ### Progressive Learning Path
 
-The program follows a carefully structured year-wise progression that advances students from foundational understanding to independent innovation:
+The program follows a carefully structured year-wise progression that advances students from foundational understanding to independent innovation:
 
 #### **Year 1 – Foundations**
 
@@ -83,7 +83,7 @@ This progression ensures steady development from technical competence to critica
 
 ### Beyond Technical Training
 
-**Technology does not exist in isolation. The program integrates courses in**:
+**Technology does not exist in isolation. The program integrates courses in**:
 
 * Humanities and Social Sciences
 * Economics of Data and AI
@@ -118,9 +118,9 @@ This multi-exit framework ensures flexibility while maintaining academic rigor, 
 
 ## Curriculum Details
 
-### Program Credit Framework
+### Program Credit Framework
 
-The BS–MS Dual Degree in Data Science & Artificial Intelligence is a 200-credit, five-year program designed to balance theoretical depth, practical capability, and experiential learning.
+The BS–MS Dual Degree in Data Science & Artificial Intelligence is a 200-credit, five-year program designed to balance theoretical depth, practical capability, and experiential learning.
 
 #### **Core Curriculum Distribution – 110 Credits (55%)**
 
@@ -141,7 +141,7 @@ This balanced structure ensures graduates are technically strong and contextuall
 
 Students progressively tailor their academic pathway through:
 
-* **Program Electives – 15.5%**  
+* **Program Electives – 15.5%**  
   Advanced AI, data engineering, autonomous systems, and domain-specific analytics.
 * **Open Electives – 4.5%**  
   Courses from other disciplines to broaden intellectual exposure.
@@ -154,7 +154,7 @@ Students progressively tailor their academic pathway through:
 
 This structure supports both specialization and interdisciplinary exploration.
 
-### Program Elective Basket Structure
+### Program Elective Basket Structure
 
 To reflect the interdisciplinary and evolving nature of Data Science and Artificial Intelligence, elective courses are organized into four thematic baskets. This structure enables flexible specialization while ensuring balanced exposure to theory, systems, applications, and responsible innovation.
 
@@ -176,9 +176,8 @@ This elective basket framework supports individualized learning pathways while m
 
 ### Year I: Foundations
 
-|  |  |  |  |
-| --- | --- | --- | --- |
 | **Semester** | **Course Category** | **Course Title** | **Credits (L-T-P)** |
+| --- | --- | --- | --- |
 | Sem 1 | Program Core (Maths) | Calculus | 4 (3-1-0) |
 | Sem 1 | Program Core (Maths) | Linear Algebra | 4 (3-1-0) |
 | Sem 1 | Program Core (Computing) | Computational Thinking & Problem Solving | 3 (3-0-0) |
@@ -194,9 +193,8 @@ This elective basket framework supports individualized learning pathways while m
 
 ### Year II: Modeling and Systems
 
-|  |  |  |  |
-| --- | --- | --- | --- |
 | **Semester** | **Course Category** | **Course Title** | **Credits (L-T-P)** |
+| --- | --- | --- | --- |
 | Sem 3 | Program Core (Maths) | Statistical Methods | 4 (3-1-0) |
 | Sem 3 | Program Core (Maths) | Linear and Integer Programming | 4 (3-1-0) |
 | Sem 3 | Program Core (Computing) | Design & Analysis of Algorithms | 4 (3-0-2) |
@@ -212,9 +210,8 @@ This elective basket framework supports individualized learning pathways while m
 
 ### Year III: Machine Learning & Deployment
 
-|  |  |  |  |
-| --- | --- | --- | --- |
 | **Semester** | **Course Category** | **Course Title** | **Credits (L-T-P)** |
+| --- | --- | --- | --- |
 | Sem 5 | Program Core (Computing) | Web Services and API Design | 4 (3-0-2) |
 | Sem 5 | Program Core (DS) | Big Data Processing & Management | 4 (3-0-2) |
 | Sem 5 | Program Core (DS) | Fundamentals of Machine Learning | 4 (3-0-2) |
@@ -236,9 +233,8 @@ This elective basket framework supports individualized learning pathways while m
 
 ### Year IV: Frontier and Applied AI
 
-|  |  |  |  |
-| --- | --- | --- | --- |
 | **Semester** | **Course Category** | **Course Title** | **Credits (L-T-P)** |
+| --- | --- | --- | --- |
 | Sem 7 | Program Core (DS) | Reinforcement Learning | 4 (3-0-2) |
 | Sem 7 | Program Elective 4 | **Modeling in AI/ML** | 4 (3-0-2) |
 | | | - Neural Natural Language Processing  - Computer Vision  - Neural Speech Processing  - Recommendation Systems  - Spatiotemporal Data Analysis | |
@@ -260,9 +256,8 @@ This elective basket framework supports individualized learning pathways while m
 
 ### Year V: Research & Translation
 
-|  |  |  |  |
-| --- | --- | --- | --- |
 | **Semester** | **Course Category** | **Course Title** | **Credits (L-T-P)** |
+| --- | --- | --- | --- |
 | Sem 9 | Program Core (DS) | AI Systems Engineering | 4 (3-0-2) |
 | Sem 9 | Program Elective 8 | **Ethics, Governance & Emerging AI** | 3 (3-0-0) |
 | | | - AI Governance, Policy, and Regulation  - Trustworthy and Reliable Machine Learning  - Fairness, Accountability, Transparency in AI Systems | |
@@ -294,7 +289,7 @@ Typical Roles Include:
 
 ### Research & Higher Studies
 
-The program provides strong preparation for advanced research pathways. Graduates may:
+The program provides strong preparation for advanced research pathways. Graduates may:
 
 * Pursue Ph.D. programs in Machine Learning, Explainable AI, Computational Sciences, or Human-Centered AI
 * Join applied research laboratories and innovation centers
@@ -311,7 +306,7 @@ With exposure to product thinking, innovation management, and AI-driven business
 * Launch consulting ventures focused on data strategy and AI deployment
 * Lead technology-driven innovation initiatives
 
-The program encourages responsible and sustainable technology entrepreneurship.
+The program encourages responsible and sustainable technology entrepreneurship.
 
 ### Governance, Policy & Social Impact
 
@@ -328,7 +323,7 @@ Opportunities exist within public agencies, think tanks, multilateral organizati
 
 ### Education & Professional Consulting
 
-With its interdisciplinary and research-oriented foundation, the program also prepares graduates for:
+With its interdisciplinary and research-oriented foundation, the program also prepares graduates for:
 
 * Academic and teaching roles
 * Professional training in data science and AI
@@ -497,9 +492,8 @@ Candidates shall be ranked in descending order of:
 
 At the time of counselling, an amount of Rs. 1,75,000 (Rs. 1,50,000/- towards Tuition Fee for the First Semester and Rs. 25,000/- towards a Caution Deposit) - The registration fee is payable at the time of registration and hostel rent on allotment of the hostel room.
 
-|  |  |
-| --- | --- |
 | Tuition fee | Rs. 3,00,000/- per annum (i.e., Rs. 1,50,000/- per semester). |
+| --- | --- |
 | Registration Fee | Rs. 2,500 per Semester (including summer semester) |
 | Caution Deposit | Rs. 25,000 (Refundable at the end of the program) |
 | Hostel Rent (including Food and Transportation)  For Off Campus Hostel within short distance | Rs. 2,00,000/- per year for double occupancy  Rs. 1,60,000/- per year for triple occupancy  One-time Rs. 15,000/ refundable security deposit, |
@@ -510,9 +504,8 @@ At the time of counselling, an amount of Rs. 1,75,000 (Rs. 1,50,000/- towards Tu
 
 At the time of counselling, an amount of USD 7,000 (USD 6,000/- towards Tuition Fee for the First Semester and USD 1,000/- towards a Caution Deposit) - The registration fee is payable at the time of registration and hostel rent on allotment of the hostel room.
 
-|  |  |
-| --- | --- |
 | Tuition fee | USD 12,000/- per annum (i.e., USD 6,000/- per semester). |
+| --- | --- |
 | Registration Fee | USD 100 per Semester (including summer semester) |
 | Caution Deposit | USD 1,000 (Refundable at the end of the program) |
 | Hostel Rent (including Food and Transportation)  For Off Campus Hostel within short distance | Rs. 2,00,000/- per year for double occupancy  Rs. 1,60,000/- per year for triple occupancy  One-time Rs. 15,000/ refundable security deposit, |
@@ -539,7 +532,7 @@ The Institute provides financial support in the form of scholarships to eligible
 
 ### 1. What is a BS–MS dual degree program?
 
-A BS–MS dual degree program is an integrated five-year academic pathway that combines undergraduate and postgraduate study in a single structured curriculum. Students progress from foundational coursework to advanced specialisation and graduate-level study without needing to apply separately for a master’s degree.
+A BS–MS dual degree program is an integrated five-year academic pathway that combines undergraduate and postgraduate study in a single structured curriculum. Students progress from foundational coursework to advanced specialisation and graduate-level study without needing to apply separately for a master’s degree.
 
 ### 2. How is a dual degree different from a traditional B.Tech. or B.Sc. program?
 
@@ -551,7 +544,7 @@ Students receive both a **Bachelor of Science – Honours (BS) degree and a Mast
 
 ### 4. Are there exit options during the program?
 
-Yes. In line with the National Education Policy (NEP 2020), the program offers structured exit options:
+Yes. In line with the National Education Policy (NEP 2020), the program offers structured exit options:
 
 * After **3 years** – Bachelor of Science (B.Sc.)
 * After **4 years** – Bachelor of Science - Honours (BS)
@@ -561,7 +554,7 @@ These exits provide flexibility while maintaining academic rigour.
 
 ### 5. What is the duration of the program?
 
-The program is **five years (ten semesters)** and follows a progressive learning structure that moves from foundational concepts to advanced specialisation and research or industry engagement.
+The program is **five years (ten semesters)** and follows a progressive learning structure that moves from foundational concepts to advanced specialisation and research or industry engagement.
 
 ### 6. What kind of courses will students study?
 
@@ -574,7 +567,7 @@ Students study a balanced curriculum that includes:
 * Domain applications
 * Ethics, governance, and social impact of technology
 
-The program also includes electives, projects, internships, and research opportunities.
+The program also includes electives, projects, internships, and research opportunities.
 
 ### 7. Are internships and projects part of the program?
 
@@ -597,7 +590,7 @@ Graduates may also pursue **Ph.D. programs, research careers, or entrepreneurshi
 
 Yes. The integrated M.S. degree provides strong preparation for **Ph.D. programs and advanced research opportunities** at leading universities and research institutions worldwide.
 
-### 10. Is the program suitable for students interested in research?
+### 10. Is the program suitable for students interested in research?
 
 Yes. The curriculum emphasises analytical foundations, advanced AI techniques, and research-driven projects. Students can pursue **thesis-based research** in their final year.
 
@@ -625,11 +618,11 @@ Students can participate in **technical clubs, hackathons, research groups, inno
 
 ### 15. When does the application process begin?
 
-The application process typically begins **in March each academic year**, with the program commencing in **July/August**. Applicants are encouraged to check the official admissions page regularly for updated timelines.
+The application process typically begins **in March each academic year**, with the program commencing in **July/August**. Applicants are encouraged to check the official admissions page regularly for updated timelines.
 
 ### 16. Is mathematics required in Class XII?
 
-Yes. Since the program involves advanced topics in data science, computing, and artificial intelligence, **a strong background in mathematics is essential**.
+Yes. Since the program involves advanced topics in data science, computing, and artificial intelligence, **a strong background in mathematics is essential**.
 
 ### 17. Are scholarships or financial assistance available?
 
@@ -645,6 +638,4 @@ Applicants can monitor the progress of their application through the **online ad
 
 ### 20. How can students apply to the program?
 
-Applications can be submitted through the **online admission portal** of Dhirubhai Ambani University. Detailed eligibility criteria, admission processes, and timelines are available on the program admission page.
-
-
+Applications can be submitted through the **online admission portal** of Dhirubhai Ambani University. Detailed eligibility criteria, admission processes, and timelines are available on the program admission page.

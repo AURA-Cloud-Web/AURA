@@ -1,6 +1,6 @@
 ---
 title: "About AURA – Development Team"
-url: "https://www.daiict.ac.in/about-aura"
+unavailable_url: "https://www.daiict.ac.in/about-aura"
 category: "administration"
 scraped_by: "Vedant Shah"
 scraped_date: "2026-07-30"

@@ -25,6 +25,6 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Manas | B.Tech | - | - | - |
 | Manasvi Batra | B.Tech | Software Developer, Kuliza Technologies Pvt. Ltd. | Kuliza | Bangalore |
 | Manas S | B.Tech | Senior Human Resources Generalist | Indian Oil Corporation Limited | India |
-| Maulik Lalani | B.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | | Ghandinagar |
+| Maulik Lalani | B.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | Ghandinagar |
 | Mayank Hinger | B.Tech | - | - | - |
 | Megha Patel | B.Tech ICT | Director of Product | Flipkart | Bengaluru, India |

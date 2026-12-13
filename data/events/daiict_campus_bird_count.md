@@ -27,7 +27,3 @@ DAIICT campus, spread over 50 acres attracts a large number of birds. Faculty an
 Birders (L to R) : (Chaitanya Dahale, Jenson Joseph, Harsh Gajjar, Vaishnavi Singh, Kalgi Gandhi, Minal Bhise, Divya Barve, Parth Mehta, V Sunitha, Tathagata Bandyopadhyay, Sanjay Srivastava, Manas Mahaveer)
 
 Birds (Clockwise) : Rose-ringed parakeet, Red-naped ibis, Coppersmith barbet, Spotted owlet, White-throated kingfisher, Brahminy starling
-
-# Important Information
-
-_No important information found._

@@ -15,7 +15,7 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 |------|-----------|------|---------|------|
 | Irfan Wadia | M.Sc | Senior Engineering Manager | PayNearMe | Santa Clara |
 | ishan | B.Tech | - | - | - |
-| Ishan Jain | B.Tech | Principal Engineer | Ontic Technologies | Noida | 7/7/26, 6:55 PM | 425/551 |
+| Ishan Jain | B.Tech | Principal Engineer | Ontic Technologies | Noida |
 | Ishan Mehta | B.Tech | - | - | - |
 | Ishan Modi | B.Tech | - | - | - |
 | Ishita Agarwal | B.Tech | Senior Data Scientist | Fidelity Investments | Boston |
@@ -25,6 +25,6 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Jaydeep Marvaniya | B.Tech | Software Engineer | Clarivate Analytics | Bangalore |
 | Jaydeep Rangani | M.Tech | Memory Design Engg | INTEL INDIA LTD | Bangalore |
 | Jayendra Patel | M.Tech | Senior Physical Design Engineer | Esencia Technologies Inc | Bangalore |
-| Jayesh Bairwa | B.Tech | Associate Application Developer | Dhirubhai Ambani Institute of Information and | Communication Technology | Bangalore |
-| Jayesh Patel | M.Tech | Founder | Ananta Creation | Gandhinagar | 7/7/26, 6:55 PM | 346/551 |
+| Jayesh Bairwa | B.Tech | Associate Application Developer | Dhirubhai Ambani Institute of Information and Communication Technology | Bangalore |
+| Jayesh Patel | M.Tech | Founder | Ananta Creation | Gandhinagar |
 | Jaymin Shah | M.Sc | Chief Technology Officer | AirOxa Innovative Solutions | Ahmedabad |

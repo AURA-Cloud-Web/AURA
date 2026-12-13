@@ -22,7 +22,7 @@ Information Technology is the foundation of today’s digital world — powering
 
 Many traditional programs focus primarily on programming or theoretical computing, with limited exposure to real-world system deployment, cloud infrastructure, security, and modern engineering workflows. Few offer an integrated pathway that develops complete technology professionals with both strong foundations and hands-on expertise.
 
-#### **This program addresses that need through:**
+#### **This program addresses that need through:**
 
 **Strong Computing and Engineering Foundations** — Deep knowledge of programming, data structures, databases, operating systems, networks, and system design that underpin all modern technology systems.
 
@@ -30,9 +30,9 @@ Many traditional programs focus primarily on programming or theoretical computin
 
 **Hands-On, Real-World System Building** — Continuous project-based learning, internships, and applied engineering experience using modern tools and deployment environments.
 
-**Integrated, Future-Ready Learning Pathway** — A seamless five-year program with flexible exit options, advanced specialization, and preparation for evolving technology careers.
+**Integrated, Future-Ready Learning Pathway** — A seamless five-year program with flexible exit options, advanced specialization, and preparation for evolving technology careers.
 
-This integrated program bridges the gap between academic learning and real-world engineering, preparing students to build, operate, and lead modern digital systems.
+This integrated program bridges the gap between academic learning and real-world engineering, preparing students to build, operate, and lead modern digital systems.
 
 ### Information Technology: What Does It Include?
 
@@ -47,11 +47,11 @@ It includes areas such as:
 * Networks and digital infrastructure
 * DevOps, automation, and system operations
 
-This program prepares students to work across the complete lifecycle of technology systems — from development to deployment and operation.
+This program prepares students to work across the complete lifecycle of technology systems — from development to deployment and operation.
 
-### Who Is This Program For?
+### Who Is This Program For?
 
-This program is designed for students who:
+This program is designed for students who:
 
 * Are interested in technology, computing, and building software and digital systems.
 * Want to understand how modern applications, cloud platforms, and digital infrastructure work.
@@ -59,15 +59,15 @@ This program is designed for students who:
 * Enjoy problem-solving, logical thinking, and hands-on learning.
 * Prefer a structured, long-term pathway that builds expertise progressively from foundations to advanced specialization.
 
-The program is suitable for students who aim to develop both strong technical depth and practical engineering capability.
+The program is suitable for students who aim to develop both strong technical depth and practical engineering capability.
 
-### Program Overview
+### Program Overview
 
-The BS–MS Dual Degree in Information Technology is a comprehensive five-year program that builds expertise across the full spectrum of modern computing systems—from strong foundations in programming and core IT systems to advanced cloud platforms, cybersecurity, and scalable enterprise technologies.
+The BS–MS Dual Degree in Information Technology is a comprehensive five-year program that builds expertise across the full spectrum of modern computing systems—from strong foundations in programming and core IT systems to advanced cloud platforms, cybersecurity, and scalable enterprise technologies.
 
 ### Progressive Learning Path
 
-The program follows a structured progression that develops students from foundational computing knowledge to advanced system design, specialization, and industry readiness.
+The program follows a structured progression that develops students from foundational computing knowledge to advanced system design, specialization, and industry readiness.
 
 #### **Year 1 – Computing and Programming Foundations**
 
@@ -93,7 +93,7 @@ This progression ensures continuous development from foundational knowledge to a
 
 ### Beyond Technical Training
 
-**Technology professionals must also understand users, organizations, and real-world contexts. The program integrates learning in:**:
+**Technology professionals must also understand users, organizations, and real-world contexts. The program integrates learning in:**:
 
 * Communication and professional skills
 * Ethics and responsible technology development
@@ -129,9 +129,9 @@ This multi-exit structure provides flexibility while maintaining academic depth 
 
 ## Curriculum Details
 
-### Program Credit Framework
+### Program Credit Framework
 
-The BS–MS Dual Degree in Information Technology is a 200-credit program designed to provide a balanced combination of strong theoretical foundations, hands-on technical training, and extensive experiential learning. The curriculum ensures depth in core computing while allowing flexibility through specialization, electives, projects, and internships.
+The BS–MS Dual Degree in Information Technology is a 200-credit program designed to provide a balanced combination of strong theoretical foundations, hands-on technical training, and extensive experiential learning. The curriculum ensures depth in core computing while allowing flexibility through specialization, electives, projects, and internships.
 
 #### **Core Curriculum Distribution – 111 Credits (55.5%)**
 
@@ -188,10 +188,10 @@ This structured specialization ensures graduates develop both broad IT competenc
 
 ### Year I: Foundations
 
-|  |  |  |  |
-| --- | --- | --- | --- |
-| **Computing and Programming Foundations: Core CS fundamentals + problem-solving orientation** | | | |
+**Computing and Programming Foundations: Core CS fundamentals + problem-solving orientation**
+
 | **Semester** | **Course Category** | **Course Title** | **Credits (L-T-P)** |
+| --- | --- | --- | --- |
 | Sem 1 | Program Core (IT) | Introduction to Programming (C) | 4 (3-0-2) |
 | Sem 1 | Program Core (Maths) | Discrete Mathematics | 4 (3-1-0) |
 | Sem 1 | Program Core (IT) | Digital Logic & Computer Organization | 4 (3-0-2) |
@@ -207,10 +207,10 @@ This structured specialization ensures graduates develop both broad IT competenc
 
 ### Year II: Systems & Web
 
-|  |  |  |  |
-| --- | --- | --- | --- |
-| **Systems, Algorithms & the Web Stack: Deeper systems + scalable web & backend thinking** | | | |
+**Systems, Algorithms & the Web Stack: Deeper systems + scalable web & backend thinking**
+
 | **Semester** | **Course Category** | **Course Title** | **Credits (L-T-P)** |
+| --- | --- | --- | --- |
 | Sem 3 | Program Core (IT) | Design & Analysis of Algorithms | 4 (3-0-2) |
 | Sem 3 | Program Core (Maths) | Probability and Statistics | 4 (3-1-0) |
 | Sem 3 | Program Core (IT) | Operating Systems | 4 (3-0-2) |
@@ -230,10 +230,10 @@ This structured specialization ensures graduates develop both broad IT competenc
 
 ### Year III: Software & Intelligence
 
-|  |  |  |  |
-| --- | --- | --- | --- |
-| **Engineering Software & Intelligent Systems: Modern SE + AI/ML exposure within software context** | | | |
+**Engineering Software & Intelligent Systems: Modern SE + AI/ML exposure within software context**
+
 | **Semester** | **Course Category** | **Course Title** | **Credits (L-T-P)** |
+| --- | --- | --- | --- |
 | Sem 5 | Program Core (IT) | Fundamentals of Machine Learning | 4 (3-0-2) |
 | Sem 5 | Program Core (IT) | Cloud Computing Foundations | 4 (3-0-2) |
 | Sem 5 | Program Core (IT) | Software Engineering | 4 (3-0-2) |
@@ -258,10 +258,10 @@ This structured specialization ensures graduates develop both broad IT competenc
 
 ### Year IV: Cloud & Platforms
 
-|  |  |  |  |
-| --- | --- | --- | --- |
-| **Enterprise, Cloud & Platform Technologies: Large-scale architectures + DevOps + platformization** | | | |
+**Enterprise, Cloud & Platform Technologies: Large-scale architectures + DevOps + platformization**
+
 | **Semester** | **Course Category** | **Course Title** | **Credits (L-T-P)** |
+| --- | --- | --- | --- |
 | Sem 7 | Program Core (IT) | Enterprise Systems (ERP/CRM etc) | 4 (3-0-2) |
 | Sem 7 | Program Core (IT) | Project Management | 3 (3-0-0) |
 | Sem 7 | Track Elective 4 |  | 4 (3-0-2) |
@@ -292,10 +292,10 @@ This structured specialization ensures graduates develop both broad IT competenc
 
 ### Year V: Innovation & Immersion
 
-|  |  |  |  |
-| --- | --- | --- | --- |
-| **Innovation, Specialization & Industry Immersion: Capstone, research, advanced electives, product thinking** | | | |
+**Innovation, Specialization & Industry Immersion: Capstone, research, advanced electives, product thinking**
+
 | **Semester** | **Course Category** | **Course Title** | **Credits (L-T-P)** |
+| --- | --- | --- | --- |
 | Sem 9 | Track Elective 6 |  | 4 (3-0-2) |
 |  | Administration & Operations | Configuration & Virtualization Management (Ansible, Docker, Kubernetes, Puppet, Chef) |  |
 |  | Security | AI & ML Security |  |
@@ -360,7 +360,7 @@ These roles focus on building intelligent, scalable, and future-ready technology
 
 ### Research and Higher Studies
 
-The program provides strong preparation for advanced academic and research pathways. Graduates may:
+The program provides strong preparation for advanced academic and research pathways. Graduates may:
 
 * Pursue a Ph.D. in Computer Science, Information Technology, Cloud Computing, Cybersecurity, or related fields
 * Join research labs and technology innovation centers
@@ -377,7 +377,7 @@ With exposure to software engineering, cloud platforms, enterprise systems, and 
 * Create technology consulting or digital transformation ventures
 * Develop innovative solutions for industry and society
 
-The program supports innovation through applied projects, internships, and entrepreneurship-oriented learning.
+The program supports innovation through applied projects, internships, and entrepreneurship-oriented learning.
 
 ### Technology Leadership and Consulting
 
@@ -391,7 +391,7 @@ Graduates are also prepared for roles that bridge technology, business, and orga
 
 Graduates help organizations adopt and implement modern technology solutions effectively.
 
-Graduates of this program emerge as versatile technology professionals capable of building modern software systems, managing digital infrastructure, and contributing to innovation across global technology ecosystems.
+Graduates of this program emerge as versatile technology professionals capable of building modern software systems, managing digital infrastructure, and contributing to innovation across global technology ecosystems.
 
 ## Entry Requirements
 
@@ -554,9 +554,8 @@ Candidates shall be ranked in descending order of:
 
 At the time of counselling, an amount of Rs. 1,75,000 (Rs. 1,50,000/- towards Tuition Fee for the First Semester and Rs. 25,000/- towards a Caution Deposit) - The registration fee is payable at the time of registration and hostel rent on allotment of the hostel room.
 
-|  |  |
-| --- | --- |
 | Tuition fee | Rs. 3,00,000/- per annum (i.e., Rs. 1,50,000/- per semester). |
+| --- | --- |
 | Registration Fee | Rs. 2,500 per Semester (including summer semester) |
 | Caution Deposit | Rs. 25,000 (Refundable at the end of the program) |
 | Hostel Rent (including Food and Transportation)  For Off Campus Hostel within short distance | Rs. 2,00,000/- per year for double occupancy  Rs. 1,60,000/- per year for triple occupancy  One-time Rs. 15,000/ refundable security deposit, |
@@ -567,9 +566,8 @@ At the time of counselling, an amount of Rs. 1,75,000 (Rs. 1,50,000/- towards Tu
 
 At the time of counselling, an amount of USD 7,000 (USD 6,000/- towards Tuition Fee for the First Semester and USD 1,000/- towards a Caution Deposit) - The registration fee is payable at the time of registration and hostel rent on allotment of the hostel room.
 
-|  |  |
-| --- | --- |
 | Tuition fee | USD 12,000/- per annum (i.e., USD 6,000/- per semester). |
+| --- | --- |
 | Registration Fee | USD 100 per Semester (including summer semester) |
 | Caution Deposit | USD 1,000 (Refundable at the end of the program) |
 | Hostel Rent (including Food and Transportation)  For Off Campus Hostel within short distance | Rs. 2,00,000/- per year for double occupancy  Rs. 1,60,000/- per year for triple occupancy  One-time Rs. 15,000/ refundable security deposit, |
@@ -594,13 +592,13 @@ The Institute provides financial support in the form of scholarships to eligible
 
 ## FAQs
 
-### 1. What is the BS–MS Dual Degree in Information Technology?
+### 1. What is the BS–MS Dual Degree in Information Technology?
 
-It is a five-year dual degree program that provides strong foundations in computing, software engineering, cloud computing, cybersecurity, and modern digital systems. Students progressively build expertise from programming and core systems to advanced technologies and industry practice.
+It is a five-year dual degree program that provides strong foundations in computing, software engineering, cloud computing, cybersecurity, and modern digital systems. Students progressively build expertise from programming and core systems to advanced technologies and industry practice.
 
 ### 2. What degrees will students receive?
 
-The program offers structured exit options:
+The program offers structured exit options:
 
 * After **3 years** – Bachelor of Science (B.Sc.) in Information Technology
 * After **4 years** – Bachelor of Science Honours (BS) in Information Technology
@@ -610,17 +608,17 @@ Students who continue to the fifth year will be awarded two degrees: Bachelor of
 
 ### 3. What is the duration of the program?
 
-The full program duration is **five years (10 semesters)**.
+The full program duration is **five years (10 semesters)**.
 
 ### 4. What is the intake for the program?
 
-The program admits **approximately 120 students each year.**
+The program admits **approximately 120 students each year.**
 
 ### 5. What will students learn in this program?
 
-Students learn core computing concepts, including programming, data structures, algorithms, databases, operating systems, and networks. The program also includes modern technologies such as cloud computing, DevOps, cybersecurity, distributed systems, and AI-enabled software development.
+Students learn core computing concepts, including programming, data structures, algorithms, databases, operating systems, and networks. The program also includes modern technologies such as cloud computing, DevOps, cybersecurity, distributed systems, and AI-enabled software development.
 
-### 6. Does the program include practical or project-based learning?
+### 6. Does the program include practical or project-based learning?
 
 Yes. The curriculum includes laboratory courses, applied projects, industry internships, and a final-year major project or thesis. Students graduate with hands-on experience in building real-world systems.
 
@@ -635,7 +633,7 @@ Yes. Students can pursue advanced courses in areas such as:
 
 These tracks allow students to develop expertise aligned with career interests.
 
-### 8. Does the program include internships?
+### 8. Does the program include internships?
 
 Yes. Students complete an **industry internship**, typically after the third year, and a **full-semester internship or thesis in the final year**.
 
@@ -656,7 +654,7 @@ These roles exist across industries, including technology, finance, healthcare, 
 
 Yes. Graduates can pursue a **Ph.D.** in Computer Science, Information Technology, Cloud Computing, Cybersecurity, and related areas.
 
-### 11. Does the program support entrepreneurship?
+### 11. Does the program support entrepreneurship?
 
 Yes. Students interested in startups and innovation can access **entrepreneurship programs, mentorship, and incubation support** through the university’s incubation ecosystem.
 
@@ -664,9 +662,9 @@ Yes. Students interested in startups and innovation can access **entrepreneurshi
 
 Applicants should have completed **12th grade (or equivalent)** with **Mathematics as a core subject**, along with a strong interest in computing and technology.
 
-### 13. What makes this program different from a typical B.Tech or B.Sc. program?
+### 13. What makes this program different from a typical B.Tech or B.Sc. program?
 
-This program combines strong theoretical foundations with hands-on engineering practice and advanced specialisation. The integrated five-year structure allows students to progress from fundamentals to advanced system design and professional-level expertise.
+This program combines strong theoretical foundations with hands-on engineering practice and advanced specialisation. The integrated five-year structure allows students to progress from fundamentals to advanced system design and professional-level expertise.
 
 ### 14. Will students learn emerging technologies such as AI and cloud computing?
 
@@ -696,11 +694,11 @@ Students can participate in **technical clubs, hackathons, research groups, inno
 
 ### 19. When does the application process begin?
 
-The application process typically begins **in March each academic year**, with the program commencing in **July/August**. Applicants are encouraged to check the official admissions page regularly for updated timelines.
+The application process typically begins **in March each academic year**, with the program commencing in **July/August**. Applicants are encouraged to check the official admissions page regularly for updated timelines.
 
 ### 20. Is mathematics required in Class XII?
 
-Yes. Since the program involves advanced topics in programming, algorithms, data science, computing, and artificial intelligence, a **strong background in mathematics is essential**.
+Yes. Since the program involves advanced topics in programming, algorithms, data science, computing, and artificial intelligence, a **strong background in mathematics is essential**.
 
 ### 21. Are scholarships or financial assistance available?
 
@@ -716,6 +714,4 @@ Applicants can monitor the progress of their application through the online admi
 
 ### 24. How can students apply to the program?
 
-Applications can be submitted through the online admission portal of Dhirubhai Ambani University. Detailed eligibility criteria, admission processes, and timelines are available on the program admission page.
-
-
+Applications can be submitted through the online admission portal of Dhirubhai Ambani University. Detailed eligibility criteria, admission processes, and timelines are available on the program admission page.

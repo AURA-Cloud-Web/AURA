@@ -56,6 +56,16 @@ def catalogue(data=DATA, index_path=None):
         entry = re.fullmatch(r"##\s+(.+?)\s+\(([A-Za-z0-9]+)\)", line)
         if entry:
             initials.setdefault(entry[2].upper(), entry[1])
+    # A faculty name is a separate review subject, never a course average.
+    # Use a stable name key rather than initials that can be reassigned.
+    for display in initials.values():
+        aliases = faculty_aliases(display)
+        if not aliases or aliases[0] == "visiting faculty":
+            continue
+        name = aliases[0]
+        slug = name.replace(" ", "-")
+        if len(slug) <= 54:
+            add("professor", slug, display, [name, "prof " + name, "professor " + name, "dr " + name])
     for lines in tables.values():
         for line in lines:
             cells = [cell.strip() for cell in line.strip("|").split("|")]
@@ -82,6 +92,18 @@ def catalogue(data=DATA, index_path=None):
             add("food", normalize(title).replace(" ", "-"), title)
     add("food", "canteen", "Campus canteen", ["canteen", "cafeteria", "mess"])
     add("food", "night-canteen", "Night canteen")
+    # Vendor list numbers are not food court IDs. Import only top-level
+    # business names, never the contact lines or menu prices below them.
+    for path in sorted((data / "student_faculty").glob("cafeteria_management_committee*.md")):
+        for section in re.split(r"^##\s+", path.read_text(encoding="utf-8"), flags=re.M):
+            if not section.casefold().startswith("canteen vendors"):
+                continue
+            for title in re.findall(r"^\d+\. +([^\n]+)$", section, re.M):
+                title = title.strip()
+                if not re.fullmatch(r"[^\W\d_][^\d\n:@|]{0,50}", title):
+                    continue
+                slug = normalize(title).replace(" ", "-")
+                add("food", "vendor-" + slug, title, [slug.replace("-", "")])
     halls_path = next(
         (p for p in (data / "infrastructure/halls_of_residence_v2.md", data / "infrastructure/halls_of_residence.md") if p.exists()),
         None,

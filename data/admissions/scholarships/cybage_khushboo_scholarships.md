@@ -53,9 +53,8 @@ The following are the supporting documents to be submitted:
 * Photocopy of all bank accounts’ passbook of the student & parents’ (last financial year)
 * The Grade Sheet issued by the Institute (Registrar’s office will directly provide the grade sheet to the Trust in each semester).
 
-#### For clarifications on Scholarship, please contact Mr Rahul Prajapati, Assistant Registrar (Student Support & Academic) over landline 079-68261703 or email to scholarships[at]dau[dot]ac[dot]in.
+#### For clarifications on Scholarship, please contact Mr Rahul Prajapati, Assistant Registrar (Student Support & Academic) over landline 079-68261703 or email to scholarships[at]dau[dot]ac[dot]in.
 
 ## Related Links
 
 - [http://cybagekhushboo.org/scholarship/](http://cybagekhushboo.org/scholarship/)
-

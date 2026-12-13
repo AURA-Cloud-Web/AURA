@@ -112,3 +112,49 @@ def test_oversized_metadata_is_reported_before_any_embedding(reporter, tmp_path)
     report, _ = reporter.prepare(data, lambda path: [chunk(text="x" * 38_000)])
     assert "oversized_chunk_metadata" in report["errors"]
     assert report["max_chunk_metadata_bytes"] > 38_000
+
+
+def test_full_ingestion_hashes_all_files_but_chunks_one_copy(reporter, tmp_path):
+    data = source(tmp_path)
+    primary = data / "curriculum.md"
+    primary.write_text(primary.read_text().replace("title:", "url: https://example.edu/ict\ntitle:"))
+    copy = data / "curriculum_v2.md"
+    copy.write_text(primary.read_text())
+    seen = []
+
+    def process(path):
+        seen.append(path.name)
+        return [chunk()]
+
+    report, rows = reporter.prepare(data, process)
+    assert seen == ["curriculum.md"]
+    assert report["aliases"] == {"curriculum_v2.md": "curriculum.md"}
+    assert report["source_documents"] == 2
+    assert report["canonical_documents"] == report["chunked_documents"] == len(rows) == 1
+    copy.write_text(copy.read_text().replace("title: ICT", "title: ICT copy"))
+    preview, _ = reporter.prepare(data, documents_only=True)
+    assert preview["corpus_sha256"] != report["corpus_sha256"]
+    assert preview["aliases"] == report["aliases"]
+
+
+@pytest.mark.parametrize("different", [
+    {"authorization": ["faculty"]}, {"programme_id": "btech-mnc"}, {"admission_year_from": 2025},
+])
+def test_scope_and_access_override_even_reviewed_aliases(reporter, different):
+    metadata = dict(authorization=["student"], url="https://example.edu/schedule",
+                    applicability_scope="curriculum", programme_id="btech-ict", admission_year_from=2024)
+    other = {**metadata, **different}
+    for first, second in [("a.md", "b.md"), ("academics/leadership/director_general_v2.md",
+                                            "governance/director_general.md")]:
+        assert reporter.source_aliases({first: (metadata, "schedule"), second: (other, "schedule")}) == {}
+
+
+def test_do_not_merge_unrelated_sources_or_edited_versions(reporter):
+    metadata = {"authorization": ["public"], "url": "https://example.edu/item#2025"}
+    assert reporter.source_aliases({
+        "a.md": (metadata, "Total 50"),
+        "b.md": (metadata, "Total 51"),
+        "c.md": ({**metadata, "url": "https://example.edu/item#2026"}, "Total 50"),
+        "d.md": ({**metadata, "url": "#"}, "Total 50"),
+        "e.md": ({**metadata, "url": "#"}, "Total 50"),
+    }) == {}

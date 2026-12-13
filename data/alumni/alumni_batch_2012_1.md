@@ -27,4 +27,4 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Anadi Chaturvedi | B.Tech | Product Manager | Microsoft | Hyderabad |
 | Anirvan Mandal | B.Tech | Product Engineer | Intercom | Dublin |
 | Anit Bhandari | B.Tech | - | - | - |
-| Ankit Patel | B.Tech | Senior Staff Software Engineer | Aircore Automation System | Unisys - Hexaware | Technologies Ltd, Seattle |
+| Ankit Patel | B.Tech | Senior Staff Software Engineer | Aircore Automation System Unisys - Hexaware | Technologies Ltd, Seattle |

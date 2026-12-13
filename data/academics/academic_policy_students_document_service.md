@@ -10,12 +10,7 @@ pdf_name: "Students Document Service.pdf"
 authorization: ["faculty", "student"]
 ---
 
-# DAIICT Students Document Service (UNKNOWN)
-
-## Overview
-
-This document presents the detailed policy and syllabus structure for the course DAIICT Students Document Service (UNKNOWN). It includes details on course objectives, credits, prerequisites, syllabus content, evaluation schemes, and contact information where available.
-
+# DAIICT Students Document Service
 ## Main Content
 
 | DAIICT Students Document Service |  |  |
@@ -49,7 +44,6 @@ This document presents the detailed policy and syllabus structure for the course
 | prescribed process outlined here. This process usually involves submitting a formal |  |  |
 | request through an online portal. The request may require specific details such as the |  |  |
 
-
 ---
 *Page Split*
 ---
@@ -63,26 +57,26 @@ This document presents the detailed policy and syllabus structure for the course
 |  |  |  |
 | Understand the Application Process: |  |  |
 |  |  |  |
-|  Fill up Online Application Form: Fill out the required application form for the |  |  |
+| - Fill up Online Application Form: Fill out the required application form for the |  |  |
 | specific document(s) you need. |  |  |
 |  |  |  |
-|  Provide Necessary Information: Supply any required information on the |  |  |
+| - Provide Necessary Information: Supply any required information on the |  |  |
 | application form, such as your full name, student ID, program of study, registration |  |  |
 | number, and the specific documents you request. |  |  |
 |  |  |  |
-|  Pay Applicable charges: After completing the form, you will be directed to the |  |  |
+| - Pay Applicable charges: After completing the form, you will be directed to the |  |  |
 | payment gateway, where you can pay applicable fees. |  |  |
 |  |  |  |
-|  Submit the Application: Once you have completed the application form and paid |  |  |
+| - Submit the Application: Once you have completed the application form and paid |  |  |
 | any necessary fees, your application will be auto-submitted to the Registrar’s Office |  |  |
 | for processing document requests. In case of any query, you will be contacted on your |  |  |
 | registered email ID and/or mobile number. |  |  |
 |  |  |  |
-|  Processing: Usually, the document will be ready in two working days for collecting |  |  |
+| - Processing: Usually, the document will be ready in two working days for collecting |  |  |
 | in person. If you are seeking the document through courier/post, the expected time to |  |  |
 | receive the document depends on the time taken by the courier/postal department. |  |  |
 |  |  |  |
-|  Receive the Documents: Once your application has been processed, you will be |  |  |
+| - Receive the Documents: Once your application has been processed, you will be |  |  |
 | notified when your documents are ready for pickup or delivery. |  |  |
 | Students Document Service Online Portal – | Click here |  |
 |  |  |  |
@@ -90,7 +84,6 @@ This document presents the detailed policy and syllabus structure for the course
 | Please write to documents[at]daiict[dot]ac[dot]in |  |  |
 | OR |  |  |
 | Contact us on 0749-68261 574 |  |  |
-
 
 ## Important Information
 

@@ -25,7 +25,7 @@ Humanities, Social Sciences and Design
 * [**Prof. Purbasha Das**:](https://www.daiict.ac.in/faculty/purbasha-das) My current research brings together my interest in the history of transport and communication, urban history, economic history and legal history. The aim is to understand the connection between the development of public transport and the standard of living of people in urban areas of India. Some of the issues that the research looks into is the affordability of transport, the legality of monopolies and tgovernment safeguards provided for developing public transport.
 * **[Prof. Ratna Bharati Bhamidipati:](https://www.daiict.ac.in/faculty/ratna-bharati-bhamidipati)** Diaspora , Transnationalism, Migrant Subjectivity
 * **[Prof. Shefali Jha:](https://www.daiict.ac.in/faculty/shefali-jha)** Political Anthropology, Cultural Studies, Feminist Theory, Film Studies, Literary and Visual Cultures in South Asia
-* **[Prof. Vishvajit Pandya:](https://www.daiict.ac.in/faculty/vishvajit-pandya)** Material Culture, Design and Communication Culture, Visual Anthropology, Anthropology of Space, Rituals and History with specific reference to Colonialism South East Asia
+* **[Prof. Vishvajit Pandya:](https://www.daiict.ac.in/distinguished-professor/vishvajit-pandya)** Material Culture, Design and Communication Culture, Visual Anthropology, Anthropology of Space, Rituals and History with specific reference to Colonialism South East Asia
 
 ### Research Overview
 
@@ -46,7 +46,7 @@ Aside from teaching and research, faculty at HSS & Design also work with civil s
 #### Prof. Bharani Kollipara
 
 * **Bharani Kollipara**, "Literature, readers and imagination," The EFL Journal, vol. 12, no. 1, pp. 1-16, Jan. 2021. ISSN No. 0976-660X.
-* **[Bharani Kollipara](https://philpapers.org/s/Bharani%20Kollipara)**. A review of [Gadamer on Tradition: Historical Context and the Limits of Reflection: Springer,](https://link.springer.com/article/10.1007%2Fs10746-018-9459-7) , [Human Studies](https://philpapers.org/asearch.pl?pub=398) 41 (1):157-164 (2018).
+* **[Bharani Kollipara](https://philpapers.org/s/Bharani%20Kollipara)**. A review of [Gadamer on Tradition: Historical Context and the Limits of Reflection: Springer,](https://link.springer.com/article/10.1007%2Fs10746-018-9459-7) , [Human Studies](https://philpapers.org/asearch.pl?pub=398) 41 (1):157-164 (2018).
 * **Kollipara, Bharani**. “Tradition and Discipline: How should one read ancient Indian texts”. Modern Asian Studies Volume 50, Special Issue 4, July (2016) pp. 1327–1402, Cambridge University Press 2016, ISSN 0026-749X, doi:10.1017/S0026749X1600008.
 
 #### Prof. Jenson Joseph
@@ -75,7 +75,7 @@ For more details: [Click here](https://daiict.academia.edu/JensonJoseph)
 #### Prof. Ratna Bharati Bhamidipati
 
 * **B, Ratna Bharati**. 2021. “Becoming Indian Through Transnational Investment In Property: A Study Of Telugu Diaspora”. Cape Comorin Journal III (1). <https://www.capecomorinjournal.org.in/Special-issue-view?Id=16>
-* **B, Ratna Bharati**. 2020. “Transmission Of Cultural Codes Through Language: Study Of Gujarati Diaspora In Lisbon, Portugal”. Research Monograph Series. New Delhi: GRFDT. <https://grfdt.com/PublicationDetails.aspx?Type=Working%20papers&TabId=10191>
+* **B, Ratna Bharati**. 2020. “Transmission Of Cultural Codes Through Language: Study Of Gujarati Diaspora In Lisbon, Portugal”. Research Monograph Series. New Delhi: GRFDT. <https://grfdt.com/PublicationDetails.aspx?Type=Working%20papers&TabId=10191>
 
 #### Prof. Shefali Jha
 
@@ -97,7 +97,7 @@ Information will be available soon
 - [Prof. Purbasha Das :](https://www.daiict.ac.in/faculty/purbasha-das)
 - [Prof. Ratna Bharati Bhamidipati:](https://www.daiict.ac.in/faculty/ratna-bharati-bhamidipati)
 - [Prof. Shefali Jha:](https://www.daiict.ac.in/faculty/shefali-jha)
-- [Prof. Vishvajit Pandya:](https://www.daiict.ac.in/faculty/vishvajit-pandya)
+- [Prof. Vishvajit Pandya:](https://www.daiict.ac.in/distinguished-professor/vishvajit-pandya)
 - [BIRD STORIES: Classification, Conservation and Communication Design seminar!](https://www.daiict.ac.in/events/6254)
 - [Bharani Kollipara](https://philpapers.org/s/Bharani%2520Kollipara)
 - [Gadamer on Tradition: Historical Context and the Limits of Reflection: Springer,](https://link.springer.com/article/10.1007%252Fs10746-018-9459-7)
@@ -113,4 +113,3 @@ Information will be available soon
 - [https://www.capecomorinjournal.org.in/Special-issue-view?Id=16](https://www.capecomorinjournal.org.in/Special-issue-view?Id=16)
 - [https://grfdt.com/PublicationDetails.aspx?Type=Working%20papers&TabId=10191](https://grfdt.com/PublicationDetails.aspx?Type=Working%20papers&TabId=10191)
 - [Please visit](https://scholar.google.com/citations?user=90N_KdEAAAAJ&hl=en&oi=ao)
-

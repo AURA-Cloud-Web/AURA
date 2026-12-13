@@ -21,7 +21,7 @@ authorization: ["public"]
 
 ## Scope
 
-This document contains rules **specific** to the B.Tech (Honours) in ICT with Minor in Computational Science program. It supplements — rather than replaces — [Academic Requirements for the B.Tech (ICT) Program](./Academic-Requirements-for-BTech-ICT-Program-2021-22.md): per the source document, "Regulations 1 and 2" (Registration; Auditing/PG Courses) and "Regulations 3.2 to 8" (Summer Semester through Minimum Academic Performance) apply uniformly from the base B.Tech (ICT) document. Only the sections below are specific to this Honours/Minor program.
+This document contains rules **specific** to the B.Tech (Honours) in ICT with Minor in Computational Science program. It supplements — rather than replaces — [Academic Requirements for the B.Tech (ICT) Program](./academic_requirements_for_btech_ict_program_2021_22.md): per the source document, "Regulations 1 and 2" (Registration; Auditing/PG Courses) and "Regulations 3.2 to 8" (Summer Semester through Minimum Academic Performance) apply uniformly from the base B.Tech (ICT) document. Only the sections below are specific to this Honours/Minor program.
 
 ## 3.1 Course Load — Regular Semesters (Program-Specific)
 
@@ -61,7 +61,7 @@ f. No pending case of indiscipline.
 
 ## 11. Glossary
 
-Same definitions as the base B.Tech (ICT) document: Backlog Course, Course Credit, Grade Points, Semester, Semester Grade Report, Transcript, UG Committee — see [Academic Requirements for the B.Tech (ICT) Program](./Academic-Requirements-for-BTech-ICT-Program-2021-22.md#11-glossary).
+Same definitions as the base B.Tech (ICT) document: Backlog Course, Course Credit, Grade Points, Semester, Semester Grade Report, Transcript, UG Committee — see [Academic Requirements for the B.Tech (ICT) Program](./academic_requirements_for_btech_ict_program_2021_22.md#11-glossary).
 
 ## B.Tech (Honours) in ICT with Minor in Computational Science Curriculum (effective 2021-22 batch)
 
@@ -147,7 +147,7 @@ Per the BTech Curriculum Review Committee's Final Report as approved by the Acad
 | HASS Electives | 1 | 3 | 3–9 | Humanities, Social Sciences, Management, Engineering Arts/Design |
 | Open Electives | 2 | — | 6 | Eligible courses set by UGC/Dean (AP) |
 
-*(Elective category descriptions, new-elective proposal process, internship requirements, and BTP/ITP structure are identical to the base B.Tech (ICT) program — see [Academic Requirements for the B.Tech (ICT) Program](./Academic-Requirements-for-BTech-ICT-Program-2021-22.md#41-ict-electives-the-ict-electives-are-technical-courses).)*
+*(Elective category descriptions, new-elective proposal process, internship requirements, and BTP/ITP structure are identical to the base B.Tech (ICT) program — see [Academic Requirements for the B.Tech (ICT) Program](./academic_requirements_for_btech_ict_program_2021_22.md#41-ict-electives-the-ict-electives-are-technical-courses).)*
 
 ## Notes on Extraction
 

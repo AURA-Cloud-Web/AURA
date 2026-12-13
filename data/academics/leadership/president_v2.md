@@ -14,13 +14,11 @@ Profile of Mrs. Tina Anil Ambani, President of Dhirubhai Ambani University (DAU)
 
 # Main Content
 
-
-
 ### Mrs. Tina Anil Ambani
 
 Tina Anil Ambani is the **Chairperson, Group CSR, Reliance Group**, where she spearheads sustainability initiatives in the areas of education, healthcare, art, and rural transformation.
 
-She is the **Chairperson of the Mudra Foundation** for Communications Research and Education, which manages **MICA** â€” the only residential institute in the Asia-Pacific region dedicated to creating leadership in Strategic Marketing and Communication.
+She is the **Chairperson of the Mudra Foundation** for Communications Research and Education, which manages **MICA** — the only residential institute in the Asia-Pacific region dedicated to creating leadership in Strategic Marketing and Communication.
 
 ### Advisory & Governance Roles
 
@@ -32,7 +30,7 @@ Over the years, Tina Ambani has served on:
 
 ### Healthcare Initiatives
 
-She launched the **Kokilaben Dhirubhai Ambani Hospital & Medical Research Institute (KDAH)** in Mumbai in 2009 â€” India's most advanced quaternary care facility with a unique full-time specialist system. KDAH has succeeded in bringing the world's best technology and treatment protocols to India.
+She launched the **Kokilaben Dhirubhai Ambani Hospital & Medical Research Institute (KDAH)** in Mumbai in 2009 — India's most advanced quaternary care facility with a unique full-time specialist system. KDAH has succeeded in bringing the world's best technology and treatment protocols to India.
 
 ### Art & Culture
 
@@ -44,7 +42,7 @@ She is credited with setting up the **Harmony Art Foundation**, an international
 
 ### Social Impact
 
-She established **Harmony for Silvers Foundation** in 2004 â€” a non-government organisation formed to enhance the quality of life of "Silvers" (Harmony's term for the elderly) in India.
+She established **Harmony for Silvers Foundation** in 2004 — a non-government organisation formed to enhance the quality of life of "Silvers" (Harmony's term for the elderly) in India.
 
 # Important Information
 

@@ -1,6 +1,6 @@
 ---
 title: "Examination Guidelines"
-url: "https://www.daiict.ac.in/examination"
+url: "https://www.daiict.ac.in/examination-department"
 category: "Academics - Examinations"
 scraped_by: "Squad D Scraper"
 scraped_date: "2026-07-06"

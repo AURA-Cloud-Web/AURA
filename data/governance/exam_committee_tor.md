@@ -1,4 +1,4 @@
-﻿---
+---
 title: "Examination Department & Committee — Terms of Reference"
 category: "Governance"
 source: "examination_department.md (scraped 2026-06-01) + Committees_T&R_2024-25_updated.pdf"

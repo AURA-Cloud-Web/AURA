@@ -13,7 +13,7 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 
 | Name | Programme | Role | Company | City |
 |------|-----------|------|---------|------|
-| Dveep Chaudhari | B.Tech | Senior Software Engineer | Clientjoy | Operating System for Agencies | Ahmedabad |
+| Dveep Chaudhari | B.Tech | Senior Software Engineer | Clientjoy Operating System for Agencies | Ahmedabad |
 | Ekta Bhoraniya | B.Tech | Freelance | freelancer | Bangalore |
 | Esha Nagaich | M.Tech | Solutions Engineer | Cadence Design Systems | Noida |
 | Gaurang Patel | B.Tech | Software development engineer 3 | HighLevel | Ahmedabad |
@@ -24,7 +24,7 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Harshal Khodifad | B.Tech | SDE 1 | Amazon Bangalore | Bangalore |
 | Harshil Gupta | M.Tech | Network Security Engineer | Amity Infosoft Pvt. Ltd. | Ahmedabad |
 | Hemil Jain | B.Tech | Software Engineer | HSBC | Pune |
-| Het Shah | B.Tech | Technology Analyst | Goldman Sachs | Bengaluru, Bangalore | 7/7/26, 6:55 PM | 248/551 |
+| Het Shah | B.Tech | Technology Analyst | Goldman Sachs | Bengaluru, Bangalore |
 | Himanshu Sahu | M.Sc | Backend Engineer | Deel | Bangalore |
-| Hitesh Kaushik | B.Tech | Software Engineer 1 | Precisely | Trust in Data | Pune |
+| Hitesh Kaushik | B.Tech | Software Engineer 1 | Precisely Trust in Data | Pune |
 | Ishani Joshi | B.Tech | Software Development Engineer 2 | Amazon | Bangalore |

@@ -1,4 +1,8 @@
 ---
+title: "Timetable — MSc DS (Core) (Autumn 2026-27)"
+category: "Academics"
+source_type: "XLSX"
+source_file: "Lecture_TT_Autumn2026-27_v9.xlsx"
 authorization: ["superadmin"]
 ---
 # Timetable — MSc DS (Core) (Autumn 2026-27)
@@ -31,7 +35,7 @@ Source: official DAU Autumn 2026-27 lecture timetable.
 | Friday | 15:00-15:50 | DS604 | PMJ | LAB A-SF |
 | Friday | 16:00-16:50 | DS605 | AR2 | LAB A-SF |
 
-## Electives (open to all sections/years — check availability before selecting)
+## Electives (Open to All Sections / Years)
 
 | Day | Time | Course | Faculty | Room |
 |---|---|---|---|---|

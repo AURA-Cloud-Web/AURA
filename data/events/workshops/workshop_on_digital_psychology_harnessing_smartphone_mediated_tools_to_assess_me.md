@@ -1,4 +1,4 @@
-﻿---
+---
 title: "Workshop on Digital Psychology: Harnessing Smartphone-Mediated Tools to Assess Mental Heal…"
 url: "https://www.daiict.ac.in/events/6218"
 category: "Events"
@@ -31,7 +31,7 @@ Mobile sensing is revolutionizing mental health assessment, allowing smartphones
 
 # Dr. P. S. Kalyan Sasidhar , Associate Professor at DA-IICT
 
-# Dr.  Rekha Wagani , Associate Professor at Amity University
+# Dr.  Rekha Wagani , Associate Professor at Amity University
 
 Scan the QR code or Visit the link for registration
 

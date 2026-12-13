@@ -1,4 +1,8 @@
 ---
+title: "Timetable — B.Tech ICT — 1st Year (Autumn 2026-27)"
+category: "Academics"
+source_type: "XLSX"
+source_file: "Lecture_TT_Autumn2026-27_v9.xlsx"
 authorization: ["superadmin"]
 ---
 # Timetable — B.Tech ICT — 1st Year (Autumn 2026-27)
@@ -7,7 +11,7 @@ Source: derived from the official DAU Autumn 2026-27 combined lecture timetable,
 
 ## Important context
 
-DA-IICT's 1st-year curriculum runs on a shared "Common Curriculum Framework" — Intro to ICT, Calculus, Programming, Basic Electronic Circuits, Language & Literature are the same Institute Core courses for every branch, split into four room-capacity sections (A–D) that mix students across branches. The only branch-specific signal in the raw timetable data is a set of six parallel "PC1" (Program Core 1) sessions, all run at the same three time slots (Mon 9, Wed 8, Thu 10), each in a different room:
+DA-IICT's 1st-year curriculum runs on a shared Common Curriculum Framework: Institute Core courses (Introduction to ICT, Calculus, Programming, Basic Electronic Circuits, Language & Literature) are shared across branches and split into four sections (A–D). Branch identity appears in six parallel Program Core 1 (PC1) sessions held at the same three time slots (Mon 9, Wed 8, Thu 10) across different rooms:
 
 - PC1 (ICT) — Rm CEP-106, faculty RM
 - PC1 (MNC) — Rm CEP-204, faculty VS
@@ -16,7 +20,7 @@ DA-IICT's 1st-year curriculum runs on a shared "Common Curriculum Framework" —
 - PC1 (unlabeled #1) — Rm CEP-108, faculty SB2
 - PC1 (unlabeled #2) — Rm CEP-206, faculty AB
 
-Note: this is the plain-ICT PC1 group. Per your own course-structure sheets, ICT and ICT-CS students are on the *same* curriculum through Semester 3 — ICT-CS only diverges starting Semester 4 with an "Honors" substitution. So it's likely (but not confirmed in the source) that ICT and ICT-CS 1st-years actually sit together in this PC1 (ICT) session, and the "ICT-CS" file below is really a best-effort split, not a data-confirmed one.
+Note: ICT and ICT-CS follow the same curriculum through Semester 3 (ICT-CS diverges from Semester 4 onward), so 1st-year ICT and ICT-CS cohorts may share this PC1 (ICT) group.
 
 ## Program Core (PC1) — ICT
 

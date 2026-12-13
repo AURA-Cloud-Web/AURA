@@ -1,4 +1,4 @@
-﻿---
+---
 title: "Launching of UG Admission Portal of ERP System for DA-IICT"
 url: "https://www.daiict.ac.in/events/5594"
 category: "Events"
@@ -10,14 +10,4 @@ authorization: ["public"]
 
 # Launching of UG Admission Portal of ERP System for DA-IICT
 
-# Overview
-
-_No overview available._
-
-# Main Content
-
-# Launching of UG Admission Portal of ERP System for DA-IICT
-
-# Important Information
-
-_No important information found._
+Launching of UG Admission Portal of ERP System for DA-IICT

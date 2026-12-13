@@ -25,6 +25,6 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Idika Mittal | B.Tech | Analyst | Goldman Sachs | India |
 | Jahnavi Gupta | B.Tech | Software Engineer | Microsoft India(IDC) | Noida |
 | Janki ringwala | M.Sc | Software Engineer L2 | Twoiq LLP | Ahmedabad |
-| Jayesh Parmar | M.Sc | Student | Dhirubhai Ambani Institute of Information and Communication Technology | | Ahmedabad |
+| Jayesh Parmar | M.Sc | Student | Dhirubhai Ambani Institute of Information and Communication Technology | Ahmedabad |
 | Jay Gurnani | B.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | India |
 | Jeni Biliyawala | M.Sc | Software Engineer | ApplicateAI | Jalalpur |

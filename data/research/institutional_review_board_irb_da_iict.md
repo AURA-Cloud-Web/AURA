@@ -33,8 +33,6 @@ authorization: ["public"]
 - [IRB Participation Consent details and Form](https://www.daiict.ac.in/themes/daiict/images/IRB-participation-consent-details-and-form-template.docx)
 - [IRB Application Form](https://www.daiict.ac.in/themes/daiict/images/IRB-application-form-template.docx)
 
-
 ## Downloadable Resources
 
 - [](https://www.daiict.ac.in/sites/default/files/other-files/DA-IICT_IRB_Policy_and-Other-Details.pdf) (PDF)
-

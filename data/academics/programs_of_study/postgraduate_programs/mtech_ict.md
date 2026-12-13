@@ -61,7 +61,7 @@ After successful completion of the MTech program students will have:
 
 ### Semester-Wise Program Structure
 
-**Total course** **credits:** 33
+**Total course** **credits:** 33
 
 **Total project credits:** 25
 
@@ -145,10 +145,8 @@ Details on the application process, admission criteria, fee structure and financ
 
 **Note:** Upon successful completion of major project II, student is awarded a thesis certificate.
 
-
 ## Downloadable Resources
 
 - [Program Outcomes (POs) & Course Outcomes (COs) of The Program](https://www.daiict.ac.in/sites/default/files/other-files/POs-PSOs-COs_ver2.pdf)
 - [Syllabus of The Program](https://www.daiict.ac.in/sites/default/files/other-files/Syllabus.pdf)
 - [Detailed Program Structure](https://www.daiict.ac.in/sites/default/files/other-files/Detailed_Course-Structure_MTech-ICT_2024.pdf)
-

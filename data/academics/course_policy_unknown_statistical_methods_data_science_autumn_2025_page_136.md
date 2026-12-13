@@ -123,7 +123,6 @@ Lectures |
 | 5. | Statistical inference | 5 |
 |  | Statistical estimation: Point and interval estimation, Methods of estimation (method of moments & maximum likelihood method) | 3 |
 
-
 ---
 *Page Split*
 ---
@@ -135,7 +134,6 @@ Lectures |
 | 7. | Regression Analysis Linear Regression & Logistic Regression | 10 |
 | 7. | Time Series Analysis | 5 |
 | 9. | Bootstrap estimation of Bias and Standard Error | 3 |
-
 
 ## Important Information
 

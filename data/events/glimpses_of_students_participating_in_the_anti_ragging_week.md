@@ -1,4 +1,4 @@
-﻿---
+---
 title: "Glimpses of students participating in the Anti-Ragging week"
 url: "https://www.daiict.ac.in/events/6509"
 category: "Events"
@@ -42,4 +42,7 @@ At DA-IICT, we are dedicated to fostering a campus culture built on camaraderie,
 
 # Downloadable Resources
 
-| Resource | Type | Link | | --- | --- | --- | | Anti-Ragging Committee | PDF | [https://daiict.ac.in/sites/default/files/other-files/Antiragging-Committee-2024-2025.pdf](https://daiict.ac.in/sites/default/files/other-files/Antiragging-Committee-2024-2025.pdf) | | Organization wide awareness and undertakings on policies with zero tolerance | PDF | [https://www.daiict.ac.in/sites/default/files/other-files/5.1.4_Organisation-wide-awareness-and-undertakings-on-policies-with-zero-tolerance.pdf](https://www.daiict.ac.in/sites/default/files/other-files/5.1.4_Organisation-wide-awareness-and-undertakings-on-policies-with-zero-tolerance.pdf) |
+| Resource | Type | Link |
+| --- | --- | --- |
+| Anti-Ragging Committee | PDF | [https://daiict.ac.in/sites/default/files/other-files/Antiragging-Committee-2024-2025.pdf](https://daiict.ac.in/sites/default/files/other-files/Antiragging-Committee-2024-2025.pdf) |
+| Organization wide awareness and undertakings on policies with zero tolerance | PDF | [https://www.daiict.ac.in/sites/default/files/other-files/5.1.4_Organisation-wide-awareness-and-undertakings-on-policies-with-zero-tolerance.pdf](https://www.daiict.ac.in/sites/default/files/other-files/5.1.4_Organisation-wide-awareness-and-undertakings-on-policies-with-zero-tolerance.pdf) |

@@ -20,11 +20,11 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Rutvik Shah | B.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | India |
 | Salomi Edward | M.Sc | Software Engineer - ll | HashedIn | Bangalore |
 | Sanjay Kuniya | B.Tech | Technology Associate | Goldman Sachs | Bangalore |
-| Satish Chudasama | B.Tech | Application Developer | Oracle | Ghandinagar | 7/7/26, 6:55 PM | 152/551 |
+| Satish Chudasama | B.Tech | Application Developer | Oracle | Ghandinagar |
 | Saurabh Purohit | M.Tech | Data Engineer | A.P. Moller - Maersk Group | Mumbai |
 | savan hapani | M.Sc | Senior software developer | Rapidbox | Ahmedabad |
 | Shivam Agarwal | B.Tech | Global Rewards and Mobility Manager | OYO Rooms | Rampur Hat |
-| Shivam pandita | B.Tech | Data Analyst | BluSmart | Ex - OYO | India |
+| Shivam pandita | B.Tech | Data Analyst | BluSmart Ex - OYO | India |
 | Shivani Desai | M.Sc | Executive - IT Application Services | The Linde Group | Vadodara |
-| shraddha gami | M.Tech | SDE | Fynd (Shopsense Retail Technologies Ltd.) | ex-CDAC | BITS WILP Grad '19 | | Ahmedabad |
-| Shreyansh Surana | B.Tech | SDE-2 | Amazon | DAIICT-20 | Bangalore | 7/7/26, 6:55 PM | 127/551 |
+| shraddha gami | M.Tech | SDE | Fynd (Shopsense Retail Technologies Ltd.) ex-CDAC BITS WILP Grad '19 | Ahmedabad |
+| Shreyansh Surana | B.Tech | SDE-2 | Amazon DAIICT-20 | Bangalore |

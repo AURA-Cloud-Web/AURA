@@ -1,5 +1,5 @@
 ---
-title: "Vehicle Rules for Students"
+title: "DA-IICT Vehicle Rules for Students"
 url: "https://intranet.daiict.ac.in/academics/DA-IICT_Vehicle Rules for Students.pdf"
 category: "Academics"
 scraped_by: "Squad D Scraper"
@@ -10,12 +10,7 @@ pdf_name: "DA-IICT_Vehicle Rules for Students.pdf"
 authorization: ["faculty", "student"]
 ---
 
-# Vehicle Rules for Students (UNKNOWN)
-
-## Overview
-
-This document presents the detailed policy and syllabus structure for the course Vehicle Rules for Students (UNKNOWN). It includes details on course objectives, credits, prerequisites, syllabus content, evaluation schemes, and contact information where available.
-
+# DA-IICT Vehicle Rules for Students
 ## Main Content
 
 Vehicle Rules for Students

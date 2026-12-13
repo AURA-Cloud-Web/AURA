@@ -19,7 +19,7 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | PARMAR MISHAL | M.Sc | Lead Software Architecture | Hexabrain Technology Pvt. Ltd | Ahmedabad |
 | Parthiv Kagtada | M.Sc | Assistant Manager | Deloitte | Hyderabad |
 | Parth Manvar | B.Tech | - | - | - |
-| Parth Patel | B.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | | Jalalpur |
+| Parth Patel | B.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | Jalalpur |
 | Pavan Vyas | M.Tech | - | - | - |
 | Piyush Deshmukh | B.E | - | - | - |
 | Piyush Gupta | M.Sc | Analyst | GlobalLogic | Hyderabad |

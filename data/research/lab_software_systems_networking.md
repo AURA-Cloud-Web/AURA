@@ -1,4 +1,4 @@
-﻿---
+---
 title: "Software Systems, Security & Networking Research Group"
 category: "Research"
 source: "research_areas/software_systems_and_networking.md (scraped 2026-06-01)"

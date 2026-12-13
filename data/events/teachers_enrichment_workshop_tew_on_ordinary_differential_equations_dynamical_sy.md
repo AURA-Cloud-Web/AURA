@@ -1,4 +1,4 @@
-﻿---
+---
 title: "Teacher’s Enrichment Workshop (TEW) on Ordinary Differential Equations, Dynamical Systems…"
 url: "https://www.daiict.ac.in/events/6525"
 category: "Events"
@@ -9,10 +9,6 @@ authorization: ["public"]
 ---
 
 # Teacher’s Enrichment Workshop (TEW) on Ordinary Differential Equations, Dynamical Systems…
-
-# Overview
-
-_No overview available._
 
 # Main Content
 
@@ -28,14 +24,12 @@ _No overview available._
 
 NCM TEW Workshop 2025 (PDF)
 
-# Important Information
-
-_No important information found._
-
 # Related Links
 
 - [NCM TEW Workshop 2025 (PDF)](https://www.daiict.ac.in/sites/default/files/other-files/NCM_TEW_ODEDSCHAOS_2025.pdf)
 
 # Downloadable Resources
 
-| Resource | Type | Link | | --- | --- | --- | | NCM TEW Workshop 2025 (PDF) | PDF | [https://www.daiict.ac.in/sites/default/files/other-files/NCM_TEW_ODEDSCHAOS_2025.pdf](https://www.daiict.ac.in/sites/default/files/other-files/NCM_TEW_ODEDSCHAOS_2025.pdf) |
+| Resource | Type | Link |
+| --- | --- | --- |
+| NCM TEW Workshop 2025 (PDF) | PDF | [https://www.daiict.ac.in/sites/default/files/other-files/NCM_TEW_ODEDSCHAOS_2025.pdf](https://www.daiict.ac.in/sites/default/files/other-files/NCM_TEW_ODEDSCHAOS_2025.pdf) |

@@ -1,54 +1,21 @@
-﻿---
-title: "IQAC Member Appointment Authority – DAU Specific"
+---
+title: "IQAC membership and appointment authority"
+url: "https://www.daiict.ac.in/iqac"
 category: "Governance"
 synthesized_by: "Knowledge Gap Fix"
 synthesis_date: "2026-07-05"
 source_documents:
   - "data/academics/accreditation/iqac_v2.md"
 authorization: ["superadmin"]
+verified_date: "2026-12-12"
 ---
 
-# IQAC Member Appointment Authority at DAU
+# IQAC membership and appointment authority
 
-## Key Fact
+## IQAC chairperson
 
-At Dhirubhai Ambani University (DAU, formerly DA-IICT), the **Director** is the Chairperson of the IQAC (ex-officio), and by institutional convention and statute, the **Director** holds the authority to constitute and appoint the members of the IQAC.
+DAU lists Dr. G. Venkatesh, Director General, as Chairman of the Internal Quality Assurance Cell (IQAC) in the composition effective 1 July 2026.
 
-## DAU-Specific IQAC Appointment Structure
+## Membership
 
-| Role / Category | Appointment Basis |
-|---|---|
-| Chairperson (Director, DAU) | Ex-officio (automatic by position) |
-| Dean (Faculty), Dean (Academic Programs), Dean (Research), Dean (Students), Dean (Alumni & External Relations) | By position (ex-officio members) |
-| Convenor, Internal Complaints Committee | By position |
-| NEP Co-ordinator | By position |
-| Teacher representatives (by name) | **Appointed by the Director** |
-| Management representative (Reliance Management) | Nominated by management / Board |
-| Executive Registrar | By position |
-| Alumni Association President | By position |
-| SBG-Convenor (student representative) | By position |
-| Student member (by name) | Nominated / appointed |
-| NGO representative | Appointed |
-| Employer / Industry nominees | Nominated by institution |
-| IQAC Director / Coordinator | **Appointed by the Director** |
-
-## Governance Basis
-
-The IQAC was established per NAAC guidelines (post-accreditation quality sustenance measure). Within DAU's statutory framework:
-
-- The **Director** is the head of the institution and chairs the Academic Council.
-- The Director's office has the authority to constitute committees and appoint members to institutional bodies, including the IQAC.
-- Members appointed "by name" (teacher representatives, student representatives, NGO representatives) are **appointed by the Director** in consultation with relevant stakeholders.
-- Members appointed "by position" (ex-officio members) automatically hold IQAC membership by virtue of their designated role.
-
-## Current IQAC Chairperson (as of 2024)
-
-**Prof. Tathagata Bandyopadhyay** – Director, DA-IICT (Chairperson, IQAC)
-
-## Summary Answer
-
-**At DAU, the Director appoints IQAC members (for named/nominated positions). Ex-officio members serve by virtue of their designated positions. The Director also chairs the IQAC. The current composition is effective from 1 August 2024.**
-
-## Note on NAAC vs DAU-Specific
-
-While NAAC guidelines specify minimum composition requirements (management representative, senior administrator, teacher representatives, student representative, employer/industrialist nominee, alumni representative, and coordinator), DAU's actual implementation is through the Director's authority as head of institution and Chairman of the Academic Council.
+The roster distinguishes members by position from members by name. It identifies the chairperson but does not establish who has statutory authority to appoint every named member. Consult the appointment order for that information.

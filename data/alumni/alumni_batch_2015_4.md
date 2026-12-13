@@ -17,7 +17,7 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Dharmik Thakkar | B.Tech | Senior Software Engineer | Cloudera | Bangalore |
 | Dheeraj Singhal | M.Tech | Technical Lead | Arcesium India Private Limited | New Delhi |
 | Dheer Thakkar | M.Sc | Business Technology Analyst | Deloitte Consulting India Pvt. Ltd. | Hyderabad |
-| Dheer Thakkar Master of Science ( | M.Sc | Digital Transformation | Business Analyst | Senior Consultant | Thoughtworks | ex- | Deloitte | Pune |
+| Dheer Thakkar Master of Science ( | M.Sc | Digital Transformation | Business Analyst Senior Consultant Thoughtworks ex- Deloitte | Pune |
 | Dhiren Upadhyay | M.Sc | Senior Lead Consultant | Equal Experts | Bangalore |
 | Dhruv Naik | B.Tech | - | - | - |
 | Dhwani Dron | B.Tech | Senior S/w Dev Engineer-Test(SDET) | Amazon | Toronto |

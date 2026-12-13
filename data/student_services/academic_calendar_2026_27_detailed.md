@@ -107,6 +107,7 @@ The Academic Calendar details all important dates for the academic year at Dhiru
 - [Academic Calendar Autumn 2019-20](https://www.daiict.ac.in/sites/default/files/Academic-Calendar-Autumn-2019-20.pdf)
 - [Academic Calendar Autumn 2018-19](https://www.daiict.ac.in/sites/default/files/Academic-Calendar-Autumn-2018-19.pdf)
 - [Holidays 2026](https://www.daiict.ac.in/sites/default/files/other-files/DAU_Holiday-List-2026.pdf)
+- [Holiday List 2027 (PDF)](https://www.daiict.ac.in/sites/default/files/other-files/Holiday-List-2027.pdf)
 
 > [!NOTE]
 > The dates in this academic calendar are subject to change. Always refer to the most recent announcements or the official university sources for updates.

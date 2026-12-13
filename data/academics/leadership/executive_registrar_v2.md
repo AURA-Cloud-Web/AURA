@@ -1,62 +1,20 @@
 ---
 title: "Executive Registrar"
-url: "https://daiict.ac.in/executive-registrar"
+url: "https://www.daiict.ac.in/executive-registrar"
 category: "Academic"
 scraped_by: "Madhav Thesiya"
 scraped_date: "2026-05-30"
 team: "Team D"
 authorization: ["public"]
+verified_date: "2026-12-12"
 ---
 
-# Overview
+# Executive Registrar
 
-Profile of Mr. Siddharth Swaminarayan, the Executive Registrar of Dhirubhai Ambani University (formerly DA-IICT), highlighting his extensive experience in government service and academic administration.
+Shri Prem Kumar Chopra is the Executive Registrar at Dhirubhai Ambani University (DAU).
 
-# Main Content
+Shri Prem Kumar Chopra
 
+**Shri P. K. Chopra** is a seasoned administrator with over 35 years of professional experience across private, public, and government organizations of national repute. For nearly 25 years, he has served in the higher education sector, where he has made significant contributions to institutional governance, administration, and organizational development. As Registrar of the Indian Institute of Technology Gandhinagar for approximately 12 years and previously as the Registrar of the Dhirubhai Ambani Institute of Information and Communication Technology for about 10 years, he played a pivotal role in strengthening institutional systems, governance frameworks, academic administration, and institutional development & growth.
 
-
-### Mr. Siddharth Swaminarayan
-
-Mr. Siddharth Swaminarayan has over **four decades** of extensive and variegated experience as a direct recruit officer in the **Government of Gujarat** and an academic administrator of higher and professional institutions of repute.
-
-### Education
-
-- Bachelor's Degree in Commerce â€” **Gujarat University**
-- Master's Degree in Commerce â€” **Gujarat University**
-- MBA â€” **B K School of Business Management, Ahmedabad**
-
-### Institutional Experience
-
-He has served at several prestigious institutions, including:
-
-- **Gujarat University**
-- **National Institute of Fashion Technology (NIFT)**
-- **National Institute of Design (NID), Ahmedabad**
-- **Ahmedabad University**
-
-### Institution Building
-
-As an institution builder, Mr. Swaminarayan was the key official in:
-
-- Setting up **NIFT campuses** in Gandhinagar, Bhopal, and Shillong
-- Setting up **four new NIDs** in Vijayawada, Bhopal, Kurukshetra, and Jorhat
-- Drafting the **NIFT Act** and the **NID Act**, declaring them as Institutions of National Importance
-- Drafting of First Statutes and Ordinances for these institutions
-
-### Publications & Teaching
-
-- Authored a book on **State Public Administration**
-- Visiting faculty in State Public Administration at **Sardar Patel Institute of Public Administration** for the pre-service training of direct recruit Class 1 and Class 2 Officers
-
-# Important Information
-
-- Over 40 years of experience in government and academic administration
-- Key role in establishing multiple national-level institutions (NIFT, NID campuses)
-- Instrumental in drafting legislation for institutions of national importance
-- Currently serves as Executive Registrar at Dhirubhai Ambani University
-
-# Related Links
-
-- [DAU Website](https://www.daiict.ac.in)
-- [Executive Registrar](https://daiict.ac.in/executive-registrar)
+Shri Chopra holds a B.Sc. (Hons) in Agriculture and M.Sc. in Horticulture from Haryana Agricultural University, Hisar; and a Post Graduate Diploma in Rural Management (PGDRM) from the Institute of Rural Management Anand (IRMA). A meritorious student throughout his academic career, he combines academic excellence with extensive administrative expertise. His core areas of expertise include institutional governance, strategic planning, financial management, organizational development, human resource management, and team building. He is widely recognized for his commitment to good governance, operational excellence, and development of higher education institutions.

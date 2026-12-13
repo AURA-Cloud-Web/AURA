@@ -14,8 +14,6 @@ DA-IICT (now Dhirubhai Ambani University) achieved the prestigious NAAC Grade A+
 
 # Main Content
 
-
-
 ### DA-IICT Achieves NAAC Grade A+ Accreditation
 
 Dhirubhai Ambani Institute of Information and Communication Technology (DA-IICT) has achieved yet another milestone by receiving a prestigious NAAC Grade A+ accreditation.
@@ -43,8 +41,6 @@ The Grade A+ accreditation will not only enhance the institution's reputation bu
 DA-IICT's achievement of NAAC Grade A+ reflects its dedication to providing a world-class education in the ever-evolving field of information technology. This milestone sets a high standard for educational institutions in India and demonstrates the institution's commitment in shaping future leaders and innovators in the technology sector.
 
 With this accreditation, DA-IICT stands as a beacon of excellence in higher education, contributing to the advancement of knowledge and technology in India and abroad.
-
-
 
 # Important Information
 

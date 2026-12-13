@@ -54,15 +54,11 @@ C/o, Dhirubhai Ambani University, DA-IICT Road, Gandhinagar – 382 007 | info@d
 Annexure – 1: Terms & Conditions 
  
 Bid Terms & Conditions: 
- 
-The VENDOR should invariably submit bid documents in a sealed cover with a proof of payment of tender fee. 
- 
-All documents issued to tenderers for the purpose of tendering shall be submitted by them only, duly filled in 
+- The VENDOR should invariably submit bid documents in a sealed cover with a proof of payment of tender fee. 
+- All documents issued to tenderers for the purpose of tendering shall be submitted by them only, duly filled in 
 and signed on every page as a token of acceptance of conditions and completed in all respects. 
- 
-The VENDOR must study the quantities and specifications / make & model of material before quoting the rates. 
- 
-Tender Fee: The VENDOR will have to submit Non-refundable Bid Processing Fees of Rs. 10,000/- on or 
+- The VENDOR must study the quantities and specifications / make & model of material before quoting the rates. 
+- Tender Fee: The VENDOR will have to submit Non-refundable Bid Processing Fees of Rs. 10,000/- on or 
 before the date & hours of submission of the bid in a sealed cover as mentioned above. The tender fee should 
 be paid through NEFT/RTGS as per the bank details below. The tender without a tender fee paid will not be 
 considered.  
@@ -89,14 +85,12 @@ Account Type
 Savings 
  
  
- 
-Rejection of Bid:  
+- Rejection of Bid:  
 o 
 DA-IICT SOCIETY reserves the right to reject any Bid, and the bidding process and reject all bids at any 
 time prior to award of Contract, without thereby incurring any liability to the affected VENDOR(s) or 
 any obligation to inform the affected VENDOR(s) of the grounds for such decision. 
- 
-Award of Contract: 
+- Award of Contract: 
 o 
 Award Criteria: The Criteria for selection will be the lowest cost for the technically qualified bids. 
 o 
@@ -104,23 +98,17 @@ In case the lowest VENDOR (L1) does not accept the award of contract or is found
 corrupt and/or fraudulent practices, the client shall decide the next VENDOR to be awarded the 
 contract.  
  
- 
-General Terms and Conditions: 
+- General Terms and Conditions: 
  
- 
-The VENDOR shall be responsible for loading, unloading, shifting of the supplies, and also safety and security 
+- The VENDOR shall be responsible for loading, unloading, shifting of the supplies, and also safety and security 
 of Society’s properties. 
- 
-The VENDOR shall be responsible for boarding and lodging of their manpower with require safety, security, 
+- The VENDOR shall be responsible for boarding and lodging of their manpower with require safety, security, 
 proper supervision on movement and liasioning work. 
- 
-The VENDOR shall be responsible for the cleaning of sites/area, etc., in full after installation and demonstration. 
- 
-The total tender value shall include all taxes, levies/duties paid or payable in execution of the contract. cost of 
+- The VENDOR shall be responsible for the cleaning of sites/area, etc., in full after installation and demonstration. 
+- The total tender value shall include all taxes, levies/duties paid or payable in execution of the contract. cost of 
 transportation, loading & unloading, lodging & boarding of VENDOR's employee. Also include cost of labour, 
 tools tackles etc. 
- 
-VENDOR shall make themselves and their staff fully conversant with the locations and the type of job to be 
+- VENDOR shall make themselves and their staff fully conversant with the locations and the type of job to be 
 carried out therein so that they clearly understand the scope of work and assess the resources required to 
 complete the tasks of supplies, testing and installation.
 
@@ -130,40 +118,29 @@ Registration No.: F/818/Gandhinagar, Dated October 29, 2001
  
 Page 3 of 6 
 C/o, Dhirubhai Ambani University, DA-IICT Road, Gandhinagar – 382 007 | info@dau.ac.in | www.dau.ac.in  
- 
-Supply of equipment and parts shall be strictly as per specifications / Make & Model. 
- 
-The VENDOR shall have to give a detailed schedule of the supply and execution for the work, justifying the 
+- Supply of equipment and parts shall be strictly as per specifications / Make & Model. 
+- The VENDOR shall have to give a detailed schedule of the supply and execution for the work, justifying the 
 expected progress of the installation. 
- 
-Workmen's Compensation Act: 
- 
-The VENDOR shall make payment of compensation in case of accidental injury during supply and installation 
+- Workmen's Compensation Act: 
+- The VENDOR shall make payment of compensation in case of accidental injury during supply and installation 
 in accordance with the provisions of the Act.  
- 
-Warranty and Support: A comprehensive warranty for all hardware components, software support, and 
+- Warranty and Support: A comprehensive warranty for all hardware components, software support, and 
 firmware for a period of three years. The bidder is requested to quote the prices applicable with the three years 
 onsite comprehensive warranty for the supplies. 
- 
-Uptime Guarantee during warranty period: VENDOR shall specify a minimum system uptime guarantee. If it 
+- Uptime Guarantee during warranty period: VENDOR shall specify a minimum system uptime guarantee. If it 
 fails to provide, then penalties of 0.10% of the total order value will be levied on the VENDOR 
  
- 
-Scope of VENDOR: 
+- Scope of VENDOR: 
 Supply, Installation, Testing & Commissioning as per Annexure 3 
- 
-Disputes: Any disputes and /or differences of opinion arising out of the work concerning this shall be referred 
+- Disputes: Any disputes and /or differences of opinion arising out of the work concerning this shall be referred 
 to the Director of the institute, whose decision shall be final and binding on you. All legal disputes arising from 
 this contract shall be subject to the jurisdiction of Gandhinagar.  
- 
-Payment: The VENDOR will submit a bill for the supplies completed, which will be released within 30 days 
+- Payment: The VENDOR will submit a bill for the supplies completed, which will be released within 30 days 
 after satisfactory installation.  
- 
-Advance payment: The advance payment, up to 50% of the basic order value, may be given, subject to the 
+- Advance payment: The advance payment, up to 50% of the basic order value, may be given, subject to the 
 submission of a bank guarantee of an equivalent amount in favour of DA-IICT SOCIETY. 
  
- 
-Penalties/Liquidated Damages: Delays in delivery, installation, or service beyond agreed-upon times shall 
+- Penalties/Liquidated Damages: Delays in delivery, installation, or service beyond agreed-upon times shall 
 incur a 0.1% of the total order value, shall be levied.
 
 DHIRUBHAI AMBANI 

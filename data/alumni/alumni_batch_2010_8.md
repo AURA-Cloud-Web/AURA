@@ -27,4 +27,4 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Nitin Singh Rajput | M.Tech | Ph D Scholar | Birla Institute of Technology & Science | Hoshangabad |
 | N Rakesh Kumar | M.Tech | MTS | AMD | Hyderabad |
 | Pallav Vyas | B.Tech | Senior Manager, Document AI/ML & Innovation | Adobe Inc | Mountain View |
-| Paras Mani | B.Tech | Engineering Manager | Branch “International School of Astana” | AEO “Nazarbayev | Intellectual Schools”, Bangalore |
+| Paras Mani | B.Tech | Engineering Manager | Branch “International School of Astana” AEO “Nazarbayev | Intellectual Schools”, Bangalore |

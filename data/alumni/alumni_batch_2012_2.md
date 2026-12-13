@@ -23,7 +23,7 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Atharva Patel | B.Tech | - | - | - |
 | Aziz Husain | B.Tech | Senior Manager | Salesforce | Pune |
 | Bitupon Hazarika | B.Tech | - | - | - |
-| chandni chauhan | M.Sc | Technical Program Manager | Sticky.io - Providing actionable data and insights for | optimizing e-commerce. | Mumbai |
+| chandni chauhan | M.Sc | Technical Program Manager | Sticky.io - Providing actionable data and insights for optimizing e-commerce. | Mumbai |
 | Chauhan Chandni Bharat | M.Sc | - | - | - |
 | Chetan Gupta | B.Tech | Co-founder | Extraclass.com | Bangalore |
 | Damini Singh Jadaun | M.Sc | UI Enginner | Sophos | Ahmedabad |

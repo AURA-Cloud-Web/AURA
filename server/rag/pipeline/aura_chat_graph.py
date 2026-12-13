@@ -4,17 +4,17 @@ AuraChatGraph — LangGraph implementation of the Agent Orchestrator.
 The architecture doc (`AURA System Architecture and Working.pdf`, §6)
 describes the Agent Orchestrator as a LangGraph-driven state machine that
 decides which information to collect (guardrails → classification →
-access control → retrieval/ERP fetch → generation) before ever calling the
+access control → retrieval → generation) before ever calling the
 language model. `pipeline.aura_chat.AuraChat` implemented that same 7-step
 flow as a hand-written sequence of `if`/`return` statements; this module
 reimplements it as an explicit `StateGraph` with one node per pipeline
 stage and conditional edges for every early-exit branch (unsafe query,
 wellness flag, greeting, guest-on-personal-path, strict-guardrail failure,
-access-denied, empty retrieval).
+personal records unavailable, empty retrieval).
 
 Every node delegates to the *same* collaborator objects AuraChat uses
 (`QueryGuardrail`, `WellnessGuardrail`, `PersonalQueryClassifier`,
-`AccessControlGate`, `AuditLog`, `RetrievalPipeline`, `AnswerGenerator`) —
+`RetrievalPipeline`, `AnswerGenerator`) —
 this file only reorganises the control flow into a graph, it does not
 reimplement any of the underlying business logic.
 
@@ -58,10 +58,6 @@ from pipeline.guardrails.query_guardrail import (
 from pipeline.guardrails.wellness_guardrail import WellnessGuardrail
 from pipeline.latency_tracker import track_segment
 
-from erp_connector import ERPConnector
-from erp_context_builder import ERPContextBuilder
-from access_control import AccessControlGate, AccessDecision, resolve_effective_role
-from audit_log import AuditLog
 from personal_query_classifier import PersonalQueryClassifier
 
 from pipeline.campus_pulse import enabled as pulse_enabled, unified_planning
@@ -99,8 +95,8 @@ from api.request_context import RequestContext
 # Keyword gate for the in-chat calendar-sync path (_n_personal_tools). Kept
 # deliberately narrow: only calendar/schedule *sync* requests are routed to the
 # tool agent, so ordinary personal lookups ("what's my timetable today",
-# "my CGPA") never leave the curated ERP path. Over-triggering is safe — the
-# actions scope exposes no ERP tools, so a non-matching query calls no tool and
+# "my CGPA") never leave the curated personal path. Over-triggering is safe —
+# the actions scope exposes no record tools, so a non-matching query calls no tool and
 # falls through — but keeping it tight avoids a needless extra LLM call.
 _CALENDAR_KEYWORD_RE = re.compile(rf"\b(?:google\s+)?{_CALENDAR_WORD_PAT}\b", re.IGNORECASE)
 _SCHEDULE_ACTION_RE = re.compile(
@@ -280,9 +276,6 @@ class AuraState(TypedDict, total=False):
     classification: dict
     user_role: str
 
-    target_erp_id: Optional[str]
-    access_result: Any
-    erp_context: str
     is_personal: bool
 
     retrieval_result: dict
@@ -295,7 +288,7 @@ class AuraState(TypedDict, total=False):
 
     # Fix P0 (rag_debug_report Issue 2): is_guardrail marks responses that come
     # from static/predefined handlers (safety, wellness, greeting, guest gate,
-    # strict guardrail, ERP errors). When True, sources must be [] regardless
+    # strict guardrail, records unavailable). When True, sources must be [] regardless
     # of what earlier nodes wrote to state["sources"] — prevents source bleed
     # from a prior tool-node run into a guardrail reply.
     is_guardrail: bool
@@ -326,12 +319,7 @@ class AuraChatGraph:
         self.wellness = WellnessGuardrail()
         self.understander = QueryUnderstanding()
 
-        erp = ERPConnector()
         self.classifier = PersonalQueryClassifier(self.pipeline.faculty_names)
-        self.erp_connector = erp
-        self.context_builder = ERPContextBuilder()
-        self.access_gate = AccessControlGate(erp)
-        self.audit_log = AuditLog()
         self.timetable_agent = TimetableAgent()
 
         self._graph = self._build_graph()
@@ -473,7 +461,29 @@ class AuraChatGraph:
         from personal_query_classifier import is_pure_profile_query
         q_text = state["query"]
         q_hist = state.get("history") or []
-        if state.get("calendar_action") is not None or (
+        if state.get("calendar_action") is not None:
+            allow_tool_workflow()
+            state["folder_plan"] = {"intent": "personal"}
+            state["safety_verdict"] = Verdict.SAFE
+            return state
+        if pulse_enabled() and not getattr(state.get("request_context"), "pulse_write_only", False):
+            from pipeline.campus_pulse import rankings, professor_feedback
+            feedback = rankings.lookup(state) or professor_feedback.lookup(state)
+            if feedback:
+                state["result"] = feedback
+                return state
+        if pulse_enabled():
+            review = pulse.review_plan(state)
+            if review:
+                state["folder_plan"] = review
+                return state
+            from pipeline.campus_pulse import course_feedback
+            if not getattr(state.get("request_context"), "pulse_write_only", False):
+                feedback = course_feedback.lookup(state)
+                if feedback:
+                    state["result"] = feedback
+                    return state
+        if (
             (
                 _has_pending_phase2_task_for_turn(
                     q_text, state.get("identity"), state.get("thread_id")
@@ -485,11 +495,14 @@ class AuraChatGraph:
                 or is_pure_profile_query(q_text)
             )
             and not looks_compound(q_text)
+            and not re.search(r"\b(?:review|feedback|rate|rating)\b", q_text, re.IGNORECASE)
         ):
             allow_tool_workflow()
             state["folder_plan"] = {"intent": "personal"}
             state["safety_verdict"] = Verdict.SAFE
             return state
+        from pipeline.retrieval.comparisons import comparison_parts, reasoning_searches, structured_answer
+        parts = comparison_parts(state["query"])
         try:
             plan = self.pipeline.planner.plan_turn(state["query"], state.get("history"), state.get("summary"))
         except Exception:
@@ -503,12 +516,25 @@ class AuraChatGraph:
                 state["folder_plan"] = {"intent": "personal"}
                 state["safety_verdict"] = Verdict.SAFE
                 return state
+            # A local calculation reads only typed, role-filtered evidence.
+            # It cannot invoke a tool or forward an unchecked prompt.
+            result = structured_answer(self.pipeline, state)
+            if result:
+                state["result"] = result
+                return state
             topic = re.fullmatch(
                 r"(?:what (?:are|is) (?:the )?)?(?:(?:dau|university) )?"
                 r"(admission requirements|hostel fees|library hours|placement statistics)\??",
                 state["query"].strip(), re.IGNORECASE,
             )
-            if topic and not state.get("history") and not state.get("summary"):
+            searches = reasoning_searches(state["query"], parts)
+            if (searches and not topic and not getattr(state.get("request_context"), "pulse_write_only", False)
+                    and getattr(self, "guardrail", None)
+                    and self.guardrail.classify(state["query"]) == Verdict.SAFE):
+                plan = {"intent": "public_rag", "safety": "safe", "sub_queries": [
+                    {"query": part, "folders": [], "entities": {}} for part in searches]}
+                log_soft_failure("AURA-PLAN-001", "plan_turn", degraded_to="comparison_retrieval")
+            elif topic and not state.get("history") and not state.get("summary"):
                 folder = {"admission requirements": "admissions", "hostel fees": "student_services",
                           "library hours": "student_services", "placement statistics": "placements"}
                 plan = {"intent": "public_rag", "safety": "safe", "sub_queries": [
@@ -555,6 +581,11 @@ class AuraChatGraph:
                 "failure_reason": reason,
             }
             return state
+        if plan["intent"] in {"public_rag", "pulse_query"}:
+            result = structured_answer(self.pipeline, state)
+            if result:
+                state["result"] = result
+                return state
         if pulse_enabled() and plan["intent"] in {"pulse_contribute", "pulse_query", "hybrid_rag_pulse"}:
             if not write_only or plan["intent"] == "pulse_contribute":
                 state["folder_plan"] = plan
@@ -582,6 +613,13 @@ class AuraChatGraph:
                 state["standalone_query"] = " ".join(state["questions"])
                 state["standalone_resolved"] = True
             return state
+        if parts and len(plan["sub_queries"]) == 1:
+            # One side must not consume the other side's retrieval budget.
+            plan = {**plan, "sub_queries": [
+                {"query": part, "folders": plan["sub_queries"][0]["folders"], "entities": {}}
+                for part in parts]}
+        if parts and len(plan["sub_queries"]) == 2:
+            plan = {**plan, "comparison": True}
         if not plan["sub_queries"]:
             state["result"] = {"answer": "Which programme, person or document are you asking about?", "sources": []}
             return state
@@ -882,7 +920,7 @@ class AuraChatGraph:
                 return self.classifier.classify(q, history=history)
             except Exception as exc:
                 _logging.getLogger(__name__).warning("sub-question classify failed: %s", exc)
-                return {"type": "PUBLIC", "target": None, "erp_fields": [], "intent": "RAG"}
+                return {"type": "PUBLIC", "target": None, "record_fields": [], "intent": "RAG"}
 
         with ThreadPoolExecutor(max_workers=max(1, min(4, len(questions)))) as ex:
             return list(ex.map(_one, questions))
@@ -963,7 +1001,7 @@ class AuraChatGraph:
         return True
 
     def _n_profile_fast_path(self, state: AuraState) -> AuraState:
-        """Answer pure identity questions without RAG/ERP (mirrors AuraChat)."""
+        """Answer pure identity questions without RAG (mirrors AuraChat)."""
         from personal_query_classifier import is_pure_profile_query
 
         query = state["query"]
@@ -1230,7 +1268,7 @@ class AuraChatGraph:
     def _personal_tools_single(self, state: AuraState) -> AuraState:
         # Signed-in students reach personal timetable writes and Google Calendar
         # actions here; guests get sign-in guidance. The actions scope exposes
-        # only the student's timetable + calendar tools, never ERP reads.
+        # only the student's timetable + calendar tools, never personal records.
         original = state.get("original_query")
         if original and state["query"].strip(" ?.!,").casefold() not in original.casefold():
             return state
@@ -1378,6 +1416,8 @@ class AuraChatGraph:
             }
             return state
 
+        if getattr(self, "timetable_agent", None) is None:
+            return state
         identity_payload = _build_tool_identity_payload(identity, role=str(role))
         tool_scope = SCOPE_PERSONAL_ACTIONS if role == "student" else SCOPE_PERSONAL
         try:
@@ -1419,7 +1459,7 @@ class AuraChatGraph:
             return state
 
         # Only commit if a tool actually ran. A no-tool run means the agent had
-        # nothing to act on (e.g. the gate over-triggered) — let the curated ERP
+        # nothing to act on (e.g. the gate over-triggered) — let the curated personal
         # path answer rather than surfacing the model's unfounded prose.
         if not result.get("used_tools"):
             return state
@@ -1448,7 +1488,7 @@ class AuraChatGraph:
         if state.get("followup_type") == FOLLOWUP_TRANSFORM and len(questions) <= 1:
             # Reworking the previous reply: no records lookup, no retrieval.
             state["classification"] = {
-                "type": "PUBLIC", "target": None, "erp_fields": [], "intent": "REWORK",
+                "type": "PUBLIC", "target": None, "record_fields": [], "intent": "REWORK",
             }
             state["query_type"] = "PUBLIC"
             return state
@@ -1525,52 +1565,19 @@ class AuraChatGraph:
     def _n_personal_data(self, state: AuraState) -> AuraState:
         query_type = state["query_type"]
         identity = state.get("identity")
-        state.setdefault("erp_context", "")
         state.setdefault("is_personal", False)
 
         if query_type not in ("PERSONAL", "MIXED", "AGGREGATE") or not identity:
             return state
 
+        # AURA has no connection to student records. Grades, attendance, CGPA,
+        # fees, another person's records and class aggregates get a fixed
+        # reply instead of an answer generated from nothing. MIXED queries
+        # still get the public half from RAG.
         classification = state["classification"]
-        target_erp_id = self._resolve_target(classification["target"], identity)
-        state["target_erp_id"] = target_erp_id
-
-        access_result = self.access_gate.evaluate(
-            identity=identity,
-            query_intent=classification,
-            target_identifier=target_erp_id,
-        )
-        state["access_result"] = access_result
-
-        self.audit_log.record(
-            erp_id=identity.erp_id,
-            role=identity.role,
-            query_text=state["query"],
-            query_type=query_type.lower(),
-            target_erp_id=target_erp_id,
-            access_granted=(access_result.decision == AccessDecision.ALLOWED),
-            denial_reason=access_result.reason if access_result.decision == AccessDecision.DENIED else None,
-            erp_tables=classification.get("erp_fields", []),
-            scope_context=getattr(access_result, "scope_context", None),
-        )
-
-        if access_result.decision == AccessDecision.DENIED:
-            state["result"] = AuraChatGraph._with_prefix(state, {
-                "answer": GENERIC_DENIAL,
-                "sources": [],
-                "is_personal_data": False,
-                "is_guardrail": True,
-                "status": "failed",
-                "failure_stage": "access_denied",
-                "failure_reason": access_result.reason or "ACCESS_CONTROL_DENIED",
-            })
-            state["is_guardrail"] = True
-            return state
-
-        # Without a direct ERP connection there is no personal data to ground
-        # an answer in; a PERSONAL answer generated from nothing is a
-        # hallucination. MIXED queries still get the public half from RAG.
-        if classification.get("erp_fields") and not getattr(self.erp_connector, "available", True):
+        target = classification.get("target")
+        about_someone_else = target not in (None, "self", identity.erp_id)
+        if classification.get("record_fields") or about_someone_else or query_type == "AGGREGATE":
             if query_type == "MIXED":
                 state.setdefault("prefix_parts", []).append(PERSONAL_RECORDS_UNAVAILABLE_RESPONSE)
                 return state
@@ -1583,58 +1590,6 @@ class AuraChatGraph:
             state["is_guardrail"] = True
             return state
 
-        if query_type == "AGGREGATE":
-            course_code = (access_result.course_codes[0] if access_result.course_codes else None)
-            try:
-                erp_data = {"aggregate": self.erp_connector.get_class_aggregate(course_code) if course_code else {}}
-            except Exception:
-                import traceback; traceback.print_exc()
-                state["result"] = AuraChatGraph._with_prefix(state, {
-                    "answer": "I'm having trouble reaching the student records system right now. Please try again in a moment.",
-                    "sources": [],
-                    "is_personal_data": False,
-                    "is_guardrail": True,
-                    "status": "failed",
-                    "failure_stage": "generation_error",
-                    "failure_reason": "ERP_FETCH_FAILED",
-                })
-                state["is_guardrail"] = True
-                return state
-        else:
-            # Fix PD-DEGRADE: this is the one DB-dependent step in this node
-            # without its own error handling (audit_log.record above never
-            # raises by design; access_gate.evaluate for "self" queries — the
-            # overwhelming majority — makes no DB call at all). A transient
-            # Postgres hiccup while fetching profile/cgpa/grades/attendance
-            # used to propagate uncaught all the way to chat()'s top-level
-            # except block, which returns "Sorry, I encountered an error
-            # while generating a response" — a generation-stage message that
-            # is actively misleading for what is really a data-fetch failure,
-            # and specifically explains why this surfaced on personal
-            # questions (profile/grades/attendance) more than public ones.
-            try:
-                erp_data = self._fetch_erp_data(
-                    classification["erp_fields"],
-                    target_erp_id,
-                    access_result,
-                    requester_erp_id=identity.erp_id,
-                )
-            except Exception:
-                import traceback; traceback.print_exc()
-                state["result"] = AuraChatGraph._with_prefix(state, {
-                    "answer": "I'm having trouble reaching the student records system right now. Please try again in a moment.",
-                    "sources": [],
-                    "is_personal_data": False,
-                    "is_guardrail": True,
-                    "status": "failed",
-                    "failure_stage": "generation_error",
-                    "failure_reason": "ERP_FETCH_FAILED",
-                })
-                state["is_guardrail"] = True
-                return state
-
-
-        state["erp_context"] = self.context_builder.build(erp_data, identity, access_result)
         state["is_personal"] = True
         return state
 
@@ -1747,7 +1702,6 @@ class AuraChatGraph:
                 state["result"]["sources"] = []
             return state
 
-        erp_context = state.get("erp_context", "")
         rag_context = state.get("rag_context", "")
         is_personal = state.get("is_personal", False)
         query_type = state["query_type"]
@@ -1759,8 +1713,7 @@ class AuraChatGraph:
         privacy_filter = ResponsePrivacyFilter(user_role=user_role)
         own_erp_id = state["identity"].erp_id if (is_personal and state.get("identity")) else None
 
-        combined_context = "\n\n".join(filter(None, [erp_context, rag_context]))
-        combined_context = privacy_filter.sanitize_retrieved_context(combined_context, own_erp_id=own_erp_id)
+        combined_context = privacy_filter.sanitize_retrieved_context(rag_context, own_erp_id=own_erp_id)
 
         has_rag = query_type in ("PUBLIC", "MIXED") and bool(rag_context)
 
@@ -1768,7 +1721,12 @@ class AuraChatGraph:
         is_multi = len(questions) > 1
         followup_type = state.get("followup_type")
         resolved_query = state.get("standalone_query") or state["query"]
-        if is_multi:
+        if state.get("folder_plan", {}).get("comparison"):
+            # Evidence legs belong to a single comparison. Keep the original
+            # operation instead of asking the generator for unrelated answers.
+            gen_query = state["query"]
+            is_multi = False
+        elif is_multi:
             gen_query = " ".join(questions)
         elif has_rag:
             # The standalone (follow-up-resolved) question, never the
@@ -1888,54 +1846,6 @@ class AuraChatGraph:
         if filters := state.get("folder_plan", {}).get("pulse_filter"):
             state["result"]["pulse_category"] = filters["category"]
         return state
-
-    # ── Helpers (ported unchanged from AuraChat) ────────────────────────
-
-    def _resolve_target(self, target_label: Optional[str], identity) -> Optional[str]:
-        if not target_label or target_label == "self":
-            return identity.erp_id
-        if target_label and target_label[:3].isdigit():
-            return target_label
-        result = self.erp_connector.find_student_by_name(target_label)
-        return result["roll_number"] if result else None
-
-    def _fetch_erp_data(
-        self,
-        fields: list,
-        roll_number: Optional[str],
-        access_result,
-        requester_erp_id: Optional[str] = None,
-    ) -> dict:
-        if not roll_number:
-            return {}
-        data = {}
-        scope = getattr(access_result, "scope_type", None)
-        course_scope = (access_result.course_codes[0] if access_result.course_codes else None)
-
-        # Course-scoped access: only that course's grades/attendance — never
-        # overall CGPA or full profile (would overshare vs the teaching link).
-        if scope == "course":
-            if "grades" in fields:
-                data["grades"] = self.erp_connector.get_grades(roll_number, course_code=course_scope)
-            if "attendance" in fields:
-                data["attendance"] = self.erp_connector.get_attendance(roll_number, course_code=course_scope)
-            return data
-
-        if "profile" in fields:
-            data["profile"] = self.erp_connector.get_student_profile(roll_number)
-        if "cgpa" in fields:
-            data["cgpa"] = self.erp_connector.get_cgpa(roll_number)
-        if "grades" in fields:
-            data["grades"] = self.erp_connector.get_grades(roll_number, course_code=course_scope)
-        if "attendance" in fields:
-            data["attendance"] = self.erp_connector.get_attendance(roll_number, course_code=course_scope)
-        if "advisees" in fields and scope in ("advisee", "all", "batch") and requester_erp_id:
-            data["advisees"] = self.erp_connector.get_advisees(requester_erp_id)
-        if "courses" in fields and requester_erp_id:
-            data["courses"] = self.erp_connector.get_faculty_courses(requester_erp_id)
-        if "teaching_schedule" in fields and requester_erp_id:
-            data["teaching_schedule"] = self.erp_connector.get_faculty_teaching_schedule(requester_erp_id)
-        return data
 
     # ── Public entrypoint (same signature/contract as AuraChat.chat) ────
 

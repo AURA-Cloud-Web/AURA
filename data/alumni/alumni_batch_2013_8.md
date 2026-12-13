@@ -23,7 +23,7 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Meherzad | M.Sc | - | - | - |
 | Mishal Parmar | M.Sc | - | - | - |
 | Mohammadi Zaki | M.Tech | - | - | - |
-| Mohammed Jeeranwala | M.Tech | Assistant Professor | Parul University | Vadodara, Mandsaur | 7/7/26, 6:55 PM | 281/551 |
+| Mohammed Jeeranwala | M.Tech | Assistant Professor | Parul University | Vadodara, Mandsaur |
 | Mohit Patel | B.Tech | - | - | - |
 | Mohit Setia | B.Tech | Camera Software | Apple Inc. | Hyderabad |
 | Mudit Somani | B.Tech | Technical Lead | Bigbasket | Bangalore |

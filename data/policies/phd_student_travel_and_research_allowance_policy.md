@@ -15,7 +15,6 @@ authorization: ["public"]
 ## Version History
 - **Ver 1.0** (Effective: 01 January 2026) — First version of this policy; no prior policy existed.
 
-
 ## Overview
 
 This document is a PDF resource from DA-IICT / DAU. Content below has been extracted and structured for the DAU PWA knowledge base.

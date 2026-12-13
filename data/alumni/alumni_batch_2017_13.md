@@ -23,7 +23,7 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Varun Fatnani | B.Tech | Software Engineer | Deutsche Telekom Digital Labs | Noida |
 | Varun Garg | B.Tech | GPU PreSilicon Kernel Driver Engineer | Apple Inc. | Cupertino |
 | Varun gupta | B.Tech | - | - | - |
-| Vatsal Teraiya | B.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | | Ghandinagar |
+| Vatsal Teraiya | B.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | Ghandinagar |
 | Vinayak Dubey | B.Tech | Software Development Engineer | Amazon | Seattle |
 | Viraj Singh Bathwar | B.Tech | - | - | - |
 | Viral Jani | M.Sc | Senior Data Engineer | Fractal Analytics | Windsor |

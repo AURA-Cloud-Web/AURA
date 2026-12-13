@@ -22,7 +22,7 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Jatin Grover | B.Tech | Principal Associate | Capital One | Richmond |
 | Jayesh Bhoot | M.Sc | Software Consultant | Freelancer | Pune |
 | Jay Kapasi | M.Tech | MTS | AMD | Hyderabad |
-| Jignesh Lakhani | B.Tech | Sr. Principal Product Manager | Paytm | Bangalore | 7/7/26, 6:55 PM | 423/551 |
+| Jignesh Lakhani | B.Tech | Sr. Principal Product Manager | Paytm | Bangalore |
 | Karishma Rai | M.Tech | Program Analyst, Staff | Qualcomm | Hyderabad |
 | Kartikeya | M.Des | - | - | - |
 | Katragadda Kalyan | B.Tech | Senior Team Lead | HCL Technologies | Hyderabad |

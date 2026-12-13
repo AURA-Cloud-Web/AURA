@@ -13,7 +13,7 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 
 | Name | Programme | Role | Company | City |
 |------|-----------|------|---------|------|
-| Anupam Agrawal | B.Tech | Member of Technical Staff | NetApp | Bangalore | 7/7/26, 6:55 PM | 465/551 |
+| Anupam Agrawal | B.Tech | Member of Technical Staff | NetApp | Bangalore |
 | Anupam Gorthi | B.Tech | Senior Solutions Architect | Amazon Web Services | Ashburn |
 | Anup Kumar | B.Tech | - | - | - |
 | Apoorv Agrawal | B.Tech | - | - | - |
@@ -25,6 +25,6 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Avinash Parida | B.Tech | - | - | - |
 | Ayush jain | B.Tech | Sr. Manager, Marketing Analytics | American Express | Gurgaon |
 | Bhanuteja Cherukuri | B.Tech | Sr.Consultant | Deloitte | Hyderabad |
-| Bhanu Teja Cherukuri | B.Tech | Advisory Sr. Manager | Deloitte | Los Angeles | 7/7/26, 6:55 PM | 536/551 |
+| Bhanu Teja Cherukuri | B.Tech | Advisory Sr. Manager | Deloitte | Los Angeles |
 | Bharath Reddy | B.Tech | Co-Founder | Food Bots LLC | Bangalore |
 | Bhaumik Shukla | M.Sc | - | - | - |

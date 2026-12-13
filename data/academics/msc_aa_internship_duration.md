@@ -1,4 +1,4 @@
-﻿---
+---
 title: "M.Sc. Agriculture Analytics – Internship Duration"
 category: "Academics"
 synthesized_by: "Knowledge Gap Fix"

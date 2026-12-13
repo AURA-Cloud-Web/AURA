@@ -10,13 +10,13 @@ authorization: ["public"]
 
 # Overview
 
-The BS–MS Dual Degree in Information Technology is a comprehensive five-year program that builds expertise across the full spectrum of modern computing systems—from strong foundations in programming and core IT systems to advanced cloud platforms, cybersecurity, and scalable enterprise technologies.
+The BS–MS Dual Degree in Information Technology is a comprehensive five-year program that builds expertise across the full spectrum of modern computing systems—from strong foundations in programming and core IT systems to advanced cloud platforms, cybersecurity, and scalable enterprise technologies.
 
 # Main Content
 
 ## Important Dates
 
-|  |  |
+| Milestone / Event | Date |
 | --- | --- |
 | The online application website opens | **30 March 2026** |
 | Last date for submission of online applications **(Closed)** for DAU Entrance Test channel applicants only | **05 June 2026** |
@@ -35,11 +35,11 @@ The BS–MS Dual Degree in Information Technology is a comprehensive five-year p
 
 ## Program Overview
 
-The BS–MS Dual Degree in Information Technology is a comprehensive five-year program that builds expertise across the full spectrum of modern computing systems—from strong foundations in programming and core IT systems to advanced cloud platforms, cybersecurity, and scalable enterprise technologies.
+The BS–MS Dual Degree in Information Technology is a comprehensive five-year program that builds expertise across the full spectrum of modern computing systems—from strong foundations in programming and core IT systems to advanced cloud platforms, cybersecurity, and scalable enterprise technologies.
 
 ### Progressive Learning Path
 
-The program follows a structured progression that develops students from foundational computing knowledge to advanced system design, specialization, and industry readiness.
+The program follows a structured progression that develops students from foundational computing knowledge to advanced system design, specialization, and industry readiness.
 
 #### **Year 1 – Computing and Programming Foundations**
 
@@ -65,7 +65,7 @@ This progression ensures continuous development from foundational knowledge to a
 
 ### Beyond Technical Training
 
-**Technology professionals must also understand users, organizations, and real-world contexts. The program integrates learning in:**:
+**Technology professionals must also understand users, organizations, and real-world contexts. The program integrates learning in:**:
 
 * Communication and professional skills
 * Ethics and responsible technology development
@@ -306,9 +306,8 @@ Only those candidates whose date of birth falls on or after 01 October 2001 are 
 
 At the time of counselling, an amount of Rs. 1,75,000 (Rs. 1,50,000/- towards Tuition Fee for the First Semester and Rs. 25,000/- towards a Caution Deposit) - The registration fee is payable at the time of registration and hostel rent on allotment of the hostel room.
 
-|  |  |
-| --- | --- |
 | Tuition fee | Rs. 1,50,000 per semester |
+| --- | --- |
 | Registration Fee | Rs. 2,500 per Semester |
 | Caution Deposit | Rs. 25,000 (Refundable at the end of the program) |
 | Hostel Rent (including Food and Transportation)  For Off Campus Hostel within short distance | Rs. 2,00,000/- per year for double occupancy  Rs. 1,60,000/- per year for triple occupancy  One-time Rs. 15,000/ refundable security deposit, |
@@ -317,11 +316,10 @@ At the time of counselling, an amount of Rs. 1,75,000 (Rs. 1,50,000/- towards Tu
 
 ### For International / NRI Students
 
-At the time of counselling, an amount of US $7,000 (US $6,000/- towards Tuition Fee for the First Semester and US $1,000/- towards a Caution Deposit) - The registration fee is payable at the time of registration and hostel rent on allotment of the hostel room.
+At the time of counselling, an amount of US $7,000 (US $6,000/- towards Tuition Fee for the First Semester and US $1,000/- towards a Caution Deposit) - The registration fee is payable at the time of registration and hostel rent on allotment of the hostel room.
 
-|  |  |
-| --- | --- |
 | Tuition fee | US $6,000 per semester |
+| --- | --- |
 | Registration Fee | US $100 per Semester |
 | Caution Deposit | US $1,000 (Refundable at the end of the program) |
 | Hostel Rent (including Food and Transportation)  For Off Campus Hostel within short distance | Rs. 2,00,000/- per year for double occupancy  Rs. 1,60,000/- per year for triple occupancy  One-time Rs. 15,000/ refundable security deposit, |
@@ -371,13 +369,13 @@ The Institute provides financial support in the form of scholarships to eligible
 
 ## FAQs
 
-### 1. What is the BS–MS Dual Degree in Information Technology?
+### 1. What is the BS–MS Dual Degree in Information Technology?
 
-It is a five-year dual degree program that provides strong foundations in computing, software engineering, cloud computing, cybersecurity, and modern digital systems. Students progressively build expertise from programming and core systems to advanced technologies and industry practice.
+It is a five-year dual degree program that provides strong foundations in computing, software engineering, cloud computing, cybersecurity, and modern digital systems. Students progressively build expertise from programming and core systems to advanced technologies and industry practice.
 
 ### 2. What degrees will students receive?
 
-The program offers structured exit options:
+The program offers structured exit options:
 
 * After **3 years** – Bachelor of Science (B.Sc.) in Information Technology
 * After **4 years** – Bachelor of Science Honours (BS) in Information Technology
@@ -387,17 +385,17 @@ Students who continue to the fifth year will be awarded two degrees: Bachelor of
 
 ### 3. What is the duration of the program?
 
-The full program duration is **five years (10 semesters)**.
+The full program duration is **five years (10 semesters)**.
 
 ### 4. What is the intake for the program?
 
-The program admits **approximately 120 students each year.**
+The program admits **approximately 120 students each year.**
 
 ### 5. What will students learn in this program?
 
-Students learn core computing concepts, including programming, data structures, algorithms, databases, operating systems, and networks. The program also includes modern technologies such as cloud computing, DevOps, cybersecurity, distributed systems, and AI-enabled software development.
+Students learn core computing concepts, including programming, data structures, algorithms, databases, operating systems, and networks. The program also includes modern technologies such as cloud computing, DevOps, cybersecurity, distributed systems, and AI-enabled software development.
 
-### 6. Does the program include practical or project-based learning?
+### 6. Does the program include practical or project-based learning?
 
 Yes. The curriculum includes laboratory courses, applied projects, industry internships, and a final-year major project or thesis. Students graduate with hands-on experience in building real-world systems.
 
@@ -412,7 +410,7 @@ Yes. Students can pursue advanced courses in areas such as:
 
 These tracks allow students to develop expertise aligned with career interests.
 
-### 8. Does the program include internships?
+### 8. Does the program include internships?
 
 Yes. Students complete an **industry internship**, typically after the third year, and a **full-semester internship or thesis in the final year**.
 
@@ -433,7 +431,7 @@ These roles exist across industries, including technology, finance, healthcare, 
 
 Yes. Graduates can pursue a **Ph.D.** in Computer Science, Information Technology, Cloud Computing, Cybersecurity, and related areas.
 
-### 11. Does the program support entrepreneurship?
+### 11. Does the program support entrepreneurship?
 
 Yes. Students interested in startups and innovation can access **entrepreneurship programs, mentorship, and incubation support** through the university’s incubation ecosystem.
 
@@ -441,9 +439,9 @@ Yes. Students interested in startups and innovation can access **entrepreneurshi
 
 Applicants should have completed **12th grade (or equivalent)** with **Mathematics as a core subject**, along with a strong interest in computing and technology.
 
-### 13. What makes this program different from a typical B.Tech or B.Sc. programme?
+### 13. What makes this program different from a typical B.Tech or B.Sc. programme?
 
-This program combines strong theoretical foundations with hands-on engineering practice and advanced specialisation. The integrated five-year structure allows students to progress from fundamentals to advanced system design and professional-level expertise.
+This program combines strong theoretical foundations with hands-on engineering practice and advanced specialisation. The integrated five-year structure allows students to progress from fundamentals to advanced system design and professional-level expertise.
 
 ### 14. Will students learn emerging technologies such as AI and cloud computing?
 
@@ -473,11 +471,11 @@ Students can participate in **technical clubs, hackathons, research groups, inno
 
 ### 19. When does the application process begin?
 
-The application process typically begins **in March each academic year**, with the program commencing in **July/August**. Applicants are encouraged to check the official admissions page regularly for updated timelines.
+The application process typically begins **in March each academic year**, with the program commencing in **July/August**. Applicants are encouraged to check the official admissions page regularly for updated timelines.
 
 ### 20. Is mathematics required in Class XII?
 
-Yes. Since the program involves advanced topics in programming, algorithms, data science, computing, and artificial intelligence, a **strong background in mathematics is essential**.
+Yes. Since the program involves advanced topics in programming, algorithms, data science, computing, and artificial intelligence, a **strong background in mathematics is essential**.
 
 ### 21. Are scholarships or financial assistance available?
 
@@ -493,14 +491,13 @@ Applicants can monitor the progress of their application through the online admi
 
 ### 24. How can students apply to the program?
 
-Applications can be submitted through the online admission portal of Dhirubhai Ambani University. Detailed eligibility criteria, admission processes, and timelines are available on the program admission page.
+Applications can be submitted through the online admission portal of Dhirubhai Ambani University. Detailed eligibility criteria, admission processes, and timelines are available on the program admission page.
 
 ## For Inquiries
 
 **Voice Call:** **079 69 08 08 08**
 
-**Email: dd\_admissions[at]dau[dot]ac[dot]in**
-
+**Email: dd\_admissions[at]dau[dot]ac[dot]in**
 
 ## Related Links
 
@@ -516,4 +513,3 @@ Applications can be submitted through the online admission portal of Dhirubhai A
 ## Downloadable Resources
 
 - [Breadcrumb Program Brochure](https://www.daiict.ac.in/sites/default/files/other-files/BS-MS_IT_2026.pdf)
-

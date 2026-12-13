@@ -32,7 +32,7 @@ various aspects of Computer graphics. The course intends to rely on WebGL for al
 and assignments.
 
 The core of the course consists of Geo- metric transformations, viewports - parallel and perspective
-projections, lighting & shading, and how to get these done using a GPU efﬁciently.
+projections, lighting & shading, and how to get these done using a GPU efficiently.
 6.Content:
 (a) Introduction to Computer Graphics and its applications (b) The Graphics systems, Image formation
 model, Camera Models, Graphics (c) Implementing 2D graphics in WebGL (d) Programming user

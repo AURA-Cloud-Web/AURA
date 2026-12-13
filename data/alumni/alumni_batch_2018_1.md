@@ -19,12 +19,12 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Aditya Raj | B.Tech | Senior Software Engineer - NOC Services Automation | ChargePoint | Bangalore |
 | Akash Gosalia | M.Sc | - | - | - |
 | Akshat Dua | B.Tech | Chief Technology Officer | Showroom B2B | Noida |
-| Akshay Miterani | B.Tech | Software Engineer | Google | Ex - Amazon | Ex - Morgan Stanley | Hyderabad |
+| Akshay Miterani | B.Tech | Software Engineer | Google Ex - Amazon Ex - Morgan Stanley | Hyderabad |
 | Aneree Mehta | B.Tech | Director of Product Engineering | Sprinklr | Gurgaon |
 | Apurv Chaudhari | B.Tech | Software engineer | InFoCusp | Ahmedabad |
 | Arjun Nair | M.Sc Data Science | Decision Scientist | Mu Sigma | Bengaluru, India |
 | Arpit Prajapati | B.Tech | ML Engineer | Nagarro | Gurgaon |
-| Bhawana Jaloria | B.Tech | Research Intern | Dhirubhai Ambani Institute of Information and Communication | Technology | Agra |
+| Bhawana Jaloria | B.Tech | Research Intern | Dhirubhai Ambani Institute of Information and Communication Technology | Agra |
 | Binayak Gouri Shankar | M.Sc | Specialist Software Engineer | LTIMindtree | Kolkata |
 | Biren Prajapati | B.Tech | Software Development Engineer 2 | ShareChat | Pune |
 | Brij Desai | B.Tech | Student | Dailyhunt - Verse Innovation | Bangalore |

@@ -13,16 +13,16 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 
 | Name | Programme | Role | Company | City |
 |------|-----------|------|---------|------|
-| Prashant Vithani | B.Tech | Software Engineer | Clarisights | Bangalore | 7/7/26, 6:55 PM | 293/551 |
+| Prashant Vithani | B.Tech | Software Engineer | Clarisights | Bangalore |
 | Prathmesh Madhu | M.Tech | - | - | - |
 | Prerit Jain | B.Tech | Senior Analyst | McKinsey and Company | New York City |
 | Priyansh Trivedi | B.Tech | Doctoral Student | INRIA | Vandoeuvre-les-Nancy |
 | Rahul Gajjar | B.Tech | Senior UX Designer | NiYO (Niyo Solutions Inc.) | Bangalore |
 | Rahul Salot | M.Sc | Senior Principal Consultant | Mastek Ltd. | India |
-| Rajat Talesra | B.Tech | Founder | CEO | Go Education Inc. at Go Education Inc. | Udaipur |
-| Rajvi Dhimar | B.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | | Ghandinagar |
+| Rajat Talesra | B.Tech | Founder | CEO Go Education Inc. at Go Education Inc. | Udaipur |
+| Rajvi Dhimar | B.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | Ghandinagar |
 | Ram Vundavalli | B.Tech | Product Developer | Almaconnect | New Delhi |
-| Ratna Nihal Kunala | B.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | | Ghandinagar |
+| Ratna Nihal Kunala | B.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | Ghandinagar |
 | Ravi Pokharna | B.Tech | Executive Head (Admin & Projects) | Rambhau Mhalgi Prabodhini | India |
 | Ravi Sonagra | B.Tech | Political Consultant | Nation with NaMo | Ahmedabad |
 | Raxit Chauhan | B.Tech | Senior Software Engineer | solarisBank AG | Ahmedabad |
