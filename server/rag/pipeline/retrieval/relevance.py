@@ -286,3 +286,51 @@ def retrieval_fallback(query: str, candidates: list) -> list:
              "relevance_score": max((fallback_relevance(q, candidate.get("metadata", {}))
                                      for q in questions), default=0.0)}
             for candidate in candidates]
+
+
+# A high relevance score for a generic fee, date or policy does not establish
+# the existence of a specific programme, facility or organisation.
+_NAMED_SUBJECT = re.compile(
+    r"\bthe\s+(?:DAU(?:['’]s)?\s+)?([a-z]{3,})\s+"
+    r"(?:program(?:me)?|club|society|scholarship|fellowship|parking|laboratory|lab)\b",
+    re.I,
+)
+_LEADERSHIP = re.compile(
+    r"\b(?:who (?:heads|chairs|leads|directs)|(?:head|chair|director) of) "
+    r"(?:the )?([a-z]+(?: [a-z]+){0,2}) (?:department|centre|center|institute)\b", re.I,
+)
+_ROLE = re.compile(r"\b(?:head|hod|chair(?:person|man|woman)?|director|lead|dean|led by)\b", re.I)
+_GENERIC_MODIFIERS = _terms(
+    "new old entire main general regular student campus research online academic "
+    "summer winter doctoral undergraduate postgraduate degree honours university "
+    "current annual official nearest first last free public private same other"
+)
+
+
+def subject_supported(query, candidates):
+    """Reject unsupported subject names without requiring every sibling to repeat them."""
+    leadership = _LEADERSHIP.search(query)
+    match = leadership or _NAMED_SUBJECT.search(query)
+    if not match or re.search(r"\b(?:and|or|versus|vs)\b", query, re.I):
+        return True
+    anchors = _terms(match[1]) - _GENERIC_MODIFIERS
+    if not anchors:
+        return True
+    for candidate in candidates:
+        meta = candidate.get("metadata") or {}
+        text = " ".join(str(meta.get(key) or "") for key in ("title", "h1", "h2", "h3", "text"))
+        if leadership:
+            # A biography may list several institutions and unrelated roles.
+            # Require a local connection or a heading that identifies the unit.
+            heading = " ".join(str(meta.get(k) or "") for k in ("title", "h1", "h2", "h3"))
+            for role in _ROLE.finditer(text):
+                nearby = text[max(0, role.start() - 90):role.end() + 90]
+                if anchors <= _terms(heading + " " + nearby):
+                    return True
+            continue
+        evidence = _terms(text)
+        if all(_term_in_evidence(term, evidence) for term in anchors):
+            return True
+        if match[1].upper() in definitions(text):
+            return True
+    return False

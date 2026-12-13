@@ -20,13 +20,27 @@ _PARAPHRASES = (
     (r"kitne baje|what time", "timing"),
     (r"raat|night time", "night"),
     (r"wapas|waapas", "return"),
-    (r"postdoc", "post doctoral"),
+    (r"postdoc(?:toral)?", "post-doctoral"),
+    (r"ph\.?d\.?", "doctoral"),
+    (r"tracks?", "specializations"),
+    (r"establish", "founded"),
+    (r"combined", "integrates"),
+    (r"master['’]s", "masters"),
+    (r"third[- ]party agents?", "appointed agent"),
+    (r"newsletters", "newsletter"),
+    (r"placements", "placement"),
+    (r"confirmation", "confirmed"),
+    (r"group (?=employers?\b|recruiters?\b)", "categorization "),
+    (r"enquiries|inquiries", "contact information"),
+    (r"complaint window", "file complaint incident"),
+    (r"study notes", "notes allowed"),
+    (r"permission", "permission explicitly allowed"),
     (r"exam", "examination"),
     (r"late", "late latecomers"),
     (r"financed", "funded sponsored"),
     (r"employers?|recruiters?", "company"),
     (r"salary package", "cost to company"),
-    (r"medical transport", "ambulance"),
+    (r"medical transport", "medical vehicle ambulance"),
     (r"laundry", "laundry clothes washing"),
 )
 _REWRITES = [(re.compile(r"\b(?:" + pattern + r")\b", re.I), replacement)
@@ -52,8 +66,17 @@ def topic_query(query):
     shortened = normalize_lookup_phrasing(shortened)
     for pattern, replacement in _REWRITES:
         shortened = pattern.sub(replacement, shortened)
+    if re.search(r"\b(?:return|night|timing|curfew)\b", shortened, re.I):
+        shortened = re.sub(r"\bhostel\b", "hostel residence", shortened, flags=re.I)
+    # List requests can match a catalogue label without its reporting verb.
+    # Keep that verb for date questions about publication.
+    if re.match(r"\s*(?:what are|which|list|show)\b", shortened, re.I):
+        shortened = re.sub(r"\bpublished\s*\??$", "", shortened, flags=re.I)
     if len(_FILLER.findall(shortened)) >= 2:
         shortened = _FILLER.sub(" ", shortened)
+    # Keep the named item and translate permission questions into table
+    # vocabulary. The original wording still has its own retrieval path.
+    shortened = re.sub(r"\bcan I use (?:an? )?(\w+)\b", r"\1 allowed", shortened, flags=re.I)
     if not count and shortened == query:
         return None
     words = re.findall(r'[A-Za-z0-9_-]+', shortened.lower())

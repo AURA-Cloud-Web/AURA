@@ -11,6 +11,7 @@ from .rbac import get_allowed_roles
 from .reranker import canonical_folder, folder_of, rerank_document_text, reranker_mode
 from .topic_query import topic_query
 from .relevance import answer_matcher, _lookup_terms, _terms, fallback_relevance, quality_guards_enabled, retrieval_fallback
+from .relevance import subject_supported
 from pipeline.llm_context import ContextThreadPoolExecutor
 from pipeline.query_diagnostics import record_degraded
 
@@ -598,6 +599,8 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None, *,
             return (is_primary, concrete, _full_heading_owner(c), combined, c.get('multi_query_score', 0), c.get('fallback_relevance_score', 0))
 
         relevant.sort(key=_rank_key, reverse=True)
+        if not subject_supported(item["query"], relevant):
+            relevant = []
         leader = relevant[0] if relevant else None
         confident_leader = bool(
             leader
