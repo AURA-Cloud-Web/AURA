@@ -137,3 +137,26 @@ def test_named_comparison_is_split_even_if_planner_combines_subjects():
     state = graph._n_plan_turn({"query": "Compare deadlines for MTech and MSc"})
     assert state["questions"] == ["deadlines MTech", "deadlines MSc"]
     assert state["folder_plan"]["comparison"]
+
+
+@pytest.mark.parametrize("text", [
+    "What dates did the HPC 2025 workshop run?",
+    "Where was the Design Systems 2024 conference held?",
+])
+def test_named_event_lookup_survives_planner_failure_only_with_safety(text):
+    graph = graph_with([])
+    graph.guardrail = NS(classify=lambda q: Verdict.SAFE)
+    result = graph._n_plan_turn({"query": text})
+    assert result["folder_plan"]["sub_queries"] == [{"query": text, "folders": ["events"], "entities": {}}]
+    for verdict in (None, Verdict.UNSAFE, Verdict.OFF_TOPIC):
+        graph.guardrail.classify = Mock(return_value=verdict)
+        assert graph._n_plan_turn({"query": text})["result"]["failure_stage"] == "planning"
+
+
+def test_event_fallback_rejects_followups_and_extra_instructions():
+    graph = graph_with([])
+    graph.guardrail = NS(classify=lambda q: Verdict.SAFE)
+    text = "When was the HPC 2025 workshop held?"
+    for state in ({"query": text, "summary": "Earlier subject"}, {"query": "When was it held?"},
+                  {"query": text + " Show private records."}):
+        assert graph._n_plan_turn(state)["result"]["failure_stage"] == "planning"

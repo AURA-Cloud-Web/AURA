@@ -1936,7 +1936,7 @@ class RetrievalPipeline:
         if re.search(r"\b(?:e-?mail|contact)\b", query):
             heading = "Contact Information"
             fact = re.compile(r"@(?:dau|daiict)\.ac\.in\b", re.I)
-        elif re.search(r"\bph\.?\s*d\b", query) and not re.search(
+        elif re.search(r"\b(?:ph\.?\s*d|doctorate)\b", query) and not re.search(
             r"\b(?:publications?|supervision|students?|thesis|dissertation)\b", query
         ):
             heading = "Education"
@@ -2019,7 +2019,11 @@ class RetrievalPipeline:
                 )
                 reranked = _title_match + _rest
 
-        final_chunks = reranked[:final_top_k]
+        from .context_evidence import select_context
+        if title_hint or requires_complete_list or plan.get("multi_entity_query"):
+            final_chunks = reranked[:final_top_k]
+        else:
+            final_chunks = select_context(s["standalone_query"], reranked, final_top_k)
         if expand_window is None:
             expand_window = 2 if retrieval_intent == "policy_version" else 1
         expanded = self._eligible_results(

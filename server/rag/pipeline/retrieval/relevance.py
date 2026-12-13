@@ -7,6 +7,7 @@ from rapidfuzz import fuzz
 from rapidfuzz.distance import DamerauLevenshtein
 
 from .abbreviations import definitions, requested_abbreviation
+from .section_intent import title_aliases
 from .course_codes import declared_codes, normalize_codes, referenced_codes
 from .topic_query import _INSTITUTION, normalize_lookup_phrasing
 from .word_forms import normalize_degrees, word_root
@@ -150,6 +151,35 @@ def _terms_match(required: set[str], evidence: set[str]) -> bool:
     return True
 
 
+_EDUCATION_QUERY = re.compile(
+    r"\b(?:where did .+ study|which (?:institution|university)|where (?:did|was))\b", re.I
+)
+_DOCTORATE = re.compile(r"\b(?:ph\.?\s*d|doctorate)\b", re.I)
+_EDUCATION_FRAME = _terms("prof professor dr education study get earn obtain receive "
+                          "institution university degree doctorate phd complete pursue")
+_EVENT_FRAME = _terms("dates when run held take place conducted event")
+
+
+def _field_supported(query, terms, metadata, evidence):
+    """Match the subject and field value together, without dropping qualifiers."""
+    education = (metadata.get("h2") or "").casefold() == "education" and _EDUCATION_QUERY.search(query)
+    dates = re.search(r"\b(?:dates?|when)\b", query, re.I)
+    if not (education or dates):
+        return False
+    body = re.sub(r"^(?:H[1-4]|Document Title|Faculty Name):[^\n]*", "",
+                  str(metadata.get("text") or ""), flags=re.M)
+    if education:
+        name = _terms(str(metadata.get("title") or ""))
+        if len(name) >= 2 and name == terms - _EDUCATION_FRAME and body.strip():
+            return bool(_DOCTORATE.search(body) if _DOCTORATE.search(query) else
+                        re.search(r"\bstudy\b", query, re.I))
+    if dates and _DATE.search(body):
+        subject = terms - _EVENT_FRAME
+        if len(subject) >= 2 and subject <= evidence and subject & _terms(body):
+            return bool(re.search(r"\b(?:held|conducted|scheduled|took place)\b", body, re.I))
+    return False
+
+
 def fallback_relevance(query: str, metadata: dict) -> float:
     # Fusion ranks, BM25 scores and boosted retrieval order are not calibrated
     # probabilities. Require every substantive query term in the evidence;
@@ -166,6 +196,18 @@ def fallback_relevance(query: str, metadata: dict) -> float:
     terms = _terms(normalized_query)
     visible = " ".join(str(metadata.get(key) or "") for key in ("title", "h1", "h2", "h3", "text"))
     evidence = _terms(normalize_codes(visible, refs))
+    # Use the same coordinated title spellings as initial retrieval, but
+    # require independent body evidence for the requested attribute.
+    aliases = title_aliases(str(metadata.get("title") or ""))
+    if aliases:
+        aliases = {word_root(a) for a in aliases if re.search(rf"\b{a}\b", normalized_query, re.I)}
+    if aliases and terms - aliases and terms <= evidence | aliases:
+        body = re.sub(r"^(?:H[1-4]|Document Title|Faculty Name):[^\n]*", "",
+                      str(metadata.get("text") or ""), flags=re.M)
+        if (terms - aliases) & _terms(body):
+            return 1.0
+    if _field_supported(normalized_query, terms, metadata, evidence):
+        return 1.0
     if len(terms) == 1:
         # A bare identifier is specific only when the chunk identifies that
         # course. An incidental mention or a stale metadata tag is insufficient.
