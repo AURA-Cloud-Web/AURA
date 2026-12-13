@@ -617,7 +617,11 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None, *,
                     or (_heading_coverage(subject_terms, c.get('metadata') or {}) >= 1.0 and c['relevance_score'] >= floor)
                 ]
                 expand_ids.add(leader['id'])
-        relevant = relevant[:cap]
+        if relevant and reason and reason != "voyage_fallback_pinecone":
+            from .context_evidence import select_context
+            relevant = select_context(item["query"], relevant, cap)
+        else:
+            relevant = relevant[:cap]
         if confident_leader:
             for c in relevant:
                 if (c.get('metadata') or {}).get('h1') == 'Curriculum Course Details' and (
