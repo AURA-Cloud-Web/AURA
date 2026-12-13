@@ -357,3 +357,83 @@ def test_reg_goal_validation_policy_qa_and_longchat_modify_cancel(isolated_p4, m
 
     t15 = planner_orchestrator.run_phase2_calendar_turn("Yes.", stu, thread_id=tid, now_ist=now)
     assert "cancelled" in t15["answer"].lower() or "no pending" in t15["answer"].lower()
+
+
+def test_reg_add_meeting_typo_and_time_window_routing_and_planner(isolated_p4, monkeypatch):
+    from pipeline.timetable import context_retriever
+    from pipeline.timetable.planning_schemas import CalendarIntentType
+
+    now = datetime.datetime(2026, 12, 13, 17, 30, tzinfo=_IST)
+    stu = {"erp_id": "202401243", "role": "student"}
+
+    expiry = (datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(hours=1)).isoformat()
+    token_vault.store_tokens("202401243", "acc", "ref", expiry, scope=token_vault.SCOPE_EVENTS)
+    monkeypatch.setattr(service, "get_effective_timetable", lambda _id: {"timetable": []})
+    monkeypatch.setattr(
+        context_retriever,
+        "_call_reader_list_events",
+        lambda *_a, **_k: {"status": "connected", "completeness": "complete", "events": []},
+    )
+    monkeypatch.setattr(
+        intent_extractor.InferenceRouter,
+        "call_with_rotation",
+        lambda *_a, **_k: (_ for _ in ()).throw(RuntimeError("offline-fallback")),
+    )
+
+    prompts = (
+        "add meeting of tommorow between 10 AM to 11AM",
+        "add meeting of tommorow between 10 AM to 11AM in calender",
+        "add meeting of tommorow between 10 AM to 11AM in time table",
+    )
+    for q in prompts:
+        assert timetable_agent_mod._is_phase2_calendar_query(q) is True, q
+        assert timetable_agent_mod._required_calendar_tool(q, []) is None, q
+        assert timetable_agent_mod._is_timetable_edit_intent(q) is False, q
+
+        intent = intent_extractor.extract_calendar_intent(q, now_ist=now, role="student")
+        assert intent.intent == CalendarIntentType.SCHEDULE_STUDY_SESSION, q
+        assert intent.target_date == "2026-12-14", q
+        assert intent.preferred_time_start == "10:00", q
+        assert intent.duration_minutes == 60, q
+        assert intent.subject_or_title == "Meeting", q
+
+        out = planner_orchestrator.run_phase2_calendar_turn(q, stu, now_ist=now)
+        assert "couldn't resolve" not in out["answer"].lower(), q
+        assert "synced to google calendar" not in out["answer"].lower(), q
+        act = out.get("action_required") or {}
+        assert act.get("type") == "calendar_plan", out
+        assert act.get("task_id"), out
+        assert "ready for confirmation" in out["answer"].lower(), out
+        items = act.get("plan_items") or []
+        assert len(items) == 1
+        assert items[0]["action_type"] == "create_calendar_event"
+        assert items[0]["date"] == "2026-12-14"
+        assert items[0]["start_time"] == "10:00"
+        assert items[0]["end_time"] == "11:00"
+        assert items[0]["title"] == "Meeting"
+
+    # Simulate an LLM misclassifying "add meeting ... in time table" as MANAGE_PREFERENCES; deterministic guards rescue it.
+    fake_resp = types.SimpleNamespace(
+        choices=[
+            types.SimpleNamespace(
+                message=types.SimpleNamespace(
+                    content='{"intent": "MANAGE_PREFERENCES", "confidence": 0.7, "objective": "add meeting"}'
+                )
+            )
+        ]
+    )
+    monkeypatch.setattr(intent_extractor.InferenceRouter, "call_with_rotation", lambda *_a, **_k: fake_resp)
+    rescued = intent_extractor.extract_calendar_intent(
+        "add meeting of tommorow between 10 AM to 11AM in time table", now_ist=now, role="student"
+    )
+    assert rescued.intent == CalendarIntentType.SCHEDULE_STUDY_SESSION
+    assert rescued.target_date == "2026-12-14"
+    assert rescued.preferred_time_start == "10:00"
+    assert rescued.duration_minutes == 60
+    assert rescued.subject_or_title == "Meeting"
+
+    # Existing timetable edits & calendar sync prompts must preserve their original routing.
+    assert timetable_agent_mod._is_timetable_edit_intent("Add a class IT401 to my timetable") is True
+    assert timetable_agent_mod._is_phase2_calendar_query("Add a class IT401 to my timetable") is False
+    assert timetable_agent_mod._required_calendar_tool("can you add my timetable into calender", []) == "sync_timetable_to_calendar"
+    assert timetable_agent_mod._is_phase2_calendar_query("can you add my timetable into calender") is False

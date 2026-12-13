@@ -77,7 +77,7 @@ _DAY_CANONICAL = {
 }
 
 _DATE_HINT_RE = re.compile(
-    r"\b(?:today|tomorrow|tmrw|tonight|this\s+week|next\s+week|before\s+\w+|"
+    r"\b(?:today|tomm?or+ow|tmrw|tonight|this\s+week|next\s+week|before\s+\w+|"
     r"mon(?:day)?|tue(?:s(?:day)?)?|wed(?:nesday)?|thu(?:rs(?:day)?)?|"
     r"fri(?:day)?|sat(?:urday)?|sun(?:day)?|\d{4}-\d{2}-\d{2}|\d{1,2}[/-]\d{1,2}[/-]\d{4})\b",
     re.IGNORECASE,
@@ -211,7 +211,7 @@ def _resolve_date_mentions(query: str, today: datetime.date) -> tuple[str | None
             return d.isoformat(), d.isoformat(), d.isoformat()
         except ValueError:
             pass
-    if "tomorrow" in q_low or "tmrw" in q_low:
+    if re.search(r"\b(?:tomm?or+ow|tmrw)\b", q_low):
         d = (today + datetime.timedelta(days=1)).isoformat()
         return d, d, d
     if "today" in q_low or "tonight" in q_low:
@@ -897,7 +897,13 @@ def _deterministic_fallback_intent(
             q_low,
         )
     )
-    has_sched_verb = bool(re.search(r"\b(?:schedule|book|plan|move|reschedule|free\s+slot|sessions?|class|exam)\b", q_low))
+    has_sched_verb = bool(
+        re.search(
+            r"\b(?:schedule|book|plan|move|reschedule|free\s+slot|sessions?|class|exam|meeting|appointment|event|reminder)\b"
+            r"|\b(?:add|create|set\s+up)\b(?!.*\b(?:preference|block|blackout|restrict|window)\b)",
+            q_low,
+        )
+    )
     if not ignore_saved_prefs and (explicit_pref_cmd or (pref_patch and not has_sched_verb)):
         pref_ref = "update"
         if re.search(r"\breset\s+learned\b", q_low):
@@ -1080,8 +1086,27 @@ def _deterministic_fallback_intent(
             source=source,  # type: ignore[arg-type]
         )
 
-    if re.search(r"\b(?:schedule|book|set\s+up)\b", q_low):
-        title = None if re.search(r"\bschedule\s+something\b", q_low) else q
+    timetable_only_add = bool(
+        re.search(r"\btime\s*table\b|\btimetable\b", q_low)
+        and re.search(r"\b(?:class|lecture|lab|tutorial|course)\b", q_low)
+        and not re.search(r"\b(?:meeting|appointment|event|study\s+session|goal|reminder)\b", q_low)
+    )
+    event_win = _extract_time_window_hhmm(q)
+    sched_cue = bool(
+        re.search(r"\b(?:schedule|book|set\s+up)\b", q_low)
+        or (
+            re.search(r"\b(?:add|create)\b", q_low)
+            and (
+                re.search(r"\b(?:meeting|appointment|event|session|study)\b", q_low)
+                or event_win is not None
+            )
+            and not timetable_only_add
+        )
+    )
+    if sched_cue:
+        eff_time = time_hhmm or (event_win[0] if event_win else None)
+        eff_duration = duration if duration is not None else (event_win[2] if event_win else None)
+        title = _clean_event_title(q)
         return ExtractedIntent(
             intent=CalendarIntentType.SCHEDULE_STUDY_SESSION,
             confidence=0.85,
@@ -1089,8 +1114,8 @@ def _deterministic_fallback_intent(
             target_date=target_date,
             date_range_start=range_start,
             date_range_end=range_end,
-            preferred_time_start=time_hhmm,
-            duration_minutes=duration,
+            preferred_time_start=eff_time,
+            duration_minutes=eff_duration,
             subject_or_title=title,
             save_to_google_calendar=save_flag,
             ignore_saved_preferences=ignore_saved_prefs,
@@ -1115,6 +1140,88 @@ def _deterministic_fallback_intent(
         clarification_question="Could you clarify what calendar action or schedule detail you'd like me to help with?",
         source=source,  # type: ignore[arg-type]
     )
+
+
+def _extract_time_window_hhmm(query: str) -> tuple[str, str, int] | None:
+    """Extract an explicit clock range like 'between 10 AM to 11AM' -> ('10:00', '11:00', 60)."""
+    q_low = (query or "").lower()
+    m_win = re.search(
+        r"\b(?:between|window|from)\s+"
+        r"(\d{1,2})(?::(\d{2}))?\s*(am|pm)?\s*(?:and|to|-|–)\s*"
+        r"(\d{1,2})(?::(\d{2}))?\s*(am|pm)?(?:\b|(?=\s|$))"
+        r"(?!\s*(?:hours?|hrs?|mins?|minutes?|days?|weeks?|sessions?)\b)",
+        q_low,
+    ) or re.search(
+        r"\b(\d{1,2})(?::(\d{2}))?\s*(am|pm)\s*(?:to|-|–)\s*"
+        r"(\d{1,2})(?::(\d{2}))?\s*(am|pm)?(?:\b|(?=\s|$))"
+        r"(?!\s*(?:hours?|hrs?|mins?|minutes?|days?|weeks?|sessions?)\b)",
+        q_low,
+    )
+    if not m_win:
+        return None
+    start_ampm = m_win.group(3)
+    end_ampm = m_win.group(6)
+    s = _parse_clock_token(m_win.group(1), m_win.group(2), start_ampm or end_ampm)
+    e = _parse_clock_token(m_win.group(4), m_win.group(5), end_ampm or start_ampm)
+    if not s or not e:
+        return None
+    sh, sm = map(int, s.split(":"))
+    eh, em = map(int, e.split(":"))
+    dur = (eh * 60 + em) - (sh * 60 + sm)
+    if dur <= 0 and not end_ampm and start_ampm == "am" and eh < 12:
+        e_pm = _parse_clock_token(m_win.group(4), m_win.group(5), "pm")
+        if e_pm:
+            eh2, em2 = map(int, e_pm.split(":"))
+            dur2 = (eh2 * 60 + em2) - (sh * 60 + sm)
+            if 0 < dur2 <= 720:
+                return s, e_pm, dur2
+    if dur <= 0 or dur > 720:
+        return None
+    return s, e, dur
+
+
+def _clean_event_title(query: str) -> str | None:
+    """Derive a concise calendar event title by stripping scheduling verbs, dates, times, and targets."""
+    q = (query or "").strip()
+    q_low = q.lower()
+    if re.search(r"\b(?:schedule|add|create)\s+something\b", q_low):
+        return None
+    cleaned = re.sub(
+        r"^(?:please\s+|can\s+you\s+)?(?:add|create|schedule|book|set\s+up)\s+(?:a\s+|an\s+|the\s+|my\s+)?",
+        "",
+        q,
+        flags=re.IGNORECASE,
+    )
+    cleaned = re.sub(
+        r"\s+(?:in|into|to|on)\s+(?:my\s+)?(?:google\s+)?(?:calendar|calender|gcal|time\s*table|timetable|schedule)\b.*$",
+        "",
+        cleaned,
+        flags=re.IGNORECASE,
+    )
+    cleaned = re.sub(
+        r"\s*(?:(?:between|from|window)\s+\d{1,2}(?::\d{2})?\s*(?:am|pm)?\s*(?:and|to|-|–)\s*\d{1,2}(?::\d{2})?\s*(?:am|pm)?|"
+        r"\d{1,2}(?::\d{2})?\s*(?:am|pm)\s*(?:and|to|-|–)\s*\d{1,2}(?::\d{2})?\s*(?:am|pm)?)\b",
+        "",
+        cleaned,
+        flags=re.IGNORECASE,
+    )
+    cleaned = re.sub(
+        r"\s*(?:at|@)\s*\d{1,2}(?::\d{2})?\s*(?:am|pm)?\b",
+        "",
+        cleaned,
+        flags=re.IGNORECASE,
+    )
+    cleaned = re.sub(
+        r"\s*(?:\b(?:of|on|for)\s+)?\b(?:today|tomm?or+ow|tmrw|tonight|(?:this\s+|next\s+)?(?:mon(?:day)?|tue(?:s(?:day)?)?|wed(?:nesday)?|thu(?:rs(?:day)?)?|fri(?:day)?|sat(?:urday)?|sun(?:day)?)|\d{4}-\d{2}-\d{2})\b",
+        "",
+        cleaned,
+        flags=re.IGNORECASE,
+    )
+    cleaned = re.sub(r"\s+(?:of|for|on|at|in|to)\s*$", "", cleaned, flags=re.IGNORECASE)
+    cleaned = re.sub(r"\s+", " ", cleaned).strip(" ,.-")
+    if not cleaned:
+        return "Meeting" if re.search(r"\bmeeting\b", q_low) else q
+    return cleaned[0].upper() + cleaned[1:] if len(cleaned) > 1 else cleaned.upper()
 
 
 def _apply_deterministic_guards(
@@ -1175,18 +1282,54 @@ def _apply_deterministic_guards(
         elif extracted.target_duration_minutes is None and extracted.duration_minutes is not None:
             updates["target_duration_minutes"] = extracted.duration_minutes
 
+    event_win = _extract_time_window_hhmm(query)
+
+    # Rescue unambiguous "add/schedule/create meeting ... <time>" prompts if an LLM misclassified them.
+    if (
+        extracted.intent in {
+            CalendarIntentType.CLARIFICATION_REQUIRED,
+            CalendarIntentType.MANAGE_PREFERENCES,
+            CalendarIntentType.SYNC_TIMETABLE,
+            CalendarIntentType.GET_MY_SCHEDULE,
+            CalendarIntentType.FIND_FREE_TIME,
+        }
+        and (event_win is not None or _extract_single_time_hhmm(query) is not None)
+        and re.search(r"\b(?:add|create|schedule|book|set\s+up)\b.{0,40}\b(?:meeting|appointment|event|study\s+session)\b", q_low)
+        and not re.search(
+            r"\b(?:faculty|professor|prof\.?|office\s+hours?|advisor|mentor|btp\s+guide|group\s+meeting|common|everyone|all\s+free|"
+            r"preference|block|blackout|restrict|cancel|reschedule|move|shift|unsync|remove|delete|show|list)\b",
+            q_low,
+        )
+    ):
+        updates["intent"] = CalendarIntentType.SCHEDULE_STUDY_SESSION
+
     # Prevent LLM from inventing unstated study durations on new planning requests.
+    eff_intent = updates.get("intent", extracted.intent)
     is_new_plan = (extracted.followup_action in (None, "new", "clarify_answer"))
-    if is_new_plan and extracted.intent in {
+    if is_new_plan and eff_intent in {
         CalendarIntentType.CREATE_STUDY_PLAN,
         CalendarIntentType.SCHEDULE_STUDY_SESSION,
         CalendarIntentType.FIND_FREE_TIME,
     }:
-        if extracted.duration_minutes is not None and not _DURATION_HINT_RE.search(query):
+        if extracted.duration_minutes is not None and not _DURATION_HINT_RE.search(query) and event_win is None:
             updates["duration_minutes"] = None
-        if extracted.intent in {CalendarIntentType.CREATE_STUDY_PLAN, CalendarIntentType.SCHEDULE_STUDY_SESSION}:
-            if re.search(r"\bschedule\s+something\b", q_low):
+        if eff_intent in {CalendarIntentType.CREATE_STUDY_PLAN, CalendarIntentType.SCHEDULE_STUDY_SESSION}:
+            if re.search(r"\b(?:schedule|add|create)\s+something\b", q_low):
                 updates["subject_or_title"] = None
+        if eff_intent == CalendarIntentType.SCHEDULE_STUDY_SESSION:
+            if event_win is not None:
+                if extracted.preferred_time_start is None:
+                    updates["preferred_time_start"] = event_win[0]
+                if updates.get("duration_minutes", extracted.duration_minutes) is None or updates.get("intent") == CalendarIntentType.SCHEDULE_STUDY_SESSION:
+                    updates["duration_minutes"] = event_win[2]
+            if extracted.target_date is None:
+                td, _, _ = _resolve_date_mentions(query, now_ist.date())
+                if td:
+                    updates["target_date"] = td
+            if updates.get("intent") == CalendarIntentType.SCHEDULE_STUDY_SESSION or not extracted.subject_or_title:
+                cleaned_t = _clean_event_title(query)
+                if cleaned_t is not None:
+                    updates["subject_or_title"] = cleaned_t
         if re.search(r"\bdon'?t\s+add\b|\bwithout\s+adding\b|\bno\s+google\s+calendar\b", q_low):
             updates["save_to_google_calendar"] = False
 
