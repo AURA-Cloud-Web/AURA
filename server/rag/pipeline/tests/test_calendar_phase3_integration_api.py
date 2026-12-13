@@ -17,8 +17,8 @@ from api.app import create_app
 from api.auth import ALGORITHM, INTERNAL_JWT_AUDIENCE, INTERNAL_JWT_ISSUER
 from api.routes import chat_routes
 from pipeline import rate_limiter
-from pipeline.aura_chat_graph import AuraChatGraph, SimpleIdentity
-from pipeline.google_calendar import reader as gcal_reader, scheduler, sync_job, token_vault, writer
+from pipeline.aura_chat_graph import AuraChatGraph
+from pipeline.google_calendar import reader as gcal_reader, token_vault, writer
 from pipeline.inference_router import InferenceRouter
 from pipeline.timetable import (
     agent as timetable_agent_mod,
@@ -31,8 +31,7 @@ from pipeline.timetable import (
     task_store,
 )
 from pipeline.timetable.goal_schemas import GoalStatus
-from pipeline.timetable.planning_schemas import CalendarIntentType, CalendarPhaseState
-from rag import AURA
+from pipeline.timetable.planning_schemas import CalendarIntentType
 
 IST = ZoneInfo("Asia/Kolkata")
 

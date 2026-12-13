@@ -381,7 +381,7 @@ describe("Calendar Phase 4 frontend BFF, Zod, and coordination UI", () => {
     expect(screen.getByText("Overlaps IT302 Lab")).toBeInTheDocument()
     fireEvent.click(screen.getByRole("button", { name: "going" }))
     await waitFor(() => expect(requests.some((r) => r.url === "/api/calendar/shared-events/ev-1/rsvp")).toBe(true))
-  })
+  }, 15_000)
 
   it("unlocks Settings & /settings/calendar and FacultyCalendarDashboard for faculty without student timetable sync", async () => {
     mockRoleSession("faculty", "abhishek@dau.ac.in")

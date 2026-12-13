@@ -294,7 +294,9 @@ def list_events_in_range(
             url = GOOGLE_EVENTS_URL.format(cal_id=cal_id)
             try:
                 resp = with_backoff(
-                    lambda u=url, p=params: requests.get(u, headers=headers, params=p, timeout=10),
+                    lambda u=url, p=params: gcal_client.http_transport(requests).get(
+                        u, headers=headers, params=p, timeout=gcal_client.GOOGLE_HTTP_TIMEOUT
+                    ),
                     operation="list_events_in_range",
                 )
                 payload = resp.json()

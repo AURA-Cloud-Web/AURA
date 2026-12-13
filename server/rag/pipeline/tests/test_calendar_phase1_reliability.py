@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import json
 import os
-import sqlite3
 import stat
 import threading
 import time
@@ -30,7 +29,7 @@ from pipeline.google_calendar import (
     writer,
     validate_calendar_configuration,
 )
-from pipeline.timetable import calendar_mcp_client, notifier, service, tool_registry
+from pipeline.timetable import calendar_mcp_client, service, tool_registry
 from mcp_servers import gcal_server
 import db.connection as db_conn
 
@@ -100,6 +99,8 @@ def _slot(
 @pytest.fixture
 def isolated_vault(monkeypatch, tmp_path):
     monkeypatch.delenv("AUTH_DB_URL", raising=False)
+    monkeypatch.delenv("ENV", raising=False)
+    monkeypatch.delenv("AURA_ENV", raising=False)
     monkeypatch.setenv("AURA_CALENDAR_SYNC_ENABLED", "true")
     monkeypatch.setenv("GOOGLE_CALENDAR_CLIENT_ID", "test-client-id")
     monkeypatch.setenv("GOOGLE_CALENDAR_CLIENT_SECRET", "test-client-secret")
@@ -444,6 +445,7 @@ def test_sync_job_heartbeat_keeps_active_alive_and_stale_recovery_audits(isolate
 def test_cross_worker_scheduler_claim_retry_claim_and_shutdown(isolated_vault, monkeypatch):
     _link_student("S_SCHED")
     run_calls = []
+    monkeypatch.setattr("pipeline.redis_client.available", lambda: False, raising=False)
     monkeypatch.setattr(scheduler, "_schedule_next", lambda: None)
     monkeypatch.setattr(
         db_conn,
@@ -520,6 +522,11 @@ def test_vault_legacy_migration_multifernet_permissions_and_errors(monkeypatch, 
     key_b = Fernet.generate_key().decode()
 
     monkeypatch.delenv("AUTH_DB_URL", raising=False)
+    monkeypatch.delenv("ENV", raising=False)
+    monkeypatch.delenv("AURA_ENV", raising=False)
+    monkeypatch.setenv("AURA_CALENDAR_SYNC_ENABLED", "true")
+    monkeypatch.setenv("GOOGLE_CALENDAR_CLIENT_ID", "test-client-id")
+    monkeypatch.setenv("GOOGLE_CALENDAR_CLIENT_SECRET", "test-client-secret")
     monkeypatch.setenv("GOOGLE_CALENDAR_VAULT_DB", str(legacy))
     monkeypatch.setenv("GOOGLE_CALENDAR_VAULT_KEY", key_a)
     _link_student("S_MIG")
@@ -528,8 +535,9 @@ def test_vault_legacy_migration_multifernet_permissions_and_errors(monkeypatch, 
     token_vault._maybe_migrate_legacy_vault_db(canonical, legacy)
     assert canonical.exists()
     assert legacy.exists()
-    assert stat.S_IMODE(canonical.stat().st_mode) == 0o600
-    assert stat.S_IMODE(canonical.parent.stat().st_mode) == 0o700
+    if os.name != "nt":
+        assert stat.S_IMODE(canonical.stat().st_mode) == 0o600
+        assert stat.S_IMODE(canonical.parent.stat().st_mode) == 0o700
 
     # MultiFernet key rotation: B,A decrypts key A tokens
     monkeypatch.setenv("GOOGLE_CALENDAR_VAULT_DB", str(canonical))
@@ -671,7 +679,7 @@ def test_postgres_phase1_heartbeat_etag_and_scheduler_claim(monkeypatch):
             )
 
 
-def test_agent_live_groq_regressions_confirmation_and_tool_choice_fallback(monkeypatch):
+def test_agent_live_groq_regressions_confirmation_and_tool_choice_fallback(isolated_vault, monkeypatch):
     from pipeline.timetable.agent import (
         TimetableAgent,
         _is_timetable_edit_confirmation,
@@ -748,3 +756,49 @@ def test_agent_live_groq_regressions_confirmation_and_tool_choice_fallback(monke
     )
     assert res2["used_tools"] is True
     assert "Confirm to proceed." in res2["answer"]
+
+
+def test_google_calendar_http_transport_prefers_ipv4_and_preserves_monkeypatch(monkeypatch):
+    import socket as _socket
+    from pipeline.google_calendar import client as gcal_client
+
+    # 1. Unpatched requests resolves to the IPv4-first session with bounded (connect, read) timeout
+    assert isinstance(gcal_client.http_transport(requests), requests.Session)
+    assert gcal_client.GOOGLE_HTTP_TIMEOUT == (3.0, 10.0)
+
+    # 2. Monkeypatched requests.* passes through directly so unit test mocks continue to work
+    monkeypatch.setattr(requests, "get", Mock())
+    assert gcal_client.http_transport(requests) is requests
+
+    # 3. _IPv4FirstHTTPSConnection tries AF_INET before AF_INET6 even if DNS returns AAAA first
+    attempted: list[tuple[int, str]] = []
+
+    class FakeSock:
+        def settimeout(self, _t):
+            pass
+
+        def setsockopt(self, *_args):
+            pass
+
+        def connect(self, sa):
+            attempted.append((self._af, sa[0]))
+
+        def close(self):
+            pass
+
+    def fake_getaddrinfo(_host, _port, _family, _type):
+        return [
+            (_socket.AF_INET6, _socket.SOCK_STREAM, 6, "", ("2404:6800:4009:820::200a", 443, 0, 0)),
+            (_socket.AF_INET, _socket.SOCK_STREAM, 6, "", ("142.250.193.10", 443)),
+        ]
+
+    def fake_socket(af, _socktype, _proto):
+        s = FakeSock()
+        s._af = af
+        return s
+
+    monkeypatch.setattr(gcal_client.socket, "getaddrinfo", fake_getaddrinfo)
+    monkeypatch.setattr(gcal_client.socket, "socket", fake_socket)
+    conn = gcal_client._IPv4FirstHTTPSConnection("www.googleapis.com", 443, timeout=3.0)
+    conn._new_conn()
+    assert attempted == [(_socket.AF_INET, "142.250.193.10")]

@@ -26,7 +26,7 @@ import logging
 from typing import Any, Optional
 from zoneinfo import ZoneInfo
 
-from ..google_calendar import audit_log, reader, token_vault, writer
+from ..google_calendar import audit_log, writer
 from . import (
     availability_service,
     booking_store,
@@ -535,14 +535,21 @@ def propose_booking(
         if any(row["participant_erp_id"] == p.erp_id and row["is_required"] for row in db_participants)
     ]
 
-    conflict_warnings, _ = _check_slot_conflicts(
-        req_parts or resolved_parts,
-        start_utc=start_utc,
-        end_utc=end_utc,
-        buffer_minutes=policy.buffer_minutes,
-        include_google_calendar=check_google_conflicts,
-        allow_tentative=allow_tentative,
-    )
+    try:
+        conflict_warnings, _ = _check_slot_conflicts(
+            req_parts or resolved_parts,
+            start_utc=start_utc,
+            end_utc=end_utc,
+            buffer_minutes=policy.buffer_minutes,
+            include_google_calendar=check_google_conflicts,
+            allow_tentative=allow_tentative,
+        )
+    except booking_store.BookingConflictError:
+        if idempotency_key:
+            existing_idem = booking_store.get_appointment_by_idempotency_key(idempotency_key, uid)
+            if existing_idem is not None:
+                return existing_idem
+        raise
 
     # Default auto_confirm_office_hours is False; only auto-confirm if explicitly enabled
     # AND caller did not request proposal_only.

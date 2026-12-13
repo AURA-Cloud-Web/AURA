@@ -26,7 +26,7 @@ from datetime import date, datetime, timedelta, timezone
 import requests
 
 from .change_detector import slot_hash
-from .client import get_valid_access_token
+from .client import GOOGLE_HTTP_TIMEOUT, get_valid_access_token, http_transport
 from .retry import _is_retryable, with_backoff
 from .token_vault import (
     CalendarNotLinked,
@@ -231,7 +231,9 @@ def _replay_slot(erp_id: str, slot_key: str, payload) -> None:
     if event_id and action != "create":
         try:
             patch_resp = with_backoff(
-                lambda: requests.patch(f"{url}/{event_id}", headers=headers, json=body, timeout=10),
+                lambda: http_transport(requests).patch(
+                    f"{url}/{event_id}", headers=headers, json=body, timeout=GOOGLE_HTTP_TIMEOUT
+                ),
                 operation="retry_patch_slot",
             )
             etag = patch_resp.json().get("etag")
@@ -249,14 +251,18 @@ def _replay_slot(erp_id: str, slot_key: str, payload) -> None:
         if remote_existing and remote_existing.get("id"):
             event_id = remote_existing["id"]
             patch_resp = with_backoff(
-                lambda: requests.patch(f"{url}/{event_id}", headers=headers, json=body, timeout=10),
+                lambda: http_transport(requests).patch(
+                    f"{url}/{event_id}", headers=headers, json=body, timeout=GOOGLE_HTTP_TIMEOUT
+                ),
                 operation="retry_patch_recovered_slot",
             )
             etag = patch_resp.json().get("etag") or remote_existing.get("etag")
 
     if not event_id:
         response = with_backoff(
-            lambda: requests.post(url, headers=headers, json=body, timeout=10),
+            lambda: http_transport(requests).post(
+                url, headers=headers, json=body, timeout=GOOGLE_HTTP_TIMEOUT
+            ),
             operation="retry_post_slot",
         )
         resp_json = response.json()

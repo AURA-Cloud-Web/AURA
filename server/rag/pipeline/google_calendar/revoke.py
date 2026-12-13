@@ -21,6 +21,7 @@ import logging
 
 import requests
 
+from .client import GOOGLE_HTTP_TIMEOUT, http_transport
 from .token_vault import get_tokens, CalendarNotLinked
 
 GOOGLE_REVOKE_URL = "https://oauth2.googleapis.com/revoke"
@@ -54,11 +55,11 @@ def revoke_oauth_token(erp_id: str) -> bool:
         return False
 
     try:
-        resp = requests.post(
+        resp = http_transport(requests).post(
             GOOGLE_REVOKE_URL,
             params={"token": refresh_token},
             headers={"Content-Type": "application/x-www-form-urlencoded"},
-            timeout=10,
+            timeout=GOOGLE_HTTP_TIMEOUT,
         )
         if resp.status_code == 200:
             logger.info("[revoke] Successfully revoked Google OAuth token for %s.", erp_id)

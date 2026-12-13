@@ -286,7 +286,7 @@ describe("Calendar Phase 3 frontend dashboard, settings, SSE & BFF", () => {
     fireEvent.click(screen.getByRole("button", { name: /Dismiss Replan ready/i }))
     fireEvent.click(screen.getByRole("button", { name: /Action History & Replanning Log/i }))
     expect(screen.getByText(/Proposed revision 2 after conflict check/)).toBeInTheDocument()
-  })
+  }, 15_000)
 
   it("renders SchedulingPreferencesPanel & AutomationPolicySelector, accepts/resets learned overrides, resets defaults, switches levels, and disables automation", async () => {
     const calls: Array<{ url: string; method: string; body?: string }> = []

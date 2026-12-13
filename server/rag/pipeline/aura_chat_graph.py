@@ -24,7 +24,6 @@ unmodified as the reference implementation / fallback.
 """
 
 import re
-import os
 from functools import wraps
 from typing import Optional, TypedDict, Any
 

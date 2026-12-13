@@ -41,7 +41,6 @@ from api.routes.bug_report_routes import router as bug_report_router
 
 from api.deps import warm_aura
 from api.middleware.public_api import create_public_api, is_production
-from pipeline.google_calendar import calendar_sync_enabled
 
 app = create_public_api()
 

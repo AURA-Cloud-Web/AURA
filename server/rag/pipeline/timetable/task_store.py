@@ -19,7 +19,6 @@ import datetime
 import json
 import sqlite3
 import threading
-import uuid
 from typing import Any, Optional
 
 from ..google_calendar import token_vault

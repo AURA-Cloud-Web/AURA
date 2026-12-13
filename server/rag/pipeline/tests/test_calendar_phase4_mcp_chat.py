@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import asyncio
 from datetime import date, datetime, timedelta, timezone
 from types import SimpleNamespace
 from unittest.mock import Mock
@@ -39,7 +38,7 @@ from pipeline.timetable.planning_schemas import (
     PlanStatus,
     PlannedAction,
 )
-from pipeline.timetable.task_store import TaskRevisionMismatchError, TaskStateError
+from pipeline.timetable.task_store import TaskStateError
 
 IST = ZoneInfo("Asia/Kolkata")
 # Always compute a Wednesday 7–14 days in the future so it falls in "next week" and inside default 30-day policy horizon.

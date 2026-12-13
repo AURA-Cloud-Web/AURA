@@ -32,8 +32,6 @@ import os
 import uuid
 from typing import Optional
 
-import uuid as _uuid
-
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 
@@ -123,7 +121,7 @@ def remove_my_timetable_change(override_id: str, identity: Identity = Depends(re
     if identity.role != "student":
         raise HTTPException(status_code=403, detail="Only students have a personal timetable.")
     try:
-        parsed_uuid = str(_uuid.UUID(override_id))
+        parsed_uuid = str(uuid.UUID(override_id))
     except ValueError as exc:
         raise HTTPException(status_code=404, detail="Timetable change not found.") from exc
     existing_ids = {str(c.get("id")) for c in service.list_my_changes(identity)}

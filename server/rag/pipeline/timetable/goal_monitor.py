@@ -38,7 +38,7 @@ from . import (
     task_store,
 )
 from .goal_schemas import AutomationLevel, GoalStatus, MonitorJobRecord, SchedulingGoal
-from .goal_store import GoalNotFoundError, GoalStateError, GoalStoreError
+from .goal_store import GoalStoreError
 from .planning_schemas import ContextBundle, PlanExecutionResult, PlanStatus
 from .task_store import TaskExpiredError, TaskNotFoundError, TaskRevisionMismatchError, TaskStateError
 

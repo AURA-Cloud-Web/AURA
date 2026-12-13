@@ -30,7 +30,12 @@ from typing import Any, Callable
 
 import requests
 
-from .client import get_valid_access_token
+from .client import (
+    GOOGLE_BATCH_TIMEOUT,
+    GOOGLE_HTTP_TIMEOUT,
+    get_valid_access_token,
+    http_transport,
+)
 from .reader import _normalize_event
 from .token_vault import (
     SCOPE_EVENTS,
@@ -236,7 +241,7 @@ def _find_managed_event_by_slot_key(
     calendar_id: str, slot_key: str, headers: dict
 ) -> dict | None:
     """Look up an existing AURA-managed Google event by extendedProperties.aura_slot_key."""
-    resp = requests.get(
+    resp = http_transport(requests).get(
         _EVENTS_URL.format(cal_id=calendar_id),
         headers=headers,
         params={
@@ -244,7 +249,7 @@ def _find_managed_event_by_slot_key(
             "maxResults": 5,
             "showDeleted": "false",
         },
-        timeout=5,
+        timeout=GOOGLE_HTTP_TIMEOUT,
     )
     resp.raise_for_status()
     items = resp.json().get("items", []) or []
@@ -263,10 +268,10 @@ def _get_calendar_event(calendar_id: str, event_id: str, headers: dict) -> dict 
     """Fetch a Google Calendar event; returns None when deleted (404/410 or status=cancelled)."""
     try:
         resp = with_backoff(
-            lambda: requests.get(
+            lambda: http_transport(requests).get(
                 _EVENTS_URL.format(cal_id=calendar_id) + f"/{event_id}",
                 headers=headers,
-                timeout=10,
+                timeout=GOOGLE_HTTP_TIMEOUT,
             ),
             operation="get_synced_event",
         )
@@ -308,17 +313,17 @@ def _delete_calendar_event(
     params = {"sendUpdates": send_updates} if send_updates in ("all", "externalOnly", "none") else None
     try:
         with_backoff(
-            lambda: requests.delete(
+            lambda: http_transport(requests).delete(
                 _EVENTS_URL.format(cal_id=calendar_id) + f"/{event_id}",
                 headers=headers,
                 params=params,
-                timeout=10,
+                timeout=GOOGLE_HTTP_TIMEOUT,
             )
             if params is not None
-            else requests.delete(
+            else http_transport(requests).delete(
                 _EVENTS_URL.format(cal_id=calendar_id) + f"/{event_id}",
                 headers=headers,
-                timeout=10,
+                timeout=GOOGLE_HTTP_TIMEOUT,
             ),
             operation="delete_synced_event",
         )
@@ -370,14 +375,14 @@ def _batch_upsert(
 
     try:
         resp = with_backoff(
-            lambda: requests.post(
+            lambda: http_transport(requests).post(
                 _BATCH_URL,
                 headers={
                     "Authorization":  f"Bearer {access_token}",
                     "Content-Type":   f"multipart/mixed; boundary={boundary}",
                 },
                 data=body.encode(),
-                timeout=30,
+                timeout=GOOGLE_BATCH_TIMEOUT,
             ),
             operation="batch_upsert",
         )
@@ -740,11 +745,11 @@ def sync_timetable(
                         remote_event = _get_calendar_event(meta["target_cal"], meta["event_id"], hdrs)
                         if remote_event is None:
                             resp = with_backoff(
-                                lambda: requests.post(
+                                lambda: http_transport(requests).post(
                                     _EVENTS_URL.format(cal_id=meta["target_cal"]),
                                     headers=hdrs,
                                     json=op["body"],
-                                    timeout=10,
+                                    timeout=GOOGLE_HTTP_TIMEOUT,
                                 ),
                                 operation="recreate_after_412",
                             )
@@ -803,14 +808,14 @@ def sync_timetable(
                     # build loop above happened to process last).
                     try:
                         resp = with_backoff(
-                            lambda: requests.post(
+                            lambda: http_transport(requests).post(
                                 _EVENTS_URL.format(cal_id=meta["target_cal"]),
                                 headers=hdrs,
                                 json=_event_body(meta["slot"], tz=tz,
                                                  reminders=reminders,
                                                  holidays=_holidays,
                                                  cal_id=meta["target_cal"]),
-                                timeout=10,
+                                timeout=GOOGLE_HTTP_TIMEOUT,
                             ),
                             operation="recreate_deleted",
                         )
@@ -1081,7 +1086,7 @@ def _find_managed_event_by_action_id(
 ) -> dict | None:
     """Look up an existing AURA-managed Google event by extendedProperties.aura_action_id."""
     resp = with_backoff(
-        lambda: requests.get(
+        lambda: http_transport(requests).get(
             _EVENTS_URL.format(cal_id=calendar_id),
             headers=headers,
             params={
@@ -1089,7 +1094,7 @@ def _find_managed_event_by_action_id(
                 "maxResults": 5,
                 "showDeleted": "false",
             },
-            timeout=10,
+            timeout=GOOGLE_HTTP_TIMEOUT,
         ),
         operation="find_event_by_action_id",
     )
@@ -1193,19 +1198,19 @@ def create_single_event(
     try:
         resp = with_backoff(
             lambda: (
-                requests.post(
+                http_transport(requests).post(
                     _EVENTS_URL.format(cal_id=target_cal),
                     headers=hdrs,
                     params=query_params,
                     json=body,
-                    timeout=10,
+                    timeout=GOOGLE_HTTP_TIMEOUT,
                 )
                 if query_params
-                else requests.post(
+                else http_transport(requests).post(
                     _EVENTS_URL.format(cal_id=target_cal),
                     headers=hdrs,
                     json=body,
-                    timeout=10,
+                    timeout=GOOGLE_HTTP_TIMEOUT,
                 )
             ),
             operation="create_single_event",
