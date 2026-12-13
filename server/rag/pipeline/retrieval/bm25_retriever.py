@@ -12,6 +12,7 @@ from collections import defaultdict
 import numpy as np
 from rank_bm25 import BM25Okapi
 
+from .section_intent import requested_sections, section_names, title_aliases
 from .abbreviations import definitions, requested_abbreviation
 from .word_forms import normalize_degrees, word_root
 from .course_codes import declared_codes, normalize_codes
@@ -121,12 +122,18 @@ class BM25Retriever:
         known_codes = {code for chunk in chunks for code in declared_codes(chunk)}
         definition_postings = defaultdict(list)
         chunk_texts_lower = []
+        section_postings = defaultdict(lambda: array("I"))
+        alias_postings = defaultdict(lambda: array("I"))
         heading_postings = defaultdict(lambda: array("I"))
 
         def tokenized_chunks():
             for index, chunk in enumerate(chunks):
                 for abbreviation in set(definitions(chunk.get("text") or "")):
                     definition_postings[abbreviation].append(index)
+                for name in section_names(chunk):
+                    section_postings[name].append(index)
+                for alias in title_aliases(chunk.get("title") or ""):
+                    alias_postings[alias].append(index)
                 headings = " ".join(str(chunk.get(field) or "") for field in HEADING_FIELDS)
                 for term in self.distinct_terms(normalize_codes(headings, known_codes)):
                     heading_postings[term].append(index)
@@ -165,6 +172,8 @@ class BM25Retriever:
         }
         del variants
         self._definition_postings = dict(definition_postings)
+        self._section_postings = dict(section_postings)
+        self._alias_postings = dict(alias_postings)
         self._heading_postings = dict(heading_postings)
         self._known_codes = known_codes
         if self._compact:
@@ -622,6 +631,30 @@ class BM25Retriever:
                 if indices is not None:
                     heading_mass[np.frombuffer(indices, dtype=np.uintc)] += weight
             scores += heading_mass * (heading_mass / total_weight)
+
+        for term, weight in term_weights.items():
+            if term in self._alias_postings:
+                indices = self._alias_postings[term]
+                # A compact spelling may exist only in the query.
+                if term not in self.bm25.idf:
+                    weight = np.log((len(self.chunks) + 1) / (len(indices) + 0.5))
+                scores[np.frombuffer(indices, dtype=np.uintc)] += 2 * weight
+
+        # Require the complete parent name as well as the requested field.
+        # A generic section on an unrelated document gets no extra weight.
+        sections = requested_sections(query)
+        if sections:
+            terms = set(query_tokens)
+            matching = {idx for name in sections for idx in self._section_postings.get(name, ())}
+            for idx in matching:
+                chunk = self.chunks[idx]
+                if scores[idx] <= 0:
+                    continue
+                for key in ("title", "h1"):
+                    parent = self.distinct_terms(chunk.get(key) or "")
+                    if len(parent) >= 2 and parent <= terms:
+                        scores[idx] += sum(term_weights[t] for t in parent)
+                        break
 
         # Score only a bounded shortlist and keep all access filters intact.
         # Inherited titles can otherwise crowd out the actual answer.
