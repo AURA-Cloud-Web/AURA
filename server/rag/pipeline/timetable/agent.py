@@ -184,7 +184,7 @@ _CONNECT_THEN_SYNC_MESSAGE = (
 # Shared day-of-week / relative-day fragment, reused by several alternatives
 # below. Named days go down to a 3-letter stem so "Wed", "Thu" etc. also hit.
 _DAY_OR_RELATIVE = (
-    r"today|tomorrow|this\s+week|next\s+week|"
+    r"today|tomm?or+ow|this\s+week|next\s+week|"
     r"mon(?:day)?|tue(?:s(?:day)?)?|wed(?:nesday)?|thu(?:rs(?:day)?)?|"
     r"fri(?:day)?|sat(?:urday)?|sun(?:day)?"
 )
@@ -222,8 +222,8 @@ _OWN_SCHEDULE_PAT = re.compile(
     r"|\bwhat'?s\s+on\s+my\s+(?:time\s*table|schedule|plate)\b"
     r"|\bwhat\s+does\s+my\s+(?:day|week)\s+look\s+like\b"
     r"|\b(?:my\s+)?(?:time\s*table|schedule|classes?|lectures?|labs?|tutorials?)\s+(?:for\s+)?(?:" + _DAY_OR_RELATIVE + r")\b"
-    r"|\b(?:today'?s|tomorrow'?s|tmrw'?s)\s+(?:time\s*table|schedule|classes?)\b"
-    r"|\b(?:i\s+have\s+class\s+(?:tmrw|tomorrow|today)|free\s+kab|kab\s+(?:hai|free))\b"
+    r"|\b(?:today'?s|tomm?or+ow'?s|tmrw'?s)\s+(?:time\s*table|schedule|classes?)\b"
+    r"|\b(?:i\s+have\s+class\s+(?:tmrw|tomm?or+ow|today)|free\s+kab|kab\s+(?:hai|free))\b"
     r"|\b(?:kal|aaj)\s+(?:kya\s+hai|ka\s+(?:schedule|time\s*table)|ki\s+class)\b"
     r"|\bmer[aei]\s+(?:schedule|time\s*table|class(?:es)?)\b",
     re.IGNORECASE,
@@ -500,6 +500,7 @@ _PHASE2_STRONG_MARKER_RE = re.compile(
     r"overlaps?|clashes?|conflicts?|reminders?|remind\s+me|"
     r"don'?t\s+add\s+anything|without\s+adding\s+to\s+(?:google\s+)?calendar|"
     r"calendar\s+events?|"
+    r"(?:add|create|schedule|book|set\s+up)\b.{0,50}\b(?:meeting|appointment|event|reminder|study\s+session|goal)s?|"
     r"scheduling\s+(?:preferences?|goals?)|learned\s+preferences?|late[\s-]*night|"
     r"automation\s+(?:level|policy|mode)|proactive\s+automation|suggest[\s-]only\s+mode|"
     r"(?:replan|re-plan|pending\s+approvals?|goal\s+progress|schedule\s+health))\b",
@@ -517,7 +518,7 @@ _PHASE2_MASS_DELETE_RE = re.compile(
 )
 _PHASE2_INTENT_RE = re.compile(
     r"\b(?:study\s+plan|revision\s+plan|plan\s+my\s+week|study\s+sessions?|revision\s+sessions?)\b"
-    r"|\b(?:schedule|book|set\s+up|plan|create|start|track)\b.{0,50}\b(?:study|revision|session|sessions|meeting|review|1:1|block|event|reminder|something|goal|goals)\b"
+    r"|\b(?:add|schedule|book|set\s+up|plan|create|start|track)\b.{0,50}\b(?:study|revision|session|sessions|meeting|meetings|appointment|appointments|review|1:1|block|event|events|reminder|reminders|something|goal|goals)\b"
     r"|\bremind\s+me\b"
     r"|\b(?:find|show|suggest|get|look\s+for|what\s+are)\b.{0,40}\b(?:free\s+(?:time|slots?|windows?|hours?|study\s+pockets)|open\s+(?:slots?|windows?|hours?)|available\s+(?:slots?|time|hours?|windows?)|gaps?)\b"
     r"|\b\d+\s*(?:hours?|hrs?|minutes?|mins?)\s+free\b"
