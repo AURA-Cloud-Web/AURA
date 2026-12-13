@@ -1454,3 +1454,131 @@ def test_section11_h_context_switching_and_multiple_requests_in_thread(
     assert st3["result"]["answer"] == "Mon 09:00 DBMS"
     assert len(calls) == 2
 
+
+def test_agent_normalized_update_and_undo_gate_without_literal_undo_word(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    from pipeline.timetable import service, tool_registry
+    from pipeline.timetable.agent import SCOPE_PERSONAL_ACTIONS, TimetableAgent
+
+    agent = TimetableAgent()
+
+    def _make_llm_sequence(tool_name: str, final_text: str):
+        call_idx = {"n": 0}
+
+        def _fake_llm(*, messages, tools=None, tool_choice=None):
+            call_idx["n"] += 1
+            if call_idx["n"] == 1:
+                return SimpleNamespace(
+                    choices=[
+                        SimpleNamespace(
+                            message=SimpleNamespace(
+                                content=None,
+                                tool_calls=[
+                                    SimpleNamespace(
+                                        id="call_1",
+                                        function=SimpleNamespace(
+                                            name=tool_name,
+                                            arguments='{"override_id": "ov_1"}',
+                                        ),
+                                        model_dump=lambda exclude_none=True, _tn=tool_name: {
+                                            "id": "call_1",
+                                            "type": "function",
+                                            "function": {
+                                                "name": _tn,
+                                                "arguments": '{"override_id": "ov_1"}',
+                                            },
+                                        },
+                                    )
+                                ],
+                            )
+                        )
+                    ]
+                )
+            return SimpleNamespace(
+                choices=[SimpleNamespace(message=SimpleNamespace(content=final_text, tool_calls=None))]
+            )
+
+        return _fake_llm
+
+    undo_calls: list[tuple[dict[str, Any], str]] = []
+    monkeypatch.setattr(
+        service,
+        "clear_change",
+        lambda identity, override_id: undo_calls.append((identity, override_id)) or {"cleared": override_id},
+    )
+    monkeypatch.setattr(tool_registry, "_safe_resync_if_linked", lambda _identity: {"synced": False})
+
+    # 1. UPDATE_TIMETABLE with normalized_intent must not raise NameError or unlock undo_timetable_change.
+    monkeypatch.setattr(agent, "_call_llm", _make_llm_sequence("undo_timetable_change", "Cannot undo."))
+    norm_update = NormalizedCalendarQuery(
+        domain="timetable",
+        intent=NormalizedIntentType.UPDATE_TIMETABLE,
+        normalized_query="Update my timetable",
+        confidence=0.92,
+        original_query="change my personal schedule",
+        source="llm",
+    )
+    res_upd = agent.run(
+        query="Update my timetable",
+        raw_query="change my personal schedule",
+        normalized_intent=norm_update,
+        identity={"role": "student", "erp_id": "S101"},
+        tool_scope=SCOPE_PERSONAL_ACTIONS,
+    )
+    assert undo_calls == []
+    assert res_upd["answer"] == "Cannot undo."
+
+    # 2. UNDO_TIMETABLE_CHANGE with normalized_intent unlocks undo_timetable_change even without literal "undo"/"revert".
+    monkeypatch.setattr(agent, "_call_llm", _make_llm_sequence("undo_timetable_change", "Reverted."))
+    norm_undo = NormalizedCalendarQuery(
+        domain="timetable",
+        intent=NormalizedIntentType.UNDO_TIMETABLE_CHANGE,
+        normalized_query="Undo my timetable change",
+        confidence=0.95,
+        original_query="roll back my previous timetable change",
+        source="llm",
+    )
+    res_undo = agent.run(
+        query="Undo my timetable change",
+        raw_query="roll back my previous timetable change",
+        normalized_intent=norm_undo,
+        identity={"role": "student", "erp_id": "S101"},
+        tool_scope=SCOPE_PERSONAL_ACTIONS,
+    )
+    assert len(undo_calls) == 1
+    assert res_undo["used_tools"] is True
+    assert res_undo["answer"] == "Reverted."
+
+
+def test_extract_calendar_intent_propagates_model_budget_exceeded_from_normalizer(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    from pipeline.timetable import intent_extractor
+
+    _patch_router_clients(
+        monkeypatch,
+        {
+            "groq": _llm_response(
+                {
+                    "intent": "CLARIFICATION_REQUIRED",
+                    "confidence": 0.4,
+                    "objective": "unclear",
+                    "clarification_question": "What?",
+                }
+            )
+        },
+    )
+    monkeypatch.setattr(
+        "pipeline.timetable.calendar_query_normalizer.normalize_calendar_query",
+        lambda *a, **kw: (_ for _ in ()).throw(ModelBudgetExceeded("budget exhausted")),
+    )
+
+    with pytest.raises(ModelBudgetExceeded):
+        intent_extractor.extract_calendar_intent(
+            "Show my calender",
+            now_ist=FIXED_IST,
+            role="student",
+        )
+
+

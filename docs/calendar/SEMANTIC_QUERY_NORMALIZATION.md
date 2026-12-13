@@ -1,7 +1,7 @@
 # Semantic Query Normalization for AURA Calendar & Timetable — Implementation & Evaluation Report
 
-> **Branch:** `meet/calendar-phase1`  
-> **Reference Spec:** [`docs/calendar/Query Normalization.md`](file:///Users/meetvirugama/AURA/docs/calendar/Query%20Normalization.md) (Sections 1–14)  
+> **Branch:** `meet/calendar-semantic-normalization`  
+> **Reference Spec:** `docs/calendar/Query Normalization.md` (Sections 1–14)  
 > **Scope:** Non-breaking hybrid deterministic-first + LLM semantic query normalization layer (`calendar_query_normalizer.py`) integrated across `AuraChatGraph`, `TimetableAgent`, `planner_orchestrator`, and `intent_extractor`, reusing existing Groq/Gemini `InferenceRouter` infrastructure, preserving all auth/RBAC/confirmation/date-time invariants, and verified via Section 11 unit/integration suites and Section 12 offline & bounded live evaluations.
 
 ---
@@ -267,9 +267,9 @@ The normalizer reuses `server/rag/pipeline/inference_router.py` directly with ze
 Executed against the live codebase (`PYTHON_DOTENV_DISABLED=1`):
 
 ```bash
-cd /Users/meetvirugama/AURA/server/rag && \
+cd server/rag && \
 PYTHON_DOTENV_DISABLED=1 \
-PYTHONPATH=/Users/meetvirugama/AURA/server:/Users/meetvirugama/AURA/server/rag \
+PYTHONPATH=..:. \
 INTERNAL_JWT_SECRET=test-internal-secret-for-auth-middleware \
 INTERNAL_RESOLVE_SECRET=test-resolve-secret \
 ../.venv/bin/pytest \
@@ -299,9 +299,9 @@ INTERNAL_RESOLVE_SECRET=test-resolve-secret \
 Full combined run across all 16 pre-existing Calendar/Timetable/Router/Black-box regression suites plus the 2 new normalizer/evaluation suites:
 
 ```bash
-cd /Users/meetvirugama/AURA/server/rag && \
+cd server/rag && \
 PYTHON_DOTENV_DISABLED=1 \
-PYTHONPATH=/Users/meetvirugama/AURA/server:/Users/meetvirugama/AURA/server/rag \
+PYTHONPATH=..:. \
 INTERNAL_JWT_SECRET=test-internal-secret-for-auth-middleware \
 INTERNAL_RESOLVE_SECRET=test-resolve-secret \
 ../.venv/bin/pytest \
@@ -341,9 +341,9 @@ Two distinct evaluation runs are reported separately below: (1) the **full 61-ca
 ### 12.1 Offline Deterministic Evaluation (61-Case Dataset — Live Command Output)
 
 ```bash
-cd /Users/meetvirugama/AURA/server/rag && \
+cd server/rag && \
 PYTHON_DOTENV_DISABLED=1 \
-PYTHONPATH=/Users/meetvirugama/AURA/server:/Users/meetvirugama/AURA/server/rag \
+PYTHONPATH=..:. \
 ../.venv/bin/python eval/calendar_normalization_eval.py --format markdown
 ```
 

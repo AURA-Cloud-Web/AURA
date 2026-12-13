@@ -1801,6 +1801,8 @@ def extract_calendar_intent(
             extra_body=InferenceRouter.minimal_reasoning(),
         )
 
+    from ..model_call_budget import ModelBudgetExceeded
+
     try:
         response = InferenceRouter.call_with_rotation(_call, max_retries=3, utility=True)
         raw_content = response.choices[0].message.content or ""
@@ -1809,7 +1811,6 @@ def extract_calendar_intent(
         validated = ExtractedIntent.model_validate({**coerced, "source": "llm"})
         guarded = _apply_deterministic_guards(validated, cleaned_query, now_ist=now_ist, active_task=active_task)
         if guarded.intent == CalendarIntentType.CLARIFICATION_REQUIRED and normalized_intent is None:
-            from ..model_call_budget import ModelBudgetExceeded
             from .calendar_query_normalizer import (
                 NormalizedIntentType,
                 is_calendar_or_timetable_candidate,
@@ -1849,6 +1850,8 @@ def extract_calendar_intent(
                         active_task=active_task,
                     )
         return guarded
+    except ModelBudgetExceeded:
+        raise
     except (ValidationError, ValueError, KeyError, IndexError, TypeError) as exc:
         logger.warning("Structured intent extraction validation failed; degrading to deterministic fallback: %s", exc)
     except Exception as exc:

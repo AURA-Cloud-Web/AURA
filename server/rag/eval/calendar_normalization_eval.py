@@ -10,9 +10,9 @@ Implements Section 12 metrics from `docs/calendar/Query Normalization.md` and
     evaluates real Groq/Gemini responses via `InferenceRouter`.
 
 Usage:
-  PYTHONPATH=/Users/meetvirugama/AURA/server:/Users/meetvirugama/AURA/server/rag \\
-    /Users/meetvirugama/AURA/server/.venv/bin/python \\
-    /Users/meetvirugama/AURA/server/rag/eval/calendar_normalization_eval.py [--live] [--format json|markdown]
+  cd server/rag && PYTHONPATH=..:. \
+    ../.venv/bin/python \
+    eval/calendar_normalization_eval.py [--live] [--format json|markdown]
 """
 
 from __future__ import annotations

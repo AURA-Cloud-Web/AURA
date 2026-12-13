@@ -948,7 +948,7 @@ class TimetableAgent:
         if tool_scope != SCOPE_PERSONAL_ACTIONS:
             allowed_names.difference_update(TIMETABLE_MUTATING_TOOL_NAMES)
         allow_undo = bool(re.search(r"\b(?:undo|revert)\b", auth_query, re.IGNORECASE)) or (
-            norm_usable and norm_intent_obj == NormalizedIntentType.UNDO_TIMETABLE_CHANGE
+            norm_usable and norm_intent_str == NormalizedIntentType.UNDO_TIMETABLE_CHANGE.value
         )
         if not allow_undo:
             allowed_names.discard("undo_timetable_change")
