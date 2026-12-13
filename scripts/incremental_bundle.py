@@ -81,7 +81,8 @@ def publish(previous_path):
     pc = Pinecone(api_key=os.environ["PINECONE_API_KEY"])
     description = pc.describe_index("aura")
     host = os.environ["PINECONE_INDEX_HOST"].removeprefix("https://").rstrip("/")
-    if (not host or host != _get(description, "host")
+    expected_host = str(_get(description, "host") or "").removeprefix("https://").rstrip("/")
+    if (not host or host != expected_host
             or _get(description, "dimension") != EMBEDDING_DIMENSION
             or _get(description, "metric") != "cosine"):
         raise ValueError("Expected the configured aura index with 768-dimensional cosine vectors")

@@ -94,3 +94,14 @@ def test_only_merged_metadata_can_trigger_remote_writes():
         "server/rag/pipeline/vector_store/metadata.json"]}}
     assert publish["permissions"] == {"contents": "read"}
     assert publish["concurrency"]["group"] == "aura-corpus-ingestion"
+
+
+def test_publish_accepts_https_scheme_in_describe_index_host(publication):
+    import pinecone
+
+    previous, _, ids, _ = publication
+    pinecone.Pinecone.return_value.describe_index.return_value = dict(
+        host="https://test.example", dimension=768, metric="cosine"
+    )
+    job.publish(previous)
+    assert ids == {"same", "edit", "added"}
