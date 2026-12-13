@@ -1,3 +1,5 @@
+import type { CalendarPlanDecision } from "@/lib/chat-types"
+
 export function backendUrl(path: string): string {
   const base = process.env.BACKEND_URL?.replace(/\/$/, "") ?? "http://127.0.0.1:8000"
   return `${base}${path.startsWith("/") ? path : `/${path}`}`
@@ -24,6 +26,7 @@ export interface BackendChatRequest {
   summary?: string
   /** Stable per-conversation id; keys this chat's block in the persistent per-user memory. */
   threadId?: string
+  calendarAction?: CalendarPlanDecision
 }
 
 export interface BackendChatResponse {

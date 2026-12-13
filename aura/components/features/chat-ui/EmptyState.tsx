@@ -89,9 +89,9 @@ export function EmptyState({ onSelectPrompt, userName, disabled = false }: Empty
   const starterPrompts = isFaculty ? FACULTY_STARTER_PROMPTS : STARTER_PROMPTS
 
   return (
-    <div className="w-full max-w-3xl 2xl:max-w-5xl px-4 py-10">
-      <div className="mb-6 flex flex-col items-center gap-4 text-center animate-in fade-in slide-in-from-bottom-2 duration-500">
-        <AnimatedBrandMark className="size-14 shadow-[0_0_44px_-12px_rgba(244,80,59,0.5)]" />
+    <div className="w-full max-w-3xl 2xl:max-w-5xl px-4 py-4 md:py-8">
+      <div className="mb-4 md:mb-6 flex flex-col items-center gap-3 md:gap-4 text-center animate-in fade-in slide-in-from-bottom-2 duration-500">
+        <AnimatedBrandMark className="size-12 md:size-14 shadow-[0_0_44px_-12px_rgba(244,80,59,0.5)]" />
         <h1 className="text-balance text-[1.7rem] font-semibold tracking-tight md:text-[2.25rem]">
           <TextGenerateEffect key={heading} words={heading} className="text-gradient-aura" />
         </h1>

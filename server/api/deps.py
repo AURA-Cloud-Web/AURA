@@ -57,3 +57,75 @@ async def warm_aura() -> None:
         logger.info("[deps] AURA warm-up complete.")
     except Exception as exc:
         logger.warning("[deps] AURA warm-up failed (will lazy-init on first /chat): %s", exc)
+
+
+def start_background_services() -> None:
+    """Initialize startup job recovery, push notifications, and Google Calendar workers."""
+    from pipeline.google_calendar import calendar_sync_enabled, validate_calendar_configuration
+    from pipeline.google_calendar.scheduler import start_scheduler as gcal_start, scheduler_enabled
+    from pipeline.timetable.notifier import start_scheduler as timetable_start
+
+    if calendar_sync_enabled():
+        diag = validate_calendar_configuration()
+        for warn in diag.get("warnings", []):
+            logger.warning("[calendar] %s", warn)
+        for err in diag.get("errors", []):
+            logger.error("[calendar] %s", err)
+        try:
+            from pipeline.google_calendar.sync_status import recover_stale_jobs
+
+            recovered = recover_stale_jobs()
+            if recovered:
+                logger.warning("[calendar] Recovered %d stale sync job(s) on startup.", recovered)
+        except Exception as exc:
+            logger.warning("[calendar] Startup stale-job recovery skipped: %s", exc)
+
+    if scheduler_enabled():
+        timetable_start()
+        if calendar_sync_enabled():
+            try:
+                gcal_start()
+            except Exception as gcal_exc:
+                logger.warning(
+                    "Google Calendar scheduler could not start (calendar integration may not be configured): %s",
+                    gcal_exc,
+                )
+        try:
+            from pipeline.timetable.goal_monitor import start_goal_monitor
+
+            start_goal_monitor()
+        except Exception as gm_exc:
+            logger.warning("Phase 3 goal monitor could not start: %s", gm_exc)
+    else:
+        logger.info("[deps] Background schedulers disabled via AURA_SCHEDULER_ENABLED.")
+
+
+def stop_background_services() -> None:
+    """Gracefully stop schedulers, retry workers, and background sync executors."""
+    try:
+        from pipeline.timetable.notifier import stop_scheduler as timetable_stop
+
+        timetable_stop()
+    except Exception:
+        logger.warning("Error stopping timetable notification scheduler.", exc_info=True)
+
+    try:
+        from pipeline.google_calendar.scheduler import stop_scheduler as gcal_stop
+
+        gcal_stop()
+    except Exception:
+        logger.warning("Error stopping Google Calendar scheduler.", exc_info=True)
+
+    try:
+        from pipeline.timetable.goal_monitor import stop_goal_monitor
+
+        stop_goal_monitor()
+    except Exception:
+        logger.warning("Error stopping Phase 3 goal monitor.", exc_info=True)
+
+    try:
+        from pipeline.google_calendar.sync_job import shutdown_executor
+
+        shutdown_executor(wait=True)
+    except Exception:
+        logger.warning("Error shutting down Google Calendar sync executor.", exc_info=True)

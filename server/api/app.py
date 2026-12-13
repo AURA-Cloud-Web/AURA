@@ -24,7 +24,7 @@ for _p in (str(_server_dir), str(_rag_dir)):
         sys.path.insert(0, _p)
 
 from api.middleware.public_api import create_public_api, is_production
-from api.deps import warm_aura
+from api.deps import start_background_services, stop_background_services, warm_aura
 from api.middleware.latency import register_latency_middleware
 from api.middleware.security_headers import SecurityHeadersMiddleware
 from api.routes.admin_routes import router as admin_router
@@ -80,7 +80,11 @@ async def _lifespan(application: FastAPI):
     # AURA_WARMUP=0 opts out for deployments serving non-chat routes.
     if os.getenv("AURA_WARMUP", "1") != "0":
         await warm_aura()
-    yield
+    start_background_services()
+    try:
+        yield
+    finally:
+        stop_background_services()
 
 
 def create_app() -> FastAPI:

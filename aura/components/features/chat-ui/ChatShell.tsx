@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { WifiOff } from "lucide-react"
 import { useAuraChat } from "@/hooks/use-aura-chat"
+import type { CalendarPlanDecision } from "@/lib/chat-types"
 import { useGoogleCalendarSync } from "@/hooks/use-google-calendar-sync"
 import { usePWAInstall } from "@/hooks/use-pwa-install"
 import { DocumentViewerProvider } from "@/hooks/use-document-viewer"
@@ -25,7 +26,13 @@ export function ChatShell() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const { data: session } = useSession()
-  const calendarSync = useGoogleCalendarSync({ enabled: chat.hasHydrated && Boolean(session?.user && session.user.role !== "guest") })
+  const sessionRole = (session?.user?.role as string) || ""
+  const isFacultyUser =
+    sessionRole.startsWith("faculty") || sessionRole.startsWith("dean") || sessionRole === "registrar"
+  const calendarSync = useGoogleCalendarSync({
+    enabled: chat.hasHydrated && Boolean(session?.user && session.user.role !== "guest"),
+    requireTimetableSyncScope: !isFacultyUser,
+  })
   const promptHandled = useRef(false)
   const greetingDone = useRef(false)
   const [sidebarOpen, setSidebarOpen] = useState(false)
@@ -110,6 +117,36 @@ export function ChatShell() {
   const handleCalendarSyncConfirm = useCallback(() => {
     void sendMessage("confirm")
   }, [sendMessage])
+
+  const handleCalendarPlanDecision = useCallback(
+    (decision: CalendarPlanDecision) => {
+      const text =
+        decision.decision === "confirm"
+          ? "Confirm calendar plan"
+          : decision.decision === "approve"
+            ? "Approve calendar plan"
+            : decision.decision === "reject"
+              ? "Reject calendar plan"
+              : decision.decision === "cancel"
+                ? "Cancel calendar plan"
+                : decision.decision === "reschedule"
+                  ? decision.reason?.trim() || decision.note?.trim() || "Reschedule booking"
+                  : decision.decision === "alternatives"
+                    ? decision.slotIndex !== undefined
+                      ? `Select alternative slot ${decision.slotIndex + 1}`
+                      : "Show alternative slots"
+                    : decision.note?.trim() || "Modify calendar plan"
+      void sendMessage(text, { calendarAction: decision })
+    },
+    [sendMessage],
+  )
+
+  const handleBookingPrompt = useCallback(
+    (text: string) => {
+      void sendMessage(text)
+    },
+    [sendMessage],
+  )
 
   const hasMessages = chat.messages.length > 0
 
@@ -201,12 +238,14 @@ export function ChatShell() {
                   activeCitations={chat.activeCitations}
                   onRegenerate={handleRegenerate}
                   onCalendarSyncConfirm={handleCalendarSyncConfirm}
+                  onCalendarPlanDecision={handleCalendarPlanDecision}
+                  onBookingPrompt={handleBookingPrompt}
                   continuation={chat.activeThreadIsContinuation}
                 />
               </div>
             ) : (
-              <div className="flex-1 overflow-y-auto chat-v2-scroll">
-                <AuroraBackground className="flex min-h-full items-center justify-center">
+              <div className="min-h-0 flex-1 overflow-y-auto chat-v2-scroll">
+                <AuroraBackground className="flex min-h-full items-center justify-center py-2">
                   <EmptyState
                     onSelectPrompt={chat.handleSendMessage}
                     userName={chat.studentProfile.name}

@@ -13,11 +13,22 @@ Faculty get a read-only view of their teaching schedule.
 """
 
 from dataclasses import dataclass
+import logging
 from typing import Callable
 import datetime
 
 from . import service
 from ..google_calendar import timetable_sync
+
+logger = logging.getLogger(__name__)
+
+
+def _safe_resync_if_linked(identity) -> dict:
+    try:
+        return timetable_sync.resync_if_linked(identity)
+    except Exception:
+        logger.warning("Automatic calendar resync after timetable update failed", exc_info=True)
+        return {"status": "resync_failed"}
 
 
 @dataclass
@@ -63,6 +74,16 @@ def _handle_update_my_timetable(identity, **kwargs):
                 year = service.field(identity, "current_year")
                 sem = service.field(identity, "current_sem")
                 sec = service.field(identity, "current_sec")
+                if year is None or sem is None or not sec:
+                    try:
+                        db_year, db_sem, db_sec = service._require_cohort(
+                            identity, allow_incomplete=True
+                        )
+                        year = year if year is not None else db_year
+                        sem = sem if sem is not None else db_sem
+                        sec = sec or db_sec
+                    except service.TimetableError:
+                        pass
             return {
                 "status": "confirmation_required",
                 "preview": {k: v for k, v in kwargs.items() if v is not None},
@@ -73,7 +94,7 @@ def _handle_update_my_timetable(identity, **kwargs):
                 "cohort": {"year": year, "sem": sem, "sec": sec},
             }
         result = service.apply_change(identity, **kwargs)
-        result["calendar_sync"] = timetable_sync.resync_if_linked(identity)
+        result["calendar_sync"] = _safe_resync_if_linked(identity)
         return {"status": "applied", **result}
     except service.TimetableError as e:
         return {"error": str(e)}
@@ -85,7 +106,7 @@ def _handle_undo_timetable_change(identity, **kwargs):
         if not override_id:
             return {"error": "override_id is required -- use list_my_timetable_changes to find it."}
         result = service.clear_change(identity, override_id)
-        result["calendar_sync"] = timetable_sync.resync_if_linked(identity)
+        result["calendar_sync"] = _safe_resync_if_linked(identity)
         return {"status": "applied", **result}
     except service.TimetableError as e:
         return {"error": str(e)}
@@ -143,7 +164,10 @@ def _handle_save_my_elective_selections(identity, **kwargs):
                     "show only these electives (plus all your core courses). Confirm to proceed."
                 ),
             }
-        return service.save_elective_selections(identity, course_codes)
+        result = service.save_elective_selections(identity, course_codes)
+        if isinstance(result, dict):
+            result["calendar_sync"] = _safe_resync_if_linked(identity)
+        return result
     except service.TimetableError as e:
         return {"error": str(e)}
 
@@ -169,7 +193,10 @@ def _handle_set_my_cohort(identity, **kwargs):
                     "This updates the timetable you see. Confirm to save."
                 ),
             }
-        return service.update_student_cohort(identity, year=year, sem=sem, sec=sec, lab_group=lab_group)
+        result = service.update_student_cohort(identity, year=year, sem=sem, sec=sec, lab_group=lab_group)
+        if isinstance(result, dict):
+            result["calendar_sync"] = _safe_resync_if_linked(identity)
+        return result
     except service.TimetableError as e:
         return {"error": str(e)}
 
@@ -351,6 +378,10 @@ CHECK_MY_SCHEDULE = Tool(
             "day": {
                 "type": "string",
                 "description": "Weekday name (e.g. 'Friday'), 'today', or 'tomorrow'. Defaults to today.",
+            },
+            "date": {
+                "type": "string",
+                "description": "Optional explicit date in 'YYYY-MM-DD' or 'DD/MM/YYYY' format when user asks about a calendar date.",
             },
             "start_time": {
                 "type": "string",

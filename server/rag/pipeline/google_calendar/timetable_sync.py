@@ -123,13 +123,30 @@ def apply(
         }
     else:
         # Synchronous path (agent tool)
+        import logging as _logging
+        from .retry_queue import enqueue_failed_slots
+        from .token_vault import CalendarVaultError
         from .writer import sync_timetable, CalendarWriteError
+
+        _log = _logging.getLogger("aura.gcal.timetable_sync")
         try:
             result = sync_timetable(erp_id, slots, scope=scope, subject_code=subject_code)
         except CalendarWriteError as e:
-            return {"status": "error", "message": str(e)}
+            _log.warning("Inline timetable sync failed for %s: %s", erp_id, e)
+            return {"status": "error", "message": "Google Calendar rejected or failed to process the sync request."}
         except CalendarNotLinked:
             return {"status": "calendar_not_connected", "message": "Google Calendar is not connected."}
+        except CalendarVaultError:
+            return {"status": "error", "message": "Stored Google Calendar credentials could not be read. Please reconnect."}
+        if result.get("failed_slots") or result.get("failed_ops"):
+            try:
+                enqueue_failed_slots(
+                    erp_id,
+                    result.get("failed_slots") or [],
+                    failed_ops=result.get("failed_ops"),
+                )
+            except Exception:
+                _log.warning("Could not enqueue failed slots from inline sync for %s", erp_id, exc_info=True)
         return {"status": "synced", **result}
 
 
@@ -138,7 +155,10 @@ def unsync(identity, *, keep_events: bool = False) -> dict:
     if not is_linked(erp_id):
         return {"status": "calendar_not_connected"}
     from .writer import unsync_all
-    removed = unsync_all(erp_id, keep_events=keep_events)
+    try:
+        removed = unsync_all(erp_id, keep_events=keep_events)
+    except CalendarNotLinked:
+        return {"status": "calendar_not_connected"}
     return {
         "status":       "unsynced",
         "removed":      removed,
@@ -169,4 +189,8 @@ def resync_if_linked(identity) -> dict:
     try:
         return apply(identity, async_mode=False)
     except Exception as e:  # noqa: BLE001 -- deliberately broad, see docstring
-        return {"status": "error", "message": str(e)}
+        import logging as _logging
+        _logging.getLogger("aura.gcal.timetable_sync").warning(
+            "Automatic calendar resync failed for %s: %s", erp_id, e
+        )
+        return {"status": "error", "message": "Could not sync timetable changes to Google Calendar right now."}

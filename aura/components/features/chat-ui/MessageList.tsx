@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import { ArrowDown } from "lucide-react"
 import { cn } from "@/lib/utils"
-import type { ChatMessage, Citation } from "@/lib/chat-types"
+import type { CalendarPlanDecision, ChatMessage, Citation } from "@/lib/chat-types"
 import type { useGoogleCalendarSync } from "@/hooks/use-google-calendar-sync"
 import { Message } from "./Message"
 import { StreamingIndicator } from "./StreamingIndicator"
@@ -15,6 +15,8 @@ interface MessageListProps {
   activeCitations: Citation[]
   onRegenerate: () => void
   onCalendarSyncConfirm: () => void
+  onCalendarPlanDecision?: (decision: CalendarPlanDecision) => void
+  onBookingPrompt?: (text: string) => void
   calendarSync?: ReturnType<typeof useGoogleCalendarSync>
   /** True when this thread was auto-forked from a full one — shows a divider. */
   continuation?: boolean
@@ -27,6 +29,8 @@ export function MessageList({
   activeCitations,
   onRegenerate,
   onCalendarSyncConfirm,
+  onCalendarPlanDecision,
+  onBookingPrompt,
   calendarSync,
   continuation = false,
 }: MessageListProps) {
@@ -38,7 +42,16 @@ export function MessageList({
   const latestTimetableSyncIndex = messages.findLastIndex(
     (m) => m.calendar_action?.type === "timetable_sync",
   )
-  const showIndicator = loading && messages[messages.length - 1]?.role !== "assistant"
+  const lastMessage = messages[messages.length - 1]
+  const assistantHasContentOrAction =
+    lastMessage?.role === "assistant" &&
+    (Boolean(lastMessage.content) || Boolean(lastMessage.calendar_action))
+  const showIndicator = loading && !assistantHasContentOrAction
+  const showActiveStepAfterContent =
+    loading &&
+    assistantHasContentOrAction &&
+    Boolean(thinkingStep) &&
+    thinkingStep !== "Thinking…"
 
   useEffect(() => {
     const el = containerRef.current?.parentElement
@@ -84,6 +97,9 @@ export function MessageList({
             index === lastAssistantIndex &&
             message.role === "assistant" &&
             index === messages.length - 1
+          if (isStreaming && !message.content && !message.calendar_action) {
+            return null
+          }
           const isLatestAssistant =
             message.role === "assistant" && index === lastAssistantIndex && !loading
           return (
@@ -107,12 +123,22 @@ export function MessageList({
                   ? onCalendarSyncConfirm
                   : undefined
               }
+              onCalendarPlanDecision={
+                !loading && index === messages.length - 1
+                  ? onCalendarPlanDecision
+                  : undefined
+              }
+              onBookingPrompt={
+                !loading && index === messages.length - 1
+                  ? onBookingPrompt
+                  : undefined
+              }
               activeTimetableSync={index === latestTimetableSyncIndex}
               calendarSync={calendarSync}
             />
           )
         })}
-        {showIndicator ? <StreamingIndicator thinkingStep={thinkingStep} /> : null}
+        {showIndicator || showActiveStepAfterContent ? <StreamingIndicator thinkingStep={thinkingStep} /> : null}
         <div ref={bottomRef} className="h-2" />
       </div>
 

@@ -412,23 +412,28 @@ def test_first_unsync_request_asks_for_confirmation_without_tool_call():
     # confirmation prompt and never calls the agent (the model is never
     # asked to delete). The prompt carries the phrasing the confirmation gate
     # keys on so the follow-up "yes" reaches the unsync tool.
-    counter = {"n": 0}
-    fake = _fake_self({"used_tools": True, "answer": "unexpected"}, counter)
-    out = AuraChatGraph._n_personal_tools(
-        fake, _student_state("remove my timetable from my google calendar")
-    )
-    answer = out["result"]["answer"]
-    assert "remove" in answer.lower()
-    assert "Google Calendar" in answer
-    assert "proceed" in answer.lower()
-    assert counter["n"] == 0
-    # The prompt also carries the structured confirmation action so the client
-    # renders an inline Confirm button instead of requiring a typed "confirm".
-    action = out["result"]["action_required"]
-    assert action["type"] == "confirmation_required"
-    assert action["provider"] == "google_calendar"
-    assert action["action"] == "unsync_timetable"
-    assert action["message"] == answer
+    for phrase in (
+        "remove my timetable from my google calendar",
+        "remove 2027 time table from my celender",
+        "remove timetable entrys from my calenders",
+    ):
+        counter = {"n": 0}
+        fake = _fake_self({"used_tools": True, "answer": "unexpected"}, counter)
+        out = AuraChatGraph._n_personal_tools(
+            fake, _student_state(phrase)
+        )
+        answer = out["result"]["answer"]
+        assert "remove" in answer.lower()
+        assert "Google Calendar" in answer
+        assert "proceed" in answer.lower()
+        assert counter["n"] == 0
+        # The prompt also carries the structured confirmation action so the client
+        # renders an inline Confirm button instead of requiring a typed "confirm".
+        action = out["result"]["action_required"]
+        assert action["type"] == "confirmation_required"
+        assert action["provider"] == "google_calendar"
+        assert action["action"] == "unsync_timetable"
+        assert action["message"] == answer
 
 
 _POST_CONNECT_HISTORY = [{
@@ -605,3 +610,33 @@ def test_launch_calendar_actions_never_offer_oauth(monkeypatch):
         out = AuraChatGraph._n_personal_tools(None, _student_state(query))
         assert out["result"]["answer"] == CALENDAR_UNAVAILABLE
         assert "action_required" not in out["result"]
+
+
+def test_plan_turn_bypasses_llm_for_unsync_variants_and_yes_confirmation():
+    class _FailPlanner:
+        def plan_turn(self, *_args, **_kwargs):
+            raise AssertionError("plan_turn LLM must not be called for deterministic calendar actions/confirmations")
+
+    fake = types.SimpleNamespace(
+        pipeline=types.SimpleNamespace(planner=_FailPlanner()),
+        request_context=None,
+        guardrail=None,
+    )
+    for q, hist in (
+        ("remove 2027 time table from my celender", []),
+        ("remove timetable entrys from my calenders", []),
+        ("remove it", [{"role": "assistant", "content": "Done — your timetable is synced to Google Calendar."}]),
+        ("yes", [{"role": "assistant", "content": "Confirm to remove AURA timetable events from Google Calendar."}]),
+    ):
+        state = _student_state(q)
+        state["history"] = hist
+        out = AuraChatGraph._n_plan_turn(fake, state)
+        assert out.get("result") is None
+        assert out["folder_plan"] == {"intent": "personal"}
+
+    # Anaphoric "remove it" after sync routes to deterministic unsync confirmation without LLM call
+    fake_exec = _fake_self({"used_tools": True, "answer": "unexpected"}, {"n": 0})
+    st_rem = _student_state("remove it")
+    st_rem["history"] = [{"role": "assistant", "content": "Done — your timetable is synced to Google Calendar."}]
+    out_rem = AuraChatGraph._n_personal_tools(fake_exec, st_rem)
+    assert out_rem["result"]["action_required"]["action"] == "unsync_timetable"

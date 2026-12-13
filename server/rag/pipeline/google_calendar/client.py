@@ -18,10 +18,12 @@ import os
 import datetime
 import requests
 
+from .retry import with_backoff
 from .token_vault import get_tokens, store_tokens, CalendarNotLinked, SCOPE_READONLY
 
-GOOGLE_TOKEN_URL  = "https://oauth2.googleapis.com/token"
-GOOGLE_EVENTS_URL = "https://www.googleapis.com/calendar/v3/calendars/{cal_id}/events"
+GOOGLE_TOKEN_URL    = "https://oauth2.googleapis.com/token"
+GOOGLE_EVENTS_URL   = "https://www.googleapis.com/calendar/v3/calendars/{cal_id}/events"
+GOOGLE_FREEBUSY_URL = "https://www.googleapis.com/calendar/v3/freeBusy"
 
 
 def _google_client_id() -> str:
@@ -111,3 +113,47 @@ def get_events_on_date(erp_id: str, date: datetime.date) -> list[dict]:
         }
         for item in items
     ]
+
+
+def query_free_busy(
+    erp_id: str,
+    time_min_iso: str,
+    time_max_iso: str,
+    calendar_ids: list[str] | None = None,
+) -> dict:
+    """Query Google Calendar v3 freeBusy API for `erp_id` across `calendar_ids`.
+
+    Google's `POST /freeBusy` endpoint requires `calendar.readonly`,
+    `calendar.freebusy`, or full `calendar` OAuth scope and returns HTTP 403
+    for tokens holding only `calendar.events`. Callers supporting event-only
+    tokens should invoke `reader.list_free_busy_normalized()`, which handles that
+    403 cleanly by falling back to privacy-stripped `list_events_in_range()`.
+    """
+    access_token = _get_valid_access_token(erp_id)
+    cleaned_cals: list[str] = []
+    for cid in calendar_ids or ["primary"]:
+        val = str(cid or "").strip()
+        if val and val not in cleaned_cals:
+            cleaned_cals.append(val)
+    if not cleaned_cals:
+        cleaned_cals = ["primary"]
+
+    payload = {
+        "timeMin": time_min_iso,
+        "timeMax": time_max_iso,
+        "items": [{"id": cid} for cid in cleaned_cals],
+    }
+    headers = {
+        "Authorization": f"Bearer {access_token}",
+        "Content-Type": "application/json",
+    }
+    resp = with_backoff(
+        lambda: requests.post(
+            GOOGLE_FREEBUSY_URL,
+            headers=headers,
+            json=payload,
+            timeout=10,
+        ),
+        operation="query_free_busy",
+    )
+    return resp.json()

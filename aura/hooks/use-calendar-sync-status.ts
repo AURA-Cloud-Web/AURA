@@ -3,19 +3,23 @@
 import { useEffect, useState } from "react"
 
 type CalendarSyncResponseState = "idle" | "syncing" | "completed" | "failed"
+export type CalendarSyncPhase = "queued" | "running" | "completed" | "failed"
 
 export type TimetableSyncState = Exclude<CalendarSyncResponseState, "idle">
 
 export interface TimetableSyncStatus {
   state: TimetableSyncState
+  phase?: CalendarSyncPhase
   created: number
   updated: number
   removed: number
   hasWarnings: boolean
+  error?: string
 }
 
 const INITIAL_STATUS: TimetableSyncStatus = {
   state: "syncing",
+  phase: "queued",
   created: 0,
   updated: 0,
   removed: 0,
@@ -24,6 +28,7 @@ const INITIAL_STATUS: TimetableSyncStatus = {
 
 const SETTLED_STATUS: TimetableSyncStatus = {
   state: "completed",
+  phase: "completed",
   created: 0,
   updated: 0,
   removed: 0,
@@ -99,17 +104,17 @@ export function useCalendarSyncStatus(enabled = true): TimetableSyncStatus {
 
         if (data.state === "syncing") {
           idlePolls = 0
-          setStatus({ ...data, state: "syncing" })
+          setStatus({ ...data, state: "syncing", phase: data.phase ?? "running" })
           timer = setTimeout(poll, POLL_INTERVAL_MS)
           return
         }
 
         if (data.state === "completed") {
-          setStatus({ ...data, state: "completed" })
+          setStatus({ ...data, state: "completed", phase: "completed" })
           return
         }
 
-        setStatus({ ...data, state: "failed" })
+        setStatus({ ...data, state: "failed", phase: "failed" })
       } catch {
         if (!controller.signal.aborted) {
           failedPolls += 1

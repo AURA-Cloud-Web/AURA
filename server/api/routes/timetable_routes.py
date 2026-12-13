@@ -32,6 +32,8 @@ import os
 import uuid
 from typing import Optional
 
+import uuid as _uuid
+
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 
@@ -121,7 +123,14 @@ def remove_my_timetable_change(override_id: str, identity: Identity = Depends(re
     if identity.role != "student":
         raise HTTPException(status_code=403, detail="Only students have a personal timetable.")
     try:
-        result = service.clear_change(identity, override_id)
+        parsed_uuid = str(_uuid.UUID(override_id))
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail="Timetable change not found.") from exc
+    existing_ids = {str(c.get("id")) for c in service.list_my_changes(identity)}
+    if parsed_uuid not in existing_ids:
+        raise HTTPException(status_code=404, detail="Timetable change not found.")
+    try:
+        result = service.clear_change(identity, parsed_uuid)
     except TimetableError as e:
         raise HTTPException(status_code=e.status_code, detail=str(e))
 
@@ -201,8 +210,8 @@ def _validate_push_endpoint(endpoint: str) -> str:
 
 @push_router.post("/subscribe")
 def subscribe_to_push(body: PushSubscriptionIn, identity: Identity = Depends(require_identity)):
-    if identity.role != "student":
-        raise HTTPException(status_code=403, detail="Only students can subscribe to timetable reminders.")
+    if identity.role not in ("student", "faculty") or not identity.erp_id:
+        raise HTTPException(status_code=403, detail="Only students and faculty can subscribe to calendar notifications.")
 
     endpoint = _validate_push_endpoint(body.endpoint)
 

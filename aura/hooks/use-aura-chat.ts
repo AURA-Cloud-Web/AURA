@@ -9,6 +9,7 @@ import type {
   Citation,
   StudentProfile,
   CalendarActionData,
+  CalendarPlanDecision,
 } from "@/lib/chat-types"
 import { useSession } from "next-auth/react"
 import { apiFetch } from "@/lib/auth-client"
@@ -20,6 +21,44 @@ import { foldedSourceCount, prepareBackendHistory, prepareHistorySnapshot } from
 
 const STREAM_ERROR_FALLBACK =
   "Something went wrong while processing your request. Please try again."
+
+const CALENDAR_STATUS_LABELS: Record<string, string> = {
+  planning: "Planning…",
+  retrieving_context: "Retrieving calendar context…",
+  checking_conflicts: "Checking conflicts…",
+  checking_availability: "Checking availability…",
+  finding_common_slots: "Finding common free slots…",
+  plan_ready: "Plan ready",
+  waiting_for_clarification: "Waiting for clarification…",
+  waiting_for_confirmation: "Waiting for confirmation…",
+  booking_proposed: "Preparing booking proposal…",
+  booking_confirmed: "Booking confirmed",
+  booking_rescheduled: "Booking rescheduled",
+  booking_cancelled: "Booking cancelled",
+  approval_required: "Approval required…",
+  executing: "Executing…",
+  verifying: "Verifying…",
+  completed: "Completed",
+  partially_completed: "Partially completed",
+  partial_failure: "Partial failure",
+  failed: "Failed",
+  cancelled: "Cancelled",
+  goal_created: "Goal created…",
+  evaluating: "Evaluating goal progress…",
+  recommendation_ready: "Recommendations ready",
+  replanning: "Replanning schedule…",
+  goal_progress_updated: "Goal progress updated",
+  action_completed: "Action completed",
+  verification_completed: "Verification completed",
+  warning: "Scheduling warning",
+}
+
+function resolveCalendarStatusLabel(chunk: Record<string, unknown>): string | undefined {
+  const label = typeof chunk.label === "string" ? chunk.label.trim() : ""
+  if (label && label !== "Thinking…") return label
+  const phase = typeof chunk.phase === "string" ? chunk.phase.toLowerCase() : ""
+  return CALENDAR_STATUS_LABELS[phase]
+}
 
 interface StoredThread extends ChatThread {
   messages: ChatMessage[]
@@ -789,7 +828,7 @@ export function useAuraChat() {
   }, [commitThreads, setActiveThreadIdState])
 
   const handleSendMessage = useCallback(
-    async (text: string, options?: { regenerate?: boolean }) => {
+    async (text: string, options?: { regenerate?: boolean; calendarAction?: CalendarPlanDecision }) => {
       if (!hasHydrated) return
       const trimmed = text.trim()
       if (!trimmed || loadingRef.current) return
@@ -803,7 +842,7 @@ export function useAuraChat() {
       setThinkingStep("Thinking…")
       setErrorMessage(null)
       setActiveCitations([])
-      if (!options?.regenerate) {
+      if (!options?.regenerate && !options?.calendarAction) {
         setInputText("")
       }
 
@@ -907,6 +946,7 @@ export function useAuraChat() {
             summary: threadSummary,
             threadId,
             studentProfile: toBackendProfile(studentProfile),
+            ...(options?.calendarAction ? { calendarAction: options.calendarAction } : {}),
           }),
           signal: controller.signal,
         })
@@ -937,6 +977,7 @@ export function useAuraChat() {
         let citations: Citation[] = []
         let isPersonalData = false
         let calendarAction: CalendarActionData | undefined
+        let hasStructuredCalendarAction = false
         let newSummary: string | undefined
         let foldedTurns = 0
         let continuationSummary: string | undefined
@@ -954,11 +995,13 @@ export function useAuraChat() {
           if (chunk.type === "text-delta" && typeof chunk.delta === "string") {
             setThinkingStep(undefined)
             assistantText += chunk.delta
-            const syncAction = toCalendarSyncAction(assistantText)
-            if (syncAction) {
-              calendarAction = syncAction
-              if (syncAction.type === "timetable_sync") {
-                assistantText = "Syncing your timetable with Google Calendar."
+            if (!hasStructuredCalendarAction) {
+              const syncAction = toCalendarSyncAction(assistantText)
+              if (syncAction) {
+                calendarAction = syncAction
+                if (syncAction.type === "timetable_sync") {
+                  assistantText = "Syncing your timetable with Google Calendar."
+                }
               }
             }
             setMessages((prev) => {
@@ -1009,14 +1052,79 @@ export function useAuraChat() {
               try { localStorage.setItem(PROFILE_KEY, JSON.stringify(next)) } catch {}
               return next
             })
+          } else if (chunk.type === "calendar-status") {
+            const nextStep = resolveCalendarStatusLabel(chunk as Record<string, unknown>)
+            if (nextStep) {
+              setThinkingStep(nextStep)
+            }
+            const phase = typeof chunk.phase === "string" ? chunk.phase.toLowerCase() : ""
+            if (
+              typeof window !== "undefined" &&
+              [
+                "goal_created",
+                "goal_progress_updated",
+                "replanning",
+                "recommendation_ready",
+                "approval_required",
+                "action_completed",
+                "verification_completed",
+              ].includes(phase)
+            ) {
+              window.dispatchEvent(new Event("aura:calendar-goals-changed"))
+            }
+            if (
+              typeof window !== "undefined" &&
+              [
+                "booking_proposed",
+                "booking_confirmed",
+                "booking_rescheduled",
+                "booking_cancelled",
+                "action_completed",
+                "verification_completed",
+              ].includes(phase)
+            ) {
+              window.dispatchEvent(new Event("aura:calendar-bookings-changed"))
+            }
           } else if (
             chunk.type === "calendar-action" &&
             chunk.action !== null &&
             typeof chunk.action === "object"
           ) {
             // Backend M3 (Dhruvam) owns the calendar tool logic.
-            // This handler activates when the backend emits a calendar-action event.
+            // Structured backend calendar-action takes strict precedence over text regex fallback.
+            hasStructuredCalendarAction = true
             calendarAction = chunk.action as CalendarActionData
+            if (
+              calendarAction.phase &&
+              calendarAction.phase !== "executing" &&
+              calendarAction.phase !== "verifying"
+            ) {
+              setThinkingStep(undefined)
+            }
+            if (
+              typeof window !== "undefined" &&
+              (calendarAction.goal_id || (calendarAction.recommendations && calendarAction.recommendations.length > 0))
+            ) {
+              window.dispatchEvent(new Event("aura:calendar-goals-changed"))
+            }
+            if (
+              typeof window !== "undefined" &&
+              (calendarAction.booking_id ||
+                calendarAction.type === "booking" ||
+                calendarAction.type === "appointment_booking" ||
+                calendarAction.type === "group_meeting")
+            ) {
+              window.dispatchEvent(new Event("aura:calendar-bookings-changed"))
+            }
+            setMessages((prev) => {
+              const next = [...prev]
+              next[next.length - 1] = {
+                ...assistantMsg,
+                content: assistantText,
+                calendar_action: calendarAction,
+              }
+              return next
+            })
           }
         }
 

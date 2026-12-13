@@ -1,0 +1,186 @@
+"use client"
+
+import { useState } from "react"
+import { AlertTriangle, Bell, CalendarPlus, Loader2, Users, X } from "lucide-react"
+import { cn } from "@/lib/utils"
+import { useCalendarBookings } from "@/hooks/use-calendar-bookings"
+import { BookingProposalForm } from "./BookingProposalForm"
+import { GroupMeetingSchedulerModal } from "./GroupMeetingSchedulerModal"
+import { BookingCardItem } from "./BookingCardItem"
+
+const STATUS_FILTERS = [
+  "ALL",
+  "PENDING_CONFIRMATION",
+  "CONFIRMED",
+  "RESCHEDULED",
+  "CANCELLED",
+] as const
+
+export function BookingsDashboardPanel({
+  enabled = true,
+  isFaculty = false,
+  bookingsState,
+}: {
+  enabled?: boolean
+  isFaculty?: boolean
+  bookingsState?: ReturnType<typeof useCalendarBookings>
+}) {
+  const [statusFilter, setStatusFilter] = useState<(typeof STATUS_FILTERS)[number]>("ALL")
+  const [activeComposer, setActiveComposer] = useState<"none" | "appointment" | "group">("none")
+  const internal = useCalendarBookings({ enabled: enabled && !bookingsState })
+  const {
+    bookings,
+    notifications,
+    loading,
+    submitting,
+    busyBookingId,
+    error,
+    searchDirectory,
+    fetchFacultyAvailability,
+    findCommonSlots,
+    createBooking,
+    runBookingAction,
+    markNotificationRead,
+    fetchAuditLog,
+  } = bookingsState ?? internal
+
+  const unreadNotifications = notifications.filter((n) => !n.read_at)
+  const filteredBookings =
+    statusFilter === "ALL"
+      ? bookings
+      : bookings.filter((b) => b.status.toUpperCase() === statusFilter)
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-theme-gray-light bg-theme-gray/60 p-4">
+        <div>
+          <h2 className="text-sm font-bold text-neutral-100">
+            {isFaculty ? "Appointments & Student Requests" : "Faculty Appointments & Meetings"}
+          </h2>
+          <p className="mt-0.5 text-xs text-neutral-400">
+            Propose faculty meetings, find common group free slots, and manage confirmations or reschedules.
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {!isFaculty ? (
+            <button
+              type="button"
+              onClick={() => setActiveComposer((v) => (v === "appointment" ? "none" : "appointment"))}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-theme-red to-theme-yellow px-3.5 py-2 text-xs font-bold text-black hover:opacity-90"
+            >
+              <CalendarPlus className="size-3.5" />
+              Book Faculty Appointment
+            </button>
+          ) : null}
+          <button
+            type="button"
+            onClick={() => setActiveComposer((v) => (v === "group" ? "none" : "group"))}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-aura-sky/40 bg-aura-sky/10 px-3.5 py-2 text-xs font-semibold text-aura-sky hover:bg-aura-sky/20"
+          >
+            <Users className="size-3.5" />
+            Schedule Group Meeting
+          </button>
+        </div>
+      </div>
+
+      {error ? (
+        <div role="alert" className="flex items-start gap-2 rounded-xl border border-theme-red/30 bg-theme-red/10 p-3 text-xs text-red-300">
+          <AlertTriangle className="mt-0.5 size-4 shrink-0" />
+          <span>{error}</span>
+        </div>
+      ) : null}
+
+      {unreadNotifications.length > 0 ? (
+        <section aria-label="Booking notifications" className="space-y-2">
+          <h3 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-neutral-400">
+            <Bell className="size-3.5 text-theme-yellow" />
+            Booking Updates ({unreadNotifications.length})
+          </h3>
+          {unreadNotifications.map((notif) => (
+            <div key={notif.notification_id} className="flex items-start justify-between gap-3 rounded-xl border border-theme-yellow/30 bg-theme-yellow/5 p-3 text-xs">
+              <div className="min-w-0 flex-1">
+                <p className="font-semibold text-neutral-100">{notif.title}</p>
+                <p className="mt-0.5 text-neutral-300">{notif.body}</p>
+              </div>
+              <button
+                type="button"
+                aria-label={`Dismiss ${notif.title}`}
+                onClick={() => void markNotificationRead(notif.notification_id)}
+                className="rounded-lg p-1 text-neutral-400 hover:text-white"
+              >
+                <X className="size-3.5" />
+              </button>
+            </div>
+          ))}
+        </section>
+      ) : null}
+
+      {activeComposer === "appointment" ? (
+        <BookingProposalForm
+          submitting={submitting}
+          onSearchDirectory={searchDirectory}
+          onFetchAvailability={fetchFacultyAvailability}
+          onSubmitBooking={createBooking}
+          onClose={() => setActiveComposer("none")}
+        />
+      ) : null}
+
+      {activeComposer === "group" ? (
+        <GroupMeetingSchedulerModal
+          submitting={submitting}
+          onSearchDirectory={searchDirectory}
+          onFindCommonSlots={findCommonSlots}
+          onCreateGroupMeeting={createBooking}
+          onClose={() => setActiveComposer("none")}
+        />
+      ) : null}
+
+      <section aria-label="Appointments list" className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-neutral-400">
+            Bookings ({filteredBookings.length})
+          </h3>
+          <div className="flex flex-wrap gap-1.5">
+            {STATUS_FILTERS.map((status) => (
+              <button
+                key={status}
+                type="button"
+                onClick={() => setStatusFilter(status)}
+                className={cn(
+                  "rounded-full border px-2.5 py-0.5 text-[10px] font-semibold transition-colors",
+                  statusFilter === status
+                    ? "border-theme-yellow/40 bg-theme-yellow/15 text-theme-yellow"
+                    : "border-theme-gray-light bg-theme-black/30 text-neutral-400 hover:text-neutral-200",
+                )}
+              >
+                {status.replace(/_/g, " ")}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {loading ? (
+          <div className="flex items-center justify-center rounded-2xl border border-theme-gray-light bg-theme-gray/60 p-8 text-xs text-neutral-400">
+            <Loader2 className="mr-2 size-4 animate-spin text-theme-yellow" /> Loading appointments…
+          </div>
+        ) : filteredBookings.length === 0 ? (
+          <div className="rounded-2xl border border-theme-gray-light bg-theme-gray/50 p-6 text-center text-xs text-neutral-400">
+            No bookings match this filter yet. Start a booking above or ask AURA in chat.
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {filteredBookings.map((booking) => (
+              <BookingCardItem
+                key={booking.booking_id}
+                booking={booking}
+                busy={busyBookingId === booking.booking_id}
+                onAction={runBookingAction}
+                onLoadAudit={fetchAuditLog}
+              />
+            ))}
+          </div>
+        )}
+      </section>
+    </div>
+  )
+}

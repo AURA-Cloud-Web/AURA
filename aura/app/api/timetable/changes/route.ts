@@ -38,8 +38,16 @@ export async function GET() {
       if (res.status >= 500) {
         return NextResponse.json({ error: "Failed to fetch timetable changes" }, { status: res.status })
       }
-      const errText = await res.text().catch(() => "")
-      return NextResponse.json({ error: errText || "Failed to fetch timetable changes" }, { status: res.status })
+      let errMsg = "Failed to fetch timetable changes"
+      try {
+        const errJson = await res.json()
+        if (typeof errJson?.detail === "string" && errJson.detail) errMsg = errJson.detail
+        else if (typeof errJson?.error === "string" && errJson.error) errMsg = errJson.error
+      } catch {
+        const errText = await res.text().catch(() => "")
+        if (errText) errMsg = errText
+      }
+      return NextResponse.json({ error: errMsg }, { status: res.status })
     }
 
     const data = await res.json()

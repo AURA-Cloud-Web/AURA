@@ -34,12 +34,45 @@ const studentProfileSchema = z.object({
   interests: z.string().max(1000).optional(),
 })
 
+const nullishToUndef = <T extends z.ZodTypeAny>(schema: T) =>
+  schema.nullish().transform((v): z.infer<T> | undefined => (v === null ? undefined : v))
+
+const calendarActionSchema = z
+  .object({
+    taskId: nullishToUndef(z.string().min(1).max(128)),
+    planRevision: nullishToUndef(z.number().int().nonnegative()),
+    planHash: nullishToUndef(z.string().min(1).max(128)),
+    decision: z.enum([
+      "confirm",
+      "cancel",
+      "modify",
+      "alternatives",
+      "approve",
+      "reject",
+      "reschedule",
+    ]),
+    note: nullishToUndef(z.string().max(2000)),
+    slotIndex: nullishToUndef(z.number().int().nonnegative()),
+    goalId: nullishToUndef(z.string().min(1).max(128)),
+    goalRevision: nullishToUndef(z.number().int().nonnegative()),
+    bookingId: nullishToUndef(z.string().min(1).max(128)),
+    bookingRevision: nullishToUndef(z.number().int().nonnegative()),
+    startAt: nullishToUndef(z.string().min(10).max(64)),
+    endAt: nullishToUndef(z.string().min(10).max(64)),
+    reason: nullishToUndef(z.string().max(500)),
+  })
+  .refine(
+    (v) => (Boolean(v.taskId) && v.planRevision !== undefined) || Boolean(v.bookingId),
+    { message: "calendarAction requires taskId + planRevision or bookingId" },
+  )
+
 const requestSchema = z.object({
   question: z.string().min(1, "question is required").max(2000),
   history: z.array(historyTurnSchema).max(20).optional(),
   summary: z.string().max(20_000).optional(),
   threadId: z.string().max(64).optional(),
   studentProfile: studentProfileSchema.optional(),
+  calendarAction: calendarActionSchema.optional(),
 })
 
 function sseLine(data: unknown): string {
@@ -122,6 +155,12 @@ async function handleChatPost(req: Request): Promise<Response> {
     erpId: string
     department?: string
     email?: string
+    fullName?: string
+    currentYear?: number
+    currentSem?: number
+    currentSec?: string
+    currentLabGroup?: string
+    facultyInitials?: string
   }
 
   if (session?.user?.erpId && session.user.role) {
@@ -130,6 +169,12 @@ async function handleChatPost(req: Request): Promise<Response> {
       erpId: session.user.erpId,
       department: session.user.department,
       email: session.user.email ?? undefined,
+      fullName: session.user.fullName,
+      currentYear: session.user.currentYear,
+      currentSem: session.user.currentSem,
+      currentSec: session.user.currentSec,
+      currentLabGroup: session.user.currentLabGroup,
+      facultyInitials: session.user.facultyInitials,
     }
   } else {
     const cookieStore = await cookies()
@@ -161,6 +206,12 @@ async function handleChatPost(req: Request): Promise<Response> {
       erpId: identity.erpId,
       department: identity.department,
       email: identity.email,
+      fullName: identity.fullName,
+      currentYear: identity.currentYear,
+      currentSem: identity.currentSem,
+      currentSec: identity.currentSec,
+      currentLabGroup: identity.currentLabGroup,
+      facultyInitials: identity.facultyInitials,
     })
   } catch (err) {
     console.error("[chat] failed to mint internal JWT:", err)
@@ -179,6 +230,7 @@ async function handleChatPost(req: Request): Promise<Response> {
     summary: parsed.data.summary,
     threadId: parsed.data.threadId,
     studentProfile: parsed.data.studentProfile,
+    ...(parsed.data.calendarAction ? { calendarAction: parsed.data.calendarAction } : {}),
   }
 
   let backendRes: Response
@@ -195,6 +247,7 @@ async function handleChatPost(req: Request): Promise<Response> {
         summary: payload.summary,
         threadId: payload.threadId,
         userProfile: payload.studentProfile,
+        ...(payload.calendarAction ? { calendarAction: payload.calendarAction } : {}),
       }),
       signal: req.signal,
     })
