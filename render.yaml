@@ -64,6 +64,8 @@ services:
         value: "false"
       - key: AURA_COMPRESSION_ENABLED
         value: "false"
+      - key: AURA_GRAPH_LITE_ENABLED
+        value: "false"
       - key: AURA_BUG_REPORT_SCREENSHOTS
         value: "false"
       # Match the label stamped on the official timetable CSV import.
