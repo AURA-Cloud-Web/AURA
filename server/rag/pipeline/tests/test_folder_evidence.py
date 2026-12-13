@@ -195,3 +195,33 @@ def test_medical_leave_queries_match_leave_and_attendance_policies():
     assert fallback_relevance("Do I get attendance relaxation for medical leave?", attendance_doc) > 0
     assert fallback_relevance("Is medical leave allowed at DAU?", attendance_doc) > 0
     assert fallback_relevance("What is the medical leave policy for Hogwarts?", leave_exam_doc) == 0
+
+
+def test_faculty_research_recommendation_queries_match_specialization_and_directory():
+    spec_doc = {
+        "faculty_name": "Amit Mankodi",
+        "title": "Amit Mankodi",
+        "h1": "Amit Mankodi",
+        "h2": "Specialization",
+        "relative_path": "data/faculty/faculty_amit_mankodi.md",
+        "text": "Embedded Systems, Computer Networks, High Performance Computing, Machine Learning",
+    }
+    directory_card = {
+        "title": "Faculty",
+        "h1": "Faculty",
+        "h3": "Amit Mankodi",
+        "relative_path": "data/faculty/regular/faculty_list.md",
+        "text": "amit_mankodi@dau.ac.in\nEmbedded Systems, Computer Networks, Machine Learning",
+    }
+
+    assert fallback_relevance(
+        "I want to do research in Low Level System which professor i should contact ?",
+        spec_doc,
+    ) > 0
+    assert fallback_relevance(
+        "Which professor should I contact for research in machine learning?",
+        directory_card,
+    ) > 0
+    assert fallback_relevance("Which professor works on low level systems?", directory_card) > 0
+    assert fallback_relevance("Which professor does research in quidditch?", spec_doc) == 0
+    assert fallback_relevance("Which professor does research in quidditch?", directory_card) == 0

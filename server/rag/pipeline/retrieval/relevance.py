@@ -122,6 +122,9 @@ def _lookup_terms(query):
         flags=re.I,
     )
     text = re.sub(r"\b(?:if|during)\b", " ", text, flags=re.I)
+    text = re.sub(r"\bwant(?:s|ed)?\s+to(?:\s+do)?\b", " ", text, flags=re.I)
+    text = re.sub(r"\b(?:should\s+i|i\s+should|to)\s+contact\b", " ", text, flags=re.I)
+    text = re.sub(r"\bworks?\s+on\b", " ", text, flags=re.I)
     text = re.sub(r"\btime\s+slots?\b", "time", text, flags=re.I)
     text = re.sub(r"\bminor\s+degree\b", "minor", text, flags=re.I)
     text = re.sub(r"\bwhich (?:subjects|fields) (?:do|does|did)\b", " ", text, flags=re.I)
@@ -317,6 +320,38 @@ def fallback_relevance(query: str, metadata: dict) -> float:
         anchors.discard(word_root("degree"))
     if re.search(r"\bwho provides?\b", query, re.I) and re.search(r"\badministered (?:by|through)\b", body, re.I):
         anchors -= _terms("provide services")
+    rel_path_norm = str(metadata.get("relative_path") or "").replace("\\", "/")
+    is_faculty_profile = rel_path_norm.startswith("data/faculty/") or bool(metadata.get("faculty_name"))
+    if is_faculty_profile and (
+        re.search(r"\b(?:which|what|who)\b", normalized_query, re.I)
+        or re.search(r"\b(?:should\s+i|i\s+should|to)\s+contact\b", normalized_query, re.I)
+    ) and re.search(r"\b(?:professor|prof\.?|faculty|teacher|instructor|guide|advisor)\b", normalized_query, re.I):
+        role_roots = _terms("professor faculty")
+        evidence.update(role_roots)
+        if re.search(r"@|\[at\]|\b079-", visible, re.I) or "contact" in _terms(
+            " ".join(str(metadata.get(k) or "") for k in ("h2", "h3"))
+        ):
+            evidence.add(word_root("contact"))
+            body_terms.add(word_root("contact"))
+        if not _RESEARCH.search(query) and (
+            re.search(r"\b(?:research|specialization|specialisation|biography|publications|openings|teaching)\b",
+                      " ".join(str(metadata.get(k) or "") for k in ("h1", "h2", "h3")), re.I)
+            or (str(metadata.get("h1") or "").strip().casefold() == "faculty" and "@" in visible)
+        ):
+            research_root = word_root("research")
+            evidence.add(research_root)
+            body_terms.add(research_root)
+        if (
+            re.search(r"\blow[- ]level\s+systems?\b", normalized_query, re.I)
+            and re.search(
+                r"\b(?:operating\s+systems?|embedded\s+systems?|systems?\s+programming|"
+                r"computer\s+architecture|hardware\s+security|vlsi|compilers?|kernel)\b",
+                body, re.I,
+            )
+        ):
+            low_terms = _terms("low level system")
+            evidence.update(low_terms)
+            body_terms.update(low_terms)
     if "page" in anchors and anchors <= evidence and re.search(r"https?://", body):
         if anchors - {"page"} <= _terms(str(metadata.get("title") or "")):
             return 1.0

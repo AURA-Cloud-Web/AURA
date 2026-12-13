@@ -168,6 +168,7 @@ _BROAD_CAMPUS_TOPIC_FOLDERS = (
     ), ["admissions", "student_services"]),
     (re.compile(r"\b(?:consultancy\s+policy|course\s+file\s+template)\b", re.I), ["policies", "academics"]),
     (re.compile(r"\b(?:medical\s+leave|sick\s+leave|leave\s+policy|leave\s+of\s+absence)\b", re.I), ["student_services", "policies"]),
+    (re.compile(r"\b(?:which|what|who)\s+(?:professor|prof\.?|faculty)\b|\b(?:professor|faculty)\s+(?:i\s+should|should\s+i|to)\s+contact\b", re.I), ["faculty", "people"]),
     (re.compile(r"\bhostel\s+fees?\b", re.I), ["student_services"]),
     (re.compile(r"\b(?:hostels?|halls?\s+of\s+residence|mess\s+facilities?)\b", re.I), ["infrastructure", "student_services"]),
     (re.compile(r"\b(?:library\s+hours?|library|resource\s+centre)\b", re.I), ["student_services", "infrastructure"]),
