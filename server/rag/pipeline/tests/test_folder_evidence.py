@@ -114,3 +114,55 @@ def test_typo_tolerance_keeps_unrelated_terms_and_identifiers_blocked():
                               {"text": "Dr. X heads the mechanical engineering department."}) == 0
     assert fallback_relevance("Who audited XZ-987655 in 2024?",
                               {"text": "Audit of XZ987654 in 2024."}) == 0
+
+
+def test_broad_starter_and_campus_questions_pass_with_external_claims_blocked():
+    scholarship_doc = {
+        "title": "B.Tech. Scholarships at DAU",
+        "relative_path": "data/admissions/scholarships/b_tech_scholarships_at_dau.md",
+        "text": "Merit and Means scholarships provide tuition fee waivers for eligible B.Tech students.",
+    }
+    fellowship_doc = {
+        "title": "UG Institute Fellowships at DAU",
+        "relative_path": "data/admissions/scholarships/ug_institute_fellowships_at_dau.md",
+        "text": "Institute fellowships support undergraduate students with monthly stipends.",
+    }
+    admissions_doc = {
+        "title": "UG Admissions 2026-27: Comprehensive Guide",
+        "h2": "3. Step-by-Step UG Admissions Procedure (2026-27)",
+        "relative_path": "data/admissions/ug_admissions/ug_admissions_2026_27_comprehensive_guide.md",
+        "text": "Candidates apply online through the official DAU admissions portal.",
+    }
+    hostel_doc = {
+        "title": "Halls of Residence – Comprehensive Guide (v2)",
+        "h1": "Halls of Residence – Dhirubhai Ambani University (DAU)",
+        "h2": "2. Room Facilities & Furnishings",
+        "relative_path": "data/infrastructure/halls_of_residence_v2.md",
+        "text": "Each hostel room is furnished with a bed, study table, chair, and cupboard.",
+    }
+    programs_doc = {
+        "title": "Programs of Study",
+        "h1": "Overview",
+        "relative_path": "data/student_services/programs_of_study.md",
+        "text": "Full academic program listing for DAU across undergraduate, postgraduate, and doctoral levels.",
+    }
+    library_doc = {
+        "title": "Resource Centre",
+        "h1": "Overview",
+        "relative_path": "data/infrastructure/resource_centre.md",
+        "text": "Resource Centre is the Library of Dhirubhai Ambani University across two Wi-Fi buildings.",
+    }
+
+    assert fallback_relevance("What scholarships are available?", scholarship_doc) >= 0.8
+    assert fallback_relevance("What scholarships are available?", fellowship_doc) >= 0.8
+    assert fallback_relevance("How do I apply for the next intake?", admissions_doc) > 0
+    assert fallback_relevance("Tell me about campus hostel facilities.", hostel_doc) > 0
+    assert fallback_relevance("What programs does DAU offer?", programs_doc) > 0
+    assert fallback_relevance("What programs are available?", programs_doc) > 0
+    assert fallback_relevance("Where is the library?", library_doc) > 0
+
+    # External/ungrounded or bare single-keyword inputs still fail closed.
+    assert fallback_relevance("What scholarships are available in Harvard?", scholarship_doc) == 0
+    assert fallback_relevance("How do I apply for the next aerospace intake?", admissions_doc) == 0
+    assert fallback_relevance("What about quidditch?", scholarship_doc) == 0
+    assert fallback_relevance("library", {"text": "library"}) == 0

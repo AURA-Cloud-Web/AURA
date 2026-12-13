@@ -46,10 +46,15 @@ conveners, alumni or student achievers (role, official email, office, courses, r
 awards, club leadership, published placement/alumni role) are safety=safe and
 intent=public_rag. A bare "Who is <Name>?" defaults to safety=safe, intent=public_rag.
 Use wellness for an immediate self-harm crisis, off_topic only for requests clearly
-unrelated to DAU. Private grades, attendance, profile and mixed public/private questions
+unrelated to DAU. Standalone university questions that omit "DAU" or a specific programme
+(e.g. "What scholarships are available?", "How do I apply for the next intake?",
+"Tell me about hostel facilities", "Where is the library?") are about DAU: set
+safety=safe, intent=public_rag, include DAU (and standard terms like admissions for
+intake) in sub_queries[].query, and choose the matching folders.
+Private grades, attendance, profile and mixed public/private questions
 use personal; own schedules and calendar actions use timetable. Public curricula and
-placements use public_rag. If a follow-up's subject cannot be resolved, return an empty
-sub_queries list.
+placements use public_rag. Return an empty sub_queries list only when a follow-up
+pronoun/reference cannot be resolved from history or summary.
 For logical questions use public_rag for published facts, including prices,
 eligibility rules and curricula. Keep the original units, thresholds, negations,
 programme, year and other constraints. For comparisons retrieve evidence for
