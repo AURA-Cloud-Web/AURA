@@ -1002,7 +1002,7 @@ def check_my_schedule(
         if day_text in ("today", "aaj"):
             resolved_date = now.date()
             day_idx = now.weekday()
-        elif day_text in ("tomorrow", "tmrw", "kal"):
+        elif day_text in ("tomorrow", "tommorow", "tomorow", "tmrw", "kal"):
             resolved_date = now.date() + datetime.timedelta(days=1)
             day_idx = (now.weekday() + 1) % 7
         else:

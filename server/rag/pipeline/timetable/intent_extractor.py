@@ -77,7 +77,7 @@ _DAY_CANONICAL = {
 }
 
 _DATE_HINT_RE = re.compile(
-    r"\b(?:today|tomorrow|tmrw|tonight|this\s+week|next\s+week|before\s+\w+|"
+    r"\b(?:today|tomm?or+ow|tmrw|tonight|this\s+week|next\s+week|before\s+\w+|"
     r"mon(?:day)?|tue(?:s(?:day)?)?|wed(?:nesday)?|thu(?:rs(?:day)?)?|"
     r"fri(?:day)?|sat(?:urday)?|sun(?:day)?|\d{4}-\d{2}-\d{2}|\d{1,2}[/-]\d{1,2}[/-]\d{4})\b",
     re.IGNORECASE,
@@ -211,7 +211,7 @@ def _resolve_date_mentions(query: str, today: datetime.date) -> tuple[str | None
             return d.isoformat(), d.isoformat(), d.isoformat()
         except ValueError:
             pass
-    if "tomorrow" in q_low or "tmrw" in q_low:
+    if re.search(r"\b(?:tomm?or+ow|tmrw)\b", q_low):
         d = (today + datetime.timedelta(days=1)).isoformat()
         return d, d, d
     if "today" in q_low or "tonight" in q_low:
@@ -897,7 +897,13 @@ def _deterministic_fallback_intent(
             q_low,
         )
     )
-    has_sched_verb = bool(re.search(r"\b(?:schedule|book|plan|move|reschedule|free\s+slot|sessions?|class|exam)\b", q_low))
+    has_sched_verb = bool(
+        re.search(
+            r"\b(?:schedule|book|plan|move|reschedule|free\s+slot|sessions?|class|exam|meeting|appointment|event|reminder)\b"
+            r"|\b(?:add|create|set\s+up)\b(?!.*\b(?:preference|block|blackout|restrict|window)\b)",
+            q_low,
+        )
+    )
     if not ignore_saved_prefs and (explicit_pref_cmd or (pref_patch and not has_sched_verb)):
         pref_ref = "update"
         if re.search(r"\breset\s+learned\b", q_low):
@@ -1080,8 +1086,27 @@ def _deterministic_fallback_intent(
             source=source,  # type: ignore[arg-type]
         )
 
-    if re.search(r"\b(?:schedule|book|set\s+up)\b", q_low):
-        title = None if re.search(r"\bschedule\s+something\b", q_low) else q
+    timetable_only_add = bool(
+        re.search(r"\btime\s*table\b|\btimetable\b", q_low)
+        and re.search(r"\b(?:class|lecture|lab|tutorial|course)\b", q_low)
+        and not re.search(r"\b(?:meeting|appointment|event|study\s+session|goal|reminder)\b", q_low)
+    )
+    event_win = _extract_time_window_hhmm(q)
+    sched_cue = bool(
+        re.search(r"\b(?:schedule|book|set\s+up)\b", q_low)
+        or (
+            re.search(r"\b(?:add|create)\b", q_low)
+            and (
+                re.search(r"\b(?:meeting|appointment|event|session|study)\b", q_low)
+                or event_win is not None
+            )
+            and not timetable_only_add
+        )
+    )
+    if sched_cue:
+        eff_time = time_hhmm or (event_win[0] if event_win else None)
+        eff_duration = duration if duration is not None else (event_win[2] if event_win else None)
+        title = _clean_event_title(q)
         return ExtractedIntent(
             intent=CalendarIntentType.SCHEDULE_STUDY_SESSION,
             confidence=0.85,
@@ -1089,8 +1114,8 @@ def _deterministic_fallback_intent(
             target_date=target_date,
             date_range_start=range_start,
             date_range_end=range_end,
-            preferred_time_start=time_hhmm,
-            duration_minutes=duration,
+            preferred_time_start=eff_time,
+            duration_minutes=eff_duration,
             subject_or_title=title,
             save_to_google_calendar=save_flag,
             ignore_saved_preferences=ignore_saved_prefs,
@@ -1115,6 +1140,88 @@ def _deterministic_fallback_intent(
         clarification_question="Could you clarify what calendar action or schedule detail you'd like me to help with?",
         source=source,  # type: ignore[arg-type]
     )
+
+
+def _extract_time_window_hhmm(query: str) -> tuple[str, str, int] | None:
+    """Extract an explicit clock range like 'between 10 AM to 11AM' -> ('10:00', '11:00', 60)."""
+    q_low = (query or "").lower()
+    m_win = re.search(
+        r"\b(?:between|window|from)\s+"
+        r"(\d{1,2})(?::(\d{2}))?\s*(am|pm)?\s*(?:and|to|-|–)\s*"
+        r"(\d{1,2})(?::(\d{2}))?\s*(am|pm)?(?:\b|(?=\s|$))"
+        r"(?!\s*(?:hours?|hrs?|mins?|minutes?|days?|weeks?|sessions?)\b)",
+        q_low,
+    ) or re.search(
+        r"\b(\d{1,2})(?::(\d{2}))?\s*(am|pm)\s*(?:to|-|–)\s*"
+        r"(\d{1,2})(?::(\d{2}))?\s*(am|pm)?(?:\b|(?=\s|$))"
+        r"(?!\s*(?:hours?|hrs?|mins?|minutes?|days?|weeks?|sessions?)\b)",
+        q_low,
+    )
+    if not m_win:
+        return None
+    start_ampm = m_win.group(3)
+    end_ampm = m_win.group(6)
+    s = _parse_clock_token(m_win.group(1), m_win.group(2), start_ampm or end_ampm)
+    e = _parse_clock_token(m_win.group(4), m_win.group(5), end_ampm or start_ampm)
+    if not s or not e:
+        return None
+    sh, sm = map(int, s.split(":"))
+    eh, em = map(int, e.split(":"))
+    dur = (eh * 60 + em) - (sh * 60 + sm)
+    if dur <= 0 and not end_ampm and start_ampm == "am" and eh < 12:
+        e_pm = _parse_clock_token(m_win.group(4), m_win.group(5), "pm")
+        if e_pm:
+            eh2, em2 = map(int, e_pm.split(":"))
+            dur2 = (eh2 * 60 + em2) - (sh * 60 + sm)
+            if 0 < dur2 <= 720:
+                return s, e_pm, dur2
+    if dur <= 0 or dur > 720:
+        return None
+    return s, e, dur
+
+
+def _clean_event_title(query: str) -> str | None:
+    """Derive a concise calendar event title by stripping scheduling verbs, dates, times, and targets."""
+    q = (query or "").strip()
+    q_low = q.lower()
+    if re.search(r"\b(?:schedule|add|create)\s+something\b", q_low):
+        return None
+    cleaned = re.sub(
+        r"^(?:please\s+|can\s+you\s+)?(?:add|create|schedule|book|set\s+up)\s+(?:a\s+|an\s+|the\s+|my\s+)?",
+        "",
+        q,
+        flags=re.IGNORECASE,
+    )
+    cleaned = re.sub(
+        r"\s+(?:in|into|to|on)\s+(?:my\s+)?(?:google\s+)?(?:calendar|calender|gcal|time\s*table|timetable|schedule)\b.*$",
+        "",
+        cleaned,
+        flags=re.IGNORECASE,
+    )
+    cleaned = re.sub(
+        r"\s*(?:(?:between|from|window)\s+\d{1,2}(?::\d{2})?\s*(?:am|pm)?\s*(?:and|to|-|–)\s*\d{1,2}(?::\d{2})?\s*(?:am|pm)?|"
+        r"\d{1,2}(?::\d{2})?\s*(?:am|pm)\s*(?:and|to|-|–)\s*\d{1,2}(?::\d{2})?\s*(?:am|pm)?)\b",
+        "",
+        cleaned,
+        flags=re.IGNORECASE,
+    )
+    cleaned = re.sub(
+        r"\s*(?:at|@)\s*\d{1,2}(?::\d{2})?\s*(?:am|pm)?\b",
+        "",
+        cleaned,
+        flags=re.IGNORECASE,
+    )
+    cleaned = re.sub(
+        r"\s*(?:\b(?:of|on|for)\s+)?\b(?:today|tomm?or+ow|tmrw|tonight|(?:this\s+|next\s+)?(?:mon(?:day)?|tue(?:s(?:day)?)?|wed(?:nesday)?|thu(?:rs(?:day)?)?|fri(?:day)?|sat(?:urday)?|sun(?:day)?)|\d{4}-\d{2}-\d{2})\b",
+        "",
+        cleaned,
+        flags=re.IGNORECASE,
+    )
+    cleaned = re.sub(r"\s+(?:of|for|on|at|in|to)\s*$", "", cleaned, flags=re.IGNORECASE)
+    cleaned = re.sub(r"\s+", " ", cleaned).strip(" ,.-")
+    if not cleaned:
+        return "Meeting" if re.search(r"\bmeeting\b", q_low) else q
+    return cleaned[0].upper() + cleaned[1:] if len(cleaned) > 1 else cleaned.upper()
 
 
 def _apply_deterministic_guards(
@@ -1175,18 +1282,54 @@ def _apply_deterministic_guards(
         elif extracted.target_duration_minutes is None and extracted.duration_minutes is not None:
             updates["target_duration_minutes"] = extracted.duration_minutes
 
+    event_win = _extract_time_window_hhmm(query)
+
+    # Rescue unambiguous "add/schedule/create meeting ... <time>" prompts if an LLM misclassified them.
+    if (
+        extracted.intent in {
+            CalendarIntentType.CLARIFICATION_REQUIRED,
+            CalendarIntentType.MANAGE_PREFERENCES,
+            CalendarIntentType.SYNC_TIMETABLE,
+            CalendarIntentType.GET_MY_SCHEDULE,
+            CalendarIntentType.FIND_FREE_TIME,
+        }
+        and (event_win is not None or _extract_single_time_hhmm(query) is not None)
+        and re.search(r"\b(?:add|create|schedule|book|set\s+up)\b.{0,40}\b(?:meeting|appointment|event|study\s+session)\b", q_low)
+        and not re.search(
+            r"\b(?:faculty|professor|prof\.?|office\s+hours?|advisor|mentor|btp\s+guide|group\s+meeting|common|everyone|all\s+free|"
+            r"preference|block|blackout|restrict|cancel|reschedule|move|shift|unsync|remove|delete|show|list)\b",
+            q_low,
+        )
+    ):
+        updates["intent"] = CalendarIntentType.SCHEDULE_STUDY_SESSION
+
     # Prevent LLM from inventing unstated study durations on new planning requests.
+    eff_intent = updates.get("intent", extracted.intent)
     is_new_plan = (extracted.followup_action in (None, "new", "clarify_answer"))
-    if is_new_plan and extracted.intent in {
+    if is_new_plan and eff_intent in {
         CalendarIntentType.CREATE_STUDY_PLAN,
         CalendarIntentType.SCHEDULE_STUDY_SESSION,
         CalendarIntentType.FIND_FREE_TIME,
     }:
-        if extracted.duration_minutes is not None and not _DURATION_HINT_RE.search(query):
+        if extracted.duration_minutes is not None and not _DURATION_HINT_RE.search(query) and event_win is None:
             updates["duration_minutes"] = None
-        if extracted.intent in {CalendarIntentType.CREATE_STUDY_PLAN, CalendarIntentType.SCHEDULE_STUDY_SESSION}:
-            if re.search(r"\bschedule\s+something\b", q_low):
+        if eff_intent in {CalendarIntentType.CREATE_STUDY_PLAN, CalendarIntentType.SCHEDULE_STUDY_SESSION}:
+            if re.search(r"\b(?:schedule|add|create)\s+something\b", q_low):
                 updates["subject_or_title"] = None
+        if eff_intent == CalendarIntentType.SCHEDULE_STUDY_SESSION:
+            if event_win is not None:
+                if extracted.preferred_time_start is None:
+                    updates["preferred_time_start"] = event_win[0]
+                if updates.get("duration_minutes", extracted.duration_minutes) is None or updates.get("intent") == CalendarIntentType.SCHEDULE_STUDY_SESSION:
+                    updates["duration_minutes"] = event_win[2]
+            if extracted.target_date is None:
+                td, _, _ = _resolve_date_mentions(query, now_ist.date())
+                if td:
+                    updates["target_date"] = td
+            if updates.get("intent") == CalendarIntentType.SCHEDULE_STUDY_SESSION or not extracted.subject_or_title:
+                cleaned_t = _clean_event_title(query)
+                if cleaned_t is not None:
+                    updates["subject_or_title"] = cleaned_t
         if re.search(r"\bdon'?t\s+add\b|\bwithout\s+adding\b|\bno\s+google\s+calendar\b", q_low):
             updates["save_to_google_calendar"] = False
 
@@ -1239,6 +1382,327 @@ def _apply_deterministic_guards(
     return extracted
 
 
+def _resolve_norm_date(
+    val: Optional[str],
+    today: datetime.date,
+) -> tuple[Optional[str], Optional[str], Optional[str]]:
+    """Resolve an ISO date or relative date token from NormalizedEntities."""
+    if not val or not isinstance(val, str):
+        return None, None, None
+    txt = val.strip()
+    if re.fullmatch(r"\d{4}-\d{2}-\d{2}", txt):
+        try:
+            d = datetime.date.fromisoformat(txt)
+            iso = d.isoformat()
+            return iso, iso, iso
+        except ValueError:
+            pass
+    return _resolve_date_mentions(txt, today)
+
+
+def _valid_hhmm(val: Optional[str]) -> Optional[str]:
+    if not val or not isinstance(val, str):
+        return None
+    txt = val.strip()
+    if re.fullmatch(r"(?:[01]\d|2[0-3]):[0-5]\d", txt):
+        return txt
+    return _extract_single_time_hhmm(txt)
+
+
+def extracted_intent_from_normalized(
+    norm: Any,
+    raw_query: str,
+    *,
+    now_ist: datetime.datetime,
+    active_task: TaskRecord | dict[str, Any] | None = None,
+) -> ExtractedIntent:
+    """Adapt a validated `NormalizedCalendarQuery` into an `ExtractedIntent`
+    and enforce all deterministic safety/anti-hallucination guards on `raw_query`.
+    """
+    raw_q = (raw_query or getattr(norm, "original_query", "") or "").strip()
+    q_low = raw_q.lower()
+    today = now_ist.date()
+
+    norm_intent_obj = getattr(norm, "intent", None)
+    intent_str = (
+        norm_intent_obj.value
+        if hasattr(norm_intent_obj, "value")
+        else str(norm_intent_obj or "")
+    ).strip().upper()
+    entities = getattr(norm, "entities", None)
+    needs_clar = bool(getattr(norm, "needs_clarification", False))
+    clar_q = getattr(norm, "clarification_question", None)
+    missing_fields = [str(x) for x in (getattr(norm, "missing_fields", None) or []) if str(x).strip()]
+    try:
+        confidence = max(0.0, min(1.0, float(getattr(norm, "confidence", 0.8) or 0.8)))
+    except (TypeError, ValueError):
+        confidence = 0.8
+
+    norm_source = str(getattr(norm, "source", "llm") or "llm")
+    mapped_source = (
+        "llm"
+        if norm_source in ("llm", "cache")
+        else ("deterministic" if norm_source == "deterministic" else "fallback")
+    )
+
+    if intent_str == "NEEDS_CLARIFICATION":
+        cal_intent = CalendarIntentType.CLARIFICATION_REQUIRED
+    elif intent_str == "UNKNOWN_INTENT":
+        cal_intent = CalendarIntentType.UNSUPPORTED_REQUEST
+    elif needs_clar:
+        cal_intent = CalendarIntentType.CLARIFICATION_REQUIRED
+    elif intent_str in CalendarIntentType.__members__:
+        cal_intent = CalendarIntentType(intent_str)
+    elif intent_str in ("UNDO_TIMETABLE_CHANGE", "MANAGE_ELECTIVES", "SET_COHORT"):
+        cal_intent = CalendarIntentType.UPDATE_TIMETABLE
+    elif intent_str in ("CALENDAR_STATUS", "GET_COHORT_TIMETABLE"):
+        cal_intent = CalendarIntentType.GET_MY_SCHEDULE
+    elif intent_str == "CONNECT_CALENDAR":
+        cal_intent = CalendarIntentType.SYNC_TIMETABLE
+    else:
+        cal_intent = CalendarIntentType.UNSUPPORTED_REQUEST
+
+    target_date, range_start, range_end = _resolve_norm_date(getattr(entities, "date", None), today)
+    rs_ent, _, _ = _resolve_norm_date(getattr(entities, "date_range_start", None), today)
+    re_ent, _, _ = _resolve_norm_date(getattr(entities, "date_range_end", None), today)
+    if rs_ent:
+        range_start = rs_ent
+    if re_ent:
+        range_end = re_ent
+
+    if (
+        target_date is None
+        and range_start is None
+        and range_end is None
+        and cal_intent != CalendarIntentType.FIND_FREE_TIME
+        and raw_q
+    ):
+        q_td, q_rs, q_re = _resolve_date_mentions(raw_q, today)
+        target_date, range_start, range_end = q_td, q_rs, q_re
+
+    if cal_intent == CalendarIntentType.GET_NEXT_CLASS and target_date is None:
+        target_date = today.isoformat()
+
+    new_date, _, _ = _resolve_norm_date(getattr(entities, "new_date", None), today)
+    if new_date is None and cal_intent == CalendarIntentType.RESCHEDULE_EVENT:
+        new_date = target_date
+
+    pref_start = _valid_hhmm(getattr(entities, "time", None))
+    pref_end = _valid_hhmm(getattr(entities, "time_end", None))
+    new_start_time = _valid_hhmm(getattr(entities, "new_start_time", None))
+    if (
+        new_start_time is None
+        and cal_intent in (CalendarIntentType.RESCHEDULE_EVENT, CalendarIntentType.MANAGE_APPOINTMENT)
+    ):
+        new_start_time = pref_start
+
+    raw_dur = getattr(entities, "duration_minutes", None)
+    duration_minutes: Optional[int] = None
+    target_duration_minutes: Optional[int] = None
+    if isinstance(raw_dur, (int, float)) and not isinstance(raw_dur, bool):
+        dur_int = int(round(raw_dur))
+        if cal_intent == CalendarIntentType.CREATE_GOAL:
+            if 15 <= dur_int <= 20000:
+                target_duration_minutes = dur_int
+            if 5 <= dur_int <= 720:
+                duration_minutes = dur_int
+        elif 5 <= dur_int <= 720:
+            duration_minutes = dur_int
+
+    raw_sc = getattr(entities, "session_count", None)
+    session_count: Optional[int] = None
+    target_sessions: Optional[int] = None
+    if isinstance(raw_sc, (int, float)) and not isinstance(raw_sc, bool):
+        sc_int = int(raw_sc)
+        if cal_intent == CalendarIntentType.CREATE_GOAL:
+            if 1 <= sc_int <= 200:
+                target_sessions = sc_int
+        elif sc_int >= 1:
+            session_count = min(20, sc_int)
+
+    subject_or_title = (
+        getattr(entities, "event_name", None)
+        or getattr(entities, "course_name_or_code", None)
+    )
+    if isinstance(subject_or_title, str):
+        subject_or_title = subject_or_title.strip() or None
+    if subject_or_title is None and cal_intent == CalendarIntentType.CREATE_REMINDER and raw_q:
+        subject_or_title = raw_q
+
+    target_reference = getattr(entities, "target_reference", None)
+    if isinstance(target_reference, str):
+        target_reference = target_reference.strip() or None
+    if target_reference is None and cal_intent in (CalendarIntentType.RESCHEDULE_EVENT, CalendarIntentType.CANCEL_EVENT):
+        target_reference = subject_or_title
+
+    raw_fa = getattr(entities, "followup_action", None)
+    followup_action = "new"
+    if isinstance(raw_fa, str) and raw_fa.strip():
+        fa_low = raw_fa.strip().lower()
+        fa_norm = _FOLLOWUP_ALIASES.get(fa_low, fa_low)
+        if fa_norm in _VALID_FOLLOWUP_ACTIONS:
+            followup_action = fa_norm
+
+    raw_slot_day = getattr(entities, "slot_filter_day", None)
+    slot_filter_day: Optional[str] = None
+    if isinstance(raw_slot_day, str) and raw_slot_day.strip():
+        sd_low = raw_slot_day.strip().lower()
+        slot_filter_day = _DAY_CANONICAL.get(sd_low, raw_slot_day.strip())
+
+    raw_period = getattr(entities, "slot_filter_period", None)
+    slot_filter_period = (
+        raw_period.strip().lower()
+        if isinstance(raw_period, str) and raw_period.strip().lower() in _VALID_PERIODS
+        else None
+    )
+
+    selected_slot_index = getattr(entities, "selected_slot_index", None)
+    if not isinstance(selected_slot_index, int) or selected_slot_index < 0:
+        selected_slot_index = None
+
+    faculty_query = getattr(entities, "faculty_query", None)
+    if isinstance(faculty_query, str):
+        faculty_query = faculty_query.strip() or None
+
+    part_queries = [
+        str(p).strip()
+        for p in (getattr(entities, "participant_queries", None) or [])
+        if str(p).strip()
+    ]
+
+    appointment_id = getattr(entities, "appointment_id", None)
+    if isinstance(appointment_id, str):
+        appointment_id = appointment_id.strip() or None
+
+    raw_ba = getattr(entities, "booking_action", None)
+    booking_action = (
+        raw_ba.strip().lower()
+        if isinstance(raw_ba, str) and raw_ba.strip().lower() in _VALID_BOOKING_ACTIONS
+        else None
+    )
+    if booking_action is None:
+        if cal_intent == CalendarIntentType.BOOK_APPOINTMENT:
+            booking_action = "propose"
+        elif cal_intent == CalendarIntentType.SCHEDULE_GROUP_MEETING:
+            booking_action = "create_group"
+        elif cal_intent == CalendarIntentType.MANAGE_APPOINTMENT:
+            booking_action = "status"
+
+    selected_time_hhmm: Optional[str] = None
+    if cal_intent in _PHASE4_BOOKING_INTENTS or followup_action == "select_slot":
+        selected_time_hhmm = new_start_time or pref_start
+
+    goal_ref = getattr(entities, "goal_ref", None)
+    if isinstance(goal_ref, str):
+        goal_ref = goal_ref.strip() or None
+    if goal_ref is None and cal_intent in (CalendarIntentType.MANAGE_GOAL, CalendarIntentType.REPLAN_GOAL) and raw_q:
+        goal_ref = _extract_goal_ref(raw_q)
+
+    raw_ga = getattr(entities, "goal_action", None)
+    valid_goal_actions = {"create", "pause", "resume", "cancel", "status", "update", "replan", "approve", "reject"}
+    goal_action = (
+        raw_ga.strip().lower()
+        if isinstance(raw_ga, str) and raw_ga.strip().lower() in valid_goal_actions
+        else None
+    )
+    if goal_action is None:
+        if cal_intent == CalendarIntentType.REPLAN_GOAL:
+            goal_action = "replan"
+        elif cal_intent == CalendarIntentType.MANAGE_GOAL:
+            goal_action = "status"
+
+    deadline_iso: Optional[str] = None
+    goal_priority: Optional[int] = None
+    if cal_intent in (CalendarIntentType.CREATE_GOAL, CalendarIntentType.MANAGE_GOAL):
+        if target_date:
+            deadline_iso = f"{target_date}T23:59:00+05:30"
+        elif range_end:
+            deadline_iso = f"{range_end}T23:59:00+05:30"
+        if m_prio := re.search(r"\bpriority\s*([1-5])\b", q_low):
+            goal_priority = int(m_prio.group(1))
+        if cal_intent == CalendarIntentType.CREATE_GOAL and range_start is None:
+            range_start = today.isoformat()
+
+    preference_patch: Optional[dict[str, Any]] = None
+    if cal_intent == CalendarIntentType.MANAGE_PREFERENCES and raw_q:
+        preference_patch = _extract_preference_patch(raw_q) or None
+        if target_reference is None:
+            if re.search(r"\breset\s+learned\b", q_low):
+                target_reference = "reset_learned"
+            elif re.search(r"\breset\b|\bclear\b|\bdefault\b", q_low):
+                target_reference = "reset"
+            elif re.search(r"\b(?:show|what|view|get|list)\b", q_low) and not preference_patch:
+                target_reference = "view"
+            else:
+                target_reference = "update"
+
+    automation_level: Optional[int] = None
+    if cal_intent == CalendarIntentType.CONFIGURE_AUTOMATION and raw_q:
+        if re.search(r"\b(?:turn\s+off|disable|stop)\b", q_low):
+            automation_level = 0
+            target_reference = target_reference or "disable"
+        elif "suggest" in q_low:
+            automation_level = 0
+            target_reference = target_reference or "set"
+        elif m_lvl := re.search(r"\blevel\s*([0-3])\b", q_low):
+            automation_level = int(m_lvl.group(1))
+            target_reference = target_reference or "set"
+        elif re.search(r"\b(?:what(?:'s|\s+is)|show|check)\b", q_low):
+            target_reference = target_reference or "show"
+
+    exam_date = target_date if (cal_intent == CalendarIntentType.CREATE_STUDY_PLAN and "exam" in q_low) else None
+    if exam_date and not range_end:
+        range_start = today.isoformat()
+        try:
+            prev_day = (datetime.date.fromisoformat(exam_date) - datetime.timedelta(days=1)).isoformat()
+            range_end = exam_date if prev_day < range_start else prev_day
+        except ValueError:
+            range_end = exam_date
+
+    objective = (getattr(norm, "normalized_query", None) or raw_q).strip()
+    extracted = ExtractedIntent(
+        intent=cal_intent,
+        confidence=confidence,
+        objective=objective,
+        followup_action=followup_action,  # type: ignore[arg-type]
+        target_reference=target_reference,
+        date_range_start=range_start,
+        date_range_end=range_end,
+        target_date=target_date,
+        preferred_time_start=pref_start,
+        preferred_time_end=pref_end,
+        duration_minutes=duration_minutes,
+        session_count=session_count,
+        subject_or_title=subject_or_title,
+        exam_date=exam_date,
+        new_date=new_date,
+        new_start_time=new_start_time,
+        save_to_google_calendar=getattr(entities, "save_to_google_calendar", None),
+        missing_fields=missing_fields,
+        clarification_question=clar_q if cal_intent == CalendarIntentType.CLARIFICATION_REQUIRED else None,
+        preference_patch=preference_patch,
+        ignore_saved_preferences=bool(getattr(entities, "ignore_saved_preferences", False)),
+        goal_action=goal_action,  # type: ignore[arg-type]
+        goal_ref=goal_ref,
+        automation_level=automation_level,
+        deadline_iso=deadline_iso,
+        target_duration_minutes=target_duration_minutes,
+        target_sessions=target_sessions,
+        goal_priority=goal_priority,
+        faculty_query=faculty_query,
+        participant_queries=part_queries,
+        appointment_id=appointment_id,
+        booking_action=booking_action,  # type: ignore[arg-type]
+        slot_filter_day=slot_filter_day,
+        slot_filter_period=slot_filter_period,  # type: ignore[arg-type]
+        selected_time_hhmm=selected_time_hhmm,
+        selected_slot_index=selected_slot_index,
+        reason=getattr(norm, "reason", None),
+        source=mapped_source,  # type: ignore[arg-type]
+    )
+    return _apply_deterministic_guards(extracted, raw_q or objective, now_ist=now_ist, active_task=active_task)
+
+
 def extract_calendar_intent(
     query: str,
     *,
@@ -1246,6 +1710,7 @@ def extract_calendar_intent(
     role: str,
     active_task: TaskRecord | dict[str, Any] | None = None,
     history: Optional[list[dict[str, Any]]] = None,
+    normalized_intent: Optional[Any] = None,
 ) -> ExtractedIntent:
     """Extract and validate structured calendar intent using InferenceRouter + Pydantic v2."""
     cleaned_query = (query or "").strip()
@@ -1285,6 +1750,26 @@ def extract_calendar_intent(
                 source="deterministic",
             )
 
+    if normalized_intent is not None:
+        norm_intent_obj = getattr(normalized_intent, "intent", None)
+        norm_intent_str = (
+            norm_intent_obj.value
+            if hasattr(norm_intent_obj, "value")
+            else str(norm_intent_obj or "")
+        ).upper()
+        if (
+            not getattr(normalized_intent, "degraded", False)
+            and not getattr(normalized_intent, "needs_clarification", False)
+            and norm_intent_str not in ("", "NEEDS_CLARIFICATION", "UNKNOWN_INTENT")
+            and getattr(normalized_intent, "domain", None) != "non_calendar"
+        ):
+            return extracted_intent_from_normalized(
+                normalized_intent,
+                cleaned_query,
+                now_ist=now_ist,
+                active_task=active_task,
+            )
+
     recent_turns = [
         {
             "role": str(t.get("role", "user")),
@@ -1316,13 +1801,57 @@ def extract_calendar_intent(
             extra_body=InferenceRouter.minimal_reasoning(),
         )
 
+    from ..model_call_budget import ModelBudgetExceeded
+
     try:
         response = InferenceRouter.call_with_rotation(_call, max_retries=3, utility=True)
         raw_content = response.choices[0].message.content or ""
         parsed_dict = _extract_json_object(raw_content)
         coerced = _coerce_llm_intent_payload(parsed_dict)
         validated = ExtractedIntent.model_validate({**coerced, "source": "llm"})
-        return _apply_deterministic_guards(validated, cleaned_query, now_ist=now_ist, active_task=active_task)
+        guarded = _apply_deterministic_guards(validated, cleaned_query, now_ist=now_ist, active_task=active_task)
+        if guarded.intent == CalendarIntentType.CLARIFICATION_REQUIRED and normalized_intent is None:
+            from .calendar_query_normalizer import (
+                NormalizedIntentType,
+                is_calendar_or_timetable_candidate,
+                normalize_calendar_query,
+            )
+
+            if is_calendar_or_timetable_candidate(
+                cleaned_query,
+                history=history,
+                active_task=active_task,
+            ):
+                try:
+                    norm_res = normalize_calendar_query(
+                        cleaned_query,
+                        role=role,
+                        history=history,
+                        now_ist=now_ist,
+                    )
+                except ModelBudgetExceeded:
+                    raise
+                except Exception:
+                    norm_res = None
+                if (
+                    norm_res is not None
+                    and not norm_res.degraded
+                    and not norm_res.needs_clarification
+                    and norm_res.domain != "non_calendar"
+                    and norm_res.intent not in (
+                        NormalizedIntentType.NEEDS_CLARIFICATION,
+                        NormalizedIntentType.UNKNOWN_INTENT,
+                    )
+                ):
+                    return extracted_intent_from_normalized(
+                        norm_res,
+                        cleaned_query,
+                        now_ist=now_ist,
+                        active_task=active_task,
+                    )
+        return guarded
+    except ModelBudgetExceeded:
+        raise
     except (ValidationError, ValueError, KeyError, IndexError, TypeError) as exc:
         logger.warning("Structured intent extraction validation failed; degrading to deterministic fallback: %s", exc)
     except Exception as exc:

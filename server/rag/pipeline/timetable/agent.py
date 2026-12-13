@@ -24,6 +24,7 @@ from .tool_registry import (
     TOOL_REGISTRY as TIMETABLE_TOOL_REGISTRY,
     tools_for_role as timetable_tools_for_role,
 )
+from .calendar_query_normalizer import NormalizedIntentType
 from .calendar_mcp_client import (
     calendar_mcp_registry,
     calendar_mcp_tools_for_role,
@@ -184,7 +185,7 @@ _CONNECT_THEN_SYNC_MESSAGE = (
 # Shared day-of-week / relative-day fragment, reused by several alternatives
 # below. Named days go down to a 3-letter stem so "Wed", "Thu" etc. also hit.
 _DAY_OR_RELATIVE = (
-    r"today|tomorrow|this\s+week|next\s+week|"
+    r"today|tomm?or+ow|this\s+week|next\s+week|"
     r"mon(?:day)?|tue(?:s(?:day)?)?|wed(?:nesday)?|thu(?:rs(?:day)?)?|"
     r"fri(?:day)?|sat(?:urday)?|sun(?:day)?"
 )
@@ -222,8 +223,8 @@ _OWN_SCHEDULE_PAT = re.compile(
     r"|\bwhat'?s\s+on\s+my\s+(?:time\s*table|schedule|plate)\b"
     r"|\bwhat\s+does\s+my\s+(?:day|week)\s+look\s+like\b"
     r"|\b(?:my\s+)?(?:time\s*table|schedule|classes?|lectures?|labs?|tutorials?)\s+(?:for\s+)?(?:" + _DAY_OR_RELATIVE + r")\b"
-    r"|\b(?:today'?s|tomorrow'?s|tmrw'?s)\s+(?:time\s*table|schedule|classes?)\b"
-    r"|\b(?:i\s+have\s+class\s+(?:tmrw|tomorrow|today)|free\s+kab|kab\s+(?:hai|free))\b"
+    r"|\b(?:today'?s|tomm?or+ow'?s|tmrw'?s)\s+(?:time\s*table|schedule|classes?)\b"
+    r"|\b(?:i\s+have\s+class\s+(?:tmrw|tomm?or+ow|today)|free\s+kab|kab\s+(?:hai|free))\b"
     r"|\b(?:kal|aaj)\s+(?:kya\s+hai|ka\s+(?:schedule|time\s*table)|ki\s+class)\b"
     r"|\bmer[aei]\s+(?:schedule|time\s*table|class(?:es)?)\b",
     re.IGNORECASE,
@@ -500,6 +501,7 @@ _PHASE2_STRONG_MARKER_RE = re.compile(
     r"overlaps?|clashes?|conflicts?|reminders?|remind\s+me|"
     r"don'?t\s+add\s+anything|without\s+adding\s+to\s+(?:google\s+)?calendar|"
     r"calendar\s+events?|"
+    r"(?:add|create|schedule|book|set\s+up)\b.{0,50}\b(?:meeting|appointment|event|reminder|study\s+session|goal)s?|"
     r"scheduling\s+(?:preferences?|goals?)|learned\s+preferences?|late[\s-]*night|"
     r"automation\s+(?:level|policy|mode)|proactive\s+automation|suggest[\s-]only\s+mode|"
     r"(?:replan|re-plan|pending\s+approvals?|goal\s+progress|schedule\s+health))\b",
@@ -517,7 +519,7 @@ _PHASE2_MASS_DELETE_RE = re.compile(
 )
 _PHASE2_INTENT_RE = re.compile(
     r"\b(?:study\s+plan|revision\s+plan|plan\s+my\s+week|study\s+sessions?|revision\s+sessions?)\b"
-    r"|\b(?:schedule|book|set\s+up|plan|create|start|track)\b.{0,50}\b(?:study|revision|session|sessions|meeting|review|1:1|block|event|reminder|something|goal|goals)\b"
+    r"|\b(?:add|schedule|book|set\s+up|plan|create|start|track)\b.{0,50}\b(?:study|revision|session|sessions|meeting|meetings|appointment|appointments|review|1:1|block|event|events|reminder|reminders|something|goal|goals)\b"
     r"|\bremind\s+me\b"
     r"|\b(?:find|show|suggest|get|look\s+for|what\s+are)\b.{0,40}\b(?:free\s+(?:time|slots?|windows?|hours?|study\s+pockets)|open\s+(?:slots?|windows?|hours?)|available\s+(?:slots?|time|hours?|windows?)|gaps?)\b"
     r"|\b\d+\s*(?:hours?|hrs?|minutes?|mins?)\s+free\b"
@@ -794,6 +796,44 @@ class TimetableAgent:
             for t in self._selected_tools(role, tool_scope)
         ]
 
+    _PHASE1_INTENT_NAMES = frozenset({
+        "GET_MY_SCHEDULE",
+        "GET_NEXT_CLASS",
+        "GET_COHORT_TIMETABLE",
+        "CONNECT_CALENDAR",
+        "CALENDAR_STATUS",
+        "SYNC_TIMETABLE",
+        "UNSYNC_TIMETABLE",
+        "UPDATE_TIMETABLE",
+        "UNDO_TIMETABLE_CHANGE",
+        "MANAGE_ELECTIVES",
+        "SET_COHORT",
+    })
+    _PHASE2_TO_4_INTENT_NAMES = frozenset({
+        "FIND_FREE_TIME",
+        "CHECK_CONFLICTS",
+        "CREATE_STUDY_PLAN",
+        "SCHEDULE_STUDY_SESSION",
+        "MULTI_STEP_SCHEDULING",
+        "RESCHEDULE_EVENT",
+        "CANCEL_EVENT",
+        "CREATE_REMINDER",
+        "MANAGE_PREFERENCES",
+        "CONFIGURE_AUTOMATION",
+        "CREATE_GOAL",
+        "MANAGE_GOAL",
+        "REPLAN_GOAL",
+        "OPTIMIZE_SCHEDULE",
+        "FIND_FACULTY_AVAILABILITY",
+        "BOOK_APPOINTMENT",
+        "FIND_COMMON_SLOTS",
+        "SCHEDULE_GROUP_MEETING",
+        "MANAGE_APPOINTMENT",
+        "MANAGE_FACULTY_AVAILABILITY",
+        "LIST_SHARED_EVENTS",
+        "CREATE_SHARED_EVENT",
+    })
+
     def run(
         self,
         query: str,
@@ -804,16 +844,44 @@ class TimetableAgent:
         thread_id: Optional[str] = None,
         calendar_action: Optional[dict] = None,
         status_callback=None,
+        raw_query: Optional[str] = None,
+        normalized_intent: Optional[Any] = None,
     ) -> dict:
         history = (history or [])[-6:]
+        auth_query = raw_query if raw_query is not None else query
 
-        if tool_scope != SCOPE_PUBLIC_TIMETABLE and _should_route_to_phase2(
-            query=query,
-            identity=identity,
-            history=history,
-            thread_id=thread_id,
-            calendar_action=calendar_action,
-        ):
+        norm_intent_val = getattr(normalized_intent, "intent", None)
+        norm_intent_str = (
+            norm_intent_val.value if hasattr(norm_intent_val, "value") else str(norm_intent_val or "")
+        ).strip().upper()
+        norm_usable = (
+            normalized_intent is not None
+            and not getattr(normalized_intent, "degraded", False)
+            and not getattr(normalized_intent, "needs_clarification", False)
+            and norm_intent_str not in ("", "NEEDS_CLARIFICATION", "UNKNOWN_INTENT")
+            and getattr(normalized_intent, "domain", None) != "non_calendar"
+        )
+        is_norm_phase1 = norm_usable and norm_intent_str in self._PHASE1_INTENT_NAMES
+        is_norm_phase2 = norm_usable and norm_intent_str in self._PHASE2_TO_4_INTENT_NAMES
+
+        route_to_phase2 = False
+        if tool_scope != SCOPE_PUBLIC_TIMETABLE:
+            if isinstance(calendar_action, dict):
+                route_to_phase2 = True
+            elif is_norm_phase2:
+                route_to_phase2 = True
+            elif not is_norm_phase1:
+                route_to_phase2 = _should_route_to_phase2(
+                    query=auth_query,
+                    identity=identity,
+                    history=history,
+                    thread_id=thread_id,
+                    calendar_action=calendar_action,
+                )
+            elif _has_pending_phase2_task_for_turn(auth_query, identity, thread_id):
+                route_to_phase2 = True
+
+        if route_to_phase2:
             from pipeline.model_call_budget import remaining_seconds
             from . import planner_orchestrator
 
@@ -825,6 +893,8 @@ class TimetableAgent:
                 thread_id=thread_id,
                 calendar_action=calendar_action,
                 status_callback=status_callback,
+                raw_query=auth_query,
+                normalized_intent=normalized_intent if norm_usable else None,
             )
             result.setdefault("used_tools", True)
             return result
@@ -850,7 +920,12 @@ class TimetableAgent:
         if tool_scope != SCOPE_PUBLIC_TIMETABLE:
             # Calendar tools take no model-chosen arguments, so a decided
             # calendar intent runs without asking the model to emit a call.
-            required_tool = _required_calendar_tool(query, history)
+            required_tool = _required_calendar_tool(auth_query, history)
+            if required_tool is None and norm_usable and tool_scope == SCOPE_PERSONAL_ACTIONS:
+                if norm_intent_str == "CALENDAR_STATUS":
+                    required_tool = "calendar_status"
+                elif norm_intent_str == "SYNC_TIMETABLE":
+                    required_tool = "sync_timetable_to_calendar"
             if required_tool:
                 from pipeline.model_call_budget import remaining_seconds
                 remaining_seconds()
@@ -872,7 +947,10 @@ class TimetableAgent:
         allowed_names.difference_update({"sync_timetable_to_calendar", "unsync_timetable_from_calendar"})
         if tool_scope != SCOPE_PERSONAL_ACTIONS:
             allowed_names.difference_update(TIMETABLE_MUTATING_TOOL_NAMES)
-        if not re.search(r"\b(?:undo|revert)\b", query, re.IGNORECASE):
+        allow_undo = bool(re.search(r"\b(?:undo|revert)\b", auth_query, re.IGNORECASE)) or (
+            norm_usable and norm_intent_str == NormalizedIntentType.UNDO_TIMETABLE_CHANGE.value
+        )
+        if not allow_undo:
             allowed_names.discard("undo_timetable_change")
         tool_messages = []
         tool_results: list[dict] = []
@@ -899,7 +977,7 @@ class TimetableAgent:
                     # The model never authorizes a write; only a confirmation
                     # turn from the user does.
                     args.pop("confirm", None)
-                    if _is_timetable_edit_confirmation(query, history):
+                    if _is_timetable_edit_confirmation(auth_query, history):
                         args["confirm"] = True
 
                 try:

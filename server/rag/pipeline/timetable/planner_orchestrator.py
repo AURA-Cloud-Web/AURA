@@ -1566,10 +1566,13 @@ def run_phase2_calendar_turn(
     calendar_action: Optional[dict[str, Any]] = None,
     status_callback: Optional[Callable[[dict[str, Any]], None]] = None,
     now_ist: Optional[datetime.datetime] = None,
+    raw_query: Optional[str] = None,
+    normalized_intent: Optional[Any] = None,
 ) -> dict[str, Any]:
     """Run one complete Phase 2 calendar planning / execution / follow-up turn."""
     role, erp_id = _identity_role_and_erp(identity)
     current_ist = (now_ist or _now_ist()).astimezone(_IST)
+    auth_query = raw_query or query
 
     if role == "guest" or not erp_id:
         return {
@@ -1595,13 +1598,13 @@ def run_phase2_calendar_turn(
         return _handle_calendar_action(
             calendar_action,
             identity,
-            query,
+            auth_query,
             history,
             now_ist=current_ist,
             status_callback=status_callback,
         )
 
-    qa_reply = _answer_booking_or_policy_question(query, identity, role, erp_id, current_ist)
+    qa_reply = _answer_booking_or_policy_question(auth_query, identity, role, erp_id, current_ist)
     if qa_reply is not None:
         return qa_reply
 
@@ -1618,14 +1621,14 @@ def run_phase2_calendar_turn(
         else (task_store.get_latest_task_for_thread(erp_id, thread_id) if (pending_task is None and thread_id) else None)
     )
     if pending_task is None and cancelled_task is not None and cancelled_task.status == PlanStatus.CANCELLED:
-        if _EXPLICIT_CONFIRM_PHRASE_RE.fullmatch(query or "") or intent_extractor._CONFIRM_ONLY_RE.fullmatch(query or ""):
+        if _EXPLICIT_CONFIRM_PHRASE_RE.fullmatch(auth_query or "") or intent_extractor._CONFIRM_ONLY_RE.fullmatch(auth_query or ""):
             return {
                 "answer": f"There is no pending calendar plan to confirm (the previous plan '{cancelled_task.current_plan.objective}' was cancelled).",
                 "sources": [],
                 "is_personal_data": True,
                 "timetable_changed": False,
             }
-        if re.search(r"\bcan\s+(?:i|you)\s+undo\s+it\b", query or "", re.IGNORECASE):
+        if re.search(r"\bcan\s+(?:i|you)\s+undo\s+it\b", auth_query or "", re.IGNORECASE):
             return {
                 "answer": "Nothing was applied to Google Calendar — the previous plan was cancelled before execution, so no changes need to be undone.",
                 "sources": [],
@@ -1633,13 +1636,32 @@ def run_phase2_calendar_turn(
                 "timetable_changed": False,
             }
 
-    extracted = intent_extractor.extract_calendar_intent(
-        query,
-        now_ist=current_ist,
-        role=role,
-        active_task=pending_task or active_task,
-        history=history,
+    norm_intent_val = getattr(normalized_intent, "intent", None)
+    norm_intent_str = (
+        norm_intent_val.value if hasattr(norm_intent_val, "value") else str(norm_intent_val or "")
+    ).strip().upper()
+    use_normalized = (
+        normalized_intent is not None
+        and not getattr(normalized_intent, "degraded", False)
+        and not getattr(normalized_intent, "needs_clarification", False)
+        and norm_intent_str not in ("", "NEEDS_CLARIFICATION", "UNKNOWN_INTENT")
+        and getattr(normalized_intent, "domain", None) != "non_calendar"
     )
+    if use_normalized:
+        extracted = intent_extractor.extracted_intent_from_normalized(
+            normalized_intent,
+            auth_query,
+            now_ist=current_ist,
+            active_task=pending_task or active_task,
+        )
+    else:
+        extracted = intent_extractor.extract_calendar_intent(
+            query,
+            now_ist=current_ist,
+            role=role,
+            active_task=pending_task or active_task,
+            history=history,
+        )
     if extracted.validation_error:
         _emit_status(status_callback, CalendarPhaseState.FAILED, extracted.validation_error)
         return {
@@ -1648,9 +1670,9 @@ def run_phase2_calendar_turn(
             "is_personal_data": True,
             "timetable_changed": False,
         }
-    if re.search(r"\bmake\s+my\s+schedule\s+better\b", query or "", re.IGNORECASE):
+    if re.search(r"\bmake\s+my\s+schedule\s+better\b", auth_query or "", re.IGNORECASE):
         extracted = extracted.model_copy(update={"intent": CalendarIntentType.OPTIMIZE_SCHEDULE})
-    if _BULK_DELETE_RE.search(query or "") and not _TIMETABLE_UNSYNC_RE.search(query or ""):
+    if _BULK_DELETE_RE.search(auth_query or "") and not _TIMETABLE_UNSYNC_RE.search(auth_query or ""):
         extracted = extracted.model_copy(
             update={
                 "intent": CalendarIntentType.UNSUPPORTED_REQUEST,
@@ -1661,7 +1683,7 @@ def run_phase2_calendar_turn(
     # Handle explicit follow-ups targeting a pending task in this thread.
     if pending_task is not None:
         followup = extracted.followup_action or "new"
-        is_explicit_confirm = bool(_EXPLICIT_CONFIRM_PHRASE_RE.fullmatch(query or ""))
+        is_explicit_confirm = bool(_EXPLICIT_CONFIRM_PHRASE_RE.fullmatch(auth_query or ""))
         if followup == "confirm" and not is_explicit_confirm:
             followup = "modify"
         if is_explicit_confirm and (
