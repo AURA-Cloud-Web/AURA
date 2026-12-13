@@ -8,14 +8,19 @@ import time
 from .bm25_retriever import BM25Retriever, heading_rank_factor
 from .rbac import get_allowed_roles
 from .reranker import canonical_folder, folder_of, rerank_document_text, reranker_mode
+from .lambda_reranker import lambda_rerank
 from .topic_query import topic_query
 from .relevance import answer_matcher, _lookup_terms, _terms, fallback_relevance, quality_guards_enabled, retrieval_fallback
 from pipeline.llm_context import ContextThreadPoolExecutor
 from pipeline.query_diagnostics import record_degraded
+from pipeline.model_call_budget import ModelBudgetExceeded
 
 logger = logging.getLogger(__name__)
 _rerank_lock = threading.Lock()
 _rerank_retry_at = 0.0
+_lambda_retry_at = 0.0
+_lambda_pool = ContextThreadPoolExecutor(max_workers=2, thread_name_prefix="lambda-rerank")
+_lambda_slots = threading.BoundedSemaphore(2)
 _voyage_session_lock = threading.Lock()
 _voyage_session = None
 _pinecone_client_lock = threading.Lock()
@@ -36,6 +41,8 @@ def _rerank_http_timeout(default_seconds: float = 6.0):
     try:
         from pipeline.model_call_budget import remaining_seconds
         rem = remaining_seconds()
+    except ModelBudgetExceeded:
+        return None
     except Exception:
         return default_seconds
     if rem is None:
@@ -93,13 +100,17 @@ def _soft_fallback(query, candidates):
 
 
 def _bounded_hosted_rerank(query, candidates, timeout):
+    return _bounded_call(_pinecone_rerank_pool, _pinecone_rerank_slots, hosted_rerank,
+                         query, candidates, timeout)
+
+
+def _bounded_call(pool, slots, provider, query, candidates, timeout):
     # The SDK takes a client-wide timeout. Limit the caller's wait and keep
     # a timed-out call's slot occupied until the SDK actually returns.
-    slots = _pinecone_rerank_slots
     if not slots.acquire(blocking=False):
         raise _RerankBusy
     try:
-        future = _pinecone_rerank_pool.submit(hosted_rerank, query, candidates)
+        future = pool.submit(provider, query, candidates)
     except BaseException:
         slots.release()
         raise
@@ -114,13 +125,13 @@ def _bounded_hosted_rerank(query, candidates, timeout):
 
 def rank_candidates(query, candidates):
     """Score candidates with a hosted provider or retain the fused pool for fallback."""
-    global _rerank_retry_at
+    global _rerank_retry_at, _lambda_retry_at
     mode = reranker_mode("off")
     if mode == 'off':
         record_degraded('retrieval.reranker_disabled')
         return _soft_fallback(query, candidates), 'reranker_disabled'
-    if mode not in {'pinecone', 'voyage'}:
-        raise ValueError('Unified retrieval supports RERANKER_MODE=off, voyage, or pinecone')
+    if mode not in {'pinecone', 'voyage', 'lambda'}:
+        raise ValueError('Unified retrieval supports RERANKER_MODE=off, lambda, voyage, or pinecone')
     if not candidates:
         return [], None
     with _rerank_lock:
@@ -132,7 +143,29 @@ def rank_candidates(query, candidates):
     if timeout is None:
         record_degraded('retrieval.reranker_budget_skip')
         return _soft_fallback(query, candidates), 'reranker_budget_skip'
+    if mode == 'lambda':
+        deadline = time.monotonic() + timeout + 2.0
+        with _rerank_lock:
+            skip = time.monotonic() < _lambda_retry_at
+        if not skip:
+            try:
+                return _bounded_call(_lambda_pool, _lambda_slots, lambda_rerank,
+                                     query, candidates, timeout), None
+            except _RerankBusy:
+                record_degraded('retrieval.lambda_busy')
+            except Exception:
+                record_degraded('retrieval.lambda_failed')
+                with _rerank_lock:
+                    _lambda_retry_at = time.monotonic() + 60
+        # Recheck the chat budget after a cold start. Never retry Lambda.
+        timeout = _rerank_http_timeout(min(6.0, deadline - time.monotonic()))
+        if timeout is None or timeout <= 0 or not os.getenv('PINECONE_API_KEY'):
+            return _soft_fallback(query, candidates), 'lambda_unavailable'
     try:
+        if mode == 'lambda':
+            ranked = _bounded_hosted_rerank(query, candidates, timeout)
+            record_degraded('retrieval.lambda_fallback_pinecone')
+            return ranked, 'lambda_fallback_pinecone'
         if mode == 'voyage':
             return voyage_rerank(query, candidates), None
         return _bounded_hosted_rerank(query, candidates, timeout), None
@@ -592,7 +625,7 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None, *,
         leader = relevant[0] if relevant else None
         confident_leader = bool(
             leader
-            and (reason in {None, 'voyage_fallback_pinecone'} or leader.get('retrieval_fallback'))
+            and (reason in {None, 'voyage_fallback_pinecone', 'lambda_fallback_pinecone'} or leader.get('retrieval_fallback'))
             and leader['relevance_score'] >= threshold
         )
         if confident_leader:

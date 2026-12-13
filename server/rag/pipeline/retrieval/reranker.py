@@ -178,7 +178,7 @@ class Reranker:
         # Prefer remote RERANKER_SERVICE_URL; only load the local cross-encoder
         # eagerly when no remote is configured (lazy fallback still happens in rerank).
         if (not unified_planning()
-                and reranker_mode() not in {"off", "pinecone", "voyage"}
+                and reranker_mode() not in {"off", "pinecone", "voyage", "lambda"}
                 and not (os.getenv("RERANKER_SERVICE_URL") or "").strip()):
             self._ensure_local_model()
 
@@ -343,7 +343,7 @@ class Reranker:
         pairs = [[query, rerank_document_text(result)[:max_rerank_chars]] for result in results]
         mode = reranker_mode()
         reranker_off = mode == "off"
-        hosted_mode = mode in {"pinecone", "voyage"}
+        hosted_mode = mode in {"pinecone", "voyage", "lambda"}
         reranker_service_url = None if reranker_off or hosted_mode else os.getenv("RERANKER_SERVICE_URL")
         cross_scores = [None] * len(results) if reranker_off else None
         retrieval_strength = self._retrieval_rank_scores(results) if reranker_off else None
