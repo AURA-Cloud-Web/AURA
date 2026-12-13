@@ -1,3 +1,8 @@
+> **History.** This is the original design, which assumed read access to the university's ERP
+> database. AURA no longer connects to any ERP: personal records (grades, attendance, CGPA, fees)
+> are unavailable, and the current tables are defined by
+> [server/db/migrations/](../../server/db/migrations/).
+
 # 03 — Database Schema
 
 ## Two completely separate databases — this is non-negotiable

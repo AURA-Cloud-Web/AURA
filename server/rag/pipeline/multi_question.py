@@ -1,7 +1,7 @@
 """Pure helpers for a message that holds several questions.
 
 A compound message is treated as a sequence of independent questions that are
-routed to "lanes": deterministic tools (timetable), the student's own ERP
+routed to "lanes": deterministic tools (timetable), the student's own
 records, and document retrieval. Nothing is silently dropped: a question that
 cannot be answered in this turn (guest asking for personal data, a second
 person's records, off-topic) yields an explicit note instead.
@@ -18,7 +18,7 @@ from typing import Optional
 PERSONAL_TYPES = ("PERSONAL", "MIXED", "AGGREGATE")
 RAG_TYPES = ("PUBLIC", "MIXED", "AGGREGATE")
 
-_PUBLIC_DEFAULT = {"type": "PUBLIC", "target": None, "erp_fields": [], "intent": "RAG"}
+_PUBLIC_DEFAULT = {"type": "PUBLIC", "target": None, "record_fields": [], "intent": "RAG"}
 _DATA_PERIOD_LINE_RE = re.compile(r"^\s*Data period:.*$", re.MULTILINE)
 
 
@@ -48,7 +48,7 @@ def merge_classifications(
 ) -> Lanes:
     """Fold per-question classifier results into ONE classification.
 
-    The ERP/access nodes evaluate a single (target, fields) request, so the
+    The personal-data node evaluates a single (target, fields) request, so the
     first personal question defines the personal lane. A later personal
     question about a different person, or needing class-level aggregates
     instead of the user's own records, is deferred with an explicit note
@@ -86,7 +86,7 @@ def merge_classifications(
 
     fields: list = []
     for i in lane:
-        for f in classifications[i].get("erp_fields") or []:
+        for f in classifications[i].get("record_fields") or []:
             if f not in fields:
                 fields.append(f)
 
@@ -101,7 +101,7 @@ def merge_classifications(
     merged = {
         "type": merged_type,
         "target": first.get("target"),
-        "erp_fields": fields,
+        "record_fields": fields,
         "intent": first.get("intent") or "PERSONAL",
     }
     return Lanes(merged, keep, rag, notes)

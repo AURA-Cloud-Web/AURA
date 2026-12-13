@@ -16,7 +16,7 @@ from pipeline.multi_question import (
 from pipeline.retrieval.query_understanding import Understanding
 from personal_query_classifier import PersonalQueryClassifier
 
-PUBLIC = {"type": "PUBLIC", "target": None, "erp_fields": [], "intent": "RAG"}
+PUBLIC = {"type": "PUBLIC", "target": None, "record_fields": [], "intent": "RAG"}
 FEE = "What is the hostel fee for B.Tech ICT?"
 DEAN = "Who is the dean of academic affairs?"
 
@@ -34,25 +34,25 @@ def test_all_public_questions_route_to_rag_only():
 
 
 def test_personal_plus_public_becomes_mixed_and_only_public_needs_rag():
-    personal = {"type": "PERSONAL", "target": "self", "erp_fields": ["cgpa"], "intent": "CGPA"}
+    personal = {"type": "PERSONAL", "target": "self", "record_fields": ["cgpa"], "intent": "CGPA"}
     lanes = merge_classifications(["my cgpa?", "hostel fee?"], [personal, PUBLIC])
     assert lanes.classification["type"] == "MIXED"
-    assert lanes.classification["erp_fields"] == ["cgpa"]
+    assert lanes.classification["record_fields"] == ["cgpa"]
     assert lanes.rag == [1] and lanes.keep == [0, 1]
 
 
 def test_two_personal_questions_union_their_fields_and_need_no_rag():
-    a = {"type": "PERSONAL", "target": "self", "erp_fields": ["cgpa"], "intent": "X"}
-    b = {"type": "PERSONAL", "target": "self", "erp_fields": ["attendance", "cgpa"], "intent": "Y"}
+    a = {"type": "PERSONAL", "target": "self", "record_fields": ["cgpa"], "intent": "X"}
+    b = {"type": "PERSONAL", "target": "self", "record_fields": ["attendance", "cgpa"], "intent": "Y"}
     lanes = merge_classifications(["cgpa?", "attendance?"], [a, b])
     assert lanes.classification["type"] == "PERSONAL"
-    assert lanes.classification["erp_fields"] == ["cgpa", "attendance"]
+    assert lanes.classification["record_fields"] == ["cgpa", "attendance"]
     assert lanes.rag == []
 
 
 def test_second_persons_records_are_deferred_with_a_note_never_mixed_in():
-    mine = {"type": "PERSONAL", "target": "self", "erp_fields": ["cgpa"], "intent": "X"}
-    other = {"type": "PERSONAL", "target": "Rahul", "erp_fields": ["cgpa"], "intent": "X"}
+    mine = {"type": "PERSONAL", "target": "self", "record_fields": ["cgpa"], "intent": "X"}
+    other = {"type": "PERSONAL", "target": "Rahul", "record_fields": ["cgpa"], "intent": "X"}
     lanes = merge_classifications(["my cgpa?", "Rahul's cgpa?"], [mine, other])
     assert lanes.keep == [0]
     assert lanes.classification["target"] == "self"
@@ -60,13 +60,13 @@ def test_second_persons_records_are_deferred_with_a_note_never_mixed_in():
 
 
 def test_guest_keeps_public_questions_and_gets_one_denial_note():
-    personal = {"type": "PERSONAL", "target": "self", "erp_fields": ["cgpa"], "intent": "X"}
+    personal = {"type": "PERSONAL", "target": "self", "record_fields": ["cgpa"], "intent": "X"}
     lanes = merge_classifications(["my cgpa?", "fee?"], [personal, PUBLIC], guest=True, denial_text="DENIED")
     assert lanes.keep == [1] and lanes.classification["type"] == "PUBLIC" and lanes.notes == ["DENIED"]
 
 
 def test_guest_with_only_personal_questions_is_left_for_the_guest_gate():
-    personal = {"type": "PERSONAL", "target": "self", "erp_fields": ["cgpa"], "intent": "X"}
+    personal = {"type": "PERSONAL", "target": "self", "record_fields": ["cgpa"], "intent": "X"}
     lanes = merge_classifications(["cgpa?", "grades?"], [personal, personal], guest=True, denial_text="DENIED")
     assert lanes.classification["type"] == "PERSONAL" and lanes.keep == [0, 1]
 
@@ -185,18 +185,18 @@ def test_classify_uses_the_resolved_question_not_the_raw_follow_up():
 
 def test_classify_compound_splits_lanes_and_records_notes():
     by_text = {FEE: PUBLIC, "What is my CGPA?": {"type": "PERSONAL", "target": "self",
-                                                  "erp_fields": ["cgpa"], "intent": "CGPA"}}
+                                                  "record_fields": ["cgpa"], "intent": "CGPA"}}
     fake = SimpleNamespace(classifier=SimpleNamespace(classify=lambda q, history=None: by_text[q]))
     fake._classify_many = lambda qs, h: AuraChatGraph._classify_many(fake, qs, h)
     state = {"query": "raw", "questions": [FEE, "What is my CGPA?"], "history": [],
              "request_context": SimpleNamespace(effective_role="student")}
     out = AuraChatGraph._n_classify(fake, state)
     assert out["query_type"] == "MIXED" and out["rag_questions"] == [FEE]
-    assert out["classification"]["erp_fields"] == ["cgpa"]
+    assert out["classification"]["record_fields"] == ["cgpa"]
 
 
 def test_classify_compound_guest_denies_personal_part_via_the_real_generic_denial_text():
-    personal = {"type": "PERSONAL", "target": "self", "erp_fields": ["cgpa"], "intent": "CGPA"}
+    personal = {"type": "PERSONAL", "target": "self", "record_fields": ["cgpa"], "intent": "CGPA"}
     by_text = {FEE: PUBLIC, "What is my CGPA?": personal}
     fake = SimpleNamespace(classifier=SimpleNamespace(classify=lambda q, history=None: by_text[q]))
     fake._classify_many = lambda qs, h: AuraChatGraph._classify_many(fake, qs, h)
@@ -397,7 +397,7 @@ def test_personal_data_answers_see_the_resolved_follow_up():
     gen = _Gen("Your CGPA is 8.5.")
     AuraChatGraph._n_generate(
         SimpleNamespace(generator=gen),
-        _gen_state(query_type="PERSONAL", rag_context="", erp_context="CGPA: 8.5", is_personal=True,
+        _gen_state(query_type="PERSONAL", rag_context="", is_personal=True,
                    standalone_query="What was my CGPA last semester?"))
     assert gen.kwargs["query"] == "What was my CGPA last semester?"
 
