@@ -3,8 +3,9 @@ graph_lite.py — Zero-LLM, sub-2 MiB deterministic 2-hop entity graph for AURA 
 
 Designed for Render free/starter constraints (512 MiB RAM, 0.1 CPU):
 - Pure Python stdlib (no Neo4j, no NetworkX, no LLM extraction calls).
-- Built deterministically from chunk metadata + lightweight pattern extraction
-  during `build_retrieval_bundle.seal()` (or lazily in-memory from `bm25.chunks`).
+- Zero memory overhead when AURA_GRAPH_LITE_ENABLED=false (default); when
+  enabled, loads `entity_graph.json` or builds lazily from `chunks_by_id`
+  (~10 MB serialized JSON / ~3.3 s build on 26k chunks, <1 ms per query).
 - Answers multi-hop campus queries that fail pure dense/BM25 search, e.g.:
     "Who teaches EL203 and what are their research areas?"
       seed: course:EL203 -> hop-1: faculty:X -> hop-2: faculty:X profile/research chunks
@@ -35,6 +36,7 @@ NODE_FIELD_MAP: dict[str, str] = {
 }
 
 _COURSE_CODE_RE = re.compile(r"\b([A-Z]{2,4})[-\s]?(\d{3}[A-Z]?)\b")
+_IGNORED_COURSE_PREFIXES = frozenset({"ISO", "PIN", "INR", "USD", "URL", "HTTP", "ROOM", "CEP", "LAB", "LT"})
 _CLUB_RE = re.compile(
     r"\b([A-Z][A-Za-z0-9&\-]+(?:\s+[A-Z][A-Za-z0-9&\-]+){0,3}\s+(?:Club|Committee|Cell|Centre|Center|Lab|Society))\b"
 )
@@ -88,6 +90,16 @@ def _iter_str_values(raw: Any) -> Iterable[str]:
                 yield from _iter_str_values(item)
 
 
+def _extract_course_nodes(text: str) -> Iterable[str]:
+    for prefix, num in _COURSE_CODE_RE.findall(text or ""):
+        # Avoid false positives like "ISO 9001" or "PIN 382"
+        if prefix in _IGNORED_COURSE_PREFIXES:
+            continue
+        nid = make_node_id("course", f"{prefix}{num}")
+        if nid:
+            yield nid
+
+
 def extract_chunk_nodes(chunk: dict) -> set[str]:
     """Deterministically extract canonical typed entity nodes from a chunk."""
     nodes: set[str] = set()
@@ -101,13 +113,7 @@ def extract_chunk_nodes(chunk: dict) -> set[str]:
     text_blob = " ".join(
         str(chunk.get(k) or "") for k in ("title", "h1", "h2", "h3", "text")
     )
-    for prefix, num in _COURSE_CODE_RE.findall(text_blob):
-        # Avoid false positives like "ISO 9001" or "PIN 382"
-        if prefix in {"ISO", "PIN", "INR", "USD", "URL", "HTTP", "ROOM", "CEP", "LAB", "LT"}:
-            continue
-        nid = make_node_id("course", f"{prefix}{num}")
-        if nid:
-            nodes.add(nid)
+    nodes.update(_extract_course_nodes(text_blob))
 
     # Extract named clubs/committees/labs from each heading field independently
     # (joining fields would let the regex greedily span title + h1).
@@ -294,8 +300,8 @@ class GraphLiteRetriever:
                 _add(make_node_id(node_type, val))
 
         # 2. Course codes in raw query text
-        for prefix, num in _COURSE_CODE_RE.findall(query or ""):
-            _add(make_node_id("course", f"{prefix}{num}"))
+        for nid in _extract_course_nodes(query or ""):
+            _add(nid)
 
         # 3. Known entity aliases in query text (whole-word boundary match)
         q_norm = " ".join((query or "").casefold().split())
@@ -317,12 +323,17 @@ class GraphLiteRetriever:
             if not norm_labels.intersection(allowed_roles):
                 return False
         if academic_scope is not None:
-            scope_type = chunk.get("applicability_scope")
-            if scope_type in {"curriculum", "programme"}:
-                chunk_prog = chunk.get("programme_id")
-                user_prog = getattr(academic_scope, "programme_id", None)
-                if chunk_prog and user_prog and chunk_prog != user_prog:
+            checker = getattr(academic_scope, "document_is_eligible", None)
+            if callable(checker):
+                if not checker(chunk):
                     return False
+            else:
+                scope_type = chunk.get("applicability_scope")
+                if scope_type in {"curriculum", "programme"}:
+                    chunk_prog = chunk.get("programme_id")
+                    user_prog = getattr(academic_scope, "programme_id", None)
+                    if chunk_prog and user_prog and chunk_prog != user_prog:
+                        return False
         return True
 
     def retrieve(

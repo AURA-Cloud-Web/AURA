@@ -3,6 +3,7 @@ from pipeline.retrieval.retriever import Retriever
 from pipeline.retrieval.reranker import Reranker
 from pipeline.retrieval.context_builder import ContextBuilder
 from pipeline.retrieval.entity_retriever import EntityRetriever
+from pipeline.retrieval.graph_lite import GraphLiteRetriever, graph_lite_enabled
 from pipeline.retrieval.rbac import get_allowed_roles
 from institution_resolver import get_institution_resolver
 
@@ -223,6 +224,24 @@ class RetrievalPipeline:
                 "metadata.json not found — EntityRetriever disabled."
             )
             self.entity_retriever = None
+
+        self.graph_retriever = None
+        if graph_lite_enabled():
+            chunks_by_id = getattr(self.entity_retriever, "_chunk_map", None)
+            if not chunks_by_id and self.retriever.bm25 and hasattr(self.retriever.bm25, "chunks"):
+                chunks_by_id = {
+                    c["chunk_id"]: c
+                    for c in self.retriever.bm25.chunks
+                    if c.get("chunk_id")
+                }
+            if chunks_by_id:
+                try:
+                    self.graph_retriever = GraphLiteRetriever.from_bundle(
+                        metadata_path.parent, chunks_by_id
+                    )
+                    logger.info("GraphLiteRetriever initialised successfully.")
+                except Exception as e:
+                    logger.warning("GraphLiteRetriever failed to initialise: %s", e)
 
         # Build local index mapping coordinate keys to raw chunks for adjacent chunk expansion
         self.chunk_by_coordinate = {}
@@ -2538,8 +2557,23 @@ class RetrievalPipeline:
                 from pipeline.query_diagnostics import record_degraded
                 record_degraded('retrieval.dense_unavailable')
 
+        graph_ranked = []
+        if getattr(self, "graph_retriever", None) is not None and graph_lite_enabled():
+            try:
+                graph_ranked = self.graph_retriever.retrieve(
+                    query,
+                    entities,
+                    allowed_roles=allowed_roles,
+                    academic_scope=academic_scope,
+                )
+            except Exception as exc:
+                logger.warning("GraphLite retrieval failed; continuing without it: %s", exc)
+
         logger.debug(
-            "fusion inputs dense=%d lexical=%d", len(semantic_list), len(entity_list)
+            "fusion inputs dense=%d lexical=%d graph=%d",
+            len(semantic_list),
+            len(entity_list),
+            len(graph_ranked),
         )
 
         # 3. Reciprocal Rank Fusion (replaces Min-Max 50/50 which inflated single
@@ -2571,6 +2605,24 @@ class RetrievalPipeline:
             else:
                 fused_pool[chunk_id]["fusion_score"] += rrf_add
                 fused_pool[chunk_id]["cosine_score"] = c.get("cosine_score", 0.0)
+        for rank, c in enumerate(graph_ranked, start=1):
+            chunk_id = c["id"]
+            rrf_add = 1.0 / (rrf_k + rank)
+            if chunk_id not in fused_pool:
+                fused_pool[chunk_id] = {
+                    "id": chunk_id,
+                    "metadata": c["metadata"],
+                    "score": c.get("score", 0.0),
+                    "cosine_score": c.get("cosine_score", 0.0),
+                    "fusion_score": rrf_add,
+                    "graph_hop": c.get("graph_hop"),
+                    "graph_path": c.get("graph_path"),
+                }
+            else:
+                fused_pool[chunk_id]["fusion_score"] += rrf_add
+                if c.get("graph_hop") is not None:
+                    fused_pool[chunk_id]["graph_hop"] = c["graph_hop"]
+                    fused_pool[chunk_id]["graph_path"] = c.get("graph_path")
 
         final_candidates = list(fused_pool.values())
         for candidate in final_candidates:

@@ -6,6 +6,7 @@ import threading
 import time
 
 from .bm25_retriever import BM25Retriever, heading_rank_factor
+from .graph_lite import graph_lite_enabled
 from .rbac import get_allowed_roles
 from .reranker import canonical_folder, folder_of, rerank_document_text, reranker_mode
 from .topic_query import topic_query
@@ -448,14 +449,22 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None, *,
             for c in pipeline.entity_retriever.retrieve_by_entities(
                 canon_entities, allowed_roles=roles, academic_scope=academic_scope)
         ]
+        graph_hits = []
+        if getattr(pipeline, "graph_retriever", None) is not None and graph_lite_enabled():
+            try:
+                graph_hits = pipeline.graph_retriever.retrieve(
+                    search_query, canon_entities, allowed_roles=roles, academic_scope=academic_scope
+                )
+            except Exception:
+                logger.exception("GraphLite retrieval failed; continuing without it")
         hits = lexical + folder_lexical + dense + folder_dense
-        eligible = pipeline._eligible_results(hits + entities + topical, academic_scope)
+        eligible = pipeline._eligible_results(hits + entities + topical + graph_hits, academic_scope)
         ids = {c['id'] for c in eligible if permitted(c.get('metadata', {}))}
-        all_pools = (lexical, dense, entities, topical, folder_lexical, folder_dense)
+        all_pools = (lexical, dense, entities, topical, folder_lexical, folder_dense, graph_hits)
         pools = [[c for c in pool if c['id'] in ids] for pool in all_pools]
         fused = fuse(pools, item['folders'], boost)
         fused = cap_candidates(fused, pools[3], pool_size)
-        names = ('lexical', 'dense', 'entity', 'topic', 'folder_lexical', 'folder_dense')
+        names = ('lexical', 'dense', 'entity', 'topic', 'folder_lexical', 'folder_dense', 'graph')
         stages = {name: candidate_records(pool) for name, pool in zip(names, pools)}
         logger.debug('Planned retrieval lanes: %s', {name: len(rows) for name, rows in stages.items()})
         return fused, {**stages, 'fused': candidate_records(fused)}
