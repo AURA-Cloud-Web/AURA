@@ -25,10 +25,7 @@ def validate_bundle(directory, stamp):
 def require_bundle():
     root = artifact_dir()
     names = ('manifest.json', 'metadata.json', 'entity_index.json')
-    stamp = tuple(((root / name).stat().st_mtime_ns, (root / name).stat().st_size,
-                   (root / name).stat().st_ino) for name in names)
-    # Publishing a new manifest must invalidate validation even when filesystem
-    # timestamps collide. Data files belong to that immutable manifest.
-    with (root / 'manifest.json').open('rb') as handle:
-        stamp += (hashlib.file_digest(handle, 'sha256').hexdigest(),)
+    stats = ((root / name).stat() for name in names)
+    stamp = tuple((info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns)
+                  for info in stats)
     return validate_bundle(str(root), stamp)

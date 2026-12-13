@@ -1368,7 +1368,7 @@ for justified reasons.
 3. Categories of Leave
 The following categories of leave shall be admissible 
 to the members of faculty:
-• Casual Leave 
+• - Casual Leave 
 • Special Casual Leave
 • Special Leave           
 • Half-pay Leave
@@ -1376,8 +1376,7 @@ to the members of faculty:
 • Earned Leave
 • Extraordinary Leave
 • Maternity Leave
-• Paternity Leave
-• Hospital Leave
+• Paternity Leave- • Hospital Leave
 • Sabbatical Leave
 • Entrepreneurship Promotion Leave
 3.1 Casual Leave
@@ -1395,7 +1394,7 @@ be in relation to the period spent of services in the year.
 Special Casual leave in addition to the Casual leave, 
 may be granted to a member of the staff limited to 15 
 days in a year, when she/he is
-• summoned by a court other than a case in which 
+• - summoned by a court other than a case in which 
 her/his private interests are not at issue;
 • permitted to attend Seminar, Conferences, 
 Selection Committee Meetings or for delivering an 
@@ -1452,7 +1451,7 @@ rate stipulated above will, however, be credited to their
 account on their confirmation. 
 A vacation faculty member shall be entitled to vacation 
 as follows:
-• Two months in Summer i.e., May and June
+• - Two months in Summer i.e., May and June
 • No vacation in December	
 OR
 1 month in Summer during May and June and 	 	

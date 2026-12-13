@@ -137,7 +137,7 @@ IT531 is an Elective course open to both UG and PG students, offered in the Autu
 
 | Resource | Type | Link |
 |---|---|---|
-| IT531__2026-27__IT531_Advanced Computer Networks_Autumn 2026 - Abhishek Gupta.pdf | PDF | [Download PDF]({ORIGINAL_URL}) |
+| IT531__2026-27__IT531_Advanced Computer Networks_Autumn 2026 - Abhishek Gupta.pdf | PDF | PDF URL unavailable |
 
 ---
 

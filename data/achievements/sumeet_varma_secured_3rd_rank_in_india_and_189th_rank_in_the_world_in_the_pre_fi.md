@@ -9,15 +9,3 @@ authorization: ["public"]
 ---
 
 # Sumeet Varma secured 3rd rank in India and 189th rank in the world in the Pre-Final round of Google Code Jam.
-
-# Overview
-
-_No overview available._
-
-# Main Content
-
-_No main content extracted._
-
-# Important Information
-
-_No important information found._

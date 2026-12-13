@@ -25,6 +25,6 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Dinesh Bohra | B.Tech | Software Consultant | IT industry | New Delhi |
 | Dipen Rangwani | M.Sc | Senior Software Engineer | Klevu Oy | Ahmedabad |
 | Dipesh Kakadiya | M.Sc | WordPress Engineer | X-Team | Pune |
-| Dishant Patel | B.Tech | Fresher | Dhirubhai Ambani Institute of Information and Communication Technology | | Ahmedabad |
+| Dishant Patel | B.Tech | Fresher | Dhirubhai Ambani Institute of Information and Communication Technology | Ahmedabad |
 | Foram Joshi | B.Tech | - | - | - |
 | Gaurav Dubey | M.Sc | Technical Program Manager | RideCell | Pune |

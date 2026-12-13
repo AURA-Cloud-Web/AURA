@@ -1,4 +1,4 @@
-﻿---
+---
 title: "Public Lecture on Claude Shannon!"
 url: "https://www.daiict.ac.in/events/6501"
 category: "Events"
@@ -41,7 +41,3 @@ Prof. Banerjee, with his extensive background and numerous accolades, promises a
 Don't miss this opportunity to explore the genius of Claude Shannon!
 
 # All are welcome!
-
-# Important Information
-
-_No important information found._

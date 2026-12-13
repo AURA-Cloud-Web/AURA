@@ -1,8 +1,12 @@
 """Unit tests for RedisQuotaStore (mocked Redis client)."""
 
 import sys
+import time
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
+
+from redis.exceptions import ConnectionError
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
 
@@ -23,6 +27,10 @@ def _make_store_with_fake_zset():
 
         def zcard(self, key):
             self._ops.append(("zcard", key))
+            return self
+
+        def zrem(self, key, member):
+            self._ops.append(("remove_member", key, member))
             return self
 
         def zadd(self, key, mapping):
@@ -46,6 +54,8 @@ def _make_store_with_fake_zset():
                     results.append(0)
                 elif kind == "zcard":
                     results.append(len(zsets.get(op[1], {})))
+                elif kind == "remove_member":
+                    results.append(zsets.get(op[1], {}).pop(op[2], None) is not None)
                 elif kind == "zadd":
                     _, key, mapping = op
                     zsets.setdefault(key, {}).update(mapping)
@@ -97,3 +107,28 @@ def test_redis_quota_remaining_independent_keys():
     store.check_and_increment("a@dau.ac.in", 5)
     assert store.remaining("b@dau.ac.in", 5) == 5
     assert store.remaining("a@dau.ac.in", 5) == 4
+
+
+def test_quota_survives_redis_outage_and_replays_waivers(monkeypatch):
+    from pipeline import rate_limiter
+
+    clock = SimpleNamespace(now=100)
+    monkeypatch.setattr(rate_limiter, "time", SimpleNamespace(time=time.time, monotonic=lambda: clock.now))
+    store = _make_store_with_fake_zset()
+    user_key, platform_key = "student", rate_limiter.PLATFORM_BUCKET
+    buckets = {user_key: 3, platform_key: 3}
+    assert store.reserve(buckets, "first")[user_key] == 2
+
+    healthy_eval = store._r.eval.side_effect
+    store._r.eval.side_effect = ConnectionError()
+    assert store.reserve(buckets, "pulse") == {user_key: 1, platform_key: 1}
+    store.refund({user_key: 3}, "pulse")
+    assert store.remaining(user_key, 3) == 2
+    assert store._r.eval.call_count == 2
+
+    clock.now += rate_limiter._RETRY_INTERVAL_S
+    store._r.eval.side_effect = healthy_eval
+    assert store.remaining(user_key, 3) == 2
+    assert store.remaining(platform_key, 3) == 1
+    store.refund(buckets, "pulse")
+    assert store.remaining(platform_key, 3) == 2

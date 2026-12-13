@@ -1,4 +1,8 @@
 ---
+title: "Lab/Tutorial Timetable — B.Tech MNC — 1st Year, Group G4 (Autumn 2026-27)"
+category: "Academics"
+source_type: "XLSX"
+source_file: "Lecture_TT_Autumn2026-27_v9.xlsx"
 authorization: ["superadmin"]
 ---
 # Lab/Tutorial Timetable — B.Tech MNC — 1st Year, Group G4 (Autumn 2026-27)

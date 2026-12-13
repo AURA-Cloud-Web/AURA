@@ -48,4 +48,3 @@ Please attach the following to your email:
 ## Related Links
 
 - [Faculty Profiles](https://www.daiict.ac.in/faculty): We encourage candidates to visit the Institute website for more information about the courses and research groups, in particular, the Faculty page, to get a sense of the faculty profile.
-

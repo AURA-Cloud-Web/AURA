@@ -1,4 +1,4 @@
-﻿---
+---
 title: "Convocation/19th"
 url: "https://www.daiict.ac.in/da-iict-19th-convocation"
 category: "Events"
@@ -77,4 +77,7 @@ He has published papers in journals and conferences in the area of structural dy
 
 # Downloadable Resources
 
-| Resource | Type | Link | | --- | --- | --- | | Press Release | PDF | [https://www.daiict.ac.in/sites/default/files/other-files/Dhirubhai-Ambani-University-celebrates-its-19th-Convocation.pdf](https://www.daiict.ac.in/sites/default/files/other-files/Dhirubhai-Ambani-University-celebrates-its-19th-Convocation.pdf) | | 19th Convocation Booklet | PDF | [https://www.daiict.ac.in/sites/default/files/other-files/19th-Convocation-2025-Booklet.pdf](https://www.daiict.ac.in/sites/default/files/other-files/19th-Convocation-2025-Booklet.pdf) |
+| Resource | Type | Link |
+| --- | --- | --- |
+| Press Release | PDF | [https://www.daiict.ac.in/sites/default/files/other-files/Dhirubhai-Ambani-University-celebrates-its-19th-Convocation.pdf](https://www.daiict.ac.in/sites/default/files/other-files/Dhirubhai-Ambani-University-celebrates-its-19th-Convocation.pdf) |
+| 19th Convocation Booklet | PDF | [https://www.daiict.ac.in/sites/default/files/other-files/19th-Convocation-2025-Booklet.pdf](https://www.daiict.ac.in/sites/default/files/other-files/19th-Convocation-2025-Booklet.pdf) |

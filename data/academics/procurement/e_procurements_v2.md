@@ -28,11 +28,9 @@ Explore procurement opportunities with DA-IICT through our tendering platform, s
 
 [Know More](http://intranet.daiict.ac.in/~daiict_nt01/Eprocurement/2023-24/)
 
-
 # Related Links
 
 - [Know More](http://intranet.daiict.ac.in/~daiict_nt01/Eprocurement/2024-25/)
 - [Know More](http://intranet.daiict.ac.in/~daiict_nt01/Eprocurement/2023-24/)
 - [Know More](http://intranet.daiict.ac.in/~daiict_nt01/Eprocurement/2022-23/)
 - [Know More](http://intranet.daiict.ac.in/~daiict_nt01/Eprocurement/2021-22/)
-

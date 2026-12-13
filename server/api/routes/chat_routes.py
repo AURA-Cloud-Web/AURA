@@ -122,23 +122,48 @@ async def _chat_slot():
         chat_queue_lock.release()
 
 
+def _observe_task_result(task):
+    if not task.cancelled():
+        task.exception()
+
+
 def _worker_done(task):
     chat_queue_lock.release()
-    if not task.cancelled():
-        task.exception()  # Retrieve exceptions from workers that outlasted their caller.
+    _observe_task_result(task)
 
 
-async def _start_worker(fn, reservation, identity, user_keys, deadline, *args, diagnostics=None, cancelled=None):
+async def _quota_io(lock, operation, *args):
+    # Reserve, settle and refund share a lock. Shield the operation so an
+    # interrupted caller cannot refund before its pending reserve finishes.
+    async def perform():
+        async with lock:
+            return await run_in_threadpool(operation, *args)
+
+    task = asyncio.create_task(perform())
+    task.add_done_callback(_observe_task_result)
+    return await asyncio.shield(task)
+
+
+def _finish_quota(reservation, successful, free_contribution=False):
+    if free_contribution:
+        reservation.waive_identity()
+    return reservation.finish(successful)
+
+
+async def _start_worker(fn, reservation, quota_lock, identity, user_keys, deadline, *args,
+                        diagnostics=None, cancelled=None):
     await _acquire_chat_slot()
     try:
-        remaining = _reserve_question(reservation, identity, bool(user_keys))
+        remaining = await _quota_io(quota_lock, _reserve_question, reservation, identity, bool(user_keys))
         with model_call_budget(chat_call_limit(), deadline, cancelled), collect_diagnostics(diagnostics):
             task = asyncio.create_task(asyncio.to_thread(fn, *args))
         task.add_done_callback(_worker_done)
         return task, remaining
     except BaseException:
-        chat_queue_lock.release()
-        reservation.refund()
+        try:
+            await _quota_io(quota_lock, reservation.refund)
+        finally:
+            chat_queue_lock.release()
         raise
 
 
@@ -173,7 +198,7 @@ def _resolve_request(body: ChatRequest, identity: Identity, req: Request):
             academic_scope=None,
         )
     try:
-        request_context = pulse.request_context(request_context, body.question, body.threadId)
+        request_context = pulse.request_context(request_context, body.question, body.threadId, history)
     except Exception as exc:
         raise HTTPException(503, "Campus Pulse could not check your pending draft. Please retry.") from exc
     return history, display_profile, request_context, quota_key, quota_limit, user_keys
@@ -199,7 +224,7 @@ def _cache_write_options(options, result):
 
 def _chat_reservation(key, identity, user_keys, ctx):
     reservation = question_reservation(key, identity.role, bool(user_keys))
-    if ctx and (ctx.pulse_draft_id or (ctx.pulse_write_only and not user_keys)):
+    if ctx and (ctx.pulse_draft_id or (ctx.pulse_write_only and identity.role == "student")):
         reservation.waive_identity()
         if ctx.pulse_draft_id:
             reservation.buckets.clear()
@@ -340,9 +365,9 @@ async def chat(
     is_shared_public = cache_scope is not None
     if is_shared_public:
         cache = get_response_cache()
-        cached = cache.get(body.question, **cache_options)
+        cached = await run_in_threadpool(cache.get, body.question, **cache_options)
         if cached:
-            remaining = peek_remaining(quota_key, identity.role, bool(user_keys))
+            remaining = await run_in_threadpool(peek_remaining, quota_key, identity.role, bool(user_keys))
             cached["quota_remaining"] = remaining
             cached["quota_limit"] = quota_limit
             record_query_trace_async(
@@ -363,24 +388,28 @@ async def chat(
             return cached
 
     reservation = _chat_reservation(quota_key, identity, user_keys, request_context)
+    quota_lock = asyncio.Lock()
     cancelled = Event()
     try:
         worker, _ = await _start_worker(
-            _ask_with_memory, reservation, identity, user_keys, deadline,
+            _ask_with_memory, reservation, quota_lock, identity, user_keys, deadline,
             body, identity, history, display_profile, request_context, user_keys,
             diagnostics=diagnostics, cancelled=cancelled,
         )
         while req is not None and not worker.done():
             if await req.is_disconnected():
+                if worker.done():
+                    break
                 return JSONResponse({"code": "CLIENT_DISCONNECTED"}, status_code=499)
             wait_time = min(0.1, deadline - time.monotonic())
             if wait_time <= 0:
                 raise asyncio.TimeoutError
             await asyncio.wait((worker,), timeout=wait_time)
         result = await asyncio.wait_for(asyncio.shield(worker), max(0, deadline - time.monotonic()))
-        if not user_keys and identity.role == "student" and result.get("pulse_contribution"):
-            reservation.waive_identity()
-        remaining = reservation.finish(_successful_answer(result, identity.role))
+        free_contribution = identity.role == "student" and bool(result.get("pulse_contribution"))
+        successful = _successful_answer(result, identity.role)
+        disconnected = successful and req is not None and await req.is_disconnected()
+        remaining = await _quota_io(quota_lock, _finish_quota, reservation, successful, free_contribution)
     except asyncio.TimeoutError:
         record_query_trace_async(
             query_text=body.question, user_role=identity.role, erp_id=identity.erp_id,
@@ -417,7 +446,7 @@ async def chat(
 
     finally:
         cancelled.set()
-        reservation.refund()
+        await _quota_io(quota_lock, reservation.refund)
 
     if isinstance(result, dict):
         result["quota_remaining"] = remaining
@@ -439,10 +468,12 @@ async def chat(
             is_personal_data=bool(result.get("is_personal_data") or getattr(request_context, "pulse_write_only", False)),
             diagnostics=diagnostics.snapshot(),
         )
+        if disconnected:
+            return JSONResponse({"code": "CLIENT_DISCONNECTED"}, status_code=499)
         if is_shared_public and _successful_answer(result, identity.role) and not result.get("is_personal_data"):
             ans = result["answer"]
             if not result.get("pulse_cache_skip") and not _is_cacheable_error_answer(ans):
-                cache.set(body.question, {
+                await run_in_threadpool(cache.set, body.question, {
                     "answer": ans,
                     "sources": result.get("sources") or []
                 }, **_cache_write_options(cache_options, result))
@@ -548,8 +579,9 @@ class _ChatStream(StreamingResponse):
                 await self.stream_response(send)
                 tasks.cancel_scope.cancel()
         finally:
-            self.cancel_worker()
-            await self.body_iterator.aclose()
+            with anyio.CancelScope(shield=True):
+                await asyncio.shield(self.cancel_worker())
+                await self.body_iterator.aclose()
         if self.background is not None:
             await self.background()
 
@@ -579,9 +611,9 @@ async def chat_stream(
     is_shared_public = cache_scope is not None
     if is_shared_public:
         cache = get_response_cache()
-        cached = cache.get(body.question, **cache_options)
+        cached = await run_in_threadpool(cache.get, body.question, **cache_options)
         if cached:
-            remaining = peek_remaining(quota_key, identity.role, bool(user_keys))
+            remaining = await run_in_threadpool(peek_remaining, quota_key, identity.role, bool(user_keys))
             record_query_trace_async(
                 query_text=body.question,
                 user_role=identity.role,
@@ -619,6 +651,7 @@ async def chat_stream(
             )
 
     reservation = _chat_reservation(quota_key, identity, user_keys, request_context)
+    quota_lock = asyncio.Lock()
     loop = asyncio.get_running_loop()
     events: asyncio.Queue = asyncio.Queue()
     cancelled = Event()
@@ -654,7 +687,7 @@ async def chat_stream(
             )
             # The answer has already streamed, so a disconnect from here on
             # still uses the question.
-            outcome["free_contribution"] = (not user_keys and identity.role == "student" and
+            outcome["free_contribution"] = (identity.role == "student" and
                                             isinstance(result, dict) and result.get("pulse_contribution"))
             outcome["successful"] = _successful_answer(result, identity.role)
             check_client_connected()
@@ -677,7 +710,7 @@ async def chat_stream(
                 try:
                     kind, payload = await asyncio.wait_for(events.get(), max(0, deadline - time.monotonic()))
                     if kind in ("done", "error"):
-                        await asyncio.wait_for(asyncio.shield(worker), max(0, deadline - time.monotonic()))
+                        await asyncio.wait_for(asyncio.shield(worker), max(2.0, deadline - time.monotonic()))
                 except asyncio.TimeoutError:
                     kind, payload = "error", TimeoutError("AURA reached its time limit. Try one question at a time.")
                 if kind == "delta":
@@ -749,7 +782,7 @@ async def chat_stream(
                         diagnostics=diagnostics.snapshot(),
                     )
 
-                    final_remaining = reservation.finish(False)
+                    final_remaining = await _quota_io(quota_lock, reservation.finish, False)
                     user_msg = ("AURA reached its time limit. Try one question at a time." if isinstance(exc, TimeoutError) else user_msg) + _key_notice(user_keys)
                     yield _sse({"type": "quota", "remaining": final_remaining, "limit": quota_limit, "ownKey": bool(user_keys)})
                     yield _sse({"type": "error", "code": error_code})
@@ -765,9 +798,9 @@ async def chat_stream(
                 result, mem_result = payload if payload else ({}, None)
                 result = dict(result) if isinstance(result, dict) else {"answer": str(result)}
                 successful = _successful_answer(result, identity.role)
-                if outcome.get("free_contribution"):
-                    reservation.waive_identity()
-                final_remaining = reservation.finish(successful)
+                final_remaining = await _quota_io(
+                    quota_lock, _finish_quota, reservation, successful, outcome.get("free_contribution", False),
+                )
                 answer = result.get("answer", "")
                 if not streamed_any and answer:
                     yield _sse({"type": "text-delta", "delta": answer})
@@ -824,7 +857,7 @@ async def chat_stream(
 
                 if is_shared_public and successful and not result.get("is_personal_data"):
                     if not result.get("pulse_cache_skip") and not _is_cacheable_error_answer(answer):
-                        get_response_cache().set(body.question, {
+                        await run_in_threadpool(cache.set, body.question, {
                             "answer": answer,
                             "sources": citations
                         }, **_cache_write_options(cache_options, result))
@@ -850,18 +883,29 @@ async def chat_stream(
                 yield "data: [DONE]\n\n"
                 break
         finally:
-            cancel_worker()
+            await asyncio.shield(cancel_worker())
 
-    def cancel_worker():
-        cancelled.set()
-        if outcome.get("successful") and reservation.pending:
-            if outcome.get("free_contribution"):
-                reservation.waive_identity()
-            reservation.finish(True)
+    def settle_on_close(successful, free_contribution):
+        if successful and reservation.pending:
+            _finish_quota(reservation, True, free_contribution)
         else:
             reservation.refund()
 
-    worker, remaining = await _start_worker(_run, reservation, identity, user_keys, deadline, diagnostics=diagnostics, cancelled=cancelled)
+    cleanup = None
+
+    def cancel_worker():
+        nonlocal cleanup
+        cancelled.set()
+        if cleanup is None:
+            cleanup = asyncio.create_task(_quota_io(
+                quota_lock, settle_on_close, outcome.get("successful", False), outcome.get("free_contribution", False),
+            ))
+            cleanup.add_done_callback(_observe_task_result)
+        return cleanup
+
+    worker, remaining = await _start_worker(
+        _run, reservation, quota_lock, identity, user_keys, deadline, diagnostics=diagnostics, cancelled=cancelled,
+    )
     headers = {
         "Cache-Control": "no-cache, no-transform",
         "X-Accel-Buffering": "no",

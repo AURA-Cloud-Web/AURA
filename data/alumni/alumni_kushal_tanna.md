@@ -1,7 +1,12 @@
 ---
+title: "Kushal Tanna"
+url: "https://alumni.dau.edu.in/alumni_kushal_tanna.md"
+category: "Alumni Profile"
+scraped_by: "AI Agent"
+scraped_date: "2026-07-07"
+team: "Alumni Team"
 authorization: ["superadmin"]
 ---
-title: "Kushal Tanna" url: "https://alumni.dau.edu.in/alumni_kushal_tanna.md" category: "Alumni Profile" scraped_by: "AI Agent" scraped_date: "2026-07-07" team: "Alumni Team"
 # Kushal Tanna
 
 ## Profile Overview

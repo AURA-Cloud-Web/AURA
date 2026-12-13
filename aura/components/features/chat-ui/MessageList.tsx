@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import { ArrowDown } from "lucide-react"
 import { cn } from "@/lib/utils"
 import type { ChatMessage, Citation } from "@/lib/chat-types"
+import type { useGoogleCalendarSync } from "@/hooks/use-google-calendar-sync"
 import { Message } from "./Message"
 import { StreamingIndicator } from "./StreamingIndicator"
 
@@ -14,6 +15,7 @@ interface MessageListProps {
   activeCitations: Citation[]
   onRegenerate: () => void
   onCalendarSyncConfirm: () => void
+  calendarSync?: ReturnType<typeof useGoogleCalendarSync>
   /** True when this thread was auto-forked from a full one — shows a divider. */
   continuation?: boolean
 }
@@ -25,6 +27,7 @@ export function MessageList({
   activeCitations,
   onRegenerate,
   onCalendarSyncConfirm,
+  calendarSync,
   continuation = false,
 }: MessageListProps) {
   const bottomRef = useRef<HTMLDivElement>(null)
@@ -105,6 +108,7 @@ export function MessageList({
                   : undefined
               }
               activeTimetableSync={index === latestTimetableSyncIndex}
+              calendarSync={calendarSync}
             />
           )
         })}

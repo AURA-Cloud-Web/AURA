@@ -136,4 +136,3 @@ Assistant Professor: Minimum starting salary is **Rs. 17 Lakh** per annum
 | Resource | Type |
 | --- | --- |
 | [policy](https://www.daiict.ac.in/sites/default/files/other-files/Faculty-Promotion-Policy.pdf) | PDF |
-

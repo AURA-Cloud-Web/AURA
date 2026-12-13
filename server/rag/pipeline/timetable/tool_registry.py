@@ -153,15 +153,19 @@ def _handle_set_my_cohort(identity, **kwargs):
     year = kwargs.get("year")
     sem = kwargs.get("sem")
     sec = kwargs.get("sec")
-    lab_group = kwargs.get("lab_group")
+    lab_group = kwargs.get("lab_group", service._UNSET)
     try:
         if not confirm:
+            preview = {"year": year, "sem": sem, "sec": sec}
+            if lab_group is not service._UNSET:
+                preview["lab_group"] = lab_group
+            lab_label = "current" if lab_group is service._UNSET else (lab_group or "none")
             return {
                 "status": "confirmation_required",
-                "preview": {"year": year, "sem": sem, "sec": sec, "lab_group": lab_group},
+                "preview": preview,
                 "message": (
                     f"I will update your profile section/cohort to Year {year or 'current'}, "
-                    f"Semester {sem or 'current'}, Section {sec or 'current'}, Lab Group {lab_group or 'none'}. "
+                    f"Semester {sem or 'current'}, Section {sec or 'current'}, Lab Group {lab_label}. "
                     "This updates the timetable you see. Confirm to save."
                 ),
             }

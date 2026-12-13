@@ -18,7 +18,7 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Akshat Mittal | B.Tech | Senior Engineer, Digital IP Architecture & Design, | Freescale Semiconductor | Noida |
 | Akshat Saxena | B.Tech | Co Founder and Board Member | epaylater | Gurgaon |
 | Alok Jain | M.Tech | Senior Member Of Technical Staff | Samsung Group | Bangalore |
-| Alok Mishra | B.Tech | Program Manager, Business Systems | Spotify | New York City | 7/7/26, 6:55 PM | 252/551 |
+| Alok Mishra | B.Tech | Program Manager, Business Systems | Spotify | New York City |
 | Aman Sehgal | B.Tech | Senior Engineering Manager | Cvent | Gurgaon |
 | Ambrish Dwivedi | B.Tech | General Manager | BNP Paribas | Chennai |
 | Amit Ahuja | B.Tech | Program Manager | Capgemini | New Delhi |

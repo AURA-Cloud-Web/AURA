@@ -20,7 +20,7 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Raghu Virodhula | B.Tech | Technical Architect Senior Manager | Accenture | Santa Clara |
 | Rahul | B.Tech | Senior engineering manager | Expedia Corp | Austin |
 | Rahul Bhaskar | B.Tech | Director | Tredence Inc. | India |
-| Rahul Saxena | B.Tech | Vice President | Citigroup - Citicorp Finance India Limited | Bengaluru | 7/7/26, 6:55 PM | 210/551 |
+| Rahul Saxena | B.Tech | Vice President | Citigroup - Citicorp Finance India Limited | Bengaluru |
 | Rahul Sharma | B.Tech | Co-Founder & Partner, Data Engineering | MMJS DataPhi | Dubai |
 | Rajasekhar Reddi | B.Tech | Software Engineer | PayPal | Bangalore |
 | Rajesh Arora | B.Tech | Associate Vice President | Ernst & Young | Mumbai |

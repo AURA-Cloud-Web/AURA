@@ -1,6 +1,7 @@
 """Exercise real section processing without downloading an offline tokenizer."""
 
 import importlib.util
+import json
 from pathlib import Path
 import re
 import sys
@@ -20,7 +21,7 @@ def processor(monkeypatch):
 
     monkeypatch.setitem(sys.modules, "chunker", SimpleNamespace(
         tokenizer=tokenize, split_section=lambda text: [text]))
-    for name in ("parser", "section_extracter", "chunk_id_generator", "metadata_extractors",
+    for name in ("parser", "section_extracter", "markdown_tables", "chunk_id_generator", "metadata_extractors",
                  "program_names", "line_splitter", "process_corpus"):
         spec = importlib.util.spec_from_file_location(name, CHUNKING / f"{name}.py")
         module = importlib.util.module_from_spec(spec)
@@ -44,6 +45,12 @@ def test_narrative_curriculum_is_not_dropped(processor, tmp_path):
     assert any("required credits before graduation" in chunk["text"] for chunk in chunks)
     assert all(chunk["authorization"] == ["student", "faculty"] for chunk in chunks)
     assert all(chunk["programme_id"] == "btech-ict" for chunk in chunks)
+
+
+def test_chunking_rejects_unresolved_pdf_link(processor, tmp_path):
+    path = document(tmp_path, "# Curriculum\n[Download PDF]({ORIGINAL_URL})\n")
+    with pytest.raises(ValueError, match="Unresolved source URL placeholder"):
+        processor.process_markdown_file(path)
 
 
 def test_structured_courses_keep_custom_chunks_without_raw_duplicates(processor, tmp_path):
@@ -71,10 +78,15 @@ def test_heading_aware_ids_preserve_distinct_phd_sections(processor, monkeypatch
     monkeypatch.setenv("AURA_HIERARCHICAL_CHUNK_IDS", "true")
     strict = processor.process_markdown_file(path)
     assert [chunk["text"] for chunk in strict] == [chunk["text"] for chunk in original]
-    assert len({chunk["chunk_id"] for chunk in strict}) > len({chunk["chunk_id"] for chunk in original})
-    for chunk_id in {chunk["chunk_id"] for chunk in strict}:
-        headings = {(c["h1"], c["h2"], c["h3"]) for c in strict if c["chunk_id"] == chunk_id}
-        assert len(headings) == 1
+    assert strict
+    for legacy_chunk, chunk in zip(original, strict):
+        headings = [chunk.get(level) or "" for level in ("h1", "h2", "h3")]
+        fourth_level = re.search(r"^H4: (.+)$", chunk["text"], re.MULTILINE)
+        headings.append(fourth_level[1] if fourth_level else "")
+        assert chunk["chunk_id"] == processor.generate_deterministic_chunk_id(
+            str(path), chunk["text"], json.dumps(headings, ensure_ascii=False),
+        )
+        assert chunk["chunk_id"] != legacy_chunk["chunk_id"]
 
 
 def test_heading_id_mode_is_opt_in(processor, monkeypatch):

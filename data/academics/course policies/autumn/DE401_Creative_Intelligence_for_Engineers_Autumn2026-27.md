@@ -129,7 +129,7 @@ DE401 is an Open Elective offered across UG and PG programs (B.Tech/M.Tech/M.Sc)
 
 | Resource | Type | Link |
 |---|---|---|
-| DE401_Creative Intelligence for Engineers_Autumn Semester 2026-27 - Brajesh Dhiman.pdf | PDF | [Download PDF]({ORIGINAL_URL}) |
+| DE401_Creative Intelligence for Engineers_Autumn Semester 2026-27 - Brajesh Dhiman.pdf | PDF | PDF URL unavailable |
 
 ---
 

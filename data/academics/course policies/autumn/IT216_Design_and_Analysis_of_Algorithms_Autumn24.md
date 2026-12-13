@@ -123,7 +123,7 @@ IT216 is a Core UG course (ICT & CS) offered in the Autumn Semester (AY 2026-27)
 
 | Resource | Type | Link |
 |---|---|---|
-| IT216__2026-27__IT216_Design & Analysis of Algorithms_Autumn26 - Rahul Muthu.pdf | PDF | [Download PDF]({ORIGINAL_URL}) |
+| IT216__2026-27__IT216_Design & Analysis of Algorithms_Autumn26 - Rahul Muthu.pdf | PDF | PDF URL unavailable |
 
 ---
 

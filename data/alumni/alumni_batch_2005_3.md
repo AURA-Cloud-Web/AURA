@@ -19,8 +19,8 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Ankit Narang | B.Tech | Principal Software Engineer | Microsoft | Hyderabad |
 | Ankur | B.Tech | Program manager | Kyndryl Inc. | Noida |
 | Ankush Jain | B.Tech | Head (Government Markets) | 3M India Healthcare | Gurgaon |
-| Anshuman Upadhyay | B.Tech | Principal Engineer | NABARD Financial Services | Melbourne | 7/7/26, 6:55 PM | 186/551 |
-| Anuj Bansal | B.Tech | General Manager - Sales & Category Development, Foods Business | ITC Limited | | Bengaluru |
+| Anshuman Upadhyay | B.Tech | Principal Engineer | NABARD Financial Services | Melbourne |
+| Anuj Bansal | B.Tech | General Manager - Sales & Category Development, Foods Business | ITC Limited | Bengaluru |
 | Anuj Sharma | B.Tech | Sr Partner Development Manager, EMEA | Amazon Web Services | Reading |
 | Arbab Khan | B.Tech | VP - India delivery head for Business and Employee Compliance | Barclays | Pune |
 | Arihant Dugar | B.Tech | Director | Dugar Buildmat | Udaipur |

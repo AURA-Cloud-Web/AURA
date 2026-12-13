@@ -16,7 +16,7 @@ Noteworthy Contributions - Outreach and Contributions
 
 Year 2024
 
-|  |  |
+| Faculty Member | Accomplishment / Contribution |
 | --- | --- |
 | Prof Vinay S Palaparthy | **Prof Vinay S Palaparthy** appointed as a nodal officer for Visvesvaraya PhD Scheme fellowship (MeitY) at DA-IICT. |
 | Prof. Srimanta Mandal | **Prof. Srimanta Mandal** has been nominated as Technical Verification Committee Member for Digital Monitoring of Agriculture, Crop Acreage and Production Estimation for Gujarat State Using Remote Sensing, GIS and Other Technologies by Directorate of Agriculture, Gujarat State |
@@ -30,7 +30,7 @@ Year 2024
 
 Year 2023
 
-|  |  |
+| Faculty Member | Accomplishment / Contribution |
 | --- | --- |
 | Prof Yash Vasavada | **Prof. Yash Vasavada** received the Best Poster Presentation Award entitled "A Spectrally Efficient MIMO System with Sparse Matrix Precoding" in IEEE Wireless Antenna and Microwave Symposium (WAMS -2023) |
 | Prof. Srimanta Mandal | **Prof. Srimanta Mandal** has been nominated as Advisory Group Member for setting up CoE for Government Engineering Colleges of Gujarat by Commissionerate of Technical Education, Gujarat State. |
@@ -42,7 +42,7 @@ Year 2023
 
 Year 2022
 
-|  |  |
+| Faculty Member | Accomplishment / Contribution |
 | --- | --- |
 | Prof. Mukesh Tiwari | **Prof. Mukesh Tiwari** appointed as an Editor and Editorial Board Member for International Journal of Modern Physics B (IJMPB) and Modern Physics Letters B (MPLB) |
 | Prof Anish Mathuria | **Prof. Anish Mathuria** invited to continue on the Editorial Board of Sadhana as an Associate Editor for the period from January 22 to December 24. Editor of Publications, Indian Academy of Sciences |
@@ -54,7 +54,7 @@ Year 2022
 
 Year 2021
 
-|  |  |
+| Faculty Member | Accomplishment / Contribution |
 | --- | --- |
 | Prof Hemant Patil | **Professor Hemant Patil** has been appointed as Associate Editor of IEEE Signal Processing Magazine- Columns and Forum. He is part of a small group of Associate Editors who are from reputed Universities and Research Institutions around the world. |
 | Prof Bhaskar Chaudhury | The National Supercomputing Mission has sanctioned a two-year research project titled as 'Computational Investigations of Instability-driven Transport in low Temperature Magnetized Plasma Discharges using massively parallel 2D-3v PIC-MCC Simulations.' **Professor Bhaskar Chaudhury** is the Project Investigator. |
@@ -63,7 +63,7 @@ Year 2021
 
 Year 2020
 
-|  |  |
+| Faculty Member | Accomplishment / Contribution |
 | --- | --- |
 | Prof Manish Khare | **Prof Manish Khare** has been invited to serve as Guest Editor for two Special Issues of the Journal 'Multimedia Tools and Applications' on 'Machine Vision Theory and Applications for Cyber-Physical Systems' and 'Machine Vision Theory and Application for Cyper-Physical Systems.' |
 | Prof Sanjeev Gupta | A new research project was sanctioned under **Prof Sanjeev Gupta** and **Prof Yash Vasavada** by SAC-ISRO, titled "Adaptive Beam Forming for Mitigation of Interference and Jamming at the Ground Terminal of Global Navigational Satellite Systems (GNSS)". |

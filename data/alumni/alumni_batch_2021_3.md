@@ -17,9 +17,9 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Ketan Suthar | M.Sc | Software Engineer | Saama | Pune |
 | Kishan Kavathiya | B.Tech | - | - | - |
 | Krina Shah | M.Sc | Student | Dhirubhai Ambani Institute of Information and Communication Technology | India |
-| Kushal Vikani | B.Tech | Product Development Engineer | Phenom | Developing Innovative Solutions | Hyderabad |
+| Kushal Vikani | B.Tech | Product Development Engineer | Phenom Developing Innovative Solutions | Hyderabad |
 | Maharshi patel | B.Tech | Member | Software Developers Association | Tempe |
-| Manas Kaul | B.Tech | Software Engineer | XPO | Pune | 7/7/26, 6:55 PM | 31/551 |
+| Manas Kaul | B.Tech | Software Engineer | XPO | Pune |
 | Mann Shah | B.Tech | Analyst | Goldman Sachs | Ahmedabad |
 | Manthan Khubchandani | B.Tech | SDE - 2 | KhataBook | Indianapolis |
 | Maulik Jadav | M.Sc | Verzeo Data Science Internship | Verzeo | Ahmedabad |

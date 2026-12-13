@@ -17,13 +17,13 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Meet Rayvadera | B.Tech | Senior software engineer | Optum | Hyderabad |
 | Megh Shah | B.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | India |
 | Mihir Parmar | B.Tech | Research Scientist Intern | Adobe Inc | Tempe |
-| Mihir Rathod | B.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | | Bhavnagar |
+| Mihir Rathod | B.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | Bhavnagar |
 | Mihir Shah | B.Tech | Associate Director, Product Engineering | Sprinklr | Gurgaon |
 | Mihir Soni | M.Sc | Full Stack Developer | Almashines | India |
 | Mitesh Kapasia | B.Tech | Software Engineer | Cin7 Orderhive | India |
-| Mukul Joshi | B.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | | New Delhi |
+| Mukul Joshi | B.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | New Delhi |
 | Naitik Dodia | B.Tech | Machine Learning Engineer II | Amazon | Seattle |
-| Navdeep Singh Bagga | M.Sc | Technical Analyst | Softweb Solutions Inc. - An Avnet Company | Ahmedabad | 7/7/26, 6:55 PM | 174/551 |
+| Navdeep Singh Bagga | M.Sc | Technical Analyst | Softweb Solutions Inc. - An Avnet Company | Ahmedabad |
 | Neelanshi Varia | B.Tech | Senior Consultant (Applied AI) | Deloitte | San Francisco |
 | Nehal Vasava | B.Tech | Product Development | MD Engineers | Vadodara |
 | Nikhil Patel | M.Sc | Senior Software Engineer | Capillary Technologies | Bangalore |

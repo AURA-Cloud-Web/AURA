@@ -129,7 +129,7 @@ This course's description, outcomes, structure, and reference list closely paral
 
 | Resource | Type | Link |
 |---|---|---|
-| SC223__2026-27__SC223_Linear Algebra _Autumn26 - Abhishek Tilva(1).pdf | PDF | [Download PDF]({ORIGINAL_URL}) |
+| SC223__2026-27__SC223_Linear Algebra _Autumn26 - Abhishek Tilva(1).pdf | PDF | PDF URL unavailable |
 
 ---
 

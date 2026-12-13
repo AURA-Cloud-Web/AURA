@@ -54,8 +54,6 @@ DA-IICT has a strong research group, relevant curriculum, expertise faculties an
 
 #### *More Information Through Figure*
 
-
-
 ### Sponsored Research
 
 [Faculty Handbook](https://www.daiict.ac.in/sites/default/files/other-files/Faculty-Handbook.pdf)
@@ -88,7 +86,7 @@ DA-IICT has a strong research group, relevant curriculum, expertise faculties an
 * I. Kapoor, P. Singhvi, Y. Shah, B. Birua, and **R. Parekh**, “Simulation and Comparative study of Resonant Tunneling Diode,” Trends in Sciences, 2021. https://tis.wu.ac.th/index.php/tis/article/view/5615.
 * R. Shah, **R. Parekh**, and R. Dhavse, (2021) “Design strategy and simulation of single-gate SET for novel SETMOS hybridization,” Journal of Computational Electronics, vol. 20, pp. 218-229, 2021.
 
-For more details: **[Click here](https://scholar.google.com/citations?user=B3RkZQkAAAAJ&hl=en)**
+For more details: **[Click here](https://scholar.google.com/citations?user=B3RkZQkAAAAJ&hl=en)**
 
 #### Prof. Sreeja Rajendran
 
@@ -96,7 +94,7 @@ For more details: **[Click here](https://scholar.google.com/citations?user=B3Rk
 * **S. Rajendran** and M. L. Regeena, “Sensitivity Analysis of Testability Metrics for Secure IC Design,” IET Computer and Digital Techniques, vol. 14, no. 4, pp. 157-165, 2020. doi.org/10.1049/iet-cdt.2019.0217.
 * **S. Rajendran** and M.L. Regeena, “Security Threats of Embedded Systems in IoT Environment,” Inventive Communication and Computational Technologies, in Lecture notes in Networks and Systems, Springer Publications, pp.745-754, 2020. doi 10.1007/978-981-15-0146-3\_70.
 
-For more details: **[Click here](https://scholar.google.com/citations?user=tSxeLv8AAAAJ&hl=en)**
+For more details: **[Click here](https://scholar.google.com/citations?user=tSxeLv8AAAAJ&hl=en)**
 
 #### Prof. Sujay Dilip Kadam
 
@@ -104,7 +102,7 @@ For more details: **[Click here](https://scholar.google.com/citations?user=tSxe
 * **S. D. Kadam**, and H. J. Palanthandalam-Madapusi, “Trackability for Discrete-Time Linear Time-Invariant Systems: A Brief Review and New Insights,” ASME Journal of Dynamical Systems, Measurement & Control, vol. 144, no. 3, pp. 031007, 2022
 * **S. D. Kadam**, R. A. Chavan, A. Rajiv, and H. J. Palanthandalam-Madapusi, 2019. “A Perspective on using Input Reconstruction for Command Following,” Springer Circuits, Systems, and Signal Processing, vol. 38, no. 12, pp. 5920-5930, 2019.
 
-For more details: **[Click here](https://scholar.google.co.in/citations?user=94ZSBn0AAAAJ&hl=en)**
+For more details: **[Click here](https://scholar.google.co.in/citations?user=94ZSBn0AAAAJ&hl=en)**
 
 #### Prof. Tapas Kumar Maiti
 
@@ -112,7 +110,7 @@ For more details: **[Click here](https://scholar.google.co.in/citations?user=94
 * K. Nagrani, and **T. K. Maiti**, “Neural Network Architectures for Integrated Circuits,” In International Symposium on Devices, Circuits and Systems (ISDCS 2023), Higashihiroshima, Japan, IEEE, 29-31 May 2023, pp. 1-4, DOI: 10.1109/ISDCS58735.2023.10153560
 * H. Advani, J. Patel and **T. K. Maiti**, “Hardware-Efficient Q-Learning Accelerator for Robot Path Planning,” in Emerging Electronic Devices, Circuits and Systems. Lecture Notes in Electrical Engineering, vol. 1004., Giri, C., Iizuka, T., Rahaman, H., Bhattacharya, B.B. (eds), Springer, Singapore, 01 May 2023, pp. 1-10, doi: 10.1007/978-981-99-0055-8\_1, ISBN: 9789819900558.
 
-For more details: **[Click here](https://scholar.google.co.in/citations?hl=en&user=BQvuFfkAAAAJ&view_op=list_works&sortby=pubdate)**
+For more details: **[Click here](https://scholar.google.co.in/citations?hl=en&user=BQvuFfkAAAAJ&view_op=list_works&sortby=pubdate)**
 
 #### Prof. Vinay Palaparthy
 
@@ -120,7 +118,7 @@ For more details: **[Click here](https://scholar.google.co.in/citations?hl=en&u
 * P. Khaparde, K. S. Patle, Y. Agrawal, H. Borkar, J. Gangwar, A. K. Roy, and **V. S. Palalparthy**, "Experimental Investigation of Leaf Wetness Sensing Properties of MoS2 Nanoflowers-Based Flexible Leaf Wetness Sensor." Accepted in IEEE Sensors Letters, 2022
 * R. Saini, K. S. Patle, A. Kumar, S. G. Surya, and **V. S. Palaparthy**, "Attention-Based Multi-Input Multi-Output Neural Network for Plant Disease Prediction Using Multisensor System," IEEE Sensors Journal, vol. 22, no. 24, pp. 24242-24252, 2022. (IF: 4.325).
 
-For more details: **[Click here](https://scholar.google.co.in/citations?user=KmqVGv4AAAAJ&hl=en)**
+For more details: **[Click here](https://scholar.google.co.in/citations?user=KmqVGv4AAAAJ&hl=en)**
 
 #### Prof. Yash Agrawal
 
@@ -128,7 +126,7 @@ For more details: **[Click here](https://scholar.google.co.in/citations?user=Km
 * G. Bhatti, T. Pathade, **Y. Agrawal**, V. Palaparthy, and M. G. Kumar, “Neural Network Based Fast and Intelligent Signal Integrity Assessment Model for Emerging MWCNT Bundle On-chip Interconnects in Integrated Circuit,” Taylor and Franics: IETE – Journal of Research, Taylor and Francis, 2023
 * T. Patahde, **Y. Agrawal**, R. Parekh, and M.G. Kumar, “Structure fortification of mixed CNT bundle interconnects for nano integrated circuits using constraint-based particle swarm optimization,” IEEE Transactions on Nanotechnology, 2021
 
-For more details: **[Click here](https://scholar.google.fi/citations?user=EmlILWoAAAAJ&hl=en)**
+For more details: **[Click here](https://scholar.google.fi/citations?user=EmlILWoAAAAJ&hl=en)**
 
 ### Media Gallery
 
@@ -181,8 +179,6 @@ For more details: **[Click here](https://scholar.google.fi/citations?user=EmlIL
 - [https://karyashala-workshop2.daiict.ac.in/](https://karyashala-workshop2.daiict.ac.in/)
 - [https://karyashala-workshop.daiict.ac.in/index.html](https://karyashala-workshop.daiict.ac.in/index.html)
 
-
 ## Downloadable Resources
 
 - [Faculty Handbook](https://www.daiict.ac.in/sites/default/files/other-files/Faculty-Handbook.pdf) (PDF)
-

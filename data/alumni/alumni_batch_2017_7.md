@@ -13,10 +13,10 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 
 | Name | Programme | Role | Company | City |
 |------|-----------|------|---------|------|
-| Manali Patel | B.Tech | Final year | Dhirubhai Ambani Institute of Information and Communication Technology | | Ghandinagar |
+| Manali Patel | B.Tech | Final year | Dhirubhai Ambani Institute of Information and Communication Technology | Ghandinagar |
 | Manish Berwani | B.Tech | Software Engineer | Google | Seattle |
 | Manoj Choudhary | M.Sc | - | - | - |
-| Maulik Bopalia | B.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | | Ghandinagar |
+| Maulik Bopalia | B.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | Ghandinagar |
 | Maulik Gohil | B.Tech | System/Database Administrator | Investis Inc. | Vadodara |
 | Mayank Dubey | M.Tech | WLAN/BT QA Engineer | Broadcom Inc | Bangalore |
 | mayur lathiya | M.Tech | Teaching Assistant | DA-IICT | Surat |

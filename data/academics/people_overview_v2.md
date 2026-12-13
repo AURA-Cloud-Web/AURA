@@ -57,7 +57,6 @@ None
   * [Parents](https://www.daiict.ac.in/parents)
   * [Alumni](https://www.daiict.ac.in/alumni)
 
-
   * [B.Tech. (ICT)](btech-ict)
   * [B.Tech. (Honours) in ICT with minor in Computational Science](btech-honours-ict-minor-computational-science)
   * [B.Tech. (MnC)](btech-mnc)
@@ -74,7 +73,6 @@ None
   * [M.Des. (Intelligent UX Design) specialization](mdes-intelligent-user-experience-design)
   * [Ph.D.](https://www.daiict.ac.in/index.php/phd)
 
-
   * [AI, ML and Data Science](https://www.daiict.ac.in/ai-ml-and-data-science)
   * [Algorithms and Theory of Computation](https://www.daiict.ac.in/algorithms-and-theory-of-omputation)
   * [Communications and Signal Processing](https://www.daiict.ac.in/communications-and-signal-processing)
@@ -83,14 +81,12 @@ None
   * [Software Systems and Networking](https://www.daiict.ac.in/software-systems-and-networking-0)
   * [VLSI & Embedded Systems](https://www.daiict.ac.in/vlsi-and-embedded-systems)
 
-
   * [Student Body Government](https://www.daiict.ac.in/dean-students#tab-2)
   * [Student Committees](https://www.daiict.ac.in/dean-students#tab-1)
   * [Student Clubs](https://www.daiict.ac.in/dean-students#tab-3)
   * [IEEE Student Branch](ieee-student-branch)
   * [Dean's Office](https://www.daiict.ac.in/dean-students)
   * [Achievements](achievements)
-
 
 # Events @DA-IICT
 
@@ -259,7 +255,6 @@ None
 
 [View All ](https://www.daiict.ac.in/events)
 
-
 ### Announcements
 
   * [ Post-doctoral Fellow position for project CSR-25/BSES/A10-PK/SELC](https://www.daiict.ac.in/index.php/node/7076)
@@ -314,7 +309,6 @@ Pause
 
 [News Contribution ](https://www.daiict.ac.in/news-contribution) [View All ](https://www.daiict.ac.in/news)
 
-
 Back to Top
 
 # Contact Information
@@ -345,4 +339,3 @@ Back to Top
 | --- | --- |
 | [20th Convocation Booklet](https://www.daiict.ac.in/sites/default/files/other-files/Convocation-Booklet_JAN-26.pdf) | PDF |
 | [IIRF University Ranking 2023, places DA-IICT at No. 1 position under the category of overall State Private Universities](https://www.daiict.ac.in/sites/default/files/other-files/IIRF_Ranking-appeared-uder-University-special-edition-of_Education-Post.pdf) | PDF |
-

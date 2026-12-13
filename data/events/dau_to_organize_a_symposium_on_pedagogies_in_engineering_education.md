@@ -1,4 +1,4 @@
-﻿---
+---
 title: "DAU to organize a Symposium on Pedagogies in Engineering Education"
 url: "https://www.daiict.ac.in/events/6920"
 category: "Events"
@@ -22,14 +22,12 @@ As part of the Silver Jubilee celebrations marking 25 years of academic excellen
 
 View the brochure for more information
 
-# Important Information
-
-_No important information found._
-
 # Related Links
 
 - [View the brochure](https://www.daiict.ac.in/sites/default/files/other-files/DAU-Symposium-on-Pedagogies-in-Engineering-Education.pdf)
 
 # Downloadable Resources
 
-| Resource | Type | Link | | --- | --- | --- | | View the brochure | PDF | [https://www.daiict.ac.in/sites/default/files/other-files/DAU-Symposium-on-Pedagogies-in-Engineering-Education.pdf](https://www.daiict.ac.in/sites/default/files/other-files/DAU-Symposium-on-Pedagogies-in-Engineering-Education.pdf) |
+| Resource | Type | Link |
+| --- | --- | --- |
+| View the brochure | PDF | [https://www.daiict.ac.in/sites/default/files/other-files/DAU-Symposium-on-Pedagogies-in-Engineering-Education.pdf](https://www.daiict.ac.in/sites/default/files/other-files/DAU-Symposium-on-Pedagogies-in-Engineering-Education.pdf) |

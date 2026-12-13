@@ -1,5 +1,5 @@
 ---
-title: "DA-IICT"
+title: "Disciplinary Guidelines for Students"
 url: "https://intranet.daiict.ac.in/academics/Disciplinary guidelines for students.pdf"
 category: "Academics"
 scraped_by: "Squad D Scraper"
@@ -10,12 +10,7 @@ pdf_name: "Disciplinary guidelines for students.pdf"
 authorization: ["faculty", "student"]
 ---
 
-# DA-IICT (UNKNOWN)
-
-## Overview
-
-This document presents the detailed policy and syllabus structure for the course DA-IICT (UNKNOWN). It includes details on course objectives, credits, prerequisites, syllabus content, evaluation schemes, and contact information where available.
-
+# Disciplinary Guidelines for Students
 ## Main Content
 
 DA-IICT

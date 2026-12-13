@@ -16,7 +16,7 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Ashish Mittal | B.Tech | Silicon Validation Software Engineer : GPU | Apple Inc. | Austin |
 | Ashish Sharma | B.Tech | - | - | - |
 | Ashok Kuma Iraveni | B.Tech | - | - | - |
-| Atul Purohit | B.Tech | Senior Director Of Engineering | Loblaw Digital | Product Management Instructor | | Oakville |
+| Atul Purohit | B.Tech | Senior Director Of Engineering | Loblaw Digital Product Management Instructor | Oakville |
 | Avinash Bikumalla | B.Tech | - | - | - |
 | Bhavana Pateriya | M.Tech | - | - | - |
 | Chaitanya Jain | B.Tech | Co-Founder | Label Kanupriya | Jaipur |
@@ -25,6 +25,6 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Charan Puvvala | B.Tech | Chief Data Officer | Mondra Global Limited | London |
 | Deepak Hiremath | M.Sc | - | - | - |
 | Deep Goyal | B.Tech | Software Development Manager | Amazon | Hyderabad |
-| Devesh Mishra | M.Tech | Lecturer | Shri Gokul Verma Government Polytechnic College Bharatpur | Jaipur |
-| Dhairya  Bapodra | M.Tech | - | - | - |
+| Devesh Mishra | M.Tech | Lecturer | Shri Gokul Verma Government Polytechnic College Bharatpur | Jaipur |
+| Dhairya  Bapodra | M.Tech | - | - | - |
 | Divyank Gupta | B.Tech | Principal Member Technical Staff | Oracle | Bangalore |

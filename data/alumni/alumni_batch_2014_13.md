@@ -17,14 +17,14 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Saksham Gupta | B.Tech | - | - | - |
 | Sandeep Mertia | B.Tech | Assistant Editor, Public Culture | New York University | New York City |
 | Santosh S Hosamani | M.Tech | - | - | - |
-| Saransh Shah | B.Tech | Manager | PwC Acceleration Centers | 3x SFMC Certified | 1x AP certified | SFMC | Developer | Ex-Cognizant | Bangalore |
+| Saransh Shah | B.Tech | Manager | PwC Acceleration Centers 3x SFMC Certified 1x AP certified SFMC Developer Ex-Cognizant | Bangalore |
 | Saumik Trivedi | B.Tech | - | - | - |
 | saurabh barla | B.Tech | Student | SBM | NMIMS, Mumbai |
 | Saurabh Patel | M.Sc | - | - | - |
-| Saurabh Singh | B.Tech | Medical Analytics India Lead | GSKSJT INSTITUTE | Bangalore | 7/7/26, 6:55 PM | 414/551 |
+| Saurabh Singh | B.Tech | Medical Analytics India Lead | GSKSJT INSTITUTE | Bangalore |
 | Savaliya Ankit | M.Tech | Trainee Engineer (Grade A) in ASIC Division | eInfochips Ltd | Ahmedabad |
 | Shail Patel | M.Tech | Technical Business Analyst | Schumberger | Pune |
 | Shalki Shrivastava | B.Tech | Student | North Carolina State University | Raleigh |
 | Sharad R Soni | M.Sc | Senior Software Engineer | Saba Software | Ahmedabad |
 | Sharan Shodhan | B.Tech | Senior Software Engineer | Recroom Child Care | Gandhinagar |
-| Sharmila Jampani | M.Tech | DFT Design Engineer | Intel Corporation | Folsom | 7/7/26, 6:55 PM | 41/551 |
+| Sharmila Jampani | M.Tech | DFT Design Engineer | Intel Corporation | Folsom |

@@ -18,7 +18,7 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Falgun Patel | B.Tech | - | - | - |
 | Gaurav Dobhal | B.Tech | - | - | - |
 | Gauri Thakur | M.S | - | - | - |
-| Gautham Vasireddy | B.Tech | Director, Distributor Logistics and Operations | Procter & Gamble | Mumbai | 7/7/26, 6:55 PM | 285/551 |
+| Gautham Vasireddy | B.Tech | Director, Distributor Logistics and Operations | Procter & Gamble | Mumbai |
 | Jagadish Tokala | B.Tech | Team Manager, Application & Cloud | EPOS Health (India) Pvt Ltd | Copenhagen |
 | Jay Kaza | BE | Senior Program Architect | Salesforce | India |
 | Jeevan Yerraji | B.Tech | Sr. Hardware Manager | Johnson & Johnson | Chicago |

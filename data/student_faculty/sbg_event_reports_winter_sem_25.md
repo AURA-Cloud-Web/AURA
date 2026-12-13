@@ -484,11 +484,11 @@ Best adj : Mudit
 Room 3 
 Winning team : prachita and dhruv
 Best speaker : shlok 
-Best adj : shraddha
+Best adj : shraddha
 
 200 per speaker from winning team
 200 per speaker to best speaker 
-100 to best adj
+100 to best adj
 - **Drive Link:** https://drive.google.com/drive/folders/1FdFubwDkupjG8sd1rB19YbYcmckZhbBC?usp=sharing
 
 ### Event: DAIICT Cricket League
@@ -640,7 +640,7 @@ Madhavan (best speaker)
 
 Khanak (adj) 
 Rohan, Mihir (winning team)
-Mudit (best speaker)
+Mudit (best speaker)
 
 8*300
 - **Drive Link:** Photos were not taken for this event, and we apologise for the same.

@@ -133,7 +133,7 @@ DS401 is a Technical Elective for BTech ICT and Mathematics and Computing studen
 
 | Resource | Type | Link |
 |---|---|---|
-| DS401__2026-27__DS401_Causal_Inference - Abhishek Tripathy.pdf | PDF | [Download PDF]({ORIGINAL_URL}) |
+| DS401__2026-27__DS401_Causal_Inference - Abhishek Tripathy.pdf | PDF | PDF URL unavailable |
 
 ---
 

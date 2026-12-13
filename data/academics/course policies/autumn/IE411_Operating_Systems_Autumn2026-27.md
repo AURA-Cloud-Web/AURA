@@ -140,7 +140,7 @@ IE411 is an Elective course that builds upon the UG computer systems programming
 
 | Resource | Type | Link |
 |---|---|---|
-| IE411_OS_Aut26 - Anish Mathuria.pdf | PDF | [Download PDF]({ORIGINAL_URL}) |
+| IE411_OS_Aut26 - Anish Mathuria.pdf | PDF | PDF URL unavailable |
 
 ---
 

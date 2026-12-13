@@ -146,7 +146,7 @@ EL411 is an Elective course for B.Tech students (Semester VII and VIII) as well 
 
 | Resource | Type | Link |
 |---|---|---|
-| EL411 _DESIGN OF ANALOG CMOS IC - Harpreet Singh Jattana.pdf | PDF | [Download PDF]({ORIGINAL_URL}) |
+| EL411 _DESIGN OF ANALOG CMOS IC - Harpreet Singh Jattana.pdf | PDF | PDF URL unavailable |
 
 ---
 

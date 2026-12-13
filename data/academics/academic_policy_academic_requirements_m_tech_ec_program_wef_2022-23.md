@@ -130,7 +130,6 @@ A student is awarded a letter grade in each course he/she is registered for, ind
 overall performance in that course. These letter grades are assigned points on a 10-point
 scale as described in the table below:
 
-
 | Letter Grade | Grade Points | Explanation |
 |---|---|---|
 | AA | 10 |  |
@@ -144,7 +143,6 @@ scale as described in the table below:
 | F | 0 | Fail |
 | I | - | Incomplete |
 | P* | - | Pass |
-
 
 *For Pass/Fail and Audit Courses only.
 
@@ -182,7 +180,6 @@ The Table below indicates the aspects of the student’s degree program which wo
 specified by the agreement. All other requirements would be as indicated in the Academic
 Requirements for M Tech (EC) Program.
 
-
 | Requirement | Sponsored M Tech |
 |---|---|
 | Course Work | 33 credits |
@@ -191,7 +188,6 @@ Requirements for M Tech (EC) Program.
 | Infrastructure (Research & Course) | DA-IICT and sponsoring agency respectively for the part in which student stays at DA- IICT and at the Sponsoring agency. |
 | Financial Support (TA/RA) | Not Applicable unless indicated in the agreement |
 | Intellectual Property Rights | DA-IICT jointly with sponsoring agency as specified in the agreement. |
-
 
 3. ACADEMIC PERFORMANCE REQUIREMENT
 
@@ -212,11 +208,9 @@ in the above computations.
 
 3.2 Minimum CPI requirements for graduation in the program:
 
-
 | Program | CPI for Graduation |
 |---|---|
 | M Tech (EC) | 6.0 |
-
 
 3.3 Academic Probation and Dismissal:
 A student whose CPI falls below the minimum required for graduation at the end of any semester

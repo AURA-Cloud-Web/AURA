@@ -131,7 +131,7 @@ None stated in source document beyond what is captured above.
 
 | Resource | Type | Link |
 |---|---|---|
-| IT1002_Digital Logic and Computer Organization - Tapas Kumar Maiti.pdf | PDF | [Download PDF]({ORIGINAL_URL}) |
+| IT1002_Digital Logic and Computer Organization - Tapas Kumar Maiti.pdf | PDF | PDF URL unavailable |
 
 ---
 

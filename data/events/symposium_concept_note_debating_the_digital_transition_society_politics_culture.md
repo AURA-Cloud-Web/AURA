@@ -1,4 +1,4 @@
-﻿---
+---
 title: "Symposium Concept Note: Debating the Digital Transition: Society, Politics, Culture"
 url: "https://www.daiict.ac.in/events/6368"
 category: "Events"
@@ -29,7 +29,3 @@ It is by now generally accepted that the transition to the digital era has far-r
 # Tables
 
 | 10:30: | Welcome | | 10:45 am—12:45 pm: | Presentations by Janaki Srinivasan and Akshaya KumarDiscussants: Shiju Sam Varghese, Aditi Deo | | 12:45 pm—2:00 pm: | Lunch | | 2:00 pm—3:00 pm: | Presentation by Jenson JosephDiscussants: Shiju Sam Varghese, Aditi Deo | | 3:00 pm—3:30 pm: | Break | | 3:30 pm—5:00 pm: | Roundtable: “Thinking through the Digital Hegemony” | | Followed by | Vote of Thanks by Ratna Bharati B |
-
-# Important Information
-
-_No important information found._

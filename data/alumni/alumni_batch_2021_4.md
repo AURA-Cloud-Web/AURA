@@ -19,11 +19,11 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Nirmit Shah | B.Tech | Technology Analyst | Goldman Sachs | Ahmedabad |
 | Om M. Palsanawala | B.Tech | - | - | - |
 | PANDYA MEET ASHUTOSHBHAI | M.Tech | SDE | Vehant Technologies | Noida |
-| Pankaj Chaudhary | PhD | Student | Dhirubhai Ambani Institute of Information and Communication Technology | | Ahmedabad |
+| Pankaj Chaudhary | PhD | Student | Dhirubhai Ambani Institute of Information and Communication Technology | Ahmedabad |
 | Pooja Mehta | B.Tech ICT | Associate | Goldman Sachs | Bengaluru, India |
-| Pragya Maheshwari | B.Tech | Senior Analyst | Deutsche Bank | Pune | 7/7/26, 6:55 PM | 438/551 |
+| Pragya Maheshwari | B.Tech | Senior Analyst | Deutsche Bank | Pune |
 | PRANAV JOSHI | M.Tech | Project Research Engineer | Indian Institute of Technology Bombay | Mumbai |
-| Priyal Shah | M.Sc | Software Engineer | Cygnet Infotech Pvt. Ltd. | Ahmedabad | 7/7/26, 6:55 PM | 163/551 |
+| Priyal Shah | M.Sc | Software Engineer | Cygnet Infotech Pvt. Ltd. | Ahmedabad |
 | PUROHIT SHUBHAM PURUSHOTTAM | M.Tech | Software engineer - 2 | Cadence design systems | Ahmedabad |
 | Purva Singhvi | B.Tech | Software Development Engineer-1 | Amazon | Ghandinagar |
 | Rahil Shah | M.Sc | Student | Dhirubhai Ambani Institute of Information and Communication Technology | India |

@@ -10,7 +10,7 @@ from pipeline.redis_client import _get_redis
 
 from . import entities
 
-CATEGORIES = {"course", "food", "hostel", "tip"}
+CATEGORIES = {"course", "professor", "food", "hostel", "tip"}
 
 
 def ttl(category):
@@ -39,6 +39,9 @@ def _summary(category, entity, search, excerpts):
                          f"{r['resolved_votes']} resolution vote(s)." for r in rows) or "No active matching student reports."
     where += " AND r.status='published'"
     if category == "food":
+        if not excerpts:
+            # Vendor names come from the student/faculty directory.
+            where += " AND e.entity_id NOT LIKE 'food:vendor-%%'"
         where += " AND r.created_at >= now() - interval '24 hours'"
     if search:
         where += " AND r.search_tsv @@ plainto_tsquery('english',%s)"
@@ -81,8 +84,8 @@ def document(category, entity, search, student):
         except Exception:
             pass
     summary = _summary(category, entity, search, student)
-    # A conservative byte cap also bounds tokens for punctuation and non-ASCII text.
-    text = ("Campus Pulse — anonymous student reports (" + category + ")\n" + summary).encode()[:600].decode(errors="ignore")
+    # 2400 bytes (~600 tokens) keeps aggregate rows and student review excerpts intact.
+    text = ("Campus Pulse — anonymous student reports (" + category + ")\n" + summary).encode()[:2400].decode(errors="ignore")
     if client:
         try:
             client.set(cache_key, text, ex=ttl(category))
@@ -92,7 +95,7 @@ def document(category, entity, search, student):
 
 
 def source_document(path, student):
-    match = re.fullmatch(r"campus_pulse/(course|food|hostel|tip)/([a-zA-Z0-9-]{1,64}|_all)(?:/([A-Z2-7]{1,448}))?\.md", path)
+    match = re.fullmatch(r"campus_pulse/(course|professor|food|hostel|tip)/([a-zA-Z0-9_-]{1,64}|_all)(?:/([A-Z2-7]{1,448}))?\.md", path)
     if not match:
         raise ValueError("Invalid Campus Pulse source")
     category, slug, encoded = match.groups()
@@ -111,6 +114,8 @@ def source_document(path, student):
 def retrieve(filters, student):
     category, terms = filters["category"], filters["lookup_terms"]
     rows = entities.matches(category, terms)
+    if not student and any(row["entity_id"].startswith("food:vendor-") for row in rows):
+        return None
     if len(rows) > 1 or (terms and not rows):
         return None
     entity = rows[0]["entity_id"] if rows else ""

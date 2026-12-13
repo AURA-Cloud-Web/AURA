@@ -17,7 +17,7 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Lokesh Khetan | M.Des | Founder | Mythrii Solutions | Vadodara |
 | Luv Parakh | B.Tech | Associate Vice President | Deloitte | Hyderabad |
 | Mahim Lakhani | B.Tech | Java Software Developer | City of Seattle (Seattle Public Utilities) | Seattle |
-| MANDEEP GRANITE AND MARBLE VIZAG | M.S | Marble, Vitrified Tiles, Ceramics Tiles ,Italian Marble , Granite , Elevation Stone and | Indian Marble | Mandeep Marble | Visakhapatnam |
+| MANDEEP GRANITE AND MARBLE VIZAG | M.S | Marble, Vitrified Tiles, Ceramics Tiles ,Italian Marble , Granite , Elevation Stone and | Indian Marble Mandeep Marble | Visakhapatnam |
 | Manish Kumar | B.Tech | Software Engineer | Schlumberger Limited | Pune |
 | Manish Saraswat | M.Des | Associate Design Director | Tata Consultancy Services | Mumbai |
 | Manjeet Kumar | B.Tech | - | - | - |

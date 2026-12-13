@@ -20,7 +20,7 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Shahnawaz Backer | B.Tech | - | - | - |
 | Shailaja Sajja | B.Tech | - | - | - |
 | Shashi Bala | M.Tech | - | - | - |
-| Shivam Priyadarshi | B.Tech | CPU Performance and Power Modeling (Staff Engineer) | Qualcomm CPU Research | | Raleigh |
+| Shivam Priyadarshi | B.Tech | CPU Performance and Power Modeling (Staff Engineer) | Qualcomm CPU Research | Raleigh |
 | Shubham Jain | B.Tech | - | - | - |
 | Siddharth Mohan | B.Tech | Executive Director | Morgan Stanley | Hong Kong |
 | Siddharth Sachdev | B.Tech | Senior Manager - Pricing Strategy, Strategic Finance | PayPal | Singapore |

@@ -22,7 +22,7 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Gunjan Kothari | M.Sc | Front End Developer | Mobiquity Inc | Ahmedabad |
 | Hardik Kotadia | M.Sc | - | - | - |
 | Harish Sharma | M.Tech | Assistant Professor Sr. Scale | Manipal University Jaipur | Jaipur |
-| Harsha Reddy | B.Tech | Member - Board of Directors | GLOBALFOUNDRIES Engineering Private Limited | | Bangalore |
+| Harsha Reddy | B.Tech | Member - Board of Directors | GLOBALFOUNDRIES Engineering Private Limited | Bangalore |
 | Harshil Singh | B.Tech | Program Manager | Ajio | Bangalore |
 | Harsh Anandani | B.Tech | - | - | - |
 | Heena Talreja | M.Sc | - | - | - |

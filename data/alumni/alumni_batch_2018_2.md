@@ -14,9 +14,9 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Name | Programme | Role | Company | City |
 |------|-----------|------|---------|------|
 | Debadutta Rout | M.Tech | - | - | - |
-| DEVARSHI KACHA | B.Tech | Lead Software Engineer | Cornerstone OnDemand | Saba Software | DAIICT | Pune |
-| Dhaval Panjwani | B.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | | Gandhinagar |
-| Dhaval Parmar | B.Tech | Crowds Artist - Feature Animation (Trolls 3) | DreamWorks Animation India | San | Francisco |
+| DEVARSHI KACHA | B.Tech | Lead Software Engineer | Cornerstone OnDemand Saba Software DAIICT | Pune |
+| Dhaval Panjwani | B.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | Gandhinagar |
+| Dhaval Parmar | B.Tech | Crowds Artist - Feature Animation (Trolls 3) | DreamWorks Animation India | San Francisco |
 | Dhruvdutt Jadhav | M.Sc | Software Engineer | Treebo Hotels | Bangalore |
 | Dhruv Sachdev | B.Tech | Member Technical | D. E. Shaw & Co. | Hyderabad |
 | Dhwanil Vyas | M.Sc | Senior Frontend Engineer | Razorpay | Bangalore |
@@ -27,4 +27,4 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Dvijesh Patel | B.Tech | Software Engineer | Tekion Corp | Gurgaon |
 | Farhan Ansari | M.Sc | Senior Software Development Engineer | Koo India | Bangalore |
 | Fuzail Syed | B.Tech | Student | unemployed | Chennai |
-| gopal | M.Sc | Student | Dhirubhai Ambani Institute of Information and Communication Technology | | Ahmedabad |
+| gopal | M.Sc | Student | Dhirubhai Ambani Institute of Information and Communication Technology | Ahmedabad |

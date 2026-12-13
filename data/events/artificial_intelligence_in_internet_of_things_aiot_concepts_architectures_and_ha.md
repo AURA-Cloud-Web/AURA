@@ -1,4 +1,4 @@
-﻿---
+---
 title: "Artificial Intelligence in Internet of Things (AIoT): Concepts, Architectures, and Hands-o…"
 url: "https://www.daiict.ac.in/events/7078"
 category: "Events"
@@ -45,10 +45,6 @@ Who it is meant for: - Professionals, Faculties, Ph.D. Scholar, PG and Final Yea
 Register Now
 
 # Last date for Registration: 30th May 2026
-
-# Important Information
-
-_No important information found._
 
 # Contact Information
 

@@ -123,7 +123,7 @@ None stated in source document beyond what is captured above.
 
 | Resource | Type | Link |
 |---|---|---|
-| IE402__2026-27__IE402_Optimization - Nabin Sahu.pdf | PDF | [Download PDF]({ORIGINAL_URL}) |
+| IE402__2026-27__IE402_Optimization - Nabin Sahu.pdf | PDF | PDF URL unavailable |
 
 ---
 

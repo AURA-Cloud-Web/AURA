@@ -28,8 +28,7 @@ The fellowship amount will cover 100% of the tuition fee for the entire duration
 
 | No. of Fellowships | Type of Fellowship | Eligibility conditions | Fellowship Band |
 | --- | --- | --- | --- |
-| Two (2) | Meritorious Fellowship | One - Topper of the merit for the category - National-Level Entrance Examinations like JEE Mains or CUET | Full semester tuition fee |
-| One - Topper of the merit for the category - DAU Entrance Test |
+| Two (2) | Meritorious Fellowship | One - Topper of the merit for the category - National-Level Entrance Examinations like JEE Mains or CUET; One - Topper of the merit for the category - DAU Entrance Test | Full semester tuition fee |
 | One (1) | Exceptional Board Performance / Recognised Olympiad Achievements | Topper of the merit for the category - Exceptional Board Performance / Recognised Olympiad Achievements | Full semester tuition fee |
 | One (1) | Girls Students Fellowship | Female topper (rank between 1-10) of the merit for the category - National-Level Entrance Examinations like JEE Mains or CUET | Full semester tuition fee |
 

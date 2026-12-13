@@ -160,7 +160,7 @@ The source document's course description text is cut off mid-sentence at the bot
 
 | Resource | Type | Link |
 |---|---|---|
-| PC110__2026-27__PC110_Introduction to Language and Literature_Autumn_26.pdf - Gangeya Mukherji.pdf | PDF | [Download PDF]({ORIGINAL_URL}) |
+| PC110__2026-27__PC110_Introduction to Language and Literature_Autumn_26.pdf - Gangeya Mukherji.pdf | PDF | PDF URL unavailable |
 
 ---
 

@@ -1,5 +1,6 @@
 """One shared completion budget and monotonic deadline per chat request."""
 from pipeline.campus_pulse import unified_planning
+import os
 import time
 from contextlib import contextmanager
 from contextvars import ContextVar
@@ -22,7 +23,7 @@ class _Budget:
 
 
 _budget = ContextVar("aura_model_call_budget", default=None)
-CHAT_DEADLINE_SECONDS = 45
+CHAT_DEADLINE_SECONDS = float(os.getenv("AURA_CHAT_DEADLINE_SECONDS", "55"))
 
 
 def budget_context(context):

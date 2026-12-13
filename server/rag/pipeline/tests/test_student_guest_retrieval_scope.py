@@ -231,8 +231,8 @@ def test_semantic_entity_fallback_preserves_authorization_and_academic_scope():
 
 @pytest.mark.parametrize(
     ("role", "semester", "expect_policy"),
-    [("guest", None, True), ("public", None, True), ("student", None, False),
-     ("faculty", None, False), ("guest", 2, False)],
+    [("guest", None, True), ("public", None, True), ("student", None, True),
+     ("faculty", None, True), ("guest", 2, False)],
 )
 def test_public_programme_policy_reaches_context_with_incomplete_tag(monkeypatch, role, semester, expect_policy):
     from pipeline.retrieval.bm25_retriever import BM25Retriever

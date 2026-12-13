@@ -59,4 +59,3 @@ We encourage candidates to visit the Institute website for more information abou
 # Related Links
 
 - [faculty profile](https://www.daiict.ac.in/faculty)
-

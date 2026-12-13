@@ -21,10 +21,10 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | PATNI VIKASKUMAR PRAKASHBHAI | B.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | India |
 | Prarthee Desai | B.Tech | Convenor Synapse'23 | Student Body Government | DA-IICT, Valsad |
 | prathav kevadiya | B.Tech | - | - | - |
-| Radhika Agrawal | M.Tech | Teaching Assistant | Dhirubhai Ambani Institute of Information and Communication | Technology | Ahmedabad |
+| Radhika Agrawal | M.Tech | Teaching Assistant | Dhirubhai Ambani Institute of Information and Communication Technology | Ahmedabad |
 | Reema Parikh | M.Tech | - | - | - |
-| Rishit Shah | B.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | | Ahmedabad |
+| Rishit Shah | B.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | Ahmedabad |
 | Ritik Mahyavanshi | B.Tech | - | - | - |
-| Rohit Saini | M.Tech | Teaching Assistant | Dhirubhai Ambani Institute of Information and Communication | Technology | Rishikesh |
+| Rohit Saini | M.Tech | Teaching Assistant | Dhirubhai Ambani Institute of Information and Communication Technology | Rishikesh |
 | Sagar Joshi | M.Tech | - | - | - |
 | Sanjana | M.Sc | - | - | - |

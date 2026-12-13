@@ -1,4 +1,5 @@
 import { act, renderHook, waitFor } from "@testing-library/react"
+import { StrictMode } from "react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { useSession } from "next-auth/react"
 import { useAuraChat } from "../hooks/use-aura-chat"
@@ -23,6 +24,42 @@ describe("chat memory regressions", () => {
     vi.clearAllMocks()
     localStorage.clear()
     global.fetch = vi.fn()
+  })
+
+  it("preserves fetched threads when a pending reply completes under StrictMode", async () => {
+    vi.mocked(useSession).mockReturnValue({
+      data: { user: { email: "history@dau.ac.in", role: "student", erpId: "S1" }, expires: "9999-01-01" },
+      status: "authenticated",
+      update: vi.fn(),
+    })
+    let deliverHistory: (response: Response) => void = () => {}
+    let deliverChat: (response: Response) => void = () => {}
+    const history = new Promise<Response>((resolve) => { deliverHistory = resolve })
+    const reply = new Promise<Response>((resolve) => { deliverChat = resolve })
+    vi.mocked(global.fetch).mockImplementation(async (url, init) => {
+      if (url === "/api/auth/history" && init?.method !== "POST") return (await history).clone()
+      if (url === "/api/chat") return reply
+      return Response.json({})
+    })
+    const { result } = renderHook(() => useAuraChat(), { wrapper: StrictMode })
+    await waitFor(() => expect(result.current.hasHydrated).toBe(true))
+
+    let sending: Promise<void>
+    await act(async () => { sending = result.current.handleSendMessage("New question") })
+    await act(async () => {
+      deliverHistory(Response.json({
+        threads: [{ id: "server-thread", title: "Saved thread", messages: [], updatedAt: 1 }],
+      }))
+    })
+    await waitFor(() => expect(result.current.threads.some((thread) => thread.id === "server-thread")).toBe(true))
+    await act(async () => {
+      deliverChat(sse([JSON.stringify({ type: "text-delta", delta: "New answer" })]))
+      await sending
+    })
+    expect(result.current.threads.some((thread) => thread.id === "server-thread")).toBe(true)
+    const writes = vi.mocked(global.fetch).mock.calls.filter(([url, init]) => url === "/api/auth/history" && init?.method === "POST")
+    expect(writes).toHaveLength(1)
+    expect(JSON.parse(String(writes[0][1]?.body)).threads.map((thread: { id: string }) => thread.id)).toContain("server-thread")
   })
 
   it.each(["partial-error", "personal"])("excludes %s exchanges from the next request", async (kind) => {

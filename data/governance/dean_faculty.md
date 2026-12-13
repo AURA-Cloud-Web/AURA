@@ -14,8 +14,6 @@ The Dean of Faculty Affairs at DAU oversees academic excellence through research
 
 # Main Content
 
-
-
 ### Message from the Dean of Faculty Affairs
 
 Welcome to DA-IICT, Gandhinagar!

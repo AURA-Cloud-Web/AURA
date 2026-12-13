@@ -130,7 +130,7 @@ None stated in source document beyond what is captured above.
 
 | Resource | Type | Link |
 |---|---|---|
-| IT603__2026-27__IT603_Introduction_to_Programming - Sandip Modha.pdf | PDF | [Download PDF]({ORIGINAL_URL}) |
+| IT603__2026-27__IT603_Introduction_to_Programming - Sandip Modha.pdf | PDF | PDF URL unavailable |
 
 ---
 

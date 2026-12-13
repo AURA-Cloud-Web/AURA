@@ -19,16 +19,17 @@ import { useGoogleCalendarSync } from "@/hooks/use-google-calendar-sync"
 export default function CalendarSettingsPage() {
   const { data: session, status } = useSession()
   const router = useRouter()
+  const isGuest = session?.user?.role === "guest"
   const { status: calStatus, lastSync, error, connect, sync, disconnect } =
-    useGoogleCalendarSync()
+    useGoogleCalendarSync({ enabled: status === "authenticated" && session?.user?.role === "student" })
 
   useEffect(() => {
-    if (status === "unauthenticated") {
+    if (status === "unauthenticated" || isGuest) {
       router.push("/login")
     }
-  }, [status, router])
+  }, [status, isGuest, router])
 
-  if (status === "loading" || status === "unauthenticated") {
+  if (status === "loading" || status === "unauthenticated" || isGuest) {
     return (
       <div className="flex h-screen items-center justify-center bg-theme-black">
         <Loader2 className="size-8 animate-spin text-theme-yellow" />

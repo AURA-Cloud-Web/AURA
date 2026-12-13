@@ -15,7 +15,7 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 |------|-----------|------|---------|------|
 | Anant Bhargatiya | B.Tech | Senior Software Engineer | Walmart Global Tech India | Bangalore |
 | Aniket Roy | B.Tech | - | - | - |
-| Anil Bagaria | B.Tech | Technical Product Manager | osn | rishikesh, Dubai | 7/7/26, 6:55 PM | 426/551 |
+| Anil Bagaria | B.Tech | Technical Product Manager | osn | rishikesh, Dubai |
 | Anil Kumar Mundra | M.Tech | - | - | - |
 | Anil Sahu | M.Sc | Research Associate Consultant-Corn Breeding | Monsanto Company at Monsanto | Purnia |
 | Anisha Samaddar | B.Tech | - | - | - |

@@ -121,7 +121,7 @@ The source document includes the full text of Appendix - II (Program Outcomes 1-
 
 | Resource | Type | Link |
 |---|---|---|
-| SC452_Processes_on_Networks - Prosenjit Kundu.pdf | PDF | [Download PDF]({ORIGINAL_URL}) |
+| SC452_Processes_on_Networks - Prosenjit Kundu.pdf | PDF | PDF URL unavailable |
 
 ---
 

@@ -1,4 +1,4 @@
-﻿---
+---
 title: "People / Alumini / Events Photo Gallery"
 url: "https://www.daiict.ac.in/events-campus"
 category: "Events"
@@ -10,25 +10,11 @@ authorization: ["public"]
 
 # People / Alumini / Events Photo Gallery
 
-# Overview
-
-_No overview available._
-
 # Main Content
 
-# DAU - Alumni Reconnect and Reunion
-
-# 2026
-
-# Alumni Meet 2026 – (Gandhinagar–Ahmedabad Chapter)
-
-# 2025
-
-# 2024
-
-# Events on campus
-
-# Important Information
-
-_No important information found._
-
+- DAU - Alumni Reconnect and Reunion
+- 2026
+- Alumni Meet 2026 – (Gandhinagar–Ahmedabad Chapter)
+- 2025
+- 2024
+- Events on campus

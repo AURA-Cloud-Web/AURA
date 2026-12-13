@@ -30,7 +30,7 @@ function groupByDay(slots: TimetableSlot[]) {
   return [...groups.entries()].sort((a, b) => a[0] - b[0])
 }
 
-function NotificationToggle() {
+export function NotificationToggle() {
   const { status, pending, subscribe, unsubscribe } = usePushNotifications()
 
   if (status === "unsupported") return null

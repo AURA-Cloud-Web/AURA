@@ -152,34 +152,19 @@ def test_streaming_null_stream_raises_with_code(monkeypatch, caplog):
     assert any("AURA-GEN-003" in r.message for r in caplog.records)
 
 
-def test_aura_chat_exception_emits_chat_001(monkeypatch, caplog):
-    """AURA-CHAT-001: linear chat path soft-failure is attributable."""
-    from pipeline.aura_chat import AuraChat
+def test_graph_unexpected_failure_reports_generation_error(caplog):
+    from pipeline.aura_chat_graph import AuraChatGraph
 
-    chat = AuraChat.__new__(AuraChat)
-    chat.guardrail = SimpleNamespace(classify=lambda *_a, **_k: __import__(
-        "pipeline.guardrails.query_guardrail", fromlist=["Verdict"]
-    ).Verdict.SAFE)
-    chat.wellness = SimpleNamespace(check=lambda *_a, **_k: False)
-    chat.classifier = SimpleNamespace(
-        classify=lambda *_a, **_k: (_ for _ in ()).throw(RuntimeError("synthetic pipeline blowup"))
-    )
-    chat.pipeline = SimpleNamespace()
-    chat.generator = SimpleNamespace()
-    chat.erp_connector = SimpleNamespace()
-    chat.erp_builder = SimpleNamespace()
-    chat.access_gate = SimpleNamespace()
-    chat.audit = SimpleNamespace()
+    def fail(_state):
+        raise RuntimeError("synthetic pipeline failure")
 
+    graph = AuraChatGraph.__new__(AuraChatGraph)
+    graph._graph = SimpleNamespace(invoke=fail)
     with caplog.at_level(logging.ERROR):
-        # Non-greeting query so we reach the classifier and hit the raise.
-        result = chat.chat(
-            "What is the fee structure for B.Tech ICT?",
-            identity=SimpleNamespace(erp_id="202401001", role="student", dept="ICT"),
-        )
-    assert "encountered an error while generating a response" in result["answer"]
-    assert any("AURA-CHAT-001" in r.message for r in caplog.records)
-    assert any("exc_type=RuntimeError" in r.message for r in caplog.records)
+        result = graph.chat("What is the fee for B.Tech ICT?", identity={"erp_id": "S1", "role": "student"})
+    assert result["failure_stage"] == "generation_error"
+    assert result["failure_reason"] == "RuntimeError"
+    assert any("AURA-GRAPH-002" in record.message for record in caplog.records)
 
 
 def test_aura_chat_graph_missing_result_emits_graph_001(monkeypatch, caplog):

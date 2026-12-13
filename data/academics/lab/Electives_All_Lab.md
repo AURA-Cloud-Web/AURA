@@ -1,4 +1,8 @@
 ---
+title: "Lab/Tutorial Timetable — All Electives (Autumn 2026-27)"
+category: "Academics"
+source_type: "XLSX"
+source_file: "Lecture_TT_Autumn2026-27_v9.xlsx"
 authorization: ["superadmin"]
 ---
 # Lab/Tutorial Timetable — All Electives (Autumn 2026-27)
@@ -157,4 +161,3 @@ Source: official DAU Autumn 2026-27 Lab/Tutorial timetable. Covers BTech electiv
 | Friday | 14:00-16:00 | IT586 | AS | CEP206 |
 | Friday | 14:00-16:00 | IT531 | AG1 | CEP205 |
 | Friday | 14:00-16:00 | IT594 | SDG | CEP107 |
-

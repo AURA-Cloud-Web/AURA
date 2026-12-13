@@ -123,7 +123,7 @@ No instructor name is listed anywhere in the source document.
 
 | Resource | Type | Link |
 |---|---|---|
-| IT627 -Cloud Computing .pdf | PDF | [Download PDF]({ORIGINAL_URL}) |
+| IT627 -Cloud Computing .pdf | PDF | PDF URL unavailable |
 
 ---
 

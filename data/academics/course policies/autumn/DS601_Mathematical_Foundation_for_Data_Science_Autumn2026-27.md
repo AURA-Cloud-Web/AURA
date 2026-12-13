@@ -126,7 +126,7 @@ The source document closes with the framing statement: "Learn the mathematics be
 
 | Resource | Type | Link |
 |---|---|---|
-| DS601-Mathematical-Foundation-For-Data-Science - Bhaskar Chaudhury.pdf | PDF | [Download PDF]({ORIGINAL_URL}) |
+| DS601-Mathematical-Foundation-For-Data-Science - Bhaskar Chaudhury.pdf | PDF | PDF URL unavailable |
 
 ---
 

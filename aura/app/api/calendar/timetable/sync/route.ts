@@ -39,7 +39,7 @@ function publicSyncState(status: unknown): PublicSyncState {
   return "idle"
 }
 
-export async function GET() {
+export async function GET(request: Request) {
   const session = await getServerSession(authOptions)
   const token = buildToken(session)
   if (!token) {
@@ -47,7 +47,9 @@ export async function GET() {
   }
 
   try {
-    const res = await fetch(backendUrl("/calendar/timetable/sync/status"), {
+    const jobId = new URL(request.url).searchParams.get("job_id")
+    const query = jobId ? `?${new URLSearchParams({ job_id: jobId })}` : ""
+    const res = await fetch(backendUrl(`/calendar/timetable/sync/status${query}`), {
       cache: "no-store",
       headers: { Authorization: `Bearer ${token}` },
     })
@@ -91,7 +93,7 @@ export async function POST() {
       }
       return NextResponse.json({ error: errDetail }, { status: res.status })
     }
-    return NextResponse.json(await res.json())
+    return NextResponse.json(await res.json(), { status: res.status })
   } catch (err) {
     console.error("[calendar/timetable/sync] POST failed:", err)
     return NextResponse.json({ error: "Backend unavailable" }, { status: 502 })

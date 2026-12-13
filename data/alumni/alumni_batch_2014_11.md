@@ -22,8 +22,8 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Piyush Kapoor | B.Tech | Associate Manager - Business Development | Gray Routes Technology Pvt Ltd | Mumbai |
 | Poulami Mukherjee | M.Sc | SAP FICO Consultant | HATCH | Toronto |
 | Prachi Deodhar | M.Sc | - | - | - |
-| Pradeep Nair | M.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | | Gandhinagar |
-| Pranay Kumar | B.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology at | None | Hyderabad |
+| Pradeep Nair | M.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | Gandhinagar |
+| Pranay Kumar | B.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology at None | Hyderabad |
 | Prashant Pandey | B.Tech | Senior Software Development Engineer | Amazon | Seattle |
 | Prashu Chaudhary | B.Tech | - | - | - |
 | Prateek Agrawal | B.Tech | Senior Director Of Engineering | Sprinklr at Sprinklr | Allahabad |

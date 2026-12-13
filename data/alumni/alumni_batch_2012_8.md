@@ -18,7 +18,7 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Nithya Ganesan | B.Tech | - | - | - |
 | Nitin Gond | B.Tech | GST INSPECTOR | Central Board of Indirect Tax and Customs | Kolkata |
 | Nitin Sharma | M.Sc | Senior Software Engineer | MasterCard | Ahmedabad |
-| Osho Sahil Sharma | B.Tech | Principal Engineer | Pasarpolis | Vadodara | 7/7/26, 6:55 PM | 526/551 |
+| Osho Sahil Sharma | B.Tech | Principal Engineer | Pasarpolis | Vadodara |
 | Palash Jain | B.Tech | - | - | - |
 | Parth Darji | B.Tech | CTO | Etho Inc | New York City |
 | Parth Mehta | B.Tech | - | - | - |

@@ -363,8 +363,6 @@ The Freshers Weekend was organized by the Sports Committee to welcome new studen
 ### 70. Concours ’25
 **Date:** 6th - 9th November 2025
 
-
-
 ### 71. Organised by the Sports Committee, Concours 2025 was a four-day inter-college sports event organised by DVL (DAU Volleyball League)
 **Date:** 2nd February - 22nd February 2026
 

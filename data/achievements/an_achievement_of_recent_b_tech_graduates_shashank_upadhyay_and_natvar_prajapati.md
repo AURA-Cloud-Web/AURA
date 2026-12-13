@@ -19,7 +19,3 @@ Congratulations to our recent B.Tech. graduates, Shashank Upadhyay (202101411) a
 Congratulations to our recent B.Tech. graduates, Shashank Upadhyay (202101411) and Natvar Prajapati (202101402), on publishing a research article in IEEE Communications Letters, a Q1 ranked Journal.
 
 Shashank Upadhyay , Natvar Prajapati , Manish Kumar , and Abhay Kumar Sah , " An Efficient Hybrid Cooperative Target Search for UAV Swarms ", October 2025
-
-# Important Information
-
-_No important information found._

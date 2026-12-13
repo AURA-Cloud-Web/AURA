@@ -1,4 +1,4 @@
-﻿---
+---
 title: "Workshop on Tensor Computation and Optimization with Applications in Data Science"
 url: "https://www.daiict.ac.in/events/6921"
 category: "Events"
@@ -46,4 +46,6 @@ Register Now | Brochure (PDF)
 
 # Downloadable Resources
 
-| Resource | Type | Link | | --- | --- | --- | | Brochure (PDF) | PDF | [https://www.daiict.ac.in/sites/default/files/other-files/Workshop-on-Tensor-Computation-and-optimization-with-Application-in-Data-Science.pdf](https://www.daiict.ac.in/sites/default/files/other-files/Workshop-on-Tensor-Computation-and-optimization-with-Application-in-Data-Science.pdf) |
+| Resource | Type | Link |
+| --- | --- | --- |
+| Brochure (PDF) | PDF | [https://www.daiict.ac.in/sites/default/files/other-files/Workshop-on-Tensor-Computation-and-optimization-with-Application-in-Data-Science.pdf](https://www.daiict.ac.in/sites/default/files/other-files/Workshop-on-Tensor-Computation-and-optimization-with-Application-in-Data-Science.pdf) |

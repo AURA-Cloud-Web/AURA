@@ -15,8 +15,8 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 |------|-----------|------|---------|------|
 | Surabhi Sharma | B.Tech | Advertising Sales Manager | Amazon | Dubai |
 | SURBHI AGARWAL | B.Tech | Technical Architect | LiveArea | a Merkle Company, Bangalore |
-| Susnato Lahiri | B.Tech | Deputy-General Manager Corporate Strategy, Investor Relations and ESG | K K Birla | Group Company | Bengaluru |
-| Suyog Bakliwal | B.Tech | Visiting Professor | Asia English School | Ahmedabad | 7/7/26, 6:55 PM | 276/551 |
+| Susnato Lahiri | B.Tech | Deputy-General Manager Corporate Strategy, Investor Relations and ESG | K K Birla Group Company | Bengaluru |
+| Suyog Bakliwal | B.Tech | Visiting Professor | Asia English School | Ahmedabad |
 | Swati Talesara | M.Tech | SAP Consultant | IBM India Pvt Ltd | Udaipur |
 | Tanvika Garg | B.Tech | - | - | - |
 | Tarun Gupta | B.Tech | - | - | - |

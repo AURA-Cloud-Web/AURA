@@ -16,8 +16,6 @@ This document presents the course syllabus, policy guidelines, and lecture break
 
 ## Main Content
 
-
-
 ### Grading
 
 Policy CT476 ( Microwave Engineering ) 1) Class Attenda nce= 15% 2) 1st In-sem= 15% 3) 2nd In sem=

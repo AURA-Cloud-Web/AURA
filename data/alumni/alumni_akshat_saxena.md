@@ -1,7 +1,12 @@
 ---
+title: "Akshat Saxena"
+url: "https://alumni.dau.edu.in/alumni_akshat_saxena.md"
+category: "Alumni Profile"
+scraped_by: "AI Agent"
+scraped_date: "2026-07-08"
+team: "Alumni Team"
 authorization: ["superadmin"]
 ---
-title: "Akshat Saxena" url: "https://alumni.dau.edu.in/alumni_akshat_saxena.md" category: "Alumni Profile" scraped_by: "AI Agent" scraped_date: "2026-07-08" team: "Alumni Team"
 # Akshat Saxena
 
 ## Profile Overview

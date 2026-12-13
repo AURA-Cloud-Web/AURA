@@ -13,7 +13,7 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 
 | Name | Programme | Role | Company | City |
 |------|-----------|------|---------|------|
-| Saumya Nair | M.Sc | Senior Consultant | IBM in SAP consulting role. More than 5 years of work experience in | SAP PP/QM and integrated areas | Pune |
+| Saumya Nair | M.Sc | Senior Consultant | IBM in SAP consulting role. More than 5 years of work experience in SAP PP/QM and integrated areas | Pune |
 | Savan Thakkar | M.Sc | Sr. Software Engineer | Vevento Innovations | Ahmedabad |
 | Savitoj Cheema | B.Tech | - | - | - |
 | Shailee Sheth | M.Sc | Founder & Director | NewVariable | North Vancouver |
@@ -27,4 +27,4 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Shraddha Menpara | B.Tech | - | - | - |
 | Shreyansh Dangi | B.Tech | student | Indian Institute of Management Calcutta | Kolkata |
 | Shreya Agrawal | B.Tech | Software Engineer | Google | San Francisco |
-| Shrey Mehta | B.Tech | SDE II | Dream11 | 6+ years of experience in Frontend architecture and scaling | Typescript | | React | Redux | FP, Bangalore |
+| Shrey Mehta | B.Tech | SDE II | Dream11 6+ years of experience in Frontend architecture and scaling Typescript React Redux | FP, Bangalore |

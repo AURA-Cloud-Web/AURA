@@ -14,8 +14,6 @@ A memoir page dedicated to Prof. S.C. Sahasrabudhe, former Director of DA-IICT (
 
 # Main Content
 
-
-
 ### Prof. S.C. Sahasrabudhe - A Memoir
 
 A Doctorate from Leningrad University, USSR in the field of Communication/Signal Processing, Prof. Sahasrabudhe made rich contributions in technology research and education in India.

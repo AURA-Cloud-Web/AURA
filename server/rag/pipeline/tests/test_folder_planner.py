@@ -22,7 +22,7 @@ def plan():
 
 
 def chunk(name, folder='academics', role='public'):
-    return {'id': name, 'metadata': {'text': name + ' verified university facts', 'title': name,
+    return {'id': name, 'score': 1.0, 'metadata': {'text': name + ' verified university facts', 'title': name,
         'source_file': f'data/{folder}/{name}.md', 'authorization': [role],
         'start_line': 1, 'end_line': 4}}
 
@@ -187,12 +187,11 @@ def test_ci_probe_runs_real_generator_without_provider_calls(monkeypatch, pipeli
 
 
 def test_hosted_probability_floor_is_not_sigmoid_transformed(monkeypatch):
-    import sys
     request = {}
     def rerank(**kwargs):
         request.update(kwargs)
         return {'data': [{'index': 1, 'score': .9}, {'index': 0, 'score': .001}]}
-    monkeypatch.setitem(sys.modules, 'pinecone', NS(Pinecone=lambda **kw: NS(inference=NS(rerank=rerank), close=lambda: None)))
+    monkeypatch.setattr(pr, '_get_pinecone_client', lambda: NS(inference=NS(rerank=rerank)))
     result = pr.hosted_rerank('q', [chunk('weak'), chunk('strong')])
     assert [c['id'] for c in result] == ['strong', 'weak']
     assert result[-1]['relevance_score'] == .001
@@ -384,3 +383,48 @@ def test_close_matches_are_ranked_for_each_question_after_relevance_filtering(mo
     monkeypatch.setenv("AURA_MIN_RELEVANCE_SCORE", ".82")
     result = pr.retrieve_planned(pipeline, request)
     assert [c["id"] for c in result["chunks"]] == ["Newsletter"]
+
+
+def test_soft_fallback_keeps_relevant_fused_candidates_without_quality_guards(monkeypatch, pipeline):
+    monkeypatch.setenv("RERANKER_MODE", "off")
+    monkeypatch.setenv("AURA_RAG_QUALITY_GUARDS", "false")
+    target = chunk("Hostel fees", "student_services")
+    unrelated = chunk("Library hours", "facilities")
+    pipeline.retriever.bm25.retrieve = lambda *args, **kwargs: [target, unrelated]
+    request = {"intent": "public_rag", "sub_queries": [
+        {"query": "Hostel fees", "folders": ["student_services"], "entities": {}},
+    ]}
+
+    result = pr.retrieve_planned(pipeline, request)
+
+    assert [hit["id"] for hit in result["chunks"]] == [target["id"]]
+    assert result["degraded"] == ["reranker_disabled"]
+
+
+@pytest.mark.parametrize("leader_score", [0.44, 0.80])
+def test_document_lock_expands_only_confident_public_neighbors(monkeypatch, pipeline, leader_score):
+    target = chunk("Hostel fees", "student_services")
+    target["metadata"].update(document_id="hostel", chunk_index=1)
+    tail = chunk("Unrelated low-scoring source", "facilities")
+    pipeline.retriever.bm25.retrieve = lambda *args, **kwargs: [target, tail]
+    pipeline.chunk_by_coordinate = {
+        ("hostel", 0): {"authorization": ["public"], "text": "Related public passage"},
+        ("hostel", 2): {"authorization": ["faculty"], "text": "Restricted passage"},
+    }
+    scores = {target["id"]: leader_score, tail["id"]: 0.15}
+    monkeypatch.setattr(pr, "hosted_rerank", lambda query, chunks: [
+        {**hit, "relevance_score": scores[hit["id"]]} for hit in chunks
+    ])
+    request = {"intent": "public_rag", "sub_queries": [
+        {"query": "Hostel fees", "folders": ["student_services"], "entities": {}},
+    ]}
+
+    result = pr.retrieve_planned(pipeline, request)
+
+    assert "Restricted passage" not in result["context"]
+    if leader_score >= 0.45:
+        assert [hit["id"] for hit in result["chunks"]] == [target["id"]]
+        assert "Related public passage" in result["chunks"][0]["metadata"]["text"]
+    else:
+        assert [hit["id"] for hit in result["chunks"]] == [target["id"], tail["id"]]
+        assert "Related public passage" not in result["chunks"][0]["metadata"]["text"]

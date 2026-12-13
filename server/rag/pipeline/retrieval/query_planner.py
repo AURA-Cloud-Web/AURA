@@ -1,3 +1,4 @@
+from functools import lru_cache
 import json
 import logging
 import os
@@ -113,11 +114,68 @@ COURSE_NAME_TO_CODE = {
 }
 
 
+_NON_COURSE_NAMES = {"admin", "canteen", "sac-1", "bungalows", "food court", "research 1"}
+_COURSE_NAME_CACHE: tuple[str, dict[str, list[str]]] | None = None
+
+
+def _build_course_name_mapping(chunks) -> dict[str, list[str]]:
+    mapping: dict[str, list[str]] = {k: list(v) for k, v in COURSE_NAME_TO_CODE.items()}
+    for chunk in chunks or ():
+        course_names = chunk.get("course_name")
+        names = course_names if isinstance(course_names, list) else [course_names]
+        code = chunk.get("course_code")
+        if not code:
+            continue
+        for name in names:
+            if not isinstance(name, str):
+                continue
+            normalized = " ".join(name.casefold().split())
+            if len(normalized) < 4 or normalized in _NON_COURSE_NAMES:
+                continue
+            bucket = mapping.setdefault(normalized, [])
+            for value in code if isinstance(code, list) else [code]:
+                code_text = str(value).strip().upper()
+                if code_text and code_text not in bucket:
+                    bucket.append(code_text)
+    return mapping
+
+
+def seed_course_name_index(chunks, metadata_path=None) -> dict[str, list[str]]:
+    """Populate the cached course-name index from chunks already loaded in memory."""
+    global _COURSE_NAME_CACHE
+    from .artifacts import artifact_dir
+    target = metadata_path if metadata_path is not None else (artifact_dir() / "metadata.json")
+    mapping = _build_course_name_mapping(chunks)
+    _COURSE_NAME_CACHE = (str(target.resolve()), mapping)
+    return mapping
+
+
+def _course_name_index() -> dict[str, list[str]]:
+    """Merge static course-name defaults with dynamic mappings from metadata.json."""
+    global _COURSE_NAME_CACHE
+    try:
+        from .artifacts import artifact_dir
+        meta_path = artifact_dir() / "metadata.json"
+        cache_key = str(meta_path.resolve())
+        cached = _COURSE_NAME_CACHE
+        if cached is not None and cached[0] == cache_key:
+            return cached[1]
+        if meta_path.exists():
+            with open(meta_path, "r", encoding="utf-8") as handle:
+                chunks = json.load(handle)
+            mapping = _build_course_name_mapping(chunks)
+            _COURSE_NAME_CACHE = (cache_key, mapping)
+            return mapping
+    except Exception as exc:
+        logger.debug("Dynamic course-name index unavailable: %s", exc)
+    return {k: list(v) for k, v in COURSE_NAME_TO_CODE.items()}
+
+
 def resolve_course_name_to_code(query: str, entities: dict) -> dict:
     """Resolve an informal course_name entity ('Data Structures') to its exact
-    course_code(s) via COURSE_NAME_TO_CODE, so timetable lookups keyed by code
-    don't fail on natural-language course names. Never overrides a course_code
-    the planner already extracted."""
+    course_code(s) via the course catalogue index, so timetable lookups keyed by
+    code don't fail on natural-language course names. Never overrides a
+    course_code the planner already extracted."""
     if not entities or entities.get("course_code"):
         return entities
 
@@ -130,14 +188,14 @@ def resolve_course_name_to_code(query: str, entities: dict) -> dict:
     if not candidates and query:
         candidates.append(query)
 
+    course_map = _course_name_index()
+    ordered_items = sorted(course_map.items(), key=lambda kv: len(kv[0]), reverse=True)
     for candidate in candidates:
-        cand_lower = str(candidate).strip().lower()
+        cand_lower = " ".join(str(candidate).casefold().split())
         if not cand_lower:
             continue
-        for name, codes in COURSE_NAME_TO_CODE.items():
-            # The catalogue name must appear whole; a fragment like "data"
-            # must not map to "data structures".
-            if name in cand_lower:
+        for name, codes in ordered_items:
+            if re.search(rf"\b{re.escape(name)}\b", cand_lower):
                 entities["course_code"] = codes if len(codes) > 1 else codes[0]
                 return entities
 
@@ -557,16 +615,19 @@ class QueryPlanner:
 
                 preferred_section_type = "event"
 
-            # Fix QP1: for "general" intent (placement, hostel, campus life,
-            # ragging, transport etc.) no required_sections were ever set, so
-            # the reranker couldn't boost relevant section headings. Populate
-            # them now from the retrieval_hints the LLM already provided (if any),
-            # so planner-supplied hints are always honoured.
-            if not required_sections and hints.get("required_sections"):
-                required_sections = hints["required_sections"]
+            # Preserve LLM-supplied required_sections (e.g. exact job titles like
+            # "Sports Officer" or "Warden") alongside intent defaults instead of
+            # overwriting them.
+            llm_sections = hints.get("required_sections") or []
+            if isinstance(llm_sections, str):
+                llm_sections = [llm_sections]
+            merged_sections = list(dict.fromkeys([
+                *(sec.strip() for sec in llm_sections if isinstance(sec, str) and sec.strip()),
+                *required_sections,
+            ]))
 
             hints["preferred_section_type"] = preferred_section_type
-            hints["required_sections"] = required_sections
+            hints["required_sections"] = merged_sections
 
             entities = plan["entities"]
             

@@ -16,9 +16,9 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Ratnesh Malviya | B.Tech | Software Developer/Program Manager | IHRC | Inc, Cleveland |
 | Ravindra Kumar Reddy | B.Tech | - | - | - |
 | Ravin Khanted | B.Tech | Assistant Vice President, HR Business Partner | Axis Bank | Hyderabad |
-| Ravi Shankar Ganti | B.Tech | University of North Carolina | Chapel Hill | Chapel Hill | 7/7/26, 6:55 PM | 507/551 |
+| Ravi Shankar Ganti | B.Tech | University of North Carolina | Chapel Hill | Chapel Hill |
 | Ravi Teja Boppudi | B.Tech | Recruitment Lead | Osher IT And Software Solutions PVT LTD | Vijayawada |
-| Risav Verma | B.Tech | I specialise in developing ad-tech products. Principal Engineer | Imaginea Technologies. | | Hyderabad |
+| Risav Verma | B.Tech | I specialise in developing ad-tech products. Principal Engineer | Imaginea Technologies. | Hyderabad |
 | Ritika Pareek | B.Tech | Director Engineering, RMP | Loblaw Digital | Canada Creek Ranch |
 | Ritu Agarwal | B.Tech | Manager | PwC SDC Shanghai | San Jose |
 | Rohan Gaddh | B.Tech | Senior Engineer | Army Institute Of Technology | Pune, Cambridge |

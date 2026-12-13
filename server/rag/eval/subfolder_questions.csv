@@ -1,0 +1,54 @@
+document,role,question,answer_fragment
+data/academics/about_us.md,public,What is the university vision?,knowledge-led society
+data/academics/academic_calendar/academic_calendar_2026_27_v2.md,superadmin,When did online application forms open for 2026 admissions?,24 March 2026
+data/academics/academic_requirements/academic_requirements_for_btech_evd_program_2023_24.md,public,Who approves late registration for BTech EVD?,Deputy Registrar
+data/academics/accreditation/nirf.md,public,Where is the NIRF overall report for 2026?,Submitted Overall Report
+data/academics/careers/careers_creche_supervisor_v2.md,public,What is the minimum qualification for the crèche supervisor?,Minimum 12th pass
+data/academics/course policies/autumn/CS374_Computational_and__Numerical_Methods_Autumn25_-_Prosenjit_Kundu.md,faculty_general,Which books are recommended for CS-374?,Elementary Numerical Analysis
+data/academics/course policies/winter/CS201_Introduction_to_Computational_Physics_Winter26.md,faculty_general,Who teaches CS 201?,Pratim Roy
+data/academics/lab/BS_MS_DS_AI_1st_Yr_Lab.md,superadmin,Which room hosts the Tuesday CP1002 lab?,CEP103
+data/academics/leadership/deans_office_overview_v2.md,public,What does the Dean of Research do for sponsored projects?,Submission of project proposals
+data/academics/procurement/e_procurements_v2.md,public,Where can I find e-procurement tenders?,tendering platform
+data/academics/programs_of_study/doctoral_program/doctoral_program.md,public,What fields does the doctoral program cover?,ICT and allied
+data/academics/programs_of_study/dual_degree_programs/bs_ms_data_science_artificial_intelligence.md,public,How long is the BS-MS in data science and artificial intelligence?,five-year dual degree
+data/academics/programs_of_study/postgraduate_programs/mdes_communication_design.md,public,How many specializations does MDes offer?,2 specializations
+data/academics/programs_of_study/undergraduate_programs/btech_csai.md,public,How long is the BTech CSAI degree?,four-year undergraduate
+data/academics/timetable/BS_MS_DS_AI.md,superadmin,Which room is CP1001 in on Monday?,CEP-209
+data/achievements/aayush_raval_is_a_b_tech_first_year_student_who_chose_aiesec_global_volunteer_exchange_program_in_eg.md,public,Which sustainable development goal did Aayush Raval work on?,economic growth and development
+data/administration/about_aura_development_team.md,public,Who developed AURA?,multidisciplinary student team
+data/admissions/why_choose_dau_formerly_da_iict.md,public,What graduation outcomes does DAU highlight?,Student placement
+data/admissions/dual_degree_admissions/bs_ms_data_science_artificial_intelligence_admissions.md,public,What is the BS-MS data science admission program duration?,five-year program
+data/admissions/pg_admissions/admission_msc_data_science.md,public,Which subjects does MSc Data Science integrate?,"Mathematics, Statistics, and Machine Learning"
+data/admissions/phd_admissions/admission_phd.md,public,When was the 2026 PhD entrance examination?,26 June 2026
+data/admissions/scholarships/b_tech_dafs_merit_scholarships_at_da_iict.md,public,Who qualifies for DAFS merit scholarships?,Direct Admission of Foreign
+data/admissions/ug_admissions/b_tech_faq.md,public,Which BTech honours minor is offered in ICT?,Computational Science
+data/alumni/alumni_abhijeet_dwivedi.md,superadmin,Which company does Abhijeet Dwivedi work for?,Amazon
+data/announcements/da_iict_newsletter_jan_jun_2020.md,public,Which MSc degree was announced in the 2020 newsletter?,MSc in Data Science
+data/careers/advertisement_for_university_post_doctoral_fellows_position.md,public,Who can apply for the university post-doctoral position?,established record
+data/cep/advance_data_science_and_analytics_course.md,public,Who funded the Advance Data Science and Analytics course?,Centre for Entrepreneurship Development
+data/events/16th_edition_of_the_forum_for_information_retrieval_evaluation_fire_2024.md,public,Where was the 16th FIRE conference hosted?,DA-IICT hosted
+data/events/convocations/convocation.md,public,When was the 20th convocation?,17 January 2026
+data/events/workshops/workshop_on_arduino_and_fpga_based_embedded_system_design.md,public,Who supported the Arduino and FPGA workshop?,Centre for Entrepreneurship Development
+data/faculty/daiict_ac_in_sites_default_files_other_files_faculty_entrepreneurship_policy_pdf.md,public,What is the faculty entrepreneurship policy about?,interdisciplinary research
+data/faculty/adjunct/adjunct_faculty.md,public,What are Anjan Ghosh's research interests?,Optical Communication
+data/faculty/distinguished/distinguished_prof_jayanth_varma.md,public,Which subjects did Jayanth Varma teach?,capital markets
+data/faculty/international_adjunct/international_adjunct_faculty_anil_maheshwari.md,public,What is Anil Maheshwari's research specialization?,Computational Geometry
+data/faculty/professor_of_practice/prof_of_practice_ajay_tomar.md,public,Where did Ajay Tomar serve as police commissioner?,"Commissioner of Police, Surat"
+data/faculty/regular/faculty_hemant_patil.md,public,What are Hemant Patil's research interests?,Speech Signal Processing
+data/governance/board_of_governors.md,public,What is the highest governing body of DAU?,Board of Governors
+data/infrastructure/campus_security.md,public,Who provides campus security services?,registered private security company
+data/internal_policies/faculty_evaluation_rubric.md,faculty_general,What research output does the faculty evaluation rubric expect?,high-impact journals
+data/news_articles/dau_celebrates_indias_79th_independence_day.md,public,What happened on India's 79th Independence Day at DAU?,patriotic spirit
+data/notices/important_notice.md,public,What does the admissions notice say about fabricated admissions?,unscrupulous people
+data/people/doctoral_scholars.md,public,When did Talsania Isha Dushyant join as a doctoral scholar?,"January, 2026"
+data/placements/company_categorization_rules.md,public,How does DAU categorize recruiting companies?,Cost to Company
+data/policies/academic_integrity_policy_plagiarism_prevention_framework.md,public,Who does the academic integrity policy apply to?,research staff
+data/research/accomplishments.md,public,Who received the 2025 research award with Srimanta Mandal?,Shruti Bhilare
+data/research/research_areas/ai_ml_and_data_science.md,public,What does machine learning and data science research deal with?,data-aware mathematical models
+data/student_faculty/cafeteria_management_committee_1.md,faculty_general,How much does the limited fix thali cost?,₹73
+data/student_services/a_word_of_guidance.md,public,Who is the first-year guidance page for?,parents of first-year
+data/student_services/alumni/alumni.md,public,Where is the main alumni portal?,messages from leadership
+data/student_services/committees/ieee_student_branch.md,public,What is the full name of the IEEE student branch?,Institute of Electrical and Electronics Engineers
+data/student_services/contact/contact_us.md,public,What is the university contact email?,info@dau.ac.in
+data/student_services/rules/curbing_ragging.md,public,Is ragging a punishable offence?,strictly prohibited
+data/student_services/social_media/linkedin_page.md,superadmin,Where is the university LinkedIn page?,linkedin.com/school

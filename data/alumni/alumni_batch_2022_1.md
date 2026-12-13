@@ -19,7 +19,7 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Aayush Desai | B.Tech | SDE 1 | Mindtickle | Pune |
 | Aayush Patel | B.Tech | Associate Software Engineer | Tekion Corp | Jalalpur |
 | Adarsh Kumar Maheshwari | M.Sc | - | - | - |
-| Adhish Borad | B.Tech | Committee Member | Student Placement Cell | Dhirubhai Ambani Institute of Information | and Communication Technology | City of London |
+| Adhish Borad | B.Tech | Committee Member | Student Placement Cell Dhirubhai Ambani Institute of Information and Communication Technology | City of London |
 | Aditya | M.S | Student | Dhirubhai Ambani Institute of Information and Communication Technology | India |
 | Aditya Padhiar | B.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | India |
 | Ananya Sen | M.Des | Product Designer | Swiggy | Bengaluru, India |

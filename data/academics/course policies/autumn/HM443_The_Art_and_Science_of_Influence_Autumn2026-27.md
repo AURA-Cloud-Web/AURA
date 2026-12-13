@@ -136,7 +136,7 @@ HM443 is an Open Elective available to both UG and PG students, offered in the A
 
 | Resource | Type | Link |
 |---|---|---|
-| HM443_The Art & Science Of Influence_Winter25 - Suraja Kishore.pdf | PDF | [Download PDF]({ORIGINAL_URL}) |
+| HM443_The Art & Science Of Influence_Winter25 - Suraja Kishore.pdf | PDF | PDF URL unavailable |
 
 ---
 

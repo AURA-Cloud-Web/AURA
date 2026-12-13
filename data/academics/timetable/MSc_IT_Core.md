@@ -1,4 +1,8 @@
 ---
+title: "Timetable — MSc IT (Core) (Autumn 2026-27)"
+category: "Academics"
+source_type: "XLSX"
+source_file: "Lecture_TT_Autumn2026-27_v9.xlsx"
 authorization: ["superadmin"]
 ---
 # Timetable — MSc IT (Core) (Autumn 2026-27)
@@ -34,7 +38,7 @@ Source: official DAU Autumn 2026-27 lecture timetable.
 | Friday | 16:00-16:50 | IT603 | SM1 | CEP-207 |
 | Friday | 16:00-16:50 | IT644 | JL | CEP-209 |
 
-## Electives (open to all sections/years — check availability before selecting)
+## Electives (Open to All Sections / Years)
 
 | Day | Time | Course | Faculty | Room |
 |---|---|---|---|---|

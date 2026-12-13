@@ -32,4 +32,3 @@ This document is a PDF resource from DA-IICT / DAU. Content below has been extra
 - **Auditing Partner**: QACS International Pvt. Ltd.
 - **Training Partner**: Gyancity Educational Trust
 - **Signatory**: Shri U. S. Dhyani, Executive Director, FSSAI
-

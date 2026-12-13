@@ -10,14 +10,6 @@ authorization: ["public"]
 
 # DA-IICT team selected for level I (Ideation) to Level II (Proof of Concept) of India’s biggest Robotics competition: “ROBOFEST-GUJARAT 3.0
 
-# Overview
-
-The team comprising, Jahnvi Verma, Soni Tarang Nileshkumar, Naitik Thakor and Rutu Parekh has been selected for their creative idea of robot making with a cash prize of Rs. 50,000/-
-
 # Main Content
 
 The team comprising, Jahnvi Verma, Soni Tarang Nileshkumar, Naitik Thakor and Rutu Parekh has been selected for their creative idea of robot making with a cash prize of Rs. 50,000/-
-
-# Important Information
-
-_No important information found._

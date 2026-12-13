@@ -126,7 +126,7 @@ MC214 is a Core UG course in Semester 3, offered in the Autumn Semester (AY 2026
 
 | Resource | Type | Link |
 |---|---|---|
-| MC214__2026-27__MC214_OperatingSystems_Autumn26 - manish chaturvedi.pdf | PDF | [Download PDF]({ORIGINAL_URL}) |
+| MC214__2026-27__MC214_OperatingSystems_Autumn26 - manish chaturvedi.pdf | PDF | PDF URL unavailable |
 
 ---
 

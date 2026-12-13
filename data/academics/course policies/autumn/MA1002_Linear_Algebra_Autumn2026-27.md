@@ -128,7 +128,7 @@ None stated in source document beyond what is captured above.
 
 | Resource | Type | Link |
 |---|---|---|
-| MA1002_LinearAlgebra_Autumn26 - Abhishek Tilva.pdf | PDF | [Download PDF]({ORIGINAL_URL}) |
+| MA1002_LinearAlgebra_Autumn26 - Abhishek Tilva.pdf | PDF | PDF URL unavailable |
 
 ---
 

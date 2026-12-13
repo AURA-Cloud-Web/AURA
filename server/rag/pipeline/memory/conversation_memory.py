@@ -155,7 +155,7 @@ class ConversationMemory:
             32768,
         )
         self.reserved_answer = _env_int("AURA_MAX_ANSWER_TOKENS", 1024)
-        self.reserved_context = _env_int("AURA_MAX_CONTEXT_TOKENS", 3000)
+        self.reserved_context = _env_int("AURA_MAX_CONTEXT_TOKENS", 4600)
         # The system prompt (answer_generator.SYSTEM_PROMPT) is a large, static
         # prefix; reserve a flat estimate rather than importing/measuring it here.
         self.reserved_system = _env_int("AURA_RESERVED_SYSTEM_TOKENS", 1100)
@@ -344,9 +344,13 @@ class ConversationMemory:
             # Keep prior subject hints and recent questions ahead of verbose
             # assistant prose. The latest exchange remains verbatim in history.
             prior_excerpt = prior[:limit // 3]
-            users = [t for t in reversed(older) if t.get('role') == 'user'][:4]
-            answers = [t for t in reversed(older) if t.get('role') == 'assistant'][:2]
-            excerpts = [prior_excerpt] + [f"{t.get('role')}: {str(t.get('content', ''))[:400]}" for t in users + answers]
+            # Preserve chronological oldest-first order for the most recent archived turns.
+            recent_older = older[-6:]
+            excerpts = ([prior_excerpt] if prior_excerpt else []) + [
+                f"{t.get('role')}: {str(t.get('content', ''))[:400]}"
+                for t in recent_older
+                if t.get('role') in {'user', 'assistant'} and t.get('content')
+            ]
             return "\n".join(excerpts)[:limit]
         # Local import keeps this module importable (and unit-testable) where the
         # OpenAI SDK / vLLM router isn't on the path.

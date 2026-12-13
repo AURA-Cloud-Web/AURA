@@ -26,4 +26,3 @@ Per the official B.Tech program brochures (2026), students may also access finan
 ## Downloadable Resources
 
 - [Click here!](https://www.daiict.ac.in/sites/default/files/other-files/KCG-scheme_Govt-of-Gujarat_10-02-25.pdf) (PDF)
-

@@ -51,8 +51,6 @@ List of Awardees for the Year 2026
 
 List of Awardees for the Year 2025
 
-
-
 #### ***Q1***
 
 | Faculty Name | Publication Title | Publication Venue | DOI |
@@ -102,7 +100,7 @@ List of Awardees for the Year 2025
 | Prof Vinay S Palaparthy | Understanding the Influence of Film Thickness on rGO-Based Flexible Capacitive Leaf Wetness Sensors for in-situ Agriculture Applications | IEEE Sensors Letters | https://doi.org/10.1109/lsens.2025.3567147 |
 | Prof Yash Agrawal and Prof Vinay S Palaparthy | Signal Integrity Analysis of Biodegradable Stretchable Interconnect for Wearable Applications | IEEE Sensors Letters | https://doi.org/10.1109/lsens.2025.3573885 |
 | Prof Arpita Mal | Min–max relations for tuples of operators in terms of component spaces | Annals of Functional Analysis | <https://doi.org/10.1007/s43034-025-00465-x> |
-| Prof Manjunath Joshi | Super-Resolution Using Dual-Stage Generative Adversarial Network (DS-GAN) and IGMRF Prior | Proceedings Article published in 2025 International Joint Conference on Neural Networks (IJCNN) | https://doi.org/10.1109/ijcnn64981.2025.11227240 |
+| Prof Manjunath Joshi | Super-Resolution Using Dual-Stage Generative Adversarial Network (DS-GAN) and IGMRF Prior | Proceedings Article published in 2025 International Joint Conference on Neural Networks (IJCNN) | https://doi.org/10.1109/ijcnn64981.2025.11227240 |
 | Prof Sanjay Srivastava | Distributed Computing and Secure Storage Framework for Intelligent Transportation System | International Journal of Intelligent Transportation Systems Research | https://doi.org/10.1007/s13177-025-00600-x |
 | Prof Supantha Pandit | On the Geometric red-blue set cover problem | Theoretical Computer Science | https://doi.org/10.1016/j.tcs.2025.115089 |
 | Prof Supantha Pandit | On some geometric optimisation problems with segments | Theoretical Computer Science | https://doi.org/10.1016/j.tcs.2025.115364 |
@@ -113,7 +111,7 @@ List of Awardees for the Year 2025
 | Faculty Name | Publication Title | Publication Venue | DOI |
 | --- | --- | --- | --- |
 | Prof Minal Bhise | Energy-Efficient Edge Query Processing for Smart City using Query Prediction | Proceedings of ACIIDS 2025 in Lecture Notes in Computer Science (LNAI) | https://doi.org/10.1007/978-981-96-6005-6\_14 |
-| Prof Maniklal Das | SeFL : A Secure Privacy-Preserving Federated Learning | Proceedings Article published in GLOBECOM 2024 - IEEE Global Communications Conference | https://doi.org/10.1109/globecom52923.2024.10901377 |
+| Prof Maniklal Das | SeFL : A Secure Privacy-Preserving Federated Learning | Proceedings Article published in GLOBECOM 2024 - IEEE Global Communications Conference | https://doi.org/10.1109/globecom52923.2024.10901377 |
 
 #### ***DAU Approved***
 
@@ -139,8 +137,6 @@ List of Awardees for the Year 2025
 | Prof Maniklal Das | Security of Vehicular Ad Hoc Networks with Fine-grained Access Control | International Conference on Advanced Networks and Telecommunications Systems (ANTS) - 2025 | https://doi.org/10.1109/ants66931.2025.11429999 |
 
 List of Awardees for the Year 2024
-
-
 
 #### ***Q1***
 
@@ -181,7 +177,7 @@ List of Awardees for the Year 2024
 | Prof Supantha Pandit | Constrained hitting set problem with intervals: Hardness, FPT and approximation algorithms. | Theoretical Computer Science | https://doi.org/10.1016/j.tcs.2024.114402 |
 | Prof Supantha Pandit | Distributed Independent Sets in Interval and Segment Intersection Graphs | International Journal of Foundations of Computer Science | https://doi.org/10.1142/s0129054124500084 |
 | Prof Maniklal Das | Edge Computing and Block Chain Based Distributed Audit of Outsourced Dynamic Data | Wireless Personal Communications (Springer Nature) | https://doi.org/10.1007/s11277-024-11094-3 |
-| Prof Shruti Bhilare | Enhancing cross-domain  transferability of black-box adversarial attacks on speaker recognition systems using lineraized backpropagation | Pattern Analysis and Applications | https://doi.org/10.1007/s10044-024-01269-w |
+| Prof Shruti Bhilare | Enhancing cross-domain  transferability of black-box adversarial attacks on speaker recognition systems using lineraized backpropagation | Pattern Analysis and Applications | https://doi.org/10.1007/s10044-024-01269-w |
 | Prof Anil K. Roy | Evolution of Dew and Rain Water Resources in Gujarat (India) between 2005 and 2021 | Atmosphere 2024 | https://doi.org/10.3390/atmos15080989 |
 | Prof Supantha Pandit | Generalized class cover problem with axis-parallel strips | Computational Geometry | https://doi.org/10.1016/j.comgeo.2023.102065 |
 | Prof Manish Khare | Human Activity Recognition Based on Video Summarisation and Deep Convolutional Neural Network | The Computer Journal (published by Oxford University Press) | https://doi.org/10.1093/comjnl/bxae028 |
@@ -226,8 +222,6 @@ List of Awardees for the Year 2024
 - [https://doi.org/10.1007/s43034-025-00465-x](https://doi.org/10.1007/s43034-025-00465-x)
 - [Efficient Estimation of Saleh and Rapp Model Parameters for Nonlinear Amplifiers](https://ieeexplore.ieee.org/abstract/document/11429843/)
 
-
 ## Downloadable Resources
 
 - [Click here!](https://www.daiict.ac.in/sites/default/files/other-files/An-Incentive-Policy-for-Faculty-Research-Publications_aug25.pdf) (PDF)
-

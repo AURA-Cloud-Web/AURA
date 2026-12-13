@@ -214,4 +214,3 @@ Room No. | Floor | Name | Extn. No.
 
 - [Directory](https://www.daiict.ac.in/directory)
 - [Dhirubhai Ambani University Website](https://www.daiict.ac.in)
-

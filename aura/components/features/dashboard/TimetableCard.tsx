@@ -134,12 +134,11 @@ function EmptyCell({ onClick }: { onClick?: () => void }) {
 interface GridRow {
   start: string
   end: string
-  cells: Partial<Record<number, TimetableSlot>>
+  cells: Partial<Record<number, TimetableSlot[]>>
 }
 
-/** Buckets slots into one row per distinct start time, with a column per
- * weekday — the same "time down the side, day across the top" shape as
- * the source timetable spreadsheet, instead of one independent list per day. */
+/** Buckets slots into one row per distinct start time, preserving multiple
+ * slots that share a weekday and start time instead of overwriting earlier ones. */
 function buildGridRows(slots: TimetableSlot[]): GridRow[] {
   const byStart = new Map<string, GridRow>()
   for (const slot of slots) {
@@ -148,7 +147,9 @@ function buildGridRows(slots: TimetableSlot[]): GridRow[] {
       row = { start: slot.start_time, end: slot.end_time, cells: {} }
       byStart.set(slot.start_time, row)
     }
-    row.cells[slot.day_of_week] = slot
+    const existing = row.cells[slot.day_of_week] ?? []
+    existing.push(slot)
+    row.cells[slot.day_of_week] = existing
     if (slot.end_time > row.end) row.end = slot.end_time
   }
   return Array.from(byStart.values()).sort((a, b) => a.start.localeCompare(b.start))
@@ -400,11 +401,16 @@ export function TimetableCard() {
                       </td>
                       {DAY_NAMES.map((dayName, idx) => (
                         <td key={idx} className="h-16 align-middle">
-                          {row.cells[idx] ? (
-                            <GridCell
-                              slot={row.cells[idx]!}
-                              onClick={editMode ? () => setActiveEdit({ mode: "edit", slot: row.cells[idx]! }) : undefined}
-                            />
+                          {row.cells[idx]?.length ? (
+                            <div className="flex h-full flex-col gap-1">
+                              {row.cells[idx]!.map((cellSlot) => (
+                                <GridCell
+                                  key={cellSlot.id}
+                                  slot={cellSlot}
+                                  onClick={editMode ? () => setActiveEdit({ mode: "edit", slot: cellSlot }) : undefined}
+                                />
+                              ))}
+                            </div>
                           ) : (
                             <EmptyCell
                               onClick={
@@ -438,11 +444,16 @@ export function TimetableCard() {
                         </td>
                         {DAY_NAMES.map((dayName, idx) => (
                           <td key={idx} className="h-16 align-middle">
-                            {row.cells[idx] ? (
-                              <GridCell
-                                slot={row.cells[idx]!}
-                                onClick={editMode ? () => setActiveEdit({ mode: "edit", slot: row.cells[idx]! }) : undefined}
-                              />
+                            {row.cells[idx]?.length ? (
+                              <div className="flex h-full flex-col gap-1">
+                                {row.cells[idx]!.map((cellSlot) => (
+                                  <GridCell
+                                    key={cellSlot.id}
+                                    slot={cellSlot}
+                                    onClick={editMode ? () => setActiveEdit({ mode: "edit", slot: cellSlot }) : undefined}
+                                  />
+                                ))}
+                              </div>
                             ) : (
                               <EmptyCell
                                 onClick={
@@ -477,11 +488,16 @@ export function TimetableCard() {
                         </td>
                         {DAY_NAMES.map((dayName, idx) => (
                           <td key={idx} className="h-16 align-middle">
-                            {row.cells[idx] ? (
-                              <GridCell
-                                slot={row.cells[idx]!}
-                                onClick={editMode ? () => setActiveEdit({ mode: "edit", slot: row.cells[idx]! }) : undefined}
-                              />
+                            {row.cells[idx]?.length ? (
+                              <div className="flex h-full flex-col gap-1">
+                                {row.cells[idx]!.map((cellSlot) => (
+                                  <GridCell
+                                    key={cellSlot.id}
+                                    slot={cellSlot}
+                                    onClick={editMode ? () => setActiveEdit({ mode: "edit", slot: cellSlot }) : undefined}
+                                  />
+                                ))}
+                              </div>
                             ) : (
                               <EmptyCell
                                 onClick={

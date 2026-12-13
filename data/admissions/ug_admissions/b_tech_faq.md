@@ -123,7 +123,7 @@ Yes, Only those candidates whose date of birth falls **on or after 01 October 20
 
 ### How can I get admission in B.Tech. programs under All India Category?
 
-Admission to the B. Tech. programs will be based on the All India Rank of Joint Entrance Examination 2026 (JEE-2026) Main, which is conducted by the National Testing Agency, Government of India. Therefore, candidates who are appearing for JEE 2026 Main can only apply for these programs.
+Admission to the B. Tech. programs will be based on the All India Rank of Joint Entrance Examination 2026 (JEE-2026) Main, which is conducted by the National Testing Agency, Government of India. Therefore, candidates who are appearing for JEE 2026 Main can only apply for these programs.
 
 ### Is there any cast reservation for selection process in undergraduate programs under All India Category?
 

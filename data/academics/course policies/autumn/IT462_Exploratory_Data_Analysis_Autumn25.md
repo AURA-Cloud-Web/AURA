@@ -140,7 +140,7 @@ IT462 is a Program Elective open to both UG and PG students, offered in the Autu
 
 | Resource | Type | Link |
 |---|---|---|
-| IT462__2026-27__IT462_Exploratory Data Analysis _Autumn26 - Gopinath Panda.pdf | PDF | [Download PDF]({ORIGINAL_URL}) |
+| IT462__2026-27__IT462_Exploratory Data Analysis _Autumn26 - Gopinath Panda.pdf | PDF | PDF URL unavailable |
 
 ---
 

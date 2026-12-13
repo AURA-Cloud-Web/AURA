@@ -7,7 +7,7 @@ sys.path.insert(0, str(INGESTION_DIR))
 
 from chunker import split_section  # noqa: E402
 from process_corpus import (  # noqa: E402
-    _EMBED_TOKEN_LIMIT,
+    _embed_token_limit,
     _adaptive_split_entity,
     _embed_token_len,
     extract_faculty_from_text,
@@ -27,7 +27,7 @@ class TestChunkTextPreservation(unittest.TestCase):
     def test_adaptive_split_respects_embedding_limit(self):
         row = "| " + " | ".join(f"https://daiict.ac.in/page/{i}/x" for i in range(60)) + " |"
         chunks = _adaptive_split_entity(row, max_tokens=256)
-        self.assertTrue(all(_embed_token_len(c) <= _EMBED_TOKEN_LIMIT + 30 for c in chunks))
+        self.assertTrue(all(_embed_token_len(c) <= _embed_token_limit() for c in chunks))
 
     def test_short_entity_over_line_limit_stays_one_chunk(self):
         table = "\n".join(f"| row {i} | value |" for i in range(40))

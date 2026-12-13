@@ -1,4 +1,4 @@
-﻿---
+---
 title: "M.Sc. Agriculture Analytics – Year of Current Program Structure Adoption"
 category: "Academics"
 synthesized_by: "Knowledge Gap Fix"

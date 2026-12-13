@@ -1,11 +1,15 @@
 ---
+title: "Timetable — B.Tech ECE-AI — 1st Year, Section A (Autumn 2026-27)"
+category: "Academics"
+source_type: "XLSX"
+source_file: "Lecture_TT_Autumn2026-27_v9.xlsx"
 authorization: ["superadmin"]
 ---
 # Timetable — B.Tech ECE-AI — 1st Year, Section A (Autumn 2026-27)
 
 Source: derived from the official DAU Autumn 2026-27 combined lecture timetable, filtered by course code and section.
 
-Note: The source timetable has no PC1 row explicitly labeled "ECE-AI." This is assigned to faculty AB, Rm CEP-206 as a best guess — verify against registrar's faculty list.
+Note: The source timetable does not explicitly label a PC1 row for ECE-AI; faculty AB (Rm CEP-206) is listed provisionally.
 
 ## Program Core (PC1) — ECE-AI
 

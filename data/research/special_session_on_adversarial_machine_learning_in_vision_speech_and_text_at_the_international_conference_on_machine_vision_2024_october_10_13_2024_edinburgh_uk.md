@@ -37,9 +37,9 @@ Organizers:
 | --- | --- |
 | Dr. Srimanta Mandal(srimanta_mandal@daiict.ac.in) | Dr. Avik Hati(avikhati@nitt.edu) |
 
-Special Session Link
-Submission Deadline: July 20, 2024
-Submission Link
+Special Session Link
+Submission Deadline: July 20, 2024
+Submission Link
 (After login, choose special session II)
 Publication Details:
 Accepted, registered, and presented papers can be published by SPIE, which will be included in SPIE Digital Library, provided to the Web of Science Conference Proceedings Citation Index-Science, Scopus, Ei Compendex, and others.

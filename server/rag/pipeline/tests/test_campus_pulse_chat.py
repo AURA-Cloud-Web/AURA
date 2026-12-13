@@ -177,6 +177,7 @@ def services(monkeypatch):
         cur.execute("CREATE SCHEMA " + schema)
         cur.execute("SET search_path TO " + schema)
         cur.execute((Path(seed.__file__).resolve().parents[1] / "migrations/018_campus_pulse.sql").read_text())
+        cur.execute((Path(seed.__file__).resolve().parents[1] / "migrations/021_professor_feedback.sql").read_text())
         cur.execute("GRANT USAGE ON SCHEMA " + schema + " TO aura_app")
     @contextmanager
     def connection():
@@ -300,7 +301,7 @@ def test_chat_api_contributes_at_zero_quota(graph, services, monkeypatch, stream
 
 
 def test_food_search_citation_visibility_and_draft_expiry(graph, services):
-    from api.api import get_document
+    from api.routes.document_routes import get_document
     from fastapi import HTTPException
     rows, cache = services
     actor = author(context().identity)
@@ -339,6 +340,27 @@ def test_pulse_only_question_and_empty_feedback(graph, monkeypatch):
     assert len(calls) == graph.generator.generate.call_count == 1
 
 
+def test_course_feedback_prefix_and_exact_read(graph, services):
+    graph.pipeline.planner.plan_turn = Mock(side_effect=RuntimeError("planner offline"))
+    question = "give me feedback on course IT31"
+    result = graph.chat(question, request_context=context())
+    assert "full course code" in result["answer"] and "IT314" in result["answer"]
+    assert not result["sources"]
+    history = [{"role": "user", "content": question}, {"role": "assistant", "content": result["answer"]}]
+    empty = graph.chat("IT-314", request_context=context(), history=history)
+    assert "No published student reviews for IT314" in empty["answer"]
+    store.publish(author(context().identity), {"id": str(uuid.uuid4()), "entity": "course:IT314",
+                  "category": "course", "action": "new_review", "semester": store.semester(),
+                  "rating": 4, "metrics": {}, "body": "The labs helped with the project."})
+    for text in ("IT 314 reviews", "Show me student feedback for IT314", "give me feedback on course IT314"):
+        response = graph.chat(text, request_context=context("guest"))
+        assert "4.0/5" in response["answer"] and "labs helped" not in response["answer"]
+        assert response["sources"][0]["path"] == "campus_pulse/course/IT314.md"
+    assert "couldn't find" in graph.chat("feedback on XY9999", request_context=context())["answer"]
+    graph.pipeline.planner.plan_turn.assert_not_called()
+    graph.generator.generate.assert_not_called()
+
+
 def test_answer_cache_refreshes_on_publication(graph, services):
     from api.routes.chat_routes import _cache_write_options
     from api.schemas import ChatRequest
@@ -359,3 +381,253 @@ def test_answer_cache_refreshes_on_publication(graph, services):
                   "category": "course", "semester": store.semester(), "rating": 3, "metrics": {}, "body": review["clean_summary"]})
     fresh = shared_cache_scope(question, guest.identity, guest)
     assert fresh != key_scope and cache.get(question.question, scope=fresh) is None
+
+
+@pytest.mark.parametrize("word", ["bhenchod", "dick", "idiot", "moron", "useless teacher"])
+def test_history_aware_pulse_blocks_abuse_before_planning(graph, word):
+    history = [{"role": "user", "content": "We were discussing IT314 reviews."}]
+    query = f"{word}?"
+    ctx = nodes.request_context(context(), query, "t", history)
+    assert ctx.pulse_write_only
+    result = graph.chat(query, history=history, request_context=ctx)
+    assert result["pulse_contribution"]
+    assert "remove personal details or insults" in result["answer"]
+    graph.generator.generate.assert_not_called()
+
+
+def test_history_aware_write_intent_honors_negation():
+    history = [{"role": "assistant", "content": "Which details should I include in your hostel report?"}]
+    assert moderator.write_signal("Report it as still broken.", history)
+    assert not moderator.write_signal("Share my timetable.", history)
+    assert not moderator.write_signal("I found it still broken but don’t publish this.", history)
+    assert not moderator.write_signal("Do not report it. It is still broken.", history)
+
+
+def test_distinct_food_dishes_keep_separate_daily_reviews(graph, services):
+    rows, _ = services
+    actor = author(context().identity)
+    entity = "food:night-canteen"
+    store.publish("older-review", {
+        "id": str(uuid.uuid4()), "entity": entity, "category": "food", "action": "new_review",
+        "semester": store.semester("food", "masala dosa"), "rating": 1,
+        "metrics": {"dish": "masala dosa"}, "body": "An older review.",
+    })
+    rows("UPDATE campus_reviews SET created_at = now() - interval '25 hours' RETURNING review_id")
+    for dish, rating in (("masala dosa", 5), ("idli", 3)):
+        result = store.publish(actor, {
+            "id": str(uuid.uuid4()), "entity": entity, "category": "food", "action": "new_review",
+            "semester": store.semester("food", dish), "rating": rating,
+            "metrics": {"dish": dish}, "body": f"The {dish} was freshly prepared.",
+        })
+    assert "last 24 hours" in result
+    assert "4.0/5 across 2" in result
+    assert len(rows("SELECT review_id FROM campus_reviews")) == 3
+
+
+def test_seeder_reads_flat_course_policy_and_resolves_timetable_initials(tmp_path):
+    from db.seeds.seed_campus_entities import catalogue
+
+    academics = tmp_path / "academics"
+    timetable = academics / "timetable"
+    faculty = tmp_path / "faculty"
+    timetable.mkdir(parents=True)
+    faculty.mkdir()
+    (academics / "course_policy_it314.md").write_text(
+        'course_code: "IT314"\n# IT314: Software Engineering\n', encoding="utf-8",
+    )
+    (faculty / "faculty_name_abbreviations_raw.txt").write_text("Example Researcher (ER) ER\n", encoding="utf-8")
+    (timetable / "Faculty_Timetable_Autumn2026-27.md").write_text(
+        "| Monday | 08:00-08:50 | IT314 | ER | R1 |\n", encoding="utf-8",
+    )
+    course = catalogue(tmp_path)["course:IT314"]
+    assert course[2] == "Software Engineering"
+    assert "professor example researcher" in course[3]
+
+
+def test_food_shortcut_and_reply_without_planner(graph, monkeypatch):
+    graph.pipeline.planner.plan_turn = Mock(side_effect=RuntimeError("planner unavailable"))
+    question = "Post a food review for dosa"
+    cache = {}
+    monkeypatch.setattr(store, "redis_client", lambda: NS(
+        set=lambda key, value, ex: cache.update({key: value}), get=cache.get))
+    venue = {"entity_id": "food:night-canteen", "code": None, "title": "Night canteen",
+             "aliases": ["night canteen"]}
+    monkeypatch.setattr(entities, "matches", lambda category, terms: [venue] if terms == ["Night canteen"] else [])
+    save = Mock(return_value=True)
+    monkeypatch.setattr(store, "save", save)
+    calls = completions(monkeypatch, [{"overall_rating": 4, "clean_summary": "The dosa was crispy and fresh."}])
+    first = graph.chat(question, request_context=nodes.request_context(context(), question, "t"))
+    assert "venue" in first["answer"] and first["is_personal_data"] and not calls
+    save.assert_not_called()
+    history = []  # Private turns are omitted by the browser.
+    text = "Night canteen, 4/5, crispy and fresh."
+    ctx = nodes.request_context(context(), text, "t", history)
+    result = graph.chat(text, request_context=ctx, history=history)
+    assert "Night canteen" in result["answer"] and "confirm" in result["answer"]
+    assert save.call_args.args[1]["metrics"] == {"dish": "dosa"}
+    assert len(calls) == 1
+    graph.pipeline.planner.plan_turn.assert_not_called()
+
+
+@pytest.mark.parametrize("subject", ["IT-314", "Professor Test Name"])
+def test_course_shortcuts_use_catalogue_and_still_require_confirmation(graph, monkeypatch, subject):
+    question = f"Post a course review for {subject}: the labs helped with the project, 4/5."
+    match = Mock(return_value=[{**entity, "aliases": ["it314", "professor test name"]}])
+    monkeypatch.setattr(entities, "matches", match)
+    monkeypatch.setattr(store, "save", Mock(return_value=True))
+    calls = completions(monkeypatch, [review])
+    answer = graph.chat(question, request_context=nodes.request_context(context(), question, "t"))["answer"]
+    match.assert_called_once_with("course", [subject])
+    assert len(calls) == 1 and "IT314" in answer and "confirm" in answer
+
+
+def test_food_shortcut_real_publish(graph, services, monkeypatch):
+    rows, _ = services
+    thread = uuid.uuid4().hex
+    start = "Post a food review for idli"
+    result = graph.chat(start, request_context=nodes.request_context(context(), start, thread))
+    assert "venue" in result["answer"]
+    key = store.draft_key(author(context().identity), thread)
+    assert 0 < services[1].ttl(key + ":review") <= 300
+    question = "Night canteen, 4/5, soft and fresh."
+    assert not nodes.request_context(context(), question, "other").pulse_review_message
+    calls = completions(monkeypatch, [{"overall_rating": 4, "clean_summary": "The idli was soft and fresh."}])
+    draft = graph.chat(question, request_context=nodes.request_context(context(), question, thread))
+    assert "confirm" in draft["answer"] and len(calls) == 1
+    assert not store.pending(key + ":review")
+    assert not rows("SELECT review_id FROM campus_reviews")
+    result = graph.chat("confirm", request_context=nodes.request_context(context(), "confirm", thread))
+    assert "Published anonymously" in result["answer"]
+    assert rows("SELECT entity_id,metrics,overall_rating FROM campus_reviews") == [
+        {"entity_id": "food:night-canteen", "metrics": {"dish": "idli"}, "overall_rating": 4}]
+
+def test_course_clarification_is_private_and_cancellable(graph, services):
+    thread = uuid.uuid4().hex
+
+    def turn(text):
+        return graph.chat(text, request_context=nodes.request_context(context(), text, thread))
+
+    assert "rating" in turn("Post a course review for IT314")["answer"]
+    reply = "4/5, the labs helped with the project"
+    assert "IT314" in nodes.request_context(context(), reply, thread).pulse_review_message
+    assert "remove personal details" in turn("4/5, email student@example.com")["answer"]
+    assert "cancelled" in turn("discard")["answer"]
+    assert not nodes.request_context(context(), reply, thread).pulse_review_message
+    assert not services[0]("SELECT review_id FROM campus_reviews")
+
+
+def test_vendor_review_from_dish_prompt(graph, services, monkeypatch):
+    rows, _ = services
+    thread = uuid.uuid4().hex
+    calls = completions(monkeypatch, [{"overall_rating": 2, "clean_summary": "The sambhar was not good."}])
+
+    def turn(text):
+        return graph.chat(text, request_context=nodes.request_context(context(), text, thread))["answer"]
+
+    assert "venue" in turn("Post a food review for dosa")
+    answer = turn("Shinestar,2/5, sambhar was not good")
+    assert "Shinestar" in answer and "2/5" in answer and "confirm" in answer
+    assert len(calls) == 1 and not rows("SELECT review_id FROM campus_reviews")
+    assert "Published anonymously" in turn("confirm")
+    assert rows("SELECT entity_id, overall_rating, metrics FROM campus_reviews") == [
+        {"entity_id": "food:vendor-shinestar", "overall_rating": 2, "metrics": {"dish": "dosa"}}]
+    filters = {"category": "food", "lookup_terms": ["Shine Star"]}
+    assert "Shinestar" in retriever.retrieve(filters, True)["text"]
+    assert retriever.retrieve(filters, False) is None
+    assert "Shinestar" not in retriever.document("food", "", "", False)
+    assert "Shinestar" not in retriever.source_document("campus_pulse/food/vendor-shinestar.md", False)
+
+
+def test_unknown_vendor_only_needs_name_correction(graph, services, monkeypatch):
+    thread = uuid.uuid4().hex
+    calls = completions(monkeypatch, [{"overall_rating": 4, "clean_summary": "The idli was soft and fresh."}])
+
+    def turn(text):
+        return graph.chat(text, request_context=nodes.request_context(context(), text, thread))["answer"]
+
+    assert "venue" in turn("Post a food review for idli")
+    answer = turn("Unknown vendor, 4/5, soft and fresh")
+    assert "only the venue" in answer and "Padma Kamal" in answer and not calls
+    assert not nodes.request_context(context(), "Padma Kamal", "other").pulse_review_message
+    draft = turn("PadmaKamal")
+    assert "Padma Kamal" in draft and "4/5" in draft and "confirm" in draft
+    assert "discarded" in turn("discard")
+
+def test_vendor_catalogue_excludes_contacts_and_menu(tmp_path):
+    from db.seeds.seed_campus_entities import catalogue
+
+    folder = tmp_path / "student_faculty"
+    folder.mkdir()
+    (folder / "cafeteria_management_committee_example.md").write_text(
+        "## Canteen Vendors & Contact List\n1. Example Stand\n   - Contact: 9876543210\n"
+        "2. Another Shop\n## Price List\n1. Sandwich\n", encoding="utf-8")
+    vendors = {k: v for k, v in catalogue(tmp_path).items() if k.startswith("food:vendor-")}
+    assert set(vendors) == {"food:vendor-example-stand", "food:vendor-another-shop"}
+    assert "9876543210" not in str(vendors)
+
+
+def test_teaching_review_is_separate_and_confirmed(graph, services, monkeypatch):
+    rows, _ = services
+    thread = uuid.uuid4().hex
+    calls = completions(monkeypatch, [{"overall_rating": 4, "teaching_only": True,
+                                      "clean_summary": "Clear examples during lectures."}])
+
+    def turn(text):
+        return graph.chat(text, request_context=nodes.request_context(context(), text, thread))["answer"]
+
+    assert "No published" in turn("Give me feedback on Prof. Arpit Rana")
+    assert "teaching" in turn("Post a professor review for Arpit Rana")
+    assert "confirm" in turn("4/5, clear examples during lectures")
+    assert not rows("SELECT * FROM campus_reviews")
+    assert "Published anonymously" in turn("confirm")
+    assert "4.0/5" in turn("Show me reviews for Professor Arpit Rana")
+    assert "4.0/5" in turn("Give me feedback on Arpit Rana")
+    assert "Arpit Rana" in turn("Top 5 professors by rating")
+    assert "No published" in turn("Top 5 courses by rating")
+    assert "full faculty name" in turn("Feedback on prof Unknown")
+    assert len(calls) == 1
+    with pytest.raises(ValueError, match="teaching"):
+        moderator.validate(review, "professor", "Unrelated feedback")
+
+
+def test_rankings_by_cuisine_and_canteen(graph, services):
+    rows, _ = services
+
+    def rate(venue, dish, rating):
+        store.publish(uuid.uuid4().hex, {"id": str(uuid.uuid4()), "entity": "food:" + venue,
+            "category": "food", "action": "new_review", "semester": store.semester("food", dish),
+            "rating": rating, "metrics": {"dish": dish}, "body": "Freshly prepared food."})
+
+    def ask(text):
+        return graph.chat(text, request_context=context())["answer"]
+
+    rate("night-canteen", "uttapam", 5)
+    rows("UPDATE campus_reviews SET created_at=now()-interval '25 hours' RETURNING review_id")
+    rate("night-canteen", "plain dosa", 5)
+    rows("UPDATE campus_reviews SET status='hidden' WHERE metrics->>'dish'='plain dosa' RETURNING review_id")
+    rate("night-canteen", "idli", 4)
+    rate("vendor-shinestar", "masala dosa", 5)
+    rate("vendor-shinestar", "masala dosa", 3)
+    rate("vendor-shinestar", "pizza", 5)
+    for query in ("Top 5 foods of South Indian cuisine", "Top 5 dishes by cuisine South Indian"):
+        answer = ask(query)
+        assert answer.index("Masala Dosa") < answer.index("Idli")
+        assert "2 reviews" in answer and "4.00/5" in answer
+        assert all(name not in answer for name in ("Pizza", "Uttapam", "Plain Dosa"))
+    assert "Pizza" in ask("Top 5 dishes at Shinestar")
+    assert "Idli" not in ask("Top 5 foods of Shinestar")
+    assert "Pizza" not in ask("Top 5 South Indian dishes at Shinestar")
+    assert "Masala Dosa" not in ask("Top 1 dish at Shinestar canteen")
+    assert "No published" in ask("Top 5 Gujarati dishes")
+    assert "couldn’t identify" in ask("Top 5 dishes at Unknown Canteen")
+    assert "Pizza" not in graph.chat("Top 5 foods", request_context=context("guest"))["answer"]
+
+
+def test_course_ranking_uses_average_and_limit(graph, services):
+    for code, rating in (("IT314", 5), ("IT314", 1), ("CS374", 4)):
+        store.publish(uuid.uuid4().hex, {"id": str(uuid.uuid4()), "entity": "course:" + code,
+            "category": "course", "action": "new_review", "semester": store.semester(),
+            "rating": rating, "metrics": {}, "body": "The course included useful labs."})
+    result = graph.chat("Top 5 courses rating wise", request_context=context())["answer"]
+    assert result.index("CS374") < result.index("IT314") and "3.00/5" in result
+    assert "IT314" not in graph.chat("Top 1 course by rating", request_context=context())["answer"]

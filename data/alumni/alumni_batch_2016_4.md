@@ -14,8 +14,8 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Name | Programme | Role | Company | City |
 |------|-----------|------|---------|------|
 | Bhavika Bathiya | M.Tech | Application Developer | Oracle Financial Services Software Limited | Mumbai |
-| Bhuvan Joshi | B.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | | New Delhi |
-| Brijesh | M.Tech | Teaching Assistant | Dhirubhai Ambani Institute of Information and Communication | Technology | Ghandinagar |
+| Bhuvan Joshi | B.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | New Delhi |
+| Brijesh | M.Tech | Teaching Assistant | Dhirubhai Ambani Institute of Information and Communication Technology | Ghandinagar |
 | Chaitanya Allu | B.Tech | Senior Software Engineer | ekincare | Hyderabad |
 | Chandra Shekhar Kumar | M.Tech | Software Development Engineer II | Microsoft | Gurgaon |
 | Charith Reddy | B.Tech | - | - | - |

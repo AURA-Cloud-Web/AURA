@@ -28,6 +28,7 @@ Example admin workflow:
 
 from __future__ import annotations
 
+import datetime
 import json
 import math
 import re
@@ -389,24 +390,37 @@ def add_binding(
     binding = body.binding.strip()
     _validate_binding(binding)
     _check_erp_exists(erp_id)
+    expires_at = body.expires_at.strip() if isinstance(body.expires_at, str) and body.expires_at.strip() else None
+    if expires_at is not None:
+        try:
+            parsed_expiry = datetime.datetime.fromisoformat(expires_at.replace("Z", "+00:00"))
+            if parsed_expiry.tzinfo is None:
+                parsed_expiry = parsed_expiry.replace(tzinfo=datetime.timezone.utc)
+            expires_at = parsed_expiry.astimezone(datetime.timezone.utc).isoformat()
+        except (ValueError, OverflowError):
+            raise HTTPException(status_code=400, detail="expires_at must be a valid ISO-8601 datetime.")
 
     db_conn.execute(
         """INSERT INTO role_bindings (erp_id, binding, granted_by, expires_at)
            VALUES (%s, %s, %s, %s::timestamptz)""",
-        (erp_id, binding, admin.erp_id, body.expires_at),
+        (erp_id, binding, admin.erp_id, expires_at),
     )
     return {
         "status":     "added",
         "erp_id":     erp_id,
         "binding":    binding,
         "granted_by": admin.erp_id,
-        "expires_at": body.expires_at,
+        "expires_at": expires_at,
     }
 
 
 @router.delete("/bindings/{binding_id}")
 def revoke_binding(binding_id: str, admin: Identity = Depends(_require_admin)):
     """Revoke an existing binding by its UUID."""
+    try:
+        uuid.UUID(binding_id)
+    except (ValueError, AttributeError):
+        raise HTTPException(status_code=400, detail="Invalid binding_id UUID format.")
     rows = db_conn.query(
         "SELECT id, erp_id, binding FROM role_bindings WHERE id = %s AND revoked = FALSE",
         (binding_id,),

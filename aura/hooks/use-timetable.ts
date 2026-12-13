@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react"
 
 export interface TimetableSlot {
   id: string
+  master_id?: string | null
   day_of_week: number
   day: string
   start_time: string
@@ -74,7 +75,9 @@ export function useTimetable() {
       if (err instanceof Error && err.name === "AbortError") return
       setError(err instanceof Error ? err.message : "Failed to load timetable")
     } finally {
-      setLoading(false)
+      if (controllerRef.current === controller) {
+        setLoading(false)
+      }
     }
   }, [])
 

@@ -18,7 +18,7 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Abhimanyu Tak | B.Tech | - | - | - |
 | Abhinav Tripathi | B.Tech | Program Manager | Microsoft | Bangalore |
 | Abhishek Kumar | B.Tech | - | - | - |
-| Achint Mehta | B.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | | Ahmedabad |
+| Achint Mehta | B.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | Ahmedabad |
 | Aditi Kothawala | M.Sc | - | - | - |
 | Aditya Paliwal | B.Tech | Consultant | Deloitte India (Offices of the US) | Bangalore |
 | Aditya Raikar | B.Tech | AI Scientist | Uniphore software systems | Bangalore |

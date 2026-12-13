@@ -20,8 +20,8 @@ The M.Des. Program is a full-time Master’s program offering 2 specializations,
 
 The M.Des. Program is a full-time Master’s program offering 2 specializations, namely:
 
-* Specialization 1: Master of Design in Communication Design – M.Des. (CD)
-* Specialization 2: Master of Design in Intelligent User Experience Design M.Des. (IUxD)
+* Specialization 1: Master of Design in Communication Design – M.Des. (CD)
+* Specialization 2: Master of Design in Intelligent User Experience Design M.Des. (IUxD)
 
 **Please note that in the academic year AY-2026-27, admissions in the M.Des. Programme are being offered only for the IUxD specialization.**
 
@@ -208,8 +208,6 @@ It is expected that the individual student will work independently under the gui
 * If the final assessment requires that student makes some alterations to the final project, the committee would set up the dead line by which the revisions must be made by the student.
 * This would be required for the student to earn the final degree.
 
-
 ## Downloadable Resources
 
 - [here](https://www.daiict.ac.in/sites/default/files/other-files/MDes-CD_Brochure-25.pdf)
-

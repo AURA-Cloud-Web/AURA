@@ -26,19 +26,19 @@ Course Credit: 1-0-2-2 (1 hour lecture & 1 Lab of 2 hours per week)
 Target Students: BTech (ICT) and BTech (Hons.) in ICT with Minor in Computational Science
 Course Type: Core
 Course Objectives:
- ICT in itself may not generate a vivid picture of itself, but it encompasses almost all walks of our lives. The
+- ICT in itself may not generate a vivid picture of itself, but it encompasses almost all walks of our lives. The
 prime objective of this course is to make students aware of the ubiquity of ICT. Therefore this is a
 foundation course.
- This course is designed to provide students a contextual understanding of different facets of ICT and how
+- This course is designed to provide students a contextual understanding of different facets of ICT and how
 the information and communication technologies (ICT) manifested in various existing and emerging
 verticals of science, technology and engineering as well.
- Lectures are planned in a way to expose the students to many of the STEAM verticals.
- Lectures comprise of various problem statements considering the real-world issues and need to provide
+- Lectures are planned in a way to expose the students to many of the STEAM verticals.
+- Lectures comprise of various problem statements considering the real-world issues and need to provide
 the ICT based solution to abate those issues.
- If the lectures are to help them to “think and ideate,” lab work involves “visualization” of spaces and
+- If the lectures are to help them to “think and ideate,” lab work involves “visualization” of spaces and
 objects and ultimately the solutions – 1D, 2D, 3D, projections, isometric views of lines, embedding of solids
 will be introduced in the Lab classes.
- As a future ICT engineer these students have to observe challenging issues around them and solve them to
+- As a future ICT engineer these students have to observe challenging issues around them and solve them to
 improve the quality of life of the society at large. These solutions, within the scope of ICT, may be from
 pure design part, from mechanical design aspect and/or from electrical/electronics point of view. In the
 Lab classes we try to give them a glimpse of these three modules, as far as possible.
@@ -90,24 +90,21 @@ Electronic design part:
 8. Final designed PCB performance testing
 
 Suggested Textbook/references:
-
-Lecture notes
- Handouts of lab classes
+- Lecture notes
+- Handouts of lab classes
 Assessment Method/Evaluation Scheme
- Quizzes: 10%
- Assignments: 10%
- Mid Sem Exam: 20 %
- Project: 30%
- End Sem Exam: 30%
+- Quizzes: 10%
+- Assignments: 10%
+- Mid Sem Exam: 20 %
+- Project: 30%
+- End Sem Exam: 30%
 
 Course Outcome:
- Streamline for the students to pursue their academics/research in many of the applied domains, which
+- Streamline for the students to pursue their academics/research in many of the applied domains, which
 they will explore in following 7 Semesters at DA-IICT (P1, P2, P3, P6, P12)
- Excite them to understand the value of hands-on workmanship (P1, P4, P5, P6, P8, P9, P12)
-
-Motivate some of the students to focus on the product design and convert their dream product in
+- Excite them to understand the value of hands-on workmanship (P1, P4, P5, P6, P8, P9, P12)
+- Motivate some of the students to focus on the product design and convert their dream product in
 reality through the initial funding through SSIP followed by DCEI (P6, P7, P9, P10, P11, P12)
-
 
 | P1 | P2 | P3 | P4 | P5 | P6 | P7 | P8 | P9 | P10 | P11 | P12 |
 |---|---|---|---|---|---|---|---|---|---|---|---|

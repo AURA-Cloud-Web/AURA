@@ -126,7 +126,7 @@ None stated in source document beyond what is captured above.
 
 | Resource | Type | Link |
 |---|---|---|
-| IT643__2026-27__IT643_SoftwareDesignAndTesting_Autumn26 - Ankush Chander.pdf | PDF | [Download PDF]({ORIGINAL_URL}) |
+| IT643__2026-27__IT643_SoftwareDesignAndTesting_Autumn26 - Ankush Chander.pdf | PDF | PDF URL unavailable |
 
 ---
 

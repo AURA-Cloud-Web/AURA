@@ -22,8 +22,8 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Fazal Gupta | B.Tech | - | - | - |
 | Ganesh Seshadri | B.Tech | VP & GM - NEP BU | GlobalLogic | Boston |
 | Gaurav Mehendiratta | B.Tech | - | - | - |
-| Gaurav Verma | B.Tech | Director Of Software Engineering | Building Data and ML Platform | H1 Inc | Bangalore | 7/7/26, 6:55 PM | 113/551 |
-| Gautam Lakhamraju | B.Tech | Chief Marketing Officer | Great Lakes Institute of Management | Gurgaon | PGPM class of | 2016, Gurgaon |
+| Gaurav Verma | B.Tech | Director Of Software Engineering | Building Data and ML Platform H1 Inc | Bangalore |
+| Gautam Lakhamraju | B.Tech | Chief Marketing Officer | Great Lakes Institute of Management Gurgaon PGPM class of | 2016, Gurgaon |
 | Gopesh Tewari | M.S | - | - | - |
 | Govind Kaushal | B.Tech | Product Manager | Google | San Francisco |
 | Hari Kiran Vege | M.Tech | Dean (addl) Academics | K L University | Vijayawada |

@@ -23,7 +23,7 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Mihir Pastagia | B.Tech | Senior Software Engineer 1 | MakeMyTrip.com | Bangalore |
 | Milind Padalkar | Ph.D | Postdoc | Istituto Italiano di Tecnologia | Genoa |
 | Miten Shah | B.Tech | Data Analyst | Acumen | LLC, Burlingame |
-| Miti Mazmudar | B.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | | Canada Creek Ranch |
+| Miti Mazmudar | B.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | Canada Creek Ranch |
 | Mohit Bansal | B.Tech | Senior Software Development Engineer | Amazon | Bangalore |
 | mohit rami | B.Tech | Software Developer | Momos | Gandhinagar |
 | Moiz Palitanawala | M.Sc | Owner | Bharat Tech Labs | Surat |

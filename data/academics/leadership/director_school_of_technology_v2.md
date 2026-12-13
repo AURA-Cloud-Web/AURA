@@ -16,8 +16,6 @@ This page provides information about the Director of the School of Technology at
 
 # Main Content
 
-
-
 > **Note:** The content of this page could not be extracted due to a URL fetch permission timeout during scraping. The DA-IICT website uses dynamic rendering (JavaScript/Drupal) which limits static HTML extraction. Please visit the original URL for complete and up-to-date information.
 
 The Director, School of Technology is a key leadership position at Dhirubhai Ambani University responsible for overseeing the technology-focused academic programs and research initiatives within the School of Technology.

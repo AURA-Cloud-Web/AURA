@@ -288,3 +288,27 @@ describe("Campus Pulse contribution quota", () => {
     expect(onSend).toHaveBeenCalledWith(props.inputText)
   })
 })
+
+
+it("inserts food and hostel Campus Pulse prompts for students without sending them", () => {
+  mockSession("student")
+  const setInputText = vi.fn()
+  const onSend = vi.fn()
+  render(
+    <Composer inputText="" setInputText={setInputText} loading={false} isRecording={false}
+      isTranscribing={false} campusPulseEnabled onSend={onSend} onMicClick={vi.fn()} />,
+  )
+
+  fireEvent.click(screen.getByRole("button", { name: "Review campus food" }))
+  expect(setInputText).toHaveBeenLastCalledWith("Post a food review for ")
+  fireEvent.click(screen.getByRole("button", { name: "Report a hostel issue" }))
+  expect(setInputText).toHaveBeenLastCalledWith("Report a hostel issue in Wing ")
+  fireEvent.click(screen.getByRole("button", { name: "Review a professor" }))
+  expect(setInputText).toHaveBeenLastCalledWith("Post a professor review for ")
+  fireEvent.click(screen.getByText("Top rated"))
+  fireEvent.click(screen.getByRole("button", { name: "By canteen" }))
+  expect(setInputText).toHaveBeenLastCalledWith("Top 5 dishes at ")
+  fireEvent.click(screen.getByRole("button", { name: "Professors" }))
+  expect(setInputText).toHaveBeenLastCalledWith("Top 5 professors by rating")
+  expect(onSend).not.toHaveBeenCalled()
+})

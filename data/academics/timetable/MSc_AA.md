@@ -1,4 +1,8 @@
 ---
+title: "Timetable — MSc (AA) (Autumn 2026-27)"
+category: "Academics"
+source_type: "XLSX"
+source_file: "Lecture_TT_Autumn2026-27_v9.xlsx"
 authorization: ["superadmin"]
 ---
 # Timetable — MSc (AA) (Autumn 2026-27)
@@ -24,7 +28,7 @@ Source: official DAU Autumn 2026-27 lecture timetable.
 | Friday | 09:00-09:50 | MA614 | BBJ | CEP-211 |
 | Friday | 10:00-10:50 | MA615 | KCS | CEP-211 |
 
-## Electives (open to all sections/years — check availability before selecting)
+## Electives (Open to All Sections / Years)
 
 | Day | Time | Course | Faculty | Room |
 |---|---|---|---|---|

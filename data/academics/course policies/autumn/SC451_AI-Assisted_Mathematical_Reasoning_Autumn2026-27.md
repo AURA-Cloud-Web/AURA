@@ -160,7 +160,7 @@ SC451 is a Mathematics and Computing Elective / Science Elective offered in the 
 
 | Resource | Type | Link |
 |---|---|---|
-| SC451_AI-Assisted Mathematical Reasoning - Sunitha Vadivel Murugan.pdf | PDF | [Download PDF]({ORIGINAL_URL}) |
+| SC451_AI-Assisted Mathematical Reasoning - Sunitha Vadivel Murugan.pdf | PDF | PDF URL unavailable |
 
 ---
 

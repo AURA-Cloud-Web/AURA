@@ -127,7 +127,7 @@ None stated in source document beyond what is captured above.
 
 | Resource | Type | Link |
 |---|---|---|
-| MC313__2026-27__MC313_Algebraic Structure_Autumn_26 - Sudip Bera.pdf | PDF | [Download PDF]({ORIGINAL_URL}) |
+| MC313__2026-27__MC313_Algebraic Structure_Autumn_26 - Sudip Bera.pdf | PDF | PDF URL unavailable |
 
 ---
 

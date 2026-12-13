@@ -1,6 +1,6 @@
-"""Check the committed hosted-ingestion artifacts without calling a provider."""
+"""Check the committed canonical retrieval bundle and manifest without calling a provider."""
 
-from collections import defaultdict
+from collections import Counter, defaultdict
 import hashlib
 import json
 from pathlib import Path
@@ -13,57 +13,54 @@ ROOT = Path(__file__).resolve().parents[2]
 VECTOR_STORE = ROOT / "server/rag/pipeline/vector_store"
 
 
+def _source_file_hash(text: str) -> str:
+    normalized = text.replace("\r\n", "\n").replace("\r", "\n")
+    return hashlib.sha256(normalized.encode("utf-8")).hexdigest()
+
+
 @pytest.fixture(scope="module")
 def artifact():
     metadata = json.loads((VECTOR_STORE / "metadata.json").read_text(encoding="utf-8"))
-    proof = json.loads((ROOT / "reports/phase2/ingestion-result.json").read_text(encoding="utf-8"))
-    return metadata, proof
+    manifest = json.loads((VECTOR_STORE / "manifest.json").read_text(encoding="utf-8"))
+    return metadata, manifest
 
 
-def test_metadata_matches_verified_upload_and_launch_version(artifact):
-    metadata, proof = artifact
-    assert len(metadata) == proof["pinecone_count"] == proof["chunks"] > 0
-    assert proof["embedding_calls"] > 0
-    assert proof["vector_writes"] == len(metadata)
-    assert proof["embedding_model"] == "llama-text-embed-v2"
-    assert proof["embedding_dimension"] == 768
-    assert proof["corpus_version"] == "1"
-    assert proof["errors"] == []
+def test_metadata_matches_sealed_manifest_and_render_version(artifact):
+    metadata, manifest = artifact
+    assert manifest["errors"] == []
+    assert len(metadata) == manifest["chunk_count"] == 26658
+    assert manifest["corpus_version"] == "17fc8b2cefc022f8"
+    for name, expected_sha in manifest["sha256"].items():
+        actual_sha = hashlib.sha256((VECTOR_STORE / name).read_bytes()).hexdigest()
+        assert actual_sha == expected_sha, f"Checksum mismatch for {name}"
     config = yaml.safe_load((ROOT / "render.yaml").read_text(encoding="utf-8"))
     values = {item["key"]: item["value"] for item in config["services"][0]["envVars"] if "value" in item}
-    assert values["AURA_CORPUS_VERSION"] == proof["corpus_version"]
-    assert all(chunk["corpus_version"] == "1" and chunk["embedding_model"] == "pinecone/llama-text-embed-v2"
-               for chunk in metadata)
+    assert values["AURA_CORPUS_VERSION"] == manifest["corpus_version"]
+    assert values["PINECONE_EMBED_MODEL"] == "llama-text-embed-v2"
+    assert values["PINECONE_EMBED_DIMENSION"] == "768"
 
 
-def test_uploaded_chunks_match_the_reviewed_dry_run_snapshot(artifact):
-    metadata, proof = artifact
-    # Hash the original pre-stamp JSON one record at a time to keep this check light.
-    digest = hashlib.sha256(b"[")
-    for index, chunk in enumerate(metadata):
-        if index:
-            digest.update(b", ")
-        original = {key: value for key, value in chunk.items() if key not in {"embedding_model", "corpus_version"}}
-        digest.update(json.dumps(original, ensure_ascii=False).encode())
-    digest.update(b"]")
-    assert digest.hexdigest() == proof["chunks_sha256"]
-
-
-def test_source_corpus_has_not_changed_since_ingestion(artifact):
-    _, proof = artifact
-    digest = hashlib.sha256()
-    data = ROOT / "data"
-    paths = sorted(data.rglob("*.md"), key=lambda path: path.relative_to(data).parts)
-    for path in paths:
-        # GitHub checks out LF; Windows checkouts may use CRLF for the same blobs.
-        raw = path.read_bytes().replace(b"\r\n", b"\n")
-        digest.update(f"{path.relative_to(data).as_posix()}\0{hashlib.sha256(raw).hexdigest()}\n".encode())
-    assert len(paths) == proof["source_documents"]
-    assert digest.hexdigest() == proof["corpus_sha256"]
+def test_manifest_coverage_and_file_hashes_match_canonical_sources(artifact):
+    metadata, manifest = artifact
+    coverage = manifest["coverage"]
+    assert len(coverage) == 1611
+    assert sum(coverage.values()) == len(metadata)
+    counts = Counter(chunk["relative_path"].removeprefix("data/") for chunk in metadata)
+    assert dict(counts) == coverage
+    source_hashes = {}
+    for rel_path in coverage:
+        path = ROOT / "data" / rel_path
+        assert path.is_file(), f"Missing canonical source: {rel_path}"
+        source_hashes[f"data/{rel_path}"] = _source_file_hash(path.read_text(encoding="utf-8"))
+    for chunk in metadata:
+        assert chunk["file_hash"] == source_hashes[chunk["relative_path"]]
+    for alias_rel, canonical_rel in (manifest.get("aliases") or {}).items():
+        assert canonical_rel in coverage, f"Alias target missing from coverage: {alias_rel} -> {canonical_rel}"
+        assert (ROOT / "data" / alias_rel).is_file()
 
 
 def test_chunk_ids_access_and_document_adjacency_are_complete(artifact):
-    metadata, proof = artifact
+    metadata, manifest = artifact
     ids = {chunk["chunk_id"] for chunk in metadata}
     assert len(ids) == len(metadata)
     documents = defaultdict(list)
@@ -72,7 +69,7 @@ def test_chunk_ids_access_and_document_adjacency_are_complete(artifact):
         path = chunk["relative_path"]
         assert path.startswith("data/") and (ROOT / path).is_file()
         documents[path].append(chunk)
-    assert len(documents) == proof["source_documents"]
+    assert len(documents) == len(manifest["coverage"]) == 1611
     for chunks in documents.values():
         assert [chunk["chunk_index"] for chunk in chunks] == list(range(len(chunks)))
         assert all(chunk["total_chunks"] == len(chunks) for chunk in chunks)

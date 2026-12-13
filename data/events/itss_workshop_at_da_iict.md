@@ -1,4 +1,4 @@
-﻿---
+---
 title: "ITSS Workshop at DA-IICT"
 url: "https://www.daiict.ac.in/events/6286"
 category: "Events"
@@ -42,14 +42,12 @@ For more information and registration, visit: https://ieeeitss.netlify.app/
 
 ITSS Workshop at DAIICT - Brochure
 
-# Important Information
-
-_No important information found._
-
 # Related Links
 
 - [ITSS Workshop at DAIICT - Brochure](https://www.daiict.ac.in/sites/default/files/other-files/Brochure_ITSS_Workshop.pdf)
 
 # Downloadable Resources
 
-| Resource | Type | Link | | --- | --- | --- | | ITSS Workshop at DAIICT - Brochure | PDF | [https://www.daiict.ac.in/sites/default/files/other-files/Brochure_ITSS_Workshop.pdf](https://www.daiict.ac.in/sites/default/files/other-files/Brochure_ITSS_Workshop.pdf) |
+| Resource | Type | Link |
+| --- | --- | --- |
+| ITSS Workshop at DAIICT - Brochure | PDF | [https://www.daiict.ac.in/sites/default/files/other-files/Brochure_ITSS_Workshop.pdf](https://www.daiict.ac.in/sites/default/files/other-files/Brochure_ITSS_Workshop.pdf) |

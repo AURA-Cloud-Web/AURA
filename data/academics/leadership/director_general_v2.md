@@ -14,8 +14,6 @@ Dr. Tathagata Bandyopadhyay serves as the Director General of Dhirubhai Ambani U
 
 # Main Content
 
-
-
 ### Dr. Tathagata Bandyopadhyay
 
 Dr. Tathagata Bandyopadhyay earned his PhD, MSc, and BSc degrees in Statistics from the University of Calcutta. Before joining Dhirubhai Ambani University (formerly DA-IICT), he held the position of Dean (Faculty) and Professor at the Indian Institute of Management Ahmedabad.
@@ -36,7 +34,7 @@ Dr. Bandyopadhyay has extensive teaching experience and has visited several pres
 - Iowa State University, USA
 - University of Georgia, USA
 - University of Windsor, Canada
-- UmeÃ¥ University, Sweden
+- Umeå University, Sweden
 - National University of Singapore
 
 ### Editorial Contributions

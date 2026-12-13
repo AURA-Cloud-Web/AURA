@@ -75,6 +75,8 @@ const STAGE_LABELS: Record<string, string> = {
   safety_guardrail: "Safety Guardrail",
   wellness_guardrail: "Wellness Guardrail",
   strict_guardrail: "Strict Guardrail",
+  planning: "Planning",
+  model_budget: "Model Budget",
   guest_gate: "Guest Gate",
   access_denied: "Access Control",
   academic_scope_missing: "Academic Scope Missing",
@@ -171,11 +173,15 @@ export function QueryTraceDashboard() {
   }, [fetchTraces])
 
   // Copy query text helper
-  const handleCopyQuery = (text: string) => {
-    navigator.clipboard.writeText(text)
-    setCopiedQuery(true)
-    toastSuccess("Query copied to clipboard")
-    setTimeout(() => setCopiedQuery(false), 2000)
+  const handleCopyQuery = async (text: string) => {
+    try {
+      await navigator.clipboard.writeText(text)
+      setCopiedQuery(true)
+      toastSuccess("Query copied to clipboard")
+      setTimeout(() => setCopiedQuery(false), 2000)
+    } catch {
+      toastError("Could not copy query")
+    }
   }
 
   // Format date helper
@@ -346,15 +352,9 @@ export function QueryTraceDashboard() {
                 className="rounded-lg border border-theme-gray-lighter bg-theme-gray-light px-2.5 py-1.5 text-xs text-neutral-200 outline-none focus:border-theme-red/50 max-w-[160px] truncate"
               >
                 <option value="all">All Stages</option>
-                <option value="safety_guardrail">Safety Guardrail</option>
-                <option value="wellness_guardrail">Wellness Crisis</option>
-                <option value="guest_gate">Guest Gate</option>
-                <option value="access_denied">Access Control</option>
-                <option value="academic_scope_missing">Academic Scope</option>
-                <option value="retrieval_empty">Retrieval Empty</option>
-                <option value="context_length_exceeded">Context Length</option>
-                <option value="vllm_timeout">vLLM Timeout</option>
-                <option value="generation_error">Generation Error</option>
+                {Object.entries(STAGE_LABELS).filter(([stage]) => stage !== "none").map(([stage, label]) => (
+                  <option key={stage} value={stage}>{label}</option>
+                ))}
               </select>
             </div>
 
@@ -539,10 +539,10 @@ export function QueryTraceDashboard() {
                         {item.latency_total_ms != null ? (
                           <span
                             className={
-                              item.latency_total_ms > 3000
-                                ? "text-amber-400"
-                                : item.latency_total_ms > 6000
+                              item.latency_total_ms > 6000
                                 ? "text-red-400"
+                                : item.latency_total_ms > 3000
+                                ? "text-amber-400"
                                 : "text-neutral-300"
                             }
                           >

@@ -46,7 +46,7 @@ Aside from teaching and research, faculty at HSS & Design also work with civil s
 #### Prof. Bharani Kollipara
 
 * **Bharani Kollipara**, "Literature, readers and imagination," The EFL Journal, vol. 12, no. 1, pp. 1-16, Jan. 2021. ISSN No. 0976-660X.
-* **[Bharani Kollipara](https://philpapers.org/s/Bharani%20Kollipara)**. A review of [Gadamer on Tradition: Historical Context and the Limits of Reflection: Springer,](https://link.springer.com/article/10.1007%2Fs10746-018-9459-7) , [Human Studies](https://philpapers.org/asearch.pl?pub=398) 41 (1):157-164 (2018).
+* **[Bharani Kollipara](https://philpapers.org/s/Bharani%20Kollipara)**. A review of [Gadamer on Tradition: Historical Context and the Limits of Reflection: Springer,](https://link.springer.com/article/10.1007%2Fs10746-018-9459-7) , [Human Studies](https://philpapers.org/asearch.pl?pub=398) 41 (1):157-164 (2018).
 * **Kollipara, Bharani**. “Tradition and Discipline: How should one read ancient Indian texts”. Modern Asian Studies Volume 50, Special Issue 4, July (2016) pp. 1327–1402, Cambridge University Press 2016, ISSN 0026-749X, doi:10.1017/S0026749X1600008.
 
 #### Prof. Jenson Joseph
@@ -75,7 +75,7 @@ For more details: [Click here](https://daiict.academia.edu/JensonJoseph)
 #### Prof. Ratna Bharati Bhamidipati
 
 * **B, Ratna Bharati**. 2021. “Becoming Indian Through Transnational Investment In Property: A Study Of Telugu Diaspora”. Cape Comorin Journal III (1). <https://www.capecomorinjournal.org.in/Special-issue-view?Id=16>
-* **B, Ratna Bharati**. 2020. “Transmission Of Cultural Codes Through Language: Study Of Gujarati Diaspora In Lisbon, Portugal”. Research Monograph Series. New Delhi: GRFDT. <https://grfdt.com/PublicationDetails.aspx?Type=Working%20papers&TabId=10191>
+* **B, Ratna Bharati**. 2020. “Transmission Of Cultural Codes Through Language: Study Of Gujarati Diaspora In Lisbon, Portugal”. Research Monograph Series. New Delhi: GRFDT. <https://grfdt.com/PublicationDetails.aspx?Type=Working%20papers&TabId=10191>
 
 #### Prof. Shefali Jha
 
@@ -113,4 +113,3 @@ Information will be available soon
 - [https://www.capecomorinjournal.org.in/Special-issue-view?Id=16](https://www.capecomorinjournal.org.in/Special-issue-view?Id=16)
 - [https://grfdt.com/PublicationDetails.aspx?Type=Working%20papers&TabId=10191](https://grfdt.com/PublicationDetails.aspx?Type=Working%20papers&TabId=10191)
 - [Please visit](https://scholar.google.com/citations?user=90N_KdEAAAAJ&hl=en&oi=ao)
-

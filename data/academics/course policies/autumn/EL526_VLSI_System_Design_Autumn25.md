@@ -127,7 +127,7 @@ None stated in source document beyond what is captured above.
 
 | Resource | Type | Link |
 |---|---|---|
-| EL526__2026-27__EL526_VLSI_System_Design_Autumn26 - Maunang Gor.pdf | PDF | [Download PDF]({ORIGINAL_URL}) |
+| EL526__2026-27__EL526_VLSI_System_Design_Autumn26 - Maunang Gor.pdf | PDF | PDF URL unavailable |
 
 ---
 

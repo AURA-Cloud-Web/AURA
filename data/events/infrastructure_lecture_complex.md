@@ -1,4 +1,4 @@
-﻿---
+---
 title: "Infrastructure/Lecture Complex"
 url: "https://www.daiict.ac.in/lecture-complex"
 category: "Events"
@@ -10,28 +10,14 @@ authorization: ["public"]
 
 # Infrastructure/Lecture Complex
 
-# Overview
-
-_No overview available._
-
-# Main Content
-
-_No main content extracted._
-
-# Important Information
-
-_No important information found._
-
 # Related Links
 
 - [Newly Launched Programs](https://www.daiict.ac.in/programs-of-study#tab-4)
 - [Screen Reader Access](https://www.daiict.ac.in/screen-reader-access)
 - [Admissions to the UG, Dual Degree, PG, and PhD Programs for 2026-27 Announced](https://www.daiict.ac.in/admissions)
 - [PG Admissions 2023 Announced](https://www.daiict.ac.in/admissions#tab-2)
-- [Ph.D. Admissions 2023
- Announced](https://www.daiict.ac.in/admissions#tab-3)
-- [UG Admissions - All India
- Category - Admission Status Announced](https://www.daiict.ac.in/undergraduate-admissions-all-india-category)
+- [Ph.D. Admissions 2023 Announced](https://www.daiict.ac.in/admissions#tab-3)
+- [UG Admissions - All India Category - Admission Status Announced](https://www.daiict.ac.in/undergraduate-admissions-all-india-category)
 - [DCEI](http://ceid.daiict.ac.in/)
 - [NAAC](https://www.daiict.ac.in/naac)
 - [NIRF](https://www.daiict.ac.in/nirf-national-institutional-ranking-framework)
@@ -42,8 +28,7 @@ _No important information found._
 - [Policies](https://www.daiict.ac.in/policies)
 - [Tenders](https://www.daiict.ac.in/tenders)
 - [Contact](https://www.daiict.ac.in/contact-0)
-- [Dhirubhai Ambani Institute of Information and Communication TechnologyA Private University
- Established by The State Government of Gujarat Act](https://www.daiict.ac.in/)
+- [Dhirubhai Ambani Institute of Information and Communication TechnologyA Private University Established by The State Government of Gujarat Act](https://www.daiict.ac.in/)
 - [About Us](https://www.daiict.ac.in/about-us)
 - [Founder](https://www.daiict.ac.in/founder)
 - [President](https://www.daiict.ac.in/president)
@@ -60,4 +45,11 @@ _No important information found._
 
 # Downloadable Resources
 
-| Resource | Type | Link | | --- | --- | --- | | SSR & Evaluative Reports Addendum 2017 | PDF | [https://www.daiict.ac.in/sites/default/files/NAAC-Addendum-final.pdf](https://www.daiict.ac.in/sites/default/files/NAAC-Addendum-final.pdf) | | SSR 2015 | PDF | [https://www.daiict.ac.in/sites/default/files/NAAC-Self-Study-Report.pdf](https://www.daiict.ac.in/sites/default/files/NAAC-Self-Study-Report.pdf) | | Evaluative Report 2015 | PDF | [https://www.daiict.ac.in/sites/default/files/NAAC-Evaluative-Report.pdf](https://www.daiict.ac.in/sites/default/files/NAAC-Evaluative-Report.pdf) | | CoE, GoG application submitted | PDF | [https://www.daiict.ac.in/sites/default/files/CoE-GoG-application-submitted.pdf](https://www.daiict.ac.in/sites/default/files/CoE-GoG-application-submitted.pdf) | | Holidays 2026 | PDF | [https://www.daiict.ac.in/sites/default/files/other-files/DAU_Holiday-List-2026.pdf](https://www.daiict.ac.in/sites/default/files/other-files/DAU_Holiday-List-2026.pdf) | | Anti-Ragging Committee | PDF | [https://www.daiict.ac.in/sites/default/files/other-files/Anti-Ragging-Committee_2025-26-18082025.pdf](https://www.daiict.ac.in/sites/default/files/other-files/Anti-Ragging-Committee_2025-26-18082025.pdf) |
+| Resource | Type | Link |
+| --- | --- | --- |
+| SSR & Evaluative Reports Addendum 2017 | PDF | [https://www.daiict.ac.in/sites/default/files/NAAC-Addendum-final.pdf](https://www.daiict.ac.in/sites/default/files/NAAC-Addendum-final.pdf) |
+| SSR 2015 | PDF | [https://www.daiict.ac.in/sites/default/files/NAAC-Self-Study-Report.pdf](https://www.daiict.ac.in/sites/default/files/NAAC-Self-Study-Report.pdf) |
+| Evaluative Report 2015 | PDF | [https://www.daiict.ac.in/sites/default/files/NAAC-Evaluative-Report.pdf](https://www.daiict.ac.in/sites/default/files/NAAC-Evaluative-Report.pdf) |
+| CoE, GoG application submitted | PDF | [https://www.daiict.ac.in/sites/default/files/CoE-GoG-application-submitted.pdf](https://www.daiict.ac.in/sites/default/files/CoE-GoG-application-submitted.pdf) |
+| Holidays 2026 | PDF | [https://www.daiict.ac.in/sites/default/files/other-files/DAU_Holiday-List-2026.pdf](https://www.daiict.ac.in/sites/default/files/other-files/DAU_Holiday-List-2026.pdf) |
+| Anti-Ragging Committee | PDF | [https://www.daiict.ac.in/sites/default/files/other-files/Anti-Ragging-Committee_2025-26-18082025.pdf](https://www.daiict.ac.in/sites/default/files/other-files/Anti-Ragging-Committee_2025-26-18082025.pdf) |

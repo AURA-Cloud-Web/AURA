@@ -19,7 +19,7 @@ authorization: ["public"]
 *Jai Jhulelal Scholarships for B.Tech. students*  
 (*Instituted by Pritmani Nikhil Vasudev, B.Tech (ICT) 2015 Graduate*)
 
-**For B.Tech. 2022 & 2023 Batch**
+**For B.Tech. 2022 & 2023 Batch**
 
 ### Introduction
 

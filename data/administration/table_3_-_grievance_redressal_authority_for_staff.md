@@ -18,7 +18,7 @@ This document lists the Grievance Redressal Authority levels for staff members a
 
 ## **Table 3:** Grievance Redressal Authority for Staff
 
-| Nature of Grievances | Level-I<br> Grievance Handling Authority | Level-II<br> Grievance Handling Authority | Level-III<br> Grievance Handling Authority |
+| Nature of Grievances | Level-I; Grievance Handling Authority | Level-II; Grievance Handling Authority | Level-III; Grievance Handling Authority |
 | :-: | --- | --- | --- |
 | Matters related to Human Resources and Administration | Head-HR | Executive Registrar | GRHC |
 | Matters related to an action of any member of the faculty | Dean-Faculty | GRHC | Director |

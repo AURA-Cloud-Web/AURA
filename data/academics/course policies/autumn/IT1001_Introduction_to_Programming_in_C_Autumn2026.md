@@ -136,7 +136,7 @@ IT1001 is a Core course for first-year students in the B.S.-M.S. dual degree pro
 
 | Resource | Type | Link |
 |---|---|---|
-| IT1001_Introduction to Programming( C)_Autumn2026 - Amit Mankodi.pdf | PDF | [Download PDF]({ORIGINAL_URL}) |
+| IT1001_Introduction to Programming( C)_Autumn2026 - Amit Mankodi.pdf | PDF | PDF URL unavailable |
 
 ---
 

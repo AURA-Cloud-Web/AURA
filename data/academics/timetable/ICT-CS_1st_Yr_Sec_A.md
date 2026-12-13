@@ -1,4 +1,8 @@
 ---
+title: "Timetable — B.Tech ICT-CS — 1st Year, Section A (Autumn 2026-27)"
+category: "Academics"
+source_type: "XLSX"
+source_file: "Lecture_TT_Autumn2026-27_v9.xlsx"
 authorization: ["superadmin"]
 ---
 # Timetable — B.Tech ICT-CS — 1st Year, Section A (Autumn 2026-27)
@@ -7,7 +11,7 @@ Source: derived from the official DAU Autumn 2026-27 combined lecture timetable,
 
 ## Program Core (PC1) — ICT-CS
 
-Note: The source timetable has no PC1 row explicitly labeled "ICT-CS." This is assigned to faculty SB2, Rm CEP-108 as a best guess — verify against registrar's faculty list.
+Note: The source timetable does not explicitly label a PC1 row for ICT-CS; faculty SB2 (Rm CEP-108) is listed provisionally.
 
 | Day | Time | Course | Faculty | Room |
 |---|---|---|---|---|

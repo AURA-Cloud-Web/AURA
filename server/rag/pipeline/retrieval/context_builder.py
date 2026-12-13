@@ -6,7 +6,7 @@ logger = logging.getLogger(__name__)
 
 from pipeline.token_budget import TokenBudget
 from pipeline.retrieval.relevance import quality_guards_enabled
-from pipeline.retrieval.table_citations import verified_table_span
+from pipeline.retrieval.table_citations import verified_source_span
 
 # Matches TokenBudget.estimate_tokens (≈3.5 chars/token), used to turn a token
 # allowance back into a character cut.
@@ -60,13 +60,14 @@ class ContextBuilder:
             for raw in labels:
                 # Exclude ISO dates before looking for an academic-year range.
                 label_text = re.sub(r"(?<!\d)20\d\d-\d\d-\d\d(?!\d)", "", raw)
+                # Keep the full-year form already exposed in answer context.
+                full = re.search(r"(?<!\d)(20\d\d)[-–](20\d\d)(?!\d)", label_text)
+                if full and int(full[2]) == int(full[1]) + 1:
+                    return f"{full[1]}-{full[2]}"
                 if normalize_academic_year_label:
                     label = normalize_academic_year_label(label_text)
                     if label:
                         return label
-                full = re.search(r"(?<!\d)(20\d\d)[-–](20\d\d)(?!\d)", label_text)
-                if full and int(full[2]) == int(full[1]) + 1:
-                    return full[0].replace("–", "-")
             if re.fullmatch(r"20\d\d", labels[0]):
                 return labels[0]
             if re.fullmatch(r"20\d\d", year) and any(
@@ -115,6 +116,8 @@ class ContextBuilder:
     def _sanitize_chunk_text(cls, text: str) -> str:
         if not text:
             return text
+        # Corpus v1 contains unresolved PDF links in otherwise valid chunks.
+        text = text.replace("[Download PDF]({ORIGINAL_URL})", "PDF URL unavailable")
         # Escape only our own structural tag names, so unrelated "<" / ">" in a
         # chunk (code, inequalities) stay untouched.
         sanitized = re.sub(
@@ -217,7 +220,7 @@ class ContextBuilder:
         documents = []
 
         sources = []
-        seen_urls = {}
+        seen_sources = {}
         # doc id (the `id` attribute the LLM cites) → index into `sources`.
         # Several chunks can dedup onto one source, so sources[i] does NOT
         # correspond to <doc id="i+1">; callers must resolve cited ids
@@ -275,7 +278,7 @@ class ContextBuilder:
                 (metadata.get("chunk_id") or chunk.get("id"), start_line_val, end_line_val),
                 end_line_val,
             )
-            start_line_val, end_line_val = verified_table_span(
+            start_line_val, end_line_val = verified_source_span(
                 metadata, chunk_text, start_line_val, end_line_val,
             )
 
@@ -285,39 +288,21 @@ class ContextBuilder:
             included.append(chunk_index)
 
 
-            # Fix CB6 (Phase C): previously a chunk was only ever cited if it
-            # had a public "url" - internal-only markdown (no website URL)
-            # silently produced no citation card at all. Dedup key now falls
-            # back to relative_path, then title, so every retrieved chunk is
-            # citeable. relative_path/start_line/end_line let the frontend
-            # side-drawer open the exact source file and highlight the lines
-            # this chunk was drawn from.
-            #
-            # Fix P1 (rag_debug_report Root Cause C): The old dedup_key fell
-            # back to bare title_str. Two chunks from entirely different
-            # sections that share the same section heading (e.g. both titled
-            # "Programme Overview") would dedup to ONE citation card even
-            # though the answer drew from BOTH. The user saw one source but
-            # the answer referenced content from two distinct chunks.
-            # Fix: include chunk-position coordinates in the fallback so each
-            # distinct chunk location always gets its own citation card.
-            if url:
-                if start_line_val or end_line_val:
-                    dedup_key = f"{url}#{start_line_val}-{end_line_val}"
-                else:
-                    # Without line coordinates the URL is the document identity;
-                    # several chunks from that page should share one source card.
-                    dedup_key = url
-            elif relative_path:
-                dedup_key = f"{relative_path}:{start_line_val}-{end_line_val}"
+            # Line numbers are local to a Markdown file. One web page can
+            # supply several different files with the same line numbers.
+            span = (start_line_val or None, end_line_val or None)
+            if relative_path:
+                dedup_key = ("path", relative_path, *span)
+            elif url:
+                dedup_key = ("url", url, *span)
             elif title_str:
-                dedup_key = f"{title_str}:idx{doc_id}"
+                dedup_key = ("title", title_str, doc_id)
             else:
                 dedup_key = None
 
             if dedup_key:
-                if dedup_key not in seen_urls:
-                    seen_urls[dedup_key] = len(sources)
+                if dedup_key not in seen_sources:
+                    seen_sources[dedup_key] = len(sources)
 
                     sources.append({
                         "title": metadata.get("title"),
@@ -328,7 +313,7 @@ class ContextBuilder:
                         "cluster": metadata.get("cluster")
                     })
 
-                citation_map[doc_id] = seen_urls[dedup_key]
+                citation_map[doc_id] = seen_sources[dedup_key]
 
         context = "<context>\n" + "\n\n".join(documents) + "\n</context>"
 

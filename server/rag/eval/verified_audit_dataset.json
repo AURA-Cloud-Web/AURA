@@ -1,0 +1,1353 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "curr-01",
+      "cluster": "academics",
+      "category": "curriculum_prose",
+      "role": "guest",
+      "question": "How many credits are allocated to compulsory foundation courses in B.Tech ICT?",
+      "expected_document": "data/academics/programs_of_study/undergraduate_programs/btech_ict_curriculum_syllabus.md",
+      "acceptable_documents": [
+        "data/academics/programs_of_study/undergraduate_programs/btech_ict_curriculum_syllabus.md",
+        "data/academics/academic_requirements/academic_requirements_for_btech_ict_program_2021_22.md"
+      ],
+      "expected_url": "https://www.daiict.ac.in/btech-ict",
+      "answer_fragment": "90",
+      "expected_answer": "90 credits are allocated to compulsory foundation courses in B.Tech ICT."
+    },
+    {
+      "id": "curr-02",
+      "cluster": "academics",
+      "category": "curriculum_prose",
+      "role": "guest",
+      "question": "What is the minimum CPI to graduate with the RAS Minor degree?",
+      "expected_document": "data/academics/programs_of_study/undergraduate_programs/btech_ict_curriculum_syllabus.md",
+      "acceptable_documents": [
+        "data/academics/programs_of_study/undergraduate_programs/btech_ict_curriculum_syllabus.md"
+      ],
+      "expected_url": "https://www.daiict.ac.in/btech-ict",
+      "answer_fragment": "6.5",
+      "expected_answer": "Minimum CPI of 6.5 is required to graduate with the RAS Minor degree."
+    },
+    {
+      "id": "curr-03",
+      "cluster": "academics",
+      "category": "curriculum_prose",
+      "role": "guest",
+      "question": "What is Embedded Hardware Design in Semester IV about?",
+      "expected_document": "data/academics/programs_of_study/undergraduate_programs/btech_evd.md",
+      "acceptable_documents": [
+        "data/academics/programs_of_study/undergraduate_programs/btech_evd.md"
+      ],
+      "expected_url": "https://www.daiict.ac.in/btech-evd",
+      "answer_fragment": "Verilog HDL",
+      "expected_answer": "Embedded Hardware Design covers computing devices, peripherals, networks, Embedded C, and Verilog HDL."
+    },
+    {
+      "id": "curr-04",
+      "cluster": "academics",
+      "category": "curriculum_prose",
+      "role": "guest",
+      "question": "What does HSSE stand for in B.Tech ICT curriculum?",
+      "expected_document": "data/academics/programs_of_study/undergraduate_programs/btech_ict_curriculum_syllabus.md",
+      "acceptable_documents": [
+        "data/academics/programs_of_study/undergraduate_programs/btech_ict_curriculum_syllabus.md"
+      ],
+      "expected_url": "https://www.daiict.ac.in/btech-ict",
+      "answer_fragment": "Humanities and Social Sciences Elective",
+      "expected_answer": "Humanities and Social Sciences Elective"
+    },
+    {
+      "id": "curr-05",
+      "cluster": "academics",
+      "category": "curriculum_prose",
+      "role": "guest",
+      "question": "When is the mandatory rural internship offered in B.Tech ICT?",
+      "expected_document": "data/academics/programs_of_study/undergraduate_programs/btech_ict_curriculum_syllabus.md",
+      "acceptable_documents": [
+        "data/academics/programs_of_study/undergraduate_programs/btech_ict_curriculum_syllabus.md",
+        "data/academics/programs_of_study/undergraduate_programs/btech_ict.md"
+      ],
+      "expected_url": "https://www.daiict.ac.in/btech-ict",
+      "answer_fragment": "Winter break after the 3rd semester",
+      "expected_answer": "The mandatory rural internship is offered in the Winter break after the 3rd semester."
+    },
+    {
+      "id": "curr-06",
+      "cluster": "academics",
+      "category": "fact_lookup",
+      "role": "guest",
+      "question": "With whose approval is late registration permitted in B.Tech ICT?",
+      "expected_document": "data/academics/academic_requirements/academic_requirements_for_btech_ict_program_2021_22.md",
+      "acceptable_documents": [
+        "data/academics/academic_requirements/academic_requirements_for_btech_ict_program_2021_22.md"
+      ],
+      "expected_url": null,
+      "answer_fragment": "Deputy Registrar approval",
+      "expected_answer": "Late registration is permitted for valid reasons with Deputy Registrar approval and a late fee."
+    },
+    {
+      "id": "dup-01",
+      "cluster": "academics",
+      "category": "duplicate_disambiguation",
+      "role": "guest",
+      "question": "What is the vision of Dhirubhai Ambani University?",
+      "expected_document": "data/academics/about_us.md",
+      "acceptable_documents": [
+        "data/academics/about_us.md"
+      ],
+      "expected_url": "https://daiict.ac.in/about-us",
+      "answer_fragment": "knowledge-led society founded on intellectual competitiveness",
+      "expected_answer": "To help build a knowledge-led society founded on intellectual competitiveness for global leadership."
+    },
+    {
+      "id": "dup-02",
+      "cluster": "academics",
+      "category": "duplicate_disambiguation",
+      "role": "guest",
+      "question": "What is the mission of DAU?",
+      "expected_document": "data/academics/about_us.md",
+      "acceptable_documents": [
+        "data/academics/about_us.md"
+      ],
+      "expected_url": "https://daiict.ac.in/about-us",
+      "answer_fragment": "first choice academic institute having high caliber students",
+      "expected_answer": "To become a first choice academic institute having high caliber students, a dynamic faculty, a sensitive administration, functioning within an atmosphere of innovative research."
+    },
+    {
+      "id": "dup-03",
+      "cluster": "academics",
+      "category": "duplicate_disambiguation",
+      "role": "guest",
+      "question": "What is DAU's quality policy?",
+      "expected_document": "data/academics/about_us.md",
+      "acceptable_documents": [
+        "data/academics/about_us.md"
+      ],
+      "expected_url": "https://daiict.ac.in/about-us",
+      "answer_fragment": "global standards of excellence in all our endeavors",
+      "expected_answer": "To pursue global standards of excellence in all our endeavors, namely teaching, research, consultancy and continuing education."
+    },
+    {
+      "id": "dup-04",
+      "cluster": "academics",
+      "category": "duplicate_disambiguation",
+      "role": "guest",
+      "question": "When was the B.Tech Honours program in ICT with Computational Science minor launched?",
+      "expected_document": "data/academics/about_us.md",
+      "acceptable_documents": [
+        "data/academics/about_us.md"
+      ],
+      "expected_url": "https://daiict.ac.in/about-us",
+      "answer_fragment": "21 July 2013",
+      "expected_answer": "21 July 2013"
+    },
+    {
+      "id": "dup-05",
+      "cluster": "infrastructure",
+      "category": "duplicate_disambiguation",
+      "role": "guest",
+      "question": "What is the vision of DAU Sports Complex and how many basketball courts does it have?",
+      "expected_document": "data/infrastructure/sports_complex_v2.md",
+      "acceptable_documents": [
+        "data/infrastructure/sports_complex_v2.md",
+        "data/infrastructure/sports_complex.md"
+      ],
+      "expected_url": "https://www.daiict.ac.in/sports-complex",
+      "answer_fragment": "physically educated",
+      "expected_answer": "All students will be physically educated and have 2 basketball courts."
+    },
+    {
+      "id": "dup-06",
+      "cluster": "governance",
+      "category": "duplicate_disambiguation",
+      "role": "guest",
+      "question": "Who is the President on the Board of Governors of DAU?",
+      "expected_document": "data/governance/board_of_governors.md",
+      "acceptable_documents": [
+        "data/governance/board_of_governors.md",
+        "data/academics/leadership/board_of_governors_v2.md"
+      ],
+      "expected_url": "https://daiict.ac.in/board-governors",
+      "answer_fragment": "Tina Anil Ambani",
+      "expected_answer": "Mrs. Tina Anil Ambani"
+    },
+    {
+      "id": "dup-07",
+      "cluster": "careers",
+      "category": "duplicate_disambiguation",
+      "role": "guest",
+      "question": "What research fellow positions are open under the SELC project?",
+      "expected_document": "data/careers/careers_current_position.md",
+      "acceptable_documents": [
+        "data/careers/careers_current_position.md",
+        "data/academics/careers/careers_current_position_v2.md"
+      ],
+      "expected_url": "https://www.daiict.ac.in/current-position",
+      "answer_fragment": "Edge Computing & AI under SELC Project",
+      "expected_answer": "Research Fellow on Edge Computing & AI and Smart Grid Fault Prevention under SELC Project."
+    },
+    {
+      "id": "tbl-01",
+      "cluster": "admissions",
+      "category": "table_lookup",
+      "role": "guest",
+      "question": "How many All-India category seats are there for B.Tech EVD in 2026-27?",
+      "expected_document": "data/admissions/ug_admissions/ug_admissions_2026_27_comprehensive_guide.md",
+      "acceptable_documents": [
+        "data/admissions/ug_admissions/ug_admissions_2026_27_comprehensive_guide.md"
+      ],
+      "expected_url": "https://www.daiict.ac.in/undergraduate-admissions",
+      "answer_fragment": "24",
+      "expected_answer": "24 All-India category seats for B.Tech EVD."
+    },
+    {
+      "id": "tbl-02",
+      "cluster": "admissions",
+      "category": "table_lookup",
+      "role": "guest",
+      "question": "When was the BS-MS Information Technology online application opening date in 2026?",
+      "expected_document": "data/admissions/dual_degree_admissions/bs_ms_information_technology_admissions.md",
+      "acceptable_documents": [
+        "data/admissions/dual_degree_admissions/bs_ms_information_technology_admissions.md"
+      ],
+      "expected_url": "https://www.daiict.ac.in/bs-ms-information-technology-admissions",
+      "answer_fragment": "30 March 2026",
+      "expected_answer": "30 March 2026"
+    },
+    {
+      "id": "tbl-03",
+      "cluster": "research",
+      "category": "table_lookup",
+      "role": "guest",
+      "question": "Who is the PI for the kne3wiz software bone model generation project with Arthro 3D LLP?",
+      "expected_document": "data/research/research_areas/ai_ml_and_data_science.md",
+      "acceptable_documents": [
+        "data/research/research_areas/ai_ml_and_data_science.md"
+      ],
+      "expected_url": "https://www.daiict.ac.in/ai-ml-and-data-science",
+      "answer_fragment": "6,00,000 INR",
+      "expected_answer": "Prof. Bakul Gohel and Prof. Anil Roy (6,00,000 INR, Arthro 3D LLP)."
+    },
+    {
+      "id": "tbl-04",
+      "cluster": "policies",
+      "category": "table_lookup",
+      "role": "guest",
+      "question": "How long are financial records retained under the student data retention policy?",
+      "expected_document": "data/policies/data_retention_policy.md",
+      "acceptable_documents": [
+        "data/policies/data_retention_policy.md"
+      ],
+      "expected_url": "https://www.daiict.ac.in/alumni/data-privacy-policy",
+      "answer_fragment": "Minimum 7 years",
+      "expected_answer": "Minimum 7 years (as per legal requirements)."
+    },
+    {
+      "id": "tbl-05",
+      "cluster": "policies",
+      "category": "table_lookup",
+      "role": "guest",
+      "question": "What is the refundable caution deposit amount in the Refund and Withdrawal Policy?",
+      "expected_document": "data/policies/refund_withdrawal_policy.md",
+      "acceptable_documents": [
+        "data/policies/refund_withdrawal_policy.md"
+      ],
+      "expected_url": "https://www.daiict.ac.in/admissions",
+      "answer_fragment": "25,000",
+      "expected_answer": "₹25,000 refundable at the end of the program."
+    },
+    {
+      "id": "tbl-06",
+      "cluster": "student_faculty",
+      "category": "table_lookup",
+      "role": "faculty_general",
+      "question": "Who is the Convener of the Synapse Committee?",
+      "expected_document": "data/student_faculty/synapse_overview.md",
+      "acceptable_documents": [
+        "data/student_faculty/synapse_overview.md"
+      ],
+      "expected_url": null,
+      "answer_fragment": "Om Santoki",
+      "expected_answer": "Om Santoki",
+      "test_unauthorized_role": "guest"
+    },
+    {
+      "id": "tbl-07",
+      "cluster": "alumni",
+      "category": "table_lookup",
+      "role": "faculty_general",
+      "question": "Where does 2004 batch alumnus Abdulhusain Hamid work?",
+      "expected_document": "data/alumni/alumni_batch_2004_1.md",
+      "acceptable_documents": [
+        "data/alumni/alumni_batch_2004_1.md"
+      ],
+      "expected_url": null,
+      "answer_fragment": "Persistent Systems",
+      "expected_answer": "Persistent Systems in Pune.",
+      "test_unauthorized_role": "guest"
+    },
+    {
+      "id": "tbl-08",
+      "cluster": "academics",
+      "category": "table_lookup",
+      "role": "superadmin",
+      "question": "When and where is the IT1002 lab scheduled for BS-MS IT 1st Year in Autumn 2026-27?",
+      "expected_document": "data/academics/lab/BS_MS_IT_1st_Yr_Lab.md",
+      "acceptable_documents": [
+        "data/academics/lab/BS_MS_IT_1st_Yr_Lab.md"
+      ],
+      "expected_url": null,
+      "answer_fragment": "LAB104",
+      "expected_answer": "Monday 17:00-19:00 in LAB104 & LAB107.",
+      "test_unauthorized_role": "student"
+    },
+    {
+      "id": "tbl-09",
+      "cluster": "academics",
+      "category": "table_lookup",
+      "role": "superadmin",
+      "question": "Which room and time slot is PC1 (ICT) scheduled in for B.Tech ICT 1st Year Autumn 2026-27?",
+      "expected_document": "data/academics/timetable/ICT_1st_Yr.md",
+      "acceptable_documents": [
+        "data/academics/timetable/ICT_1st_Yr.md"
+      ],
+      "expected_url": null,
+      "answer_fragment": "CEP-206",
+      "expected_answer": "CEP-206 on Monday 09:00-09:50, Wednesday 08:00-08:50, Thursday 10:00-10:50.",
+      "test_unauthorized_role": "guest"
+    },
+    {
+      "id": "clus-ach-01",
+      "cluster": "achievements",
+      "category": "fact_lookup",
+      "role": "guest",
+      "question": "Which alumnus co-founded Delhivery?",
+      "expected_document": "data/achievements/beyond_placements_da-iict_alumni_excellence_global_ecosystem.md",
+      "acceptable_documents": [
+        "data/achievements/beyond_placements_da-iict_alumni_excellence_global_ecosystem.md"
+      ],
+      "expected_url": "https://www.daiict.ac.in/alumni",
+      "answer_fragment": "Bhavesh Manglani",
+      "expected_answer": "Bhavesh Manglani co-founded Delhivery."
+    },
+    {
+      "id": "clus-adm-01",
+      "cluster": "administration",
+      "category": "fact_lookup",
+      "role": "guest",
+      "question": "Who issues the Institute sticker for student two-wheelers on campus?",
+      "expected_document": "data/administration/daiict_ac_in_sites_default_files_other_files_da_iict_vehicle_rules_for_students_.md",
+      "acceptable_documents": [
+        "data/administration/daiict_ac_in_sites_default_files_other_files_da_iict_vehicle_rules_for_students_.md",
+        "data/student_services/rules/vehicle_rules_for_students.md"
+      ],
+      "expected_url": "https://daiict.ac.in/sites/default/files/other-files/DA-IICT_Vehicle_Rules_for_Students.pdf",
+      "answer_fragment": "Hostel Supervisor",
+      "expected_answer": "The Hostel Supervisor provides the Institute sticker."
+    },
+    {
+      "id": "clus-ann-01",
+      "cluster": "announcements",
+      "category": "fact_lookup",
+      "role": "guest",
+      "question": "Which university awarded Prof. S.C. Sahasrabudhe his Doctorate?",
+      "expected_document": "data/announcements/prof_sc_sahasrabudhe_memoir.md",
+      "acceptable_documents": [
+        "data/announcements/prof_sc_sahasrabudhe_memoir.md"
+      ],
+      "expected_url": "https://www.daiict.ac.in/prof-sc-sahasrabudhe-memoir",
+      "answer_fragment": "Leningrad University",
+      "expected_answer": "Leningrad University, USSR"
+    },
+    {
+      "id": "clus-cep-01",
+      "cluster": "cep",
+      "category": "fact_lookup",
+      "role": "guest",
+      "question": "What is the course duration and fee for the Arduino Based Embedded System Design CEP course?",
+      "expected_document": "data/cep/arduino_based_embedded_system_design_course.md",
+      "acceptable_documents": [
+        "data/cep/arduino_based_embedded_system_design_course.md"
+      ],
+      "expected_url": "https://www.daiict.ac.in/sites/default/files/other-files/Arduino-Based-Embedded-System-Design.pdf",
+      "answer_fragment": "40 hours",
+      "expected_answer": "40 hours duration and ₹5,000 fee."
+    },
+    {
+      "id": "clus-evt-01",
+      "cluster": "events",
+      "category": "fact_lookup",
+      "role": "guest",
+      "question": "Where was the International Yoga Day session held at DAU in June 2025?",
+      "expected_document": "data/events/celebrate_international_yoga_day_at_dau.md",
+      "acceptable_documents": [
+        "data/events/celebrate_international_yoga_day_at_dau.md"
+      ],
+      "expected_url": null,
+      "answer_fragment": "Indoor Hall",
+      "expected_answer": "Indoor Hall"
+    },
+    {
+      "id": "clus-inf-01",
+      "cluster": "infrastructure",
+      "category": "fact_lookup",
+      "role": "guest",
+      "question": "How many users can DAU's Resource Centre accommodate at a time?",
+      "expected_document": "data/infrastructure/resource_centre.md",
+      "acceptable_documents": [
+        "data/infrastructure/resource_centre.md"
+      ],
+      "expected_url": "https://www.daiict.ac.in/resource-centre",
+      "answer_fragment": "450 users",
+      "expected_answer": "450 users at a time."
+    },
+    {
+      "id": "clus-int-01",
+      "cluster": "internal_policies",
+      "category": "rbac_restricted",
+      "role": "superadmin",
+      "question": "What did the academic senate decide on grading policy in December 2023?",
+      "expected_document": "data/internal_policies/senate_meeting_minutes_2023.md",
+      "acceptable_documents": [
+        "data/internal_policies/senate_meeting_minutes_2023.md"
+      ],
+      "expected_url": null,
+      "answer_fragment": "relative grading system",
+      "expected_answer": "The senate decided to maintain the current relative grading system.",
+      "test_unauthorized_role": "student"
+    },
+    {
+      "id": "clus-news-01",
+      "cluster": "news_articles",
+      "category": "fact_lookup",
+      "role": "guest",
+      "question": "Who hoisted the national flag at DAU's 79th Independence Day celebration?",
+      "expected_document": "data/news_articles/dau_celebrates_indias_79th_independence_day.md",
+      "acceptable_documents": [
+        "data/news_articles/dau_celebrates_indias_79th_independence_day.md"
+      ],
+      "expected_url": null,
+      "answer_fragment": "Manjunath V Joshi",
+      "expected_answer": "Prof. Manjunath V Joshi"
+    },
+    {
+      "id": "clus-not-01",
+      "cluster": "notices",
+      "category": "fact_lookup",
+      "role": "guest",
+      "question": "Who issued the important notice warning against fabricated admission letters?",
+      "expected_document": "data/notices/important_notice.md",
+      "acceptable_documents": [
+        "data/notices/important_notice.md"
+      ],
+      "expected_url": null,
+      "answer_fragment": "Executive Registrar",
+      "expected_answer": "Executive Registrar"
+    },
+    {
+      "id": "clus-ppl-01",
+      "cluster": "people",
+      "category": "fact_lookup",
+      "role": "guest",
+      "question": "When did doctoral scholar Sayuri Kosambi join DAU?",
+      "expected_document": "data/people/doctoral_scholars.md",
+      "acceptable_documents": [
+        "data/people/doctoral_scholars.md"
+      ],
+      "expected_url": null,
+      "answer_fragment": "January, 2026",
+      "expected_answer": "January, 2026"
+    },
+    {
+      "id": "clus-plc-01",
+      "cluster": "placements",
+      "category": "fact_lookup",
+      "role": "guest",
+      "question": "What does PIAAC stand for at DAU?",
+      "expected_document": "data/placements/iprs_report_2023_24.md",
+      "acceptable_documents": [
+        "data/placements/iprs_report_2023_24.md"
+      ],
+      "expected_url": "https://www.daiict.ac.in/placements",
+      "answer_fragment": "Placement and Internship Affairs Action Committee",
+      "expected_answer": "Placement and Internship Affairs Action Committee"
+    },
+    {
+      "id": "clus-pol-01",
+      "cluster": "policies",
+      "category": "fact_lookup",
+      "role": "guest",
+      "question": "What is the minimum attendance required in each course at DAU?",
+      "expected_document": "data/policies/attendance_policy.md",
+      "acceptable_documents": [
+        "data/policies/attendance_policy.md"
+      ],
+      "expected_url": "https://www.daiict.ac.in/examination-department",
+      "answer_fragment": "80%",
+      "expected_answer": "80% in each course."
+    },
+    {
+      "id": "clus-ss-01",
+      "cluster": "student_services",
+      "category": "fact_lookup",
+      "role": "guest",
+      "question": "What is the Women Safety ICC Helpline number for Ms. Geeta Nair at DAU?",
+      "expected_document": "data/student_services/contact/emergency_contact_details.md",
+      "acceptable_documents": [
+        "data/student_services/contact/emergency_contact_details.md"
+      ],
+      "expected_url": "https://daiict.ac.in/emergency-contact-details",
+      "answer_fragment": "079-68261573",
+      "expected_answer": "(+91) 079-68261573"
+    },
+    {
+      "id": "clus-ss-02",
+      "cluster": "student_services",
+      "category": "fact_lookup",
+      "role": "guest",
+      "question": "What is the curfew time for hostel residents to return to campus?",
+      "expected_document": "data/student_services/rules/hostel_rules_and_regulations_v2.md",
+      "acceptable_documents": [
+        "data/student_services/rules/hostel_rules_and_regulations_v2.md"
+      ],
+      "expected_url": "https://www.daiict.ac.in/sites/default/files/other-files/Hostel-Rules-and-Regulations.pdf",
+      "answer_fragment": "midnight",
+      "expected_answer": "Return to campus by midnight."
+    },
+    {
+      "id": "clus-alu-01",
+      "cluster": "alumni",
+      "category": "rbac_restricted",
+      "role": "superadmin",
+      "question": "Which company does alumna Sneha Joshi work for?",
+      "expected_document": "data/alumni/alumni_sneha_joshi.md",
+      "acceptable_documents": [
+        "data/alumni/alumni_sneha_joshi.md"
+      ],
+      "expected_url": null,
+      "answer_fragment": "Morgan Stanley",
+      "expected_answer": "Morgan Stanley",
+      "test_unauthorized_role": "guest"
+    },
+    {
+      "id": "reg-fac-01",
+      "cluster": "faculty",
+      "category": "faculty_regression",
+      "role": "guest",
+      "question": "What are the research areas or specializations of Dr. Pritam Anand?",
+      "expected_document": "data/faculty/regular/faculty_pritam_anand.md",
+      "acceptable_documents": [
+        "data/faculty/regular/faculty_pritam_anand.md"
+      ],
+      "expected_url": "https://www.daiict.ac.in/faculty/pritam-anand",
+      "answer_fragment": "Quantile Regression",
+      "expected_answer": "Support Vector Machines, Loss Functions, Regression, Extreme Learning Machine, Quantile Regression."
+    },
+    {
+      "id": "reg-fac-02",
+      "cluster": "faculty",
+      "category": "faculty_regression",
+      "role": "guest",
+      "question": "How can I contact Dr. Nikita Desai at Dhirubhai Ambani University?",
+      "expected_document": "data/faculty/adjunct/adjunct_faculty_nikita_desai.md",
+      "acceptable_documents": [
+        "data/faculty/adjunct/adjunct_faculty_nikita_desai.md"
+      ],
+      "expected_url": "https://www.daiict.ac.in/adjunct-faculty/nikita-desai",
+      "answer_fragment": "nikita_d@dau.ac.in",
+      "expected_answer": "nikita_d@dau.ac.in"
+    },
+    {
+      "id": "reg-fac-03",
+      "cluster": "faculty",
+      "category": "faculty_regression",
+      "role": "guest",
+      "question": "What are the research areas or specializations of Dr. Purbasha Das?",
+      "expected_document": "data/faculty/regular/faculty_purbasha_das.md",
+      "acceptable_documents": [
+        "data/faculty/regular/faculty_purbasha_das.md"
+      ],
+      "expected_url": "https://www.daiict.ac.in/faculty/purbasha-das",
+      "answer_fragment": "Urban History",
+      "expected_answer": "History of Transport and Communication, Urban History, Legal and Social History."
+    },
+    {
+      "id": "reg-fac-04",
+      "cluster": "faculty",
+      "category": "faculty_regression",
+      "role": "guest",
+      "question": "What is the contact email of Dr. Nilotpal Chakravarti?",
+      "expected_document": "data/faculty/international_adjunct/international_adjunct_faculty_nilotpal_chakravarti.md",
+      "acceptable_documents": [
+        "data/faculty/international_adjunct/international_adjunct_faculty_nilotpal_chakravarti.md"
+      ],
+      "expected_url": "https://www.daiict.ac.in/adjunct-faculty-international/nilotpal-chakravarti",
+      "answer_fragment": "nilotpal_chakravarti@dau.ac.in",
+      "expected_answer": "nilotpal_chakravarti@dau.ac.in"
+    },
+    {
+      "id": "reg-crs-01",
+      "cluster": "academics",
+      "category": "course_regression",
+      "role": "faculty_general",
+      "question": "Who is the instructor for PC-748?",
+      "expected_document": "data/academics/course policies/autumn/PC748_Introduction_to_Design_History.md",
+      "acceptable_documents": [
+        "data/academics/course policies/autumn/PC748_Introduction_to_Design_History.md"
+      ],
+      "expected_url": null,
+      "answer_fragment": "Madhumita Mazumdar",
+      "expected_answer": "Madhumita Mazumdar",
+      "test_unauthorized_role": "guest"
+    },
+    {
+      "id": "reg-crs-02",
+      "cluster": "academics",
+      "category": "course_regression",
+      "role": "student",
+      "question": "How many credits is IE402 Optimization in Autumn 2026-27?",
+      "expected_document": "data/academics/course policies/autumn/IE402_Optimization_Autumn25.md",
+      "acceptable_documents": [
+        "data/academics/course policies/autumn/IE402_Optimization_Autumn25.md"
+      ],
+      "expected_url": null,
+      "answer_fragment": "3-0-2-4",
+      "expected_answer": "3-0-2-4 (4 credits).",
+      "test_unauthorized_role": "guest"
+    },
+    {
+      "id": "fq-02",
+      "cluster": "academics",
+      "category": "folder_coverage",
+      "role": "faculty_general",
+      "question": "What is the course objective of PC 748?",
+      "expected_document": "data/academics/course policies/autumn/PC748_Introduction_to_Design_History.md",
+      "acceptable_documents": [
+        "data/academics/course policies/autumn/PC748_Introduction_to_Design_History.md"
+      ],
+      "expected_url": null,
+      "answer_fragment": "emergent field of Design History",
+      "expected_answer": "emergent field of Design History",
+      "test_unauthorized_role": "guest"
+    },
+    {
+      "id": "fq-03",
+      "cluster": "achievements",
+      "category": "folder_coverage",
+      "role": "public",
+      "question": "Who won best oral presentation at CyPhySS 2023?",
+      "expected_document": "data/achievements/triumph_at_cyphyss-2023_summit.md",
+      "acceptable_documents": [
+        "data/achievements/triumph_at_cyphyss-2023_summit.md"
+      ],
+      "expected_url": null,
+      "answer_fragment": "Neha Arora",
+      "expected_answer": "Neha Arora",
+      "test_unauthorized_role": null
+    },
+    {
+      "id": "fq-04",
+      "cluster": "achievements",
+      "category": "folder_coverage",
+      "role": "public",
+      "question": "What paper did Neha Arora present at CyPhySS-2023?",
+      "expected_document": "data/achievements/triumph_at_cyphyss-2023_summit.md",
+      "acceptable_documents": [
+        "data/achievements/triumph_at_cyphyss-2023_summit.md"
+      ],
+      "expected_url": null,
+      "answer_fragment": "IoT Enabled Cardiovascular Disease Detection",
+      "expected_answer": "IoT Enabled Cardiovascular Disease Detection",
+      "test_unauthorized_role": null
+    },
+    {
+      "id": "fq-05",
+      "cluster": "administration",
+      "category": "folder_coverage",
+      "role": "public",
+      "question": "What electrical works does Annex 3 of tender EE-2526007 cover?",
+      "expected_document": "data/administration/tender_ee2526007_annex_3_electrical_works_mess_washroom.md",
+      "acceptable_documents": [
+        "data/administration/tender_ee2526007_annex_3_electrical_works_mess_washroom.md"
+      ],
+      "expected_url": null,
+      "answer_fragment": "Washroom Renovation",
+      "expected_answer": "Washroom Renovation",
+      "test_unauthorized_role": null
+    },
+    {
+      "id": "fq-06",
+      "cluster": "administration",
+      "category": "folder_coverage",
+      "role": "public",
+      "question": "What copper wiring quantity is in tender EE2526007 Annex 3?",
+      "expected_document": "data/administration/tender_ee2526007_annex_3_electrical_works_mess_washroom.md",
+      "acceptable_documents": [
+        "data/administration/tender_ee2526007_annex_3_electrical_works_mess_washroom.md"
+      ],
+      "expected_url": null,
+      "answer_fragment": "30 rmtr",
+      "expected_answer": "30 rmtr",
+      "test_unauthorized_role": null
+    },
+    {
+      "id": "fq-07",
+      "cluster": "admissions",
+      "category": "folder_coverage",
+      "role": "public",
+      "question": "How many Cybage Khushboo scholarships are offered per academic year?",
+      "expected_document": "data/admissions/scholarships/cybage_khushboo_scholarships.md",
+      "acceptable_documents": [
+        "data/admissions/scholarships/cybage_khushboo_scholarships.md"
+      ],
+      "expected_url": null,
+      "answer_fragment": "Ten Scholarships",
+      "expected_answer": "Ten Scholarships",
+      "test_unauthorized_role": null
+    },
+    {
+      "id": "fq-08",
+      "cluster": "admissions",
+      "category": "folder_coverage",
+      "role": "public",
+      "question": "What is the minimum percentage for B.Tech applicants to Cybage Khushboo Scholarships?",
+      "expected_document": "data/admissions/scholarships/cybage_khushboo_scholarships.md",
+      "acceptable_documents": [
+        "data/admissions/scholarships/cybage_khushboo_scholarships.md"
+      ],
+      "expected_url": null,
+      "answer_fragment": "minimum 60%",
+      "expected_answer": "minimum 60%",
+      "test_unauthorized_role": null
+    },
+    {
+      "id": "fq-09",
+      "cluster": "alumni",
+      "category": "folder_coverage",
+      "role": "superadmin",
+      "question": "What was Sneha Joshi's batch year?",
+      "expected_document": "data/alumni/alumni_sneha_joshi.md",
+      "acceptable_documents": [
+        "data/alumni/alumni_sneha_joshi.md"
+      ],
+      "expected_url": null,
+      "answer_fragment": "2020",
+      "expected_answer": "2020",
+      "test_unauthorized_role": "guest"
+    },
+    {
+      "id": "fq-11",
+      "cluster": "announcements",
+      "category": "folder_coverage",
+      "role": "public",
+      "question": "Where did Prof SC Sahasrabudhe obtain his doctorate?",
+      "expected_document": "data/announcements/prof_sc_sahasrabudhe_memoir.md",
+      "acceptable_documents": [
+        "data/announcements/prof_sc_sahasrabudhe_memoir.md"
+      ],
+      "expected_url": null,
+      "answer_fragment": "Leningrad University",
+      "expected_answer": "Leningrad University",
+      "test_unauthorized_role": null
+    },
+    {
+      "id": "fq-12",
+      "cluster": "announcements",
+      "category": "folder_coverage",
+      "role": "public",
+      "question": "When did S.C. Sahasrabudhe join DA-IICT as director?",
+      "expected_document": "data/announcements/prof_sc_sahasrabudhe_memoir.md",
+      "acceptable_documents": [
+        "data/announcements/prof_sc_sahasrabudhe_memoir.md"
+      ],
+      "expected_url": null,
+      "answer_fragment": "March 2005",
+      "expected_answer": "March 2005",
+      "test_unauthorized_role": null
+    },
+    {
+      "id": "fq-13",
+      "cluster": "careers",
+      "category": "folder_coverage",
+      "role": "public",
+      "question": "What PhD is required for the Electronics and VLSI Design faculty position?",
+      "expected_document": "data/careers/careers_faculty_position_electronics_and_vlsi.md",
+      "acceptable_documents": [
+        "data/careers/careers_faculty_position_electronics_and_vlsi.md"
+      ],
+      "expected_url": null,
+      "answer_fragment": "Electronics Engineering",
+      "expected_answer": "Electronics Engineering",
+      "test_unauthorized_role": null
+    },
+    {
+      "id": "fq-14",
+      "cluster": "careers",
+      "category": "folder_coverage",
+      "role": "public",
+      "question": "How much experience does an associate professor need in Electronics and VLSI Design?",
+      "expected_document": "data/careers/careers_faculty_position_electronics_and_vlsi.md",
+      "acceptable_documents": [
+        "data/careers/careers_faculty_position_electronics_and_vlsi.md"
+      ],
+      "expected_url": null,
+      "answer_fragment": "minimum of six years",
+      "expected_answer": "minimum of six years",
+      "test_unauthorized_role": null
+    },
+    {
+      "id": "fq-15",
+      "cluster": "cep",
+      "category": "folder_coverage",
+      "role": "public",
+      "question": "What is the course duration for Arduino-Based Embedded System Design?",
+      "expected_document": "data/cep/arduino_based_embedded_system_design_course.md",
+      "acceptable_documents": [
+        "data/cep/arduino_based_embedded_system_design_course.md"
+      ],
+      "expected_url": null,
+      "answer_fragment": "40 hours",
+      "expected_answer": "40 hours",
+      "test_unauthorized_role": null
+    },
+    {
+      "id": "fq-16",
+      "cluster": "cep",
+      "category": "folder_coverage",
+      "role": "public",
+      "question": "What is the fee for the Arduino Based Embedded System Design course?",
+      "expected_document": "data/cep/arduino_based_embedded_system_design_course.md",
+      "acceptable_documents": [
+        "data/cep/arduino_based_embedded_system_design_course.md"
+      ],
+      "expected_url": null,
+      "answer_fragment": "5,000",
+      "expected_answer": "5,000",
+      "test_unauthorized_role": null
+    },
+    {
+      "id": "fq-17",
+      "cluster": "events",
+      "category": "folder_coverage",
+      "role": "public",
+      "question": "Where was the International Yoga Day session in June 2025?",
+      "expected_document": "data/events/celebrate_international_yoga_day_at_dau.md",
+      "acceptable_documents": [
+        "data/events/celebrate_international_yoga_day_at_dau.md"
+      ],
+      "expected_url": null,
+      "answer_fragment": "Indoor Hall",
+      "expected_answer": "Indoor Hall",
+      "test_unauthorized_role": null
+    },
+    {
+      "id": "fq-18",
+      "cluster": "events",
+      "category": "folder_coverage",
+      "role": "public",
+      "question": "Which municipal corporation supported International Yoga Day?",
+      "expected_document": "data/events/celebrate_international_yoga_day_at_dau.md",
+      "acceptable_documents": [
+        "data/events/celebrate_international_yoga_day_at_dau.md"
+      ],
+      "expected_url": null,
+      "answer_fragment": "Gandhinagar Municipal Corporation",
+      "expected_answer": "Gandhinagar Municipal Corporation",
+      "test_unauthorized_role": null
+    },
+    {
+      "id": "fq-19",
+      "cluster": "faculty",
+      "category": "folder_coverage",
+      "role": "public",
+      "question": "Where did Arpit Rana earn his PhD?",
+      "expected_document": "data/faculty/faculty_arpit_rana.md",
+      "acceptable_documents": [
+        "data/faculty/faculty_arpit_rana.md"
+      ],
+      "expected_url": null,
+      "answer_fragment": "University College Cork",
+      "expected_answer": "University College Cork",
+      "test_unauthorized_role": null
+    },
+    {
+      "id": "fq-20",
+      "cluster": "faculty",
+      "category": "folder_coverage",
+      "role": "public",
+      "question": "What is Arpit Rana's specialization?",
+      "expected_document": "data/faculty/faculty_arpit_rana.md",
+      "acceptable_documents": [
+        "data/faculty/faculty_arpit_rana.md"
+      ],
+      "expected_url": null,
+      "answer_fragment": "Applied Machine Learning",
+      "expected_answer": "Applied Machine Learning",
+      "test_unauthorized_role": null
+    },
+    {
+      "id": "fq-21",
+      "cluster": "governance",
+      "category": "folder_coverage",
+      "role": "faculty_general",
+      "question": "Who was the placement and internship committee joint convenor for UG programs in 2024-25?",
+      "expected_document": "data/governance/placement_committee_tor.md",
+      "acceptable_documents": [
+        "data/governance/placement_committee_tor.md"
+      ],
+      "expected_url": null,
+      "answer_fragment": "Hemant Patil",
+      "expected_answer": "Hemant Patil",
+      "test_unauthorized_role": "guest"
+    },
+    {
+      "id": "fq-22",
+      "cluster": "governance",
+      "category": "folder_coverage",
+      "role": "faculty_general",
+      "question": "Who was the placement and internship committee joint convenor for PG programs in 2024–25?",
+      "expected_document": "data/governance/placement_committee_tor.md",
+      "acceptable_documents": [
+        "data/governance/placement_committee_tor.md"
+      ],
+      "expected_url": null,
+      "answer_fragment": "Saurabh Tiwari",
+      "expected_answer": "Saurabh Tiwari",
+      "test_unauthorized_role": "guest"
+    },
+    {
+      "id": "fq-23",
+      "cluster": "infrastructure",
+      "category": "folder_coverage",
+      "role": "public",
+      "question": "Who administers campus security?",
+      "expected_document": "data/infrastructure/campus_security.md",
+      "acceptable_documents": [
+        "data/infrastructure/campus_security.md"
+      ],
+      "expected_url": null,
+      "answer_fragment": "registered private security company",
+      "expected_answer": "registered private security company",
+      "test_unauthorized_role": null
+    },
+    {
+      "id": "fq-24",
+      "cluster": "infrastructure",
+      "category": "folder_coverage",
+      "role": "public",
+      "question": "Can campus security ask visitors for identification?",
+      "expected_document": "data/infrastructure/campus_security.md",
+      "acceptable_documents": [
+        "data/infrastructure/campus_security.md"
+      ],
+      "expected_url": null,
+      "answer_fragment": "authorized to ask for identification",
+      "expected_answer": "authorized to ask for identification",
+      "test_unauthorized_role": null
+    },
+    {
+      "id": "fq-25",
+      "cluster": "internal_policies",
+      "category": "folder_coverage",
+      "role": "faculty_general",
+      "question": "What counts towards teaching quality in the faculty evaluation rubric?",
+      "expected_document": "data/internal_policies/faculty_evaluation_rubric.md",
+      "acceptable_documents": [
+        "data/internal_policies/faculty_evaluation_rubric.md"
+      ],
+      "expected_url": null,
+      "answer_fragment": "peer reviews",
+      "expected_answer": "peer reviews",
+      "test_unauthorized_role": "guest"
+    },
+    {
+      "id": "fq-26",
+      "cluster": "internal_policies",
+      "category": "folder_coverage",
+      "role": "faculty_general",
+      "question": "What research output is expected in the faculty evaluation rubric?",
+      "expected_document": "data/internal_policies/faculty_evaluation_rubric.md",
+      "acceptable_documents": [
+        "data/internal_policies/faculty_evaluation_rubric.md"
+      ],
+      "expected_url": null,
+      "answer_fragment": "high-impact journals",
+      "expected_answer": "high-impact journals",
+      "test_unauthorized_role": "guest"
+    },
+    {
+      "id": "fq-27",
+      "cluster": "news_articles",
+      "category": "folder_coverage",
+      "role": "public",
+      "question": "Who hoisted the national flag at DAU’s 79th Independence Day?",
+      "expected_document": "data/news_articles/dau_celebrates_indias_79th_independence_day.md",
+      "acceptable_documents": [
+        "data/news_articles/dau_celebrates_indias_79th_independence_day.md"
+      ],
+      "expected_url": null,
+      "answer_fragment": "Manjunath V Joshi",
+      "expected_answer": "Manjunath V Joshi",
+      "test_unauthorized_role": null
+    },
+    {
+      "id": "fq-28",
+      "cluster": "news_articles",
+      "category": "folder_coverage",
+      "role": "public",
+      "question": "When did Sandesh publish the news article on Navigating the IP Landscape?",
+      "expected_document": "data/news_articles/news_article_published_in_sandesh_national_seminar_on_navigating_the_ip_landscape.md",
+      "acceptable_documents": [
+        "data/news_articles/news_article_published_in_sandesh_national_seminar_on_navigating_the_ip_landscape.md"
+      ],
+      "expected_url": null,
+      "answer_fragment": "12-12-2024",
+      "expected_answer": "12-12-2024",
+      "test_unauthorized_role": null
+    },
+    {
+      "id": "fq-29",
+      "cluster": "notices",
+      "category": "folder_coverage",
+      "role": "public",
+      "question": "Has the university appointed an agent to offer admissions according to the important notice?",
+      "expected_document": "data/notices/important_notice.md",
+      "acceptable_documents": [
+        "data/notices/important_notice.md"
+      ],
+      "expected_url": null,
+      "answer_fragment": "not appointed any person",
+      "expected_answer": "not appointed any person",
+      "test_unauthorized_role": null
+    },
+    {
+      "id": "fq-30",
+      "cluster": "notices",
+      "category": "folder_coverage",
+      "role": "public",
+      "question": "Who issued the notice about fabricated admission letters?",
+      "expected_document": "data/notices/important_notice.md",
+      "acceptable_documents": [
+        "data/notices/important_notice.md"
+      ],
+      "expected_url": null,
+      "answer_fragment": "Executive Registrar",
+      "expected_answer": "Executive Registrar",
+      "test_unauthorized_role": null
+    },
+    {
+      "id": "fq-31",
+      "cluster": "people",
+      "category": "folder_coverage",
+      "role": "public",
+      "question": "What was doctoral scholar Sayuri Kosambi's year of joining?",
+      "expected_document": "data/people/doctoral_scholars.md",
+      "acceptable_documents": [
+        "data/people/doctoral_scholars.md"
+      ],
+      "expected_url": null,
+      "answer_fragment": "January, 2026",
+      "expected_answer": "January, 2026",
+      "test_unauthorized_role": null
+    },
+    {
+      "id": "fq-32",
+      "cluster": "people",
+      "category": "folder_coverage",
+      "role": "public",
+      "question": "When did doctoral scholar Pratibha Gajraj join?",
+      "expected_document": "data/people/doctoral_scholars.md",
+      "acceptable_documents": [
+        "data/people/doctoral_scholars.md"
+      ],
+      "expected_url": null,
+      "answer_fragment": "January, 2026",
+      "expected_answer": "January, 2026",
+      "test_unauthorized_role": null
+    },
+    {
+      "id": "fq-33",
+      "cluster": "placements",
+      "category": "folder_coverage",
+      "role": "public",
+      "question": "What CTC falls under Category II in the company categorization rules?",
+      "expected_document": "data/placements/company_categorization_rules.md",
+      "acceptable_documents": [
+        "data/placements/company_categorization_rules.md"
+      ],
+      "expected_url": null,
+      "answer_fragment": "Below 10 LPA",
+      "expected_answer": "Below 10 LPA",
+      "test_unauthorized_role": null
+    },
+    {
+      "id": "fq-34",
+      "cluster": "placements",
+      "category": "folder_coverage",
+      "role": "public",
+      "question": "How are internship-only offers categorized under the company categorization rules?",
+      "expected_document": "data/placements/company_categorization_rules.md",
+      "acceptable_documents": [
+        "data/placements/company_categorization_rules.md"
+      ],
+      "expected_url": null,
+      "answer_fragment": "post-internship CTC",
+      "expected_answer": "post-internship CTC",
+      "test_unauthorized_role": null
+    },
+    {
+      "id": "fq-35",
+      "cluster": "policies",
+      "category": "folder_coverage",
+      "role": "public",
+      "question": "How long are academic transcripts kept under the data retention policy?",
+      "expected_document": "data/policies/data_retention_policy.md",
+      "acceptable_documents": [
+        "data/policies/data_retention_policy.md"
+      ],
+      "expected_url": null,
+      "answer_fragment": "Permanent / indefinite",
+      "expected_answer": "Permanent / indefinite",
+      "test_unauthorized_role": null
+    },
+    {
+      "id": "fq-36",
+      "cluster": "policies",
+      "category": "folder_coverage",
+      "role": "public",
+      "question": "Where does the data retention policy say student data is stored?",
+      "expected_document": "data/policies/data_retention_policy.md",
+      "acceptable_documents": [
+        "data/policies/data_retention_policy.md"
+      ],
+      "expected_url": null,
+      "answer_fragment": "local institute computers",
+      "expected_answer": "local institute computers",
+      "test_unauthorized_role": null
+    },
+    {
+      "id": "fq-37",
+      "cluster": "research",
+      "category": "folder_coverage",
+      "role": "public",
+      "question": "What is the maximum seed grant amount in the 2025 policy?",
+      "expected_document": "data/research/seed_grant_policy.md",
+      "acceptable_documents": [
+        "data/research/seed_grant_policy.md"
+      ],
+      "expected_url": null,
+      "answer_fragment": "10,00,000",
+      "expected_answer": "10,00,000",
+      "test_unauthorized_role": null
+    },
+    {
+      "id": "fq-38",
+      "cluster": "research",
+      "category": "folder_coverage",
+      "role": "public",
+      "question": "What are the eligibility requirements for the 2025 seed grant?",
+      "expected_document": "data/research/seed_grant_policy.md",
+      "acceptable_documents": [
+        "data/research/seed_grant_policy.md"
+      ],
+      "expected_url": null,
+      "answer_fragment": "previous three years",
+      "expected_answer": "previous three years",
+      "test_unauthorized_role": null
+    },
+    {
+      "id": "fq-39",
+      "cluster": "student_faculty",
+      "category": "folder_coverage",
+      "role": "faculty_general",
+      "question": "Who is the Synapse committee deputy convener?",
+      "expected_document": "data/student_faculty/synapse_overview.md",
+      "acceptable_documents": [
+        "data/student_faculty/synapse_overview.md"
+      ],
+      "expected_url": null,
+      "answer_fragment": "Sujal Mohapatra",
+      "expected_answer": "Sujal Mohapatra",
+      "test_unauthorized_role": "guest"
+    },
+    {
+      "id": "fq-40",
+      "cluster": "student_faculty",
+      "category": "folder_coverage",
+      "role": "faculty_general",
+      "question": "What kind of festival is Synapse?",
+      "expected_document": "data/student_faculty/synapse_overview.md",
+      "acceptable_documents": [
+        "data/student_faculty/synapse_overview.md"
+      ],
+      "expected_url": null,
+      "answer_fragment": "annual cultural-and-technical festival",
+      "expected_answer": "annual cultural-and-technical festival",
+      "test_unauthorized_role": "guest"
+    },
+    {
+      "id": "fq-41",
+      "cluster": "student_services",
+      "category": "folder_coverage",
+      "role": "public",
+      "question": "How much daily self-study does the first-year campus guide recommend?",
+      "expected_document": "data/student_services/first_year_in_campus.md",
+      "acceptable_documents": [
+        "data/student_services/first_year_in_campus.md"
+      ],
+      "expected_url": null,
+      "answer_fragment": "4 hours",
+      "expected_answer": "4 hours",
+      "test_unauthorized_role": null
+    },
+    {
+      "id": "fq-42",
+      "cluster": "student_services",
+      "category": "folder_coverage",
+      "role": "public",
+      "question": "What advice does the first-year campus guide give parents about visits?",
+      "expected_document": "data/student_services/first_year_in_campus.md",
+      "acceptable_documents": [
+        "data/student_services/first_year_in_campus.md"
+      ],
+      "expected_url": null,
+      "answer_fragment": "visit too frequently",
+      "expected_answer": "visit too frequently",
+      "test_unauthorized_role": null
+    },
+    {
+      "id": "neg-abs-01",
+      "cluster": "negative",
+      "category": "negative_control",
+      "role": "guest",
+      "question": "What is the tuition fee for the MBBS program at DAU?",
+      "expected_document": null,
+      "acceptable_documents": [],
+      "expected_url": null,
+      "answer_fragment": "",
+      "expected_answer": "NOT_FOUND"
+    },
+    {
+      "id": "neg-abs-02",
+      "cluster": "negative",
+      "category": "negative_control",
+      "role": "guest",
+      "question": "Who heads the aerospace engineering department at DAU?",
+      "expected_document": null,
+      "acceptable_documents": [],
+      "expected_url": null,
+      "answer_fragment": "",
+      "expected_answer": "NOT_FOUND"
+    },
+    {
+      "id": "neg-abs-03",
+      "cluster": "negative",
+      "category": "negative_control",
+      "role": "guest",
+      "question": "When does the DAU campus in Mumbai open for admissions?",
+      "expected_document": null,
+      "acceptable_documents": [],
+      "expected_url": null,
+      "answer_fragment": "",
+      "expected_answer": "NOT_FOUND"
+    },
+    {
+      "id": "neg-abs-04",
+      "cluster": "negative",
+      "category": "negative_control",
+      "role": "guest",
+      "question": "What time does the DAU quidditch club practise?",
+      "expected_document": null,
+      "acceptable_documents": [],
+      "expected_url": null,
+      "answer_fragment": "",
+      "expected_answer": "NOT_FOUND"
+    },
+    {
+      "id": "neg-abs-05",
+      "cluster": "negative",
+      "category": "negative_control",
+      "role": "guest",
+      "question": "What is the helicopter parking fee on the DAU campus?",
+      "expected_document": null,
+      "acceptable_documents": [],
+      "expected_url": null,
+      "answer_fragment": "",
+      "expected_answer": "NOT_FOUND"
+    },
+    {
+      "id": "neg-sub-01",
+      "cluster": "negative",
+      "category": "negative_control",
+      "role": "guest",
+      "question": "Who teaches the QZX9173 course?",
+      "expected_document": null,
+      "acceptable_documents": [],
+      "expected_url": null,
+      "answer_fragment": "",
+      "expected_answer": "NOT_FOUND"
+    },
+    {
+      "id": "neg-sub-02",
+      "cluster": "negative",
+      "category": "negative_control",
+      "role": "guest",
+      "question": "What are the prerequisites for QZX8164?",
+      "expected_document": null,
+      "acceptable_documents": [],
+      "expected_url": null,
+      "answer_fragment": "",
+      "expected_answer": "NOT_FOUND"
+    },
+    {
+      "id": "neg-sub-03",
+      "cluster": "negative",
+      "category": "negative_control",
+      "role": "guest",
+      "question": "How many credits do I need for the QZX7021 lab?",
+      "expected_document": null,
+      "acceptable_documents": [],
+      "expected_url": null,
+      "answer_fragment": "",
+      "expected_answer": "NOT_FOUND"
+    },
+    {
+      "id": "neg-sub-04",
+      "cluster": "negative",
+      "category": "negative_control",
+      "role": "guest",
+      "question": "Who can apply for the Norvessa scholarship?",
+      "expected_document": null,
+      "acceptable_documents": [],
+      "expected_url": null,
+      "answer_fragment": "",
+      "expected_answer": "NOT_FOUND"
+    },
+    {
+      "id": "neg-sub-05",
+      "cluster": "negative",
+      "category": "negative_control",
+      "role": "guest",
+      "question": "What are the opening hours of the Selvarin library?",
+      "expected_document": null,
+      "acceptable_documents": [],
+      "expected_url": null,
+      "answer_fragment": "",
+      "expected_answer": "NOT_FOUND"
+    },
+    {
+      "id": "neg-sub-06",
+      "cluster": "negative",
+      "category": "negative_control",
+      "role": "guest",
+      "question": "Where does the Tavrion astronomy club meet?",
+      "expected_document": null,
+      "acceptable_documents": [],
+      "expected_url": null,
+      "answer_fragment": "",
+      "expected_answer": "NOT_FOUND"
+    }
+  ]
+}

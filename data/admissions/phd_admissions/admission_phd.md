@@ -16,7 +16,7 @@ School of Technology, Dhirubhai Ambani University (Formerly DA-IICT) invites app
 
 ## Important Dates
 
-|  |  |
+| Milestone / Event | Date |
 | --- | --- |
 | Submission of Online Application Form | **24 March 2026** |
 | Submission of Online Application Form closes on **(Closed)** | **05 June 2026** |
@@ -58,7 +58,7 @@ Candidates may seek admission to one of the following categories:
 
 The Ph.D. program comprises of both course and research work. The amount of coursework one has to undergo depends on the candidates' educational qualification and the research one is engaged in. The research work to be undertaken for Ph.D. must include original contributions to the knowledge reserve culminating in a thesis to be submitted for the doctoral degree. The detailed program structure and graduation requirements can be found [**here**](https://www.daiict.ac.in/phd).
 
-**Click Here** for details of Sponsored Projects
+**Click Here** for details of Sponsored Projects
 
 ## Intake
 
@@ -95,7 +95,7 @@ Candidates have to qualify for an interview based on an entrance test.
 
 The entrance test to be conducted at selected centers all over the country. The tentative list of centers is: DAU (Formerly DA-IICT) Gandhinagar, Ahmedabad, Bhopal, Benguluru, Chennai, Mumbai, Hyderabad, Patna, Jaipur, Kolkata, New Delhi, Pune, Rajkot, Surat, Udaipur, Bhavnagar, Bhilai, Bhubaneswar, Chandigarh, Guwahati, Jammu, Kochi, Lucknow, Pant Nagar, Porbandar, Ranchi and Vijayawada, followed by personal interview at School of Technology (SoT).
 
-* Candidates intending to pursue research in ICT and Allied Engineering disciplines need to attempt a two parts exam. Part-I of the exam will be on Engineering Mathematics. For Part-II, the candidate has to attempt any one of the following subject papers: (a) Computer Science and Engineering (CSE), (b) Electronics and Communication Engineering (ECE). The guidelines and syllabus for these can be found **[here](https://www.daiict.ac.in/sites/default/files/other-files/Syllabus-Entrance_Exam-ICT_and_allied_engg.pdf)**. For sample questions, see **[CSE](https://www.daiict.ac.in/sites/default/files/other-files/PhD_CS_Sample_QP_2025.PDF) | [ECE](https://www.daiict.ac.in/sites/default/files/other-files/PhD_EC_Sample_QP_2025.PDF)**.
+* Candidates intending to pursue research in ICT and Allied Engineering disciplines need to attempt a two parts exam. Part-I of the exam will be on Engineering Mathematics. For Part-II, the candidate has to attempt any one of the following subject papers: (a) Computer Science and Engineering (CSE), (b) Electronics and Communication Engineering (ECE). The guidelines and syllabus for these can be found **[here](https://www.daiict.ac.in/sites/default/files/other-files/Syllabus-Entrance_Exam-ICT_and_allied_engg.pdf)**. For sample questions, see **[CSE](https://www.daiict.ac.in/sites/default/files/other-files/PhD_CS_Sample_QP_2025.PDF) | [ECE](https://www.daiict.ac.in/sites/default/files/other-files/PhD_EC_Sample_QP_2025.PDF)**.
 * Candidates intending to pursue research in Mathematical, Physical, and Computational Sciences disciplines need to attempt any one of the following subject papers: (a) Mathematics (MA), (b) Physics (PH). The question paper for Physics will comprise of two part; viz., Part-I with questions on basic topics in Mathematics for Physicists, and Part-II will be for topics in Physics. The guidelines and syllabus for these can be found **[here](https://www.daiict.ac.in/sites/default/files/other-files/Syllabus_Entrance-Exam-MPCS.pdf)**. For sample questions, see **[Mathematics (MA)](https://www.daiict.ac.in/sites/default/files/other-files/PhD_Math_Sample_QP_2025.PDF)**, **[Physics (PH)](https://www.daiict.ac.in/sites/default/files/other-files/PhD_Physics_Sample_QP_2025.PDF)**
 * Candidates intending to pursue research in Humanities, Arts, Social Sciences and Design disciplines will have a common question paper. In line with SoT's emphasis on interdisciplinary pedagogy and research, the question paper is prepared keeping in mind the full range of the HASSD disciplines. All competent candidates from any of these disciplines will be able to attempt the question paper. The answers should be clear and cogent, and should at the same time reflect the candidate's critical thinking skills. A sample question paper is available **[here](https://www.daiict.ac.in/sites/default/files/other-files/PhD_HASSD_Sample_QP_2025.PDF)**.
 
@@ -132,9 +132,8 @@ There is no age limit applicable to this program.
 
 At the time of admission an amount of Rs. 50,000/- (Rs. 25,000/- towards tuition fee for the first Semester and Rs. 25,000/- towards caution deposit) is to be paid. Mode of payment will be informed. The registration fee is payable at the time of registration and hostel rent on allotment of the hostel room.
 
-|  |  |
-| --- | --- |
 | Tuition fee | Rs. 25,000 per Semester, applicable from academic year 2024-2025. |
+| --- | --- |
 | Registration Fee | Rs. 2,500 per Semester |
 | Caution Deposit | Rs. 25,000 (Refundable at the end of the Program) |
 | Hostel Rent | Rs. 37,800 per semester |
@@ -216,7 +215,7 @@ ICT and allied Engineering disciplines, Mathematical, Physical, and Computationa
 
 The PhD program comprises of both course and research work. The amount of coursework one has to undergo depends on the candidates' educational qualification and the research one is engaged in. The research work to be undertaken for PhD must include original contributions to the knowledge reserve culminating in a thesis to be submitted for the doctoral degree. The detailed program structure and graduation requirements can be found [**here**](https://www.daiict.ac.in/phd).
 
-**Click Here** for details of Sponsored Projects
+**Click Here** for details of Sponsored Projects
 
 ### What is the intake for Ph.D.?
 
@@ -254,7 +253,7 @@ With effect from July 2024-25 session, all those admitted as full-time PhD stude
 
 #### **TCS Research Fellowship**:
 
-The Tata Consultancy Services (TCS) has recognized DAU (Formerly DA-IICT) as one of the Institutions to administer the TCS Research Scholar Program. This prestigious program provides attractive doctoral fellowships to full-time students pursuing PhD programs in selected areas. The eligibility and other details are as follows:
+The Tata Consultancy Services (TCS) has recognized DAU (Formerly DA-IICT) as one of the Institutions to administer the TCS Research Scholar Program. This prestigious program provides attractive doctoral fellowships to full-time students pursuing PhD programs in selected areas. The eligibility and other details are as follows:
 
 * Registered for a full-time PhD program.
 * Within 28 years of age as on admission into fellowship
@@ -312,7 +311,6 @@ For candidates applying in the External Part-time category, the deadline to subm
 
 **Email:** **pg\_admissions[at]dau[dot]ac[dot]in**
 
-
 ## Related Links
 
 - [Ph.D. (Regular & Part-Time)](https://www.daiict.ac.in/admission-phd)
@@ -339,4 +337,3 @@ For candidates applying in the External Part-time category, the deadline to subm
 - [Physics (PH)](https://www.daiict.ac.in/sites/default/files/other-files/PhD_Physics_Sample_QP_2025.PDF)
 - [here](https://www.daiict.ac.in/sites/default/files/other-files/PhD_HASSD_Sample_QP_2025.PDF)
 - [here](https://www.daiict.ac.in/sites/default/files/other-files/Guidelines-for-writing-the-statement-of-purpose.pdf)
-

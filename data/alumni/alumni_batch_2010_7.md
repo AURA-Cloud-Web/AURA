@@ -17,7 +17,7 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Kolli Bharath | B.Tech | - | - | - |
 | Kotagiri Harish | B.Tech | Vice President | the hongkong and shanghai banking corporation limited | india, Pune |
 | Krishna Pal Singh Sarangdevot | B.Tech | - | - | - |
-| Kushal Bhola | B.Tech | Senior Software Engineer | Highspot | Fort Lauderdale | 7/7/26, 6:55 PM | 328/551 |
+| Kushal Bhola | B.Tech | Senior Software Engineer | Highspot | Fort Lauderdale |
 | Lalit Kumar Jha | M.Sc | Principal Technical Lead | CognitiveScale | Bangalore |
 | Mahesh MAllikarjuna Rao | B.Tech | Software engineer | InsideView | Hyderabad |
 | Mallikarjunarao Mallidi | B.Tech | Principal Engineer | Reputation | Hyderabad |

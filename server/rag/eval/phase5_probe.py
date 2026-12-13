@@ -106,7 +106,8 @@ def run_fixed(check: str, ledger: Ledger, key: str, hosted_pipeline=None) -> dic
         return plan
     def retrieve(pipeline, plan, user_role="public", academic_scope=None):
         if hosted_pipeline is not None:
-            result = original_retrieve(pipeline, plan, user_role, academic_scope)
+            # The one-shot hosted probe reserves a single vector-index request.
+            result = original_retrieve(pipeline, plan, user_role, academic_scope, include_folder_dense=False)
             evidence["retrieval"] = {name: result.get(name) for name in
                                      ("degraded", "retrieval_stages", "retrieval_queries", "citation_map", "abstention_reason")}
             return result

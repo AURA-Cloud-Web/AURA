@@ -121,7 +121,7 @@ None stated in source document beyond what is captured above.
 
 | Resource | Type | Link |
 |---|---|---|
-| IT433_Digital Twins - Vinay Kulkarni.pdf | PDF | [Download PDF]({ORIGINAL_URL}) |
+| IT433_Digital Twins - Vinay Kulkarni.pdf | PDF | PDF URL unavailable |
 
 ---
 

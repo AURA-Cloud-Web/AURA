@@ -1,4 +1,4 @@
-﻿---
+---
 title: "ACM India Winter School 2024 at DA-IICT"
 url: "https://www.daiict.ac.in/events/6578"
 category: "Events"
@@ -23,7 +23,3 @@ DA-IICT, Gandhinagar, will host the ACM India Winter School on Algorithms for Bi
 This school offers students, academicians, and industry professionals a unique opportunity to gain hands-on experience and insights into the latest advancements in Big Data and Machine Learning.
 
 For more details, visit : https://lnkd.in/dRjcgY3f
-
-# Important Information
-
-_No important information found._

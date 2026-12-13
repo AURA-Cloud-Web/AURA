@@ -133,7 +133,7 @@ None stated in source document beyond what is captured above.
 
 | Resource | Type | Link |
 |---|---|---|
-| PC512__2026-27__PC512_Technical Writing and Communication Skills_Autumn2026 - Purbasha Das.pdf | PDF | [Download PDF]({ORIGINAL_URL}) |
+| PC512__2026-27__PC512_Technical Writing and Communication Skills_Autumn2026 - Purbasha Das.pdf | PDF | PDF URL unavailable |
 
 ---
 

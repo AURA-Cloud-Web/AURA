@@ -1,14 +1,23 @@
 """Public API configuration for both ASGI entry points."""
 import hmac
+import logging
 import math
 import os
 import time
+from contextvars import ContextVar
 
 import jwt
 from fastapi import FastAPI
 from starlette.responses import JSONResponse
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from api.auth import ALGORITHM, INTERNAL_JWT_AUDIENCE, INTERNAL_JWT_ISSUER, get_internal_jwt_secret
+
+_logging_render_probe = ContextVar("logging_render_probe", default=False)
+
+
+def _include_access_record(_record: logging.LogRecord) -> bool:
+    return not _logging_render_probe.get()
 
 
 def is_production() -> bool:
@@ -20,7 +29,35 @@ def create_public_api(**kwargs) -> FastAPI:
     limit = int(os.getenv("AURA_IP_REQUESTS_PER_MINUTE", "240" if is_production() else "0"))
     if limit > 0:
         app.add_middleware(PeerRateLimit, limit=limit)
+    if os.getenv("RENDER") == "true":
+        app.add_middleware(RenderHealthAccessLog)
     return app
+
+
+class RenderHealthAccessLog:
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+        logging.getLogger("uvicorn.access").addFilter(_include_access_record)
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] == "http" and scope["method"] == "GET" and scope["path"] == "/health":
+            headers = dict(scope["headers"])
+            # Public requests (including the cron) pass through Render's proxy.
+            if b"rndr-id" not in headers and headers.get(b"user-agent", b"").startswith(b"kube-probe/"):
+                async def send_probe_response(message: Message) -> None:
+                    if message["type"] == "http.response.start" and message["status"] == 200:
+                        # Uvicorn writes the access entry while sending the response start.
+                        token = _logging_render_probe.set(True)
+                        try:
+                            await send(message)
+                        finally:
+                            _logging_render_probe.reset(token)
+                    else:
+                        await send(message)
+
+                await self.app(scope, receive, send_probe_response)
+                return
+        await self.app(scope, receive, send)
 
 
 def _verified_erp_id(token: str):

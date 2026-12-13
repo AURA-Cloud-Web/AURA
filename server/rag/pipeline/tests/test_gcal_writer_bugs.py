@@ -177,6 +177,7 @@ def _run_sync_with_mocks(monkeypatch, slots, batch_results, existing=None):
     })
     monkeypatch.setattr(writer, "get_valid_access_token", lambda erp_id: "tok")
     monkeypatch.setattr(writer, "get_synced_event_map", lambda erp_id: existing or {})
+    monkeypatch.setattr(writer, "get_synced_event_calendars", lambda erp_id: {})
     monkeypatch.setattr(writer, "record_synced_event", lambda *a, **k: None)
     monkeypatch.setattr(writer, "forget_synced_event", lambda *a, **k: None)
     monkeypatch.setattr(writer, "_batch_upsert", lambda ops, token: batch_results)
@@ -277,78 +278,32 @@ def test_sync_timetable_reports_failed_slots_structurally(monkeypatch):
     assert [s["id"] for s in result["failed_slots"]] == [1]
 
 
-def test_enqueue_failed_slots_queues_the_exact_failed_slot_not_a_same_code_sibling(monkeypatch, tmp_path):
-    """The bug this reproduces: two slots share a course_code (a course
-    meeting twice a week is completely normal). Only ONE of them failed.
-    The old string-matching code built a dict keyed by course_code alone, so
-    it could only ever "remember" the LAST slot with that code -- silently
-    queuing (and thus only ever retrying) the wrong occurrence."""
-    db_path = tmp_path / "vault.db"
-    _init_test_vault_schema(db_path)
-    import contextlib
+@pytest.fixture
+def linked_vault(monkeypatch, tmp_path):
+    from cryptography.fernet import Fernet
+    from pipeline.google_calendar import token_vault
 
-    @contextlib.contextmanager
-    def fake_connect():
-        import sqlite3
-        conn = sqlite3.connect(str(db_path))
-        conn.row_factory = sqlite3.Row
-        try:
-            yield conn
-            conn.commit()
-        finally:
-            conn.close()
+    monkeypatch.delenv("AUTH_DB_URL", raising=False)
+    monkeypatch.setenv("GOOGLE_CALENDAR_VAULT_DB", str(tmp_path / "calendar.db"))
+    monkeypatch.setenv("GOOGLE_CALENDAR_VAULT_KEY", Fernet.generate_key().decode())
+    token_vault.store_tokens("S1", "access", "refresh", "2030-01-01T00:00:00+00:00", token_vault.SCOPE_EVENTS)
+    return token_vault
 
-    monkeypatch.setattr(retry_queue, "_vault_connect", fake_connect)
 
-    monday_slot = _slot(0, course_code="IT101", slot_id=101)   # this one failed
-    wednesday_slot = _slot(2, course_code="IT101", slot_id=102)  # this one did NOT
+def test_enqueue_failed_slots_queues_the_exact_failed_slot_not_a_same_code_sibling(linked_vault):
+    monday_slot = _slot(0, course_code="IT101", slot_id=101)
+    holiday = datetime.date(2026, 12, 28)
 
-    retry_queue.enqueue_failed_slots("S1", [monday_slot])
+    retry_queue.enqueue_failed_slots("S1", [monday_slot], holidays=[holiday])
 
-    with fake_connect() as conn:
+    with linked_vault._connect() as conn:
         rows = conn.execute("SELECT slot_key, payload FROM gcal_retry_queue WHERE erp_id = 'S1'").fetchall()
     assert len(rows) == 1
     assert rows[0]["slot_key"] == "101"
-    assert json.loads(rows[0]["payload"])["id"] == 101
+    assert json.loads(rows[0]["payload"]) == {"slot": monday_slot, "holidays": [holiday.isoformat()]}
 
 
-def test_enqueue_failed_slots_skips_a_slot_with_no_id(monkeypatch, tmp_path):
-    db_path = tmp_path / "vault.db"
-    _init_test_vault_schema(db_path)
-    import contextlib
-
-    @contextlib.contextmanager
-    def fake_connect():
-        import sqlite3
-        conn = sqlite3.connect(str(db_path))
-        conn.row_factory = sqlite3.Row
-        try:
-            yield conn
-            conn.commit()
-        finally:
-            conn.close()
-
-    monkeypatch.setattr(retry_queue, "_vault_connect", fake_connect)
-    retry_queue.enqueue_failed_slots("S1", [{"course_code": "X"}])  # no "id"
-    with fake_connect() as conn:
-        rows = conn.execute("SELECT * FROM gcal_retry_queue WHERE erp_id = 'S1'").fetchall()
-    assert rows == []
-
-
-def _init_test_vault_schema(db_path):
-    import sqlite3
-    conn = sqlite3.connect(str(db_path))
-    conn.execute("""
-        CREATE TABLE gcal_retry_queue (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            erp_id TEXT NOT NULL,
-            slot_key TEXT NOT NULL,
-            payload TEXT NOT NULL,
-            attempt INTEGER DEFAULT 0,
-            next_retry TEXT,
-            last_error TEXT,
-            UNIQUE(erp_id, slot_key)
-        )
-    """)
-    conn.commit()
-    conn.close()
+def test_enqueue_failed_slots_skips_a_slot_with_no_id(linked_vault):
+    retry_queue.enqueue_failed_slots("S1", [{"course_code": "X"}])
+    with linked_vault._connect() as conn:
+        assert conn.execute("SELECT * FROM gcal_retry_queue").fetchall() == []

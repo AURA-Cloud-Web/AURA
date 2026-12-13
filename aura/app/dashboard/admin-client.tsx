@@ -98,6 +98,7 @@ export default function AdminBindingsClient() {
   const [latencyHours, setLatencyHours] = useState(24)
 
   useEffect(() => {
+    if (activeTab !== "latency") return
     async function fetchLatency() {
       setLatencyLoading(true)
       setLatencyError(null)
@@ -118,7 +119,7 @@ export default function AdminBindingsClient() {
       }
     }
     fetchLatency()
-  }, [latencyHours])
+  }, [activeTab, latencyHours])
 
   const handleSearch = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -130,7 +131,7 @@ export default function AdminBindingsClient() {
     setErpId(searchQuery.trim())
 
     try {
-      const res = await fetch(`/api/admin/users/${searchQuery.trim()}/bindings`)
+      const res = await fetch(`/api/admin/users/${encodeURIComponent(searchQuery.trim())}/bindings`)
       const data = await res.json()
       if (!res.ok) {
         throw new Error(data.error || "Failed to fetch bindings")
@@ -155,7 +156,7 @@ export default function AdminBindingsClient() {
     setSuccess(null)
 
     try {
-      const res = await fetch(`/api/admin/users/${erpId}/bindings`, {
+      const res = await fetch(`/api/admin/users/${encodeURIComponent(erpId)}/bindings`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -176,7 +177,8 @@ export default function AdminBindingsClient() {
       setExpiresAt("")
       
       // Refresh list
-      const refreshRes = await fetch(`/api/admin/users/${erpId}/bindings`)
+      const refreshRes = await fetch(`/api/admin/users/${encodeURIComponent(erpId)}/bindings`)
+      if (!refreshRes.ok) throw new Error("Failed to refresh bindings")
       const refreshData = await refreshRes.json()
       setBindings(refreshData.bindings || [])
     } catch (err) {
@@ -194,7 +196,7 @@ export default function AdminBindingsClient() {
     setRevokingId(bindingId)
 
     try {
-      const res = await fetch(`/api/admin/bindings/${bindingId}`, {
+      const res = await fetch(`/api/admin/bindings/${encodeURIComponent(bindingId)}`, {
         method: "DELETE",
       })
 
@@ -208,7 +210,8 @@ export default function AdminBindingsClient() {
       toastSuccess(successText)
       
       // Refresh list
-      const refreshRes = await fetch(`/api/admin/users/${erpId}/bindings`)
+      const refreshRes = await fetch(`/api/admin/users/${encodeURIComponent(erpId)}/bindings`)
+      if (!refreshRes.ok) throw new Error("Failed to refresh bindings")
       const refreshData = await refreshRes.json()
       setBindings(refreshData.bindings || [])
     } catch (err) {
@@ -343,12 +346,13 @@ export default function AdminBindingsClient() {
                         type="text"
                         value={newBinding}
                         onChange={(e) => setNewBinding(e.target.value)}
-                        placeholder="e.g. class_advisor:2024_btech_ict"
+                        placeholder="e.g. class_advisor:ICT:2024"
                         required
                         className="w-full rounded-lg border border-theme-gray-lighter bg-theme-gray-light px-3 py-2 text-xs text-neutral-100 placeholder:text-neutral-500 outline-none focus:border-theme-red/60"
                       />
                       <span className="text-[9px] text-neutral-500 mt-1 leading-normal font-sans">
-                        Valid prefixes: class_advisor:, course_instructor:, dean_of_students, exam_committee, admin_full
+                        Roles include faculty_convenor_ug, faculty_convenor_pg, dean_students, dean_faculty, dean_academic, registrar, admin_staff, superadmin, and exam_committee.
+                        Scoped bindings include faculty_coord, class_advisor, and course_instructor.
                       </span>
                     </div>
 

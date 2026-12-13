@@ -1,4 +1,4 @@
-﻿---
+---
 title: "PhD Engineering (2017-18) – Coursework Credit Requirements"
 category: "Academics"
 synthesized_by: "Knowledge Gap Fix"

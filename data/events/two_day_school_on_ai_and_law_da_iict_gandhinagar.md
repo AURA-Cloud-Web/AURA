@@ -1,4 +1,4 @@
-﻿---
+---
 title: "Two-Day School on AI and Law, DA-IICT, Gandhinagar"
 url: "https://www.daiict.ac.in/events/6298"
 category: "Events"
@@ -9,10 +9,6 @@ authorization: ["public"]
 ---
 
 # Two-Day School on AI and Law, DA-IICT, Gandhinagar
-
-# Overview
-
-_No overview available._
 
 # Main Content
 
@@ -27,7 +23,3 @@ _No overview available._
 # 5 - 6 April 2024
 
 Click here for more details .
-
-# Important Information
-
-_No important information found._

@@ -14,7 +14,7 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Name | Programme | Role | Company | City |
 |------|-----------|------|---------|------|
 | Divyam Rastogi | B.Tech | Software Engineer | Facebook | London |
-| Divya Priyam Jha | B.Tech | Senior Software Engineer | Wissen Technology ( Client - Morgan Stanley) | Bangalore | 7/7/26, 6:55 PM | 92/551 |
+| Divya Priyam Jha | B.Tech | Senior Software Engineer | Wissen Technology ( Client - Morgan Stanley) | Bangalore |
 | Divya Saketharaman | B.Tech | UX Architect | Hilton Worldwide | Carrollton |
 | Divyesh Karamta | B.Tech | Senior Quality Assurance Automation Engineer | Simform Solutions | Ahmedabad |
 | Drasti Shah | B.Tech | - | - | - |
@@ -23,7 +23,7 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Eswar Kosuri | B.Tech | Full Stack Developer | HCL Technologies | Ahmedabad |
 | Faishal Saiyed | M.Sc | - | - | - |
 | Gajendra Agrawal | B.Tech | Pilot | Vistara - TATA SIA Airlines Ltd. | Gurgaon |
-| Gaurav Vatyani | B.Tech | Project Finance Professional | Associate | Synergy Consulting | Inc., Pune |
+| Gaurav Vatyani | B.Tech | Project Finance Professional | Associate Synergy Consulting | Inc., Pune |
 | Girish Baranwal | B.Tech | Lead Member Of Technical Staff | athenahealth | Bangalore |
 | Hardi Bankim Raval | M.Sc | Software Engineer | Intuit Singapore | Singapore |
 | Hardi Raval | M.Sc | Software Engineer | RedMart | India |

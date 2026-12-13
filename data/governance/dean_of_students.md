@@ -1,4 +1,4 @@
-﻿---
+---
 title: "Dean (Students) Office"
 category: "Governance"
 source: "dean_students_v2.md (scraped 2026-06-10) + Committees_T&R_2024-25_updated.pdf"

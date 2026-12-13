@@ -24,7 +24,7 @@ for _p in (str(_server_dir), str(_rag_dir)):
         sys.path.insert(0, _p)
 
 from api.middleware.public_api import create_public_api, is_production
-from api.deps import warm_aura_in_background
+from api.deps import warm_aura
 from api.middleware.latency import register_latency_middleware
 from api.middleware.security_headers import SecurityHeadersMiddleware
 from api.routes.admin_routes import router as admin_router
@@ -77,11 +77,9 @@ def _cors_origins() -> list[str]:
 @asynccontextmanager
 async def _lifespan(application: FastAPI):
     _validate_production_config()
-    # Pre-load the RAG stack in the background so the first real /chat does
-    # not pay the multi-second model init. AURA_WARMUP=0 opts out (e.g. when
-    # running the API only for non-chat routes).
+    # AURA_WARMUP=0 opts out for deployments serving non-chat routes.
     if os.getenv("AURA_WARMUP", "1") != "0":
-        warm_aura_in_background()
+        await warm_aura()
     yield
 
 

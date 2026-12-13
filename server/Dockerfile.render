@@ -2,7 +2,7 @@
 #
 # Differences from server/Dockerfile:
 #   - requirements-lite.txt: no torch / transformers / whisper, so the service
-#     must run with EMBEDDING_PROVIDER=pinecone, RERANKER_MODE=off and
+#     must run with EMBEDDING_PROVIDER=pinecone, a hosted reranker and
 #     SPEECH_PROVIDER=groq (defaults below);
 #   - a single uvicorn process: every worker would hold its own copy of the
 #     BM25 index, and 512 MB only fits one;
@@ -34,10 +34,14 @@ USER aura
 # Render injects PORT (10000 by default).
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
+    CURRENT_SEMESTER_LABEL="Autumn 2026-27" \
     PORT=10000 \
     HOME=/tmp \
     EMBEDDING_PROVIDER=pinecone \
-    RERANKER_MODE=off \
+    RERANKER_MODE=pinecone \
+    AURA_MAX_CONTEXT_TOKENS=4600 \
+    AURA_RELATIVE_RELEVANCE_RATIO=0.20 \
+    AURA_ANSWER_TOP_P=0.15 \
     SPEECH_PROVIDER=groq \
     AURA_CAMPUS_PULSE_ENABLED=true \
     AURA_RAG_QUALITY_GUARDS=true \
@@ -47,4 +51,4 @@ ENV PYTHONUNBUFFERED=1 \
 
 EXPOSE 10000
 
-CMD ["sh", "-c", "python db/migrate.py && if [ \"$AURA_CAMPUS_PULSE_ENABLED\" = true ]; then PYTHONPATH=.:rag python -m db.seeds.seed_campus_entities; fi && exec uvicorn api.api:app --host 0.0.0.0 --port ${PORT} --timeout-keep-alive 5"]
+CMD ["sh", "-c", "python db/migrate.py && PYTHONPATH=.:rag python -m db.seeds.seed_timetable && if [ \"$AURA_CAMPUS_PULSE_ENABLED\" = true ]; then PYTHONPATH=.:rag python -m db.seeds.seed_campus_entities; fi && exec uvicorn api.api:app --host 0.0.0.0 --port ${PORT} --timeout-keep-alive 5"]

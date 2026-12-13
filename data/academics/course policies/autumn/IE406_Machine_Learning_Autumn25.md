@@ -126,7 +126,7 @@ IE406 is an Elective course for UG 5th and 7th Semester students, offered in the
 
 | Resource | Type | Link |
 |---|---|---|
-| IE406__2026-27__IE406_MachineLearning_Autumn26 - Arunava Chakravarty.pdf | PDF | [Download PDF]({ORIGINAL_URL}) |
+| IE406__2026-27__IE406_MachineLearning_Autumn26 - Arunava Chakravarty.pdf | PDF | PDF URL unavailable |
 
 ---
 

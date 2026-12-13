@@ -8,18 +8,6 @@ team: "Team C"
 authorization: ["public"]
 ---
 
-# Overview
-
-Gujarat Chamber of Commerce & Industry
-in collaboration with
-Dhirubhai Ambani University School of Law
-Cordially Invites you for a National Seminar on
-Indian Pharmaceutical Companies
-Perspectives to tap into the Global Bio-Economy
-Pre-registration required
-Click Here To Register
-GCCI, Ashram Road, Ahmedabad9:30 AM Onwards | 6th December'24 Friday
-
 # Main Content
 
 Gujarat Chamber of Commerce & Industry

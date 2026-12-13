@@ -16,7 +16,7 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Vishweah | M.Sc | Student | Dhirubhai Ambani Institute of Information and Communication Technology | India |
 | vishwesh soni | M.Sc | Senior Software Engineer | Lenskart | Bangalore |
 | Vivek Gover | B.Tech | Software Engineer | Jio Platforms Limited (JPL) | Bangalore |
-| Yash Mehta | M.Sc | Software Engineer | Dhirubhai Ambani Institute of Information and Communication | Technology | Ahmedabad |
+| Yash Mehta | M.Sc | Software Engineer | Dhirubhai Ambani Institute of Information and Communication Technology | Ahmedabad |
 | Yash Mirani | B.Tech | Programmer Analyst | Amazon | Ahmedabad |
 | Yash Parekh | B.Tech | Senior Software Engineer | Gameskraft | Bangalore |
 | Yatin Patel | B.Tech | Software Development Engineer 2 | Amazon | Bangalore |

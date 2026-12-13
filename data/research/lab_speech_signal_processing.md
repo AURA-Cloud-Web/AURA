@@ -1,4 +1,4 @@
-﻿---
+---
 title: "Speech Signal Processing Lab"
 category: "Research"
 source: "research_areas/communications_and_signal_processing.md (scraped 2026-06-01)"

@@ -24,7 +24,7 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Akshaya Datta Chitneni | B.Tech | Senior Software Engineer | Apple Inc. | Phoenix |
 | Akshay Hundia | B.Tech | SDE-III | Amazon | Boston |
 | Ambuj Sharma | B.Tech | - | - | - |
-| Amit Bhimani | M.Tech | Co-Founder - Kevit Technologies Private Limited | Kevit Technologies Private Limited | | Rajkot |
+| Amit Bhimani | M.Tech | Co-Founder - Kevit Technologies Private Limited | Kevit Technologies Private Limited | Rajkot |
 | Ami Kamleshbhai Rathod | M.Sc | Manager | Citi | Pune |
 | Amol Jain | B.Tech | - | - | - |
 | Anand Choraria | B.Tech | Product Manager | Microsoft | San Francisco |

@@ -1,4 +1,4 @@
-﻿---
+---
 title: "Academic Council — DA-IICT / DAU"
 url: "https://daiict.ac.in/academic-council"
 category: "Governance"

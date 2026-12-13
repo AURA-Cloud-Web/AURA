@@ -23,8 +23,8 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Nirav Devpura | B.Tech | Associate | Dream Capital | Mumbai |
 | Nirav Patel | B.Tech | SDE 3 | HUBILO | Bangalore |
 | Nitendra Singh | M.Des | - | - | - |
-| Nitin Garg | B.Tech | Analytics Manager | Ex Ola | Ex Mu sigma | Barracuda (NYSE: CUDA) | Bangalore |
+| Nitin Garg | B.Tech | Analytics Manager | Ex Ola Ex Mu sigma Barracuda (NYSE: CUDA) | Bangalore |
 | NiyamSan Chhaya | M.Sc | - | - | - |
-| Om Patel | B.Tech | Marketing Research Analyst | OMKAR AGRO CHEMICALS PRIVATE LIMITED | | Indianapolis |
+| Om Patel | B.Tech | Marketing Research Analyst | OMKAR AGRO CHEMICALS PRIVATE LIMITED | Indianapolis |
 | Palak Sanghani | M.Des | Graphic Designer | Beard Design | Mumbai |
 | Pandya Dipesh | M.Sc | Junior Quintiq Specialist | The Logic Factory | Ahmedabad |

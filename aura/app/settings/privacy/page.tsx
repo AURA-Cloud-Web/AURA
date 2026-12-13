@@ -7,16 +7,17 @@ import { useRouter } from "next/navigation"
 import Link from "next/link"
 
 export default function PrivacySettingsPage() {
-  const { status } = useSession()
+  const { data: session, status } = useSession()
   const router = useRouter()
+  const isGuest = session?.user?.role === "guest"
 
   useEffect(() => {
-    if (status === "unauthenticated") {
+    if (status === "unauthenticated" || isGuest) {
       router.push("/login")
     }
-  }, [status, router])
+  }, [status, isGuest, router])
 
-  if (status === "loading") {
+  if (status === "loading" || status === "unauthenticated" || isGuest) {
     return (
       <div className="flex justify-center p-10">
         <Loader2 className="animate-spin text-theme-yellow" />

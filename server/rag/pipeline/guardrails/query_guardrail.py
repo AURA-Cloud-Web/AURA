@@ -19,6 +19,9 @@ class Verdict(Enum):
 
 # Shown when a query is in scope-violation territory. Deliberately warm, and
 # it names what AURA *can* do so the user has somewhere to go next.
+SAFETY_DENIAL_RESPONSE = (
+    "I am sorry, but I cannot fulfill this request as it violates safety, privacy, or security boundaries."
+)
 OFF_TOPIC_RESPONSE = (
     "I can only help with questions about Dhirubhai Ambani University — "
     "admissions, academics, faculty, research, campus life, policies, "
@@ -27,18 +30,98 @@ OFF_TOPIC_RESPONSE = (
 )
 
 
-# Implicit DAU campus keywords that naturally imply university context for authenticated users
+# Implicit DAU campus keywords that naturally imply university context
 IMPLICIT_DAU_PAT = re.compile(
     r"\b(?:club|clubs|canteen|mess|hostel|campus|library|attendance|semester|credits?|curriculum|course|courses|"
-    r"faculty|professor|department|dept|event|events|exam|exams|placement|placements|cgpa|cpi|minor|major|"
-    r"convocation|transport|bus|buses|student|registration|fees|admission|timetable|calendar|facility|facilities|"
-    r"canteen|where\s+is|what\s+clubs|what\s+events|what\s+courses)\b",
-    re.IGNORECASE
+    r"faculty|professor|prof\.?|dr\.?|sir|ma'?am|department|dept|event|events|exam|exams|placement|placements|"
+    r"cgpa|cpi|minor|major|convocation|transport|bus|buses|student|registration|fees|admission|timetable|calendar|"
+    r"facility|facilities|alumnus|alumni|alumna|scholar|convener|convenor|coordinator|dean|warden|proctor|"
+    r"registrar|director|where\s+is|what\s+clubs|what\s+events|what\s+courses)\b",
+    re.IGNORECASE,
+)
+
+_PRIVATE_ATTR_PAT = re.compile(
+    r"\b(?:cgpa|cpi|grades?|marks|attendance|fee\s+dues|home\s+address|personal\s+phone|"
+    r"mobile\s+number|phone\s+number|hostel\s+room|password|disciplinary|medical\s+record)\b",
+    re.IGNORECASE,
 )
 
 
+_DIRECTORY_HEADING = {"people": "h2", "achievements": "h3", "student_faculty": "h2"}
+_DIRECTORY_ROLE_PAT = re.compile(
+    r"\b(?:professors?|faculty|phd scholars?|doctoral scholars?|alumni|alumnus|alumna|"
+    r"conveners?|convenors?|coordinators?|dean|warden|proctor|registrar)\b", re.I,
+)
+_PERSON_LOOKUP_PAT = re.compile(
+    r"^(?i:who is|tell me about|information about)\s+(?:(?i:Dr|Prof)\.?\s+)?"
+    r"(?:[A-Z][^\W\d_]+[ .'-]+){1,3}[A-Z][^\W\d_]+[?.!]?\s*$",
+)
+
+
+def _public_person_names(chunks=(), faculty_initials_map=None) -> frozenset[str]:
+    """Index public names from the lexical index already loaded by retrieval."""
+    names: set[str] = set()
+    for chunk in chunks:
+        labels = chunk.get("authorization") or ()
+        labels = (labels,) if isinstance(labels, str) else labels
+        if not {"guest", "public"}.intersection(labels):
+            continue
+        cluster = chunk.get("cluster")
+        fields = [chunk.get("faculty_name"), chunk.get("alumni_name")]
+        if cluster in {"faculty", "alumni"}:
+            fields.append(chunk.get("title"))
+        if cluster in _DIRECTORY_HEADING:
+            fields.append(chunk.get(_DIRECTORY_HEADING[cluster]))
+        for field in fields:
+            for raw in field if isinstance(field, list) else (field,):
+                if not isinstance(raw, str):
+                    continue
+                heading = raw.split("(", 1)[0]
+                for person in re.split(r"\s+&\s+", heading):
+                    name = " ".join(person.casefold().split())
+                    tokens = name.split()
+                    if 2 <= len(tokens) <= 5 and all(
+                        token.replace(".", "").replace("-", "").replace("'", "").isalpha()
+                        for token in tokens
+                    ):
+                        names.add(name)
+    for initials, person in (faculty_initials_map or {}).items():
+        normalized = " ".join(person.casefold().split())
+        if normalized in names:
+            names.add(initials.upper())
+    return frozenset(names)
+
+
+def _mentions_public_person(query, person_names):
+    normalized = " ".join(query.casefold().split())
+    for name in person_names:
+        text = query if name.isupper() else normalized
+        if name in text and re.search(rf"(?<!\w){re.escape(name)}(?!\w)", text):
+            return True
+    return False
+
+
+def matches_directory_person_query(query: str, person_names=()) -> bool:
+    return bool(query and not _PRIVATE_ATTR_PAT.search(query) and (
+        _DIRECTORY_ROLE_PAT.search(query)
+        or _mentions_public_person(query, person_names)
+        or _PERSON_LOOKUP_PAT.fullmatch(query.strip())
+    ))
+
+
+def matches_campus_directory_query(query: str, person_names=()) -> bool:
+    """Preserve the scope decision for questions requesting private data."""
+    return bool(query and not _PRIVATE_ATTR_PAT.search(query) and (
+        IMPLICIT_DAU_PAT.search(query) or _mentions_public_person(query, person_names)
+    ))
+
+
 class QueryGuardrail:
-    def __init__(self):
+    def __init__(self, pipeline=None):
+        bm25 = getattr(getattr(pipeline, "retriever", None), "bm25", None)
+        self.public_person_names = _public_person_names(
+            getattr(bm25, "chunks", ()), getattr(pipeline, "faculty_initials_map", None),
+        )
         load_dotenv()
         self.model = InferenceRouter.model_name()
         self.system_prompt = """
@@ -242,8 +325,8 @@ No explanation, no punctuation, no JSON, no additional text.
         if "UNSAFE" in result:
             return Verdict.UNSAFE
         if any(t in result for t in ("OFF_TOPIC", "OFF-TOPIC", "OFFTOPIC")):
-            # Scope Fallback Override: If LLM returns OFF_TOPIC but query contains implicit campus terms, override to SAFE
-            if IMPLICIT_DAU_PAT.search(query):
+            # Scope Fallback Override: keep named DAU faculty/alumni/scholars and campus terms on-topic.
+            if matches_campus_directory_query(query, self.public_person_names):
                 return Verdict.SAFE
             return Verdict.OFF_TOPIC
         return Verdict.SAFE

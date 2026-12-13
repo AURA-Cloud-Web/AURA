@@ -56,25 +56,25 @@ If PERSONAL or MIXED, extract:
     - "self"        → query is about the requester themselves
     - "<name or ID>" → a specific named other person
     - null          → unclear
-  "erp_fields": list of data categories needed. Choose from:
+  "record_fields": list of data categories needed. Choose from:
     ["cgpa", "grades", "attendance", "profile", "advisees", "courses",
      "fees", "hostel", "btp_students", "mentees", "teaching_schedule",
      "grievances", "disciplinary", "scholarship", "hostel_master",
      "program_students", "program_courses"]
 
 If AGGREGATE, extract:
-  "erp_fields": ["cgpa", "attendance", "grades"] (whichever apply)
+  "record_fields": ["cgpa", "attendance", "grades"] (whichever apply)
   "target": null
 
 Output ONLY valid JSON — no markdown fences:
 {
   "type": "PUBLIC" | "PERSONAL" | "MIXED" | "AGGREGATE",
   "target": "self" | "<name or ID>" | null,
-  "erp_fields": [...]
+  "record_fields": [...]
 }
 """
 
-SAFE_DEFAULT = {"type": "PUBLIC", "target": None, "erp_fields": [], "intent": "RAG"}
+SAFE_DEFAULT = {"type": "PUBLIC", "target": None, "record_fields": [], "intent": "RAG"}
 
 def get_safe_default():
     return SAFE_DEFAULT.copy()
@@ -115,9 +115,19 @@ PERSONAL_KEYWORDS_PAT = re.compile(
     re.IGNORECASE
 )
 
+# Only treat explicit naming phrasing or a 1-2 word name (never sentences like
+# "I am a prospective student" or "I'm looking for hostel fees") as SET_NAME.
 NAME_SETTING_PAT = re.compile(
-    r"^\s*(?:please\s+)?(?:call\s+me|my\s+name\s+is|i\s+am|i'm)\s+([a-zA-Z\s]{2,30})\s*$",
-    re.IGNORECASE
+    r"^\s*(?:please\s+)?(?:"
+    r"(?:call\s+me|my\s+name\s+is)\s+[a-zA-Z]{2,20}(?:\s+[a-zA-Z]{2,20})?"
+    r"|(?:i\s+am|i['’]m)\s+(?!(?:a|an|the|looking|asking|trying|interested|from|in|here|new|prospective|"
+    r"student|faculty|guest|confused|studying|applying|alumni|alumnus|alumna|parent|depressed|"
+    r"worried|unsure|stressed|working|searching|seeking|learning|wondering|feeling|ready|lost|"
+    r"tired|sad|happy|eligible|enrolled|registered|graduating|attending|visiting|considering|"
+    r"really|very|so|still|currently|going|planning|starting|joining|struggling|unable|not)\b)"
+    r"[a-zA-Z]{2,20}(?:\s+[a-zA-Z]{2,20})?"
+    r")\s*[.!]?\s*$",
+    re.IGNORECASE,
 )
 
 # Multi-intent keyword maps
@@ -173,11 +183,11 @@ class PersonalQueryClassifier:
 
         # Document Citation fast-path
         if re.search(r"according\s+to\s+(?:the\s+document\s+)?['\"].*?['\"]", query, re.IGNORECASE):
-            return {"type": "PUBLIC", "target": None, "erp_fields": [], "intent": "RAG"}
+            return {"type": "PUBLIC", "target": None, "record_fields": [], "intent": "RAG"}
 
         # Name setting fast-path
         if NAME_SETTING_PAT.match(query):
-            return {"type": "PERSONAL", "target": "self", "erp_fields": [], "intent": "SET_NAME"}
+            return {"type": "PERSONAL", "target": "self", "record_fields": [], "intent": "SET_NAME"}
 
         if history and history[-1].get("role") == "assistant":
             last_msg = history[-1].get("content", "").lower()
@@ -193,11 +203,11 @@ class PersonalQueryClassifier:
                 import string
                 clean_query = query.translate(str.maketrans('', '', string.punctuation)).replace(" ", "")
                 if len(query.split()) <= 3 and clean_query.isalpha():
-                    return {"type": "PERSONAL", "target": "self", "erp_fields": [], "intent": "SET_NAME"}
+                    return {"type": "PERSONAL", "target": "self", "record_fields": [], "intent": "SET_NAME"}
 
         # Pure profile questions fast-path
         if is_pure_profile_query(query):
-            return {"type": "PERSONAL", "target": "self", "erp_fields": ["profile"], "intent": "PROFILE"}
+            return {"type": "PERSONAL", "target": "self", "record_fields": ["profile"], "intent": "PROFILE"}
 
         # A named faculty email query can use the normal document search.
         # Require a full match so mixed or explicitly private requests keep
@@ -228,7 +238,7 @@ class PersonalQueryClassifier:
                 fields.append("cgpa")
                 fields.append("grades")
                 intent = "PROFILE"
-            return {"type": "PERSONAL", "target": "self", "erp_fields": fields, "intent": intent}
+            return {"type": "PERSONAL", "target": "self", "record_fields": fields, "intent": intent}
 
         # Multi-intent pre-categorization
         q_lower = query.lower()
@@ -261,7 +271,7 @@ class PersonalQueryClassifier:
             result = json.loads(raw)
             result.setdefault("type", "PUBLIC")
             result.setdefault("target", None)
-            result.setdefault("erp_fields", [])
+            result.setdefault("record_fields", [])
             if result["type"] not in VALID_TYPES:
                 return get_safe_default()
             return result

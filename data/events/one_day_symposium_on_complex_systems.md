@@ -1,4 +1,4 @@
-﻿---
+---
 title: "One Day Symposium on Complex Systems"
 url: "https://www.daiict.ac.in/events/6533"
 category: "Events"
@@ -48,14 +48,12 @@ Abstract : Tipping represents a phenomenon that makes a large transition from on
 
 One Day Symposium on Complex Systems (PDF)
 
-# Important Information
-
-_No important information found._
-
 # Related Links
 
 - [One Day Symposium on Complex Systems (PDF)](https://www.daiict.ac.in/sites/default/files/other-files/One-Day-Symposium-on-Complex-Systems.pdf)
 
 # Downloadable Resources
 
-| Resource | Type | Link | | --- | --- | --- | | One Day Symposium on Complex Systems (PDF) | PDF | [https://www.daiict.ac.in/sites/default/files/other-files/One-Day-Symposium-on-Complex-Systems.pdf](https://www.daiict.ac.in/sites/default/files/other-files/One-Day-Symposium-on-Complex-Systems.pdf) |
+| Resource | Type | Link |
+| --- | --- | --- |
+| One Day Symposium on Complex Systems (PDF) | PDF | [https://www.daiict.ac.in/sites/default/files/other-files/One-Day-Symposium-on-Complex-Systems.pdf](https://www.daiict.ac.in/sites/default/files/other-files/One-Day-Symposium-on-Complex-Systems.pdf) |

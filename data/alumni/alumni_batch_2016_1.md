@@ -20,10 +20,10 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Aashka Dodia | B.Tech | Student | DA-IICT | Ahmedabad |
 | Abhijit Joshi | B.Tech | Software Development Engineer 2 | Amazon Web Services | Vadodara |
 | Abhilash Pareek | B.Tech | SDE-2 | ClearTax India | Jaipur |
-| Abhishek Arvindbhai Davda | M.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | | Ghandinagar |
+| Abhishek Arvindbhai Davda | M.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | Ghandinagar |
 | Adarsh Vishwakarma | BE | Programmer Analyst | Cognizant Technology Solutions | Indore |
 | Aditi Bhatnagar | B.Tech | Software Engineer | End Point Security | Microsoft, Hyderabad |
-| ADITI SHAH | B.Tech | ML Engineer 3 | Navinchandra Mehta Institute Of Technology And Development | | Bangalore |
+| ADITI SHAH | B.Tech | ML Engineer 3 | Navinchandra Mehta Institute Of Technology And Development | Bangalore |
 | Aditya Thakkar | M.Sc | Principal Software Engineer | Fidelity Investments | Ahmedabad |
 | Ainish Dave | M.Tech | Senior Consultant | Deloitte | Victoria |
 | Ajay Gaur | B.Tech | Product Manager | Sprinklr | Gurgaon |

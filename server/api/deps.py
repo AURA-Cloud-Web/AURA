@@ -36,26 +36,24 @@ CHAT_RETRY_AFTER_SECONDS = 5
 
 
 def get_aura():
-    # Defer heavy Pinecone/embedding import until first /chat.
+    # Keep graph construction out of module import so startup controls when it runs.
     global _aura
     if _aura is None:
         with _aura_lock:
             if _aura is None:
                 from rag import AURA  # noqa: PLC0415 — deferred heavy import
-                _aura = AURA()
+                aura = AURA()
+                # The wrapper is lazy. Build the graph before publishing it to
+                # other threads so warm-up and the first request share one graph.
+                _ = aura.chatbot
+                _aura = aura
     return _aura
 
 
-def warm_aura_in_background() -> None:
-    # Without warm-up the first /chat after boot pays the full embedding +
-    # reranker + Qdrant init (tens of seconds). Daemon thread so startup
-    # and serving are never blocked; a /chat arriving mid-warm-up simply
-    # waits on _aura_lock and reuses the same instance.
-    def _warm() -> None:
-        try:
-            get_aura()
-            logger.info("[deps] AURA warm-up complete.")
-        except Exception as exc:
-            logger.warning("[deps] AURA warm-up failed (will lazy-init on first /chat): %s", exc)
-
-    threading.Thread(target=_warm, name="aura-warmup", daemon=True).start()
+async def warm_aura() -> None:
+    # Wait before accepting requests while keeping graph construction off the event loop.
+    try:
+        await asyncio.to_thread(get_aura)
+        logger.info("[deps] AURA warm-up complete.")
+    except Exception as exc:
+        logger.warning("[deps] AURA warm-up failed (will lazy-init on first /chat): %s", exc)

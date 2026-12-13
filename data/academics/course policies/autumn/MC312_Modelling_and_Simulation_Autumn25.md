@@ -124,7 +124,7 @@ None stated in source document beyond what is captured above.
 
 | Resource | Type | Link |
 |---|---|---|
-| MC312__2026-27__MC312_Modelling_and_Simulation - Mukesh Tiwari.pdf | PDF | [Download PDF]({ORIGINAL_URL}) |
+| MC312__2026-27__MC312_Modelling_and_Simulation - Mukesh Tiwari.pdf | PDF | PDF URL unavailable |
 
 ---
 

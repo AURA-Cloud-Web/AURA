@@ -108,6 +108,7 @@ class RequestContext:
     pulse_thread: Optional[str] = None
     pulse_draft_id: Optional[str] = None
     pulse_write_only: bool = False
+    pulse_review_message: Optional[str] = field(default=None, repr=False)
 
 
 def _sync_scope_snapshot(erp_id: str) -> None:
@@ -168,6 +169,9 @@ class AcademicScopeResolver:
     """Resolves the canonical student context once for a request."""
 
     def resolve(self, identity: Identity, effective_role: str) -> RequestContext:
+        if identity.role == "guest":
+            return RequestContext(identity=identity, effective_role=effective_role, academic_scope=None)
+
         try:
             from pipeline.personal_data.tracking_store import get_tracking_flags
             tracking_flags = get_tracking_flags(identity.erp_id)

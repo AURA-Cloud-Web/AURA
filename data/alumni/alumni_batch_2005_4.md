@@ -20,7 +20,7 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Ayush Biyani | B.Tech | - | - | - |
 | Balasaheb Dhame | M.Sc | Programme Management | Wadhwani Institute of Artificial Intelligence | Mumbai |
 | Bhumika Pandya Acharya | M.S | Implementation architect | Persistent Systems | Austin |
-| Bhupesh Batra | B.Tech | AVP | Business Excellence | Product Owner | Accenture | Mumbai |
+| Bhupesh Batra | B.Tech | AVP | Business Excellence Product Owner Accenture | Mumbai |
 | Charu Sachdeva | B.Tech | - | - | - |
 | Chetan Gangwar | B.Tech | Software Engineer | Azure Stream Analytics | Microsoft, Seattle |
 | Chitra Gurnani Daga | B.Tech ICT | CEO & Co-founder | Thrillophilia | Jaipur, India |

@@ -13,4 +13,4 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 
 | Name | Programme | Role | Company | City |
 |------|-----------|------|---------|------|
-| Yogiraj Shete | M.Sc | OSD to Commissioner & Secretary Rural Dev | Commissionerate of Rural Development | | AP, Ghandinagar |
+| Yogiraj Shete | M.Sc | OSD to Commissioner & Secretary Rural Dev | Commissionerate of Rural Development | AP, Ghandinagar |

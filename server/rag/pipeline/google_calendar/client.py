@@ -15,7 +15,6 @@ Required env vars:
 """
 
 import os
-import time
 import datetime
 import requests
 
@@ -51,22 +50,23 @@ def _refresh_access_token(erp_id: str, refresh_token: str, current_scope: str) -
     resp.raise_for_status()
     data       = resp.json()
     new_access = data["access_token"]
-    expiry     = datetime.datetime.utcnow() + datetime.timedelta(
-        seconds=data.get("expires_in", 3600)
-    )
+    now_utc = datetime.datetime.now(datetime.timezone.utc)
+    expiry = now_utc + datetime.timedelta(seconds=data.get("expires_in", 3600))
     # Persist the refreshed token — preserve the caller-supplied scope so a
     # student's SCOPE_EVENTS grant isn't silently downgraded to SCOPE_READONLY.
-    store_tokens(erp_id, new_access, refresh_token,
-                 expiry.isoformat(), scope=current_scope)
+    store_tokens(erp_id, new_access, data.get("refresh_token") or refresh_token,
+                 expiry.isoformat(), scope=current_scope, refresh_only=True)
     return new_access
 
 
 def _get_valid_access_token(erp_id: str) -> str:
     tokens = get_tokens(erp_id)
-    expiry = datetime.datetime.fromisoformat(tokens["token_expiry"])
-    # Refresh if expires within 5 minutes; pass scope so _refresh_access_token
-    # doesn't need to do a second vault read to retrieve it.
-    if datetime.datetime.utcnow() >= expiry - datetime.timedelta(minutes=5):
+    raw_expiry = str(tokens["token_expiry"]).replace("Z", "+00:00")
+    expiry = datetime.datetime.fromisoformat(raw_expiry)
+    if expiry.tzinfo is None:
+        expiry = expiry.replace(tzinfo=datetime.timezone.utc)
+    now_utc = datetime.datetime.now(datetime.timezone.utc)
+    if now_utc >= expiry - datetime.timedelta(minutes=5):
         return _refresh_access_token(
             erp_id,
             tokens["refresh_token"],
@@ -86,15 +86,15 @@ def get_events_on_date(erp_id: str, date: datetime.date) -> list[dict]:
     access_token = _get_valid_access_token(erp_id)
     import zoneinfo
     tz = zoneinfo.ZoneInfo("Asia/Kolkata")
-    day_start = datetime.datetime.combine(date, datetime.time.min, tzinfo=tz).isoformat()
-    day_end   = datetime.datetime.combine(date, datetime.time.max, tzinfo=tz).isoformat()
+    day_start = datetime.datetime.combine(date, datetime.time.min, tzinfo=tz)
+    day_end = day_start + datetime.timedelta(days=1)
 
     resp = requests.get(
         GOOGLE_EVENTS_URL.format(cal_id="primary"),
         headers={"Authorization": f"Bearer {access_token}"},
         params={
-            "timeMin":      day_start,
-            "timeMax":      day_end,
+            "timeMin":      day_start.isoformat(),
+            "timeMax":      day_end.isoformat(),
             "singleEvents": True,
             "orderBy":      "startTime",
         },

@@ -239,7 +239,7 @@ class ResponsePrivacyFilter:
 
         # 2. Redact personal Phone / Mobile numbers -- line by line, exempting
         #    only the line that actually mentions a public helpline term.
-        lines = sanitized.splitlines()
+        lines = sanitized.splitlines(keepends=True)
         redacted_lines = []
         for line in lines:
             if any(term in line.lower() for term in PUBLIC_HELPLINE_TERMS) or "1800" in line or "079-" in line:
@@ -248,7 +248,7 @@ class ResponsePrivacyFilter:
             line = re.sub(r"(?i)(?:mobile|phone|contact)\s*(?:number|no)?\s*[:=]?\s*(?:\+91[\s\-]?)?[6-9]\d{9}", "Mobile: [REDACTED]", line)
             line = MOBILE_PAT.sub("[REDACTED_PHONE]", line)
             redacted_lines.append(line)
-        sanitized = "\n".join(redacted_lines)
+        sanitized = "".join(redacted_lines)
 
         # 3. Redact UUIDs (always)
         sanitized = UUID_PAT.sub("[REDACTED_UUID]", sanitized)

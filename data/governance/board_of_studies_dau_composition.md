@@ -1,4 +1,4 @@
-﻿---
+---
 title: "DAU Board of Studies – Composition and Member Count"
 category: "Governance"
 synthesized_by: "Knowledge Gap Fix"

@@ -170,7 +170,7 @@ IT594 is a Technical Elective / ML Specialization Elective for M.Tech. III / M.S
 
 | Resource | Type | Link |
 |---|---|---|
-| IT594__2026-27__IT594_DeepNeuralNLP&Applications - Sourish Dasgupta.pdf | PDF | [Download PDF]({ORIGINAL_URL}) |
+| IT594__2026-27__IT594_DeepNeuralNLP&Applications - Sourish Dasgupta.pdf | PDF | PDF URL unavailable |
 
 ---
 

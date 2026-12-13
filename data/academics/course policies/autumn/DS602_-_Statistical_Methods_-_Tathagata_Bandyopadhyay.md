@@ -126,7 +126,7 @@ None stated in source document beyond what is captured above.
 
 | Resource | Type | Link |
 |---|---|---|
-| DS602__2026-27__DS602_Statistical Methods - Subhasish Basak.pdf | PDF | [Download PDF]({ORIGINAL_URL}) |
+| DS602__2026-27__DS602_Statistical Methods - Subhasish Basak.pdf | PDF | PDF URL unavailable |
 
 ---
 

@@ -123,7 +123,7 @@ CT546 is a Technical Elective course offered to M.Tech first-year WCSP (Wireless
 
 | Resource | Type | Link |
 |---|---|---|
-| CT546_Introduction_to_Wireless_Communication_Autumn2026-27 - Manish Kumar.pdf | PDF | [Download PDF]({ORIGINAL_URL}) |
+| CT546_Introduction_to_Wireless_Communication_Autumn2026-27 - Manish Kumar.pdf | PDF | PDF URL unavailable |
 
 ---
 

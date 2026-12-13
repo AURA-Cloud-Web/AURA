@@ -24,7 +24,7 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Ankit Parwal | B.Tech | Vice President | Citi | Pune |
 | Ankur Agrawal | B.Tech | - | - | - |
 | Ankur Garg | B.Tech | Partner | Lakshmikumaran and Sridharan | New Delhi |
-| Ankur Patankar | B.Tech | Engineering Lead | Landmark Group | Bengaluru | 7/7/26, 6:55 PM | 514/551 |
+| Ankur Patankar | B.Tech | Engineering Lead | Landmark Group | Bengaluru |
 | Annapareddy Jahnavi Reddy | B.Tech | - | - | - |
 | Anoop Kumar Dhanvijay | B.Tech | Director | Government- e- Marketplace (GeM) | New Delhi |
-| Anshul Chaurasia | B.Tech | Analytics Manager | Affine Analytics | Bengaluru | 7/7/26, 6:55 PM | 256/551 |
+| Anshul Chaurasia | B.Tech | Analytics Manager | Affine Analytics | Bengaluru |

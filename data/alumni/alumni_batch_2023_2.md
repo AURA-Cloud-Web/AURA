@@ -19,11 +19,11 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Dhrumil Mevada | B.Tech | - | - | - |
 | Fenil Kamdar | B.Tech | Application Developer | Oracle | Ghandinagar |
 | Harmi Shah | B.Tech | Software Engineer | Engati | Bangalore |
-| Harshil Soni | B.Tech | Summer Intern | Dhirubhai Ambani Institute of Information and Communication | Technology | Ahmedabad |
+| Harshil Soni | B.Tech | Summer Intern | Dhirubhai Ambani Institute of Information and Communication Technology | Ahmedabad |
 | hemani bharadwaj | M.Tech | AI engineer | Amway | India |
 | Hitarth Talavia | B.Tech | - | - | - |
 | Jaineel Trivedi | M.Tech | - | - | - |
-| Jay Bhalala | B.Tech | Trainee AI/ML Engineer | WebOccult Technologies | Ex Intern | Ahmedabad |
+| Jay Bhalala | B.Tech | Trainee AI/ML Engineer | WebOccult Technologies Ex Intern | Ahmedabad |
 | jay radadiya | M.Sc | software development Engineer | tartanhq solutions private limited | Gurgaon |
 | Jemish Variya | B.Tech | Software Engineer | TartanHQ Solutions | Gurgaon |
 | jenish dhanani | M.Sc | Full Stack Developer Intern | TensorGo Technologies | Jalalpur |

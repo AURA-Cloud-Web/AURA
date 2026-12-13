@@ -136,7 +136,7 @@ None stated in source document beyond what is captured above.
 
 | Resource | Type | Link |
 |---|---|---|
-| MA612__2026-27__MA612_Fundamentals-Analytics_Statistical-Methods_PrinceVijay_11July26 - Prince Vijay.pdf | PDF | [Download PDF]({ORIGINAL_URL}) |
+| MA612__2026-27__MA612_Fundamentals-Analytics_Statistical-Methods_PrinceVijay_11July26 - Prince Vijay.pdf | PDF | PDF URL unavailable |
 
 ---
 

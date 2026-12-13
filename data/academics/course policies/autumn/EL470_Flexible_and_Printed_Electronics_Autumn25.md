@@ -128,7 +128,7 @@ EL470 is a Technical Elective course requiring Basic Electronic Circuits, Solid 
 
 | Resource | Type | Link |
 |---|---|---|
-| EL470__2026-27__EL470_Printed and Flexible Electronics_Autumn2026 - Ajay Beniwal.pdf | PDF | [Download PDF]({ORIGINAL_URL}) |
+| EL470__2026-27__EL470_Printed and Flexible Electronics_Autumn2026 - Ajay Beniwal.pdf | PDF | PDF URL unavailable |
 
 ---
 

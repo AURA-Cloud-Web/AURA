@@ -17,14 +17,14 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Koushik Raj | B.Tech | Student | DAIICT | Gandhi Nagar |
 | krishma bagadia | M.Sc | Full Stack Engineer | Solvative | Ahmedabad |
 | Krishna Manvar | B.Tech | Senior Software Engineer | Visa | Bangalore |
-| Krupali Shah | M.Sc | Master’s in ICT (DA-IICT) | Top 50 Ranker | Software Developer with 6+ Years of | Experience | Leader | Null Ahmedabad Chapter | Trainer | Ahmedabad |
+| Krupali Shah | M.Sc | Master’s in ICT (DA-IICT) | Top 50 Ranker Software Developer with 6+ Years of Experience Leader Null Ahmedabad Chapter Trainer | Ahmedabad |
 | krushang shah | M.Sc | Senior Java Developer | HCL Technologies | Ahmedabad |
 | Krutika Mahavadia | M.Tech | Software Engineer III | Walmart Global Tech India | Bangalore |
 | Kunal Khatri | B.Tech | Software Engineer | Salesforce | Gandhi Nagar |
 | Kush Patel | B.Tech | - | - | - |
 | Labdhi Shah | B.Tech | Manager | Morgan Stanley | Ahmedabad |
 | Luv Patel | B.Tech | Software Engineer 3 | Walmart Global Technology Services | New York City |
-| Maulik Chaudhary | B.Tech | Senior Software Engineer | Tekion Corp | Bangalore | 7/7/26, 6:55 PM | 225/551 |
+| Maulik Chaudhary | B.Tech | Senior Software Engineer | Tekion Corp | Bangalore |
 | Maulik Patel | B.Tech | Director | Sprinklr | Indianapolis |
-| Mauli Shah | B.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | | Ahmedabad |
+| Mauli Shah | B.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | Ahmedabad |
 | Mayur Lalwani | M.Sc | Software Engineer | Atyantik Technologies Pvt. Ltd. | Indianapolis |

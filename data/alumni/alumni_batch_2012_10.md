@@ -14,17 +14,17 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Name | Programme | Role | Company | City |
 |------|-----------|------|---------|------|
 | Ranveer Raghuwanshi | B.Tech | - | - | - |
-| Ravi Kishore Nandyala | B.Tech | Masters student | IIIT Bangalore | Functional Verification of SOC Design | Communication | & Embedded System | Bangalore |
+| Ravi Kishore Nandyala | B.Tech | Masters student | IIIT Bangalore Functional Verification of SOC Design Communication & Embedded System | Bangalore |
 | Rini Shah | M.Sc | Senior Software Engineer | Adobe Inc | Bangalore |
 | Rohit Aggarwal | B.Tech | - | - | - |
 | Rohit Dadhich | B.Tech | Senior Software Engineering | Samsung Group | Noida |
 | Rupesh Agrawal | M.Tech | Solution Architect | Western Union | Pune |
 | Rushirajsinh Yadav | B.Tech | Senior Software Engineer | Airbase | Ahmedabad |
 | Sahdev Chauhan | M.Sc | Sr. Software DEveloper | Big Bang Innovations | Gandhinagar |
-| Salil Shukla | B.Tech | Independent Technical Consultant, Solution Architect, Salesforce Commerce Cloud | (SFCC/Demandware) | Self Employed Consultant | Bangalore |
+| Salil Shukla | B.Tech | Independent Technical Consultant, Solution Architect, Salesforce Commerce Cloud | (SFCC/Demandware) Self Employed Consultant | Bangalore |
 | Sanchay Gupta | B.Tech | - | - | - |
-| Sandeep Sharma | B.Tech | Software Engineer | Xeno Private Limited | 7/7/26 | 6:55 PM | 540/551 |
-| Sandeep Vasani | B.Tech | Senior Consultant, Solution Designer | Payments Integration | NABARD Financial | Services | Rajkot |
+| Sandeep Sharma | B.Tech | Software Engineer | Xeno Private Limited 7/7/26 6:55 PM | 540/551 |
+| Sandeep Vasani | B.Tech | Senior Consultant, Solution Designer | Payments Integration NABARD Financial Services | Rajkot |
 | Sanket Modi | M.Sc | - | - | - |
 | sauhard Pande | B.Tech | Staff Software Engineer | Qualcomm Incorporated | Hyderabad |
 | saurin sanghavi | M.Sc | - | - | - |

@@ -1,4 +1,4 @@
-﻿---
+---
 title: "Workshop on Arduino and FPGA Based Embedded System Design"
 url: "https://www.daiict.ac.in/events/6760"
 category: "Events"
@@ -56,4 +56,6 @@ Supported by the Centre for Entrepreneurship Development (CED), a Government of 
 
 # Downloadable Resources
 
-| Resource | Type | Link | | --- | --- | --- | | Program Schedule | PDF | [https://www.daiict.ac.in/sites/default/files/other-files/Schedule_3_Workshop-on-Arduino-and-FPGA-based_ESD_2025.pdf](https://www.daiict.ac.in/sites/default/files/other-files/Schedule_3_Workshop-on-Arduino-and-FPGA-based_ESD_2025.pdf) |
+| Resource | Type | Link |
+| --- | --- | --- |
+| Program Schedule | PDF | [https://www.daiict.ac.in/sites/default/files/other-files/Schedule_3_Workshop-on-Arduino-and-FPGA-based_ESD_2025.pdf](https://www.daiict.ac.in/sites/default/files/other-files/Schedule_3_Workshop-on-Arduino-and-FPGA-based_ESD_2025.pdf) |

@@ -121,7 +121,7 @@ SC453 is a Technical Elective course for B.Tech students, open to MS-DS students
 
 | Resource | Type | Link |
 |---|---|---|
-| SC453_Applied_Quantitative_Finance_Autumn26 - Jayanth Varma.pdf | PDF | [Download PDF]({ORIGINAL_URL}) |
+| SC453_Applied_Quantitative_Finance_Autumn26 - Jayanth Varma.pdf | PDF | PDF URL unavailable |
 
 ---
 

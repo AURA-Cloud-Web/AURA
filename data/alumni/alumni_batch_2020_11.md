@@ -14,12 +14,12 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Name | Programme | Role | Company | City |
 |------|-----------|------|---------|------|
 | Urjit Shah | M.Sc | Software Engineer | Mindinventory | Ahmedabad |
-| Utsav Rajpara | B.Tech | Software Engineer ||| | Google | Ahmedabad |
+| Utsav Rajpara | B.Tech | Software Engineer | Google | Ahmedabad |
 | Vaishali Mandowara | M.Sc | Software Quality Engineer | Capillary Technologies | Udaipur |
 | Vandan Soni | B.Tech | - | - | - |
 | Vanshika | B.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | India |
 | Vatsal Chandan | B.Tech | Software Engineer | Tekion Corp | Bangalore |
-| Vatsal Dave | M.Sc | Frontend Developer | Clientjoy.io | Ahmedabad | 7/7/26, 6:55 PM | 99/551 |
+| Vatsal Dave | M.Sc | Frontend Developer | Clientjoy.io | Ahmedabad |
 | Vatsal Hirpara | B.Tech | Software Engineer | ArmorCode Inc. | Rajkot |
 | Vishal Dasa | B.Tech | Associate Software Engineer | Deutsche Bank | Ahmedabad |
 | Vishal Vaidya | M.Sc | Senior Software Engineer | Quinbay | Bangalore |

@@ -85,6 +85,7 @@ class HostedWireGuard:
 def run_hosted(ledger: Ledger, key: str) -> dict:
     import pinecone
     from pinecone import RetryConfig
+    from pipeline.retrieval import planned_retrieval
     from pipeline.retrieval.artifacts import require_bundle
     from pipeline.retrieval.retrieval_pipeline import RetrievalPipeline
     from phase5_probe import run_fixed
@@ -107,6 +108,8 @@ def run_hosted(ledger: Ledger, key: str) -> dict:
     try:
         with ExitStack() as stack:
             stack.enter_context(patch.object(pinecone, "Pinecone", no_retries))
+            stack.enter_context(patch.object(planned_retrieval, "_pinecone_client", None))
+            stack.enter_context(patch.object(planned_retrieval, "_rerank_retry_at", 0.0))
             stack.enter_context(patch.object(httpx.HTTPTransport, "handle_request", lambda t, r: guard.handle(t, r)))
             pipeline = RetrievalPipeline()
             if pipeline.retriever.index is None or ledger.data["halted"]:

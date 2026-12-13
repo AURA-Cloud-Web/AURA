@@ -1,11 +1,15 @@
 ---
+title: "Timetable — B.Tech ICT — 3rd Year (Semester 5), Section A (Autumn 2026-27)"
+category: "Academics"
+source_type: "XLSX"
+source_file: "Lecture_TT_Autumn2026-27_v9.xlsx"
 authorization: ["superadmin"]
 ---
 # Timetable — B.Tech ICT — 3rd Year (Semester 5), Section A (Autumn 2026-27)
 
 Source: derived from the official DAU Autumn 2026-27 combined lecture timetable, filtered to this branch/year by course code.
 
-Note: IT304 is used in the source timetable for the Computer Networks slot, though the course-policy archive files this course under IT305 — worth double-checking against the registrar's current code before publishing.
+Note: Computer Networks is listed as IT304 in the source timetable (filed under IT305 in the course-policy archive).
 
 ## Core schedule — Section A
 

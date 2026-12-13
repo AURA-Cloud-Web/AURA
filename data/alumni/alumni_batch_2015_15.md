@@ -14,7 +14,7 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Name | Programme | Role | Company | City |
 |------|-----------|------|---------|------|
 | Varun Prakash | M.Sc | Tech Lead | EPAM Anywhere | Mumbai |
-| velemineti vinodh reddy | B.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | | Hyderabad |
+| velemineti vinodh reddy | B.Tech | Student | Dhirubhai Ambani Institute of Information and Communication Technology | Hyderabad |
 | Vidhi Soni | M.Sc | Senior software developer | Infosys | Pune |
 | Vijay Khitoliya | B.Tech | Studying | DA-IICT | Jaipur |
 | Vijay Raghav Pandey | M.Tech | Embedded System Engineer | Honda R&D Asia Pacific Co. Ltd. | Nishi-Tokyo-shi |

@@ -24,7 +24,7 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Anil Sharma | M.Sc | Senior Research Fellow | KVK- Udaipur- Rajasthan | Udaipur |
 | Aniruddha Das | B.Tech | - | - | - |
 | Anju Jha | B.Tech | Staff Software Engineer | Twitter | San Mateo |
-| Ankit Baphna | B.Tech | Partner Engineer | SNAP INC | Fremont | 7/7/26, 6:55 PM | 495/551 |
+| Ankit Baphna | B.Tech | Partner Engineer | SNAP INC | Fremont |
 | Ankit Kr. Jain | B.Tech | - | - | - |
 | ANKIT MODI | B.Tech | - | - | - |
 | Ankit Mundra | B.Tech | Group Product Manager - Femcare | Johnson & Johnson | Mumbai |

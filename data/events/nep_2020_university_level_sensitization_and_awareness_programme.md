@@ -1,4 +1,4 @@
-﻿---
+---
 title: "NEP-2020: University-Level Sensitization and Awareness Programme"
 url: "https://www.daiict.ac.in/events/6982"
 category: "Events"
@@ -43,7 +43,3 @@ Dr. Rajesh P. Khambayat is a Fulbright Scholar (2014) and currently serves as Pr
 Dr. Khambayat has extensive national and international experience in technical and vocational education and training (TVET). He has worked as an Individual Consultant with leading international organizations including UNESCO (Bangkok), UNESCO-UNEVOC (Bonn), and the Commonwealth Educational Media Centre for Asia (CEMCA) under the Commonwealth of Learning, Canada. He also served as an International Specialist for an ADB-funded TVET project in Cambodia and as an International Faculty Consultant at the Colombo Plan Staff College (CPSC), Manila.
 
 A Certified International Accreditor (APACC), Dr. Khambayat has collaborated with organizations such as COL, UNESCO-UNEVOC, CPSC, KRIVET, and GIZ. His achievements include the Green Skills International Award (2021), Innovative Trainers’ Award (ISTD, 2021), and the Meritorious Service Award (2012) for outstanding contributions to TVET.
-
-# Important Information
-
-_No important information found._

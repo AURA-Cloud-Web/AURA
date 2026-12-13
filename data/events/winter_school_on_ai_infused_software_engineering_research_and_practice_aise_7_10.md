@@ -1,4 +1,4 @@
-﻿---
+---
 title: "Winter School on AI-Infused Software Engineering Research and Practice (AISE), 7-10 Januar…"
 url: "https://www.daiict.ac.in/events/6858"
 category: "Events"
@@ -27,10 +27,6 @@ The school features expert talks, practical sessions, and brainstorming discussi
 # For more details on registration and program, please visit:
 
 # https://aise.daiict.ac.in/
-
-# Important Information
-
-_No important information found._
 
 # Related Links
 

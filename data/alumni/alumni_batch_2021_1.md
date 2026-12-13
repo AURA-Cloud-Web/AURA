@@ -15,7 +15,7 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 |------|-----------|------|---------|------|
 | Aashish Paliwal | M.Tech | - | - | - |
 | Abhinav Raj | B.Tech | Software Engineer | Headout | Bangalore |
-| Adit Mehta | B.Tech | Software Engineer Intern | DemonWare | North Vancouver | 7/7/26, 6:55 PM | 149/551 |
+| Adit Mehta | B.Tech | Software Engineer Intern | DemonWare | North Vancouver |
 | Aisha Khan | B.Tech ICT | PhD Candidate (CS) | Stanford University | Stanford, USA |
 | Aman Sharma | M.Sc | Software Engineer | Toddle | Your Teaching Partner |
 | anish Jain | M.Sc | Software Engineer - Backend | Picel | Bangalore |
@@ -23,7 +23,7 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Anurag Fichadiya | B.Tech | Technology Analyst | Morgan Stanley | Indianapolis |
 | Ayush Gupta | B.Tech | Data Engineer II | InsuranceDekho | Gurgaon |
 | Biswaranjan Padhy | M.Sc | Software Engineer | Toddle | Your Teaching Partner, Vadodara |
-| Chintan Jani | B.Tech | Summer Research Intern | Dhirubhai Ambani Institute of Information and Communication | Technology | Ghandinagar |
+| Chintan Jani | B.Tech | Summer Research Intern | Dhirubhai Ambani Institute of Information and Communication Technology | Ghandinagar |
 | Deepesh Ludhyani | B.Tech | Product Engineer | Locale.ai | Bangalore |
 | Dharmin Solanki | B.Tech | Software Engineer | SmartBear | Pune |
 | Dhvanil Pipaliya | B.Tech | SDE-1 | MindTickle | Bhavnagar |

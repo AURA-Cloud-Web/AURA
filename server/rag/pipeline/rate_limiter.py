@@ -44,7 +44,10 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Optional, Protocol
 
+from redis.exceptions import RedisError
+
 QUOTA_WINDOW_SECONDS = 24 * 60 * 60  # kept for reference/back-compat only
+_RETRY_INTERVAL_S = 15
 
 
 def _day_start(now: float) -> float:
@@ -106,12 +109,13 @@ class InMemoryQuotaStore:
     def __init__(self):
         self._buckets: dict[str, dict[str, float]] = {}
         self._lock = threading.Lock()
+        self._current_day: float | None = None
 
     def _prune(self, key, cutoff):
-        bucket = self._buckets.setdefault(key, {})
-        for member in [m for m, timestamp in bucket.items() if timestamp < cutoff]:
-            del bucket[member]
-        return bucket
+        if self._current_day != cutoff:
+            self._buckets.clear()
+            self._current_day = cutoff
+        return self._buckets.setdefault(key, {})
 
     def reserve(self, buckets, member):
         now = time.time()
@@ -126,7 +130,14 @@ class InMemoryQuotaStore:
     def refund(self, buckets, member):
         with self._lock:
             for key in buckets:
-                self._buckets[key].pop(member, None)
+                bucket = self._buckets.get(key)
+                if bucket is not None:
+                    bucket.pop(member, None)
+
+    def remember(self, buckets, member, now):
+        with self._lock:
+            for key in buckets:
+                self._prune(key, _day_start(now))[member] = now
 
     def remaining(self, key, limit):
         with self._lock:
@@ -141,46 +152,96 @@ class RedisQuotaStore:
 
     def __init__(self, redis_url: str):
         import redis
-        self._r = redis.Redis.from_url(redis_url, decode_responses=True)
+        self._r = redis.Redis.from_url(
+            redis_url,
+            decode_responses=True,
+            socket_timeout=2,
+            socket_connect_timeout=2,
+        )
         self._prefix = os.environ.get("REDIS_QUOTA_PREFIX", "aura:quota:")
+        self._fallback = InMemoryQuotaStore()
+        self._lock = threading.Lock()
+        self._retry_at = 0.0
+        self._pending: dict[tuple[str, str], tuple[float, bool]] = {}
 
     def _key(self, key: str) -> str:
         return f"{self._prefix}{key}"
 
-    def reserve(self, buckets, member):
-        if not buckets:
-            return {}
-        now = time.time()
+    def _redis_ready(self, now):
+        if time.monotonic() < self._retry_at:
+            return False
+        cutoff = _day_start(now)
+        self._pending = {entry: change for entry, change in self._pending.items() if change[0] >= cutoff}
+        if self._pending:
+            pipe = self._r.pipeline()
+            for (key, member), (timestamp, add) in self._pending.items():
+                if add:
+                    pipe.zadd(key, {member: timestamp})
+                    pipe.expire(key, QUOTA_WINDOW_SECONDS + 60)
+                else:
+                    pipe.zrem(key, member)
+            try:
+                pipe.execute()
+            except RedisError:
+                self._retry_at = time.monotonic() + _RETRY_INTERVAL_S
+                return False
+            self._pending.clear()
+        return True
+
+    def _redis_reserve(self, buckets, member, now):
         keys = list(buckets)
         result = self._r.eval(
-            """
-            for i, key in ipairs(KEYS) do
-              redis.call('ZREMRANGEBYSCORE', key, '-inf', ARGV[1])
-              if redis.call('ZCARD', key) >= tonumber(ARGV[4+i]) then
-                return {0, i}
-              end
-            end
-            local remaining = {1}
-            for i, key in ipairs(KEYS) do
-              redis.call('ZADD', key, ARGV[2], ARGV[3])
-              redis.call('EXPIRE', key, ARGV[4])
-              table.insert(remaining, tonumber(ARGV[4+i]) - redis.call('ZCARD', key))
-            end
-            return remaining
-            """,
-            len(keys), *(self._key(key) for key in keys), f"({_day_start(now)}", now,
-            member, QUOTA_WINDOW_SECONDS + 60, *buckets.values(),
+                """
+                for i, key in ipairs(KEYS) do
+                  redis.call('ZREMRANGEBYSCORE', key, '-inf', ARGV[1])
+                  if redis.call('ZCARD', key) >= tonumber(ARGV[4+i]) then
+                    return {0, i}
+                  end
+                end
+                local remaining = {1}
+                for i, key in ipairs(KEYS) do
+                  redis.call('ZADD', key, ARGV[2], ARGV[3])
+                  redis.call('EXPIRE', key, ARGV[4])
+                  table.insert(remaining, tonumber(ARGV[4+i]) - redis.call('ZCARD', key))
+                end
+                return remaining
+                """,
+                len(keys), *(self._key(key) for key in keys), f"({_day_start(now)}", now,
+                member, QUOTA_WINDOW_SECONDS + 60, *buckets.values(),
         )
         if not result[0]:
             key = keys[result[1] - 1]
             raise QuotaExceeded(buckets[key], platform=key == PLATFORM_BUCKET)
         return dict(zip(keys, result[1:]))
 
-    def refund(self, buckets, member):
-        with self._r.pipeline() as pipe:
+    def reserve(self, buckets, member):
+        if not buckets:
+            return {}
+        now = time.time()
+        with self._lock:
+            if self._redis_ready(now):
+                try:
+                    remaining = self._redis_reserve(buckets, member, now)
+                except RedisError:
+                    self._retry_at = time.monotonic() + _RETRY_INTERVAL_S
+                    # A timeout can occur after Redis committed the reservation.
+                    for key in buckets:
+                        self._pending[self._key(key), member] = (now, False)
+                else:
+                    self._fallback.remember(buckets, member, now)
+                    return remaining
+            remaining = self._fallback.reserve(buckets, member)
             for key in buckets:
-                pipe.zrem(self._key(key), member)
-            pipe.execute()
+                self._pending[self._key(key), member] = (now, True)
+            return remaining
+
+    def refund(self, buckets, member):
+        now = time.time()
+        with self._lock:
+            self._fallback.refund(buckets, member)
+            for key in buckets:
+                self._pending[self._key(key), member] = (now, False)
+            self._redis_ready(now)
 
     def check_and_increment(self, key, limit):
         return self.reserve({key: limit}, uuid.uuid4().hex)[key]
@@ -189,11 +250,17 @@ class RedisQuotaStore:
         now = time.time()
         cutoff = _day_start(now)
         rkey = self._key(key)
-        pipe = self._r.pipeline()
-        pipe.zremrangebyscore(rkey, "-inf", f"({cutoff}")
-        pipe.zcard(rkey)
-        _, count = pipe.execute()
-        return max(0, limit - int(count))
+        with self._lock:
+            if self._redis_ready(now):
+                try:
+                    pipe = self._r.pipeline()
+                    pipe.zremrangebyscore(rkey, "-inf", f"({cutoff}")
+                    pipe.zcard(rkey)
+                    _, count = pipe.execute()
+                    return max(0, limit - int(count))
+                except RedisError:
+                    self._retry_at = time.monotonic() + _RETRY_INTERVAL_S
+            return self._fallback.remaining(key, limit)
 
 
 def _build_store() -> QuotaStore:
@@ -203,7 +270,17 @@ def _build_store() -> QuotaStore:
     return InMemoryQuotaStore()
 
 
-_store: QuotaStore = _build_store()
+_store: QuotaStore | None = None
+_store_lock = threading.Lock()
+
+
+def _get_store() -> QuotaStore:
+    global _store
+    if _store is None:
+        with _store_lock:
+            if _store is None:
+                _store = _build_store()
+    return _store
 
 
 def reset_store_for_tests(store: Optional[QuotaStore] = None) -> None:
@@ -223,14 +300,14 @@ def enforce_quota(quota_key: str, role: str, has_own_key: bool = False) -> Optio
     limit = daily_limit(role, has_own_key)
     if limit is None:
         return None
-    return _store.reserve({quota_key: limit}, uuid.uuid4().hex)[quota_key]
+    return _get_store().reserve({quota_key: limit}, uuid.uuid4().hex)[quota_key]
 
 
 def peek_remaining(quota_key: str, role: str, has_own_key: bool = False) -> Optional[int]:
     limit = daily_limit(role, has_own_key)
     if limit is None:
         return None
-    return _store.remaining(quota_key, limit)
+    return _get_store().remaining(quota_key, limit)
 
 
 PLATFORM_BUCKET = "__platform_daily__"
@@ -243,31 +320,33 @@ class QuotaReservation:
     member: str = field(default_factory=lambda: uuid.uuid4().hex)
     pending: bool = False
     exempt_limit: Optional[int] = None
+    _store: QuotaStore | None = field(default=None, init=False, repr=False)
 
     def reserve(self):
-        remaining = _store.reserve(self.buckets, self.member)
+        self._store = _get_store()
+        remaining = self._store.reserve(self.buckets, self.member)
         self.pending = True
         if self.exempt_limit is not None:
-            return _store.remaining(self.key, self.exempt_limit)
+            return self._store.remaining(self.key, self.exempt_limit)
         return remaining.get(self.key)
 
     def waive_identity(self):
         if self.key in self.buckets:
             self.exempt_limit = self.buckets[self.key]
-            if self.pending:
-                _store.refund({self.key: self.exempt_limit}, self.member)
+            if self.pending and self._store is not None:
+                self._store.refund({self.key: self.exempt_limit}, self.member)
             self.buckets.pop(self.key)
 
     def refund(self):
-        if self.pending:
-            _store.refund(self.buckets, self.member)
+        if self.pending and self._store is not None:
+            self._store.refund(self.buckets, self.member)
             self.pending = False
 
     def finish(self, success):
         if not success:
             self.refund()
         limit = self.buckets.get(self.key, self.exempt_limit)
-        remaining = _store.remaining(self.key, limit) if limit is not None else None
+        remaining = (self._store or _get_store()).remaining(self.key, limit) if limit is not None else None
         self.pending = False
         return remaining
 

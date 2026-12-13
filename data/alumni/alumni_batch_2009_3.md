@@ -14,7 +14,7 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Name | Programme | Role | Company | City |
 |------|-----------|------|---------|------|
 | Ankit Srivastava | B.Tech | Principal Data Science Manager | Microsoft | Redmond |
-| Ankit Talwar | B.Tech | Account Team Leader - Japan Service Provider Customers across APJC | Cisco Systems | | Singapore |
+| Ankit Talwar | B.Tech | Account Team Leader - Japan Service Provider Customers across APJC | Cisco Systems | Singapore |
 | Ankur Singhal | B.Tech | Principal Engineer | Guavus | Gurgaon |
 | Ankush Goyal | B.Tech | - | - | - |
 | Anshika Kalra | B.Tech | - | - | - |
@@ -22,7 +22,7 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | ANUJ SRIVASTAVA | B.Tech | - | - | - |
 | Anukool Tiwari | B.Tech | Senior Product Manager - Ecommerce | Miele X | Amsterdam |
 | Anupriya Tyagi | B.Tech | MBA Operations & Marketing | Deloitte US India offices | Deloitte Consulting, Hyderabad |
-| Anushree Goenka | B.Tech | Imagineer | Spark Studio | Ex-Swiggy | Mumbai |
+| Anushree Goenka | B.Tech | Imagineer | Spark Studio Ex-Swiggy | Mumbai |
 | Aparna Garg | M.Sc | Senior Product Manager | Opshub Technologies Private Limited | Gurgaon |
 | Apurva Dargar | B.Tech | - | - | - |
 | Apurva Joshi | B.Tech | Tech lead | Amazon | San Francisco |

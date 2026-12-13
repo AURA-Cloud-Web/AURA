@@ -21,7 +21,7 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Lokesh Kataria | B.Tech | Senior Associate | Sapient | Gurgaon |
 | Madhur Shrimal | B.Tech | Senior Software Engineer | Coinbase | Seattle |
 | Mahendra Dulawat | B.Tech | - | - | - |
-| Mahendra P.S. Dulawat (Mahi) | B.Tech | Data Scientist | IQVIA | Montreal | 7/7/26, 6:55 PM | 452/551 |
+| Mahendra P.S. Dulawat (Mahi) | B.Tech | Data Scientist | IQVIA | Montreal |
 | Mahendra Pratap Singh Dulawat | B.Tech | - | - | - |
 | Mahesh Hareshkumar Hotchandani | M.Sc | Analyst | Nomura | Mumbai |
 | Mahipal Singh | M.Sc | Senior Manager | Capgemini - Gurgaon | Gurgaon |

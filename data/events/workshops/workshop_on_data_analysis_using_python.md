@@ -1,4 +1,4 @@
-﻿---
+---
 title: "Workshop on Data Analysis using Python"
 url: "https://www.daiict.ac.in/events/6412"
 category: "Events"
@@ -48,7 +48,7 @@ For more details, please visit here .
 
 Dr. Manish Khare , DA-IICT Gandhinagar
 
- Dr. Bakul Gohel , DA-IICT Gandhinagar
+- Dr. Bakul Gohel , DA-IICT Gandhinagar
 
 # Address for Correspondence:
 
@@ -72,10 +72,6 @@ Mr. Jayesh Patel CEP Office DA-IICT, Gandhinagar Tel.: (+91) 079-68261676 Email:
 | **Account Number** | 016501021384 |
 | **IFSC Code** | ICIC0000165 |
 
-# Important Information
-
-_No important information found._
-
 # Related Links
 
 - [DA-IICT](https://www.daiict.ac.in/)
@@ -83,7 +79,7 @@ _No important information found._
 - [here](https://www.daiict.ac.in/courses-through-aip-cep)
 - [here](https://www.daiict.ac.in/sites/default/files/other-files/Course-Outline-Python_June24.pdf)
 - [Dr. Manish Khare](https://www.daiict.ac.in/faculty/manish-khare)
-- [ Dr. Bakul Gohel](https://www.daiict.ac.in/faculty/bakul-gohel)
+- [- Dr. Bakul Gohel](https://www.daiict.ac.in/faculty/bakul-gohel)
 
 # Contact Information
 
@@ -93,4 +89,7 @@ _No important information found._
 
 # Downloadable Resources
 
-| Resource | Type | Link | | --- | --- | --- | | Click here | PDF | [https://www.daiict.ac.in/sites/default/files/other-files/Program-Schedule_Tentative_DAPython-June24.pdf](https://www.daiict.ac.in/sites/default/files/other-files/Program-Schedule_Tentative_DAPython-June24.pdf) | | here | PDF | [https://www.daiict.ac.in/sites/default/files/other-files/Course-Outline-Python_June24.pdf](https://www.daiict.ac.in/sites/default/files/other-files/Course-Outline-Python_June24.pdf) |
+| Resource | Type | Link |
+| --- | --- | --- |
+| Click here | PDF | [https://www.daiict.ac.in/sites/default/files/other-files/Program-Schedule_Tentative_DAPython-June24.pdf](https://www.daiict.ac.in/sites/default/files/other-files/Program-Schedule_Tentative_DAPython-June24.pdf) |
+| here | PDF | [https://www.daiict.ac.in/sites/default/files/other-files/Course-Outline-Python_June24.pdf](https://www.daiict.ac.in/sites/default/files/other-files/Course-Outline-Python_June24.pdf) |

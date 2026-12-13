@@ -100,12 +100,9 @@ and popular culture.
 ● Develop informed arguments on the intersections of literature and cinema within
 the sphere of speculative fiction.
 
-
 | P1 | P2 | P3 | P4 | P5 | P6 | P7 | P8 | P9 | P10 | P11 | P12 |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 |  |  |  | x |  | x | x | x | x | x |  | x |
-
-
 
 | Detailed Course Contents |  |  |
 |---|---|---|

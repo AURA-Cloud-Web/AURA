@@ -1,4 +1,4 @@
-﻿---
+---
 title: "High End Workshop on AI/ML Algorithms and Applications in VLSI Design and Technology"
 url: "https://www.daiict.ac.in/events/5644"
 category: "Events"
@@ -40,10 +40,6 @@ Event Organizers: Dr. Sreeja Rajendran and Dr. Yash Agrawal, DA-IICT Gandhinagar
 
 # For more information, Click here
 
-# Important Information
-
-_No important information found._
-
 # Related Links
 
 - [here](https://www.daiict.ac.in/sites/default/files/other-files/KARYASHALA_17th-22nd_July_2023.pdf)
@@ -51,4 +47,6 @@ _No important information found._
 
 # Downloadable Resources
 
-| Resource | Type | Link | | --- | --- | --- | | here | PDF | [https://www.daiict.ac.in/sites/default/files/other-files/KARYASHALA_17th-22nd_July_2023.pdf](https://www.daiict.ac.in/sites/default/files/other-files/KARYASHALA_17th-22nd_July_2023.pdf) |
+| Resource | Type | Link |
+| --- | --- | --- |
+| here | PDF | [https://www.daiict.ac.in/sites/default/files/other-files/KARYASHALA_17th-22nd_July_2023.pdf](https://www.daiict.ac.in/sites/default/files/other-files/KARYASHALA_17th-22nd_July_2023.pdf) |

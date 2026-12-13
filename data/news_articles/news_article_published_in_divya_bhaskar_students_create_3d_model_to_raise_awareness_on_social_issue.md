@@ -8,12 +8,6 @@ team: "Team C"
 authorization: ["public"]
 ---
 
-# Overview
-
-Title: Students create 3D model to raise awareness on social issue
-Publication: Divybhaskar, City Bhaskar
-Date: 09-01-2025
-
 # Main Content
 
 Title: Students create 3D model to raise awareness on social issue

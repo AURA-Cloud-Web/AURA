@@ -22,7 +22,7 @@ These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Commu
 | Anunag Jayanti | B.Tech | - | - | - |
 | Arindam Bhattacharjee | B.Tech | - | - | - |
 | Arun Devulapalli | B.Tech | Operations Planning Lead | Intuit | Cupertino |
-| Arun Kumar Reddy Ganjerla | B.Tech | Software Engineering Manager | Procore Technologies - International Partnerships | | Toronto |
+| Arun Kumar Reddy Ganjerla | B.Tech | Software Engineering Manager | Procore Technologies - International Partnerships | Toronto |
 | Ashish Ladha | B.Tech | Co-Founder | Pareedhaan | Jaipur |
 | Ashish Srivastava | M.Sc | ITSM QA Consultant | Symantec | Pune |
 | Asim Praveen | M.Tech | - | - | - |

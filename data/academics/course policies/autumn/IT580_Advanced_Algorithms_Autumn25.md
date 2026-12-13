@@ -120,7 +120,7 @@ None stated in source document beyond what is captured above.
 
 | Resource | Type | Link |
 |---|---|---|
-| IT580__2026-27__IT580_Advanced Algorithms_Autumn26 - Maniklal Das.pdf | PDF | [Download PDF]({ORIGINAL_URL}) |
+| IT580__2026-27__IT580_Advanced Algorithms_Autumn26 - Maniklal Das.pdf | PDF | PDF URL unavailable |
 
 ---
 

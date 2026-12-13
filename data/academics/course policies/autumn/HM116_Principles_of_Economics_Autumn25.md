@@ -133,7 +133,7 @@ HM116 (also referenced as MC314) is an Institute Core course offered to all B.Te
 
 | Resource | Type | Link |
 |---|---|---|
-| HM116__2026-27__HM116_MC314_ Principles of Economics_Autumn2026 - Parul Gupta.pdf | PDF | [Download PDF]({ORIGINAL_URL}) |
+| HM116__2026-27__HM116_MC314_ Principles of Economics_Autumn2026 - Parul Gupta.pdf | PDF | PDF URL unavailable |
 
 ---
 

@@ -3,6 +3,7 @@ import json
 import re
 import logging
 import warnings
+from functools import lru_cache
 from typing import Any
 
 from rapidfuzz import process, fuzz
@@ -35,26 +36,18 @@ _WHISPER_CACHE = os.environ.get("WHISPER_CACHE_DIR", "/tmp/whisper-cache")
 
 # SPEECH_PROVIDER=groq sends audio to Whisper on Groq (GROQ_API_KEY) instead of
 # loading openai-whisper and torch in-process, for hosts without the memory.
-SPEECH_PROVIDER = os.environ.get("SPEECH_PROVIDER", "").strip().lower()
-GROQ_SPEECH_MODEL = os.environ.get("GROQ_SPEECH_MODEL", "whisper-large-v3-turbo")
+DEFAULT_GROQ_SPEECH_MODEL = "whisper-large-v3-turbo"
 
-if not os.path.exists(CONFIG_PATH):
-    raise FileNotFoundError(
-        f"Production configuration missing at '{CONFIG_PATH}'. "
-        "Server startup aborted to prevent near-empty vocabulary initialization."
-    )
 
-try:
-    with open(CONFIG_PATH, "r", encoding="utf-8") as f:
-        config_data = json.load(f)
-        TARGET_VOCAB = config_data["target_vocab"]
-        FACULTY_LIST = config_data["faculty_list"]
-        logger.info(f"Successfully loaded {len(FACULTY_LIST)} faculty profiles from config.json")
-except (json.JSONDecodeError, KeyError) as e:
-    raise RuntimeError(
-        f"config.json is corrupted or missing required keys: {e}. "
-        "Server startup aborted."
-    )
+@lru_cache(maxsize=1)
+def _speech_config(path: str) -> tuple[str, tuple[str, ...]]:
+    try:
+        with open(path, "r", encoding="utf-8") as file:
+            config = json.load(file)
+        return config["target_vocab"], tuple(config["faculty_list"])
+    except (OSError, ValueError, KeyError, TypeError):
+        logger.warning("Speech vocabulary unavailable. Using the university prompt.", exc_info=True)
+        return UNIVERSITY_PROMPT, ()
 
 _model: Any | None = None
 
@@ -73,16 +66,19 @@ def _get_model() -> Any:
     return _model
 
 
+@lru_cache(maxsize=1)
+def _groq_client(api_key: str, client_factory):
+    return client_factory(api_key=api_key, base_url="https://api.groq.com/openai/v1", timeout=30.0)
+
+
 def _transcribe_with_groq(audio_path: str, prompt: str) -> str:
     from openai import OpenAI
 
-    client = OpenAI(
-        api_key=os.environ.get("GROQ_API_KEY", ""),
-        base_url="https://api.groq.com/openai/v1",
-    )
+    client = _groq_client(os.environ.get("GROQ_API_KEY", ""), OpenAI)
+    model = os.environ.get("GROQ_SPEECH_MODEL", "").strip() or DEFAULT_GROQ_SPEECH_MODEL
     with open(audio_path, "rb") as audio:
         result = client.audio.transcriptions.create(
-            model=GROQ_SPEECH_MODEL,
+            model=model,
             file=audio,
             prompt=prompt,
             language="en",
@@ -91,6 +87,7 @@ def _transcribe_with_groq(audio_path: str, prompt: str) -> str:
 
 
 def clean_transcription(raw_text: str) -> str:
+    _, faculty = _speech_config(CONFIG_PATH)
     hallucination_words = {"you", "thank", "yeah", "uh", "um"}
     text_clean = raw_text.strip()
 
@@ -102,11 +99,11 @@ def clean_transcription(raw_text: str) -> str:
     words_to_check = words[:30]
 
     already_matched_names = set()
-    for name in FACULTY_LIST:
+    for name in faculty:
         if name in text_clean:
             already_matched_names.add(name)
 
-    first_letters = {name[0].lower() for name in FACULTY_LIST if name and name not in already_matched_names}
+    first_letters = {name[0].lower() for name in faculty if name and name not in already_matched_names}
     text_letters = {word[0].lower() for word in words_to_check if word}
 
     if not first_letters.intersection(text_letters) and not already_matched_names:
@@ -132,7 +129,7 @@ def clean_transcription(raw_text: str) -> str:
                 continue
 
             # Stricter scorer + higher threshold to avoid loose partial matches
-            match = process.extractOne(phrase, FACULTY_LIST, scorer=fuzz.token_sort_ratio)
+            match = process.extractOne(phrase, faculty, scorer=fuzz.token_sort_ratio)
 
             if match and match[1] >= 88:
                 correct_name = match[0]
@@ -157,9 +154,9 @@ def clean_transcription(raw_text: str) -> str:
 
 def transcribe_audio(audio_path: str, initial_prompt: str = None) -> str:
     try:
-        active_prompt = initial_prompt if initial_prompt else TARGET_VOCAB
+        active_prompt = initial_prompt or _speech_config(CONFIG_PATH)[0]
 
-        if SPEECH_PROVIDER == "groq":
+        if os.environ.get("SPEECH_PROVIDER", "").strip().lower() == "groq":
             raw_text = _transcribe_with_groq(audio_path, active_prompt).strip()
         else:
             result = _get_model().transcribe(
