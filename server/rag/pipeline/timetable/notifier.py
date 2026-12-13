@@ -215,6 +215,48 @@ def _record_sent(erp_id: str, class_date: datetime.date, start_time: str, course
         logger.exception("Failed to write notification_log row (non-fatal — Redis dedup still applies).")
 
 
+def scheduler_enabled() -> bool:
+    return os.getenv("AURA_SCHEDULER_ENABLED", "true").strip().lower() == "true"
+
+
+def _claim_notification_slot(
+    erp_id: str, class_date: datetime.date, start_time: str, course_code: str
+) -> bool:
+    """Atomically claim this notification in Postgres when Redis is unavailable."""
+    if redis_client.available():
+        return True
+    if not os.environ.get("AUTH_DB_URL", "").strip():
+        return True
+    try:
+        with db_conn.get_conn() as conn, conn.cursor() as cur:
+            cur.execute(
+                """INSERT INTO notification_log (erp_id, class_date, start_time, course_code)
+                   VALUES (%s, %s, %s, %s)
+                   ON CONFLICT (erp_id, class_date, start_time, course_code) DO NOTHING
+                   RETURNING 1""",
+                (erp_id, class_date, start_time, course_code),
+            )
+            return cur.fetchone() is not None
+    except Exception:
+        logger.warning("Atomic notification_log claim failed; falling back open.", exc_info=True)
+        return True
+
+
+def _release_notification_claim(
+    erp_id: str, class_date: datetime.date, start_time: str, course_code: str
+) -> None:
+    if redis_client.available() or not os.environ.get("AUTH_DB_URL", "").strip():
+        return
+    try:
+        db_conn.execute(
+            """DELETE FROM notification_log
+               WHERE erp_id = %s AND class_date = %s AND start_time = %s AND course_code = %s""",
+            (erp_id, class_date, start_time, course_code),
+        )
+    except Exception:
+        logger.debug("Could not release notification_log claim after failed push.", exc_info=True)
+
+
 def run_scheduler_tick(now: datetime.datetime | None = None) -> int:
     """One tick: find every student with an active subscription who has a
     lecture/lab starting in REMINDER_MINUTES_BEFORE minutes, and notify
@@ -248,6 +290,8 @@ def run_scheduler_tick(now: datetime.datetime | None = None) -> int:
                 continue
             if _already_notified(erp_id, now.date(), slot["start_time"], slot["course_code"]):
                 continue
+            if not _claim_notification_slot(erp_id, now.date(), slot["start_time"], slot["course_code"]):
+                continue
 
             title = f"{slot['session_type'].capitalize()} in {REMINDER_MINUTES_BEFORE} minutes"
             room = f" · {slot['room']}" if slot.get("room") else ""
@@ -260,6 +304,8 @@ def run_scheduler_tick(now: datetime.datetime | None = None) -> int:
                     delivered = True
             if delivered:
                 _record_sent(erp_id, now.date(), slot["start_time"], slot["course_code"])
+            else:
+                _release_notification_claim(erp_id, now.date(), slot["start_time"], slot["course_code"])
 
     return sent_count
 
@@ -270,13 +316,25 @@ _scheduler_task: asyncio.Task | None = None
 async def _scheduler_loop():
     while True:
         try:
-            await asyncio.to_thread(run_scheduler_tick)
+            now_ist = datetime.datetime.now(service._IST)
+            tick_bucket = now_ist.strftime("%Y-%m-%dT%H:%M")
+            should_run = True
+            if redis_client.available():
+                should_run = redis_client.set_if_not_exists(
+                    f"aura:timetable_scheduler_tick:{tick_bucket}",
+                    ttl_seconds=max(50, SCHEDULER_INTERVAL_SECONDS - 2),
+                )
+            if should_run:
+                await asyncio.to_thread(run_scheduler_tick)
         except Exception:
             logger.exception("Timetable notification scheduler tick failed.")
         await asyncio.sleep(SCHEDULER_INTERVAL_SECONDS)
 
 
 def start_scheduler() -> None:
+    if not scheduler_enabled():
+        logger.info("Timetable notification scheduler disabled via AURA_SCHEDULER_ENABLED.")
+        return
     global _scheduler_task
     if _scheduler_task is None or _scheduler_task.done():
         _scheduler_task = asyncio.create_task(_scheduler_loop())

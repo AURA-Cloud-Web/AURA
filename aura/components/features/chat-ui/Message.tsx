@@ -13,7 +13,7 @@ import {
 } from "lucide-react"
 import { toast } from "sonner"
 import { cn } from "@/lib/utils"
-import type { ChatMessage, Citation, CalendarActionData } from "@/lib/chat-types"
+import type { ChatMessage, Citation, CalendarActionData, CalendarPlanDecision } from "@/lib/chat-types"
 import { BrandMark } from "@/components/ui/brand-mark"
 import { MarkdownContent } from "@/components/ui/markdown-content"
 import { useDocumentViewer } from "@/hooks/use-document-viewer"
@@ -21,6 +21,8 @@ import type { useGoogleCalendarSync } from "@/hooks/use-google-calendar-sync"
 import { TimetableSyncCard } from "./TimetableSyncCard"
 import { TimetableSyncConfirmationCard } from "./TimetableSyncConfirmationCard"
 import { CalendarConfirmationCard } from "./CalendarConfirmationCard"
+import { CalendarPlanCard } from "./CalendarPlanCard"
+import { BookingConfirmationCard } from "./BookingConfirmationCard"
 
 interface MessageProps {
   message: ChatMessage
@@ -31,6 +33,8 @@ interface MessageProps {
   /** Keep action toolbar visible (ChatGPT pattern for the latest reply). */
   showActions?: boolean
   onCalendarSyncConfirm?: () => void
+  onCalendarPlanDecision?: (decision: CalendarPlanDecision) => void
+  onBookingPrompt?: (text: string) => void
   calendarSync?: ReturnType<typeof useGoogleCalendarSync>
   /** Only the latest timetable_sync card should poll status. */
   activeTimetableSync?: boolean
@@ -43,6 +47,8 @@ export function Message({
   isStreaming = false,
   showActions = false,
   onCalendarSyncConfirm,
+  onCalendarPlanDecision,
+  onBookingPrompt,
   calendarSync,
   activeTimetableSync = false,
 }: MessageProps) {
@@ -195,10 +201,19 @@ export function Message({
               action={message.calendar_action}
               onConfirm={onCalendarSyncConfirm}
             />
+          ) : message.calendar_action.type === "calendar_plan" ? (
+            <CalendarPlanCard
+              action={message.calendar_action}
+              onDecision={onCalendarPlanDecision}
+            />
           ) : message.calendar_action.type === "connect_required" ? (
             calendarSync && <ConnectCalendarCard action={message.calendar_action} calendarSync={calendarSync} />
           ) : (
-            <BookingConfirmationCard action={message.calendar_action} />
+            <BookingConfirmationCard
+              action={message.calendar_action}
+              onDecision={onCalendarPlanDecision}
+              onPromptAction={onBookingPrompt}
+            />
           ))}
 
         {citations && citations.length > 0 ? (
@@ -337,72 +352,6 @@ function ActionButton({ label, onClick, pressed, children }: ActionButtonProps) 
   )
 }
 
-function BookingConfirmationCard({ action }: { action: CalendarActionData }) {
-  const isConfirmed = action.status === "confirmed"
-  const isFailed = action.status === "failed"
-
-  return (
-    <div
-      className={cn(
-        "mt-3 rounded-xl border p-4 animate-in fade-in slide-in-from-bottom-1 duration-300",
-        isFailed
-          ? "border-theme-red/20 bg-theme-red/5"
-          : "border-theme-yellow/20 bg-theme-yellow/5",
-      )}
-    >
-      <div className="flex items-start gap-2.5">
-        <CalendarCheck
-          className={cn(
-            "mt-0.5 size-4 shrink-0",
-            isFailed ? "text-theme-red" : "text-theme-yellow",
-          )}
-        />
-        <div className="min-w-0 flex-1">
-          <p
-            className={cn(
-              "mb-1 text-xs font-semibold",
-              isFailed ? "text-theme-red" : "text-theme-yellow",
-            )}
-          >
-            {isFailed
-              ? "Calendar event could not be created"
-              : isConfirmed
-                ? "Calendar event confirmed"
-                : "Calendar event pending"}
-          </p>
-          {action.event_title && (
-            <p className="text-sm font-medium text-neutral-200">{action.event_title}</p>
-          )}
-          {action.description && (
-            <p className="mt-0.5 text-xs text-neutral-400">{action.description}</p>
-          )}
-          {(action.date || action.time) && (
-            <p className="mt-1 flex items-center gap-1.5 text-xs text-neutral-400">
-              <CalendarCheck className="size-3 shrink-0" />
-              {[action.date, action.time].filter(Boolean).join(" · ")}
-            </p>
-          )}
-          {action.attendees && action.attendees.length > 0 && (
-            <p className="mt-1 text-xs text-neutral-500">
-              With: {action.attendees.join(", ")}
-            </p>
-          )}
-          {action.calendar_link && (
-            <a
-              href={action.calendar_link}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="mt-2 inline-flex items-center gap-1 text-xs text-theme-yellow transition-colors hover:underline"
-            >
-              View in Google Calendar →
-            </a>
-          )}
-        </div>
-      </div>
-    </div>
-  )
-}
-
 // Inline "Connect Google Calendar" CTA — the GPT/Claude connector pattern.
 // Rendered when a calendar tool reports the student hasn't linked their calendar
 // yet. Reuses useGoogleCalendarSync so the button starts the same OAuth flow as
@@ -415,6 +364,10 @@ function ConnectCalendarCard({ action, calendarSync }: {
   const { status, error, connect, lastSync } = calendarSync
   if (status === "unavailable") return <p>Google Calendar sync is not available yet.</p>
   const connected = status === "connected" || status === "syncing"
+  const isTimetableSyncFlow =
+    !action.reason ||
+    action.reason === "sync_timetable" ||
+    action.reason === "connect_google_calendar"
 
   let body: string
   if (status === "syncing") {
@@ -425,8 +378,9 @@ function ConnectCalendarCard({ action, calendarSync }: {
     const removed = lastSync.removed ?? 0
     body = `Done — your timetable is synced to Google Calendar (${created} created, ${updated} updated, ${removed} removed).`
   } else if (connected) {
-    body =
-      "Connected — syncing your timetable automatically. If classes are missing, ask me to sync again."
+    body = isTimetableSyncFlow
+      ? "Connected — syncing your timetable automatically. If classes are missing, ask me to sync again."
+      : "Connected — your Google Calendar is linked. You can continue your calendar request now."
   } else {
     body =
       action.message ??
@@ -455,7 +409,7 @@ function ConnectCalendarCard({ action, calendarSync }: {
           ) : (
             <button
               type="button"
-              onClick={() => void connect({ returnTo: "/" })}
+              onClick={() => void connect({ returnTo: "/", reason: action.reason })}
               disabled={status === "loading"}
               className="mt-3 inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-theme-red to-theme-yellow px-4 py-2 text-sm font-bold text-black transition-opacity hover:opacity-90 disabled:opacity-60"
             >

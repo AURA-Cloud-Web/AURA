@@ -33,14 +33,23 @@ export function prepareBackendHistory(messages: ChatMessage[], question = ""): {
   const last = lastIndex === undefined ? undefined : messages[lastIndex]
   const confirmation = /^\s*(?:yes|yep|yeah|yup|sure|ok(?:ay)?|confirm(?:ed)?|proceed|go\s+ahead|go\s+for\s+it|do\s+it(?:\s+for\s+me)?|do\s+that|please(?:\s+do(?:\s+it(?:\s+for\s+me)?)?)?|please\s+proceed|sync\s+it)[\s.!]*$/i.test(question)
   const action = last?.calendar_action
+  const calendarRemovalFollowup =
+    /^\s*(?:please\s+)?(?:unsync|remove|delete|clear|wipe|undo)\s+(?:it|that|this|them|all\s+of\s+them)(?:\s+(?:from|off)\s+(?:my\s+)?(?:google\s+)?(?:calendars?|calenders?|celenders?|celendars?|calandars?|calanders?))?\s*[.!?]*\s*$/i.test(question)
+  const calendarSyncReply =
+    last?.role === "assistant" &&
+    !last.content.startsWith("[Personal data") &&
+    /\b(?:google\s+)?calendar\b.*\b(?:synced|added|connected)\b|\b(?:synced|connected)\b.*\b(?:google\s+)?calendar\b/i.test(last.content)
   const pendingAction = action?.type === "timetable_sync_confirmation" ? "sync_timetable"
     : action?.type === "confirmation_required" && action.provider === "google_calendar" &&
         (action.action === "sync_timetable" || action.action === "unsync_timetable") ? action.action
     : action?.type === "confirmation_required" && action.provider === "aura_timetable" &&
-        action.action === "edit_timetable" ? action.action : undefined
-  // Only the latest live confirmation needs control context. Never send the
-  // private preview or recover a completed/failed action from older history.
-  if (confirmation && lastGroup?.length === 2 && last?.role === "assistant" &&
+        action.action === "edit_timetable" ? action.action
+    : calendarRemovalFollowup && calendarSyncReply ? "synced_timetable_context" : undefined
+  // Only the latest live confirmation (or immediate post-sync removal request)
+  // needs sanitized control context. Never send private preview/event details
+  // or recover context from persisted placeholders.
+  if (((confirmation && pendingAction !== "synced_timetable_context") || pendingAction === "synced_timetable_context") &&
+      lastGroup?.length === 2 && last?.role === "assistant" &&
       pendingAction &&
       !lastGroup.some((index) => messages[index].is_error || isFailedReply(messages[index].content))) {
     promptMessages[lastGroup[0]] = { role: "user", content: pendingAction === "edit_timetable"
@@ -49,6 +58,8 @@ export function prepareBackendHistory(messages: ChatMessage[], question = ""): {
       ? "Confirm to apply the requested timetable change."
       : pendingAction === "unsync_timetable"
       ? "Confirm to remove AURA timetable events from Google Calendar."
+      : pendingAction === "synced_timetable_context"
+      ? "Done — your timetable is synced to Google Calendar."
       : "Confirm to sync your timetable to Google Calendar." }
   }
   const sourceIndices = groups

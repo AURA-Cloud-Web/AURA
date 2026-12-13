@@ -210,7 +210,7 @@ def test_unexpected_tool_argument_becomes_a_recoverable_tool_error(monkeypatch):
     def fake_call_llm(messages, tools=None, tool_choice=None):
         seen.append(messages)
         if len(seen) == 1:
-            return _response(_msg(tool_calls=[_FakeToolCall("check_my_schedule", '{"date": "2026-11-20"}')]))
+            return _response(_msg(tool_calls=[_FakeToolCall("check_my_schedule", '{"unexpected_param": "2026-11-20"}')]))
         return _response(_msg(content="Which day do you mean?"))
 
     monkeypatch.setattr(orch, "_call_llm", fake_call_llm)
@@ -271,8 +271,17 @@ def test_unsync_intent_detected_but_not_dispatched_without_confirmation():
     # A removal is a write: it is recognised, but never dispatched directly, so
     # nothing is deleted until the student confirms.
     assert _is_calendar_unsync_intent("remove my timetable from my google calendar")
+    assert _is_calendar_unsync_intent("remove 2027 time table from my celender")
+    assert _is_calendar_unsync_intent("remove timetable entrys from my calenders")
+    assert not _is_calendar_unsync_intent("remove it")
+    assert _is_calendar_unsync_intent(
+        "remove it",
+        [{"role": "assistant", "content": "Done — your timetable is synced to Google Calendar."}],
+    )
     assert _is_calendar_unsync_intent("delete my classes from the calendar")
     assert _required_calendar_tool("remove my timetable from my calendar", []) is None
+    assert _required_calendar_tool("remove 2027 time table from my celender", []) is None
+    assert _required_calendar_tool("remove timetable entrys from my calenders", []) is None
     # An ordinary sync request is not mistaken for a removal.
     assert not _is_calendar_unsync_intent("add my timetable to my calendar")
 

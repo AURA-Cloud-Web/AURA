@@ -24,6 +24,7 @@ Why ThreadPoolExecutor rather than asyncio or Celery?
 from __future__ import annotations
 
 import logging
+import threading
 from concurrent.futures import ThreadPoolExecutor
 
 from .writer import sync_timetable, CalendarWriteError
@@ -32,16 +33,40 @@ from .sync_status import (
     mark_running,
     mark_completed,
     mark_failed,
+    touch_job,
 )
 from .audit_log import log_action
 from .retry_queue import enqueue_failed_slots
+from .token_vault import CalendarNotLinked, CalendarVaultError
 
 logger = logging.getLogger("aura.gcal.sync_job")
 
-_executor = ThreadPoolExecutor(
+_executor_lock = threading.Lock()
+_executor: ThreadPoolExecutor | None = ThreadPoolExecutor(
     max_workers=4,
     thread_name_prefix="gcal-sync",
 )
+
+
+def _get_executor() -> ThreadPoolExecutor:
+    global _executor
+    with _executor_lock:
+        if _executor is None or getattr(_executor, "_shutdown", False):
+            _executor = ThreadPoolExecutor(
+                max_workers=4,
+                thread_name_prefix="gcal-sync",
+            )
+        return _executor
+
+
+def shutdown_executor(wait: bool = True) -> None:
+    """Gracefully shut down the background sync thread pool."""
+    global _executor
+    with _executor_lock:
+        executor = _executor
+        _executor = None
+    if executor is not None:
+        executor.shutdown(wait=wait)
 
 
 def enqueue_sync(
@@ -66,7 +91,7 @@ def enqueue_sync(
         )
 
     try:
-        _executor.submit(_run_sync_job, job_id, erp_id, timetable_slots, scope, subject_code, holidays or [])
+        _get_executor().submit(_run_sync_job, job_id, erp_id, timetable_slots, scope, subject_code, holidays or [])
     except RuntimeError:
         mark_failed(job_id, errors=["Could not schedule the sync worker."])
         raise
@@ -96,23 +121,41 @@ def _run_sync_job(
             holidays=holidays,
             scope=scope,
             subject_code=subject_code,
+            on_progress=lambda: touch_job(job_id),
         )
+    except CalendarNotLinked:
+        msg = "Google Calendar is disconnected. Please link your calendar again."
+        mark_failed(job_id, errors=[msg])
+        log_action(erp_id, "sync", "failed", {"job_id": job_id, "reason": "not_linked"})
+        return
+    except CalendarVaultError:
+        msg = "Stored Google Calendar credentials are unavailable. Please reconnect Google Calendar."
+        mark_failed(job_id, errors=[msg])
+        log_action(erp_id, "sync", "failed", {"job_id": job_id, "reason": "vault_error"})
+        return
     except CalendarWriteError as exc:
-        mark_failed(job_id, errors=[str(exc)])
-        log_action(erp_id, "sync", "failed", {"job_id": job_id, "error": str(exc)})
+        msg = "Google Calendar rejected or failed to process the sync request."
+        mark_failed(job_id, errors=[msg])
+        log_action(erp_id, "sync", "failed", {"job_id": job_id, "reason": type(exc).__name__})
         logger.error("[sync_job:%s] CalendarWriteError for %s: %s", job_id, erp_id, exc)
         return
-    except Exception as exc:
-        mark_failed(job_id, errors=[f"Unexpected error: {exc}"])
-        log_action(erp_id, "sync", "failed", {"job_id": job_id, "error": str(exc)})
+    except Exception:
+        msg = "Unexpected error while syncing Google Calendar. Please try again later."
+        mark_failed(job_id, errors=[msg])
+        log_action(erp_id, "sync", "failed", {"job_id": job_id, "reason": "unexpected_error"})
         logger.exception("[sync_job:%s] Unexpected error for %s", job_id, erp_id)
         return
 
-    # Queue individual slot errors for retry
+    # Queue individual slot/delete errors for retry
     errors = list(result.get("errors") or [])
-    if result.get("failed_slots"):
+    if result.get("failed_slots") or result.get("failed_ops"):
         try:
-            enqueue_failed_slots(erp_id, result["failed_slots"], holidays=holidays)
+            enqueue_failed_slots(
+                erp_id,
+                result.get("failed_slots") or [],
+                holidays=holidays,
+                failed_ops=result.get("failed_ops"),
+            )
         except Exception:
             errors.append("Automatic retry could not be scheduled.")
             logger.exception("[sync_job:%s] Failed to enqueue retries", job_id)
@@ -132,7 +175,15 @@ def _run_sync_job(
         erp_id,
         "sync",
         status,
-        {"job_id": job_id, **result, "errors": errors},
+        {
+            "job_id": job_id,
+            "created": result.get("created", 0),
+            "updated": result.get("updated", 0),
+            "skipped": result.get("skipped", 0),
+            "removed": result.get("removed", 0),
+            "merged": result.get("merged", 0),
+            "errors": errors,
+        },
     )
     logger.info(
         "[sync_job:%s] Completed for %s — created=%d updated=%d skipped=%d removed=%d errors=%d",

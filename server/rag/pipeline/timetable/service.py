@@ -424,27 +424,71 @@ def _require_cohort(identity, *, allow_incomplete=False):
     return int(year), int(sem), str(sec)
 
 
+def get_cohort_lab_groups(year: int, sem: int, sec: str, dept: Optional[str] = None) -> list[str]:
+    """Return distinct non-empty lab_group values offered for a cohort."""
+    try:
+        if CURRENT_SEMESTER_LABEL:
+            rows = db_conn.query(
+                """SELECT DISTINCT lab_group, branch, program
+                   FROM timetable_master
+                   WHERE year = %s AND sem = %s AND (sec IS NULL OR sec = '' OR sec = %s)
+                     AND lab_group IS NOT NULL AND lab_group <> ''
+                     AND semester_label = %s
+                   ORDER BY lab_group""",
+                (year, sem, sec, CURRENT_SEMESTER_LABEL),
+            )
+        else:
+            rows = db_conn.query(
+                """SELECT DISTINCT lab_group, branch, program
+                   FROM timetable_master
+                   WHERE year = %s AND sem = %s AND (sec IS NULL OR sec = '' OR sec = %s)
+                     AND lab_group IS NOT NULL AND lab_group <> ''
+                   ORDER BY lab_group""",
+                (year, sem, sec),
+            )
+        filtered = (
+            _narrow_by_dept(rows, dept)
+            if any(isinstance(r, dict) and ("branch" in r or "program" in r) for r in rows)
+            else rows
+        )
+        seen: list[str] = []
+        for row in filtered:
+            if not isinstance(row, dict):
+                continue
+            val = str(row.get("lab_group") or "").strip().upper()
+            if val and val not in seen:
+                seen.append(val)
+        return sorted(seen)
+    except Exception:
+        logger.debug("Could not inspect cohort lab groups", exc_info=True)
+        return []
+
+
 def get_master_rows(year: int, sem: int, sec: str, dept: Optional[str] = None, lab_group: Optional[str] = None) -> list[dict]:
+    # Filter dirty placeholder rows (e.g. '.'/'.' in master import) so they never surface in schedules.
+    placeholder_filter = "AND NOT (COALESCE(TRIM(course_code), '') IN ('', '.') AND COALESCE(TRIM(course_name), '') IN ('', '.'))"
     if CURRENT_SEMESTER_LABEL:
         rows = db_conn.query(
-            """SELECT id, year, sem, sec, day_of_week, start_time, end_time,
+            f"""SELECT id, year, sem, sec, day_of_week, start_time, end_time,
                       course_code, course_name, session_type, room, faculty_name,
                       course_type, branch, program
                FROM timetable_master
                WHERE year = %s AND sem = %s AND (sec IS NULL OR sec = '' OR sec = %s)
                  AND (lab_group IS NULL OR lab_group = '' OR lab_group = %s)
                  AND semester_label = %s
+                 {placeholder_filter}
                ORDER BY day_of_week, start_time""",
             (year, sem, sec, lab_group or "", CURRENT_SEMESTER_LABEL),
         )
     else:
         rows = db_conn.query(
-            """SELECT id, year, sem, sec, day_of_week, start_time, end_time,
+            f"""SELECT id, year, sem, sec, day_of_week, start_time, end_time,
                       course_code, course_name, session_type, room, faculty_name,
                       course_type, branch, program
                FROM timetable_master
                WHERE year = %s AND sem = %s AND (sec IS NULL OR sec = '' OR sec = %s)
                  AND (lab_group IS NULL OR lab_group = '' OR lab_group = %s)
+                 {placeholder_filter}
                ORDER BY day_of_week, start_time""",
             (year, sem, sec, lab_group or ""),
         )
@@ -557,6 +601,9 @@ def get_effective_timetable(identity) -> dict:
             "cohort": {"year": year, "sem": sem, "sec": sec},
             "timetable": [], "is_common": True, "needs_configuration": True,
             "electives_configured": False,
+            "lab_group": None,
+            "lab_group_configured": False,
+            "lab_groups_available": [],
         }
 
     erp_id = _field(identity, "erp_id")
@@ -609,12 +656,21 @@ def get_effective_timetable(identity) -> dict:
         slots.append(_row_to_slot(override, is_custom=True, override_id=override["id"]))
 
     slots.sort(key=lambda s: (s["day_of_week"], s["start_time"]))
+    lab_groups_available = (
+        get_cohort_lab_groups(year, sem, sec or "", dept)
+        if not lab_group
+        else []
+    )
+    lab_group_missing = bool(lab_groups_available) and not lab_group
     return {
         "cohort": {"year": year, "sem": sem, "sec": sec},
         "electives_configured": electives_configured,
+        "lab_group": lab_group,
+        "lab_group_configured": bool(lab_group),
+        "lab_groups_available": lab_groups_available,
         "timetable": slots,
         "is_common": sec is None,
-        "needs_configuration": sec is None or not electives_configured
+        "needs_configuration": sec is None or not electives_configured or lab_group_missing,
     }
 
 
@@ -827,7 +883,10 @@ def find_slots_starting_in(erp_id: str, minutes_from_now: int, now: Optional[dat
 
 def get_faculty_rows(faculty_name: str) -> list[dict]:
     """Get all master rows where faculty_name matches an exact slash-separated token."""
-    where = "UPPER(%s) = ANY(string_to_array(REPLACE(UPPER(COALESCE(faculty_name, '')), ' ', ''), '/'))"
+    where = (
+        "UPPER(%s) = ANY(string_to_array(REPLACE(UPPER(COALESCE(faculty_name, '')), ' ', ''), '/'))"
+        " AND NOT (COALESCE(TRIM(course_code), '') IN ('', '.') AND COALESCE(TRIM(course_name), '') IN ('', '.'))"
+    )
     params: list = [faculty_name.replace(" ", "")]
     if CURRENT_SEMESTER_LABEL:
         where += " AND semester_label = %s"
@@ -876,11 +935,30 @@ def get_faculty_timetable(identity) -> dict:
     }
 
 
+def _parse_calendar_date(raw: Optional[str]) -> Optional[datetime.date]:
+    """Parse YYYY-MM-DD, DD/MM/YYYY, or DD-MM-YYYY dates deterministically."""
+    if not raw:
+        return None
+    cleaned = str(raw).strip()
+    if m_iso := re.fullmatch(r"(\d{4})-(\d{2})-(\d{2})", cleaned):
+        try:
+            return datetime.date(int(m_iso.group(1)), int(m_iso.group(2)), int(m_iso.group(3)))
+        except ValueError as exc:
+            raise TimetableError(f"Invalid calendar date '{cleaned}'.") from exc
+    if m_dmy := re.fullmatch(r"(\d{1,2})[/-](\d{1,2})[/-](\d{4})", cleaned):
+        try:
+            return datetime.date(int(m_dmy.group(3)), int(m_dmy.group(2)), int(m_dmy.group(1)))
+        except ValueError as exc:
+            raise TimetableError(f"Invalid calendar date '{cleaned}'.") from exc
+    return None
+
+
 def check_my_schedule(
     identity,
     day: Optional[str] = None,
     start_time: Optional[str] = None,
     end_time: Optional[str] = None,
+    date: Optional[str] = None,
     now: Optional[datetime.datetime] = None,
 ) -> dict:
     """Deterministic day-filter and free/busy check over the requester's own
@@ -897,6 +975,8 @@ def check_my_schedule(
 
     day: a weekday name/abbreviation (case-insensitive), "today", or
          "tomorrow". Defaults to "today".
+    date: optional explicit date ("YYYY-MM-DD" or "DD/MM/YYYY") whose weekday
+         and ISO date are resolved deterministically.
     start_time / end_time: "HH:MM" 24-hour. Give both to also get a
         free/busy verdict for that window; give neither to just list the
         day's classes. Giving only one is a usage error.
@@ -913,13 +993,22 @@ def check_my_schedule(
         raise TimetableForbiddenError("Only students and faculty have a personal timetable in AURA.")
 
     now = now or datetime.datetime.now(_IST)
-    day_text = str(day).strip().lower() if day else "today"
-    if day_text == "today":
-        day_idx = now.weekday()
-    elif day_text == "tomorrow":
-        day_idx = (now.weekday() + 1) % 7
+    parsed_date = _parse_calendar_date(date) if date else _parse_calendar_date(day)
+    resolved_date: Optional[datetime.date] = parsed_date
+    if parsed_date is not None:
+        day_idx = parsed_date.weekday()
     else:
-        day_idx = parse_day(day_text)
+        day_text = re.sub(r"^(?:next|this)\s+", "", str(day).strip().lower()) if day else "today"
+        if day_text in ("today", "aaj"):
+            resolved_date = now.date()
+            day_idx = now.weekday()
+        elif day_text in ("tomorrow", "tmrw", "kal"):
+            resolved_date = now.date() + datetime.timedelta(days=1)
+            day_idx = (now.weekday() + 1) % 7
+        else:
+            day_idx = parse_day(day_text)
+            delta = (day_idx - now.weekday()) % 7
+            resolved_date = now.date() + datetime.timedelta(days=delta)
 
     if (start_time is None) != (end_time is None):
         raise TimetableError(
@@ -935,7 +1024,11 @@ def check_my_schedule(
         key=lambda s: s["start_time"],
     )
 
-    result: dict = {"day": day_name(day_idx), "classes": day_slots}
+    result: dict = {
+        "day": day_name(day_idx),
+        **({"date": resolved_date.isoformat()} if resolved_date is not None else {}),
+        "classes": day_slots,
+    }
     if start_time is not None:
         conflicts = [
             s for s in day_slots
@@ -1189,6 +1282,11 @@ def update_student_cohort(
     cur_year = _field(identity, "current_year")
     cur_sem = _field(identity, "current_sem")
     cur_sec = _field(identity, "current_sec")
+    if cur_year is None or cur_sem is None or not cur_sec:
+        db_year, db_sem, db_sec = _require_cohort(identity, allow_incomplete=True)
+        cur_year = cur_year if cur_year is not None else db_year
+        cur_sem = cur_sem if cur_sem is not None else db_sem
+        cur_sec = cur_sec or db_sec
 
     new_year = int(year) if year is not None else cur_year
     new_sem = int(sem) if sem is not None else cur_sem

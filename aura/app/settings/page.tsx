@@ -33,7 +33,10 @@ export default function SettingsHubPage() {
     )
   }
 
-  const isStudent = session?.user?.role === "student"
+  const role = (session?.user?.role as string) || ""
+  const isStudent = role === "student"
+  const isFaculty = role.startsWith("faculty") || role.startsWith("dean") || role === "registrar"
+  const hasCalendarSettings = isStudent || isFaculty
 
   return (
     <div className="relative min-h-screen bg-theme-black px-4 py-10 sm:px-6 lg:px-8 text-neutral-100">
@@ -65,7 +68,7 @@ export default function SettingsHubPage() {
         </div>
 
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          {isStudent ? (
+          {hasCalendarSettings ? (
             <Link
               href="/settings/calendar"
               className="flex items-start gap-4 rounded-2xl border border-theme-gray-light bg-theme-gray/80 p-5 transition-colors hover:border-theme-gray-lighter hover:bg-theme-gray"
@@ -75,10 +78,14 @@ export default function SettingsHubPage() {
               </span>
               <span className="min-w-0">
                 <span className="block text-sm sm:text-base font-semibold text-neutral-100">
-                  Connect Google Calendar
+                  {isFaculty
+                    ? "Calendar, Office Hours & Booking Policy"
+                    : "Calendar, Preferences & Automation"}
                 </span>
                 <span className="mt-1 block text-xs sm:text-sm leading-relaxed text-neutral-400">
-                  Link your Google account so AURA can sync your timetable as weekly recurring events with reminders.
+                  {isFaculty
+                    ? "Connect Google Calendar, manage office hours and unavailable windows, and set appointment rules."
+                    : "Link Google Calendar, set study hours and constraints, and configure autonomous scheduling levels."}
                 </span>
               </span>
             </Link>

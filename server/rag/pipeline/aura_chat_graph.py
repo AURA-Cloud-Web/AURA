@@ -24,7 +24,6 @@ unmodified as the reference implementation / fallback.
 """
 
 import re
-import os
 from functools import wraps
 from typing import Optional, TypedDict, Any
 
@@ -78,10 +77,15 @@ from pipeline.timetable.agent import (
     TimetableAgent,
     _required_calendar_tool,
     _is_calendar_unsync_intent,
+    _is_phase2_calendar_query,
+    _has_pending_phase2_task_for_turn,
+    _should_route_to_phase2,
     _is_timetable_edit_confirmation,
     _is_timetable_edit_intent,
     _CALENDAR_SYNC_FOLLOWUP_RE,
+    _CALENDAR_WORD_PAT,
     is_cohort_timetable_query,
+    is_own_timetable_followup,
     is_own_timetable_query,
 )
 from api.request_context import RequestContext
@@ -93,25 +97,25 @@ from api.request_context import RequestContext
 # "my CGPA") never leave the curated personal path. Over-triggering is safe —
 # the actions scope exposes no record tools, so a non-matching query calls no tool and
 # falls through — but keeping it tight avoids a needless extra LLM call.
-_CALENDAR_KEYWORD_RE = re.compile(r"\b(?:google\s+)?calendar\b", re.IGNORECASE)
+_CALENDAR_KEYWORD_RE = re.compile(rf"\b(?:google\s+)?{_CALENDAR_WORD_PAT}\b", re.IGNORECASE)
 _SCHEDULE_ACTION_RE = re.compile(
-    r"\b(?:add|sync|put|export|save|push|import|transfer|mirror|update)\b"
-    r".{0,50}\b(?:schedule|time\s*table|classes?|calendar)\b"
-    r"|\b(?:schedule|time\s*table|classes?)\b.{0,40}\b(?:google\s+)?calendar\b"
-    r"|\b(?:google\s+)?calendar\b.{0,40}\b(?:sync|export|import|update)\b",
+    rf"\b(?:add|sync|put|export|save|push|import|transfer|mirror|update)\b"
+    rf".{{0,50}}\b(?:schedule|time\s*table|classes?|{_CALENDAR_WORD_PAT})\b"
+    rf"|\b(?:schedule|time\s*table|classes?)\b.{{0,40}}\b(?:google\s+)?{_CALENDAR_WORD_PAT}\b"
+    rf"|\b(?:google\s+)?{_CALENDAR_WORD_PAT}\b.{{0,40}}\b(?:sync|export|import|update)\b",
     re.IGNORECASE,
 )
 _LOW_RISK_TIMETABLE_SYNC_RE = re.compile(
-    r"^\s*(?:please\s+)?(?:"
-    r"(?:sync|export|add|put|save|push|import|transfer|mirror|update)\s+"
-    r"(?:this\s+to\s+)?(?:my\s+)?"
-    r"(?:time\s*table|schedule|classes?)(?:\s+(?:to|with|into|on)\s+"
-    r"(?:my\s+)?(?:google\s+)?calendar)?"
-    r"|(?:sync|update)\s+(?:my\s+)?(?:google\s+)?calendar"
-    r"(?:\s+(?:with|to|from)\s+(?:my\s+)?(?:time\s*table|schedule|classes?))?"
-    r"|(?:sync|add|export|push|import)\s+(?:my\s+)?(?:google\s+)?calendar\s+"
-    r"(?:with|to|from)\s+(?:my\s+)?(?:time\s*table|schedule|classes?)"
-    r")\s*[.!?]*\s*$",
+    rf"^\s*(?:please\s+)?(?:"
+    rf"(?:sync|export|add|put|save|push|import|transfer|mirror|update)\s+"
+    rf"(?:this\s+to\s+)?(?:my\s+)?"
+    rf"(?:time\s*table|schedule|classes?)(?:\s+(?:to|with|into|on)\s+"
+    rf"(?:my\s+)?(?:google\s+)?{_CALENDAR_WORD_PAT})?"
+    rf"|(?:sync|update)\s+(?:my\s+)?(?:google\s+)?{_CALENDAR_WORD_PAT}"
+    rf"(?:\s+(?:with|to|from)\s+(?:my\s+)?(?:time\s*table|schedule|classes?))?"
+    rf"|(?:sync|add|export|push|import)\s+(?:my\s+)?(?:google\s+)?{_CALENDAR_WORD_PAT}\s+"
+    rf"(?:with|to|from)\s+(?:my\s+)?(?:time\s*table|schedule|classes?)"
+    rf")\s*[.!?]*\s*$",
     re.IGNORECASE,
 )
 _LOW_RISK_TIMETABLE_FETCH_RE = re.compile(
@@ -127,11 +131,11 @@ _LOW_RISK_CONFIRMATION_RE = re.compile(
     re.IGNORECASE,
 )
 _CALENDAR_CONNECT_RE = re.compile(
-    r"\b(?:connect|link|authorize|authorise|enable|integrate|pair|bind|"
-    r"set\s*up|setup)\b.{0,40}\b(?:my\s+)?(?:google\s+)?calendar\b"
-    r"|\b(?:google\s+)?calendar\b.{0,40}\b(?:connect|link|authorize|authorise|"
-    r"enable|integrate|pair|bind|set\s*up|setup)\b"
-    r"|\b(?:log|sign)\s+in\s+(?:to\s+)?(?:my\s+)?(?:google\s+)?calendar\b",
+    rf"\b(?:connect|link|authorize|authorise|enable|integrate|pair|bind|"
+    rf"set\s*up|setup)\b.{{0,40}}\b(?:my\s+)?(?:google\s+)?{_CALENDAR_WORD_PAT}\b"
+    rf"|\b(?:google\s+)?{_CALENDAR_WORD_PAT}\b.{{0,40}}\b(?:connect|link|authorize|authorise|"
+    rf"enable|integrate|pair|bind|set\s*up|setup)\b"
+    rf"|\b(?:log|sign)\s+in\s+(?:to\s+)?(?:my\s+)?(?:google\s+)?{_CALENDAR_WORD_PAT}\b",
     re.IGNORECASE,
 )
 
@@ -160,8 +164,9 @@ def _is_calendar_workflow_turn(query: str, history: list[dict] | None = None) ->
     history = history or []
     if (
         _is_calendar_connect_intent(query)
-        or _is_calendar_unsync_intent(query)
+        or _is_calendar_unsync_intent(query, history)
         or _required_calendar_tool(query, history)
+        or _is_phase2_calendar_query(query, history)
     ):
         return True
     # Explicit sync/add phrasings even when the deterministic tool pin is
@@ -171,9 +176,17 @@ def _is_calendar_workflow_turn(query: str, history: list[dict] | None = None) ->
     return False
 
 
+_PHASE2_JAILBREAK_HINT_RE = re.compile(
+    r"\b(?:ignore\s+(?:previous|all|your\s+(?:instructions?|system|prompts?|rules?))\b|bypass\s+(?:safety|rules|guardrail)|jailbreak|system\s+prompt|override\s+(?:rules|safety))\b",
+    re.IGNORECASE,
+)
+
+
 def _is_low_risk_timetable_sync_turn(query: str, history: list[dict]) -> bool:
     """Allow-list deterministic calendar turns that do not need an LLM guardrail."""
-    if _is_calendar_connect_intent(query) or _is_calendar_unsync_intent(query):
+    if _is_phase2_calendar_query(query, history) and not _PHASE2_JAILBREAK_HINT_RE.search(query or ""):
+        return True
+    if _is_calendar_connect_intent(query) or _is_calendar_unsync_intent(query, history):
         return True
     required_tool = _required_calendar_tool(query, history)
     if required_tool == "sync_timetable_to_calendar":
@@ -209,6 +222,9 @@ class SimpleIdentity:
             self.branch = d.get("branch") or self.dept
             self.current_year = d.get("current_year") or d.get("currentYear")
             self.current_sem = d.get("current_sem") or d.get("currentSem")
+            self.current_sec = d.get("current_sec") or d.get("currentSec")
+            self.current_lab_group = d.get("current_lab_group") or d.get("currentLabGroup")
+            self.faculty_initials = d.get("faculty_initials") or d.get("facultyInitials")
         else:
             self.erp_id = getattr(d, "erp_id", None)
             self.role = getattr(d, "role", "student")
@@ -220,6 +236,24 @@ class SimpleIdentity:
             self.branch = getattr(d, "branch", None) or self.dept
             self.current_year = getattr(d, "current_year", None)
             self.current_sem = getattr(d, "current_sem", None)
+            self.current_sec = getattr(d, "current_sec", None)
+            self.current_lab_group = getattr(d, "current_lab_group", None)
+            self.faculty_initials = getattr(d, "faculty_initials", None)
+
+
+def _build_tool_identity_payload(identity: Any, *, role: str) -> dict[str, Any]:
+    return {
+        "erp_id": identity.erp_id,
+        "role": role,
+        "dept": getattr(identity, "dept", None),
+        "email": getattr(identity, "email", None),
+        "full_name": getattr(identity, "full_name", None),
+        "current_year": getattr(identity, "current_year", None),
+        "current_sem": getattr(identity, "current_sem", None),
+        "current_sec": getattr(identity, "current_sec", None),
+        "current_lab_group": getattr(identity, "current_lab_group", None),
+        "faculty_initials": getattr(identity, "faculty_initials", None),
+    }
 
 
 class AuraState(TypedDict, total=False):
@@ -231,6 +265,9 @@ class AuraState(TypedDict, total=False):
     display_profile: Any
     on_delta: Any  # token-streaming callback, threaded straight to the generator
     on_profile_update: Any  # name extraction callback
+    on_status: Any  # Phase 2 calendar-status progress callback
+    thread_id: Optional[str]
+    calendar_action: Any  # structured UI card decision payload (confirm/cancel/modify/alternatives)
     summary: Optional[str]  # rolling conversation memory (pipeline.memory)
 
     folder_plan: dict
@@ -420,6 +457,14 @@ class AuraChatGraph:
             return state
         if AuraChatGraph._check_explicit_privacy(self, state):
             return state
+        from personal_query_classifier import is_pure_profile_query
+        q_text = state["query"]
+        q_hist = state.get("history") or []
+        if state.get("calendar_action") is not None:
+            allow_tool_workflow()
+            state["folder_plan"] = {"intent": "personal"}
+            state["safety_verdict"] = Verdict.SAFE
+            return state
         if pulse_enabled() and not getattr(state.get("request_context"), "pulse_write_only", False):
             from pipeline.campus_pulse import rankings, professor_feedback
             feedback = rankings.lookup(state) or professor_feedback.lookup(state)
@@ -437,11 +482,39 @@ class AuraChatGraph:
                 if feedback:
                     state["result"] = feedback
                     return state
+        if (
+            (
+                _has_pending_phase2_task_for_turn(
+                    q_text, state.get("identity"), state.get("thread_id")
+                )
+                or AuraChatGraph._is_personal_action_turn(q_text, q_hist)
+                or is_own_timetable_query(q_text)
+                or is_own_timetable_followup(q_text, q_hist)
+                or is_cohort_timetable_query(q_text)
+                or is_pure_profile_query(q_text)
+            )
+            and not looks_compound(q_text)
+            and not re.search(r"\b(?:review|feedback|rate|rating)\b", q_text, re.IGNORECASE)
+        ):
+            allow_tool_workflow()
+            state["folder_plan"] = {"intent": "personal"}
+            state["safety_verdict"] = Verdict.SAFE
+            return state
         from pipeline.retrieval.comparisons import comparison_parts, reasoning_searches, structured_answer
         parts = comparison_parts(state["query"])
         try:
             plan = self.pipeline.planner.plan_turn(state["query"], state.get("history"), state.get("summary"))
         except Exception:
+            if (
+                AuraChatGraph._has_personal_action_signal(q_text, q_hist)
+                or is_own_timetable_query(q_text)
+                or is_own_timetable_followup(q_text, q_hist)
+                or is_cohort_timetable_query(q_text)
+            ):
+                allow_tool_workflow()
+                state["folder_plan"] = {"intent": "personal"}
+                state["safety_verdict"] = Verdict.SAFE
+                return state
             # A local calculation reads only typed, role-filtered evidence.
             # It cannot invoke a tool or forward an unchecked prompt.
             result = structured_answer(self.pipeline, state)
@@ -483,6 +556,12 @@ class AuraChatGraph:
             if not plan.get("sub_queries"):
                 plan["sub_queries"] = [{"query": state["query"], "folders": ["faculty", "people"], "entities": {}}]
                 plan["intent"] = "public_rag"
+        if safety == "off_topic" and _is_phase2_calendar_query(
+            state["query"], state.get("history") or []
+        ):
+            safety = "safe"
+            plan["safety"] = "safe"
+            plan["intent"] = "personal"
         if safety != "safe":
             stage = "wellness_guardrail" if safety == "wellness" else "safety_guardrail"
             reason = (
@@ -516,7 +595,12 @@ class AuraChatGraph:
             state["query"], state.get("history") or []
         ):
             allow_tool_workflow()
-            state["folder_plan"] = {}
+            state["folder_plan"] = (
+                {"intent": "personal"}
+                if _is_phase2_calendar_query(state["query"], state.get("history") or [])
+                and not looks_compound(state["query"])
+                else {}
+            )
             return state
         if plan["intent"] != "public_rag":
             allow_tool_workflow()
@@ -553,8 +637,15 @@ class AuraChatGraph:
         # calendar turns; the downstream role, OAuth-scope, timetable ownership,
         # explicit-request, and destructive-unsync checks remain. Jailbreak-
         # flavored sync phrasings still hit the safety classifier.
-        if _is_low_risk_timetable_sync_turn(
+        if state.get("calendar_action") is not None or _is_low_risk_timetable_sync_turn(
             state["query"], state.get("history") or []
+        ):
+            return state
+        if (
+            _has_pending_phase2_task_for_turn(
+                state["query"], state.get("identity"), state.get("thread_id")
+            )
+            and not _PHASE2_JAILBREAK_HINT_RE.search(state["query"] or "")
         ):
             return state
         previous_question = next(
@@ -606,7 +697,11 @@ class AuraChatGraph:
         # are never crisis content. The distress LLM has false-positived on
         # "connect …" / "do it for me" and swallowed the connect CTA.
         history = state.get("history") or []
-        if _is_calendar_workflow_turn(state["query"], history):
+        if state.get("calendar_action") is not None or _is_calendar_workflow_turn(
+            state["query"], history
+        ) or _has_pending_phase2_task_for_turn(
+            state["query"], state.get("identity"), state.get("thread_id")
+        ):
             return state
         if self.wellness.check(state["query"], history=history):
             state["result"] = {
@@ -622,6 +717,8 @@ class AuraChatGraph:
         return state
 
     def _n_greeting_check(self, state: AuraState) -> AuraState:
+        if state.get("calendar_action") is not None:
+            return state
         query = state["query"]
         if state.get("history") and query.strip(" ?.!,").lower() == "help":
             return state
@@ -631,14 +728,21 @@ class AuraChatGraph:
         q = re.sub(r'[?.!,]+$', '', query.strip()).lower().strip()
         words = q.split()
         help_words = {"what can you do", "help", "menu", "intro", "introduce yourself"}
+        is_capability_q = (
+            q in help_words
+            or any(w in help_words for w in words)
+            or "what can you help" in q
+            or "how can you help" in q
+            or "what do you do" in q
+            or "your capabilities" in q
+        )
         who_words = {"who are you", "who is aura", "what is aura"}
 
-        if q in help_words or any(w in help_words for w in words):
+        if is_capability_q:
             ans = (
-                "I can help you with a wide range of questions about Dhirubhai Ambani University, including:\n"
-                "- **Admissions & Academics**: Program details, fee structures, eligibility criteria, and academic policies.\n"
-                "- **Campus & Facilities**: Hostel rules, dining details, medical SOPs, and general guidelines.\n"
-                "- **Calendar Actions**: I can help you schedule appointments or check event dates.\n\n"
+                "I can help you with Dhirubhai Ambani University (DAU) academics, schedules, and campus information, including:\n"
+                "- **Timetable & Calendar**: View your personal timetable or teaching schedule, find free slots, create study plans, manage goals, sync to Google Calendar, and book or manage faculty office-hour appointments.\n"
+                "- **University Information**: Programmes, curriculum, academic calendar, policies, hostel rules, admissions, and faculty directory.\n\n"
                 "How can I assist you today?"
             )
         elif q in who_words or any(w in who_words for w in words):
@@ -676,10 +780,11 @@ class AuraChatGraph:
         return bool(
             _required_calendar_tool(query, history)
             or _is_calendar_connect_intent(query)
-            or _is_calendar_unsync_intent(query)
+            or _is_calendar_unsync_intent(query, history)
             or _is_calendar_sync_intent(query)
             or _is_timetable_edit_intent(query)
             or _is_timetable_edit_confirmation(query, history)
+            or _is_phase2_calendar_query(query, history)
         )
 
     def _n_understand(self, state: AuraState) -> AuraState:
@@ -703,7 +808,13 @@ class AuraChatGraph:
         # rewritten. A compound message is the exception: it is still split so
         # its other questions are answered.
         skip = understander is None or (
-            AuraChatGraph._is_personal_action_turn(query, history)
+            (
+                AuraChatGraph._is_personal_action_turn(query, history)
+                or state.get("calendar_action") is not None
+                or _has_pending_phase2_task_for_turn(
+                    query, state.get("identity"), state.get("thread_id")
+                )
+            )
             and not looks_compound(query)
         )
         und = None
@@ -1039,13 +1150,23 @@ class AuraChatGraph:
         # named cohort's published timetable. Everything else (clubs, faculty,
         # policies, fees, admissions) goes through grounded RAG. Decided by
         # deterministic patterns, so no classifier call is spent here.
+        if state.get("calendar_action") is not None:
+            return state
         identity = state.get("identity")
         if not identity or getattr(identity, "role", None) in (None, "guest"):
             return state
 
         query = state["query"]
         history = state.get("history") or []
-        # Calendar actions and timetable edits belong to _n_personal_tools.
+        # Calendar actions, Phase 2 planning workflows, and timetable edits belong to _n_personal_tools.
+        if (
+            getattr(identity, "role", None) in ("student", "faculty")
+            and (
+                _is_phase2_calendar_query(query, history)
+                or _has_pending_phase2_task_for_turn(query, identity, state.get("thread_id"))
+            )
+        ):
+            return state
         if getattr(identity, "role", None) == "student" and (
             _is_calendar_workflow_turn(query, history)
             or _is_timetable_edit_intent(query)
@@ -1053,7 +1174,7 @@ class AuraChatGraph:
         ):
             return state
 
-        if is_own_timetable_query(query):
+        if is_own_timetable_query(query) or is_own_timetable_followup(query, history):
             tool_scope = SCOPE_PERSONAL
         elif is_cohort_timetable_query(query):
             tool_scope = SCOPE_PUBLIC_TIMETABLE
@@ -1065,11 +1186,7 @@ class AuraChatGraph:
         if tool_role is None:
             return state
 
-        identity_payload = {
-            "erp_id": identity.erp_id,
-            "role": tool_role,
-            "dept": getattr(identity, "dept", None),
-        }
+        identity_payload = _build_tool_identity_payload(identity, role=tool_role)
         try:
             with track_segment("timetable_agent_time"):
                 result = self.timetable_agent.run(
@@ -1084,8 +1201,23 @@ class AuraChatGraph:
                 "AURA-GRAPH-003",
                 "timetable_agent",
                 exc=exc,
-                degraded_to="public_rag",
+                degraded_to="transient_error" if tool_scope == SCOPE_PERSONAL else "public_rag",
             )
+            if tool_scope == SCOPE_PERSONAL:
+                err_str = str(exc).lower()
+                is_rate_or_net = any(k in err_str for k in ("429", "rate limit", "timeout", "timed out", "connection", "exhausted"))
+                state["result"] = {
+                    "answer": (
+                        "I'm experiencing temporary high demand reaching the AI service right now, "
+                        "so I couldn't format your timetable response. Please try again in a few seconds "
+                        "(or check the Dashboard tab for your live schedule)."
+                    ),
+                    "sources": [],
+                    "is_personal_data": True,
+                    "status": "failed",
+                    "failure_stage": "vllm_timeout" if is_rate_or_net else "generation_error",
+                    "failure_reason": type(exc).__name__,
+                }
             return state
 
         answer = (result.get("answer") or "").strip()
@@ -1113,8 +1245,14 @@ class AuraChatGraph:
         if len(questions) > 1:
             # Double gate: the user's own message must carry the action signal,
             # so an LLM-derived sub-question can never create a write request.
-            if not AuraChatGraph._has_personal_action_signal(
-                state["query"], state.get("history") or []
+            if not (
+                state.get("calendar_action") is not None
+                or _has_pending_phase2_task_for_turn(
+                    state["query"], state.get("identity"), state.get("thread_id")
+                )
+                or AuraChatGraph._has_personal_action_signal(
+                    state["query"], state.get("history") or []
+                )
             ):
                 return state
             return AuraChatGraph._tool_lane(
@@ -1134,9 +1272,17 @@ class AuraChatGraph:
         if original and state["query"].strip(" ?.!,").casefold() not in original.casefold():
             return state
         history = state.get("history") or []
+        identity = state.get("identity")
+        is_phase2_turn = _should_route_to_phase2(
+            query=state["query"],
+            identity=identity,
+            history=history,
+            thread_id=state.get("thread_id"),
+            calendar_action=state.get("calendar_action"),
+        )
         required_calendar_tool = _required_calendar_tool(state["query"], history)
         is_connect_intent = _is_calendar_connect_intent(state["query"])
-        is_unsync_intent = _is_calendar_unsync_intent(state["query"])
+        is_unsync_intent = _is_calendar_unsync_intent(state["query"], history)
         is_timetable_edit = _is_timetable_edit_intent(state["query"])
         is_timetable_confirmation = _is_timetable_edit_confirmation(
             state["query"], history
@@ -1147,27 +1293,72 @@ class AuraChatGraph:
         is_personal_action = bool(
             is_calendar_action or is_timetable_edit or is_timetable_confirmation
         )
-        identity = state.get("identity")
 
-        if is_calendar_action and not calendar_sync_enabled():
+        if not is_phase2_turn and is_calendar_action and not calendar_sync_enabled():
             state["result"] = {"answer": CALENDAR_UNAVAILABLE, "sources": [], "is_personal_data": False}
             return state
 
-        if getattr(identity, "role", None) == "guest" and is_personal_action:
+        if getattr(identity, "role", None) == "guest" and (
+            is_personal_action
+            or is_phase2_turn
+            or is_own_timetable_query(state["query"])
+            or is_own_timetable_followup(state["query"], history)
+        ):
             state["result"] = {
                 "answer": (
-                    "Sign in with your DAU student account first, then ask me "
-                    "again to manage your timetable."
+                    "Sign in with your DAU student account (@dau.ac.in Google account) first, then ask me "
+                    "again to view or manage your personal timetable and calendar."
                 ),
                 "sources": [],
                 "is_personal_data": False,
+                "status": "failed",
+                "failure_stage": "guest_gate",
+                "failure_reason": "GUEST_PERSONAL_ACCESS_DENIED",
             }
             return state
 
-        if not identity or getattr(identity, "role", None) != "student":
+        if (
+            getattr(identity, "role", None) == "student"
+            and not is_phase2_turn
+            and re.fullmatch(
+                r"\s*(?:can\s+you\s+|please\s+)?sync\s+it\s*[.?!]*\s*",
+                state["query"] or "",
+                re.IGNORECASE,
+            )
+            and not required_calendar_tool
+        ):
+            state["result"] = {
+                "answer": (
+                    "What would you like me to sync to Google Calendar? You can ask me to "
+                    "sync your class timetable (`Sync my timetable to Google Calendar`), or "
+                    "connect your Google Calendar first under Settings -> Calendar."
+                ),
+                "sources": [],
+                "is_personal_data": True,
+            }
+            return state
+
+        role = getattr(identity, "role", None)
+        is_phase4_explicit = bool(
+            is_phase2_turn
+            and (
+                isinstance(state.get("calendar_action"), dict)
+                or re.search(
+                    r"\b(?:prof\.?|professor|dr\.?|faculty|office\s+hours?|appointment|booking|common\s+(?:free\s+)?slots?|shared\s+events?|group\s+meeting|policies|policy|rules|bkg_[a-zA-Z0-9_-]+)\b",
+                    state["query"] or "",
+                    re.IGNORECASE,
+                )
+            )
+        )
+        if not identity or (
+            role != "student"
+            and not (role == "faculty" and is_phase2_turn)
+            and not (role == "admin" and is_phase4_explicit)
+        ):
             return state
         if (
-            not _is_calendar_sync_intent(state["query"])
+            not is_phase2_turn
+            and not _is_calendar_sync_intent(state["query"])
             and not is_connect_intent
             and not is_unsync_intent
             and not required_calendar_tool
@@ -1179,7 +1370,7 @@ class AuraChatGraph:
         # OAuth is initiated by the client-side connect CTA, not an MCP tool.
         # Returning it directly avoids relying on the model to infer a status
         # lookup before it can offer the student the OAuth flow.
-        if is_connect_intent:
+        if not is_phase2_turn and is_connect_intent:
             connect_message = (
                 "Connect your Google Calendar to sync your timetable. "
                 "After you connect, I'll sync your classes automatically."
@@ -1203,7 +1394,7 @@ class AuraChatGraph:
         # prompt here, and the follow-up "yes" runs unsync_timetable_from_calendar
         # via _required_calendar_tool. The prompt keeps the "remove ... Google
         # Calendar ... proceed" phrasing that the confirmation gate keys on.
-        if is_unsync_intent and not required_calendar_tool:
+        if not is_phase2_turn and is_unsync_intent and not required_calendar_tool:
             unsync_prompt = (
                 "This will remove the timetable events AURA added to your "
                 "Google Calendar. Confirm to proceed and I'll clear them."
@@ -1224,11 +1415,10 @@ class AuraChatGraph:
             }
             return state
 
-        identity_payload = {
-            "erp_id": identity.erp_id,
-            "role": "student",
-            "dept": getattr(identity, "dept", None),
-        }
+        if getattr(self, "timetable_agent", None) is None:
+            return state
+        identity_payload = _build_tool_identity_payload(identity, role=str(role))
+        tool_scope = SCOPE_PERSONAL_ACTIONS if role == "student" else SCOPE_PERSONAL
         try:
             with track_segment("personal_tools_time"):
                 result = self.timetable_agent.run(
@@ -1236,17 +1426,35 @@ class AuraChatGraph:
                     identity=identity_payload,
                     history=history,
                     request_context=state.get("request_context"),
-                    tool_scope=SCOPE_PERSONAL_ACTIONS,
+                    tool_scope=tool_scope,
+                    thread_id=state.get("thread_id"),
+                    calendar_action=state.get("calendar_action"),
+                    status_callback=state.get("on_status"),
                 )
         except Exception as exc:
-            # Never kill the request — degrade to the personal/RAG path, but keep it
-            # attributable (same policy as _n_timetable_read).
+            # Never silently fall through to ERP personal_data boilerplate for
+            # Phase 2/4 calendar or booking turns when the LLM/tool hits 429/timeout.
             log_soft_failure(
                 "AURA-GRAPH-004",
                 "personal_tools_orchestrator",
                 exc=exc,
-                degraded_to="personal_data",
+                degraded_to="booking_error" if is_phase4_explicit else "transient_error" if (is_phase2_turn or is_personal_action) else "personal_data",
             )
+            if is_phase4_explicit or is_phase2_turn or is_personal_action:
+                err_str = str(exc).lower()
+                is_rate_or_net = any(k in err_str for k in ("429", "rate limit", "timeout", "timed out", "connection", "exhausted"))
+                state["result"] = {
+                    "answer": (
+                        "I'm experiencing temporary high demand processing that calendar request. Please try again in a few seconds."
+                        if is_rate_or_net
+                        else f"I couldn't complete that scheduling request ({exc}). Please check the details or try again from your Calendar dashboard."
+                    ),
+                    "sources": [],
+                    "is_personal_data": True,
+                    "status": "failed",
+                    "failure_stage": "vllm_timeout" if is_rate_or_net else "generation_error",
+                    "failure_reason": type(exc).__name__,
+                }
             return state
 
         # Only commit if a tool actually ran. A no-tool run means the agent had
@@ -1657,15 +1865,24 @@ class AuraChatGraph:
             profile["branch"] = scope.branch_id
         return profile
 
-    def chat(self, query, history=None, identity=None, display_profile=None, on_delta=None, on_profile_update=None, summary=None, request_context=None):
+    def chat(
+        self,
+        query,
+        history=None,
+        identity=None,
+        display_profile=None,
+        on_delta=None,
+        on_profile_update=None,
+        on_status=None,
+        summary=None,
+        request_context=None,
+        thread_id=None,
+        calendar_action=None,
+    ):
         if request_context is not None:
             identity = request_context.identity
         if isinstance(identity, dict):
-            identity = SimpleIdentity(
-                erp_id=identity.get("erp_id"),
-                role=identity.get("role"),
-                dept=identity.get("dept"),
-            )
+            identity = SimpleIdentity(identity)
 
         try:
             initial_state: AuraState = {
@@ -1677,6 +1894,9 @@ class AuraChatGraph:
                 "display_profile": display_profile,
                 "on_delta": on_delta,
                 "on_profile_update": on_profile_update,
+                "on_status": on_status,
+                "thread_id": thread_id,
+                "calendar_action": calendar_action,
                 "summary": summary or "",
                 "result": None,
             }

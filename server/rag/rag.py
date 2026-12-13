@@ -19,9 +19,12 @@ class AURA:
         identity=None,
         display_profile=None,
         on_delta=None,
+        on_status=None,
         summary=None,
         request_context=None,
         on_profile_update=None,
+        thread_id=None,
+        calendar_action=None,
     ):
         return self.chatbot.chat(
             query=question,
@@ -29,7 +32,10 @@ class AURA:
             identity=identity,
             display_profile=display_profile,
             on_delta=on_delta,
+            on_status=on_status,
             summary=summary,
             request_context=request_context,
             on_profile_update=on_profile_update,
+            thread_id=thread_id,
+            calendar_action=calendar_action,
         )

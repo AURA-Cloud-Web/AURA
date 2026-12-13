@@ -50,9 +50,20 @@ const serwist = new Serwist({
   },
 })
 
+function sanitizeNotificationUrl(rawUrl: unknown): string {
+  if (typeof rawUrl === "string" && rawUrl.startsWith("/") && !rawUrl.startsWith("//")) {
+    return rawUrl
+  }
+  return "/dashboard"
+}
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 self.addEventListener("push", (event: any) => {
-  let data = { title: "AURA", body: "You have a class coming up.", url: "/dashboard" }
+  let data: { title: string; body: string; url: string; tag?: string; kind?: string } = {
+    title: "AURA",
+    body: "You have a calendar update.",
+    url: "/dashboard",
+  }
   try {
     if (event.data) {
       data = { ...data, ...event.data.json() }
@@ -62,14 +73,19 @@ self.addEventListener("push", (event: any) => {
     // Non-JSON push payload — fall back to defaults above.
   }
 
+  const targetUrl = sanitizeNotificationUrl(
+    data.url ||
+      (data.kind && data.kind.includes("booking") ? "/dashboard?tab=appointments" : "/dashboard"),
+  )
+
   event.waitUntil(
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     (self as any).registration.showNotification(data.title, {
       body: data.body,
       icon: "/icon-light-32x32.png",
       badge: "/icon-light-32x32.png",
-      data: { url: data.url || "/dashboard" },
-      tag: "aura-timetable-reminder",
+      data: { url: targetUrl },
+      tag: data.tag || "aura-calendar-notification",
     })
   )
 })
@@ -77,7 +93,7 @@ self.addEventListener("push", (event: any) => {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 self.addEventListener("notificationclick", (event: any) => {
   event.notification.close()
-  const url = (event.notification.data && event.notification.data.url) || "/dashboard"
+  const url = sanitizeNotificationUrl(event.notification.data?.url)
 
   event.waitUntil(
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -86,6 +102,9 @@ self.addEventListener("notificationclick", (event: any) => {
         if (client.url.includes(url) && "focus" in client) {
           return client.focus()
         }
+      }
+      if (clientList.length > 0 && "navigate" in clientList[0] && "focus" in clientList[0]) {
+        return clientList[0].navigate(url).then(() => clientList[0].focus())
       }
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       if ((self as any).clients.openWindow) {

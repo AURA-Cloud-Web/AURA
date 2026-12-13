@@ -207,7 +207,11 @@ def _resolve_request(body: ChatRequest, identity: Identity, req: Request):
 async def _prepare_request(body, identity, req, deadline):
     def resolve():
         resolved = _resolve_request(body, identity, req)
-        scope = shared_cache_scope(body, identity, resolved[2])
+        scope = (
+            None
+            if getattr(body, "calendarAction", None) is not None
+            else shared_cache_scope(body, identity, resolved[2])
+        )
         return resolved, scope
 
     try:
@@ -505,6 +509,11 @@ def _ask_with_memory_inner(request, identity, history, display_profile, request_
     user_memory = (user_memory_store.get(identity_dict, exclude_thread=request.threadId)
                    if _inject_user_memory() else "")
     check_client_connected()
+    calendar_action = (
+        request.calendarAction.model_dump(exclude_none=True)
+        if getattr(request, "calendarAction", None) is not None
+        else None
+    )
     result = get_aura().ask(
         question=request.question,
         history=mem_result.history,
@@ -512,6 +521,8 @@ def _ask_with_memory_inner(request, identity, history, display_profile, request_
         display_profile=display_profile,
         summary=_summary_for_generation(user_memory, mem_result.summary),
         request_context=request_context,
+        thread_id=request.threadId,
+        calendar_action=calendar_action,
     )
     check_client_connected()
     _capture_success(user_memory_store, identity_dict, request, mem_result, result)
@@ -664,6 +675,16 @@ async def chat_stream(
     def on_profile_update(name: str) -> None:
         loop.call_soon_threadsafe(events.put_nowait, ("profile_update", name))
 
+    def on_status(status_event: dict) -> None:
+        check_client_connected()
+        loop.call_soon_threadsafe(events.put_nowait, ("calendar_status", status_event))
+
+    calendar_action = (
+        body.calendarAction.model_dump(exclude_none=True)
+        if getattr(body, "calendarAction", None) is not None
+        else None
+    )
+
     def _run() -> None:
         token = bind_user_keys(user_keys)
         try:
@@ -682,8 +703,11 @@ async def chat_stream(
                 display_profile=display_profile,
                 on_delta=on_delta,
                 on_profile_update=on_profile_update,
+                on_status=on_status,
                 summary=_summary_for_generation(user_memory, mem_result.summary),
                 request_context=request_context,
+                thread_id=body.threadId,
+                calendar_action=calendar_action,
             )
             # The answer has already streamed, so a disconnect from here on
             # still uses the question.
@@ -733,6 +757,12 @@ async def chat_stream(
                         "type": "profile-update",
                         "profile": {"name": payload}
                     })
+                    continue
+                if kind == "calendar_status":
+                    if isinstance(payload, dict):
+                        status_payload = dict(payload)
+                        status_payload.setdefault("type", "calendar-status")
+                        yield _sse(status_payload)
                     continue
                 if kind == "error":
                     exc = payload if isinstance(payload, BaseException) else None
@@ -829,7 +859,7 @@ async def chat_stream(
                             }
                             citations.append({k: v for k, v in citation_obj.items() if v is not None})
                     elif source:
-                        citations.append({"file": str(source), "title": None})
+                        citations.append({"file": str(source)})
                 if citations:
                     yield _sse({"type": "citations", "citations": citations})
                 if result.get("is_personal_data"):

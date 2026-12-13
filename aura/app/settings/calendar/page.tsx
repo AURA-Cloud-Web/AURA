@@ -15,13 +15,31 @@ import {
   AlertTriangle,
 } from "lucide-react"
 import { useGoogleCalendarSync } from "@/hooks/use-google-calendar-sync"
+import { SchedulingPreferencesPanel } from "@/components/features/settings/SchedulingPreferencesPanel"
+import { FacultyAvailabilityPanel } from "@/components/features/settings/FacultyAvailabilityPanel"
+import { FacultyCalendarConnectCard } from "@/components/features/settings/FacultyCalendarConnectCard"
 
 export default function CalendarSettingsPage() {
   const { data: session, status } = useSession()
   const router = useRouter()
-  const isGuest = session?.user?.role === "guest"
-  const { status: calStatus, lastSync, error, connect, sync, disconnect } =
-    useGoogleCalendarSync({ enabled: status === "authenticated" && session?.user?.role === "student" })
+  const role = (session?.user?.role as string) || ""
+  const isGuest = role === "guest"
+  const isStudent = role === "student"
+  const isFaculty = role.startsWith("faculty") || role.startsWith("dean") || role === "registrar"
+  const canUseCalendarSettings = isStudent || isFaculty
+  const {
+    status: calStatus,
+    syncPhase,
+    lastSync,
+    error,
+    canWriteCalendar,
+    connect,
+    sync,
+    disconnect,
+  } = useGoogleCalendarSync({
+    enabled: status === "authenticated" && canUseCalendarSettings,
+    requireTimetableSyncScope: isStudent,
+  })
 
   useEffect(() => {
     if (status === "unauthenticated" || isGuest) {
@@ -37,14 +55,14 @@ export default function CalendarSettingsPage() {
     )
   }
 
-  if (session?.user?.role !== "student") {
+  if (!canUseCalendarSettings) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center bg-theme-black p-6 text-neutral-100">
         <div className="w-full max-w-md rounded-2xl border border-theme-gray-light bg-theme-gray/80 p-6 text-center shadow-2xl">
           <AlertTriangle className="mx-auto mb-4 size-12 text-theme-yellow" />
-          <h1 className="mb-2 text-xl font-bold">Students Only</h1>
+          <h1 className="mb-2 text-xl font-bold">Students &amp; Faculty Only</h1>
           <p className="mb-6 text-sm text-neutral-400">
-            Google Calendar timetable sync is only available for student accounts.
+            Google Calendar settings are available for student and faculty accounts.
           </p>
           <Link
             href="/"
@@ -80,18 +98,19 @@ export default function CalendarSettingsPage() {
           >
             <ArrowLeft className="size-3.5" /> Back to Settings
           </Link>
-          <span className="font-mono text-xs text-neutral-500">GOOGLE CALENDAR</span>
+          <span className="font-mono text-xs text-neutral-500">CALENDAR &amp; SCHEDULING</span>
         </div>
 
         {/* Header */}
         <div className="mb-8">
           <h1 className="flex items-center gap-2.5 text-2xl font-black tracking-tight text-neutral-100 sm:text-3xl lg:text-4xl">
             <CalendarCheck2 className="size-7 sm:size-8 text-theme-yellow" />
-            Google Calendar Sync
+            {isFaculty ? "Faculty Calendar & Office Hours" : "Google Calendar & Scheduling"}
           </h1>
           <p className="mt-2 text-sm sm:text-base leading-relaxed text-neutral-400">
-            Sync your AURA timetable to Google Calendar as recurring weekly events.
-            Google Calendar handles reminders on all your devices automatically.
+            {isFaculty
+              ? "Manage Google Calendar availability permissions, publish office hours, and configure student appointment policies."
+              : "Sync your AURA timetable to Google Calendar, customize study preferences, and control goal automation."}
           </p>
         </div>
 
@@ -112,8 +131,19 @@ export default function CalendarSettingsPage() {
           </div>
         )}
 
-        {/* Not connected state */}
-        {isNotConnected && (
+        {/* Faculty connect & scope card (no student timetable sync UI) */}
+        {isFaculty && !isLoading && calStatus !== "unavailable" && (
+          <FacultyCalendarConnectCard
+            status={calStatus}
+            email={session?.user?.email}
+            canWriteCalendar={canWriteCalendar}
+            onConnect={connect}
+            onDisconnect={disconnect}
+          />
+        )}
+
+        {/* Not connected state (student) */}
+        {isStudent && isNotConnected && (
           <div className="overflow-hidden rounded-2xl border border-theme-gray-light bg-theme-gray/80 p-6 shadow-2xl backdrop-blur-xl">
             <div className="mb-6 flex items-center gap-3">
               <div className="flex size-12 items-center justify-center rounded-xl bg-neutral-800">
@@ -147,17 +177,29 @@ export default function CalendarSettingsPage() {
           </div>
         )}
 
-        {/* Connected / syncing state */}
-        {(isConnected || isSyncing) && (
+        {/* Connected / syncing state (student) */}
+        {isStudent && (isConnected || isSyncing) && (
           <div className="overflow-hidden rounded-2xl border border-theme-gray-light bg-theme-gray/80 p-6 shadow-2xl backdrop-blur-xl">
             <div className="mb-6 flex items-center gap-3">
               <div className="flex size-12 items-center justify-center rounded-xl bg-green-500/10 ring-1 ring-green-500/20">
                 <CheckCircle2 className="size-6 text-green-400" />
               </div>
               <div>
-                <p className="text-sm font-semibold text-neutral-100">Calendar Connected</p>
+                <p className="text-sm font-semibold text-neutral-100">
+                  Calendar Connected
+                  {isSyncing && (
+                    <span className="ml-2 rounded-full bg-theme-yellow/15 px-2 py-0.5 text-[10px] font-medium text-theme-yellow">
+                      {syncPhase === "queued" ? "Queued" : "Running"}
+                    </span>
+                  )}
+                  {!isSyncing && syncPhase === "failed" && (
+                    <span className="ml-2 rounded-full bg-theme-red/15 px-2 py-0.5 text-[10px] font-medium text-red-400">
+                      Last sync failed
+                    </span>
+                  )}
+                </p>
                 <p className="text-xs text-neutral-500">
-                  {session.user?.email ?? "Your Google account"} is linked.
+                  {session?.user?.email ?? "Your Google account"} is linked.
                 </p>
               </div>
             </div>
@@ -208,7 +250,7 @@ export default function CalendarSettingsPage() {
                 {isSyncing ? (
                   <>
                     <Loader2 className="size-4 animate-spin" />
-                    Syncing timetable…
+                    {syncPhase === "queued" ? "Queued for sync…" : "Syncing timetable…"}
                   </>
                 ) : (
                   <>
@@ -231,6 +273,12 @@ export default function CalendarSettingsPage() {
               </button>
             </div>
           </div>
+        )}
+
+        {isStudent ? (
+          <SchedulingPreferencesPanel enabled={status === "authenticated" && isStudent} />
+        ) : (
+          <FacultyAvailabilityPanel enabled={status === "authenticated" && isFaculty} />
         )}
       </div>
     </div>

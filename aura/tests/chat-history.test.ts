@@ -56,6 +56,20 @@ describe("safe conversation history", () => {
     expect(prepareBackendHistory([messages[0], { role: "assistant", content: "[Personal data — not stored]", is_personal_data: true }], "confirm").history).toEqual([])
   })
 
+  it("carries sanitized control context for anaphoric calendar removal after live sync without leaking event details", () => {
+    const synced: ChatMessage[] = [
+      { role: "user", content: "can you add my timetable into calender" },
+      { role: "assistant", content: "Done — your timetable is synced to Google Calendar (18 created, 0 updated, 0 removed).", is_personal_data: true },
+    ]
+    const prepared = prepareBackendHistory(synced, "remove it")
+    expect(prepared.history).toEqual([
+      { role: "user", content: "Manage my Google Calendar timetable." },
+      { role: "assistant", content: "Done — your timetable is synced to Google Calendar." },
+    ])
+    expect(prepareBackendHistory(synced, "What are the hostel fees?").history).toEqual([])
+    expect(prepareBackendHistory([synced[0], { role: "assistant", content: "[Personal data — not stored]", is_personal_data: true }], "remove it").history).toEqual([])
+  })
+
   it("keeps valid context and maps repeated compactions over excluded exchanges", () => {
     const messages: ChatMessage[] = Array.from({ length: 18 }, (_, i) => ({
       role: i % 2 ? "assistant" : "user", content: `turn ${i}`,

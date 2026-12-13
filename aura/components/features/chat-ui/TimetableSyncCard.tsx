@@ -60,7 +60,9 @@ export function TimetableSyncCard({ eventCount, active = true }: TimetableSyncCa
       <div className="flex items-start gap-2.5">
         <Loader2 className="mt-0.5 size-4 shrink-0 animate-spin text-theme-yellow" />
         <div>
-          <p className="text-sm font-semibold text-neutral-100">Syncing timetable…</p>
+          <p className="text-sm font-semibold text-neutral-100">
+            {status.phase === "queued" ? "Queued for calendar sync…" : "Syncing timetable…"}
+          </p>
           <p className="mt-0.5 text-xs text-neutral-400">
             {eventCount
               ? `Adding ${eventCount} recurring class events to Google Calendar.`

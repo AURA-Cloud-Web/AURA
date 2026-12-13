@@ -1,7 +1,7 @@
 # Shared request/response models for AURA API routes.
-from typing import Annotated, List, Optional
+from typing import Annotated, List, Literal, Optional
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 ALLOWED_AUDIO = {".wav", ".mp3", ".m4a", ".webm", ".ogg", ".flac"}
 MAX_AUDIO_BYTES = 25 * 1024 * 1024
@@ -44,6 +44,32 @@ class UserProfile(BaseModel):
     subjects: Optional[List[Annotated[str, Field(max_length=100)]]] = Field(None, max_length=50)
 
 
+class CalendarActionInput(BaseModel):
+    taskId: Optional[str] = Field(None, min_length=1, max_length=128)
+    planRevision: Optional[int] = Field(None, ge=0)
+    planHash: Optional[str] = Field(None, max_length=128)
+    decision: Literal["confirm", "cancel", "modify", "alternatives", "approve", "reject", "reschedule"]
+    note: Optional[str] = Field(None, max_length=2000)
+    slotIndex: Optional[int] = Field(None, ge=0)
+    goalId: Optional[str] = Field(None, max_length=128)
+    goalRevision: Optional[int] = Field(None, ge=0)
+    bookingId: Optional[str] = Field(None, max_length=128)
+    bookingRevision: Optional[int] = Field(None, ge=0)
+    startAt: Optional[str] = Field(None, max_length=64)
+    endAt: Optional[str] = Field(None, max_length=64)
+    reason: Optional[str] = Field(None, max_length=500)
+
+    @model_validator(mode="after")
+    def _validate_target(self) -> "CalendarActionInput":
+        if self.decision == "reschedule" and self.bookingId:
+            return self
+        if not self.taskId:
+            raise ValueError("taskId is required for calendar actions.")
+        if self.planRevision is None:
+            raise ValueError("planRevision is required for calendar actions.")
+        return self
+
+
 class ChatRequest(BaseModel):
     question: str = Field(..., min_length=1, max_length=2000)
     history: Optional[List[HistoryTurn]] = Field(None, max_length=20)
@@ -57,6 +83,7 @@ class ChatRequest(BaseModel):
     threadId: Optional[str] = Field(None, max_length=64)
     userProfile: Optional[UserProfile] = None
     studentProfile: Optional[UserProfile] = None
+    calendarAction: Optional[CalendarActionInput] = None
 
     def resolved_profile(self) -> Optional[UserProfile]:
         return self.studentProfile or self.userProfile

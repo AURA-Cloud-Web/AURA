@@ -8,9 +8,12 @@
 # Calendar themselves.
 
 import datetime
+import logging
 
 from .client import get_events_on_date
-from .token_vault import CalendarNotLinked, is_linked
+from .token_vault import CalendarNotLinked, CalendarVaultError, is_linked
+
+logger = logging.getLogger(__name__)
 
 
 def get_my_meetings(erp_id: str, date: datetime.date) -> dict:
@@ -40,13 +43,23 @@ def get_my_meetings(erp_id: str, date: datetime.date) -> dict:
             "meetings": [],
             "note": "Calendar token expired. Please reconnect your calendar.",
         }
+    except CalendarVaultError as e:
+        logger.warning("Vault error loading meetings for %s: %s", erp_id, e)
+        return {
+            "erp_id": erp_id,
+            "date": date.isoformat(),
+            "calendar_linked": False,
+            "meetings": [],
+            "note": "Calendar credentials could not be read. Please reconnect your calendar.",
+        }
     except Exception as e:
+        logger.warning("Could not fetch meetings for %s: %s", erp_id, e)
         return {
             "erp_id": erp_id,
             "date": date.isoformat(),
             "calendar_linked": True,
             "meetings": [],
-            "note": f"Could not fetch calendar: {e}",
+            "note": "Could not fetch calendar meetings right now. Please try again later.",
         }
 
     # Skip transparent ("free") events like all-day availability blocks —

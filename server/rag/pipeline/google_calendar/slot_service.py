@@ -3,8 +3,11 @@
 # enrolled courses or BTP guide.
 
 import datetime
+import logging
 from .client import get_events_on_date
-from .token_vault import CalendarNotLinked, is_linked
+from .token_vault import CalendarNotLinked, CalendarVaultError, is_linked
+
+logger = logging.getLogger(__name__)
 
 # Configurable working window (IST context — adjust as needed)
 WORK_START = datetime.time(9, 0)
@@ -55,13 +58,23 @@ def get_available_slots(
             "available_slots": [],
             "note": "Calendar token expired. Faculty needs to reconnect.",
         }
+    except CalendarVaultError as e:
+        logger.warning("Vault error loading faculty slots for %s: %s", faculty_erp_id, e)
+        return {
+            "faculty_erp_id":  faculty_erp_id,
+            "date":            date.isoformat(),
+            "calendar_linked": False,
+            "available_slots": [],
+            "note": "Calendar credentials could not be read. Faculty needs to reconnect.",
+        }
     except Exception as e:
+        logger.warning("Could not fetch calendar slots for %s: %s", faculty_erp_id, e)
         return {
             "faculty_erp_id":  faculty_erp_id,
             "date":            date.isoformat(),
             "calendar_linked": True,
             "available_slots": [],
-            "note": f"Could not fetch calendar: {e}",
+            "note": "Could not fetch calendar availability right now. Please try again later.",
         }
 
     # Build list of busy windows from events where is_busy=True

@@ -41,6 +41,9 @@ real-time data from DAU's ERP system for the logged-in user.
 
 _GREETING_PHRASES = (
     "have a nice day", "have a good day", "introduce yourself", "what can you do",
+    "what can you help me with", "what can you help with", "how can you help",
+    "what can you help a faculty member with", "what can you help a student with",
+    "what are your capabilities",
     "good afternoon", "good morning", "good evening", "good night", "how are you",
     "who are you", "who is aura", "what is aura", "thank you", "thanks aura",
     "see you", "greetings", "goodbye", "cheers", "hello", "thanks", "hola",

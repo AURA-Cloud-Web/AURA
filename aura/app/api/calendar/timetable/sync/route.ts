@@ -19,6 +19,7 @@ function buildToken(session: Session | null) {
 }
 
 type PublicSyncState = "idle" | "syncing" | "completed" | "failed"
+type ActiveSyncPhase = "queued" | "running"
 
 interface BackendSyncStatus {
   status?: unknown
@@ -37,6 +38,12 @@ function publicSyncState(status: unknown): PublicSyncState {
   if (status === "COMPLETED") return "completed"
   if (status === "FAILED" || status === "CANCELLED") return "failed"
   return "idle"
+}
+
+function activeSyncPhase(status: unknown): ActiveSyncPhase | undefined {
+  if (status === "PENDING") return "queued"
+  if (status === "RUNNING") return "running"
+  return undefined
 }
 
 export async function GET(request: Request) {
@@ -58,8 +65,10 @@ export async function GET(request: Request) {
     }
 
     const data = (await res.json()) as BackendSyncStatus
+    const phase = activeSyncPhase(data.status)
     return NextResponse.json({
       state: publicSyncState(data.status),
+      ...(phase ? { phase } : {}),
       created: count(data.created),
       updated: count(data.updated),
       removed: count(data.removed),

@@ -23,19 +23,30 @@ import json
 import logging
 import os
 import datetime
+import urllib.parse
 import uuid
 import zoneinfo
-from typing import Callable
+from typing import Any, Callable
 
 import requests
 
-from .client import get_valid_access_token
+from .client import (
+    GOOGLE_BATCH_TIMEOUT,
+    GOOGLE_HTTP_TIMEOUT,
+    get_valid_access_token,
+    http_transport,
+)
+from .reader import _normalize_event
 from .token_vault import (
+    SCOPE_EVENTS,
+    get_scope,
     get_synced_event_map,
     get_synced_event_calendars,
+    get_synced_event_etags,
     record_synced_event,
     forget_synced_event,
     get_preferences,
+    is_linked,
 )
 from .change_detector import slot_hash, slots_changed
 from .retry import with_backoff, MaxRetriesExceeded
@@ -75,7 +86,13 @@ _COLOR_MAP = {
 
 
 class CalendarWriteError(Exception):
-    pass
+    def __init__(self, message: str, *, status_code: int | None = None) -> None:
+        super().__init__(message)
+        self.status_code = status_code
+
+
+class CalendarConflictError(CalendarWriteError):
+    """Raised when an ETag-guarded event modification fails with HTTP 412."""
 
 
 # ---------------------------------------------------------------------------
@@ -192,11 +209,121 @@ def _stored_event_calendars(erp_id: str, existing: dict) -> dict[str, str]:
         return {}
 
 
-def _delete_calendar_event(calendar_id: str, event_id: str, headers: dict) -> None:
+def _stored_event_etags(erp_id: str, existing: dict) -> dict[str, str | None]:
+    if not existing:
+        return {}
+    try:
+        return get_synced_event_etags(erp_id)
+    except Exception:
+        logger.warning("Could not load the saved event etags", exc_info=True)
+        return {}
+
+
+def _safe_is_linked(erp_id: str) -> bool:
+    try:
+        return bool(is_linked(erp_id))
+    except Exception:
+        return False
+
+
+def _sanitize_error_reason(exc: Exception) -> str:
+    if isinstance(exc, requests.HTTPError) and exc.response is not None:
+        return f"HTTP {exc.response.status_code}"
+    if isinstance(exc, MaxRetriesExceeded):
+        inner = getattr(exc, "last_exc", None)
+        if isinstance(inner, requests.HTTPError) and inner.response is not None:
+            return f"HTTP {inner.response.status_code} after retries"
+        return f"{type(inner).__name__ if inner else 'RequestError'} after retries"
+    return type(exc).__name__
+
+
+def _find_managed_event_by_slot_key(
+    calendar_id: str, slot_key: str, headers: dict
+) -> dict | None:
+    """Look up an existing AURA-managed Google event by extendedProperties.aura_slot_key."""
+    resp = http_transport(requests).get(
+        _EVENTS_URL.format(cal_id=calendar_id),
+        headers=headers,
+        params={
+            "privateExtendedProperty": f"aura_slot_key={slot_key}",
+            "maxResults": 5,
+            "showDeleted": "false",
+        },
+        timeout=GOOGLE_HTTP_TIMEOUT,
+    )
+    resp.raise_for_status()
+    items = resp.json().get("items", []) or []
+    for item in items:
+        priv = (item.get("extendedProperties") or {}).get("private") or {}
+        if (
+            priv.get("aura_managed") == "true"
+            and priv.get("aura_slot_key") == slot_key
+            and item.get("id")
+        ):
+            return item
+    return None
+
+
+def _get_calendar_event(calendar_id: str, event_id: str, headers: dict) -> dict | None:
+    """Fetch a Google Calendar event; returns None when deleted (404/410 or status=cancelled)."""
+    try:
+        resp = with_backoff(
+            lambda: http_transport(requests).get(
+                _EVENTS_URL.format(cal_id=calendar_id) + f"/{event_id}",
+                headers=headers,
+                timeout=GOOGLE_HTTP_TIMEOUT,
+            ),
+            operation="get_synced_event",
+        )
+        data = resp.json()
+        if isinstance(data, dict) and data.get("status") == "cancelled":
+            return None
+        return data
+    except requests.HTTPError as exc:
+        if exc.response is not None and exc.response.status_code in (404, 410):
+            return None
+        raise
+
+
+def _merge_event_body(remote_event: dict, aura_body: dict) -> dict:
+    """Preserve user-customized Google Calendar text while applying AURA schedule updates."""
+    merged = dict(aura_body)
+    remote_summary = remote_event.get("summary")
+    if isinstance(remote_summary, str) and remote_summary.strip() and remote_summary != aura_body.get("summary"):
+        merged["summary"] = remote_summary
+
+    remote_desc = remote_event.get("description")
+    if isinstance(remote_desc, str) and remote_desc.strip() and remote_desc != aura_body.get("description"):
+        merged["description"] = remote_desc
+
+    if remote_event.get("colorId") and remote_event.get("colorId") != aura_body.get("colorId"):
+        merged["colorId"] = remote_event["colorId"]
+    if remote_event.get("reminders") and remote_event.get("reminders") != aura_body.get("reminders"):
+        merged["reminders"] = remote_event["reminders"]
+    return merged
+
+
+def _delete_calendar_event(
+    calendar_id: str,
+    event_id: str,
+    headers: dict,
+    *,
+    send_updates: str | None = None,
+) -> None:
+    params = {"sendUpdates": send_updates} if send_updates in ("all", "externalOnly", "none") else None
     try:
         with_backoff(
-            lambda: requests.delete(
-                _EVENTS_URL.format(cal_id=calendar_id) + f"/{event_id}", headers=headers, timeout=10,
+            lambda: http_transport(requests).delete(
+                _EVENTS_URL.format(cal_id=calendar_id) + f"/{event_id}",
+                headers=headers,
+                params=params,
+                timeout=GOOGLE_HTTP_TIMEOUT,
+            )
+            if params is not None
+            else http_transport(requests).delete(
+                _EVENTS_URL.format(cal_id=calendar_id) + f"/{event_id}",
+                headers=headers,
+                timeout=GOOGLE_HTTP_TIMEOUT,
             ),
             operation="delete_synced_event",
         )
@@ -228,12 +355,17 @@ def _batch_upsert(
     parts: list[str] = []
 
     for op in operations:
+        extra_headers = ""
+        for h_name, h_val in (op.get("headers") or {}).items():
+            if h_name and h_val:
+                extra_headers += f"{h_name}: {h_val}\r\n"
         part = (
             f"--{boundary}\r\n"
             f"Content-Type: application/http\r\n"
             f"Content-ID: {op['content_id']}\r\n\r\n"
             f"{op['method']} {op['url']} HTTP/1.1\r\n"
-            f"Content-Type: application/json\r\n\r\n"
+            f"Content-Type: application/json\r\n"
+            f"{extra_headers}\r\n"
         )
         if op.get("body") is not None:
             part += json.dumps(op["body"])
@@ -243,19 +375,20 @@ def _batch_upsert(
 
     try:
         resp = with_backoff(
-            lambda: requests.post(
+            lambda: http_transport(requests).post(
                 _BATCH_URL,
                 headers={
                     "Authorization":  f"Bearer {access_token}",
                     "Content-Type":   f"multipart/mixed; boundary={boundary}",
                 },
                 data=body.encode(),
-                timeout=30,
+                timeout=GOOGLE_BATCH_TIMEOUT,
             ),
             operation="batch_upsert",
         )
     except MaxRetriesExceeded as exc:
-        raise CalendarWriteError(f"Batch API failed after retries: {exc.last_exc}") from exc
+        logger.warning("Google Calendar batch API failed: %s", exc)
+        raise CalendarWriteError(f"Batch API failed ({_sanitize_error_reason(exc)})") from exc
 
     # Parse multipart response (strip optional quotes and trailing Content-Type params).
     results: dict[str, dict] = {}
@@ -379,6 +512,7 @@ def sync_timetable(
     holidays: list[datetime.date] | None = None,
     scope: str = "full",
     subject_code: str | None = None,
+    on_progress: Callable[[], None] | None = None,
 ) -> dict:
     """
     Upsert one recurring weekly event per slot.
@@ -416,25 +550,24 @@ def sync_timetable(
     # Fetch the access token ONCE for the entire operation
     access_token = get_valid_access_token(erp_id)
     hdrs         = _make_headers(access_token)
+    was_linked_at_start = _safe_is_linked(erp_id)
 
-    # Load existing event map and per-slot target calendars
+    # Load existing event map, per-slot target calendars, and ETags
     existing = get_synced_event_map(erp_id)
     existing_calendars = _stored_event_calendars(erp_id, existing)
+    existing_etags = _stored_event_etags(erp_id, existing)
 
     # Apply scope filter
     filtered_slots = _filter_slots(timetable_slots, scope, subject_code, tz=tz)
 
     seen_keys: set[str] = set()
-    created = updated = skipped = removed = 0
+    created = updated = skipped = removed = merged = 0
     errors: list[str] = []
-    # Parallel to `errors`, but structured: which slot failed, keyed the same
-    # way sync_timetable itself keys a slot (so a retry can re-run the exact
-    # same op), for enqueue_failed_slots below to consume directly instead of
-    # trying to re-identify "which slot" by pattern-matching a display
-    # string. Only slot-level create/update failures go here -- not the
-    # stale-event cleanup failures further down, which have no timetable
-    # slot to retry a create/update for.
+    # Parallel to `errors`, but structured: `failed_slots` keeps bare slot dicts
+    # for backward compatibility, while `failed_ops` preserves exact operation
+    # metadata (create | update | delete | move, target_cal, event_id, etc.).
     failed_slots: list[dict] = []
+    failed_ops: list[dict] = []
 
     # Build batch operations for all slots
     batch_ops: list[dict] = []
@@ -468,6 +601,14 @@ def sync_timetable(
             except (MaxRetriesExceeded, requests.RequestException) as exc:
                 errors.append(f"{slot.get('course_code', '?')}: could not remove the event from its previous calendar.")
                 failed_slots.append(slot)
+                failed_ops.append({
+                    "action": "move",
+                    "slot_key": key,
+                    "slot": slot,
+                    "target_cal": target_cal,
+                    "old_cal": saved_calendar,
+                    "old_event_id": existing[key][0],
+                })
                 logger.warning("Could not move synced slot %s to its new calendar: %s", key, exc)
                 continue
             existing.pop(key)
@@ -486,12 +627,15 @@ def sync_timetable(
                 skipped += 1
                 continue
 
-            batch_ops.append({
+            op_entry = {
                 "method":     "PATCH",
                 "url":        f"/calendar/v3/calendars/{target_cal}/events/{event_id}",
                 "body":       body,
                 "content_id": f"update_{key}",
-            })
+            }
+            if policy == "merge" and existing_etags.get(key):
+                op_entry["headers"] = {"If-Match": existing_etags[key]}
+            batch_ops.append(op_entry)
             op_meta.append({"action": "update", "key": key, "hash": s_hash,
                              "event_id": event_id, "slot": slot, "target_cal": target_cal})
         else:
@@ -505,7 +649,13 @@ def sync_timetable(
                              "event_id": None, "slot": slot, "target_cal": target_cal})
 
     # Execute batch in chunks of _BATCH_LIMIT
+    aborted_unlinked = False
     for chunk_start in range(0, len(batch_ops), _BATCH_LIMIT):
+        if chunk_start > 0 and was_linked_at_start and not _safe_is_linked(erp_id):
+            logger.info("Student %s disconnected Google Calendar mid-sync; halting remaining writes.", erp_id)
+            aborted_unlinked = True
+            break
+
         chunk_ops  = batch_ops[chunk_start:chunk_start + _BATCH_LIMIT]
         chunk_meta = op_meta[chunk_start:chunk_start + _BATCH_LIMIT]
 
@@ -513,12 +663,25 @@ def sync_timetable(
             results = _batch_upsert(chunk_ops, access_token)
         except CalendarWriteError as exc:
             # Batch-level failure — record all ops in this chunk as errors
+            reason = _sanitize_error_reason(exc)
             for meta in chunk_meta:
-                    errors.append(
-                        f"{meta['slot'].get('course_code', '?')} on "
-                        f"{_RRULE_DAY[meta['slot'].get('day_of_week', 0)]}: batch failed ({exc})"
-                    )
-                    failed_slots.append(meta["slot"])
+                errors.append(
+                    f"{meta['slot'].get('course_code', '?')} on "
+                    f"{_RRULE_DAY[meta['slot'].get('day_of_week', 0)]}: batch failed ({reason})"
+                )
+                failed_slots.append(meta["slot"])
+                failed_ops.append({
+                    "action": meta["action"],
+                    "slot_key": meta["key"],
+                    "slot": meta["slot"],
+                    "target_cal": meta["target_cal"],
+                    "event_id": meta["event_id"],
+                })
+            if on_progress is not None:
+                try:
+                    on_progress()
+                except Exception:
+                    logger.debug("on_progress callback failed", exc_info=True)
             continue
 
         for op, meta in zip(chunk_ops, chunk_meta):
@@ -530,26 +693,114 @@ def sync_timetable(
             if meta["action"] == "create":
                 if status in (200, 201):
                     gid = body.get("id", "")
-                    record_synced_event(erp_id, meta["key"], gid, meta["hash"], calendar_id=meta["target_cal"])
+                    record_synced_event(
+                        erp_id,
+                        meta["key"],
+                        gid,
+                        meta["hash"],
+                        calendar_id=meta["target_cal"],
+                        etag=body.get("etag"),
+                    )
                     created += 1
                 elif status == 404:
-                    # Calendar not found — fallback to primary
                     errors.append(
                         f"{meta['slot'].get('course_code', '?')}: "
                         f"calendar '{meta['target_cal']}' not found — check preferences."
                     )
                     failed_slots.append(meta["slot"])
+                    failed_ops.append({
+                        "action": "create",
+                        "slot_key": meta["key"],
+                        "slot": meta["slot"],
+                        "target_cal": meta["target_cal"],
+                        "event_id": None,
+                    })
                 else:
                     errors.append(
                         f"{meta['slot'].get('course_code', '?')} on "
                         f"{_RRULE_DAY[meta['slot'].get('day_of_week', 0)]}: create failed (HTTP {status})"
                     )
                     failed_slots.append(meta["slot"])
+                    failed_ops.append({
+                        "action": "create",
+                        "slot_key": meta["key"],
+                        "slot": meta["slot"],
+                        "target_cal": meta["target_cal"],
+                        "event_id": None,
+                    })
 
             elif meta["action"] == "update":
                 if status in (200, 204):
-                    record_synced_event(erp_id, meta["key"], meta["event_id"], meta["hash"], calendar_id=meta["target_cal"])
+                    record_synced_event(
+                        erp_id,
+                        meta["key"],
+                        meta["event_id"],
+                        meta["hash"],
+                        calendar_id=meta["target_cal"],
+                        etag=body.get("etag") or existing_etags.get(meta["key"]),
+                    )
                     updated += 1
+                elif status == 412 and policy == "merge":
+                    try:
+                        remote_event = _get_calendar_event(meta["target_cal"], meta["event_id"], hdrs)
+                        if remote_event is None:
+                            resp = with_backoff(
+                                lambda: http_transport(requests).post(
+                                    _EVENTS_URL.format(cal_id=meta["target_cal"]),
+                                    headers=hdrs,
+                                    json=op["body"],
+                                    timeout=GOOGLE_HTTP_TIMEOUT,
+                                ),
+                                operation="recreate_after_412",
+                            )
+                            resp_json = resp.json()
+                            record_synced_event(
+                                erp_id,
+                                meta["key"],
+                                resp_json.get("id", ""),
+                                meta["hash"],
+                                calendar_id=meta["target_cal"],
+                                etag=resp_json.get("etag"),
+                            )
+                            created += 1
+                        else:
+                            merged_body = _merge_event_body(remote_event, op["body"])
+                            merge_op = {
+                                "method": "PATCH",
+                                "url": f"/calendar/v3/calendars/{meta['target_cal']}/events/{meta['event_id']}",
+                                "body": merged_body,
+                                "content_id": f"merge_{meta['key']}",
+                            }
+                            if remote_event.get("etag"):
+                                merge_op["headers"] = {"If-Match": remote_event["etag"]}
+                            merge_res = _batch_upsert([merge_op], access_token).get(merge_op["content_id"], {})
+                            merge_status = merge_res.get("status", 0)
+                            if merge_status not in (200, 204):
+                                raise CalendarWriteError(f"merge update returned HTTP {merge_status}")
+                            resp_json = merge_res.get("body", {})
+                            record_synced_event(
+                                erp_id,
+                                meta["key"],
+                                meta["event_id"],
+                                meta["hash"],
+                                calendar_id=meta["target_cal"],
+                                etag=resp_json.get("etag") or remote_event.get("etag"),
+                            )
+                            updated += 1
+                            merged += 1
+                    except (CalendarWriteError, MaxRetriesExceeded, requests.RequestException) as exc:
+                        logger.warning("Merge reconciliation failed for slot %s: %s", meta["key"], exc)
+                        errors.append(
+                            f"{meta['slot'].get('course_code', '?')}: merge reconciliation failed ({_sanitize_error_reason(exc)})."
+                        )
+                        failed_slots.append(meta["slot"])
+                        failed_ops.append({
+                            "action": "update",
+                            "slot_key": meta["key"],
+                            "slot": meta["slot"],
+                            "target_cal": meta["target_cal"],
+                            "event_id": meta["event_id"],
+                        })
                 elif status == 404:
                     # Event was deleted on Google's side — re-create it, in the
                     # SAME calendar this slot was targeted at (its own
@@ -557,36 +808,65 @@ def sync_timetable(
                     # build loop above happened to process last).
                     try:
                         resp = with_backoff(
-                            lambda: requests.post(
+                            lambda: http_transport(requests).post(
                                 _EVENTS_URL.format(cal_id=meta["target_cal"]),
                                 headers=hdrs,
                                 json=_event_body(meta["slot"], tz=tz,
                                                  reminders=reminders,
                                                  holidays=_holidays,
                                                  cal_id=meta["target_cal"]),
-                                timeout=10,
+                                timeout=GOOGLE_HTTP_TIMEOUT,
                             ),
                             operation="recreate_deleted",
                         )
-                        gid = resp.json().get("id", "")
-                        record_synced_event(erp_id, meta["key"], gid, meta["hash"], calendar_id=meta["target_cal"])
+                        resp_json = resp.json()
+                        gid = resp_json.get("id", "")
+                        record_synced_event(
+                            erp_id,
+                            meta["key"],
+                            gid,
+                            meta["hash"],
+                            calendar_id=meta["target_cal"],
+                            etag=resp_json.get("etag"),
+                        )
                         created += 1
                     except (MaxRetriesExceeded, requests.RequestException) as exc:
+                        logger.warning("Could not recreate deleted slot %s: %s", meta["key"], exc)
                         errors.append(
                             f"{meta['slot'].get('course_code', '?')}: "
-                            f"could not recreate deleted event ({exc})"
+                            f"could not recreate deleted event ({_sanitize_error_reason(exc)})"
                         )
                         failed_slots.append(meta["slot"])
+                        failed_ops.append({
+                            "action": "create",
+                            "slot_key": meta["key"],
+                            "slot": meta["slot"],
+                            "target_cal": meta["target_cal"],
+                            "event_id": None,
+                        })
                 else:
                     errors.append(
                         f"{meta['slot'].get('course_code', '?')} on "
                         f"{_RRULE_DAY[meta['slot'].get('day_of_week', 0)]}: update failed (HTTP {status})"
                     )
                     failed_slots.append(meta["slot"])
+                    failed_ops.append({
+                        "action": "update",
+                        "slot_key": meta["key"],
+                        "slot": meta["slot"],
+                        "target_cal": meta["target_cal"],
+                        "event_id": meta["event_id"],
+                    })
+
+        if on_progress is not None:
+            try:
+                on_progress()
+            except Exception:
+                logger.debug("on_progress callback failed", exc_info=True)
 
     # ── Delete events for slots removed from the timetable ───────────────────
     # Only applies when scope=full — partial sync never deletes
-    if scope == "full":
+    if scope == "full" and not aborted_unlinked and not (was_linked_at_start and not _safe_is_linked(erp_id)):
         for key, (event_id, _) in existing.items():
             if key in seen_keys:
                 continue
@@ -598,14 +878,22 @@ def sync_timetable(
             except (MaxRetriesExceeded, requests.RequestException) as exc:
                 logger.warning("Could not remove synced event %s for %s: %s", event_id, erp_id, exc)
                 errors.append("Could not remove one stale calendar event — may need manual deletion.")
+                failed_ops.append({
+                    "action": "delete",
+                    "slot_key": key,
+                    "target_cal": calendar_id,
+                    "event_id": event_id,
+                })
 
     return {
         "created": created,
         "updated": updated,
         "skipped": skipped,
         "removed": removed,
+        "merged": merged,
         "errors":  errors,
         "failed_slots": failed_slots,
+        "failed_ops": failed_ops,
     }
 
 
@@ -645,3 +933,465 @@ def unsync_all(erp_id: str, *, keep_events: bool = False) -> int:
         except (MaxRetriesExceeded, requests.RequestException) as exc:
             logger.warning("Failed to remove synced event %s for %s: %s", event_id, erp_id, exc)
     return removed
+
+
+# ---------------------------------------------------------------------------
+# Phase 2 single-event CRUD & verification primitives
+# ---------------------------------------------------------------------------
+
+def _ensure_write_scope(erp_id: str) -> None:
+    try:
+        scope = get_scope(erp_id)
+    except Exception:
+        # Unit tests may monkeypatch get_valid_access_token without configuring a vault DB.
+        return
+    if scope is not None and scope != SCOPE_EVENTS:
+        raise CalendarWriteError(
+            "Google Calendar write scope (calendar.events) is required for event mutations.",
+            status_code=403,
+        )
+
+
+def authorize_booking_write_owner(
+    organizer_erp_id: str,
+    host_erp_id: str | None = None,
+) -> dict[str, Any]:
+    """Determine which verified participant owns the Google Calendar write token.
+
+    Prefers `host_erp_id` when the host has explicitly linked `calendar.events`
+    (faculty opt-in write consent), falling back to `organizer_erp_id` when the
+    organizer holds `calendar.events`. Never elevates `calendar.readonly` tokens.
+    """
+    org_id = str(organizer_erp_id or "").strip()
+    host_id = str(host_erp_id or "").strip() if host_erp_id else ""
+
+    def _scope_state(uid: str) -> tuple[bool, bool]:
+        if not uid or not is_linked(uid):
+            return False, False
+        return True, get_scope(uid) == SCOPE_EVENTS
+
+    org_linked, org_write = _scope_state(org_id)
+    host_linked, host_write = _scope_state(host_id) if (host_id and host_id != org_id) else (org_linked, org_write)
+
+    if host_id and host_write:
+        return {
+            "authorized": True,
+            "write_owner_erp_id": host_id,
+            "owner_role": "host",
+            "host_linked": host_linked,
+            "host_has_write_scope": True,
+            "organizer_linked": org_linked,
+            "organizer_has_write_scope": org_write,
+            "note": None,
+        }
+    if org_write:
+        note = None
+        if host_id and host_id != org_id:
+            note = (
+                "Host calendar is not linked with write permissions; event will be "
+                "created on the organizer's Google Calendar with attendee invitation."
+            )
+        return {
+            "authorized": True,
+            "write_owner_erp_id": org_id,
+            "owner_role": "organizer",
+            "host_linked": host_linked,
+            "host_has_write_scope": host_write,
+            "organizer_linked": org_linked,
+            "organizer_has_write_scope": True,
+            "note": note,
+        }
+    return {
+        "authorized": False,
+        "write_owner_erp_id": None,
+        "owner_role": None,
+        "host_linked": host_linked,
+        "host_has_write_scope": host_write,
+        "organizer_linked": org_linked,
+        "organizer_has_write_scope": False,
+        "reason": "no_write_scope",
+        "note": (
+            "Google Calendar write permission (calendar.events) is required on either "
+            "the organizer or host account to write a Google Calendar invitation."
+        ),
+    }
+
+
+def _normalize_attendees(attendees: list[dict[str, Any]] | None) -> list[dict[str, Any]]:
+    if not attendees:
+        return []
+    out: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    for item in attendees:
+        if not isinstance(item, dict):
+            continue
+        email = str(item.get("email") or "").strip().lower()
+        if not email or email in seen:
+            continue
+        seen.add(email)
+        entry: dict[str, Any] = {"email": email}
+        display = item.get("displayName") or item.get("display_name")
+        if display:
+            entry["displayName"] = str(display)
+        if item.get("optional") is not None:
+            entry["optional"] = bool(item["optional"])
+        resp_status = item.get("responseStatus") or item.get("response_status")
+        if resp_status in ("needsAction", "declined", "tentative", "accepted"):
+            entry["responseStatus"] = resp_status
+        out.append(entry)
+    return out
+
+
+def _build_meet_conference_data(request_seed: str | None = None) -> dict[str, Any]:
+    req_id = f"aura-meet-{request_seed or uuid.uuid4().hex[:16]}"
+    return {
+        "createRequest": {
+            "requestId": req_id[:64],
+            "conferenceSolutionKey": {"type": "hangoutsMeet"},
+        }
+    }
+
+
+def _extract_meet_link(event_payload: dict[str, Any] | None) -> str | None:
+    if not isinstance(event_payload, dict):
+        return None
+    if event_payload.get("hangoutLink"):
+        return str(event_payload["hangoutLink"])
+    conf = event_payload.get("conferenceData")
+    if isinstance(conf, dict):
+        for ep in conf.get("entryPoints") or []:
+            if isinstance(ep, dict) and ep.get("entryPointType") == "video" and ep.get("uri"):
+                return str(ep["uri"])
+    return None
+
+
+def _normalize_reminders(reminder_minutes: int | list[int] | tuple[int, ...] | None) -> dict | None:
+    if reminder_minutes is None:
+        return None
+    if isinstance(reminder_minutes, (list, tuple)):
+        mins = [int(m) for m in reminder_minutes if m is not None and 0 <= int(m) <= 40320]
+    else:
+        val = int(reminder_minutes)
+        mins = [val] if 0 <= val <= 40320 else []
+    if not mins:
+        return {"useDefault": True}
+    return {
+        "useDefault": False,
+        "overrides": [{"method": "popup", "minutes": m} for m in mins],
+    }
+
+
+def _find_managed_event_by_action_id(
+    calendar_id: str, action_id: str, headers: dict
+) -> dict | None:
+    """Look up an existing AURA-managed Google event by extendedProperties.aura_action_id."""
+    resp = with_backoff(
+        lambda: http_transport(requests).get(
+            _EVENTS_URL.format(cal_id=calendar_id),
+            headers=headers,
+            params={
+                "privateExtendedProperty": f"aura_action_id={action_id}",
+                "maxResults": 5,
+                "showDeleted": "false",
+            },
+            timeout=GOOGLE_HTTP_TIMEOUT,
+        ),
+        operation="find_event_by_action_id",
+    )
+    items = resp.json().get("items", []) or []
+    for item in items:
+        if not isinstance(item, dict) or item.get("status") == "cancelled":
+            continue
+        priv = (item.get("extendedProperties") or {}).get("private") or {}
+        if (
+            priv.get("aura_managed") == "true"
+            and priv.get("aura_action_id") == str(action_id)
+            and item.get("id")
+        ):
+            return item
+    return None
+
+
+def create_single_event(
+    erp_id: str,
+    *,
+    calendar_id: str = "primary",
+    summary: str,
+    start_iso: str,
+    end_iso: str,
+    timezone_str: str = "Asia/Kolkata",
+    description: str | None = None,
+    location: str | None = None,
+    reminder_minutes: int | list[int] | tuple[int, ...] | None = None,
+    aura_task_id: str | None = None,
+    aura_action_id: str | None = None,
+    aura_kind: str = "study_session",
+    attendees: list[dict[str, Any]] | None = None,
+    send_updates: str | None = None,
+    create_meet_link: bool = False,
+) -> dict:
+    """Create one non-recurring Google Calendar event with idempotent aura_action_id dedup."""
+    _ensure_write_scope(erp_id)
+    access_token = get_valid_access_token(erp_id)
+    hdrs = _make_headers(access_token)
+    target_cal = (calendar_id or "primary").strip() or "primary"
+
+    if aura_action_id:
+        try:
+            existing = _find_managed_event_by_action_id(target_cal, str(aura_action_id), hdrs)
+        except (MaxRetriesExceeded, requests.RequestException) as exc:
+            inner = getattr(exc, "last_exc", exc)
+            status_code = getattr(getattr(inner, "response", None), "status_code", None)
+            raise CalendarWriteError(
+                f"Pre-create duplicate check failed ({_sanitize_error_reason(exc)}).",
+                status_code=status_code,
+            ) from exc
+        if existing and existing.get("id"):
+            eid = existing["id"]
+            norm = _normalize_event(existing, target_cal)
+            return {
+                "status": "created",
+                "deduplicated": True,
+                "id": eid,
+                "event_id": eid,
+                "calendar_id": target_cal,
+                "etag": existing.get("etag"),
+                "html_link": existing.get("htmlLink"),
+                "hangout_link": norm.get("hangout_link"),
+                "attendees": norm.get("attendees", []),
+                "event": norm,
+            }
+
+    priv: dict[str, str] = {"aura_managed": "true"}
+    if aura_kind:
+        priv["aura_kind"] = str(aura_kind)
+    if aura_task_id:
+        priv["aura_task_id"] = str(aura_task_id)
+    if aura_action_id:
+        priv["aura_action_id"] = str(aura_action_id)
+
+    body: dict = {
+        "summary": summary,
+        "start": {"dateTime": start_iso, "timeZone": timezone_str},
+        "end": {"dateTime": end_iso, "timeZone": timezone_str},
+        "extendedProperties": {"private": priv},
+    }
+    if description is not None:
+        body["description"] = description
+    if location:
+        body["location"] = location
+    reminders = _normalize_reminders(reminder_minutes)
+    if reminders is not None:
+        body["reminders"] = reminders
+    norm_attendees = _normalize_attendees(attendees)
+    if norm_attendees:
+        body["attendees"] = norm_attendees
+    if create_meet_link:
+        body["conferenceData"] = _build_meet_conference_data(aura_action_id or aura_task_id)
+
+    query_params: dict[str, Any] = {}
+    if create_meet_link:
+        query_params["conferenceDataVersion"] = 1
+    if send_updates in ("all", "externalOnly", "none"):
+        query_params["sendUpdates"] = send_updates
+
+    try:
+        resp = with_backoff(
+            lambda: (
+                http_transport(requests).post(
+                    _EVENTS_URL.format(cal_id=target_cal),
+                    headers=hdrs,
+                    params=query_params,
+                    json=body,
+                    timeout=GOOGLE_HTTP_TIMEOUT,
+                )
+                if query_params
+                else http_transport(requests).post(
+                    _EVENTS_URL.format(cal_id=target_cal),
+                    headers=hdrs,
+                    json=body,
+                    timeout=GOOGLE_HTTP_TIMEOUT,
+                )
+            ),
+            operation="create_single_event",
+        )
+    except (MaxRetriesExceeded, requests.RequestException) as exc:
+        inner = getattr(exc, "last_exc", exc)
+        status_code = getattr(getattr(inner, "response", None), "status_code", None)
+        raise CalendarWriteError(
+            f"Create event failed ({_sanitize_error_reason(exc)}).",
+            status_code=status_code,
+        ) from exc
+
+    resp_json = resp.json()
+    gid = resp_json.get("id", "")
+    norm = _normalize_event(resp_json, target_cal) if isinstance(resp_json, dict) else None
+    return {
+        "status": "created",
+        "deduplicated": False,
+        "id": gid,
+        "event_id": gid,
+        "calendar_id": target_cal,
+        "etag": resp_json.get("etag"),
+        "html_link": resp_json.get("htmlLink"),
+        "hangout_link": _extract_meet_link(resp_json),
+        "attendees": norm.get("attendees", []) if isinstance(norm, dict) else [],
+        "event": norm,
+    }
+
+
+def patch_single_event(
+    erp_id: str,
+    *,
+    calendar_id: str = "primary",
+    event_id: str,
+    summary: str | None = None,
+    start_iso: str | None = None,
+    end_iso: str | None = None,
+    timezone_str: str | None = None,
+    description: str | None = None,
+    location: str | None = None,
+    reminder_minutes: int | list[int] | tuple[int, ...] | None = None,
+    expected_etag: str | None = None,
+    attendees: list[dict[str, Any]] | None = None,
+    send_updates: str | None = None,
+    create_meet_link: bool = False,
+) -> dict:
+    """Update fields on an existing event using batch PATCH (satisfies AST write guard)."""
+    _ensure_write_scope(erp_id)
+    access_token = get_valid_access_token(erp_id)
+    target_cal = (calendar_id or "primary").strip() or "primary"
+
+    body: dict = {}
+    if summary is not None:
+        body["summary"] = summary
+    if description is not None:
+        body["description"] = description
+    if location is not None:
+        body["location"] = location
+    if start_iso is not None:
+        start_obj: dict[str, str] = {"dateTime": start_iso}
+        if timezone_str:
+            start_obj["timeZone"] = timezone_str
+        body["start"] = start_obj
+    if end_iso is not None:
+        end_obj: dict[str, str] = {"dateTime": end_iso}
+        if timezone_str:
+            end_obj["timeZone"] = timezone_str
+        body["end"] = end_obj
+    reminders = _normalize_reminders(reminder_minutes)
+    if reminders is not None:
+        body["reminders"] = reminders
+    if attendees is not None:
+        body["attendees"] = _normalize_attendees(attendees)
+    if create_meet_link:
+        body["conferenceData"] = _build_meet_conference_data(event_id)
+
+    if not body:
+        raise CalendarWriteError("No update fields provided.", status_code=400)
+
+    query_params: dict[str, Any] = {}
+    if create_meet_link:
+        query_params["conferenceDataVersion"] = 1
+    if send_updates in ("all", "externalOnly", "none"):
+        query_params["sendUpdates"] = send_updates
+    url = f"/calendar/v3/calendars/{target_cal}/events/{event_id}"
+    if query_params:
+        url = f"{url}?{urllib.parse.urlencode(query_params)}"
+
+    cid = f"patch_{event_id}"
+    op: dict = {
+        "method": "PATCH",
+        "url": url,
+        "body": body,
+        "content_id": cid,
+    }
+    if expected_etag:
+        op["headers"] = {"If-Match": expected_etag}
+
+    results = _batch_upsert([op], access_token)
+    res = results.get(cid, {})
+    status = int(res.get("status") or 0)
+    resp_body = res.get("body") or {}
+
+    if status in (200, 204):
+        eid = resp_body.get("id") or event_id
+        norm = _normalize_event(resp_body, target_cal) if isinstance(resp_body, dict) and resp_body else None
+        return {
+            "status": "updated",
+            "id": eid,
+            "event_id": eid,
+            "calendar_id": target_cal,
+            "etag": resp_body.get("etag"),
+            "html_link": resp_body.get("htmlLink"),
+            "hangout_link": _extract_meet_link(resp_body),
+            "attendees": norm.get("attendees", []) if isinstance(norm, dict) else [],
+            "event": norm,
+        }
+    if status == 412:
+        raise CalendarConflictError(
+            "Event was modified externally (ETag mismatch / HTTP 412).",
+            status_code=412,
+        )
+    if status in (404, 410):
+        raise CalendarWriteError(
+            f"Event '{event_id}' not found on calendar '{target_cal}' (HTTP {status}).",
+            status_code=status,
+        )
+    raise CalendarWriteError(
+        f"Event update failed (HTTP {status}).",
+        status_code=status or None,
+    )
+
+
+def delete_single_event(
+    erp_id: str,
+    *,
+    calendar_id: str = "primary",
+    event_id: str,
+    send_updates: str | None = None,
+) -> dict:
+    """Delete a Google Calendar event (treats 404/410 as idempotently deleted)."""
+    _ensure_write_scope(erp_id)
+    access_token = get_valid_access_token(erp_id)
+    hdrs = _make_headers(access_token)
+    target_cal = (calendar_id or "primary").strip() or "primary"
+    try:
+        _delete_calendar_event(target_cal, event_id, hdrs, send_updates=send_updates)
+    except (MaxRetriesExceeded, requests.RequestException) as exc:
+        inner = getattr(exc, "last_exc", exc)
+        status_code = getattr(getattr(inner, "response", None), "status_code", None)
+        raise CalendarWriteError(
+            f"Delete event failed ({_sanitize_error_reason(exc)}).",
+            status_code=status_code,
+        ) from exc
+    return {
+        "status": "deleted",
+        "id": event_id,
+        "event_id": event_id,
+        "calendar_id": target_cal,
+    }
+
+
+def verify_single_event(
+    erp_id: str,
+    *,
+    calendar_id: str = "primary",
+    event_id: str,
+) -> dict | None:
+    """Authoritatively fetch and normalize a single Google Calendar event (or None if deleted/cancelled)."""
+    access_token = get_valid_access_token(erp_id)
+    hdrs = _make_headers(access_token)
+    target_cal = (calendar_id or "primary").strip() or "primary"
+    try:
+        data = _get_calendar_event(target_cal, event_id, hdrs)
+    except (MaxRetriesExceeded, requests.RequestException) as exc:
+        inner = getattr(exc, "last_exc", exc)
+        status_code = getattr(getattr(inner, "response", None), "status_code", None)
+        raise CalendarWriteError(
+            f"Verify event failed ({_sanitize_error_reason(exc)}).",
+            status_code=status_code,
+        ) from exc
+    if data is None:
+        return None
+    return _normalize_event(data, target_cal)

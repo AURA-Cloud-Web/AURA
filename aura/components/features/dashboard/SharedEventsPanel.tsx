@@ -1,0 +1,238 @@
+"use client"
+
+import { useState } from "react"
+import { AlertTriangle, CalendarDays, Loader2, MapPin, Plus, Users, Video, XCircle } from "lucide-react"
+import { cn } from "@/lib/utils"
+import { useSharedEvents } from "@/hooks/use-shared-events"
+import type { SharedEventRSVPStatus, SharedEventVisibility } from "@/lib/chat-types"
+
+const VISIBILITY_FILTERS = ["ALL", "university", "department", "cohort", "invite_only"] as const
+
+export function SharedEventsPanel({
+  enabled = true,
+  allowCreateOverride,
+}: {
+  enabled?: boolean
+  allowCreateOverride?: boolean
+}) {
+  const { events, canCreate, loading, submitting, busyEventId, error, createEvent, rsvpEvent, cancelEvent } =
+    useSharedEvents({ enabled })
+  const [visibilityFilter, setVisibilityFilter] = useState<(typeof VISIBILITY_FILTERS)[number]>("ALL")
+  const [showCreate, setShowCreate] = useState(false)
+  const [title, setTitle] = useState("")
+  const [category, setCategory] = useState("seminar")
+  const [visibility, setVisibility] = useState<SharedEventVisibility>("department")
+  const [date, setDate] = useState("")
+  const [startTime, setStartTime] = useState("15:00")
+  const [endTime, setEndTime] = useState("16:00")
+  const [location, setLocation] = useState("")
+  const [description, setDescription] = useState("")
+  const [formError, setFormError] = useState<string | null>(null)
+
+  const canCreateEvent = allowCreateOverride ?? canCreate
+  const filtered =
+    visibilityFilter === "ALL" ? events : events.filter((e) => e.visibility === visibilityFilter)
+
+  const handleCreate = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (title.trim().length < 2 || !date || !startTime || !endTime || startTime >= endTime) {
+      setFormError("Provide a title, date, and valid start/end times.")
+      return
+    }
+    setFormError(null)
+    const ok = await createEvent({
+      title: title.trim(),
+      description: description.trim() || undefined,
+      category,
+      visibility,
+      start_at: `${date}T${startTime}:00`,
+      end_at: `${date}T${endTime}:00`,
+      location: location.trim() || undefined,
+    })
+    if (ok) {
+      setTitle("")
+      setDescription("")
+      setLocation("")
+      setShowCreate(false)
+    }
+  }
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-theme-gray-light bg-theme-gray/60 p-4">
+        <div>
+          <h2 className="text-sm font-bold text-neutral-100">Shared Campus &amp; Department Events</h2>
+          <p className="mt-0.5 text-xs text-neutral-400">
+            Seminars, club sessions, workshops, and academic events visible to your university scope.
+          </p>
+        </div>
+        {canCreateEvent ? (
+          <button
+            type="button"
+            onClick={() => setShowCreate((v) => !v)}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-theme-red to-theme-yellow px-3.5 py-2 text-xs font-bold text-black hover:opacity-90"
+          >
+            <Plus className="size-3.5" /> Create Event
+          </button>
+        ) : null}
+      </div>
+
+      {error ? (
+        <div role="alert" className="flex items-start gap-2 rounded-xl border border-theme-red/30 bg-theme-red/10 p-3 text-xs text-red-300">
+          <AlertTriangle className="mt-0.5 size-4 shrink-0" />
+          <span>{error}</span>
+        </div>
+      ) : null}
+
+      {showCreate && canCreateEvent ? (
+        <form onSubmit={(e) => void handleCreate(e)} className="rounded-2xl border border-theme-yellow/30 bg-theme-gray/85 p-5 space-y-3 text-xs">
+          <h3 className="text-sm font-bold text-neutral-100">Publish Shared Event</h3>
+          {formError ? <p role="alert" className="text-theme-red">{formError}</p> : null}
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <input type="text" aria-label="Event title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Event title (e.g. AI Seminar)" className="rounded-xl border border-theme-gray-light bg-theme-black/50 px-3 py-2 text-neutral-100 placeholder:text-neutral-500 sm:col-span-2" />
+            <select aria-label="Event category" value={category} onChange={(e) => setCategory(e.target.value)} className="rounded-xl border border-theme-gray-light bg-theme-black/50 px-3 py-2 text-neutral-100">
+              <option value="seminar">Department Seminar</option>
+              <option value="workshop">Workshop</option>
+              <option value="club_meeting">Club Session</option>
+              <option value="academic">Academic Event</option>
+              <option value="committee">Committee Meeting</option>
+            </select>
+            <select aria-label="Event visibility" value={visibility} onChange={(e) => setVisibility(e.target.value as SharedEventVisibility)} className="rounded-xl border border-theme-gray-light bg-theme-black/50 px-3 py-2 text-neutral-100">
+              <option value="department">Department</option>
+              <option value="university">University-wide</option>
+              <option value="cohort">Cohort</option>
+              <option value="invite_only">Invite only</option>
+            </select>
+            <input type="date" aria-label="Event date" value={date} onChange={(e) => setDate(e.target.value)} className="rounded-xl border border-theme-gray-light bg-theme-black/50 px-3 py-2 text-neutral-100" />
+            <div className="flex items-center gap-2">
+              <input type="time" aria-label="Start time" value={startTime} onChange={(e) => setStartTime(e.target.value)} className="w-full rounded-xl border border-theme-gray-light bg-theme-black/50 px-2.5 py-2 text-neutral-100" />
+              <span className="text-neutral-500">–</span>
+              <input type="time" aria-label="End time" value={endTime} onChange={(e) => setEndTime(e.target.value)} className="w-full rounded-xl border border-theme-gray-light bg-theme-black/50 px-2.5 py-2 text-neutral-100" />
+            </div>
+            <input type="text" aria-label="Event location" value={location} onChange={(e) => setLocation(e.target.value)} placeholder="Venue / Room" className="rounded-xl border border-theme-gray-light bg-theme-black/50 px-3 py-2 text-neutral-100 placeholder:text-neutral-500 sm:col-span-2" />
+            <input type="text" aria-label="Event description" value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Summary (optional)" className="rounded-xl border border-theme-gray-light bg-theme-black/50 px-3 py-2 text-neutral-100 placeholder:text-neutral-500 sm:col-span-2" />
+          </div>
+          <div className="flex gap-2">
+            <button type="submit" disabled={submitting} className="rounded-xl bg-gradient-to-r from-theme-red to-theme-yellow px-4 py-2 font-bold text-black disabled:opacity-50">
+              {submitting ? "Publishing…" : "Publish Event"}
+            </button>
+            <button type="button" onClick={() => setShowCreate(false)} className="rounded-xl border border-theme-gray-light px-4 py-2 text-neutral-300">
+              Cancel
+            </button>
+          </div>
+        </form>
+      ) : null}
+
+      <div className="flex flex-wrap gap-1.5">
+        {VISIBILITY_FILTERS.map((vis) => (
+          <button
+            key={vis}
+            type="button"
+            onClick={() => setVisibilityFilter(vis)}
+            className={cn(
+              "rounded-full border px-2.5 py-0.5 text-[10px] font-semibold uppercase transition-colors",
+              visibilityFilter === vis
+                ? "border-theme-yellow/40 bg-theme-yellow/15 text-theme-yellow"
+                : "border-theme-gray-light bg-theme-black/30 text-neutral-400 hover:text-neutral-200",
+            )}
+          >
+            {vis.replace(/_/g, " ")}
+          </button>
+        ))}
+      </div>
+
+      {loading ? (
+        <div className="flex items-center justify-center rounded-2xl border border-theme-gray-light bg-theme-gray/60 p-8 text-xs text-neutral-400">
+          <Loader2 className="mr-2 size-4 animate-spin text-theme-yellow" /> Loading campus events…
+        </div>
+      ) : filtered.length === 0 ? (
+        <div className="rounded-2xl border border-theme-gray-light bg-theme-gray/50 p-6 text-center text-xs text-neutral-400">
+          No shared campus events scheduled for this visibility scope yet.
+        </div>
+      ) : (
+        <div className="space-y-3">
+          {filtered.map((ev) => {
+            const busy = busyEventId === ev.event_id
+            const isCancelled = ev.status?.toUpperCase() === "CANCELLED"
+            return (
+              <article key={ev.event_id} className="rounded-2xl border border-theme-gray-light bg-theme-gray/75 p-4 text-xs">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="text-sm font-semibold text-neutral-100">{ev.title}</h3>
+                      <span className="rounded-full border border-theme-yellow/30 bg-theme-yellow/10 px-2 py-0.5 text-[10px] font-semibold uppercase text-theme-yellow">
+                        {ev.visibility.replace(/_/g, " ")}
+                      </span>
+                      <span className="rounded-full border border-theme-gray-light bg-theme-black/40 px-2 py-0.5 text-[10px] uppercase text-neutral-400">
+                        {ev.category}
+                      </span>
+                      {isCancelled ? (
+                        <span className="rounded-full border border-theme-red/30 bg-theme-red/10 px-2 py-0.5 text-[10px] font-semibold uppercase text-theme-red">
+                          Cancelled
+                        </span>
+                      ) : null}
+                    </div>
+                    {ev.description ? <p className="mt-1 text-neutral-400">{ev.description}</p> : null}
+                  </div>
+                  {typeof ev.participant_count === "number" ? (
+                    <span className="inline-flex items-center gap-1 text-neutral-400">
+                      <Users className="size-3.5" /> {ev.participant_count}{ev.max_participants ? `/${ev.max_participants}` : ""}
+                    </span>
+                  ) : null}
+                </div>
+
+                <div className="mt-2.5 flex flex-wrap items-center gap-3 text-neutral-300">
+                  <span className="inline-flex items-center gap-1">
+                    <CalendarDays className="size-3.5 text-theme-yellow" />
+                    {ev.date ?? ev.start_at.slice(0, 10)} · {ev.start_time ?? ev.start_at.slice(11, 16)}–{ev.end_time ?? ev.end_at.slice(11, 16)}
+                  </span>
+                  {ev.location ? <span className="inline-flex items-center gap-1 text-neutral-400"><MapPin className="size-3.5" /> {ev.location}</span> : null}
+                  {ev.meeting_link ? <a href={ev.meeting_link} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-theme-yellow hover:underline"><Video className="size-3.5" /> Link</a> : null}
+                </div>
+
+                {ev.has_conflict ? (
+                  <p className="mt-2 flex items-center gap-1.5 rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 py-1.5 text-amber-200">
+                    <AlertTriangle className="size-3.5 shrink-0" />
+                    <span>{ev.conflict_summary ?? "Overlaps with an item on your timetable or calendar."}</span>
+                  </p>
+                ) : null}
+
+                {!isCancelled ? (
+                  <div className="mt-3 flex flex-wrap items-center gap-2">
+                    {(["going", "interested", "declined"] as SharedEventRSVPStatus[]).map((rsvp) => (
+                      <button
+                        key={rsvp}
+                        type="button"
+                        disabled={busy}
+                        aria-pressed={ev.my_rsvp === rsvp}
+                        onClick={() => void rsvpEvent(ev.event_id, rsvp)}
+                        className={cn(
+                          "rounded-xl border px-3 py-1.5 text-xs font-medium capitalize transition-colors disabled:opacity-50",
+                          ev.my_rsvp === rsvp
+                            ? "border-theme-yellow bg-theme-yellow/15 font-semibold text-theme-yellow"
+                            : "border-theme-gray-light bg-theme-black/30 text-neutral-300 hover:text-white",
+                        )}
+                      >
+                        {rsvp}
+                      </button>
+                    ))}
+                    {ev.can_edit ? (
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => void cancelEvent(ev.event_id)}
+                        className="ml-auto inline-flex items-center gap-1 rounded-xl border border-theme-red/30 px-3 py-1.5 text-xs font-medium text-theme-red hover:bg-theme-red/10 disabled:opacity-50"
+                      >
+                        <XCircle className="size-3.5" /> Cancel Event
+                      </button>
+                    ) : null}
+                  </div>
+                ) : null}
+              </article>
+            )
+          })}
+        </div>
+      )}
+    </div>
+  )
+}
