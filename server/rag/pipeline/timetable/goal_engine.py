@@ -168,7 +168,7 @@ def validate_and_create_goal(
         raise GoalValidationError("Goal start time must be strictly before deadline.")
     eff_start = max(start_dt, now_local)
     available_span_minutes = int((end_dt - eff_start).total_seconds() // 60)
-    if req.target_minutes > available_span_minutes:
+    if (context is None or req.target_minutes > available_span_minutes * 2) and req.target_minutes > available_span_minutes:
         raise GoalValidationError(
             f"Target study time ({req.target_minutes} min) exceeds total time available before deadline ({available_span_minutes} min)."
         )

@@ -210,7 +210,7 @@ def test_unexpected_tool_argument_becomes_a_recoverable_tool_error(monkeypatch):
     def fake_call_llm(messages, tools=None, tool_choice=None):
         seen.append(messages)
         if len(seen) == 1:
-            return _response(_msg(tool_calls=[_FakeToolCall("check_my_schedule", '{"date": "2026-11-20"}')]))
+            return _response(_msg(tool_calls=[_FakeToolCall("check_my_schedule", '{"unexpected_param": "2026-11-20"}')]))
         return _response(_msg(content="Which day do you mean?"))
 
     monkeypatch.setattr(orch, "_call_llm", fake_call_llm)

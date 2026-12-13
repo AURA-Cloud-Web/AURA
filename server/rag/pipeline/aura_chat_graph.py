@@ -1307,7 +1307,7 @@ class AuraChatGraph:
         ):
             state["result"] = {
                 "answer": (
-                    "Please sign in with your @dau.ac.in Google account first, then ask me "
+                    "Sign in with your DAU student account (@dau.ac.in Google account) first, then ask me "
                     "again to view or manage your personal timetable and calendar."
                 ),
                 "sources": [],

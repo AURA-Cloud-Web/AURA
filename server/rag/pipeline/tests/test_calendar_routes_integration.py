@@ -195,18 +195,26 @@ def test_calendar_routes_full_e2e_lifecycle_and_security(api_env, monkeypatch):
         assert cal_list_res.json()["detail"]["code"] == "insufficient_scope"
 
         # 6. Faculty slot authorization + sanitized upstream failures never leak raw stack strings
-        import erp_connector
+        import sys
+        import types
+
+        class _StubERPConnector:
+            available = True
+
+            @staticmethod
+            def get_shared_courses(*_a, **_k):
+                return []
+
+            @staticmethod
+            def get_btp_students(*_a, **_k):
+                return []
+
+        monkeypatch.setitem(sys.modules, "erp_connector", types.SimpleNamespace(ERPConnector=_StubERPConnector))
         monkeypatch.setattr(slot_service, "get_events_on_date", Mock(side_effect=RuntimeError("SECRET_INTERNAL_STACK")))
         monkeypatch.setattr(meetings_service, "get_events_on_date", Mock(side_effect=RuntimeError("SECRET_INTERNAL_STACK")))
-        monkeypatch.setattr(
-            erp_connector.ERPConnector,
-            "get_shared_courses",
-            Mock(return_value=[]),
-        )
-        monkeypatch.setattr(erp_connector.ERPConnector, "get_btp_students", Mock(return_value=[]))
         assert client.get("/calendar/slots/F100?date=2030-01-14", headers=student_hdrs).status_code == 403
 
-        monkeypatch.setattr(erp_connector.ERPConnector, "get_shared_courses", Mock(return_value=["IT301"]))
+        monkeypatch.setattr(_StubERPConnector, "get_shared_courses", Mock(return_value=["IT301"]))
         slots_res = client.get("/calendar/slots/F100?date=2030-01-14", headers=student_hdrs)
         meet_res = client.get("/calendar/meetings?date=2030-01-14", headers=faculty_hdrs)
         assert slots_res.status_code == 200
