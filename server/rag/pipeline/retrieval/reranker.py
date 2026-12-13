@@ -355,6 +355,12 @@ class Reranker:
             results = results[:100]
             ranked, _ = rank_candidates(query, results)
             by_id = {item['id']: item for item in ranked}
+            # A partial provider response is a shortlist. Mixing in retrieval
+            # percentiles can place an unscored hit above every model score.
+            # Keep the complete retrieval fallback when no provider scored.
+            if mode == "lambda" and any(hit.get("cross_score") is not None for hit in ranked):
+                results = [item for item in results
+                           if by_id.get(item['id'], {}).get('cross_score') is not None]
             cross_scores = [by_id.get(item['id'], {}).get('cross_score') for item in results]
             retrieval_strength = self._retrieval_rank_scores(results)
 

@@ -56,7 +56,7 @@ def _passage(candidate):
     return label[:64], body
 
 
-def excerpts(query, candidates):
+def excerpts(query, candidates, *, max_chars=255):
     """Select one answer-bearing window per candidate within the inference budget."""
     def words(text):
         return set(re.findall(r"\w{2,}", text.casefold()))
@@ -76,7 +76,7 @@ def excerpts(query, candidates):
 
     def select(label, body):
         prefix = label + ": " if label else ""
-        size = 255 - len(prefix)
+        size = max_chars - len(prefix)
         if len(body) > size:
             starts = [*range(0, len(body) - size, size // 3), len(body) - size]
             body = max((body[i:i + size] for i in starts), key=score)
@@ -85,10 +85,10 @@ def excerpts(query, candidates):
     return [select(*passage) for passage in passages]
 
 
-def _shortlist(query, candidates):
-    """Keep nine leaders and allow one stronger passage from the next ten."""
-    pool = candidates[:10]
-    if len(candidates) <= 10 or pool[-1].get("entity_match"):
+def _shortlist(query, candidates, *, limit=10):
+    """Reserve the last slot for stronger evidence within the first 20 hits."""
+    pool = list(candidates[:limit])
+    if limit >= 20 or len(candidates) <= limit or pool[-1].get("entity_match"):
         return pool
 
     terms = _terms(query)
@@ -101,18 +101,28 @@ def _shortlist(query, candidates):
 
     # A matching document title can be inherited by unrelated sections.
     # Break equal relevance scores using coverage in the body itself.
-    tail = [(evidence(hit), hit) for hit in candidates[10:20]]
+    tail = [(evidence(hit), hit) for hit in candidates[limit:20]]
     score, best = max(tail, key=lambda item: item[0])
     if score[0] >= 0.8 and score > max(map(evidence, pool)):
         pool[-1] = best
     return pool
 
 
+def _budget(name, default, minimum, maximum):
+    try:
+        value = int(os.getenv(name, default))
+    except ValueError:
+        return default
+    return max(minimum, min(value, maximum))
+
+
 def lambda_rerank(query, candidates):
-    pool = _shortlist(query, candidates)
+    limit = _budget("BGE_LAMBDA_MAX_PASSAGES", 10, 10, 20)
+    max_chars = _budget("BGE_LAMBDA_MAX_CHARS", 255, 255, 1600)
+    pool = _shortlist(query, candidates, limit=limit)
     if not pool:
         return []
-    documents = excerpts(query, pool)
+    documents = excerpts(query, pool, max_chars=max_chars)
     response = _get_client().invoke(
         FunctionName=os.getenv("BGE_LAMBDA_FUNCTION", "aura-bge-reranker-v2-m3"),
         InvocationType="RequestResponse",

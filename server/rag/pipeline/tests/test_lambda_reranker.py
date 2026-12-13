@@ -157,3 +157,46 @@ def test_shortlist_preserves_entity_and_limits_lookahead():
     assert provider._shortlist("library renewals", pool + [candidate(i) for i in range(10, 20)] + [match]) == pool
     pool[-1]["entity_match"] = True
     assert provider._shortlist("library renewals", pool + [match]) == pool
+
+
+def test_legacy_lambda_never_compares_unscored_hits_with_model_scores(client):
+    from pipeline.retrieval.reranker import Reranker
+
+    items = [candidate(i) for i in range(15)]
+    # Unscored items would previously win on their retrieval percentiles.
+    items[-1]["score"] = 1.0
+    client.invoke.return_value = response(
+        [{"index": i, "relevance_score": .001 * (i + 1)} for i in range(10)]
+    )
+    ranked = Reranker().rerank("dates", items, {})
+    assert [c["id"] for c in ranked] == [str(i) for i in reversed(range(10))]
+    assert all(c["cross_score"] is not None for c in ranked)
+
+
+def test_legacy_full_fallback_keeps_candidates(client, monkeypatch):
+    from pipeline.retrieval.reranker import Reranker
+
+    monkeypatch.delenv("PINECONE_API_KEY")
+    client.invoke.side_effect = TimeoutError()
+    items = [candidate(i) for i in range(15)]
+    ranked = Reranker().rerank("dates", items, {})
+    assert len(ranked) == len(items)
+    assert all(c["cross_score"] is None for c in ranked)
+
+
+@pytest.mark.parametrize("limit,chars,count,size", [
+    ("20", "512", 20, 512),
+    ("500", "9000", 20, 1600),
+    ("invalid", "-1", 10, 255),
+])
+def test_lambda_inference_budget(client, monkeypatch, limit, chars, count, size):
+    monkeypatch.setenv("BGE_LAMBDA_MAX_PASSAGES", limit)
+    monkeypatch.setenv("BGE_LAMBDA_MAX_CHARS", chars)
+    items = [candidate(i) for i in range(24)]
+    for item in items:
+        item["metadata"]["text"] = "long passage " * 200
+    client.invoke.return_value = response([{"index": i, "relevance_score": .8} for i in range(count)])
+    assert len(provider.lambda_rerank("dates", items)) == count
+    docs = json.loads(client.invoke.call_args.kwargs["Payload"])["documents"]
+    assert len(docs) == count
+    assert all(len(doc) == size for doc in docs)

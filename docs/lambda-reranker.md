@@ -17,7 +17,18 @@ BGE_LAMBDA_REGION=ap-southeast-2
 
 ## Behavior
 
-Each subquestion sends its query and up to ten excerpts from the existing authorized candidate pool. Each excerpt fits 255 characters. Compact source labels leave room for body text, with a preference for distinctive query terms and evidence such as dates or durations. The first nine candidates keep their places. The tenth slot can go to a stronger match from ranks 11–20 when its lexical relevance reaches 0.8 and beats the first ten on relevance or, for tied scores, body coverage. A tagged entity in slot ten stays in place. Only indices and scores are used from the response. The original passages stay available to answer generation. The function must return a results array with one unique zero-based index and a finite relevance_score between zero and one for every submitted passage.
+By default each subquestion sends its query and up to ten excerpts from the existing authorized candidate pool. Each excerpt fits 255 characters. Compact source labels leave room for body text, with a preference for distinctive query terms and evidence such as dates or durations. With the default settings the first nine candidates keep their places. The tenth slot can go to a stronger match from ranks 11–20 when its lexical relevance reaches 0.8 and beats the first ten on relevance or, for tied scores, body coverage. A tagged entity in slot ten stays in place. Only indices and scores are used from the response. The original passages stay available to answer generation. The function must return a results array with one unique zero-based index and a finite relevance_score between zero and one for every submitted passage.
+
+After a successful Lambda call, the legacy reranker applies its boosts only to candidates with model scores. This also covers a late passage promoted into the shortlist. If both providers fail, all eligible candidates remain available for retrieval fallback.
+
+### Tuning the Lambda input
+
+| Backend setting | Default | Accepted range |
+| --- | ---: | ---: |
+| `BGE_LAMBDA_MAX_PASSAGES` | 10 | 10–20 |
+| `BGE_LAMBDA_MAX_CHARS` | 255 | 255–1600 per passage |
+
+Values outside the range are clamped and malformed values use defaults. With a larger budget the last flexible slot follows the same evidence rule until all 20 candidates fit. The function tokenizes each query and passage together and truncates the passage at the 512-token pair limit. Changing these settings needs a backend restart. Test latency before raising either value. The client still makes one Lambda request per subquestion.
 
 Each process allows two simultaneous Lambda calls with no SDK retries. The caller waits up to six seconds, subject to the remaining chat budget. A timeout can still incur Lambda charges. Failure starts a 60-second Lambda cooldown. During cooldown or saturation the backend tries Pinecone directly. Backup calls have a separate worker pool and must fit within eight seconds total reranking time and the chat budget. If both providers are unavailable, AURA uses its existing retrieval fallback.
 
