@@ -17,6 +17,21 @@ BGE_LAMBDA_REGION=ap-southeast-2
 
 ## Behavior
 
-Each subquestion sends its query and up to ten excerpts from the existing authorized candidate pool. Each excerpt fits 270 characters and favors a window containing distinctive query terms. Only indices and scores are used from the response. The original passages stay available to answer generation. The function must return a results array with one unique zero-based index and a finite relevance_score between zero and one for every submitted passage.
+Each subquestion sends its query and up to ten excerpts from the existing authorized candidate pool. Each excerpt fits 255 characters. Compact source labels leave room for body text, with a preference for distinctive query terms and evidence such as dates or durations. The first nine candidates keep their places. The tenth slot can go to a stronger match from ranks 11–20 when its lexical relevance reaches 0.8 and beats the first ten on relevance or, for tied scores, body coverage. A tagged entity in slot ten stays in place. Only indices and scores are used from the response. The original passages stay available to answer generation. The function must return a results array with one unique zero-based index and a finite relevance_score between zero and one for every submitted passage.
 
 Each process allows two simultaneous Lambda calls with no SDK retries. The caller waits up to six seconds, subject to the remaining chat budget. A timeout can still incur Lambda charges. Failure starts a 60-second Lambda cooldown. During cooldown or saturation the backend tries Pinecone directly. Backup calls have a separate worker pool and must fit within eight seconds total reranking time and the chat budget. If both providers are unavailable, AURA uses its existing retrieval fallback.
+
+## Public passage evaluation
+
+A paired experiment used the 76 distinct public questions in `folder_questions.csv` and `subfolder_questions.csv`. The input was the first 20 results from the dual-path retriever at 6f91028 (PR #87), with a generic plan, public authorization and the vector index disabled. Both variants invoked the same private Lambda. The comparison used the original client at 33310c3 and the revised client, reusing responses for unchanged payloads. A hit requires the labeled document and the normalized answer fragment in the same original chunk.
+
+| Expected passage | Original | Revised |
+| --- | ---: | ---: |
+| First | 54 | 60 |
+| Top three | 64 | 69 |
+| Top five | 69 | 72 |
+| Sent to Lambda | 73 | 75 |
+
+Sixteen questions improved in rank and five declined. The MDes question fell from first to fourth, although the new first passage also states the two specializations. The academic integrity question still lacks its labeled source passage in the pool. A different policy copy contains the expected fragment.
+
+The direct benchmark allowed cold calls to finish beyond the application deadline. Three original calls and two revised calls exceeded six seconds. The test measures raw model ordering on a development set used for tuning. It excludes the production planner, dense retrieval, downstream adjustments, fallback and answer generation.

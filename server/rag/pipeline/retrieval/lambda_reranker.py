@@ -7,7 +7,7 @@ import threading
 from collections import Counter
 from contextlib import closing
 
-from .reranker import rerank_document_text
+from .relevance import _terms, answer_matcher, fallback_relevance
 
 _client = None
 _lock = threading.Lock()
@@ -29,35 +29,90 @@ def _get_client():
         return _client
 
 
-def excerpts(query, documents):
-    """Keep source context and one window emphasizing uncommon query terms."""
+_HEADER = re.compile(r"^(?:(?:Document Title|Faculty Name|H[123]):[^\n]*\n+)+", re.I)
+_LINK = re.compile(r"\[([^\]]+)\]\(https?://[^)]+\)")
+
+
+def _passage(candidate):
+    """Keep a compact source label separate from the searchable body."""
+    meta = candidate.get("metadata") or {}
+
+    def clean(text):
+        return " ".join(_LINK.sub(r"\1", str(text or "").replace("**", "")).split())
+
+    labels = []
+    for key in ("title", "h3", "h2", "faculty_name", "h1"):
+        label = clean(meta.get(key))
+        if label and label.lower() != "main content" and label not in labels:
+            labels.append(label)
+            if len(labels) == 2:
+                break
+    body = clean(_HEADER.sub("", str(meta.get("text") or "")))
+    if not body or not labels:
+        body = clean(meta.get("text"))
+    label = " / ".join(labels)
+    if len(label) > 64:
+        label, body = labels[0][:64], " ".join(labels[1:] + [body])
+    return label[:64], body
+
+
+def excerpts(query, candidates):
+    """Select one answer-bearing window per candidate within the inference budget."""
     def words(text):
         return set(re.findall(r"\w{2,}", text.casefold()))
 
+    passages = [_passage(c) for c in candidates]
     terms = words(query) - _STOP
-    frequency = Counter(term for doc in documents for term in words(doc) & terms)
-    weights = {term: math.log((len(documents) + 2) / (1 + n))
+    frequency = Counter(term for _, body in passages for term in words(body) & terms)
+    weights = {term: math.log((len(passages) + 2) / (1 + n))
                for term, n in frequency.items()}
+    matches = answer_matcher(query)
 
     def score(window):
-        return sum(weights.get(word, 0) for word in words(window))
+        overlap = sum(weights.get(word, 0) for word in words(window))
+        # Leave space after a matched field for its value.
+        overlap += 0.25 * sum(weights.get(word, 0) for word in words(window[:-48]))
+        return overlap + (1.0 if matches and matches({"text": window}) else 0.0)
 
-    def select(doc):
-        if len(doc) <= 270:
-            return doc
-        windows = (doc[i:i + 210] for i in range(0, len(doc), 95))
-        return doc[:55] + " ... " + max(windows, key=score)
+    def select(label, body):
+        prefix = label + ": " if label else ""
+        size = 255 - len(prefix)
+        if len(body) > size:
+            starts = [*range(0, len(body) - size, size // 3), len(body) - size]
+            body = max((body[i:i + size] for i in starts), key=score)
+        return prefix + body
 
-    return [select(doc) for doc in documents]
+    return [select(*passage) for passage in passages]
+
+
+def _shortlist(query, candidates):
+    """Keep nine leaders and allow one stronger passage from the next ten."""
+    pool = candidates[:10]
+    if len(candidates) <= 10 or pool[-1].get("entity_match"):
+        return pool
+
+    terms = _terms(query)
+
+    def evidence(hit):
+        meta = hit.get("metadata") or {}
+        strength = fallback_relevance(query, meta)
+        body = _HEADER.sub("", str(meta.get("text") or ""))
+        return strength, len(terms & _terms(body))
+
+    # A matching document title can be inherited by unrelated sections.
+    # Break equal relevance scores using coverage in the body itself.
+    tail = [(evidence(hit), hit) for hit in candidates[10:20]]
+    score, best = max(tail, key=lambda item: item[0])
+    if score[0] >= 0.8 and score > max(map(evidence, pool)):
+        pool[-1] = best
+    return pool
 
 
 def lambda_rerank(query, candidates):
-    # The input is already fused in retrieval order. Limit inference work before
-    # invocation; top_k alone only changes the size of the Lambda response.
-    pool = candidates[:10]
+    pool = _shortlist(query, candidates)
     if not pool:
         return []
-    documents = excerpts(query, [rerank_document_text(c) for c in pool])
+    documents = excerpts(query, pool)
     response = _get_client().invoke(
         FunctionName=os.getenv("BGE_LAMBDA_FUNCTION", "aura-bge-reranker-v2-m3"),
         InvocationType="RequestResponse",

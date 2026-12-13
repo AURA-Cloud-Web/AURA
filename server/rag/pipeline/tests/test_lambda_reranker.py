@@ -104,3 +104,56 @@ def test_lambda_saturation_uses_separate_pinecone_workers(client, monkeypatch):
     assert pr.rank_candidates("dates", [candidate(0)])[1] == "lambda_fallback_pinecone"
     client.invoke.assert_not_called()
     assert pr._lambda_retry_at == 0
+
+
+def test_excerpts_preserve_body_instead_of_repeated_metadata():
+    title = "Information Systems and Operations Management"
+    meta = {
+        "title": title, "h1": title, "h2": "Specialization",
+        "text": (f"Document Title: {title}\nH1: {title}\nH2: Specialization\n\n"
+                 "Distributed systems, scheduling and resource allocation."),
+    }
+    excerpt, = provider.excerpts(f"What is the specialization of {title}?", [{"metadata": meta}])
+    assert excerpt.count(title) == 1
+    assert "Specialization" in excerpt
+    assert "Distributed systems" in excerpt
+
+
+def test_excerpts_keep_long_section_and_value_after_field():
+    title = "Continuing education programmes"
+    heading = "Which campus is hosting the training course this summer in West Hall?"
+    passage = {"title": title, "h3": heading,
+               "text": f"Document Title: {title}\nH3: {heading}\n\nArrival at noon."}
+    fee = {"title": title, "text": "Introduction " * 16 + "Course fee: **4,500** " + "Details " * 70}
+    section, value = provider.excerpts("Where is the course and what is the course fee?",
+                                       [{"metadata": passage}, {"metadata": fee}])
+    assert "West Hall" in section
+    assert "Course fee: 4,500" in value
+    assert max(len(section), len(value)) <= 255
+
+
+def test_answer_window_keeps_duration_even_when_title_repeats_query():
+    title = "Training in network administration"
+    meta = {"title": title, "text": "Overview " * 60 + "Programme length is six months."}
+    excerpt, = provider.excerpts(f"How long is {title}?", [{"metadata": meta}])
+    assert "six months" in excerpt
+
+
+def test_shortlist_maps_promoted_passage_back_to_source(client):
+    pool = [candidate(i) for i in range(10)]
+    match = {"id": "late", "metadata": {"title": "Library renewals", "text": "Renewal terms"}}
+    items = pool + [match]
+    client.invoke.return_value = response([{"index": i, "relevance_score": i / 9} for i in range(10)])
+    ranked = provider.lambda_rerank("library renewals", items)
+    assert ranked[0]["id"] == "late"
+    assert ranked[1:] and {c["id"] for c in ranked[1:]} == {str(i) for i in range(9)}
+    assert items == pool + [match]
+    assert len(json.loads(client.invoke.call_args.kwargs["Payload"])["documents"]) == 10
+
+
+def test_shortlist_preserves_entity_and_limits_lookahead():
+    pool = [candidate(i) for i in range(10)]
+    match = {"id": "late", "metadata": {"title": "Library renewals", "text": "Renewal terms"}}
+    assert provider._shortlist("library renewals", pool + [candidate(i) for i in range(10, 20)] + [match]) == pool
+    pool[-1]["entity_match"] = True
+    assert provider._shortlist("library renewals", pool + [match]) == pool
