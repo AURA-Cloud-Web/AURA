@@ -162,3 +162,54 @@ def test_small_candidate_budget_counts_reserved_topic_hits():
     fused = [{'id': str(i)} for i in range(12)]
     assert pr.cap_candidates(fused, fused[4:], limit=3) == fused[4:7]
     assert pr.cap_candidates(fused, fused[10:], limit=3) == [fused[0], *fused[10:]]
+
+
+def test_dual_path_keeps_subject_in_shortlist_with_one_vote_per_chunk():
+    calls = []
+
+    def search(query, top_k, metadata_filter, allowed_roles):
+        calls.append((query, top_k))
+        assert metadata_filter == {"authorization": {"$in": ["public"]}}
+        assert allowed_roles == ["public"]
+        if query == "renewals":
+            return [
+                {"id": "other", "score": 1, "metadata": {}},
+                {"id": "section", "score": .95, "metadata": {"h2": "Renewals"}},
+                {"id": "parent-0", "score": .8, "metadata": {}},
+                {"id": "zero", "score": 0, "metadata": {}},
+            ]
+        return [{"id": f"parent-{i}", "score": 1, "metadata": {}} for i in range(top_k)]
+
+    pipeline = RetrievalPipeline.__new__(RetrievalPipeline)
+    pipeline.retriever = NS(bm25=NS(retrieve=search), index=None)
+    results = pipeline._retrieve_dual_path("DAU renewals", {}, allowed_roles=["public"])
+    assert calls == [("DAU renewals", 20), ("renewals", 10)]
+    ids = [hit["id"] for hit in results]
+    assert ids[:4] == ["parent-0", "section", "parent-1", "other"]
+    assert len(set(ids)) == len(ids) == 20
+    assert "zero" not in ids
+
+    calls.clear()
+    pipeline._retrieve_dual_path("library renewals", {}, allowed_roles=["public"])
+    assert calls == [("library renewals", 20)]
+
+    calls.clear()
+    pipeline._retrieve_dual_path("What does ABC stand for at DAU?", {}, allowed_roles=["public"])
+    assert calls == [("What does ABC stand for at DAU?", 20)]
+
+
+def test_topic_only_hits_cannot_displace_most_of_the_original_pool():
+    from pipeline.retrieval.topic_query import lexical_candidates
+
+    def search(query, top_k, **kwargs):
+        rows = [{"id": f"{query}-{i}", "score": 1, "metadata": {}} for i in range(top_k)]
+        if query == "transport":
+            # Promoting a low-ranked original also consumes a flexible slot.
+            rows[0]["id"] = "DAU transport-19"
+        return rows
+
+    hits = lexical_candidates(NS(retrieve=search), "DAU transport", metadata_filter=None,
+                              allowed_roles=["public"])
+    assert len(hits) == 20
+    assert hits[1]["id"] == "DAU transport-19"
+    assert {f"DAU transport-{i}" for i in range(17)} <= {hit["id"] for hit in hits}

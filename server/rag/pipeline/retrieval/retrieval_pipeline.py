@@ -2464,13 +2464,10 @@ class RetrievalPipeline:
                 {"authorization": {"$in": allowed_roles}} if allowed_roles else None,
                 self._academic_scope_filter(academic_scope),
             )
-            lexical_results = self.retriever.bm25.retrieve(
-                query=query,
-                top_k=20,
-                metadata_filter=lexical_filter,
-                allowed_roles=allowed_roles,
+            from .topic_query import lexical_candidates
+            lexical_hits = lexical_candidates(
+                self.retriever.bm25, query, metadata_filter=lexical_filter, allowed_roles=allowed_roles,
             )
-            lexical_hits = (res for res in lexical_results if (res.get("score") or 0) > 0)
             for rank, res in enumerate(lexical_hits, start=1):
                 chunk_id = res["id"]
                 if chunk_id not in entity_pool:
