@@ -43,7 +43,7 @@ def _terms(text: str) -> set[str]:
 # A query can use a reporting verb or a document descriptor that the source
 # omits ("what does the guide say about ...?"). Discount only these words,
 # never an arbitrary missing name, identifier, year, negation or attribute.
-_LOOKUP_WORDS = _terms("describe explain say show list give obtain earn "
+_LOOKUP_WORDS = _terms("describe explain say show list give obtain earn get take happen "
                        "cover guide document information detail need recommend highlight")
 # Common relations expressed differently in headings, prose and tables. Add
 # evidence-side equivalents; these do not remove a requested constraint.
@@ -81,6 +81,10 @@ _EQUIVALENTS = (
     ("offer", r"\b(?:offers?|offered|offering|available|provides?|program\s+listing|list\s+of\s+programs?|conducts?)\b"),
     ("campus", r"\b(?:dhirubhai\s+ambani|da-?iict|dau|on[- ]campus|institute)\b"),
     ("facility", r"\b(?:facilit(?:y|ies)|amenities|furnishings?|accommodation)\b"),
+    ("medical", r"\b(?:medic(?:al|ine)?|illness|sick(?:ness)?|health|hospital(?:i[sz]ation)?)\b"),
+    ("procedure", r"\b(?:procedur\w*|process|steps?|guidelines?|rules?|provisions?|polic(?:y|ies)|apply|application)\b"),
+    ("allowed", r"\b(?:allow\w*|permitt\w*|eligible|eligibility|provisions?|concept\s+of|may\s+opt|no\s+formal\s+concept)\b"),
+    ("relaxation", r"\b(?:relaxation|exempt(?:ion|ed)?|condon(?:e|ation)|provisions?|adjustment|re-?examination)\b"),
     ("page", r"https?://"),
     ("field", r"\b(?:disciplines?|fields? of study)\b"),
     ("qualify", r"\b(?:eligible|eligibility|awards? .{0,40} to students|admitted through)\b"),
@@ -112,11 +116,12 @@ _NUMBER = re.compile(r"\b(?:\d[\d,.]*|one|two|three|four|five|six|seven|eight|ni
 def _lookup_terms(query):
     text = re.sub(
         r"\b(?:how (?:many|much|long)|(?:are|is|were|was)\s+there|what (?:kind|type) of|"
-        r"falls? under|counts? toward[s]?|according to)\b",
+        r"what happens?(?:\s+(?:if|when|during))?|due\s+to|falls? under|counts? toward[s]?|according to)\b",
         " ",
         query,
         flags=re.I,
     )
+    text = re.sub(r"\b(?:if|during)\b", " ", text, flags=re.I)
     text = re.sub(r"\btime\s+slots?\b", "time", text, flags=re.I)
     text = re.sub(r"\bminor\s+degree\b", "minor", text, flags=re.I)
     text = re.sub(r"\bwhich (?:subjects|fields) (?:do|does|did)\b", " ", text, flags=re.I)

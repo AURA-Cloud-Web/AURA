@@ -435,6 +435,7 @@ def test_document_lock_expands_only_confident_public_neighbors(monkeypatch, pipe
     ("How do I apply for the next intake?", "admissions"),
     ("Tell me about campus hostel facilities.", "infrastructure"),
     ("Where is the library?", "student_services"),
+    ("What is the medical leave policy?", "student_services"),
 ])
 @pytest.mark.parametrize("planner_outcome", ["off_topic", "empty_sub_queries", "error"])
 def test_standalone_campus_questions_recover_when_planner_omits_or_blocks(query, expected_folder, planner_outcome):
@@ -476,7 +477,10 @@ def test_ambiguous_followup_and_off_topic_remain_blocked():
         "history": [{"role": "user", "content": "Tell me about something else"}],
     })
     assert "Which programme, person or document" in followup["result"]["answer"]
+    assert followup["result"]["status"] == "failed"
+    assert followup["result"]["failure_stage"] == "planning"
 
     from pipeline.guardrails.query_guardrail import matches_campus_directory_query
     assert matches_campus_directory_query("What scholarships are available?")
     assert matches_campus_directory_query("How do I apply for the next intake?")
+    assert matches_campus_directory_query("What happens if I miss an exam due to medical leave?")
