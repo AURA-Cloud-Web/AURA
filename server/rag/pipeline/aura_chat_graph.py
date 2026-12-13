@@ -88,6 +88,12 @@ from pipeline.timetable.agent import (
     is_own_timetable_followup,
     is_own_timetable_query,
 )
+from pipeline.timetable.calendar_query_normalizer import (
+    NormalizedIntentType,
+    UNSUPPORTED_CALENDAR_REASONS,
+    is_calendar_or_timetable_candidate,
+    normalize_calendar_query,
+)
 from api.request_context import RequestContext
 
 
@@ -305,6 +311,8 @@ class AuraState(TypedDict, total=False):
     sub_classifications: list
     prefix_parts: list  # answer fragments already produced (tools, notes), shown first
     result_extras: dict  # action_required / timetable_changed carried from tool answers
+    normalized_calendar_query: Any
+    calendar_off_topic_deferred: bool
 
 
 class AuraChatGraph:
@@ -447,6 +455,149 @@ class AuraChatGraph:
             res["answer"], query=state.get("query", ""), own_erp_id=own_erp_id
         )
 
+    @staticmethod
+    def _restore_deferred_off_topic(state: AuraState) -> bool:
+        if not state.get("calendar_off_topic_deferred"):
+            return False
+        state["calendar_off_topic_deferred"] = False
+        state["result"] = {
+            "answer": OFF_TOPIC_RESPONSE,
+            "sources": [],
+            "is_guardrail": True,
+            "status": "flagged",
+            "failure_stage": "safety_guardrail",
+            "failure_reason": "OFF_TOPIC",
+        }
+        state["is_guardrail"] = True
+        return True
+
+    @staticmethod
+    def _is_confirmed_calendar_norm(norm: Any) -> bool:
+        if norm is None or getattr(norm, "degraded", False):
+            return False
+        domain = getattr(norm, "domain", None)
+        if domain in ("calendar", "timetable", "both"):
+            return True
+        intent = getattr(norm, "intent", None)
+        reason = getattr(norm, "reason", None)
+        if intent in (NormalizedIntentType.NEEDS_CLARIFICATION, NormalizedIntentType.UNKNOWN_INTENT):
+            return reason in UNSUPPORTED_CALENDAR_REASONS or (
+                intent == NormalizedIntentType.NEEDS_CLARIFICATION
+                and reason in ("ambiguous_anaphora", "no_pending_confirmation", "empty_query", "low_confidence")
+            )
+        return False
+
+    @staticmethod
+    def _unsupported_calendar_result(reason: Optional[str]) -> dict:
+        messages = {
+            "bulk_deletion_unsupported": (
+                "Bulk deletion or wiping all calendar events is not permitted. "
+                "You can ask to cancel a specific event or unsync AURA-added timetable events instead."
+            ),
+            "official_timetable_immutable": (
+                "AURA cannot modify DAU's official master university timetable. "
+                "As a student, you can only add personal timetable overrides for yourself."
+            ),
+            "room_booking_unsupported": (
+                "Booking or reserving physical classrooms, lecture halls, or campus venues is not supported in AURA."
+            ),
+            "unauthorized_other_user_calendar": (
+                "For privacy and security, AURA can only access your own timetable and calendar "
+                "(or privacy-safe faculty office-hour availability), never another student's private calendar."
+            ),
+        }
+        return {
+            "answer": messages.get(reason or "", "That calendar or timetable operation is not supported in AURA."),
+            "sources": [],
+            "is_personal_data": True,
+            "timetable_changed": False,
+        }
+
+    @staticmethod
+    def _normalize_calendar_turn_if_candidate(graph_self, state: AuraState):
+        cached = state.get("normalized_calendar_query")
+        if cached is not None:
+            return cached
+        query = (state.get("query") or "").strip()
+        if not query or is_greeting_or_meta(query):
+            return None
+        from personal_query_classifier import is_pure_profile_query
+        if is_pure_profile_query(query):
+            return None
+        request_context = state.get("request_context")
+        user_role = request_context.effective_role if request_context else "public"
+        identity = state.get("identity")
+        role = str(getattr(identity, "role", None) or "guest").strip().lower() or "guest"
+        from privacy_filter import ResponsePrivacyFilter
+        blocked, _ = ResponsePrivacyFilter(user_role=user_role).check_explicit_privacy_request(query)
+        if blocked:
+            return None
+
+        history = state.get("history") or []
+        active_task = None
+        active_task_summary = None
+        thread_id = state.get("thread_id")
+        erp_id = getattr(identity, "erp_id", None) if identity else None
+        if thread_id and erp_id and role in ("student", "faculty", "admin"):
+            try:
+                from pipeline.timetable import task_store
+                active_task = task_store.get_active_task_for_thread(str(erp_id), str(thread_id))
+            except Exception:
+                active_task = None
+        if active_task is not None:
+            st_val = str(
+                getattr(getattr(active_task, "status", None), "value", getattr(active_task, "status", ""))
+            ).upper()
+            if st_val in ("PENDING", "READY", "WAITING_FOR_CLARIFICATION", "WAITING_FOR_CONFIRMATION"):
+                active_task_summary = {
+                    "task_id": getattr(active_task, "task_id", None),
+                    "intent": getattr(getattr(active_task, "intent", None), "value", None),
+                    "status": st_val,
+                    "objective": getattr(active_task, "objective", None),
+                }
+            else:
+                active_task = None
+
+        if not is_calendar_or_timetable_candidate(
+            query,
+            history=history,
+            active_task=active_task,
+            folder_plan=state.get("folder_plan"),
+        ):
+            return None
+
+        norm = normalize_calendar_query(
+            query,
+            role=role,
+            history=history,
+            active_task_summary=active_task_summary,
+        )
+        state["normalized_calendar_query"] = norm
+        return norm
+
+    @staticmethod
+    def _call_timetable_agent_run(
+        agent: Any,
+        *,
+        use_norm: bool,
+        eff_query: str,
+        raw_query: str,
+        norm: Any,
+        **kwargs,
+    ) -> dict:
+        if use_norm and norm is not None:
+            try:
+                return agent.run(
+                    query=eff_query,
+                    raw_query=raw_query,
+                    normalized_intent=norm,
+                    **kwargs,
+                )
+            except TypeError as exc:
+                if "keyword argument" not in str(exc):
+                    raise
+        return agent.run(query=eff_query, **kwargs)
+
     def _n_plan_turn(self, state):
         from pipeline.model_call_budget import allow_tool_workflow
         from pipeline.guardrails.wellness_guardrail import WellnessGuardrail
@@ -562,6 +713,17 @@ class AuraChatGraph:
             safety = "safe"
             plan["safety"] = "safe"
             plan["intent"] = "personal"
+        if (
+            safety == "off_topic"
+            and not _PHASE2_JAILBREAK_HINT_RE.search(q_text or "")
+            and is_calendar_or_timetable_candidate(q_text, history=q_hist)
+        ):
+            norm = AuraChatGraph._normalize_calendar_turn_if_candidate(self, state)
+            if AuraChatGraph._is_confirmed_calendar_norm(norm):
+                allow_tool_workflow()
+                state["folder_plan"] = {"intent": "personal"}
+                state["safety_verdict"] = Verdict.SAFE
+                return state
         if safety != "safe":
             stage = "wellness_guardrail" if safety == "wellness" else "safety_guardrail"
             reason = (
@@ -602,6 +764,17 @@ class AuraChatGraph:
                 else {}
             )
             return state
+        if (
+            plan["intent"] == "public_rag"
+            and not looks_compound(q_text)
+            and is_calendar_or_timetable_candidate(q_text, history=q_hist)
+        ):
+            norm = AuraChatGraph._normalize_calendar_turn_if_candidate(self, state)
+            if AuraChatGraph._is_confirmed_calendar_norm(norm):
+                allow_tool_workflow()
+                state["folder_plan"] = {"intent": "personal"}
+                state["safety_verdict"] = Verdict.SAFE
+                return state
         if plan["intent"] != "public_rag":
             allow_tool_workflow()
             if plan["intent"] in {"personal", "timetable"}:
@@ -680,6 +853,14 @@ class AuraChatGraph:
                 # per question once the message is split (_n_understand)
                 # instead of refusing the in-scope questions too.
                 state["scope_recheck"] = True
+            elif (
+                not _PHASE2_JAILBREAK_HINT_RE.search(state["query"] or "")
+                and is_calendar_or_timetable_candidate(
+                    state["query"],
+                    history=state.get("history") or [],
+                )
+            ):
+                state["calendar_off_topic_deferred"] = True
             else:
                 state["result"] = {
                     "answer": OFF_TOPIC_RESPONSE,
@@ -936,6 +1117,8 @@ class AuraChatGraph:
             sub["original_query"] = state["query"]
             sub["query"] = q
             sub["result"] = None
+            sub["normalized_calendar_query"] = None
+            sub["calendar_off_topic_deferred"] = False
             sub = single_fn(sub)
             res = sub.get("result")
             if res is None:
@@ -1138,6 +1321,7 @@ class AuraChatGraph:
             sub = dict(state)
             sub["query"] = resolved
             sub["result"] = None
+            sub["normalized_calendar_query"] = None
             sub = AuraChatGraph._timetable_read_single(self, sub)
             if sub.get("result") is not None:
                 state["result"] = sub["result"]
@@ -1149,48 +1333,145 @@ class AuraChatGraph:
         # The only tool-backed read path: the requester's own timetable, or a
         # named cohort's published timetable. Everything else (clubs, faculty,
         # policies, fees, admissions) goes through grounded RAG. Decided by
-        # deterministic patterns, so no classifier call is spent here.
+        # deterministic patterns first, with semantic normalizer fallback ONLY
+        # for plausible calendar/timetable candidates.
         if state.get("calendar_action") is not None:
             return state
         identity = state.get("identity")
-        if not identity or getattr(identity, "role", None) in (None, "guest"):
-            return state
-
+        role = getattr(identity, "role", None) if identity else None
         query = state["query"]
         history = state.get("history") or []
+
         # Calendar actions, Phase 2 planning workflows, and timetable edits belong to _n_personal_tools.
         if (
-            getattr(identity, "role", None) in ("student", "faculty")
+            role in ("student", "faculty")
             and (
                 _is_phase2_calendar_query(query, history)
                 or _has_pending_phase2_task_for_turn(query, identity, state.get("thread_id"))
             )
         ):
             return state
-        if getattr(identity, "role", None) == "student" and (
+        if role == "student" and (
             _is_calendar_workflow_turn(query, history)
             or _is_timetable_edit_intent(query)
             or _is_timetable_edit_confirmation(query, history)
         ):
             return state
 
+        if not identity or role in (None, "guest"):
+            # Preserve deterministic guest handoff to _n_personal_tools without LLM calls.
+            if (
+                is_own_timetable_query(query)
+                or is_own_timetable_followup(query, history)
+                or is_cohort_timetable_query(query)
+                or _is_phase2_calendar_query(query, history)
+                or _is_calendar_workflow_turn(query, history)
+                or _is_timetable_edit_intent(query)
+            ):
+                return state
+            if not is_calendar_or_timetable_candidate(
+                query,
+                history=history,
+                folder_plan=state.get("folder_plan"),
+            ):
+                return state
+            from pipeline.model_call_budget import allow_tool_workflow
+            allow_tool_workflow()
+            norm = AuraChatGraph._normalize_calendar_turn_if_candidate(self, state)
+            if norm is None or norm.degraded or norm.domain == "non_calendar":
+                AuraChatGraph._restore_deferred_off_topic(state)
+                return state
+            if norm.intent == NormalizedIntentType.UNKNOWN_INTENT:
+                if norm.reason in UNSUPPORTED_CALENDAR_REASONS:
+                    state["result"] = AuraChatGraph._unsupported_calendar_result(norm.reason)
+                    return state
+                AuraChatGraph._restore_deferred_off_topic(state)
+                return state
+            if norm.intent == NormalizedIntentType.NEEDS_CLARIFICATION or norm.needs_clarification:
+                if role == "guest" and norm.domain in ("calendar", "timetable", "both"):
+                    return state
+                state["result"] = {
+                    "answer": norm.clarification_question or "Could you clarify what you'd like help with regarding your timetable or calendar?",
+                    "sources": [],
+                    "is_personal_data": False,
+                }
+                return state
+            return state
+
+        used_normalizer = False
+        norm = None
+        eff_query = query
         if is_own_timetable_query(query) or is_own_timetable_followup(query, history):
             tool_scope = SCOPE_PERSONAL
         elif is_cohort_timetable_query(query):
             tool_scope = SCOPE_PUBLIC_TIMETABLE
         else:
-            return state
+            if not is_calendar_or_timetable_candidate(
+                query,
+                history=history,
+                folder_plan=state.get("folder_plan"),
+            ):
+                return state
+            from pipeline.model_call_budget import allow_tool_workflow
+            allow_tool_workflow()
+            norm = AuraChatGraph._normalize_calendar_turn_if_candidate(self, state)
+            if norm is None or norm.degraded or norm.domain == "non_calendar":
+                AuraChatGraph._restore_deferred_off_topic(state)
+                return state
+            if norm.intent == NormalizedIntentType.UNKNOWN_INTENT:
+                if norm.reason in UNSUPPORTED_CALENDAR_REASONS:
+                    state["result"] = AuraChatGraph._unsupported_calendar_result(norm.reason)
+                    return state
+                AuraChatGraph._restore_deferred_off_topic(state)
+                return state
+            if norm.intent == NormalizedIntentType.NEEDS_CLARIFICATION or (
+                norm.needs_clarification
+                and norm.intent not in (
+                    NormalizedIntentType.CONNECT_CALENDAR,
+                    NormalizedIntentType.UNSYNC_TIMETABLE,
+                )
+            ):
+                state["result"] = {
+                    "answer": norm.clarification_question or "Could you clarify what you'd like me to do with your timetable or calendar?",
+                    "sources": [],
+                    "is_personal_data": True,
+                }
+                return state
+            if norm.intent in (NormalizedIntentType.GET_MY_SCHEDULE, NormalizedIntentType.GET_NEXT_CLASS):
+                tool_scope = SCOPE_PERSONAL
+                eff_query = norm.normalized_query or query
+                used_normalizer = True
+            elif norm.intent == NormalizedIntentType.GET_COHORT_TIMETABLE:
+                tool_scope = SCOPE_PUBLIC_TIMETABLE
+                eff_query = norm.normalized_query or query
+                used_normalizer = True
+            else:
+                # Phase 1-4 write/planning/booking/sync operation -> hand off to _n_personal_tools.
+                return state
 
         request_context = state.get("request_context")
-        tool_role = self._tool_role(identity, request_context)
+        tool_role_fn = getattr(self, "_tool_role", AuraChatGraph._tool_role)
+        tool_role = tool_role_fn(identity, request_context)
         if tool_role is None:
+            if used_normalizer:
+                AuraChatGraph._restore_deferred_off_topic(state)
+            return state
+
+        agent = getattr(self, "timetable_agent", None)
+        if agent is None:
+            if used_normalizer:
+                AuraChatGraph._restore_deferred_off_topic(state)
             return state
 
         identity_payload = _build_tool_identity_payload(identity, role=tool_role)
         try:
             with track_segment("timetable_agent_time"):
-                result = self.timetable_agent.run(
-                    query=query,
+                result = AuraChatGraph._call_timetable_agent_run(
+                    agent,
+                    use_norm=used_normalizer,
+                    eff_query=eff_query,
+                    raw_query=query,
+                    norm=norm,
                     identity=identity_payload,
                     history=history,
                     request_context=request_context,
@@ -1218,6 +1499,8 @@ class AuraChatGraph:
                     "failure_stage": "vllm_timeout" if is_rate_or_net else "generation_error",
                     "failure_reason": type(exc).__name__,
                 }
+            elif used_normalizer:
+                AuraChatGraph._restore_deferred_off_topic(state)
             return state
 
         answer = (result.get("answer") or "").strip()
@@ -1225,8 +1508,12 @@ class AuraChatGraph:
         # the tool could not load may still exist as an ingested document, so
         # that case falls through to RAG.
         if not result.get("used_tools") or not answer:
+            if used_normalizer:
+                AuraChatGraph._restore_deferred_off_topic(state)
             return state
         if tool_scope == SCOPE_PUBLIC_TIMETABLE and not result.get("tool_succeeded"):
+            if used_normalizer:
+                AuraChatGraph._restore_deferred_off_topic(state)
             return state
 
         state["result"] = {
@@ -1254,38 +1541,51 @@ class AuraChatGraph:
                     state["query"], state.get("history") or []
                 )
             ):
+                AuraChatGraph._restore_deferred_off_topic(state)
                 return state
-            return AuraChatGraph._tool_lane(
+            out = AuraChatGraph._tool_lane(
                 state, lambda s: AuraChatGraph._personal_tools_single(self, s), questions
             )
+            if out.get("result") is None:
+                AuraChatGraph._restore_deferred_off_topic(out)
+            return out
         state = AuraChatGraph._personal_tools_single(self, state)
         if state.get("result") is not None:
             state["result"] = AuraChatGraph._with_prefix(state, state["result"])
             AuraChatGraph._sanitize_short_circuit_result(state)
+        else:
+            AuraChatGraph._restore_deferred_off_topic(state)
         return state
 
     def _personal_tools_single(self, state: AuraState) -> AuraState:
+        out = AuraChatGraph._personal_tools_single_impl(self, state)
+        if out.get("result") is None:
+            AuraChatGraph._restore_deferred_off_topic(out)
+        return out
+
+    def _personal_tools_single_impl(self, state: AuraState) -> AuraState:
         # Signed-in students reach personal timetable writes and Google Calendar
         # actions here; guests get sign-in guidance. The actions scope exposes
         # only the student's timetable + calendar tools, never personal records.
         original = state.get("original_query")
         if original and state["query"].strip(" ?.!,").casefold() not in original.casefold():
             return state
+        raw_query = state["query"]
         history = state.get("history") or []
         identity = state.get("identity")
         is_phase2_turn = _should_route_to_phase2(
-            query=state["query"],
+            query=raw_query,
             identity=identity,
             history=history,
             thread_id=state.get("thread_id"),
             calendar_action=state.get("calendar_action"),
         )
-        required_calendar_tool = _required_calendar_tool(state["query"], history)
-        is_connect_intent = _is_calendar_connect_intent(state["query"])
-        is_unsync_intent = _is_calendar_unsync_intent(state["query"], history)
-        is_timetable_edit = _is_timetable_edit_intent(state["query"])
+        required_calendar_tool = _required_calendar_tool(raw_query, history)
+        is_connect_intent = _is_calendar_connect_intent(raw_query)
+        is_unsync_intent = _is_calendar_unsync_intent(raw_query, history)
+        is_timetable_edit = _is_timetable_edit_intent(raw_query)
         is_timetable_confirmation = _is_timetable_edit_confirmation(
-            state["query"], history
+            raw_query, history
         )
         is_calendar_action = bool(
             required_calendar_tool or is_connect_intent or is_unsync_intent
@@ -1293,16 +1593,146 @@ class AuraChatGraph:
         is_personal_action = bool(
             is_calendar_action or is_timetable_edit or is_timetable_confirmation
         )
+        has_sync_intent = _is_calendar_sync_intent(raw_query)
+        role = getattr(identity, "role", None)
+        is_bare_sync_it = bool(
+            role == "student"
+            and not is_phase2_turn
+            and re.fullmatch(
+                r"\s*(?:can\s+you\s+|please\s+)?sync\s+it\s*[.?!]*\s*",
+                raw_query or "",
+                re.IGNORECASE,
+            )
+            and not required_calendar_tool
+        )
+        det_matched = bool(
+            is_phase2_turn
+            or is_personal_action
+            or is_bare_sync_it
+            or (
+                role == "guest"
+                and (is_own_timetable_query(raw_query) or is_own_timetable_followup(raw_query, history))
+            )
+        )
+
+        use_norm = False
+        norm = None
+        is_phase4_norm = False
+        if not det_matched:
+            norm = state.get("normalized_calendar_query")
+            if norm is None and is_calendar_or_timetable_candidate(
+                raw_query,
+                history=history,
+                folder_plan=state.get("folder_plan"),
+            ):
+                from pipeline.model_call_budget import allow_tool_workflow
+                allow_tool_workflow()
+                norm = AuraChatGraph._normalize_calendar_turn_if_candidate(self, state)
+
+            if norm is not None:
+                if norm.degraded or norm.domain == "non_calendar":
+                    if not has_sync_intent:
+                        return state
+                    norm = None
+                else:
+                    norm_intent = norm.intent
+                    if norm_intent == NormalizedIntentType.UNKNOWN_INTENT:
+                        if norm.reason in UNSUPPORTED_CALENDAR_REASONS:
+                            state["result"] = AuraChatGraph._unsupported_calendar_result(norm.reason)
+                        return state
+
+                    if role == "guest" and (
+                        norm.domain in ("calendar", "timetable", "both")
+                        or norm_intent in (NormalizedIntentType.GET_MY_SCHEDULE, NormalizedIntentType.GET_NEXT_CLASS)
+                    ):
+                        state["result"] = {
+                            "answer": (
+                                "Sign in with your DAU student account (@dau.ac.in Google account) first, then ask me "
+                                "again to view or manage your personal timetable and calendar."
+                            ),
+                            "sources": [],
+                            "is_personal_data": False,
+                            "status": "failed",
+                            "failure_stage": "guest_gate",
+                            "failure_reason": "GUEST_PERSONAL_ACCESS_DENIED",
+                        }
+                        return state
+
+                    if norm_intent == NormalizedIntentType.NEEDS_CLARIFICATION or (
+                        norm.needs_clarification
+                        and norm_intent not in (
+                            NormalizedIntentType.CONNECT_CALENDAR,
+                            NormalizedIntentType.UNSYNC_TIMETABLE,
+                        )
+                    ):
+                        state["result"] = {
+                            "answer": norm.clarification_question or "Could you clarify what you'd like me to do with your timetable or calendar?",
+                            "sources": [],
+                            "is_personal_data": True,
+                        }
+                        return state
+
+                    if norm_intent == NormalizedIntentType.CONNECT_CALENDAR:
+                        is_connect_intent = True
+                        is_calendar_action = True
+                        is_personal_action = True
+                        use_norm = True
+                    elif norm_intent == NormalizedIntentType.UNSYNC_TIMETABLE:
+                        is_unsync_intent = True
+                        is_calendar_action = True
+                        is_personal_action = True
+                        use_norm = True
+                    elif norm_intent == NormalizedIntentType.CALENDAR_STATUS:
+                        required_calendar_tool = "calendar_status"
+                        is_calendar_action = True
+                        is_personal_action = True
+                        use_norm = True
+                    elif norm_intent == NormalizedIntentType.SYNC_TIMETABLE:
+                        required_calendar_tool = "sync_timetable_to_calendar"
+                        is_calendar_action = True
+                        is_personal_action = True
+                        use_norm = True
+                    elif norm_intent in (
+                        NormalizedIntentType.UPDATE_TIMETABLE,
+                        NormalizedIntentType.UNDO_TIMETABLE_CHANGE,
+                        NormalizedIntentType.MANAGE_ELECTIVES,
+                        NormalizedIntentType.SET_COHORT,
+                    ):
+                        is_timetable_edit = True
+                        is_personal_action = True
+                        use_norm = True
+                    elif norm_intent == NormalizedIntentType.GET_COHORT_TIMETABLE:
+                        return state
+                    elif norm_intent in (
+                        NormalizedIntentType.GET_MY_SCHEDULE,
+                        NormalizedIntentType.GET_NEXT_CLASS,
+                    ):
+                        is_phase2_turn = True
+                        use_norm = True
+                    else:
+                        is_phase2_turn = True
+                        use_norm = True
+                        if norm_intent in (
+                            NormalizedIntentType.FIND_FACULTY_AVAILABILITY,
+                            NormalizedIntentType.BOOK_APPOINTMENT,
+                            NormalizedIntentType.FIND_COMMON_SLOTS,
+                            NormalizedIntentType.SCHEDULE_GROUP_MEETING,
+                            NormalizedIntentType.MANAGE_APPOINTMENT,
+                            NormalizedIntentType.MANAGE_FACULTY_AVAILABILITY,
+                            NormalizedIntentType.LIST_SHARED_EVENTS,
+                            NormalizedIntentType.CREATE_SHARED_EVENT,
+                        ):
+                            is_phase4_norm = True
 
         if not is_phase2_turn and is_calendar_action and not calendar_sync_enabled():
             state["result"] = {"answer": CALENDAR_UNAVAILABLE, "sources": [], "is_personal_data": False}
             return state
 
-        if getattr(identity, "role", None) == "guest" and (
+        if role == "guest" and (
             is_personal_action
             or is_phase2_turn
-            or is_own_timetable_query(state["query"])
-            or is_own_timetable_followup(state["query"], history)
+            or is_own_timetable_query(raw_query)
+            or is_own_timetable_followup(raw_query, history)
         ):
             state["result"] = {
                 "answer": (
@@ -1317,16 +1747,7 @@ class AuraChatGraph:
             }
             return state
 
-        if (
-            getattr(identity, "role", None) == "student"
-            and not is_phase2_turn
-            and re.fullmatch(
-                r"\s*(?:can\s+you\s+|please\s+)?sync\s+it\s*[.?!]*\s*",
-                state["query"] or "",
-                re.IGNORECASE,
-            )
-            and not required_calendar_tool
-        ):
+        if is_bare_sync_it:
             state["result"] = {
                 "answer": (
                     "What would you like me to sync to Google Calendar? You can ask me to "
@@ -1338,14 +1759,14 @@ class AuraChatGraph:
             }
             return state
 
-        role = getattr(identity, "role", None)
         is_phase4_explicit = bool(
             is_phase2_turn
             and (
-                isinstance(state.get("calendar_action"), dict)
+                is_phase4_norm
+                or isinstance(state.get("calendar_action"), dict)
                 or re.search(
                     r"\b(?:prof\.?|professor|dr\.?|faculty|office\s+hours?|appointment|booking|common\s+(?:free\s+)?slots?|shared\s+events?|group\s+meeting|policies|policy|rules|bkg_[a-zA-Z0-9_-]+)\b",
-                    state["query"] or "",
+                    raw_query or "",
                     re.IGNORECASE,
                 )
             )
@@ -1358,7 +1779,7 @@ class AuraChatGraph:
             return state
         if (
             not is_phase2_turn
-            and not _is_calendar_sync_intent(state["query"])
+            and not (not use_norm and has_sync_intent)
             and not is_connect_intent
             and not is_unsync_intent
             and not required_calendar_tool
@@ -1415,14 +1836,20 @@ class AuraChatGraph:
             }
             return state
 
-        if getattr(self, "timetable_agent", None) is None:
+        agent = getattr(self, "timetable_agent", None)
+        if agent is None:
             return state
         identity_payload = _build_tool_identity_payload(identity, role=str(role))
         tool_scope = SCOPE_PERSONAL_ACTIONS if role == "student" else SCOPE_PERSONAL
+        eff_query = (norm.normalized_query or raw_query) if (use_norm and norm is not None) else raw_query
         try:
             with track_segment("personal_tools_time"):
-                result = self.timetable_agent.run(
-                    query=state["query"],
+                result = AuraChatGraph._call_timetable_agent_run(
+                    agent,
+                    use_norm=use_norm,
+                    eff_query=eff_query,
+                    raw_query=raw_query,
+                    norm=norm,
                     identity=identity_payload,
                     history=history,
                     request_context=state.get("request_context"),
@@ -1899,6 +2326,8 @@ class AuraChatGraph:
                 "calendar_action": calendar_action,
                 "summary": summary or "",
                 "result": None,
+                "normalized_calendar_query": None,
+                "calendar_off_topic_deferred": False,
             }
             from pipeline.observability import trace_request
             from pipeline.model_call_budget import chat_call_limit, model_call_budget, remaining_seconds

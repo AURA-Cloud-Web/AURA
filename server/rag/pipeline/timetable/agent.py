@@ -24,6 +24,7 @@ from .tool_registry import (
     TOOL_REGISTRY as TIMETABLE_TOOL_REGISTRY,
     tools_for_role as timetable_tools_for_role,
 )
+from .calendar_query_normalizer import NormalizedIntentType
 from .calendar_mcp_client import (
     calendar_mcp_registry,
     calendar_mcp_tools_for_role,
@@ -795,6 +796,44 @@ class TimetableAgent:
             for t in self._selected_tools(role, tool_scope)
         ]
 
+    _PHASE1_INTENT_NAMES = frozenset({
+        "GET_MY_SCHEDULE",
+        "GET_NEXT_CLASS",
+        "GET_COHORT_TIMETABLE",
+        "CONNECT_CALENDAR",
+        "CALENDAR_STATUS",
+        "SYNC_TIMETABLE",
+        "UNSYNC_TIMETABLE",
+        "UPDATE_TIMETABLE",
+        "UNDO_TIMETABLE_CHANGE",
+        "MANAGE_ELECTIVES",
+        "SET_COHORT",
+    })
+    _PHASE2_TO_4_INTENT_NAMES = frozenset({
+        "FIND_FREE_TIME",
+        "CHECK_CONFLICTS",
+        "CREATE_STUDY_PLAN",
+        "SCHEDULE_STUDY_SESSION",
+        "MULTI_STEP_SCHEDULING",
+        "RESCHEDULE_EVENT",
+        "CANCEL_EVENT",
+        "CREATE_REMINDER",
+        "MANAGE_PREFERENCES",
+        "CONFIGURE_AUTOMATION",
+        "CREATE_GOAL",
+        "MANAGE_GOAL",
+        "REPLAN_GOAL",
+        "OPTIMIZE_SCHEDULE",
+        "FIND_FACULTY_AVAILABILITY",
+        "BOOK_APPOINTMENT",
+        "FIND_COMMON_SLOTS",
+        "SCHEDULE_GROUP_MEETING",
+        "MANAGE_APPOINTMENT",
+        "MANAGE_FACULTY_AVAILABILITY",
+        "LIST_SHARED_EVENTS",
+        "CREATE_SHARED_EVENT",
+    })
+
     def run(
         self,
         query: str,
@@ -805,16 +844,44 @@ class TimetableAgent:
         thread_id: Optional[str] = None,
         calendar_action: Optional[dict] = None,
         status_callback=None,
+        raw_query: Optional[str] = None,
+        normalized_intent: Optional[Any] = None,
     ) -> dict:
         history = (history or [])[-6:]
+        auth_query = raw_query if raw_query is not None else query
 
-        if tool_scope != SCOPE_PUBLIC_TIMETABLE and _should_route_to_phase2(
-            query=query,
-            identity=identity,
-            history=history,
-            thread_id=thread_id,
-            calendar_action=calendar_action,
-        ):
+        norm_intent_val = getattr(normalized_intent, "intent", None)
+        norm_intent_str = (
+            norm_intent_val.value if hasattr(norm_intent_val, "value") else str(norm_intent_val or "")
+        ).strip().upper()
+        norm_usable = (
+            normalized_intent is not None
+            and not getattr(normalized_intent, "degraded", False)
+            and not getattr(normalized_intent, "needs_clarification", False)
+            and norm_intent_str not in ("", "NEEDS_CLARIFICATION", "UNKNOWN_INTENT")
+            and getattr(normalized_intent, "domain", None) != "non_calendar"
+        )
+        is_norm_phase1 = norm_usable and norm_intent_str in self._PHASE1_INTENT_NAMES
+        is_norm_phase2 = norm_usable and norm_intent_str in self._PHASE2_TO_4_INTENT_NAMES
+
+        route_to_phase2 = False
+        if tool_scope != SCOPE_PUBLIC_TIMETABLE:
+            if isinstance(calendar_action, dict):
+                route_to_phase2 = True
+            elif is_norm_phase2:
+                route_to_phase2 = True
+            elif not is_norm_phase1:
+                route_to_phase2 = _should_route_to_phase2(
+                    query=auth_query,
+                    identity=identity,
+                    history=history,
+                    thread_id=thread_id,
+                    calendar_action=calendar_action,
+                )
+            elif _has_pending_phase2_task_for_turn(auth_query, identity, thread_id):
+                route_to_phase2 = True
+
+        if route_to_phase2:
             from pipeline.model_call_budget import remaining_seconds
             from . import planner_orchestrator
 
@@ -826,6 +893,8 @@ class TimetableAgent:
                 thread_id=thread_id,
                 calendar_action=calendar_action,
                 status_callback=status_callback,
+                raw_query=auth_query,
+                normalized_intent=normalized_intent if norm_usable else None,
             )
             result.setdefault("used_tools", True)
             return result
@@ -851,7 +920,12 @@ class TimetableAgent:
         if tool_scope != SCOPE_PUBLIC_TIMETABLE:
             # Calendar tools take no model-chosen arguments, so a decided
             # calendar intent runs without asking the model to emit a call.
-            required_tool = _required_calendar_tool(query, history)
+            required_tool = _required_calendar_tool(auth_query, history)
+            if required_tool is None and norm_usable and tool_scope == SCOPE_PERSONAL_ACTIONS:
+                if norm_intent_str == "CALENDAR_STATUS":
+                    required_tool = "calendar_status"
+                elif norm_intent_str == "SYNC_TIMETABLE":
+                    required_tool = "sync_timetable_to_calendar"
             if required_tool:
                 from pipeline.model_call_budget import remaining_seconds
                 remaining_seconds()
@@ -873,7 +947,10 @@ class TimetableAgent:
         allowed_names.difference_update({"sync_timetable_to_calendar", "unsync_timetable_from_calendar"})
         if tool_scope != SCOPE_PERSONAL_ACTIONS:
             allowed_names.difference_update(TIMETABLE_MUTATING_TOOL_NAMES)
-        if not re.search(r"\b(?:undo|revert)\b", query, re.IGNORECASE):
+        allow_undo = bool(re.search(r"\b(?:undo|revert)\b", auth_query, re.IGNORECASE)) or (
+            norm_usable and norm_intent_obj == NormalizedIntentType.UNDO_TIMETABLE_CHANGE
+        )
+        if not allow_undo:
             allowed_names.discard("undo_timetable_change")
         tool_messages = []
         tool_results: list[dict] = []
@@ -900,7 +977,7 @@ class TimetableAgent:
                     # The model never authorizes a write; only a confirmation
                     # turn from the user does.
                     args.pop("confirm", None)
-                    if _is_timetable_edit_confirmation(query, history):
+                    if _is_timetable_edit_confirmation(auth_query, history):
                         args["confirm"] = True
 
                 try:
