@@ -213,3 +213,13 @@ def test_topic_only_hits_cannot_displace_most_of_the_original_pool():
     assert len(hits) == 20
     assert hits[1]["id"] == "DAU transport-19"
     assert {f"DAU transport-{i}" for i in range(17)} <= {hit["id"] for hit in hits}
+
+
+@pytest.mark.parametrize(("query", "expected"), [
+    ("Hostel mein garam pani milta hai kya?", "hostel hot water geysers"),
+    ("MSc Physics kitne saal ka hai?", "msc physics duration years"),
+    ("When is the IT401 exam?", "it401 examination"),
+    ("Who is Ki Lee?", None),
+])
+def test_secondary_vocabulary(query, expected):
+    assert topic_query(query) == expected

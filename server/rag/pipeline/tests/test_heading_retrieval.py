@@ -47,3 +47,41 @@ def test_legacy_rerank_balances_subject_and_evidence(monkeypatch, query, other_p
     monkeypatch.setattr(planned_retrieval, "rank_candidates", rank)
     result = reranker.Reranker.__new__(reranker.Reranker).rerank(query, candidates, {})
     assert result[0]["id"] == expected
+
+
+@pytest.mark.parametrize(("question", "section"), [
+    ("Which subjects has Mira Smith taught?", "Teaching"),
+    ("Where did Mira Smith study?", "Education"),
+    ("Mira Smith ka research area kya hai?", "Specialization"),
+    ("Who is eligible for the Aurora Grant?", "Eligibility"),
+    ("Who does the Aurora Grant apply to?", "Scope"),
+])
+def test_requested_section_requires_matching_parent(tmp_path, question, section):
+    parent = "Mira Smith" if "Mira" in question else "Aurora Grant"
+    rows = [
+        {"chunk_id": "mention", "title": parent, "h2": "News", "text": parent * 3},
+        {"chunk_id": "private", "title": parent, "h2": section, "authorization": ["staff"]},
+        {"chunk_id": "partial", "title": parent.split()[0] + " Other", "h2": section},
+        {"chunk_id": "answer", "title": parent, "h2": section},
+    ]
+    rows.extend({"chunk_id": str(i), "text": "Other material"} for i in range(12))
+    for row in rows:
+        row.setdefault("authorization", ["public"])
+        row.setdefault("text", "Additional details.")
+    path = tmp_path / "metadata.json"
+    path.write_text(json.dumps(rows))
+    hits = BM25Retriever(path).retrieve(question, metadata_filter={"authorization": {"$in": ["public"]}})
+    assert hits[0]["id"] == "answer"
+    assert not any(hit["id"] == "private" for hit in hits)
+
+
+def test_compact_acronym_from_coordinated_title(tmp_path):
+    rows = [
+        {"chunk_id": "other", "title": "Networks", "text": "Curriculum"},
+        {"chunk_id": "target", "title": "Degree in ML and CV", "text": "Curriculum"},
+    ]
+    rows.extend({"chunk_id": str(i), "text": "Other material"} for i in range(8))
+    path = tmp_path / "metadata.json"
+    path.write_text(json.dumps(rows))
+    hits = BM25Retriever(path).retrieve("MLCV curriculum")
+    assert hits[0]["id"] == "target"

@@ -12,6 +12,28 @@ _INSTITUTION = re.compile(
 )
 
 
+# Apply translations only in the second lexical view. Preserve literal names,
+# acronyms and course codes in the primary search.
+_PARAPHRASES = (
+    (r"garam paa?ni", "hot water geysers"),
+    (r"kitne saal|how many years|years needed", "duration years"),
+    (r"kitne baje|what time", "timing"),
+    (r"raat|night time", "night"),
+    (r"wapas|waapas", "return"),
+    (r"postdoc", "post doctoral"),
+    (r"exam", "examination"),
+    (r"late", "late latecomers"),
+    (r"financed", "funded sponsored"),
+    (r"employers?|recruiters?", "company"),
+    (r"salary package", "cost to company"),
+    (r"medical transport", "ambulance"),
+    (r"laundry", "laundry clothes washing"),
+)
+_REWRITES = [(re.compile(r"\b(?:" + pattern + r")\b", re.I), replacement)
+             for pattern, replacement in _PARAPHRASES]
+_FILLER = re.compile(r"\b(?:kya|ka|ki|ke|hai|hain|mein|aur|milta|kitna|kis|pe|tak|aana)\b")
+
+
 def normalize_lookup_phrasing(text):
     """Keep names and qualifications when a question phrases a catalogue field differently."""
     text = re.sub(r"\b(?:dr|prof)\.\s+(?=[^\W\d_])", "", text, flags=re.I)
@@ -28,6 +50,10 @@ def topic_query(query):
     """
     shortened, count = _INSTITUTION.subn(' ', query)
     shortened = normalize_lookup_phrasing(shortened)
+    for pattern, replacement in _REWRITES:
+        shortened = pattern.sub(replacement, shortened)
+    if len(_FILLER.findall(shortened)) >= 2:
+        shortened = _FILLER.sub(" ", shortened)
     if not count and shortened == query:
         return None
     words = re.findall(r'[A-Za-z0-9_-]+', shortened.lower())
