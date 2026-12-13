@@ -88,7 +88,9 @@ graph TD
   wellness reply with campus support contacts, and never reach the answer model.
 - **Personal data has its own path.** The student's cohort is inferred from their ID and stored
   scope, and timetable questions are answered from tables in PostgreSQL by a tool-calling agent.
-  Guests can't use personal tools. Every access decision is written to an audit log.
+  Guests can't use personal tools. AURA has no access to student records, so questions about
+  grades, attendance, CGPA or fees, another person's records or class averages get a fixed reply
+  that points to the university ERP portal.
 - **Campus Pulse.** Students can review courses, professors, dishes and facilities. Reviews are
   anonymous: the author is an HMAC of their university email, so the same student can be
   recognised without being named. Deterministic checks reject abuse and off-topic posts before

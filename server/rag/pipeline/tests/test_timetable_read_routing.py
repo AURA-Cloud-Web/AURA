@@ -15,7 +15,6 @@ import types
 
 import pytest
 
-from access_control import AccessDecision
 from pipeline.aura_chat_graph import (
     PERSONAL_RECORDS_UNAVAILABLE_RESPONSE,
     AuraChatGraph,
@@ -189,37 +188,39 @@ def test_public_scope_only_exposes_cohort_lookup():
     assert names == {"get_cohort_timetable"}
 
 
-def _personal_data_self(available):
-    return types.SimpleNamespace(
-        _resolve_target=lambda target, identity: identity.erp_id,
-        access_gate=types.SimpleNamespace(
-            evaluate=lambda **kwargs: types.SimpleNamespace(
-                decision=AccessDecision.ALLOWED,
-                reason=None,
-                scope_context=None,
-                course_codes=[],
-            )
-        ),
-        audit_log=types.SimpleNamespace(record=lambda **kwargs: None),
-        erp_connector=types.SimpleNamespace(available=available),
-    )
-
-
-def _personal_state(query_type):
+def _personal_state(query_type, target="self", fields=("cgpa",)):
     state = _state("what is my cgpa")
     state["query_type"] = query_type
-    state["classification"] = {"target": "self", "erp_fields": ["cgpa"]}
+    state["classification"] = {"target": target, "record_fields": list(fields)}
     return state
 
 
-def test_personal_records_unavailable_without_erp():
-    out = AuraChatGraph._n_personal_data(_personal_data_self(False), _personal_state("PERSONAL"))
+def test_personal_records_are_unavailable():
+    out = AuraChatGraph._n_personal_data(types.SimpleNamespace(), _personal_state("PERSONAL"))
     assert out["result"]["answer"] == PERSONAL_RECORDS_UNAVAILABLE_RESPONSE
     assert out["result"]["sources"] == []
 
 
-def test_mixed_query_keeps_public_half_without_erp():
-    out = AuraChatGraph._n_personal_data(_personal_data_self(False), _personal_state("MIXED"))
+def test_mixed_query_keeps_public_half_without_records():
+    out = AuraChatGraph._n_personal_data(types.SimpleNamespace(), _personal_state("MIXED"))
     assert out.get("result") is None
-    assert out["erp_context"] == ""
     assert "grades, attendance" in out["prefix_parts"][0]
+
+
+def test_another_persons_records_are_unavailable():
+    out = AuraChatGraph._n_personal_data(
+        types.SimpleNamespace(), _personal_state("PERSONAL", target="Rahul", fields=()))
+    assert out["result"]["answer"] == PERSONAL_RECORDS_UNAVAILABLE_RESPONSE
+
+
+def test_class_aggregates_are_unavailable():
+    out = AuraChatGraph._n_personal_data(
+        types.SimpleNamespace(), _personal_state("AGGREGATE", target=None))
+    assert out["result"]["answer"] == PERSONAL_RECORDS_UNAVAILABLE_RESPONSE
+
+
+def test_own_question_without_record_fields_continues():
+    out = AuraChatGraph._n_personal_data(
+        types.SimpleNamespace(), _personal_state("PERSONAL", target="S1", fields=()))
+    assert out.get("result") is None
+    assert out["is_personal"] is True

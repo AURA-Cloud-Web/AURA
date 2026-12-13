@@ -134,17 +134,13 @@ def get_faculty_slots(
     except ValueError:
         raise HTTPException(status_code=400, detail="date must be YYYY-MM-DD format")
 
+    # Without course enrolment data AURA can't tell which faculty a student is
+    # taught or guided by, so students can't look up faculty slots.
     if identity.role == "student":
-        from erp_connector import ERPConnector
-        erp = ERPConnector()
-        shared    = erp.get_shared_courses(faculty_erp_id, identity.erp_id)
-        btp       = erp.get_btp_students(faculty_erp_id)
-        btp_rolls = [b["student_roll"] for b in btp]
-        if not shared and identity.erp_id not in btp_rolls:
-            raise HTTPException(
-                status_code=403,
-                detail="You can only view slots for faculty in your enrolled courses or your BTP guide.",
-            )
+        raise HTTPException(
+            status_code=403,
+            detail="Students can't view faculty availability in AURA.",
+        )
 
     return get_available_slots(faculty_erp_id, target_date)
 
