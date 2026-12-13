@@ -1,0 +1,82 @@
+id,domain,BGE_stage,GTE_stage,evidence_visible,BGE_over_6s,GTE_over_6s
+8,academics,retained,below rank five,1,1,0
+18,admissions,below rank five,below rank five,1,0,0
+23,events,retained,lost after top five,1,0,0
+37,policies,missing in retrieval,missing in retrieval,0,0,0
+43,student_services,lost after top five,below rank five,1,0,0
+81,academics,missing in retrieval,missing in retrieval,0,0,0
+83,placements,below rank five,below rank five,1,0,0
+84,placements,missing in retrieval,missing in retrieval,0,0,0
+86,academics,retained,below rank five,0,0,0
+87,academics,lost after top five,retained,1,0,0
+88,student_services,missing in retrieval,missing in retrieval,0,0,0
+90,academics,missing in retrieval,missing in retrieval,0,0,0
+91,academics,excluded by shortlist,excluded by shortlist,0,0,0
+92,academics,missing in retrieval,missing in retrieval,0,0,0
+94,academics,excluded by shortlist,excluded by shortlist,0,0,0
+96,admissions,lost after top five,retained,0,0,0
+97,admissions,empty context,retained,0,0,0
+101,policies,retained,below rank five,1,0,0
+120,academics,missing in retrieval,missing in retrieval,0,0,0
+121,academics,missing in retrieval,missing in retrieval,0,0,0
+122,academics,missing in retrieval,missing in retrieval,0,0,0
+124,admissions,missing in retrieval,missing in retrieval,0,0,0
+126,careers,missing in retrieval,missing in retrieval,0,0,0
+127,cep,missing in retrieval,missing in retrieval,0,0,0
+129,faculty,excluded by shortlist,excluded by shortlist,0,0,0
+132,faculty,missing in retrieval,missing in retrieval,0,0,0
+134,placements,missing in retrieval,missing in retrieval,0,0,0
+135,student_services,missing in retrieval,missing in retrieval,0,0,0
+137,admissions,lost after top five,retained,0,0,0
+141,notices,missing in retrieval,missing in retrieval,0,0,0
+142,placements,missing in retrieval,missing in retrieval,0,0,0
+145,academics,missing in retrieval,missing in retrieval,0,0,0
+147,faculty,missing in retrieval,missing in retrieval,0,0,0
+148,student_services,excluded by shortlist,excluded by shortlist,0,0,0
+149,admissions,lost after top five,retained,0,0,0
+152,policies,empty context,retained,1,0,0
+155,academics,missing in retrieval,missing in retrieval,0,0,0
+157,academics,missing in retrieval,missing in retrieval,0,0,0
+160,academics,below rank five,retained,1,0,0
+161,academics,lost after top five,retained,1,0,0
+162,academics,lost after top five,retained,1,0,0
+164,governance,below rank five,below rank five,1,0,0
+180,placements,retained,below rank five,1,0,0
+216,research,below rank five,retained,0,0,0
+235,academics,missing in retrieval,missing in retrieval,0,0,0
+245,faculty,excluded by shortlist,excluded by shortlist,0,1,0
+257,faculty,excluded by shortlist,excluded by shortlist,0,1,0
+266,research,below rank five,retained,0,0,0
+283,faculty,missing in retrieval,missing in retrieval,0,0,0
+313,research,below rank five,retained,0,0,0
+318,faculty,below rank five,retained,1,0,0
+319,faculty,missing in retrieval,missing in retrieval,0,0,0
+325,faculty,missing in retrieval,missing in retrieval,0,0,0
+327,faculty,missing in retrieval,missing in retrieval,0,0,0
+336,faculty,missing in retrieval,missing in retrieval,0,0,0
+337,faculty,excluded by shortlist,excluded by shortlist,0,1,0
+344,faculty,excluded by shortlist,excluded by shortlist,0,0,0
+354,faculty,missing in retrieval,missing in retrieval,0,0,0
+360,academics,below rank five,retained,1,0,0
+362,academics,lost after top five,retained,0,1,0
+391,faculty,missing in retrieval,missing in retrieval,0,0,0
+392,faculty,missing in retrieval,missing in retrieval,0,0,0
+409,academics,missing in retrieval,missing in retrieval,0,0,0
+410,faculty,missing in retrieval,missing in retrieval,0,0,0
+424,research,below rank five,retained,0,0,0
+428,student_services,missing in retrieval,missing in retrieval,0,0,0
+430,student_services,missing in retrieval,missing in retrieval,0,0,0
+434,student_services,excluded by shortlist,excluded by shortlist,0,0,0
+436,student_services,missing in retrieval,missing in retrieval,0,0,0
+437,student_services,lost after top five,retained,0,0,0
+447,infrastructure,empty context,retained,1,0,0
+448,infrastructure,missing in retrieval,missing in retrieval,0,0,0
+449,infrastructure,missing in retrieval,missing in retrieval,0,0,0
+450,infrastructure,missing in retrieval,missing in retrieval,0,0,0
+453,infrastructure,excluded by shortlist,excluded by shortlist,0,0,0
+455,infrastructure,missing in retrieval,missing in retrieval,0,0,0
+457,infrastructure,missing in retrieval,missing in retrieval,0,0,0
+462,governance,missing in retrieval,missing in retrieval,0,0,0
+474,events,below rank five,below rank five,0,0,0
+486,policies,missing in retrieval,missing in retrieval,0,0,0
+489,placements,missing in retrieval,missing in retrieval,0,0,0

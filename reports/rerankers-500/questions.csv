@@ -1,0 +1,501 @@
+id,domain,directory,set,question,sent,initial_rank,sent_rank,source_rank,fragment_visible,fallback_context,BGE_rank,BGE_context,BGE_fragment_any_source,BGE_empty,BGE_roundtrip_ms,BGE_billed_ms,BGE_cold,GTE_rank,GTE_context,GTE_fragment_any_source,GTE_empty,GTE_roundtrip_ms,GTE_billed_ms,GTE_cold
+1,academics,academics,fixture,What is the university vision?,10,14,10,10,1,1,2,1,1,0,5284,3913,0,3,1,1,0,7064,4563,1
+2,academics,academics/academic_requirements,fixture,Who approves late registration for BTech EVD?,10,1,1,1,1,1,1,1,1,0,15783,13747,1,2,1,1,0,6735,4545,1
+3,academics,academics/accreditation,fixture,Where is the NIRF overall report for 2026?,10,1,1,1,1,1,1,1,1,0,4872,3556,0,1,1,1,0,7111,4813,1
+4,academics,academics/careers,fixture,What is the minimum qualification for the crèche supervisor?,10,1,1,1,0,1,1,1,1,0,15393,13697,1,2,1,1,0,3019,1344,0
+5,academics,academics/leadership,fixture,What does the Dean of Research do for sponsored projects?,10,5,5,5,1,1,2,1,1,0,15136,13463,1,2,1,1,0,1691,1332,0
+6,academics,academics/procurement,fixture,Where can I find e-procurement tenders?,10,1,1,1,1,1,1,1,1,0,4780,3206,0,1,1,1,0,1394,996,0
+7,academics,academics/programs_of_study/doctoral_program,fixture,What fields does the doctoral program cover?,10,1,1,1,1,1,3,1,1,0,4988,3448,0,2,1,1,0,3125,1251,0
+8,academics,academics/programs_of_study/dual_degree_programs,fixture,How long is the BS-MS in data science and artificial intelligence?,10,9,9,1,1,1,5,1,1,0,6451,4452,0,7,0,0,0,2607,1375,0
+9,academics,academics/programs_of_study/postgraduate_programs,fixture,How many specializations does MDes offer?,10,2,2,2,1,1,4,1,1,0,4575,3400,0,2,1,1,0,3436,1385,0
+10,academics,academics/programs_of_study/undergraduate_programs,fixture,How long is the BTech CSAI degree?,10,1,1,1,1,1,1,1,1,0,5100,3366,0,1,1,1,0,2106,1393,0
+11,achievements,achievements,fixture,Which sustainable development goal did Aayush Raval work on?,10,1,1,1,1,1,1,1,1,0,4580,3391,0,1,1,1,0,1652,1260,0
+12,administration,administration,fixture,Who developed AURA?,10,1,1,1,0,1,1,1,1,0,5183,3590,0,1,1,1,0,2841,1265,0
+13,admissions,admissions,fixture,What graduation outcomes does DAU highlight?,10,1,1,1,1,1,1,1,1,0,4538,4163,0,1,1,1,0,1667,1303,0
+14,admissions,admissions/dual_degree_admissions,fixture,What is the BS-MS data science admission program duration?,10,8,8,1,1,1,2,1,1,0,5287,3574,0,3,1,1,0,1698,1331,0
+15,admissions,admissions/pg_admissions,fixture,Which subjects does MSc Data Science integrate?,10,6,6,2,1,1,1,1,1,0,4978,4271,0,1,1,1,0,3021,1302,0
+16,admissions,admissions/phd_admissions,fixture,What is the PhD tuition fee per semester?,10,18,10,10,1,1,1,1,1,0,4923,3730,0,1,1,1,0,2046,1675,0
+17,admissions,admissions/scholarships,fixture,Who qualifies for DAFS merit scholarships?,10,2,2,2,1,1,1,1,1,0,4202,3347,0,2,1,1,0,2986,1295,0
+18,admissions,admissions/ug_admissions,fixture,Which BTech honours minor is offered in ICT?,10,4,4,4,1,0,10,0,1,0,4738,4383,0,10,0,1,0,3016,1431,0
+19,announcements,announcements,fixture,Which MSc degree was announced in the 2020 newsletter?,10,1,1,1,1,1,1,1,1,0,4506,3754,0,1,1,1,0,2256,1534,0
+20,careers,careers,fixture,Who can apply for the university post-doctoral position?,10,2,2,1,1,1,2,1,1,0,5182,4161,0,4,1,1,0,3053,1355,0
+21,cep,cep,fixture,Who funded the Advance Data Science and Analytics course?,10,1,1,1,1,1,1,1,1,0,3817,3454,0,1,1,1,0,2410,1515,0
+22,events,events,fixture,Where was the 16th FIRE conference hosted?,10,1,1,1,1,1,1,1,1,0,4776,3539,0,1,1,1,0,1881,1513,0
+23,events,events/convocations,fixture,When was the 20th convocation?,10,2,2,2,1,1,1,1,1,0,4519,3678,0,1,0,0,0,2767,1229,0
+24,events,events/workshops,fixture,Who supported the Arduino and FPGA workshop?,10,1,1,1,1,1,1,1,1,0,4051,3233,0,1,1,1,0,1709,1342,0
+25,faculty,faculty,fixture,What is the faculty entrepreneurship policy about?,10,4,4,1,1,1,3,1,1,0,3954,2968,0,3,1,1,0,1888,1187,0
+26,faculty,faculty/adjunct,fixture,What are Anjan Ghosh's research interests?,10,3,3,3,1,1,3,1,1,0,5749,4739,0,3,1,1,0,2752,1993,0
+27,faculty,faculty/distinguished,fixture,Which subjects did Jayanth Varma teach?,10,1,1,1,0,1,4,1,1,0,3004,2631,0,4,1,1,0,2074,1063,0
+28,faculty,faculty/international_adjunct,fixture,What is Anil Maheshwari's research specialization?,10,2,2,2,1,1,1,1,1,0,4323,3957,0,1,1,1,0,1596,1235,0
+29,faculty,faculty/professor_of_practice,fixture,Where did Ajay Tomar serve as police commissioner?,10,2,2,2,1,1,2,1,1,0,4845,4461,0,3,1,1,0,2423,1639,0
+30,faculty,faculty/regular,fixture,What are Hemant Patil's research interests?,10,2,2,1,1,1,2,1,1,0,5165,4267,0,2,1,1,0,3090,1746,0
+31,governance,governance,fixture,What is the highest governing body of DAU?,10,1,1,1,1,1,1,1,1,0,3476,3116,0,1,1,1,0,2388,1221,0
+32,infrastructure,infrastructure,fixture,Who provides campus security services?,10,1,1,1,1,1,1,1,1,0,4334,3603,0,1,1,1,0,2049,1136,0
+33,news_articles,news_articles,fixture,What happened on India's 79th Independence Day at DAU?,10,1,1,1,1,1,2,1,1,0,4379,3683,0,1,1,1,0,1928,1558,0
+34,notices,notices,fixture,What does the admissions notice say about fabricated admissions?,10,1,1,1,1,1,1,1,1,0,4392,3555,0,1,1,1,0,2429,1425,0
+35,people,people,fixture,"[Doctoral scholar lookup, name withheld]",10,1,1,1,1,1,1,1,1,0,5551,4717,0,1,1,1,0,2261,1528,0
+36,placements,placements,fixture,How does DAU categorize recruiting companies?,10,1,1,1,1,1,1,1,1,0,5110,3987,0,1,1,1,0,1648,1275,0
+37,policies,policies,fixture,Who does the academic integrity policy apply to?,10,0,0,2,0,0,0,0,1,0,3564,2441,0,0,0,1,0,1712,988,0
+38,research,research,fixture,Who received the 2025 research award with Srimanta Mandal?,10,1,1,1,1,1,1,1,1,0,4632,4261,0,1,1,1,0,2740,1858,0
+39,research,research/research_areas,fixture,What does machine learning and data science research deal with?,10,1,1,1,1,1,1,1,1,0,4064,3217,0,1,1,1,0,1954,1220,0
+40,student_services,student_services,fixture,Who is the first-year guidance page for?,10,1,1,1,1,1,1,1,1,0,5031,4321,0,1,1,1,0,2156,1440,0
+41,student_services,student_services/alumni,fixture,Where is the main alumni portal?,10,1,1,1,0,1,1,1,1,0,3334,2955,0,1,1,1,0,2056,1260,0
+42,student_services,student_services/committees,fixture,What is the full name of the IEEE student branch?,10,2,2,2,1,1,1,1,1,0,5414,4532,0,1,1,1,0,1864,1502,0
+43,student_services,student_services/contact,fixture,What is the university contact email?,10,6,6,6,1,1,5,0,1,0,4477,3765,0,6,0,1,0,2525,1673,0
+44,student_services,student_services/rules,fixture,Is ragging a punishable offence?,10,1,1,1,1,1,1,1,1,0,4595,4227,0,1,1,1,0,2709,1730,0
+45,achievements,achievements,fixture,Who won best oral presentation at CyPhySS 2023?,10,3,3,3,0,1,1,1,1,0,4290,3430,0,1,1,1,0,1793,1428,0
+46,achievements,achievements,fixture,What paper did Neha Arora present at CyPhySS-2023?,10,1,1,1,1,1,1,1,1,0,5465,4680,0,1,1,1,0,2653,1574,0
+47,administration,administration,fixture,What electrical works does Annex 3 of tender EE-2526007 cover?,10,3,3,1,1,1,2,1,1,0,5344,4626,0,3,1,1,0,1891,1525,0
+48,administration,administration,fixture,What copper wiring quantity is in tender EE2526007 Annex 3?,10,1,1,1,1,1,1,1,1,0,4135,3764,0,1,1,1,0,2321,1422,0
+49,admissions,admissions/scholarships,fixture,How many Cybage Khushboo scholarships are offered per academic year?,10,1,1,1,1,1,1,1,1,0,3711,3356,0,1,1,1,0,2040,1320,0
+50,admissions,admissions/scholarships,fixture,What is the minimum percentage for B.Tech applicants to Cybage Khushboo Scholarships?,10,1,1,1,1,1,1,1,1,0,4789,4044,0,1,1,1,0,1962,1603,0
+51,announcements,announcements,fixture,Where did Prof SC Sahasrabudhe obtain his doctorate?,10,1,1,1,1,1,1,1,1,0,4385,3621,0,1,1,1,0,2153,1456,0
+52,announcements,announcements,fixture,When did S.C. Sahasrabudhe join DA-IICT as director?,10,1,1,1,1,1,1,1,1,0,4215,3855,0,1,1,1,0,2478,1596,0
+53,careers,careers,fixture,What is the minimum eligibility for an Electronics and VLSI Design faculty position?,10,1,1,1,1,1,1,1,1,0,5321,4944,0,1,1,1,0,1690,1323,0
+54,careers,careers,fixture,How much experience does an associate professor need in Electronics and VLSI Design?,10,1,1,1,1,1,1,1,1,0,4941,4201,0,1,1,1,0,2142,1360,0
+55,cep,cep,fixture,What is the course duration for Arduino-Based Embedded System Design?,10,1,1,1,1,1,1,1,1,0,4170,3407,0,1,1,1,0,2477,1439,0
+56,cep,cep,fixture,What is the fee for the Arduino Based Embedded System Design course?,10,1,1,1,1,1,1,1,1,0,4309,3566,0,1,1,1,0,1868,1497,0
+57,events,events,fixture,Where was the International Yoga Day session in June 2025?,10,1,1,1,1,1,1,1,1,0,3724,3365,0,1,1,1,0,2122,1388,0
+58,events,events,fixture,Which municipal corporation supported International Yoga Day?,10,2,2,2,1,1,1,1,1,0,4795,4069,0,2,1,1,0,2014,1248,0
+59,faculty,faculty,fixture,Where did Arpit Rana earn his PhD?,10,1,1,1,1,1,1,1,1,0,4467,3749,0,1,1,1,0,1692,1322,0
+60,faculty,faculty,fixture,What is Arpit Rana's specialization?,10,1,1,1,1,1,1,1,1,0,4013,3652,0,1,1,1,0,2276,1533,0
+61,infrastructure,infrastructure,fixture,Who administers campus security?,10,1,1,1,1,1,1,1,1,0,3726,3020,0,1,1,1,0,1542,1180,0
+62,infrastructure,infrastructure,fixture,Can campus security ask visitors for identification?,10,1,1,1,1,1,1,1,1,0,4042,3314,0,1,1,1,0,2008,1273,0
+63,news_articles,news_articles,fixture,Who hoisted the national flag at DAU’s 79th Independence Day?,10,1,1,1,1,1,1,1,1,0,4545,3818,0,2,1,1,0,2274,1577,0
+64,news_articles,news_articles,fixture,When did Sandesh publish the news article on Navigating the IP Landscape?,10,1,1,1,1,1,1,1,1,0,3401,3048,0,1,1,1,0,1760,1031,0
+65,notices,notices,fixture,Has the university appointed an agent to offer admissions according to the important notice?,10,1,1,1,1,1,1,1,1,0,5543,4733,0,1,1,1,0,2243,1512,0
+66,notices,notices,fixture,Who issued the notice about fabricated admission letters?,10,1,1,1,0,1,1,1,1,0,4353,3591,0,1,1,1,0,2057,1357,0
+67,people,people,fixture,"[Doctoral scholar lookup, name withheld]",10,1,1,1,1,1,1,1,1,0,3750,3038,0,1,1,1,0,1637,1270,0
+68,people,people,fixture,"[Doctoral scholar lookup, name withheld]",10,1,1,1,1,1,1,1,1,0,4967,4198,0,1,1,1,0,2068,1306,0
+69,placements,placements,fixture,What CTC falls under Category II in the company categorization rules?,10,1,1,1,1,1,1,1,1,0,5477,3939,0,1,1,1,0,2241,1491,0
+70,placements,placements,fixture,How are internship-only offers categorized under the company categorization rules?,10,1,1,1,1,1,1,1,1,0,4503,3764,0,1,1,1,0,1811,1444,0
+71,policies,policies,fixture,How long are academic transcripts kept under the data retention policy?,10,1,1,1,1,1,1,1,1,0,4247,3869,0,1,1,1,0,1929,1188,0
+72,policies,policies,fixture,Where does the data retention policy say student data is stored?,10,1,1,1,1,1,1,1,1,0,3390,3011,0,1,1,1,0,1891,1153,0
+73,research,research,fixture,What is the maximum seed grant amount in the 2025 policy?,10,1,1,1,0,1,1,1,1,0,4672,3947,0,2,1,1,0,1760,1374,0
+74,research,research,fixture,What are the eligibility requirements for the 2025 seed grant?,10,1,1,1,1,1,1,1,1,0,3963,3198,0,1,1,1,0,1987,1241,0
+75,student_services,student_services,fixture,How much daily self-study does the first-year campus guide recommend?,10,2,2,2,1,1,1,1,1,0,4083,3327,0,1,1,1,0,2134,1435,0
+76,student_services,student_services,fixture,What advice does the first-year campus guide give parents about visits?,10,5,5,2,1,1,1,1,1,0,3250,2893,0,1,1,1,0,1503,1132,0
+77,academics,academics,new,After whom is DA-IICT named?,10,1,1,1,1,1,1,1,1,0,5181,4775,0,1,1,1,0,2209,1515,0
+78,academics,academics,new,What is the DA-IICT Amendment Act year?,10,3,3,3,0,1,3,1,1,0,5328,4597,0,2,1,1,0,3168,1614,0
+79,academics,academics/programs_of_study/undergraduate_programs,new,What does the B.Tech CSAI program stand for?,10,3,3,1,1,1,1,1,1,0,3748,3386,0,2,1,1,0,2161,1434,0
+80,academics,academics/programs_of_study/undergraduate_programs,new,What B.Tech project or internship is done in Semester VIII of CSAI?,10,4,4,4,1,1,1,1,1,0,4150,3788,0,2,1,1,0,2276,1532,0
+81,academics,academics/programs_of_study/undergraduate_programs,new,What courses are in Semester I of CSAI?,10,0,0,1,0,0,0,0,0,0,4795,4040,0,0,0,0,0,2570,1813,0
+82,infrastructure,infrastructure,new,For which programs is hostel accommodation guaranteed on campus?,10,1,1,1,1,1,1,1,1,0,4843,3994,0,1,1,1,0,2048,1312,0
+83,placements,placements,new,Who is the Head of Career Planning Placement and Marketing at DAU?,10,5,5,5,1,1,6,0,1,0,4403,3695,0,8,0,1,0,2315,1548,0
+84,placements,placements,new,What undergraduate programs does DAU offer for placements?,10,0,0,0,0,0,0,0,0,0,4018,3268,0,0,0,0,0,2071,1276,0
+85,academics,academics/programs_of_study/undergraduate_programs,new,What is the B.Tech MnC program?,10,2,2,2,1,1,1,1,1,0,4137,3397,0,1,1,1,0,1608,1241,0
+86,academics,academics/programs_of_study/undergraduate_programs,new,What is the B.Tech EVD program?,10,2,2,2,0,1,3,1,1,0,4428,3597,0,8,0,1,0,1884,1157,0
+87,academics,academics,new,When was the last DAU Annual Report published?,10,4,4,4,1,1,5,0,0,0,5308,4624,0,5,1,1,0,2258,1526,0
+88,student_services,student_services/alumni,new,What are the alumni newsletters published?,10,0,0,0,0,0,0,0,0,0,3759,2932,0,0,0,0,0,1581,1223,0
+89,academics,academics/programs_of_study/undergraduate_programs,new,What is the Computational Science elective basket in CSAI?,10,2,2,2,0,1,1,1,1,0,4014,3644,0,1,1,1,0,3064,1527,0
+90,academics,academics/programs_of_study/undergraduate_programs,new,What mathematics electives are available in CSAI?,10,0,0,1,0,0,0,0,0,0,5182,4436,0,0,0,0,0,2270,1549,0
+91,academics,academics/programs_of_study/undergraduate_programs,new,What Data Science and Engineering electives are available in CSAI?,10,15,0,4,0,0,0,0,0,0,4136,3375,0,0,0,0,0,2401,1456,0
+92,academics,academics/programs_of_study/undergraduate_programs,new,What are co-curricular requirements in CSAI?,10,0,0,1,0,0,0,0,0,0,3961,3219,0,0,0,0,0,2149,1366,0
+93,academics,academics/programs_of_study/undergraduate_programs,new,What is PO11 Project Management for CSAI?,10,10,10,1,0,0,1,1,1,0,4360,3985,0,2,1,1,0,2612,1378,0
+94,academics,academics/programs_of_study/undergraduate_programs,new,What is PO12 Life-long Learning for CSAI?,10,11,0,1,0,0,0,0,0,0,3926,3549,0,0,0,0,0,3072,1475,0
+95,admissions,admissions/scholarships,new,Does Cybage Khushboo cover my hostel expenses too?,10,1,1,1,1,1,1,1,1,0,4573,3865,0,1,1,1,0,2043,1302,0
+96,admissions,admissions/scholarships,new,What is the annual tuition cap for the Khushboo scholarship?,10,1,1,1,0,1,4,0,1,0,4598,3870,0,3,1,1,0,3140,1589,0
+97,admissions,admissions/scholarships,new,Are bachelor's marks considered by Cybage for non-BTech applicants?,10,1,1,1,0,1,1,0,0,1,5582,4653,0,1,1,1,0,2159,1433,0
+98,cep,cep,new,Was Arduino Based Embedded System Design held on campus or over Google Meet?,10,1,1,1,1,1,1,1,1,0,3905,3523,0,1,1,1,0,2227,1450,0
+99,cep,cep,new,Could final year undergrads attend the Arduino embedded system course?,10,1,1,1,1,1,1,1,1,0,4053,3320,0,3,1,1,0,2158,1406,0
+100,cep,cep,new,Who were the instructors for Arduino Based Embedded System Design?,10,1,1,1,1,1,1,1,1,0,4357,3618,0,1,1,1,0,1825,1438,0
+101,policies,policies,new,How many core and elective honours courses do I need for the RAS minor?,10,1,1,1,1,1,2,1,1,0,5736,5005,0,7,0,0,0,2435,1666,0
+102,policies,policies,new,Does the RAS minor require extra credits beyond the base ICT degree?,10,2,2,1,1,1,1,1,1,0,4937,4110,0,1,1,1,0,2386,1647,0
+103,policies,policies,new,If I drop the RAS minor this semester can I sign up again next term?,10,1,1,1,1,1,1,1,1,0,5242,4521,0,1,1,1,0,2473,2112,0
+104,policies,policies,new,How are students selected if the RAS minor is oversubscribed?,10,1,1,1,1,1,1,1,1,0,5402,4687,0,1,1,1,0,2218,1483,0
+105,policies,policies,new,Can students outside the RAS minor take its courses as technical electives?,10,2,2,2,1,1,1,1,1,0,4581,3828,0,2,1,1,0,2237,1492,0
+106,policies,policies,new,Is lateral entry allowed for the RAS minor?,10,2,2,2,1,1,2,1,1,0,4984,4266,0,1,1,1,0,1865,1496,0
+107,policies,policies,new,How long are student financial records retained?,10,1,1,1,1,1,1,1,1,0,3422,3056,0,1,1,1,0,1928,1193,0
+108,policies,policies,new,How long after enrollment are disciplinary records retained?,10,2,2,1,1,1,1,1,1,0,4059,3191,0,1,1,1,0,1876,1180,0
+109,policies,policies,new,Will the university share my student data for marketing purposes?,10,1,1,1,1,1,1,1,1,0,4176,3407,0,1,1,1,0,1729,1362,0
+110,policies,policies,new,Who should I contact to correct my personal data in university records?,10,1,1,1,1,1,1,1,1,0,4779,4009,0,1,1,1,0,2037,1263,0
+111,policies,policies,new,Can alumni unsubscribe from university communications?,10,1,1,1,1,1,1,1,1,0,4398,3623,0,1,1,1,0,2134,1431,0
+112,policies,policies,new,Which office issues official academic transcripts?,10,1,1,1,1,1,1,1,1,0,4408,3659,0,1,1,1,0,1452,1090,0
+113,research,research,new,How long can a seed grant research project run?,10,3,3,1,0,1,1,1,1,0,3661,3303,0,3,1,1,0,1972,1245,0
+114,research,research,new,Can a new faculty member apply twice for a seed grant?,10,1,1,1,1,1,1,1,1,0,4394,3612,0,3,1,1,0,2145,1450,0
+115,research,research,new,How often does the RPC evaluate seed grant project progress?,10,2,2,2,0,1,2,1,1,0,4112,3330,0,2,1,1,0,2018,1308,0
+116,research,research,new,Who gives final funding approval once the seed grant reviewers clear a proposal?,10,1,1,1,1,1,1,1,1,0,5493,4766,0,1,1,1,0,2244,1487,0
+117,academics,academics/academic_requirements,paraphrase,My EVD registration is late. Whose permission do I need?,10,2,2,2,1,1,1,1,1,0,5114,4342,0,1,1,1,0,2092,1361,0
+118,academics,academics/accreditation,paraphrase,Where can I download DAU’s overall 2026 NIRF submission?,10,2,2,2,1,1,1,1,1,0,5215,4321,0,1,1,1,0,2445,1689,0
+119,academics,academics/leadership,paraphrase,What is the research dean responsible for in sponsored projects?,10,6,6,6,1,0,2,1,1,0,4137,3420,0,2,1,1,0,2076,1323,0
+120,academics,academics/programs_of_study/doctoral_program,paraphrase,Which disciplines can I pursue a PhD in at DAU?,10,0,0,0,0,0,0,0,0,0,4510,3688,0,0,0,0,0,2326,1580,0
+121,academics,academics/programs_of_study/dual_degree_programs,paraphrase,Years needed to complete the integrated data science and AI BS MS?,10,0,0,1,0,0,0,0,1,0,4904,4118,0,0,0,1,0,2069,1280,0
+122,academics,academics/programs_of_study/postgraduate_programs,paraphrase,How many different M.Des tracks are there?,10,0,0,2,0,0,0,0,0,0,4171,3798,0,0,0,0,0,1937,1209,0
+123,administration,administration,paraphrase,Who built the AURA assistant for our university?,10,2,2,1,0,1,1,1,1,0,4107,3350,0,1,1,1,0,2120,1391,0
+124,admissions,admissions/pg_admissions,paraphrase,What fields are combined in the data science master's course?,10,0,0,7,0,0,0,0,0,0,4231,3866,0,0,0,0,0,2362,1642,0
+125,admissions,admissions/scholarships,paraphrase,Which students get the DAFS merit award?,10,2,2,2,1,1,1,1,1,0,3898,3155,0,2,1,1,0,2031,1294,0
+126,careers,careers,paraphrase,What makes someone eligible for a university postdoc?,10,0,0,6,0,0,0,0,0,0,4728,3999,0,0,0,0,0,1949,1240,0
+127,cep,cep,paraphrase,Who financed the advanced data science and analytics training?,10,0,0,7,0,0,0,0,0,0,3635,3279,0,0,0,0,0,1993,1177,0
+128,events,events/convocations,paraphrase,On what day did DAU hold convocation number twenty?,10,5,5,5,1,1,2,1,1,0,5665,4921,0,1,1,1,0,2019,1638,0
+129,faculty,faculty/adjunct,paraphrase,Anjan Ghosh works on which research topics?,10,14,0,0,0,0,0,0,1,0,3148,2792,0,0,0,1,0,1929,1198,0
+130,faculty,faculty/distinguished,paraphrase,What did Professor Varma teach at IIMA?,10,3,3,3,1,1,1,1,1,0,4305,3259,0,1,1,1,0,2128,1374,0
+131,faculty,faculty/international_adjunct,paraphrase,What does Prof Anil Maheshwari work on?,10,1,1,1,0,1,2,1,1,0,4123,3377,0,2,1,1,0,1457,1100,0
+132,faculty,faculty/regular,paraphrase,Which topics does Hemant Patil research?,10,0,0,1,0,0,0,0,0,0,3861,3480,0,0,0,0,0,2150,1426,0
+133,infrastructure,infrastructure,paraphrase,Which agency handles security on the campus?,10,1,1,1,1,1,1,1,1,0,3361,2473,0,1,1,1,0,1682,936,0
+134,placements,placements,paraphrase,How does the placement office group employers?,10,0,0,0,0,0,0,0,0,0,4660,3894,0,0,0,0,0,2055,1324,0
+135,student_services,student_services/contact,paraphrase,What email address should I use for general university enquiries?,10,0,0,0,0,0,0,0,1,0,4034,3665,0,0,0,1,0,2343,1617,0
+136,student_services,student_services/rules,paraphrase,Is there any punishment for ragging at DAU?,10,5,5,5,1,1,3,1,1,0,5542,3770,0,3,1,1,0,1864,1492,0
+137,admissions,admissions/scholarships,paraphrase,How many students can get a Khushboo scholarship every year?,10,1,1,1,0,1,2,0,0,0,4966,4591,0,2,1,1,0,2248,1488,0
+138,careers,careers,paraphrase,Minimum experience to be hired as associate professor in VLSI?,10,1,1,1,1,1,1,1,1,0,3555,3195,0,1,1,1,0,1979,1189,0
+139,events,events,paraphrase,Where did students gather for yoga day in June 2025?,10,1,1,1,1,1,1,1,1,0,4713,3861,0,1,1,1,0,1852,1486,0
+140,faculty,faculty,paraphrase,From which institution did Professor Arpit Rana get his doctorate?,10,8,8,8,1,0,1,1,1,0,5895,5128,0,1,1,1,0,2858,2143,0
+141,notices,notices,paraphrase,Are there any official third-party agents for DAU admission?,10,0,0,0,0,0,0,0,0,0,4136,3195,0,0,0,0,0,1965,1240,0
+142,placements,placements,paraphrase,Which salary package puts a recruiter in category 2?,10,0,0,0,0,0,0,0,0,1,5171,4271,0,0,0,0,0,1731,1358,0
+143,policies,policies,paraphrase,Do my transcripts ever get deleted from the university records?,10,3,3,1,1,1,1,1,1,0,3865,3484,0,4,1,1,0,2062,1305,0
+144,research,research,paraphrase,How much money can a new professor receive under the 2025 seed grant scheme?,10,1,1,1,1,1,1,1,1,0,4641,3924,0,1,1,1,0,1715,1339,0
+145,academics,academics/programs_of_study/dual_degree_programs,mixed,BS MS data science aur AI kitne saal ka hai?,10,0,0,2,0,0,0,0,0,0,4738,3042,0,0,0,0,0,1526,1151,0
+146,administration,administration,mixed,AURA kisne banaya hai?,6,1,1,1,0,1,1,1,1,0,3501,2116,0,3,1,1,0,1758,1032,0
+147,faculty,faculty/regular,mixed,Hemant Patil ka research kis topic pe hai?,10,0,0,0,0,0,0,0,0,0,4322,3624,0,0,0,0,0,1938,1572,0
+148,student_services,student_services/contact,mixed,University ka general contact email kya hai?,10,12,0,0,0,0,0,0,1,0,4992,4126,0,0,0,1,0,1824,1449,0
+149,admissions,admissions/scholarships,mixed,Cybage scholarship ke liye BTech me minimum kitne percent chahiye?,10,1,1,1,0,1,3,0,0,0,4606,3655,0,3,1,1,0,2384,1592,0
+150,cep,cep,mixed,Arduino embedded system design course ki fees kitni hai?,10,7,7,1,0,0,4,1,1,0,5029,4226,0,3,1,1,0,1754,1400,0
+151,faculty,faculty,mixed,Arpit Rana sir ki specialization kya hai?,10,1,1,1,1,1,1,1,1,0,3695,3338,0,1,1,1,0,1807,1455,0
+152,policies,policies,mixed,Academic transcripts kitne saal tak store karte hain?,10,7,7,1,1,0,2,0,0,1,4898,4025,0,2,1,1,0,2439,1685,0
+153,research,research,mixed,Seed grant ka maximum amount kitna hai?,10,1,1,1,0,1,2,1,1,0,5284,4538,0,2,1,1,0,1905,1547,0
+154,academics,academics/programs_of_study/undergraduate_programs,audit,How many credits are allocated to compulsory foundation courses in B.Tech ICT?,10,2,2,2,1,1,1,1,1,0,4632,3896,0,1,1,1,0,2138,1419,0
+155,academics,academics/programs_of_study/undergraduate_programs,audit,What is the minimum CPI to graduate with the RAS Minor degree?,10,0,0,0,0,0,0,0,1,0,4135,3776,0,0,0,1,0,2236,1517,0
+156,academics,academics/programs_of_study/undergraduate_programs,audit,What is Embedded Hardware Design in Semester IV about?,10,1,1,1,1,1,4,1,1,0,5020,4263,0,4,1,1,0,1926,1562,0
+157,academics,academics/programs_of_study/undergraduate_programs,audit,What does HSSE stand for in B.Tech ICT curriculum?,10,0,0,9,0,0,0,0,0,0,4653,3829,0,0,0,0,0,2311,1560,0
+158,academics,academics/programs_of_study/undergraduate_programs,audit,When is the mandatory rural internship offered in B.Tech ICT?,10,1,1,1,1,1,2,1,1,0,4365,3355,0,2,1,1,0,2101,1375,0
+159,academics,academics/academic_requirements,audit,With whose approval is late registration permitted in B.Tech ICT?,10,1,1,1,1,1,1,1,1,0,3765,3379,0,1,1,1,0,1660,1292,0
+160,academics,academics,audit,What is the vision of Dhirubhai Ambani University?,10,1,1,1,1,1,8,0,0,0,4366,4006,0,5,1,1,0,2054,1327,0
+161,academics,academics,audit,What is the mission of DAU?,10,1,1,1,1,1,2,0,0,0,4151,3271,0,1,1,1,0,2018,1281,0
+162,academics,academics,audit,What is DAU's quality policy?,10,1,1,1,1,1,5,0,0,0,4782,4061,0,1,1,1,0,2045,1316,0
+163,academics,academics,audit,When was the B.Tech Honours program in ICT with Computational Science minor launched?,10,1,1,1,1,1,1,1,1,0,4601,3808,0,1,1,1,0,2338,1590,0
+164,governance,governance,audit,Who is the President on the Board of Governors of DAU?,10,1,1,1,1,1,7,0,1,0,4167,3294,0,8,0,1,0,2525,1389,0
+165,careers,careers,audit,What research fellow positions are open under the SELC project?,10,1,1,1,0,1,1,1,1,0,4784,4413,0,1,1,1,0,2599,1422,0
+166,admissions,admissions/ug_admissions,audit,How many All-India category seats are there for B.Tech EVD in 2026-27?,10,1,1,1,0,1,1,1,1,0,4719,3974,0,1,1,1,0,2393,1637,0
+167,admissions,admissions/dual_degree_admissions,audit,When was the BS-MS Information Technology online application opening date in 2026?,10,1,1,1,1,1,1,1,1,0,4661,3574,0,1,1,1,0,2376,1500,0
+168,research,research/research_areas,audit,Who is the PI for the kne3wiz software bone model generation project with Arthro 3D LLP?,10,2,2,2,0,1,2,1,1,0,5554,4814,0,2,1,1,0,2441,1623,0
+169,policies,policies,audit,How long are financial records retained under the student data retention policy?,10,1,1,1,1,1,1,1,1,0,3412,3049,0,1,1,1,0,2774,1190,0
+170,policies,policies,audit,What is the refundable caution deposit amount in the Refund and Withdrawal Policy?,10,1,1,1,1,1,1,1,1,0,6021,5095,0,1,1,1,0,2573,1666,0
+171,achievements,achievements,audit,Which alumnus co-founded Delhivery?,10,1,1,1,1,1,2,1,1,0,4536,3802,0,1,1,1,0,2543,1564,0
+172,administration,administration,audit,Who issues the Institute sticker for student two-wheelers on campus?,10,1,1,1,0,1,1,1,1,0,4301,3500,0,2,1,1,0,2107,1294,0
+173,announcements,announcements,audit,Which university awarded Prof. S.C. Sahasrabudhe his Doctorate?,10,1,1,1,1,1,1,1,1,0,3917,3542,0,1,1,1,0,2267,1477,0
+174,cep,cep,audit,What is the course duration and fee for the Arduino Based Embedded System Design CEP course?,10,1,1,1,1,1,1,1,1,0,5044,4349,0,1,1,1,0,2323,1530,0
+175,events,events,audit,Where was the International Yoga Day session held at DAU in June 2025?,10,1,1,1,1,1,1,1,1,0,4670,3349,0,1,1,1,0,1728,1361,0
+176,infrastructure,infrastructure,audit,How many users can DAU's Resource Centre accommodate at a time?,10,3,3,3,1,1,1,1,1,0,5232,4863,0,1,1,1,0,2866,1578,0
+177,news_articles,news_articles,audit,Who hoisted the national flag at DAU's 79th Independence Day celebration?,10,1,1,1,1,1,1,1,1,0,4209,3837,0,1,1,1,0,2038,1637,0
+178,notices,notices,audit,Who issued the important notice warning against fabricated admission letters?,10,1,1,1,1,1,1,1,1,0,4359,3970,0,1,1,1,0,1862,1495,0
+179,people,people,audit,"[Doctoral scholar lookup, name withheld]",10,1,1,1,1,1,1,1,1,0,5036,4207,0,1,1,1,0,2085,1326,0
+180,placements,placements,audit,What does PIAAC stand for at DAU?,10,3,3,3,1,1,5,1,1,0,4414,3435,0,9,0,1,0,1693,1326,0
+181,policies,policies,audit,What is the minimum attendance required in each course at DAU?,10,1,1,1,1,1,3,1,1,0,4086,3716,0,3,1,1,0,1752,1398,0
+182,student_services,student_services/contact,audit,What is the Women Safety ICC Helpline number for Ms. Geeta Nair at DAU?,10,1,1,1,1,1,1,1,1,0,5033,4673,0,1,1,1,0,2543,1574,0
+183,student_services,student_services/rules,audit,What is the curfew time for hostel residents to return to campus?,10,1,1,1,1,1,1,1,1,0,4389,3653,0,1,1,1,0,1825,1462,0
+184,faculty,faculty/regular,audit,What are the research areas or specializations of Dr. Pritam Anand?,10,1,1,1,1,1,1,1,1,0,4403,3641,0,1,1,1,0,1716,1358,0
+185,faculty,faculty/adjunct,audit,How can I contact Dr. Nikita Desai at Dhirubhai Ambani University?,10,2,2,2,1,1,1,1,1,0,3221,2856,0,1,1,1,0,2102,1241,0
+186,faculty,faculty/regular,audit,What are the research areas or specializations of Dr. Purbasha Das?,10,2,2,2,1,1,1,1,1,0,2920,2559,0,1,1,1,0,1354,992,0
+187,faculty,faculty/international_adjunct,audit,What is the contact email of Dr. Nilotpal Chakravarti?,10,1,1,1,1,1,1,1,1,0,3427,2526,0,1,1,1,0,1492,1136,0
+188,academics,academics/programs_of_study/undergraduate_programs,course,How many credits is ED 322 worth?,10,1,1,1,1,1,1,1,1,0,5603,5243,0,1,1,1,0,2525,1742,0
+189,governance,governance,board,"What background is listed for Prof. Ramachandran, J on the Board of Governors?",10,1,1,1,1,1,1,1,1,0,3727,3003,0,1,1,1,0,2159,1268,0
+190,faculty,faculty/regular,faculty,Courses taught by Prof. Nabin Kumar Sahu?,10,3,3,2,1,1,1,1,1,0,3183,2802,0,1,1,1,0,1512,1150,0
+191,academics,academics/programs_of_study/undergraduate_programs,course,it206 ka course name kya hai?,10,1,1,1,1,1,1,1,1,0,6600,5773,0,1,1,1,0,3145,2176,0
+192,admissions,admissions/ug_admissions,FAQ,"For B.Tech. - FAQ, what is the eligibility criteria for undergraduate programs?",10,1,1,1,1,1,1,1,1,0,4201,3839,0,1,1,1,0,1835,1470,0
+193,academics,academics/programs_of_study/undergraduate_programs,course,What subject does PC 207 refer to?,10,2,2,2,1,1,1,1,1,0,4573,3710,0,4,1,1,0,1679,1304,0
+194,faculty,faculty/professor_of_practice,faculty,What academic qualifications does Anirban Dutta Gupta hold?,10,3,3,1,1,1,1,1,1,0,4056,2952,0,3,1,1,0,2969,1274,0
+195,research,research,internship,What skills are needed for the summer internship on Stability Analysis Queues via Bayesian Credible Intervals?,10,1,1,1,0,1,2,1,1,0,5496,4013,0,1,1,1,0,1815,1450,0
+196,academics,academics/programs_of_study/undergraduate_programs,course,pe 407 ka course name kya hai?,10,2,2,2,1,1,2,1,1,0,5510,4582,0,2,1,1,0,2952,2143,0
+197,academics,academics/programs_of_study/undergraduate_programs,course,it112 ka course name kya hai?,10,1,1,1,1,1,1,1,1,0,6233,5481,0,1,1,1,0,2813,2053,0
+198,academics,academics/programs_of_study/undergraduate_programs,course,ic-110 ka course name kya hai?,10,1,1,1,1,1,1,1,1,0,5806,4440,0,1,1,1,0,2876,2086,0
+199,events,events,announcement,"On what date was “Tarang 2025, the annual Navratri Celebration at Dhirubhai Ambani University” announced?",10,1,1,1,1,1,1,1,1,0,5449,3718,0,3,1,1,0,2391,1655,0
+200,academics,academics/programs_of_study/undergraduate_programs,course,ic 219 ka course name kya hai?,10,1,1,1,1,1,1,1,1,0,6835,5922,0,1,1,1,0,3221,2255,0
+201,events,events,announcement,On what date was “DAU Drives Innovation for a Sustainable Future with HackOut'25” announced?,10,1,1,1,1,1,1,1,1,0,4840,3987,0,2,1,1,0,2310,1595,0
+202,research,research,internship,What skills are needed for the summer internship on Wearable Gait Sensing for Rehabilitation and Human Motion Analysis?,10,1,1,1,0,1,1,1,1,0,6250,5199,0,1,1,1,0,2523,1675,0
+203,academics,academics/programs_of_study/undergraduate_programs,course,Which class is listed as IC 221 in the curriculum?,10,1,1,1,1,1,1,1,1,0,5025,3486,0,1,1,1,0,2236,1478,0
+204,academics,academics/programs_of_study/undergraduate_programs,course,What subject does IC-113 refer to?,10,3,3,3,1,1,4,1,1,0,4918,3182,0,2,1,1,0,1773,1404,0
+205,research,research,internship,What skills are needed for the summer internship on A machine learning scheme for anomaly detection in electricity consumption data?,10,1,1,1,0,1,1,1,1,0,6028,5192,0,1,1,1,0,2651,1699,0
+206,academics,academics/programs_of_study/undergraduate_programs,course,Which class is listed as IC108 in the curriculum?,10,2,2,2,1,1,2,1,1,0,4638,3557,0,2,1,1,0,2068,1379,0
+207,admissions,admissions/dual_degree_admissions,FAQ,"For BS–MS (Data Science & Artificial Intelligence) Admissions, how can applicants track their application status?",10,1,1,1,1,1,1,1,1,0,3859,3140,0,2,1,1,0,1724,1332,0
+208,governance,governance,board,What background is listed for Prof. Maniklal Das on the Board of Governors?,10,1,1,1,1,1,1,1,1,0,5480,4327,0,2,1,1,0,2512,1547,0
+209,faculty,faculty/regular,faculty,Where did Prof. Pushpendra Kumar study?,10,2,2,2,1,1,1,1,1,0,4504,3148,0,2,1,1,0,1617,1256,0
+210,faculty,faculty/regular,faculty,What does Dr. Sandeep Sharma specialize in?,10,4,4,1,1,1,1,1,1,0,4417,3159,0,2,1,1,0,1444,1089,0
+211,admissions,admissions/pg_admissions,FAQ,"For M.Tech. (ICT) - All India Category, what is the eligibility criteria for Wireless Communication and Signal Processing for NON-GATE candidates?",10,1,1,1,0,1,1,1,1,0,6122,5141,0,1,1,1,0,2907,2161,0
+212,academics,academics/programs_of_study/undergraduate_programs,course,What subject does PC 310 refer to?,10,2,2,2,1,1,3,1,1,0,3723,2717,0,3,1,1,0,1496,1139,0
+213,people,people,scholar,"[Doctoral scholar lookup, name withheld]",10,1,1,1,1,1,1,1,1,0,5223,4308,0,1,1,1,0,2285,1412,0
+214,research,research,internship,What skills are needed for the summer internship on Last Mile connectivity for Public Transportation System?,10,1,1,1,0,1,1,1,1,0,5658,4339,0,1,1,1,0,2036,1300,0
+215,admissions,admissions/dual_degree_admissions,FAQ,"For BS–MS (Information Technology) Admissions, what facilities support learning and innovation?",10,1,1,1,1,1,1,1,1,0,3830,2975,0,2,1,1,0,1903,1113,0
+216,research,research,grant,What is the duration for the research project on “Prototyping Dog Jacket for Real Time Rescue Operation inspired by”?,10,1,1,1,0,1,7,0,1,0,5365,4083,0,6,1,1,0,2095,1722,0
+217,admissions,admissions/pg_admissions,FAQ,"For Admissions - M.Sc. (Data Science), is there any management quota in M.Sc.(DS) Program?",10,1,1,1,1,1,1,1,1,0,6244,4758,0,1,1,1,0,2369,1585,0
+218,academics,academics/academic_requirements,course,What subject does PC 748 refer to?,10,2,2,2,1,1,2,1,1,0,5161,4126,0,2,1,1,0,2120,1419,0
+219,admissions,admissions/pg_admissions,FAQ,"For Admissions - M.Sc. (Agriculture Analytics), educational Loan Available?",10,1,1,1,0,1,2,1,1,0,4540,3236,0,1,1,1,0,1629,1267,0
+220,research,research,grant,What is the duration for the research project on “Miniaturization and calibration of an IoT enabled ultra-low power consuming”?,10,1,1,1,0,1,1,1,1,0,5846,4435,0,2,1,1,0,2740,1834,0
+221,academics,academics/academic_requirements,course,Which course code should I look up for Discrete Mathematics?,10,2,2,2,1,1,5,1,1,0,5224,3221,0,5,1,1,0,2564,1249,0
+222,academics,academics/academic_requirements,course,Which course code should I look up for Database Management Systems?,10,1,1,1,1,1,5,1,1,0,5869,4182,0,3,1,1,0,1903,1543,0
+223,achievements,achievements,announcement,When did DAU post the announcement about Idea selected in the VLSID-2024 Design Contest?,10,1,1,1,1,1,1,1,1,0,6000,3749,0,1,1,1,0,2307,1591,0
+224,academics,academics/programs_of_study/dual_degree_programs,FAQ,"For BS–MS in Information Technology (newly launched), what is the duration of the program?",10,1,1,1,1,1,1,1,1,0,6312,3401,0,1,1,1,0,1701,1324,0
+225,events,events,announcement,When did DAU post the announcement about Three-Day Workshop on Design Thinking and AI?,10,1,1,1,1,1,1,1,1,0,6254,4455,0,1,1,1,0,2070,1373,0
+226,faculty,faculty/adjunct,faculty,Dipankar Nagchoudhuri ka research area kya hai?,10,6,6,2,1,0,1,1,1,0,4589,3054,0,1,1,1,0,2086,1236,0
+227,faculty,faculty/regular,faculty,What does Dr. Sudip Bera specialize in?,10,2,2,2,1,1,1,1,1,0,4191,3221,0,1,1,1,0,1756,1389,0
+228,academics,academics/academic_requirements,course,What subject does PC 752 refer to?,10,2,2,2,1,1,3,1,1,0,6300,4253,0,1,1,1,0,2508,1444,0
+229,research,research,grant,What is the duration for the research project on “Value Addition in Grassroots Technologies”?,10,1,1,1,1,1,1,1,1,0,5723,4258,0,4,1,1,0,2380,1661,0
+230,faculty,faculty/adjunct,faculty,Where did Prof. Anjan Ghosh study?,10,1,1,1,1,1,1,1,1,0,5894,3705,0,1,1,1,0,2046,1677,0
+231,academics,academics/programs_of_study/undergraduate_programs,course,Which course code should I look up for Program Elective – 6 / Project-2?,10,1,1,1,1,1,1,1,1,0,6878,3971,0,2,1,1,0,2804,1832,0
+232,admissions,admissions/ug_admissions,FAQ,"For B.Tech. - FAQ, what is total intake of B.Tech. Mathematics and Computing (MnC) in Gujarat Category?",10,1,1,1,1,1,1,1,1,0,6300,3974,0,1,1,1,0,2368,1631,0
+233,academics,academics/programs_of_study/postgraduate_programs,course,pc 743 ka course name kya hai?,10,1,1,1,1,1,1,1,1,0,5789,4280,0,2,1,1,0,2329,1967,0
+234,faculty,faculty,faculty,What is Kuntal Som known for in research?,10,3,3,1,1,1,3,1,1,0,7300,5397,0,4,1,1,0,2688,1806,0
+235,academics,academics/programs_of_study/dual_degree_programs,FAQ,"For BS–MS in Information Technology (newly launched), why This Program?",10,0,0,1,0,0,0,0,0,0,5363,3676,0,0,0,0,0,1879,1148,0
+236,achievements,achievements,announcement,On what date was “Prof. Manish K. Gupta has been appointed as IEEE Computer Society Distinguished Visitor for 2022-2024” announced?,10,1,1,1,1,1,1,1,1,0,4968,3970,0,2,1,1,0,2054,1698,0
+237,events,events,announcement,When did DAU post the announcement about DAU celebrated International Day of Yoga 2025?,10,1,1,1,1,1,1,1,1,0,4505,3288,0,1,1,1,0,2031,1330,0
+238,research,research,grant,What is the total sanctioned budget for the research project on “Implementation Techniques of Discrete and Continuous Time Quantum Random Walks”?,10,1,1,1,0,1,2,1,1,0,6365,4509,0,1,1,1,0,2220,1860,0
+239,academics,academics/programs_of_study/undergraduate_programs,course,ed221 ka course name kya hai?,10,1,1,1,1,1,1,1,1,0,7229,4624,0,1,1,1,0,2867,2156,0
+240,faculty,faculty/adjunct,faculty,What does Dr. Umang Shah specialize in?,10,5,5,1,1,1,1,1,1,0,5861,3332,0,1,1,1,0,1986,1152,0
+241,events,events,announcement,When did DAU post the announcement about Academia & Industry Connect: Dhirubhai Ambani University at Colgate Global Business Services Pvt Ltd?,10,1,1,1,1,1,3,1,1,0,8114,4902,0,2,1,1,0,2635,1830,0
+242,faculty,faculty/professor_of_practice,faculty,Courses taught by Prof. Harpreet Singh Jattana?,10,1,1,1,1,1,1,1,1,0,6119,3306,0,1,1,1,0,2375,1407,0
+243,academics,academics/academic_requirements,course,How many credits is PC-714 worth?,10,2,2,2,1,1,2,1,1,0,4807,3432,0,4,1,1,0,2024,1079,0
+244,admissions,admissions/pg_admissions,FAQ,"For Admissions - M.Sc. (IT), is there any management quota in M.Sc. (IT) Program?",10,1,1,1,1,1,1,1,1,0,5348,3617,0,1,1,1,0,2445,1514,0
+245,faculty,faculty/regular,faculty,Where did Prof. Ratna Bharati Bhamidipati study?,10,18,0,1,0,0,0,0,1,0,6869,4366,0,0,0,1,0,2441,1641,0
+246,research,research,grant,"What is the duration for the research project on “IoT Enabled, Self Calibrating and Self-Healing Sensor System for In-situ”?",10,1,1,1,1,1,3,1,1,0,6516,4691,0,3,1,1,0,2666,1927,0
+247,research,research,grant,What is the duration for the research project on “Expansion of Technology Incubation and Development of Entrepreneurs (TIDE) in”?,10,1,1,1,0,1,2,1,1,0,7141,5773,0,1,1,1,0,2895,1885,0
+248,events,events,announcement,On what date was “Dev-o-lution organized by the Google Developer Groups at the University” announced?,10,1,1,1,1,1,1,1,1,0,5090,4143,0,2,1,1,0,2960,1832,0
+249,people,people,scholar,"[Doctoral scholar lookup, name withheld]",10,1,1,1,1,1,1,1,1,0,3626,2831,0,1,1,1,0,2286,1204,0
+250,research,research,internship,What skills are needed for the summer internship on Development of IoT-enabled sensor system for the coal mines?,10,1,1,1,1,1,2,1,1,0,6131,4281,0,2,1,1,0,2548,1693,0
+251,admissions,admissions/pg_admissions,FAQ,"For M.Tech. (ICT) - All India Category, do hostel rooms have A.C.?",10,1,1,1,1,1,1,1,1,0,4759,4059,0,1,1,1,0,2507,1733,0
+252,admissions,admissions/pg_admissions,FAQ,"For Admissions - M.Sc. (IT), is MCA offered by DAU (Formerly DA-IICT)?",10,1,1,1,1,1,1,1,1,0,4106,3394,0,1,1,1,0,2396,1258,0
+253,admissions,admissions/ug_admissions,FAQ,"For B.Tech. - FAQ, does hostel rooms have A.C?",10,1,1,1,1,1,1,1,1,0,3977,3252,0,1,1,1,0,2090,1088,0
+254,faculty,faculty/regular,faculty,Where did Prof. Prosenjit Kundu study?,10,4,4,2,1,0,1,1,1,0,4242,3429,0,1,1,1,0,2351,1175,0
+255,faculty,faculty/regular,faculty,What does Dr. Parul Gupta specialize in?,10,4,4,1,1,1,1,1,1,0,3750,2853,0,2,1,1,0,2896,1269,0
+256,academics,academics/programs_of_study/undergraduate_programs,course,Which class is listed as PC204 in the curriculum?,10,2,2,2,1,1,3,1,1,0,5034,3811,0,4,1,1,0,2118,1296,0
+257,faculty,faculty/regular,faculty,Where did Prof. Vinay Palaparthy study?,10,12,0,1,0,0,0,0,0,0,6138,4501,0,0,0,0,0,3135,1432,0
+258,admissions,admissions/dual_degree_admissions,FAQ,"For BS–MS (Information Technology) Admissions, what is the intake for the program?",10,1,1,1,1,1,1,1,1,0,5061,3251,0,1,1,1,0,2050,1311,0
+259,admissions,admissions/dual_degree_admissions,FAQ,"For BS–MS (Data Science & Artificial Intelligence) Admissions, what career opportunities are available after completing the program?",10,1,1,1,0,1,1,1,1,0,5248,3562,0,2,1,1,0,2246,1447,0
+260,academics,academics/academic_requirements,course,it 632 ka course name kya hai?,10,1,1,1,1,1,1,1,1,0,5213,4388,0,1,1,1,0,3151,2130,0
+261,research,research,grant,What is the duration for the research project on “Using Mobile Sensing Mechanism to Assess Smartphone Addiction and its”?,10,1,1,1,0,1,3,1,1,0,5249,4413,0,3,1,1,0,2923,1725,0
+262,research,research,grant,What is the funding agency for the research project on “Detection of trace Elements using Micro-sensor array in Human Spaceflight”?,10,1,1,1,0,1,4,1,1,0,6706,5755,0,2,1,1,0,4278,1950,0
+263,academics,academics/leadership,reporting,Who does the Internal Quality Assurance Cell (IQAC) report to in the university hierarchy?,10,7,7,7,1,0,1,1,1,0,4068,3126,0,1,1,1,0,2084,1097,0
+264,faculty,faculty/adjunct,faculty,Nikita Desai ka research area kya hai?,10,10,10,1,1,0,2,1,1,0,6417,5211,0,3,1,1,0,3258,1812,0
+265,events,events,announcement,On what date was “DAU organises Defence Innovation Challenge Event with Indian Air Force Veteran” announced?,10,1,1,1,1,1,1,1,1,0,4493,3510,0,1,1,1,0,2415,1518,0
+266,research,research,grant,What is the duration for the research project on “Secure and Energy-efficient Mixed-domain Compute in Memory Based AI Accelerator”?,10,1,1,1,0,1,6,0,0,0,5962,5004,0,5,1,1,0,3388,1960,0
+267,research,research,internship,What skills are needed for the summer internship on Intelligent MOSFET?,10,1,1,1,0,1,1,1,1,0,4882,3292,0,1,1,1,0,2127,1262,0
+268,admissions,admissions/pg_admissions,FAQ,"For Admissions - M.Sc. (Data Science), my final year result is not declared. can I apply?",10,1,1,1,0,1,1,1,1,0,5390,4654,0,1,1,1,0,3695,1523,0
+269,events,events,announcement,When did DAU post the announcement about National Seminar on Navigating the IP Landscape?,10,1,1,1,1,1,1,1,1,0,3671,2856,0,1,1,1,0,2103,1137,0
+270,admissions,admissions/pg_admissions,FAQ,"For M.Tech. (ICT) - All India Category, is MCA offered by DAU (Formerly DA-IICT)?",10,1,1,1,1,1,1,1,1,0,5483,4708,0,1,1,1,0,3100,1473,0
+271,admissions,admissions/pg_admissions,FAQ,"For Admissions - M.Sc. (Data Science), what is the characterization of the M.Sc. (DS) Program?",10,1,1,1,1,1,1,1,1,0,4660,3884,0,1,1,1,0,3385,1620,0
+272,people,people,scholar,"[Doctoral scholar lookup, name withheld]",10,1,1,1,1,1,1,1,1,0,4344,3511,0,1,1,1,0,3295,1463,0
+273,admissions,admissions/pg_admissions,FAQ,"For M.Tech. (ICT) - All India Category, what is the application fees for the application ?",10,1,1,1,1,1,1,1,1,0,5880,4627,0,1,1,1,0,4452,1557,0
+274,research,research,grant,What is the duration for the research project on “A platform for Crosslingual and Multlingual Event Montoring in Indian”?,10,1,1,1,1,1,2,1,1,0,5283,4525,0,1,1,1,0,4036,1908,0
+275,academics,academics/programs_of_study/dual_degree_programs,FAQ,"For BS–MS in Data Science & Artificial Intelligence (newly launched), what degrees are awarded upon completion?",10,1,1,1,1,1,1,1,1,0,5659,4789,0,1,1,1,0,3700,1532,0
+276,achievements,achievements,announcement,On what date was “DAU features in the Gujarat Education Guide published by the Indian Express Group” announced?,10,1,1,1,1,1,1,1,1,0,4429,3693,0,1,1,1,0,3160,1661,0
+277,research,research,grant,What is the duration for the research project on “Developing of Infant Cry Analyzer using Source and System Features”?,10,1,1,1,1,1,1,1,1,0,5277,4350,0,1,1,1,0,3307,1883,0
+278,research,research,internship,What skills are needed for the summer internship on EDA for the Sensor based data?,10,1,1,1,1,1,1,1,1,0,4536,3820,0,1,1,1,0,3337,1526,0
+279,academics,academics/programs_of_study/dual_degree_programs,FAQ,"For BS–MS in Information Technology (newly launched), can international students apply?",10,1,1,1,1,1,1,1,1,0,4805,3901,0,1,1,1,0,2788,1356,0
+280,academics,academics/academic_requirements,course,How many credits is PC 724 worth?,10,2,2,2,1,1,2,1,1,0,5193,4341,0,1,1,1,0,3157,1370,0
+281,events,events,announcement,When did DAU post the announcement about Dhirubhai Ambani University hosted the Faculty and Staff Sports Event?,10,1,1,1,1,1,1,1,1,0,4943,3837,0,1,1,1,0,4584,1507,0
+282,research,research,internship,What skills are needed for the summer internship on A sparsely coded power domain non-orthogonal multiple access?,10,1,1,1,0,1,1,1,1,0,4545,3830,0,1,1,1,0,5437,1479,0
+283,faculty,faculty/regular,faculty,Courses taught by Prof. Supantha Pandit?,10,0,0,0,0,0,0,0,0,0,3661,2942,0,0,0,0,0,4094,1215,0
+284,academics,academics/leadership,reporting,Who does the Director of Technology report to in the university hierarchy?,10,1,1,1,1,1,1,1,1,0,6742,6006,0,2,1,1,0,3904,2115,0
+285,research,research,internship,What skills are needed for the summer internship on Chip Design for Space Application?,10,1,1,1,0,1,1,1,1,0,5274,4530,0,1,1,1,0,2483,1435,0
+286,academics,academics/programs_of_study/undergraduate_programs,course,ic 217 ka course name kya hai?,10,2,2,2,1,1,2,1,1,0,5606,4590,0,2,1,1,0,3609,2149,0
+287,faculty,faculty/adjunct,faculty,What academic qualifications does Prosenjit Ganguly hold?,10,7,7,1,1,0,1,1,1,0,4445,3710,0,2,1,1,0,2828,1423,0
+288,admissions,admissions/phd_admissions,FAQ,"For Ph.D. (Regular & Part-Time) Admissions – Winter 2026-27, what is the refund policy for Ph.D. candidates?",10,1,1,1,1,1,1,1,1,0,4842,3842,0,1,1,1,0,3523,1547,0
+289,academics,academics/programs_of_study/undergraduate_programs,course,pc 205 ka course name kya hai?,10,3,3,3,1,1,2,1,1,0,4418,3708,0,2,1,1,0,2592,1650,0
+290,news_articles,news_articles,announcement,When did DAU post the announcement about News Article Published in Sandesh National Seminar on Navigating the IP Landscape?,10,1,1,1,1,1,2,1,1,0,3420,2616,0,2,1,1,0,2152,1105,0
+291,research,research,internship,What skills are needed for the summer internship on Blind channel estimation and symbol detection?,10,1,1,1,0,1,1,1,1,0,4721,3800,0,1,1,1,0,3299,1428,0
+292,academics,academics/programs_of_study/undergraduate_programs,course,How many credits is IC 102 worth?,10,3,3,3,1,1,3,1,1,0,5930,4829,0,2,1,1,0,3420,1614,0
+293,governance,governance,board,What background is listed for Prof. Bhaskar Chaudhury on the Board of Governors?,10,1,1,1,1,1,1,1,1,0,5403,4202,0,1,1,1,0,4311,1547,0
+294,faculty,faculty,faculty,Where did Prof. Ankit Vijayvargiya study?,10,4,4,1,1,0,1,1,1,0,3702,2986,0,1,1,1,0,3314,1370,0
+295,admissions,admissions/pg_admissions,FAQ,"For Admissions - M.Des., is there any management quota in M.Des. Program?",10,1,1,1,1,1,1,1,1,0,4389,3670,0,1,1,1,0,2612,1446,0
+296,events,events,announcement,When did DAU post the announcement about The Institute felicitated for organizing blood donation drives?,10,1,1,1,1,1,1,1,1,0,4535,3828,0,1,1,1,0,2608,1624,0
+297,research,research,grant,What is the duration for the research project on “Evaluation of Spatiotemporal Dynamics of Land Surface Evapo-transpiration and Monsoon”?,10,1,1,1,0,1,4,1,1,0,6191,5461,0,4,1,1,0,3184,1762,0
+298,people,people,scholar,"[Doctoral scholar lookup, name withheld]",10,1,1,1,1,1,1,1,1,0,4457,3616,0,1,1,1,0,3545,1485,0
+299,academics,academics/programs_of_study/undergraduate_programs,course,How many credits is IC-215 worth?,10,3,3,3,1,1,3,1,1,0,5611,4874,0,2,1,1,0,3427,1860,0
+300,academics,academics/programs_of_study/dual_degree_programs,FAQ,"For BS–MS in Information Technology (newly launched), does the program include internships?",10,1,1,1,1,1,1,1,1,0,3940,3220,0,1,1,1,0,3163,1262,0
+301,people,people,scholar,"[Doctoral scholar lookup, name withheld]",10,1,1,1,1,1,1,1,1,0,4471,3732,0,1,1,1,0,2473,1632,0
+302,research,research,internship,What skills are needed for the summer internship on Lightweight Resource Estimation for Modern Databases?,10,1,1,1,0,1,1,1,1,0,4483,3745,0,1,1,1,0,2130,1414,0
+303,admissions,admissions/pg_admissions,FAQ,"For Admissions - M.Sc. (Agriculture Analytics), what is selection criteria for M.Sc. (AA)?",10,1,1,1,1,1,2,1,1,0,5765,5068,0,1,1,1,0,2610,1868,0
+304,admissions,admissions/pg_admissions,FAQ,"For M.Tech. (ICT) - All India Category, what is the eligibility criteria VLSI & Embedded Systems for NON-GATE candidates?",10,1,1,1,0,1,1,1,1,0,6445,5571,0,1,1,1,0,2847,2116,0
+305,faculty,faculty/regular,faculty,What does Dr. Puneet Bhateja specialize in?,10,2,2,1,1,1,1,1,1,0,4589,3574,0,2,1,1,0,3093,1263,0
+306,academics,academics/programs_of_study/undergraduate_programs,course,Which course code should I look up for Programming Lab?,10,2,2,2,1,1,1,1,1,0,3788,3032,0,3,1,1,0,1987,1272,0
+307,events,events,announcement,On what date was “Concours 2025: A Celebration of Sports and Spirit at Dhirubhai Ambani University” announced?,10,1,1,1,1,1,1,1,1,0,4544,3694,0,2,1,1,0,2418,1701,0
+308,faculty,faculty/international_adjunct,faculty,What is Nicholas Belkin known for in research?,10,1,1,1,1,1,2,1,1,0,2683,1932,0,3,1,1,0,2350,814,0
+309,people,people,scholar,"[Doctoral scholar lookup, name withheld]",10,1,1,1,1,1,1,1,1,0,5640,4878,0,2,1,1,0,2293,1566,0
+310,people,people,scholar,"[Doctoral scholar lookup, name withheld]",10,1,1,1,1,1,1,1,1,0,4729,3991,0,1,1,1,0,2101,1377,0
+311,admissions,admissions/ug_admissions,FAQ,"For B.Tech. - FAQ, are direct admissions under All India category allowed on the basis of class 12th marks?",10,1,1,1,1,1,1,1,1,0,4738,4002,0,1,1,1,0,2388,1599,0
+312,research,research,grant,What is the funding agency for the research project on “A Novel Orthogonal Measurements (Sensors+Images) for Accurate Plant Disease Predictions”?,10,1,1,1,0,1,3,1,1,0,5484,4758,0,2,1,1,0,2768,1781,0
+313,research,research,grant,What is the funding agency for the research project on “Development of an integrated surveillance system for suspicious behaviour analysis”?,10,1,1,1,0,1,6,0,0,0,5216,4284,0,3,1,1,0,3401,1651,0
+314,admissions,admissions/pg_admissions,FAQ,"For Admissions - M.Sc. (Agriculture Analytics), what are the job prospects after completion of M.Sc. (AA) from DAU (Formerly DA-IICT)?",10,1,1,1,1,1,1,1,1,0,6561,5859,0,1,1,1,0,2826,1920,0
+315,faculty,faculty,faculty,What academic qualifications does Ankush Chander hold?,10,2,2,2,1,1,1,1,1,0,4085,3355,0,1,1,1,0,2881,1303,0
+316,faculty,faculty/regular,faculty,What does Dr. Jenson Joseph specialize in?,10,7,7,1,1,1,1,1,1,0,4448,3685,0,1,1,1,0,1976,1251,0
+317,academics,academics/programs_of_study/undergraduate_programs,course,pc206 ka course name kya hai?,10,1,1,1,1,1,3,1,1,0,4320,3637,0,2,1,1,0,3386,1687,0
+318,faculty,faculty/regular,faculty,What is Sreeja Rajendran known for in research?,10,3,3,1,1,1,7,0,1,0,5676,3943,0,3,1,1,0,2540,1661,0
+319,faculty,faculty/regular,faculty,What is Manish Kumar known for in research?,10,0,0,1,0,0,0,0,0,0,5657,4856,0,0,0,0,0,2515,1603,0
+320,academics,academics/programs_of_study/dual_degree_programs,FAQ,"For BS–MS in Information Technology (newly launched), how can students apply to the program?",10,1,1,1,1,1,1,1,1,0,4000,3237,0,1,1,1,0,2027,1255,0
+321,academics,academics/programs_of_study/undergraduate_programs,course,How many credits is ED325 worth?,10,1,1,1,1,1,1,1,1,0,4695,3956,0,1,1,1,0,2831,1655,0
+322,events,events,announcement,On what date was “National Seminar on Indian Pharmaceutical Companies Perspectives to tap into the Global Bio-Economy” announced?,10,1,1,1,1,1,1,1,1,0,5478,4536,0,2,1,1,0,2690,1501,0
+323,faculty,faculty/adjunct,faculty,What is Dhaval Joshi known for in research?,10,1,1,1,1,1,1,1,1,0,4146,3424,0,1,1,1,0,2343,1421,0
+324,people,people,scholar,"[Doctoral scholar lookup, name withheld]",10,1,1,1,1,1,1,1,1,0,6324,4708,0,1,1,1,0,2619,1627,0
+325,faculty,faculty,faculty,What academic qualifications does Bharani Kollipara hold?,10,0,0,0,0,0,0,0,0,0,5547,4843,0,0,0,0,0,2960,1999,0
+326,research,research,internship,What skills are needed for the summer internship on Smart Glove for Wearable Hand Kinematics and Assistive Interaction?,10,1,1,1,0,1,1,1,1,0,4776,4069,0,1,1,1,0,2398,1591,0
+327,faculty,faculty,faculty,What subjects has Arpit Rana taught?,10,0,0,7,0,0,0,0,0,0,4433,3722,0,0,0,0,0,2290,1550,0
+328,admissions,admissions/pg_admissions,FAQ,"For Admissions - M.Des., is MCA offered by DAU?",10,1,1,1,1,1,1,1,1,0,5127,4241,0,1,1,1,0,2030,1315,0
+329,academics,academics/leadership,reporting,Who does the Director of Law report to in the university hierarchy?,10,1,1,1,1,1,1,1,1,0,5789,5047,0,1,1,1,0,3010,2271,0
+330,faculty,faculty/regular,faculty,Where did Prof. Manish Chaturvedi study?,10,1,1,1,1,1,1,1,1,0,3628,2736,0,2,1,1,0,1902,1201,0
+331,faculty,faculty,faculty,What academic qualifications does Arunava Chakravarty hold?,10,5,5,1,1,1,1,1,1,0,4958,3881,0,2,1,1,0,2528,1519,0
+332,admissions,admissions/dual_degree_admissions,FAQ,"For BS–MS (Data Science & Artificial Intelligence) Admissions, how is a dual degree different from a traditional B.Tech. or B.Sc. program?",10,1,1,1,1,1,1,1,1,0,5853,4975,0,2,1,1,0,2467,1714,0
+333,achievements,achievements,announcement,On what date was “ACM SIGAPP STAP Grant” announced?,10,1,1,1,1,1,1,1,1,0,5485,4772,0,1,1,1,0,2602,1573,0
+334,people,people,scholar,"[Doctoral scholar lookup, name withheld]",10,1,1,1,1,1,1,1,1,0,4587,3886,0,1,1,1,0,2456,1609,0
+335,academics,academics/programs_of_study/undergraduate_programs,course,How many credits is IC 101 worth?,10,2,2,2,1,1,1,1,1,0,4578,3817,0,2,1,1,0,2389,1617,0
+336,faculty,faculty/regular,faculty,Courses taught by Prof. Srimanta Mandal?,10,0,0,0,0,0,0,0,0,0,3854,3092,0,0,0,0,0,3262,1316,0
+337,faculty,faculty/regular,faculty,Sujay Kadam ka research area kya hai?,10,20,0,2,0,0,0,0,0,0,6227,5501,0,0,0,0,0,2830,2020,0
+338,admissions,admissions/pg_admissions,FAQ,"For Admissions - M.Des., what is the selection procedure in case of tie, after the final merit list for M.Des.?",10,1,1,1,1,1,1,1,1,0,6169,5333,0,1,1,1,0,2689,1801,0
+339,academics,academics/academic_requirements,course,mi603 ka course name kya hai?,10,1,1,1,1,1,1,1,1,0,5206,4361,0,1,1,1,0,2750,1987,0
+340,faculty,faculty,faculty,What subjects has Jayesh Malaviya taught?,10,1,1,1,1,1,1,1,1,0,3960,3237,0,1,1,1,0,2228,1335,0
+341,faculty,faculty,faculty,What does Dr. Arnab Kumar Ray specialize in?,10,2,2,1,1,1,1,1,1,0,4301,3417,0,1,1,1,0,2194,1434,0
+342,academics,academics/programs_of_study/undergraduate_programs,course,Which class is listed as PE201 in the curriculum?,10,1,1,1,1,1,2,1,1,0,4385,3658,0,2,1,1,0,2273,1552,0
+343,academics,academics/programs_of_study/dual_degree_programs,FAQ,"For BS–MS in Data Science & Artificial Intelligence (newly launched), what is the duration of the program?",10,1,1,1,1,1,1,1,1,0,4353,3618,0,1,1,1,0,2428,1437,0
+344,faculty,faculty/regular,faculty,What is Minal Bhise known for in research?,10,18,0,10,0,0,0,0,0,0,4394,3309,0,0,0,0,0,2220,1425,0
+345,faculty,faculty/regular,faculty,Where did Prof. Yash Agrawal study?,10,2,2,2,1,1,1,1,1,0,5412,3983,0,1,1,1,0,2121,1449,0
+346,admissions,admissions/pg_admissions,FAQ,"For Admissions - M.Sc. (Data Science), which amount I have to pay at the time of admission in M.Sc. (DS)?",10,1,1,1,1,1,1,1,1,0,7487,6175,0,1,1,1,0,2816,2032,0
+347,events,events,announcement,When did DAU post the announcement about SHE PLAYS – Women’s Sports Day 2026 at DAU?,10,1,1,1,1,1,1,1,1,0,4193,3471,0,2,1,1,0,2241,1481,0
+348,admissions,admissions/pg_admissions,FAQ,"For Admissions - M.Sc. (IT), is there any certification program available at DAU (Formerly DA-IICT)?",10,1,1,1,1,1,1,1,1,0,4575,3821,0,1,1,1,0,2224,1521,0
+349,achievements,achievements,announcement,When did DAU post the announcement about DAIICT 2023-24 placement: Two students bag highest package of Rs 82 lakh?,10,1,1,1,1,1,1,1,1,0,5741,4760,0,1,1,1,0,2721,2003,0
+350,academics,academics/programs_of_study/undergraduate_programs,course,Which course code should I look up for Co-curricular – 2?,10,1,1,1,1,1,1,1,1,0,3565,2813,0,1,1,1,0,1736,945,0
+351,academics,academics/academic_requirements,course,Which class is listed as PC 740 in the curriculum?,10,2,2,2,1,1,2,1,1,0,5056,4353,0,2,1,1,0,2218,1503,0
+352,academics,academics/academic_requirements,course,Which course code should I look up for AI & Interaction Intelligence?,10,1,1,1,1,1,1,1,1,0,4920,3902,0,1,1,1,0,2139,1382,0
+353,academics,academics/programs_of_study/undergraduate_programs,course,Which class is listed as PE 304 in the curriculum?,10,2,2,2,1,1,3,1,1,0,4534,3800,0,2,1,1,0,2421,1676,0
+354,faculty,faculty/regular,faculty,Courses taught by Prof. Sourish Dasgupta?,10,0,0,3,0,0,0,0,0,0,4018,3115,0,0,0,0,0,2062,1372,0
+355,academics,academics/programs_of_study/undergraduate_programs,course,Which course code should I look up for Digital IC Design and Tape out LAB?,10,1,1,1,1,1,1,1,1,0,5314,4584,0,1,1,1,0,2740,2001,0
+356,people,people,scholar,"[Doctoral scholar lookup, name withheld]",10,1,1,1,1,1,1,1,1,0,4992,4173,0,1,1,1,0,2507,1748,0
+357,academics,academics/programs_of_study/dual_degree_programs,FAQ,"For BS–MS in Data Science & Artificial Intelligence (newly launched), is the program suitable for students interested in research?",10,1,1,1,1,1,1,1,1,0,5705,4365,0,1,1,1,0,2163,1410,0
+358,admissions,admissions/pg_admissions,FAQ,"For Admissions - M.Sc. (IT), do you charge for electricity for hostel students?",10,1,1,1,1,1,1,1,1,0,5818,4118,0,1,1,1,0,2126,1395,0
+359,admissions,admissions/dual_degree_admissions,FAQ,"For BS–MS (Information Technology) Admissions, is mathematics required in Class XII?",10,1,1,1,1,1,1,1,1,0,5078,3224,0,1,1,1,0,1982,1262,0
+360,academics,academics/programs_of_study/undergraduate_programs,course,Which class is listed as PC311 in the curriculum?,10,3,3,3,1,1,6,0,0,0,4065,3357,0,5,1,1,0,2412,1358,0
+361,academics,academics/programs_of_study/undergraduate_programs,course,Which course code should I look up for Reinforcement Learning?,10,1,1,1,1,1,1,1,1,0,4478,3647,0,1,1,1,0,2073,1266,0
+362,academics,academics/leadership,reporting,Who does the Dean (Research) report to in the university hierarchy?,10,1,1,1,0,1,5,0,0,0,6790,6010,0,2,1,1,0,2664,1976,0
+363,faculty,faculty/international_adjunct,faculty,Gabriella Pasi ka research area kya hai?,10,4,4,1,1,1,1,1,1,0,3068,2179,0,1,1,1,0,1728,1009,0
+364,research,research,grant,What is the duration for the research project on “Securing Biometric Data using Data Hiding Techniques”?,10,1,1,1,1,1,1,1,1,0,5318,4214,0,2,1,1,0,2422,1721,0
+365,academics,academics/programs_of_study/postgraduate_programs,course,What subject does PC 733 refer to?,10,1,1,1,1,1,1,1,1,0,4266,3379,0,2,1,1,0,2217,1457,0
+366,admissions,admissions/dual_degree_admissions,FAQ,"For BS–MS (Information Technology) Admissions, what is the BS–MS Dual Degree in Information Technology?",10,1,1,1,1,1,3,1,1,0,5560,4835,0,1,1,1,0,2254,1519,0
+367,faculty,faculty,faculty,What does Dr. Prince Vijay specialize in?,10,2,2,1,1,1,1,1,1,0,3823,3020,0,1,1,1,0,1962,1246,0
+368,academics,academics/programs_of_study/undergraduate_programs,course,How many credits is IC-104 worth?,10,1,1,1,1,1,1,1,1,0,4600,3795,0,1,1,1,0,2384,1596,0
+369,research,research,grant,What is the funding agency for the research project on “Artificial General Intelligence and Machine Learning for High Precision Positioning”?,10,1,1,1,0,1,4,1,1,0,4878,4094,0,2,1,1,0,2493,1761,0
+370,news_articles,news_articles,announcement,On what date was “News Article Published in The Times of India covering the FIRE 2024” announced?,10,1,1,1,1,1,1,1,1,0,3961,3209,0,1,1,1,0,1855,1129,0
+371,people,people,scholar,"[Doctoral scholar lookup, name withheld]",10,1,1,1,1,1,1,1,1,0,4368,3666,0,1,1,1,0,2253,1562,0
+372,admissions,admissions/dual_degree_admissions,FAQ,"For BS–MS (Data Science & Artificial Intelligence) Admissions, are there exit options during the program?",10,1,1,1,0,1,1,1,1,0,5386,4638,0,1,1,1,0,2282,1520,0
+373,admissions,admissions/pg_admissions,FAQ,"For Admissions - M.Sc. (Data Science), is MCA offered by DAU (Formerly DA-IICT)?",10,1,1,1,1,1,1,1,1,0,5436,4536,0,1,1,1,0,2229,1392,0
+374,academics,academics/programs_of_study/undergraduate_programs,course,Which course code should I look up for Group Project?,10,1,1,1,1,1,1,1,1,0,3451,2700,0,1,1,1,0,1911,1155,0
+375,academics,academics/programs_of_study/undergraduate_programs,course,What subject does PC 222 refer to?,10,1,1,1,1,1,1,1,1,0,4855,2994,0,1,1,1,0,2028,1289,0
+376,faculty,faculty/regular,faculty,Courses taught by Prof. P M Jat?,10,3,3,1,1,1,1,1,1,0,4051,3316,0,1,1,1,0,2331,1492,0
+377,academics,academics/leadership,reporting,Who does the Dean (Faculty) report to in the university hierarchy?,10,1,1,1,0,1,3,1,1,0,6775,6028,0,1,1,1,0,2671,1909,0
+378,academics,academics/programs_of_study/undergraduate_programs,course,Which course code should I look up for BTP/ITP?,10,1,1,1,1,1,1,1,1,0,4201,3298,0,3,1,1,0,2918,1387,0
+379,people,people,scholar,"[Doctoral scholar lookup, name withheld]",10,1,1,1,1,1,2,1,1,0,5301,4605,0,1,1,1,0,2862,2151,0
+380,people,people,scholar,"[Doctoral scholar lookup, name withheld]",10,1,1,1,1,1,1,1,1,0,5598,3969,0,1,1,1,0,3269,1686,0
+381,academics,academics/programs_of_study/undergraduate_programs,course,Which class is listed as IC-109 in the curriculum?,10,1,1,1,1,1,2,1,1,0,6438,4874,0,1,1,1,0,2597,1887,0
+382,governance,governance,board,What background is listed for Prof. (Dr.) G. Venkatesh on the Board of Governors?,10,1,1,1,1,1,2,1,1,0,4965,4173,0,1,1,1,0,2482,1780,0
+383,academics,academics/leadership,reporting,Who does the Librarian report to in the university hierarchy?,10,1,1,1,1,1,1,1,1,0,5960,5191,0,1,1,1,0,3012,2306,0
+384,admissions,admissions/pg_admissions,FAQ,"For Admissions - M.Des., are distance learning courses available at DAU?",10,1,1,1,1,1,1,1,1,0,3849,2963,0,1,1,1,0,1932,1163,0
+385,academics,academics/programs_of_study/undergraduate_programs,course,How many credits is CO 221 worth?,10,1,1,1,1,1,2,1,1,0,4988,4220,0,1,1,1,0,2780,1749,0
+386,research,research,internship,What skills are needed for the summer internship on Dynamic Query Processing?,10,1,1,1,0,1,1,1,1,0,4666,3599,0,1,1,1,0,2087,1319,0
+387,academics,academics/programs_of_study/undergraduate_programs,course,Which course code should I look up for Analog Electronics?,10,2,2,2,1,1,2,1,1,0,6586,4705,0,3,1,1,0,2346,1578,0
+388,people,people,scholar,"[Doctoral scholar lookup, name withheld]",10,1,1,1,1,1,1,1,1,0,4011,3181,0,1,1,1,0,2147,1412,0
+389,people,people,scholar,"[Doctoral scholar lookup, name withheld]",10,1,1,1,1,1,1,1,1,0,4622,3896,0,1,1,1,0,2311,1562,0
+390,faculty,faculty/regular,faculty,What subjects has Mukesh Tiwari taught?,10,10,10,3,1,0,1,1,1,0,3262,2519,0,1,1,1,0,2625,1047,0
+391,faculty,faculty/regular,faculty,What is Hemant Patil known for in research?,10,0,0,2,0,0,0,0,0,0,5373,4654,0,0,0,0,0,2387,1511,0
+392,faculty,faculty/adjunct,faculty,Courses taught by Prof. Nandini Banerjee?,10,0,0,8,0,0,0,0,0,0,4762,4029,0,0,0,0,0,2084,1373,0
+393,research,research,internship,What skills are needed for the summer internship on Computer Vision Applications in Bio-Medical Domain?,10,1,1,1,0,1,1,1,1,0,5211,4409,0,1,1,1,0,3881,1456,0
+394,admissions,admissions/phd_admissions,FAQ,"For Ph.D. (Regular & Part-Time) Admissions – Winter 2026-27, is there any certification program available at DAU (Formerly DA-IICT)?",10,1,1,1,1,1,1,1,1,0,5082,4294,0,1,1,1,0,2432,1725,0
+395,academics,academics/programs_of_study/undergraduate_programs,course,ic 218 ka course name kya hai?,10,1,1,1,1,1,1,1,1,0,6561,5771,0,2,1,1,0,2969,2175,0
+396,admissions,admissions/phd_admissions,FAQ,"For Ph.D. (Regular & Part-Time) Admissions – Winter 2026-27, are distance learning courses available at DAU (Formerly DA-IICT)?",10,1,1,1,1,1,1,1,1,0,5006,4253,0,1,1,1,0,2813,1721,0
+397,academics,academics/programs_of_study/dual_degree_programs,FAQ,"For BS–MS in Data Science & Artificial Intelligence (newly launched), can international students apply?",10,1,1,1,1,1,1,1,1,0,3919,3180,0,1,1,1,0,2022,1309,0
+398,academics,academics/programs_of_study/undergraduate_programs,course,Which course code should I look up for Program Elective – 8?,10,1,1,1,1,1,1,1,1,0,5353,4423,0,2,1,1,0,2287,1527,0
+399,events,events,announcement,On what date was “Workshop on Mental Wellness and Workplace Harmony Held at DAU” announced?,10,1,1,1,1,1,1,1,1,0,5559,4827,0,3,1,1,0,2407,1535,0
+400,academics,academics/programs_of_study/undergraduate_programs,course,What subject does PC309 refer to?,10,4,4,4,1,1,4,1,1,0,3644,2824,0,5,1,1,0,1956,1205,0
+401,admissions,admissions/ug_admissions,FAQ,"For B.Tech. - FAQ, can we withdraw our Application?",10,1,1,1,1,1,1,1,1,0,3767,2354,0,1,1,1,0,1692,934,0
+402,academics,academics/leadership,reporting,Who does the Dean (Academic Program) report to in the university hierarchy?,10,1,1,1,0,1,2,1,1,0,5593,4806,0,1,1,1,0,2590,1862,0
+403,admissions,admissions/pg_admissions,FAQ,"For Admissions - M.Sc. (IT), what is the entrance exam pattern?",10,2,2,2,1,1,1,1,1,0,5572,4745,0,1,1,1,0,2254,1489,0
+404,events,events,announcement,When did DAU post the announcement about Launching of M.Sc. Agriculture Analytics?,10,1,1,1,1,1,1,1,1,0,5982,5244,0,1,1,1,0,2401,1667,0
+405,academics,academics/programs_of_study/undergraduate_programs,course,How many credits is CO-121 worth?,10,1,1,1,1,1,2,1,1,0,5680,4879,0,1,1,1,0,2435,1708,0
+406,research,research,internship,What skills are needed for the summer internship on Embedded AI/ML?,10,1,1,1,0,1,1,1,1,0,5331,4618,0,1,1,1,0,2210,1404,0
+407,research,research,grant,What is the total sanctioned budget for the research project on “Optical Camera Based Smart Navigation System for Assisting Total Knee”?,10,1,1,1,0,1,5,1,1,0,6142,4327,0,3,1,1,0,2463,1730,0
+408,academics,academics/programs_of_study/undergraduate_programs,course,Which class is listed as PC 102 in the curriculum?,10,3,3,3,1,1,4,1,1,0,4431,3695,0,2,1,1,0,2068,1208,0
+409,academics,academics/programs_of_study/dual_degree_programs,FAQ,"For BS–MS in Data Science & Artificial Intelligence (newly launched), who Is This Program For?",10,0,0,1,0,0,0,0,0,0,4370,3398,0,0,0,0,0,2399,1274,0
+410,faculty,faculty,faculty,What academic qualifications does Abhishek Jindal hold?,10,0,0,1,0,0,0,0,0,0,4884,4120,0,0,0,0,0,2425,1703,0
+411,academics,academics/academic_requirements,course,Which course code should I look up for Ethnography and its Applications?,10,2,2,2,1,1,3,1,1,0,4624,3892,0,3,1,1,0,2367,1642,0
+412,governance,governance,board,What background is listed for Ambassador T. S. Tirumurti on the Board of Governors?,10,1,1,1,1,1,1,1,1,0,7097,5217,0,1,1,1,0,2599,1764,0
+413,research,research,internship,What skills are needed for the summer internship on Digital Twin for Open-Pit Mine Logistics and HEMM Fleet Monitoring?,10,1,1,1,0,1,1,1,1,0,5050,4312,0,1,1,1,0,2730,1656,0
+414,faculty,faculty,faculty,What does Dr. Abhishek Gupta specialize in?,10,8,8,1,1,1,1,1,1,0,4652,3780,0,1,1,1,0,2500,1591,0
+415,faculty,faculty,faculty,Courses taught by Prof. Ajay Beniwal?,10,1,1,1,1,1,1,1,1,0,4945,2822,0,4,1,1,0,1958,1192,0
+416,research,research,grant,What is the total sanctioned budget for the research project on “Impact of Climate Change on Crop Yield and Plant Disease”?,10,1,1,1,1,1,1,1,1,0,6223,5397,0,2,1,1,0,2536,1815,0
+417,governance,governance,board,What background is listed for Dr. Aloknath De on the Board of Governors?,10,1,1,1,1,1,2,1,1,0,4836,3304,0,2,1,1,0,2295,1342,0
+418,academics,academics/academic_requirements,course,What subject does MA-611 refer to?,10,1,1,1,1,1,1,1,1,0,4224,3530,0,1,1,1,0,2191,1463,0
+419,academics,academics/academic_requirements,course,ma631 ka course name kya hai?,10,1,1,1,1,1,1,1,1,0,5200,4414,0,1,1,1,0,2802,2022,0
+420,academics,academics/leadership,reporting,Who does the Executive Registrar report to in the university hierarchy?,10,1,1,1,1,1,1,1,1,0,5684,4612,0,4,1,1,0,3295,2084,0
+421,events,events,announcement,On what date was “Birth Anniversary - Shri Dhirubhai Ambani” announced?,10,1,1,1,1,1,1,1,1,0,4450,3672,0,1,1,1,0,2319,1561,0
+422,research,research,grant,What is the duration for the research project on “Finger/Wrist Mounted Universal Remote Control for CP Patient”?,10,1,1,1,1,1,1,1,1,0,6577,5021,0,1,1,1,0,2494,1748,0
+423,achievements,achievements,announcement,When did DAU post the announcement about DAU Proud Alumni Achievement?,10,1,1,1,1,1,1,1,1,0,4581,3838,0,1,1,1,0,2378,1521,0
+424,research,research,grant,What is the funding agency for the research project on “Design and Implementation of a visibility Improvement model for Haze”?,10,1,1,1,0,1,6,0,1,0,5361,4172,0,2,1,1,0,2475,1690,0
+425,student_services,student_services/rules,scenario,Can I face suspension for ragging?,10,1,1,1,0,1,1,1,1,0,5452,3713,0,1,1,1,0,2280,1515,0
+426,student_services,student_services/rules,scenario,Exam hall me mobile allowed hai kya?,10,1,1,1,1,1,1,1,1,0,5260,4188,0,1,1,1,0,2140,1398,0
+427,student_services,student_services/rules,scenario,Do I have to bring my ID card to a written exam?,10,1,1,1,1,1,1,1,1,0,4809,4061,0,1,1,1,0,2257,1355,0
+428,student_services,student_services/rules,scenario,Can I take my own study notes into an exam without permission?,10,0,0,5,0,0,0,0,0,0,5739,4422,0,0,0,0,0,2118,1390,0
+429,student_services,student_services/rules,scenario,How early do the exam hall doors close?,10,2,2,2,1,1,2,1,1,0,3891,3168,0,2,1,1,0,1855,1141,0
+430,student_services,student_services/rules,scenario,If I am late for a written exam when will they let me enter?,10,0,0,4,0,0,0,0,0,1,5669,4665,0,0,0,0,0,3219,1657,0
+431,student_services,student_services/rules,scenario,I use a wheelchair. Can the exam be arranged on the ground floor?,10,1,1,1,1,1,1,1,1,0,6065,5043,0,1,1,1,0,2421,1719,0
+432,student_services,student_services/rules,scenario,What is the fine for breaking vehicle rules for the second time?,10,2,2,2,1,1,4,1,1,0,4398,3576,0,1,1,1,0,2291,1481,0
+433,student_services,student_services/rules,scenario,What happens if I break the vehicle policy for a third time?,10,4,4,4,1,1,3,1,1,0,4289,3528,0,3,1,1,0,2144,1441,0
+434,student_services,student_services/committees,scenario,Does the ICC investigate sexual harassment complaints?,10,11,0,3,0,0,0,0,0,0,4375,3432,0,0,0,0,0,1981,1202,0
+435,student_services,student_services/committees,scenario,What is the usual deadline to submit a complaint to the ICC?,10,1,1,1,1,1,1,1,1,0,4256,3554,0,1,1,1,0,2232,1488,0
+436,student_services,student_services/committees,scenario,If harassment happened repeatedly when does the complaint window start?,10,0,0,0,0,0,0,0,0,0,4485,3587,0,0,0,0,0,1998,1209,0
+437,student_services,student_services/committees,scenario,Is an ICC complaint supposed to be confidential?,10,3,3,3,0,1,3,0,0,0,4307,3479,0,2,1,1,0,2112,1361,0
+438,student_services,student_services/committees,scenario,Who receives the ICC's recommendations after an inquiry?,10,6,6,2,1,0,2,1,1,0,5115,4370,0,2,1,1,0,1922,1231,0
+439,student_services,student_services/alumni,scenario,Do I need to graduate to request a transcript through alumni document services?,10,1,1,1,1,1,1,1,1,0,4284,3460,0,1,1,1,0,2152,1395,0
+440,student_services,student_services/alumni,scenario,What information will the alumni documents application form ask for?,10,2,2,2,1,1,1,1,1,0,4094,3069,0,1,1,1,0,1907,1141,0
+441,student_services,student_services/alumni,scenario,Which portal can graduates use to order documents?,10,5,5,5,1,1,1,1,1,0,4444,3720,0,2,1,1,0,2022,1205,0
+442,infrastructure,infrastructure,scenario,Which providers supply internet to the campus?,10,1,1,1,1,1,1,1,1,0,3997,3277,0,1,1,1,0,2508,1287,0
+443,infrastructure,infrastructure,scenario,What is the server farm connectivity speed at DA-IICT?,10,1,1,1,1,1,1,1,1,0,4893,3850,0,1,1,1,0,2316,1544,0
+444,infrastructure,infrastructure,scenario,What type of sports event is Concours?,10,3,3,3,1,1,1,1,1,0,4384,3574,0,1,1,1,0,2036,1297,0
+445,infrastructure,infrastructure,scenario,Which student government body oversees the sports committee?,10,1,1,1,1,1,1,1,1,0,4428,3638,0,1,1,1,0,2373,1476,0
+446,infrastructure,infrastructure,scenario,Where should I check opening times for the food court?,10,6,6,1,1,0,1,1,1,0,4161,3088,0,1,1,1,0,2009,1258,0
+447,infrastructure,infrastructure,scenario,Do all canteens follow a centrally published schedule?,10,1,1,1,1,1,1,0,0,1,3299,2579,0,1,1,1,0,1902,1070,0
+448,infrastructure,infrastructure,scenario,Is emergency medical transport available from the hostel at night?,10,0,0,8,0,0,0,0,0,0,5156,4389,0,0,0,0,0,2274,1515,0
+449,infrastructure,infrastructure,scenario,Hostel me garam pani milta hai kya?,10,0,0,2,0,0,0,0,0,1,4896,3744,0,0,0,0,0,2367,1652,0
+450,infrastructure,infrastructure,scenario,Do hostel residents have a laundry pickup service?,10,0,0,1,0,0,0,0,0,1,4089,3344,0,0,0,0,0,2078,1350,0
+451,infrastructure,infrastructure,scenario,Can my mother stay at the women's hostel if I am ill?,10,1,1,1,1,1,1,1,1,0,6084,5085,0,1,1,1,0,2337,1628,0
+452,infrastructure,infrastructure,scenario,How much does a parent pay per day for a hostel guest stay?,10,3,3,3,1,1,1,1,1,0,5245,3904,0,1,1,1,0,2386,1629,0
+453,infrastructure,infrastructure,scenario,How much is a short hostel stay for a nonresident DAIICT student?,10,18,0,2,0,0,0,0,0,0,4785,4030,0,0,0,0,0,2744,1702,0
+454,infrastructure,infrastructure,scenario,Is there a fixed mess plan in the halls of residence?,10,2,2,1,1,1,2,1,1,0,5645,3514,0,2,1,1,0,2132,1348,0
+455,infrastructure,infrastructure,scenario,Can I use an iron in my hostel room?,10,0,0,0,0,0,0,0,0,1,4336,2765,0,0,0,0,0,1814,1086,0
+456,infrastructure,infrastructure,scenario,Are desk lamps permitted in hostel rooms?,10,2,2,2,1,1,1,1,1,0,3781,3039,0,1,1,1,0,1927,1157,0
+457,infrastructure,infrastructure,scenario,Hostel wapas raat ko kitne baje tak aana hai?,10,0,0,2,0,0,0,0,0,1,5033,4001,0,0,0,0,0,2910,1754,0
+458,infrastructure,infrastructure,scenario,Are smoking and alcohol allowed in the halls of residence?,10,2,2,2,1,1,1,1,1,0,5350,4266,0,1,1,1,0,2094,1335,0
+459,academics,academics/accreditation,scenario,How does IQAC use feedback from external experts?,10,1,1,1,1,1,1,1,1,0,4020,2748,0,1,1,1,0,1793,1068,0
+460,policies,policies,scenario,Does the academic integrity policy also cover external collaborators?,10,1,1,1,1,1,2,1,1,0,4475,3556,0,2,1,1,0,1914,1144,0
+461,policies,policies,scenario,Does academic integrity apply to dissertations submitted for a degree?,10,1,1,1,1,1,1,1,1,0,4241,3178,0,1,1,1,0,2250,1223,0
+462,governance,governance,scenario,Which business group did DAU's founder establish?,10,0,0,0,0,0,0,0,0,0,4629,3731,0,0,0,0,0,2122,1413,0
+463,announcements,announcements,scenario,Which analytics company collaborated on the 2020 MSc Data Science launch?,10,1,1,1,1,1,2,1,1,0,5688,4447,0,2,1,1,0,2224,1486,0
+464,announcements,announcements,scenario,Which government selected DA-IICT for the Centre of Excellence award in the 2021 newsletter?,10,1,1,1,1,1,1,1,1,0,4515,3742,0,1,1,1,0,2330,1576,0
+465,announcements,announcements,scenario,What sort of collaboration was planned with SVNIT in the 2023 newsletter?,10,1,1,1,0,1,1,1,1,0,5331,4569,0,1,1,1,0,2358,1590,0
+466,announcements,announcements,scenario,What salary did Atlassian offer according to the Jul-Dec 2022 newsletter?,10,1,1,1,1,1,1,1,1,0,4945,4169,0,1,1,1,0,3317,1748,0
+467,announcements,announcements,scenario,How many Microsoft summer internship offers did the second 2022 newsletter report?,10,1,1,1,0,1,1,1,1,0,4806,4046,0,1,1,1,0,2364,1595,0
+468,cep,cep,scenario,What was the registration deadline for Advance Data Science and Analytics in April 2024?,10,1,1,1,1,1,1,1,1,0,5171,4418,0,1,1,1,0,2224,1468,0
+469,cep,cep,scenario,How much attendance gets a participation certificate in Advance Data Science and Analytics?,10,1,1,1,1,1,1,1,1,0,4651,3538,0,1,1,1,0,2964,1406,0
+470,cep,cep,scenario,Does Arduino Based Embedded System Design cover integrating hardware with software?,10,3,3,2,1,1,1,1,1,0,5053,4326,0,1,1,1,0,2193,1353,0
+471,cep,cep,scenario,Was Arpit Rana among the instructors for the Python data analysis workshop?,10,1,1,1,1,1,2,1,1,0,3873,2988,0,2,1,1,0,3043,1297,0
+472,cep,cep,scenario,What prototyping skills should the Human Experiences through Interaction Design workshop teach?,10,1,1,1,0,1,1,1,1,0,5789,4147,0,1,1,1,0,2146,1404,0
+473,cep,cep,scenario,Does Introduction to ML with Python discuss adversarial learning?,10,2,2,1,1,1,1,1,1,0,4282,3244,0,1,1,1,0,2029,1187,0
+474,events,events/workshops,scenario,Where was the June 2024 AI applications in VLSI workshop held?,10,9,9,1,0,0,8,0,1,0,5567,4819,0,6,0,1,0,2280,1492,0
+475,events,events/workshops,scenario,What dates did the DLAI 2026 workshop run?,10,7,7,7,1,0,1,1,1,0,3589,2828,0,1,1,1,0,2504,1225,0
+476,events,events/workshops,scenario,How many days was the March 2026 Deep Learning and Artificial Intelligence workshop?,10,2,2,2,1,1,1,1,1,0,4366,3261,0,1,1,1,0,2258,1453,0
+477,events,events/workshops,scenario,Can phones track sleep according to the digital psychology workshop?,10,1,1,1,1,1,1,1,1,0,4698,3924,0,1,1,1,0,2498,1230,0
+478,careers,careers,scenario,Does the teaching-track recruitment include cloud computing?,10,1,1,1,1,1,1,1,1,0,3621,2923,0,1,1,1,0,1878,1052,0
+479,careers,careers,scenario,How many courses per year must teaching-track faculty handle?,10,1,1,1,1,1,1,1,1,0,4332,3361,0,1,1,1,0,3057,1297,0
+480,careers,careers,scenario,What minimum annual salary is listed for an assistant teaching professor?,10,3,3,3,1,1,1,1,1,0,4877,3640,0,1,1,1,0,1994,1253,0
+481,admissions,admissions/phd_admissions,scenario,Is there an interview after the winter 2026-27 PhD entrance test?,10,8,8,1,1,0,3,1,1,0,4694,3809,0,1,1,1,0,2561,1577,0
+482,admissions,admissions/ug_admissions,scenario,After which semester do EVD students attend SHILP at CEERI Pilani?,10,2,2,2,1,1,1,1,1,0,4588,3818,0,1,1,1,0,2367,1643,0
+483,admissions,admissions/ug_admissions,scenario,What does the EVD value added course SHILP teach?,10,1,1,1,1,1,4,1,1,0,6373,4628,0,2,1,1,0,2363,1586,0
+484,events,events/convocations,scenario,Which space centre did Somanath direct according to the 19th convocation profile?,10,1,1,1,1,1,1,1,1,0,4362,3640,0,1,1,1,0,2169,1365,0
+485,academics,academics/programs_of_study/doctoral_program,scenario,Minimum course credits for a sponsored part time PhD after MTech?,10,1,1,1,1,1,1,1,1,0,5509,4692,0,1,1,1,0,2257,1457,0
+486,policies,policies,scenario,What does the academic integrity policy mean by academic integrity?,10,0,0,2,0,0,0,0,1,0,3406,2620,0,0,0,1,0,1822,1001,0
+487,policies,policies,scenario,Who chairs the Academic Integrity Committee?,10,1,1,1,1,1,2,1,1,0,3182,2474,0,2,1,1,0,1759,1037,0
+488,placements,placements,scenario,Can pre-final year students participate in placements?,10,1,1,1,1,1,1,1,1,0,3998,3205,0,1,1,1,0,2090,1315,0
+489,placements,placements,scenario,Is registration confirmation required for placements?,10,0,0,0,0,0,0,0,0,0,4808,4086,0,0,0,0,0,2431,1296,0
+490,placements,placements,scenario,Would a company paying exactly 10 LPA be in placement Category I or II?,10,1,1,1,1,1,1,1,1,0,5974,4309,0,1,1,1,0,2824,1744,0
+491,placements,placements,scenario,Can I switch employers if my Category I offer combines an internship and a job?,10,1,1,1,1,1,2,1,1,0,4905,3807,0,1,1,1,0,2275,1550,0
+492,placements,placements,scenario,Can I apply for a Dream company if I already used my placement switch?,10,1,1,1,1,1,2,1,1,0,5519,3636,0,2,1,1,0,2239,1449,0
+493,placements,placements,scenario,Do I need to reject a placement offer in writing?,10,1,1,1,1,1,2,1,1,0,6593,4094,0,1,1,1,0,2016,1259,0
+494,placements,placements,scenario,What happens to my earlier offer when I upgrade to a higher category company?,10,2,2,2,1,1,1,1,1,0,4611,4148,0,2,1,1,0,2067,1334,0
+495,placements,placements,scenario,What does JAF mean in campus recruitment?,10,3,3,3,1,1,3,1,1,0,4587,3019,0,2,1,1,0,1958,1215,0
+496,placements,placements,scenario,What was the median CTC in the 2024-25 placement highlights?,10,1,1,1,1,1,1,1,1,0,5080,4293,0,1,1,1,0,2603,1884,0
+497,placements,placements,scenario,How much was the highest stipend during placements in 2024-25?,10,1,1,1,1,1,1,1,1,0,4736,4285,0,2,1,1,0,2650,1908,0
+498,placements,placements,scenario,What did the top hundred packages average in 2024-25?,10,1,1,1,1,1,1,1,1,0,5784,5049,0,1,1,1,0,2705,1799,0
+499,placements,placements,scenario,My internship only offer was five LPA. What is the minimum package I can switch to?,10,1,1,1,0,1,1,1,1,0,5377,4990,0,2,1,1,0,2446,1709,0
+500,placements,placements,scenario,How many switches do I get after a Category II internship-only offer?,10,1,1,1,1,1,1,1,1,0,5188,3404,0,2,1,1,0,2087,1368,0
