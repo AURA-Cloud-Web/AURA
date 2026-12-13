@@ -41,7 +41,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           store=server/rag/pipeline/vector_store
-          git add "$store/metadata.json" "$store/entity_index.json" "$store/manifest.json" render.yaml
+          git add -f -- "$store/metadata.json" "$store/entity_index.json" "$store/manifest.json" render.yaml
           if git diff --cached --quiet; then
             echo "Already synchronized." >> "$GITHUB_STEP_SUMMARY"
             exit 0
@@ -57,5 +57,6 @@ jobs:
           echo "Generated branch: $branch" >> "$GITHUB_STEP_SUMMARY"
           if [ -z "$(gh pr list --head "$branch" --base main --json number --jq '.[].number')" ]; then
             gh pr create --head "$branch" --base main --title "Refresh retrieval bundle for ${base:0:8}" \
-              --body "Prepared offline from $base. Merge only the latest bundle. Merging triggers incremental Pinecone publication." >> "$GITHUB_STEP_SUMMARY"
+              --body "Prepared offline from $base. Merge only the latest bundle. Merging triggers incremental Pinecone publication." >> "$GITHUB_STEP_SUMMARY" \
+              || echo "Automatic PR creation skipped (check Actions PR permission); open a PR from $branch manually." >> "$GITHUB_STEP_SUMMARY"
           fi
