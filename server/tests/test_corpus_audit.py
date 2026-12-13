@@ -46,3 +46,31 @@ def test_audit_finds_unlabelled_copy_of_restricted_document_without_modifying_fi
     assert report["issues"][0]["path"] == "unlabelled.md"
     assert {p.name: p.read_bytes() for p in (one, two)} == before
     assert report == audit.audit(tmp_path)
+
+
+def test_near_duplicates_flag_different_versions_without_merging(tmp_path):
+    words = " ".join(f"topic{i}" for i in range(90))
+    for name, role, year in [("a", "student", 2025), ("b", "faculty", 2026), ("c", "student", 2025)]:
+        (tmp_path / f"{name}.md").write_text(f"---\nauthorization: [{role}]\n---\n{words} {year}")
+    baseline = audit.audit(tmp_path)
+    assert "near_duplicates" not in baseline
+    result = audit.audit(tmp_path, check_near=True)
+    assert result["summary"]["duplicate_body_groups"] == 1
+    assert [r["paths"] for r in result["near_duplicates"]] == [["a.md", "b.md"], ["b.md", "c.md"]]
+    assert result["near_duplicates"][0]["authorization"] == [["student"], ["faculty"]]
+    assert result == audit.audit(tmp_path, check_near=True)
+
+
+def test_index_audit_distinguishes_ids_from_text_and_omits_passage_content(tmp_path):
+    import json
+
+    metadata = tmp_path / "metadata.json"
+    metadata.write_text(json.dumps([
+        dict(relative_path="a", text="some  passage", chunk_id="a", authorization=["public"]),
+        dict(relative_path="b", text="some passage", chunk_id="b", authorization=["student"]),
+        dict(relative_path="c", text="other", chunk_id="b", authorization=["student"]),
+    ]))
+    result = audit.audit(tmp_path, index_metadata=metadata)["index"]
+    assert result["duplicate_ids"] == ["b"]
+    assert result["repeated_passage_groups"] == result["extra_occurrences"] == 1
+    assert "some passage" not in json.dumps(result)

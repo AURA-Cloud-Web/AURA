@@ -1,11 +1,11 @@
 ---
-title: "Timetable — All Electives (Autumn 2026-27) (Autumn 2026-27)"
+title: "Timetable — All Electives (Autumn 2026-27)"
 category: "Academics"
 source_type: "XLSX"
 source_file: "Lecture_TT_Autumn2026-27_v9.xlsx"
 authorization: ["superadmin"]
 ---
-# Timetable — All Electives (Autumn 2026-27) (Autumn 2026-27)
+# Timetable — All Electives (Autumn 2026-27)
 
 Source: official DAU Autumn 2026-27 lecture timetable.
 
