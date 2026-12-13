@@ -32,9 +32,11 @@ OFF_TOPIC_RESPONSE = (
 
 # Implicit DAU campus keywords that naturally imply university context
 IMPLICIT_DAU_PAT = re.compile(
-    r"\b(?:club|clubs|canteen|mess|hostel|campus|library|attendance|semester|credits?|curriculum|course|courses|"
+    r"\b(?:club|clubs|canteen|mess|hostel|hostels|campus|library|attendance|semester|credits?|curriculum|course|courses|"
     r"faculty|professor|prof\.?|dr\.?|sir|ma'?am|department|dept|event|events|exam|exams|placement|placements|"
-    r"cgpa|cpi|minor|major|convocation|transport|bus|buses|student|registration|fees|admission|timetable|calendar|"
+    r"cgpa|cpi|minor|major|convocation|transport|bus|buses|student|registration|fees|admission|admissions|intake|"
+    r"scholarship|scholarships|fellowship|fellowships|program|programs|programme|programmes|consultancy|seed\s+grant|"
+    r"b\.?\s*tech|m\.?\s*tech|bs-?ms|m\.?\s*sc|m\.?\s*des|ph\.?\s*d|timetable|calendar|"
     r"facility|facilities|alumnus|alumni|alumna|scholar|convener|convenor|coordinator|dean|warden|proctor|"
     r"registrar|director|where\s+is|what\s+clubs|what\s+events|what\s+courses)\b",
     re.IGNORECASE,

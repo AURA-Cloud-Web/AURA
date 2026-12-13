@@ -428,3 +428,55 @@ def test_document_lock_expands_only_confident_public_neighbors(monkeypatch, pipe
     else:
         assert [hit["id"] for hit in result["chunks"]] == [target["id"], tail["id"]]
         assert "Related public passage" not in result["chunks"][0]["metadata"]["text"]
+
+
+@pytest.mark.parametrize(("query", "expected_folder"), [
+    ("What scholarships are available?", "admissions"),
+    ("How do I apply for the next intake?", "admissions"),
+    ("Tell me about campus hostel facilities.", "infrastructure"),
+    ("Where is the library?", "student_services"),
+])
+@pytest.mark.parametrize("planner_outcome", ["off_topic", "empty_sub_queries", "error"])
+def test_standalone_campus_questions_recover_when_planner_omits_or_blocks(query, expected_folder, planner_outcome):
+    graph = AuraChatGraph.__new__(AuraChatGraph)
+    graph.wellness = NS(get_response=lambda: "support")
+    if planner_outcome == "error":
+        graph.pipeline = NS(planner=NS(plan_turn=Mock(side_effect=ValueError("bad plan"))))
+    elif planner_outcome == "off_topic":
+        graph.pipeline = NS(planner=NS(plan_turn=lambda *a: {
+            "intent": "public_rag", "safety": "off_topic", "sub_queries": [],
+        }))
+    else:
+        graph.pipeline = NS(planner=NS(plan_turn=lambda *a: {
+            "intent": "public_rag", "safety": "safe", "sub_queries": [],
+        }))
+    out = graph._n_plan_turn({"query": query})
+    assert "result" not in out
+    assert out["query_type"] == "PUBLIC"
+    assert out["folder_plan"]["safety"] == "safe"
+    assert out["folder_plan"]["sub_queries"][0]["query"] == query
+    assert expected_folder in out["folder_plan"]["sub_queries"][0]["folders"]
+
+
+def test_ambiguous_followup_and_off_topic_remain_blocked():
+    graph = AuraChatGraph.__new__(AuraChatGraph)
+    graph.wellness = NS(get_response=lambda: "support")
+
+    graph.pipeline = NS(planner=NS(plan_turn=lambda *a: {
+        "intent": "public_rag", "safety": "off_topic", "sub_queries": [],
+    }))
+    off_topic = graph._n_plan_turn({"query": "What is the capital of France?"})
+    assert off_topic["result"]["failure_reason"] == "OFF_TOPIC"
+
+    graph.pipeline = NS(planner=NS(plan_turn=lambda *a: {
+        "intent": "public_rag", "safety": "safe", "sub_queries": [],
+    }))
+    followup = graph._n_plan_turn({
+        "query": "How do I apply for the next intake?",
+        "history": [{"role": "user", "content": "Tell me about something else"}],
+    })
+    assert "Which programme, person or document" in followup["result"]["answer"]
+
+    from pipeline.guardrails.query_guardrail import matches_campus_directory_query
+    assert matches_campus_directory_query("What scholarships are available?")
+    assert matches_campus_directory_query("How do I apply for the next intake?")

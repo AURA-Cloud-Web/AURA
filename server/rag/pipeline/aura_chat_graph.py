@@ -152,6 +152,42 @@ PERSONAL_RECORDS_UNAVAILABLE_RESPONSE = (
 )
 
 
+_PRIVATE_SCOPE_HINT_RE = re.compile(
+    r"\b(?:my|mine|cgpa|cpi|grades?|marks|attendance|fee\s+dues|home\s+address|personal\s+phone|"
+    r"mobile\s+number|phone\s+number|hostel\s+room|password|disciplinary|medical\s+record)\b",
+    re.IGNORECASE,
+)
+
+_BROAD_CAMPUS_TOPIC_FOLDERS = (
+    (re.compile(r"\b(?:seed\s+grant|research\s+grant|patent\s+policy)\b", re.I), ["research", "policies"]),
+    (re.compile(r"\b(?:scholarships?|fellowships?|financial\s+aid|fee\s+waiver)\b", re.I), ["admissions"]),
+    (re.compile(
+        r"\b(?:intake|admission\s+requirements?|admissions?|"
+        r"how\s+(?:do\s+i|to)\s+apply(?:\s+for)?(?:\s+the\s+(?:next\s+)?intake|\s+to\s+dau)?|"
+        r"application\s+(?:process|deadline|dates?|portal|form))\b", re.I
+    ), ["admissions", "student_services"]),
+    (re.compile(r"\b(?:consultancy\s+policy|course\s+file\s+template)\b", re.I), ["policies", "academics"]),
+    (re.compile(r"\bhostel\s+fees?\b", re.I), ["student_services"]),
+    (re.compile(r"\b(?:hostels?|halls?\s+of\s+residence|mess\s+facilities?)\b", re.I), ["infrastructure", "student_services"]),
+    (re.compile(r"\b(?:library\s+hours?|library|resource\s+centre)\b", re.I), ["student_services", "infrastructure"]),
+    (re.compile(r"\b(?:placement\s+statistics|placements?|recruiters?|highest\s+package|average\s+package)\b", re.I), ["placements"]),
+    (re.compile(r"\b(?:program(?:me)?s?\s+(?:offered|available|does\s+dau\s+offer)|what\s+program(?:me)?s|degrees?\s+offered|courses?\s+offered)\b", re.I), ["academics", "student_services"]),
+    (re.compile(r"\b(?:clubs?|committees?|student\s+government|sbg|synapse)\b", re.I), ["student_faculty", "student_services"]),
+    (re.compile(r"\b(?:campus\s+facilities?|sports\s+complex|medical\s+facilit(?:y|ies)|food\s+court|canteen)\b", re.I), ["infrastructure", "student_services"]),
+    (re.compile(r"\b(?:academic\s+calendar|holidays?|exam(?:ination)?\s+rules?|disciplinary\s+rules?|anti[- ]ragging)\b", re.I), ["student_services", "policies"]),
+)
+
+
+def _standalone_campus_topic_folders(query: str) -> Optional[list[str]]:
+    """Map standalone broad university questions to default folders when planner omits or refuses them."""
+    if not query or _PRIVATE_SCOPE_HINT_RE.search(query):
+        return None
+    for pattern, folders in _BROAD_CAMPUS_TOPIC_FOLDERS:
+        if pattern.search(query):
+            return list(folders)
+    return None
+
+
 def _is_calendar_sync_intent(query: str) -> bool:
     return bool(_CALENDAR_KEYWORD_RE.search(query) or _SCHEDULE_ACTION_RE.search(query))
 
@@ -672,10 +708,10 @@ class AuraChatGraph:
             if result:
                 state["result"] = result
                 return state
-            topic = re.fullmatch(
-                r"(?:what (?:are|is) (?:the )?)?(?:(?:dau|university) )?"
-                r"(admission requirements|hostel fees|library hours|placement statistics)\??",
-                state["query"].strip(), re.IGNORECASE,
+            standalone_folders = (
+                _standalone_campus_topic_folders(q_text)
+                if not q_hist and not state.get("summary")
+                else None
             )
             # A standalone event lookup can still use role-filtered retrieval
             # when the planner fails. Require a named, dated event and a
@@ -688,7 +724,7 @@ class AuraChatGraph:
                 " ".join(q_text.split()), re.I,
             )
             searches = reasoning_searches(state["query"], parts)
-            if (searches and not topic and not getattr(state.get("request_context"), "pulse_write_only", False)
+            if (searches and not standalone_folders and not getattr(state.get("request_context"), "pulse_write_only", False)
                     and getattr(self, "guardrail", None)
                     and self.guardrail.classify(state["query"]) == Verdict.SAFE):
                 plan = {"intent": "public_rag", "safety": "safe", "sub_queries": [
@@ -701,11 +737,12 @@ class AuraChatGraph:
                 plan = {"intent": "public_rag", "safety": "safe", "sub_queries": [
                     {"query": q_text, "folders": ["events"], "entities": {}}]}
                 log_soft_failure("AURA-PLAN-001", "plan_turn", degraded_to="event_retrieval")
-            elif topic and not state.get("history") and not state.get("summary"):
-                folder = {"admission requirements": "admissions", "hostel fees": "student_services",
-                          "library hours": "student_services", "placement statistics": "placements"}
+            elif standalone_folders and (
+                getattr(self, "guardrail", None) is None
+                or self.guardrail.classify(q_text) == Verdict.SAFE
+            ):
                 plan = {"intent": "public_rag", "safety": "safe", "sub_queries": [
-                    {"query": state["query"], "folders": [folder[topic[1].lower()]], "entities": {}}]}
+                    {"query": q_text, "folders": standalone_folders, "entities": {}}]}
                 log_soft_failure("AURA-PLAN-001", "plan_turn", degraded_to="public_keyword_retrieval")
             else:
                 state["result"] = {
@@ -718,11 +755,23 @@ class AuraChatGraph:
         from pipeline.guardrails.query_guardrail import matches_campus_directory_query
         safety = plan["safety"]
         directory_names = getattr(getattr(self, "guardrail", None), "public_person_names", ())
-        if safety == "off_topic" and matches_campus_directory_query(state["query"], directory_names):
+        standalone_folders = (
+            _standalone_campus_topic_folders(q_text)
+            if not q_hist and not state.get("summary")
+            else None
+        )
+        if safety == "off_topic" and (
+            matches_campus_directory_query(state["query"], directory_names)
+            or standalone_folders
+        ):
             safety = "safe"
             plan["safety"] = "safe"
             if not plan.get("sub_queries"):
-                plan["sub_queries"] = [{"query": state["query"], "folders": ["faculty", "people"], "entities": {}}]
+                plan["sub_queries"] = [{
+                    "query": state["query"],
+                    "folders": standalone_folders or ["faculty", "people"],
+                    "entities": {},
+                }]
                 plan["intent"] = "public_rag"
         if safety == "off_topic" and _is_phase2_calendar_query(
             state["query"], state.get("history") or []
@@ -810,8 +859,15 @@ class AuraChatGraph:
         if parts and len(plan["sub_queries"]) == 2:
             plan = {**plan, "comparison": True}
         if not plan["sub_queries"]:
-            state["result"] = {"answer": "Which programme, person or document are you asking about?", "sources": []}
-            return state
+            if standalone_folders and not write_only:
+                plan["sub_queries"] = [{
+                    "query": q_text,
+                    "folders": standalone_folders,
+                    "entities": {},
+                }]
+            else:
+                state["result"] = {"answer": "Which programme, person or document are you asking about?", "sources": []}
+                return state
         state["folder_plan"] = plan
         state["questions"] = state["rag_questions"] = [q["query"] for q in plan["sub_queries"]]
         state["standalone_query"] = " ".join(state["questions"])

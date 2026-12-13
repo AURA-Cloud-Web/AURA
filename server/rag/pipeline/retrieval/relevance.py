@@ -76,7 +76,11 @@ def answer_matcher(query):
 
 
 _EQUIVALENTS = (
-    ("apply", r"\b(?:invites applications|eligible candidates|eligibility)\b"),
+    ("apply", r"\b(?:invites applications|eligible candidates|eligibility|applications?|how\s+to\s+apply|admission\s+(?:process|procedure))\b"),
+    ("intake", r"\b(?:admissions?|intake|academic\s+year|session|autumn|winter)\b"),
+    ("offer", r"\b(?:offers?|offered|offering|available|provides?|program\s+listing|list\s+of\s+programs?|conducts?)\b"),
+    ("campus", r"\b(?:dhirubhai\s+ambani|da-?iict|dau|on[- ]campus|institute)\b"),
+    ("facility", r"\b(?:facilit(?:y|ies)|amenities|furnishings?|accommodation)\b"),
     ("page", r"https?://"),
     ("field", r"\b(?:disciplines?|fields? of study)\b"),
     ("qualify", r"\b(?:eligible|eligibility|awards? .{0,40} to students|admitted through)\b"),
@@ -180,6 +184,12 @@ def _field_supported(query, terms, metadata, evidence):
     return False
 
 
+_QUESTION_FRAME = re.compile(
+    r"^\s*(?:what|which|where|when|who|how|are|is|do|does|can|tell|show|list|give|find|explain|describe)\b",
+    re.I,
+)
+
+
 def fallback_relevance(query: str, metadata: dict) -> float:
     # Fusion ranks, BM25 scores and boosted retrieval order are not calibrated
     # probabilities. Require every substantive query term in the evidence;
@@ -208,6 +218,18 @@ def fallback_relevance(query: str, metadata: dict) -> float:
             return 1.0
     if _field_supported(normalized_query, terms, metadata, evidence):
         return 1.0
+    if not terms:
+        if (
+            _QUESTION_FRAME.search(normalized_query)
+            and re.search(r"\bprogram(?:me)?s?\b", normalized_query, re.I)
+        ):
+            headings = " ".join(str(metadata.get(k) or "") for k in ("title", "h1", "h2", "h3"))
+            body_text = re.sub(r"^(?:H[1-4]|Document Title|Faculty Name):[^\n]*", "", str(metadata.get("text") or ""), flags=re.M)
+            if ({"program", "programm"} & _terms(headings)) and len(_terms(body_text)) >= 2:
+                title_terms = _terms(str(metadata.get("title") or ""))
+                h1_terms = _terms(str(metadata.get("h1") or ""))
+                return 0.95 if ("about" in title_terms or "overview" in h1_terms) else 0.8
+        return 0.0
     if len(terms) == 1:
         # A bare identifier is specific only when the chunk identifies that
         # course. An incidental mention or a stale metadata tag is insufficient.
@@ -219,16 +241,36 @@ def fallback_relevance(query: str, metadata: dict) -> float:
                 return 1.0
             return float(metadata.get("applicability_scope") == "course" and
                          term in _terms(normalize_codes(headings, codes)))
-        if _INSTITUTION.search(normalized_query) or re.search(r"\buniversity\b", normalized_query, re.I):
+        has_institution = bool(
+            _INSTITUTION.search(normalized_query)
+            or re.search(r"\buniversity\b", normalized_query, re.I)
+        )
+        is_question = bool(
+            _QUESTION_FRAME.search(normalized_query)
+            and len(re.findall(r"[^\W_]+", normalized_query)) >= 2
+        )
+        if has_institution or is_question:
             headings = " ".join(str(metadata.get(k) or "") for k in ("title", "h1", "h2", "h3"))
             body_text = re.sub(r"^(?:H[1-4]|Document Title|Faculty Name):[^\n]*", "", str(metadata.get("text") or ""), flags=re.M)
-            if term in _terms(headings) and len(_terms(body_text)) >= 2:
-                title_terms = _terms(str(metadata.get("title") or ""))
-                h1_terms = _terms(str(metadata.get("h1") or ""))
-                h2_exact = str(metadata.get("h2") or "").strip().casefold() == term
-                if "about" in title_terms or "overview" in h1_terms or h2_exact:
-                    return 0.95
-                return 0.8
+            body_terms = _terms(body_text)
+            if len(body_terms) >= 2:
+                path_parts = str(metadata.get("relative_path") or "").replace("\\", "/").split("/")
+                folder_terms = (
+                    _terms(" ".join(path_parts[1:-1]))
+                    if len(path_parts) > 2 and path_parts[0] == "data"
+                    else set()
+                )
+                if term in _terms(headings):
+                    title_terms = _terms(str(metadata.get("title") or ""))
+                    h1_terms = _terms(str(metadata.get("h1") or ""))
+                    h2_exact = str(metadata.get("h2") or "").strip().casefold() == term
+                    if "about" in title_terms or "overview" in h1_terms or h2_exact:
+                        return 0.95
+                    return 0.8
+                if not has_institution and term in folder_terms:
+                    return 0.8
+                if not has_institution and term in body_terms:
+                    return 0.6
         return 0.0
     # A programme title repeats on every section. Prefer the section with
     # an actual duration even when other sections repeat all query terms.
