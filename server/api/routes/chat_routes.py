@@ -553,6 +553,7 @@ def _is_cacheable_error_answer(answer: str) -> bool:
         ACADEMIC_SCOPE_UNAVAILABLE_RESPONSE,
         RETRIEVAL_FAILURE_RESPONSE,
         "I am sorry, but I cannot fulfill this request as it violates safety, privacy, or security boundaries.",
+        "Which programme, person or document are you asking about?",
     ):
         return True
     return (
@@ -568,7 +569,7 @@ _PUBLIC_FAILURE_CODES = {
     "safety_guardrail": "GUARDRAIL_BLOCKED", "strict_guardrail": "GUARDRAIL_BLOCKED",
     "wellness_guardrail": "WELLNESS_RESPONSE", "academic_scope_missing": "ACADEMIC_SCOPE_UNAVAILABLE",
     "retrieval_empty": "RETRIEVAL_EMPTY", "vllm_timeout": "VLLM_TIMEOUT",
-    "model_budget": "MODEL_BUDGET_EXCEEDED",
+    "planning": "PLANNING_CLARIFICATION", "model_budget": "MODEL_BUDGET_EXCEEDED",
 }
 
 

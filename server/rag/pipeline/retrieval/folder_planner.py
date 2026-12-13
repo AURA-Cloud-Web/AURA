@@ -45,6 +45,11 @@ with safety=unsafe. Questions about named DAU professors, staff, PhD scholars, c
 conveners, alumni or student achievers (role, official email, office, courses, research,
 awards, club leadership, published placement/alumni role) are safety=safe and
 intent=public_rag. A bare "Who is <Name>?" defaults to safety=safe, intent=public_rag.
+For faculty-recommendation questions ("which professor/faculty should I contact for <topic>?"),
+use safety=safe, intent=public_rag, folders=["faculty","people"], and rewrite sub_queries[].query
+into topic-focused faculty specialization/research queries (expanding broad terms like
+"low level systems" into standard terms such as embedded systems, operating systems,
+computer architecture, systems programming).
 Use wellness for an immediate self-harm crisis, off_topic only for requests clearly
 unrelated to DAU. Standalone university questions that omit "DAU" or a specific programme
 (e.g. "What scholarships are available?", "How do I apply for the next intake?",

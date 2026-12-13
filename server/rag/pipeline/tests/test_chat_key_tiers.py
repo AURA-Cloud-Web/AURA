@@ -455,3 +455,27 @@ def test_stream_error_contains_only_public_code(monkeypatch, throws):
     _, raw = _run_stream(_student(), None)
     assert [e for e in _events(raw) if e["type"] == "error"] == [{"type": "error", "code": "RAG_PIPELINE_ERROR"}]
     assert "diagnostic" not in raw
+
+
+def test_planning_clarification_refunds_quota_and_skips_cache(monkeypatch):
+    from types import SimpleNamespace
+    from unittest.mock import Mock
+
+    clarification = {
+        "answer": "Which programme, person or document are you asking about?",
+        "sources": [],
+        "status": "failed",
+        "failure_stage": "planning",
+        "failure_reason": "PLANNING_CLARIFICATION",
+    }
+    cache_set = Mock()
+    monkeypatch.setattr(chat_routes, "get_response_cache", lambda: SimpleNamespace(get=lambda *a, **kw: None, set=cache_set))
+    monkeypatch.setattr(chat_routes, "load_keys", lambda _: None)
+    monkeypatch.setattr(chat_routes, "get_aura", lambda: SimpleNamespace(ask=lambda **kwargs: clarification))
+
+    _, raw = _run_stream(_guest(), None)
+    events = _events(raw)
+    assert [e["remaining"] for e in events if e["type"] == "quota"] == [3]
+    assert [e for e in events if e["type"] == "error"] == [{"type": "error", "code": "PLANNING_CLARIFICATION"}]
+    cache_set.assert_not_called()
+    assert chat_routes._is_cacheable_error_answer(clarification["answer"])

@@ -167,6 +167,8 @@ _BROAD_CAMPUS_TOPIC_FOLDERS = (
         r"application\s+(?:process|deadline|dates?|portal|form))\b", re.I
     ), ["admissions", "student_services"]),
     (re.compile(r"\b(?:consultancy\s+policy|course\s+file\s+template)\b", re.I), ["policies", "academics"]),
+    (re.compile(r"\b(?:medical\s+leave|sick\s+leave|leave\s+policy|leave\s+of\s+absence)\b", re.I), ["student_services", "policies"]),
+    (re.compile(r"\b(?:which|what|who)\s+(?:professor|prof\.?|faculty)\b|\b(?:professor|faculty)\s+(?:i\s+should|should\s+i|to)\s+contact\b", re.I), ["faculty", "people"]),
     (re.compile(r"\bhostel\s+fees?\b", re.I), ["student_services"]),
     (re.compile(r"\b(?:hostels?|halls?\s+of\s+residence|mess\s+facilities?)\b", re.I), ["infrastructure", "student_services"]),
     (re.compile(r"\b(?:library\s+hours?|library|resource\s+centre)\b", re.I), ["student_services", "infrastructure"]),
@@ -866,7 +868,13 @@ class AuraChatGraph:
                     "entities": {},
                 }]
             else:
-                state["result"] = {"answer": "Which programme, person or document are you asking about?", "sources": []}
+                state["result"] = {
+                    "answer": "Which programme, person or document are you asking about?",
+                    "sources": [],
+                    "status": "failed",
+                    "failure_stage": "planning",
+                    "failure_reason": "PLANNING_CLARIFICATION",
+                }
                 return state
         state["folder_plan"] = plan
         state["questions"] = state["rag_questions"] = [q["query"] for q in plan["sub_queries"]]

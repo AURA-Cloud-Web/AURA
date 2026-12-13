@@ -166,3 +166,62 @@ def test_broad_starter_and_campus_questions_pass_with_external_claims_blocked():
     assert fallback_relevance("How do I apply for the next aerospace intake?", admissions_doc) == 0
     assert fallback_relevance("What about quidditch?", scholarship_doc) == 0
     assert fallback_relevance("library", {"text": "library"}) == 0
+
+
+def test_medical_leave_queries_match_leave_and_attendance_policies():
+    leave_exam_doc = {
+        "title": "Student Leave Policy",
+        "h1": "Main Content",
+        "h2": "In-Semester and End-Semester Examinations",
+        "relative_path": "data/student_services/rules/student_leave_policy.md",
+        "text": (
+            "Students unable to appear (in part or whole) for an in-semester or end-semester exam "
+            "due to illness, accident, or death in the family should apply to the Dean (Academics) "
+            "office within 3 days of the missed exam date(s), supported by a medical certificate."
+        ),
+    }
+    attendance_doc = {
+        "title": "Attendance Policy — BTech and PG Students",
+        "h2": "Important Information",
+        "relative_path": "data/policies/attendance_policy.md",
+        "text": (
+            "Attendance records are maintained by each course instructor. "
+            "Medical absences: Consult the Academic Office for medical leave provisions."
+        ),
+    }
+
+    assert fallback_relevance("What happens if I miss an exam due to medical leave?", leave_exam_doc) > 0
+    assert fallback_relevance("What is the medical leave procedure for students?", leave_exam_doc) > 0
+    assert fallback_relevance("Do I get attendance relaxation for medical leave?", attendance_doc) > 0
+    assert fallback_relevance("Is medical leave allowed at DAU?", attendance_doc) > 0
+    assert fallback_relevance("What is the medical leave policy for Hogwarts?", leave_exam_doc) == 0
+
+
+def test_faculty_research_recommendation_queries_match_specialization_and_directory():
+    spec_doc = {
+        "faculty_name": "Amit Mankodi",
+        "title": "Amit Mankodi",
+        "h1": "Amit Mankodi",
+        "h2": "Specialization",
+        "relative_path": "data/faculty/faculty_amit_mankodi.md",
+        "text": "Embedded Systems, Computer Networks, High Performance Computing, Machine Learning",
+    }
+    directory_card = {
+        "title": "Faculty",
+        "h1": "Faculty",
+        "h3": "Amit Mankodi",
+        "relative_path": "data/faculty/regular/faculty_list.md",
+        "text": "amit_mankodi@dau.ac.in\nEmbedded Systems, Computer Networks, Machine Learning",
+    }
+
+    assert fallback_relevance(
+        "I want to do research in Low Level System which professor i should contact ?",
+        spec_doc,
+    ) > 0
+    assert fallback_relevance(
+        "Which professor should I contact for research in machine learning?",
+        directory_card,
+    ) > 0
+    assert fallback_relevance("Which professor works on low level systems?", directory_card) > 0
+    assert fallback_relevance("Which professor does research in quidditch?", spec_doc) == 0
+    assert fallback_relevance("Which professor does research in quidditch?", directory_card) == 0
