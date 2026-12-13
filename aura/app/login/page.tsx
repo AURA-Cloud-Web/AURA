@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, Suspense, useEffect } from "react"
+import Link from "next/link"
 import { signIn } from "next-auth/react"
 import { useSearchParams } from "next/navigation"
 import { Sparkles, Loader2, GraduationCap, BookOpen, AlertCircle, Shield } from "lucide-react"
@@ -197,6 +198,15 @@ export default function LoginPage() {
         <p className="mt-6 text-center text-xs text-neutral-600">
           Dhirubhai Ambani University · Gandhinagar, Gujarat
         </p>
+        <div className="mt-2 flex items-center justify-center gap-3 text-xs text-neutral-500">
+          <Link href="/privacy" className="underline transition-colors hover:text-neutral-300">
+            Privacy Policy
+          </Link>
+          <span aria-hidden="true">·</span>
+          <Link href="/terms" className="underline transition-colors hover:text-neutral-300">
+            Terms of Service
+          </Link>
+        </div>
       </div>
     </div>
   )

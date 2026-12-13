@@ -58,7 +58,7 @@ describe('static assets are still public', () => {
 describe('prefix exemptions stop at a path-segment boundary', () => {
   it.each([
     '/api/auth', '/api/auth/session', '/api/auth/callback/google',
-    '/offline', '/offline/x', '/favicon.ico', '/_next/data/x',
+    '/offline', '/offline/x', '/privacy', '/terms', '/favicon.ico', '/_next/data/x',
   ])('%s is public', async (path) => {
     expect(passedThrough(await proxy(req(path)))).toBe(true)
   })
@@ -70,12 +70,15 @@ describe('prefix exemptions stop at a path-segment boundary', () => {
     expect(res.status).toBe(401)
   })
 
-  it('/offline-anything is a normal gated page, not the offline page', async () => {
-    const res = await proxy(req('/offline-anything'))
-    expect(passedThrough(res)).toBe(false)
-    expect(res.status).toBe(307)
-    expect(res.headers.get('location')).toContain('/login')
-  })
+  it.each(['/offline-anything', '/privacy-anything', '/terms-anything'])(
+    '%s is a normal gated page, not a public page',
+    async (path) => {
+      const res = await proxy(req(path))
+      expect(passedThrough(res)).toBe(false)
+      expect(res.status).toBe(307)
+      expect(res.headers.get('location')).toContain('/login')
+    },
+  )
 })
 
 describe('guest-chat API paths stay reachable without a session', () => {

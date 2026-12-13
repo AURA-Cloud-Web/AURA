@@ -6,7 +6,7 @@ import { shouldUseSecureAuthCookies } from "@/lib/auth/guest-identity"
 import { getNextAuthSecret } from "@/lib/auth/secrets"
 
 /** Paths that never need an auth check at all (assets, NextAuth internals, etc.) */
-const ALWAYS_PUBLIC_PATHS = ["/api/auth", "/_next", "/favicon.ico", "/offline"]
+const ALWAYS_PUBLIC_PATHS = ["/api/auth", "/_next", "/favicon.ico", "/offline", "/privacy", "/terms"]
 // Anonymous guest chat (#206): /api/chat mints its own guest JWT + cookie
 // quota key. Must stay reachable without a NextAuth session, otherwise the
 // proxy 401s guests before the BFF can call the backend LLM.
