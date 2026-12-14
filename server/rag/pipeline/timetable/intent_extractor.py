@@ -1093,9 +1093,9 @@ def _deterministic_fallback_intent(
     )
     event_win = _extract_time_window_hhmm(q)
     sched_cue = bool(
-        re.search(r"\b(?:schedule|book|set\s+up)\b", q_low)
+        re.search(r"\b(?:schedule|book|set\s+up|arrange)\b", q_low)
         or (
-            re.search(r"\b(?:add|create)\b", q_low)
+            re.search(r"\b(?:add|create|make|put)\b", q_low)
             and (
                 re.search(r"\b(?:meeting|appointment|event|session|study)\b", q_low)
                 or event_win is not None
@@ -1105,6 +1105,7 @@ def _deterministic_fallback_intent(
     )
     if sched_cue:
         eff_time = time_hhmm or (event_win[0] if event_win else None)
+        eff_end = event_win[1] if (event_win and not time_hhmm) else None
         eff_duration = duration if duration is not None else (event_win[2] if event_win else None)
         title = _clean_event_title(q)
         return ExtractedIntent(
@@ -1115,6 +1116,7 @@ def _deterministic_fallback_intent(
             date_range_start=range_start,
             date_range_end=range_end,
             preferred_time_start=eff_time,
+            preferred_time_end=eff_end,
             duration_minutes=eff_duration,
             subject_or_title=title,
             save_to_google_calendar=save_flag,
@@ -1187,7 +1189,7 @@ def _clean_event_title(query: str) -> str | None:
     if re.search(r"\b(?:schedule|add|create)\s+something\b", q_low):
         return None
     cleaned = re.sub(
-        r"^(?:please\s+|can\s+you\s+)?(?:add|create|schedule|book|set\s+up)\s+(?:a\s+|an\s+|the\s+|my\s+)?",
+        r"^(?:(?:please|kindly)\s+)?(?:(?:can|could|would)\s+you\s+(?:please\s+)?)?(?:add|create|make|put|schedule|book|set\s+up|arrange)\s+(?:a\s+|an\s+|the\s+|my\s+)?",
         "",
         q,
         flags=re.IGNORECASE,
@@ -1199,7 +1201,7 @@ def _clean_event_title(query: str) -> str | None:
         flags=re.IGNORECASE,
     )
     cleaned = re.sub(
-        r"\s*(?:(?:between|from|window)\s+\d{1,2}(?::\d{2})?\s*(?:am|pm)?\s*(?:and|to|-|–)\s*\d{1,2}(?::\d{2})?\s*(?:am|pm)?|"
+        r"\s*(?:(?:at|@)\s+)?(?:(?:between|from|window)\s+\d{1,2}(?::\d{2})?\s*(?:am|pm)?\s*(?:and|to|-|–)\s*\d{1,2}(?::\d{2})?\s*(?:am|pm)?|"
         r"\d{1,2}(?::\d{2})?\s*(?:am|pm)\s*(?:and|to|-|–)\s*\d{1,2}(?::\d{2})?\s*(?:am|pm)?)\b",
         "",
         cleaned,
@@ -1217,6 +1219,7 @@ def _clean_event_title(query: str) -> str | None:
         cleaned,
         flags=re.IGNORECASE,
     )
+    cleaned = re.sub(r"\b(meeting|appointment|call|catchup)\s+schedule\b", r"\1", cleaned, flags=re.IGNORECASE)
     cleaned = re.sub(r"\s+(?:of|for|on|at|in|to)\s*$", "", cleaned, flags=re.IGNORECASE)
     cleaned = re.sub(r"\s+", " ", cleaned).strip(" ,.-")
     if not cleaned:
@@ -1294,7 +1297,7 @@ def _apply_deterministic_guards(
             CalendarIntentType.FIND_FREE_TIME,
         }
         and (event_win is not None or _extract_single_time_hhmm(query) is not None)
-        and re.search(r"\b(?:add|create|schedule|book|set\s+up)\b.{0,40}\b(?:meeting|appointment|event|study\s+session)\b", q_low)
+        and re.search(r"\b(?:add|create|make|put|schedule|book|set\s+up|arrange)\b.{0,40}\b(?:meeting|appointment|event|study\s+session)\b", q_low)
         and not re.search(
             r"\b(?:faculty|professor|prof\.?|office\s+hours?|advisor|mentor|btp\s+guide|group\s+meeting|common|everyone|all\s+free|"
             r"preference|block|blackout|restrict|cancel|reschedule|move|shift|unsync|remove|delete|show|list)\b",
@@ -1320,6 +1323,8 @@ def _apply_deterministic_guards(
             if event_win is not None:
                 if extracted.preferred_time_start is None:
                     updates["preferred_time_start"] = event_win[0]
+                if extracted.preferred_time_end is None:
+                    updates["preferred_time_end"] = event_win[1]
                 if updates.get("duration_minutes", extracted.duration_minutes) is None or updates.get("intent") == CalendarIntentType.SCHEDULE_STUDY_SESSION:
                     updates["duration_minutes"] = event_win[2]
             if extracted.target_date is None:
@@ -1508,6 +1513,17 @@ def extracted_intent_from_normalized(
                 duration_minutes = dur_int
         elif 5 <= dur_int <= 720:
             duration_minutes = dur_int
+    if duration_minutes is None and pref_start and pref_end:
+        try:
+            sh, sm = (int(x) for x in pref_start.split(":")[:2])
+            eh, em = (int(x) for x in pref_end.split(":")[:2])
+            diff = (eh * 60 + em) - (sh * 60 + sm)
+            if 5 <= diff <= 720:
+                if cal_intent == CalendarIntentType.CREATE_GOAL:
+                    target_duration_minutes = diff
+                duration_minutes = diff
+        except (ValueError, TypeError):
+            pass
 
     raw_sc = getattr(entities, "session_count", None)
     session_count: Optional[int] = None

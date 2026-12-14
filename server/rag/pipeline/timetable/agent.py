@@ -501,7 +501,7 @@ _PHASE2_STRONG_MARKER_RE = re.compile(
     r"overlaps?|clashes?|conflicts?|reminders?|remind\s+me|"
     r"don'?t\s+add\s+anything|without\s+adding\s+to\s+(?:google\s+)?calendar|"
     r"calendar\s+events?|"
-    r"(?:add|create|schedule|book|set\s+up)\b.{0,50}\b(?:meeting|appointment|event|reminder|study\s+session|goal)s?|"
+    r"(?:add|create|make|put|schedule|book|set\s+up|arrange)\b.{0,50}\b(?:meeting|appointment|event|reminder|study\s+session|goal)s?|"
     r"scheduling\s+(?:preferences?|goals?)|learned\s+preferences?|late[\s-]*night|"
     r"automation\s+(?:level|policy|mode)|proactive\s+automation|suggest[\s-]only\s+mode|"
     r"(?:replan|re-plan|pending\s+approvals?|goal\s+progress|schedule\s+health))\b",
@@ -519,7 +519,7 @@ _PHASE2_MASS_DELETE_RE = re.compile(
 )
 _PHASE2_INTENT_RE = re.compile(
     r"\b(?:study\s+plan|revision\s+plan|plan\s+my\s+week|study\s+sessions?|revision\s+sessions?)\b"
-    r"|\b(?:add|schedule|book|set\s+up|plan|create|start|track)\b.{0,50}\b(?:study|revision|session|sessions|meeting|meetings|appointment|appointments|review|1:1|block|event|events|reminder|reminders|something|goal|goals)\b"
+    r"|\b(?:add|make|put|schedule|book|set\s+up|arrange|plan|create|start|track)\b.{0,50}\b(?:study|revision|session|sessions|meeting|meetings|appointment|appointments|review|1:1|block|event|events|reminder|reminders|something|goal|goals)\b"
     r"|\bremind\s+me\b"
     r"|\b(?:find|show|suggest|get|look\s+for|what\s+are)\b.{0,40}\b(?:free\s+(?:time|slots?|windows?|hours?|study\s+pockets)|open\s+(?:slots?|windows?|hours?)|available\s+(?:slots?|time|hours?|windows?)|gaps?)\b"
     r"|\b\d+\s*(?:hours?|hrs?|minutes?|mins?)\s+free\b"

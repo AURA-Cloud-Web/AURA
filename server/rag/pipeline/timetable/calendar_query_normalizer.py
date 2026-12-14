@@ -1239,8 +1239,31 @@ def _validate_and_post_guard(
         NormalizedIntentType.CREATE_STUDY_PLAN,
         NormalizedIntentType.SCHEDULE_STUDY_SESSION,
     ):
-        if entities.duration_minutes is not None and not _DURATION_HINT_RE.search(cleaned_query):
+        win_dur: Optional[int] = None
+        has_clock_range = bool(
+            re.search(
+                r"\d{1,2}(?::\d{2})?\s*(?:am|pm)?\s*(?:to|and|-|–)\s*\d{1,2}(?::\d{2})?\s*(?:am|pm)?\b",
+                cleaned_query,
+                re.IGNORECASE,
+            )
+        )
+        if has_clock_range and entities.time and entities.time_end:
+            try:
+                sh, sm = (int(x) for x in entities.time.split(":")[:2])
+                eh, em = (int(x) for x in entities.time_end.split(":")[:2])
+                diff = (eh * 60 + em) - (sh * 60 + sm)
+                if 5 <= diff <= 720:
+                    win_dur = diff
+            except (ValueError, TypeError):
+                pass
+        if entities.duration_minutes is not None and not _DURATION_HINT_RE.search(cleaned_query) and win_dur is None:
             entities.duration_minutes = None
+        elif (
+            entities.duration_minutes is None
+            and win_dur is not None
+            and intent == NormalizedIntentType.SCHEDULE_STUDY_SESSION
+        ):
+            entities.duration_minutes = win_dur
         if intent in (NormalizedIntentType.CREATE_STUDY_PLAN, NormalizedIntentType.SCHEDULE_STUDY_SESSION):
             if _VAGUE_TARGET_RE.search(cleaned_query):
                 entities.event_name = None

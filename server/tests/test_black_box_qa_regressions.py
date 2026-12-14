@@ -437,3 +437,42 @@ def test_reg_add_meeting_typo_and_time_window_routing_and_planner(isolated_p4, m
     assert timetable_agent_mod._is_phase2_calendar_query("Add a class IT401 to my timetable") is False
     assert timetable_agent_mod._required_calendar_tool("can you add my timetable into calender", []) == "sync_timetable_to_calendar"
     assert timetable_agent_mod._is_phase2_calendar_query("can you add my timetable into calender") is False
+
+    # Unqualified date "can you make meeting schedule at 2PM to 3PM in calender" must NOT trigger timetable sync;
+    # clarifies date with 14:00-15:00 alternatives and schedules 14:00-15:00 once date is given.
+    q_make = "can you make meeting schedule at 2PM to 3PM in calender"
+    assert timetable_agent_mod._is_phase2_calendar_query(q_make) is True
+    assert timetable_agent_mod._required_calendar_tool(q_make, []) is None
+    assert timetable_agent_mod._is_timetable_edit_intent(q_make) is False
+
+    monkeypatch.setattr(
+        intent_extractor.InferenceRouter,
+        "call_with_rotation",
+        lambda *_a, **_k: (_ for _ in ()).throw(RuntimeError("offline-fallback")),
+    )
+    t_make_1 = planner_orchestrator.run_phase2_calendar_turn(q_make, stu, thread_id="reg-make-meeting", now_ist=now)
+    assert "synced to google calendar" not in t_make_1["answer"].lower()
+    act_make_1 = t_make_1.get("action_required") or {}
+    assert act_make_1.get("phase") == "waiting_for_clarification"
+    assert "which date" in t_make_1["answer"].lower()
+    assert all(a["start_time"] == "14:00" and a["end_time"] == "15:00" for a in (act_make_1.get("alternatives") or []))
+
+    t_make_2 = planner_orchestrator.run_phase2_calendar_turn("today", stu, thread_id="reg-make-meeting", now_ist=now)
+    act_make_2 = t_make_2.get("action_required") or {}
+    assert act_make_2.get("phase") == "waiting_for_confirmation"
+    items_make_2 = act_make_2.get("plan_items") or []
+    assert len(items_make_2) == 1
+    assert items_make_2[0]["date"] == "2026-12-13"
+    assert items_make_2[0]["start_time"] == "14:00"
+    assert items_make_2[0]["end_time"] == "15:00"
+    assert items_make_2[0]["title"] == "Meeting"
+
+    t_make_tmrw = planner_orchestrator.run_phase2_calendar_turn(
+        "can you make meeting schedule tomorrow at 2PM to 3PM in calender", stu, now_ist=now
+    )
+    items_tmrw = (t_make_tmrw.get("action_required") or {}).get("plan_items") or []
+    assert len(items_tmrw) == 1
+    assert items_tmrw[0]["date"] == "2026-12-14"
+    assert items_tmrw[0]["start_time"] == "14:00"
+    assert items_tmrw[0]["end_time"] == "15:00"
+    assert items_tmrw[0]["title"] == "Meeting"
