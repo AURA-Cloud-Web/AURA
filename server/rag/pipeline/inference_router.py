@@ -396,6 +396,12 @@ class InferenceRouter:
         return any((os.getenv(p.key_env) or "").strip() for p in _PROVIDERS.values())
 
     @classmethod
+    def is_groq_only(cls) -> bool:
+        """True when all active inference candidates are Groq (free-tier 8k TPM)."""
+        cands = cls._candidates()
+        return bool(cands) and all(c.provider.name == "groq" for c in cands)
+
+    @classmethod
     def model_name(cls, env_var: str | None = None, default: str | None = None) -> str:
         """Primary model id for this request. Kept for call sites that build a
         `model=` argument; the provider client overrides it per attempt anyway."""

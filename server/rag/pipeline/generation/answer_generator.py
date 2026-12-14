@@ -1057,6 +1057,11 @@ class AnswerGenerator:
         # An explicit cap (multi-question) replaces the reserved-output ceiling;
         # `room` still guarantees input + output fit the live window.
         limit = cap if cap else min(_MAX_ANSWER_TOKENS, cfg.reserved_output_tokens)
+        try:
+            if InferenceRouter.is_groq_only():
+                limit = min(limit, _env_int("AURA_GROQ_MAX_ANSWER_TOKENS", 800))
+        except Exception:
+            pass
         return max(1, min(limit, room))
 
     def _generate_streaming(
