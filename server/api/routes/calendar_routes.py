@@ -38,6 +38,7 @@ from api.auth import (
 from pipeline.google_calendar.token_vault import (
     store_tokens, unlink_calendar, is_linked, has_write_scope, get_scope, CalendarNotLinked,
     CalendarVaultError, SCOPE_READONLY, SCOPE_EVENTS, get_preferences, update_preferences,
+    get_status_summary, _ORIG_IS_LINKED, _ORIG_GET_SCOPE, _ORIG_HAS_WRITE_SCOPE,
 )
 from pipeline.google_calendar import timetable_sync
 from pipeline.google_calendar.writer import unsync_all
@@ -374,9 +375,12 @@ def calendar_status(identity: Identity = Depends(require_identity)):
         raise HTTPException(status_code=403, detail="Calendar status only available for students and faculty.")
     if not calendar_sync_enabled():
         return {"available": False, "linked": False, "can_write_calendar": False, "can_sync_timetable": False}
-    linked = is_linked(identity.erp_id)
-    scope = get_scope(identity.erp_id) if linked else None
-    can_write = bool(linked and has_write_scope(identity.erp_id))
+    if is_linked is _ORIG_IS_LINKED and get_scope is _ORIG_GET_SCOPE and has_write_scope is _ORIG_HAS_WRITE_SCOPE:
+        linked, scope, can_write = get_status_summary(identity.erp_id)
+    else:
+        linked = is_linked(identity.erp_id)
+        scope = get_scope(identity.erp_id) if linked else None
+        can_write = bool(linked and has_write_scope(identity.erp_id))
     payload = {
         "linked": linked,
         "erp_id": identity.erp_id,

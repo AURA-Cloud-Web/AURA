@@ -229,6 +229,7 @@ def get_participant_availability(
     include_google_calendar: bool = True,
     holidays: Optional[list[str]] = None,
     exclude_booking_id: Optional[str] = None,
+    preloaded_student_timetable: Optional[dict[str, Any]] = None,
 ) -> ParticipantAvailability:
     """Gather opaque, privacy-stripped availability for one student or faculty participant."""
     part = (
@@ -291,8 +292,12 @@ def get_participant_availability(
             else:
                 tt_available = False
         elif part.role == "student":
-            eff = service.get_effective_timetable(
-                {"erp_id": part.erp_id, "role": "student", "email": part.email, "dept": part.department}
+            eff = (
+                preloaded_student_timetable
+                if preloaded_student_timetable is not None
+                else service.get_effective_timetable(
+                    {"erp_id": part.erp_id, "role": "student", "email": part.email, "dept": part.department}
+                )
             )
             tt_slots = list(eff.get("timetable") or [])
             tt_available = not bool(eff.get("needs_configuration"))

@@ -2739,7 +2739,7 @@ def disable_automation_for_user(erp_id: str) -> dict[str, Any]:
 
 _GOALS_OPT_CACHE_LOCK = threading.Lock()
 _GOALS_OPT_CACHE: dict[str, tuple[float, tuple[Any, ...], list[dict[str, Any]]]] = {}
-_GOALS_OPT_CACHE_TTL_S = 60.0
+_GOALS_OPT_CACHE_TTL_S = 180.0
 _GOALS_OPT_CACHE_MAX = 256
 
 
@@ -2758,15 +2758,24 @@ def get_goals_dashboard_for_user(
     role: str = "student",
     include_calendar: bool = False,
 ) -> dict[str, Any]:
-    goal_store.expire_overdue_goals(erp_id)
-    goals = goal_store.list_goals(erp_id, status=status_filter)
-    all_goals = goals if status_filter is None else goal_store.list_goals(erp_id)
+    all_goals = goal_store.list_goals(erp_id)
+    now_utc = datetime.datetime.now(datetime.timezone.utc)
+    has_overdue = False
+    for g in all_goals:
+        if g.status in (GoalStatus.ACTIVE, GoalStatus.PAUSED, GoalStatus.BLOCKED) and g.expires_at:
+            exp_dt = goal_store._parse_dt(g.expires_at)
+            if exp_dt is not None and exp_dt <= now_utc:
+                has_overdue = True
+                break
+    if has_overdue and goal_store.expire_overdue_goals(erp_id, now=now_utc) > 0:
+        all_goals = goal_store.list_goals(erp_id)
+    goals = [g for g in all_goals if g.status == status_filter] if status_filter is not None else all_goals
 
     pending_approvals: list[dict[str, Any]] = []
     action_history: list[dict[str, Any]] = []
+    revs_by_goal = goal_store.list_revisions_for_user(erp_id, limit_per_goal=10) if all_goals else {}
     for g in all_goals:
-        revs = goal_store.list_goal_revisions(g.goal_id, erp_id, limit=10)
-        for rev in revs:
+        for rev in revs_by_goal.get(g.goal_id, ()):
             if rev.approval_status == "PENDING" and rev.revision == g.current_revision:
                 pending_approvals.append(serialize_goal_revision(rev))
             action_history.append({
@@ -2779,6 +2788,10 @@ def get_goals_dashboard_for_user(
                 "created_at": rev.created_at,
             })
 
+    prefs = preference_service.get_preferences(erp_id)
+    policy_obj = preference_service._to_policy(prefs)
+    policy = policy_obj.model_dump()
+
     goal_fingerprint = tuple((g.goal_id, g.current_revision, g.status.value) for g in all_goals)
     now_mono = time.monotonic()
     recommendations: list[dict[str, Any]] | None = None
@@ -2790,10 +2803,18 @@ def get_goals_dashboard_for_user(
 
     if recommendations is None:
         try:
+            opt_kwargs: dict[str, Any] = {}
+            if goal_engine.analyze_schedule_optimization is goal_engine._ORIG_ANALYZE_SCHEDULE_OPTIMIZATION:
+                opt_kwargs = {
+                    "preferences": prefs,
+                    "automation_policy": policy_obj,
+                    "include_calendar_metadata": include_calendar,
+                }
             report = goal_engine.analyze_schedule_optimization(
                 {"erp_id": erp_id, "role": role},
                 goals=all_goals,
                 include_calendar=include_calendar,
+                **opt_kwargs,
             )
             recommendations = [_serialize_recommendation(f) for f in report.findings]
             with _GOALS_OPT_CACHE_LOCK:
@@ -2804,7 +2825,6 @@ def get_goals_dashboard_for_user(
             recommendations = []
 
     notifs = [n.model_dump() for n in goal_store.list_notifications(erp_id, unread_only=False, limit=30)]
-    policy = preference_service.get_automation_policy(erp_id).model_dump()
 
     return {
         "goals": [serialize_goal(g) for g in goals],

@@ -957,6 +957,8 @@ def start_goal_monitor() -> None:
         interval = monitor_interval_seconds()
 
         def _loop() -> None:
+            if _monitor_stop_event.wait(min(15, interval)):
+                return
             while not _monitor_stop_event.is_set():
                 try:
                     run_monitoring_tick()

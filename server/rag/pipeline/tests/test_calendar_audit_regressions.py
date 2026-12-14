@@ -18,6 +18,7 @@ from pipeline.timetable import (
     booking_store,
     directory_service,
     goal_engine,
+    goal_store,
     intent_extractor,
     notification_coordinator,
     planner_orchestrator,
@@ -367,3 +368,84 @@ def test_reschedule_card_payload_and_calendar_routes_filters_and_common_slots(mo
     pa = cands[0]["participant_availability"][0]
     assert "name" in pa and "display_name" in pa
     assert "availability_state" in pa and "state" in pa
+
+
+def test_latency_and_pool_query_reduction_regressions(monkeypatch, tmp_path):
+    """Ensure calendar status, goals dashboard, and shared events avoid duplicate/N+1 DB round trips."""
+    from api.routes import calendar_routes
+
+    db_path = tmp_path / "vault_opt.db"
+    monkeypatch.setenv("GOOGLE_CALENDAR_VAULT_DB", str(db_path))
+    monkeypatch.setenv("GOOGLE_CALENDAR_VAULT_KEY", Fernet.generate_key().decode())
+    monkeypatch.setenv("AURA_GOAL_DB", str(tmp_path / "goals.db"))
+    monkeypatch.setenv("AURA_PREF_DB", str(tmp_path / "prefs.db"))
+    monkeypatch.setenv("INTERNAL_JWT_SECRET", "test-audit-secret-key-min-32-chars!!")
+    monkeypatch.setenv("AURA_CALENDAR_SYNC_ENABLED", "true")
+    monkeypatch.delenv("AUTH_DB_URL", raising=False)
+
+    # 1. calendar_status uses single-query get_status_summary when unpatched
+    summary_calls = {"n": 0}
+    orig_summary = token_vault.get_status_summary
+
+    def counted_summary(erp_id: str):
+        summary_calls["n"] += 1
+        return orig_summary(erp_id)
+
+    monkeypatch.setattr(calendar_routes, "get_status_summary", counted_summary)
+    token_vault.store_tokens("STU_FAST", "acc", "ref", "2030-01-01T00:00:00+00:00", token_vault.SCOPE_EVENTS)
+    client = TestClient(create_app())
+    resp = client.get("/calendar/status", headers=_auth_headers("test-audit-secret-key-min-32-chars!!", erp_id="STU_FAST"))
+    assert resp.status_code == 200
+    assert resp.json()["linked"] is True
+    assert resp.json()["can_write_calendar"] is True
+    assert summary_calls["n"] == 1
+
+    # 2. get_goals_dashboard_for_user uses batched list_revisions_for_user & skips expire_overdue when none overdue
+    goal = goal_store.create_goal(
+        "STU_FAST",
+        {
+            "title": "Midsem prep",
+            "goal_type": "study_target",
+            "target_minutes": 120,
+            "deadline_at": (datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(days=5)).isoformat(),
+        },
+    )
+    goal_store.save_goal_revision(goal.goal_id, "STU_FAST", trigger_type="goal_created", status="WAITING_FOR_CONFIRMATION")
+    assert goal.goal_id in goal_store.list_revisions_for_user("STU_FAST")
+
+    expire_calls = {"n": 0}
+    monkeypatch.setattr(goal_store, "expire_overdue_goals", lambda *_a, **_kw: expire_calls.__setitem__("n", expire_calls["n"] + 1) or 0)
+    monkeypatch.setattr(goal_store, "list_goal_revisions", lambda *_a, **_kw: (_ for _ in ()).throw(AssertionError("N+1 revision query used")))
+    monkeypatch.setattr(service, "get_effective_timetable", lambda _id: {"timetable": [], "cohort": {"dept": "ICT"}})
+    monkeypatch.setattr(service, "list_my_changes", lambda _id: [])
+    planner_orchestrator.invalidate_goals_optimization_cache("STU_FAST")
+    dash = planner_orchestrator.get_goals_dashboard_for_user("STU_FAST")
+    assert len(dash["goals"]) == 1 and len(dash["action_history"]) == 1
+    assert expire_calls["n"] == 0
+
+    # 3. shared_events_service calls get_effective_timetable at most once per list_shared_events call
+    tt_calls = {"n": 0}
+
+    def counted_tt(_id):
+        tt_calls["n"] += 1
+        return {"timetable": [], "cohort": {"year": 2, "sem": 4, "sec": "A"}}
+
+    monkeypatch.setattr(service, "get_effective_timetable", counted_tt)
+    monkeypatch.setattr(service, "_resolve_dept", lambda _id: "ICT")
+    booking_store.create_shared_event_record(
+        SharedEventRecord(
+            event_id="evt_fast_1",
+            organizer_erp_id="FAC_EV",
+            organizer_name="Faculty",
+            organizer_role="faculty",
+            title="Department Talk",
+            visibility_scope="university",
+            event_type="seminar",
+            start_at="2026-12-20T10:00:00+05:30",
+            end_at="2026-12-20T11:00:00+05:30",
+            timezone="Asia/Kolkata",
+        )
+    )
+    evs = shared_events_service.list_shared_events({"erp_id": "STU_FAST", "role": "student"})
+    assert len(evs) == 1
+    assert tt_calls["n"] == 1

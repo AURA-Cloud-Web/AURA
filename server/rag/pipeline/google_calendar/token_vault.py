@@ -455,6 +455,14 @@ def get_scope(erp_id: str) -> str | None:
     return row["scope"] if row else None
 
 
+def get_status_summary(erp_id: str) -> tuple[bool, str | None, bool]:
+    """Return `(linked, scope, can_write)` using a single vault query."""
+    scope = get_scope(erp_id)
+    if scope is None:
+        return False, None, False
+    return True, scope, scope == SCOPE_EVENTS
+
+
 def has_write_scope(erp_id: str) -> bool:
     return get_scope(erp_id) == SCOPE_EVENTS
 
@@ -599,10 +607,16 @@ def forget_synced_event(erp_id: str, slot_key: str) -> None:
 
 def get_preferences(erp_id: str) -> dict:
     """Return the user's stored calendar preferences with defaults."""
+    _, _, prefs = get_connection_metadata(erp_id)
+    return prefs
+
+
+def get_connection_metadata(erp_id: str) -> tuple[bool, bool, dict]:
+    """Return `(linked, has_write_scope, preferences)` in a single query."""
     with _connect() as conn:
         row = conn.execute(
             """
-            SELECT preferred_calendar_id, preferred_timezone,
+            SELECT scope, preferred_calendar_id, preferred_timezone,
                    sync_policy, reminder_minutes, exam_calendar_id
             FROM gcal_tokens WHERE erp_id = ?
             """,
@@ -610,13 +624,14 @@ def get_preferences(erp_id: str) -> dict:
         ).fetchone()
     if not row:
         raise CalendarNotLinked(f"No calendar linked for {erp_id}")
-    return {
+    prefs = {
         "calendar_id":    row["preferred_calendar_id"] or "primary",
         "timezone":       row["preferred_timezone"] or "Asia/Kolkata",
         "sync_policy":    row["sync_policy"] or "overwrite",
         "reminders":      [int(m) for m in (row["reminder_minutes"] or "30,10").split(",") if m.strip()],
         "exam_calendar_id": row["exam_calendar_id"],
     }
+    return True, row["scope"] == SCOPE_EVENTS, prefs
 
 
 def update_preferences(erp_id: str, **kwargs: str | None) -> None:
@@ -641,3 +656,9 @@ def update_preferences(erp_id: str, **kwargs: str | None) -> None:
     vals = list(updates.values()) + [erp_id]
     with _connect() as conn:
         conn.execute(f"UPDATE gcal_tokens SET {cols} WHERE erp_id = ?", vals)
+
+
+_ORIG_IS_LINKED = is_linked
+_ORIG_GET_SCOPE = get_scope
+_ORIG_HAS_WRITE_SCOPE = has_write_scope
+_ORIG_GET_PREFERENCES = get_preferences

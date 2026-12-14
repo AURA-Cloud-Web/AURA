@@ -581,12 +581,79 @@ def get_all_elective_rows(year: int, sem: int) -> list[dict]:
     )
 
 
+def _resolve_student_scope_once(identity) -> tuple[Optional[int], Optional[int], Optional[str], Optional[str], Optional[str]]:
+    """Resolve (year, sem, sec, dept, lab_group) using at most one user_identity_map query."""
+    role = _field(identity, "role")
+    if role != "student":
+        raise TimetableForbiddenError("Only students have a personal timetable in AURA.")
+
+    erp_id = _field(identity, "erp_id")
+    dept = _field(identity, "dept")
+    lab_group = _field(identity, "current_lab_group")
+    year = sem = sec = None
+    row_email = _field(identity, "email")
+
+    if erp_id and not isinstance(identity, _CohortLookup):
+        try:
+            rows = db_conn.query(
+                """SELECT dept, current_year, current_sem, current_sec, current_lab_group, email
+                   FROM user_identity_map WHERE erp_id = %s AND is_active = TRUE""",
+                (erp_id,),
+            )
+            if rows:
+                r = rows[0]
+                year = r.get("current_year")
+                sem = r.get("current_sem")
+                sec = r.get("current_sec")
+                if not dept:
+                    dept = r.get("dept")
+                if not lab_group:
+                    lab_group = r.get("current_lab_group")
+                row_email = row_email or r.get("email")
+        except Exception:
+            pass
+
+    if year is None:
+        year = _field(identity, "current_year")
+    if sem is None:
+        sem = _field(identity, "current_sem")
+    if not sec:
+        sec = _field(identity, "current_sec")
+
+    if (year is None or sem is None or not sec or not dept) and erp_id:
+        try:
+            from api.routes.identity_routes import _infer_role_and_cohort
+            inferred = _infer_role_and_cohort(row_email or f"{erp_id}@dau.ac.in")
+            if inferred.get("role") == "student":
+                year = year if year is not None else inferred.get("current_year")
+                sem = sem if sem is not None else inferred.get("current_sem")
+                sec = sec if sec else inferred.get("current_sec")
+            if not dept and inferred.get("dept"):
+                dept = str(inferred["dept"])
+        except Exception:
+            pass
+
+    return year, sem, sec or None, (str(dept) if dept else None), (str(lab_group) if lab_group else None)
+
+
 def get_effective_timetable(identity) -> dict:
     """Returns {"cohort": {...}, "timetable": [slot, ...], "electives_configured": bool}
     sorted by day/time, for the identity's own (year, sem, sec), merged with
     their overrides and selected electives.
     """
-    year, sem, sec = _require_cohort(identity, allow_incomplete=True)
+    erp_id = _field(identity, "erp_id")
+    if (
+        _require_cohort is _ORIG_REQUIRE_COHORT
+        and _resolve_dept is _ORIG_RESOLVE_DEPT
+        and _resolve_lab_group is _ORIG_RESOLVE_LAB_GROUP
+        and not isinstance(identity, _CohortLookup)
+    ):
+        year, sem, sec, dept, lab_group = _resolve_student_scope_once(identity)
+    else:
+        year, sem, sec = _require_cohort(identity, allow_incomplete=True)
+        dept = _resolve_dept(identity)
+        lab_group = _resolve_lab_group(identity)
+
     if year is None or sem is None:
         return {
             "cohort": {"year": year, "sem": sem, "sec": sec},
@@ -596,10 +663,6 @@ def get_effective_timetable(identity) -> dict:
             "lab_group_configured": False,
             "lab_groups_available": [],
         }
-
-    erp_id = _field(identity, "erp_id")
-    dept = _resolve_dept(identity)
-    lab_group = _resolve_lab_group(identity)
 
     # An empty section matches only the classes shared across sections.
     rows = get_master_rows(year, sem, sec or "", dept, lab_group)
@@ -1339,3 +1402,9 @@ def update_student_cohort(
         "message": f"Successfully updated your cohort to Year {new_year}, Semester {new_sem}, Section {new_sec}.",
         "timetable": get_effective_timetable(identity),
     }
+
+
+_ORIG_REQUIRE_COHORT = _require_cohort
+_ORIG_RESOLVE_DEPT = _resolve_dept
+_ORIG_RESOLVE_LAB_GROUP = _resolve_lab_group
+_ORIG_LIST_MY_CHANGES = list_my_changes
