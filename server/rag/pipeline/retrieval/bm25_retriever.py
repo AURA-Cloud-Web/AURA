@@ -183,15 +183,6 @@ class BM25Retriever:
         except OSError:
             self._metadata_mtime = None
 
-    def topic_terms(self, text):
-        """Prefer an indexed action noun in the secondary view of a reporting question."""
-        def nominal(match):
-            word = match[0]
-            variants = self._word_variants.get(word_root(word), ())
-            return next((form for form in variants if form.endswith("tion")), word)
-
-        return re.sub(r"\b[a-z]{3,}es\b", nominal, text)
-
     def _refresh_if_stale(self):
         # Fix P3 (rag_debug_report Stage: BM25, Bug 1): the index was only
         # ever built once, at process startup. New documents ingested after

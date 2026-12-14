@@ -15,19 +15,12 @@ _INSTITUTION = re.compile(
 # Apply translations only in the second lexical view. Preserve literal names,
 # acronyms and course codes in the primary search.
 _PARAPHRASES = (
-    (r"who (?:paid|pays) for", "who funded"),
-    (r"fake|bogus|counterfeit", "false"),
-    (r"warnings?|alerts?", "notice"),
-    (r"post[- ]?doc(?:toral)?s?", "post-doctoral"),
-    (r"grouped|classified|categori[sz]ed", "categorization"),
-    (r"companies", "company"),
-    (r"recruitment", "recruiting"),
-    (r"first year", "first-year"),
     (r"garam paa?ni", "hot water geysers"),
     (r"kitne saal|how many years|years needed", "duration years"),
     (r"kitne baje|what time", "timing"),
     (r"raat|night time", "night"),
     (r"wapas|waapas", "return"),
+    (r"postdoc(?:toral)?", "post-doctoral"),
     (r"ph\.?d\.?", "doctoral"),
     (r"tracks?", "specializations"),
     (r"establish", "founded"),
@@ -55,32 +48,6 @@ _REWRITES = [(re.compile(r"\b(?:" + pattern + r")\b", re.I), replacement)
 _FILLER = re.compile(r"\b(?:kya|ka|ki|ke|hai|hain|mein|aur|milta|kitna|kis|pe|tak|aana)\b")
 
 
-def _relation_query(query):
-    """Translate field vocabulary while retaining names and numeric qualifiers."""
-    text = query
-    if re.search(r"\b(?:polic(?:y|ies)|rules?|regulations?)\b", text, re.I):
-        text = re.sub(r"\bprofessors?\b", "faculty", text, flags=re.I)
-        text = re.sub(r"\b(?:rules|regulations)\b", "policy", text, flags=re.I)
-        text = re.sub(r"\b(?:covered by|applies to)\b", "scope", text, flags=re.I)
-    if re.search(r"\b(?:funded|sponsored|paid for)\b", text, re.I):
-        text = re.sub(r"\btraining\b", "course", text, flags=re.I)
-    if re.search(r"\b(?:apply|applying|applications?)\b", text, re.I):
-        text = re.sub(r"\bqualifications?\b", "eligibility", text, flags=re.I)
-        text = re.sub(r"\bapply\b", "application", text, flags=re.I)
-    if re.search(r"\b(?:governing|governance)\b", text, re.I):
-        text = re.sub(r"\bauthority\b", "body", text, flags=re.I)
-        text = re.sub(r"\b(?:sits? at the )?top\b", "highest", text, flags=re.I)
-    if re.search(r"\b(?:day|anniversary|edition|conference|convocation)\b", text, re.I):
-        def ordinal(match):
-            number = match[1]
-            suffix = "th" if number[-2:] in ("11", "12", "13") else {
-                "1": "st", "2": "nd", "3": "rd",
-            }.get(number[-1], "th")
-            return number + suffix
-        text = re.sub(r"\bnumber\s+(\d{1,3})\b", ordinal, text, flags=re.I)
-    return text
-
-
 def normalize_lookup_phrasing(text):
     """Keep names and qualifications when a question phrases a catalogue field differently."""
     text = re.sub(r"\b(?:dr|prof)\.\s+(?=[^\W\d_])", "", text, flags=re.I)
@@ -89,7 +56,7 @@ def normalize_lookup_phrasing(text):
                   "specialization", text, flags=re.I)
 
 
-def topic_query(query, bm25=None):
+def topic_query(query):
     """Build a second lexical view when a parent name or field phrasing obscures the subject.
 
     The original query still drives dense search and reranking. This extra
@@ -97,9 +64,6 @@ def topic_query(query, bm25=None):
     """
     shortened, count = _INSTITUTION.subn(' ', query)
     shortened = normalize_lookup_phrasing(shortened)
-    shortened = _relation_query(shortened)
-    # A reporting verb can carry more IDF than the requested property.
-    shortened = re.sub(r"\b(?:say about|issued about|pursuing)\b", " ", shortened, flags=re.I)
     for pattern, replacement in _REWRITES:
         shortened = pattern.sub(replacement, shortened)
     if re.search(r"\b(?:return|night|timing|curfew)\b", shortened, re.I):
@@ -117,29 +81,7 @@ def topic_query(query, bm25=None):
         return None
     words = re.findall(r'[A-Za-z0-9_-]+', shortened.lower())
     words = [word for word in words if word not in BM25Retriever.STOPWORDS]
-    topic = ' '.join(words)
-    if isinstance(bm25, BM25Retriever) and re.search(r"\b(?:say|report|highlight|describe)\w*\s+about\b", query, re.I):
-        topic = bm25.topic_terms(topic)
-    return topic or None
-
-
-def rank_topic_hits(topic, hits):
-    """Prefer a compact subject heading to passages mentioning isolated terms."""
-    terms = BM25Retriever.distinct_terms(topic)
-
-    def score(hit):
-        meta = hit["metadata"]
-        factor = heading_rank_factor(terms, meta)
-        if len(terms) >= 2:
-            for field in ("title", "h1"):
-                heading = BM25Retriever.distinct_terms(meta.get(field) or "")
-                overlap = len(terms & heading)
-                if overlap >= 2 and overlap * 2 > len(terms):
-                    factor = max(factor, 1 + 0.5 * overlap / len(terms | heading))
-        complete = len(terms) >= 2 and terms <= BM25Retriever.distinct_terms(meta.get("title") or "")
-        return complete, hit["score"] * factor
-
-    hits.sort(key=score, reverse=True)
+    return ' '.join(words) or None
 
 
 def lexical_candidates(bm25, query, *, metadata_filter, allowed_roles, limit=20):
@@ -151,7 +93,7 @@ def lexical_candidates(bm25, query, *, metadata_filter, allowed_roles, limit=20)
 
     original = search(query, limit)
     # Definition lookup relies on the original question grammar and acronym.
-    topic = topic_query(query, bm25)
+    topic = topic_query(query)
     if not topic or requested_abbreviation(query):
         return original
 
@@ -161,7 +103,8 @@ def lexical_candidates(bm25, query, *, metadata_filter, allowed_roles, limit=20)
     if terms == BM25Retriever.distinct_terms(query):
         return original
     topical = search(topic, min(10, limit))
-    rank_topic_hits(topic, topical)
+    topical.sort(key=lambda hit: hit["score"] * heading_rank_factor(terms, hit["metadata"]),
+                 reverse=True)
 
     # Keep the full query's leader and backfill overlaps without giving
     # duplicate passages extra RRF votes or expanding the reranker budget.
