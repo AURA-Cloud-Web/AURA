@@ -10,7 +10,7 @@ from .graph_lite import graph_lite_enabled
 from .rbac import get_allowed_roles
 from .reranker import canonical_folder, folder_of, rerank_document_text, reranker_mode
 from .lambda_reranker import fuse_selected, lambda_rerank
-from .topic_query import topic_query
+from .topic_query import rank_topic_hits, topic_query
 from .relevance import answer_matcher, _lookup_terms, _terms, fallback_relevance, quality_guards_enabled, retrieval_fallback
 from .relevance import subject_supported
 from pipeline.llm_context import ContextThreadPoolExecutor
@@ -443,10 +443,12 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None, *,
         lexical = [c for c in pipeline.retriever.bm25.retrieve(
             search_query, top_k=bm25_top_k, metadata_filter=metadata_filter, allowed_roles=roles)
             if (c.get('score') or 0) > 0]
-        topic = topic_query(raw_query)
+        topic = topic_query(raw_query, pipeline.retriever.bm25)
         topical = ([c for c in pipeline.retriever.bm25.retrieve(
             topic, top_k=10, metadata_filter=metadata_filter, allowed_roles=roles)
             if (c.get('score') or 0) > 0] if topic else [])
+        if topical:
+            rank_topic_hits(topic, topical)
         target_folders = {canonical_folder(f) for f in (item.get('folders') or [])}
         folder_lexical = []
         if target_folders:
