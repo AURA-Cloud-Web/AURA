@@ -225,3 +225,32 @@ def test_faculty_research_recommendation_queries_match_specialization_and_direct
     assert fallback_relevance("Which professor works on low level systems?", directory_card) > 0
     assert fallback_relevance("Which professor does research in quidditch?", spec_doc) == 0
     assert fallback_relevance("Which professor does research in quidditch?", directory_card) == 0
+
+
+def test_result_declaration_and_numeric_calendar_dates_pass_relevance():
+    from pipeline.retrieval.relevance import answer_matcher
+
+    calendar_doc = {
+        "title": "Academic Calendar 2026-27",
+        "h1": "Academic Calendar 2026-27",
+        "h2": "Key Dates — Autumn 2026–27",
+        "relative_path": "data/student_services/academic_calendar_2026_27_detailed.md",
+        "text": "Sr.: 29. Event: Announcement of Results. Date(s): 14-12-2026. Day(s): Monday.",
+    }
+    summary_doc = {
+        "title": "Academic Calendar",
+        "h1": "Main Content",
+        "h2": "Autumn 2026-27 (key dates)",
+        "relative_path": "data/student_services/academic_calendar.md",
+        "text": "- Results announced: 14-12-2026",
+    }
+
+    for q in (
+        "When will result be declared in autumn 2026-27?",
+        "Result announcement date for autumn 2026-27",
+    ):
+        assert fallback_relevance(q, calendar_doc) > 0
+        assert fallback_relevance(q, summary_doc) > 0
+        matcher = answer_matcher(q)
+        assert matcher is not None and matcher(calendar_doc)
+    assert fallback_relevance("When will MBBS result be declared in autumn 2026-27?", calendar_doc) == 0

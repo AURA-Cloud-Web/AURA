@@ -437,6 +437,8 @@ def test_document_lock_expands_only_confident_public_neighbors(monkeypatch, pipe
     ("Where is the library?", "student_services"),
     ("What is the medical leave policy?", "student_services"),
     ("I want to do research in Low Level System which professor i should contact ?", "faculty"),
+    ("When will result be declared in autumn 2026-27?", "student_services"),
+    ("Result announcement date for autumn 2026-27", "student_services"),
 ])
 @pytest.mark.parametrize("planner_outcome", ["off_topic", "empty_sub_queries", "error"])
 def test_standalone_campus_questions_recover_when_planner_omits_or_blocks(query, expected_folder, planner_outcome):
