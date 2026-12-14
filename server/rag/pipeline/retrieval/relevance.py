@@ -49,7 +49,7 @@ _LOOKUP_WORDS = _terms("describe explain say show list give obtain earn get take
 # evidence-side equivalents; these do not remove a requested constraint.
 DURATION = re.compile(r"\b(?:\d+|one|two|three|four|five|six)[ -](?:years?|months?|semesters?)\b", re.I)
 _MONTH = r"(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*"
-_DATE = re.compile(rf"\b(?:\d{{1,2}}\s+{_MONTH}|{_MONTH}\s+\d{{1,2}}),?\s+\d{{4}}\b", re.I)
+_DATE = re.compile(rf"\b(?:(?:\d{{1,2}}\s+{_MONTH}|{_MONTH}\s+\d{{1,2}}),?\s+\d{{4}}|\d{{1,2}}[-/]\d{{1,2}}[-/]\d{{4}})\b", re.I)
 _RESEARCH = re.compile(r"\b(?:speciali[sz]ation|research (?:interests?|areas?))\b", re.I)
 
 
@@ -85,6 +85,8 @@ _EQUIVALENTS = (
     ("procedure", r"\b(?:procedur\w*|process|steps?|guidelines?|rules?|provisions?|polic(?:y|ies)|apply|application)\b"),
     ("allowed", r"\b(?:allow\w*|permitt\w*|eligible|eligibility|provisions?|concept\s+of|may\s+opt|no\s+formal\s+concept)\b"),
     ("relaxation", r"\b(?:relaxation|exempt(?:ion|ed)?|condon(?:e|ation)|provisions?|adjustment|re-?examination)\b"),
+    ("declared", r"\b(?:declar\w*|announc\w*|publish\w*|releas\w*)\b"),
+    ("announced", r"\b(?:announc\w*|declar\w*|publish\w*|releas\w*)\b"),
     ("page", r"https?://"),
     ("field", r"\b(?:disciplines?|fields? of study)\b"),
     ("qualify", r"\b(?:eligible|eligibility|awards? .{0,40} to students|admitted through)\b"),
