@@ -223,3 +223,48 @@ def test_topic_only_hits_cannot_displace_most_of_the_original_pool():
 ])
 def test_secondary_vocabulary(query, expected):
     assert topic_query(query) == expected
+
+
+@pytest.mark.parametrize(("query", "terms"), [
+    ("Who paid for the robotics training?", {"funded", "robotics", "course"}),
+    ("Which qualifications do visiting researchers need to apply?", {"eligibility", "researchers"}),
+    ("What are the rules on laboratory access?", {"policy", "laboratory", "access"}),
+    ("What happened at conference number 112?", {"conference", "112th"}),
+    ("Where was convocation number 23 held?", {"convocation", "23rd"}),
+    ("Any alerts about bogus scholarships?", {"notice", "false", "scholarships"}),
+    ("How are internship projects classified?", {"internship", "projects", "categorization"}),
+])
+def test_topic_relation_preserves_subject(query, terms):
+    assert terms <= set(topic_query(query).split())
+
+
+def test_topic_rank_rewards_complete_title_without_changing_raw_score():
+    from pipeline.retrieval.topic_query import rank_topic_hits
+
+    partial = {"metadata": {"title": "Transport fees"}, "score": 5.1}
+    exact = {"metadata": {"title": "Transport policy"}, "score": 5}
+    hits = [partial, exact]
+    rank_topic_hits("transport policy", hits)
+    assert hits == [exact, partial]
+    assert exact["score"] == 5
+
+
+def test_secondary_lookup_uses_indexed_word_family_only():
+    bm = BM25Retriever.__new__(BM25Retriever)
+    bm._word_variants = {"graduat": ["graduate", "graduates", "graduation"]}
+    query = "What does the report say about graduates from CS402?"
+    assert "graduation" in topic_query(query, bm).split()
+    assert "cs402" in topic_query(query, bm).split()
+    assert "graduates" in topic_query(query).split()
+    bm._word_variants.clear()
+    assert "graduates" in topic_query(query, bm).split()
+
+
+def test_partial_heading_must_cover_more_than_half_the_subject():
+    from pipeline.retrieval.topic_query import rank_topic_hits
+
+    specific = {"metadata": {"title": "After hours"}, "score": 5.1}
+    generic = {"metadata": {"title": "Library services"}, "score": 5}
+    hits = [specific, generic]
+    rank_topic_hits("library services weekend closing time", hits)
+    assert hits == [specific, generic]
