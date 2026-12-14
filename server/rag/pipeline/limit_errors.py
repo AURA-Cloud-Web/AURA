@@ -163,7 +163,8 @@ def output_token_limit_info(
     if produced_text:
         reason = (
             f"Output token limit reached{cap}: the answer was cut short before completing. "
-            "Try asking about one part at a time."
+            "Also check the cited sources below (click any citation for full details), "
+            "or ask about one part at a time."
         )
     else:
         reason = (

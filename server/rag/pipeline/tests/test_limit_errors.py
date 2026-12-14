@@ -365,3 +365,87 @@ def test_stream_key_notice_emitted_when_fallback_provider_succeeds(monkeypatch):
     text = "".join(e.get("delta", "") for e in ev if e["type"] == "text-delta")
     assert "Here you go." in text and "Gemini API key was rejected" in text
 
+
+def test_truncated_answer_preserves_sources_and_points_to_citations():
+    from pipeline.generation.answer_generator import (
+        TRUNCATED_NOTICE,
+        filter_sources_by_citations,
+    )
+
+    assert "cited sources below" in TRUNCATED_NOTICE.lower()
+    gen = AnswerGenerator()
+    stream = iter([
+        SimpleNamespace(
+            choices=[
+                SimpleNamespace(
+                    delta=SimpleNamespace(content="| Registration | 06-07-2026 |\n| Add-Drop |"),
+                    finish_reason=None,
+                )
+            ]
+        ),
+        SimpleNamespace(
+            choices=[
+                SimpleNamespace(delta=SimpleNamespace(content=None), finish_reason="length")
+            ]
+        ),
+    ])
+    emitted = []
+    with patch.object(gen, "_budget_max_tokens", return_value=256), patch(
+        "pipeline.generation.answer_generator.InferenceRouter.call_with_rotation",
+        return_value=stream,
+    ):
+        ans = gen.generate(
+            query="Give me academic calendar for 2026-27",
+            context='<context><doc id="1" title="Academic Calendar 2026-27">Calendar body</doc></context>',
+            plan={"retrieval_intent": "general", "entities": {}},
+            on_delta=emitted.append,
+        )
+
+    assert TRUNCATED_NOTICE.strip() in "".join(emitted)
+    assert "[Sources: 1]" in ans
+    kept = filter_sources_by_citations(
+        [{"title": "Academic Calendar 2026-27", "path": "data/student_services/academic_calendar_2026_27_detailed.md"}],
+        {1: 0},
+        ans,
+        strict=True,
+    )
+    assert len(kept) == 1 and kept[0]["title"] == "Academic Calendar 2026-27"
+
+
+def test_truncated_buffered_answer_preserves_sources_and_skips_citation_prompt_without_docs():
+    from pipeline.generation.answer_generator import TRUNCATED_NOTICE
+
+    gen = AnswerGenerator()
+    reply_with_docs = SimpleNamespace(
+        choices=[SimpleNamespace(finish_reason="length", message=SimpleNamespace(content="Key dates start in July"))]
+    )
+    with patch.object(gen, "_budget_max_tokens", return_value=256), patch(
+        "pipeline.generation.answer_generator.InferenceRouter.call_with_rotation",
+        return_value=reply_with_docs,
+    ):
+        ans_docs = gen.generate(
+            query="Academic calendar 2026-27",
+            context='<context><doc id="1">Registration 06-07-2026</doc></context>',
+            plan={"retrieval_intent": "general", "entities": {}},
+        )
+    assert TRUNCATED_NOTICE.strip() in ans_docs
+    assert "[Sources: 1]" in ans_docs
+
+    reply_no_docs = SimpleNamespace(
+        choices=[SimpleNamespace(finish_reason="length", message=SimpleNamespace(content="Here is a summary"))]
+    )
+    with patch.object(gen, "_budget_max_tokens", return_value=256), patch(
+        "pipeline.generation.answer_generator.InferenceRouter.call_with_rotation",
+        return_value=reply_no_docs,
+    ):
+        ans_plain = gen.generate(
+            query="Shorten the previous answer",
+            context="<context><previous_answer>Prior text</previous_answer></context>",
+            plan={"retrieval_intent": "general", "entities": {}},
+            followup_type="transform_previous",
+        )
+    assert "reached the output token limit and may be incomplete" in ans_plain
+    assert "cited sources below" not in ans_plain.lower()
+
+
+
