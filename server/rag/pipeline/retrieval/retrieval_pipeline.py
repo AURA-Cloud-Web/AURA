@@ -2023,7 +2023,8 @@ class RetrievalPipeline:
         if title_hint or requires_complete_list or plan.get("multi_entity_query"):
             final_chunks = reranked[:final_top_k]
         else:
-            final_chunks = select_context(s["standalone_query"], reranked, final_top_k)
+            from .lambda_reranker import fuse_selected
+            final_chunks = fuse_selected(select_context(s["standalone_query"], reranked, final_top_k))
         if expand_window is None:
             expand_window = 2 if retrieval_intent == "policy_version" else 1
         expanded = self._eligible_results(

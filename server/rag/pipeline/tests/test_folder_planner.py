@@ -485,3 +485,26 @@ def test_ambiguous_followup_and_off_topic_remain_blocked():
     assert matches_campus_directory_query("What scholarships are available?")
     assert matches_campus_directory_query("How do I apply for the next intake?")
     assert matches_campus_directory_query("What happens if I miss an exam due to medical leave?")
+
+
+def test_gte_planned_evidence_beats_unsupported_high_score(monkeypatch, pipeline):
+    monkeypatch.setenv("RERANKER_MODE", "lambda")
+    monkeypatch.setattr(pr, "_lambda_retry_at", 0)
+    pipeline.retriever.bm25.retrieve = lambda *a, **kw: [
+        chunk("M.Tech ICT curriculum"), chunk("cafeteria"), chunk("private", role="faculty")
+    ]
+
+    def score(query, candidates):
+        assert all(c["id"] != "private" for c in candidates)
+        return [
+            {**c, "relevance_score": .001 if "ICT" in c["id"] else .99,
+             "gte_bonus": 0 if "ICT" in c["id"] else .1}
+            for c in candidates
+        ]
+
+    monkeypatch.setattr(pr, "lambda_rerank", score)
+    question = plan()
+    question["sub_queries"] = question["sub_queries"][:1]
+    result = pr.retrieve_planned(pipeline, question)
+    assert [c["id"] for c in result["chunks"]] == ["M.Tech ICT curriculum"]
+    assert result["degraded"] == []

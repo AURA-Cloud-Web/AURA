@@ -178,7 +178,7 @@ class Reranker:
         # Prefer remote RERANKER_SERVICE_URL; only load the local cross-encoder
         # eagerly when no remote is configured (lazy fallback still happens in rerank).
         if (not unified_planning()
-                and reranker_mode() not in {"off", "pinecone", "voyage"}
+                and reranker_mode() not in {"off", "pinecone", "voyage", "lambda"}
                 and not (os.getenv("RERANKER_SERVICE_URL") or "").strip()):
             self._ensure_local_model()
 
@@ -343,11 +343,12 @@ class Reranker:
         pairs = [[query, rerank_document_text(result)[:max_rerank_chars]] for result in results]
         mode = reranker_mode()
         reranker_off = mode == "off"
-        hosted_mode = mode in {"pinecone", "voyage"}
+        hosted_mode = mode in {"pinecone", "voyage", "lambda"}
         reranker_service_url = None if reranker_off or hosted_mode else os.getenv("RERANKER_SERVICE_URL")
         cross_scores = [None] * len(results) if reranker_off else None
         retrieval_strength = self._retrieval_rank_scores(results) if reranker_off else None
 
+        gte_bonus = {}
         if hosted_mode:
             from .planned_retrieval import rank_candidates
             # Both routes share the hosted limit, probability conversion and
@@ -355,7 +356,19 @@ class Reranker:
             results = results[:100]
             ranked, _ = rank_candidates(query, results)
             by_id = {item['id']: item for item in ranked}
+            # A partial provider response is a shortlist. Mixing in retrieval
+            # percentiles can place an unscored hit above every model score.
+            # Keep the complete retrieval fallback when no provider scored.
+            if mode == "lambda" and any(hit.get("cross_score") is not None for hit in ranked):
+                results = [item for item in results
+                           if by_id.get(item['id'], {}).get('cross_score') is not None]
             cross_scores = [by_id.get(item['id'], {}).get('cross_score') for item in results]
+            if mode == "lambda" and ranked and "gte_bonus" in ranked[0]:
+                # Keep lexical eligibility, original rank, and answer-field
+                # boosts. Feeding the raw logits into the passage filter
+                # would discard evidence before fusion can help.
+                gte_bonus = {hit["id"]: hit["gte_bonus"] for hit in ranked}
+                cross_scores = [None] * len(results)
             retrieval_strength = self._retrieval_rank_scores(results)
 
         if reranker_service_url:
@@ -866,6 +879,8 @@ class Reranker:
             result[
                 "reranked_score"
             ] = final_score
+            if gte_bonus:
+                result["gte_bonus"] = gte_bonus[result["id"]]
 
             if cross_score is None:
                 result['fallback_relevance_score'] = fallback_relevance(fallback_query or query, metadata)
