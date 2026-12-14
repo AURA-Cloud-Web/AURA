@@ -118,6 +118,31 @@ function threadUpdatedAt(messages: ChatMessage[] | undefined, fallback = Date.no
   return fallback
 }
 
+// Older clients saved onboarding as an assistant turn, sometimes as its
+// own chat. Normalize both history sources before they compete by recency.
+const LEGACY_NAME_PROMPT =
+  "Welcome to DAU! I noticed you haven't set your preferred name yet. What would you like me to call you?"
+
+function restoreThread(thread: StoredThread): StoredThread[] {
+  const stored = Array.isArray(thread.messages) ? thread.messages : []
+  const first = stored[0]
+  const hadPrompt = first?.role === "assistant" && first.content === LEGACY_NAME_PROMPT
+  const messages = hadPrompt ? stored.slice(1) : stored
+  if (hadPrompt && !messages.length) return []
+
+  const legacyTitle = thread.title === "Welcome to AURA" || thread.title === deriveTitle(LEGACY_NAME_PROMPT)
+  const question = messages.find((message) => message.role === "user")
+  return [{
+    ...thread,
+    messages,
+    title: legacyTitle && question ? deriveTitle(question.content) : thread.title,
+    updatedAt: thread.updatedAt ?? threadUpdatedAt(messages, 0),
+    ...(hadPrompt && thread.summaryTurnCount
+      ? { summaryTurnCount: thread.summaryTurnCount - 1 }
+      : {}),
+  }]
+}
+
 function sortThreadsByRecency(threads: StoredThread[]): StoredThread[] {
   return [...threads].sort(
     (a, b) =>
@@ -395,6 +420,7 @@ export function useAuraChat() {
     setThreads(next)
   }, [])
   const [activeThreadId, setActiveThread] = useState<string | null>(null)
+  const newChatRequested = useRef(false)
   const activeThreadIdRef = useRef<string | null>(null)
   const setActiveThreadIdState = useCallback((id: string | null) => {
     activeThreadIdRef.current = id
@@ -554,6 +580,7 @@ export function useAuraChat() {
     abortRef.current = null
     loadingRef.current = false
     activeThreadIdRef.current = null
+    newChatRequested.current = false
     pendingContinuationRef.current = null
     // A session switch must clear live data as well as select different disk keys.
     clearDocumentCache()
@@ -572,13 +599,11 @@ export function useAuraChat() {
     try {
       const rawThreads = localStorage.getItem(STORAGE_KEY)
       if (rawThreads) {
-        const parsed = (JSON.parse(rawThreads) as StoredThread[]).map((t) => {
-          const safeMessages = Array.isArray(t.messages) ? t.messages : []
-          return { ...t, messages: safeMessages, updatedAt: t.updatedAt ?? threadUpdatedAt(safeMessages, 0) }
-        })
+        const parsed = (JSON.parse(rawThreads) as StoredThread[]).flatMap(restoreThread)
         const sorted = sortThreadsByRecency(parsed)
         const storedActiveId = localStorage.getItem(ACTIVE_THREAD_KEY)
-        const initialThread = storedActiveId === "" ? undefined
+        newChatRequested.current = storedActiveId === "" && sorted.length > 0
+        const initialThread = newChatRequested.current ? undefined
           : sorted.find((thread) => thread.id === storedActiveId) ?? sorted[0]
         commitThreads(sorted)
         if (initialThread) {
@@ -608,14 +633,8 @@ export function useAuraChat() {
             const map = new Map<string, StoredThread>()
             const activity = (t: StoredThread) =>
               t.updatedAt ?? threadUpdatedAt(t.messages, 0)
-            for (const t of data.threads as StoredThread[]) {
-              if (deletedThreadsRef.current.has(t.id)) continue
-              const safeMessages = Array.isArray(t.messages) ? t.messages : []
-              map.set(t.id, {
-                ...t,
-                messages: safeMessages,
-                updatedAt: t.updatedAt ?? threadUpdatedAt(safeMessages, 0),
-              })
+            for (const t of (data.threads as StoredThread[]).flatMap(restoreThread)) {
+              if (!deletedThreadsRef.current.has(t.id)) map.set(t.id, t)
             }
             for (const t of prev) {
               const existing = map.get(t.id)
@@ -626,7 +645,7 @@ export function useAuraChat() {
             const merged = sortThreadsByRecency(Array.from(map.values()))
 
             const activeId = activeThreadIdRef.current
-            if (!prev.length && merged[0]) {
+            if (!prev.length && !newChatRequested.current && merged[0]) {
               setActiveThreadIdState(merged[0].id)
               setMessages(merged[0].messages)
             } else if (activeId && !loadingRef.current) {
@@ -761,6 +780,7 @@ export function useAuraChat() {
   )
 
   const startNewChat = useCallback(() => {
+    newChatRequested.current = true
     abortRef.current?.abort()
     abortRef.current = null
     loadingRef.current = false
@@ -800,32 +820,6 @@ export function useAuraChat() {
       /* ignore */
     }
   }, [PROFILE_KEY, hasHydrated])
-
-  const insertGreeting = useCallback((text: string) => {
-    const existing = threadsRef.current.find(
-      (thread) =>
-        thread.messages.length === 1 &&
-        thread.messages[0]?.role === "assistant" &&
-        thread.messages[0].content === text,
-    )
-    if (existing) {
-      setActiveThreadIdState(existing.id)
-      setMessages(existing.messages)
-      return
-    }
-
-    const threadId = uid()
-    const msg: ChatMessage = { role: "assistant", content: text, timestamp: Date.now() }
-    const newThread: StoredThread = {
-      id: threadId,
-      title: "Welcome to AURA",
-      messages: [msg],
-      updatedAt: msg.timestamp,
-    }
-    commitThreads(sortThreadsByRecency([newThread, ...threadsRef.current]))
-    setActiveThreadIdState(threadId)
-    setMessages([msg])
-  }, [commitThreads, setActiveThreadIdState])
 
   const handleSendMessage = useCallback(
     async (text: string, options?: { regenerate?: boolean; calendarAction?: CalendarPlanDecision }) => {
@@ -916,7 +910,7 @@ export function useAuraChat() {
         persistMessages(
           threadId,
           baseMessages,
-          deriveTitle(priorMessages[0]?.content ?? trimmed),
+          deriveTitle(priorMessages.find((message) => message.role === "user")?.content ?? trimmed),
         )
       }
 
@@ -1178,7 +1172,7 @@ export function useAuraChat() {
                   ? {
                       ...t,
                       messages: finalMessages,
-                      title: deriveTitle(priorMessages[0]?.content ?? trimmed),
+                      title: deriveTitle(priorMessages.find((message) => message.role === "user")?.content ?? trimmed),
                       updatedAt,
                       ...(newSummary !== undefined
                         ? {
@@ -1563,7 +1557,6 @@ export function useAuraChat() {
     handleClearChat,
     stopGeneration,
     lastUserMessage: hasHydrated ? lastUserMessage : "",
-    insertGreeting,
     hasHydrated,
   }
 }
