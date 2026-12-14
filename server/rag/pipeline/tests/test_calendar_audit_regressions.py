@@ -449,3 +449,13 @@ def test_latency_and_pool_query_reduction_regressions(monkeypatch, tmp_path):
     evs = shared_events_service.list_shared_events({"erp_id": "STU_FAST", "role": "student"})
     assert len(evs) == 1
     assert tt_calls["n"] == 1
+
+    # 4. directory_service.search_directory preloads student timetable once (not per faculty)
+    tt_calls["n"] = 0
+    monkeypatch.setattr(directory_service, "_query_identity_map", lambda *_a, **_kw: [
+        {"erp_id": "FAC_ST", "role": "faculty", "dept": "ICT", "full_name": "Prof. ST", "faculty_initials": "ST"},
+        {"erp_id": "FAC_MC", "role": "faculty", "dept": "ICT", "full_name": "Prof. MC", "faculty_initials": "MC"},
+    ])
+    facs = directory_service.search_directory({"erp_id": "STU_FAST", "role": "student"}, role="faculty", limit=10)
+    assert len(facs) >= 2
+    assert tt_calls["n"] == 1
