@@ -134,7 +134,7 @@ def rank_topic_hits(topic, hits):
             for field in ("title", "h1"):
                 heading = BM25Retriever.distinct_terms(meta.get(field) or "")
                 overlap = len(terms & heading)
-                if overlap >= 2:
+                if overlap >= 2 and overlap * 2 > len(terms):
                     factor = max(factor, 1 + 0.5 * overlap / len(terms | heading))
         complete = len(terms) >= 2 and terms <= BM25Retriever.distinct_terms(meta.get("title") or "")
         return complete, hit["score"] * factor

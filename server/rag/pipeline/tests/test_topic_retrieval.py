@@ -258,3 +258,13 @@ def test_secondary_lookup_uses_indexed_word_family_only():
     assert "graduates" in topic_query(query).split()
     bm._word_variants.clear()
     assert "graduates" in topic_query(query, bm).split()
+
+
+def test_partial_heading_must_cover_more_than_half_the_subject():
+    from pipeline.retrieval.topic_query import rank_topic_hits
+
+    specific = {"metadata": {"title": "After hours"}, "score": 5.1}
+    generic = {"metadata": {"title": "Library services"}, "score": 5}
+    hits = [specific, generic]
+    rank_topic_hits("library services weekend closing time", hits)
+    assert hits == [specific, generic]
