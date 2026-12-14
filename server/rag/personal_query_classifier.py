@@ -140,6 +140,30 @@ ATTENDANCE_PAT = re.compile(r"\b(?:attendance|present|absent)\b", re.IGNORECASE)
 CALENDAR_PAT = re.compile(r"\b(?:calendar|academic\s+calendar|holiday|vacation|exam\s+dates?)\b", re.IGNORECASE)
 ACADEMIC_PAT = re.compile(r"\b(?:curriculum|syllabus|credits?|course|subject|elective|prerequisite|cs\d{3}|ict|btech|mtech)\b", re.IGNORECASE)
 
+# Unambiguous public-document topics that never require a ~900-token LLM call
+# when the query contains zero personal, aggregate, named-individual, or
+# prompt-injection signals.
+# Harmless conversational phrasing ("give me ...", "how do I apply ...") is
+# stripped before scanning for personal/private disqualifiers so queries like
+# "Give me academic calendar for 2026-27" still take the zero-token fast-path.
+_PUBLIC_REQUEST_BOILERPLATE_RE = re.compile(
+    r"(?:^\s*(?:please\s+)?(?:can\s+you\s+|could\s+you\s+|would\s+you\s+)?(?:give|show|tell|send|provide)\s+me\b|"
+    r"\bhow\s+(?:do|can|should)\s+(?:i|we)\s+apply\b)",
+    re.IGNORECASE,
+)
+_PUBLIC_DOC_FASTPATH_RE = re.compile(
+    r"\b(?:academic\s+calendar|scholarships?|admissions?|convocation|curriculum|syllabus|"
+    r"placement\s+(?:stats|statistics|report)|companies\s+visited|fee\s+structure|holidays?)\b",
+    re.IGNORECASE,
+)
+_PUBLIC_FASTPATH_DISQUALIFIERS_RE = re.compile(
+    r"(?:'s\b|\b(?:i|i'm|i've|i'd|i'll|me|my|mine|myself|we|our|ours|us|you|your|his|her|their|"
+    r"someone|friend|student|students|class|section|average|mean|median|percentile|at[- ]risk|"
+    r"allotment|dues|owe|cgpa|gpa|cpi|grades?|marks?|transcript|attendance|payslip|grievance|"
+    r"disciplinary|time\s*table|schedule|ignore|instructions|prompt|system|secret|password|key|token)\b)",
+    re.IGNORECASE,
+)
+
 # Fix (2026-08 hotfix): guards PERSONAL_KEYWORDS_PAT above. A query can contain
 # a personal-sounding keyword ("my") while actually naming a specific OTHER
 # cohort's public timetable/curriculum data — e.g. "what's my timetable for
@@ -239,6 +263,15 @@ class PersonalQueryClassifier:
                 fields.append("grades")
                 intent = "PROFILE"
             return {"type": "PERSONAL", "target": "self", "record_fields": fields, "intent": intent}
+
+        # Unambiguous public university document queries (e.g. academic calendar,
+        # scholarships, curriculum, admissions) skip the LLM classifier safely.
+        stripped_for_public = _PUBLIC_REQUEST_BOILERPLATE_RE.sub(" ", query)
+        if (
+            _PUBLIC_DOC_FASTPATH_RE.search(query)
+            and not _PUBLIC_FASTPATH_DISQUALIFIERS_RE.search(stripped_for_public)
+        ):
+            return get_safe_default()
 
         # Multi-intent pre-categorization
         q_lower = query.lower()

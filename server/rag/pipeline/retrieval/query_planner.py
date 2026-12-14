@@ -284,6 +284,74 @@ def rewrite_personalized_academic_query(query: str, academic_scope=None, identit
     return query
 
 
+_ACADEMIC_CALENDAR_RE = re.compile(r"\bacademic\s+calendar\b", re.IGNORECASE)
+_CALENDAR_COMPLEX_RE = re.compile(
+    r"\b(?:compare|comparison|versus|vs\.?|difference|supersede|friend|claim|verify)\b|[?].+[?]",
+    re.IGNORECASE,
+)
+_CAL_RANGE_YEAR_RE = re.compile(r"\b(20\d{2})[-–](\d{2,4})\b")
+_CAL_SINGLE_YEAR_RE = re.compile(r"\b(20\d{2})\b")
+
+
+def _fast_academic_calendar_plan(query: str) -> dict | None:
+    """Return a deterministic plan for standalone academic calendar queries."""
+    if not query or not _ACADEMIC_CALENDAR_RE.search(query) or _CALENDAR_COMPLEX_RE.search(query):
+        return None
+    q_lower = query.lower()
+    terms = [t for t in ("autumn", "winter", "summer") if re.search(rf"\b{t}\b", q_lower)]
+
+    entities: dict = {}
+    range_match = _CAL_RANGE_YEAR_RE.search(query)
+    if range_match:
+        start = range_match.group(1)
+        end = range_match.group(2)[-2:]
+        entities["rule_year"] = f"{start}-{end}"
+    elif single := _CAL_SINGLE_YEAR_RE.search(query):
+        yr = int(single.group(1))
+        if terms == ["winter"]:
+            entities["rule_year"] = f"{yr - 1}-{str(yr)[-2:]}"
+        else:
+            entities["rule_year"] = f"{yr}-{str(yr + 1)[-2:]}"
+
+    year_label = entities.get("rule_year")
+    if len(terms) == 1:
+        term_cap = terms[0].capitalize()
+        required_sections = [
+            f"Key Dates — {term_cap} {year_label or ''}".strip(),
+            f"{term_cap} {year_label or ''}".strip(),
+            term_cap,
+        ]
+        requires_complete_list = False
+        top_k = 4
+    else:
+        required_sections = [
+            "Key Dates — Autumn",
+            "Key Dates — Winter",
+            "Key Dates — Summer",
+        ]
+        requires_complete_list = True
+        top_k = 6
+
+    return {
+        "category": "academics",
+        "intent": "overview",
+        "confidence": 0.95,
+        "retrieval_intent": "general",
+        "entity_confidence": 0.9 if entities else 0.5,
+        "multi_entity_query": False,
+        "query_decomposition": None,
+        "entities": entities,
+        "retrieval_hints": {
+            "required_sections": required_sections,
+            "preferred_section_type": None,
+        },
+        "top_k": top_k,
+        "is_claim_verification": False,
+        "expanded_terms": [],
+        "requires_complete_list": requires_complete_list,
+    }
+
+
 class QueryPlanner:
 
     def __init__(self):
@@ -332,6 +400,8 @@ class QueryPlanner:
         # Follow-ups arrive already rewritten into standalone questions by
         # QueryRewriter, so no continuation handling is needed here.
         effective_query = rewrite_personalized_academic_query(query, academic_scope, identity)
+        if fast_plan := _fast_academic_calendar_plan(effective_query):
+            return fast_plan
         # Institutional aliases are already appended once by the graph before
         # retrieval; resolving again here would duplicate them.
 

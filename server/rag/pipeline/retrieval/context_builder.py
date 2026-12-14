@@ -1,5 +1,6 @@
 import html
 import logging
+import os
 import re
 
 logger = logging.getLogger(__name__)
@@ -240,6 +241,17 @@ class ContextBuilder:
             )
         else:
             effective_max_tokens = base_cap
+
+        try:
+            from pipeline.inference_router import InferenceRouter
+            if InferenceRouter.is_groq_only():
+                cap_env = "AURA_GROQ_COMPLETE_CONTEXT_TOKENS" if requires_complete_list else "AURA_GROQ_MAX_CONTEXT_TOKENS"
+                default_groq_cap = 2800 if requires_complete_list else 2400
+                raw_groq = (os.getenv(cap_env) or "").strip()
+                groq_cap = int(raw_groq) if raw_groq.isdigit() else default_groq_cap
+                effective_max_tokens = min(effective_max_tokens, groq_cap)
+        except Exception:
+            pass
 
         # One document may use at most half the budget, so a single oversized
         # chunk can never crowd out every other piece of evidence.
