@@ -1209,8 +1209,25 @@ def build_plan(
         if intent.intent in (CalendarIntentType.CREATE_STUDY_PLAN, CalendarIntentType.MULTI_STEP_SCHEDULING):
             if intent.session_count is None and intent.target_date is None and intent.date_range_start is None and intent.exam_date is None:
                 missing_q.append("how many sessions and which dates or exam deadline to plan around")
+        elif (
+            intent.intent == CalendarIntentType.SCHEDULE_STUDY_SESSION
+            and intent.preferred_time_start
+            and not intent.target_date
+            and not intent.date_range_start
+        ):
+            missing_q.append(f"which date you'd like to schedule this at {intent.preferred_time_start}")
 
         if missing_q:
+            clarify_intent = intent
+            if intent.preferred_time_start and not intent.preferred_time_end:
+                try:
+                    sh, sm = (int(x) for x in intent.preferred_time_start.split(":")[:2])
+                    end_total = min(23 * 60 + 59, sh * 60 + sm + int(intent.duration_minutes or 60))
+                    clarify_intent = intent.model_copy(
+                        update={"preferred_time_end": f"{end_total // 60:02d}:{end_total % 60:02d}"}
+                    )
+                except (ValueError, TypeError):
+                    pass
             # Still include weekly free-window context for helpfulness without proposing writes.
             disc_preview = find_free_slots(
                 context,
@@ -1219,7 +1236,7 @@ def build_plan(
                     range_start=range_start,
                     range_end=range_end,
                     duration_minutes=intent.duration_minutes or 60,
-                    intent=intent,
+                    intent=clarify_intent,
                     max_options=5,
                 ),
             )
