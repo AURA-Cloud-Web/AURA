@@ -27,6 +27,12 @@ class TestInstitutionResolverAndPrivacy(unittest.TestCase):
         self.assertIn("Dance Club (DADC)", resolved)
         self.assertTrue(resolved.startswith(query))
 
+    def test_possessive_suffix_does_not_create_a_spurious_acronym(self):
+        for apostrophe in ("'", "’"):
+            query = f"What does DAU{apostrophe}s policy say about entrepreneurship?"
+            self.assertEqual(self.resolver.resolve(query), query)
+            self.assertIn("Dance Club (DADC)", self.resolver.resolve(f"DADC{apostrophe}s convenor"))
+
     def test_institution_resolver_is_idempotent(self):
         for query, canonical in (
             ("what is the mess timing", "University Dining Services (Mess)"),

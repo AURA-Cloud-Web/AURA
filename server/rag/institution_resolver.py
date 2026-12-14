@@ -125,6 +125,8 @@ class InstitutionResolver:
         # exact alias matched.
         if not found:
             for word in query.split():
+                # A possessive suffix is not part of an abbreviation.
+                word = re.sub(r"['’]s\b", "", word, flags=re.IGNORECASE)
                 clean_word = re.sub(r"[^\w]", "", word).upper()
                 if len(clean_word) < 3:
                     continue
