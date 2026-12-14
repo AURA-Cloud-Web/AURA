@@ -72,7 +72,7 @@ describe("chat feedback regressions", () => {
     })
   })
 
-  it("shows the missing-name prompt immediately even when chat history exists", async () => {
+  it("reopens the conversation without asking for a name on every mount", async () => {
     mockSession("student")
     localStorage.setItem(
       chatStorageKeys("account:202300001").threads,
@@ -86,9 +86,15 @@ describe("chat feedback regressions", () => {
       ]),
     )
 
-    render(<ChatShell />)
-
-    expect(await screen.findByText(NAME_PROMPT)).toBeInTheDocument()
+    for (let visit = 0; visit < 2; visit++) {
+      const view = render(<ChatShell />)
+      expect(await screen.findByText("Earlier question")).toBeInTheDocument()
+      expect(screen.queryByText(NAME_PROMPT)).toBeNull()
+      const keys = chatStorageKeys("account:202300001")
+      expect(localStorage.getItem(keys.active)).toBe("existing-chat")
+      expect(JSON.parse(localStorage.getItem(keys.threads)!)).toHaveLength(1)
+      view.unmount()
+    }
   })
 
   it("restores the selected conversation after hydration", async () => {
@@ -119,7 +125,7 @@ describe("chat feedback regressions", () => {
     expect(result.current.messages[0]?.content).toBe("keep me open")
   })
 
-  it("reuses the existing name prompt instead of creating another thread", async () => {
+  it("ignores an active greeting-only thread and restores the latest real chat", async () => {
     mockSession(null)
     localStorage.setItem(
       chatStorageKeys("anonymous").threads,
@@ -139,13 +145,93 @@ describe("chat feedback regressions", () => {
       ]),
     )
 
+    localStorage.setItem(chatStorageKeys("anonymous").active, "welcome")
     const { result } = renderHook(() => useAuraChat())
     await waitFor(() => expect(result.current.hasHydrated).toBe(true))
+    expect(result.current.threads).toHaveLength(1)
+    expect(result.current.activeThreadId).toBe("current")
+  })
 
-    act(() => result.current.insertGreeting(NAME_PROMPT))
+  it("leaves an unnamed account empty until its first message", async () => {
+    mockSession("student")
+    vi.mocked(global.fetch).mockImplementation(async () => Response.json({ threads: [] }))
+    const keys = chatStorageKeys("account:202300001")
+    for (let visit = 0; visit < 2; visit++) {
+      const view = render(<ChatShell />)
+      await waitFor(() => expect(localStorage.getItem(keys.threads)).toBe("[]"))
+      expect(screen.queryByText(NAME_PROMPT)).toBeNull()
+      expect(screen.queryByText("Welcome to AURA")).toBeNull()
+      view.unmount()
+    }
+  })
 
-    expect(result.current.threads).toHaveLength(2)
-    expect(result.current.activeThreadId).toBe("welcome")
+  it("keeps a saved name and creates just one conversation on the first send", async () => {
+    mockSession("student")
+    vi.mocked(global.fetch).mockImplementation(async url =>
+      url === "/api/chat"
+        ? sse([JSON.stringify({ type: "text-delta", delta: "Here are the hours." })])
+        : Response.json({ threads: [] }))
+    const first = renderHook(() => useAuraChat())
+    await waitFor(() => expect(first.result.current.hasHydrated).toBe(true))
+    await act(async () => first.result.current.saveProfile({
+      name: "Sam", program: "", year: "", interests: "",
+    }))
+    expect(first.result.current.threads).toHaveLength(0)
+    await act(async () => first.result.current.handleSendMessage("Library hours?"))
+    const id = first.result.current.activeThreadId
+    expect(id).toBeTruthy()
+    first.unmount()
+
+    const { result } = renderHook(() => useAuraChat())
+    await waitFor(() => expect(result.current.hasHydrated).toBe(true))
+    expect(result.current.studentProfile.name).toBe("Sam")
+    expect(result.current.threads).toHaveLength(1)
+    expect(result.current.threads[0].title).toBe("Library hours?")
+    expect(result.current.activeThreadId).toBe(id)
+    expect(result.current.messages[0].role).toBe("user")
+  })
+
+  it("repairs server welcome titles and keeps replies and summary offsets on reload", async () => {
+    mockSession("student")
+    const prompt = { role: "assistant", content: NAME_PROMPT, timestamp: 1 }
+    const history = [
+      { id: "empty", title: "Welcome to AURA", messages: [prompt], updatedAt: 20 },
+      {
+        id: "real", title: NAME_PROMPT.slice(0, 40) + "…", updatedAt: 10,
+        summary: "Prior context", summaryTurnCount: 2,
+        messages: [prompt, { role: "user", content: "Library hours?" }, { role: "assistant", content: "Open today" }],
+      },
+    ]
+    vi.mocked(global.fetch).mockImplementation(async () => Response.json({ threads: history }))
+    const keys = chatStorageKeys("account:202300001")
+    for (let visit = 0; visit < 2; visit++) {
+      const { result, unmount } = renderHook(() => useAuraChat())
+      await waitFor(() => expect(result.current.activeThreadId).toBe("real"))
+      expect(result.current.threads).toHaveLength(1)
+      expect(result.current.threads[0].title).toBe("Library hours?")
+      expect(result.current.messages.map(m => m.content)).toEqual(["Library hours?", "Open today"])
+      expect(JSON.parse(localStorage.getItem(keys.threads)!)[0]).toMatchObject({
+        summaryTurnCount: 1, summary: "Prior context",
+      })
+      unmount()
+    }
+  })
+
+  it("keeps an explicit New chat blank when history arrives late", async () => {
+    mockSession("student")
+    let resolveHistory!: (value: Response) => void
+    const pending = new Promise<Response>(resolve => { resolveHistory = resolve })
+    vi.mocked(global.fetch).mockImplementation(async url =>
+      url === "/api/auth/history" ? pending : Response.json({}))
+    const { result } = renderHook(() => useAuraChat())
+    await waitFor(() => expect(result.current.hasHydrated).toBe(true))
+    act(() => result.current.startNewChat())
+    await act(async () => resolveHistory(Response.json({ threads: [{
+      id: "saved", title: "Earlier", messages: [{ role: "user", content: "Earlier" }],
+    }] })))
+    await waitFor(() => expect(result.current.threads).toHaveLength(1))
+    expect(result.current.activeThreadId).toBeNull()
+    expect(result.current.messages).toEqual([])
   })
 
   it("clears citations when the next answer has no source", async () => {
