@@ -19,6 +19,8 @@ class HistoryMessage(BaseModel):
     is_personal_data: bool = False
     is_error: bool = False
     error_code: str | None = Field(default=None, max_length=64)
+    error_action: str | None = Field(default=None, max_length=32)
+    limit_type: str | None = Field(default=None, max_length=32)
     citations: list[dict] | None = Field(default=None, max_length=50)
     calendar_action: dict | None = None
 

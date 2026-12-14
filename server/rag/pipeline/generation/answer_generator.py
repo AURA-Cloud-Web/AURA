@@ -82,7 +82,7 @@ CONTEXT_LENGTH_ANSWER = (
 # Appended when the model stopped because it reached the output limit rather than
 # because it finished, so a cut-off answer is never presented as complete.
 TRUNCATED_NOTICE = (
-    "\n\n_This answer reached the length limit and may be incomplete. "
+    "\n\n_This answer reached the output token limit and may be incomplete. "
     "Try asking about one part at a time._"
 )
 
@@ -903,6 +903,10 @@ class AnswerGenerator:
                 flags=re.DOTALL
             ).strip()
             if not answer:
+                if hit_limit:
+                    from pipeline.limit_errors import output_token_limit_info
+                    from pipeline.query_diagnostics import record_limit
+                    record_limit(output_token_limit_info(answer_max_tokens, produced_text=False))
                 log_soft_failure(
                     "AURA-GEN-004",
                     "generation.buffered",
@@ -952,6 +956,9 @@ class AnswerGenerator:
             return append_data_period_note(cleaned_answer, context, cited_ids)
 
         except ContextLengthExceeded as e:
+            from pipeline.limit_errors import classify_provider_error
+            from pipeline.query_diagnostics import record_limit
+            record_limit(classify_provider_error(e))
             log_soft_failure(
                 "AURA-CTX-001",
                 "generation.context_length",
@@ -962,6 +969,9 @@ class AnswerGenerator:
             )
             return CONTEXT_LENGTH_ANSWER
         except Exception as e:
+            from pipeline.limit_errors import classify_provider_error
+            from pipeline.query_diagnostics import record_limit
+            record_limit(classify_provider_error(e))
             if is_context_length_error(e):
                 log_soft_failure(
                     "AURA-CTX-001",
@@ -1188,6 +1198,10 @@ class AnswerGenerator:
 
         # Check if we have generated any actual answer text before adding footnotes
         if not "".join(emitted).strip():
+            if hit_limit:
+                from pipeline.limit_errors import output_token_limit_info
+                from pipeline.query_diagnostics import record_limit
+                record_limit(output_token_limit_info(answer_max_tokens, produced_text=False))
             log_soft_failure(
                 "AURA-GEN-005",
                 "generation.streaming",

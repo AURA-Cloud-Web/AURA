@@ -416,6 +416,10 @@ export interface ChatMessage {
   is_personal_data?: boolean
   /** Failed exchanges stay visible but are excluded from model context. */
   error_code?: string
+  /** Optional direct action surfaced when a key/provider limit is actionable. */
+  error_action?: "add_api_key" | "sign_in"
+  /** Distinguishes token-limit failures from key/quota exhaustions. */
+  limit_type?: "token_limit" | "key_limit" | "auth_rejected"
   is_error?: boolean
   /** Set when the backend emits a calendar-action SSE event for this turn. */
   calendar_action?: CalendarActionData
