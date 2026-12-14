@@ -644,7 +644,18 @@ class InferenceRouter:
                 is_conn = isinstance(e, APIConnectionError)
                 cls._record_failure(cand)
 
-                if cand.source == "user" and status in (401, 403, 429):
+                from pipeline.limit_errors import classify_provider_error
+                from pipeline.query_diagnostics import record_limit
+
+                limit_detail = classify_provider_error(
+                    e, provider=cand.provider.name, source=cand.source
+                )
+                if limit_detail is not None:
+                    record_limit(limit_detail)
+                    if cand.source == "user" and keys is not None:
+                        keys.note_limit(cand.provider.name, limit_detail)
+
+                if cand.source == "user" and status in (401, 403, 429, 413):
                     unavailable.add(idx)
                     if keys and status == 429 and cand.provider.name not in keys.rate_limited:
                         keys.rate_limited.append(cand.provider.name)

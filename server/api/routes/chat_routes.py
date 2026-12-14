@@ -36,6 +36,7 @@ from pipeline.llm_context import UserLLMKeys, bind_user_keys, reset_user_keys
 from pipeline.model_call_budget import CHAT_DEADLINE_SECONDS, chat_call_limit, check_client_connected, model_call_budget
 from pipeline.rate_limiter import QuotaExceeded, daily_limit, peek_remaining, question_reservation, _day_start
 from pipeline.user_llm_keys import load_keys
+from pipeline.limit_errors import ProviderLimitInfo, classify_provider_error
 from pipeline.token_budget import is_context_length_error
 from pipeline.query_logger import record_query_trace_async, classify_query_outcome
 from access_control import resolve_effective_role
@@ -66,16 +67,24 @@ PIPELINE_ERROR_DETAIL = (
 )
 
 
-def _pipeline_error_response(exc: Exception, notice: str = "") -> JSONResponse:
-    if is_context_length_error(exc):
+def _pipeline_error_response(
+    exc: Exception,
+    notice: str = "",
+    limit_info: ProviderLimitInfo | None = None,
+    identity: Identity | None = None,
+) -> JSONResponse:
+    action = _error_action(limit_info, identity) if limit_info else None
+    extra = _limit_sse_fields(limit_info, identity)
+    if is_context_length_error(exc) or (limit_info and limit_info.limit_kind == "context_length"):
         logger.error(
             "chat_pipeline_error code=AURA-CTX-001 status=413 exc_type=%s: %s",
             type(exc).__name__,
             exc,
         )
+        detail = limit_info.reason if (limit_info and limit_info.reason) else CONTEXT_LENGTH_DETAIL
         return JSONResponse(
             status_code=413,
-            content={"detail": CONTEXT_LENGTH_DETAIL, "code": "AURA-CTX-001"},
+            content={"detail": detail, "code": "AURA-CTX-001", **extra},
             headers={"Cache-Control": "no-store"},
         )
 
@@ -85,12 +94,15 @@ def _pipeline_error_response(exc: Exception, notice: str = "") -> JSONResponse:
         exc,
         exc_info=exc,
     )
+    detail = (limit_info.reason if (limit_info and limit_info.reason) else PIPELINE_ERROR_DETAIL) + notice
     return JSONResponse(
         status_code=503,
         content={
-            "detail": PIPELINE_ERROR_DETAIL + notice,
+            "detail": detail,
             "code": "RAG_PIPELINE_ERROR",
             "retryAfter": CHAT_RETRY_AFTER_SECONDS,
+            **({"action": action} if action else {}),
+            **extra,
         },
         headers={
             "Retry-After": str(CHAT_RETRY_AFTER_SECONDS),
@@ -275,20 +287,119 @@ def _successful_answer(result, role):
     )
 
 
-def _key_notice(user_keys: "UserLLMKeys | None") -> str:
-    """One-line pointer when the caller's own key was rejected during this
-    request (revoked, expired, wrong project). Empty when nothing went wrong."""
+def _resolve_limit_info(
+    exc: BaseException | None,
+    user_keys: "UserLLMKeys | None",
+    diagnostics: QueryDiagnostics | None = None,
+) -> ProviderLimitInfo | None:
+    if diagnostics is not None:
+        recorded = diagnostics.last_limit()
+        if isinstance(recorded, ProviderLimitInfo):
+            return recorded
+    if exc is not None:
+        classified = classify_provider_error(exc)
+        if classified is not None:
+            return classified
+    if user_keys is not None:
+        details = getattr(user_keys, "limit_details", None) or {}
+        if details:
+            for item in details.values():
+                if isinstance(item, ProviderLimitInfo) and item.needs_key_action:
+                    return item
+            for item in details.values():
+                if isinstance(item, ProviderLimitInfo):
+                    return item
+        rejected = list(getattr(user_keys, "rejected", None) or [])
+        if rejected:
+            names = " and ".join(p.capitalize() for p in rejected)
+            return ProviderLimitInfo(
+                category="auth_rejected",
+                limit_kind="auth_rejected",
+                provider=rejected[0],
+                source="user",
+                reason=(
+                    f"Your saved {names} API key was rejected by the provider. "
+                    "Update it in Settings \u2192 API keys."
+                ),
+            )
+        limited = list(getattr(user_keys, "rate_limited", None) or [])
+        if limited:
+            names = " and ".join(p.capitalize() for p in limited)
+            return ProviderLimitInfo(
+                category="key_limit",
+                limit_kind="rate_limit",
+                provider=limited[0],
+                source="user",
+                reason=(
+                    f"Your {names} key reached its provider rate limit. "
+                    "Try later or add another provider in Settings."
+                ),
+            )
+        if user_keys.load_failed:
+            return ProviderLimitInfo(
+                category="auth_rejected",
+                limit_kind="load_failed",
+                source="user",
+                reason="A saved API key could not be read. Update it in Settings.",
+            )
+    return None
+
+
+def _error_action(limit_info: ProviderLimitInfo | None, identity: Identity | None) -> str | None:
+    if limit_info is None or not limit_info.needs_key_action:
+        return None
+    if identity is not None and identity.role == "guest":
+        return "sign_in"
+    return "add_api_key"
+
+
+def _limit_sse_fields(limit_info: ProviderLimitInfo | None, identity: Identity | None) -> dict:
+    if limit_info is None:
+        return {}
+    payload: dict = {
+        "limitType": limit_info.category,
+        "limitKind": limit_info.limit_kind,
+        "reason": limit_info.reason,
+    }
+    if action := _error_action(limit_info, identity):
+        payload["action"] = action
+    return payload
+
+
+def _key_notice(user_keys: "UserLLMKeys | None", *, skip_provider_reason: ProviderLimitInfo | None = None) -> str:
+    """One-line pointer when the caller's own key was rejected or rate-limited
+    during this request. Empty when nothing went wrong."""
     rejected = list(getattr(user_keys, "rejected", None) or [])
     notices = []
     if user_keys is not None and user_keys.load_failed:
-        notices.append("A saved API key could not be read. Update it in Settings.")
-    limited = getattr(user_keys, "rate_limited", [])
-    if limited:
-        names = " and ".join(p.capitalize() for p in limited)
-        notices.append(f"Your {names} key reached its provider limit. Try later or add another provider in Settings.")
-    if not rejected:
+        if not (skip_provider_reason and skip_provider_reason.limit_kind == "load_failed"):
+            notices.append("A saved API key could not be read. Update it in Settings.")
+    limited = list(getattr(user_keys, "rate_limited", None) or [])
+    limit_details = getattr(user_keys, "limit_details", None) or {}
+    unmatched_limited = []
+    for provider in limited:
+        detail = limit_details.get(provider)
+        if isinstance(detail, ProviderLimitInfo):
+            if skip_provider_reason is detail or (
+                skip_provider_reason is not None and skip_provider_reason.provider == provider
+            ):
+                continue
+            if detail.reason and detail.reason not in notices:
+                notices.append(detail.reason)
+        else:
+            if skip_provider_reason is not None and skip_provider_reason.provider == provider:
+                continue
+            unmatched_limited.append(provider)
+    if unmatched_limited:
+        names = " and ".join(p.capitalize() for p in unmatched_limited)
+        notices.append(f"Your {names} key reached its provider rate limit. Try later or add another provider in Settings.")
+    remaining_rejected = [
+        p for p in rejected
+        if not (skip_provider_reason is not None and skip_provider_reason.provider == p and skip_provider_reason.category == "auth_rejected")
+    ]
+    if not remaining_rejected:
         return "".join(f"\n\n> {notice}" for notice in notices)
-    names = " and ".join(p.capitalize() for p in rejected)
+    names = " and ".join(p.capitalize() for p in remaining_rejected)
     return "".join(f"\n\n> {notice}" for notice in notices) + (
         f"\n\n> Your saved {names} API key was rejected by the provider. "
         "Update it in Settings \u2192 API keys."
@@ -443,10 +554,13 @@ async def chat(
             diagnostics=diagnostics.snapshot(),
         )
         if isinstance(exc, RAGPipelineError):
-            return _pipeline_error_response(exc, _key_notice(user_keys))
+            limit_info = _resolve_limit_info(exc, user_keys, diagnostics)
+            notice = _key_notice(user_keys, skip_provider_reason=limit_info)
+            return _pipeline_error_response(exc, notice, limit_info=limit_info, identity=identity)
         if not is_context_length_error(exc):
             raise
-        return _pipeline_error_response(exc)
+        limit_info = _resolve_limit_info(exc, user_keys, diagnostics)
+        return _pipeline_error_response(exc, limit_info=limit_info, identity=identity)
 
     finally:
         cancelled.set()
@@ -481,9 +595,17 @@ async def chat(
                     "answer": ans,
                     "sources": result.get("sources") or []
                 }, **_cache_write_options(cache_options, result))
-        notice = _key_notice(user_keys)
+        limit_info = _resolve_limit_info(None, user_keys, diagnostics)
+        if result.get("status") == "failed" and limit_info and limit_info.reason:
+            result["answer"] = limit_info.reason
+            notice = _key_notice(user_keys, skip_provider_reason=limit_info)
+        else:
+            notice = _key_notice(user_keys)
         if notice and isinstance(result.get("answer"), str):
             result["answer"] += notice
+        if limit_info:
+            extra = _limit_sse_fields(limit_info, identity)
+            result.update(extra)
     return result
 
 
@@ -786,12 +908,19 @@ async def chat_stream(
                     else:
                         error_code = "RAG_PIPELINE_ERROR"
 
+                    limit_info = _resolve_limit_info(exc, user_keys, diagnostics)
+                    if error_code != "AURA-CTX-001" and limit_info and limit_info.limit_kind == "context_length":
+                        error_code = "AURA-CTX-001"
+
                     # Soft, polite user-facing message for the chat interface
-                    user_msg = (
-                        CONTEXT_LENGTH_DETAIL
-                        if error_code == "AURA-CTX-001"
-                        else "Sorry, I encountered an error while processing your request. Please try again in a few moments."
-                    )
+                    if isinstance(exc, TimeoutError):
+                        user_msg = "AURA reached its time limit. Try one question at a time."
+                    elif limit_info and limit_info.reason:
+                        user_msg = limit_info.reason
+                    elif error_code == "AURA-CTX-001":
+                        user_msg = CONTEXT_LENGTH_DETAIL
+                    else:
+                        user_msg = "Sorry, I encountered an error while processing your request. Please try again in a few moments."
 
                     # Record query trace telemetry for streaming error
                     status, stage, reason = classify_query_outcome(exc=exc, user_role=identity.role)
@@ -814,9 +943,9 @@ async def chat_stream(
                     )
 
                     final_remaining = await _quota_io(quota_lock, reservation.finish, False)
-                    user_msg = ("AURA reached its time limit. Try one question at a time." if isinstance(exc, TimeoutError) else user_msg) + _key_notice(user_keys)
+                    user_msg = user_msg + _key_notice(user_keys, skip_provider_reason=limit_info)
                     yield _sse({"type": "quota", "remaining": final_remaining, "limit": quota_limit, "ownKey": bool(user_keys)})
-                    yield _sse({"type": "error", "code": error_code})
+                    yield _sse({"type": "error", "code": error_code, **_limit_sse_fields(limit_info, identity)})
                     if not streamed_any:
                         yield _sse({
                             "type": "text-delta",
@@ -833,11 +962,26 @@ async def chat_stream(
                     quota_lock, _finish_quota, reservation, successful, outcome.get("free_contribution", False),
                 )
                 answer = result.get("answer", "")
+                limit_info = _resolve_limit_info(None, user_keys, diagnostics)
+                is_failed_result = result.get("status") == "failed"
+                is_ctx_answer = (
+                    limit_info is not None
+                    and limit_info.category == "token_limit"
+                    and answer.strip().startswith("Your question and the retrieved context together exceed")
+                )
+                replaced_with_limit = False
+                if not streamed_any and (is_failed_result or is_ctx_answer) and limit_info and limit_info.reason:
+                    answer = limit_info.reason
+                    replaced_with_limit = True
                 if not streamed_any and answer:
                     yield _sse({"type": "text-delta", "delta": answer})
-                if result.get("status") == "failed":
-                    code = _PUBLIC_FAILURE_CODES.get(result.get("failure_stage"), "RAG_PIPELINE_ERROR")
-                    yield _sse({"type": "error", "code": code})
+                if is_failed_result or is_ctx_answer:
+                    code = (
+                        "AURA-CTX-001"
+                        if is_ctx_answer or (limit_info and limit_info.limit_kind == "context_length")
+                        else _PUBLIC_FAILURE_CODES.get(result.get("failure_stage"), "RAG_PIPELINE_ERROR")
+                    )
+                    yield _sse({"type": "error", "code": code, **_limit_sse_fields(limit_info, identity)})
                 citations = []
                 for source in result.get("sources") or []:
                     if isinstance(source, dict):
@@ -881,9 +1025,17 @@ async def chat_stream(
                         "type": "thread-continuation",
                         "summary": mem_result.summary,
                     })
-                key_notice = _key_notice(user_keys)
+                key_notice = _key_notice(
+                    user_keys,
+                    skip_provider_reason=limit_info if replaced_with_limit else None,
+                )
                 if key_notice:
                     yield _sse({"type": "text-delta", "delta": key_notice})
+                    if not (is_failed_result or is_ctx_answer) and limit_info and limit_info.needs_key_action:
+                        yield _sse({
+                            "type": "key-notice",
+                            **_limit_sse_fields(limit_info, identity),
+                        })
                 yield _sse({"type": "quota", "remaining": final_remaining, "limit": quota_limit, "ownKey": bool(user_keys)})
 
                 if is_shared_public and successful and not result.get("is_personal_data"):

@@ -29,10 +29,16 @@ class UserLLMKeys:
 
     load_failed: bool = False
     rate_limited: list[str] = field(default_factory=list, compare=False, repr=False)
+    # Provider -> ProviderLimitInfo captured during THIS request (rate/TPD/TPM/context).
+    limit_details: dict[str, object] = field(default_factory=dict, compare=False, repr=False)
 
     def note_rejected(self, provider: str) -> None:
         if provider not in self.rejected:
             self.rejected.append(provider)
+
+    def note_limit(self, provider: str, detail: object) -> None:
+        if provider and detail is not None:
+            self.limit_details[provider] = detail
 
     def __bool__(self) -> bool:
         return bool(self.gemini or self.groq)

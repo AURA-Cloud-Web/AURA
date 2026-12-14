@@ -976,6 +976,8 @@ export function useAuraChat() {
         let foldedTurns = 0
         let continuationSummary: string | undefined
         let streamErrorCode: string | undefined
+        let streamErrorAction: "add_api_key" | "sign_in" | undefined
+        let streamLimitType: "token_limit" | "key_limit" | "auth_rejected" | undefined
         let streamErrorMessage: string | null = null
         const assistantMsg: ChatMessage = {
           role: "assistant",
@@ -1037,9 +1039,34 @@ export function useAuraChat() {
             )
           } else if (chunk.type === "error") {
             streamErrorCode = typeof chunk.code === "string" ? chunk.code : "RAG_PIPELINE_ERROR"
-            streamErrorMessage = streamErrorCode === "AURA-CTX-001"
-              ? "This conversation is too long. Try a shorter question or start a new chat."
-              : STREAM_ERROR_FALLBACK
+            streamLimitType =
+              chunk.limitType === "token_limit" ||
+              chunk.limitType === "key_limit" ||
+              chunk.limitType === "auth_rejected"
+                ? chunk.limitType
+                : undefined
+            streamErrorAction =
+              streamLimitType !== "token_limit" &&
+              (chunk.action === "add_api_key" || chunk.action === "sign_in")
+                ? chunk.action
+                : undefined
+            const customReason =
+              typeof chunk.reason === "string" && chunk.reason.trim() ? chunk.reason.trim() : null
+            streamErrorMessage =
+              customReason ??
+              (streamErrorCode === "AURA-CTX-001"
+                ? "This conversation is too long. Try a shorter question or start a new chat."
+                : STREAM_ERROR_FALLBACK)
+          } else if (chunk.type === "key-notice") {
+            if (chunk.action === "add_api_key" || chunk.action === "sign_in") {
+              streamErrorAction = chunk.action
+            }
+            if (
+              chunk.limitType === "key_limit" ||
+              chunk.limitType === "auth_rejected"
+            ) {
+              streamLimitType = chunk.limitType
+            }
           } else if (chunk.type === "profile-update" && chunk.profile && chunk.profile.name) {
             setStudentProfile(prev => {
               const next = { ...prev, name: chunk.profile.name }
@@ -1157,6 +1184,8 @@ export function useAuraChat() {
             is_personal_data: isPersonalData || undefined,
             is_error: isHardError || undefined,
             error_code: isHardError ? streamErrorCode : undefined,
+            error_action: streamErrorAction,
+            limit_type: streamLimitType,
             calendar_action: calendarAction,
             citations,
           },
