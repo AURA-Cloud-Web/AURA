@@ -20,5 +20,6 @@ export async function GET(req: NextRequest) {
 
   return proxyCalendarRequest("GET", `/calendar/connect?${params.toString()}`, {
     fallbackError: "Failed to start calendar connection",
+    signal: req.signal,
   })
 }

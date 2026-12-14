@@ -9,7 +9,15 @@ const state = vi.hoisted(() => ({
 vi.mock('next-auth', () => ({ getServerSession: vi.fn(async () => state.session) }))
 vi.mock('next-auth/react', () => ({ signOut: state.signOut }))
 vi.mock('@/lib/auth/options', () => ({ authOptions: {} }))
-vi.mock('@/lib/auth/internal-jwt', () => ({ signInternalJwt: vi.fn(() => 'signed-jwt') }))
+vi.mock('@/lib/auth/internal-jwt', () => {
+  const signInternalJwt = vi.fn(() => 'signed-jwt')
+  return {
+    signInternalJwt,
+    signSessionInternalJwt: vi.fn((u: { erpId?: string | null; role?: string } | null | undefined) =>
+      u?.erpId && u?.role ? signInternalJwt() : null,
+    ),
+  }
+})
 vi.mock('@/lib/toast', () => ({ toastError: vi.fn() }))
 
 import { POST as speechPost } from '../app/api/speech/route'

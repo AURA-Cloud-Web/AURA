@@ -232,6 +232,27 @@ def _update_delivery_state(
     return _row_to_notification(row)
 
 
+def resolve_notification_url(rec: UnifiedNotificationRecord) -> str:
+    """Resolve an in-app dashboard URL for a notification record."""
+    raw = str((rec.payload or {}).get("url") or "").strip()
+    if raw and raw != "/calendar" and not raw.startswith("/calendar?") and not raw.startswith("/calendar/"):
+        return raw
+    if rec.booking_id:
+        return "/dashboard?tab=appointments"
+    if rec.shared_event_id:
+        return "/dashboard?tab=events"
+    if rec.goal_id:
+        return "/dashboard?tab=goals"
+    kind = str(rec.kind or "").lower()
+    if "booking" in kind or "appointment" in kind:
+        return "/dashboard?tab=appointments"
+    if "event" in kind or "rsvp" in kind:
+        return "/dashboard?tab=events"
+    if "goal" in kind or "replan" in kind:
+        return "/dashboard?tab=goals"
+    return "/dashboard"
+
+
 def notify_user(
     erp_id: str,
     *,
@@ -245,7 +266,7 @@ def notify_user(
     idempotency_key: Optional[str] = None,
     payload: Optional[dict[str, Any]] = None,
     send_push: bool = True,
-    url: str = "/calendar",
+    url: str = "/dashboard",
     now: Optional[datetime.datetime] = None,
 ) -> tuple[bool, UnifiedNotificationRecord]:
     """Persist an idempotent user notification and attempt verified Web Push if enabled."""
@@ -360,7 +381,7 @@ def notify_booking_participants(
             idempotency_key=f"{prefix}:{pid}",
             payload=base_payload,
             send_push=send_push,
-            url="/calendar",
+            url="/dashboard?tab=appointments",
             now=now,
         )
         records.append(rec)
@@ -485,7 +506,7 @@ def process_due_notification_retries(
 
     for rec in due_records:
         subs = _get_push_subscriptions_for_user(rec.erp_id)
-        target_url = str((rec.payload or {}).get("url") or "/calendar")
+        target_url = resolve_notification_url(rec)
         status, attempt, next_retry, err, pushed_at, verified_at = _attempt_push_delivery(
             rec.erp_id,
             rec.title,

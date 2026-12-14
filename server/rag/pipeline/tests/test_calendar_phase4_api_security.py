@@ -110,9 +110,9 @@ def test_oauth_faculty_scope_opt_in_and_slots_relationship_access(api_client, mo
     stu_hdrs = _headers(secret, erp_id="STU101", role="student")
     guest_hdrs = _headers(secret, erp_id="GUEST1", role="guest")
 
-    # Guest rejected on /calendar/connect and /calendar/slots/*
+    # Guest rejected on /calendar/connect and /calendar/availability/faculty/*
     assert client.get("/calendar/connect", headers=guest_hdrs).status_code == 403
-    assert client.get(f"/calendar/slots/FAC101?date={FUTURE_WED.isoformat()}", headers=guest_hdrs).status_code == 403
+    assert client.get(f"/calendar/availability/faculty/FAC101?date={FUTURE_WED.isoformat()}", headers=guest_hdrs).status_code == 403
 
     # Faculty default /connect -> readonly; opt-in ?scope=events -> write scope persisted via signed JWT state
     c_ro = client.get("/calendar/connect", headers=fac_hdrs)
@@ -151,10 +151,10 @@ def test_oauth_faculty_scope_opt_in_and_slots_relationship_access(api_client, mo
 
     # Student without relationship rejected 403; once published office hours or relationship granted -> 200 (works without ERP_DB_HOST)
     monkeypatch.setattr(directory_service, "verify_relationship_or_availability_access", lambda _id, _f: (False, "No relationship"))
-    assert client.get(f"/calendar/slots/FAC101?date={FUTURE_WED.isoformat()}", headers=stu_hdrs).status_code == 403
+    assert client.get(f"/calendar/availability/faculty/FAC101?date={FUTURE_WED.isoformat()}", headers=stu_hdrs).status_code == 403
 
     monkeypatch.setattr(directory_service, "verify_relationship_or_availability_access", lambda _id, _f: (True, "published_office_hours"))
-    slots_ok = client.get(f"/calendar/slots/FAC101?date={FUTURE_WED.isoformat()}", headers=stu_hdrs)
+    slots_ok = client.get(f"/calendar/availability/faculty/FAC101?date={FUTURE_WED.isoformat()}", headers=stu_hdrs)
     assert slots_ok.status_code == 200
     assert "slots" in slots_ok.json()
 

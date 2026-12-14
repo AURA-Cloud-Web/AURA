@@ -129,6 +129,19 @@ type ResolveResult =
   | { kind: "gone" }
   | { kind: "error" }
 
+function isTimeoutOrAbortError(error: unknown): boolean {
+  if (error instanceof DOMException || error instanceof Error) {
+    return error.name === "TimeoutError" || error.name === "AbortError"
+  }
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "name" in error &&
+    ((error as { name?: unknown }).name === "TimeoutError" ||
+      (error as { name?: unknown }).name === "AbortError")
+  )
+}
+
 async function resolveErpIdentity(
   email: string,
   opts: { refresh?: boolean; timeoutMs?: number } = {},
@@ -155,13 +168,19 @@ async function resolveErpIdentity(
 
     return { kind: "ok", identity: toErpIdentity(await res.json()) }
   } catch (error) {
-    console.error("[NextAuth] Error calling lookup endpoint:", error)
+    if (isTimeoutOrAbortError(error)) {
+      console.warn(
+        `[NextAuth] Identity lookup timed out after ${opts.timeoutMs ?? "default"}ms; falling back to existing session claims.`,
+      )
+    } else {
+      console.error("[NextAuth] Error calling lookup endpoint:", error)
+    }
     return { kind: "error" }
   }
 }
 
 async function lookupErpIdentity(email: string): Promise<ErpIdentity | null> {
-  const result = await resolveErpIdentity(email)
+  const result = await resolveErpIdentity(email, { timeoutMs: IDENTITY_SIGNIN_TIMEOUT_MS })
   if (result.kind === "gone") {
     console.error("[NextAuth] Failed to lookup ERP identity: 404")
   }
@@ -191,7 +210,8 @@ const DEMO_EMAILS = new Set([
 
 const IDENTITY_REFRESH_DEFAULT_MS = 60_000
 const IDENTITY_ERROR_RETRY_MS = 15_000
-const IDENTITY_REFRESH_TIMEOUT_MS = 3_000
+const IDENTITY_REFRESH_TIMEOUT_MS = 8_000
+const IDENTITY_SIGNIN_TIMEOUT_MS = 10_000
 const IDENTITY_CACHE_MAX = 5_000
 
 /** IDENTITY_REFRESH_SECONDS: unset = 60s; 0 = disabled (the old behaviour). */
@@ -206,22 +226,55 @@ interface IdentityCacheEntry {
   at: number
   ttlMs: number
   promise: Promise<ResolveResult>
+  lastOk?: Extract<ResolveResult, { kind: "ok" }>
+  refreshing?: Promise<ResolveResult>
 }
 
 const identityCache = new Map<string, IdentityCacheEntry>()
 
 /**
- * Cached, de-duplicated refresh lookup. Concurrent requests for one user share
- * a single in-flight call. "ok" is cached for the interval; "error" only
- * briefly (so a down backend is retried soon without every request waiting out
- * the timeout); "gone" is never cached, so a user an admin has just
- * reactivated is not bounced by a stale answer when they sign back in.
+ * Cached, de-duplicated refresh lookup with stale-while-revalidate when valid
+ * claims are already cached. First lookups (cache miss) and transient-error
+ * retries await the backend; subsequent refreshes after the fresh interval
+ * return the last known good claims immediately while refreshing in the
+ * background so SSR navigation never blocks on backend latency.
  */
 function refreshedIdentity(email: string, intervalMs: number): Promise<ResolveResult> {
   const key = email.trim().toLowerCase()
   const now = Date.now()
   const hit = identityCache.get(key)
   if (hit && now - hit.at < hit.ttlMs) return hit.promise
+
+  if (hit && hit.lastOk) {
+    const staleOk = hit.lastOk
+    hit.at = now
+    hit.ttlMs = intervalMs
+    hit.promise = Promise.resolve(staleOk)
+    if (!hit.refreshing) {
+      hit.refreshing = resolveErpIdentity(email, {
+        refresh: true,
+        timeoutMs: IDENTITY_REFRESH_TIMEOUT_MS,
+      })
+        .then((result) => {
+          if (result.kind === "ok") {
+            hit.lastOk = result
+            hit.at = Date.now()
+            hit.ttlMs = intervalMs
+            hit.promise = Promise.resolve(result)
+          } else if (result.kind === "gone") {
+            identityCache.delete(key)
+          } else {
+            hit.at = Date.now()
+            hit.ttlMs = IDENTITY_ERROR_RETRY_MS
+          }
+          return result
+        })
+        .finally(() => {
+          hit.refreshing = undefined
+        })
+    }
+    return hit.promise
+  }
 
   if (identityCache.size >= IDENTITY_CACHE_MAX) {
     for (const [k, v] of identityCache) {
@@ -239,7 +292,15 @@ function refreshedIdentity(email: string, intervalMs: number): Promise<ResolveRe
     refresh: true,
     timeoutMs: IDENTITY_REFRESH_TIMEOUT_MS,
   }).then((result) => {
-    entry.ttlMs = result.kind === "ok" ? intervalMs : result.kind === "error" ? IDENTITY_ERROR_RETRY_MS : 0
+    if (result.kind === "ok") {
+      entry.lastOk = result
+      entry.ttlMs = intervalMs
+    } else if (result.kind === "error") {
+      entry.ttlMs = IDENTITY_ERROR_RETRY_MS
+    } else {
+      identityCache.delete(key)
+      entry.ttlMs = 0
+    }
     return result
   })
   identityCache.set(key, entry)
@@ -369,7 +430,8 @@ export const authOptions: NextAuthOptions = {
             headers: {
               "Content-Type": "application/json",
               "X-Internal-Secret": requireInternalResolveSecret(),
-            }
+            },
+            signal: AbortSignal.timeout(IDENTITY_SIGNIN_TIMEOUT_MS),
           })
 
           if (res.status === 404) {
@@ -394,7 +456,11 @@ export const authOptions: NextAuthOptions = {
           user.facultyInitials = data.faculty_initials ?? data.facultyInitials ?? undefined
           return true
         } catch (err) {
-          console.error("[NextAuth] SignIn callback lookup failed:", err)
+          if (isTimeoutOrAbortError(err)) {
+            console.warn(`[NextAuth] SignIn identity lookup timed out after ${IDENTITY_SIGNIN_TIMEOUT_MS}ms.`)
+          } else {
+            console.error("[NextAuth] SignIn callback lookup failed:", err)
+          }
           return "/login?error=ServerError"
         }
       }

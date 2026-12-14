@@ -270,11 +270,15 @@ export function GroupMeetingSchedulerModal({
                 ) : null}
                 {cand.participant_availability && cand.participant_availability.length > 0 ? (
                   <div className="flex flex-wrap gap-1.5">
-                    {cand.participant_availability.map((pa) => (
-                      <span key={pa.erp_id} className={cn("rounded-full border px-2 py-0.5 text-[10px]", AVAILABILITY_CHIP[pa.availability_state] ?? AVAILABILITY_CHIP.unknown)}>
-                        {pa.name ?? pa.erp_id}: {pa.availability_state}
-                      </span>
-                    ))}
+                    {cand.participant_availability.map((pa) => {
+                      const availState = pa.availability_state ?? pa.state ?? "unknown"
+                      const displayName = pa.name ?? pa.display_name ?? pa.erp_id
+                      return (
+                        <span key={pa.erp_id} className={cn("rounded-full border px-2 py-0.5 text-[10px]", AVAILABILITY_CHIP[availState] ?? AVAILABILITY_CHIP.unknown)}>
+                          {displayName}: {availState}
+                        </span>
+                      )
+                    })}
                   </div>
                 ) : null}
               </button>

@@ -14,6 +14,8 @@ vi.mock("next-auth/react", () => ({
 
 vi.mock("@/lib/auth/internal-jwt", () => ({
   signInternalJwt: () => "mock-jwt",
+  signSessionInternalJwt: (u: { erpId?: string | null; role?: string } | null | undefined) =>
+    u?.erpId && u?.role ? "mock-jwt" : null,
 }))
 
 import { getServerSession } from "next-auth"

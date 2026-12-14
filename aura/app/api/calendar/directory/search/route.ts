@@ -30,5 +30,6 @@ export async function GET(req: Request) {
   const query = params.toString()
   return proxyCalendarRequest("GET", `/calendar/directory/search${query ? `?${query}` : ""}`, {
     fallbackError: "Failed to search university directory.",
+    signal: req.signal,
   })
 }

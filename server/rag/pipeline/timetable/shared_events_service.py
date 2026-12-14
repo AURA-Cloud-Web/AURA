@@ -76,16 +76,27 @@ def _caller_context(identity: Any) -> tuple[str, str, Optional[str], Optional[in
     if role == "student" and (year is None or sem is None or dept is None):
         try:
             eff = service.get_effective_timetable(identity)
-            prof = eff.get("profile") if isinstance(eff, dict) else None
+            prof = (
+                eff.get("cohort")
+                if isinstance(eff, dict) and isinstance(eff.get("cohort"), dict)
+                else (eff.get("profile") if isinstance(eff, dict) and isinstance(eff.get("profile"), dict) else None)
+            )
             if isinstance(prof, dict):
                 dept = dept or prof.get("dept") or prof.get("department")
                 year = year if year is not None else (prof.get("current_year") or prof.get("year"))
                 sem = sem if sem is not None else (prof.get("current_sem") or prof.get("sem"))
                 sec = sec or prof.get("current_sec") or prof.get("sec")
+            if dept is None:
+                dept = service._resolve_dept(identity)
         except Exception:
             pass
 
-    name = str(service.field(identity, "name") or service.field(identity, "display_name") or uid)
+    name = str(
+        service.field(identity, "full_name")
+        or service.field(identity, "name")
+        or service.field(identity, "display_name")
+        or uid
+    )
     return (
         uid,
         effective_role,
@@ -143,7 +154,7 @@ def _can_view_event(
     if scope == "cohort":
         if _is_privileged_publisher(effective_role):
             return True
-        if event.department and dept and event.department.strip().lower() != dept.strip().lower():
+        if event.department and (not dept or event.department.strip().lower() != dept.strip().lower()):
             return False
         if event.target_year is not None and year != event.target_year:
             return False
@@ -265,7 +276,7 @@ def create_shared_event(
             shared_event_id=saved.event_id,
             idempotency_key=f"sh_inv:{saved.event_id}:{invitee_id}",
             payload={"event_id": saved.event_id, "start_at": saved.start_at, "end_at": saved.end_at},
-            url="/calendar",
+            url="/dashboard?tab=events",
         )
     return saved
 
@@ -491,6 +502,6 @@ def rsvp_shared_event(
             shared_event_id=ev.event_id,
             idempotency_key=f"sh_rsvp:{ev.event_id}:{uid}:{clean_status}",
             payload={"event_id": ev.event_id, "erp_id": uid, "rsvp_status": clean_status},
-            url="/calendar",
+            url="/dashboard?tab=events",
         )
     return rsvp

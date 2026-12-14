@@ -15,13 +15,17 @@ const createBookingSchema = z.object({
   title: z.string().trim().min(2).max(200),
   description: z.string().max(2000).optional(),
   host_erp_id: z.string().trim().min(1).max(64).optional(),
+  host_query: z.string().trim().min(1).max(128).optional(),
   participant_erp_ids: z.array(z.string().trim().min(1).max(64)).max(30).optional(),
   optional_erp_ids: z.array(z.string().trim().min(1).max(64)).max(30).optional(),
   start_at: z.string().min(10).max(64),
   end_at: z.string().min(10).max(64).optional(),
   duration_minutes: z.number().int().min(5).max(480).optional(),
+  timezone: z.string().trim().min(1).max(64).optional(),
   location: z.string().max(256).optional(),
   create_meet_link: z.boolean().optional(),
+  proposal_only: z.boolean().optional(),
+  sync_to_google: z.boolean().optional(),
   idempotency_key: z.string().min(1).max(128).optional(),
 })
 
@@ -51,6 +55,7 @@ export async function GET(req: Request) {
   const query = qs.toString()
   return proxyCalendarRequest("GET", `/calendar/bookings${query ? `?${query}` : ""}`, {
     fallbackError: "Failed to load bookings.",
+    signal: req.signal,
   })
 }
 
@@ -69,5 +74,6 @@ export async function POST(req: Request) {
   return proxyCalendarRequest("POST", "/calendar/bookings", {
     body: parsed.data,
     fallbackError: "Failed to create booking proposal.",
+    signal: req.signal,
   })
 }

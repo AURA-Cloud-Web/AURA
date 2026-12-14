@@ -181,41 +181,8 @@ def _get_valid_access_token(erp_id: str) -> str:
 
 
 # Public alias — writer.py (student write flow) uses this name; kept the
-# "_"-prefixed one too since slot_service.py already imports it that way.
+# "_"-prefixed one too for internal callers.
 get_valid_access_token = _get_valid_access_token
-
-
-def get_events_on_date(erp_id: str, date: datetime.date) -> list[dict]:
-    # Fetches all calendar events for a faculty member on a given date.
-    # Returns a list of {summary, start, end, is_busy} dicts.
-    access_token = _get_valid_access_token(erp_id)
-    import zoneinfo
-    tz = zoneinfo.ZoneInfo("Asia/Kolkata")
-    day_start = datetime.datetime.combine(date, datetime.time.min, tzinfo=tz)
-    day_end = day_start + datetime.timedelta(days=1)
-
-    resp = http_transport(requests).get(
-        GOOGLE_EVENTS_URL.format(cal_id="primary"),
-        headers={"Authorization": f"Bearer {access_token}"},
-        params={
-            "timeMin":      day_start.isoformat(),
-            "timeMax":      day_end.isoformat(),
-            "singleEvents": True,
-            "orderBy":      "startTime",
-        },
-        timeout=GOOGLE_HTTP_TIMEOUT,
-    )
-    resp.raise_for_status()
-    items = resp.json().get("items", [])
-    return [
-        {
-            "summary":  item.get("summary", "(No title)"),
-            "start":    item.get("start", {}).get("dateTime", item.get("start", {}).get("date")),
-            "end":      item.get("end",   {}).get("dateTime", item.get("end",   {}).get("date")),
-            "is_busy":  item.get("transparency", "opaque") != "transparent",
-        }
-        for item in items
-    ]
 
 
 def query_free_busy(

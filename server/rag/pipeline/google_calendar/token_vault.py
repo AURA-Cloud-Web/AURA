@@ -4,8 +4,8 @@ Encrypted per-user Google Calendar OAuth token storage.
 v8 update: this now serves TWO distinct grants, both stored in the same
 encrypted vault, disambiguated by the `scope` column:
 
-  - FACULTY, read-only: `calendar.readonly` — used by slot_service.py to
-    derive faculty availability windows for student booking. Unchanged
+  - FACULTY, read-only: `calendar.readonly` — used by `availability_service.py`
+    to derive faculty availability windows for student booking. Unchanged
     from the original design: AURA never writes to a faculty calendar.
 
   - STUDENTS, read/write: `calendar.events` — used by timetable_sync.py
@@ -74,6 +74,8 @@ _SQLITE_BUSY_RETRIES = 4
 _SQLITE_BUSY_BASE_DELAY = 0.05
 _init_lock = threading.Lock()
 _initialized_sqlite_files: set[tuple[str, int, int]] = set()
+_pg_col_lock = threading.Lock()
+_pg_column_cache: dict[tuple[str, str, str], bool] = {}
 
 
 def _fernet() -> MultiFernet:
@@ -327,17 +329,6 @@ def _init_sqlite(conn: sqlite3.Connection, db_path: Path) -> None:
         )
     """)
 
-    # ── Webhook channels ──────────────────────────────────────────────────────
-    # Google Watch API channel metadata (Phase 4 — two-way sync).
-    conn.execute("""
-        CREATE TABLE IF NOT EXISTS gcal_webhook_channels (
-            erp_id      TEXT PRIMARY KEY,
-            channel_id  TEXT NOT NULL,
-            resource_id TEXT NOT NULL,
-            expiration  TEXT NOT NULL,
-            created_at  TEXT NOT NULL
-        )
-    """)
     conn.execute("""
         CREATE TABLE IF NOT EXISTS gcal_sync_jobs (
             job_id TEXT PRIMARY KEY, erp_id TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'PENDING',
@@ -518,6 +509,12 @@ def _supports_heartbeat_column() -> bool:
 
 
 def _pg_has_column(table: str, column: str) -> bool:
+    dsn_key = os.environ.get("AUTH_DB_URL", "").strip()
+    cache_key = (dsn_key, table, column)
+    with _pg_col_lock:
+        if cache_key in _pg_column_cache:
+            return _pg_column_cache[cache_key]
+
     from db.connection import get_conn
 
     try:
@@ -528,7 +525,11 @@ def _pg_has_column(table: str, column: str) -> bool:
                 "AND table_name = %s AND column_name = %s",
                 (table, column),
             )
-            return cur.fetchone() is not None
+            exists = cur.fetchone() is not None
+        if exists:
+            with _pg_col_lock:
+                _pg_column_cache[cache_key] = True
+        return exists
     except Exception:
         return False
 

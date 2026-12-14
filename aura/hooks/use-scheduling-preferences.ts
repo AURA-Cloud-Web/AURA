@@ -45,6 +45,7 @@ export function useSchedulingPreferences({ enabled = true } = {}) {
   const [preferences, setPreferences] = useState<SchedulingPreferences>(DEFAULT_PREFERENCES)
   const [policy, setPolicy] = useState<AutomationPolicy>(DEFAULT_POLICY)
   const [loading, setLoading] = useState(enabled)
+  const [hasLoadedOnce, setHasLoadedOnce] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const controllerRef = useRef<AbortController | null>(null)
@@ -71,6 +72,7 @@ export function useSchedulingPreferences({ enabled = true } = {}) {
         const policyData = (await policyRes.json()) as Partial<AutomationPolicy>
         setPolicy({ ...DEFAULT_POLICY, ...policyData })
       }
+      setHasLoadedOnce(true)
     } catch (err) {
       if (err instanceof Error && err.name === "AbortError") return
       setError(err instanceof Error ? err.message : "Failed to load scheduling preferences.")
@@ -241,6 +243,8 @@ export function useSchedulingPreferences({ enabled = true } = {}) {
     preferences,
     policy,
     loading: enabled && loading,
+    hasLoadedOnce,
+    refreshing: enabled && loading && hasLoadedOnce,
     saving,
     error,
     refetch,

@@ -34,10 +34,13 @@ export interface CreateBookingInput {
   idempotency_key?: string
 }
 
+const BOOKINGS_SSE_BACKOFF_MS = [3_000, 6_000, 15_000, 30_000]
+
 export function useCalendarBookings({ enabled = true } = {}) {
   const [bookings, setBookings] = useState<AppointmentRecord[]>([])
   const [notifications, setNotifications] = useState<UnifiedNotificationRecord[]>([])
   const [loading, setLoading] = useState(enabled)
+  const [hasLoadedOnce, setHasLoadedOnce] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [busyBookingId, setBusyBookingId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -76,6 +79,7 @@ export function useCalendarBookings({ enabled = true } = {}) {
           | { notifications?: UnifiedNotificationRecord[] }
         setNotifications(Array.isArray(rawNotifs) ? rawNotifs : (rawNotifs.notifications ?? []))
       }
+      setHasLoadedOnce(true)
     } catch (err) {
       if (err instanceof Error && err.name === "AbortError") return
       setError(err instanceof Error ? err.message : "Failed to load appointments and meetings.")
@@ -100,11 +104,31 @@ export function useCalendarBookings({ enabled = true } = {}) {
     window.addEventListener("focus", onChanged)
 
     let eventSource: EventSource | null = null
-    if (typeof EventSource !== "undefined") {
+    let reconnectTimer: ReturnType<typeof setTimeout> | null = null
+    let reconnectAttempt = 0
+
+    const isSnapshotEvent = (event?: Event): boolean => {
+      if (!event || !("data" in event)) return false
+      const raw = (event as MessageEvent).data
+      if (typeof raw !== "string" || !raw) return false
+      try {
+        const parsed = JSON.parse(raw) as { snapshot?: boolean; type?: string }
+        return Boolean(parsed?.snapshot) || parsed?.type === "calendar_snapshot"
+      } catch {
+        return false
+      }
+    }
+
+    const connectSse = () => {
+      if (!active || typeof EventSource === "undefined") return
       try {
         eventSource = new EventSource("/api/calendar/events")
-        const refreshOnEvent = () => {
-          if (active) void refetch()
+        const refreshOnEvent = (event?: Event) => {
+          if (!active || isSnapshotEvent(event)) return
+          void refetch()
+        }
+        eventSource.onopen = () => {
+          reconnectAttempt = 0
         }
         for (const name of [
           "booking_proposed",
@@ -119,14 +143,26 @@ export function useCalendarBookings({ enabled = true } = {}) {
         eventSource.onerror = () => {
           eventSource?.close()
           eventSource = null
+          if (!active) return
+          const delayMs =
+            BOOKINGS_SSE_BACKOFF_MS[Math.min(reconnectAttempt, BOOKINGS_SSE_BACKOFF_MS.length - 1)]
+          reconnectAttempt += 1
+          if (reconnectTimer) clearTimeout(reconnectTimer)
+          reconnectTimer = setTimeout(() => {
+            reconnectTimer = null
+            connectSse()
+          }, delayMs)
         }
       } catch {
         eventSource = null
       }
     }
 
+    connectSse()
+
     return () => {
       active = false
+      if (reconnectTimer) clearTimeout(reconnectTimer)
       controllerRef.current?.abort()
       window.removeEventListener("aura:calendar-bookings-changed", onChanged)
       window.removeEventListener("focus", onChanged)
@@ -237,6 +273,8 @@ export function useCalendarBookings({ enabled = true } = {}) {
     bookings,
     notifications,
     loading: enabled && loading,
+    hasLoadedOnce,
+    refreshing: enabled && loading && hasLoadedOnce,
     submitting,
     busyBookingId,
     error,

@@ -16,6 +16,7 @@ import {
   Sparkles,
 } from "lucide-react"
 import { useTimetable, type TimetableSlot } from "@/hooks/use-timetable"
+import { NotificationToggle } from "./NotificationToggle"
 import { BookingsDashboardPanel } from "./BookingsDashboardPanel"
 import { SharedEventsPanel } from "./SharedEventsPanel"
 import { FacultyAvailabilityPanel } from "@/components/features/settings/FacultyAvailabilityPanel"
@@ -51,7 +52,7 @@ export function FacultyCalendarDashboard({
   onSelectPrompt,
 }: FacultyCalendarDashboardProps) {
   const [activeTab, setActiveTab] = useState<FacultyTab>("schedule")
-  const { data, loading, error, refetch } = useTimetable()
+  const { data, loading, hasLoadedOnce, refreshing, error, refetch } = useTimetable()
 
   useEffect(() => {
     if (typeof window === "undefined") return
@@ -85,7 +86,8 @@ export function FacultyCalendarDashboard({
               Faculty Dashboard
             </h1>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <NotificationToggle />
             <Link
               href="/settings/calendar"
               className="inline-flex items-center gap-1.5 rounded-xl border border-theme-gray-light bg-theme-gray/60 px-3 py-1.5 text-xs font-medium text-neutral-300 transition-colors hover:border-theme-gray-lighter hover:text-neutral-100"
@@ -145,15 +147,30 @@ export function FacultyCalendarDashboard({
           <SharedEventsPanel enabled={true} allowCreateOverride={true} />
         ) : (
           <div className="rounded-2xl border border-theme-gray-light bg-theme-gray/80 p-5">
-            <h3 className="mb-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-neutral-400">
-              <Calendar className="size-3.5 text-theme-yellow" />
-              Weekly Teaching Schedule
-            </h3>
-            {loading ? (
+            <div className="mb-3 flex items-center justify-between gap-2">
+              <h3 className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-neutral-400">
+                <Calendar className="size-3.5 text-theme-yellow" />
+                Weekly Teaching Schedule
+              </h3>
+              {refreshing ? (
+                <span className="inline-flex items-center gap-1 text-[10px] text-neutral-400">
+                  <Loader2 className="size-3 animate-spin" /> Updating…
+                </span>
+              ) : null}
+            </div>
+            {error && hasLoadedOnce ? (
+              <div role="alert" className="mb-3 flex items-center justify-between gap-2 rounded-xl border border-theme-red/20 bg-theme-red/5 p-3 text-xs text-red-300">
+                <span>{error}</span>
+                <button type="button" onClick={() => void refetch()} className="shrink-0 font-semibold underline underline-offset-2">
+                  Retry
+                </button>
+              </div>
+            ) : null}
+            {loading && !hasLoadedOnce ? (
               <div className="flex items-center justify-center gap-2 py-8 text-xs text-neutral-400">
                 <Loader2 className="size-4 animate-spin text-theme-yellow" /> Loading teaching schedule…
               </div>
-            ) : error ? (
+            ) : error && !hasLoadedOnce ? (
               <div className="rounded-xl border border-theme-red/20 bg-theme-red/5 p-4 text-xs text-theme-red">
                 {error}
                 <button type="button" onClick={() => void refetch()} className="ml-2 underline underline-offset-2">

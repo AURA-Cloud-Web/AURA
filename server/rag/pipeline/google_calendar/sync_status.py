@@ -136,15 +136,6 @@ def mark_failed(job_id: str, errors: list[str]) -> bool:
         ).rowcount == 1
 
 
-def mark_cancelled(job_id: str) -> bool:
-    with _connect() as conn:
-        return conn.execute(
-            f"""UPDATE gcal_sync_jobs SET status = 'CANCELLED', completed_at = ?
-                WHERE job_id = ? AND {_ACTIVE}""",
-            (_now_iso(), job_id),
-        ).rowcount == 1
-
-
 def _job_dict(row) -> dict | None:
     if row is None:
         return None

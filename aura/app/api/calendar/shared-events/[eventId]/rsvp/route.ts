@@ -33,6 +33,7 @@ export async function POST(
     {
       body: parsed.data,
       fallbackError: "Failed to update event RSVP.",
+      signal: req.signal,
     },
   )
 }

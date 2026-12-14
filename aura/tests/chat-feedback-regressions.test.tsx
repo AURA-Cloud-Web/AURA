@@ -4,7 +4,7 @@ import { useSession } from "next-auth/react"
 
 import { Composer } from "../components/features/chat-ui/Composer"
 import { ChatShell } from "../components/features/chat-ui/ChatShell"
-import { FacultyDashboard } from "../components/features/chat-ui/FacultyDashboard"
+import { FacultyCalendarDashboard } from "../components/features/dashboard/FacultyCalendarDashboard"
 import { ProfileModal } from "../components/features/chat-ui/ProfileModal"
 import { Sidebar } from "../components/features/chat-ui/Sidebar"
 import { useAuraChat } from "../hooks/use-aura-chat"
@@ -333,9 +333,9 @@ describe("faculty chat presentation", () => {
   })
 
   it("labels the faculty dashboard without a department", () => {
-    global.fetch = vi.fn().mockResolvedValue(Response.json({}))
+    global.fetch = vi.fn().mockResolvedValue(Response.json({ timetable: [] }))
 
-    render(<FacultyDashboard userName="User" onSelectPrompt={vi.fn()} />)
+    render(<FacultyCalendarDashboard userName="User" onSelectPrompt={vi.fn()} />)
 
     expect(screen.getByText("Faculty")).toBeInTheDocument()
     expect(screen.queryByText("Information & Communication Technology")).not.toBeInTheDocument()

@@ -39,6 +39,39 @@ export interface InternalJwtPayload {
   [key: string]: unknown
 }
 
+export interface SessionIdentityUser {
+  role: InternalJwtPayload["role"]
+  erpId?: string | null
+  department?: string | null
+  email?: string | null
+  fullName?: string | null
+  currentYear?: number | null
+  currentSem?: number | null
+  currentSec?: string | null
+  currentLabGroup?: string | null
+  facultyInitials?: string | null
+}
+
+/**
+ * Signs an internal JWT from an authenticated NextAuth session user,
+ * forwarding all 10 verified identity claims consistently across BFF routes.
+ */
+export function signSessionInternalJwt(user: SessionIdentityUser | null | undefined): string | null {
+  if (!user?.erpId || !user.role) return null
+  return signInternalJwt({
+    role: user.role,
+    erpId: user.erpId,
+    department: user.department ?? undefined,
+    email: user.email ?? undefined,
+    fullName: user.fullName ?? undefined,
+    currentYear: user.currentYear ?? undefined,
+    currentSem: user.currentSem ?? undefined,
+    currentSec: user.currentSec ?? undefined,
+    currentLabGroup: user.currentLabGroup ?? undefined,
+    facultyInitials: user.facultyInitials ?? undefined,
+  })
+}
+
 /**
  * Signs a short-lived internal JWT for communicating with the Python backend.
  * Expiry is 15m. iss/aud bind the token to the Next→API hop so calendar OAuth

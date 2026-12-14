@@ -213,8 +213,12 @@ const historyMessageSchema = z.object({
           .array(
             z.object({
               erp_id: nullishToUndef(z.string().max(64)),
+              participant_erp_id: nullishToUndef(z.string().max(64)),
               name: nullishToUndef(z.string().max(256)),
+              display_name: nullishToUndef(z.string().max(256)),
+              full_name: nullishToUndef(z.string().max(256)),
               email: nullishToUndef(z.string().max(320)),
+              participant_email: nullishToUndef(z.string().max(320)),
               role: nullishToUndef(z.string().max(64)),
               required: nullishToUndef(z.boolean()),
               rsvp_status: nullishToUndef(z.string().max(64)),

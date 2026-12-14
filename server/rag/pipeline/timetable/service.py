@@ -547,15 +547,6 @@ def _get_selected_elective_ids(erp_id: str) -> set[str]:
     return {str(r["master_id"]) for r in rows}
 
 
-def has_elective_selections(erp_id: str) -> bool:
-    """Returns True if the student has saved at least one elective selection."""
-    rows = db_conn.query(
-        "SELECT 1 FROM student_elective_selections WHERE erp_id = %s LIMIT 1",
-        (erp_id,),
-    )
-    return len(rows) > 0
-
-
 def get_all_elective_rows(year: int, sem: int) -> list[dict]:
     """Returns elective-type master rows offered to a specific (year, sem) —
     NOT every elective in the whole database. Electives are commonly pooled

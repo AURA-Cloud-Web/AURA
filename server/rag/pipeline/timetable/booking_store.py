@@ -21,7 +21,6 @@ from typing import Any, Optional
 from ..google_calendar import token_vault
 from .booking_schemas import (
     AvailabilityRuleUpdate,
-    BookingParticipantInput,
     BookingParticipantRecord,
     BookingPolicy,
     BookingPolicyUpdate,

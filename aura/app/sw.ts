@@ -50,11 +50,28 @@ const serwist = new Serwist({
   },
 })
 
-function sanitizeNotificationUrl(rawUrl: unknown): string {
-  if (typeof rawUrl === "string" && rawUrl.startsWith("/") && !rawUrl.startsWith("//")) {
-    return rawUrl
+function defaultTabForKind(kind?: string): string {
+  const normalized = typeof kind === "string" ? kind.toLowerCase() : ""
+  if (normalized.includes("booking") || normalized.includes("appointment")) {
+    return "/dashboard?tab=appointments"
+  }
+  if (normalized.includes("goal") || normalized.includes("replan")) {
+    return "/dashboard?tab=goals"
+  }
+  if (normalized.includes("event") || normalized.includes("rsvp")) {
+    return "/dashboard?tab=events"
   }
   return "/dashboard"
+}
+
+function sanitizeNotificationUrl(rawUrl: unknown, kind?: string): string {
+  if (typeof rawUrl === "string" && rawUrl.startsWith("/") && !rawUrl.startsWith("//")) {
+    if (rawUrl === "/calendar" || rawUrl.startsWith("/calendar?") || rawUrl.startsWith("/calendar/")) {
+      return defaultTabForKind(kind)
+    }
+    return rawUrl
+  }
+  return defaultTabForKind(kind)
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -73,10 +90,7 @@ self.addEventListener("push", (event: any) => {
     // Non-JSON push payload — fall back to defaults above.
   }
 
-  const targetUrl = sanitizeNotificationUrl(
-    data.url ||
-      (data.kind && data.kind.includes("booking") ? "/dashboard?tab=appointments" : "/dashboard"),
-  )
+  const targetUrl = sanitizeNotificationUrl(data.url, data.kind)
 
   event.waitUntil(
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -93,7 +107,10 @@ self.addEventListener("push", (event: any) => {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 self.addEventListener("notificationclick", (event: any) => {
   event.notification.close()
-  const url = sanitizeNotificationUrl(event.notification.data?.url)
+  const url = sanitizeNotificationUrl(
+    event.notification.data?.url,
+    event.notification.data?.kind,
+  )
 
   event.waitUntil(
     // eslint-disable-next-line @typescript-eslint/no-explicit-any

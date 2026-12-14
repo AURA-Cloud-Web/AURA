@@ -2,7 +2,11 @@ import { getServerSession } from "next-auth"
 import { NextResponse } from "next/server"
 
 import { backendUrl } from "@/lib/api/backend"
-import { signInternalJwt } from "@/lib/auth/internal-jwt"
+import {
+  DEFAULT_CALENDAR_PROXY_TIMEOUT_MS,
+  isFetchTimeoutError,
+} from "@/lib/api/calendar-proxy"
+import { signSessionInternalJwt } from "@/lib/auth/internal-jwt"
 import { authOptions } from "@/lib/auth/options"
 
 export const dynamic = "force-dynamic"
@@ -14,24 +18,29 @@ export async function GET(req: Request) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   }
 
-  let token: string
+  let token: string | null
   try {
-    token = signInternalJwt({
-      role: user.role,
-      erpId: user.erpId,
-      department: user.department,
-      email: user.email ?? undefined,
-      fullName: user.fullName,
-      currentYear: user.currentYear,
-      currentSem: user.currentSem,
-      currentSec: user.currentSec,
-      currentLabGroup: user.currentLabGroup,
-      facultyInitials: user.facultyInitials,
-    })
+    token = signSessionInternalJwt(user)
+    if (!token) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+    }
   } catch (err) {
     console.error("[calendar/goals/events] failed to mint internal JWT:", err)
     return NextResponse.json({ error: "Internal server error" }, { status: 500 })
   }
+
+  const upstreamController = new AbortController()
+  const onClientAbort = () => {
+    upstreamController.abort(req.signal.reason ?? new DOMException("Request aborted", "AbortError"))
+  }
+  if (req.signal.aborted) {
+    onClientAbort()
+  } else {
+    req.signal.addEventListener("abort", onClientAbort, { once: true })
+  }
+  const handshakeTimer = setTimeout(() => {
+    upstreamController.abort(new DOMException("SSE connect timed out", "TimeoutError"))
+  }, DEFAULT_CALENDAR_PROXY_TIMEOUT_MS)
 
   let backendRes: Response
   try {
@@ -42,14 +51,22 @@ export async function GET(req: Request) {
         Accept: "text/event-stream",
       },
       cache: "no-store",
-      signal: req.signal,
+      signal: upstreamController.signal,
     })
   } catch (err) {
+    clearTimeout(handshakeTimer)
+    req.signal.removeEventListener("abort", onClientAbort)
+    if (isFetchTimeoutError(err)) {
+      console.warn("[calendar/goals/events] SSE handshake timed out or aborted")
+      return NextResponse.json({ error: "Calendar goal events timed out" }, { status: 504 })
+    }
     console.error("[calendar/goals/events] backend unreachable:", err)
     return NextResponse.json({ error: "Backend unavailable" }, { status: 502 })
   }
+  clearTimeout(handshakeTimer)
 
   if (!backendRes.ok || !backendRes.body) {
+    req.signal.removeEventListener("abort", onClientAbort)
     return NextResponse.json(
       { error: "Calendar goal events unavailable." },
       { status: backendRes.ok ? 502 : backendRes.status },
@@ -71,12 +88,15 @@ export async function GET(req: Request) {
           console.error("[calendar/goals/events] stream relay error:", err)
         }
       } finally {
+        req.signal.removeEventListener("abort", onClientAbort)
         reader.releaseLock()
         if (!cancelled) controller.close()
       }
     },
     cancel() {
       cancelled = true
+      req.signal.removeEventListener("abort", onClientAbort)
+      upstreamController.abort()
       return reader.cancel().catch(() => {})
     },
   })

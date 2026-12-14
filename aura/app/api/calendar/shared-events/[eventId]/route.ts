@@ -16,9 +16,16 @@ const patchSharedEventSchema = z.object({
   title: z.string().trim().min(2).max(200).optional(),
   description: z.string().max(2000).nullish(),
   category: z.string().trim().min(1).max(64).optional(),
+  event_type: z.string().trim().min(1).max(64).optional(),
   visibility: z.enum(["university", "department", "cohort", "invite_only"]).optional(),
+  visibility_scope: z.enum(["university", "department", "cohort", "invite_only"]).optional(),
+  department: z.string().max(128).nullish(),
+  target_year: z.number().int().min(1).max(6).nullish(),
+  target_sem: z.number().int().min(1).max(12).nullish(),
+  target_sec: z.string().trim().min(1).max(16).nullish(),
   start_at: z.string().min(10).max(64).optional(),
   end_at: z.string().min(10).max(64).optional(),
+  timezone: z.string().trim().min(1).max(64).optional(),
   location: z.string().max(256).nullish(),
   meeting_link: z.string().max(1024).nullish(),
   status: z.enum(["scheduled", "cancelled", "active", "updated", "ACTIVE", "UPDATED", "CANCELLED"]).optional(),
@@ -52,11 +59,12 @@ export async function PATCH(
   return proxyCalendarRequest("PATCH", `/calendar/shared-events/${encodeURIComponent(eventId)}`, {
     body: forwardBody,
     fallbackError: "Failed to update shared event.",
+    signal: req.signal,
   })
 }
 
 export async function DELETE(
-  _req: Request,
+  req: Request,
   { params }: { params: Promise<{ eventId: string }> },
 ) {
   const { eventId } = await params
@@ -67,6 +75,9 @@ export async function DELETE(
   return proxyCalendarRequest(
     "DELETE",
     `/calendar/shared-events/${encodeURIComponent(eventId)}`,
-    { fallbackError: "Failed to cancel shared event." },
+    {
+      fallbackError: "Failed to cancel shared event.",
+      signal: req?.signal,
+    },
   )
 }

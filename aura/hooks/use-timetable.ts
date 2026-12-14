@@ -30,11 +30,15 @@ interface TimetableResponse {
   // Used to show the "personalize in chat" nudge without blocking the view.
   needs_configuration?: boolean
   electives_configured?: boolean
+  lab_group?: string | null
+  lab_group_configured?: boolean
+  lab_groups_available?: string[]
 }
 
 export function useTimetable() {
   const [data, setData] = useState<TimetableResponse | null>(null)
   const [loading, setLoading] = useState(true)
+  const [hasLoadedOnce, setHasLoadedOnce] = useState(false)
   const [error, setError] = useState<string | null>(null)
   // BUG-07 fix: `refetch` used to create its own AbortController and
   // `return () => controller.abort()` — but since refetch is an async
@@ -71,6 +75,7 @@ export function useTimetable() {
       }
       const json = await res.json()
       setData(json)
+      setHasLoadedOnce(true)
     } catch (err) {
       if (err instanceof Error && err.name === "AbortError") return
       setError(err instanceof Error ? err.message : "Failed to load timetable")
@@ -108,5 +113,12 @@ export function useTimetable() {
     }
   }, [refetch])
 
-  return { data, loading, error, refetch }
+  return {
+    data,
+    loading,
+    hasLoadedOnce,
+    refreshing: loading && hasLoadedOnce,
+    error,
+    refetch,
+  }
 }

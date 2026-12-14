@@ -2,7 +2,7 @@ import { NextResponse } from "next/server"
 import { isValidIdSegment, proxyCalendarRequest } from "@/lib/api/calendar-proxy"
 
 export async function POST(
-  _req: Request,
+  req: Request,
   { params }: { params: Promise<{ notificationId: string }> },
 ) {
   const { notificationId } = await params
@@ -13,6 +13,9 @@ export async function POST(
   return proxyCalendarRequest(
     "POST",
     `/calendar/notifications/${encodeURIComponent(notificationId)}/read`,
-    { fallbackError: "Failed to mark notification as read." },
+    {
+      fallbackError: "Failed to mark notification as read.",
+      signal: req?.signal,
+    },
   )
 }

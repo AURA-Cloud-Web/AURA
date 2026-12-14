@@ -46,6 +46,9 @@ export async function GET(
   return proxyCalendarRequest(
     "GET",
     `/calendar/availability/faculty/${encodeURIComponent(facultyId)}${query ? `?${query}` : ""}`,
-    { fallbackError: "Failed to load faculty availability." },
+    {
+      fallbackError: "Failed to load faculty availability.",
+      signal: req.signal,
+    },
   )
 }

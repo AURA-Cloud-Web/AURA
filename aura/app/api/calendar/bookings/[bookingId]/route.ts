@@ -27,7 +27,7 @@ const patchBookingSchema = z.object({
 })
 
 export async function GET(
-  _req: Request,
+  req: Request,
   { params }: { params: Promise<{ bookingId: string }> },
 ) {
   const { bookingId } = await params
@@ -37,6 +37,7 @@ export async function GET(
 
   return proxyCalendarRequest("GET", `/calendar/bookings/${encodeURIComponent(bookingId)}`, {
     fallbackError: "Failed to load booking details.",
+    signal: req?.signal,
   })
 }
 
@@ -78,5 +79,6 @@ export async function PATCH(
   return proxyCalendarRequest("PATCH", `/calendar/bookings/${encodeURIComponent(bookingId)}`, {
     body: payload,
     fallbackError: "Failed to update booking.",
+    signal: req.signal,
   })
 }

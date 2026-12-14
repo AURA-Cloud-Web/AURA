@@ -9,7 +9,7 @@ import { CalendarGoalsDashboard } from "@/components/features/dashboard/Calendar
 import { BookingsDashboardPanel } from "@/components/features/dashboard/BookingsDashboardPanel"
 import { SharedEventsPanel } from "@/components/features/dashboard/SharedEventsPanel"
 import { InstallPromptBanner } from "@/components/features/chat-ui/InstallPromptBanner"
-import { NotificationToggle } from "@/components/features/chat-ui/StudentDashboard"
+import { NotificationToggle } from "@/components/features/dashboard/NotificationToggle"
 import { useSchedulingGoals } from "@/hooks/use-scheduling-goals"
 import { chatStorageKeys } from "@/lib/auth/chat-storage"
 
@@ -37,7 +37,10 @@ export function StudentAcademicDashboard({
   const [showTimetable, setShowTimetable] = useState(true)
   const [isMounted, setIsMounted] = useState(false)
   const [preferredName, setPreferredName] = useState(userName)
-  const goalsState = useSchedulingGoals({ enabled: true })
+  const goalsState = useSchedulingGoals({
+    enabled: true,
+    streamEvents: activeTab === "goals",
+  })
   const { pendingApprovals } = goalsState
 
   useEffect(() => {

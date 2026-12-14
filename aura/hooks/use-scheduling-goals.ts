@@ -70,18 +70,22 @@ function normalizeDashboardPayload(raw: unknown): GoalDashboardData {
   }
 }
 
+const SSE_RETRY_BACKOFF_MS = [3_000, 6_000, 15_000, 30_000]
+
 export function useSchedulingGoals({
   enabled = true,
   statusFilter,
-}: { enabled?: boolean; statusFilter?: GoalStatus | "ALL" } = {}) {
+  streamEvents = true,
+}: { enabled?: boolean; statusFilter?: GoalStatus | "ALL"; streamEvents?: boolean } = {}) {
   const [dashboard, setDashboard] = useState<GoalDashboardData>(EMPTY_DASHBOARD)
   const [loading, setLoading] = useState(enabled)
+  const [hasLoadedOnce, setHasLoadedOnce] = useState(false)
   const [busyGoalId, setBusyGoalId] = useState<string | null>(null)
   const [creating, setCreating] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const controllerRef = useRef<AbortController | null>(null)
 
-  const refetch = useCallback(async () => {
+  const refetch = useCallback(async (opts?: { refresh?: boolean }) => {
     if (!enabled) return
     controllerRef.current?.abort()
     const controller = new AbortController()
@@ -89,10 +93,10 @@ export function useSchedulingGoals({
     setLoading(true)
     setError(null)
     try {
-      const query =
-        statusFilter && statusFilter !== "ALL"
-          ? `?${new URLSearchParams({ status: statusFilter })}`
-          : ""
+      const qs = new URLSearchParams()
+      if (statusFilter && statusFilter !== "ALL") qs.set("status", statusFilter)
+      if (opts?.refresh) qs.set("refresh", "true")
+      const query = qs.toString() ? `?${qs.toString()}` : ""
       const res = await fetch(`/api/calendar/goals${query}`, {
         cache: "no-store",
         signal: controller.signal,
@@ -102,6 +106,7 @@ export function useSchedulingGoals({
       }
       const data = normalizeDashboardPayload(await res.json())
       setDashboard(data)
+      setHasLoadedOnce(true)
     } catch (err) {
       if (err instanceof Error && err.name === "AbortError") return
       setError(err instanceof Error ? err.message : "Failed to load scheduling goals.")
@@ -128,12 +133,43 @@ export function useSchedulingGoals({
     window.addEventListener("aura:calendar-goals-changed", onChanged)
     window.addEventListener("focus", onFocus)
 
+    return () => {
+      active = false
+      controllerRef.current?.abort()
+      window.removeEventListener("aura:calendar-goals-changed", onChanged)
+      window.removeEventListener("focus", onFocus)
+    }
+  }, [enabled, refetch])
+
+  useEffect(() => {
+    if (!enabled || !streamEvents || typeof EventSource === "undefined") return
+    let active = true
     let eventSource: EventSource | null = null
-    if (typeof EventSource !== "undefined") {
+    let reconnectTimer: ReturnType<typeof setTimeout> | null = null
+    let reconnectAttempt = 0
+
+    const isSnapshotEvent = (event?: Event): boolean => {
+      if (!event || !("data" in event)) return false
+      const raw = (event as MessageEvent).data
+      if (typeof raw !== "string" || !raw) return false
+      try {
+        const parsed = JSON.parse(raw) as { snapshot?: boolean; type?: string }
+        return Boolean(parsed?.snapshot) || parsed?.type === "goals_snapshot"
+      } catch {
+        return false
+      }
+    }
+
+    const connectSse = () => {
+      if (!active || !streamEvents || typeof EventSource === "undefined") return
       try {
         eventSource = new EventSource("/api/calendar/goals/events")
-        const refreshOnEvent = () => {
-          if (active) void refetch()
+        const refreshOnEvent = (event?: Event) => {
+          if (!active || isSnapshotEvent(event)) return
+          void refetch()
+        }
+        eventSource.onopen = () => {
+          reconnectAttempt = 0
         }
         for (const eventName of [
           "goal_created",
@@ -147,23 +183,31 @@ export function useSchedulingGoals({
         }
         eventSource.onmessage = refreshOnEvent
         eventSource.onerror = () => {
-          // Close cleanly when the optional SSE stream isn't active or unavailable.
           eventSource?.close()
           eventSource = null
+          if (!active) return
+          const delayMs =
+            SSE_RETRY_BACKOFF_MS[Math.min(reconnectAttempt, SSE_RETRY_BACKOFF_MS.length - 1)]
+          reconnectAttempt += 1
+          if (reconnectTimer) clearTimeout(reconnectTimer)
+          reconnectTimer = setTimeout(() => {
+            reconnectTimer = null
+            connectSse()
+          }, delayMs)
         }
       } catch {
         eventSource = null
       }
     }
 
+    connectSse()
+
     return () => {
       active = false
-      controllerRef.current?.abort()
-      window.removeEventListener("aura:calendar-goals-changed", onChanged)
-      window.removeEventListener("focus", onFocus)
+      if (reconnectTimer) clearTimeout(reconnectTimer)
       eventSource?.close()
     }
-  }, [enabled, refetch])
+  }, [enabled, streamEvents, refetch])
 
   const createGoal = useCallback(
     async (input: CreateGoalInput) => {
@@ -319,6 +363,8 @@ export function useSchedulingGoals({
     actionHistory: dashboard.action_history as GoalActionHistoryItem[],
     automationPolicy: dashboard.automation_policy ?? null,
     loading: enabled && loading,
+    hasLoadedOnce,
+    refreshing: enabled && loading && hasLoadedOnce,
     creating,
     busyGoalId,
     error,

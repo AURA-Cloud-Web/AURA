@@ -22,8 +22,11 @@ export function SchedulingPreferencesPanel({ enabled = true }: { enabled?: boole
     preferences,
     policy,
     loading,
+    hasLoadedOnce,
+    refreshing,
     saving,
     error,
+    refetch,
     savePreferences,
     resetPreferences,
     resetLearnedPreferences,
@@ -90,7 +93,7 @@ export function SchedulingPreferencesPanel({ enabled = true }: { enabled?: boole
     void resetPreferences()
   }
 
-  if (loading) {
+  if (loading && !hasLoadedOnce) {
     return (
       <div className="mt-6 flex items-center justify-center rounded-2xl border border-theme-gray-light bg-theme-gray/80 p-8">
         <Loader2 className="size-5 animate-spin text-theme-yellow" />
@@ -124,9 +127,14 @@ export function SchedulingPreferencesPanel({ enabled = true }: { enabled?: boole
   return (
     <div className="mt-6 space-y-6">
       {error ? (
-        <div role="alert" className="flex items-start gap-2.5 rounded-xl border border-theme-red/30 bg-theme-red/10 p-3.5 text-xs text-red-400">
-          <AlertTriangle className="mt-0.5 size-4 shrink-0" />
-          <span>{error}</span>
+        <div role="alert" className="flex items-start justify-between gap-2 rounded-xl border border-theme-red/30 bg-theme-red/10 p-3.5 text-xs text-red-400">
+          <div className="flex items-start gap-2">
+            <AlertTriangle className="mt-0.5 size-4 shrink-0" />
+            <span>{error}</span>
+          </div>
+          <button type="button" onClick={() => void refetch()} className="shrink-0 font-semibold underline underline-offset-2 hover:text-white">
+            Retry
+          </button>
         </div>
       ) : null}
 
@@ -136,6 +144,7 @@ export function SchedulingPreferencesPanel({ enabled = true }: { enabled?: boole
             <h2 className="flex items-center gap-2 text-base font-bold text-neutral-100">
               <SlidersHorizontal className="size-4 text-theme-yellow" />
               Scheduling Preferences
+              {refreshing ? <Loader2 className="size-3.5 animate-spin text-neutral-400" /> : null}
             </h2>
             <p className="mt-1 text-xs text-neutral-400">
               Deterministic rules used when AURA recommends study slots. Can be overridden per chat request.

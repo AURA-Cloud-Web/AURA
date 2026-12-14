@@ -14,7 +14,7 @@ import requests
 
 from api.auth import Identity
 from api.routes import calendar_routes
-from pipeline.google_calendar import audit_log, client, retry_queue, scheduler, slot_service, sync_job, sync_status, token_vault, writer
+from pipeline.google_calendar import audit_log, client, retry_queue, scheduler, sync_job, sync_status, token_vault, writer
 from pipeline.timetable import service
 
 
@@ -191,20 +191,6 @@ def test_batch_response_accepts_quoted_boundary_before_charset(monkeypatch):
     assert writer._batch_upsert(operations, "test-access") == {"create_1": {"status": 201, "body": {"id": "event"}}}
 
 
-def test_faculty_slots_clamp_overnight_events_and_treat_all_day_end_as_exclusive(monkeypatch):
-    monkeypatch.setattr(slot_service, "is_linked", Mock(return_value=True))
-    monkeypatch.setattr(slot_service, "get_events_on_date", Mock(return_value=[
-        {"start": "2026-12-08T19:00:00Z", "end": "2026-12-09T04:00:00Z", "is_busy": True},
-        {"start": "2026-12-09T17:00:00+05:30", "end": "2026-12-11T08:00:00+05:30", "is_busy": True},
-        {"start": "2026-12-08", "end": "2026-12-09", "is_busy": True},
-        {"start": "2026-99-09", "end": "2026-12-11", "is_busy": True},
-    ]))
-    result = slot_service.get_available_slots("FAC", date(2026, 12, 9))
-    assert result["busy_count"] == 2
-    assert result["available_slots"][0]["start"] == "09:30"
-    assert result["available_slots"][-1]["end"] == "17:00"
-
-
 def test_refresh_preserves_scope_and_cannot_restore_an_unlinked_calendar(linked_student, monkeypatch):
     monkeypatch.setenv("GOOGLE_CALENDAR_CLIENT_ID", "test-id")
     monkeypatch.setenv("GOOGLE_CALENDAR_CLIENT_SECRET", "test-secret")
@@ -259,8 +245,8 @@ def test_disabled_calendar_routes_skip_the_vault(monkeypatch):
     app.include_router(calendar_routes.router)
     app.dependency_overrides[calendar_routes.require_identity] = lambda: Identity("S1", "student")
     with TestClient(app) as test:
-        for suffix in ("meetings", "slots/FAC"):
-            assert test.get(f"/calendar/{suffix}", params={"date": "2026-12-09"}).status_code == 503
+        for suffix in ("connect", "calendars"):
+            assert test.get(f"/calendar/{suffix}").status_code == 503
 
 
 def test_disconnect_unlinks_when_google_token_is_already_invalid(monkeypatch):

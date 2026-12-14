@@ -552,6 +552,7 @@ def analyze_schedule_optimization(
     goals: Optional[list[SchedulingGoal]] = None,
     range_days: int = 7,
     now_ist: Optional[datetime.datetime] = None,
+    include_calendar: bool = True,
 ) -> OptimizationReport:
     """Deterministically inspect schedule health and generate grounded optimization findings (Feature C)."""
     erp_id = str(service.field(identity, "erp_id") or "").strip()
@@ -569,7 +570,7 @@ def analyze_schedule_optimization(
             identity,
             range_start,
             range_end,
-            include_calendar=True,
+            include_calendar=include_calendar,
             allow_db_errors=True,
         )
 
