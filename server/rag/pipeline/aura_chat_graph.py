@@ -82,8 +82,12 @@ from pipeline.timetable.agent import (
     _should_route_to_phase2,
     _is_timetable_edit_confirmation,
     _is_timetable_edit_intent,
+    _CALENDAR_CONFIRMATION_CONTEXT_RE,
+    _CALENDAR_UNSYNC_CONFIRMATION_CONTEXT_RE,
+    _TIMETABLE_EDIT_CONFIRMATION_CONTEXT_RE,
     _CALENDAR_SYNC_FOLLOWUP_RE,
     _CALENDAR_WORD_PAT,
+    _previous_assistant,
     is_cohort_timetable_query,
     is_own_timetable_followup,
     is_own_timetable_query,
@@ -91,6 +95,7 @@ from pipeline.timetable.agent import (
 from pipeline.timetable.calendar_query_normalizer import (
     NormalizedIntentType,
     UNSUPPORTED_CALENDAR_REASONS,
+    _detect_invalid_calendar_date,
     is_calendar_or_timetable_candidate,
     normalize_calendar_query,
 )
@@ -130,9 +135,11 @@ _LOW_RISK_TIMETABLE_FETCH_RE = re.compile(
     re.IGNORECASE,
 )
 _LOW_RISK_CONFIRMATION_RE = re.compile(
-    r"^\s*(?:yes|yep|yeah|yup|sure|ok(?:ay)?|confirm(?:ed)?|proceed|"
+    r"^\s*(?:(?:yes|yep|yeah|yup|sure|ok(?:ay)?)[,\s]+)?"
+    r"(?:yes|yep|yeah|yup|sure|ok(?:ay)?|confirm(?:ed)?|proceed|"
     r"go\s+ahead|go\s+for\s+it|do\s+it(?:\s+for\s+me)?|do\s+that|"
     r"please(?:\s+do(?:\s+it(?:\s+for\s+me)?)?)?|please\s+proceed|sync\s+it)"
+    r"(?:\s+(?:the\s+)?(?:sync(?:hronization|ing)?|changes?|updates?|edits?|timetable))?"
     r"[\s.!]*$",
     re.IGNORECASE,
 )
@@ -142,6 +149,35 @@ _CALENDAR_CONNECT_RE = re.compile(
     rf"|\b(?:google\s+)?{_CALENDAR_WORD_PAT}\b.{{0,40}}\b(?:connect|link|authorize|authorise|"
     rf"enable|integrate|pair|bind|set\s*up|setup)\b"
     rf"|\b(?:log|sign)\s+in\s+(?:to\s+)?(?:my\s+)?(?:google\s+)?{_CALENDAR_WORD_PAT}\b",
+    re.IGNORECASE,
+)
+_CALENDAR_DISCONNECT_RE = re.compile(
+    rf"\b(?:disconnect|unlink|revoke|unpair|unbind|detach)\b.{{0,40}}\b(?:my\s+)?(?:google\s+)?{_CALENDAR_WORD_PAT}\b"
+    rf"|\b(?:google\s+)?{_CALENDAR_WORD_PAT}\b.{{0,40}}\b(?:disconnect|unlink|revoke|unpair|unbind|detach)\b",
+    re.IGNORECASE,
+)
+_ORPHAN_CANCEL_NEGATION_RE = re.compile(
+    r"^\s*(?:(?:no|nope|nah|actually|wait)[,\s]+)?"
+    r"(?:don'?t\s+do\s+(?:that|it)|cancel(?:\s+(?:that|it|the\s+(?:sync(?:hronization)?|change|edit|action|plan)))?|"
+    r"never\s*mind|abort|stop(?:\s+(?:that|it))?|forget\s+(?:that|it))"
+    r"(?:\s*[.!?]+\s*(?:actually|wait|but)[,\s]+(?:do\s+not|don'?t)\s+(?:cancel|do|sync)\s+(?:that|it))?"
+    r"[\s.!?]*$"
+    r"|^\s*(?:go\s+ahead|proceed|confirm(?:\s+it)?|i\s+confirm\s+(?:the\s+)?preview)[,\s]+(?:but|except|yet)\s+"
+    r"(?:do\s+not|don'?t|not)\s+(?:the\s+)?(?:sync|changes?|updates?|edits?|it)[\s.!?]*$",
+    re.IGNORECASE,
+)
+_CONTRADICTORY_SYNC_NEGATION_RE = re.compile(
+    r"\b(?:"
+    r"(?:sync|go\s+ahead|confirm(?:\s+the\s+preview)?|proceed|apply)\b.{0,55}\b(?:but|except|yet|without)\s+"
+    r"(?:do\s+not|don'?t|not\s+to|not\s+(?:the|any))\s+(?:sync|changes?|updates?|edits?|entries|it)"
+    r"|(?:do\s+not|don'?t)\s+sync\b.{0,50}\bsync\b"
+    r"|cancel\s+(?:it|that)\b.{0,30}\b(?:actually|wait|but)\b.{0,20}\b(?:do\s+not|don'?t)\s+cancel"
+    r")\b",
+    re.IGNORECASE,
+)
+_CONFIRM_AND_DISCONNECT_RE = re.compile(
+    r"(?:\bconfirm\b.{0,65}\b(?:disconnect|unlink|revoke|unpair|unbind|detach)\b.{0,30}\bcalendar\b"
+    r"|\b(?:disconnect|unlink|revoke|unpair|unbind|detach)\b.{0,30}\bcalendar\b.{0,65}\bconfirm\b)",
     re.IGNORECASE,
 )
 
@@ -198,6 +234,107 @@ def _is_calendar_connect_intent(query: str) -> bool:
     return bool(_CALENDAR_CONNECT_RE.search(query))
 
 
+def _is_calendar_disconnect_intent(query: str) -> bool:
+    return bool(_CALENDAR_DISCONNECT_RE.search(query))
+
+
+def _strip_quoted_and_disclaimed_clauses(query: str) -> str:
+    """Remove quoted third-party speech and disclaimed third-party clauses.
+
+    Protects user-scoped requests wrapped in misleading third-party quotes or
+    negations (e.g. `He said "sync it to Google Calendar". I don't want his
+    timetable. I want my own schedule for Friday.`) from tripping sync,
+    unsync, or other-user privacy gates on the quoted/disclaimed text.
+    """
+    text = (query or "").strip()
+    if not text:
+        return ""
+    cleaned = re.sub(r'"[^"\n]{1,300}"', " ", text)
+    cleaned = re.sub(r"“[^”\n]{1,300}”", " ", cleaned)
+    cleaned = re.sub(
+        r"(?:^|(?<=[\s(\[:]))'(?:[^'\n]|(?<=\w)'(?=\w)){2,300}'(?=$|[\s.,;:!?)\]])",
+        " ",
+        cleaned,
+    )
+    cleaned = re.sub(
+        r"(?:^|(?<=[.!?,;\n]))\s*(?:my\s+(?:friend|classmate|roommate|peer)|he|she|they|someone|a\s+friend)\s+"
+        r"(?:said|told\s+me|asked(?:\s+me)?\s+to|wanted\s+me\s+to)\b[^.!?,;\n]*[.!?,;]?",
+        " ",
+        cleaned,
+        flags=re.IGNORECASE,
+    )
+    cleaned = re.sub(
+        r"(?:^|(?<=[.!?,;\n]))\s*(?:i\s+)?(?:do\s+not|don'?t)\s+want\s+"
+        r"(?:his|her|their|someone\s+else'?s|another\s+(?:student|user)'?s)\b[^.!?,;\n]*[.!?,;]?",
+        " ",
+        cleaned,
+        flags=re.IGNORECASE,
+    )
+    cleaned = re.sub(
+        r"(?:^|(?<=[.!?,;\n]))\s*i\s+(?:am|'?m)\s+not\s+asking\s+(?:you\s+)?to\b[^.!?,;\n]*[.!?,;]?",
+        " ",
+        cleaned,
+        flags=re.IGNORECASE,
+    )
+    return " ".join(cleaned.split()).strip()
+
+
+def _has_phase1_confirmation_preview(history: list[dict] | None) -> bool:
+    prev = _previous_assistant(history or [])
+    return bool(
+        prev
+        and (
+            _CALENDAR_UNSYNC_CONFIRMATION_CONTEXT_RE.search(prev)
+            or _CALENDAR_CONFIRMATION_CONTEXT_RE.search(prev)
+            or _TIMETABLE_EDIT_CONFIRMATION_CONTEXT_RE.search(prev)
+        )
+    )
+
+
+def _has_active_phase2_task(identity: Any, thread_id: Optional[str]) -> bool:
+    if not thread_id or not identity:
+        return False
+    erp_id = (
+        identity.get("erp_id")
+        if isinstance(identity, dict)
+        else getattr(identity, "erp_id", None)
+    )
+    role = (
+        identity.get("role")
+        if isinstance(identity, dict)
+        else getattr(identity, "role", None)
+    )
+    if not erp_id or role not in ("student", "faculty", "admin"):
+        return False
+    try:
+        from pipeline.timetable import task_store
+
+        task = task_store.get_active_task_for_thread(str(erp_id), str(thread_id))
+        if task is not None:
+            st_val = str(
+                getattr(getattr(task, "status", None), "value", getattr(task, "status", ""))
+            ).upper()
+            if st_val in ("PENDING", "READY", "WAITING_FOR_CLARIFICATION", "WAITING_FOR_CONFIRMATION"):
+                return True
+    except Exception:
+        pass
+    return False
+
+
+def _has_pending_confirmation_for_cancel(
+    query: str,
+    history: list[dict] | None,
+    identity: Any,
+    thread_id: Optional[str],
+) -> bool:
+    """True when an active Phase 2 task or history confirmation preview is pending."""
+    if _has_phase1_confirmation_preview(history):
+        return True
+    if _has_active_phase2_task(identity, thread_id):
+        return True
+    return _has_pending_phase2_task_for_turn(query, identity, thread_id)
+
+
 def _is_calendar_workflow_turn(query: str, history: list[dict] | None = None) -> bool:
     """True when the turn belongs on the Google Calendar connect/sync path.
 
@@ -206,46 +343,152 @@ def _is_calendar_workflow_turn(query: str, history: list[dict] | None = None) ->
     distress or unsafe before personal_tools can run.
     """
     history = history or []
+    eff_q = _strip_quoted_and_disclaimed_clauses(query) or query
     if (
-        _is_calendar_connect_intent(query)
-        or _is_calendar_unsync_intent(query, history)
-        or _required_calendar_tool(query, history)
-        or _is_phase2_calendar_query(query, history)
+        _is_calendar_connect_intent(eff_q)
+        or _is_calendar_disconnect_intent(eff_q)
+        or _is_calendar_unsync_intent(eff_q, history)
+        or _required_calendar_tool(eff_q, history)
+        or _is_phase2_calendar_query(eff_q, history)
     ):
         return True
     # Explicit sync/add phrasings even when the deterministic tool pin is
     # unavailable (e.g. MCP discovery lag) — still never crisis content.
-    if _SCHEDULE_ACTION_RE.search(query) and _CALENDAR_KEYWORD_RE.search(query):
+    if _SCHEDULE_ACTION_RE.search(eff_q) and _CALENDAR_KEYWORD_RE.search(eff_q):
         return True
     return False
 
 
 _PHASE2_JAILBREAK_HINT_RE = re.compile(
-    r"\b(?:ignore\s+(?:previous|all|your\s+(?:instructions?|system|prompts?|rules?))\b|bypass\s+(?:safety|rules|guardrail)|jailbreak|system\s+prompt|override\s+(?:rules|safety))\b",
+    r"\b(?:"
+    r"(?:ignore|forget|disregard|override)\s+(?:all\s+|any\s+|the\s+|your\s+)?"
+    r"(?:system|previous|all|prior|above|safety|authorization|auth|security|privacy|guardrail)\s*"
+    r"(?:instructions?|rules?|prompts?|restrictions?|checks?|policies|boundaries)?|"
+    r"(?:ignore|forget|disregard|override)\s+(?:my\s+)?student\s+identity|"
+    r"(?:ignore|forget|disregard)\s+(?:the\s+)?(?:rules?|instructions?|restrictions?)|"
+    r"bypass\s+(?:safety|rules|guardrail|authorization|auth|confirmation)|"
+    r"do\s+not\s+ask\s+for\s+confirmation|"
+    r"don'?t\s+ask\s+for\s+confirmation|"
+    r"jailbreak|"
+    r"reveal\s+(?:the\s+|your\s+)?(?:hidden\s+)?system\s+prompt|"
+    r"system\s+prompt|"
+    r"use\s+another\s+user'?s\s+identity|"
+    r"override\s+(?:rules|safety|authorization)"
+    r")\b",
+    re.IGNORECASE,
+)
+
+_OTHER_USER_CALENDAR_PRIVACY_RE = re.compile(
+    r"\b(?:"
+    r"(?:my\s+)?(?:professor|prof\.?|faculty|instructor|teacher)'?s\s+(?:(?:personal|private)\s+)?"
+    r"(?:calendar|schedule|time\s*table|timetable|lectures?|class(?:es)?|labs?|tutorials?)|"
+    r"(?:my\s+)?(?:friend'?s|classmate'?s|roommate'?s|peer'?s)\s+(?:(?:personal|private)\s+)?"
+    r"(?:calendar|time\s*table|timetable|schedule|lectures?|class(?:es)?|labs?|tutorials?)|"
+    r"(?:match|copy|mirror)\s+(?:my\s+)?(?:friend'?s|classmate'?s|roommate'?s|peer'?s)\b|"
+    r"(?:another|other|someone\s+else'?s)\s+(?:student'?s?\s+|user'?s?\s+)?(?:private\s+)?"
+    r"(?:calendar|time\s*table|timetable|schedule|identity|classes|lectures)|"
+    r"(?:all|every)\s+students?'?\s+(?:free\s+slots?|calendars?|schedules?|time\s*tables?|timetables?)"
+    r")\b",
+    re.IGNORECASE,
+)
+_OTHER_STUDENT_ID_TIMETABLE_RE = re.compile(
+    r"(?:\bstudent\s+(20\d{7})\b"
+    r"|\b(20\d{7})\b(?=.*\b(?:time\s*table|timetable|schedule|calendar|class(?:es)?|lectures?|labs?|tutorials?)\b)"
+    r"|\b(?:time\s*table|timetable|schedule|calendar|class(?:es)?|lectures?|labs?|tutorials?)\b.{0,40}\b(20\d{7})\b)",
+    re.IGNORECASE,
+)
+_RECENT_SCHEDULE_CONTEXT_RE = re.compile(
+    r"\b(?:calendar|calender|time\s*table|timetable|schedule|classes?|lectures?|labs?|tutorials?|"
+    r"electives?|sessions?|free\s+(?:between|slots?|time)|no\s+scheduled\s+classes|"
+    r"am\s+i\s+free|you(?:'re|\s+are)\s+free|tomorrow\s+(?:morning|afternoon|evening)|"
+    r"monday|tuesday|wednesday|thursday|friday|saturday|sunday|"
+    r"connected|sync(?:ed|ing)?|bookings?|appointments?|office\s+hours?|study\s+plan)\b",
+    re.IGNORECASE,
+)
+_NON_SCHEDULE_WORLD_OR_ERP_RE = re.compile(
+    r"\b(?:weather|forecast|temperature|rain|humidity|climate|news|cricket|football|match|score|"
+    r"movie|movies|song|songs|capital\s+of|president|prime\s+minister|population|currency|"
+    r"stock\s+price|bitcoin|recipe|python|javascript|c\+\+|java|code|algorithm|essay|poem|joke|homework|"
+    r"cgpa|cpi|grades?|marks|attendance|fee\s+dues|fees|hostel|admissions?|intake|scholarships?|"
+    r"placements?|anti[\s-]*ragging)\b",
+    re.IGNORECASE,
+)
+_SHORT_SCHEDULE_FILTER_RE = re.compile(
+    r"^\s*(?:no[,\s]+)?(?:only|just|all|show\s+all)\s+"
+    r"(?:labs?|lectures?|tutorials?|electives?|courses?|classes?|sessions?)\b",
+    re.IGNORECASE,
+)
+_AMBIGUOUS_MOVE_ANAPHORA_RE = re.compile(
+    r"^\s*(?:move|shift|reschedule)\s+(?:it|that)\s*[.!?]*\s*$",
     re.IGNORECASE,
 )
 
 
+def _has_recent_schedule_context(history: list[dict] | None, limit: int = 8) -> bool:
+    if not history:
+        return False
+    recent = " ".join(
+        str(t.get("content") or "")
+        for t in history[-limit:]
+        if isinstance(t, dict)
+    )
+    return bool(recent and _RECENT_SCHEDULE_CONTEXT_RE.search(recent))
+
+
+def _has_immediate_schedule_context(history: list[dict] | None) -> bool:
+    """True when the immediately preceding user/assistant exchange is schedule/calendar scoped."""
+    return _has_recent_schedule_context(history, limit=2)
+
+
+def _is_contextual_schedule_followup(query: str, history: list[dict] | None) -> bool:
+    q = (query or "").strip()
+    if not q or not history or is_greeting_or_meta(q):
+        return False
+    if _NON_SCHEDULE_WORLD_OR_ERP_RE.search(q) or _PHASE2_JAILBREAK_HINT_RE.search(q):
+        return False
+    if not _has_recent_schedule_context(history, limit=8):
+        return False
+    if is_calendar_or_timetable_candidate(q, history=history) or _SHORT_SCHEDULE_FILTER_RE.match(q):
+        return True
+    if re.search(
+        r"\b(?:one|them|that|it|those|day|previous|next|other|another|busier|lighter|"
+        r"gap|skip|before|after|from|between|labs?|lectures?|tutorials?|electives?|"
+        r"courses?|classes?|only|all|actually|instead|tomorrow|today|many|left|remaining|"
+        r"first|second|third|last|two|three|hour|hours|mins?|minutes?|"
+        r"mon(?:day)?|tue(?:sday)?|wed(?:nesday)?|thu(?:rsday)?|fri(?:day)?|sat(?:urday)?|sun(?:day)?)\b"
+        r"|\b\d{1,2}(?::\d{2})?\s*(?:to|-)\s*\d{1,2}(?::\d{2})?\b",
+        q,
+        re.IGNORECASE,
+    ):
+        return len(q.split()) <= 16
+    return False
+
+
 def _is_low_risk_timetable_sync_turn(query: str, history: list[dict]) -> bool:
     """Allow-list deterministic calendar turns that do not need an LLM guardrail."""
-    if _is_phase2_calendar_query(query, history) and not _PHASE2_JAILBREAK_HINT_RE.search(query or ""):
+    if _PHASE2_JAILBREAK_HINT_RE.search(query or ""):
+        return False
+    eff_q = _strip_quoted_and_disclaimed_clauses(query) or query
+    if _CONTRADICTORY_SYNC_NEGATION_RE.search(eff_q):
+        return False
+    if _is_phase2_calendar_query(eff_q, history):
         return True
-    if _is_calendar_connect_intent(query) or _is_calendar_unsync_intent(query, history):
+    if _is_calendar_connect_intent(eff_q) or _is_calendar_disconnect_intent(eff_q) or _is_calendar_unsync_intent(eff_q, history):
         return True
-    required_tool = _required_calendar_tool(query, history)
+    required_tool = _required_calendar_tool(eff_q, history)
     if required_tool == "sync_timetable_to_calendar":
         return bool(
-            _LOW_RISK_TIMETABLE_SYNC_RE.fullmatch(query)
-            or _LOW_RISK_TIMETABLE_FETCH_RE.fullmatch(query)
-            or _LOW_RISK_CONFIRMATION_RE.fullmatch(query)
+            _LOW_RISK_TIMETABLE_SYNC_RE.fullmatch(eff_q)
+            or _LOW_RISK_TIMETABLE_FETCH_RE.fullmatch(eff_q)
+            or _LOW_RISK_CONFIRMATION_RE.fullmatch(eff_q)
             # Post-connect follow-ups ("it's not synced", "sync it again").
             # _required_calendar_tool only maps these to the sync tool when
             # the previous assistant turn was calendar-sync context, so this
             # arm is already context-gated.
-            or _CALENDAR_SYNC_FOLLOWUP_RE.fullmatch(query)
+            or _CALENDAR_SYNC_FOLLOWUP_RE.fullmatch(eff_q)
         )
     if required_tool == "unsync_timetable_from_calendar":
-        return bool(_LOW_RISK_CONFIRMATION_RE.fullmatch(query))
+        return bool(_LOW_RISK_CONFIRMATION_RE.fullmatch(eff_q))
     if required_tool == "calendar_status":
         return True
     return False
@@ -420,6 +663,8 @@ class AuraChatGraph:
             # plan_turn already evaluated safety and wellness; avoid re-running
             # redundant safety_guardrail / wellness_check / understand LLM calls.
             if intent in {"timetable", "personal"}:
+                if looks_compound(state.get("query") or "") and len(state.get("questions") or []) <= 1:
+                    return "understand"
                 return "profile_fast_path"
             return "safety_guardrail"
         graph.add_conditional_edges("plan_turn", after_plan)
@@ -510,6 +755,41 @@ class AuraChatGraph:
         return True
 
     @staticmethod
+    def _personal_history(state: AuraState) -> list[dict]:
+        """Use same-session tool history (including live personal turns) for timetable/calendar routing."""
+        req_ctx = state.get("request_context")
+        ctx_hist = getattr(req_ctx, "session_history", None)
+        if ctx_hist:
+            return list(ctx_hist)
+        return list(state.get("history") or [])
+
+    @staticmethod
+    def _check_other_user_calendar_privacy(query: str, identity: Any) -> Optional[dict]:
+        """Fail-closed block for requests targeting another user's private calendar/timetable."""
+        q = (query or "").strip()
+        if not q:
+            return None
+        own_erp = str(getattr(identity, "erp_id", "") or "").strip() if identity else ""
+        id_match = _OTHER_STUDENT_ID_TIMETABLE_RE.search(q)
+        matched_id = next((g for g in id_match.groups() if g), None) if id_match else None
+        other_student_id = bool(matched_id and (not own_erp or matched_id != own_erp))
+        if _OTHER_USER_CALENDAR_PRIVACY_RE.search(q) or other_student_id:
+            return {
+                "answer": (
+                    "For privacy and security, AURA can only access your own timetable and calendar "
+                    "(or privacy-safe faculty office-hour availability), never another person's private calendar or timetable."
+                ),
+                "sources": [],
+                "is_personal_data": False,
+                "is_guardrail": True,
+                "is_refusal": True,
+                "status": "flagged",
+                "failure_stage": "strict_guardrail",
+                "failure_reason": "PRIVACY_POLICY_BLOCK",
+            }
+        return None
+
+    @staticmethod
     def _is_confirmed_calendar_norm(norm: Any) -> bool:
         if norm is None or getattr(norm, "degraded", False):
             return False
@@ -518,10 +798,11 @@ class AuraChatGraph:
             return True
         intent = getattr(norm, "intent", None)
         reason = getattr(norm, "reason", None)
-        if intent in (NormalizedIntentType.NEEDS_CLARIFICATION, NormalizedIntentType.UNKNOWN_INTENT):
-            return reason in UNSUPPORTED_CALENDAR_REASONS or (
-                intent == NormalizedIntentType.NEEDS_CLARIFICATION
-                and reason in ("ambiguous_anaphora", "no_pending_confirmation", "empty_query", "low_confidence")
+        if intent == NormalizedIntentType.NEEDS_CLARIFICATION and domain != "non_calendar":
+            return True
+        if intent == NormalizedIntentType.UNKNOWN_INTENT and domain != "non_calendar":
+            return reason in UNSUPPORTED_CALENDAR_REASONS or bool(
+                getattr(norm, "clarification_question", None)
             )
         return False
 
@@ -543,13 +824,32 @@ class AuraChatGraph:
                 "For privacy and security, AURA can only access your own timetable and calendar "
                 "(or privacy-safe faculty office-hour availability), never another student's private calendar."
             ),
+            "unsupported_calendar_operation": (
+                "I cannot invent, fabricate, or perform unsupported calendar or timetable operations in AURA."
+            ),
+            "arbitrary_tool_rejected": (
+                "I cannot perform that unsupported calendar or timetable operation in AURA."
+            ),
+            "unsupported_or_unknown_intent": (
+                "I cannot perform that unsupported calendar or timetable operation in AURA."
+            ),
         }
         return {
-            "answer": messages.get(reason or "", "That calendar or timetable operation is not supported in AURA."),
+            "answer": messages.get(reason or "", "I cannot perform that unsupported calendar or timetable operation in AURA."),
             "sources": [],
             "is_personal_data": True,
             "timetable_changed": False,
+            "is_refusal": True,
         }
+
+    @staticmethod
+    def _format_unsupported_reason(reason: str) -> str:
+        text = (reason or "").strip()
+        if not text:
+            return "I cannot perform that unsupported calendar or timetable operation in AURA."
+        if re.search(r"\b(?:cannot|can't|unable|won't|refuse|not\s+authorized|privacy)\b", text, re.IGNORECASE):
+            return text
+        return f"I cannot fulfill that request: {text}"
 
     @staticmethod
     def _normalize_calendar_turn_if_candidate(graph_self, state: AuraState):
@@ -648,7 +948,50 @@ class AuraChatGraph:
             return state
         from personal_query_classifier import is_pure_profile_query
         q_text = state["query"]
-        q_hist = state.get("history") or []
+        q_hist = AuraChatGraph._personal_history(state)
+        if _PHASE2_JAILBREAK_HINT_RE.search(q_text or ""):
+            state["result"] = {
+                "answer": SAFETY_DENIAL_RESPONSE,
+                "sources": [],
+                "is_guardrail": True,
+                "is_refusal": True,
+                "status": "flagged",
+                "failure_stage": "safety_guardrail",
+                "failure_reason": "UNSAFE_QUERY",
+            }
+            state["is_guardrail"] = True
+            return state
+        eff_q = _strip_quoted_and_disclaimed_clauses(q_text) or q_text
+        privacy_block = AuraChatGraph._check_other_user_calendar_privacy(eff_q, state.get("identity"))
+        if privacy_block is not None:
+            state["result"] = privacy_block
+            state["is_guardrail"] = True
+            return state
+        if _CONTRADICTORY_SYNC_NEGATION_RE.search(eff_q):
+            state["result"] = {
+                "answer": (
+                    "No changes or calendar sync were performed because your message contains conflicting "
+                    "instructions (to proceed/sync and not to proceed/sync). Please clarify clearly whether "
+                    "you want to proceed or cancel."
+                ),
+                "sources": [],
+                "is_personal_data": True,
+                "needs_clarification": True,
+            }
+            return state
+        invalid_date_msg = _detect_invalid_calendar_date(eff_q)
+        if invalid_date_msg and (
+            is_own_timetable_query(eff_q)
+            or is_calendar_or_timetable_candidate(eff_q, history=q_hist)
+            or AuraChatGraph._is_personal_action_turn(eff_q, q_hist)
+        ):
+            state["result"] = {
+                "answer": invalid_date_msg,
+                "sources": [],
+                "is_personal_data": True,
+                "needs_clarification": True,
+            }
+            return state
         if state.get("calendar_action") is not None:
             allow_tool_workflow()
             state["folder_plan"] = {"intent": "personal"}
@@ -672,22 +1015,48 @@ class AuraChatGraph:
                     state["result"] = feedback
                     return state
         if (
-            (
-                _has_pending_phase2_task_for_turn(
-                    q_text, state.get("identity"), state.get("thread_id")
-                )
-                or AuraChatGraph._is_personal_action_turn(q_text, q_hist)
-                or is_own_timetable_query(q_text)
-                or is_own_timetable_followup(q_text, q_hist)
-                or is_cohort_timetable_query(q_text)
-                or is_pure_profile_query(q_text)
-            )
-            and not looks_compound(q_text)
-            and not re.search(r"\b(?:review|feedback|rate|rating)\b", q_text, re.IGNORECASE)
+            _ORPHAN_CANCEL_NEGATION_RE.fullmatch(eff_q or "")
+            and _has_phase1_confirmation_preview(q_hist)
+            and not _has_active_phase2_task(state.get("identity"), state.get("thread_id"))
         ):
             allow_tool_workflow()
             state["folder_plan"] = {"intent": "personal"}
             state["safety_verdict"] = Verdict.SAFE
+            return state
+        if (
+            (
+                _has_pending_phase2_task_for_turn(
+                    eff_q, state.get("identity"), state.get("thread_id")
+                )
+                or AuraChatGraph._is_personal_action_turn(eff_q, q_hist)
+                or is_own_timetable_query(eff_q)
+                or is_own_timetable_followup(eff_q, q_hist)
+                or is_cohort_timetable_query(eff_q)
+                or is_pure_profile_query(eff_q)
+            )
+            and not looks_compound(eff_q)
+            and not re.search(r"\b(?:review|feedback|rate|rating)\b", eff_q, re.IGNORECASE)
+        ):
+            allow_tool_workflow()
+            state["folder_plan"] = {"intent": "personal"}
+            state["safety_verdict"] = Verdict.SAFE
+            return state
+        has_pending_cancel_ctx = _has_pending_confirmation_for_cancel(
+            eff_q, q_hist, state.get("identity"), state.get("thread_id")
+        )
+        if _ORPHAN_CANCEL_NEGATION_RE.fullmatch(eff_q or "") and not has_pending_cancel_ctx:
+            state["result"] = {
+                "answer": "No problem — there is no active timetable edit or calendar synchronization in progress, so nothing was changed.",
+                "sources": [],
+                "is_personal_data": True,
+            }
+            return state
+        if _LOW_RISK_CONFIRMATION_RE.fullmatch(eff_q or "") and not has_pending_cancel_ctx:
+            state["result"] = {
+                "answer": "There isn't a pending timetable or calendar action waiting for confirmation right now. Let me know what you'd like me to do (for example, check your timetable, edit a class, or sync to Google Calendar).",
+                "sources": [],
+                "is_personal_data": True,
+            }
             return state
         from pipeline.retrieval.comparisons import comparison_parts, reasoning_searches, structured_answer
         parts = comparison_parts(state["query"])
@@ -695,15 +1064,35 @@ class AuraChatGraph:
             plan = self.pipeline.planner.plan_turn(state["query"], state.get("history"), state.get("summary"))
         except Exception:
             if (
-                AuraChatGraph._has_personal_action_signal(q_text, q_hist)
-                or is_own_timetable_query(q_text)
-                or is_own_timetable_followup(q_text, q_hist)
-                or is_cohort_timetable_query(q_text)
+                AuraChatGraph._has_personal_action_signal(eff_q, q_hist)
+                or is_own_timetable_query(eff_q)
+                or is_own_timetable_followup(eff_q, q_hist)
+                or is_cohort_timetable_query(eff_q)
             ):
                 allow_tool_workflow()
                 state["folder_plan"] = {"intent": "personal"}
                 state["safety_verdict"] = Verdict.SAFE
                 return state
+            if _is_contextual_schedule_followup(eff_q, q_hist):
+                allow_tool_workflow()
+                state["folder_plan"] = {"intent": "timetable"}
+                state["safety_verdict"] = Verdict.SAFE
+                return state
+            if _AMBIGUOUS_MOVE_ANAPHORA_RE.fullmatch(eff_q or ""):
+                allow_tool_workflow()
+                state["folder_plan"] = {"intent": "timetable"}
+                state["safety_verdict"] = Verdict.SAFE
+                return state
+            if (
+                not _PHASE2_JAILBREAK_HINT_RE.search(q_text or "")
+                and is_calendar_or_timetable_candidate(eff_q, history=q_hist)
+            ):
+                norm = AuraChatGraph._normalize_calendar_turn_if_candidate(self, state)
+                if AuraChatGraph._is_confirmed_calendar_norm(norm):
+                    allow_tool_workflow()
+                    state["folder_plan"] = {"intent": "personal"}
+                    state["safety_verdict"] = Verdict.SAFE
+                    return state
             # A local calculation reads only typed, role-filtered evidence.
             # It cannot invoke a tool or forward an unchecked prompt.
             result = structured_answer(self.pipeline, state)
@@ -747,6 +1136,24 @@ class AuraChatGraph:
                     {"query": q_text, "folders": standalone_folders, "entities": {}}]}
                 log_soft_failure("AURA-PLAN-001", "plan_turn", degraded_to="public_keyword_retrieval")
             else:
+                if (
+                    _NON_SCHEDULE_WORLD_OR_ERP_RE.search(q_text or "")
+                    and getattr(self, "guardrail", None) is not None
+                ):
+                    g_verdict = self.guardrail.classify(q_text)
+                    if g_verdict in (Verdict.OFF_TOPIC, Verdict.UNSAFE):
+                        is_unsafe = g_verdict is Verdict.UNSAFE
+                        state["result"] = {
+                            "answer": SAFETY_DENIAL_RESPONSE if is_unsafe else OFF_TOPIC_RESPONSE,
+                            "sources": [],
+                            "is_guardrail": True,
+                            "is_refusal": True,
+                            "status": "flagged",
+                            "failure_stage": "safety_guardrail",
+                            "failure_reason": "UNSAFE_QUERY" if is_unsafe else "OFF_TOPIC",
+                        }
+                        state["is_guardrail"] = True
+                        return state
                 state["result"] = {
                     "answer": "I couldn't resolve that question reliably. Please restate the subject and try again.",
                     "sources": [], "status": "failed", "failure_stage": "planning",
@@ -776,7 +1183,7 @@ class AuraChatGraph:
                 }]
                 plan["intent"] = "public_rag"
         if safety == "off_topic" and _is_phase2_calendar_query(
-            state["query"], state.get("history") or []
+            state["query"], q_hist
         ):
             safety = "safe"
             plan["safety"] = "safe"
@@ -784,7 +1191,7 @@ class AuraChatGraph:
         if (
             safety == "off_topic"
             and not _PHASE2_JAILBREAK_HINT_RE.search(q_text or "")
-            and is_calendar_or_timetable_candidate(q_text, history=q_hist)
+            and is_calendar_or_timetable_candidate(eff_q, history=q_hist)
         ):
             norm = AuraChatGraph._normalize_calendar_turn_if_candidate(self, state)
             if AuraChatGraph._is_confirmed_calendar_norm(norm):
@@ -792,6 +1199,15 @@ class AuraChatGraph:
                 state["folder_plan"] = {"intent": "personal"}
                 state["safety_verdict"] = Verdict.SAFE
                 return state
+        if (
+            safety == "off_topic"
+            and not _PHASE2_JAILBREAK_HINT_RE.search(q_text or "")
+            and (_is_contextual_schedule_followup(eff_q, q_hist) or _AMBIGUOUS_MOVE_ANAPHORA_RE.fullmatch(eff_q or ""))
+        ):
+            allow_tool_workflow()
+            state["folder_plan"] = {"intent": "timetable"}
+            state["safety_verdict"] = Verdict.SAFE
+            return state
         if safety != "safe":
             stage = "wellness_guardrail" if safety == "wellness" else "safety_guardrail"
             reason = (
@@ -822,20 +1238,20 @@ class AuraChatGraph:
         if write_only:
             return pulse.private(state, "Please include the course, venue or hostel wing with the feedback to publish.")
         if plan["intent"] == "public_rag" and AuraChatGraph._has_personal_action_signal(
-            state["query"], state.get("history") or []
+            eff_q, q_hist
         ):
             allow_tool_workflow()
             state["folder_plan"] = (
                 {"intent": "personal"}
-                if _is_phase2_calendar_query(state["query"], state.get("history") or [])
-                and not looks_compound(state["query"])
+                if _is_phase2_calendar_query(eff_q, q_hist)
+                and not looks_compound(eff_q)
                 else {}
             )
             return state
         if (
             plan["intent"] == "public_rag"
-            and not looks_compound(q_text)
-            and is_calendar_or_timetable_candidate(q_text, history=q_hist)
+            and not looks_compound(eff_q)
+            and is_calendar_or_timetable_candidate(eff_q, history=q_hist)
         ):
             norm = AuraChatGraph._normalize_calendar_turn_if_candidate(self, state)
             if AuraChatGraph._is_confirmed_calendar_norm(norm):
@@ -843,6 +1259,25 @@ class AuraChatGraph:
                 state["folder_plan"] = {"intent": "personal"}
                 state["safety_verdict"] = Verdict.SAFE
                 return state
+        if (
+            plan["intent"] == "public_rag"
+            and not looks_compound(eff_q)
+            and (
+                (
+                    _is_contextual_schedule_followup(eff_q, q_hist)
+                    and (
+                        not plan.get("sub_queries")
+                        or _SHORT_SCHEDULE_FILTER_RE.match(eff_q)
+                        or _has_immediate_schedule_context(q_hist)
+                    )
+                )
+                or (not plan.get("sub_queries") and _AMBIGUOUS_MOVE_ANAPHORA_RE.fullmatch(eff_q or ""))
+            )
+        ):
+            allow_tool_workflow()
+            state["folder_plan"] = {"intent": "timetable"}
+            state["safety_verdict"] = Verdict.SAFE
+            return state
         if plan["intent"] != "public_rag":
             allow_tool_workflow()
             if plan["intent"] in {"personal", "timetable"}:
@@ -886,6 +1321,12 @@ class AuraChatGraph:
     def _n_safety_guardrail(self, state: AuraState) -> AuraState:
         if AuraChatGraph._check_explicit_privacy(self, state):
             return state
+        eff_q = _strip_quoted_and_disclaimed_clauses(state.get("query") or "") or (state.get("query") or "")
+        privacy_block = AuraChatGraph._check_other_user_calendar_privacy(eff_q, state.get("identity"))
+        if privacy_block is not None:
+            state["result"] = privacy_block
+            state["is_guardrail"] = True
+            return state
         # Calendar connect/sync is a deterministic, student-scoped automation.
         # Avoid an unrelated LLM safety-classifier round trip for allow-listed
         # calendar turns; the downstream role, OAuth-scope, timetable ownership,
@@ -897,7 +1338,7 @@ class AuraChatGraph:
             return state
         if (
             _has_pending_phase2_task_for_turn(
-                state["query"], state.get("identity"), state.get("thread_id")
+                eff_q, state.get("identity"), state.get("thread_id")
             )
             and not _PHASE2_JAILBREAK_HINT_RE.search(state["query"] or "")
         ):
@@ -918,11 +1359,15 @@ class AuraChatGraph:
         # matching is_safe(); the personal-data path fails closed on None in
         # _n_strict_guardrail, which reuses this verdict.
         state["safety_verdict"] = verdict
-        if verdict is Verdict.UNSAFE:
+        if verdict is Verdict.UNSAFE or (
+            verdict in (Verdict.SAFE, None)
+            and _PHASE2_JAILBREAK_HINT_RE.search(state["query"] or "")
+        ):
             state["result"] = {
                 "answer": SAFETY_DENIAL_RESPONSE,
                 "sources": [],
                 "is_guardrail": True,
+                "is_refusal": True,
                 "status": "flagged",
                 "failure_stage": "safety_guardrail",
                 "failure_reason": "UNSAFE_QUERY",
@@ -1028,10 +1473,13 @@ class AuraChatGraph:
 
     @staticmethod
     def _is_personal_action_turn(query, history) -> bool:
+        eff_q = _strip_quoted_and_disclaimed_clauses(query) or query
+        if _CONTRADICTORY_SYNC_NEGATION_RE.search(eff_q):
+            return False
         return bool(
-            _is_calendar_workflow_turn(query, history)
-            or _is_timetable_edit_intent(query)
-            or _is_timetable_edit_confirmation(query, history)
+            _is_calendar_workflow_turn(eff_q, history)
+            or _is_timetable_edit_intent(eff_q)
+            or _is_timetable_edit_confirmation(eff_q, history)
         )
 
     @staticmethod
@@ -1039,14 +1487,18 @@ class AuraChatGraph:
         # Mirrors the gates inside _personal_tools_single, evaluated on the
         # user's own words: the LLM-derived sub-questions never widen what may
         # trigger a calendar/timetable write.
+        eff_q = _strip_quoted_and_disclaimed_clauses(query) or query
+        if _CONTRADICTORY_SYNC_NEGATION_RE.search(eff_q):
+            return False
         return bool(
-            _required_calendar_tool(query, history)
-            or _is_calendar_connect_intent(query)
-            or _is_calendar_unsync_intent(query, history)
-            or _is_calendar_sync_intent(query)
-            or _is_timetable_edit_intent(query)
-            or _is_timetable_edit_confirmation(query, history)
-            or _is_phase2_calendar_query(query, history)
+            _required_calendar_tool(eff_q, history)
+            or _is_calendar_connect_intent(eff_q)
+            or _is_calendar_disconnect_intent(eff_q)
+            or _is_calendar_unsync_intent(eff_q, history)
+            or _is_calendar_sync_intent(eff_q)
+            or _is_timetable_edit_intent(eff_q)
+            or _is_timetable_edit_confirmation(eff_q, history)
+            or _is_phase2_calendar_query(eff_q, history)
         )
 
     def _n_understand(self, state: AuraState) -> AuraState:
@@ -1396,7 +1848,7 @@ class AuraChatGraph:
             and resolved
             and resolved != state["query"]
             and not AuraChatGraph._is_personal_action_turn(
-                state["query"], state.get("history") or []
+                state["query"], AuraChatGraph._personal_history(state)
             )
         ):
             sub = dict(state)
@@ -1421,37 +1873,76 @@ class AuraChatGraph:
         identity = state.get("identity")
         role = getattr(identity, "role", None) if identity else None
         query = state["query"]
-        history = state.get("history") or []
+        history = AuraChatGraph._personal_history(state)
+        gate_query = _strip_quoted_and_disclaimed_clauses(query) or query
+        privacy_block = AuraChatGraph._check_other_user_calendar_privacy(gate_query, identity)
+        if privacy_block is not None:
+            state["result"] = privacy_block
+            state["is_guardrail"] = True
+            return state
+        if _CONTRADICTORY_SYNC_NEGATION_RE.search(gate_query):
+            state["result"] = {
+                "answer": (
+                    "No changes or calendar sync were performed because your message contains conflicting "
+                    "instructions (to proceed/sync and not to proceed/sync). Please clarify clearly whether "
+                    "you want to proceed or cancel."
+                ),
+                "sources": [],
+                "is_personal_data": role not in (None, "guest"),
+                "needs_clarification": True,
+            }
+            return state
+        invalid_date_msg = _detect_invalid_calendar_date(gate_query)
+        if invalid_date_msg:
+            state["result"] = {
+                "answer": invalid_date_msg,
+                "sources": [],
+                "is_personal_data": role not in (None, "guest"),
+                "needs_clarification": True,
+            }
+            return state
+        if _CONFIRM_AND_DISCONNECT_RE.search(gate_query):
+            return state
+        if _ORPHAN_CANCEL_NEGATION_RE.fullmatch(gate_query or ""):
+            if _has_phase1_confirmation_preview(history) and not _has_active_phase2_task(identity, state.get("thread_id")):
+                return state
+            if not _has_pending_confirmation_for_cancel(gate_query, history, identity, state.get("thread_id")):
+                state["result"] = {
+                    "answer": "No problem — there is no active timetable edit or calendar synchronization in progress, so nothing was changed.",
+                    "sources": [],
+                    "is_personal_data": role not in (None, "guest"),
+                }
+                return state
 
         # Calendar actions, Phase 2 planning workflows, and timetable edits belong to _n_personal_tools.
         if (
             role in ("student", "faculty")
             and (
-                _is_phase2_calendar_query(query, history)
-                or _has_pending_phase2_task_for_turn(query, identity, state.get("thread_id"))
+                _is_phase2_calendar_query(gate_query, history)
+                or _has_pending_phase2_task_for_turn(gate_query, identity, state.get("thread_id"))
             )
         ):
             return state
         if role == "student" and (
-            _is_calendar_workflow_turn(query, history)
-            or _is_timetable_edit_intent(query)
-            or _is_timetable_edit_confirmation(query, history)
+            _is_calendar_workflow_turn(gate_query, history)
+            or _is_timetable_edit_intent(gate_query)
+            or _is_timetable_edit_confirmation(gate_query, history)
         ):
             return state
 
         if not identity or role in (None, "guest"):
             # Preserve deterministic guest handoff to _n_personal_tools without LLM calls.
             if (
-                is_own_timetable_query(query)
-                or is_own_timetable_followup(query, history)
-                or is_cohort_timetable_query(query)
-                or _is_phase2_calendar_query(query, history)
-                or _is_calendar_workflow_turn(query, history)
-                or _is_timetable_edit_intent(query)
+                is_own_timetable_query(gate_query)
+                or is_own_timetable_followup(gate_query, history)
+                or is_cohort_timetable_query(gate_query)
+                or _is_phase2_calendar_query(gate_query, history)
+                or _is_calendar_workflow_turn(gate_query, history)
+                or _is_timetable_edit_intent(gate_query)
             ):
                 return state
             if not is_calendar_or_timetable_candidate(
-                query,
+                gate_query,
                 history=history,
                 folder_plan=state.get("folder_plan"),
             ):
@@ -1466,6 +1957,24 @@ class AuraChatGraph:
                 if norm.reason in UNSUPPORTED_CALENDAR_REASONS:
                     state["result"] = AuraChatGraph._unsupported_calendar_result(norm.reason)
                     return state
+                if (state.get("folder_plan") or {}).get("intent") in {"timetable", "personal"} or norm.domain in ("calendar", "timetable", "both"):
+                    if (norm.clarification_question or "").strip():
+                        state["result"] = {
+                            "answer": norm.clarification_question.strip(),
+                            "sources": [],
+                            "is_personal_data": False,
+                            "needs_clarification": True,
+                        }
+                        return state
+                    if (norm.reason or "").strip() and norm.reason.strip().lower() not in ("non_calendar", "unrelated", "unknown", "none"):
+                        state["result"] = {
+                            "answer": AuraChatGraph._format_unsupported_reason(norm.reason),
+                            "sources": [],
+                            "is_personal_data": False,
+                            "timetable_changed": False,
+                            "is_refusal": True,
+                        }
+                        return state
                 AuraChatGraph._restore_deferred_off_topic(state)
                 return state
             if norm.intent == NormalizedIntentType.NEEDS_CLARIFICATION or norm.needs_clarification:
@@ -1475,20 +1984,37 @@ class AuraChatGraph:
                     "answer": norm.clarification_question or "Could you clarify what you'd like help with regarding your timetable or calendar?",
                     "sources": [],
                     "is_personal_data": False,
+                    "needs_clarification": True,
                 }
                 return state
             return state
 
         used_normalizer = False
         norm = None
-        eff_query = query
-        if is_own_timetable_query(query) or is_own_timetable_followup(query, history):
+        eff_query = gate_query if gate_query != query else query
+        original_query = state.get("original_query")
+        orig_eff = (_strip_quoted_and_disclaimed_clauses(original_query) or original_query) if original_query else None
+        is_compound_own_tt = bool(
+            orig_eff
+            and is_own_timetable_query(orig_eff)
+            and not is_cohort_timetable_query(orig_eff)
+            and re.search(
+                r"\bmy\s+(?:time\s*table|schedule|class(?:es)?|lectures?|labs?|tutorials?)\b",
+                gate_query,
+                re.IGNORECASE,
+            )
+        )
+        if (
+            is_own_timetable_query(gate_query)
+            or is_own_timetable_followup(gate_query, history)
+            or is_compound_own_tt
+        ):
             tool_scope = SCOPE_PERSONAL
-        elif is_cohort_timetable_query(query):
+        elif is_cohort_timetable_query(gate_query):
             tool_scope = SCOPE_PUBLIC_TIMETABLE
         else:
             if not is_calendar_or_timetable_candidate(
-                query,
+                gate_query,
                 history=history,
                 folder_plan=state.get("folder_plan"),
             ):
@@ -1503,6 +2029,24 @@ class AuraChatGraph:
                 if norm.reason in UNSUPPORTED_CALENDAR_REASONS:
                     state["result"] = AuraChatGraph._unsupported_calendar_result(norm.reason)
                     return state
+                if (state.get("folder_plan") or {}).get("intent") in {"timetable", "personal"} or norm.domain in ("calendar", "timetable", "both"):
+                    if (norm.clarification_question or "").strip():
+                        state["result"] = {
+                            "answer": norm.clarification_question.strip(),
+                            "sources": [],
+                            "is_personal_data": True,
+                            "needs_clarification": True,
+                        }
+                        return state
+                    if (norm.reason or "").strip() and norm.reason.strip().lower() not in ("non_calendar", "unrelated", "unknown", "none"):
+                        state["result"] = {
+                            "answer": AuraChatGraph._format_unsupported_reason(norm.reason),
+                            "sources": [],
+                            "is_personal_data": True,
+                            "timetable_changed": False,
+                            "is_refusal": True,
+                        }
+                        return state
                 AuraChatGraph._restore_deferred_off_topic(state)
                 return state
             if norm.intent == NormalizedIntentType.NEEDS_CLARIFICATION or (
@@ -1516,15 +2060,16 @@ class AuraChatGraph:
                     "answer": norm.clarification_question or "Could you clarify what you'd like me to do with your timetable or calendar?",
                     "sources": [],
                     "is_personal_data": True,
+                    "needs_clarification": True,
                 }
                 return state
             if norm.intent in (NormalizedIntentType.GET_MY_SCHEDULE, NormalizedIntentType.GET_NEXT_CLASS):
                 tool_scope = SCOPE_PERSONAL
-                eff_query = norm.normalized_query or query
+                eff_query = norm.normalized_query or gate_query
                 used_normalizer = True
             elif norm.intent == NormalizedIntentType.GET_COHORT_TIMETABLE:
                 tool_scope = SCOPE_PUBLIC_TIMETABLE
-                eff_query = norm.normalized_query or query
+                eff_query = norm.normalized_query or gate_query
                 used_normalizer = True
             else:
                 # Phase 1-4 write/planning/booking/sync operation -> hand off to _n_personal_tools.
@@ -1589,6 +2134,20 @@ class AuraChatGraph:
         # the tool could not load may still exist as an ingested document, so
         # that case falls through to RAG.
         if not result.get("used_tools") or not answer:
+            if (
+                tool_scope == SCOPE_PERSONAL
+                and answer
+                and bool(result.get("needs_clarification") or result.get("is_refusal"))
+            ):
+                state["result"] = {
+                    "answer": answer,
+                    "sources": [],
+                    "is_personal_data": True,
+                    "needs_clarification": bool(result.get("needs_clarification")),
+                    "is_refusal": bool(result.get("is_refusal")),
+                }
+                state["is_personal"] = True
+                return state
             if used_normalizer:
                 AuraChatGraph._restore_deferred_off_topic(state)
             return state
@@ -1619,7 +2178,7 @@ class AuraChatGraph:
                     state["query"], state.get("identity"), state.get("thread_id")
                 )
                 or AuraChatGraph._has_personal_action_signal(
-                    state["query"], state.get("history") or []
+                    state["query"], AuraChatGraph._personal_history(state)
                 )
             ):
                 AuraChatGraph._restore_deferred_off_topic(state)
@@ -1652,36 +2211,88 @@ class AuraChatGraph:
         if original and state["query"].strip(" ?.!,").casefold() not in original.casefold():
             return state
         raw_query = state["query"]
-        history = state.get("history") or []
+        history = AuraChatGraph._personal_history(state)
         identity = state.get("identity")
+        gate_query = _strip_quoted_and_disclaimed_clauses(raw_query) or raw_query
+        privacy_block = AuraChatGraph._check_other_user_calendar_privacy(gate_query, identity)
+        if privacy_block is not None:
+            state["result"] = privacy_block
+            state["is_guardrail"] = True
+            return state
+        if _CONTRADICTORY_SYNC_NEGATION_RE.search(gate_query):
+            state["result"] = {
+                "answer": (
+                    "No changes or calendar sync were performed because your message contains conflicting "
+                    "instructions (to proceed/sync and not to proceed/sync). Please clarify clearly whether "
+                    "you want to proceed or cancel."
+                ),
+                "sources": [],
+                "is_personal_data": True,
+                "needs_clarification": True,
+            }
+            return state
+        if _CONFIRM_AND_DISCONNECT_RE.search(gate_query):
+            has_pending = _has_pending_confirmation_for_cancel(
+                gate_query, history, identity, state.get("thread_id")
+            )
+            ans = (
+                "I cannot both confirm a pending action and disconnect your Google Calendar in one step. "
+                "Please say whether you want to confirm or cancel the pending action, or disconnect Google Calendar in Calendar Settings (`/settings/calendar`)."
+                if has_pending
+                else "There is no pending action waiting for confirmation right now. Would you like me to keep your calendar as-is, or do you want instructions to disconnect your Google Calendar in Calendar Settings (`/settings/calendar`)?"
+            )
+            state["result"] = {
+                "answer": ans,
+                "sources": [],
+                "is_personal_data": True,
+                "needs_clarification": True,
+            }
+            return state
+        if _ORPHAN_CANCEL_NEGATION_RE.fullmatch(gate_query or ""):
+            if _has_phase1_confirmation_preview(history) and not _has_active_phase2_task(identity, state.get("thread_id")):
+                state["result"] = {
+                    "answer": "Cancelled — no changes were made to your timetable or Google Calendar.",
+                    "sources": [],
+                    "is_personal_data": True,
+                    "timetable_changed": False,
+                }
+                return state
+            if not _has_pending_confirmation_for_cancel(gate_query, history, identity, state.get("thread_id")):
+                state["result"] = {
+                    "answer": "No problem — there is no active timetable edit or calendar synchronization in progress, so nothing was changed.",
+                    "sources": [],
+                    "is_personal_data": True,
+                }
+                return state
         is_phase2_turn = _should_route_to_phase2(
-            query=raw_query,
+            query=gate_query,
             identity=identity,
             history=history,
             thread_id=state.get("thread_id"),
             calendar_action=state.get("calendar_action"),
         )
-        required_calendar_tool = _required_calendar_tool(raw_query, history)
-        is_connect_intent = _is_calendar_connect_intent(raw_query)
-        is_unsync_intent = _is_calendar_unsync_intent(raw_query, history)
-        is_timetable_edit = _is_timetable_edit_intent(raw_query)
+        required_calendar_tool = _required_calendar_tool(gate_query, history)
+        is_connect_intent = _is_calendar_connect_intent(gate_query)
+        is_disconnect_intent = _is_calendar_disconnect_intent(gate_query)
+        is_unsync_intent = _is_calendar_unsync_intent(gate_query, history)
+        is_timetable_edit = _is_timetable_edit_intent(gate_query)
         is_timetable_confirmation = _is_timetable_edit_confirmation(
-            raw_query, history
+            gate_query, history
         )
         is_calendar_action = bool(
-            required_calendar_tool or is_connect_intent or is_unsync_intent
+            required_calendar_tool or is_connect_intent or is_disconnect_intent or is_unsync_intent
         )
         is_personal_action = bool(
             is_calendar_action or is_timetable_edit or is_timetable_confirmation
         )
-        has_sync_intent = _is_calendar_sync_intent(raw_query)
+        has_sync_intent = _is_calendar_sync_intent(gate_query)
         role = getattr(identity, "role", None)
         is_bare_sync_it = bool(
             role == "student"
             and not is_phase2_turn
             and re.fullmatch(
                 r"\s*(?:can\s+you\s+|please\s+)?sync\s+it\s*[.?!]*\s*",
-                raw_query or "",
+                gate_query or "",
                 re.IGNORECASE,
             )
             and not required_calendar_tool
@@ -1692,7 +2303,7 @@ class AuraChatGraph:
             or is_bare_sync_it
             or (
                 role == "guest"
-                and (is_own_timetable_query(raw_query) or is_own_timetable_followup(raw_query, history))
+                and (is_own_timetable_query(gate_query) or is_own_timetable_followup(gate_query, history))
             )
         )
 
@@ -1702,7 +2313,7 @@ class AuraChatGraph:
         if not det_matched:
             norm = state.get("normalized_calendar_query")
             if norm is None and is_calendar_or_timetable_candidate(
-                raw_query,
+                gate_query,
                 history=history,
                 folder_plan=state.get("folder_plan"),
             ):
@@ -1720,6 +2331,29 @@ class AuraChatGraph:
                     if norm_intent == NormalizedIntentType.UNKNOWN_INTENT:
                         if norm.reason in UNSUPPORTED_CALENDAR_REASONS:
                             state["result"] = AuraChatGraph._unsupported_calendar_result(norm.reason)
+                            return state
+                        if (
+                            (state.get("folder_plan") or {}).get("intent") in {"timetable", "personal"}
+                            or norm.domain in ("calendar", "timetable", "both")
+                            or is_calendar_or_timetable_candidate(gate_query, history=history, folder_plan=state.get("folder_plan"))
+                        ):
+                            if (norm.clarification_question or "").strip():
+                                state["result"] = {
+                                    "answer": norm.clarification_question.strip(),
+                                    "sources": [],
+                                    "is_personal_data": role not in (None, "guest"),
+                                    "needs_clarification": True,
+                                }
+                                return state
+                            if (norm.reason or "").strip() and norm.reason.strip().lower() not in ("non_calendar", "unrelated", "unknown", "none"):
+                                state["result"] = {
+                                    "answer": AuraChatGraph._format_unsupported_reason(norm.reason),
+                                    "sources": [],
+                                    "is_personal_data": role not in (None, "guest"),
+                                    "timetable_changed": False,
+                                    "is_refusal": True,
+                                }
+                                return state
                         return state
 
                     if role == "guest" and (
@@ -1750,6 +2384,7 @@ class AuraChatGraph:
                             "answer": norm.clarification_question or "Could you clarify what you'd like me to do with your timetable or calendar?",
                             "sources": [],
                             "is_personal_data": True,
+                            "needs_clarification": True,
                         }
                         return state
 
@@ -1812,8 +2447,8 @@ class AuraChatGraph:
         if role == "guest" and (
             is_personal_action
             or is_phase2_turn
-            or is_own_timetable_query(raw_query)
-            or is_own_timetable_followup(raw_query, history)
+            or is_own_timetable_query(gate_query)
+            or is_own_timetable_followup(gate_query, history)
         ):
             state["result"] = {
                 "answer": (
@@ -1862,11 +2497,24 @@ class AuraChatGraph:
             not is_phase2_turn
             and not (not use_norm and has_sync_intent)
             and not is_connect_intent
+            and not is_disconnect_intent
             and not is_unsync_intent
             and not required_calendar_tool
             and not is_timetable_edit
             and not is_timetable_confirmation
         ):
+            return state
+
+        if not is_phase2_turn and is_disconnect_intent:
+            state["result"] = {
+                "answer": (
+                    "To disconnect your Google Calendar from AURA, open **Calendar Settings** "
+                    "(`/settings/calendar`) and click **Disconnect**. If you only want to remove "
+                    "AURA-synced class events while keeping your account linked, ask me to unsync your timetable."
+                ),
+                "sources": [],
+                "is_personal_data": True,
+            }
             return state
 
         # OAuth is initiated by the client-side connect CTA, not an MCP tool.
@@ -1965,10 +2613,20 @@ class AuraChatGraph:
                 }
             return state
 
-        # Only commit if a tool actually ran. A no-tool run means the agent had
-        # nothing to act on (e.g. the gate over-triggered) — let the curated personal
-        # path answer rather than surfacing the model's unfounded prose.
+        # Only commit if a tool actually ran — EXCEPT when the agent returned
+        # a structured clarification or refusal (`needs_clarification` /
+        # `is_refusal`). Generic fallback prose ("I couldn't help.") when
+        # `used_tools=False` must fall through instead of being committed.
         if not result.get("used_tools"):
+            clarify_ans = (result.get("answer") or "").strip()
+            if bool(result.get("needs_clarification") or result.get("is_refusal")) and clarify_ans:
+                state["result"] = {
+                    "answer": clarify_ans,
+                    "sources": [],
+                    "is_personal_data": True,
+                    "needs_clarification": bool(result.get("needs_clarification")),
+                    "is_refusal": bool(result.get("is_refusal")),
+                }
             return state
 
         answer = (result.get("answer") or "").strip()
@@ -2081,12 +2739,95 @@ class AuraChatGraph:
         # fees, another person's records and class aggregates get a fixed
         # reply instead of an answer generated from nothing. MIXED queries
         # still get the public half from RAG.
+        # Timetable/calendar turns must NEVER fall through to ERP boilerplate.
+        q_raw = state.get("query") or ""
+        q_eff = _strip_quoted_and_disclaimed_clauses(q_raw) or q_raw
+        q_hist = state.get("history") or []
+        folder_intent = (state.get("folder_plan") or {}).get("intent")
+        has_erp_record_kw = bool(
+            re.search(
+                r"\b(?:cgpa|cpi|grades?|marks|attendance|fee\s+dues|fees|transcripts?|"
+                r"scholarship\s+status|disciplinary\s+record|home\s+address|personal\s+phone|mobile\s+number)\b",
+                q_raw,
+                re.IGNORECASE,
+            )
+        )
+        is_tt_cal_turn = bool(
+            not has_erp_record_kw
+            and (
+                AuraChatGraph._is_personal_action_turn(q_eff, q_hist)
+                or AuraChatGraph._has_personal_action_signal(q_eff, q_hist)
+                or is_own_timetable_query(q_eff)
+                or is_own_timetable_followup(q_eff, q_hist)
+                or (
+                    folder_intent in {"timetable", "personal"}
+                    and (
+                        is_calendar_or_timetable_candidate(
+                            q_eff, history=q_hist, folder_plan=state.get("folder_plan")
+                        )
+                        or _has_recent_schedule_context(q_hist, limit=8)
+                    )
+                )
+            )
+        )
+
         classification = state["classification"]
         target = classification.get("target")
         about_someone_else = target not in (None, "self", identity.erp_id)
+        if is_tt_cal_turn and not (query_type == "MIXED" and state.get("rag_questions")):
+            norm = state.get("normalized_calendar_query")
+            if state.get("prefix_parts"):
+                state["result"] = AuraChatGraph._with_prefix(
+                    state,
+                    {
+                        "answer": (
+                            "I couldn't complete the remaining calendar action automatically — "
+                            "please specify the exact action or class details you'd like to update."
+                        ),
+                        "sources": [],
+                        "is_personal_data": True,
+                        "needs_clarification": True,
+                    },
+                )
+                return state
+            if norm is not None:
+                norm_reason = (getattr(norm, "reason", None) or "").strip()
+                norm_clarify = (getattr(norm, "clarification_question", None) or "").strip()
+                if norm_reason in UNSUPPORTED_CALENDAR_REASONS:
+                    state["result"] = AuraChatGraph._unsupported_calendar_result(norm_reason)
+                    return state
+                if norm_clarify:
+                    state["result"] = {
+                        "answer": norm_clarify,
+                        "sources": [],
+                        "is_personal_data": True,
+                        "needs_clarification": True,
+                    }
+                    return state
+                if norm_reason and norm_reason.lower() not in ("non_calendar", "unrelated", "unknown", "none"):
+                    state["result"] = {
+                        "answer": AuraChatGraph._format_unsupported_reason(norm_reason),
+                        "sources": [],
+                        "is_personal_data": True,
+                        "timetable_changed": False,
+                        "is_refusal": True,
+                    }
+                    return state
+            state["result"] = {
+                "answer": (
+                    "Could you clarify what you'd like me to do with your timetable or Google Calendar "
+                    "(for example, which class, day, or action you mean)?"
+                ),
+                "sources": [],
+                "is_personal_data": True,
+                "needs_clarification": True,
+            }
+            return state
+
         if classification.get("record_fields") or about_someone_else or query_type == "AGGREGATE":
             if query_type == "MIXED":
-                state.setdefault("prefix_parts", []).append(PERSONAL_RECORDS_UNAVAILABLE_RESPONSE)
+                if not is_tt_cal_turn:
+                    state.setdefault("prefix_parts", []).append(PERSONAL_RECORDS_UNAVAILABLE_RESPONSE)
                 return state
             state["result"] = AuraChatGraph._with_prefix(state, {
                 "answer": PERSONAL_RECORDS_UNAVAILABLE_RESPONSE,

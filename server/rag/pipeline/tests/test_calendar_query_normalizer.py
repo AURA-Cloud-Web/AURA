@@ -140,6 +140,9 @@ def _clean_normalizer_state(monkeypatch: pytest.MonkeyPatch):
     InferenceRouter._reset_for_tests()
     monkeypatch.setenv("GROQ_API_KEY", "test-groq-key-0123456789")
     monkeypatch.setenv("GEMINI_API_KEY", "test-gemini-key-0123456789")
+    monkeypatch.setenv("GROQ_API_KEYS", "")
+    monkeypatch.setenv("GEMINI_API_KEYS", "")
+    monkeypatch.setattr("dotenv.load_dotenv", lambda *a, **kw: False)
     monkeypatch.delenv("LLM_PROVIDER_ORDER", raising=False)
     monkeypatch.delenv("AURA_CALENDAR_NORM_CACHE_SIZE", raising=False)
     monkeypatch.delenv("AURA_CALENDAR_NORM_CACHE_TTL", raising=False)
@@ -727,8 +730,10 @@ def test_section11_f_both_providers_unavailable_degrades_safely(monkeypatch: pyt
 
 
 def test_section11_f_missing_api_keys_degrades_safely(monkeypatch: pytest.MonkeyPatch):
-    monkeypatch.delenv("GROQ_API_KEY", raising=False)
-    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.setenv("GROQ_API_KEY", "")
+    monkeypatch.setenv("GEMINI_API_KEY", "")
+    monkeypatch.setenv("GROQ_API_KEYS", "")
+    monkeypatch.setenv("GEMINI_API_KEYS", "")
 
     res = normalize_calendar_query("Show my calender", now_ist=FIXED_IST)
     assert res.degraded is True

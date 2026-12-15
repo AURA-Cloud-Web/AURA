@@ -1,6 +1,7 @@
 # POST /chat — quota-gated AURA ask via threadpool.
 # POST /chat/stream — same pipeline, answer deltas streamed over SSE.
 import asyncio
+import dataclasses
 import json
 import logging
 import os
@@ -26,7 +27,7 @@ from api.schemas import ChatRequest
 from pipeline.exceptions import ContextLengthExceeded, RAGPipelineError
 from pipeline.memory.conversation_memory import get_conversation_memory, _truncate_tokens
 from pipeline.memory.user_memory import get_user_memory_store
-from pipeline.memory.history_hygiene import is_failed_reply, is_unverified_reply
+from pipeline.memory.history_hygiene import is_failed_reply, is_unverified_reply, session_tool_history
 from pipeline.memory.response_cache import get_response_cache
 from pipeline.campus_pulse import nodes as pulse
 from pipeline.campus_pulse.retriever import ttl as pulse_cache_ttl
@@ -506,6 +507,11 @@ def _ask_with_memory_inner(request, identity, history, display_profile, request_
     mem_result = get_conversation_memory().prepare(request.summary, history)
     user_memory_store = get_user_memory_store()
     identity_dict = identity.as_dict()
+    if request_context is not None and identity_dict.get("role") != "guest":
+        request_context = dataclasses.replace(
+            request_context,
+            session_history=tuple(session_tool_history(history)),
+        )
     user_memory = (user_memory_store.get(identity_dict, exclude_thread=request.threadId)
                    if _inject_user_memory() else "")
     check_client_connected()
@@ -694,6 +700,14 @@ async def chat_stream(
             loop.call_soon_threadsafe(events.put_nowait, ("summary", mem_result))
             user_memory_store = get_user_memory_store()
             identity_dict = identity.as_dict()
+            effective_ctx = (
+                dataclasses.replace(
+                    request_context,
+                    session_history=tuple(session_tool_history(history)),
+                )
+                if request_context is not None and identity_dict.get("role") != "guest"
+                else request_context
+            )
             user_memory = (user_memory_store.get(identity_dict, exclude_thread=body.threadId)
                            if _inject_user_memory() else "")
             check_client_connected()
@@ -706,7 +720,7 @@ async def chat_stream(
                 on_profile_update=on_profile_update,
                 on_status=on_status,
                 summary=_summary_for_generation(user_memory, mem_result.summary),
-                request_context=request_context,
+                request_context=effective_ctx,
                 thread_id=body.threadId,
                 calendar_action=calendar_action,
             )

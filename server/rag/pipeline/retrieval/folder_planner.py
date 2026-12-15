@@ -83,29 +83,47 @@ follow-ups from history. Preserve private/timetable routing for questions about 
 
 
 def validate_plan(raw):
-    if not isinstance(raw, dict) or raw.get('intent') not in ({'public_rag', 'timetable', 'personal', 'greeting'} | (PULSE_INTENTS if pulse_enabled() else set())):
+    if not isinstance(raw, dict):
         raise ValueError('Invalid routing intent')
-    if raw.get('safety') not in {'safe', 'unsafe', 'off_topic', 'wellness'}:
+    raw_safety = raw.get('safety')
+    safety = raw_safety.strip().lower() if isinstance(raw_safety, str) else raw_safety
+    if safety not in {'safe', 'unsafe', 'off_topic', 'wellness'}:
         raise ValueError('Missing safety decision')
+    raw_intent = raw.get('intent')
+    intent = raw_intent.strip().lower() if isinstance(raw_intent, str) else raw_intent
+    valid_intents = {'public_rag', 'timetable', 'personal', 'greeting'} | (PULSE_INTENTS if pulse_enabled() else set())
+    if intent not in valid_intents:
+        if safety in {'off_topic', 'unsafe', 'wellness'}:
+            intent = 'public_rag'
+        else:
+            raise ValueError('Invalid routing intent')
     queries = raw.get('sub_queries')
+    if queries is None and (intent in {'timetable', 'personal', 'greeting'} or safety != 'safe'):
+        queries = []
     if not isinstance(queries, list) or len(queries) > 3:
         raise ValueError('Expected at most three questions')
     normalized = []
+    require_folders = intent not in {'timetable', 'personal', 'greeting'} and safety == 'safe'
     for item in queries:
         if not isinstance(item, dict):
             raise ValueError('Invalid question')
         q, folders = item.get('query'), item.get('folders')
         if not isinstance(q, str) or not q.strip() or len(q) > 2000:
             raise ValueError('Invalid question text')
-        if not isinstance(folders, list) or not 1 <= len(folders) <= 2 or any(f not in FOLDERS for f in folders):
-            raise ValueError('Invalid target folders')
-        entities = item.get('entities', {})
+        if require_folders:
+            if not isinstance(folders, list) or not 1 <= len(folders) <= 2 or any(f not in FOLDERS for f in folders):
+                raise ValueError('Invalid target folders')
+        else:
+            folders = [f for f in (folders if isinstance(folders, list) else []) if f in FOLDERS][:2]
+        entities = item.get('entities')
+        if entities is None:
+            entities = {}
         if not isinstance(entities, dict):
             raise ValueError('Invalid entities')
         entities = {k: v for k, v in entities.items() if k in {'faculty_name', 'program_name', 'course_code', 'event_name'} and isinstance(v, str) and len(v) <= 200}
         normalized.append({'query': q.strip(), 'folders': list(dict.fromkeys(folders)), 'entities': entities})
-    plan = {'intent': raw['intent'], 'safety': raw['safety'], 'sub_queries': normalized}
-    if raw['intent'] in PULSE_INTENTS:
+    plan = {'intent': intent, 'safety': safety, 'sub_queries': normalized}
+    if intent in PULSE_INTENTS:
         rewritten = raw.get("rewritten_query")
         if rewritten is not None:
             if not isinstance(rewritten, str) or not 1 <= len(rewritten.strip()) <= 2000:
@@ -118,7 +136,7 @@ def validate_plan(raw):
         if not isinstance(terms, list) or len(terms) > 4 or any(not isinstance(t, str) or not 1 <= len(t) <= 100 for t in terms):
             raise ValueError("Invalid Campus Pulse subjects")
         action, category = fields.get("contribution_action"), fields["category"]
-        if raw["intent"] == "pulse_contribute":
+        if intent == "pulse_contribute":
             allowed = {"new_issue", "confirm_issue", "resolve_issue"} if category == "hostel" else {"new_review"}
             if action not in allowed:
                 raise ValueError("Invalid contribution action")
@@ -127,7 +145,7 @@ def validate_plan(raw):
             raise ValueError("Invalid search text")
         if category == "hostel" and search not in {"", "wifi", "water", "electricity", "hygiene", "washing_machine", "other"}:
             raise ValueError("Unknown issue type")
-        if raw["intent"] == "hybrid_rag_pulse" and not normalized:
+        if intent == "hybrid_rag_pulse" and not normalized:
             raise ValueError("Missing official document question")
         plan["pulse_filter"] = {"category": category, "lookup_terms": terms, "contribution_action": action,
                                 "search": search if category in {"food", "hostel"} else ""}

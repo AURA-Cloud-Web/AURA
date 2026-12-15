@@ -367,6 +367,24 @@ class InferenceRouter:
         return _env_float("LLM_READ_TIMEOUT", 28.0)
 
     # ── Candidate discovery ──────────────────────────────────────────────────
+    @staticmethod
+    def _platform_keys(provider: _Provider) -> list[str]:
+        """Return deduplicated platform API keys from <KEY_ENV> and <KEY_ENV>S."""
+        seen: set[str] = set()
+        keys: list[str] = []
+        single = (os.getenv(provider.key_env) or "").strip()
+        if single:
+            seen.add(single)
+            keys.append(single)
+        multi = (os.getenv(f"{provider.key_env}S") or "").strip()
+        if multi:
+            for part in multi.split(","):
+                k = part.strip()
+                if k and k not in seen:
+                    seen.add(k)
+                    keys.append(k)
+        return keys
+
     @classmethod
     def _candidates(cls) -> list[_Candidate]:
         order = _provider_order()
@@ -385,15 +403,14 @@ class InferenceRouter:
         if out and (in_chat_request() or not _env_bool("LLM_USER_KEY_PLATFORM_FALLBACK", False)):
             return out
         for p in order:
-            k = (os.getenv(p.key_env) or "").strip()
-            if k:
+            for k in cls._platform_keys(p):
                 out.append(_Candidate(p, k, "platform"))
         return out
 
     @classmethod
     def is_configured(cls) -> bool:
         """True when a platform key exists (i.e. users need not bring their own)."""
-        return any((os.getenv(p.key_env) or "").strip() for p in _PROVIDERS.values())
+        return any(cls._platform_keys(p) for p in _PROVIDERS.values())
 
     @classmethod
     def model_name(cls, env_var: str | None = None, default: str | None = None) -> str:
@@ -481,10 +498,18 @@ class InferenceRouter:
 
     # ── Platform-key health (circuit breaker) ────────────────────────────────
     @classmethod
+    def _breaker_key(cls, cand: _Candidate) -> str:
+        pkeys = cls._platform_keys(cand.provider)
+        if len(pkeys) <= 1:
+            return cand.provider.name
+        digest = hashlib.sha256(cand.api_key.encode()).hexdigest()[:12]
+        return f"{cand.provider.name}:{digest}"
+
+    @classmethod
     def _is_parked(cls, cand: _Candidate) -> bool:
         if cand.source != "platform":
             return False
-        return cls._cooldown_until.get(cand.provider.name, 0.0) > time.monotonic()
+        return cls._cooldown_until.get(cls._breaker_key(cand), 0.0) > time.monotonic()
 
     @classmethod
     def _park(cls, cand: _Candidate, seconds: float) -> None:
@@ -492,16 +517,17 @@ class InferenceRouter:
             return
         with cls._lock:
             until = time.monotonic() + max(0.0, seconds)
-            name = cand.provider.name
-            cls._cooldown_until[name] = max(cls._cooldown_until.get(name, 0.0), until)
+            bkey = cls._breaker_key(cand)
+            cls._cooldown_until[bkey] = max(cls._cooldown_until.get(bkey, 0.0), until)
 
     @classmethod
     def _mark_success(cls, cand: _Candidate) -> None:
         if cand.source != "platform":
             return
         with cls._lock:
-            cls._fail_streak[cand.provider.name] = 0
-            cls._cooldown_until[cand.provider.name] = 0.0
+            bkey = cls._breaker_key(cand)
+            cls._fail_streak[bkey] = 0
+            cls._cooldown_until[bkey] = 0.0
 
     @classmethod
     def _mark_health_failure(cls, cand: _Candidate) -> None:
@@ -511,13 +537,13 @@ class InferenceRouter:
         base = _env_float("LLM_BREAKER_COOLDOWN", 5.0)
         cap = _env_float("LLM_BREAKER_COOLDOWN_MAX", 60.0)
         with cls._lock:
-            name = cand.provider.name
-            streak = cls._fail_streak.get(name, 0) + 1
-            cls._fail_streak[name] = streak
+            bkey = cls._breaker_key(cand)
+            streak = cls._fail_streak.get(bkey, 0) + 1
+            cls._fail_streak[bkey] = streak
             if streak >= threshold:
                 backoff = min(base * (2 ** (streak - threshold)), cap)
-                cls._cooldown_until[name] = max(
-                    cls._cooldown_until.get(name, 0.0), time.monotonic() + backoff
+                cls._cooldown_until[bkey] = max(
+                    cls._cooldown_until.get(bkey, 0.0), time.monotonic() + backoff
                 )
 
     # ── Metrics ──────────────────────────────────────────────────────────────
@@ -711,15 +737,24 @@ class InferenceRouter:
     def stats(cls) -> dict[str, dict]:
         now = time.monotonic()
         with cls._lock:
-            return {
-                p.name: {
-                    "configured": bool((os.getenv(p.key_env) or "").strip()),
+            out: dict[str, dict] = {}
+            for p in _provider_order():
+                pkeys = cls._platform_keys(p)
+                if len(pkeys) <= 1:
+                    fail_streak = cls._fail_streak.get(p.name, 0)
+                    cooling = cls._cooldown_until.get(p.name, 0.0) > now
+                else:
+                    bkeys = [f"{p.name}:{hashlib.sha256(k.encode()).hexdigest()[:12]}" for k in pkeys]
+                    fail_streak = max((cls._fail_streak.get(bk, 0) for bk in bkeys), default=0)
+                    cooling = all(cls._cooldown_until.get(bk, 0.0) > now for bk in bkeys)
+                out[p.name] = {
+                    "configured": bool(pkeys),
+                    "key_count": len(pkeys),
                     "model": _model_for(p),
-                    "fail_streak": cls._fail_streak.get(p.name, 0),
-                    "cooling_down": cls._cooldown_until.get(p.name, 0.0) > now,
+                    "fail_streak": fail_streak,
+                    "cooling_down": cooling,
                 }
-                for p in _provider_order()
-            }
+            return out
 
     @classmethod
     def _reset_for_tests(cls) -> None:

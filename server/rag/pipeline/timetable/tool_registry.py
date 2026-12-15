@@ -14,6 +14,7 @@ Faculty get a read-only view of their teaching schedule.
 
 from dataclasses import dataclass
 import logging
+import re
 from typing import Callable
 import datetime
 
@@ -346,12 +347,45 @@ GET_FACULTY_TIMETABLE = Tool(
 )
 
 
+def _normalize_hhmm(value) -> str | None:
+    if value is None:
+        return None
+    m = re.fullmatch(r"([01]?\d|2[0-3]):([0-5]\d)", str(value).strip())
+    if not m:
+        return None
+    return f"{int(m.group(1)):02d}:{int(m.group(2)):02d}"
+
+
 def _handle_check_my_schedule(identity, **kwargs):
     kwargs.pop("request_context", None)
+    start_time = kwargs.get("start_time") or None
+    end_time = kwargs.get("end_time") or None
+    requested_filter = None
+    if (start_time is None) != (end_time is None):
+        requested_filter = {"start_time": start_time, "end_time": end_time}
+        kwargs["start_time"] = None
+        kwargs["end_time"] = None
+    elif start_time is not None and end_time is not None:
+        st_norm = _normalize_hhmm(start_time)
+        en_norm = _normalize_hhmm(end_time)
+        if st_norm is not None and en_norm is not None:
+            kwargs["start_time"] = st_norm
+            kwargs["end_time"] = en_norm
+            if st_norm == en_norm:
+                hh, mm = (int(x) for x in st_norm.split(":"))
+                total_min = hh * 60 + mm + 1
+                if total_min <= 23 * 60 + 59:
+                    kwargs["end_time"] = f"{total_min // 60:02d}:{total_min % 60:02d}"
+                else:
+                    kwargs["start_time"] = "23:58"
+                    kwargs["end_time"] = "23:59"
     try:
-        return service.check_my_schedule(
+        result = service.check_my_schedule(
             identity, now=datetime.datetime.now(service._IST), **kwargs
         )
+        if requested_filter is not None and isinstance(result, dict) and "error" not in result:
+            result["requested_filter"] = requested_filter
+        return result
     except service.TimetableError as e:
         return {"error": str(e)}
 

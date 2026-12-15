@@ -1833,15 +1833,20 @@ def run_phase2_calendar_turn(
                 "timetable_changed": False,
             }
 
-    # Block unsupported bulk-delete / faculty writes before link checks.
+    # Block unsupported bulk-delete / privacy / faculty writes before link checks.
     if extracted.intent == CalendarIntentType.UNSUPPORTED_REQUEST:
-        msg = "Bulk deletion or unsafe calendar operations are not permitted."
+        msg = plan_builder.unsupported_refusal_message(
+            getattr(extracted, "reason", None),
+            f"{getattr(extracted, 'objective', '')} {auth_query}",
+        )
         _emit_status(status_callback, CalendarPhaseState.FAILED, msg)
         return {
             "answer": msg,
             "sources": [],
             "is_personal_data": True,
             "timetable_changed": False,
+            "is_refusal": True,
+            "needs_clarification": False,
         }
 
     if role == "faculty" and extracted.intent not in (
@@ -1863,6 +1868,8 @@ def run_phase2_calendar_turn(
             "sources": [],
             "is_personal_data": True,
             "timetable_changed": False,
+            "is_refusal": True,
+            "needs_clarification": False,
         }
 
     if role == "admin" and extracted.intent not in _PHASE4_INTENTS:
@@ -1871,6 +1878,8 @@ def run_phase2_calendar_turn(
             "sources": [],
             "is_personal_data": False,
             "timetable_changed": False,
+            "is_refusal": True,
+            "needs_clarification": False,
         }
 
     if extracted.intent in _PHASE4_INTENTS:
@@ -1991,6 +2000,8 @@ def run_phase2_calendar_turn(
         "is_personal_data": True,
         "action_required": serialize_calendar_plan(task),
         "timetable_changed": False,
+        "needs_clarification": task.status == PlanStatus.WAITING_FOR_CLARIFICATION,
+        "is_refusal": False,
     }
 
 

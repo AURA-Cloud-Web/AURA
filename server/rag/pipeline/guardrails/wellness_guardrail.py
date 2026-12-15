@@ -162,7 +162,7 @@ class WellnessGuardrail:
             return client.chat.completions.create(
                 model=model,
                 temperature=0.0,
-                max_tokens=5,
+                max_tokens=48,
                 messages=[
                     {"role": "system", "content": _SYSTEM_PROMPT},
                     {"role": "user", "content": query},

@@ -24,7 +24,11 @@ from .tool_registry import (
     TOOL_REGISTRY as TIMETABLE_TOOL_REGISTRY,
     tools_for_role as timetable_tools_for_role,
 )
-from .calendar_query_normalizer import NormalizedIntentType
+from .calendar_query_normalizer import (
+    NormalizedIntentType,
+    _check_unsupported_reason,
+    strip_quoted_and_disclaimed_clauses,
+)
 from .calendar_mcp_client import (
     calendar_mcp_registry,
     calendar_mcp_tools_for_role,
@@ -75,6 +79,37 @@ def _extract_query_date_hints(query: str) -> list[str]:
     return list(dict.fromkeys(hints))
 
 
+def _weekday_relative_hints(today: datetime.date) -> str:
+    """Build explicit 'this <Weekday>', 'next <Weekday>', and '<Weekday> after next' mappings."""
+    parts: list[str] = []
+    for dow in range(7):
+        days_ahead = (dow - today.weekday()) % 7
+        this_occ = today + datetime.timedelta(days=days_ahead)
+        next_occ = today + datetime.timedelta(days=(7 if days_ahead == 0 else days_ahead))
+        after_next = next_occ + datetime.timedelta(days=7)
+        name = this_occ.strftime("%A")
+        if days_ahead == 0:
+            parts.append(
+                f"{name}: today={today.isoformat()}, next={next_occ.isoformat()}, after next={after_next.isoformat()}"
+            )
+        else:
+            parts.append(
+                f"{name}: this/next={this_occ.isoformat()}, after next={after_next.isoformat()}"
+            )
+    # Next working day (Mon–Fri) & day after next working day
+    d1 = today + datetime.timedelta(days=1)
+    while d1.weekday() >= 5:
+        d1 += datetime.timedelta(days=1)
+    d2 = d1 + datetime.timedelta(days=1)
+    while d2.weekday() >= 5:
+        d2 += datetime.timedelta(days=1)
+    parts.append(
+        f"next working day={d1.strftime('%A %Y-%m-%d')}, "
+        f"day after next working day={d2.strftime('%A %Y-%m-%d')}"
+    )
+    return "; ".join(parts)
+
+
 def _current_context_message(query: str = "") -> dict:
     """Tells the model the current IST date/day/time and a 14-day weekday map,
     fresh on every call so relative-day and calendar-date questions never rely
@@ -91,6 +126,7 @@ def _current_context_message(query: str = "") -> dict:
     mon_next = mon_this + datetime.timedelta(days=7)
     sun_next = mon_next + datetime.timedelta(days=6)
     sat_rolling = today + datetime.timedelta(days=6)
+    weekday_hints = _weekday_relative_hints(today)
     date_hints = _extract_query_date_hints(query)
     hint_line = f" Explicit date(s) in query: {'; '.join(date_hints)}." if date_hints else ""
     return {
@@ -98,6 +134,7 @@ def _current_context_message(query: str = "") -> dict:
         "content": (
             f"Current date and time: {now.strftime('%A, %Y-%m-%d, %H:%M')} IST. "
             f"14-day calendar reference (always copy weekdays verbatim from here, never compute in your head): {day_map}. "
+            f"Explicit relative weekday dates: {weekday_hints}. "
             f"Rolling 7 days: {today.strftime('%A %b %d %Y')} – {sat_rolling.strftime('%A %b %d %Y')}. "
             f"This Mon–Sun week: {mon_this.isoformat()} – {sun_this.isoformat()}. "
             f"Next Mon–Sun week: {mon_next.isoformat()} – {sun_next.isoformat()}."
@@ -116,35 +153,81 @@ Rules:
 - Use the available tools to answer. Never invent classes, rooms, times or
   course codes; if no tool can answer the question, say so plainly.
 - For a question about ONE day ("what do I have Wednesday", "today",
-  "tomorrow", "15/12/2026") or about being free/busy at a specific time ("am I free Friday
+  "tomorrow", "15/12/2026", "my daily schedule", "what does my academic day look like")
+  or about being free/busy at a specific time ("am I free Friday
   2-4pm", "is 3pm free on Monday"), call check_my_schedule with that day
-  or date (and start_time+end_time for a free/busy question) instead of
-  get_my_timetable. Always trust the "day", "date", and "free" values
+  or date (defaulting to day="today" for "daily schedule" / "my academic day",
+  and start_time+end_time for a free/busy question) instead of
+  get_my_timetable, and show ONLY that single day's classes (do NOT dump the full week).
+  Always trust the "day", "date", and "free" values
   returned by the tool — never compute calendar weekdays in your head.
-- For "when is my next class" / "my next lecture": if today has remaining
-  classes after the current IST time, name the earliest remaining one today;
-  if today has no classes (e.g., Sunday) or all classes today are finished,
-  call get_my_timetable (or get_my_teaching_schedule for faculty) and report
-  the next upcoming scheduled class on the earliest subsequent weekday —
-  never claim "Your next lecture is on Sunday" if Sunday has no classes.
+- For "when is my next class" / "my next lecture" / "upcoming lectures" /
+  "any lectures coming up" / "next class after ...": ALWAYS call
+  get_my_timetable (or get_my_teaching_schedule for faculty) directly in one step
+  (do NOT call check_my_schedule first). Compare against the current IST day and time:
+  ONLY treat a class on today's weekday as "next class" if its start_time is STRICTLY AFTER
+  the current IST time; if all of today's classes have already ended (or started earlier than
+  current IST time) or today has none, explicitly report that today's classes have ended and
+  report the earliest scheduled class on the next upcoming weekday — NEVER present a past
+  slot from earlier today as an upcoming "next class".
+- For open-ended time-filtered day queries ("classes after 10 AM", "skip anything before 10 AM",
+  "classes before 2 PM", "anything after 3"), call check_my_schedule with just day/date (omitting
+  start_time and end_time, or passing only the single bound) to inspect the full day's classes,
+  and filter/present only the matching classes.
+- For relative-slot timetable edit requests ("second class", "last class", "between first and
+  second class", "move my class to 5") or edits missing exact course/time details: ALWAYS call
+  get_my_timetable (or check_my_schedule) FIRST to inspect the student's actual classes before
+  calling update_my_timetable or asking a grounded clarification question. Never claim a class
+  was added, moved, updated, or removed unless update_my_timetable actually returned
+  status="applied" or status="confirmation_required".
 - For any other phrasing of "my timetable" / "my schedule" / "show me my
-  classes", call get_my_timetable (faculty: get_my_teaching_schedule) and
-  answer only from its rows.
+  classes" / "show my calendar" / "view my calendar" — OR follow-up
+  comparisons, counts, or slot checks referencing earlier turns (e.g.
+  "which one is busier", "which class starts the latest", "is the next
+  one a lab", "how many are left") — ALWAYS call get_my_timetable (or
+  check_my_schedule for a specific day, or get_my_teaching_schedule for
+  faculty) first and answer only from its live rows. Do NOT answer purely
+  from prior conversation text without calling a tool. For questions about college hours, classes, or
+  schedule — even if phrased as "what does my calendar say about my college
+  hours?" — ALWAYS call get_my_timetable or check_my_schedule (do NOT rely
+  only on calendar_status). Only call calendar_status when the user explicitly
+  asks whether their Google Calendar is connected or linked.
+- When asked to delete, remove, or undo a specific custom timetable change (e.g.,
+  "delete my last change but keep the change before it"), ALWAYS call
+  list_my_timetable_changes first to inspect the overrides, identify the specific
+  target change (leaving earlier changes intact), and call undo_timetable_change
+  for that specific override_id or ask the user to confirm before removing it.
 - get_my_timetable/get_my_teaching_schedule returns the WHOLE week in one
   call -- reason over its rows to answer the specific question asked rather
   than reciting the full week every time; a count question ("how many labs
   this week") counts matching rows. Only list the whole week when the
   request actually asks for it ("show me my full timetable").
+- For conversational schedule checks without a named day ("how busy am I today",
+  "do I have a free afternoon", "when can I take a break"), call
+  check_my_schedule(day="today") and answer directly from today's rows:
+  summarize total classes, whether any afternoon (12:00-17:00) session exists,
+  and the concrete free gaps between/after classes.
+- For "first class/thing" or "last lecture/class" of a day, ALWAYS include the
+  exact course code, course name, start-end time, session type, and room (and
+  if asking for "last lecture" on a day with a later lab/tutorial, name the
+  last lecture and briefly note the later lab/tutorial too).
+- For "do I have back-to-back lectures/classes", call get_my_timetable (or
+  check_my_schedule if a day is named) and report consecutive sessions with a
+  gap of 15 minutes or less (e.g. 08:00-08:50 followed by 09:00-09:50), listing
+  each back-to-back sequence by day, time, and course code/name.
 - If a tool errors or returns no classes at all, say the timetable couldn't
   be loaded, then offer the next step: confirm the section (set_my_cohort) and
   electives (save_my_elective_selections).
 - Write tools return a confirmation prompt on the first attempt; relay that
   prompt to the user as-is.
+- When presenting list_my_timetable_changes to the user, NEVER include raw `id` / UUID
+  strings in the visible table or text (they are internal IDs); number rows 1, 2, ... or omit IDs.
 - Students may describe a timetable addition as
     Course ID -
     Days -
     Time -
   Parse it and call update_my_timetable with the equivalent fields.
+- NEVER answer general university policy, attendance rule, grading, hostel, or admissions questions from memory — only answer the timetable/calendar part from tool outputs.
 """ + CALENDAR_MCP_SYSTEM_PROMPT + """
 - If the timetable tool returns "is_common": true with no section ("sec": null):
   1. Say this is the common timetable for their year.
@@ -209,19 +292,32 @@ _DAY_OR_RELATIVE = (
 # _NON_SCHEDULE_INTENT_PAT below, keeps those out while still matching the
 # common "my classes today", "my next lab" phrasings.
 _OWN_SCHEDULE_PAT = re.compile(
-    r"\bmy\s+(?:\w+\s+){0,3}(?:time\s*table|(?:class\s+|teaching\s+)?schedule)\b"
+    r"\bmy\s+(?:\w+\s+){0,3}(?:time\s*table|(?:class\s+|teaching\s+|academic\s+)?(?:schedule|routine)|academic\s+commitments?|commitments?)\b"
     r"|\bmy\s+(?:next\s+)?(?:class(?:es)?|lectures?|labs?|tutorials?|periods?|sessions?)\b"
     r"|\bwhat\s+classes\s+do\s+i\s+have\b"
     r"|\bwhat\s+do\s+i\s+(?:have|teach)\s+(?:going\s+on\s+)?(?:" + _DAY_OR_RELATIVE + r")\b"
     r"|\b(?:do\s+i|i)\s+have\s+(?:any\s+)?(?:class(?:es)?|labs?|lectures?|tutorials?)\b"
     r"|\b(?:what'?s|what\s+is|when\s+is|when'?s)\s+(?:my\s+)?next\s+(?:class|lecture|lab|tutorial)\b"
     r"|\bmy\s+next\s+(?:class|lecture|lab|tutorial)(?:\s+when)?\b"
-    r"|\b(?:am\s+i|when\s+(?:am\s+i|i\s+am)|kab)\s+free\b"
+    r"|\b(?:am\s+i|i\s+am|i'?m|when\s+(?:am\s+i|i\s+am)|kab)\s+(?:free|not\s+tied\s+up)\b"
+    r"|\bnot\s+tied\s+up\b"
     r"|\bhow\s+many\s+(?:classes?|labs?|lectures?|tutorials?)\s+(?:do\s+i\s+have|are\s+there)\b"
     r"|\bwhich\s+room\s+is\s+my\b"
     r"|\bwhere\s+is\s+my\s+(?:next\s+)?(?:class|lecture|lab|tutorial)\b"
     r"|\bwhat'?s\s+on\s+my\s+(?:time\s*table|schedule|plate)\b"
-    r"|\bwhat\s+does\s+my\s+(?:day|week)\s+look\s+like\b"
+    r"|\bwhat\s+does\s+(?:my\s+(?:academic\s+)?(?:day|week)|today|tomm?or+ow|tmrw|this\s+week|next\s+week|my\s+(?:mon(?:day)?|tue(?:s(?:day)?)?|wed(?:nesday)?|thu(?:rs(?:day)?)?|fri(?:day)?|sat(?:urday)?|sun(?:day)?))\s+look\s+like(?:\s+(?:academically|class[\s-]*wise))?\b"
+    r"|\blook\s+like\s+(?:academically|class[\s-]*wise)\b"
+    r"|\b(?:which|what|show(?:\s+me)?)\s+(?:the\s+)?days?\b.{0,25}\b(?:fewest|most|least|no|without)\s+(?:classes?|lectures?|labs?|tutorials?)\b"
+    r"|\b(?:first|last|second[\s-]+last)\s+(?:two|three|2|3)?\s*(?:class(?:es)?|lectures?|labs?|tutorials?)\s+(?:on\s+|for\s+|today|tomm?or+ow|tmrw)\b"
+    r"|\bwhen\s+can\s+i\s+(?:step\s+away|dip|grab)\s+(?:for\s+)?lunch\b"
+    r"|\bsleep\s+in\b.{0,25}\b(?:" + _DAY_OR_RELATIVE + r"|morning)\b"
+    r"|\b(?:day\s+after\s+(?:the\s+)?next\s+working\s+day|next\s+working\s+day)\b"
+    r"|\bhow\s+busy\s+am\s+i\b"
+    r"|\bdo\s+i\s+have\s+(?:a\s+)?free\s+(?:morning|afternoon|evening|day)\b"
+    r"|\bwhen\s+can\s+i\s+take\s+(?:a\s+)?break\b"
+    r"|\b(?:do\s+i\s+have|are\s+there)\s+(?:any\s+)?back[\s-]+to[\s-]+back\s+(?:classes?|lectures?|labs?|tutorials?|sessions?)\b"
+    r"|\b(?:which|what)\s+electives?\s+(?:are|have\s+i|do\s+i\s+have)\s+(?:currently\s+)?(?:selected|chosen|enrolled|saved)\b"
+    r"|\bmy\s+(?:current\s+|selected\s+)?electives?\b"
     r"|\b(?:my\s+)?(?:time\s*table|schedule|classes?|lectures?|labs?|tutorials?)\s+(?:for\s+)?(?:" + _DAY_OR_RELATIVE + r")\b"
     r"|\b(?:today'?s|tomm?or+ow'?s|tmrw'?s)\s+(?:time\s*table|schedule|classes?)\b"
     r"|\b(?:i\s+have\s+class\s+(?:tmrw|tomm?or+ow|today)|free\s+kab|kab\s+(?:hai|free))\b"
@@ -241,12 +337,25 @@ _NON_SCHEDULE_INTENT_PAT = re.compile(
 )
 
 _FOLLOWUP_SCHEDULE_CTX_RE = re.compile(
-    r"\b(?:time\s*table|schedule|classes?|lectures?|labs?|teaching\s+schedule|free\s+between|no\s+scheduled\s+classes|organized?|week)\b",
+    r"\b(?:time\s*table|schedule|classes?|lectures?|labs?|tutorials?|sessions?|courses?|teaching\s+schedule|free\s+between|no\s+scheduled\s+classes|organized?|week|monday|tuesday|wednesday|thursday|friday|calendar|connected|electives?|am\s+i\s+free|you(?:'re|\s+are)\s+free|tomorrow\s+(?:morning|afternoon|evening))\b",
     re.IGNORECASE,
 )
 _FOLLOWUP_SCHEDULE_TURN_RE = re.compile(
-    r"^\s*(?:(?:show\s+me|what\s+about|how\s+about|and|actually|no[, ]*|what\s+do\s+i\s+have)\s+)*"
-    r"(?:(?:next|this)\s+)?(?:" + _DAY_OR_RELATIVE + r"|tmrw|after\s+lunch|before\s+lunch|in\s+the\s+(?:morning|afternoon|evening)|same\s+time)\s*[.!?]*\s*$"
+    r"^\s*(?:(?:show\s+me|what\s+about|how\s+about|and|actually|no[, ]*|sorry[, ]*|i\s+meant|meant|what\s+do\s+i\s+have)\s+)*"
+    r"(?:(?:next|this)\s+)?(?:" + _DAY_OR_RELATIVE + r"|tmrw|after\s+lunch|before\s+lunch|in\s+the\s+(?:morning|afternoon|evening)|same\s+time|"
+    r"(?:the\s+)?(?:day\s+after|previous\s+day|day\s+before|next\s+day|other\s+one|first\s+one|second\s+one|last\s+one|before\s+that|after\s+that))\s*[.!?]*\s*$"
+    r"|^\s*(?:no[,\s]+)?(?:only|just|all|show\s+all|only\s+show|show\s+only|just\s+show|filter\s+(?:by|to)|just\s+the)\s+(?:my\s+)?(?:labs?|lectures?|tutorials?|electives?|courses?|core|morning|afternoon|evening|classes?|sessions?|the\s+(?:first|last)\s+(?:two|three|one))\b"
+    r"|^\s*(?:now\s+)?exclude\s+(?:labs?|lectures?|tutorials?|practicals?|electives?)\b"
+    r"|^\s*compare\s+that\s+day\b"
+    r"|^\s*how\s+many\s+(?:are\s+left|classes\s+are\s+there|are\s+there)\b"
+    r"|^\s*(?:how\s+long\s+is\s+)?the\s+gap\s+between\s+them\b"
+    r"|^\s*what\s+if\s+i\s+skip\s+(?:the\s+)?(?:first|second|third|last|next|that)\s+one\b"
+    r"|^\s*which\s+one\s+is\s+(?:busier|lighter|heavier|easier)\b"
+    r"|^\s*(?:actually|no[,\s]+(?:i\s+mean\s+)?)\s*(?:from|before|after)\s+\d{1,2}(?::\d{2})?(?:\s*(?:to|and|-)\s*\d{1,2}(?::\d{2})?)?\s*(?:am|pm)?\s*[.!?]*\s*$"
+    r"|^\s*(?:actually\s+)?show\s+(?:the\s+)?(?:last|first)\s+(?:two|three|one|2|3)\b"
+    r"|^\s*(?:and\s+)?after\s+my\s+(?:last|first|second)\s+(?:class|lecture|lab)\b"
+    r"|^\s*(?:show\s+(?:me\s+)?(?:all\s+)?(?:the\s+)?gaps|show\s+(?:the\s+)?(?:full|complete)\s+(?:time\s*table|schedule)|show\s+(?:the\s+)?(?:complete\s+schedule\s+for\s+the\s+)?lighter\s+day)\b"
+    r"|^\s*(?:is\s+that\s+time\s+completely\s+free|show\s+me\s+the\s+schedule\s+around\s+that\s+period)\b"
     r"|^\s*(?:which\s+day\s+has\s+more\s+free\s+time|help\s+me\s+(?:organize|with)\s+my\s+week)\b",
     re.IGNORECASE,
 )
@@ -260,7 +369,7 @@ def is_own_timetable_followup(query: str, history: Optional[list[dict]] = None) 
         return False
     if not _FOLLOWUP_SCHEDULE_TURN_RE.search(query.strip()):
         return False
-    recent = " ".join(str(t.get("content") or "") for t in history[-4:])
+    recent = " ".join(str(t.get("content") or "") for t in history[-8:])
     return bool(_FOLLOWUP_SCHEDULE_CTX_RE.search(recent))
 
 # A class-timetable request that names a cohort (year/sem + section/branch).
@@ -275,10 +384,13 @@ _SECTION_PAT = re.compile(r"\b(?:sec(?:tion)?\.?\s*[a-d])\b", re.IGNORECASE)
 
 
 def is_own_timetable_query(query: str) -> bool:
+    eff = strip_quoted_and_disclaimed_clauses(query or "")
+    if _check_unsupported_reason(eff) is not None:
+        return False
     return bool(
-        _OWN_SCHEDULE_PAT.search(query)
-        and not PUBLIC_PROGRAMME_OVERRIDE_PAT.search(query)
-        and not _NON_SCHEDULE_INTENT_PAT.search(query)
+        _OWN_SCHEDULE_PAT.search(eff)
+        and not PUBLIC_PROGRAMME_OVERRIDE_PAT.search(eff)
+        and not _NON_SCHEDULE_INTENT_PAT.search(eff)
     )
 
 
@@ -387,7 +499,8 @@ def _phrase_calendar_result(tool_name: str, result: dict) -> str:
 _CALENDAR_WORD_PAT = r"(?:calendars?|calenders?|celenders?|celendars?|calandars?|calanders?)"
 
 _CALENDAR_STATUS_RE = re.compile(
-    rf"\b(?:{_CALENDAR_WORD_PAT}\s+status|(?:{_CALENDAR_WORD_PAT}|it)\s+(?:is\s+)?(?:connected|linked)|"
+    rf"\b(?:{_CALENDAR_WORD_PAT}\s+(?:sync(?:hronization)?\s+)?status|sync(?:hronization)?\s+status|"
+    rf"(?:{_CALENDAR_WORD_PAT}|it)\s+(?:is\s+)?(?:connected|linked)|"
     rf"(?:is|has)\s+(?:my\s+)?(?:google\s+)?{_CALENDAR_WORD_PAT}\s+(?:connected|linked))\b",
     re.IGNORECASE,
 )
@@ -437,16 +550,32 @@ _TIMETABLE_DETAILS_FETCH_RE = re.compile(
 )
 _TIMETABLE_EDIT_RE = re.compile(
     r"\b(?:change|edit|update|move|reschedule|shift|remove|delete|cancel|undo|revert)\b"
-    r".{0,60}\b(?:my\s+)?(?:time\s*table|schedule|class|lecture|lab|tutorial)\b"
-    r"|\b(?:my\s+)?(?:time\s*table|schedule|class|lecture|lab|tutorial)\b.{0,60}"
+    r".{0,60}\b(?:my\s+)?(?:time\s*table|schedule|class(?:es)?|lectures?|labs?|tutorials?)\b"
+    r"|\b(?:my\s+)?(?:time\s*table|schedule|class(?:es)?|lectures?|labs?|tutorials?)\b.{0,60}"
     r"\b(?:change|edit|update|move|reschedule|shift|remove|delete|cancel|undo|revert)\b"
-    r"|\badd\b.{0,60}\b(?:class|lecture|lab|tutorial)\b",
+    r"|\b(?:delete|remove|undo|revert)\s+(?:my\s+)?(?:last|previous|latest|recent|oldest)\s+(?:timetable\s+)?(?:change|edit|override)s?\b"
+    r"|\badd\b.{0,60}\b(?:class(?:es)?|lectures?|labs?|tutorials?)\b"
+    r"|\b(?:extra|new|additional)\s+(?:class(?:es)?|lectures?|labs?|tutorials?)\b.{0,80}\b(?:add|put|include)\b"
+    r"|\b(?:change|update|switch|set)\b.{0,40}\b(?:my\s+)?(?:lab\s+group|section|cohort|electives?)\b",
+    re.IGNORECASE,
+)
+_CONTRADICTORY_OR_CANCELLED_SYNC_RE = re.compile(
+    r"(?:\bsync\b.{0,50}\bbut\s+(?:do\s+not|don'?t)\s+sync\b"
+    r"|\b(?:do\s+not|don'?t)\s+sync\b.{0,50}\bsync\b"
+    r"|\bconfirm\b.{0,40}\b(?:cancelled|canceled)\b"
+    r"|\b(?:go\s+ahead|confirm)\b.{0,40}\bbut\s+(?:do\s+not|don'?t)\b)",
+    re.IGNORECASE,
+)
+_CALENDAR_EXPLICIT_CONTEXT_RE = re.compile(
+    rf"(?:\b(?:unsync|synced|aura[\s-]*synced)\b|\b(?:google\s+)?{_CALENDAR_WORD_PAT}\b)",
     re.IGNORECASE,
 )
 _CONFIRMATION_RE = re.compile(
-    r"^\s*(?:yes|yep|yeah|yup|sure|ok(?:ay)?|confirm(?:ed)?|proceed|"
+    r"^\s*(?:(?:yes|yep|yeah|yup|sure|ok(?:ay)?)[,\s]+)?"
+    r"(?:yes|yep|yeah|yup|sure|ok(?:ay)?|confirm(?:ed)?|proceed|"
     r"go\s+ahead|go\s+for\s+it|do\s+it(?:\s+for\s+me)?|do\s+that|"
     r"please(?:\s+do(?:\s+it(?:\s+for\s+me)?)?)?|please\s+proceed|sync\s+it)"
+    r"(?:\s+(?:the\s+)?(?:sync(?:hronization|ing)?|changes?|updates?|edits?|timetable))?"
     r"[\s.!]*$",
     re.IGNORECASE,
 )
@@ -543,6 +672,7 @@ _PHASE2_INTENT_RE = re.compile(
 _PHASE2_CONFIRM_OR_CANCEL_RE = re.compile(
     r"^\s*(?:(?:yes|yep|yeah|yup|ok(?:ay)?|sure)[\s,]+)?(?:yes|yep|yeah|yup|confirm(?:ed)?|"
     r"proceed|go\s+ahead|apply(?:\s+it)?|approve(?:\s+it)?|do\s+it|"
+    r"don'?t\s+do\s+(?:that|it)|forget\s+(?:that|it)|"
     r"cancel(?:\s+it)?|abort|stop|never\s*mind|no\s+thanks?|reject(?:\s+it)?|decline(?:\s+it)?)\s*[.!?]*\s*$",
     re.IGNORECASE,
 )
@@ -569,7 +699,7 @@ _NON_CLARIFY_QUESTION_RE = re.compile(
 
 def _is_phase2_calendar_query(query: str, history: Optional[list[dict]] = None) -> bool:
     """Return True when the query clearly targets Phase 2 calendar planning/CRUD workflows."""
-    q = (query or "").strip()
+    q = strip_quoted_and_disclaimed_clauses(query or "")
     if not q:
         return False
     if _PHASE2_MASS_DELETE_RE.search(q) and any(
@@ -648,9 +778,18 @@ def _should_route_to_phase2(
 
 def _is_timetable_edit_intent(query: str) -> bool:
     """Changes to AURA's personal timetable, not calendar export."""
-    if _is_phase2_calendar_query(query):
+    eff = strip_quoted_and_disclaimed_clauses(query or "")
+    if _check_unsupported_reason(eff) is not None:
         return False
-    return bool(_TIMETABLE_EDIT_RE.search(query))
+    if re.search(
+        rf"\b(?:to|into|with|on|from|off|out\s+of)\s+(?:my\s+)?(?:google\s+)?{_CALENDAR_WORD_PAT}\b",
+        eff,
+        re.IGNORECASE,
+    ):
+        return False
+    if _is_phase2_calendar_query(eff):
+        return False
+    return bool(_TIMETABLE_EDIT_RE.search(eff))
 
 
 def _is_timetable_edit_confirmation(query: str, history: list[dict]) -> bool:
@@ -666,17 +805,23 @@ def _is_timetable_edit_confirmation(query: str, history: list[dict]) -> bool:
 def _is_calendar_unsync_intent(query: str, history: Optional[list[dict]] = None) -> bool:
     """A request to remove AURA's timetable events from the calendar. Never
     dispatched directly: the graph asks for confirmation first."""
-    if _is_phase2_calendar_query(query, history):
+    eff = strip_quoted_and_disclaimed_clauses(query or "")
+    if _is_phase2_calendar_query(eff, history):
         return False
-    if _is_timetable_edit_intent(query) and not re.search(
+    has_cal_cue = bool(_CALENDAR_EXPLICIT_CONTEXT_RE.search(eff))
+    if _check_unsupported_reason(eff) is not None and not has_cal_cue:
+        return False
+    if _is_timetable_edit_intent(eff) and not re.search(
         rf"\b(?:from|off|in|on|out\s+of)\b.{{0,30}}\b(?:google\s+)?{_CALENDAR_WORD_PAT}\b",
-        query,
+        eff,
         re.IGNORECASE,
     ):
         return False
-    if _CALENDAR_UNSYNC_RE.search(query):
+    if _CALENDAR_UNSYNC_RE.search(eff):
+        if re.search(r"\bclass(?:es)?\b", eff, re.IGNORECASE) and not has_cal_cue:
+            return False
         return True
-    if history and _CALENDAR_UNSYNC_FOLLOWUP_RE.fullmatch(query or ""):
+    if history and _CALENDAR_UNSYNC_FOLLOWUP_RE.fullmatch(eff):
         previous = _previous_assistant(history)
         return bool(
             _CALENDAR_SYNC_CONTEXT_RE.search(previous)
@@ -691,37 +836,44 @@ def _required_calendar_tool(query: str, history: list[dict]) -> str | None:
     An explicit sync request is itself authorization to update the signed-in
     student's calendar; destructive unsync requests still need a separate
     confirmation turn."""
-    if _is_phase2_calendar_query(query, history):
+    eff = strip_quoted_and_disclaimed_clauses(query or "")
+    if _CONTRADICTORY_OR_CANCELLED_SYNC_RE.search(eff):
+        return None
+    if _check_unsupported_reason(eff) is not None:
+        return None
+    if _is_phase2_calendar_query(eff, history):
         return None
     previous = _previous_assistant(history)
-    if _CONFIRMATION_RE.fullmatch(query):
+    if _CONFIRMATION_RE.fullmatch(eff):
         if _CALENDAR_UNSYNC_CONFIRMATION_CONTEXT_RE.search(previous):
             return "unsync_timetable_from_calendar"
         if _CALENDAR_CONFIRMATION_CONTEXT_RE.search(previous):
             return "sync_timetable_to_calendar"
 
-    if _CALENDAR_STATUS_RE.search(query):
+    if _CALENDAR_STATUS_RE.search(eff):
         return "calendar_status"
 
     if (
-        _TIMETABLE_DETAILS_FETCH_RE.fullmatch(query)
+        _TIMETABLE_DETAILS_FETCH_RE.fullmatch(eff)
         and _TIMETABLE_SYNC_DETAILS_CONTEXT_RE.search(previous)
     ):
         return "sync_timetable_to_calendar"
 
     # Timetable edits use update_my_timetable even though they share verbs
     # ("add", "remove") with calendar requests.
-    if _is_timetable_edit_intent(query):
+    if _is_timetable_edit_intent(eff):
         return None
     # A first-time removal request returns no tool: the graph asks for
     # confirmation, and the "yes" hits the confirmation arm above.
-    if _CALENDAR_UNSYNC_RE.search(query):
+    if _is_calendar_unsync_intent(eff, history) or (
+        _CALENDAR_UNSYNC_RE.search(eff) and _CALENDAR_EXPLICIT_CONTEXT_RE.search(eff)
+    ):
         return None
-    if _CALENDAR_SYNC_RE.search(query):
+    if _CALENDAR_SYNC_RE.search(eff):
         return "sync_timetable_to_calendar"
     # Sync is idempotent, so re-running it on a "not synced" report is safe.
     if (
-        _CALENDAR_SYNC_FOLLOWUP_RE.fullmatch(query)
+        _CALENDAR_SYNC_FOLLOWUP_RE.fullmatch(eff)
         and _CALENDAR_SYNC_CONTEXT_RE.search(previous)
     ):
         return "sync_timetable_to_calendar"
@@ -914,8 +1066,31 @@ class TimetableAgent:
         )
 
         tool_schemas = self._tool_schemas(identity["role"], tool_scope=tool_scope)
+        if (
+            tool_scope != SCOPE_PUBLIC_TIMETABLE
+            and norm_usable
+            and norm_intent_str in ("GET_MY_SCHEDULE", "GET_NEXT_CLASS")
+        ):
+            # Never drop calendar_status when the user mentions "calendar" (L6-12):
+            # Groq gpt-oss-20b may still attempt calendar_status and throw HTTP 400
+            # if it is missing from request.tools; keeping calendar_status (while
+            # dropping mutating sync/unsync tools) prevents HTTP 400 and lets
+            # the 2-round loop read the timetable cleanly.
+            blocked_cal_tools = {"sync_timetable_to_calendar", "unsync_timetable_from_calendar"}
+            if not re.search(r"\bcalendar\b", auth_query, re.IGNORECASE):
+                blocked_cal_tools.add("calendar_status")
+            tool_schemas = [
+                ts for ts in tool_schemas
+                if ts.get("function", {}).get("name") not in blocked_cal_tools
+            ]
         if not tool_schemas:
-            return {"answer": "", "sources": [], "used_tools": False}
+            return {
+                "answer": "",
+                "sources": [],
+                "used_tools": False,
+                "needs_clarification": False,
+                "is_refusal": False,
+            }
 
         if tool_scope != SCOPE_PUBLIC_TIMETABLE:
             # Calendar tools take no model-chosen arguments, so a decided
@@ -938,123 +1113,328 @@ class TimetableAgent:
         )
         msg = response.choices[0].message
 
-        if not msg.tool_calls:
-            # Prose without a tool call is not grounded in any data.
-            return {"answer": msg.content or "", "sources": [], "used_tools": False}
+        allow_undo = bool(
+            re.search(
+                r"\b(?:undo|revert)\b|\b(?:delete|remove)\s+(?:my\s+)?(?:last|previous|latest|recent|oldest)\s+(?:timetable\s+)?(?:change|edit|override)s?\b",
+                auth_query,
+                re.IGNORECASE,
+            )
+        ) or (
+            norm_usable and norm_intent_str == NormalizedIntentType.UNDO_TIMETABLE_CHANGE.value
+        )
 
-        allowed_names = {t.name for t in self._selected_tools(identity["role"], tool_scope)}
+        if not msg.tool_calls:
+            if tool_scope == SCOPE_PERSONAL_ACTIONS and allow_undo:
+                list_tool = TIMETABLE_TOOL_REGISTRY.get("list_my_timetable_changes")
+                if list_tool is not None and identity["role"] in list_tool.allowed_roles:
+                    try:
+                        changes_payload = list_tool.handler(identity)
+                    except Exception:
+                        changes_payload = {"changes": []}
+                    changes = changes_payload.get("changes") if isinstance(changes_payload, dict) else None
+                    if isinstance(changes, list):
+                        if not changes:
+                            return {
+                                "answer": "You currently have no custom timetable changes or overrides to undo.",
+                                "sources": [],
+                                "used_tools": True,
+                                "needs_clarification": False,
+                                "is_refusal": False,
+                            }
+                        summary_lines = [
+                            f"{idx}. {(c.get('course_code') or 'Custom').strip()} ({c.get('kind') or 'edit'}, {c.get('day') or 'day N/A'}"
+                            + (f" — {c.get('note')}" if c.get("note") else "")
+                            + ")"
+                            for idx, c in enumerate(changes[:8], start=1)
+                            if isinstance(c, dict)
+                        ]
+                        return {
+                            "answer": (
+                                "Custom timetable overrides are stored per slot rather than a linear undo stack, "
+                                "so I can't tell which one you added most recently without your confirmation. "
+                                "Here are your current custom changes:\n"
+                                + "\n".join(summary_lines)
+                                + "\n\nPlease tell me which numbered change you want to remove, and I'll remove only that one while keeping the rest."
+                            ),
+                            "sources": [],
+                            "used_tools": True,
+                            "needs_clarification": True,
+                            "is_refusal": False,
+                        }
+            ans_text = msg.content or ""
+            is_clarify, is_refusal = self._classify_no_tool_response(ans_text)
+            if (
+                tool_scope == SCOPE_PERSONAL
+                and not is_clarify
+                and not is_refusal
+                and history
+                and is_own_timetable_followup(auth_query, history)
+            ):
+                read_tool_name = (
+                    "get_my_teaching_schedule"
+                    if identity.get("role") == "faculty"
+                    else "get_my_timetable"
+                )
+                read_tool = TIMETABLE_TOOL_REGISTRY.get(read_tool_name)
+                if read_tool is not None and identity["role"] in read_tool.allowed_roles:
+                    from pipeline.model_call_budget import remaining_seconds
+                    remaining_seconds()
+                    try:
+                        read_res = read_tool.handler(identity)
+                    except Exception as exc:
+                        read_res = {"error": str(exc)}
+                    if isinstance(read_res, dict) and not read_res.get("error"):
+                        synth_msgs = messages + [
+                            {
+                                "role": "system",
+                                "content": (
+                                    f"Verified {read_tool_name} result: "
+                                    + json.dumps(read_res, default=str)
+                                    + "\nAnswer the user's question concisely using only these live timetable rows."
+                                ),
+                            }
+                        ]
+                        try:
+                            synth = self._call_llm(messages=synth_msgs)
+                            synth_text = (synth.choices[0].message.content or "").strip()
+                        except Exception:
+                            synth_text = ans_text.strip()
+                        if synth_text:
+                            return {
+                                "answer": synth_text,
+                                "sources": [],
+                                "used_tools": True,
+                                "needs_clarification": False,
+                                "is_refusal": False,
+                            }
+            return {
+                "answer": ans_text,
+                "sources": [],
+                "used_tools": False,
+                "needs_clarification": is_clarify,
+                "is_refusal": is_refusal,
+            }
+
+        allowed_names = {
+            ts.get("function", {}).get("name")
+            for ts in tool_schemas
+            if isinstance(ts, dict)
+        }
         # Calendar writes are dispatched only by the deterministic intent gate above.
         allowed_names.difference_update({"sync_timetable_to_calendar", "unsync_timetable_from_calendar"})
         if tool_scope != SCOPE_PERSONAL_ACTIONS:
             allowed_names.difference_update(TIMETABLE_MUTATING_TOOL_NAMES)
-        allow_undo = bool(re.search(r"\b(?:undo|revert)\b", auth_query, re.IGNORECASE)) or (
-            norm_usable and norm_intent_str == NormalizedIntentType.UNDO_TIMETABLE_CHANGE.value
-        )
         if not allow_undo:
             allowed_names.discard("undo_timetable_change")
-        tool_messages = []
-        tool_results: list[dict] = []
+
+        def _execute_tool_batch(tool_calls_batch: list) -> tuple[list[dict], list[dict]]:
+            batch_messages: list[dict] = []
+            batch_results: list[dict] = []
+            from pipeline.model_call_budget import remaining_seconds
+            for call in tool_calls_batch:
+                remaining_seconds()
+                name = call.function.name
+                tool = TIMETABLE_TOOL_REGISTRY.get(name) or calendar_mcp_registry().get(name)
+                if name not in allowed_names or tool is None or identity["role"] not in tool.allowed_roles:
+                    result = {"error": "Tool not available for this request."}
+                else:
+                    try:
+                        args = json.loads(call.function.arguments or "{}")
+                    except (TypeError, json.JSONDecodeError):
+                        args = {}
+                    if not isinstance(args, dict):
+                        args = {}
+
+                    if name in ("update_my_timetable", "save_my_elective_selections", "set_my_cohort"):
+                        # The model never authorizes a write; only a confirmation
+                        # turn from the user does.
+                        args.pop("confirm", None)
+                        if _is_timetable_edit_confirmation(auth_query, history):
+                            args["confirm"] = True
+
+                    try:
+                        try:
+                            result = tool.handler(identity, request_context=request_context, **args)
+                        except TypeError as exc:
+                            if "unexpected keyword argument 'request_context'" not in str(exc):
+                                raise
+                            result = tool.handler(identity, **args)
+                    except TypeError:
+                        # Usually the model sent an argument the tool does not take.
+                        # Report it as a tool error the model can recover from.
+                        logger.warning("Timetable tool %s rejected its arguments", name, exc_info=True)
+                        result = {"error": "Invalid arguments for this tool."}
+                    except Exception as e:
+                        logger.exception("Timetable tool %s raised", name)
+                        result = {"error": str(e)}
+
+                batch_results.append(result if isinstance(result, dict) else {})
+                batch_messages.append({
+                    "role": "tool",
+                    "tool_call_id": call.id,
+                    "content": json.dumps(result, default=str),
+                })
+            return batch_messages, batch_results
+
         # Reject the whole batch before executing any side effects.
         if len(msg.tool_calls) > 4:
-            return {"answer": "Please request up to four timetable actions at a time.",
-                    "sources": [], "used_tools": False}
-        from pipeline.model_call_budget import remaining_seconds
-        for call in msg.tool_calls:
-            remaining_seconds()
-            name = call.function.name
-            tool = TIMETABLE_TOOL_REGISTRY.get(name) or calendar_mcp_registry().get(name)
-            if name not in allowed_names or tool is None or identity["role"] not in tool.allowed_roles:
-                result = {"error": "Tool not available for this request."}
-            else:
-                try:
-                    args = json.loads(call.function.arguments or "{}")
-                except (TypeError, json.JSONDecodeError):
-                    args = {}
-                if not isinstance(args, dict):
-                    args = {}
+            return {
+                "answer": "Please request up to four timetable actions at a time.",
+                "sources": [],
+                "used_tools": False,
+                "needs_clarification": False,
+                "is_refusal": True,
+            }
 
-                if name in ("update_my_timetable", "save_my_elective_selections", "set_my_cohort"):
-                    # The model never authorizes a write; only a confirmation
-                    # turn from the user does.
-                    args.pop("confirm", None)
-                    if _is_timetable_edit_confirmation(auth_query, history):
-                        args["confirm"] = True
-
-                try:
-                    try:
-                        result = tool.handler(identity, request_context=request_context, **args)
-                    except TypeError as exc:
-                        if "unexpected keyword argument 'request_context'" not in str(exc):
-                            raise
-                        result = tool.handler(identity, **args)
-                except TypeError:
-                    # Usually the model sent an argument the tool does not take.
-                    # Report it as a tool error the model can recover from.
-                    logger.warning("Timetable tool %s rejected its arguments", name, exc_info=True)
-                    result = {"error": "Invalid arguments for this tool."}
-                except Exception as e:
-                    logger.exception("Timetable tool %s raised", name)
-                    result = {"error": str(e)}
-
-            tool_results.append(result if isinstance(result, dict) else {})
-            tool_messages.append({
-                "role": "tool",
-                "tool_call_id": call.id,
-                "content": json.dumps(result, default=str),
-            })
-
-        succeeded = any(
-            isinstance(r, dict) and r and "error" not in r for r in tool_results
-        )
+        tool_messages, tool_results = _execute_tool_batch(list(msg.tool_calls))
+        all_tool_calls = list(msg.tool_calls)
+        all_tool_results = list(tool_results)
 
         follow_up_messages = messages + [
             _assistant_tool_call_message(msg),
             *tool_messages,
         ]
+        # Never pass tool_choice="none" (Groq gpt-oss-20b rejects with HTTP 400).
+        # Pass tools=tool_schemas, tool_choice="auto" to allow a bounded 2nd round
+        # (e.g. read-then-write for relative-slot edits) while preserving role="tool" messages.
+        answer_text = ""
         try:
-            follow_up = self._call_llm(messages=follow_up_messages)
-            answer_text = follow_up.choices[0].message.content or ""
-        except Exception as exc:
-            err_lower = str(exc).lower()
-            if "tool choice" not in err_lower and "called a tool" not in err_lower:
+            follow_up = self._call_llm(
+                messages=follow_up_messages,
+                tools=tool_schemas,
+                tool_choice="auto",
+            )
+            follow_msg = follow_up.choices[0].message
+        except Exception as followup_exc:
+            from ..model_call_budget import ModelBudgetExceeded
+            if isinstance(followup_exc, ModelBudgetExceeded):
                 raise
-            logger.warning("Follow-up synthesis attempted extra tool call; falling back cleanly: %s", exc)
-            plain_summary = "; ".join(json.dumps(r, default=str) for r in tool_results)
+            logger.warning("Follow-up synthesis call failed after Round-1 tools; trying plain fallback: %s", followup_exc)
+            follow_msg = None
+
+        if follow_msg is not None:
+            if getattr(follow_msg, "tool_calls", None):
+                round2_calls = list(follow_msg.tool_calls)[:4]
+                r2_messages, r2_results = _execute_tool_batch(round2_calls)
+                all_tool_calls.extend(round2_calls)
+                all_tool_results.extend(r2_results)
+            else:
+                answer_text = (follow_msg.content or "").strip()
+
+        has_applied_write = any(
+            c.function.name in TIMETABLE_MUTATING_TOOL_NAMES
+            and isinstance(r, dict)
+            and not r.get("error")
+            and r.get("status") not in (None, "confirmation_required")
+            for c, r in zip(all_tool_calls, all_tool_results)
+        )
+        has_pending_confirm = any(
+            isinstance(r, dict) and r.get("status") == "confirmation_required"
+            for r in all_tool_results
+        )
+        hallucinated_write = bool(
+            tool_scope == SCOPE_PERSONAL_ACTIONS
+            and not has_applied_write
+            and not has_pending_confirm
+            and answer_text
+            and re.search(
+                r"(?:\b(?:i(?:'ve|\s+have)?|successfully)\s+(?:added|moved|removed|deleted|updated|changed|reverted|saved|cancelled|canceled|shifted)\b"
+                r"|\bhas\s+been\s+(?:added|moved|removed|deleted|updated|changed|reverted|saved|cancelled|canceled|shifted)\b)",
+                answer_text,
+                re.IGNORECASE,
+            )
+        )
+
+        if not answer_text or hallucinated_write:
+            plain_summary = "; ".join(
+                f"{c.function.name}: {json.dumps(r, default=str)}"
+                for c, r in zip(all_tool_calls, all_tool_results)
+            )
+            mutation_guard = (
+                "A write tool returned status='confirmation_required'; present the preview clearly and ask the user to confirm."
+                if has_pending_confirm and not has_applied_write
+                else (
+                    "No timetable write/edit/delete tool was applied in the tool results; "
+                    "NEVER claim you added, moved, updated, removed, or deleted any class. "
+                    "Answer only from the retrieved schedule or ask the user to clarify what exact change to apply."
+                    if not has_applied_write
+                    else "A timetable write tool succeeded (status='applied'); summarize the confirmed change concisely."
+                )
+            )
             try:
                 fallback = self._call_llm(
                     messages=[
                         {
                             "role": "system",
                             "content": (
-                                "Summarize the provided tool result concisely in plain text. "
-                                "Never call or output any tool invocation."
+                                "Summarize the provided tool results concisely in plain text. "
+                                "Never call or output any tool invocation. "
+                                + mutation_guard
                             ),
                         },
                         {
                             "role": "user",
-                            "content": f"User question: {query}\nTool result: {plain_summary}",
+                            "content": f"User question: {query}\nTool results: {plain_summary}",
                         },
                     ],
                 )
-                answer_text = fallback.choices[0].message.content or ""
+                answer_text = (fallback.choices[0].message.content or "").strip()
             except Exception as fallback_exc:
-                fb_lower = str(fallback_exc).lower()
-                if "tool choice" not in fb_lower and "called a tool" not in fb_lower:
+                from ..model_call_budget import ModelBudgetExceeded
+                if isinstance(fallback_exc, ModelBudgetExceeded):
                     raise
-                answer_text = "; ".join(
-                    str(r.get("message") or _phrase_calendar_result(c.function.name, r))
-                    for c, r in zip(msg.tool_calls, tool_results)
-                    if isinstance(r, dict)
-                ) or "Done."
+                fb_lower = str(fallback_exc).lower()
+                is_tool_choice_err = "tool choice" in fb_lower or "called a tool" in fb_lower
+                if not is_tool_choice_err and not (
+                    has_pending_confirm or has_applied_write or any(
+                        isinstance(r, dict) and r and "error" not in r for r in all_tool_results
+                    )
+                ):
+                    raise
+                logger.warning("Plain-text synthesis failed after tool execution; using deterministic fallback: %s", fallback_exc)
+                parts_out = []
+                for c, r in zip(all_tool_calls, all_tool_results):
+                    if not isinstance(r, dict):
+                        continue
+                    if r.get("message"):
+                        parts_out.append(str(r["message"]))
+                    elif c.function.name in {"calendar_status", "preview_timetable_sync", "sync_timetable_to_calendar", "unsync_timetable_from_calendar"}:
+                        parts_out.append(_phrase_calendar_result(c.function.name, r))
+                    elif "classes" in r or "timetable" in r:
+                        rows = r.get("classes") or r.get("timetable") or []
+                        if rows:
+                            parts_out.append(
+                                "Retrieved schedule: "
+                                + "; ".join(
+                                    f"{row.get('day', '')} {row.get('start_time', '')}-{row.get('end_time', '')} {row.get('course_code', '')}".strip()
+                                    for row in rows[:8]
+                                )
+                            )
+                        else:
+                            parts_out.append("No classes found in the retrieved schedule.")
+                    elif "changes" in r:
+                        ch = r.get("changes") or []
+                        parts_out.append(f"Found {len(ch)} custom timetable change(s). Please specify which one to update or undo.")
+                answer_text = "; ".join(parts_out) or (
+                    "Please confirm the proposed timetable change to apply it."
+                    if has_pending_confirm
+                    else "Here are the retrieved timetable details."
+                )
+
+        succeeded = any(
+            isinstance(r, dict) and r and "error" not in r for r in all_tool_results
+        )
         out: dict = {
             "answer": answer_text,
             "sources": [],
             "used_tools": True,
             "tool_succeeded": succeeded,
+            "needs_clarification": False,
+            "is_refusal": False,
         }
         action_required = _connect_action_required(
-            tool_results
-        ) or _confirmation_action_required(tool_results, [call.function.name for call in msg.tool_calls])
+            all_tool_results
+        ) or _confirmation_action_required(all_tool_results, [call.function.name for call in all_tool_calls])
         if action_required:
             out["action_required"] = action_required
             if (
@@ -1063,15 +1443,36 @@ class TimetableAgent:
                 and not _CALENDAR_CONFIRMATION_CONTEXT_RE.search(out["answer"])
             ):
                 out["answer"] = (out["answer"].rstrip() + "\n\n" + str(action_required.get("message", ""))).strip()
-        if any(
-            call.function.name in TIMETABLE_MUTATING_TOOL_NAMES
-            and isinstance(result, dict)
-            and not result.get("error")
-            and result.get("status") not in (None, "confirmation_required")
-            for call, result in zip(msg.tool_calls, tool_results)
-        ):
+        if has_applied_write:
             out["timetable_changed"] = True
         return out
+
+    @staticmethod
+    def _classify_no_tool_response(answer: str) -> tuple[bool, bool]:
+        ans = (answer or "").strip()
+        if not ans:
+            return False, False
+        if re.match(
+            r"^(?:i\s+(?:couldn'?t|could\s+not|can'?t|cannot|am\s+unable\s+to)\s+(?:help|assist|answer)|"
+            r"sorry,?\s+i\s+(?:couldn'?t|can'?t)\s+help)\b",
+            ans,
+            re.IGNORECASE,
+        ):
+            return False, False
+        if re.search(
+            r"\b(?:not\s+(?:permitted|allowed|supported)|cannot\s+(?:modify\s+the\s+official|access\s+another|book|invent|fabricate|delete\s+all)|"
+            r"restricted\s+to|only\s+(?:modify|access)\s+your\s+own)\b",
+            ans,
+            re.IGNORECASE,
+        ):
+            return False, True
+        if "?" in ans or re.search(
+            r"\b(?:please\s+(?:specify|clarify|share|provide|confirm)|which\s+(?:class|course|day|time|event)|did\s+you\s+mean|am\s+or\s+pm)\b",
+            ans,
+            re.IGNORECASE,
+        ):
+            return True, False
+        return False, False
 
     def _run_calendar_tool(self, tool_name: str, identity: dict) -> dict:
         """Execute a decided calendar MCP tool directly and phrase the result.
@@ -1080,7 +1481,13 @@ class TimetableAgent:
         touched."""
         tool = calendar_mcp_registry().get(tool_name)
         if tool is None or identity["role"] not in tool.allowed_roles:
-            return {"answer": "", "sources": [], "used_tools": False}
+            return {
+                "answer": "",
+                "sources": [],
+                "used_tools": False,
+                "needs_clarification": False,
+                "is_refusal": False,
+            }
 
         try:
             result = tool.handler(identity)
@@ -1097,6 +1504,8 @@ class TimetableAgent:
             "sources": [],
             "used_tools": True,
             "tool_succeeded": "error" not in result,
+            "needs_clarification": False,
+            "is_refusal": False,
         }
         action_required = _connect_action_required(
             [result]
