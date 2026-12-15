@@ -148,7 +148,12 @@ interface ProviderPanelProps {
   disabled: boolean
   busy: boolean
   busyKeyId: string | null
-  onSavePrimary: (provider: LlmProvider, apiKey: string, label?: string) => Promise<boolean>
+  onSavePrimary: (
+    provider: LlmProvider,
+    apiKey: string,
+    label?: string,
+    dailyTokenLimit?: number,
+  ) => Promise<boolean>
   onAddEntry: (
     provider: LlmProvider,
     apiKey: string,
@@ -204,10 +209,11 @@ function ProviderPanel({
   const handlePrimarySubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!canSubmit) return
-    const ok = await onSavePrimary(meta.id, trimmed, label.trim() || undefined)
+    const ok = await onSavePrimary(meta.id, trimmed, label.trim() || undefined, parsedLimit)
     if (ok) {
       setApiKey("")
       setLabel("")
+      setLimitInput("")
     }
   }
 
@@ -655,9 +661,10 @@ export default function ApiKeysSettingsPage() {
     provider: LlmProvider,
     apiKey: string,
     label?: string,
+    dailyTokenLimit?: number,
   ): Promise<boolean> => {
     setFeedback((prev) => ({ ...prev, [provider]: undefined }))
-    const outcome = await saveKey(provider, apiKey, label)
+    const outcome = await saveKey(provider, apiKey, label, dailyTokenLimit)
     if (!outcome.ok) {
       setFeedback((prev) => ({ ...prev, [provider]: { kind: "error", text: outcome.error } }))
       return false

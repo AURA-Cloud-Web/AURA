@@ -63,29 +63,3 @@ BEGIN
   END IF;
 END
 $$;
-
-REVOKE ALL ON TABLE public.user_llm_key_entries FROM PUBLIC;
-
-DO $$
-BEGIN
-  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
-    EXECUTE 'REVOKE ALL ON TABLE public.user_llm_key_entries FROM anon';
-  END IF;
-  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN
-    EXECUTE 'REVOKE ALL ON TABLE public.user_llm_key_entries FROM authenticated';
-  END IF;
-END
-$$;
-
-REVOKE ALL ON TABLE public.user_llm_key_entries FROM PUBLIC;
-
-DO $$
-BEGIN
-  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
-    EXECUTE 'REVOKE ALL ON TABLE public.user_llm_key_entries FROM anon';
-  END IF;
-  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN
-    EXECUTE 'REVOKE ALL ON TABLE public.user_llm_key_entries FROM authenticated';
-  END IF;
-END
-$$;

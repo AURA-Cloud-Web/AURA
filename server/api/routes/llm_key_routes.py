@@ -161,9 +161,17 @@ def put_key(
         raise HTTPException(status_code=422, detail=detail)
 
     try:
-        save_key(identity.erp_id, provider, key, label=body.label)
+        save_key(
+            identity.erp_id,
+            provider,
+            key,
+            label=body.label,
+            daily_token_limit=body.dailyTokenLimit,
+        )
     except VaultNotConfigured:
         raise HTTPException(status_code=503, detail="Saving API keys is not enabled on this server.")
+    except InvalidKeyFormat as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
     except Exception as exc:
         logger.error("[llm-keys] save failed: %s", type(exc).__name__)
         raise HTTPException(status_code=500, detail="Could not save your API key.")

@@ -51,11 +51,23 @@ export function useLlmKeys(enabled: boolean) {
   }, [enabled, refresh])
 
   const saveKey = useCallback(
-    async (provider: LlmProvider, apiKey: string, label?: string): Promise<SaveOutcome> => {
+    async (
+      provider: LlmProvider,
+      apiKey: string,
+      label?: string,
+      dailyTokenLimit?: number,
+    ): Promise<SaveOutcome> => {
       setBusyProvider(provider)
       try {
         const body: Record<string, unknown> = { apiKey }
         if (label && label.trim()) body.label = label.trim()
+        if (
+          typeof dailyTokenLimit === "number" &&
+          Number.isFinite(dailyTokenLimit) &&
+          dailyTokenLimit > 0
+        ) {
+          body.dailyTokenLimit = Math.floor(dailyTokenLimit)
+        }
         const res = await fetch(`/api/settings/llm-keys/${provider}`, {
           method: "PUT",
           headers: { "Content-Type": "application/json" },

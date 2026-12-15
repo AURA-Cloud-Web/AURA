@@ -125,9 +125,17 @@ def _sync_legacy_primary(erp_id: str, provider: str) -> None:
         logger.debug("legacy key sync skipped (%s)", type(exc).__name__)
 
 
-def save_key(erp_id: str, provider: str, api_key: str, label: str | None = None) -> None:
+def save_key(
+    erp_id: str,
+    provider: str,
+    api_key: str,
+    label: str | None = None,
+    daily_token_limit: int | None = None,
+) -> None:
     """Replace the primary key for (erp_id, provider) — backward-compatible PUT behavior."""
     key = normalize_key(provider, api_key)
+    if daily_token_limit is not None and daily_token_limit < 0:
+        raise InvalidKeyFormat("Daily token limit must be a positive number.")
     cipher = _vault().encrypt(key.encode()).decode()
     hint = key[-4:]
     db_conn.execute(
@@ -150,42 +158,44 @@ def save_key(erp_id: str, provider: str, api_key: str, label: str | None = None)
             """
             SELECT id FROM user_llm_key_entries
             WHERE erp_id = %s AND provider = %s
-            ORDER BY priority ASC, created_at ASC
+            ORDER BY is_active DESC, priority ASC, created_at ASC
             LIMIT 1
             """,
             (erp_id, provider),
         )
         clean_label = normalize_label(label)
+        limit_val = daily_token_limit if daily_token_limit and daily_token_limit > 0 else None
         if existing:
+            set_clauses = [
+                "key_cipher = %s",
+                "key_hint = %s",
+                "is_active = TRUE",
+                "last_error = NULL",
+                "updated_at = now()",
+            ]
+            params: list[object] = [cipher, hint]
             if clean_label:
-                db_conn.execute(
-                    """
-                    UPDATE user_llm_key_entries
-                    SET key_cipher = %s, key_hint = %s, label = %s,
-                        is_active = TRUE, last_error = NULL, updated_at = now()
-                    WHERE id = %s AND erp_id = %s
-                    """,
-                    (cipher, hint, clean_label, existing[0]["id"], erp_id),
-                )
-            else:
-                db_conn.execute(
-                    """
-                    UPDATE user_llm_key_entries
-                    SET key_cipher = %s, key_hint = %s,
-                        is_active = TRUE, last_error = NULL, updated_at = now()
-                    WHERE id = %s AND erp_id = %s
-                    """,
-                    (cipher, hint, existing[0]["id"], erp_id),
-                )
+                set_clauses.append("label = %s")
+                params.append(clean_label)
+            if daily_token_limit is not None:
+                set_clauses.append("daily_token_limit = %s")
+                params.append(limit_val)
+            params.extend([existing[0]["id"], erp_id])
+            db_conn.execute(
+                f"UPDATE user_llm_key_entries SET {', '.join(set_clauses)} WHERE id = %s AND erp_id = %s",
+                tuple(params),
+            )
         else:
             entry_id = f"key_{uuid.uuid4().hex[:12]}"
             db_conn.execute(
                 """
-                INSERT INTO user_llm_key_entries
-                    (id, erp_id, provider, label, key_cipher, key_hint, is_active, priority, created_at, updated_at)
-                VALUES (%s, %s, %s, %s, %s, %s, TRUE, 0, now(), now())
+                INSERT INTO user_llm_key_entries (
+                    id, erp_id, provider, label, key_cipher, key_hint,
+                    is_active, priority, daily_token_limit, created_at, updated_at
+                )
+                VALUES (%s, %s, %s, %s, %s, %s, TRUE, 0, %s, now(), now())
                 """,
-                (entry_id, erp_id, provider, clean_label or "Primary key", cipher, hint),
+                (entry_id, erp_id, provider, clean_label or "Primary key", cipher, hint, limit_val),
             )
     except Exception as exc:
         logger.warning("user_llm_key_entries mirror on save_key skipped (%s)", type(exc).__name__)
@@ -605,7 +615,13 @@ def load_keys(erp_id: str | None) -> UserLLMKeys | None:
                     """
                     SELECT id, provider, key_cipher
                     FROM user_llm_key_entries
-                    WHERE erp_id = %s AND is_active = TRUE
+                    WHERE erp_id = %s
+                      AND is_active = TRUE
+                      AND (
+                        daily_token_limit IS NULL
+                        OR today_date <> (CURRENT_TIMESTAMP AT TIME ZONE 'UTC')::date
+                        OR today_tokens < daily_token_limit
+                      )
                     ORDER BY priority ASC, created_at ASC
                     """,
                     (erp_id,),
