@@ -34,6 +34,7 @@ from . import (
     directory_service,
     notification_coordinator,
     service,
+    slot_engine,
 )
 from .booking_schemas import (
     AppointmentRecord,
@@ -255,6 +256,55 @@ def _validate_policy_window(
             )
 
 
+def _has_non_self_google_conflict(
+    part: DirectoryParticipant,
+    *,
+    win_start: datetime.datetime,
+    win_end: datetime.datetime,
+    holidays: list[str],
+    exclude_booking_id: Optional[str],
+    allow_tentative: bool,
+    exclude_google_event_id: str,
+) -> bool:
+    """Verify whether a participant conflict remains after excluding this booking's own Google event."""
+    local_avail = availability_service.get_participant_availability(
+        part,
+        win_start,
+        win_end,
+        include_google_calendar=False,
+        holidays=holidays,
+        exclude_booking_id=exclude_booking_id,
+    )
+    for span in local_avail.busy_spans:
+        sp_start = _parse_utc(span.start_utc)
+        sp_end = _parse_utc(span.end_utc)
+        if sp_start < win_end and win_start < sp_end:
+            if span.availability_state == "tentative" and allow_tentative:
+                continue
+            return True
+
+    res = availability_service.reader.list_events_in_range(part.erp_id, win_start, win_end)
+    if str(res.get("status") or "").lower() != "ok":
+        return True  # Fail closed when full event listing is unavailable.
+
+    tz = ZoneInfo(_DEFAULT_TZ)
+    for ev in res.get("events") or []:
+        if str(ev.get("id") or "") == exclude_google_event_id:
+            continue
+        if str(ev.get("status") or "").lower() == "cancelled":
+            continue
+        if str(ev.get("transparency") or "").lower() == "transparent":
+            continue
+        ev_span = slot_engine._parse_event_span(ev, tz, win_start.astimezone(tz), win_end.astimezone(tz))
+        if ev_span is None:
+            continue
+        ev_s_utc = ev_span[0].astimezone(datetime.timezone.utc)
+        ev_e_utc = ev_span[1].astimezone(datetime.timezone.utc)
+        if ev_s_utc < win_end and win_start < ev_e_utc:
+            return True
+    return False
+
+
 def _check_slot_conflicts(
     participants: list[DirectoryParticipant],
     *,
@@ -264,6 +314,8 @@ def _check_slot_conflicts(
     include_google_calendar: bool,
     exclude_booking_id: Optional[str] = None,
     allow_tentative: bool = False,
+    exclude_google_event_id: Optional[str] = None,
+    exclude_google_owner_erp_id: Optional[str] = None,
 ) -> tuple[list[str], list[str]]:
     """Verify timetable, active booking, and Google Calendar freeBusy availability.
 
@@ -290,14 +342,34 @@ def _check_slot_conflicts(
             if w not in warnings:
                 warnings.append(w)
 
+        has_conflict = False
         for span in avail.busy_spans:
             sp_start = _parse_utc(span.start_utc)
             sp_end = _parse_utc(span.end_utc)
             if sp_start < win_end and win_start < sp_end:
                 if span.availability_state == "tentative" and allow_tentative:
                     continue
-                conflicts.append(part.erp_id)
+                has_conflict = True
                 break
+
+        if (
+            has_conflict
+            and include_google_calendar
+            and exclude_google_event_id
+            and (not exclude_google_owner_erp_id or part.erp_id == exclude_google_owner_erp_id)
+        ):
+            has_conflict = _has_non_self_google_conflict(
+                part,
+                win_start=win_start,
+                win_end=win_end,
+                holidays=holidays,
+                exclude_booking_id=exclude_booking_id,
+                allow_tentative=allow_tentative,
+                exclude_google_event_id=exclude_google_event_id,
+            )
+
+        if has_conflict:
+            conflicts.append(part.erp_id)
 
     if conflicts:
         joined = ", ".join(sorted(set(conflicts)))
@@ -682,6 +754,8 @@ def confirm_booking(
         include_google_calendar=check_google_conflicts,
         exclude_booking_id=current.booking_id,
         allow_tentative=allow_tentative,
+        exclude_google_event_id=current.google_event_id,
+        exclude_google_owner_erp_id=current.calendar_write_owner_erp_id or current.host_erp_id or current.organizer_erp_id,
     )
 
     reserved = booking_store.begin_booking_transition(
@@ -996,6 +1070,8 @@ def reschedule_booking(
         include_google_calendar=check_google_conflicts,
         exclude_booking_id=current.booking_id,
         allow_tentative=allow_tentative,
+        exclude_google_event_id=current.google_event_id,
+        exclude_google_owner_erp_id=current.calendar_write_owner_erp_id or current.host_erp_id or current.organizer_erp_id,
     )
 
     was_pending_unconfirmed = current.status in (BookingStatus.PROPOSED, BookingStatus.PENDING_CONFIRMATION)
