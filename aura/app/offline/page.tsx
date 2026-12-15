@@ -26,37 +26,37 @@ export default function OfflinePage() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-theme-black px-4 text-white">
-      <div className="w-full max-w-md rounded-2xl border border-theme-gray-light bg-theme-gray/80 p-8 text-center backdrop-blur-md shadow-2xl">
-        <div className="mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full bg-theme-red/10 text-theme-red animate-pulse">
-          <WifiOff className="h-10 w-10" />
+    <div className="flex min-h-[100dvh] flex-col items-center justify-center bg-[#f5f8ff] px-4 text-[#0b1b3b]">
+      <div className="w-full max-w-md rounded-2xl border border-[#dce6f7] bg-white p-8 text-center shadow-[0_14px_40px_-16px_rgba(11,27,59,0.14)]">
+        <div className="mx-auto mb-5 flex size-16 items-center justify-center rounded-2xl bg-red-50 text-red-600 ring-1 ring-red-200">
+          <WifiOff className="size-8" />
         </div>
 
-        <h1 className="mb-2 text-2xl font-bold tracking-tight text-white sm:text-3xl">
+        <h1 className="mb-2 text-2xl font-bold tracking-tight text-[#0b1b3b]">
           You are offline
         </h1>
 
-        <p className="mb-8 text-sm text-neutral-400">
+        <p className="mb-7 text-sm leading-relaxed text-[#566a8f]">
           It looks like your internet connection is unavailable. AURA requires an
-          active connection to search the knowledge base.
+          active connection to search the university knowledge base.
         </p>
 
-        <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-2.5">
           <button
             type="button"
             onClick={handleRetry}
             disabled={checking}
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-theme-yellow px-4 py-3 font-semibold text-black transition-all hover:bg-theme-yellow/90 active:scale-98 disabled:opacity-50"
+            className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#2563eb] px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-[#1d4ed8] disabled:opacity-50"
           >
-            <RotateCw className={`h-4 w-4 ${checking ? "animate-spin" : ""}`} />
+            <RotateCw className={`size-4 ${checking ? "animate-spin" : ""}`} />
             {checking ? "Checking connection..." : "Retry Connection"}
           </button>
 
           <Link
             href="/"
-            className="flex w-full items-center justify-center gap-2 rounded-xl border border-theme-gray-light bg-theme-black/40 px-4 py-3 font-semibold text-neutral-300 transition-all hover:bg-theme-gray-light"
+            className="flex w-full items-center justify-center gap-2 rounded-xl border border-[#dce6f7] bg-[#f8fbff] px-4 py-2.5 text-sm font-semibold text-[#243656] transition-colors hover:bg-[#eff6ff] hover:text-[#1d4ed8]"
           >
-            <Home className="h-4 w-4" />
+            <Home className="size-4" />
             Go to Home
           </Link>
         </div>

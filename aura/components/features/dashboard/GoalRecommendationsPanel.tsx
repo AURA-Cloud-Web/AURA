@@ -52,8 +52,8 @@ export function GoalRecommendationsPanel({
     <div className="space-y-5">
       {unreadNotifications.length > 0 ? (
         <section aria-label="Warnings and notifications" className="space-y-2">
-          <h3 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-neutral-400">
-            <Bell className="size-3.5 text-theme-yellow" />
+          <h3 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#566a8f]">
+            <Bell className="size-3.5 text-[#2563eb]" />
             Warnings &amp; Alerts ({unreadNotifications.length})
           </h3>
           {unreadNotifications.map((notif) => {
@@ -66,30 +66,30 @@ export function GoalRecommendationsPanel({
                 className={cn(
                   "flex items-start justify-between gap-3 rounded-xl border p-3.5 text-xs",
                   isDanger
-                    ? "border-theme-red/30 bg-theme-red/10 text-red-200"
+                    ? "border-red-200 bg-red-50 text-red-700"
                     : isWarning
-                      ? "border-amber-500/30 bg-amber-500/10 text-amber-100"
+                      ? "border-amber-200 bg-amber-50 text-amber-800"
                       : isSuccess
-                        ? "border-green-500/30 bg-green-500/10 text-green-200"
-                        : "border-theme-gray-light bg-theme-gray/60 text-neutral-200",
+                        ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+                        : "border-[#dce6f7] bg-white text-[#1e2f4d]",
                 )}
               >
                 <div className="min-w-0 flex-1">
                   <p className="flex items-center gap-1.5 font-semibold">
                     {isSuccess ? (
-                      <CheckCircle2 className="size-3.5 shrink-0 text-green-400" />
+                      <CheckCircle2 className="size-3.5 shrink-0 text-emerald-700" />
                     ) : (
-                      <AlertTriangle className={cn("size-3.5 shrink-0", isDanger ? "text-theme-red" : "text-theme-yellow")} />
+                      <AlertTriangle className={cn("size-3.5 shrink-0", isDanger ? "text-red-600" : "text-[#2563eb]")} />
                     )}
                     {notif.title}
                   </p>
-                  <p className="mt-1 text-neutral-300">{notif.body}</p>
+                  <p className="mt-1 text-[#243656]">{notif.body}</p>
                 </div>
                 <button
                   type="button"
                   aria-label={`Dismiss ${notif.title}`}
                   onClick={() => void onDismissNotification(notif.notification_id)}
-                  className="shrink-0 rounded-lg p-1 text-neutral-400 hover:bg-theme-black/30 hover:text-white"
+                  className="shrink-0 rounded-lg p-1 text-[#566a8f] hover:bg-[#f8fbff] hover:text-[#0b1b3b]"
                 >
                   <X className="size-3.5" />
                 </button>
@@ -101,7 +101,7 @@ export function GoalRecommendationsPanel({
 
       {pendingApprovals.length > 0 ? (
         <section aria-label="Pending approval requests" className="space-y-3">
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-theme-yellow">
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-[#2563eb]">
             Pending Approvals ({pendingApprovals.length})
           </h3>
           {pendingApprovals.map((rev) => {
@@ -110,14 +110,14 @@ export function GoalRecommendationsPanel({
             return (
               <div
                 key={`${rev.goal_id}-rev-${rev.revision}`}
-                className="rounded-2xl border border-theme-yellow/30 bg-theme-yellow/5 p-4"
+                className="rounded-2xl border border-blue-200 bg-[#f6f9ff] p-4"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <p className="text-sm font-semibold text-neutral-100">
+                    <p className="text-sm font-semibold text-[#0b1b3b]">
                       {rev.plan_snapshot?.objective ?? `Goal Revision #${rev.revision}`}
                     </p>
-                    <p className="mt-0.5 text-xs text-neutral-400">
+                    <p className="mt-0.5 text-xs text-[#566a8f]">
                       Trigger: {rev.trigger_type.replace(/_/g, " ")} · Rev {rev.revision}
                     </p>
                   </div>
@@ -128,7 +128,7 @@ export function GoalRecommendationsPanel({
                       onClick={() =>
                         void onGoalAction(rev.goal_id, "approve", { revision: rev.revision })
                       }
-                      className="inline-flex items-center gap-1 rounded-xl bg-gradient-to-r from-theme-red to-theme-yellow px-3 py-1.5 text-xs font-bold text-black transition-opacity hover:opacity-90 disabled:opacity-50"
+                      className="inline-flex items-center gap-1 rounded-xl bg-[#2563eb] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#1d4ed8] transition-opacity hover:opacity-90 disabled:opacity-50"
                     >
                       <Check className="size-3.5" /> Approve
                     </button>
@@ -138,7 +138,7 @@ export function GoalRecommendationsPanel({
                       onClick={() =>
                         void onGoalAction(rev.goal_id, "reject", { revision: rev.revision })
                       }
-                      className="inline-flex items-center gap-1 rounded-xl border border-theme-red/30 px-3 py-1.5 text-xs font-medium text-theme-red hover:bg-theme-red/10 disabled:opacity-50"
+                      className="inline-flex items-center gap-1 rounded-xl border border-red-200 px-3 py-1.5 text-xs font-medium text-red-600 hover:bg-red-50 disabled:opacity-50"
                     >
                       <X className="size-3.5" /> Reject
                     </button>
@@ -146,7 +146,7 @@ export function GoalRecommendationsPanel({
                 </div>
 
                 {rev.reason_summary ? (
-                  <p className="mt-2 text-xs text-neutral-300">{rev.reason_summary}</p>
+                  <p className="mt-2 text-xs text-[#243656]">{rev.reason_summary}</p>
                 ) : null}
 
                 {items.length > 0 ? (
@@ -166,11 +166,11 @@ export function GoalRecommendationsPanel({
                       return (
                         <li
                           key={item.action_id}
-                          className="rounded-lg border border-theme-gray-light bg-theme-black/40 px-3 py-2 text-xs text-neutral-300"
+                          className="rounded-lg border border-[#dce6f7] bg-[#f8fbff] px-3 py-2 text-xs text-[#243656]"
                         >
-                          <span className="font-semibold text-neutral-100">{item.title}</span>
+                          <span className="font-semibold text-[#0b1b3b]">{item.title}</span>
                           {meta ? ` · ${meta}` : null}
-                          {item.reason ? <span className="block text-[11px] text-neutral-400">{item.reason}</span> : null}
+                          {item.reason ? <span className="block text-[11px] text-[#566a8f]">{item.reason}</span> : null}
                         </li>
                       )
                     })}
@@ -186,24 +186,24 @@ export function GoalRecommendationsPanel({
 
       {recommendations.length > 0 ? (
         <section aria-label="Schedule optimization recommendations" className="space-y-2.5">
-          <h3 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-neutral-400">
-            <Lightbulb className="size-3.5 text-theme-yellow" />
+          <h3 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#566a8f]">
+            <Lightbulb className="size-3.5 text-[#2563eb]" />
             Proactive Recommendations
           </h3>
           {recommendations.map((rec, idx) => (
             <div
               key={`${rec.finding_type}-${idx}`}
-              className="rounded-xl border border-theme-gray-light bg-theme-gray/60 p-3.5 text-xs"
+              className="rounded-xl border border-[#dce6f7] bg-white p-3.5 text-xs"
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="font-semibold text-neutral-100">{rec.title}</span>
-                <span className="rounded-full border border-theme-yellow/25 bg-theme-yellow/10 px-2 py-0.5 text-[10px] uppercase text-theme-yellow">
+                <span className="font-semibold text-[#0b1b3b]">{rec.title}</span>
+                <span className="rounded-full border border-blue-200 bg-[#eff6ff] px-2 py-0.5 text-[10px] uppercase text-[#2563eb]">
                   {rec.severity}
                 </span>
               </div>
-              <p className="mt-1 text-neutral-300">{rec.description}</p>
+              <p className="mt-1 text-[#243656]">{rec.description}</p>
               {rec.suggested_action ? (
-                <p className="mt-1 text-[11px] text-neutral-400">
+                <p className="mt-1 text-[11px] text-[#566a8f]">
                   Suggested: {rec.suggested_action}
                 </p>
               ) : null}
@@ -212,15 +212,15 @@ export function GoalRecommendationsPanel({
         </section>
       ) : null}
 
-      <section className="rounded-2xl border border-theme-gray-light bg-theme-gray/60 p-4">
+      <section className="rounded-2xl border border-[#dce6f7] bg-white p-4">
         <button
           type="button"
           onClick={() => setHistoryOpen((v) => !v)}
           aria-expanded={historyOpen}
-          className="flex w-full items-center justify-between text-left text-xs font-semibold uppercase tracking-wider text-neutral-300"
+          className="flex w-full items-center justify-between text-left text-xs font-semibold uppercase tracking-wider text-[#243656]"
         >
           <span className="flex items-center gap-1.5">
-            <History className="size-3.5 text-theme-yellow" />
+            <History className="size-3.5 text-[#2563eb]" />
             Action History &amp; Replanning Log ({actionHistory.length})
           </span>
           {historyOpen ? <ChevronUp className="size-4" /> : <ChevronDown className="size-4" />}
@@ -228,33 +228,33 @@ export function GoalRecommendationsPanel({
 
         {historyOpen ? (
           actionHistory.length === 0 ? (
-            <p className="mt-3 text-xs text-neutral-500">No recorded scheduling actions yet.</p>
+            <p className="mt-3 text-xs text-[#566a8f]">No recorded scheduling actions yet.</p>
           ) : (
             <ul className="mt-3 space-y-2">
               {actionHistory.map((item, idx) => (
                 <li
                   key={item.id ?? idx}
-                  className="rounded-xl border border-theme-gray-light bg-theme-black/30 p-3 text-xs"
+                  className="rounded-xl border border-[#dce6f7] bg-[#f8fbff] p-3 text-xs"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-semibold text-neutral-200">
+                    <span className="font-semibold text-[#1e2f4d]">
                       {item.action_type.replace(/_/g, " ")}
                     </span>
                     <span
                       className={cn(
                         "rounded-full border px-2 py-0.5 text-[10px] font-medium uppercase",
                         item.status === "failed" || item.error
-                          ? "border-theme-red/30 bg-theme-red/10 text-theme-red"
-                          : "border-green-500/25 bg-green-500/10 text-green-400",
+                          ? "border-red-200 bg-red-50 text-red-600"
+                          : "border-emerald-200 bg-emerald-50 text-emerald-700",
                       )}
                     >
                       {item.status}
                     </span>
                   </div>
-                  {item.summary ? <p className="mt-1 text-neutral-400">{item.summary}</p> : null}
-                  {item.error ? <p className="mt-1 text-theme-red">{item.error}</p> : null}
+                  {item.summary ? <p className="mt-1 text-[#566a8f]">{item.summary}</p> : null}
+                  {item.error ? <p className="mt-1 text-red-600">{item.error}</p> : null}
                   {item.created_at ? (
-                    <p className="mt-1 text-[10px] text-neutral-500">{item.created_at}</p>
+                    <p className="mt-1 text-[10px] text-[#566a8f]">{item.created_at}</p>
                   ) : null}
                 </li>
               ))}

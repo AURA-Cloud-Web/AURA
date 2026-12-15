@@ -115,20 +115,20 @@ export function BookingProposalForm({
   return (
     <form
       onSubmit={(e) => void handleSubmit(e)}
-      className="rounded-2xl border border-theme-yellow/30 bg-theme-gray/85 p-5 space-y-4"
+      className="rounded-2xl border border-blue-200 bg-white/85 p-5 space-y-4"
     >
       <div className="flex items-center justify-between gap-2">
-        <h3 className="flex items-center gap-2 text-sm font-bold text-neutral-100">
-          <CalendarCheck className="size-4 text-theme-yellow" />
+        <h3 className="flex items-center gap-2 text-sm font-bold text-[#0b1b3b]">
+          <CalendarCheck className="size-4 text-[#2563eb]" />
           Book Faculty Appointment
         </h3>
-        <button type="button" onClick={onClose} className="text-xs text-neutral-400 hover:text-neutral-200">
+        <button type="button" onClick={onClose} className="text-xs text-[#566a8f] hover:text-[#0b1b3b]">
           Close
         </button>
       </div>
 
       {formError ? (
-        <div role="alert" className="flex items-start gap-2 rounded-xl border border-theme-red/30 bg-theme-red/10 p-3 text-xs text-red-300">
+        <div role="alert" className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700">
           <AlertTriangle className="mt-0.5 size-4 shrink-0" />
           <span>{formError}</span>
         </div>
@@ -141,13 +141,13 @@ export function BookingProposalForm({
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search faculty by name, initials, or email…"
           aria-label="Search faculty"
-          className="min-w-0 flex-1 rounded-xl border border-theme-gray-light bg-theme-black/50 px-3 py-2 text-xs text-neutral-100 placeholder:text-neutral-500"
+          className="min-w-0 flex-1 rounded-xl border border-[#dce6f7] bg-[#f8fbff] px-3 py-2 text-xs text-[#0b1b3b] placeholder:text-[#6b7fa3]"
         />
         <button
           type="button"
           disabled={searching}
           onClick={() => void handleSearch()}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-theme-gray-light bg-theme-black/40 px-3 py-2 text-xs font-medium text-neutral-200 hover:bg-theme-gray-light disabled:opacity-50"
+          className="inline-flex items-center gap-1.5 rounded-xl border border-[#dce6f7] bg-[#f8fbff] px-3 py-2 text-xs font-medium text-[#1e2f4d] hover:bg-[#eff5ff] disabled:opacity-50"
         >
           {searching ? <Loader2 className="size-3.5 animate-spin" /> : <Search className="size-3.5" />}
           Find Faculty
@@ -169,13 +169,13 @@ export function BookingProposalForm({
                 className={cn(
                   "inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs transition-colors",
                   active
-                    ? "border-theme-yellow/50 bg-theme-yellow/15 text-theme-yellow"
-                    : "border-theme-gray-light bg-theme-black/35 text-neutral-300 hover:text-white",
+                    ? "border-[#2563eb] bg-[#eff6ff] text-[#2563eb]"
+                    : "border-[#dce6f7] bg-[#f8fbff] text-[#243656] hover:text-[#0b1b3b]",
                 )}
               >
                 <UserCheck className="size-3.5" />
                 <span>{fac.full_name}</span>
-                {fac.department ? <span className="text-[10px] text-neutral-400">({fac.department})</span> : null}
+                {fac.department ? <span className="text-[10px] text-[#566a8f]">({fac.department})</span> : null}
               </button>
             )
           })}
@@ -185,12 +185,12 @@ export function BookingProposalForm({
       {selectedFaculty ? (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <label className="text-xs">
-            <span className="mb-1 block font-semibold text-neutral-300">Date</span>
-            <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="w-full rounded-xl border border-theme-gray-light bg-theme-black/50 px-3 py-2 text-xs text-neutral-100" />
+            <span className="mb-1 block font-semibold text-[#243656]">Date</span>
+            <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="w-full rounded-xl border border-[#dce6f7] bg-[#f8fbff] px-3 py-2 text-xs text-[#0b1b3b]" />
           </label>
           <label className="text-xs">
-            <span className="mb-1 block font-semibold text-neutral-300">Duration (min)</span>
-            <select value={duration} onChange={(e) => setDuration(Number(e.target.value))} className="w-full rounded-xl border border-theme-gray-light bg-theme-black/50 px-3 py-2 text-xs text-neutral-100">
+            <span className="mb-1 block font-semibold text-[#243656]">Duration (min)</span>
+            <select value={duration} onChange={(e) => setDuration(Number(e.target.value))} className="w-full rounded-xl border border-[#dce6f7] bg-[#f8fbff] px-3 py-2 text-xs text-[#0b1b3b]">
               <option value={15}>15 min</option>
               <option value={20}>20 min</option>
               <option value={30}>30 min</option>
@@ -203,7 +203,7 @@ export function BookingProposalForm({
               type="button"
               disabled={loadingSlots}
               onClick={() => void handleLoadSlots()}
-              className="w-full rounded-xl border border-theme-yellow/40 bg-theme-yellow/10 px-3 py-2 text-xs font-semibold text-theme-yellow hover:bg-theme-yellow/20 disabled:opacity-50"
+              className="w-full rounded-xl border border-blue-300 bg-[#eff6ff] px-3 py-2 text-xs font-semibold text-[#2563eb] hover:bg-[#eff6ff] disabled:opacity-50"
             >
               {loadingSlots ? "Checking…" : "Check Availability"}
             </button>
@@ -212,9 +212,9 @@ export function BookingProposalForm({
       ) : null}
 
       {availability ? (
-        <div className="space-y-2.5 rounded-xl border border-theme-gray-light bg-theme-black/30 p-3.5">
+        <div className="space-y-2.5 rounded-xl border border-[#dce6f7] bg-[#f8fbff] p-3.5">
           {availability.warnings.length > 0 ? (
-            <div className="space-y-1 rounded-lg border border-amber-500/30 bg-amber-500/10 p-2.5 text-xs text-amber-200">
+            <div className="space-y-1 rounded-lg border border-amber-200 bg-amber-50 p-2.5 text-xs text-amber-800">
               {availability.warnings.map((w, i) => (
                 <p key={i} className="flex items-start gap-1.5">
                   <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
@@ -225,12 +225,12 @@ export function BookingProposalForm({
           ) : null}
 
           {availability.slots.length === 0 ? (
-            <p className="text-xs text-neutral-400">
+            <p className="text-xs text-[#566a8f]">
               No verified available slots found on {date}. AURA only shows confirmed office hours and verified open windows.
             </p>
           ) : (
             <div>
-              <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-neutral-400">
+              <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-[#566a8f]">
                 Available Slots ({availability.completeness})
               </p>
               <div className="flex flex-wrap gap-2">
@@ -244,8 +244,8 @@ export function BookingProposalForm({
                       className={cn(
                         "rounded-lg border px-3 py-1.5 text-xs transition-colors",
                         chosen
-                          ? "border-theme-yellow bg-theme-yellow/20 font-semibold text-theme-yellow"
-                          : "border-theme-gray-light bg-theme-black/40 text-neutral-200 hover:border-theme-yellow/40",
+                          ? "border-[#2563eb] bg-[#eff6ff] font-semibold text-[#2563eb]"
+                          : "border-[#dce6f7] bg-[#f8fbff] text-[#1e2f4d] hover:border-blue-300",
                       )}
                     >
                       {slot.start_time} – {slot.end_time}
@@ -261,25 +261,25 @@ export function BookingProposalForm({
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <label className="text-xs">
-          <span className="mb-1 block font-semibold text-neutral-300">Appointment Topic</span>
-          <input type="text" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. BTP Milestone Review" className="w-full rounded-xl border border-theme-gray-light bg-theme-black/50 px-3 py-2 text-xs text-neutral-100 placeholder:text-neutral-500" />
+          <span className="mb-1 block font-semibold text-[#243656]">Appointment Topic</span>
+          <input type="text" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. BTP Milestone Review" className="w-full rounded-xl border border-[#dce6f7] bg-[#f8fbff] px-3 py-2 text-xs text-[#0b1b3b] placeholder:text-[#6b7fa3]" />
         </label>
         <label className="text-xs">
-          <span className="mb-1 block font-semibold text-neutral-300">Location (optional)</span>
-          <input type="text" value={location} onChange={(e) => setLocation(e.target.value)} placeholder="e.g. Faculty Cabin 214 or Online" className="w-full rounded-xl border border-theme-gray-light bg-theme-black/50 px-3 py-2 text-xs text-neutral-100 placeholder:text-neutral-500" />
+          <span className="mb-1 block font-semibold text-[#243656]">Location (optional)</span>
+          <input type="text" value={location} onChange={(e) => setLocation(e.target.value)} placeholder="e.g. Faculty Cabin 214 or Online" className="w-full rounded-xl border border-[#dce6f7] bg-[#f8fbff] px-3 py-2 text-xs text-[#0b1b3b] placeholder:text-[#6b7fa3]" />
         </label>
         <label className="text-xs sm:col-span-2">
-          <span className="mb-1 block font-semibold text-neutral-300">Notes / Agenda (optional)</span>
-          <input type="text" value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Context for your faculty mentor" className="w-full rounded-xl border border-theme-gray-light bg-theme-black/50 px-3 py-2 text-xs text-neutral-100 placeholder:text-neutral-500" />
+          <span className="mb-1 block font-semibold text-[#243656]">Notes / Agenda (optional)</span>
+          <input type="text" value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Context for your faculty mentor" className="w-full rounded-xl border border-[#dce6f7] bg-[#f8fbff] px-3 py-2 text-xs text-[#0b1b3b] placeholder:text-[#6b7fa3]" />
         </label>
       </div>
 
       <div className="flex gap-2">
-        <button type="submit" disabled={submitting || !selectedSlot} className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-theme-red to-theme-yellow px-4 py-2 text-xs font-bold text-black disabled:opacity-50">
+        <button type="submit" disabled={submitting || !selectedSlot} className="inline-flex items-center gap-1.5 rounded-xl bg-[#2563eb] px-4 py-2 text-xs font-bold text-white hover:bg-[#1d4ed8] disabled:opacity-50">
           {submitting ? <Loader2 className="size-3.5 animate-spin" /> : <CalendarCheck className="size-3.5" />}
           Submit Proposal
         </button>
-        <button type="button" onClick={onClose} className="rounded-xl border border-theme-gray-light px-4 py-2 text-xs text-neutral-300">Cancel</button>
+        <button type="button" onClick={onClose} className="rounded-xl border border-[#dce6f7] px-4 py-2 text-xs text-[#243656]">Cancel</button>
       </div>
     </form>
   )

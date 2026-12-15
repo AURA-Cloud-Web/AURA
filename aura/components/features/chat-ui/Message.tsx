@@ -29,15 +29,12 @@ interface MessageProps {
   message: ChatMessage
   citations?: Citation[]
   onRegenerate?: () => void
-  /** While streaming, render plain text to avoid re-parsing Markdown every token. */
   isStreaming?: boolean
-  /** Keep action toolbar visible (ChatGPT pattern for the latest reply). */
   showActions?: boolean
   onCalendarSyncConfirm?: () => void
   onCalendarPlanDecision?: (decision: CalendarPlanDecision) => void
   onBookingPrompt?: (text: string) => void
   calendarSync?: ReturnType<typeof useGoogleCalendarSync>
-  /** Only the latest timetable_sync card should poll status. */
   activeTimetableSync?: boolean
 }
 
@@ -72,8 +69,8 @@ export function Message({
           className={cn(
             "rounded-full border px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wider",
             isFaculty
-              ? "border-purple-500/20 bg-purple-500/10 text-purple-400"
-              : "border-blue-500/20 bg-blue-500/10 text-blue-400",
+              ? "border-indigo-200 bg-indigo-50 text-indigo-700"
+              : "border-blue-200 bg-blue-50 text-[#1d4ed8]",
           )}
         >
           {visibility}
@@ -84,27 +81,27 @@ export function Message({
     if (auth && auth.length > 0) {
       if (auth.includes("faculty")) {
         return (
-          <span className="rounded-full border border-purple-500/20 bg-purple-500/10 px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-purple-400">
+          <span className="rounded-full border border-indigo-200 bg-indigo-50 px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-indigo-700">
             Faculty-only
           </span>
         )
       }
       if (auth.includes("student_ug") || auth.includes("ug")) {
         return (
-          <span className="rounded-full border border-blue-500/20 bg-blue-500/10 px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-blue-400">
+          <span className="rounded-full border border-blue-200 bg-blue-50 px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-[#1d4ed8]">
             UG student
           </span>
         )
       }
       if (auth.includes("student_pg") || auth.includes("pg")) {
         return (
-          <span className="rounded-full border border-teal-500/20 bg-teal-500/10 px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-teal-400">
+          <span className="rounded-full border border-teal-200 bg-teal-50 px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-teal-700">
             PG student
           </span>
         )
       }
       return (
-        <span className="rounded-full border border-neutral-500/20 bg-neutral-500/10 px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-neutral-400">
+        <span className="rounded-full border border-[#dce6f7] bg-[#f4f8ff] px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-[#475d85]">
           {auth[0]}
         </span>
       )
@@ -115,7 +112,7 @@ export function Message({
   if (message.role === "user") {
     return (
       <div className="msg-enter flex justify-end">
-        <div className="max-w-[min(75%,42rem)] 2xl:max-w-[min(75%,56rem)] rounded-[22px] rounded-br-lg bg-theme-gray-light px-4 py-2.5 text-[15px] leading-relaxed text-neutral-100 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.05)]">
+        <div className="max-w-[min(78%,42rem)] 2xl:max-w-[min(75%,54rem)] rounded-[20px] rounded-br-md bg-[#1d4ed8] px-4 py-2.5 text-[15px] leading-relaxed text-white shadow-[0_4px_14px_-6px_rgba(29,78,216,0.45)]">
           {message.content}
         </div>
       </div>
@@ -151,53 +148,49 @@ export function Message({
 
   return (
     <div className="msg-enter group flex items-start gap-3">
-      <BrandMark className="mt-0.5 size-8 transition-transform duration-300 group-hover:scale-[1.03]" isActive={isStreaming} />
+      <BrandMark
+        className="mt-0.5 size-8 transition-transform duration-300 group-hover:scale-[1.03]"
+        isActive={isStreaming}
+      />
       <div className="min-w-0 flex-1">
         {message.is_personal_data && (
-          <div className="mb-2 inline-flex items-center gap-1.5 rounded-lg border border-theme-yellow/20 bg-theme-yellow/10 px-2.5 py-1 text-xs font-medium text-theme-yellow select-none">
-            <Lock className="size-3 text-theme-yellow" />
+          <div className="mb-2 inline-flex select-none items-center gap-1.5 rounded-lg border border-blue-200 bg-[#eff6ff] px-2.5 py-1 text-xs font-semibold text-[#1d4ed8]">
+            <Lock className="size-3 text-[#2563eb]" />
             <span>Your personal data</span>
           </div>
         )}
 
         {isStreaming ? (
-          <div className="whitespace-pre-wrap text-[15px] leading-[1.7] text-neutral-100">
+          <div className="whitespace-pre-wrap text-[15px] leading-[1.7] text-[#0b1b3b]">
             {message.content}
             <span className="msg-caret ml-0.5 inline-block align-text-bottom" />
           </div>
         ) : message.content.trim() ? (
-          <div
-            className={cn(
-              "text-[15px] leading-[1.7]",
-              retryable && "text-neutral-300",
-            )}
-          >
+          <div className={cn("text-[15px] leading-[1.7]", retryable && "text-[#475d85]")}>
             <MarkdownContent content={message.content} citations={citations} />
           </div>
         ) : (
-          <p className="text-[15px] leading-[1.7] text-neutral-500">
-            No response generated.
-          </p>
+          <p className="text-[15px] leading-[1.7] text-[#64748b]">No response generated.</p>
         )}
 
         {!isStreaming && (keyAction || (retryable && onRegenerate)) ? (
-          <div className="mt-2.5 flex flex-wrap items-center gap-3">
+          <div className="mt-3 flex flex-wrap items-center gap-3">
             {keyAction ? (
               <a
                 href={keyAction === "sign_in" ? "/login" : "/settings/api-keys"}
-                className="inline-flex h-8 items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-theme-red to-theme-yellow px-4 text-xs font-semibold text-black transition-all hover:brightness-110 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-yellow/40"
+                className="inline-flex h-8 items-center justify-center gap-1.5 rounded-xl bg-[#2563eb] px-4 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#1d4ed8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563eb]/40"
               >
                 <KeyRound className="size-3.5" />
                 {keyAction === "sign_in" ? "Sign in to Add API Key" : "Add / Update API Key"}
               </a>
             ) : null}
             {retryable && onRegenerate ? (
-              <p className="text-xs text-neutral-500">
+              <p className="text-xs text-[#566a8f]">
                 Something went wrong retrieving that answer.{" "}
                 <button
                   type="button"
                   onClick={onRegenerate}
-                  className="font-medium text-theme-yellow underline-offset-2 transition-colors hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-yellow/35"
+                  className="font-semibold text-[#2563eb] underline-offset-2 transition-colors hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563eb]/35"
                 >
                   Try regenerating
                 </button>
@@ -244,14 +237,14 @@ export function Message({
               const hasSource = Boolean(c.path)
               const badge = getAuthBadge(c.authorization, c.visibility)
               const pillClasses = cn(
-                "inline-flex items-center gap-1.5 rounded-full border border-theme-gray-light bg-theme-gray/80 px-2.5 py-1 text-xs text-neutral-300 transition-all duration-150",
+                "inline-flex items-center gap-1.5 rounded-full border border-[#dce6f7] bg-[#f8fbff] px-2.5 py-1 text-xs font-medium text-[#243656] transition-all duration-150",
                 (isUrl || hasSource) &&
-                  "cursor-pointer hover:-translate-y-px hover:border-theme-gray-lighter hover:bg-theme-gray-light hover:text-neutral-100",
+                  "cursor-pointer hover:-translate-y-px hover:border-[#93c5fd] hover:bg-[#eff6ff] hover:text-[#1d4ed8]",
               )
               const label = (
                 <>
-                  <span className="size-1.5 rounded-full bg-theme-yellow" />
-                  <FileText className="size-3 text-neutral-500" />
+                  <span className="size-1.5 rounded-full bg-[#2563eb]" />
+                  <FileText className="size-3 text-[#566a8f]" />
                   {c.title ?? c.file}
                 </>
               )
@@ -266,7 +259,6 @@ export function Message({
 
               return (
                 <div key={`${c.file}-${i}`} className="inline-flex items-center gap-1.5">
-                  {/* Prefer the document viewer when a source path exists */}
                   {viewerTarget ? (
                     <button
                       type="button"
@@ -294,20 +286,19 @@ export function Message({
           </div>
         ) : null}
 
-        {/* ChatGPT / Claude style action toolbar */}
         {!isStreaming ? (
           <div
             className={cn(
               "msg-actions mt-1.5 flex items-center gap-0.5",
               showActions
                 ? "opacity-100"
-                : "opacity-100 md:opacity-0 md:translate-y-0.5 md:group-hover:translate-y-0 md:group-hover:opacity-100 md:focus-within:translate-y-0 md:focus-within:opacity-100",
+                : "opacity-100 md:translate-y-0.5 md:opacity-0 md:group-hover:translate-y-0 md:group-hover:opacity-100 md:focus-within:translate-y-0 md:focus-within:opacity-100",
             )}
           >
             <div className="flex items-center gap-0.5">
               <ActionButton label={copied ? "Copied" : "Copy"} onClick={handleCopy} pressed={copied}>
                 {copied ? (
-                  <Check className="size-3.5 text-theme-yellow" />
+                  <Check className="size-3.5 text-[#2563eb]" />
                 ) : (
                   <Copy className="size-3.5" />
                 )}
@@ -319,7 +310,7 @@ export function Message({
               ) : null}
             </div>
 
-            <span className="mx-1.5 h-3 w-px bg-theme-gray-light" aria-hidden="true" />
+            <span className="mx-1.5 h-3 w-px bg-[#dce6f7]" aria-hidden="true" />
 
             <div className="flex items-center gap-0.5">
               <ActionButton
@@ -359,11 +350,11 @@ function ActionButton({ label, onClick, pressed, children }: ActionButtonProps) 
       aria-label={label}
       title={label}
       className={cn(
-        "inline-flex size-8 items-center justify-center rounded-lg text-neutral-500 transition-all duration-150",
-        "hover:bg-theme-gray-light hover:text-neutral-200",
+        "inline-flex size-8 items-center justify-center rounded-lg text-[#64748b] transition-all duration-150",
+        "hover:bg-[#eff5ff] hover:text-[#0b1b3b]",
         "active:scale-90",
-        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-yellow/35",
-        pressed && "bg-theme-gray-light text-theme-yellow",
+        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563eb]/35",
+        pressed && "bg-[#eff6ff] text-[#2563eb]",
       )}
     >
       <span className={cn("inline-flex transition-transform duration-200", pressed && "scale-110")}>
@@ -373,11 +364,6 @@ function ActionButton({ label, onClick, pressed, children }: ActionButtonProps) 
   )
 }
 
-// Inline "Connect Google Calendar" CTA — the GPT/Claude connector pattern.
-// Rendered when a calendar tool reports the student hasn't linked their calendar
-// yet. Reuses useGoogleCalendarSync so the button starts the same OAuth flow as
-// Settings, and the card resolves to a "connected" state (no stale CTA on an old
-// turn) once the account is linked.
 function ConnectCalendarCard({ action, calendarSync }: {
   action: CalendarActionData
   calendarSync: ReturnType<typeof useGoogleCalendarSync>
@@ -409,17 +395,17 @@ function ConnectCalendarCard({ action, calendarSync }: {
   }
 
   return (
-    <div className="mt-3 rounded-xl border border-theme-yellow/20 bg-theme-yellow/5 p-4 animate-in fade-in slide-in-from-bottom-1 duration-300">
+    <div className="mt-3 rounded-2xl border border-blue-200 bg-[#f6f9ff] p-4 shadow-2xs animate-in fade-in slide-in-from-bottom-1 duration-300">
       <div className="flex items-start gap-2.5">
-        <CalendarCheck className="mt-0.5 size-4 shrink-0 text-theme-yellow" />
+        <CalendarCheck className="mt-0.5 size-4 shrink-0 text-[#2563eb]" />
         <div className="min-w-0 flex-1">
-          <p className="mb-1 text-xs font-semibold text-theme-yellow">
+          <p className="mb-1 text-xs font-semibold text-[#1d4ed8]">
             {connected ? "Google Calendar connected" : "Connect Google Calendar"}
           </p>
-          <p className="text-sm text-neutral-300">{body}</p>
-          {error && <p className="mt-1.5 text-xs text-theme-red">{error}</p>}
+          <p className="text-sm text-[#243656]">{body}</p>
+          {error && <p className="mt-1.5 text-xs text-red-600">{error}</p>}
           {connected ? (
-            <p className="mt-2 inline-flex items-center gap-1 text-xs text-green-400">
+            <p className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-emerald-700">
               <Check className="size-3.5" />
               {status === "syncing"
                 ? "Auto-sync in progress"
@@ -432,7 +418,7 @@ function ConnectCalendarCard({ action, calendarSync }: {
               type="button"
               onClick={() => void connect({ returnTo: "/", reason: action.reason })}
               disabled={status === "loading"}
-              className="mt-3 inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-theme-red to-theme-yellow px-4 py-2 text-sm font-bold text-black transition-opacity hover:opacity-90 disabled:opacity-60"
+              className="mt-3 inline-flex items-center gap-2 rounded-xl bg-[#2563eb] px-4 py-2 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-[#1d4ed8] disabled:opacity-60"
             >
               <CalendarCheck className="size-4" />
               Connect Google Calendar

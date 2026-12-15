@@ -31,9 +31,9 @@ export function CodeBlock({ code, language }: CodeBlockProps) {
   }
 
   return (
-    <div className="group/code relative my-3 overflow-hidden rounded-xl border border-theme-gray-light bg-theme-black">
-      <div className="flex items-center justify-between border-b border-theme-gray-light bg-theme-gray px-3 py-1.5">
-        <span className="font-mono text-xs text-neutral-400">
+    <div className="group/code relative my-3 overflow-hidden rounded-xl border border-[#dce6f7] bg-[#f8fbff] shadow-xs">
+      <div className="flex items-center justify-between border-b border-[#dce6f7] bg-[#eef4ff] px-3.5 py-1.5">
+        <span className="font-mono text-[11px] font-medium uppercase tracking-wide text-[#475d85]">
           {language || "code"}
         </span>
         <button
@@ -42,12 +42,12 @@ export function CodeBlock({ code, language }: CodeBlockProps) {
           aria-label={copied ? "Copied" : "Copy code"}
           className={cn(
             "inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium transition-colors",
-            "text-neutral-400 hover:bg-theme-gray-light hover:text-neutral-100",
+            "text-[#475d85] hover:bg-white hover:text-[#0b1b3b]",
           )}
         >
           {copied ? (
             <>
-              <Check className="size-3.5 text-theme-yellow" />
+              <Check className="size-3.5 text-[#2563eb]" />
               Copied
             </>
           ) : (
@@ -58,8 +58,8 @@ export function CodeBlock({ code, language }: CodeBlockProps) {
           )}
         </button>
       </div>
-      <pre className="overflow-x-auto p-4 text-sm leading-relaxed">
-        <code className="font-mono text-neutral-100">{code}</code>
+      <pre className="overflow-x-auto bg-[#f8fbff] p-4 text-[13px] leading-relaxed">
+        <code className="font-mono text-[#0b1b3b]">{code}</code>
       </pre>
     </div>
   )

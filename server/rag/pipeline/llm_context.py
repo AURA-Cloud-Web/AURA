@@ -22,6 +22,9 @@ from dataclasses import dataclass, field
 class UserLLMKeys:
     gemini: str | None = None
     groq: str | None = None
+    # Ordered (key_id, api_key) tuples per provider for multi-key failover & token tracking.
+    gemini_keys: tuple[tuple[str | None, str], ...] = ()
+    groq_keys: tuple[tuple[str | None, str], ...] = ()
     # Providers whose key the provider rejected during THIS request (401/403).
     # Mutable on purpose: worker threads share this one object, and the chat
     # route reads it afterwards to tell the user which key to fix.
@@ -29,24 +32,56 @@ class UserLLMKeys:
 
     load_failed: bool = False
     rate_limited: list[str] = field(default_factory=list, compare=False, repr=False)
+    # Per-key-id tracking so one rate-limited/rejected key rotates to the user's
+    # next key for the same provider before falling over to another provider.
+    rejected_key_ids: list[str] = field(default_factory=list, compare=False, repr=False)
+    rate_limited_key_ids: list[str] = field(default_factory=list, compare=False, repr=False)
     # Provider -> ProviderLimitInfo captured during THIS request (rate/TPD/TPM/context).
     limit_details: dict[str, object] = field(default_factory=dict, compare=False, repr=False)
 
-    def note_rejected(self, provider: str) -> None:
-        if provider not in self.rejected:
+    def keys_for(self, provider: str) -> list[tuple[str | None, str]]:
+        """Return ordered (key_id, plaintext_key) pairs for a provider."""
+        multi = self.gemini_keys if provider == "gemini" else self.groq_keys if provider == "groq" else ()
+        if multi:
+            return list(multi)
+        single = self.gemini if provider == "gemini" else self.groq if provider == "groq" else None
+        return [(None, single)] if single else []
+
+    def note_rejected(self, provider: str, key_id: str | None = None) -> None:
+        if key_id:
+            if key_id not in self.rejected_key_ids:
+                self.rejected_key_ids.append(key_id)
+            all_ids = [kid for kid, _ in self.keys_for(provider) if kid]
+            if all_ids and all(kid in self.rejected_key_ids for kid in all_ids):
+                if provider not in self.rejected:
+                    self.rejected.append(provider)
+        elif provider not in self.rejected:
             self.rejected.append(provider)
+
+    def note_rate_limited(self, provider: str, key_id: str | None = None) -> None:
+        if key_id:
+            if key_id not in self.rate_limited_key_ids:
+                self.rate_limited_key_ids.append(key_id)
+            all_ids = [kid for kid, _ in self.keys_for(provider) if kid]
+            if all_ids and all(kid in self.rate_limited_key_ids for kid in all_ids):
+                if provider not in self.rate_limited:
+                    self.rate_limited.append(provider)
+        elif provider not in self.rate_limited:
+            self.rate_limited.append(provider)
 
     def note_limit(self, provider: str, detail: object) -> None:
         if provider and detail is not None:
             self.limit_details[provider] = detail
 
     def __bool__(self) -> bool:
-        return bool(self.gemini or self.groq)
+        return bool(self.gemini or self.groq or self.gemini_keys or self.groq_keys)
 
     def __repr__(self) -> str:
+        g_count = len(self.gemini_keys) or (1 if self.gemini else 0)
+        q_count = len(self.groq_keys) or (1 if self.groq else 0)
         return (
-            f"UserLLMKeys(gemini={'set' if self.gemini else 'unset'}, "
-            f"groq={'set' if self.groq else 'unset'})"
+            f"UserLLMKeys(gemini={'set' if g_count else 'unset'}[{g_count}], "
+            f"groq={'set' if q_count else 'unset'}[{q_count}])"
         )
 
     __str__ = __repr__

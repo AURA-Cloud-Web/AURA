@@ -2,14 +2,17 @@
 
 import { useEffect } from "react"
 import { useSession } from "next-auth/react"
-import { Loader2, ShieldAlert, ArrowLeft, Clock } from "lucide-react"
+import { Loader2, Clock } from "lucide-react"
 import { useRouter } from "next/navigation"
-import Link from "next/link"
+import { WorkspaceShell } from "@/components/ui/workspace-shell"
 
 export default function PrivacySettingsPage() {
   const { data: session, status } = useSession()
   const router = useRouter()
   const isGuest = session?.user?.role === "guest"
+  const role = (session?.user?.role as string) || ""
+  const hasCalendarSettings =
+    role === "student" || role.startsWith("faculty") || role.startsWith("dean") || role === "registrar"
 
   useEffect(() => {
     if (status === "unauthenticated" || isGuest) {
@@ -19,57 +22,37 @@ export default function PrivacySettingsPage() {
 
   if (status === "loading" || status === "unauthenticated" || isGuest) {
     return (
-      <div className="flex justify-center p-10">
-        <Loader2 className="animate-spin text-theme-yellow" />
+      <div className="flex h-[100dvh] items-center justify-center bg-[#f5f8ff]">
+        <Loader2 className="size-7 animate-spin text-[#2563eb]" />
       </div>
     )
   }
 
   return (
-    <div className="relative min-h-screen bg-theme-black px-4 py-10 sm:px-6 lg:px-8 text-neutral-100">
-      <div className="pointer-events-none absolute inset-0 overflow-hidden">
-        <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(255,255,255,0.025)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.025)_1px,transparent_1px)] bg-[size:24px_24px]" />
-        <div className="absolute -left-32 -top-32 size-96 rounded-full bg-theme-red/10 blur-3xl" />
-        <div className="absolute -bottom-32 -right-32 size-96 rounded-full bg-theme-yellow/10 blur-3xl" />
-      </div>
-
-      <div className="relative z-10 mx-auto w-full max-w-xl md:max-w-2xl lg:max-w-3xl">
-        <div className="mb-6 flex items-center justify-between">
-          <Link
-            href="/settings"
-            className="inline-flex items-center gap-2 rounded-xl border border-theme-gray-light bg-theme-gray px-4 py-2 text-xs font-semibold text-neutral-300 transition-colors hover:text-white"
-          >
-            <ArrowLeft className="size-3.5" /> Back to Settings
-          </Link>
-          <span className="font-mono text-xs text-neutral-500">PRIVACY</span>
-        </div>
-
-        <div className="mb-8">
-          <h1 className="flex items-center gap-2.5 text-2xl font-black tracking-tight text-neutral-100 sm:text-3xl lg:text-4xl">
-            <ShieldAlert className="size-7 sm:size-8 text-theme-yellow" />
-            Privacy &amp; Data Sharing
-          </h1>
-          <p className="mt-2 text-sm sm:text-base leading-relaxed text-neutral-400">
-            Manage which faculty members can access your academic snapshot and attendance data via AURA.
-          </p>
-        </div>
-
-        <div className="rounded-2xl border border-theme-gray-light bg-theme-gray/50 p-6 backdrop-blur-xl">
-          <div className="flex items-start gap-3">
-            <div className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-xl bg-theme-yellow/10 text-theme-yellow">
-              <Clock className="size-4" aria-hidden />
-            </div>
-            <div>
-              <h2 className="text-lg font-semibold text-neutral-200">Coming soon</h2>
-              <p className="mt-1.5 text-sm leading-relaxed text-neutral-400">
-                Faculty access controls are not available yet. Advisor and guide sharing
-                will appear here once UniRP privacy APIs are ready — until then, no
-                dummy grants are shown or stored.
-              </p>
-            </div>
+    <WorkspaceShell
+      section="settings"
+      activeHref="/settings/privacy"
+      title="Privacy & Data Sharing"
+      subtitle="Manage which faculty members can access your academic snapshot and attendance data via AURA."
+      badge="Privacy"
+      showCalendarSettings={hasCalendarSettings}
+      contentClassName="max-w-3xl"
+    >
+      <div className="rounded-2xl border border-[#dce6f7] bg-white p-6 shadow-2xs">
+        <div className="flex items-start gap-3.5">
+          <div className="mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#eff6ff] text-[#2563eb] ring-1 ring-blue-200/80">
+            <Clock className="size-5" aria-hidden />
+          </div>
+          <div>
+            <h2 className="text-base font-bold text-[#0b1b3b]">Coming soon</h2>
+            <p className="mt-1.5 text-sm leading-relaxed text-[#566a8f]">
+              Faculty access controls are not available yet. Advisor and guide sharing
+              will appear here once UniRP privacy APIs are ready — until then, no
+              dummy grants are shown or stored.
+            </p>
           </div>
         </div>
       </div>
-    </div>
+    </WorkspaceShell>
   )
 }

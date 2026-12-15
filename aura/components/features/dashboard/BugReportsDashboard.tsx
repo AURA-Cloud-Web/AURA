@@ -79,23 +79,23 @@ const STATUS_META: Record<
 > = {
   open: {
     label: "Open",
-    accent: "border-theme-red/30",
-    dot: "bg-theme-red",
-    bg: "bg-theme-red/5",
+    accent: "border-red-200",
+    dot: "bg-[#2563eb]",
+    bg: "bg-red-50/70",
     chartColor: "#e53e3e",
   },
   in_progress: {
     label: "In Progress",
-    accent: "border-theme-yellow/30",
-    dot: "bg-theme-yellow",
-    bg: "bg-theme-yellow/5",
+    accent: "border-blue-200",
+    dot: "bg-[#2563eb]",
+    bg: "bg-[#f6f9ff]",
     chartColor: "#eab308",
   },
   resolved: {
     label: "Resolved",
-    accent: "border-green-500/30",
+    accent: "border-emerald-200",
     dot: "bg-green-500",
-    bg: "bg-green-500/5",
+    bg: "bg-emerald-50/70",
     chartColor: "#22c55e",
   },
 }
@@ -133,18 +133,18 @@ function ScreenshotModal({ reportId, onClose }: { reportId: number; onClose: () 
 
   return (
     <div
-      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-[60] flex items-center justify-center bg-[#0b1b3b]/40 p-4 backdrop-blur-sm"
       onClick={onClose}
     >
       <div
-        className="relative max-h-[85vh] max-w-3xl overflow-hidden rounded-2xl border border-theme-gray-light bg-theme-gray"
+        className="relative max-h-[85vh] max-w-3xl overflow-hidden rounded-2xl border border-[#dce6f7] bg-white"
         onClick={(e) => e.stopPropagation()}
       >
         <button
           type="button"
           onClick={onClose}
           aria-label="Close"
-          className="absolute right-3 top-3 rounded-full bg-black/60 p-1.5 text-neutral-300 hover:bg-theme-red/80 hover:text-white transition-colors"
+          className="absolute right-3 top-3 rounded-full bg-[#0b1b3b]/30 p-1.5 text-[#243656] hover:bg-red-600 hover:text-[#0b1b3b] transition-colors"
         >
           <X className="size-4" />
         </button>
@@ -178,19 +178,19 @@ function BugCard({
   const nextStatus = currentIdx < STATUS_ORDER.length - 1 ? STATUS_ORDER[currentIdx + 1] : null
 
   return (
-    <div className="rounded-xl border border-theme-gray-light bg-theme-gray-light/30 p-3.5 flex flex-col gap-2.5">
+    <div className="rounded-xl border border-[#dce6f7] bg-[#f8fbff] p-3.5 flex flex-col gap-2.5">
       <div className="flex items-center justify-between gap-2">
-        <span className="rounded-full border border-theme-gray-lighter bg-theme-black px-2 py-0.5 text-[10px] font-medium text-neutral-300">
+        <span className="rounded-full border border-[#c5d6f2] bg-[#f5f8ff] px-2 py-0.5 text-[10px] font-medium text-[#243656]">
           {categoryLabel(report.category)}
         </span>
-        <span className="text-[10px] text-neutral-500 shrink-0 flex items-center gap-1">
+        <span className="text-[10px] text-[#566a8f] shrink-0 flex items-center gap-1">
           <Clock className="size-2.5" />
           {timeAgo(report.created_at)}
         </span>
       </div>
 
       <p
-        className={`text-xs text-neutral-200 leading-relaxed whitespace-pre-wrap ${expanded ? "" : "line-clamp-4"}`}
+        className={`text-xs text-[#1e2f4d] leading-relaxed whitespace-pre-wrap ${expanded ? "" : "line-clamp-4"}`}
       >
         {report.query_text}
       </p>
@@ -198,7 +198,7 @@ function BugCard({
         <button
           type="button"
           onClick={() => setExpanded((v) => !v)}
-          className="self-start text-[10px] text-theme-yellow hover:underline"
+          className="self-start text-[10px] text-[#2563eb] hover:underline"
         >
           {expanded ? "Show less" : "Show more"}
         </button>
@@ -208,22 +208,22 @@ function BugCard({
         <button
           type="button"
           onClick={() => onViewScreenshot(report.id)}
-          className="flex items-center gap-1.5 self-start rounded-lg border border-theme-gray-lighter bg-theme-black px-2.5 py-1.5 text-[10px] text-neutral-300 hover:border-theme-yellow/50 hover:text-theme-yellow transition-colors"
+          className="flex items-center gap-1.5 self-start rounded-lg border border-[#c5d6f2] bg-[#f5f8ff] px-2.5 py-1.5 text-[10px] text-[#243656] hover:border-[#2563eb] hover:text-[#2563eb] transition-colors"
         >
           <ImageIcon className="size-3" />
           View screenshot
         </button>
       )}
 
-      <div className="flex items-center gap-1.5 text-[10px] text-neutral-500 pt-1 border-t border-theme-gray-light/60 mt-0.5">
+      <div className="flex items-center gap-1.5 text-[10px] text-[#566a8f] pt-1 border-t border-[#dce6f7] mt-0.5">
         <User className="size-2.5" />
         <span className="font-mono truncate">{report.erp_id}</span>
-        <span className="text-neutral-600">·</span>
+        <span className="text-[#7b8fb2]">·</span>
         <span className="capitalize">{report.role}</span>
       </div>
 
       {report.resolved_by && report.status === "resolved" && (
-        <div className="text-[10px] text-green-400/80">
+        <div className="text-[10px] text-emerald-700/80">
           Resolved by {report.resolved_by}
           {report.resolved_at ? ` · ${timeAgo(report.resolved_at)}` : ""}
         </div>
@@ -234,7 +234,7 @@ function BugCard({
           type="button"
           disabled={!prevStatus || moving}
           onClick={() => prevStatus && onMove(report.id, prevStatus)}
-          className="flex items-center gap-1 rounded-lg px-2 py-1.5 text-[10px] text-neutral-400 hover:bg-theme-gray-light hover:text-neutral-100 disabled:opacity-30 disabled:hover:bg-transparent transition-colors"
+          className="flex items-center gap-1 rounded-lg px-2 py-1.5 text-[10px] text-[#566a8f] hover:bg-[#eff5ff] hover:text-[#0b1b3b] disabled:opacity-30 disabled:hover:bg-transparent transition-colors"
         >
           <ChevronLeft className="size-3" />
           {prevStatus ? STATUS_META[prevStatus].label : ""}
@@ -243,7 +243,7 @@ function BugCard({
           type="button"
           disabled={!nextStatus || moving}
           onClick={() => nextStatus && onMove(report.id, nextStatus)}
-          className="flex items-center gap-1 rounded-lg bg-theme-gray-light px-2.5 py-1.5 text-[10px] font-medium text-neutral-200 hover:bg-theme-gray-lighter disabled:opacity-30 transition-colors"
+          className="flex items-center gap-1 rounded-lg bg-[#eff5ff] px-2.5 py-1.5 text-[10px] font-medium text-[#1e2f4d] hover:bg-[#e6eefb] disabled:opacity-30 transition-colors"
         >
           {moving ? (
             <Loader2 className="size-3 animate-spin" />
@@ -287,13 +287,13 @@ function BoardView({
   return (
     <>
       <div className="mb-5 flex flex-wrap items-center gap-2">
-        <label className="text-[10px] font-semibold uppercase tracking-wider text-neutral-500">
+        <label className="text-[10px] font-semibold uppercase tracking-wider text-[#566a8f]">
           Category
         </label>
         <select
           value={categoryFilter}
           onChange={(e) => onCategoryFilterChange(e.target.value)}
-          className="rounded-lg border border-theme-gray-lighter bg-theme-gray-light px-2.5 py-1.5 text-xs text-neutral-200 outline-none focus:border-theme-red/50"
+          className="rounded-lg border border-[#c5d6f2] bg-[#eff5ff] px-2.5 py-1.5 text-xs text-[#1e2f4d] outline-none focus:border-[#2563eb]"
         >
           <option value="">All categories</option>
           {Object.entries(CATEGORY_LABELS).map(([value, label]) => (
@@ -305,13 +305,13 @@ function BoardView({
       </div>
 
       {loading ? (
-        <div className="flex items-center justify-center py-20 text-neutral-500">
+        <div className="flex items-center justify-center py-20 text-[#566a8f]">
           <Loader2 className="size-6 animate-spin" />
         </div>
       ) : reports.length === 0 ? (
-        <div className="text-center py-16 rounded-xl bg-theme-gray-light/20 border border-theme-gray-light">
-          <Bug className="size-6 mx-auto mb-2 text-neutral-600" />
-          <p className="text-xs text-neutral-500">No bug reports found.</p>
+        <div className="text-center py-16 rounded-xl bg-[#f8fbff] border border-[#dce6f7]">
+          <Bug className="size-6 mx-auto mb-2 text-[#7b8fb2]" />
+          <p className="text-xs text-[#566a8f]">No bug reports found.</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
@@ -326,15 +326,15 @@ function BoardView({
                 <div className="flex items-center justify-between px-1">
                   <div className="flex items-center gap-2">
                     <span className={`size-2 rounded-full ${meta.dot}`} />
-                    <h3 className="text-xs font-semibold text-neutral-200">{meta.label}</h3>
+                    <h3 className="text-xs font-semibold text-[#1e2f4d]">{meta.label}</h3>
                   </div>
-                  <span className="rounded-full bg-theme-black/60 px-2 py-0.5 text-[10px] font-mono text-neutral-400">
+                  <span className="rounded-full bg-[#f8fbff] px-2 py-0.5 text-[10px] font-mono text-[#566a8f]">
                     {items.length}
                   </span>
                 </div>
                 <div className="flex flex-col gap-3 max-h-[70vh] overflow-y-auto pr-0.5">
                   {items.length === 0 ? (
-                    <p className="text-[10px] text-neutral-600 px-1">Nothing here.</p>
+                    <p className="text-[10px] text-[#7b8fb2] px-1">Nothing here.</p>
                   ) : (
                     items.map((r) => (
                       <BugCard
@@ -361,7 +361,7 @@ function BoardView({
 function StatsView({ stats, loading }: { stats: BugStats | null; loading: boolean }) {
   if (loading) {
     return (
-      <div className="flex items-center justify-center py-20 text-neutral-500">
+      <div className="flex items-center justify-center py-20 text-[#566a8f]">
         <Loader2 className="size-6 animate-spin" />
       </div>
     )
@@ -369,9 +369,9 @@ function StatsView({ stats, loading }: { stats: BugStats | null; loading: boolea
 
   if (!stats || stats.total === 0) {
     return (
-      <div className="text-center py-16 rounded-xl bg-theme-gray-light/20 border border-theme-gray-light">
-        <BarChart3 className="size-6 mx-auto mb-2 text-neutral-600" />
-        <p className="text-xs text-neutral-500">No bug report data yet.</p>
+      <div className="text-center py-16 rounded-xl bg-[#f8fbff] border border-[#dce6f7]">
+        <BarChart3 className="size-6 mx-auto mb-2 text-[#7b8fb2]" />
+        <p className="text-xs text-[#566a8f]">No bug report data yet.</p>
       </div>
     )
   }
@@ -395,35 +395,35 @@ function StatsView({ stats, loading }: { stats: BugStats | null; loading: boolea
     <div className="space-y-6">
       {/* Summary cards */}
       <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
-        <div className="rounded-xl bg-theme-gray-light/30 border border-theme-gray-light/50 p-4">
-          <div className="text-xs text-neutral-400 mb-1">Total Reports</div>
-          <div className="text-2xl font-bold text-neutral-100">{stats.total}</div>
+        <div className="rounded-xl bg-[#f8fbff] border border-[#e6eefb] p-4">
+          <div className="text-xs text-[#566a8f] mb-1">Total Reports</div>
+          <div className="text-2xl font-bold text-[#0b1b3b]">{stats.total}</div>
         </div>
         {STATUS_ORDER.map((s) => (
           <div
             key={s}
             className={`rounded-xl border p-4 ${STATUS_META[s].accent} ${STATUS_META[s].bg}`}
           >
-            <div className="flex items-center gap-1.5 text-xs text-neutral-400 mb-1">
+            <div className="flex items-center gap-1.5 text-xs text-[#566a8f] mb-1">
               <span className={`size-1.5 rounded-full ${STATUS_META[s].dot}`} />
               {STATUS_META[s].label}
             </div>
-            <div className="text-2xl font-bold text-neutral-100">{stats.by_status[s]}</div>
+            <div className="text-2xl font-bold text-[#0b1b3b]">{stats.by_status[s]}</div>
           </div>
         ))}
       </div>
 
       {topCategory && (
-        <div className="rounded-xl border border-theme-yellow/20 bg-theme-yellow/5 p-4 text-xs text-neutral-300">
-          <span className="font-semibold text-theme-yellow">{categoryLabel(topCategory.category)}</span>{" "}
+        <div className="rounded-xl border border-blue-200 bg-[#f6f9ff] p-4 text-xs text-[#243656]">
+          <span className="font-semibold text-[#2563eb]">{categoryLabel(topCategory.category)}</span>{" "}
           has the most bug reports overall ({topCategory.total} total — {topCategory.open} still open).
         </div>
       )}
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
         {/* Category breakdown */}
-        <div className="lg:col-span-3 rounded-2xl border border-theme-gray-light bg-theme-gray/80 p-5">
-          <h3 className="text-sm font-semibold text-neutral-200 mb-4">Bugs by Category</h3>
+        <div className="lg:col-span-3 rounded-2xl border border-[#dce6f7] bg-white p-5">
+          <h3 className="text-sm font-semibold text-[#1e2f4d] mb-4">Bugs by Category</h3>
           <div className="h-[320px] w-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={barData} margin={{ top: 10, right: 10, bottom: 10, left: 0 }}>
@@ -456,8 +456,8 @@ function StatsView({ stats, loading }: { stats: BugStats | null; loading: boolea
         </div>
 
         {/* Status split */}
-        <div className="lg:col-span-2 rounded-2xl border border-theme-gray-light bg-theme-gray/80 p-5">
-          <h3 className="text-sm font-semibold text-neutral-200 mb-4">Status Split</h3>
+        <div className="lg:col-span-2 rounded-2xl border border-[#dce6f7] bg-white p-5">
+          <h3 className="text-sm font-semibold text-[#1e2f4d] mb-4">Status Split</h3>
           <div className="h-[320px] w-full">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
@@ -489,12 +489,12 @@ function StatsView({ stats, loading }: { stats: BugStats | null; loading: boolea
       </div>
 
       {/* Category table */}
-      <div className="rounded-2xl border border-theme-gray-light bg-theme-gray/80 p-5">
-        <h3 className="text-sm font-semibold text-neutral-200 mb-4">Category Breakdown</h3>
+      <div className="rounded-2xl border border-[#dce6f7] bg-white p-5">
+        <h3 className="text-sm font-semibold text-[#1e2f4d] mb-4">Category Breakdown</h3>
         <div className="overflow-x-auto">
           <table className="w-full text-xs">
             <thead>
-              <tr className="text-left text-neutral-500 border-b border-theme-gray-light">
+              <tr className="text-left text-[#566a8f] border-b border-[#dce6f7]">
                 <th className="pb-2 font-medium">Category</th>
                 <th className="pb-2 font-medium text-right">Open</th>
                 <th className="pb-2 font-medium text-right">In Progress</th>
@@ -504,12 +504,12 @@ function StatsView({ stats, loading }: { stats: BugStats | null; loading: boolea
             </thead>
             <tbody>
               {stats.by_category.map((c) => (
-                <tr key={c.category} className="border-b border-theme-gray-light/40 last:border-0">
-                  <td className="py-2 text-neutral-200">{categoryLabel(c.category)}</td>
-                  <td className="py-2 text-right text-theme-red">{c.open}</td>
-                  <td className="py-2 text-right text-theme-yellow">{c.in_progress}</td>
-                  <td className="py-2 text-right text-green-400">{c.resolved}</td>
-                  <td className="py-2 text-right font-semibold text-neutral-100">{c.total}</td>
+                <tr key={c.category} className="border-b border-[#dce6f7]/40 last:border-0">
+                  <td className="py-2 text-[#1e2f4d]">{categoryLabel(c.category)}</td>
+                  <td className="py-2 text-right text-red-600">{c.open}</td>
+                  <td className="py-2 text-right text-[#2563eb]">{c.in_progress}</td>
+                  <td className="py-2 text-right text-emerald-700">{c.resolved}</td>
+                  <td className="py-2 text-right font-semibold text-[#0b1b3b]">{c.total}</td>
                 </tr>
               ))}
             </tbody>
@@ -605,27 +605,27 @@ export function BugReportsDashboard() {
   }
 
   return (
-    <div className="mt-8 rounded-2xl border border-theme-gray-light bg-theme-gray/80 p-5 animate-in fade-in slide-in-from-bottom-4 duration-500">
+    <div className="mt-8 rounded-2xl border border-[#dce6f7] bg-white p-5 animate-in fade-in slide-in-from-bottom-4 duration-500">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
-          <div className="flex size-8 items-center justify-center rounded-lg bg-theme-red/10 border border-theme-red/20 text-theme-red">
+          <div className="flex size-8 items-center justify-center rounded-lg bg-red-50 border border-red-200 text-red-600">
             <Bug className="size-4" />
           </div>
           <div>
-            <h2 className="text-sm font-semibold text-neutral-200">Bug Reports</h2>
-            <p className="text-[10px] text-neutral-500">
+            <h2 className="text-sm font-semibold text-[#1e2f4d]">Bug Reports</h2>
+            <p className="text-[10px] text-[#566a8f]">
               Triage and resolve bugs filed from the &quot;Report a Bug&quot; panel.
             </p>
           </div>
         </div>
 
         <div className="flex items-center gap-2">
-          <div className="flex rounded-lg border border-theme-gray-lighter bg-theme-black p-0.5">
+          <div className="flex rounded-lg border border-[#c5d6f2] bg-[#f5f8ff] p-0.5">
             <button
               type="button"
               onClick={() => setTab("board")}
               className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
-                tab === "board" ? "bg-theme-gray-light text-neutral-100" : "text-neutral-500 hover:text-neutral-300"
+                tab === "board" ? "bg-[#eff5ff] text-[#0b1b3b]" : "text-[#566a8f] hover:text-[#243656]"
               }`}
             >
               <LayoutGrid className="size-3.5" />
@@ -635,7 +635,7 @@ export function BugReportsDashboard() {
               type="button"
               onClick={() => setTab("stats")}
               className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
-                tab === "stats" ? "bg-theme-gray-light text-neutral-100" : "text-neutral-500 hover:text-neutral-300"
+                tab === "stats" ? "bg-[#eff5ff] text-[#0b1b3b]" : "text-[#566a8f] hover:text-[#243656]"
               }`}
             >
               <BarChart3 className="size-3.5" />
@@ -646,7 +646,7 @@ export function BugReportsDashboard() {
             type="button"
             onClick={refresh}
             aria-label="Refresh"
-            className="rounded-lg p-2 text-neutral-500 hover:bg-theme-gray-light hover:text-neutral-100 transition-colors"
+            className="rounded-lg p-2 text-[#566a8f] hover:bg-[#eff5ff] hover:text-[#0b1b3b] transition-colors"
           >
             <RefreshCw className={`size-3.5 ${loadingReports || loadingStats ? "animate-spin" : ""}`} />
           </button>
@@ -654,7 +654,7 @@ export function BugReportsDashboard() {
       </div>
 
       {error && (
-        <div className="mb-4 flex items-center gap-2 rounded-xl border border-theme-red/20 bg-theme-red/5 p-3 text-xs text-theme-red">
+        <div className="mb-4 flex items-center gap-2 rounded-xl border border-red-200 bg-red-50/70 p-3 text-xs text-red-600">
           <AlertCircle className="size-4 shrink-0" />
           <span>{error}</span>
         </div>

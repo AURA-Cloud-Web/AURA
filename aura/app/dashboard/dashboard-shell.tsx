@@ -23,8 +23,6 @@ export default function DashboardShell({ user }: DashboardShellProps) {
   const router = useRouter()
 
   const handleSelectPrompt = (text: string) => {
-    // Elegant redirect fallback: when clicking quick actions inside /dashboard,
-    // it transfers the user to the main page and initiates the prompt in chat
     router.push(`/?prompt=${encodeURIComponent(text)}`)
   }
 
@@ -46,8 +44,8 @@ export default function DashboardShell({ user }: DashboardShellProps) {
     body = <AdminBindingsClient />
   } else {
     body = (
-      <div className="flex h-screen items-center justify-center bg-theme-black text-neutral-100 font-sans">
-        <p className="text-sm text-neutral-400">Unauthorized role access: {role}</p>
+      <div className="flex h-[100dvh] items-center justify-center bg-[#f5f8ff] font-sans text-[#0b1b3b]">
+        <p className="text-sm text-[#566a8f]">Unauthorized role access: {role}</p>
       </div>
     )
   }

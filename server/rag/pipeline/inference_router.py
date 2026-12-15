@@ -144,6 +144,7 @@ class _Candidate:
     provider: _Provider
     api_key: str
     source: str  # "user" | "platform"
+    key_id: str | None = None
 
     @property
     def label(self) -> str:
@@ -392,9 +393,9 @@ class InferenceRouter:
         keys = current_user_keys()
         if keys:
             for p in order:
-                k = getattr(keys, p.name, None)
-                if k:
-                    out.append(_Candidate(p, k, "user"))
+                for kid, k in keys.keys_for(p.name):
+                    if k:
+                        out.append(_Candidate(p, k, "user", key_id=kid))
         # Someone who brought their own key is spending their own quota with the
         # provider and gets the higher daily limit for it. Falling back to the
         # shared platform key would quietly bill the platform for that traffic,
@@ -623,8 +624,13 @@ class InferenceRouter:
             cands.sort(key=lambda c: (c.source != "user", c.provider.name != "groq"))
         keys = current_user_keys()
         if keys:
-            cands = [c for c in cands if c.source != "user" or c.provider.name not in
-                     (*keys.rejected, *keys.rate_limited)]
+            def _user_cand_usable(c: _Candidate) -> bool:
+                if c.source != "user":
+                    return True
+                if c.key_id:
+                    return c.key_id not in keys.rejected_key_ids and c.key_id not in keys.rate_limited_key_ids
+                return c.provider.name not in (*keys.rejected, *keys.rate_limited)
+            cands = [c for c in cands if _user_cand_usable(c)]
             if not cands:
                 raise RAGPipelineError("Saved provider keys unavailable for this request")
         unavailable = set()
@@ -669,6 +675,17 @@ class InferenceRouter:
                         cand.provider.name, getattr(result, "model", None) or cand.model,
                         usage.prompt_tokens, usage.completion_tokens, usage.total_tokens,
                     )
+                    if cand.source == "user" and cand.key_id:
+                        from pipeline.user_llm_keys import record_key_usage
+                        record_key_usage(
+                            cand.key_id,
+                            getattr(usage, "prompt_tokens", 0) or 0,
+                            getattr(usage, "completion_tokens", 0) or 0,
+                            usage.total_tokens,
+                        )
+                elif cand.source == "user" and cand.key_id:
+                    from pipeline.user_llm_keys import record_key_usage
+                    record_key_usage(cand.key_id, 0, 0, 0)
             except (APIStatusError, APIConnectionError) as e:
                 last_exc = e
                 round_tried.add(idx)
@@ -689,8 +706,12 @@ class InferenceRouter:
 
                 if cand.source == "user" and status in (401, 403, 429, 413):
                     unavailable.add(idx)
-                    if keys and status == 429 and cand.provider.name not in keys.rate_limited:
-                        keys.rate_limited.append(cand.provider.name)
+                    if cand.key_id:
+                        from pipeline.user_llm_keys import record_key_error
+                        err_label = "Rate limited (429)" if status == 429 else f"Rejected (HTTP {status})"
+                        record_key_error(cand.key_id, err_label)
+                    if keys and status == 429:
+                        keys.note_rate_limited(cand.provider.name, cand.key_id)
 
                 if is_conn or status in cls._HEALTH_FAIL_STATUS:
                     cls._mark_health_failure(cand)
@@ -701,7 +722,7 @@ class InferenceRouter:
                     if cand.source == "user" and status in (401, 403):
                         keys = current_user_keys()
                         if keys is not None:
-                            keys.note_rejected(cand.provider.name)
+                            keys.note_rejected(cand.provider.name, cand.key_id)
                     logger.error(
                         "[InferenceRouter] %s rejected the request (HTTP %s); rotating. "
                         "Check the key / model id (%s).", cand.label, status, cand.model,

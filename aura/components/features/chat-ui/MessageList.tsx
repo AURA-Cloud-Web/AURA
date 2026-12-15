@@ -18,7 +18,6 @@ interface MessageListProps {
   onCalendarPlanDecision?: (decision: CalendarPlanDecision) => void
   onBookingPrompt?: (text: string) => void
   calendarSync?: ReturnType<typeof useGoogleCalendarSync>
-  /** True when this thread was auto-forked from a full one — shows a divider. */
   continuation?: boolean
 }
 
@@ -82,13 +81,18 @@ export function MessageList({
   }, [messages, loading, thinkingStep])
 
   return (
-    <div ref={containerRef} className="relative mx-auto w-full max-w-3xl 2xl:max-w-5xl px-4 py-6 md:py-8" aria-live="polite" aria-atomic="false">
-      <div className="space-y-8">
+    <div
+      ref={containerRef}
+      className="relative mx-auto w-full max-w-3xl 2xl:max-w-4xl px-4 py-6 md:py-8"
+      aria-live="polite"
+      aria-atomic="false"
+    >
+      <div className="space-y-7">
         {continuation ? (
-          <div className="flex items-center gap-3 text-xs text-neutral-500">
-            <span className="h-px flex-1 bg-theme-gray-light" />
+          <div className="flex items-center gap-3 text-xs font-medium text-[#64748b]">
+            <span className="h-px flex-1 bg-[#e2eaf8]" />
             <span className="whitespace-nowrap">Continued from a previous conversation</span>
-            <span className="h-px flex-1 bg-theme-gray-light" />
+            <span className="h-px flex-1 bg-[#e2eaf8]" />
           </div>
         ) : null}
         {messages.map((message, index) => {
@@ -108,37 +112,25 @@ export function MessageList({
               message={message}
               isStreaming={isStreaming}
               showActions={isLatestAssistant}
-              citations={
-                message.citations ??
-                // Only fall back to the live `activeCitations` stream state while
-                // this message is still actively streaming its reply — once a
-                // message is persisted it always carries its own (possibly
-                // empty) `citations` array, so this branch never shows a stale
-                // source card left over from a previous question.
-                (isStreaming ? activeCitations : undefined)
-              }
+              citations={message.citations ?? (isStreaming ? activeCitations : undefined)}
               onRegenerate={isLatestAssistant ? onRegenerate : undefined}
               onCalendarSyncConfirm={
-                !loading && index === messages.length - 1
-                  ? onCalendarSyncConfirm
-                  : undefined
+                !loading && index === messages.length - 1 ? onCalendarSyncConfirm : undefined
               }
               onCalendarPlanDecision={
-                !loading && index === messages.length - 1
-                  ? onCalendarPlanDecision
-                  : undefined
+                !loading && index === messages.length - 1 ? onCalendarPlanDecision : undefined
               }
               onBookingPrompt={
-                !loading && index === messages.length - 1
-                  ? onBookingPrompt
-                  : undefined
+                !loading && index === messages.length - 1 ? onBookingPrompt : undefined
               }
               activeTimetableSync={index === latestTimetableSyncIndex}
               calendarSync={calendarSync}
             />
           )
         })}
-        {showIndicator || showActiveStepAfterContent ? <StreamingIndicator thinkingStep={thinkingStep} /> : null}
+        {showIndicator || showActiveStepAfterContent ? (
+          <StreamingIndicator thinkingStep={thinkingStep} />
+        ) : null}
         <div ref={bottomRef} className="h-2" />
       </div>
 
@@ -150,8 +142,8 @@ export function MessageList({
           aria-hidden={!showScrollButton}
           tabIndex={showScrollButton ? 0 : -1}
           className={cn(
-            "absolute bottom-0 left-1/2 inline-flex size-9 -translate-x-1/2 items-center justify-center rounded-full border border-theme-gray-light bg-theme-gray/90 text-neutral-300 shadow-[0_8px_24px_-8px_rgba(0,0,0,0.9)] backdrop-blur-md transition-all duration-200",
-            "hover:border-theme-gray-lighter hover:text-neutral-100 active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-yellow/35",
+            "absolute bottom-0 left-1/2 inline-flex size-9 -translate-x-1/2 items-center justify-center rounded-full border border-[#dce6f7] bg-white text-[#1d4ed8] shadow-[0_6px_20px_-6px_rgba(11,27,59,0.2)] transition-all duration-200",
+            "hover:border-[#93c5fd] hover:bg-[#f4f8ff] active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563eb]/35",
             showScrollButton
               ? "pointer-events-auto scale-100 opacity-100"
               : "pointer-events-none scale-90 opacity-0",

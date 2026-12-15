@@ -287,3 +287,174 @@ def test_a_quota_failure_does_not_break_the_key_list(db, provider_says, monkeypa
     monkeypatch.setattr(llm_key_routes, "peek_remaining", lambda *a, **k: (_ for _ in ()).throw(RuntimeError("redis down")))
     out = _client().get("/user/llm-keys").json()
     assert out["quota"] is None and out["keys"]["gemini"]["set"] is False
+
+
+# -- multi-key entries, daily token budget & usage tracking ------------------
+
+class MultiKeyFakeDB(FakeDB):
+    """Fake DB supporting both user_llm_keys and user_llm_key_entries."""
+
+    supports_key_entries = True
+
+    def __init__(self):
+        super().__init__()
+        self.entries: dict[str, dict] = {}
+
+    def execute(self, sql, params=()):
+        if self.fail:
+            raise RuntimeError("db down")
+        s = " ".join(sql.split())
+        if "INTO user_llm_key_entries" in s:
+            if len(params) == 8:
+                entry_id, erp, provider, label, cipher, hint, priority, limit_val = params
+            elif len(params) == 7:
+                entry_id, erp, provider, label, cipher, hint, limit_val = params
+                priority = 0
+            else:
+                entry_id, erp, provider, label, cipher, hint = params
+                priority, limit_val = 0, None
+            now = datetime.now(timezone.utc)
+            self.entries[entry_id] = {
+                "id": entry_id, "erp_id": erp, "provider": provider,
+                "label": label, "key_cipher": cipher, "key_hint": hint,
+                "is_active": True, "priority": priority,
+                "prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0,
+                "request_count": 0, "today_tokens": 0, "today_requests": 0,
+                "today_date": now.date(), "daily_token_limit": limit_val,
+                "last_used_at": None, "last_error": None,
+                "created_at": now, "updated_at": now,
+            }
+        elif s.startswith("UPDATE user_llm_key_entries SET priority = priority + 1"):
+            erp, provider, keep_id = params
+            for row in self.entries.values():
+                if row["erp_id"] == erp and row["provider"] == provider and row["id"] != keep_id:
+                    row["priority"] += 1
+        elif s.startswith("UPDATE user_llm_key_entries SET priority = 0, is_active = TRUE"):
+            key_id, erp = params
+            if key_id in self.entries and self.entries[key_id]["erp_id"] == erp:
+                self.entries[key_id]["priority"] = 0
+                self.entries[key_id]["is_active"] = True
+        elif s.startswith("UPDATE user_llm_key_entries SET prompt_tokens"):
+            p_tok, c_tok, t_tok, _, _, key_id = params
+            if key_id in self.entries:
+                row = self.entries[key_id]
+                today = datetime.now(timezone.utc).date()
+                row["prompt_tokens"] += p_tok
+                row["completion_tokens"] += c_tok
+                row["total_tokens"] += t_tok
+                row["request_count"] += 1
+                row["today_tokens"] = (row["today_tokens"] + t_tok) if row["today_date"] == today else t_tok
+                row["today_requests"] = (row["today_requests"] + 1) if row["today_date"] == today else 1
+                row["today_date"] = today
+                row["last_used_at"] = datetime.now(timezone.utc)
+                row["last_error"] = None
+        elif s.startswith("UPDATE user_llm_key_entries SET last_error"):
+            clean, key_id = params
+            if key_id in self.entries:
+                self.entries[key_id]["last_error"] = clean
+        elif s.startswith("UPDATE user_llm_key_entries SET"):
+            set_part, where_part = s.split(" WHERE ", 1)
+            assignments = [a.strip() for a in set_part.replace("UPDATE user_llm_key_entries SET ", "").split(",")]
+            if "AND provider = %s" in where_part:
+                key_id, erp, provider = params[-3:]
+                arg_iter = iter(params[:-3])
+                targets = [r for r in self.entries.values() if r["id"] == key_id and r["erp_id"] == erp and r["provider"] == provider]
+            else:
+                key_id, erp = params[-2:]
+                arg_iter = iter(params[:-2])
+                targets = [r for r in self.entries.values() if r["id"] == key_id and r["erp_id"] == erp]
+            for assign in assignments:
+                col, val_expr = [x.strip() for x in assign.split("=", 1)]
+                val = next(arg_iter) if val_expr == "%s" else (None if val_expr == "NULL" else datetime.now(timezone.utc) if val_expr == "now()" else True)
+                for row in targets:
+                    row[col] = val
+        elif s.startswith("DELETE FROM user_llm_key_entries"):
+            if len(params) == 3:
+                key_id, erp, provider = params
+                self.entries = {k: v for k, v in self.entries.items() if not (k == key_id and v["erp_id"] == erp and v["provider"] == provider)}
+            else:
+                erp, provider = params
+                self.entries = {k: v for k, v in self.entries.items() if not (v["erp_id"] == erp and v["provider"] == provider)}
+        else:
+            super().execute(sql, params)
+
+    def query(self, sql, params=()):
+        if self.fail:
+            raise RuntimeError("db down")
+        s = " ".join(sql.split())
+        if "FROM user_llm_key_entries" not in s:
+            return super().query(sql, params)
+        today = datetime.now(timezone.utc).date()
+        if "WHERE id = %s AND erp_id = %s AND provider = %s" in s:
+            key_id, erp, provider = params
+            rows = [r for r in self.entries.values() if r["id"] == key_id and r["erp_id"] == erp and r["provider"] == provider]
+        elif "WHERE erp_id = %s AND provider = %s" in s:
+            erp, provider = params
+            rows = [r for r in self.entries.values() if r["erp_id"] == erp and r["provider"] == provider]
+            if "is_active = TRUE" in s:
+                rows = [r for r in rows if r["is_active"]]
+        else:
+            erp = params[0]
+            rows = [r for r in self.entries.values() if r["erp_id"] == erp]
+            if "is_active = TRUE" in s:
+                rows = [r for r in rows if r["is_active"]]
+            if "daily_token_limit IS NULL" in s:
+                rows = [
+                    r for r in rows
+                    if r["daily_token_limit"] is None
+                    or r["today_date"] != today
+                    or r["today_tokens"] < r["daily_token_limit"]
+                ]
+        rows.sort(key=lambda r: (r["provider"], r["priority"], r["created_at"]))
+        return [dict(r) for r in rows[:1]] if "LIMIT 1" in s else [dict(r) for r in rows]
+
+
+@pytest.fixture
+def multi_db(monkeypatch):
+    fake = MultiKeyFakeDB()
+    monkeypatch.setattr(vault, "db_conn", fake)
+    monkeypatch.setenv("LLM_KEY_VAULT_KEY", Fernet.generate_key().decode())
+    llm_key_routes._attempts.clear()
+    reset_store_for_tests(InMemoryQuotaStore())
+    return fake
+
+
+def test_multi_key_failover_priority_budget_and_usage(multi_db, provider_says):
+    c = _client()
+    r1 = c.post("/user/llm-keys/groq/entries", json={"apiKey": GROQ, "label": "Primary", "dailyTokenLimit": 100})
+    assert r1.status_code == 200
+    k1 = r1.json()["entryId"]
+
+    k2_secret = GROQ[:-4] + "9999"
+    r2 = c.post("/user/llm-keys/groq/entries", json={"apiKey": k2_secret, "label": "Backup"})
+    assert r2.status_code == 200
+    k2 = r2.json()["entryId"]
+
+    loaded = vault.load_keys("u1")
+    assert loaded.keys_for("groq") == [(k1, GROQ), (k2, k2_secret)]
+
+    # Exceeding k1's daily token budget causes load_keys to skip k1 and keep k2.
+    vault.record_key_usage(k1, prompt_tokens=60, completion_tokens=50)
+    loaded_after_budget = vault.load_keys("u1")
+    assert loaded_after_budget.keys_for("groq") == [(k2, k2_secret)]
+
+    # Clearing the limit brings k1 back, and promoting k2 makes k2 primary.
+    assert c.patch(f"/user/llm-keys/groq/entries/{k1}", json={"clearDailyLimit": True}).status_code == 200
+    assert c.patch(f"/user/llm-keys/groq/entries/{k2}", json={"isPrimary": True}).status_code == 200
+    assert vault.load_keys("u1").keys_for("groq") == [(k2, k2_secret), (k1, GROQ)]
+
+    # Pausing k2 removes it from active load_keys; deleting k1 leaves only k2.
+    assert c.patch(f"/user/llm-keys/groq/entries/{k2}", json={"isActive": False}).status_code == 200
+    assert vault.load_keys("u1").keys_for("groq") == [(k1, GROQ)]
+    assert c.delete(f"/user/llm-keys/groq/entries/{k1}").status_code == 200
+    assert vault.load_keys("u1") is None
+
+
+def test_put_saves_daily_token_limit_for_first_key(multi_db, provider_says):
+    c = _client()
+    res = c.put("/user/llm-keys/gemini", json={"apiKey": GEMINI, "label": "Main", "dailyTokenLimit": 50000})
+    assert res.status_code == 200
+    entries = res.json()["entries"]
+    assert len(entries) == 1
+    assert entries[0]["label"] == "Main"
+    assert entries[0]["dailyTokenLimit"] == 50000

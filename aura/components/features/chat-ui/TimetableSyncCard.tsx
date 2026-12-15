@@ -6,7 +6,6 @@ import { useCalendarSyncStatus } from "@/hooks/use-calendar-sync-status"
 
 interface TimetableSyncCardProps {
   eventCount?: number
-  /** When false, skip polling (historical cards in old threads). */
   active?: boolean
 }
 
@@ -15,12 +14,12 @@ export function TimetableSyncCard({ eventCount, active = true }: TimetableSyncCa
 
   if (status.state === "completed") {
     return (
-      <div className="rounded-xl border border-green-500/20 bg-green-500/5 p-4 animate-in fade-in slide-in-from-bottom-1 duration-300">
+      <div className="mt-3 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4 animate-in fade-in slide-in-from-bottom-1 duration-300">
         <div className="flex items-start gap-2.5">
-          <Check className="mt-0.5 size-4 shrink-0 text-green-400" />
+          <Check className="mt-0.5 size-4 shrink-0 text-emerald-600" />
           <div>
-            <p className="text-sm font-semibold text-neutral-100">Timetable synced</p>
-            <p className="mt-0.5 text-xs text-neutral-400">
+            <p className="text-sm font-semibold text-[#0b1b3b]">Timetable synced</p>
+            <p className="mt-0.5 text-xs text-[#475d85]">
               {active
                 ? `${status.created} created · ${status.updated} updated · ${status.removed} removed`
                 : eventCount
@@ -28,7 +27,7 @@ export function TimetableSyncCard({ eventCount, active = true }: TimetableSyncCa
                   : "Your recurring class events were synced to Google Calendar."}
             </p>
             {active && status.hasWarnings ? (
-              <p className="mt-1 text-xs text-theme-yellow">
+              <p className="mt-1 text-xs font-medium text-amber-700">
                 Some events need another sync attempt.
               </p>
             ) : null}
@@ -40,12 +39,12 @@ export function TimetableSyncCard({ eventCount, active = true }: TimetableSyncCa
 
   if (status.state === "failed") {
     return (
-      <div className="rounded-xl border border-theme-red/20 bg-theme-red/5 p-4 animate-in fade-in slide-in-from-bottom-1 duration-300">
+      <div className="mt-3 rounded-2xl border border-red-200 bg-red-50/80 p-4 animate-in fade-in slide-in-from-bottom-1 duration-300">
         <div className="flex items-start gap-2.5">
-          <AlertTriangle className="mt-0.5 size-4 shrink-0 text-theme-red" />
+          <AlertTriangle className="mt-0.5 size-4 shrink-0 text-red-600" />
           <div>
-            <p className="text-sm font-semibold text-neutral-100">Calendar sync couldn&apos;t finish</p>
-            <p className="mt-0.5 text-xs text-neutral-400">Please try syncing again.</p>
+            <p className="text-sm font-semibold text-[#0b1b3b]">Calendar sync couldn&apos;t finish</p>
+            <p className="mt-0.5 text-xs text-[#475d85]">Please try syncing again.</p>
           </div>
         </div>
       </div>
@@ -55,21 +54,21 @@ export function TimetableSyncCard({ eventCount, active = true }: TimetableSyncCa
   return (
     <div
       role="status"
-      className="rounded-xl border border-theme-yellow/20 bg-theme-yellow/5 p-4 animate-in fade-in slide-in-from-bottom-1 duration-300"
+      className="mt-3 rounded-2xl border border-blue-200 bg-[#f6f9ff] p-4 animate-in fade-in slide-in-from-bottom-1 duration-300"
     >
       <div className="flex items-start gap-2.5">
-        <Loader2 className="mt-0.5 size-4 shrink-0 animate-spin text-theme-yellow" />
+        <Loader2 className="mt-0.5 size-4 shrink-0 animate-spin text-[#2563eb]" />
         <div>
-          <p className="text-sm font-semibold text-neutral-100">
+          <p className="text-sm font-semibold text-[#0b1b3b]">
             {status.phase === "queued" ? "Queued for calendar sync…" : "Syncing timetable…"}
           </p>
-          <p className="mt-0.5 text-xs text-neutral-400">
+          <p className="mt-0.5 text-xs text-[#475d85]">
             {eventCount
               ? `Adding ${eventCount} recurring class events to Google Calendar.`
               : "Adding your recurring class events to Google Calendar."}
           </p>
-          <p className="mt-1 inline-flex items-center gap-1 text-xs text-neutral-500">
-            <CalendarCheck className="size-3" /> You can keep chatting while this finishes.
+          <p className="mt-1 inline-flex items-center gap-1 text-xs text-[#64748b]">
+            <CalendarCheck className="size-3 text-[#2563eb]" /> You can keep chatting while this finishes.
           </p>
         </div>
       </div>

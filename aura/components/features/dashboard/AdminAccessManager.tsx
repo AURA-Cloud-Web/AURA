@@ -112,30 +112,30 @@ export function AdminAccessManager() {
   }
 
   return (
-    <div className="mb-6 rounded-2xl border border-theme-gray-light bg-theme-gray/80 p-5 animate-in fade-in slide-in-from-bottom-4 duration-500">
+    <div className="mb-6 rounded-2xl border border-[#dce6f7] bg-white p-5 animate-in fade-in slide-in-from-bottom-4 duration-500">
       <div className="flex items-center justify-between mb-6">
-        <h2 className="text-lg font-semibold text-neutral-200 flex items-center gap-2 font-sans">
-          <Shield className="size-5 text-theme-red" />
+        <h2 className="text-lg font-semibold text-[#1e2f4d] flex items-center gap-2 font-sans">
+          <Shield className="size-5 text-red-600" />
           Dashboard Admin Access
         </h2>
       </div>
 
       {error && (
-        <div className="flex items-center gap-2 rounded-xl border border-theme-red/20 bg-theme-red/5 p-3 text-xs text-theme-red mb-4">
+        <div className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50/70 p-3 text-xs text-red-600 mb-4">
           <AlertCircle className="size-4 shrink-0" />
           <span>{error}</span>
         </div>
       )}
 
       <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
-        <div className="md:col-span-1 rounded-xl border border-theme-gray-light/50 bg-theme-gray-light/20 p-4 h-fit">
-          <h3 className="text-sm font-semibold text-neutral-200 mb-4 flex items-center gap-1.5 font-sans">
-            <UserPlus className="size-4 text-theme-yellow" />
+        <div className="md:col-span-1 rounded-xl border border-[#e6eefb] bg-[#f8fbff] p-4 h-fit">
+          <h3 className="text-sm font-semibold text-[#1e2f4d] mb-4 flex items-center gap-1.5 font-sans">
+            <UserPlus className="size-4 text-[#2563eb]" />
             Grant Access
           </h3>
           <form onSubmit={handleGrant} className="flex flex-col gap-4">
             <div className="flex flex-col gap-1.5">
-              <label className="text-[10px] font-semibold uppercase tracking-wider text-neutral-500 font-sans">
+              <label className="text-[10px] font-semibold uppercase tracking-wider text-[#566a8f] font-sans">
                 Email
               </label>
               <input
@@ -144,12 +144,12 @@ export function AdminAccessManager() {
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="name@dau.ac.in"
                 required
-                className="w-full rounded-lg border border-theme-gray-lighter bg-theme-gray-light px-3 py-2 text-xs text-neutral-100 placeholder:text-neutral-500 outline-none focus:border-theme-red/60"
+                className="w-full rounded-lg border border-[#c5d6f2] bg-[#eff5ff] px-3 py-2 text-xs text-[#0b1b3b] placeholder:text-[#6b7fa3] outline-none focus:border-[#2563eb]"
               />
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <label className="text-[10px] font-semibold uppercase tracking-wider text-neutral-500 font-sans">
+              <label className="text-[10px] font-semibold uppercase tracking-wider text-[#566a8f] font-sans">
                 ERP ID (optional)
               </label>
               <input
@@ -157,9 +157,9 @@ export function AdminAccessManager() {
                 value={erpId}
                 onChange={(e) => setErpId(e.target.value)}
                 placeholder="Required for non-student emails"
-                className="w-full rounded-lg border border-theme-gray-lighter bg-theme-gray-light px-3 py-2 text-xs text-neutral-100 placeholder:text-neutral-500 outline-none focus:border-theme-red/60"
+                className="w-full rounded-lg border border-[#c5d6f2] bg-[#eff5ff] px-3 py-2 text-xs text-[#0b1b3b] placeholder:text-[#6b7fa3] outline-none focus:border-[#2563eb]"
               />
-              <span className="text-[9px] text-neutral-500 leading-normal font-sans">
+              <span className="text-[9px] text-[#566a8f] leading-normal font-sans">
                 Auto-inferred from student emails like 202401401@dau.ac.in.
               </span>
             </div>
@@ -167,7 +167,7 @@ export function AdminAccessManager() {
             <button
               type="submit"
               disabled={submitting}
-              className="flex w-full items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-theme-red to-theme-yellow py-2 text-xs font-semibold text-black hover:opacity-90 disabled:opacity-50 transition-opacity"
+              className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#2563eb] py-2 text-xs font-semibold text-white hover:bg-[#1d4ed8] hover:opacity-90 disabled:opacity-50 transition-opacity"
             >
               {submitting ? <Loader2 className="size-3.5 animate-spin" /> : <Plus className="size-3.5" />}
               Grant Access
@@ -175,36 +175,36 @@ export function AdminAccessManager() {
           </form>
         </div>
 
-        <div className="md:col-span-2 rounded-xl border border-theme-gray-light/50 bg-theme-gray-light/20 p-4">
-          <h3 className="text-sm font-semibold text-neutral-200 mb-4 flex items-center gap-1.5 font-sans">
-            <Shield className="size-4 text-theme-yellow" />
+        <div className="md:col-span-2 rounded-xl border border-[#e6eefb] bg-[#f8fbff] p-4">
+          <h3 className="text-sm font-semibold text-[#1e2f4d] mb-4 flex items-center gap-1.5 font-sans">
+            <Shield className="size-4 text-[#2563eb]" />
             Active Admin Users
           </h3>
 
           {loading ? (
-            <div className="flex items-center justify-center py-12 text-neutral-500">
+            <div className="flex items-center justify-center py-12 text-[#566a8f]">
               <Loader2 className="size-6 animate-spin" />
             </div>
           ) : admins.length === 0 ? (
-            <div className="text-center py-10 rounded-xl bg-theme-gray-light/20 border border-theme-gray-light">
-              <p className="text-xs text-neutral-500 font-sans">No active admin users found.</p>
+            <div className="text-center py-10 rounded-xl bg-[#f8fbff] border border-[#dce6f7]">
+              <p className="text-xs text-[#566a8f] font-sans">No active admin users found.</p>
             </div>
           ) : (
             <div className="space-y-3">
               {admins.map((admin) => (
                 <div
                   key={admin.email}
-                  className="flex items-center justify-between rounded-xl bg-theme-gray-light/40 border border-theme-gray-light/60 px-4 py-3.5"
+                  className="flex items-center justify-between rounded-xl bg-[#f4f8ff] border border-[#dce6f7] px-4 py-3.5"
                 >
                   <div className="min-w-0 flex-1 flex flex-col gap-1">
-                    <span className="text-xs font-semibold text-neutral-200 truncate">
+                    <span className="text-xs font-semibold text-[#1e2f4d] truncate">
                       {admin.email}
                     </span>
-                    <div className="flex flex-wrap items-center gap-3 text-[10px] text-neutral-500 font-sans">
+                    <div className="flex flex-wrap items-center gap-3 text-[10px] text-[#566a8f] font-sans">
                       <span className="font-mono">ERP: {admin.erp_id}</span>
                       {admin.dept && <span>Dept: {admin.dept}</span>}
                       {admin.has_admin_staff_binding && (
-                        <span className="text-theme-yellow">admin_staff binding</span>
+                        <span className="text-[#2563eb]">admin_staff binding</span>
                       )}
                     </div>
                   </div>
@@ -213,7 +213,7 @@ export function AdminAccessManager() {
                     onClick={() => handleRevoke(admin.email)}
                     disabled={revokingEmail === admin.email}
                     aria-label={`Revoke admin access for ${admin.email}`}
-                    className="ml-4 shrink-0 rounded-lg p-2 text-neutral-500 hover:bg-theme-red/10 hover:text-theme-red transition-all disabled:opacity-50"
+                    className="ml-4 shrink-0 rounded-lg p-2 text-[#566a8f] hover:bg-red-50 hover:text-red-600 transition-all disabled:opacity-50"
                   >
                     {revokingEmail === admin.email ? (
                       <Loader2 className="size-4 animate-spin" />

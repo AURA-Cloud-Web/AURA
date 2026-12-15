@@ -12,6 +12,10 @@ export function isLlmProvider(value: string): value is LlmProvider {
   return (LLM_PROVIDERS as readonly string[]).includes(value)
 }
 
+export function isValidKeyId(value: string): boolean {
+  return /^[A-Za-z0-9._:-]{1,96}$/.test(value)
+}
+
 /**
  * Forwards a Settings > API keys call to FastAPI as the signed-in user.
  *
@@ -24,7 +28,7 @@ export function isLlmProvider(value: string): value is LlmProvider {
  * refused here without a backend round trip.
  */
 export async function proxyLlmKeys(
-  method: "GET" | "PUT" | "DELETE",
+  method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE",
   path: string,
   body?: unknown,
 ): Promise<Response> {
