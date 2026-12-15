@@ -8,6 +8,7 @@ import {
   ThumbsDown,
   ThumbsUp,
   FileText,
+  KeyRound,
   Lock,
   CalendarCheck,
 } from "lucide-react"
@@ -137,9 +138,16 @@ export function Message({
     toast.success("Thanks for the feedback")
   }
 
-  const retryable = Boolean(message.error_code && [
-    "RAG_PIPELINE_ERROR", "VLLM_TIMEOUT", "REQUEST_DEADLINE", "MODEL_BUDGET_EXCEEDED",
-  ].includes(message.error_code))
+  const isTokenLimit = message.limit_type === "token_limit" || message.error_code === "AURA-CTX-001"
+  const keyAction = !isTokenLimit ? message.error_action : undefined
+  const retryable = Boolean(
+    !isTokenLimit &&
+    message.limit_type !== "auth_rejected" &&
+    message.error_code &&
+    ["RAG_PIPELINE_ERROR", "VLLM_TIMEOUT", "REQUEST_DEADLINE", "MODEL_BUDGET_EXCEEDED"].includes(
+      message.error_code,
+    ),
+  )
 
   return (
     <div className="msg-enter group flex items-start gap-3">
@@ -172,17 +180,30 @@ export function Message({
           </p>
         )}
 
-        {!isStreaming && retryable && onRegenerate ? (
-          <p className="mt-2 text-xs text-neutral-500">
-            Something went wrong retrieving that answer.{" "}
-            <button
-              type="button"
-              onClick={onRegenerate}
-              className="font-medium text-theme-yellow underline-offset-2 transition-colors hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-yellow/35"
-            >
-              Try regenerating
-            </button>
-          </p>
+        {!isStreaming && (keyAction || (retryable && onRegenerate)) ? (
+          <div className="mt-2.5 flex flex-wrap items-center gap-3">
+            {keyAction ? (
+              <a
+                href={keyAction === "sign_in" ? "/login" : "/settings/api-keys"}
+                className="inline-flex h-8 items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-theme-red to-theme-yellow px-4 text-xs font-semibold text-black transition-all hover:brightness-110 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-yellow/40"
+              >
+                <KeyRound className="size-3.5" />
+                {keyAction === "sign_in" ? "Sign in to Add API Key" : "Add / Update API Key"}
+              </a>
+            ) : null}
+            {retryable && onRegenerate ? (
+              <p className="text-xs text-neutral-500">
+                Something went wrong retrieving that answer.{" "}
+                <button
+                  type="button"
+                  onClick={onRegenerate}
+                  className="font-medium text-theme-yellow underline-offset-2 transition-colors hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-yellow/35"
+                >
+                  Try regenerating
+                </button>
+              </p>
+            ) : null}
+          </div>
         ) : null}
 
         {message.calendar_action &&

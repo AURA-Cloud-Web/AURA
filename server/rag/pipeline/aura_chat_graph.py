@@ -213,6 +213,7 @@ _BROAD_CAMPUS_TOPIC_FOLDERS = (
     (re.compile(r"\b(?:clubs?|committees?|student\s+government|sbg|synapse)\b", re.I), ["student_faculty", "student_services"]),
     (re.compile(r"\b(?:campus\s+facilities?|sports\s+complex|medical\s+facilit(?:y|ies)|food\s+court|canteen)\b", re.I), ["infrastructure", "student_services"]),
     (re.compile(r"\b(?:academic\s+calendar|holidays?|exam(?:ination)?\s+rules?|disciplinary\s+rules?|anti[- ]ragging)\b", re.I), ["student_services", "policies"]),
+    (re.compile(r"\b(?:results?\s+(?:date|declar\w*|announc\w*)|(?:when|date)\b.*\bresults?)\b", re.I), ["student_services", "academics"]),
 )
 
 

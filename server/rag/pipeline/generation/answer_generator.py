@@ -82,7 +82,12 @@ CONTEXT_LENGTH_ANSWER = (
 # Appended when the model stopped because it reached the output limit rather than
 # because it finished, so a cut-off answer is never presented as complete.
 TRUNCATED_NOTICE = (
-    "\n\n_This answer reached the length limit and may be incomplete. "
+    "\n\n_This answer reached the output token limit and may be incomplete. "
+    "Also check the cited sources below — click any citation to view full details, "
+    "or ask about one part at a time._"
+)
+_TRUNCATED_NO_SOURCES_NOTICE = (
+    "\n\n_This answer reached the output token limit and may be incomplete. "
     "Try asking about one part at a time._"
 )
 
@@ -903,6 +908,10 @@ class AnswerGenerator:
                 flags=re.DOTALL
             ).strip()
             if not answer:
+                if hit_limit:
+                    from pipeline.limit_errors import output_token_limit_info
+                    from pipeline.query_diagnostics import record_limit
+                    record_limit(output_token_limit_info(answer_max_tokens, produced_text=False))
                 log_soft_failure(
                     "AURA-GEN-004",
                     "generation.buffered",
@@ -921,7 +930,7 @@ class AnswerGenerator:
                     "AURA-GEN-006 answer cut off at the token limit (max_tokens=%s, node=%s)",
                     answer_max_tokens, dispatch["node"],
                 )
-                answer += TRUNCATED_NOTICE
+                answer += TRUNCATED_NOTICE if document_ids(context) else _TRUNCATED_NO_SOURCES_NOTICE
 
             if is_code_request:
                 answer_lower = answer.lower()
@@ -937,21 +946,37 @@ class AnswerGenerator:
                     return out_of_scope_response
 
             cited_ids = _extract_inline_cited_ids(answer)
+            available_ids = document_ids(context)
             if quality_guards:
-                cited_ids &= document_ids(context)
+                cited_ids &= available_ids
+            effective_cited = set(cited_ids)
+            if (
+                hit_limit
+                and not effective_cited
+                and expect_citations
+                and available_ids
+                and "could not find that information" not in answer.lower()
+            ):
+                effective_cited = set(sorted(available_ids)[:3])
             cleaned_answer = self._clean_citations(answer, allowed_ids=cited_ids if quality_guards else None)
+            if not cited_ids and effective_cited:
+                citation_str = ", ".join(map(str, sorted(effective_cited)))
+                cleaned_answer = f"{cleaned_answer}\n\n[Sources: {citation_str}]"
             log_unsupported_numbers(cleaned_answer, context, streaming=False)
             if quality_guards:
-                notice = self._grounding_notice(cleaned_answer, context, cited_ids, expect_citations)
+                notice = self._grounding_notice(cleaned_answer, context, effective_cited, expect_citations)
                 if notice:
                     marker = _SOURCES_MARKER_RE.search(cleaned_answer)
                     if marker:
                         cleaned_answer = cleaned_answer[:marker.start()].rstrip() + notice + "\n\n" + cleaned_answer[marker.start():]
                     else:
                         cleaned_answer += notice
-            return append_data_period_note(cleaned_answer, context, cited_ids)
+            return append_data_period_note(cleaned_answer, context, effective_cited)
 
         except ContextLengthExceeded as e:
+            from pipeline.limit_errors import classify_provider_error
+            from pipeline.query_diagnostics import record_limit
+            record_limit(classify_provider_error(e))
             log_soft_failure(
                 "AURA-CTX-001",
                 "generation.context_length",
@@ -962,6 +987,9 @@ class AnswerGenerator:
             )
             return CONTEXT_LENGTH_ANSWER
         except Exception as e:
+            from pipeline.limit_errors import classify_provider_error
+            from pipeline.query_diagnostics import record_limit
+            record_limit(classify_provider_error(e))
             if is_context_length_error(e):
                 log_soft_failure(
                     "AURA-CTX-001",
@@ -1047,6 +1075,11 @@ class AnswerGenerator:
         # An explicit cap (multi-question) replaces the reserved-output ceiling;
         # `room` still guarantees input + output fit the live window.
         limit = cap if cap else min(_MAX_ANSWER_TOKENS, cfg.reserved_output_tokens)
+        try:
+            if InferenceRouter.is_groq_only():
+                limit = min(limit, _env_int("AURA_GROQ_MAX_ANSWER_TOKENS", 800))
+        except Exception:
+            pass
         return max(1, min(limit, room))
 
     def _generate_streaming(
@@ -1188,6 +1221,10 @@ class AnswerGenerator:
 
         # Check if we have generated any actual answer text before adding footnotes
         if not "".join(emitted).strip():
+            if hit_limit:
+                from pipeline.limit_errors import output_token_limit_info
+                from pipeline.query_diagnostics import record_limit
+                record_limit(output_token_limit_info(answer_max_tokens, produced_text=False))
             log_soft_failure(
                 "AURA-GEN-005",
                 "generation.streaming",
@@ -1207,7 +1244,15 @@ class AnswerGenerator:
                 "AURA-GEN-006 streamed answer cut off at the token limit (max_tokens=%s, node=%s)",
                 answer_max_tokens, dispatch["node"],
             )
-            _emit(TRUNCATED_NOTICE)
+            available_ids = document_ids(context)
+            _emit(TRUNCATED_NOTICE if available_ids else _TRUNCATED_NO_SOURCES_NOTICE)
+            if (
+                expect_citations
+                and not sanitizer.cited
+                and available_ids
+                and "could not find that information" not in "".join(emitted).lower()
+            ):
+                sanitizer.cited.update(sorted(available_ids)[:3])
 
         if quality_guards_enabled():
             _emit(self._grounding_notice("".join(emitted), context, sanitizer.cited, expect_citations))

@@ -25,7 +25,7 @@ FOLDERS = {
     'research': 'Research groups, projects and publications',
     'student&faculty': 'Student and faculty resources (legacy folder)',
     'student_faculty': 'Student and faculty resources',
-    'student_services': 'Hostel, library, welfare and student support',
+    'student_services': 'Academic calendar, exam/result/registration dates, holidays, hostel, library, rules and student support',
     'time_table': 'Published timetables; personal schedules use timetable tools',
 }
 PROMPT = '''You are AURA's routing and retrieval planner for DAU (formerly DA-IICT).

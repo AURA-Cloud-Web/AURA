@@ -12,6 +12,7 @@ class QueryDiagnostics:
         self._lock = Lock()
         self._attempts = []
         self._degraded = []
+        self._last_limit = None
 
     def attempt(self, provider: str, model: str, tier: str, outcome: str) -> None:
         with self._lock:
@@ -28,6 +29,20 @@ class QueryDiagnostics:
         with self._lock:
             return {"attempts": [dict(item) for item in self._attempts],
                     "degraded": list(self._degraded)}
+
+    def note_limit(self, detail: object) -> None:
+        if detail is None:
+            return
+        with self._lock:
+            # Prefer a richer provider-attributed detail from InferenceRouter
+            # over a provider-less outer wrapper caught later.
+            if self._last_limit is not None and getattr(self._last_limit, "provider", "") and not getattr(detail, "provider", ""):
+                return
+            self._last_limit = detail
+
+    def last_limit(self) -> object:
+        with self._lock:
+            return self._last_limit
 
 
 @contextmanager
@@ -57,6 +72,17 @@ def record_attempt(provider: str, model: str, tier: str, outcome: str) -> None:
     if collector is not None:
         try:
             collector.attempt(provider, model, tier, outcome)
+        except Exception:
+            pass
+
+
+def record_limit(detail: object) -> None:
+    if detail is None:
+        return
+    collector = _current.get()
+    if collector is not None:
+        try:
+            collector.note_limit(detail)
         except Exception:
             pass
 

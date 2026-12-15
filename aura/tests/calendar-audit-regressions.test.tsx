@@ -443,6 +443,16 @@ describe("Calendar & Timetable full-stack audit regressions", () => {
   })
 
   it("keeps loaded dashboard panels visible during background refreshes instead of flashing Loading", async () => {
+    // TimetableCard mobile view defaults to today's weekday (0=Mon..4=Fri, weekends->0)
+    const jsDay = new Date().getDay()
+    const todayIdx = jsDay === 0 || jsDay === 6 ? 0 : jsDay - 1
+    const todayName = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"][todayIdx]
+    const mockSlot = {
+      id: "s1", day_of_week: todayIdx, day: todayName,
+      start_time: "09:30", end_time: "10:30",
+      course_code: "IT301", course_name: "Operating Systems",
+      session_type: "lecture", room: "CEP-101", is_custom: false,
+    }
     let resolveSecondTimetable: ((res: Response) => void) | undefined
     let ttCall = 0
     vi.mocked(global.fetch).mockImplementation(async (input) => {
@@ -453,12 +463,7 @@ describe("Calendar & Timetable full-stack audit regressions", () => {
           return jsonRes({
             cohort: { year: 2, sem: 4, sec: "A" },
             lab_groups_available: ["G1", "G2"],
-            timetable: [{
-              id: "s1", day_of_week: 0, day: "Monday",
-              start_time: "09:30", end_time: "10:30",
-              course_code: "IT301", course_name: "Operating Systems",
-              session_type: "lecture", room: "CEP-101", is_custom: false,
-            }],
+            timetable: [mockSlot],
           })
         }
         return new Promise<Response>((resolve) => { resolveSecondTimetable = resolve })
@@ -481,12 +486,7 @@ describe("Calendar & Timetable full-stack audit regressions", () => {
     await act(async () => {
       resolveSecondTimetable?.(jsonRes({
         cohort: { year: 2, sem: 4, sec: "A" },
-        timetable: [{
-          id: "s1", day_of_week: 0, day: "Monday",
-          start_time: "09:30", end_time: "10:30",
-          course_code: "IT301", course_name: "Operating Systems",
-          session_type: "lecture", room: "CEP-101", is_custom: false,
-        }],
+        timetable: [mockSlot],
       }))
       await Promise.resolve()
       await Promise.resolve()

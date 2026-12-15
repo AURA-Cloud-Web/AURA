@@ -18,6 +18,8 @@ const historyMessageSchema = z.object({
   is_personal_data: z.boolean().optional(),
   is_error: z.boolean().optional(),
   error_code: z.string().max(64).optional(),
+  error_action: nullishToUndef(z.enum(["add_api_key", "sign_in"])),
+  limit_type: nullishToUndef(z.enum(["token_limit", "key_limit", "auth_rejected"])),
   calendar_action: nullishToUndef(
     z.object({
       type: nullishToUndef(

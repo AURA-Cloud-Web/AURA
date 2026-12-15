@@ -1970,6 +1970,49 @@ class RetrievalPipeline:
             and (fact is None or fact.search(hit["metadata"]["text"]))
         ), None)
 
+    @staticmethod
+    def _optimize_calendar_chunks(query: str, chunks: list) -> list:
+        """Drop redundant/boilerplate calendar chunks to keep TPM low and relevance high."""
+        if not chunks:
+            return chunks
+        q_lower = (query or "").lower()
+        noise_sections = {"pdf source", "document metadata", "archived calendars", "contact us"}
+        has_detailed_2026 = any(
+            "academic_calendar_2026_27_detailed.md" in str(
+                (c.get("metadata") or {}).get("relative_path")
+                or (c.get("metadata") or {}).get("source_file")
+                or ""
+            ).lower()
+            for c in chunks
+        )
+        asking_2025 = "2025" in q_lower
+        terms = [t for t in ("autumn", "winter", "summer") if re.search(rf"\b{t}\b", q_lower)]
+        target_term = terms[0] if len(terms) == 1 else None
+
+        substantive = []
+        for c in chunks:
+            meta = c.get("metadata") or {}
+            h2 = str(meta.get("h2") or "").strip().lower()
+            path = str(meta.get("relative_path") or meta.get("source_file") or "").lower()
+            if h2 in noise_sections:
+                continue
+            if has_detailed_2026 and not asking_2025 and path.endswith("academic_calendar.md"):
+                continue
+            if not h2 and "details all important dates" in str(meta.get("text") or "").lower():
+                continue
+            substantive.append(c)
+
+        pool = substantive or chunks
+        if target_term:
+            term_matched = [
+                c for c in pool
+                if target_term in str((c.get("metadata") or {}).get("h2") or "").lower()
+                or target_term in str((c.get("metadata") or {}).get("text") or "").lower()[:240]
+            ]
+            if term_matched:
+                return term_matched
+        return pool
+
     def _select_final_chunks(self, s, academic_scope=None, top_k_cap=None, expand_window=None):
         """Pick, order and neighbour-expand the chunks the answer model sees."""
         reranked = s["relevant"]
@@ -1989,6 +2032,12 @@ class RetrievalPipeline:
         final_top_k = min(plan.get("top_k", FINAL_TOP_K), max_final)
         if top_k_cap:
             final_top_k = min(final_top_k, top_k_cap)
+
+        is_calendar_query = bool(re.search(r"\bacademic\s+calendar\b", s["standalone_query"], re.I))
+        if is_calendar_query:
+            reranked = self._optimize_calendar_chunks(s["standalone_query"], reranked)
+            if expand_window is None:
+                expand_window = 0
 
         from pipeline.retrieval.langchain_retrievers import diversify, compress_candidates
         if not requires_complete_list:
