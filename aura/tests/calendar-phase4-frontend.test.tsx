@@ -5,9 +5,29 @@ import { useSession } from "next-auth/react"
 vi.mock("next-auth", () => ({ getServerSession: vi.fn() }))
 vi.mock("@/lib/auth/options", () => ({ authOptions: {} }))
 vi.mock("@/lib/api/backend", () => ({ backendUrl: (p: string) => `http://backend${p}` }))
-vi.mock("@/lib/auth/internal-jwt", () => ({
-  signInternalJwt: vi.fn(() => "signed-phase4-token"),
-}))
+vi.mock("@/lib/auth/internal-jwt", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/auth/internal-jwt")>()
+  const signInternalJwt = vi.fn<(...args: unknown[]) => string>(() => "signed-phase4-token")
+  return {
+    ...actual,
+    signInternalJwt,
+    signSessionInternalJwt: (user: Parameters<typeof actual.signSessionInternalJwt>[0]) =>
+      user?.erpId && user?.role
+        ? signInternalJwt({
+            role: user.role,
+            erpId: user.erpId,
+            department: user.department ?? undefined,
+            email: user.email ?? undefined,
+            fullName: user.fullName ?? undefined,
+            currentYear: user.currentYear ?? undefined,
+            currentSem: user.currentSem ?? undefined,
+            currentSec: user.currentSec ?? undefined,
+            currentLabGroup: user.currentLabGroup ?? undefined,
+            facultyInitials: user.facultyInitials ?? undefined,
+          })
+        : null,
+  }
+})
 vi.mock("@/lib/db/chat-db", () => ({
   HistoryStoreError: class HistoryStoreError extends Error {},
   saveThreadsForUser: vi.fn(async () => ({ ok: true })),
@@ -21,7 +41,6 @@ vi.mock("next/navigation", () => ({
 
 import { getServerSession } from "next-auth"
 import { signInternalJwt } from "@/lib/auth/internal-jwt"
-import { GET as meetingsGet } from "@/app/api/calendar/meetings/route"
 import { GET as statusGet } from "@/app/api/calendar/status/route"
 import { GET as connectGet } from "@/app/api/calendar/connect/route"
 import { DELETE as disconnectDelete } from "@/app/api/calendar/disconnect/route"
@@ -130,7 +149,6 @@ describe("Calendar Phase 4 frontend BFF, Zod, and coordination UI", () => {
   it("enforces guest/unauth 401s, ID/Zod guards, full JWT claims, and scope forwarding across legacy & Phase 4 BFF routes", async () => {
     for (const sess of [null, { user: { erpId: "GUEST_1", role: "guest" } }]) {
       vi.mocked(getServerSession).mockResolvedValue(sess as never)
-      expect((await meetingsGet(new Request("https://aura.example/api/calendar/meetings?date=2026-12-16"))).status).toBe(401)
       expect((await statusGet()).status).toBe(401)
       expect((await connectGet({ nextUrl: new URL("https://aura.example/api/calendar/connect") } as NextRequest)).status).toBe(401)
       expect((await disconnectDelete()).status).toBe(401)
@@ -181,14 +199,14 @@ describe("Calendar Phase 4 frontend BFF, Zod, and coordination UI", () => {
     })
 
     // Validation boundary rejections (400)
-    expect((await meetingsGet(new Request("https://aura.example/api/calendar/meetings?date=bad"))).status).toBe(400)
     expect((await connectGet({ nextUrl: new URL("https://aura.example/api/calendar/connect?scope=admin") } as NextRequest)).status).toBe(400)
     expect((await bookingGet(new Request("https://aura.example"), { params: Promise.resolve({ bookingId: "../etc" }) })).status).toBe(400)
     expect((await rulesPut(new Request("https://aura.example", { method: "PUT", body: JSON.stringify({ rule_type: "recurring_office_hours", start_time: "16:00", end_time: "14:00" }) }))).status).toBe(400)
     expect((await bookingActionPost(new Request("https://aura.example", { method: "POST", body: JSON.stringify({ action: "reschedule" }) }), { params: Promise.resolve({ bookingId: "b1" }) })).status).toBe(400)
+    expect((await policiesPut(new Request("https://aura.example", { method: "PUT", body: JSON.stringify({ default_duration_minutes: 10 }) }))).status).toBe(400)
 
     // Happy path forwarding + facultyInitials/email JWT check + scope=events
-    expect((await meetingsGet(new Request("https://aura.example/api/calendar/meetings?date=2026-12-16"))).status).toBe(200)
+    expect((await bookingsGet(new Request("https://aura.example/api/calendar/bookings"))).status).toBe(200)
     expect(signInternalJwt).toHaveBeenCalledWith(expect.objectContaining({ facultyInitials: "AG1", email: "abhishek@dau.ac.in" }))
 
     const connRes = await connectGet({ nextUrl: new URL("https://aura.example/api/calendar/connect?return_to=/settings/calendar&scope=events") } as NextRequest)
@@ -636,6 +654,7 @@ describe("Calendar Phase 4 frontend BFF, Zod, and coordination UI", () => {
     fireEvent.change(screen.getByLabelText("Reschedule reason"), { target: { value: "Lab conflict" } })
     fireEvent.click(screen.getByRole("button", { name: "Save New Time" }))
     await waitFor(() => expect(calls.some((c) => c.includes("/api/calendar/bookings/bkg-1/action"))).toBe(true))
+    await waitFor(() => expect(screen.getByRole("button", { name: "Cancel" })).toBeEnabled())
 
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }))
     await waitFor(() => expect(calls.filter((c) => c.includes("/api/calendar/bookings/bkg-1/action")).length).toBe(2))

@@ -36,6 +36,7 @@ export async function GET(req: Request) {
   const query = includeInactive === "true" ? "?include_inactive=true" : ""
   return proxyCalendarRequest("GET", `/calendar/availability/rules${query}`, {
     fallbackError: "Failed to load faculty availability rules.",
+    signal: req.signal,
   })
 }
 
@@ -54,5 +55,6 @@ export async function PUT(req: Request) {
   return proxyCalendarRequest("PUT", "/calendar/availability/rules", {
     body: parsed.data,
     fallbackError: "Failed to save faculty availability rules.",
+    signal: req.signal,
   })
 }

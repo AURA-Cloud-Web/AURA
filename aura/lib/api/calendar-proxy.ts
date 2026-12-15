@@ -2,19 +2,73 @@ import { getServerSession } from "next-auth"
 import { NextResponse } from "next/server"
 
 import { backendUrl } from "@/lib/api/backend"
-import { signInternalJwt } from "@/lib/auth/internal-jwt"
+import { signSessionInternalJwt } from "@/lib/auth/internal-jwt"
 import { authOptions } from "@/lib/auth/options"
+
+export const DEFAULT_CALENDAR_PROXY_TIMEOUT_MS = 15_000
+
+export function isFetchTimeoutError(err: unknown): boolean {
+  if (err instanceof DOMException || err instanceof Error) {
+    return err.name === "TimeoutError" || err.name === "AbortError"
+  }
+  return (
+    typeof err === "object" &&
+    err !== null &&
+    "name" in err &&
+    ((err as { name?: unknown }).name === "TimeoutError" ||
+      (err as { name?: unknown }).name === "AbortError")
+  )
+}
+
+/**
+ * Combines a hard timeout with an optional client AbortSignal without calling
+ * AbortSignal.any() (which throws on cross-realm jsdom AbortSignals in tests).
+ */
+export function createBackendTimeoutSignal(
+  timeoutMs: number,
+  clientSignal?: AbortSignal,
+): { signal: AbortSignal; cleanup: () => void } {
+  const controller = new AbortController()
+  const timer = setTimeout(() => {
+    controller.abort(new DOMException("Backend request timed out", "TimeoutError"))
+  }, timeoutMs)
+
+  const onClientAbort = () => {
+    controller.abort(clientSignal?.reason ?? new DOMException("Request aborted", "AbortError"))
+  }
+
+  if (clientSignal) {
+    if (clientSignal.aborted) {
+      onClientAbort()
+    } else {
+      clientSignal.addEventListener("abort", onClientAbort, { once: true })
+    }
+  }
+
+  return {
+    signal: controller.signal,
+    cleanup: () => {
+      clearTimeout(timer)
+      clientSignal?.removeEventListener("abort", onClientAbort)
+    },
+  }
+}
 
 /**
  * Shared BFF proxy for authenticated Phase 3 calendar endpoints.
  * Rejects unauthenticated callers and guests, mints a short-lived internal JWT
- * from the server session (never trusting client identity fields), and never
- * caches responses.
+ * from the server session (never trusting client identity fields), enforces a
+ * bounded request timeout, and never caches responses.
  */
 export async function proxyCalendarRequest(
   method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE",
   backendPath: string,
-  options?: { body?: unknown; fallbackError?: string },
+  options?: {
+    body?: unknown
+    fallbackError?: string
+    signal?: AbortSignal
+    timeoutMs?: number
+  },
 ): Promise<Response> {
   const session = await getServerSession(authOptions)
   const user = session?.user
@@ -22,24 +76,19 @@ export async function proxyCalendarRequest(
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   }
 
-  let token: string
+  let token: string | null
   try {
-    token = signInternalJwt({
-      role: user.role,
-      erpId: user.erpId,
-      department: user.department,
-      email: user.email ?? undefined,
-      fullName: user.fullName,
-      currentYear: user.currentYear,
-      currentSem: user.currentSem,
-      currentSec: user.currentSec,
-      currentLabGroup: user.currentLabGroup,
-      facultyInitials: user.facultyInitials,
-    })
+    token = signSessionInternalJwt(user)
+    if (!token) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+    }
   } catch (err) {
     console.error("[calendar-proxy] failed to mint internal JWT:", err)
     return NextResponse.json({ error: "Internal server error" }, { status: 500 })
   }
+
+  const timeoutMs = options?.timeoutMs ?? DEFAULT_CALENDAR_PROXY_TIMEOUT_MS
+  const { signal, cleanup } = createBackendTimeoutSignal(timeoutMs, options?.signal)
 
   try {
     const res = await fetch(backendUrl(backendPath), {
@@ -50,6 +99,7 @@ export async function proxyCalendarRequest(
       },
       body: options?.body !== undefined ? JSON.stringify(options.body) : undefined,
       cache: "no-store",
+      signal,
     })
 
     const payload = await res.json().catch(() => null)
@@ -70,8 +120,17 @@ export async function proxyCalendarRequest(
 
     return NextResponse.json(payload ?? { ok: true }, { status: res.status })
   } catch (err) {
+    if (isFetchTimeoutError(err)) {
+      console.warn(`[calendar-proxy] ${method} ${backendPath} timed out or aborted after ${timeoutMs}ms`)
+      return NextResponse.json(
+        { error: options?.fallbackError ?? "Request timed out." },
+        { status: 504 },
+      )
+    }
     console.error(`[calendar-proxy] ${method} ${backendPath} failed:`, err)
     return NextResponse.json({ error: "Backend unavailable" }, { status: 502 })
+  } finally {
+    cleanup()
   }
 }
 

@@ -308,7 +308,7 @@ No explanation, no punctuation, no JSON, no additional text.
                     {"role": "user", "content": user},
                 ],
                 model=model,
-                max_tokens=12,
+                max_tokens=64,
                 temperature=0.0,
                 extra_body=InferenceRouter.minimal_reasoning(),
             )

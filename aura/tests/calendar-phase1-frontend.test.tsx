@@ -5,7 +5,11 @@ import { useSession } from "next-auth/react"
 vi.mock("next-auth", () => ({ getServerSession: vi.fn() }))
 vi.mock("@/lib/auth/options", () => ({ authOptions: {} }))
 vi.mock("@/lib/api/backend", () => ({ backendUrl: (p: string) => `http://backend${p}` }))
-vi.mock("@/lib/auth/internal-jwt", () => ({ signInternalJwt: () => "signed-student" }))
+vi.mock("@/lib/auth/internal-jwt", () => ({
+  signInternalJwt: () => "signed-student",
+  signSessionInternalJwt: (u: { erpId?: string | null; role?: string } | null | undefined) =>
+    u?.erpId && u?.role ? "signed-student" : null,
+}))
 vi.mock("next-auth/react", () => ({ useSession: vi.fn() }))
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),

@@ -552,6 +552,10 @@ def analyze_schedule_optimization(
     goals: Optional[list[SchedulingGoal]] = None,
     range_days: int = 7,
     now_ist: Optional[datetime.datetime] = None,
+    include_calendar: bool = True,
+    preferences: Optional[SchedulingPreferences] = None,
+    automation_policy: Optional[AutomationPolicy] = None,
+    include_calendar_metadata: Optional[bool] = None,
 ) -> OptimizationReport:
     """Deterministically inspect schedule health and generate grounded optimization findings (Feature C)."""
     erp_id = str(service.field(identity, "erp_id") or "").strip()
@@ -565,15 +569,21 @@ def analyze_schedule_optimization(
     range_end = now_local + datetime.timedelta(days=max(1, range_days))
 
     if context is None:
+        meta_flag = include_calendar if include_calendar_metadata is None else include_calendar_metadata
         context = context_retriever.retrieve_planning_context(
             identity,
             range_start,
             range_end,
-            include_calendar=True,
+            include_calendar=include_calendar,
             allow_db_errors=True,
+            preloaded_preferences=preferences,
+            preloaded_automation_policy=automation_policy,
+            preloaded_goals=goals,
+            include_calendar_metadata=meta_flag,
+            skip_overrides_summary=not include_calendar,
         )
 
-    prefs = context.scheduling_preferences or preference_service.get_preferences(erp_id)
+    prefs = preferences or context.scheduling_preferences or preference_service.get_preferences(erp_id)
     active_goals = goals if goals is not None else context.active_goals
     findings: list[OptimizationFinding] = []
 
@@ -783,6 +793,9 @@ def analyze_schedule_optimization(
         summary=summary,
         overall_health=health,
     )
+
+
+_ORIG_ANALYZE_SCHEDULE_OPTIMIZATION = analyze_schedule_optimization
 
 
 def replan_goal(

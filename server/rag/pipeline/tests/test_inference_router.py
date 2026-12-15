@@ -44,7 +44,17 @@ def _fresh_router(monkeypatch):
     InferenceRouter._reset_for_tests()
     monkeypatch.setenv("GEMINI_API_KEY", PLATFORM_GEMINI)
     monkeypatch.setenv("GROQ_API_KEY", PLATFORM_GROQ)
-    for var in ("LLM_PROVIDER_ORDER", "LLM_USER_KEY_PLATFORM_FALLBACK", "GEMINI_MODEL", "GROQ_MODEL"):
+    monkeypatch.setenv("GEMINI_API_KEYS", "")
+    monkeypatch.setenv("GROQ_API_KEYS", "")
+    monkeypatch.setattr("dotenv.load_dotenv", lambda *a, **kw: False)
+    for var in (
+        "LLM_PROVIDER_ORDER",
+        "LLM_USER_KEY_PLATFORM_FALLBACK",
+        "GEMINI_MODEL",
+        "GEMINI_UTILITY_MODEL",
+        "GROQ_MODEL",
+        "GROQ_UTILITY_MODEL",
+    ):
         monkeypatch.delenv(var, raising=False)
     monkeypatch.setenv("LLM_PROVIDER_ORDER", "gemini,groq")
     # Real sleeps would make the exhaustion test crawl.

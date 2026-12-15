@@ -52,6 +52,7 @@ export function useFacultyAvailability({ enabled = true } = {}) {
   const [rules, setRules] = useState<FacultyAvailabilityRule[]>([])
   const [policy, setPolicy] = useState<BookingPolicy>(DEFAULT_POLICY)
   const [loading, setLoading] = useState(enabled)
+  const [hasLoadedOnce, setHasLoadedOnce] = useState(false)
   const [saving, setSaving] = useState(false)
   const [busyRuleId, setBusyRuleId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -84,6 +85,7 @@ export function useFacultyAvailability({ enabled = true } = {}) {
         const resolved = policyData.policy ?? policyData
         setPolicy({ ...DEFAULT_POLICY, ...resolved })
       }
+      setHasLoadedOnce(true)
     } catch (err) {
       if (err instanceof Error && err.name === "AbortError") return
       setError(err instanceof Error ? err.message : "Failed to load faculty availability.")
@@ -193,6 +195,8 @@ export function useFacultyAvailability({ enabled = true } = {}) {
     rules,
     policy,
     loading: enabled && loading,
+    hasLoadedOnce,
+    refreshing: enabled && loading && hasLoadedOnce,
     saving,
     busyRuleId,
     error,

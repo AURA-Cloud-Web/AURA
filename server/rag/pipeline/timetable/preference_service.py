@@ -28,10 +28,6 @@ _SQLITE_SCHEMA_LOCK = threading.Lock()
 _INITIALIZED_DBS: set[str] = set()
 
 
-class PreferenceServiceError(Exception):
-    pass
-
-
 class AutomationPolicyError(ValueError):
     """Raised when an invalid or disallowed automation policy is requested."""
 

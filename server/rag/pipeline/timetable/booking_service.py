@@ -99,7 +99,8 @@ def _actor_erp_and_role(identity: Any) -> tuple[str, str]:
 def _to_directory_participant(identity: Any, uid: str, role: str) -> DirectoryParticipant:
     email = service.field(identity, "email")
     name = (
-        service.field(identity, "name")
+        service.field(identity, "full_name")
+        or service.field(identity, "name")
         or service.field(identity, "display_name")
         or uid
     )

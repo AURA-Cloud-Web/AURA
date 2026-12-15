@@ -45,7 +45,9 @@ def _parse_utc(raw: str, tz_name: str = _DEFAULT_TZ) -> datetime.datetime:
     return dt.astimezone(datetime.timezone.utc)
 
 
-def _caller_context(identity: Any) -> tuple[str, str, Optional[str], Optional[int], Optional[int], Optional[str], str]:
+def _caller_context_with_timetable(
+    identity: Any,
+) -> tuple[str, str, Optional[str], Optional[int], Optional[int], Optional[str], str, Optional[dict[str, Any]]]:
     uid = str(service.field(identity, "erp_id") or "").strip()
     role = str(service.field(identity, "role") or "student").strip().lower()
     if not uid or role == "guest":
@@ -73,19 +75,33 @@ def _caller_context(identity: Any) -> tuple[str, str, Optional[str], Optional[in
     sem = service.field(identity, "sem") or service.field(identity, "current_sem") or service.field(identity, "semester")
     sec = service.field(identity, "sec") or service.field(identity, "current_sec") or service.field(identity, "section")
 
+    eff_tt: Optional[dict[str, Any]] = None
     if role == "student" and (year is None or sem is None or dept is None):
         try:
             eff = service.get_effective_timetable(identity)
-            prof = eff.get("profile") if isinstance(eff, dict) else None
+            if isinstance(eff, dict) and ("timetable" in eff or "cohort" in eff):
+                eff_tt = eff
+            prof = (
+                eff.get("cohort")
+                if isinstance(eff, dict) and isinstance(eff.get("cohort"), dict)
+                else (eff.get("profile") if isinstance(eff, dict) and isinstance(eff.get("profile"), dict) else None)
+            )
             if isinstance(prof, dict):
                 dept = dept or prof.get("dept") or prof.get("department")
                 year = year if year is not None else (prof.get("current_year") or prof.get("year"))
                 sem = sem if sem is not None else (prof.get("current_sem") or prof.get("sem"))
                 sec = sec or prof.get("current_sec") or prof.get("sec")
+            if dept is None:
+                dept = service._resolve_dept(identity)
         except Exception:
             pass
 
-    name = str(service.field(identity, "name") or service.field(identity, "display_name") or uid)
+    name = str(
+        service.field(identity, "full_name")
+        or service.field(identity, "name")
+        or service.field(identity, "display_name")
+        or uid
+    )
     return (
         uid,
         effective_role,
@@ -94,7 +110,13 @@ def _caller_context(identity: Any) -> tuple[str, str, Optional[str], Optional[in
         int(sem) if sem is not None else None,
         str(sec).strip().upper() if sec else None,
         name,
+        eff_tt,
     )
+
+
+def _caller_context(identity: Any) -> tuple[str, str, Optional[str], Optional[int], Optional[int], Optional[str], str]:
+    uid, eff_role, dept, year, sem, sec, name, _ = _caller_context_with_timetable(identity)
+    return uid, eff_role, dept, year, sem, sec, name
 
 
 def _is_privileged_publisher(effective_role: str) -> bool:
@@ -143,7 +165,7 @@ def _can_view_event(
     if scope == "cohort":
         if _is_privileged_publisher(effective_role):
             return True
-        if event.department and dept and event.department.strip().lower() != dept.strip().lower():
+        if event.department and (not dept or event.department.strip().lower() != dept.strip().lower()):
             return False
         if event.target_year is not None and year != event.target_year:
             return False
@@ -265,7 +287,7 @@ def create_shared_event(
             shared_event_id=saved.event_id,
             idempotency_key=f"sh_inv:{saved.event_id}:{invitee_id}",
             payload={"event_id": saved.event_id, "start_at": saved.start_at, "end_at": saved.end_at},
-            url="/calendar",
+            url="/dashboard?tab=events",
         )
     return saved
 
@@ -278,6 +300,7 @@ def _annotate_viewer_conflicts(
     dept: Optional[str],
     name: str,
     include_google_calendar: bool,
+    preloaded_student_timetable: Optional[dict[str, Any]] = None,
 ) -> list[SharedEventRecord]:
     if not events:
         return events
@@ -294,6 +317,7 @@ def _annotate_viewer_conflicts(
         min_start,
         max_end,
         include_google_calendar=include_google_calendar,
+        preloaded_student_timetable=preloaded_student_timetable,
     )
     if not avail.busy_spans:
         return events
@@ -326,7 +350,7 @@ def list_shared_events(
     include_google_calendar: bool = False,
     limit: int = 100,
 ) -> list[SharedEventRecord]:
-    uid, eff_role, dept, year, sem, sec, name = _caller_context(viewer_identity)
+    uid, eff_role, dept, year, sem, sec, name, preloaded_tt = _caller_context_with_timetable(viewer_identity)
     raw_events = booking_store.list_shared_event_records(
         viewer_erp_id=uid,
         include_cancelled=include_cancelled,
@@ -345,6 +369,7 @@ def list_shared_events(
             dept=dept,
             name=name,
             include_google_calendar=include_google_calendar,
+            preloaded_student_timetable=preloaded_tt,
         )
     return visible
 
@@ -356,7 +381,7 @@ def get_shared_event(
     check_conflicts: bool = True,
     include_google_calendar: bool = False,
 ) -> SharedEventRecord:
-    uid, eff_role, dept, year, sem, sec, name = _caller_context(viewer_identity)
+    uid, eff_role, dept, year, sem, sec, name, preloaded_tt = _caller_context_with_timetable(viewer_identity)
     ev = booking_store.get_shared_event_record(event_id, viewer_erp_id=uid)
     if not _can_view_event(ev, uid=uid, effective_role=eff_role, dept=dept, year=year, sem=sem, sec=sec):
         raise booking_store.BookingForbiddenError("You do not have access to view this shared event.")
@@ -368,6 +393,7 @@ def get_shared_event(
             dept=dept,
             name=name,
             include_google_calendar=include_google_calendar,
+            preloaded_student_timetable=preloaded_tt,
         )[0]
     return ev
 
@@ -491,6 +517,6 @@ def rsvp_shared_event(
             shared_event_id=ev.event_id,
             idempotency_key=f"sh_rsvp:{ev.event_id}:{uid}:{clean_status}",
             payload={"event_id": ev.event_id, "erp_id": uid, "rsvp_status": clean_status},
-            url="/calendar",
+            url="/dashboard?tab=events",
         )
     return rsvp

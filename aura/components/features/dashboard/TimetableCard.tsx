@@ -163,7 +163,7 @@ function buildGridRows(slots: TimetableSlot[]): GridRow[] {
  *  default immediately rather than gating the whole view behind a setup wizard; a small
  *  banner nudges the student to personalize it in chat instead. */
 export function TimetableCard() {
-  const { data, loading, error, refetch } = useTimetable()
+  const { data, loading, hasLoadedOnce, refreshing, error, refetch } = useTimetable()
   const router = useRouter()
   const { status: calendarStatus } = useGoogleCalendarSync()
 
@@ -188,7 +188,7 @@ export function TimetableCard() {
     void refetch()
   }
 
-  if (loading && !data) {
+  if (loading && !data && !hasLoadedOnce) {
     return (
       <div className="rounded-2xl border border-theme-gray-light bg-theme-gray p-5">
         <div className="flex items-center gap-2 text-xs text-neutral-500">
@@ -201,6 +201,7 @@ export function TimetableCard() {
   if (showManualSetup) {
     return (
       <TimetableSetupCard
+        availableLabGroups={data?.lab_groups_available}
         onComplete={() => {
           setShowManualSetup(false)
           void refetch()
@@ -243,6 +244,11 @@ export function TimetableCard() {
               className="hidden items-center gap-1 rounded-full bg-emerald-400/10 px-2 py-0.5 text-[9px] font-medium text-emerald-300 sm:flex"
             >
               <CalendarCheck2 className="size-2.5" /> Synced
+            </span>
+          )}
+          {refreshing && (
+            <span className="inline-flex items-center gap-1 text-[10px] text-neutral-400">
+              <Loader2 className="size-3 animate-spin" /> Updating…
             </span>
           )}
         </div>
@@ -305,11 +311,16 @@ export function TimetableCard() {
         </button>
       )}
 
-      {loading ? (
-        <div className="flex items-center gap-2 text-xs text-neutral-500">
-          <Loader2 className="size-3.5 animate-spin" /> Loading classes…
-        </div>
-      ) : error ? (
+      {error && data ? (
+        <p className="mb-3 text-xs text-red-400">
+          {error}{" "}
+          <button type="button" onClick={() => refetch()} className="underline underline-offset-2">
+            Retry
+          </button>
+        </p>
+      ) : null}
+
+      {error && !data ? (
         <p className="text-xs text-neutral-500">
           Unable to load timetable right now.{" "}
           <button type="button" onClick={() => refetch()} className="underline underline-offset-2">

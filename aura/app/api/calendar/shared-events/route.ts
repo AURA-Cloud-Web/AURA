@@ -14,14 +14,21 @@ const createSharedEventSchema = z.object({
   title: z.string().trim().min(2).max(200),
   description: z.string().max(2000).optional(),
   category: z.string().trim().min(1).max(64).default("seminar"),
+  event_type: z.string().trim().min(1).max(64).optional(),
   visibility: z.enum(["university", "department", "cohort", "invite_only"]).default("department"),
+  visibility_scope: z.enum(["university", "department", "cohort", "invite_only"]).optional(),
   department: z.string().max(128).optional(),
+  target_year: z.number().int().min(1).max(6).nullish(),
+  target_sem: z.number().int().min(1).max(12).nullish(),
+  target_sec: z.string().trim().min(1).max(16).nullish(),
   start_at: z.string().min(10).max(64),
   end_at: z.string().min(10).max(64),
+  timezone: z.string().trim().min(1).max(64).optional(),
   location: z.string().max(256).optional(),
   meeting_link: z.string().max(1024).optional(),
   max_participants: z.number().int().min(1).max(5000).optional(),
   invitee_erp_ids: z.array(z.string().trim().min(1).max(64)).max(200).optional(),
+  invited_erp_ids: z.array(z.string().trim().min(1).max(64)).max(200).optional(),
 })
 
 export async function GET(req: Request) {
@@ -50,6 +57,7 @@ export async function GET(req: Request) {
   const query = qs.toString()
   return proxyCalendarRequest("GET", `/calendar/shared-events${query ? `?${query}` : ""}`, {
     fallbackError: "Failed to load shared university events.",
+    signal: req.signal,
   })
 }
 
@@ -68,5 +76,6 @@ export async function POST(req: Request) {
   return proxyCalendarRequest("POST", "/calendar/shared-events", {
     body: parsed.data,
     fallbackError: "Failed to create shared event.",
+    signal: req.signal,
   })
 }

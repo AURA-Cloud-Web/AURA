@@ -11,6 +11,8 @@ import datetime
 from enum import Enum
 import logging
 import re
+import threading
+import time
 from typing import Any, Callable, Optional
 import uuid
 from zoneinfo import ZoneInfo
@@ -28,8 +30,6 @@ from . import (
     task_store,
 )
 from .goal_schemas import (
-    AutomationPolicy,
-    BlockedWindow,
     CreateGoalRequest,
     ExplanationMetadata,
     GoalRevisionRecord,
@@ -37,7 +37,6 @@ from .goal_schemas import (
     SchedulingGoal,
     SchedulingPreferences,
     SchedulingPreferencesUpdate,
-    TimeWindow,
     UpdateGoalRequest,
 )
 from .goal_store import (
@@ -286,10 +285,6 @@ def _infer_missing_fields(plan: ActionPlan) -> list[str]:
     return fields
 
 
-def _plan_has_calendar_mutations(plan: ActionPlan) -> bool:
-    return any(a.action_type in _CALENDAR_MUTATING_ACTIONS for a in plan.planned_actions)
-
-
 def _check_calendar_write_link(erp_id: str) -> tuple[bool, Optional[str]]:
     """Verify live Google Calendar link + write scope for `erp_id`."""
     try:
@@ -379,6 +374,66 @@ def _serialize_verification_summary(
         "notes": list(dict.fromkeys(notes)),
         "complete": complete,
     }
+
+
+def _serialize_booking_participant(p: Any) -> dict[str, Any]:
+    if isinstance(p, dict):
+        erp_id = p.get("erp_id") or p.get("participant_erp_id")
+        disp = p.get("display_name") or p.get("full_name") or p.get("name") or erp_id
+        email = p.get("email") or p.get("participant_email")
+        role = p.get("role") or p.get("participant_role")
+        req = p.get("required") if "required" in p else p.get("is_required")
+        rsvp = p.get("rsvp_status")
+        avail = p.get("availability_state")
+    else:
+        erp_id = getattr(p, "participant_erp_id", None) or getattr(p, "erp_id", None)
+        disp = (
+            getattr(p, "display_name", None)
+            or getattr(p, "full_name", None)
+            or getattr(p, "name", None)
+            or erp_id
+        )
+        email = getattr(p, "participant_email", None) or getattr(p, "email", None)
+        p_role = getattr(p, "participant_role", None) or getattr(p, "role", None)
+        role = "faculty" if p_role == "host" else ("student" if p_role == "required" else p_role)
+        req = getattr(p, "is_required", None)
+        rsvp = getattr(p, "rsvp_status", None)
+        avail = getattr(p, "availability_state", None)
+    out: dict[str, Any] = {
+        "erp_id": erp_id,
+        "name": disp,
+        "display_name": disp,
+        "full_name": disp,
+        "email": email,
+        "role": role,
+        "required": bool(req) if req is not None else None,
+        "rsvp_status": rsvp,
+    }
+    if avail is not None:
+        out["availability_state"] = avail
+    return out
+
+
+def _to_ist(dt: Optional[datetime.datetime]) -> Optional[datetime.datetime]:
+    if dt is None:
+        return None
+    return dt.replace(tzinfo=_IST) if dt.tzinfo is None else dt.astimezone(_IST)
+
+
+def _booking_span_fields(start_at: Any, end_at: Any) -> dict[str, Any]:
+    st_dt = _to_ist(_safe_parse_iso(start_at))
+    en_dt = _to_ist(_safe_parse_iso(end_at))
+    if st_dt is None:
+        return {}
+    st_l = st_dt
+    en_l = en_dt
+    out: dict[str, Any] = {"date": st_l.date().isoformat()}
+    if en_l is not None and en_l >= st_l:
+        out["time"] = f"{st_l.strftime('%H:%M')}–{en_l.strftime('%H:%M')}"
+        out["duration_minutes"] = max(5, int((en_l - st_l).total_seconds() // 60))
+    else:
+        out["time"] = st_l.strftime("%H:%M")
+    return out
 
 
 def serialize_calendar_plan(
@@ -550,16 +605,20 @@ def serialize_calendar_plan(
     if plan.booking_draft is not None:
         bd = plan.booking_draft
         payload.update({
+            "event_title": bd.title or plan.objective,
             "booking_id": bd.booking_id,
             "booking_revision": bd.booking_revision,
             "booking_type": bd.booking_type,
             "faculty_name": bd.faculty_name or bd.host_name,
             "host_erp_id": bd.host_erp_id,
-            "participants": list(bd.participants),
+            "participants": [_serialize_booking_participant(p) for p in bd.participants],
             "location": bd.location,
             "meeting_link": bd.meeting_link,
             "availability_summary": bd.availability_summary,
+            **_booking_span_fields(bd.start_at, bd.end_at),
         })
+        if bd.duration_minutes and "duration_minutes" not in payload:
+            payload["duration_minutes"] = bd.duration_minutes
     if execution is not None:
         for out in execution.action_outcomes:
             res = out.result if isinstance(out.result, dict) else {}
@@ -571,17 +630,34 @@ def serialize_calendar_plan(
                 payload["meeting_link"] = res["meeting_link"]
             b_obj = res.get("booking") if isinstance(res.get("booking"), dict) else None
             if b_obj:
+                if b_obj.get("title"):
+                    payload["event_title"] = b_obj["title"]
+                if b_obj.get("status"):
+                    b_st = str(b_obj["status"]).lower()
+                    payload["booking_status"] = b_st
+                    payload["status"] = b_st
                 if b_obj.get("location"):
                     payload["location"] = b_obj["location"]
                 if b_obj.get("participants"):
-                    payload["participants"] = b_obj["participants"]
+                    payload["participants"] = [
+                        _serialize_booking_participant(p) for p in b_obj["participants"]
+                    ]
+                b_meta = b_obj.get("metadata") if isinstance(b_obj.get("metadata"), dict) else {}
+                cal_link = b_meta.get("google_html_link") or b_meta.get("html_link")
+                if not cal_link and b_obj.get("google_event_id"):
+                    cal_link = f"https://calendar.google.com/calendar/event?eid={b_obj['google_event_id']}"
+                if cal_link:
+                    payload["calendar_link"] = cal_link
+                payload.update(_booking_span_fields(b_obj.get("start_at"), b_obj.get("end_at")))
                 if not payload.get("faculty_name"):
                     h_id = b_obj.get("host_erp_id")
-                    h_name = (b_obj.get("metadata") or {}).get("host_name") or next(
+                    h_name = b_meta.get("host_name") or next(
                         (
-                            p.get("display_name")
+                            p.get("display_name") or p.get("full_name") or p.get("name")
                             for p in (b_obj.get("participants") or [])
-                            if isinstance(p, dict) and p.get("participant_erp_id") == h_id and p.get("display_name")
+                            if isinstance(p, dict)
+                            and (p.get("participant_erp_id") == h_id or p.get("erp_id") == h_id)
+                            and (p.get("display_name") or p.get("full_name") or p.get("name"))
                         ),
                         None,
                     )
@@ -1047,6 +1123,7 @@ def _handle_modify_or_clarify(
     *,
     force_followup: Optional[str] = None,
     history: Optional[list[dict[str, Any]]] = None,
+    normalized_intent: Any = None,
     now_ist: datetime.datetime,
     status_callback: Optional[Callable[[dict[str, Any]], None]] = None,
 ) -> dict[str, Any]:
@@ -1170,6 +1247,7 @@ def _handle_modify_or_clarify(
                 role=role,
                 active_task=task,
                 history=history,
+                normalized_intent=normalized_intent,
             )
             if (
                 extracted.intent == CalendarIntentType.MANAGE_GOAL
@@ -1661,6 +1739,7 @@ def run_phase2_calendar_turn(
             role=role,
             active_task=pending_task or active_task,
             history=history,
+            normalized_intent=normalized_intent,
         )
     if extracted.validation_error:
         _emit_status(status_callback, CalendarPhaseState.FAILED, extracted.validation_error)
@@ -1739,6 +1818,7 @@ def run_phase2_calendar_turn(
                 query,
                 force_followup="alternatives" if followup == "alternatives" else None,
                 history=history,
+                normalized_intent=normalized_intent,
                 now_ist=current_ist,
                 status_callback=status_callback,
             )
@@ -1753,15 +1833,20 @@ def run_phase2_calendar_turn(
                 "timetable_changed": False,
             }
 
-    # Block unsupported bulk-delete / faculty writes before link checks.
+    # Block unsupported bulk-delete / privacy / faculty writes before link checks.
     if extracted.intent == CalendarIntentType.UNSUPPORTED_REQUEST:
-        msg = "Bulk deletion or unsafe calendar operations are not permitted."
+        msg = plan_builder.unsupported_refusal_message(
+            getattr(extracted, "reason", None),
+            f"{getattr(extracted, 'objective', '')} {auth_query}",
+        )
         _emit_status(status_callback, CalendarPhaseState.FAILED, msg)
         return {
             "answer": msg,
             "sources": [],
             "is_personal_data": True,
             "timetable_changed": False,
+            "is_refusal": True,
+            "needs_clarification": False,
         }
 
     if role == "faculty" and extracted.intent not in (
@@ -1783,6 +1868,8 @@ def run_phase2_calendar_turn(
             "sources": [],
             "is_personal_data": True,
             "timetable_changed": False,
+            "is_refusal": True,
+            "needs_clarification": False,
         }
 
     if role == "admin" and extracted.intent not in _PHASE4_INTENTS:
@@ -1791,6 +1878,8 @@ def run_phase2_calendar_turn(
             "sources": [],
             "is_personal_data": False,
             "timetable_changed": False,
+            "is_refusal": True,
+            "needs_clarification": False,
         }
 
     if extracted.intent in _PHASE4_INTENTS:
@@ -1911,6 +2000,8 @@ def run_phase2_calendar_turn(
         "is_personal_data": True,
         "action_required": serialize_calendar_plan(task),
         "timetable_changed": False,
+        "needs_clarification": task.status == PlanStatus.WAITING_FOR_CLARIFICATION,
+        "is_refusal": False,
     }
 
 
@@ -2657,21 +2748,45 @@ def disable_automation_for_user(erp_id: str) -> dict[str, Any]:
     return preference_service.disable_all_automation(erp_id).model_dump()
 
 
+_GOALS_OPT_CACHE_LOCK = threading.Lock()
+_GOALS_OPT_CACHE: dict[str, tuple[float, tuple[Any, ...], list[dict[str, Any]]]] = {}
+_GOALS_OPT_CACHE_TTL_S = 180.0
+_GOALS_OPT_CACHE_MAX = 256
+
+
+def invalidate_goals_optimization_cache(erp_id: str | None = None) -> None:
+    with _GOALS_OPT_CACHE_LOCK:
+        if erp_id is None:
+            _GOALS_OPT_CACHE.clear()
+        else:
+            _GOALS_OPT_CACHE.pop(str(erp_id), None)
+
+
 def get_goals_dashboard_for_user(
     erp_id: str,
     *,
     status_filter: Optional[GoalStatus] = None,
     role: str = "student",
+    include_calendar: bool = False,
 ) -> dict[str, Any]:
-    goal_store.expire_overdue_goals(erp_id)
-    goals = goal_store.list_goals(erp_id, status=status_filter)
-    all_goals = goals if status_filter is None else goal_store.list_goals(erp_id)
+    all_goals = goal_store.list_goals(erp_id)
+    now_utc = datetime.datetime.now(datetime.timezone.utc)
+    has_overdue = False
+    for g in all_goals:
+        if g.status in (GoalStatus.ACTIVE, GoalStatus.PAUSED, GoalStatus.BLOCKED) and g.expires_at:
+            exp_dt = goal_store._parse_dt(g.expires_at)
+            if exp_dt is not None and exp_dt <= now_utc:
+                has_overdue = True
+                break
+    if has_overdue and goal_store.expire_overdue_goals(erp_id, now=now_utc) > 0:
+        all_goals = goal_store.list_goals(erp_id)
+    goals = [g for g in all_goals if g.status == status_filter] if status_filter is not None else all_goals
 
     pending_approvals: list[dict[str, Any]] = []
     action_history: list[dict[str, Any]] = []
+    revs_by_goal = goal_store.list_revisions_for_user(erp_id, limit_per_goal=10) if all_goals else {}
     for g in all_goals:
-        revs = goal_store.list_goal_revisions(g.goal_id, erp_id, limit=10)
-        for rev in revs:
+        for rev in revs_by_goal.get(g.goal_id, ()):
             if rev.approval_status == "PENDING" and rev.revision == g.current_revision:
                 pending_approvals.append(serialize_goal_revision(rev))
             action_history.append({
@@ -2684,18 +2799,43 @@ def get_goals_dashboard_for_user(
                 "created_at": rev.created_at,
             })
 
-    recommendations: list[dict[str, Any]] = []
-    try:
-        report = goal_engine.analyze_schedule_optimization(
-            {"erp_id": erp_id, "role": role},
-            goals=all_goals,
-        )
-        recommendations = [_serialize_recommendation(f) for f in report.findings]
-    except Exception:
-        recommendations = []
+    prefs = preference_service.get_preferences(erp_id)
+    policy_obj = preference_service._to_policy(prefs)
+    policy = policy_obj.model_dump()
+
+    goal_fingerprint = tuple((g.goal_id, g.current_revision, g.status.value) for g in all_goals)
+    now_mono = time.monotonic()
+    recommendations: list[dict[str, Any]] | None = None
+    if not include_calendar:
+        with _GOALS_OPT_CACHE_LOCK:
+            cached = _GOALS_OPT_CACHE.get(erp_id)
+            if cached and cached[1] == goal_fingerprint and (now_mono - cached[0]) < _GOALS_OPT_CACHE_TTL_S:
+                recommendations = list(cached[2])
+
+    if recommendations is None:
+        try:
+            opt_kwargs: dict[str, Any] = {}
+            if goal_engine.analyze_schedule_optimization is goal_engine._ORIG_ANALYZE_SCHEDULE_OPTIMIZATION:
+                opt_kwargs = {
+                    "preferences": prefs,
+                    "automation_policy": policy_obj,
+                    "include_calendar_metadata": include_calendar,
+                }
+            report = goal_engine.analyze_schedule_optimization(
+                {"erp_id": erp_id, "role": role},
+                goals=all_goals,
+                include_calendar=include_calendar,
+                **opt_kwargs,
+            )
+            recommendations = [_serialize_recommendation(f) for f in report.findings]
+            with _GOALS_OPT_CACHE_LOCK:
+                if len(_GOALS_OPT_CACHE) >= _GOALS_OPT_CACHE_MAX:
+                    _GOALS_OPT_CACHE.clear()
+                _GOALS_OPT_CACHE[erp_id] = (now_mono, goal_fingerprint, list(recommendations))
+        except Exception:
+            recommendations = []
 
     notifs = [n.model_dump() for n in goal_store.list_notifications(erp_id, unread_only=False, limit=30)]
-    policy = preference_service.get_automation_policy(erp_id).model_dump()
 
     return {
         "goals": [serialize_goal(g) for g in goals],
@@ -3421,19 +3561,28 @@ def _handle_direct_booking_reschedule_action(
             task_id=task.task_id if task else None,
             plan_revision=task.current_revision if task else None,
         )
+        meta = appt.metadata if isinstance(appt.metadata, dict) else {}
+        cal_link = meta.get("google_html_link") or meta.get("html_link")
+        if not cal_link and appt.google_event_id:
+            cal_link = f"https://calendar.google.com/calendar/event?eid={appt.google_event_id}"
+        appt_status = appt.status.value.lower()
         return {
             "answer": f"Rescheduled '{appt.title}' to {appt.start_at} – {appt.end_at}.",
             "sources": [],
             "is_personal_data": True,
             "action_required": {
                 "type": "booking",
+                "event_title": appt.title,
                 "booking_id": appt.booking_id,
                 "booking_revision": appt.revision,
-                "status": appt.status.value.lower(),
+                "booking_status": appt_status,
+                "status": appt_status,
+                **_booking_span_fields(appt.start_at, appt.end_at),
                 "faculty_name": _appointment_host_name(appt),
                 "location": appt.location,
                 "meeting_link": appt.meeting_link,
-                "participants": [p.model_dump(mode="json") for p in appt.participants],
+                "calendar_link": cal_link,
+                "participants": [_serialize_booking_participant(p) for p in appt.participants],
             },
             "timetable_changed": False,
         }
@@ -3895,8 +4044,12 @@ def _handle_phase4_intent(
                     booking_draft=BookingDraft(
                         booking_id=target_booking.booking_id,
                         booking_revision=target_booking.revision,
+                        booking_type=target_booking.booking_type.value,
                         faculty_name=_appointment_host_name(target_booking),
                         host_erp_id=target_booking.host_erp_id,
+                        participants=[_serialize_booking_participant(p) for p in target_booking.participants],
+                        location=target_booking.location,
+                        meeting_link=target_booking.meeting_link,
                         title=target_booking.title,
                         start_at=target_booking.start_at,
                         end_at=target_booking.end_at,
@@ -3972,8 +4125,12 @@ def _handle_phase4_intent(
                     booking_draft=BookingDraft(
                         booking_id=target_booking.booking_id,
                         booking_revision=target_booking.revision,
+                        booking_type=target_booking.booking_type.value,
                         faculty_name=_appointment_host_name(target_booking),
                         host_erp_id=target_booking.host_erp_id,
+                        participants=[_serialize_booking_participant(p) for p in target_booking.participants],
+                        location=target_booking.location,
+                        meeting_link=target_booking.meeting_link,
                         title=target_booking.title,
                         start_at=st_local.isoformat(),
                         end_at=en_local.isoformat(),

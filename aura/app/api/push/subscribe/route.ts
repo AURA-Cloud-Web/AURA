@@ -1,9 +1,15 @@
 import { getServerSession } from "next-auth"
+import { NextResponse } from "next/server"
 import { z } from "zod"
+
 import { authOptions } from "@/lib/auth/options"
 import { backendUrl } from "@/lib/api/backend"
-import { NextResponse } from "next/server"
-import { signInternalJwt } from "@/lib/auth/internal-jwt"
+import {
+  createBackendTimeoutSignal,
+  DEFAULT_CALENDAR_PROXY_TIMEOUT_MS,
+  isFetchTimeoutError,
+} from "@/lib/api/calendar-proxy"
+import { signSessionInternalJwt } from "@/lib/auth/internal-jwt"
 
 const ALLOWED_PUSH_HOSTS = [
   "fcm.googleapis.com",
@@ -46,37 +52,10 @@ const subscribeSchema = z.object({
   user_agent: z.string().max(1024).optional(),
 })
 
-interface SessionWithUser {
-  user: {
-    role: "student" | "faculty" | "admin" | "guest"
-    erpId: string
-    department: string
-    email?: string | null
-    fullName?: string | null
-    currentYear?: number | null
-    currentSem?: number | null
-    currentSec?: string | null
-    currentLabGroup?: string | null
-  }
-}
-
-function buildToken(session: SessionWithUser) {
-  return signInternalJwt({
-    role: session.user.role,
-    erpId: session.user.erpId,
-    department: session.user.department,
-    email: session.user.email ?? undefined,
-    fullName: session.user.fullName ?? undefined,
-    currentYear: session.user.currentYear ?? undefined,
-    currentSem: session.user.currentSem ?? undefined,
-    currentSec: session.user.currentSec ?? undefined,
-    currentLabGroup: session.user.currentLabGroup ?? undefined,
-  })
-}
-
 export async function POST(req: Request) {
   const session = await getServerSession(authOptions)
-  if (!session?.user?.erpId) {
+  const token = signSessionInternalJwt(session?.user)
+  if (!token) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   }
 
@@ -93,14 +72,20 @@ export async function POST(req: Request) {
   }
   const body = parsed.data
 
+  const { signal, cleanup } = createBackendTimeoutSignal(
+    DEFAULT_CALENDAR_PROXY_TIMEOUT_MS,
+    req.signal,
+  )
+
   try {
     const res = await fetch(backendUrl("/push/subscribe"), {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "Authorization": `Bearer ${buildToken(session as unknown as SessionWithUser)}`,
+        Authorization: `Bearer ${token}`,
       },
       body: JSON.stringify(body),
+      signal,
     })
 
     if (!res.ok) {
@@ -115,14 +100,21 @@ export async function POST(req: Request) {
     const data = await res.json()
     return NextResponse.json(data)
   } catch (err) {
+    if (isFetchTimeoutError(err)) {
+      console.warn("[push/subscribe] POST timed out")
+      return NextResponse.json({ error: "Subscription request timed out" }, { status: 504 })
+    }
     console.error("[push/subscribe] POST failed:", err)
     return NextResponse.json({ error: "Backend unavailable" }, { status: 502 })
+  } finally {
+    cleanup()
   }
 }
 
 export async function DELETE(req: Request) {
   const session = await getServerSession(authOptions)
-  if (!session?.user?.erpId) {
+  const token = signSessionInternalJwt(session?.user)
+  if (!token) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   }
 
@@ -135,10 +127,16 @@ export async function DELETE(req: Request) {
     return NextResponse.json({ error: "Invalid endpoint" }, { status: 400 })
   }
 
+  const { signal, cleanup } = createBackendTimeoutSignal(
+    DEFAULT_CALENDAR_PROXY_TIMEOUT_MS,
+    req.signal,
+  )
+
   try {
     const res = await fetch(backendUrl(`/push/subscribe?endpoint=${encodeURIComponent(endpoint)}`), {
       method: "DELETE",
-      headers: { "Authorization": `Bearer ${buildToken(session as unknown as SessionWithUser)}` },
+      headers: { Authorization: `Bearer ${token}` },
+      signal,
     })
 
     if (!res.ok) {
@@ -153,7 +151,13 @@ export async function DELETE(req: Request) {
     const data = await res.json()
     return NextResponse.json(data)
   } catch (err) {
+    if (isFetchTimeoutError(err)) {
+      console.warn("[push/subscribe] DELETE timed out")
+      return NextResponse.json({ error: "Unsubscribe request timed out" }, { status: 504 })
+    }
     console.error("[push/subscribe] DELETE failed:", err)
     return NextResponse.json({ error: "Backend unavailable" }, { status: 502 })
+  } finally {
+    cleanup()
   }
 }

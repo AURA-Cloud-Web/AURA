@@ -793,6 +793,31 @@ def list_goal_revisions(
     return [_row_to_revision(r) for r in rows]
 
 
+def list_revisions_for_user(
+    erp_id: str,
+    *,
+    limit_per_goal: int = 10,
+) -> dict[str, list[GoalRevisionRecord]]:
+    """Fetch revisions across all of `erp_id`'s goals in a single query, newest first."""
+    uid = _require_erp_id(erp_id)
+    safe_per_goal = max(1, min(int(limit_per_goal), 100))
+    with token_vault._connect() as conn:
+        _ensure_tables(conn)
+        rows = conn.execute(
+            """SELECT * FROM gcal_goal_revisions
+               WHERE erp_id = ?
+               ORDER BY revision DESC LIMIT 500""",
+            (uid,),
+        ).fetchall()
+    grouped: dict[str, list[GoalRevisionRecord]] = {}
+    for row in rows:
+        rec = _row_to_revision(row)
+        bucket = grouped.setdefault(rec.goal_id, [])
+        if len(bucket) < safe_per_goal:
+            bucket.append(rec)
+    return grouped
+
+
 def _decide_goal_revision(
     goal_id: str,
     erp_id: str,

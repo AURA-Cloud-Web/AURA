@@ -33,5 +33,6 @@ export async function POST(req: Request) {
   return proxyCalendarRequest("POST", "/calendar/availability/common-slots", {
     body: parsed.data,
     fallbackError: "Failed to find common meeting slots.",
+    signal: req.signal,
   })
 }

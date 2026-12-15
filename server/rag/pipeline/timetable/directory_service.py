@@ -207,11 +207,31 @@ def _safe_calendar_flags(erp_id: str) -> tuple[bool, bool]:
         return False, False
 
 
+def _all_calendar_flags_map() -> Optional[dict[str, tuple[bool, bool]]]:
+    """Batch-load `{erp_id: (linked, write_scope)}` in a single vault query unless mocked."""
+    if (
+        token_vault.is_linked is not token_vault._ORIG_IS_LINKED
+        or token_vault.has_write_scope is not token_vault._ORIG_HAS_WRITE_SCOPE
+    ):
+        return None
+    try:
+        with token_vault._connect() as conn:
+            rows = conn.execute("SELECT erp_id, scope FROM gcal_tokens").fetchall()
+        return {
+            str(r["erp_id"]).strip(): (True, r["scope"] == token_vault.SCOPE_EVENTS)
+            for r in rows
+            if r["erp_id"]
+        }
+    except Exception:
+        return None
+
+
 def _build_faculty_catalog() -> list[DirectoryParticipant]:
     """Build deduplicated canonical faculty directory combining DB + static maps."""
     _emails, prefix_to_initials, initials_to_fullname, initials_to_prefixes = _load_faculty_static_catalog()
     courses_by_init = _faculty_courses_from_timetable()
     office_hour_ids = _published_office_hours_faculty_ids()
+    cal_flags_map = _all_calendar_flags_map()
 
     by_erp: dict[str, DirectoryParticipant] = {}
     seen_initials: set[str] = set()
@@ -234,7 +254,11 @@ def _build_faculty_catalog() -> list[DirectoryParticipant]:
             or (initials_to_fullname.get(init, "") if init else "")
             or (_humanize_email_prefix(prefix) if prefix else erp_id)
         )
-        linked, write_scope = _safe_calendar_flags(erp_id)
+        linked, write_scope = (
+            cal_flags_map.get(erp_id, (False, False))
+            if cal_flags_map is not None
+            else _safe_calendar_flags(erp_id)
+        )
         by_erp[erp_id] = DirectoryParticipant(
             erp_id=erp_id,
             role="faculty",
@@ -259,7 +283,11 @@ def _build_faculty_catalog() -> list[DirectoryParticipant]:
         if erp_id in by_erp:
             continue
         display_name = initials_to_fullname.get(init) or _humanize_email_prefix(canonical_prefix)
-        linked, write_scope = _safe_calendar_flags(erp_id)
+        linked, write_scope = (
+            cal_flags_map.get(erp_id, (False, False))
+            if cal_flags_map is not None
+            else _safe_calendar_flags(erp_id)
+        )
         by_erp[erp_id] = DirectoryParticipant(
             erp_id=erp_id,
             role="faculty",
@@ -390,7 +418,12 @@ def resolve_faculty(
     return fac
 
 
-def _student_faculty_relationship_tags(student_identity: Any, fac: DirectoryParticipant) -> list[str]:
+def _student_faculty_relationship_tags(
+    student_identity: Any,
+    fac: DirectoryParticipant,
+    *,
+    preloaded_timetable: Optional[dict[str, Any]] = None,
+) -> list[str]:
     tags: list[str] = []
     student_erp = str(service.field(student_identity, "erp_id") or "").strip()
     if not student_erp:
@@ -420,7 +453,7 @@ def _student_faculty_relationship_tags(student_identity: Any, fac: DirectoryPart
     # 2. Local fallback via student's effective timetable.
     if fac.faculty_initials and "course_instructor" not in tags:
         try:
-            eff = service.get_effective_timetable(student_identity)
+            eff = preloaded_timetable if preloaded_timetable is not None else service.get_effective_timetable(student_identity)
             target_init = fac.faculty_initials.upper()
             for slot in eff.get("timetable") or []:
                 raw_fac = str(slot.get("faculty_name") or "").replace(" ", "").upper()
@@ -504,11 +537,16 @@ def verify_relationship_or_availability_access(
 
 def _build_student_directory() -> list[DirectoryParticipant]:
     out: list[DirectoryParticipant] = []
+    cal_flags_map = _all_calendar_flags_map()
     for row in _query_identity_map("student"):
         erp_id = str(row["erp_id"]).strip()
         email = str(row.get("email") or "").strip().lower() or None
         full_name = (row.get("full_name") or "").strip() or erp_id
-        linked, write_scope = _safe_calendar_flags(erp_id)
+        linked, write_scope = (
+            cal_flags_map.get(erp_id, (False, False))
+            if cal_flags_map is not None
+            else _safe_calendar_flags(erp_id)
+        )
         out.append(
             DirectoryParticipant(
                 erp_id=erp_id,
@@ -636,9 +674,20 @@ def search_directory(
             fac_hits = [f for _, f in scored]
         else:
             fac_hits = fac_catalog
-        for fac in fac_hits:
+        sliced_fac = fac_hits[:safe_limit]
+        preloaded_tt: Optional[dict[str, Any]] = None
+        if req_role == "student" and sliced_fac:
+            try:
+                preloaded_tt = service.get_effective_timetable(requester_identity)
+            except Exception:
+                preloaded_tt = None
+        for fac in sliced_fac:
             if req_role == "student":
-                tags = _student_faculty_relationship_tags(requester_identity, fac)
+                tags = _student_faculty_relationship_tags(
+                    requester_identity,
+                    fac,
+                    preloaded_timetable=preloaded_tt,
+                )
                 if tags:
                     fac = fac.model_copy(update={"relationship_tags": tags})
             results.append(fac)

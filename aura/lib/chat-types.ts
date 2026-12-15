@@ -180,8 +180,12 @@ export type ParticipantRSVP = "pending" | "accepted" | "declined" | "tentative" 
 
 export interface BookingParticipantSummary {
   erp_id?: string | null
+  participant_erp_id?: string | null
   name?: string | null
+  display_name?: string | null
+  full_name?: string | null
   email?: string | null
+  participant_email?: string | null
   role?: string | null
   required?: boolean | null
   rsvp_status?: string | null
@@ -600,8 +604,10 @@ export interface GroupSlotCandidate {
   participant_availability?: Array<{
     erp_id: string
     name?: string | null
+    display_name?: string | null
     required?: boolean
-    availability_state: "free" | "busy" | "tentative" | "unknown" | string
+    availability_state?: "free" | "busy" | "tentative" | "unknown" | string
+    state?: "free" | "busy" | "tentative" | "unknown" | string
   }>
 }
 
@@ -650,11 +656,4 @@ export interface UnifiedNotificationRecord {
   payload?: Record<string, unknown> | null
   read_at?: string | null
   created_at?: string | null
-}
-
-export interface UserSession {
-  name: string
-  email: string
-  role?: "student" | "faculty" | "admin" | "faculty_coord" | "faculty_convenor_ug" | "faculty_convenor_pg" | "dean_students" | "dean_faculty" | "dean_academic" | "registrar" | "admin_staff" | "superadmin"
-  department?: string
 }

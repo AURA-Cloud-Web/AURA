@@ -21,8 +21,20 @@ const RULE_BADGE: Record<AvailabilityRuleType, string> = {
 }
 
 export function FacultyAvailabilityPanel({ enabled = true }: { enabled?: boolean }) {
-  const { rules, policy, loading, saving, busyRuleId, error, saveRule, deleteRule, savePolicy } =
-    useFacultyAvailability({ enabled })
+  const {
+    rules,
+    policy,
+    loading,
+    hasLoadedOnce,
+    refreshing,
+    saving,
+    busyRuleId,
+    error,
+    refetch,
+    saveRule,
+    deleteRule,
+    savePolicy,
+  } = useFacultyAvailability({ enabled })
 
   const [ruleType, setRuleType] = useState<AvailabilityRuleType>("recurring_office_hours")
   const [dayOfWeek, setDayOfWeek] = useState(0)
@@ -75,7 +87,7 @@ export function FacultyAvailabilityPanel({ enabled = true }: { enabled?: boolean
     if (ok) setPolicyDraft({})
   }
 
-  if (loading) {
+  if (loading && !hasLoadedOnce) {
     return (
       <div className="mt-6 flex items-center justify-center rounded-2xl border border-theme-gray-light bg-theme-gray/80 p-8">
         <Loader2 className="size-5 animate-spin text-theme-yellow" />
@@ -87,9 +99,14 @@ export function FacultyAvailabilityPanel({ enabled = true }: { enabled?: boolean
   return (
     <div className="mt-6 space-y-6">
       {error ? (
-        <div role="alert" className="flex items-start gap-2.5 rounded-xl border border-theme-red/30 bg-theme-red/10 p-3.5 text-xs text-red-300">
-          <AlertTriangle className="mt-0.5 size-4 shrink-0" />
-          <span>{error}</span>
+        <div role="alert" className="flex items-start justify-between gap-2.5 rounded-xl border border-theme-red/30 bg-theme-red/10 p-3.5 text-xs text-red-300">
+          <div className="flex items-start gap-2.5">
+            <AlertTriangle className="mt-0.5 size-4 shrink-0" />
+            <span>{error}</span>
+          </div>
+          <button type="button" onClick={() => void refetch()} className="shrink-0 font-semibold underline underline-offset-2 hover:text-white">
+            Retry
+          </button>
         </div>
       ) : null}
 
@@ -98,6 +115,7 @@ export function FacultyAvailabilityPanel({ enabled = true }: { enabled?: boolean
           <h2 className="flex items-center gap-2 text-base font-bold text-neutral-100">
             <CalendarClock className="size-4 text-theme-yellow" />
             Office Hours &amp; Availability Windows
+            {refreshing ? <Loader2 className="size-3.5 animate-spin text-neutral-400" /> : null}
           </h2>
           <p className="mt-1 text-xs text-neutral-400">
             Only published office hours and open windows are shown to students. AURA never assumes an empty calendar means you are free.
@@ -232,7 +250,7 @@ export function FacultyAvailabilityPanel({ enabled = true }: { enabled?: boolean
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <label className="text-xs">
             <span className="mb-1 block font-semibold text-neutral-300">Default Duration (min)</span>
-            <input type="number" min={10} max={240} step={5} value={activePolicy.default_duration_minutes} onChange={(e) => setPolicyDraft((p) => ({ ...p, default_duration_minutes: Number(e.target.value) || 30 }))} className="w-full rounded-xl border border-theme-gray-light bg-theme-black/40 px-3 py-2 text-xs text-neutral-100" />
+            <input type="number" min={15} max={480} step={5} value={activePolicy.default_duration_minutes} onChange={(e) => setPolicyDraft((p) => ({ ...p, default_duration_minutes: Number(e.target.value) || 30 }))} className="w-full rounded-xl border border-theme-gray-light bg-theme-black/40 px-3 py-2 text-xs text-neutral-100" />
           </label>
           <label className="text-xs">
             <span className="mb-1 block font-semibold text-neutral-300">Buffer Between Meetings (min)</span>

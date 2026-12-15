@@ -36,6 +36,7 @@ export function useSharedEvents({ enabled = true } = {}) {
   const [events, setEvents] = useState<SharedEventRecord[]>([])
   const [canCreate, setCanCreate] = useState(false)
   const [loading, setLoading] = useState(enabled)
+  const [hasLoadedOnce, setHasLoadedOnce] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [busyEventId, setBusyEventId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -65,6 +66,7 @@ export function useSharedEvents({ enabled = true } = {}) {
         setEvents(raw.events ?? [])
         setCanCreate(Boolean(raw.can_create))
       }
+      setHasLoadedOnce(true)
     } catch (err) {
       if (err instanceof Error && err.name === "AbortError") return
       setError(err instanceof Error ? err.message : "Failed to load shared university events.")
@@ -182,6 +184,8 @@ export function useSharedEvents({ enabled = true } = {}) {
     events,
     canCreate,
     loading: enabled && loading,
+    hasLoadedOnce,
+    refreshing: enabled && loading && hasLoadedOnce,
     submitting,
     busyEventId,
     error,

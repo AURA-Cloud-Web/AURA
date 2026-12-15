@@ -49,6 +49,10 @@ def test_pool_built_exactly_once_under_concurrent_first_callers(monkeypatch):
 
 
 def test_pool_defaults_fit_the_free_host(monkeypatch):
+    monkeypatch.delenv("AUTH_DB_POOL_MIN", raising=False)
+    monkeypatch.delenv("AUTH_DB_POOL_MAX", raising=False)
+    monkeypatch.setattr(db_conn, "AUTH_DB_POOL_MIN", 1)
+    monkeypatch.setattr(db_conn, "AUTH_DB_POOL_MAX", 8)
     captured = {}
 
     class FakePool:
@@ -58,7 +62,7 @@ def test_pool_defaults_fit_the_free_host(monkeypatch):
     monkeypatch.setattr(db_conn.psycopg2.pool, "ThreadedConnectionPool", FakePool)
 
     db_conn.pool()
-    assert captured["minconn"] == 1 and captured["maxconn"] == 3
+    assert captured["minconn"] == 1 and captured["maxconn"] == 8
 
 
 def test_pool_size_env_override(monkeypatch):

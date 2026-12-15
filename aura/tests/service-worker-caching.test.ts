@@ -36,8 +36,17 @@ vi.mock('@serwist/next/worker', () => ({
 
 let rules: Rule[]
 
+const swListeners: Record<string, (ev: unknown) => void> = {}
+const showNotificationMock = vi.fn(async () => {})
+
 beforeAll(async () => {
-  vi.stubGlobal('self', { __SW_MANIFEST: [], addEventListener: vi.fn() })
+  vi.stubGlobal('self', {
+    __SW_MANIFEST: [],
+    addEventListener: vi.fn((event: string, cb: (ev: unknown) => void) => {
+      swListeners[event] = cb
+    }),
+    registration: { showNotification: showNotificationMock },
+  })
   await import('../app/sw')
   rules = h.options!.runtimeCaching
 })
@@ -82,5 +91,62 @@ describe('what is deliberately not affected', () => {
   it('keeps Serwist\'s default cache for everything else, after the override', () => {
     expect(rules).toHaveLength(2)
     expect(rules[1].handler).toBe('DEFAULT_CACHE')
+  })
+})
+
+describe('notification URL sanitization', () => {
+  it('rewrites legacy /calendar notification URLs to active /dashboard tabs and blocks open redirects', () => {
+    const pushCb = swListeners['push']
+    expect(pushCb).toBeTypeOf('function')
+
+    const fire = (payload: Record<string, unknown>) => {
+      let waitPromise: Promise<unknown> | undefined
+      showNotificationMock.mockClear()
+      pushCb({
+        data: { json: () => payload },
+        waitUntil: (p: Promise<unknown>) => { waitPromise = p },
+      })
+      return waitPromise
+    }
+
+    fire({ title: 'Booking', body: 'Updated', url: '/calendar', kind: 'booking_confirmed' })
+    expect(showNotificationMock).toHaveBeenCalledWith(
+      'Booking',
+      expect.objectContaining({ data: { url: '/dashboard?tab=appointments' } }),
+    )
+
+    fire({ title: 'Goal', body: 'Replan', url: '/calendar', kind: 'goal_replan' })
+    expect(showNotificationMock).toHaveBeenCalledWith(
+      'Goal',
+      expect.objectContaining({ data: { url: '/dashboard?tab=goals' } }),
+    )
+
+    fire({ title: 'Event', body: 'Invited', url: '/calendar', kind: 'shared_event_invited' })
+    expect(showNotificationMock).toHaveBeenCalledWith(
+      'Event',
+      expect.objectContaining({ data: { url: '/dashboard?tab=events' } }),
+    )
+
+    fire({ title: 'Bad', body: 'Blocked', url: '//evil.example/phish', kind: 'booking_proposed' })
+    expect(showNotificationMock).toHaveBeenCalledWith(
+      'Bad',
+      expect.objectContaining({ data: { url: '/dashboard?tab=appointments' } }),
+    )
+
+    const clickCb = swListeners['notificationclick']
+    expect(clickCb).toBeTypeOf('function')
+    const openWindowMock = vi.fn(async () => undefined)
+    ;(globalThis.self as unknown as { clients: unknown }).clients = {
+      matchAll: vi.fn(async () => []),
+      openWindow: openWindowMock,
+    }
+    let clickWait: Promise<unknown> | undefined
+    clickCb({
+      notification: { close: vi.fn(), data: { url: '/calendar', kind: 'goal_replan' } },
+      waitUntil: (p: Promise<unknown>) => { clickWait = p },
+    })
+    return clickWait?.then(() => {
+      expect(openWindowMock).toHaveBeenCalledWith('/dashboard?tab=goals')
+    })
   })
 })

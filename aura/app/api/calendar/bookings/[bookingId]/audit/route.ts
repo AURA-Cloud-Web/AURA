@@ -2,7 +2,7 @@ import { NextResponse } from "next/server"
 import { isValidIdSegment, proxyCalendarRequest } from "@/lib/api/calendar-proxy"
 
 export async function GET(
-  _req: Request,
+  req: Request,
   { params }: { params: Promise<{ bookingId: string }> },
 ) {
   const { bookingId } = await params
@@ -13,6 +13,9 @@ export async function GET(
   return proxyCalendarRequest(
     "GET",
     `/calendar/bookings/${encodeURIComponent(bookingId)}/audit`,
-    { fallbackError: "Failed to load booking audit history." },
+    {
+      fallbackError: "Failed to load booking audit history.",
+      signal: req?.signal,
+    },
   )
 }

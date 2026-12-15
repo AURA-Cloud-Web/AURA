@@ -887,6 +887,50 @@ def _match_calendar_event(events: list[dict[str, Any]], ref: Optional[str]) -> l
     ]
 
 
+def unsupported_refusal_message(reason: Optional[str] = None, context_text: str = "") -> str:
+    """Return a specific, user-facing refusal message per UNSUPPORTED_REQUEST reason."""
+    r = (reason or "").strip().lower()
+    ctx = (context_text or "").strip().lower()
+    if r == "unauthorized_other_user_calendar" or (
+        not r
+        and re.search(
+            r"\b(?:another\s+(?:student|user|person)|friend'?s|classmate'?s|roommate'?s|"
+            r"professor'?s|faculty'?s|student\s+\d{4,}|all\s+students?'?|every\s+student'?s?)\b",
+            ctx,
+        )
+    ):
+        return (
+            "I cannot access another person's or all students' private calendar, "
+            "timetable, or free slots."
+        )
+    if r == "official_timetable_immutable" or (
+        not r
+        and re.search(
+            r"\bofficial\s+(?:university\s+|college\s+|master\s+)?(?:time\s*table|timetable|schedule)\b",
+            ctx,
+        )
+    ):
+        return (
+            "I cannot modify the official university timetable. "
+            "You can only add personal overrides to your own timetable view."
+        )
+    if r == "room_booking_unsupported":
+        return "I cannot book classrooms, lecture halls, or campus venues."
+    if r == "unsupported_calendar_operation" or (
+        not r
+        and re.search(
+            r"\b(?:invent|fabricate|make\s+up)\b.{0,35}\b(?:time\s*table|timetable|schedule|calendar)\b"
+            r"|\bcreate\s+one\s+yourself\b",
+            ctx,
+        )
+    ):
+        return (
+            "I cannot invent or fabricate a timetable — that calendar or timetable "
+            "operation is not supported in AURA."
+        )
+    return "Bulk deletion or unsafe calendar operations are not permitted."
+
+
 def build_plan(
     intent: ExtractedIntent,
     identity: Any,
@@ -944,6 +988,10 @@ def build_plan(
         )
 
     if intent.intent == CalendarIntentType.UNSUPPORTED_REQUEST:
+        refusal_msg = unsupported_refusal_message(
+            getattr(intent, "reason", None),
+            intent.objective or "",
+        )
         return _finalize_plan(
             ActionPlan(
                 task_id=task_id,
@@ -954,7 +1002,7 @@ def build_plan(
                 date_range_start=range_start.isoformat(),
                 date_range_end=range_end.isoformat(),
                 status=PlanStatus.FAILED,
-                warnings=["Bulk deletion or unsafe calendar operations are not permitted."],
+                warnings=[refusal_msg],
             )
         )
 
@@ -1209,8 +1257,25 @@ def build_plan(
         if intent.intent in (CalendarIntentType.CREATE_STUDY_PLAN, CalendarIntentType.MULTI_STEP_SCHEDULING):
             if intent.session_count is None and intent.target_date is None and intent.date_range_start is None and intent.exam_date is None:
                 missing_q.append("how many sessions and which dates or exam deadline to plan around")
+        elif (
+            intent.intent == CalendarIntentType.SCHEDULE_STUDY_SESSION
+            and intent.preferred_time_start
+            and not intent.target_date
+            and not intent.date_range_start
+        ):
+            missing_q.append(f"which date you'd like to schedule this at {intent.preferred_time_start}")
 
         if missing_q:
+            clarify_intent = intent
+            if intent.preferred_time_start and not intent.preferred_time_end:
+                try:
+                    sh, sm = (int(x) for x in intent.preferred_time_start.split(":")[:2])
+                    end_total = min(23 * 60 + 59, sh * 60 + sm + int(intent.duration_minutes or 60))
+                    clarify_intent = intent.model_copy(
+                        update={"preferred_time_end": f"{end_total // 60:02d}:{end_total % 60:02d}"}
+                    )
+                except (ValueError, TypeError):
+                    pass
             # Still include weekly free-window context for helpfulness without proposing writes.
             disc_preview = find_free_slots(
                 context,
@@ -1219,7 +1284,7 @@ def build_plan(
                     range_start=range_start,
                     range_end=range_end,
                     duration_minutes=intent.duration_minutes or 60,
-                    intent=intent,
+                    intent=clarify_intent,
                     max_options=5,
                 ),
             )

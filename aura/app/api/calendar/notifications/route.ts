@@ -30,5 +30,6 @@ export async function GET(req: Request) {
   const query = qs.toString()
   return proxyCalendarRequest("GET", `/calendar/notifications${query ? `?${query}` : ""}`, {
     fallbackError: "Failed to load calendar notifications.",
+    signal: req.signal,
   })
 }

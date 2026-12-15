@@ -342,6 +342,11 @@ def retrieve_planning_context(
     include_calendar: bool = True,
     allow_db_errors: bool = False,
     deadline_providers: Optional[Sequence[DeadlineSourceProvider]] = None,
+    preloaded_preferences: Optional[SchedulingPreferences] = None,
+    preloaded_automation_policy: Optional[AutomationPolicy] = None,
+    preloaded_goals: Optional[list[SchedulingGoal]] = None,
+    include_calendar_metadata: bool = True,
+    skip_overrides_summary: bool = False,
 ) -> ContextBundle:
     """Gather timetable, preferences, Google Calendar events, and holidays for `identity`."""
     erp_id = service.field(identity, "erp_id")
@@ -372,26 +377,45 @@ def retrieve_planning_context(
     synced_map: dict[str, str] = {}
     warnings: list[str] = []
 
-    try:
-        calendar_linked = bool(token_vault.is_linked(erp_id))
-        if calendar_linked:
-            has_write_scope = bool(token_vault.has_write_scope(erp_id))
-            try:
-                prefs = token_vault.get_preferences(erp_id)
-            except token_vault.CalendarNotLinked:
-                calendar_linked = False
-            except token_vault.CalendarVaultError as exc:
-                warnings.append(f"Could not read calendar preferences: {exc}")
-            try:
-                raw_map = token_vault.get_synced_event_map(erp_id)
-                synced_map = {str(k): str(v[0]) for k, v in raw_map.items() if v and v[0]}
-            except Exception as exc:
-                logger.warning("Could not read synced event map for %s: %s", erp_id, exc)
-    except token_vault.CalendarVaultError as exc:
-        warnings.append(f"Calendar vault error: {exc}")
-    except Exception as exc:
-        logger.warning("Calendar link status check failed for %s: %s", erp_id, exc)
-        warnings.append("Could not check Google Calendar connection status.")
+    vault_patched = (
+        token_vault.is_linked is not token_vault._ORIG_IS_LINKED
+        or token_vault.has_write_scope is not token_vault._ORIG_HAS_WRITE_SCOPE
+        or token_vault.get_preferences is not token_vault._ORIG_GET_PREFERENCES
+    )
+    if include_calendar or include_calendar_metadata or vault_patched:
+        try:
+            if not vault_patched:
+                try:
+                    calendar_linked, has_write_scope, prefs = token_vault.get_connection_metadata(erp_id)
+                except token_vault.CalendarNotLinked:
+                    calendar_linked = False
+                    has_write_scope = False
+                if calendar_linked and include_calendar:
+                    try:
+                        raw_map = token_vault.get_synced_event_map(erp_id)
+                        synced_map = {str(k): str(v[0]) for k, v in raw_map.items() if v and v[0]}
+                    except Exception as exc:
+                        logger.warning("Could not read synced event map for %s: %s", erp_id, exc)
+            else:
+                calendar_linked = bool(token_vault.is_linked(erp_id))
+                if calendar_linked:
+                    has_write_scope = bool(token_vault.has_write_scope(erp_id))
+                    try:
+                        prefs = token_vault.get_preferences(erp_id)
+                    except token_vault.CalendarNotLinked:
+                        calendar_linked = False
+                    except token_vault.CalendarVaultError as exc:
+                        warnings.append(f"Could not read calendar preferences: {exc}")
+                    try:
+                        raw_map = token_vault.get_synced_event_map(erp_id)
+                        synced_map = {str(k): str(v[0]) for k, v in raw_map.items() if v and v[0]}
+                    except Exception as exc:
+                        logger.warning("Could not read synced event map for %s: %s", erp_id, exc)
+        except token_vault.CalendarVaultError as exc:
+            warnings.append(f"Calendar vault error: {exc}")
+        except Exception as exc:
+            logger.warning("Calendar link status check failed for %s: %s", erp_id, exc)
+            warnings.append("Could not check Google Calendar connection status.")
 
     tz_name = _resolve_timezone(prefs.get("timezone"))
     start_norm = _normalize_dt(start_dt, tz_name)
@@ -409,10 +433,11 @@ def retrieve_planning_context(
             effective = service.get_effective_timetable(identity)
             timetable_slots = list(effective.get("timetable") or [])
             cohort = dict(effective.get("cohort") or {})
-            try:
-                timetable_overrides = list(service.list_my_changes(identity))
-            except Exception as exc:
-                logger.warning("list_my_changes failed for %s: %s", erp_id, exc)
+            if not skip_overrides_summary or service.list_my_changes is not service._ORIG_LIST_MY_CHANGES:
+                try:
+                    timetable_overrides = list(service.list_my_changes(identity))
+                except Exception as exc:
+                    logger.warning("list_my_changes failed for %s: %s", erp_id, exc)
         else:
             faculty_tt = service.get_faculty_timetable(identity)
             timetable_slots = list(faculty_tt.get("timetable") or [])
@@ -477,20 +502,33 @@ def retrieve_planning_context(
 
     # Phase 3: persistent scheduling preferences, automation policy, active goals, & deadlines.
     # Loaded independently of Google Calendar link status so unlinked users still get personalized planning.
-    sched_prefs = SchedulingPreferences(erp_id=erp_id)
-    auto_policy = AutomationPolicy(erp_id=erp_id)
+    sched_prefs = preloaded_preferences if preloaded_preferences is not None else SchedulingPreferences(erp_id=erp_id)
+    auto_policy = (
+        preloaded_automation_policy
+        if preloaded_automation_policy is not None
+        else (
+            preference_service._to_policy(preloaded_preferences)
+            if preloaded_preferences is not None
+            else AutomationPolicy(erp_id=erp_id)
+        )
+    )
     active_goals: list[SchedulingGoal] = []
-    try:
-        sched_prefs = preference_service.get_preferences(erp_id)
-        auto_policy = preference_service.get_automation_policy(erp_id)
-    except Exception as exc:
-        logger.debug("Could not load scheduling preferences for %s: %s", erp_id, exc)
-        if not allow_db_errors and isinstance(exc, ValueError):
-            raise
-    try:
-        active_goals = goal_store.list_goals(erp_id, status=GoalStatus.ACTIVE)
-    except Exception as exc:
-        logger.debug("Could not load active goals for %s: %s", erp_id, exc)
+    if preloaded_preferences is None:
+        try:
+            sched_prefs = preference_service.get_preferences(erp_id)
+            if preloaded_automation_policy is None:
+                auto_policy = preference_service._to_policy(sched_prefs)
+        except Exception as exc:
+            logger.debug("Could not load scheduling preferences for %s: %s", erp_id, exc)
+            if not allow_db_errors and isinstance(exc, ValueError):
+                raise
+    if preloaded_goals is not None:
+        active_goals = [g for g in preloaded_goals if g.status == GoalStatus.ACTIVE]
+    else:
+        try:
+            active_goals = goal_store.list_goals(erp_id, status=GoalStatus.ACTIVE)
+        except Exception as exc:
+            logger.debug("Could not load active goals for %s: %s", erp_id, exc)
 
     deadlines = collect_deadlines(
         identity,

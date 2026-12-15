@@ -46,7 +46,7 @@ export function CalendarGoalsDashboard({
   const internalState = useSchedulingGoals({ enabled: enabled && !goalsState })
   const {
     goals, pendingApprovals, recommendations, notifications, actionHistory,
-    automationPolicy, loading, creating, busyGoalId, error,
+    automationPolicy, loading, hasLoadedOnce, refreshing, creating, busyGoalId, error, refetch,
     createGoal, updateGoal, runGoalAction, markNotificationRead, disableAutomation,
   } = goalsState ?? internalState
 
@@ -116,6 +116,11 @@ export function CalendarGoalsDashboard({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {refreshing ? (
+            <span className="inline-flex items-center gap-1 text-[10px] text-neutral-400">
+              <Loader2 className="size-3 animate-spin" /> Updating…
+            </span>
+          ) : null}
           <button
             type="button"
             disabled={isDisabled && currentLevel === 0}
@@ -135,9 +140,14 @@ export function CalendarGoalsDashboard({
       </div>
 
       {error ? (
-        <div role="alert" className="flex items-start gap-2 rounded-xl border border-theme-red/30 bg-theme-red/10 p-3 text-xs text-red-300">
-          <AlertTriangle className="mt-0.5 size-4 shrink-0" />
-          <span>{error}</span>
+        <div role="alert" className="flex items-start justify-between gap-2 rounded-xl border border-theme-red/30 bg-theme-red/10 p-3 text-xs text-red-300">
+          <div className="flex items-start gap-2">
+            <AlertTriangle className="mt-0.5 size-4 shrink-0" />
+            <span>{error}</span>
+          </div>
+          <button type="button" onClick={() => void refetch()} className="shrink-0 font-semibold underline underline-offset-2 hover:text-white">
+            Retry
+          </button>
         </div>
       ) : null}
 
@@ -272,7 +282,7 @@ export function CalendarGoalsDashboard({
           </div>
         </div>
 
-        {loading ? (
+        {loading && !hasLoadedOnce ? (
           <div className="flex items-center justify-center rounded-2xl border border-theme-gray-light bg-theme-gray/60 p-8 text-xs text-neutral-400">
             <Loader2 className="mr-2 size-4 animate-spin text-theme-yellow" /> Loading scheduling goals…
           </div>

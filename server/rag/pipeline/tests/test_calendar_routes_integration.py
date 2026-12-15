@@ -15,15 +15,15 @@ from fastapi.testclient import TestClient
 from api.auth import ALGORITHM, INTERNAL_JWT_AUDIENCE, INTERNAL_JWT_ISSUER
 from api.app import create_app
 from pipeline.google_calendar import (
-    meetings_service,
+    reader,
     scheduler,
-    slot_service,
     sync_job,
     timetable_sync,
     token_vault,
     writer,
 )
-from pipeline.timetable import service
+from pipeline.timetable import directory_service, service
+from pipeline.timetable.booking_schemas import DirectoryParticipant
 
 
 def _sign_token(secret: str, *, erp_id: str = "202401001", role: str = "student") -> dict[str, str]:
@@ -194,7 +194,7 @@ def test_calendar_routes_full_e2e_lifecycle_and_security(api_env, monkeypatch):
         assert cal_list_res.status_code == 403
         assert cal_list_res.json()["detail"]["code"] == "insufficient_scope"
 
-        # 6. Faculty slot authorization + sanitized upstream failures never leak raw stack strings
+        # 6. Faculty availability authorization + sanitized upstream failures never leak raw stack strings
         import sys
         import types
 
@@ -210,17 +210,19 @@ def test_calendar_routes_full_e2e_lifecycle_and_security(api_env, monkeypatch):
                 return []
 
         monkeypatch.setitem(sys.modules, "erp_connector", types.SimpleNamespace(ERPConnector=_StubERPConnector))
-        monkeypatch.setattr(slot_service, "get_events_on_date", Mock(side_effect=RuntimeError("SECRET_INTERNAL_STACK")))
-        monkeypatch.setattr(meetings_service, "get_events_on_date", Mock(side_effect=RuntimeError("SECRET_INTERNAL_STACK")))
-        assert client.get("/calendar/slots/F100?date=2030-01-14", headers=student_hdrs).status_code == 403
+        monkeypatch.setattr(
+            directory_service,
+            "resolve_faculty",
+            lambda _q, **_kw: DirectoryParticipant(erp_id="F100", role="faculty", display_name="Faculty F100", department="ICT"),
+        )
+        monkeypatch.setattr(reader.requests, "get", Mock(side_effect=RuntimeError("SECRET_INTERNAL_STACK")))
+        monkeypatch.setattr(reader.requests, "post", Mock(side_effect=RuntimeError("SECRET_INTERNAL_STACK")))
+        assert client.get("/calendar/availability/faculty/F100?date=2030-01-14", headers=student_hdrs).status_code == 403
 
         monkeypatch.setattr(_StubERPConnector, "get_shared_courses", Mock(return_value=["IT301"]))
-        slots_res = client.get("/calendar/slots/F100?date=2030-01-14", headers=student_hdrs)
-        meet_res = client.get("/calendar/meetings?date=2030-01-14", headers=faculty_hdrs)
+        slots_res = client.get("/calendar/availability/faculty/F100?date=2030-01-14", headers=student_hdrs)
         assert slots_res.status_code == 200
-        assert meet_res.status_code == 200
-        assert "SECRET_INTERNAL_STACK" not in slots_res.json()["note"]
-        assert "SECRET_INTERNAL_STACK" not in meet_res.json()["note"]
+        assert "SECRET_INTERNAL_STACK" not in slots_res.text
 
         # 7. Audit log shows sync entries; repeated disconnect is strictly idempotent
         audit = client.get("/calendar/audit", headers=student_hdrs).json()

@@ -22,7 +22,7 @@ _pool: Optional[psycopg2.pool.ThreadedConnectionPool] = None
 # a code change, consistent with every other capacity knob in this codebase.
 _pool_lock = threading.Lock()
 AUTH_DB_POOL_MIN = int(os.environ.get("AUTH_DB_POOL_MIN", "1"))
-AUTH_DB_POOL_MAX = int(os.environ.get("AUTH_DB_POOL_MAX", "3"))
+AUTH_DB_POOL_MAX = int(os.environ.get("AUTH_DB_POOL_MAX", "8"))
 _checkout_slots = threading.BoundedSemaphore(AUTH_DB_POOL_MAX)
 _POOL_WAIT_SECONDS = 10
 

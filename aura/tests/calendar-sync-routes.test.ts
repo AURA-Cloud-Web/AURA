@@ -4,7 +4,11 @@ vi.mock("next-auth", () => ({
   getServerSession: vi.fn(async () => ({ user: { erpId: "S1", role: "student" } })),
 }))
 vi.mock("@/lib/auth/options", () => ({ authOptions: {} }))
-vi.mock("@/lib/auth/internal-jwt", () => ({ signInternalJwt: () => "signed-student" }))
+vi.mock("@/lib/auth/internal-jwt", () => ({
+  signInternalJwt: () => "signed-student",
+  signSessionInternalJwt: (u: { erpId?: string | null; role?: string } | null | undefined) =>
+    u?.erpId && u?.role ? "signed-student" : null,
+}))
 
 import { GET, POST } from "../app/api/calendar/timetable/sync/route"
 

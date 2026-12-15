@@ -2,10 +2,8 @@
 
 import React from "react"
 import { useRouter } from "next/navigation"
-import { StudentAcademicDashboard } from "@/components/features/dashboard/StudentAcademicDashboard"
 import { FacultyCalendarDashboard } from "@/components/features/dashboard/FacultyCalendarDashboard"
 import { InstallPromptBanner } from "@/components/features/chat-ui/InstallPromptBanner"
-import { chatStorageScope } from "@/lib/auth/chat-storage"
 import AdminBindingsClient from "./admin-client"
 
 interface DashboardShellProps {
@@ -36,15 +34,7 @@ export default function DashboardShell({ user }: DashboardShellProps) {
 
   let body: React.ReactNode
 
-  if (role === "student") {
-    body = (
-      <StudentAcademicDashboard
-        userName={userName}
-        departmentName={departmentName}
-        storageScope={chatStorageScope({ erpId: user.erpId, role: user.role, email: user.email })}
-      />
-    )
-  } else if (role.startsWith("faculty") || role.startsWith("dean") || role === "registrar") {
+  if (role.startsWith("faculty") || role.startsWith("dean") || role === "registrar") {
     body = (
       <FacultyCalendarDashboard
         userName={userName}

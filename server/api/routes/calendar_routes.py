@@ -35,11 +35,10 @@ from api.auth import (
     get_internal_jwt_secret,
     require_identity,
 )
-from pipeline.google_calendar.slot_service import get_available_slots
-from pipeline.google_calendar.meetings_service import get_my_meetings
 from pipeline.google_calendar.token_vault import (
     store_tokens, unlink_calendar, is_linked, has_write_scope, get_scope, CalendarNotLinked,
     CalendarVaultError, SCOPE_READONLY, SCOPE_EVENTS, get_preferences, update_preferences,
+    get_status_summary, _ORIG_IS_LINKED, _ORIG_GET_SCOPE, _ORIG_HAS_WRITE_SCOPE,
 )
 from pipeline.google_calendar import timetable_sync
 from pipeline.google_calendar.writer import unsync_all
@@ -171,67 +170,6 @@ def _require_calendar_sync():
 
 
 sync_router = APIRouter(dependencies=[Depends(_require_calendar_sync)])
-
-
-# ── Faculty slot lookup ──────────────────────────────────────────────────────
-
-@sync_router.get("/slots/{faculty_erp_id}")
-def get_faculty_slots(
-    faculty_erp_id: str = Path(..., min_length=1, max_length=64),
-    date: str = Query(..., min_length=10, max_length=10, description="Date in YYYY-MM-DD format"),
-    identity: Identity = Depends(require_identity),
-):
-    if identity.role not in ("student", "faculty", "admin") or not identity.erp_id:
-        raise HTTPException(status_code=403, detail="Signed-in student or faculty account required.")
-    try:
-        target_date = datetime.date.fromisoformat(date)
-    except ValueError:
-        raise HTTPException(status_code=400, detail="date must be YYYY-MM-DD format")
-
-    allowed, reason = directory_service.verify_relationship_or_availability_access(
-        identity, faculty_erp_id
-    )
-    if not allowed:
-        raise HTTPException(status_code=403, detail=reason)
-
-    legacy = dict(get_available_slots(faculty_erp_id, target_date) or {})
-    try:
-        avail = availability_service.get_faculty_availability(
-            faculty_erp_id,
-            target_date,
-            requester_identity=identity,
-            include_google_calendar=True,
-        )
-        raw_fac_slots = list(avail.get("available_slots") or avail.get("slots") or [])
-        legacy.setdefault("slots", raw_fac_slots)
-        legacy.setdefault("available_slots", raw_fac_slots)
-        legacy.setdefault("completeness", avail.get("completeness"))
-        legacy.setdefault("warnings", avail.get("warnings", []))
-    except Exception:
-        logger.debug("Phase 4 faculty availability enrichment failed for %s", faculty_erp_id, exc_info=True)
-    return legacy
-
-
-# ── Own meetings (for the dashboard's merged schedule view) ────────────────
-
-@sync_router.get("/meetings")
-def get_my_calendar_meetings(
-    date: str = Query(..., min_length=10, max_length=10, description="Date in YYYY-MM-DD format"),
-    identity: Identity = Depends(require_identity),
-):
-    """This user's own Google Calendar events for a date — used to merge
-    real meetings alongside their AURA class timetable on the dashboard
-    (see get_faculty_slots above for the DIFFERENT free/busy-only view of
-    someone ELSE's calendar). Always the caller's own erp_id; there is no
-    way to pass another user's id to this endpoint."""
-    if identity.role not in ("student", "faculty"):
-        raise HTTPException(status_code=403, detail="Calendar meetings only available for students and faculty.")
-    try:
-        target_date = datetime.date.fromisoformat(date)
-    except ValueError:
-        raise HTTPException(status_code=400, detail="date must be YYYY-MM-DD format")
-
-    return get_my_meetings(identity.erp_id, target_date)
 
 
 # ── OAuth connect / callback / disconnect / status ──────────────────────────
@@ -437,9 +375,12 @@ def calendar_status(identity: Identity = Depends(require_identity)):
         raise HTTPException(status_code=403, detail="Calendar status only available for students and faculty.")
     if not calendar_sync_enabled():
         return {"available": False, "linked": False, "can_write_calendar": False, "can_sync_timetable": False}
-    linked = is_linked(identity.erp_id)
-    scope = get_scope(identity.erp_id) if linked else None
-    can_write = bool(linked and has_write_scope(identity.erp_id))
+    if is_linked is _ORIG_IS_LINKED and get_scope is _ORIG_GET_SCOPE and has_write_scope is _ORIG_HAS_WRITE_SCOPE:
+        linked, scope, can_write = get_status_summary(identity.erp_id)
+    else:
+        linked = is_linked(identity.erp_id)
+        scope = get_scope(identity.erp_id) if linked else None
+        can_write = bool(linked and has_write_scope(identity.erp_id))
     payload = {
         "linked": linked,
         "erp_id": identity.erp_id,
@@ -803,7 +744,9 @@ def put_scheduling_preferences(
 ):
     _require_calendar_user(identity)
     try:
-        return planner_orchestrator.update_preferences_for_user(identity.erp_id, body)
+        res = planner_orchestrator.update_preferences_for_user(identity.erp_id, body)
+        planner_orchestrator.invalidate_goals_optimization_cache(identity.erp_id)
+        return res
     except ValidationError as exc:
         raise HTTPException(status_code=422, detail=_validation_detail(exc)) from exc
 
@@ -811,13 +754,17 @@ def put_scheduling_preferences(
 @router.delete("/scheduling-preferences")
 def delete_scheduling_preferences(identity: Identity = Depends(require_identity)):
     _require_calendar_user(identity)
-    return planner_orchestrator.reset_preferences_for_user(identity.erp_id)
+    res = planner_orchestrator.reset_preferences_for_user(identity.erp_id)
+    planner_orchestrator.invalidate_goals_optimization_cache(identity.erp_id)
+    return res
 
 
 @router.post("/scheduling-preferences/reset-learned")
 def reset_learned_scheduling_preferences(identity: Identity = Depends(require_identity)):
     _require_calendar_user(identity)
-    return planner_orchestrator.reset_learned_preferences_for_user(identity.erp_id)
+    res = planner_orchestrator.reset_learned_preferences_for_user(identity.erp_id)
+    planner_orchestrator.invalidate_goals_optimization_cache(identity.erp_id)
+    return res
 
 
 @router.get("/automation-policy")
@@ -833,11 +780,13 @@ def put_automation_policy(
 ):
     _require_student_user(identity)
     try:
-        return planner_orchestrator.update_automation_policy_for_user(
+        res = planner_orchestrator.update_automation_policy_for_user(
             identity.erp_id,
             body.automation_level,
             body.automation_disabled,
         )
+        planner_orchestrator.invalidate_goals_optimization_cache(identity.erp_id)
+        return res
     except AutomationPolicyError as exc:
         raise HTTPException(status_code=403, detail=str(exc)) from exc
     except ValidationError as exc:
@@ -847,12 +796,15 @@ def put_automation_policy(
 @router.post("/automation-policy/disable")
 def disable_automation_policy(identity: Identity = Depends(require_identity)):
     _require_calendar_user(identity)
-    return planner_orchestrator.disable_automation_for_user(identity.erp_id)
+    res = planner_orchestrator.disable_automation_for_user(identity.erp_id)
+    planner_orchestrator.invalidate_goals_optimization_cache(identity.erp_id)
+    return res
 
 
 @router.get("/goals")
 def list_scheduling_goals(
     status: str | None = Query(default=None),
+    refresh: bool = Query(default=False),
     identity: Identity = Depends(require_identity),
 ):
     _require_calendar_user(identity)
@@ -866,6 +818,7 @@ def list_scheduling_goals(
         identity.erp_id,
         status_filter=status_filter,
         role=identity.role,
+        include_calendar=refresh,
     )
 
 
@@ -929,7 +882,7 @@ async def stream_goal_events(
             while True:
                 if await request.is_disconnected():
                     break
-                await asyncio.sleep(2.0)
+                await asyncio.sleep(15.0)
                 if await request.is_disconnected():
                     break
                 cur_goals, cur_notifs = await run_in_threadpool(_snapshot)
@@ -953,7 +906,7 @@ async def stream_goal_events(
                     idle_ticks = 0
                 else:
                     idle_ticks += 1
-                    if idle_ticks >= 7:
+                    if idle_ticks >= 2:
                         idle_ticks = 0
                         yield ": keepalive\n\n"
         except asyncio.CancelledError:
@@ -1308,11 +1261,10 @@ def _normalize_policy_patch(raw: dict[str, Any]) -> dict[str, Any]:
 
 def _serialize_booking(appt: AppointmentRecord) -> dict[str, Any]:
     meta = appt.metadata if isinstance(appt.metadata, dict) else {}
-    st_dt = planner_orchestrator._safe_parse_iso(appt.start_at)
-    en_dt = planner_orchestrator._safe_parse_iso(appt.end_at)
-    ist = datetime.timezone(datetime.timedelta(hours=5, minutes=30))
-    st_l = st_dt.astimezone(ist) if st_dt else None
-    en_l = en_dt.astimezone(ist) if en_dt else None
+    st_dt = planner_orchestrator._to_ist(planner_orchestrator._safe_parse_iso(appt.start_at))
+    en_dt = planner_orchestrator._to_ist(planner_orchestrator._safe_parse_iso(appt.end_at))
+    st_l = st_dt
+    en_l = en_dt
     dur_min = int((en_dt - st_dt).total_seconds() // 60) if (st_dt and en_dt) else 30
 
     parts = []
@@ -1375,11 +1327,10 @@ _SHARED_CAT_FROM_UI = {"academic": "academic_event", "committee": "committee_mee
 
 
 def _serialize_shared_event(ev: SharedEventRecord, *, viewer_erp_id: str, role: str) -> dict[str, Any]:
-    st_dt = planner_orchestrator._safe_parse_iso(ev.start_at)
-    en_dt = planner_orchestrator._safe_parse_iso(ev.end_at)
-    ist = datetime.timezone(datetime.timedelta(hours=5, minutes=30))
-    st_l = st_dt.astimezone(ist) if st_dt else None
-    en_l = en_dt.astimezone(ist) if en_dt else None
+    st_dt = planner_orchestrator._to_ist(planner_orchestrator._safe_parse_iso(ev.start_at))
+    en_dt = planner_orchestrator._to_ist(planner_orchestrator._safe_parse_iso(ev.end_at))
+    st_l = st_dt
+    en_l = en_dt
     ui_cat = _SHARED_CAT_TO_UI.get(ev.event_type, ev.event_type)
     ui_status = "cancelled" if str(ev.status).upper() == "CANCELLED" else "scheduled"
     return {
@@ -1416,8 +1367,14 @@ def _serialize_shared_event(ev: SharedEventRecord, *, viewer_erp_id: str, role: 
 
 
 def _serialize_notification(n: UnifiedNotificationRecord) -> dict[str, Any]:
+    source = (
+        "booking"
+        if n.booking_id
+        else ("shared_event" if n.shared_event_id else ("goal" if n.goal_id else "system"))
+    )
     return {
         "notification_id": n.notification_id,
+        "source": source,
         "kind": n.kind,
         "severity": n.severity,
         "title": n.title,
@@ -1426,6 +1383,7 @@ def _serialize_notification(n: UnifiedNotificationRecord) -> dict[str, Any]:
         "goal_id": n.goal_id,
         "event_id": n.shared_event_id,
         "shared_event_id": n.shared_event_id,
+        "action_url": notification_coordinator.resolve_notification_url(n),
         "delivery_status": n.delivery_status,
         "read": bool(n.read_at),
         "read_at": n.read_at,
@@ -1697,13 +1655,29 @@ def find_common_availability_slots(
         raw_ps = c.get("participant_states") or c.get("participant_availability") or {}
         if isinstance(raw_ps, dict):
             for pid, pstate in raw_ps.items():
+                disp_name = pstate.get("display_name") or pstate.get("name") if isinstance(pstate, dict) else name_map.get(pid, pid)
+                st_val = pstate.get("state") or pstate.get("availability_state") if isinstance(pstate, dict) else str(pstate)
                 p_avail.append({
                     "erp_id": pid,
-                    "display_name": pstate.get("display_name") if isinstance(pstate, dict) else name_map.get(pid, pid),
-                    "state": pstate.get("state") if isinstance(pstate, dict) else str(pstate),
+                    "name": disp_name or pid,
+                    "display_name": disp_name or pid,
+                    "availability_state": st_val or "unknown",
+                    "state": st_val or "unknown",
                 })
         elif isinstance(raw_ps, list):
-            p_avail = raw_ps
+            for item in raw_ps:
+                if not isinstance(item, dict):
+                    continue
+                pid = str(item.get("erp_id") or "")
+                disp_name = item.get("name") or item.get("display_name") or name_map.get(pid, pid)
+                st_val = item.get("availability_state") or item.get("state") or "unknown"
+                p_avail.append({
+                    **item,
+                    "name": disp_name,
+                    "display_name": disp_name,
+                    "availability_state": st_val,
+                    "state": st_val,
+                })
         reasons = list(c.get("reason_codes") or c.get("rank_reasons") or [])
         if c.get("explanation") and not reasons:
             reasons = [str(c["explanation"])]
@@ -1797,6 +1771,8 @@ def put_calendar_booking_policy(
 def list_calendar_bookings(
     status: str | None = Query(default=None),
     booking_type: str | None = Query(default=None),
+    from_date: str | None = Query(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$"),
+    to_date: str | None = Query(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$"),
     limit: int = Query(default=50, ge=1, le=200),
     identity: Identity = Depends(require_identity),
 ):
@@ -1807,9 +1783,22 @@ def list_calendar_bookings(
             status_filter = BookingStatus(status.upper())
         except ValueError as exc:
             raise HTTPException(status_code=422, detail=f"Invalid booking status '{status}'.") from exc
-    items = booking_service.list_bookings_for_user(identity, status=status_filter, limit=limit)
+    fetch_limit = max(limit, 200) if (booking_type or from_date or to_date) else limit
+    items = booking_service.list_bookings_for_user(identity, status=status_filter, limit=fetch_limit)
     if booking_type and booking_type.lower() != "all":
         items = [b for b in items if b.booking_type.value == booking_type.lower()]
+    if from_date or to_date:
+        filtered_items = []
+        for b in items:
+            st_dt = planner_orchestrator._to_ist(planner_orchestrator._safe_parse_iso(b.start_at))
+            local_date = st_dt.date().isoformat() if st_dt else str(b.start_at)[:10]
+            if from_date and local_date < from_date:
+                continue
+            if to_date and local_date > to_date:
+                continue
+            filtered_items.append(b)
+        items = filtered_items
+    items = items[:limit]
     return {"bookings": [_serialize_booking(b) for b in items]}
 
 
@@ -2345,7 +2334,7 @@ async def stream_phase4_calendar_events(
             while True:
                 if await request.is_disconnected():
                     break
-                await asyncio.sleep(2.0)
+                await asyncio.sleep(15.0)
                 if await request.is_disconnected():
                     break
                 cur_bookings, cur_notifs = await run_in_threadpool(_snapshot)
@@ -2364,7 +2353,7 @@ async def stream_phase4_calendar_events(
                     idle_ticks = 0
                 else:
                     idle_ticks += 1
-                    if idle_ticks >= 7:
+                    if idle_ticks >= 2:
                         idle_ticks = 0
                         yield ": keepalive\n\n"
         except asyncio.CancelledError:

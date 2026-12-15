@@ -7,12 +7,13 @@ import { useElectives } from "@/hooks/use-electives"
 
 interface TimetableSetupCardProps {
   onComplete: () => void
+  availableLabGroups?: string[]
 }
 
 type Step = "year" | "section" | "lab_group" | "electives" | "saving"
 
 /** First-time setup wizard shown when a student has no cohort configured. */
-export function TimetableSetupCard({ onComplete }: TimetableSetupCardProps) {
+export function TimetableSetupCard({ onComplete, availableLabGroups }: TimetableSetupCardProps) {
   const { options, loading: cohortLoading, saving, saveCohort, error: cohortError } = useCohortProfile()
   const [step, setStep] = useState<Step>("year")
   const [cohortSaved, setCohortSaved] = useState(false)
@@ -36,6 +37,10 @@ export function TimetableSetupCard({ onComplete }: TimetableSetupCardProps) {
   const yearOptions = programOption?.years ?? []
   const activeYearOption = yearOptions.find((option) => option.year === selectedYear)
   const availableSections = activeYearOption?.sections.length ? activeYearOption.sections : ["ALL"]
+  const labGroupOptions =
+    availableLabGroups && availableLabGroups.length > 0
+      ? availableLabGroups
+      : ["G1", "G2", "G3", "G4", "G5", "G6", "G7", "G8"]
   const electives = electivesData?.electives ?? []
   const selectedElectives = electiveChoices ?? electives.filter((elective) => elective.selected).map((elective) => elective.course_code)
 
@@ -238,7 +243,7 @@ export function TimetableSetupCard({ onComplete }: TimetableSetupCardProps) {
             Step 3 of 4 — Which lab group are you in?
           </p>
           <div className="grid grid-cols-4 gap-2">
-            {["G1", "G2", "G3", "G4", "G5", "G6", "G7", "G8"].map((grp) => (
+            {labGroupOptions.map((grp) => (
               <button
                 key={grp}
                 type="button"

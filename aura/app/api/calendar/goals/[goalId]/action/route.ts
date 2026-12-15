@@ -39,6 +39,7 @@ export async function POST(
     {
       body: Object.keys(forwardBody).length > 0 ? forwardBody : undefined,
       fallbackError: `Failed to ${action} goal.`,
+      signal: req.signal,
     },
   )
 }

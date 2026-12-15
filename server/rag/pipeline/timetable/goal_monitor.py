@@ -163,14 +163,20 @@ def _get_push_subscriptions_for_user(erp_id: str) -> list[dict[str, Any]]:
         return []
 
 
-def _deliver_push_best_effort(erp_id: str, title: str, body: str) -> Optional[str]:
+def _deliver_push_best_effort(
+    erp_id: str,
+    title: str,
+    body: str,
+    *,
+    url: str = "/dashboard?tab=goals",
+) -> Optional[str]:
     subs = _get_push_subscriptions_for_user(erp_id)
     if not subs:
         return None
     delivered = False
     for sub in subs:
         try:
-            if notifier.send_push(sub, title, body, url="/dashboard"):
+            if notifier.send_push(sub, title, body, url=url):
                 delivered = True
         except Exception:
             logger.debug("Push delivery failed for %s.", erp_id, exc_info=True)
@@ -189,7 +195,10 @@ def _notify_user(
     payload: Optional[dict[str, Any]] = None,
     send_push: bool = False,
 ) -> None:
-    pushed_at = _deliver_push_best_effort(erp_id, title, body) if send_push else None
+    target_url = "/dashboard?tab=goals" if goal_id else "/dashboard"
+    pushed_at = _deliver_push_best_effort(erp_id, title, body, url=target_url) if send_push else None
+    clean_payload = dict(payload or {})
+    clean_payload.setdefault("url", target_url)
     try:
         goal_store.record_notification(
             erp_id,
@@ -198,7 +207,7 @@ def _notify_user(
             severity=severity,  # type: ignore[arg-type]
             title=title,
             body=body,
-            payload=payload or {},
+            payload=clean_payload,
             idempotency_key=idempotency_key,
             pushed_at=pushed_at,
         )
@@ -948,6 +957,8 @@ def start_goal_monitor() -> None:
         interval = monitor_interval_seconds()
 
         def _loop() -> None:
+            if _monitor_stop_event.wait(min(15, interval)):
+                return
             while not _monitor_stop_event.is_set():
                 try:
                     run_monitoring_tick()

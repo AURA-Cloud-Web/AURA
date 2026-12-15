@@ -149,8 +149,8 @@ export function BookingConfirmationCard({
             <div className="mt-2 flex flex-wrap items-center gap-1.5">
               <Users className="size-3.5 text-neutral-500" />
               {action.participants.map((p, idx) => (
-                <span key={p.erp_id ?? p.email ?? idx} className="rounded-full border border-theme-gray-light bg-theme-black/35 px-2 py-0.5 text-[10px] text-neutral-300">
-                  {p.name ?? p.email ?? p.erp_id}
+                <span key={p.erp_id ?? p.participant_erp_id ?? p.email ?? p.participant_email ?? idx} className="rounded-full border border-theme-gray-light bg-theme-black/35 px-2 py-0.5 text-[10px] text-neutral-300">
+                  {p.name ?? p.display_name ?? p.full_name ?? p.email ?? p.participant_email ?? p.erp_id ?? p.participant_erp_id}
                   {p.rsvp_status ? ` · ${p.rsvp_status}` : ""}
                 </span>
               ))}

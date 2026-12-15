@@ -284,6 +284,40 @@ def rewrite_personalized_academic_query(query: str, academic_scope=None, identit
     return query
 
 
+def _extract_json_object(raw: str) -> dict:
+    """Extract a JSON object from LLM text that may include think tags, fences, or prose."""
+    text = re.sub(r"<think>.*?</think>", "", raw or "", flags=re.DOTALL).strip()
+    fence_match = re.search(r"```(?:json)?\s*(\{.*\})\s*```", text, flags=re.DOTALL | re.IGNORECASE)
+    candidates: list[str] = []
+    if fence_match:
+        candidates.append(fence_match.group(1).strip())
+    stripped = re.sub(r"^```(?:json)?\s*|\s*```$", "", text, flags=re.IGNORECASE).strip()
+    if stripped:
+        candidates.append(stripped)
+    if "{" in stripped and "}" in stripped:
+        candidates.append(stripped[stripped.find("{") : stripped.rfind("}") + 1])
+
+    for candidate in candidates:
+        try:
+            data = json.loads(candidate)
+            if isinstance(data, dict):
+                return data
+        except (ValueError, TypeError):
+            continue
+
+    decoder = json.JSONDecoder()
+    for idx, ch in enumerate(stripped):
+        if ch != "{":
+            continue
+        try:
+            data, _ = decoder.raw_decode(stripped, idx)
+            if isinstance(data, dict):
+                return data
+        except (ValueError, TypeError):
+            continue
+    raise ValueError("Planner did not return a valid JSON object")
+
+
 _ACADEMIC_CALENDAR_RE = re.compile(r"\bacademic\s+calendar\b", re.IGNORECASE)
 _CALENDAR_COMPLEX_RE = re.compile(
     r"\b(?:compare|comparison|versus|vs\.?|difference|supersede|friend|claim|verify)\b|[?].+[?]",
@@ -394,7 +428,11 @@ class QueryPlanner:
                             "aura_single_attempt": True},
             ), max_retries=2, utility=True,
         )
-        return validate_plan(json.loads(response.choices[0].message.content))
+        raw_plan = _extract_json_object(response.choices[0].message.content or "")
+        for enum_key in ("intent", "safety", "domain"):
+            if isinstance(raw_plan.get(enum_key), str):
+                raw_plan[enum_key] = raw_plan[enum_key].strip().lower()
+        return validate_plan(raw_plan)
 
     def plan(self, query, academic_scope=None, identity=None):
         # Follow-ups arrive already rewritten into standalone questions by

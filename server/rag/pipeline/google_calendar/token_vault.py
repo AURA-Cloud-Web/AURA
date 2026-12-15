@@ -4,8 +4,8 @@ Encrypted per-user Google Calendar OAuth token storage.
 v8 update: this now serves TWO distinct grants, both stored in the same
 encrypted vault, disambiguated by the `scope` column:
 
-  - FACULTY, read-only: `calendar.readonly` — used by slot_service.py to
-    derive faculty availability windows for student booking. Unchanged
+  - FACULTY, read-only: `calendar.readonly` — used by `availability_service.py`
+    to derive faculty availability windows for student booking. Unchanged
     from the original design: AURA never writes to a faculty calendar.
 
   - STUDENTS, read/write: `calendar.events` — used by timetable_sync.py
@@ -74,6 +74,8 @@ _SQLITE_BUSY_RETRIES = 4
 _SQLITE_BUSY_BASE_DELAY = 0.05
 _init_lock = threading.Lock()
 _initialized_sqlite_files: set[tuple[str, int, int]] = set()
+_pg_col_lock = threading.Lock()
+_pg_column_cache: dict[tuple[str, str, str], bool] = {}
 
 
 def _fernet() -> MultiFernet:
@@ -327,17 +329,6 @@ def _init_sqlite(conn: sqlite3.Connection, db_path: Path) -> None:
         )
     """)
 
-    # ── Webhook channels ──────────────────────────────────────────────────────
-    # Google Watch API channel metadata (Phase 4 — two-way sync).
-    conn.execute("""
-        CREATE TABLE IF NOT EXISTS gcal_webhook_channels (
-            erp_id      TEXT PRIMARY KEY,
-            channel_id  TEXT NOT NULL,
-            resource_id TEXT NOT NULL,
-            expiration  TEXT NOT NULL,
-            created_at  TEXT NOT NULL
-        )
-    """)
     conn.execute("""
         CREATE TABLE IF NOT EXISTS gcal_sync_jobs (
             job_id TEXT PRIMARY KEY, erp_id TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'PENDING',
@@ -464,6 +455,14 @@ def get_scope(erp_id: str) -> str | None:
     return row["scope"] if row else None
 
 
+def get_status_summary(erp_id: str) -> tuple[bool, str | None, bool]:
+    """Return `(linked, scope, can_write)` using a single vault query."""
+    scope = get_scope(erp_id)
+    if scope is None:
+        return False, None, False
+    return True, scope, scope == SCOPE_EVENTS
+
+
 def has_write_scope(erp_id: str) -> bool:
     return get_scope(erp_id) == SCOPE_EVENTS
 
@@ -518,6 +517,12 @@ def _supports_heartbeat_column() -> bool:
 
 
 def _pg_has_column(table: str, column: str) -> bool:
+    dsn_key = os.environ.get("AUTH_DB_URL", "").strip()
+    cache_key = (dsn_key, table, column)
+    with _pg_col_lock:
+        if cache_key in _pg_column_cache:
+            return _pg_column_cache[cache_key]
+
     from db.connection import get_conn
 
     try:
@@ -528,7 +533,11 @@ def _pg_has_column(table: str, column: str) -> bool:
                 "AND table_name = %s AND column_name = %s",
                 (table, column),
             )
-            return cur.fetchone() is not None
+            exists = cur.fetchone() is not None
+        if exists:
+            with _pg_col_lock:
+                _pg_column_cache[cache_key] = True
+        return exists
     except Exception:
         return False
 
@@ -598,10 +607,16 @@ def forget_synced_event(erp_id: str, slot_key: str) -> None:
 
 def get_preferences(erp_id: str) -> dict:
     """Return the user's stored calendar preferences with defaults."""
+    _, _, prefs = get_connection_metadata(erp_id)
+    return prefs
+
+
+def get_connection_metadata(erp_id: str) -> tuple[bool, bool, dict]:
+    """Return `(linked, has_write_scope, preferences)` in a single query."""
     with _connect() as conn:
         row = conn.execute(
             """
-            SELECT preferred_calendar_id, preferred_timezone,
+            SELECT scope, preferred_calendar_id, preferred_timezone,
                    sync_policy, reminder_minutes, exam_calendar_id
             FROM gcal_tokens WHERE erp_id = ?
             """,
@@ -609,13 +624,14 @@ def get_preferences(erp_id: str) -> dict:
         ).fetchone()
     if not row:
         raise CalendarNotLinked(f"No calendar linked for {erp_id}")
-    return {
+    prefs = {
         "calendar_id":    row["preferred_calendar_id"] or "primary",
         "timezone":       row["preferred_timezone"] or "Asia/Kolkata",
         "sync_policy":    row["sync_policy"] or "overwrite",
         "reminders":      [int(m) for m in (row["reminder_minutes"] or "30,10").split(",") if m.strip()],
         "exam_calendar_id": row["exam_calendar_id"],
     }
+    return True, row["scope"] == SCOPE_EVENTS, prefs
 
 
 def update_preferences(erp_id: str, **kwargs: str | None) -> None:
@@ -640,3 +656,9 @@ def update_preferences(erp_id: str, **kwargs: str | None) -> None:
     vals = list(updates.values()) + [erp_id]
     with _connect() as conn:
         conn.execute(f"UPDATE gcal_tokens SET {cols} WHERE erp_id = ?", vals)
+
+
+_ORIG_IS_LINKED = is_linked
+_ORIG_GET_SCOPE = get_scope
+_ORIG_HAS_WRITE_SCOPE = has_write_scope
+_ORIG_GET_PREFERENCES = get_preferences

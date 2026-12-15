@@ -469,30 +469,6 @@ def _score_candidate_detailed(
     return round(score, 2), pref_match, "; ".join(reasons), breakdown, matched, unmet
 
 
-def _score_candidate(
-    cand_start: datetime.datetime,
-    cand_end: datetime.datetime,
-    *,
-    range_start: datetime.datetime,
-    preferred_start_t: datetime.time | None,
-    preferred_end_t: datetime.time | None,
-    busy_parsed: list[tuple[datetime.datetime, datetime.datetime]],
-) -> tuple[float, bool, str]:
-    windows = (
-        [(preferred_start_t, preferred_end_t)]
-        if preferred_start_t is not None and preferred_end_t is not None
-        else []
-    )
-    score, pref_match, reason, _, _, _ = _score_candidate_detailed(
-        cand_start,
-        cand_end,
-        range_start=range_start,
-        preferred_windows=windows,
-        busy_parsed=busy_parsed,
-    )
-    return score, pref_match, reason
-
-
 def find_free_slots(
     context: ContextBundle,
     request: SlotSearchRequest,

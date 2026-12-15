@@ -242,10 +242,15 @@ def _build_lightweight_graph(
 @pytest.fixture
 def phase2_env(monkeypatch, tmp_path):
     secret = "phase2-integration-secret-32-bytes-minimum!"
-    monkeypatch.delenv("AUTH_DB_URL", raising=False)
+    monkeypatch.setenv("AUTH_DB_URL", "")
     monkeypatch.delenv("AURA_ACADEMIC_HOLIDAYS", raising=False)
-    monkeypatch.delenv("GROQ_API_KEY", raising=False)
-    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.setenv("GROQ_API_KEY", "")
+    monkeypatch.setenv("GEMINI_API_KEY", "")
+    monkeypatch.setenv("GROQ_API_KEYS", "")
+    monkeypatch.setenv("GEMINI_API_KEYS", "")
+    monkeypatch.setenv("REDIS_URL", "")
+    monkeypatch.setattr("dotenv.load_dotenv", lambda *a, **kw: False)
+    monkeypatch.setattr(timetable_agent_mod, "load_dotenv", lambda *a, **kw: False, raising=False)
     monkeypatch.setenv("AURA_WARMUP", "0")
     monkeypatch.setenv("AURA_SCHEDULER_ENABLED", "false")
     monkeypatch.setenv("AURA_CALENDAR_SYNC_ENABLED", "true")

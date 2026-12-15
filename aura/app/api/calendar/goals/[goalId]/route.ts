@@ -2,7 +2,7 @@ import { NextResponse } from "next/server"
 import { isValidIdSegment, proxyCalendarRequest, readJsonBody } from "@/lib/api/calendar-proxy"
 
 export async function GET(
-  _req: Request,
+  req: Request,
   { params }: { params: Promise<{ goalId: string }> },
 ) {
   const { goalId } = await params
@@ -11,6 +11,7 @@ export async function GET(
   }
   return proxyCalendarRequest("GET", `/calendar/goals/${encodeURIComponent(goalId)}`, {
     fallbackError: "Failed to load goal details.",
+    signal: req?.signal,
   })
 }
 
@@ -30,5 +31,6 @@ export async function PATCH(
   return proxyCalendarRequest("PATCH", `/calendar/goals/${encodeURIComponent(goalId)}`, {
     body: parsed.data,
     fallbackError: "Failed to update scheduling goal.",
+    signal: req.signal,
   })
 }
