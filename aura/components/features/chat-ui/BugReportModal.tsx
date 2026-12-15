@@ -8,7 +8,7 @@ import {
   useState,
 } from "react"
 import { AnimatePresence, motion } from "framer-motion"
-import { ImagePlus, X } from "lucide-react"
+import { Bug, ImagePlus, ShieldCheck, X } from "lucide-react"
 import { toast } from "sonner"
 import { useSession } from "next-auth/react"
 import { toastError } from "@/lib/toast"
@@ -19,13 +19,12 @@ interface BugReportModalProps {
   onClose: () => void
 }
 
-// Keep in sync with server/api/schemas.py BUG_CATEGORIES.
 const BUG_CATEGORIES: { value: string; label: string }[] = [
-  { value: "chat_ai", label: "AURA Chat / AI answers" },
+  { value: "chat_ai", label: "Chat / AI" },
   { value: "timetable", label: "Timetable" },
   { value: "calendar", label: "Calendar" },
-  { value: "login_auth", label: "Login / Authentication" },
-  { value: "performance", label: "Performance / Slow loading" },
+  { value: "login_auth", label: "Login / Auth" },
+  { value: "performance", label: "Performance" },
   { value: "ui_ux", label: "UI / Design" },
   { value: "other", label: "Other" },
 ]
@@ -51,7 +50,6 @@ function BugReportDialog({ onClose }: { onClose: () => void }) {
   const screenshotsEnabled = (process.env.NEXT_PUBLIC_BUG_REPORT_SCREENSHOTS ?? (process.env.NODE_ENV === "production" ? "false" : "true")) === "true"
   const fileInputRef = useRef<HTMLInputElement>(null)
 
-  // Keyboard dismiss
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose()
@@ -61,7 +59,6 @@ function BugReportDialog({ onClose }: { onClose: () => void }) {
     return () => document.removeEventListener("keydown", onKey)
   }, [onClose])
 
-  // Preview cleanup
   useEffect(() => {
     return () => {
       if (preview) URL.revokeObjectURL(preview)
@@ -72,7 +69,6 @@ function BugReportDialog({ onClose }: { onClose: () => void }) {
     const file = e.target.files?.[0] ?? null
     if (!file) return
 
-    // 5 MB client-side guard (mirrors server)
     if (file.size > 5 * 1024 * 1024) {
       toastError("Screenshot must be under 5 MB")
       e.target.value = ""
@@ -129,73 +125,98 @@ function BugReportDialog({ onClose }: { onClose: () => void }) {
 
   return (
     <motion.div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
     >
-      {/* Backdrop */}
       <div
-        className="absolute inset-0 bg-black/70 backdrop-blur-sm"
+        className="absolute inset-0 bg-[#172554]/35 backdrop-blur-xs"
         onClick={onClose}
         aria-hidden="true"
       />
 
-      {/* Dialog */}
       <motion.div
         role="dialog"
         aria-modal="true"
         aria-label="Report a bug"
-        className="relative w-full max-w-md rounded-2xl border border-theme-gray-light bg-theme-gray p-6 shadow-2xl"
-        initial={{ scale: 0.95, opacity: 0, y: 12 }}
+        className="relative max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-t-3xl border border-[#E2E8F0] bg-white p-6 shadow-[0_24px_60px_-20px_rgba(23,37,84,0.28)] chat-v2-scroll sm:rounded-2xl"
+        initial={{ scale: 0.97, opacity: 0, y: 20 }}
         animate={{ scale: 1, opacity: 1, y: 0 }}
-        exit={{ scale: 0.95, opacity: 0, y: 12 }}
-        transition={{ type: "spring", stiffness: 300, damping: 26 }}
+        exit={{ scale: 0.97, opacity: 0, y: 20 }}
+        transition={{ type: "spring", stiffness: 320, damping: 28 }}
       >
-        {/* Header */}
+        <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-[#CBD5E1] sm:hidden" aria-hidden="true" />
         <div className="mb-5 flex items-center justify-between">
-          <div>
-            <h2 className="text-lg font-semibold text-neutral-100">
-              Report a Bug
-            </h2>
-            <p className="mt-0.5 text-xs text-neutral-500">
-              Something broken? Tell us and we&apos;ll fix it.
-            </p>
+          <div className="flex items-center gap-2.5">
+            <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#EFF6FF] text-[#2563EB] ring-1 ring-blue-200/80">
+              <Bug className="size-4" />
+            </span>
+            <div>
+              <h2 className="text-base font-bold tracking-tight text-[#172554]">Report a Bug</h2>
+              <p className="text-xs text-[#64748B]">
+                Tell us what broke and we&apos;ll investigate.
+              </p>
+            </div>
           </div>
           <button
             ref={closeButtonRef}
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="rounded-lg p-1.5 text-neutral-400 transition-colors hover:bg-theme-gray-light hover:text-neutral-100"
+            className="rounded-lg p-1.5 text-[#64748B] transition-colors hover:bg-[#F1F5F9] hover:text-[#172554]"
           >
             <X className="size-5" />
           </button>
         </div>
 
-        {/* Role chip */}
-        <div className="mb-5 rounded-xl border border-theme-gray-lighter bg-theme-black px-4 py-3">
-          <div className="mb-1 text-xs font-semibold uppercase tracking-wider text-theme-yellow">
-            Submitting as
-          </div>
-          <div className="text-sm text-neutral-200">{displayRole}</div>
-          {session?.user?.email && (
-            <div className="mt-0.5 text-xs text-neutral-500">
-              {session.user.email}
+        <div className="mb-5 flex items-center justify-between gap-3 rounded-xl border border-[#E2E8F0] bg-[#F7F9FC] px-3.5 py-2.5">
+          <div className="min-w-0">
+            <div className="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-[#2563EB]">
+              <ShieldCheck className="size-3" /> Submitting as
             </div>
-          )}
+            <div className="truncate text-xs font-semibold text-[#172554]">{displayRole}</div>
+            {session?.user?.email && (
+              <div className="truncate text-[11px] text-[#64748B]">{session.user.email}</div>
+            )}
+          </div>
         </div>
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-          {/* Query textarea */}
           <div className="flex flex-col gap-1.5">
-            <label
-              htmlFor="bug-query"
-              className="text-xs font-medium text-neutral-400"
-            >
-              Describe the bug{" "}
-              <span className="text-theme-red">*</span>
-            </label>
+            <span className="text-xs font-semibold text-[#334155]">Category</span>
+            <div className="flex flex-wrap gap-1.5" role="group" aria-label="Bug category">
+              {BUG_CATEGORIES.map((c) => {
+                const selected = category === c.value
+                return (
+                  <button
+                    key={c.value}
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() => setCategory(c.value)}
+                    className={cn(
+                      "rounded-full px-3 py-1.5 text-xs font-medium transition-colors",
+                      selected
+                        ? "bg-[#2563EB] text-white shadow-2xs"
+                        : "border border-[#E2E8F0] bg-[#F7F9FC] text-[#475569] hover:border-[#93C5FD] hover:bg-[#EFF6FF] hover:text-[#1D4ED8]",
+                    )}
+                  >
+                    {c.label}
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <div className="flex items-center justify-between">
+              <label htmlFor="bug-query" className="text-xs font-semibold text-[#334155]">
+                Describe the bug <span className="text-[#DC2626]">*</span>
+              </label>
+              <span className="rounded-full bg-[#F1F5F9] px-2 py-0.5 text-[10px] font-medium text-[#64748B]">
+                {queryText.length}/5000
+              </span>
+            </div>
             <textarea
               id="bug-query"
               rows={4}
@@ -204,45 +225,18 @@ function BugReportDialog({ onClose }: { onClose: () => void }) {
               placeholder="What went wrong? What were you doing when it happened?"
               maxLength={5000}
               required
-              className="resize-none rounded-xl border border-theme-gray-light bg-theme-black px-3 py-2.5 text-sm text-neutral-100 outline-none transition-colors focus:border-theme-gray-lighter placeholder:text-neutral-600"
+              className="resize-none rounded-xl border border-[#E2E8F0] bg-[#F7F9FC] px-3 py-2.5 text-sm text-[#1E293B] outline-none transition-colors placeholder:text-[#94A3B8] focus:border-[#2563EB] focus:bg-white focus:ring-2 focus:ring-blue-500/15"
             />
-            <span className="self-end text-[11px] text-neutral-600">
-              {queryText.length}/5000
-            </span>
-          </div>
-
-          {/* Category */}
-          <div className="flex flex-col gap-1.5">
-            <label
-              htmlFor="bug-category"
-              className="text-xs font-medium text-neutral-400"
-            >
-              Category
-            </label>
-            <select
-              id="bug-category"
-              value={category}
-              onChange={(e) => setCategory(e.target.value)}
-              className="rounded-xl border border-theme-gray-light bg-theme-black px-3 py-2.5 text-sm text-neutral-100 outline-none transition-colors focus:border-theme-gray-lighter"
-            >
-              {BUG_CATEGORIES.map((c) => (
-                <option key={c.value} value={c.value}>
-                  {c.label}
-                </option>
-              ))}
-            </select>
           </div>
 
           {screenshotsEnabled && (
             <div className="flex flex-col gap-1.5">
-              <span className="text-xs font-medium text-neutral-400">
-                Screenshot{" "}
-                <span className="font-normal text-neutral-600">(optional)</span>
+              <span className="text-xs font-semibold text-[#334155]">
+                Screenshot <span className="font-normal text-[#64748B]">(optional)</span>
               </span>
 
               {preview ? (
-                /* Preview card */
-                <div className="relative overflow-hidden rounded-xl border border-theme-gray-light bg-theme-black">
+                <div className="relative overflow-hidden rounded-xl border border-[#E2E8F0] bg-[#F7F9FC]">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={preview}
@@ -253,27 +247,26 @@ function BugReportDialog({ onClose }: { onClose: () => void }) {
                     type="button"
                     onClick={removeImage}
                     aria-label="Remove screenshot"
-                    className="absolute right-2 top-2 rounded-full bg-black/60 p-1 text-neutral-300 transition-colors hover:bg-theme-red/80 hover:text-white"
+                    className="absolute right-2 top-2 rounded-full bg-[#172554]/80 p-1 text-white transition-colors hover:bg-[#DC2626]"
                   >
                     <X className="size-4" />
                   </button>
-                  <div className="border-t border-theme-gray-light px-3 py-1.5 text-[11px] text-neutral-500">
+                  <div className="border-t border-[#E2E8F0] px-3 py-1.5 text-[11px] text-[#64748B]">
                     {image?.name ?? "screenshot"}
                   </div>
                 </div>
               ) : (
-                /* Drop-zone button */
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
                   className={cn(
-                    "flex h-24 w-full flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-theme-gray-light bg-theme-black text-sm text-neutral-500 transition-colors",
-                    "hover:border-neutral-500 hover:text-neutral-300",
+                    "flex h-24 w-full flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-[#CBD5E1] bg-[#F7F9FC] text-sm text-[#64748B] transition-colors",
+                    "hover:border-[#2563EB] hover:bg-[#EFF6FF] hover:text-[#1D4ED8]",
                   )}
                 >
                   <ImagePlus className="size-5" />
-                  <span>Click to attach a screenshot</span>
-                  <span className="text-[11px] text-neutral-600">
+                  <span className="text-xs font-medium">Click to attach a screenshot</span>
+                  <span className="text-[11px] text-[#94A3B8]">
                     PNG, JPG, WEBP, GIF — max 5 MB
                   </span>
                 </button>
@@ -289,14 +282,22 @@ function BugReportDialog({ onClose }: { onClose: () => void }) {
             </div>
           )}
 
-          {/* Submit */}
-          <button
-            type="submit"
-            disabled={submitting || !queryText.trim()}
-            className="mt-1 inline-flex items-center justify-center rounded-full bg-gradient-to-r from-theme-red to-theme-yellow px-4 py-2.5 text-sm font-semibold text-black transition-all hover:brightness-110 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {submitting ? "Submitting…" : "Submit report"}
-          </button>
+          <div className="mt-1 flex items-center justify-end gap-2">
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded-xl border border-[#E2E8F0] bg-white px-4 py-2.5 text-sm font-semibold text-[#475569] transition-colors hover:bg-[#F7F9FC]"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={submitting || !queryText.trim()}
+              className="inline-flex items-center justify-center rounded-xl bg-gradient-to-b from-[#2563EB] to-[#1D4ED8] px-5 py-2.5 text-sm font-semibold text-white shadow-xs transition-all hover:brightness-105 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {submitting ? "Submitting…" : "Submit report"}
+            </button>
+          </div>
         </form>
       </motion.div>
     </motion.div>

@@ -28,16 +28,16 @@ interface StatCardProps {
 
 function StatCard({ label, icon, active, registered, windowDays }: StatCardProps) {
   return (
-    <div className="rounded-xl bg-theme-gray-light/30 border border-theme-gray-light/50 p-4">
-      <div className="flex items-center gap-1.5 text-xs text-neutral-400 mb-1">
+    <div className="rounded-xl bg-[#f8fbff] border border-[#e6eefb] p-4">
+      <div className="flex items-center gap-1.5 text-xs text-[#566a8f] mb-1">
         {icon}
         {label}
       </div>
       <div className="flex items-baseline gap-2">
-        <span className="text-2xl font-bold text-neutral-100">{active}</span>
-        <span className="text-[10px] text-neutral-500">active in last {windowDays}d</span>
+        <span className="text-2xl font-bold text-[#0b1b3b]">{active}</span>
+        <span className="text-[10px] text-[#566a8f]">active in last {windowDays}d</span>
       </div>
-      <div className="mt-2 text-[10px] text-neutral-500">
+      <div className="mt-2 text-[10px] text-[#566a8f]">
         of {registered} registered
       </div>
     </div>
@@ -89,18 +89,18 @@ export function UserActivityStats() {
     : []
 
   return (
-    <div className="mb-6 rounded-2xl border border-theme-gray-light bg-theme-gray/80 p-5 animate-in fade-in slide-in-from-bottom-4 duration-500">
+    <div className="mb-6 rounded-2xl border border-[#dce6f7] bg-white p-5 animate-in fade-in slide-in-from-bottom-4 duration-500">
       <div className="flex items-center justify-between mb-6">
-        <h2 className="text-lg font-semibold text-neutral-200 flex items-center gap-2 font-sans">
-          <Users className="size-5 text-theme-red" />
+        <h2 className="text-lg font-semibold text-[#1e2f4d] flex items-center gap-2 font-sans">
+          <Users className="size-5 text-red-600" />
           User Activity
         </h2>
         <div className="flex items-center gap-2">
-          <Clock className="size-4 text-neutral-500" />
+          <Clock className="size-4 text-[#566a8f]" />
           <select
             value={days}
             onChange={(e) => setDays(Number(e.target.value))}
-            className="bg-theme-gray-light border border-theme-gray-lighter text-xs text-neutral-300 rounded-lg px-2 py-1 outline-none focus:border-theme-red/50"
+            className="bg-[#eff5ff] border border-[#c5d6f2] text-xs text-[#243656] rounded-lg px-2 py-1 outline-none focus:border-[#2563eb]"
           >
             <option value={1}>Last 24 Hours</option>
             <option value={7}>Last 7 Days</option>
@@ -112,14 +112,14 @@ export function UserActivityStats() {
       </div>
 
       {error && (
-        <div className="flex items-center gap-2 rounded-xl border border-theme-red/20 bg-theme-red/5 p-3 text-xs text-theme-red mb-4">
+        <div className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50/70 p-3 text-xs text-red-600 mb-4">
           <AlertCircle className="size-4 shrink-0" />
           <span>{error}</span>
         </div>
       )}
 
       {loading ? (
-        <div className="flex items-center justify-center py-16 text-neutral-500">
+        <div className="flex items-center justify-center py-16 text-[#566a8f]">
           <Loader2 className="size-6 animate-spin" />
         </div>
       ) : stats ? (
@@ -127,21 +127,21 @@ export function UserActivityStats() {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <StatCard
               label="Students"
-              icon={<GraduationCap className="size-3.5 text-theme-yellow" />}
+              icon={<GraduationCap className="size-3.5 text-[#2563eb]" />}
               active={stats.recently_active.student}
               registered={stats.registered.student}
               windowDays={stats.window_days}
             />
             <StatCard
               label="Faculty"
-              icon={<BookOpen className="size-3.5 text-theme-yellow" />}
+              icon={<BookOpen className="size-3.5 text-[#2563eb]" />}
               active={stats.recently_active.faculty}
               registered={stats.registered.faculty}
               windowDays={stats.window_days}
             />
             <StatCard
               label="All Users"
-              icon={<Users className="size-3.5 text-theme-yellow" />}
+              icon={<Users className="size-3.5 text-[#2563eb]" />}
               active={stats.recently_active.total}
               registered={stats.registered.total}
               windowDays={stats.window_days}
@@ -170,7 +170,7 @@ export function UserActivityStats() {
             </ResponsiveContainer>
           </div>
 
-          <p className="text-center text-[10px] text-neutral-500 font-sans">
+          <p className="text-center text-[10px] text-[#566a8f] font-sans">
             Activity is measured from personal-data queries in the audit log — users who only ask
             public questions are not counted as active.
           </p>

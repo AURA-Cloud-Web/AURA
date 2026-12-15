@@ -7,23 +7,15 @@ interface StreamingIndicatorProps {
   thinkingStep?: string
 }
 
-// Playful, on-brand loading messages shown while AURA works on a response.
-// These rotate automatically whenever the backend hasn't sent a specific
-// step name (thinkingStep is undefined, or still the generic placeholder
-// "Thinking…" set as soon as a request goes out). If a real backend step
-// name is ever streamed in (e.g. "Searching knowledge base…"), that value
-// takes priority and the rotation pauses on it.
 const DEFAULT_LOADING_MESSAGES = [
   "Thinking…",
-  "Digging through the knowledge base…",
-  "Flipping through the handbook…",
+  "Searching the knowledge base…",
+  "Checking the university handbook…",
   "Cross-referencing DAU records…",
-  "Consulting the registrar…",
-  "Checking the campus files…",
-  "Scanning the syllabus…",
-  "Piecing it together…",
-  "Double-checking the details…",
-  "Almost there…",
+  "Consulting campus policies…",
+  "Scanning academic schedules…",
+  "Synthesizing details…",
+  "Almost ready…",
 ]
 
 const ROTATION_INTERVAL_MS = 2200
@@ -36,7 +28,6 @@ export function StreamingIndicator({ thinkingStep }: StreamingIndicatorProps) {
 
   useEffect(() => {
     if (hasCustomStep) {
-      // A specific backend-provided step is being shown — stop rotating.
       if (intervalRef.current) {
         clearInterval(intervalRef.current)
         intervalRef.current = null
@@ -63,9 +54,9 @@ export function StreamingIndicator({ thinkingStep }: StreamingIndicatorProps) {
       <BrandMark className="mt-0.5 size-8" isActive />
       <div className="flex min-h-9 items-center gap-2.5 pt-1">
         <div className="flex items-center gap-1" aria-hidden="true">
-          <span className="chat-v2-dot size-1.5 rounded-full bg-theme-red" style={{ animationDelay: "0ms" }} />
-          <span className="chat-v2-dot size-1.5 rounded-full bg-theme-yellow" style={{ animationDelay: "150ms" }} />
-          <span className="chat-v2-dot size-1.5 rounded-full bg-theme-red" style={{ animationDelay: "300ms" }} />
+          <span className="chat-v2-dot size-1.5 rounded-full bg-[#2563eb]" style={{ animationDelay: "0ms" }} />
+          <span className="chat-v2-dot size-1.5 rounded-full bg-[#60a5fa]" style={{ animationDelay: "150ms" }} />
+          <span className="chat-v2-dot size-1.5 rounded-full bg-[#2563eb]" style={{ animationDelay: "300ms" }} />
         </div>
         <span
           key={displayText}

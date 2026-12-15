@@ -89,21 +89,21 @@ export function TimetableSetupCard({ onComplete, availableLabGroups }: Timetable
   }
 
   return (
-    <div className="rounded-2xl border border-theme-yellow/30 bg-theme-gray p-5">
+    <div className="rounded-2xl border border-blue-200 bg-white p-5">
       <div className="mb-4 flex items-center gap-2">
-        <CalendarDays className="size-4 shrink-0 text-theme-yellow" />
-        <h2 className="text-sm font-semibold text-neutral-200">
+        <CalendarDays className="size-4 shrink-0 text-[#2563eb]" />
+        <h2 className="text-sm font-semibold text-[#1e2f4d]">
           Set Up Your Timetable
         </h2>
       </div>
 
-      <p className="mb-5 text-xs leading-relaxed text-neutral-400">
+      <p className="mb-5 text-xs leading-relaxed text-[#566a8f]">
         AURA needs your year and section to show your personalised class schedule.
         This only takes a few seconds.
       </p>
 
       {(error || cohortError) && (
-        <p className="mb-4 rounded-lg border border-theme-red/30 bg-theme-red/10 px-3 py-2 text-xs text-red-400">
+        <p className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-600">
           {error || cohortError}
         </p>
       )}
@@ -111,7 +111,7 @@ export function TimetableSetupCard({ onComplete, availableLabGroups }: Timetable
       {/* ── Step: Year ─────────────────────────────────────────── */}
       {step === "year" && (
         <div>
-          <p className="mb-3 text-xs font-medium text-neutral-300">
+          <p className="mb-3 text-xs font-medium text-[#243656]">
             Step 1 of 4 — Which year are you in?
           </p>
           {options.length > 1 && (
@@ -129,8 +129,8 @@ export function TimetableSetupCard({ onComplete, availableLabGroups }: Timetable
                   }}
                   className={`rounded-lg border px-2.5 py-1 text-[11px] font-medium transition-colors ${
                     (programOption?.program ?? selectedProgram) === opt.program
-                      ? "border-theme-yellow bg-theme-yellow/10 text-theme-yellow"
-                      : "border-theme-gray-light bg-theme-gray-light/40 text-neutral-400"
+                      ? "border-[#2563eb] bg-[#eff6ff] text-[#2563eb]"
+                      : "border-[#dce6f7] bg-[#f4f8ff] text-[#566a8f]"
                   }`}
                 >
                   {opt.program}
@@ -139,19 +139,19 @@ export function TimetableSetupCard({ onComplete, availableLabGroups }: Timetable
             </div>
           )}
           {programOption && programOption.branches.length > 1 && (
-            <label className="mb-3 flex items-center gap-2 text-xs text-neutral-300">
+            <label className="mb-3 flex items-center gap-2 text-xs text-[#243656]">
               Branch
               <select
                 value={selectedBranch ?? programOption.branches[0]}
                 onChange={(event) => setSelectedBranch(event.target.value)}
-                className="rounded-lg border border-theme-gray-light bg-theme-gray px-2 py-1"
+                className="rounded-lg border border-[#dce6f7] bg-white px-2 py-1"
               >
                 {programOption.branches.map((branch) => <option key={branch}>{branch}</option>)}
               </select>
             </label>
           )}
           {yearOptions.length === 0 && (
-            <p className="text-xs text-neutral-400">{cohortLoading ? "Loading cohort options…" : "Cohort options are unavailable."}</p>
+            <p className="text-xs text-[#566a8f]">{cohortLoading ? "Loading cohort options…" : "Cohort options are unavailable."}</p>
           )}
           <div className="grid grid-cols-2 gap-2">
             {yearOptions.map((opt) => (
@@ -165,8 +165,8 @@ export function TimetableSetupCard({ onComplete, availableLabGroups }: Timetable
                 }}
                 className={`rounded-xl border px-3 py-2.5 text-left text-xs font-medium transition-colors ${
                   selectedYear === opt.year
-                    ? "border-theme-yellow bg-theme-yellow/10 text-theme-yellow"
-                    : "border-theme-gray-light bg-theme-gray-light/40 text-neutral-300 hover:border-theme-gray-lighter"
+                    ? "border-[#2563eb] bg-[#eff6ff] text-[#2563eb]"
+                    : "border-[#dce6f7] bg-[#f4f8ff] text-[#243656] hover:border-[#c5d6f2]"
                 }`}
               >
                 Year {opt.year}
@@ -174,12 +174,12 @@ export function TimetableSetupCard({ onComplete, availableLabGroups }: Timetable
             ))}
           </div>
           {activeYearOption && activeYearOption.semesters.length > 1 && (
-            <label className="mt-3 flex items-center gap-2 text-xs text-neutral-300">
+            <label className="mt-3 flex items-center gap-2 text-xs text-[#243656]">
               Semester
               <select
                 value={selectedSem ?? ""}
                 onChange={(event) => { setSelectedSem(Number(event.target.value)); setSelectedSection(null) }}
-                className="rounded-lg border border-theme-gray-light bg-theme-gray px-2 py-1"
+                className="rounded-lg border border-[#dce6f7] bg-white px-2 py-1"
               >
                 {activeYearOption.semesters.map((semester) => <option key={semester}>{semester}</option>)}
               </select>
@@ -189,7 +189,7 @@ export function TimetableSetupCard({ onComplete, availableLabGroups }: Timetable
             type="button"
             onClick={() => setStep("section")}
             disabled={!selectedYear || !selectedSem}
-            className="mt-4 flex w-full items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-theme-red to-theme-yellow py-2.5 text-xs font-bold text-black transition-opacity hover:opacity-90 disabled:opacity-40"
+            className="mt-4 flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#2563eb] py-2.5 text-xs font-bold text-white hover:bg-[#1d4ed8] transition-opacity hover:opacity-90 disabled:opacity-40"
           >
             Next <ChevronRight className="size-3.5" />
           </button>
@@ -199,7 +199,7 @@ export function TimetableSetupCard({ onComplete, availableLabGroups }: Timetable
       {/* ── Step: Section ──────────────────────────────────────── */}
       {step === "section" && (
         <div>
-          <p className="mb-3 text-xs font-medium text-neutral-300">
+          <p className="mb-3 text-xs font-medium text-[#243656]">
             Step 2 of 4 — Which section are you in?
           </p>
           <div className="grid grid-cols-4 gap-2">
@@ -210,8 +210,8 @@ export function TimetableSetupCard({ onComplete, availableLabGroups }: Timetable
                 onClick={() => setSelectedSection(sec)}
                 className={`rounded-xl border px-3 py-3 text-center text-sm font-bold transition-colors ${
                   selectedSection === sec
-                    ? "border-theme-yellow bg-theme-yellow/10 text-theme-yellow"
-                    : "border-theme-gray-light bg-theme-gray-light/40 text-neutral-300 hover:border-theme-gray-lighter"
+                    ? "border-[#2563eb] bg-[#eff6ff] text-[#2563eb]"
+                    : "border-[#dce6f7] bg-[#f4f8ff] text-[#243656] hover:border-[#c5d6f2]"
                 }`}
               >
                 {sec === "ALL" ? "Common" : sec}
@@ -222,14 +222,14 @@ export function TimetableSetupCard({ onComplete, availableLabGroups }: Timetable
             type="button"
             onClick={() => setStep("lab_group")}
             disabled={!selectedSection}
-            className="mt-4 flex w-full items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-theme-red to-theme-yellow py-2.5 text-xs font-bold text-black transition-opacity hover:opacity-90 disabled:opacity-40"
+            className="mt-4 flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#2563eb] py-2.5 text-xs font-bold text-white hover:bg-[#1d4ed8] transition-opacity hover:opacity-90 disabled:opacity-40"
           >
             Next <ChevronRight className="size-3.5" />
           </button>
           <button
             type="button"
             onClick={() => setStep("year")}
-            className="mt-2 w-full text-center text-[10px] text-neutral-500 underline underline-offset-2"
+            className="mt-2 w-full text-center text-[10px] text-[#566a8f] underline underline-offset-2"
           >
             ← Back
           </button>
@@ -239,7 +239,7 @@ export function TimetableSetupCard({ onComplete, availableLabGroups }: Timetable
       {/* ── Step: Lab Group ──────────────────────────────────────── */}
       {step === "lab_group" && (
         <div>
-          <p className="mb-3 text-xs font-medium text-neutral-300">
+          <p className="mb-3 text-xs font-medium text-[#243656]">
             Step 3 of 4 — Which lab group are you in?
           </p>
           <div className="grid grid-cols-4 gap-2">
@@ -250,8 +250,8 @@ export function TimetableSetupCard({ onComplete, availableLabGroups }: Timetable
                 onClick={() => setSelectedLabGroup(grp)}
                 className={`rounded-xl border px-3 py-3 text-center text-sm font-bold transition-colors ${
                   selectedLabGroup === grp
-                    ? "border-theme-yellow bg-theme-yellow/10 text-theme-yellow"
-                    : "border-theme-gray-light bg-theme-gray-light/40 text-neutral-300 hover:border-theme-gray-lighter"
+                    ? "border-[#2563eb] bg-[#eff6ff] text-[#2563eb]"
+                    : "border-[#dce6f7] bg-[#f4f8ff] text-[#243656] hover:border-[#c5d6f2]"
                 }`}
               >
                 {grp}
@@ -262,21 +262,21 @@ export function TimetableSetupCard({ onComplete, availableLabGroups }: Timetable
             type="button"
             onClick={() => void handleLabGroupNext()}
             disabled={!selectedLabGroup}
-            className="mt-4 flex w-full items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-theme-red to-theme-yellow py-2.5 text-xs font-bold text-black transition-opacity hover:opacity-90 disabled:opacity-40"
+            className="mt-4 flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#2563eb] py-2.5 text-xs font-bold text-white hover:bg-[#1d4ed8] transition-opacity hover:opacity-90 disabled:opacity-40"
           >
             Next <ChevronRight className="size-3.5" />
           </button>
           <button
             type="button"
             onClick={() => setStep("section")}
-            className="mt-2 w-full text-center text-[10px] text-neutral-500 underline underline-offset-2"
+            className="mt-2 w-full text-center text-[10px] text-[#566a8f] underline underline-offset-2"
           >
             ← Back
           </button>
           <button
              type="button"
              onClick={() => void handleLabGroupNext(null)}
-             className="mt-2 w-full text-center text-[10px] text-neutral-500 underline underline-offset-2"
+             className="mt-2 w-full text-center text-[10px] text-[#566a8f] underline underline-offset-2"
           >
              I don&apos;t have a lab group
           </button>
@@ -286,19 +286,19 @@ export function TimetableSetupCard({ onComplete, availableLabGroups }: Timetable
       {/* ── Step: Electives ────────────────────────────────────── */}
       {step === "electives" && (
         <div>
-          <p className="mb-3 text-xs font-medium text-neutral-300">
+          <p className="mb-3 text-xs font-medium text-[#243656]">
             Step 4 of 4 — Select your elective courses (optional)
           </p>
           {electivesLoading ? (
-            <div className="flex items-center gap-2 text-xs text-neutral-500">
+            <div className="flex items-center gap-2 text-xs text-[#566a8f]">
               <Loader2 className="size-3.5 animate-spin" /> Loading electives…
             </div>
           ) : electivesError ? (
-            <button type="button" onClick={() => void refetchElectives()} className="text-xs text-neutral-300 underline">
+            <button type="button" onClick={() => void refetchElectives()} className="text-xs text-[#243656] underline">
               Could not load electives. Retry
             </button>
           ) : electives.length === 0 ? (
-            <p className="text-xs text-neutral-500">No electives found for your cohort.</p>
+            <p className="text-xs text-[#566a8f]">No electives found for your cohort.</p>
           ) : (
             <div className="max-h-52 space-y-1.5 overflow-y-auto pr-1">
               {electives.map((elective) => (
@@ -309,24 +309,24 @@ export function TimetableSetupCard({ onComplete, availableLabGroups }: Timetable
                   aria-pressed={selectedElectives.includes(elective.course_code)}
                   className={`flex w-full items-center gap-2.5 rounded-xl border px-3 py-2.5 text-left text-xs transition-colors ${
                     selectedElectives.includes(elective.course_code)
-                      ? "border-theme-yellow bg-theme-yellow/10"
-                      : "border-theme-gray-light bg-theme-gray-light/40 hover:border-theme-gray-lighter"
+                      ? "border-[#2563eb] bg-[#eff6ff]"
+                      : "border-[#dce6f7] bg-[#f4f8ff] hover:border-[#c5d6f2]"
                   }`}
                 >
                   <span
                     className={`inline-flex size-4 shrink-0 items-center justify-center rounded border text-[10px] font-bold ${
                       selectedElectives.includes(elective.course_code)
-                        ? "border-theme-yellow bg-theme-yellow text-black"
-                        : "border-theme-gray-lighter text-neutral-500"
+                        ? "border-[#2563eb] bg-[#2563eb] text-white hover:bg-[#1d4ed8]"
+                        : "border-[#c5d6f2] text-[#566a8f]"
                     }`}
                   >
                     {selectedElectives.includes(elective.course_code) ? "✓" : ""}
                   </span>
                   <span>
-                    <span className="block font-medium text-neutral-200">
+                    <span className="block font-medium text-[#1e2f4d]">
                       {elective.course_name}
                     </span>
-                    <span className="text-[10px] text-neutral-500">{elective.course_code}</span>
+                    <span className="text-[10px] text-[#566a8f]">{elective.course_code}</span>
                   </span>
                 </button>
               ))}
@@ -336,14 +336,14 @@ export function TimetableSetupCard({ onComplete, availableLabGroups }: Timetable
             type="button"
             onClick={() => void handleSaveElectives()}
             disabled={electivesLoading || Boolean(electivesError)}
-            className="mt-4 flex w-full items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-theme-red to-theme-yellow py-2.5 text-xs font-bold text-black transition-opacity hover:opacity-90"
+            className="mt-4 flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#2563eb] py-2.5 text-xs font-bold text-white hover:bg-[#1d4ed8] transition-opacity hover:opacity-90"
           >
             Save &amp; Show My Timetable
           </button>
           <button
             type="button"
             onClick={onComplete}
-            className="mt-2 w-full text-center text-[10px] text-neutral-500 underline underline-offset-2"
+            className="mt-2 w-full text-center text-[10px] text-[#566a8f] underline underline-offset-2"
           >
             Skip electives for now
           </button>
@@ -352,8 +352,8 @@ export function TimetableSetupCard({ onComplete, availableLabGroups }: Timetable
 
       {/* ── Saving ─────────────────────────────────────────────── */}
       {(step === "saving" || saving) && (
-        <div className="flex items-center justify-center gap-2 py-4 text-xs text-neutral-400">
-          <Loader2 className="size-4 animate-spin text-theme-yellow" />
+        <div className="flex items-center justify-center gap-2 py-4 text-xs text-[#566a8f]">
+          <Loader2 className="size-4 animate-spin text-[#2563eb]" />
           Setting up your timetable…
         </div>
       )}

@@ -1,7 +1,9 @@
-# GET    /user/llm-keys            — which providers the user has a key for (never the key),
-#                                    plus today's question limit and what is left of it.
-# PUT    /user/llm-keys/{provider} — verify, encrypt and save a Gemini or Groq key.
-# DELETE /user/llm-keys/{provider} — remove it.
+# GET    /user/llm-keys                         — saved keys status, multi-key entries, token usage & quota.
+# PUT    /user/llm-keys/{provider}              — verify, encrypt and replace primary Gemini or Groq key.
+# DELETE /user/llm-keys/{provider}              — remove all keys for a provider.
+# POST   /user/llm-keys/{provider}/entries      — verify, encrypt and add an additional named key.
+# PATCH  /user/llm-keys/{provider}/entries/{id} — rename, toggle active/primary, or set daily token limit.
+# DELETE /user/llm-keys/{provider}/entries/{id} — remove a specific saved key.
 #
 # Called by the Next.js proxy at aura/app/api/settings/llm-keys/. Keys are used by
 # pipeline/inference_router.py ahead of the platform keys (Gemini first).
@@ -20,12 +22,18 @@ from pipeline.rate_limiter import daily_limit, peek_remaining
 from pipeline.user_llm_keys import (
     PROVIDERS,
     InvalidKeyFormat,
+    KeyLimitReached,
     VaultNotConfigured,
+    add_key_entry,
     delete_key,
+    delete_key_entry,
     get_status,
+    get_usage_summary,
+    list_key_entries,
     load_keys,
     normalize_key,
     save_key,
+    update_key_entry,
     vault_configured,
 )
 
@@ -42,6 +50,16 @@ _attempts_lock = threading.Lock()
 
 class SaveKeyBody(BaseModel):
     apiKey: str = Field(..., min_length=16, max_length=512)
+    label: str | None = Field(default=None, max_length=48)
+    dailyTokenLimit: int | None = Field(default=None, ge=0, le=1_000_000_000)
+
+
+class UpdateKeyEntryBody(BaseModel):
+    label: str | None = Field(default=None, max_length=48)
+    isActive: bool | None = None
+    isPrimary: bool | None = None
+    dailyTokenLimit: int | None = Field(default=None, ge=0, le=1_000_000_000)
+    clearDailyLimit: bool = False
 
 
 def _require_member(identity: Identity) -> None:
@@ -100,11 +118,15 @@ def _quota(identity: Identity) -> dict | None:
 def _payload(identity: Identity) -> dict:
     try:
         keys = get_status(identity.erp_id)
+        entries = list_key_entries(identity.erp_id)
+        usage = get_usage_summary(entries)
     except Exception as exc:
         logger.error("[llm-keys] status lookup failed: %s", type(exc).__name__)
         raise HTTPException(status_code=500, detail="Could not load your API key settings.")
     return {
         "keys": keys,
+        "entries": entries,
+        "usage": usage,
         "quota": _quota(identity),
         # Tells the UI whether chat works without the user's own key.
         "platformFallback": InferenceRouter.is_configured(),
@@ -139,7 +161,7 @@ def put_key(
         raise HTTPException(status_code=422, detail=detail)
 
     try:
-        save_key(identity.erp_id, provider, key)
+        save_key(identity.erp_id, provider, key, label=body.label)
     except VaultNotConfigured:
         raise HTTPException(status_code=503, detail="Saving API keys is not enabled on this server.")
     except Exception as exc:
@@ -151,6 +173,99 @@ def put_key(
     result["verified"] = ok is True
     result["message"] = detail
     return result
+
+
+@router.post("/{provider}/entries")
+def create_key_entry(
+    body: SaveKeyBody,
+    provider: str = Path(..., min_length=1, max_length=16),
+    identity: Identity = Depends(require_identity),
+):
+    _require_member(identity)
+    _check_provider(provider)
+    if not vault_configured():
+        raise HTTPException(status_code=503, detail="Saving API keys is not enabled on this server.")
+    try:
+        key = normalize_key(provider, body.apiKey)
+    except InvalidKeyFormat as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+
+    _rate_limit(identity.erp_id)
+    ok, detail = InferenceRouter.validate_key(provider, key)
+    if ok is False:
+        raise HTTPException(status_code=422, detail=detail)
+
+    try:
+        entry_id = add_key_entry(
+            identity.erp_id,
+            provider,
+            key,
+            label=body.label,
+            daily_token_limit=body.dailyTokenLimit,
+        )
+    except VaultNotConfigured:
+        raise HTTPException(status_code=503, detail="Saving API keys is not enabled on this server.")
+    except KeyLimitReached as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    except InvalidKeyFormat as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+    except Exception as exc:
+        logger.error("[llm-keys] add entry failed: %s", type(exc).__name__)
+        raise HTTPException(status_code=500, detail="Could not save your API key.")
+
+    result = _payload(identity)
+    result["verified"] = ok is True
+    result["message"] = detail
+    result["entryId"] = entry_id
+    return result
+
+
+@router.patch("/{provider}/entries/{key_id}")
+def patch_key_entry(
+    body: UpdateKeyEntryBody,
+    provider: str = Path(..., min_length=1, max_length=16),
+    key_id: str = Path(..., min_length=1, max_length=96),
+    identity: Identity = Depends(require_identity),
+):
+    _require_member(identity)
+    _check_provider(provider)
+    try:
+        found = update_key_entry(
+            identity.erp_id,
+            provider,
+            key_id,
+            label=body.label,
+            is_active=body.isActive,
+            is_primary=body.isPrimary,
+            daily_token_limit=body.dailyTokenLimit,
+            clear_daily_limit=body.clearDailyLimit,
+        )
+    except InvalidKeyFormat as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+    except Exception as exc:
+        logger.error("[llm-keys] update entry failed: %s", type(exc).__name__)
+        raise HTTPException(status_code=500, detail="Could not update this API key.")
+    if not found:
+        raise HTTPException(status_code=404, detail="API key not found.")
+    return _payload(identity)
+
+
+@router.delete("/{provider}/entries/{key_id}")
+def remove_key_entry(
+    provider: str = Path(..., min_length=1, max_length=16),
+    key_id: str = Path(..., min_length=1, max_length=96),
+    identity: Identity = Depends(require_identity),
+):
+    _require_member(identity)
+    _check_provider(provider)
+    try:
+        delete_key_entry(identity.erp_id, provider, key_id)
+    except InvalidKeyFormat as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+    except Exception as exc:
+        logger.error("[llm-keys] delete entry failed: %s", type(exc).__name__)
+        raise HTTPException(status_code=500, detail="Could not remove this API key.")
+    return _payload(identity)
 
 
 @router.delete("/{provider}")

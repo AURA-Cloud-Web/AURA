@@ -18,9 +18,9 @@ interface PlanExplanationBlockProps {
 }
 
 const SEVERITY_CLASS: Record<string, string> = {
-  critical: "border-theme-red/30 bg-theme-red/10 text-theme-red",
-  warning: "border-amber-500/30 bg-amber-500/10 text-amber-200",
-  info: "border-aura-sky/30 bg-aura-sky/10 text-aura-sky",
+  critical: "border-red-200 bg-red-50 text-red-700",
+  warning: "border-amber-200 bg-amber-50 text-amber-800",
+  info: "border-sky-200 bg-sky-50 text-sky-800",
 }
 
 export function PlanExplanationBlock({
@@ -53,26 +53,26 @@ export function PlanExplanationBlock({
   return (
     <div className="mt-3 space-y-2.5">
       {goalProgress ? (
-        <div className="rounded-lg border border-theme-gray-light bg-theme-black/40 p-2.5">
+        <div className="rounded-xl border border-[#dce6f7] bg-white p-3">
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-            <span className="inline-flex items-center gap-1.5 font-medium text-neutral-200">
-              <Target className="size-3.5 text-theme-yellow" />
+            <span className="inline-flex items-center gap-1.5 font-semibold text-[#0b1b3b]">
+              <Target className="size-3.5 text-[#2563eb]" />
               Goal Progress ({goalProgress.status})
               {typeof automationLevel === "number" ? (
-                <span className="rounded bg-theme-gray-light px-1.5 py-0.5 text-[10px] text-neutral-300">
+                <span className="rounded-md bg-[#eff6ff] px-1.5 py-0.5 text-[10px] font-semibold text-[#1d4ed8]">
                   Automation L{automationLevel}
                 </span>
               ) : null}
             </span>
-            <span className="text-[11px] text-neutral-400">
+            <span className="text-[11px] text-[#566a8f]">
               {formatPlanDuration(goalProgress.completed_minutes)} done ·{" "}
               {formatPlanDuration(goalProgress.scheduled_minutes)} scheduled ·{" "}
               {formatPlanDuration(goalProgress.remaining_minutes)} remaining
             </span>
           </div>
-          <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-theme-gray-light">
+          <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[#e6eefb]">
             <div
-              className="h-full rounded-full bg-gradient-to-r from-theme-red to-theme-yellow transition-all"
+              className="h-full rounded-full bg-[#2563eb] transition-all"
               style={{ width: `${pct}%` }}
             />
           </div>
@@ -80,10 +80,10 @@ export function PlanExplanationBlock({
       ) : null}
 
       {hasExplanation && explanation ? (
-        <div className="rounded-lg border border-theme-gray-light bg-theme-black/30 p-3 text-xs">
+        <div className="rounded-xl border border-[#dce6f7] bg-white p-3 text-xs">
           {explanation.summary?.trim() ? (
-            <p className="flex items-start gap-1.5 font-medium text-neutral-200">
-              <Sparkles className="mt-0.5 size-3.5 shrink-0 text-theme-yellow" />
+            <p className="flex items-start gap-1.5 font-medium text-[#0b1b3b]">
+              <Sparkles className="mt-0.5 size-3.5 shrink-0 text-[#2563eb]" />
               <span>{explanation.summary}</span>
             </p>
           ) : null}
@@ -92,7 +92,7 @@ export function PlanExplanationBlock({
               {explanation.matched_constraints.map((c) => (
                 <span
                   key={c}
-                  className="rounded-full border border-green-500/25 bg-green-500/10 px-2 py-0.5 text-[10px] text-green-300"
+                  className="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-medium text-emerald-700"
                 >
                   ✓ {c}
                 </span>
@@ -104,7 +104,7 @@ export function PlanExplanationBlock({
               {explanation.unmet_constraints.map((c) => (
                 <span
                   key={c}
-                  className="rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[10px] text-amber-200"
+                  className="rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-medium text-amber-800"
                 >
                   ! {c}
                 </span>
@@ -112,7 +112,7 @@ export function PlanExplanationBlock({
             </div>
           ) : null}
           {explanation.affected_existing_events.length > 0 ? (
-            <p className="mt-2 flex items-center gap-1 text-[11px] text-neutral-400">
+            <p className="mt-2 flex items-center gap-1 text-[11px] text-[#566a8f]">
               <Info className="size-3 shrink-0" />
               Affected existing events: {explanation.affected_existing_events.join(", ")}
             </p>
@@ -126,7 +126,7 @@ export function PlanExplanationBlock({
             <div
               key={`${rec.finding_type}-${idx}`}
               className={cn(
-                "rounded-lg border p-2.5 text-xs",
+                "rounded-xl border p-2.5 text-xs",
                 SEVERITY_CLASS[rec.severity] ?? SEVERITY_CLASS.info,
               )}
             >
@@ -134,9 +134,9 @@ export function PlanExplanationBlock({
                 <Lightbulb className="size-3.5 shrink-0" />
                 {rec.title}
               </p>
-              <p className="mt-0.5 text-neutral-300">{rec.description}</p>
+              <p className="mt-0.5 text-[#243656]">{rec.description}</p>
               {rec.suggested_action ? (
-                <p className="mt-1 text-[11px] text-neutral-400">
+                <p className="mt-1 text-[11px] text-[#566a8f]">
                   Suggested: {rec.suggested_action}
                 </p>
               ) : null}

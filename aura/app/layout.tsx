@@ -37,11 +37,8 @@ export const metadata: Metadata = {
 }
 
 export const viewport: Viewport = {
-  colorScheme: 'light dark',
-  themeColor: [
-    { media: '(prefers-color-scheme: light)', color: 'white' },
-    { media: '(prefers-color-scheme: dark)', color: 'black' },
-  ],
+  colorScheme: 'light',
+  themeColor: '#ffffff',
 }
 
 export default function RootLayout({
@@ -50,21 +47,28 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="en" className={`${geistSans.variable} ${geistMono.variable} bg-theme-black`}>
-      <body className="font-sans antialiased">
+    <html lang="en" className={`${geistSans.variable} ${geistMono.variable} bg-[#f5f8ff]`}>
+      <body className="font-sans antialiased bg-[#f5f8ff] text-[#0b1b3b]">
         <a
           href="#main-content"
-          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-lg focus:bg-theme-yellow focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-black focus:shadow-lg"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-lg focus:bg-[#2563eb] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white focus:shadow-lg"
         >
           Skip to main content
         </a>
         <Providers>
           {children}
-          <Toaster theme="dark" position="top-center" />
-          {/* Opt-in: /_vercel/insights/script.js only exists when Web Analytics is enabled
-              for the Vercel project. Without it the path returns an HTML 404, which causes
-              the MIME-type error in the console. Set NEXT_PUBLIC_VERCEL_ANALYTICS=1 after
-              enabling Analytics in the Vercel dashboard. */}
+          <Toaster
+            theme="light"
+            position="top-center"
+            toastOptions={{
+              style: {
+                background: '#ffffff',
+                border: '1px solid #dce6f7',
+                color: '#0b1b3b',
+                boxShadow: '0 10px 28px -12px rgba(11, 27, 59, 0.16)',
+              },
+            }}
+          />
           {process.env.VERCEL === '1' &&
             process.env.NEXT_PUBLIC_VERCEL_ANALYTICS === '1' && <Analytics />}
         </Providers>

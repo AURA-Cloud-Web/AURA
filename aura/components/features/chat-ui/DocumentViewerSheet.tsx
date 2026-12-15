@@ -54,7 +54,6 @@ function DocumentViewerPanel({
   useEffect(() => {
     const cached = getCachedDocument(target.path)
     if (cached !== undefined) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
       setState({ status: "loaded", content: cached })
       return
     }
@@ -90,30 +89,24 @@ function DocumentViewerPanel({
       ? Math.max(1, target.endLine - offset)
       : sLine
 
-    // Snap blank lines to actual adjacent content so AST highlight never targets an empty line
     if (sLine !== undefined && strippedLines.length > 0) {
       const idx = sLine - 1
       if (idx >= 0 && idx < strippedLines.length && !strippedLines[idx].trim()) {
-        // If the preceding line is a heading, snap to that heading
         if (idx > 0 && /^#{1,6}\s/.test(strippedLines[idx - 1])) {
-          sLine = idx // 1-based: (idx - 1) + 1 = idx
+          sLine = idx
         } else if (idx + 1 < strippedLines.length && strippedLines[idx + 1].trim()) {
-          // Otherwise snap to the following content line
           sLine = idx + 2
         }
       }
 
-      // If eLine is missing or equal to sLine, expand to encompass the section/block
       if (eLine === undefined || eLine <= sLine) {
         let scan = sLine
         while (scan < strippedLines.length) {
           const line = strippedLines[scan]
-          // Stop at the next major heading (H1-H3)
           if (/^#{1,3}\s/.test(line) && scan >= sLine) {
             break
           }
           scan++
-          // Bound expansion to a reasonable section length
           if (scan - sLine >= 35) break
         }
         eLine = Math.max(sLine, scan)
@@ -130,7 +123,7 @@ function DocumentViewerPanel({
   return (
     <>
       <motion.div
-        className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm"
+        className="fixed inset-0 z-40 bg-[#0b1b3b]/30 backdrop-blur-xs"
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
@@ -141,20 +134,22 @@ function DocumentViewerPanel({
         role="dialog"
         aria-modal="true"
         aria-label={target.title ?? "Source document"}
-        className="fixed inset-y-0 right-0 z-50 flex w-full max-w-xl flex-col border-l border-theme-gray-light bg-theme-black shadow-2xl"
+        className="fixed inset-y-0 right-0 z-50 flex w-full max-w-xl flex-col border-l border-[#dce6f7] bg-white shadow-2xl"
         initial={{ x: "100%" }}
         animate={{ x: 0 }}
         exit={{ x: "100%" }}
         transition={{ type: "spring", stiffness: 320, damping: 32 }}
       >
-        <div className="flex items-center justify-between gap-3 border-b border-theme-gray-light px-4 py-3">
-          <div className="flex min-w-0 items-center gap-2">
-            <FileText className="size-4 shrink-0 text-theme-yellow" />
+        <div className="flex items-center justify-between gap-3 border-b border-[#dce6f7] bg-[#f8fbff] px-5 py-3.5">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-[#eff6ff] text-[#2563eb]">
+              <FileText className="size-4" />
+            </span>
             <div className="min-w-0">
-              <p className="truncate text-sm font-semibold text-neutral-100">
+              <p className="truncate text-sm font-semibold text-[#0b1b3b]">
                 {target.title ?? target.path}
               </p>
-              <p className="truncate text-xs text-neutral-500">{target.path}</p>
+              <p className="truncate text-xs text-[#64748b]">{target.path}</p>
             </div>
           </div>
           <button
@@ -162,22 +157,22 @@ function DocumentViewerPanel({
             type="button"
             onClick={onClose}
             aria-label="Close document viewer"
-            className="shrink-0 rounded-lg p-1.5 text-neutral-400 transition-colors hover:bg-theme-gray-light hover:text-neutral-100"
+            className="shrink-0 rounded-lg p-1.5 text-[#566a8f] transition-colors hover:bg-white hover:text-[#0b1b3b]"
           >
             <X className="size-5" />
           </button>
         </div>
 
-        <div ref={scrollRef} className="flex-1 overflow-y-auto">
+        <div ref={scrollRef} className="chat-v2-scroll flex-1 overflow-y-auto bg-white">
           {state.status === "loading" || state.status === "idle" ? (
-            <div className="flex h-full items-center justify-center gap-2 text-sm text-neutral-500">
-              <Loader2 className="size-4 animate-spin" />
+            <div className="flex h-full items-center justify-center gap-2 text-sm text-[#566a8f]">
+              <Loader2 className="size-4 animate-spin text-[#2563eb]" />
               Loading source…
             </div>
           ) : state.status === "error" ? (
-            <div className="p-4 text-sm text-theme-red">{state.error}</div>
+            <div className="p-5 text-sm text-red-600">{state.error}</div>
           ) : (
-            <div className="px-6 py-6 font-sans text-[15px] leading-relaxed text-neutral-300">
+            <div className="px-6 py-6 font-sans text-[15px] leading-relaxed text-[#243656]">
               <MarkdownContent
                 content={strippedContent}
                 highlightStart={startLine}

@@ -21,14 +21,14 @@ import type { AppointmentRecord, BookingAuditEntry } from "@/lib/chat-types"
 import type { BookingLifecycleAction } from "@/hooks/use-calendar-bookings"
 
 const STATUS_BADGE: Record<string, string> = {
-  proposed: "border-aura-sky/30 bg-aura-sky/10 text-aura-sky",
-  pending_confirmation: "border-theme-yellow/35 bg-theme-yellow/15 text-theme-yellow",
-  confirmed: "border-green-500/30 bg-green-500/15 text-green-300",
-  rescheduled: "border-amber-500/30 bg-amber-500/15 text-amber-200",
-  cancelled: "border-theme-red/30 bg-theme-red/10 text-theme-red",
-  completed: "border-neutral-500/30 bg-neutral-700/30 text-neutral-300",
-  failed: "border-theme-red/40 bg-theme-red/15 text-red-300",
-  expired: "border-neutral-600/40 bg-neutral-700/30 text-neutral-400",
+  proposed: "border-sky-200 bg-sky-50 text-sky-700",
+  pending_confirmation: "border-[#93c5fd] bg-[#eff6ff] text-[#2563eb]",
+  confirmed: "border-emerald-200 bg-emerald-50 text-emerald-700",
+  rescheduled: "border-amber-200 bg-amber-50 text-amber-800",
+  cancelled: "border-red-200 bg-red-50 text-red-600",
+  completed: "border-neutral-500/30 bg-[#e2eaf8]/30 text-[#243656]",
+  failed: "border-red-300 bg-red-50 text-red-700",
+  expired: "border-neutral-600/40 bg-[#e2eaf8]/30 text-[#566a8f]",
 }
 
 interface BookingCardItemProps {
@@ -84,40 +84,40 @@ export function BookingCardItem({ booking, busy, onAction, onLoadAudit }: Bookin
   }
 
   return (
-    <article className="rounded-2xl border border-theme-gray-light bg-theme-gray/75 p-4 text-xs">
+    <article className="rounded-2xl border border-[#dce6f7] bg-white/75 p-4 text-xs">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h4 className="text-sm font-semibold text-neutral-100">{booking.title}</h4>
+            <h4 className="text-sm font-semibold text-[#0b1b3b]">{booking.title}</h4>
             <span className={cn("rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase", STATUS_BADGE[normStatus] ?? STATUS_BADGE.proposed)}>
               {normStatus.replace(/_/g, " ")}
             </span>
-            <span className="rounded-full border border-theme-gray-light bg-theme-black/40 px-2 py-0.5 text-[10px] text-neutral-400">
+            <span className="rounded-full border border-[#dce6f7] bg-[#f8fbff] px-2 py-0.5 text-[10px] text-[#566a8f]">
               {booking.booking_type === "group_meeting" ? "Group Meeting" : "Faculty Appointment"}
             </span>
           </div>
-          {booking.description ? <p className="mt-1 text-neutral-400">{booking.description}</p> : null}
+          {booking.description ? <p className="mt-1 text-[#566a8f]">{booking.description}</p> : null}
         </div>
-        <span className="font-mono text-[11px] text-neutral-500">Rev {booking.revision}</span>
+        <span className="font-mono text-[11px] text-[#566a8f]">Rev {booking.revision}</span>
       </div>
 
-      <div className="mt-2.5 flex flex-wrap items-center gap-3 text-neutral-300">
+      <div className="mt-2.5 flex flex-wrap items-center gap-3 text-[#243656]">
         <span className="inline-flex items-center gap-1">
-          <CalendarCheck className="size-3.5 text-theme-yellow" />
+          <CalendarCheck className="size-3.5 text-[#2563eb]" />
           {booking.date ?? booking.start_at.slice(0, 10)} · {booking.start_time ?? booking.start_at.slice(11, 16)}–{booking.end_time ?? booking.end_at.slice(11, 16)} ({booking.duration_minutes}m)
         </span>
         {booking.location ? (
-          <span className="inline-flex items-center gap-1 text-neutral-400">
+          <span className="inline-flex items-center gap-1 text-[#566a8f]">
             <MapPin className="size-3.5" /> {booking.location}
           </span>
         ) : null}
         {booking.meeting_link ? (
-          <a href={booking.meeting_link} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-theme-yellow hover:underline">
+          <a href={booking.meeting_link} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-[#2563eb] hover:underline">
             <Video className="size-3.5" /> Join Link
           </a>
         ) : null}
         {booking.calendar_link ? (
-          <a href={booking.calendar_link} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-theme-yellow hover:underline">
+          <a href={booking.calendar_link} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-[#2563eb] hover:underline">
             <ExternalLink className="size-3" /> Google Calendar
           </a>
         ) : null}
@@ -125,9 +125,9 @@ export function BookingCardItem({ booking, busy, onAction, onLoadAudit }: Bookin
 
       {booking.participants.length > 0 ? (
         <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-          <Users className="size-3.5 text-neutral-500" />
+          <Users className="size-3.5 text-[#566a8f]" />
           {booking.participants.map((p) => (
-            <span key={p.erp_id} className="rounded-full border border-theme-gray-light bg-theme-black/35 px-2 py-0.5 text-[11px] text-neutral-300">
+            <span key={p.erp_id} className="rounded-full border border-[#dce6f7] bg-[#f8fbff] px-2 py-0.5 text-[11px] text-[#243656]">
               {p.full_name ?? p.erp_id}
               {p.rsvp_status ? ` · ${p.rsvp_status}` : ""}
             </span>
@@ -136,7 +136,7 @@ export function BookingCardItem({ booking, busy, onAction, onLoadAudit }: Bookin
       ) : null}
 
       {booking.warnings && booking.warnings.length > 0 ? (
-        <div className="mt-2.5 rounded-lg border border-amber-500/30 bg-amber-500/10 p-2 text-amber-200">
+        <div className="mt-2.5 rounded-lg border border-amber-200 bg-amber-50 p-2 text-amber-800">
           {booking.warnings.map((w, idx) => (
             <p key={idx} className="flex items-start gap-1.5">
               <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
@@ -147,15 +147,15 @@ export function BookingCardItem({ booking, busy, onAction, onLoadAudit }: Bookin
       ) : null}
 
       {rescheduleOpen && !isTerminal ? (
-        <form onSubmit={(e) => void handleReschedule(e)} className="mt-3 grid grid-cols-1 gap-2 rounded-xl border border-theme-gray-light bg-theme-black/40 p-3 sm:grid-cols-3">
-          <input type="date" aria-label="New date" value={rescheduleDate} onChange={(e) => setRescheduleDate(e.target.value)} className="rounded-lg border border-theme-gray-light bg-theme-black/60 px-2.5 py-1.5 text-neutral-100" />
-          <input type="time" aria-label="New start time" value={rescheduleTime} onChange={(e) => setRescheduleTime(e.target.value)} className="rounded-lg border border-theme-gray-light bg-theme-black/60 px-2.5 py-1.5 text-neutral-100" />
-          <input type="text" aria-label="Reschedule reason" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Reason (optional)" className="rounded-lg border border-theme-gray-light bg-theme-black/60 px-2.5 py-1.5 text-neutral-100 placeholder:text-neutral-500" />
+        <form onSubmit={(e) => void handleReschedule(e)} className="mt-3 grid grid-cols-1 gap-2 rounded-xl border border-[#dce6f7] bg-[#f8fbff] p-3 sm:grid-cols-3">
+          <input type="date" aria-label="New date" value={rescheduleDate} onChange={(e) => setRescheduleDate(e.target.value)} className="rounded-lg border border-[#dce6f7] bg-[#f8fbff] px-2.5 py-1.5 text-[#0b1b3b]" />
+          <input type="time" aria-label="New start time" value={rescheduleTime} onChange={(e) => setRescheduleTime(e.target.value)} className="rounded-lg border border-[#dce6f7] bg-[#f8fbff] px-2.5 py-1.5 text-[#0b1b3b]" />
+          <input type="text" aria-label="Reschedule reason" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Reason (optional)" className="rounded-lg border border-[#dce6f7] bg-[#f8fbff] px-2.5 py-1.5 text-[#0b1b3b] placeholder:text-[#6b7fa3]" />
           <div className="flex gap-2 sm:col-span-3">
-            <button type="submit" disabled={busy} className="rounded-lg bg-theme-yellow px-3 py-1.5 font-semibold text-black disabled:opacity-50">
+            <button type="submit" disabled={busy} className="rounded-lg bg-[#2563eb] px-3 py-1.5 font-semibold text-white hover:bg-[#1d4ed8] disabled:opacity-50">
               Save New Time
             </button>
-            <button type="button" onClick={() => setRescheduleOpen(false)} className="rounded-lg border border-theme-gray-light px-3 py-1.5 text-neutral-300">
+            <button type="button" onClick={() => setRescheduleOpen(false)} className="rounded-lg border border-[#dce6f7] px-3 py-1.5 text-[#243656]">
               Close
             </button>
           </div>
@@ -168,7 +168,7 @@ export function BookingCardItem({ booking, busy, onAction, onLoadAudit }: Bookin
             type="button"
             disabled={busy}
             onClick={() => void onAction(booking.booking_id, "confirm", { revision: booking.revision })}
-            className="inline-flex items-center gap-1 rounded-xl bg-gradient-to-r from-theme-red to-theme-yellow px-3 py-1.5 font-bold text-black hover:opacity-90 disabled:opacity-50"
+            className="inline-flex items-center gap-1 rounded-xl bg-[#2563eb] px-3 py-1.5 font-bold text-white hover:bg-[#1d4ed8] hover:opacity-90 disabled:opacity-50"
           >
             {busy ? <Loader2 className="size-3.5 animate-spin" /> : <Check className="size-3.5" />}
             Confirm
@@ -180,7 +180,7 @@ export function BookingCardItem({ booking, busy, onAction, onLoadAudit }: Bookin
               type="button"
               disabled={busy}
               onClick={() => setRescheduleOpen((v) => !v)}
-              className="inline-flex items-center gap-1 rounded-xl border border-theme-gray-light px-3 py-1.5 font-medium text-neutral-200 hover:bg-theme-gray-light disabled:opacity-50"
+              className="inline-flex items-center gap-1 rounded-xl border border-[#dce6f7] px-3 py-1.5 font-medium text-[#1e2f4d] hover:bg-[#eff5ff] disabled:opacity-50"
             >
               <CalendarClock className="size-3.5" /> Reschedule
             </button>
@@ -188,7 +188,7 @@ export function BookingCardItem({ booking, busy, onAction, onLoadAudit }: Bookin
               type="button"
               disabled={busy}
               onClick={() => void onAction(booking.booking_id, "cancel", { revision: booking.revision })}
-              className="inline-flex items-center gap-1 rounded-xl border border-theme-red/30 px-3 py-1.5 font-medium text-theme-red hover:bg-theme-red/10 disabled:opacity-50"
+              className="inline-flex items-center gap-1 rounded-xl border border-red-200 px-3 py-1.5 font-medium text-red-600 hover:bg-red-50 disabled:opacity-50"
             >
               <XCircle className="size-3.5" /> Cancel
             </button>
@@ -198,7 +198,7 @@ export function BookingCardItem({ booking, busy, onAction, onLoadAudit }: Bookin
           type="button"
           onClick={() => void toggleAudit()}
           aria-expanded={auditOpen}
-          className="ml-auto inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] text-neutral-400 hover:text-neutral-200"
+          className="ml-auto inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] text-[#566a8f] hover:text-[#0b1b3b]"
         >
           <History className="size-3.5" />
           Audit Log
@@ -207,19 +207,19 @@ export function BookingCardItem({ booking, busy, onAction, onLoadAudit }: Bookin
       </div>
 
       {auditOpen ? (
-        <div className="mt-2.5 rounded-xl border border-theme-gray-light bg-theme-black/30 p-3">
+        <div className="mt-2.5 rounded-xl border border-[#dce6f7] bg-[#f8fbff] p-3">
           {loadingAudit ? (
-            <p className="text-neutral-400">Loading audit trail…</p>
+            <p className="text-[#566a8f]">Loading audit trail…</p>
           ) : auditItems.length === 0 ? (
-            <p className="text-neutral-500">No audit entries recorded yet.</p>
+            <p className="text-[#566a8f]">No audit entries recorded yet.</p>
           ) : (
             <ul className="space-y-1.5">
               {auditItems.map((entry, idx) => (
-                <li key={entry.audit_id ?? idx} className="text-[11px] text-neutral-300">
+                <li key={entry.audit_id ?? idx} className="text-[11px] text-[#243656]">
                   <span className="font-semibold">{entry.action}</span>
                   {entry.from_status && entry.to_status ? ` (${entry.from_status} → ${entry.to_status})` : ""}
                   {entry.reason ? ` — ${entry.reason}` : ""}
-                  {entry.created_at ? <span className="ml-2 text-neutral-500">{entry.created_at.slice(0, 16)}</span> : null}
+                  {entry.created_at ? <span className="ml-2 text-[#566a8f]">{entry.created_at.slice(0, 16)}</span> : null}
                 </li>
               ))}
             </ul>

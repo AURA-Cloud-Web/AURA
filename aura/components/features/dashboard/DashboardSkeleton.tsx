@@ -1,29 +1,15 @@
-import { cn } from "@/lib/utils"
-
-interface DashboardSkeletonProps {
-  className?: string
-  /** Number of skeleton rows to render inside the card body */
-  rows?: number
-}
-
-/** Reusable skeleton card used by all dashboard cards while data is loading. */
-export function DashboardSkeleton({ className, rows = 3 }: DashboardSkeletonProps) {
+export function DashboardSkeleton() {
   return (
-    <div
-      className={cn(
-        "animate-pulse rounded-2xl border border-theme-gray-light bg-theme-gray p-5",
-        className,
-      )}
-    >
-      <div className="mb-4 h-4 w-1/3 rounded-full bg-theme-gray-light" />
-      <div className="space-y-2.5">
-        {Array.from({ length: rows }).map((_, i) => (
-          <div
-            key={i}
-            className="h-3 rounded-full bg-theme-gray-light"
-            style={{ width: `${75 - i * 10}%` }}
-          />
-        ))}
+    <div className="flex h-[100dvh] w-full bg-[#f5f8ff] p-6 md:p-8">
+      <div className="mx-auto w-full max-w-5xl space-y-6">
+        <div className="flex items-center justify-between">
+          <div className="h-7 w-48 animate-pulse rounded-xl bg-[#dce6f7]" />
+          <div className="h-9 w-28 animate-pulse rounded-xl bg-[#e6eefb]" />
+        </div>
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+          <div className="h-96 animate-pulse rounded-2xl border border-[#dce6f7] bg-white lg:col-span-8" />
+          <div className="h-72 animate-pulse rounded-2xl border border-[#dce6f7] bg-white lg:col-span-4" />
+        </div>
       </div>
     </div>
   )

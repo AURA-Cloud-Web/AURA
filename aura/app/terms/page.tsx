@@ -10,69 +10,60 @@ export const metadata: Metadata = {
 
 export default function TermsOfServicePage() {
   return (
-    <div className="relative min-h-screen bg-theme-black px-4 py-10 text-neutral-100 sm:px-6 lg:px-8">
-      <div className="pointer-events-none absolute inset-0 overflow-hidden">
-        <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(255,255,255,0.025)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.025)_1px,transparent_1px)] bg-[size:24px_24px]" />
-        <div className="absolute -left-32 -top-32 size-96 rounded-full bg-theme-red/10 blur-3xl" />
-        <div className="absolute -bottom-32 -right-32 size-96 rounded-full bg-theme-yellow/10 blur-3xl" />
-      </div>
-
-      <main
-        id="main-content"
-        className="relative z-10 mx-auto w-full max-w-3xl space-y-6"
-      >
+    <div className="min-h-screen bg-[#f5f8ff] px-4 py-10 text-[#0b1b3b] sm:px-6 lg:px-8">
+      <main id="main-content" className="mx-auto w-full max-w-3xl space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Link
             href="/login"
-            className="inline-flex items-center gap-2 rounded-xl border border-theme-gray-light bg-theme-gray px-4 py-2 text-xs font-semibold text-neutral-300 transition-colors hover:text-white"
+            className="inline-flex items-center gap-2 rounded-xl border border-[#dce6f7] bg-white px-4 py-2 text-xs font-semibold text-[#243656] shadow-2xs transition-colors hover:border-[#bfd3f4] hover:text-[#1d4ed8]"
           >
             <ArrowLeft className="size-3.5" /> Back to AURA
           </Link>
-          <div className="flex items-center gap-4 text-xs text-neutral-400">
-            <Link href="/privacy" className="underline hover:text-white">
+          <div className="flex items-center gap-4 text-xs text-[#566a8f]">
+            <Link href="/privacy" className="font-medium text-[#1d4ed8] underline">
               Privacy Policy
             </Link>
-            <span className="font-mono text-neutral-500">LAST UPDATED: 2026-12-13</span>
+            <span className="font-mono text-[#64748b]">LAST UPDATED: 2026-12-13</span>
           </div>
         </div>
 
         <header className="space-y-3">
-          <div className="inline-flex items-center gap-2 rounded-full border border-theme-gray-light bg-theme-gray/80 px-3 py-1 text-xs text-neutral-300">
-            <FileText className="size-3.5 text-theme-yellow" />
+          <div className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-[#eff6ff] px-3 py-1 text-xs font-semibold text-[#1d4ed8]">
+            <FileText className="size-3.5 text-[#2563eb]" />
             AURA · Dhirubhai Ambani University (DAU)
           </div>
-          <h1 className="text-3xl font-black tracking-tight text-neutral-100 sm:text-4xl">
+          <h1 className="text-3xl font-bold tracking-tight text-[#0b1b3b] sm:text-4xl">
             Terms of Service
           </h1>
-          <p className="text-sm leading-relaxed text-neutral-400 sm:text-base">
-            By accessing or using AURA (<span className="text-neutral-200">aura-dau-web.vercel.app</span>),
+          <p className="text-sm leading-relaxed text-[#475d85] sm:text-base">
+            By accessing or using AURA (<span className="font-medium text-[#0b1b3b]">aura-dau-web.vercel.app</span>),
             you agree to these Terms of Service and our{" "}
-            <Link href="/privacy" className="text-theme-yellow underline">
+            <Link href="/privacy" className="font-medium text-[#1d4ed8] underline">
               Privacy Policy
             </Link>
             .
           </p>
         </header>
 
-        <section className="space-y-3 rounded-2xl border border-theme-gray-light bg-theme-gray/60 p-6 backdrop-blur-xl">
-          <h2 className="text-lg font-bold text-neutral-100">
+        <section className="space-y-3 rounded-2xl border border-[#dce6f7] bg-white p-6 shadow-xs">
+          <h2 className="text-lg font-bold text-[#0b1b3b]">
             1. Eligibility &amp; Accounts
           </h2>
-          <p className="text-sm leading-relaxed text-neutral-300">
+          <p className="text-sm leading-relaxed text-[#243656]">
             Personalized AURA features (timetables, study goals, office-hour bookings,
             and Google Calendar sync) require an authorized{" "}
-            <code className="text-theme-yellow">@dau.ac.in</code> Google Workspace account.
+            <code className="rounded bg-[#eff5ff] px-1.5 py-0.5 text-[#1d4ed8]">@dau.ac.in</code> Google Workspace account.
             Guest mode is provided for general public inquiries about university programmes,
             admissions, and campus life. You are responsible for activity performed under
             your signed-in session.
           </p>
         </section>
 
-        <section className="space-y-3 rounded-2xl border border-theme-gray-light bg-theme-gray/60 p-6 backdrop-blur-xl">
-          <h2 className="text-lg font-bold text-neutral-100">
+        <section className="space-y-3 rounded-2xl border border-[#dce6f7] bg-white p-6 shadow-xs">
+          <h2 className="text-lg font-bold text-[#0b1b3b]">
             2. Acceptable Use
           </h2>
-          <ul className="list-disc space-y-2 pl-5 text-sm leading-relaxed text-neutral-300">
+          <ul className="list-disc space-y-2 pl-5 text-sm leading-relaxed text-[#243656]">
             <li>
               Use AURA only for lawful academic, scheduling, and campus-information
               purposes.
@@ -89,11 +80,11 @@ export default function TermsOfServicePage() {
           </ul>
         </section>
 
-        <section className="space-y-3 rounded-2xl border border-theme-gray-light bg-theme-gray/60 p-6 backdrop-blur-xl">
-          <h2 className="text-lg font-bold text-neutral-100">
+        <section className="space-y-3 rounded-2xl border border-[#dce6f7] bg-white p-6 shadow-xs">
+          <h2 className="text-lg font-bold text-[#0b1b3b]">
             3. AI Responses &amp; Official University Information
           </h2>
-          <p className="text-sm leading-relaxed text-neutral-300">
+          <p className="text-sm leading-relaxed text-[#243656]">
             AURA answers questions using grounded university documents and displays
             citations when available. However, AI-generated summaries may occasionally be
             incomplete or outdated; always verify critical academic regulations,
@@ -102,11 +93,11 @@ export default function TermsOfServicePage() {
           </p>
         </section>
 
-        <section className="space-y-3 rounded-2xl border border-theme-gray-light bg-theme-gray/60 p-6 backdrop-blur-xl">
-          <h2 className="text-lg font-bold text-neutral-100">
+        <section className="space-y-3 rounded-2xl border border-[#dce6f7] bg-white p-6 shadow-xs">
+          <h2 className="text-lg font-bold text-[#0b1b3b]">
             4. Google Calendar Integration
           </h2>
-          <p className="text-sm leading-relaxed text-neutral-300">
+          <p className="text-sm leading-relaxed text-[#243656]">
             If you connect your Google Calendar, you authorize AURA to read availability or
             manage AURA-created timetable, study-goal, and confirmed booking events solely
             at your direction. You can disconnect your calendar and revoke access at any
@@ -114,17 +105,17 @@ export default function TermsOfServicePage() {
           </p>
         </section>
 
-        <section className="space-y-3 rounded-2xl border border-theme-gray-light bg-theme-gray/60 p-6 backdrop-blur-xl">
-          <h2 className="text-lg font-bold text-neutral-100">
+        <section className="space-y-3 rounded-2xl border border-[#dce6f7] bg-white p-6 shadow-xs">
+          <h2 className="text-lg font-bold text-[#0b1b3b]">
             5. Availability, Changes &amp; Contact
           </h2>
-          <p className="text-sm leading-relaxed text-neutral-300">
+          <p className="text-sm leading-relaxed text-[#243656]">
             AURA is provided on an &ldquo;as is&rdquo; and &ldquo;as available&rdquo; basis
             and may be updated, rate-limited, or temporarily unavailable during maintenance.
             Questions or issues regarding these terms can be sent to{" "}
             <a
               href="mailto:aura-admin@dau.ac.in"
-              className="font-medium text-theme-yellow underline"
+              className="font-semibold text-[#1d4ed8] underline"
             >
               aura-admin@dau.ac.in
             </a>

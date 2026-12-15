@@ -2,27 +2,86 @@ export type LlmProvider = "gemini" | "groq"
 
 export interface LlmKeyStatus {
   set: boolean
-  /** Last four characters of the saved key, for display only. */
   hint: string | null
   updatedAt: string | null
 }
 
-/** Today's question allowance as computed by the server (the one chat enforces). */
+export interface LlmKeyEntry {
+  id: string
+  provider: LlmProvider
+  label: string
+  hint: string
+  isActive: boolean
+  isPrimary: boolean
+  priority: number
+  promptTokens: number
+  completionTokens: number
+  totalTokens: number
+  requestCount: number
+  todayTokens: number
+  todayRequests: number
+  dailyTokenLimit: number | null
+  lastUsedAt: string | null
+  lastError: string | null
+  createdAt: string | null
+  updatedAt: string | null
+}
+
+export interface LlmProviderUsageSummary {
+  keyCount: number
+  activeKeyCount: number
+  todayTokens: number
+  todayRequests: number
+  totalTokens: number
+  promptTokens: number
+  completionTokens: number
+  totalRequests: number
+}
+
+export interface LlmUsageSummary {
+  todayTokens: number
+  todayRequests: number
+  totalTokens: number
+  promptTokens: number
+  completionTokens: number
+  totalRequests: number
+  activeKeyCount: number
+  totalKeyCount: number
+  byProvider: Record<LlmProvider, LlmProviderUsageSummary>
+}
+
 export interface LlmQuota {
-  /** null = unlimited (role exempted by the server config). */
+  /** null means this role has no daily cap. */
   limit: number | null
   remaining: number | null
   ownKey: boolean
-  limits: { noKey: number | null; ownKey: number | null }
+  limits: {
+    noKey: number | null
+    ownKey: number | null
+  }
 }
 
-export interface LlmKeysResponse {
+export interface LlmKeysState {
   keys: Record<LlmProvider, LlmKeyStatus>
+  entries?: LlmKeyEntry[]
+  usage?: LlmUsageSummary
   quota: LlmQuota | null
-  /** Whether chat works for people who have not saved a key of their own. */
   platformFallback: boolean
-  /** False when the server has no vault key, so keys cannot be stored. */
   storageReady: boolean
-  /** Set by PUT: false when the provider could not be reached to verify the key. */
+}
+
+export interface SaveKeyResponse extends LlmKeysState {
   verified?: boolean
+  message?: string
+  entryId?: string
+}
+
+export type LlmKeysResponse = SaveKeyResponse
+
+export interface UpdateKeyEntryPatch {
+  label?: string
+  isActive?: boolean
+  isPrimary?: boolean
+  dailyTokenLimit?: number
+  clearDailyLimit?: boolean
 }

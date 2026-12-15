@@ -693,8 +693,8 @@ describe("Calendar Phase 3 frontend dashboard, settings, SSE & BFF", () => {
         onDismissNotification={vi.fn(async () => {})}
       />,
     )
-    expect(screen.getByText("OAuth expired").closest("div")?.parentElement?.className).toContain("border-theme-red/30")
-    expect(screen.getByText("Goal completed").closest("div")?.parentElement?.className).toContain("border-green-500/30")
+    expect(screen.getByText("OAuth expired").closest("div")?.parentElement?.className).toContain("border-red-200")
+    expect(screen.getByText("Goal completed").closest("div")?.parentElement?.className).toContain("border-emerald-200")
     expect(screen.getByText("Old ML Session")).toBeInTheDocument()
     expect(container.querySelector(".lucide-sparkles")).toBeNull()
   })

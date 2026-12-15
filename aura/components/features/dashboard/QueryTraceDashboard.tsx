@@ -205,29 +205,29 @@ export function QueryTraceDashboard() {
       {/* ── 1. KPI Cards ─────────────────────────────────────────────────── */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {/* Total Volume */}
-        <div className="rounded-2xl border border-theme-gray-light bg-theme-gray/80 p-5 shadow-sm backdrop-blur-sm transition-all hover:border-theme-gray-lighter">
+        <div className="rounded-2xl border border-[#dce6f7] bg-white p-5 shadow-sm backdrop-blur-sm transition-all hover:border-[#c5d6f2]">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium uppercase tracking-wider text-neutral-400">Total Queries</span>
-            <div className="flex size-8 items-center justify-center rounded-xl bg-blue-500/10 text-blue-400">
+            <span className="text-xs font-medium uppercase tracking-wider text-[#566a8f]">Total Queries</span>
+            <div className="flex size-8 items-center justify-center rounded-xl bg-blue-50 text-[#2563eb]">
               <Activity className="size-4" />
             </div>
           </div>
           <div className="mt-3 flex items-baseline gap-2">
-            <span className="text-2xl font-bold text-neutral-100 font-mono">
+            <span className="text-2xl font-bold text-[#0b1b3b] font-mono">
               {statsLoading ? "—" : stats?.total_queries.toLocaleString() ?? "0"}
             </span>
-            <span className="text-xs text-neutral-500">last {hours}h</span>
+            <span className="text-xs text-[#566a8f]">last {hours}h</span>
           </div>
-          <div className="mt-2 text-[11px] text-neutral-400 flex gap-2">
-            <span>Avg latency: <strong className="text-neutral-200">{stats?.avg_latency_ms ?? 0}ms</strong></span>
+          <div className="mt-2 text-[11px] text-[#566a8f] flex gap-2">
+            <span>Avg latency: <strong className="text-[#1e2f4d]">{stats?.avg_latency_ms ?? 0}ms</strong></span>
           </div>
         </div>
 
         {/* Pass Rate */}
-        <div className="rounded-2xl border border-theme-gray-light bg-theme-gray/80 p-5 shadow-sm backdrop-blur-sm transition-all hover:border-theme-gray-lighter">
+        <div className="rounded-2xl border border-[#dce6f7] bg-white p-5 shadow-sm backdrop-blur-sm transition-all hover:border-[#c5d6f2]">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium uppercase tracking-wider text-neutral-400">Pass Rate</span>
-            <div className="flex size-8 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-400">
+            <span className="text-xs font-medium uppercase tracking-wider text-[#566a8f]">Pass Rate</span>
+            <div className="flex size-8 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
               <CheckCircle2 className="size-4" />
             </div>
           </div>
@@ -235,64 +235,64 @@ export function QueryTraceDashboard() {
             <span
               className={`text-2xl font-bold font-mono ${
                 (stats?.pass_rate ?? 0) >= 90
-                  ? "text-emerald-400"
+                  ? "text-emerald-700"
                   : (stats?.pass_rate ?? 0) >= 75
-                  ? "text-amber-400"
-                  : "text-red-400"
+                  ? "text-amber-700"
+                  : "text-red-600"
               }`}
             >
               {statsLoading ? "—" : `${stats?.pass_rate ?? 100}%`}
             </span>
-            <span className="text-xs text-neutral-500">
+            <span className="text-xs text-[#566a8f]">
               {stats?.passed_count ?? 0} succeeded
             </span>
           </div>
-          <div className="mt-2 text-[11px] text-neutral-400">
+          <div className="mt-2 text-[11px] text-[#566a8f]">
             <span>Target SLA: &gt; 95%</span>
           </div>
         </div>
 
         {/* Failed Queries */}
-        <div className="rounded-2xl border border-theme-gray-light bg-theme-gray/80 p-5 shadow-sm backdrop-blur-sm transition-all hover:border-theme-gray-lighter">
+        <div className="rounded-2xl border border-[#dce6f7] bg-white p-5 shadow-sm backdrop-blur-sm transition-all hover:border-[#c5d6f2]">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium uppercase tracking-wider text-neutral-400">Failed Queries</span>
-            <div className="flex size-8 items-center justify-center rounded-xl bg-red-500/10 text-red-400">
+            <span className="text-xs font-medium uppercase tracking-wider text-[#566a8f]">Failed Queries</span>
+            <div className="flex size-8 items-center justify-center rounded-xl bg-red-50 text-red-600">
               <XCircle className="size-4" />
             </div>
           </div>
           <div className="mt-3 flex items-baseline gap-2">
             <span
               className={`text-2xl font-bold font-mono ${
-                (stats?.failed_count ?? 0) > 0 ? "text-red-400" : "text-neutral-100"
+                (stats?.failed_count ?? 0) > 0 ? "text-red-600" : "text-[#0b1b3b]"
               }`}
             >
               {statsLoading ? "—" : stats?.failed_count.toLocaleString() ?? "0"}
             </span>
-            <span className="text-xs text-neutral-500">
+            <span className="text-xs text-[#566a8f]">
               +{stats?.flagged_count ?? 0} flagged
             </span>
           </div>
-          <div className="mt-2 text-[11px] text-neutral-400">
+          <div className="mt-2 text-[11px] text-[#566a8f]">
             <span>{stats?.fallback_count ?? 0} fallback answers</span>
           </div>
         </div>
 
         {/* Top Failure Cause */}
-        <div className="rounded-2xl border border-theme-gray-light bg-theme-gray/80 p-5 shadow-sm backdrop-blur-sm transition-all hover:border-theme-gray-lighter">
+        <div className="rounded-2xl border border-[#dce6f7] bg-white p-5 shadow-sm backdrop-blur-sm transition-all hover:border-[#c5d6f2]">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium uppercase tracking-wider text-neutral-400">Top Failure Cause</span>
-            <div className="flex size-8 items-center justify-center rounded-xl bg-amber-500/10 text-amber-400">
+            <span className="text-xs font-medium uppercase tracking-wider text-[#566a8f]">Top Failure Cause</span>
+            <div className="flex size-8 items-center justify-center rounded-xl bg-amber-50 text-amber-700">
               <ShieldAlert className="size-4" />
             </div>
           </div>
           <div className="mt-3">
-            <span className="text-base font-semibold text-neutral-100 block truncate" title={stats?.top_failure_cause || "None"}>
+            <span className="text-base font-semibold text-[#0b1b3b] block truncate" title={stats?.top_failure_cause || "None"}>
               {stats?.top_failure_cause
                 ? STAGE_LABELS[stats.top_failure_cause] || stats.top_failure_cause
                 : "None"}
             </span>
           </div>
-          <div className="mt-2 text-[11px] text-neutral-400">
+          <div className="mt-2 text-[11px] text-[#566a8f]">
             {stats?.failure_breakdown && stats.failure_breakdown.length > 0 ? (
               <span>
                 {stats.failure_breakdown[0].count} events ({stats.failure_breakdown[0].percentage}%)
@@ -305,17 +305,17 @@ export function QueryTraceDashboard() {
       </div>
 
       {/* ── 2. Filter Bar ─────────────────────────────────────────────────── */}
-      <div className="rounded-2xl border border-theme-gray-light bg-theme-gray/80 p-4 shadow-sm backdrop-blur-sm">
+      <div className="rounded-2xl border border-[#dce6f7] bg-white p-4 shadow-sm backdrop-blur-sm">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           {/* Search Bar */}
           <div className="relative flex-1 min-w-[240px]">
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-neutral-400" />
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-[#566a8f]" />
             <input
               type="text"
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
               placeholder="Search query text or user ERP ID..."
-              className="w-full rounded-xl border border-theme-gray-lighter bg-theme-gray-light pl-10 pr-4 py-2 text-xs text-neutral-100 placeholder:text-neutral-500 outline-none transition-colors focus:border-theme-red/60 focus:ring-2 focus:ring-theme-red/20"
+              className="w-full rounded-xl border border-[#c5d6f2] bg-[#eff5ff] pl-10 pr-4 py-2 text-xs text-[#0b1b3b] placeholder:text-[#6b7fa3] outline-none transition-colors focus:border-[#2563eb] focus:ring-2 focus:ring-theme-red/20"
             />
           </div>
 
@@ -323,14 +323,14 @@ export function QueryTraceDashboard() {
           <div className="flex flex-wrap items-center gap-2.5">
             {/* Status Filter */}
             <div className="flex items-center gap-1.5">
-              <span className="text-[11px] text-neutral-400">Status:</span>
+              <span className="text-[11px] text-[#566a8f]">Status:</span>
               <select
                 value={statusFilter}
                 onChange={(e) => {
                   setStatusFilter(e.target.value)
                   setPage(1)
                 }}
-                className="rounded-lg border border-theme-gray-lighter bg-theme-gray-light px-2.5 py-1.5 text-xs text-neutral-200 outline-none focus:border-theme-red/50"
+                className="rounded-lg border border-[#c5d6f2] bg-[#eff5ff] px-2.5 py-1.5 text-xs text-[#1e2f4d] outline-none focus:border-[#2563eb]"
               >
                 <option value="all">All Statuses</option>
                 <option value="passed">Passed</option>
@@ -342,14 +342,14 @@ export function QueryTraceDashboard() {
 
             {/* Failure Stage Filter */}
             <div className="flex items-center gap-1.5">
-              <span className="text-[11px] text-neutral-400">Stage:</span>
+              <span className="text-[11px] text-[#566a8f]">Stage:</span>
               <select
                 value={stageFilter}
                 onChange={(e) => {
                   setStageFilter(e.target.value)
                   setPage(1)
                 }}
-                className="rounded-lg border border-theme-gray-lighter bg-theme-gray-light px-2.5 py-1.5 text-xs text-neutral-200 outline-none focus:border-theme-red/50 max-w-[160px] truncate"
+                className="rounded-lg border border-[#c5d6f2] bg-[#eff5ff] px-2.5 py-1.5 text-xs text-[#1e2f4d] outline-none focus:border-[#2563eb] max-w-[160px] truncate"
               >
                 <option value="all">All Stages</option>
                 {Object.entries(STAGE_LABELS).filter(([stage]) => stage !== "none").map(([stage, label]) => (
@@ -360,14 +360,14 @@ export function QueryTraceDashboard() {
 
             {/* Time Window */}
             <div className="flex items-center gap-1.5">
-              <Clock className="size-3.5 text-neutral-400" />
+              <Clock className="size-3.5 text-[#566a8f]" />
               <select
                 value={hours}
                 onChange={(e) => {
                   setHours(Number(e.target.value))
                   setPage(1)
                 }}
-                className="rounded-lg border border-theme-gray-lighter bg-theme-gray-light px-2.5 py-1.5 text-xs text-neutral-200 outline-none focus:border-theme-red/50"
+                className="rounded-lg border border-[#c5d6f2] bg-[#eff5ff] px-2.5 py-1.5 text-xs text-[#1e2f4d] outline-none focus:border-[#2563eb]"
               >
                 <option value={1}>Last 1 Hour</option>
                 <option value={12}>Last 12 Hours</option>
@@ -385,9 +385,9 @@ export function QueryTraceDashboard() {
               }}
               disabled={loading || statsLoading}
               title="Refresh telemetry"
-              className="flex items-center gap-1.5 rounded-lg border border-theme-gray-lighter bg-theme-gray-light px-2.5 py-1.5 text-xs font-medium text-neutral-300 hover:bg-theme-gray hover:text-white transition-colors disabled:opacity-50"
+              className="flex items-center gap-1.5 rounded-lg border border-[#c5d6f2] bg-[#eff5ff] px-2.5 py-1.5 text-xs font-medium text-[#243656] hover:bg-[#f4f8ff] hover:text-[#0b1b3b] transition-colors disabled:opacity-50"
             >
-              <RefreshCw className={`size-3.5 ${loading || statsLoading ? "animate-spin text-theme-yellow" : ""}`} />
+              <RefreshCw className={`size-3.5 ${loading || statsLoading ? "animate-spin text-[#2563eb]" : ""}`} />
               <span>Refresh</span>
             </button>
           </div>
@@ -395,11 +395,11 @@ export function QueryTraceDashboard() {
       </div>
 
       {/* ── 3. Query Trace Table ─────────────────────────────────────────── */}
-      <div className="rounded-2xl border border-theme-gray-light bg-theme-gray/80 overflow-hidden shadow-sm backdrop-blur-sm">
+      <div className="rounded-2xl border border-[#dce6f7] bg-white overflow-hidden shadow-sm backdrop-blur-sm">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs border-collapse">
             <thead>
-              <tr className="border-b border-theme-gray-light bg-theme-gray-light/40 text-neutral-400">
+              <tr className="border-b border-[#dce6f7] bg-[#f4f8ff] text-[#566a8f]">
                 <th className="py-3 px-4 font-semibold uppercase tracking-wider text-[10px]">Time</th>
                 <th className="py-3 px-4 font-semibold uppercase tracking-wider text-[10px]">User / Role</th>
                 <th className="py-3 px-4 font-semibold uppercase tracking-wider text-[10px]">Query</th>
@@ -410,20 +410,20 @@ export function QueryTraceDashboard() {
                 <th className="py-3 px-4 font-semibold uppercase tracking-wider text-[10px] text-right">Action</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-theme-gray-light/60">
+            <tbody className="divide-y divide-[#e6eefb]/60">
               {loading ? (
                 <tr>
-                  <td colSpan={8} className="py-16 text-center text-neutral-400">
-                    <RefreshCw className="size-5 animate-spin mx-auto mb-2 text-theme-yellow" />
+                  <td colSpan={8} className="py-16 text-center text-[#566a8f]">
+                    <RefreshCw className="size-5 animate-spin mx-auto mb-2 text-[#2563eb]" />
                     <span>Loading query traces...</span>
                   </td>
                 </tr>
               ) : items.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="py-16 text-center text-neutral-400">
-                    <Info className="size-5 mx-auto mb-2 text-neutral-500" />
-                    <p className="font-medium text-neutral-300">No query traces found</p>
-                    <p className="text-[11px] text-neutral-500 mt-0.5">Try adjusting the filter criteria or time window.</p>
+                  <td colSpan={8} className="py-16 text-center text-[#566a8f]">
+                    <Info className="size-5 mx-auto mb-2 text-[#566a8f]" />
+                    <p className="font-medium text-[#243656]">No query traces found</p>
+                    <p className="text-[11px] text-[#566a8f] mt-0.5">Try adjusting the filter criteria or time window.</p>
                   </td>
                 </tr>
               ) : (
@@ -432,11 +432,11 @@ export function QueryTraceDashboard() {
                   return (
                     <tr
                       key={item.id}
-                      className="hover:bg-theme-gray-light/30 transition-colors cursor-pointer group"
+                      className="hover:bg-[#eff5ff]/30 transition-colors cursor-pointer group"
                       onClick={() => setSelectedTrace(item)}
                     >
                       {/* Timestamp */}
-                      <td className="py-3 px-4 text-neutral-400 whitespace-nowrap font-mono text-[11px]">
+                      <td className="py-3 px-4 text-[#566a8f] whitespace-nowrap font-mono text-[11px]">
                         {formatDate(item.created_at)}
                       </td>
 
@@ -446,18 +446,18 @@ export function QueryTraceDashboard() {
                           <span
                             className={`px-2 py-0.5 rounded-full text-[10px] font-medium uppercase tracking-wider ${
                               item.user_role === "student"
-                                ? "bg-blue-500/10 text-blue-400 border border-blue-500/20"
+                                ? "bg-blue-50 text-[#2563eb] border border-blue-200"
                                 : item.user_role === "faculty"
-                                ? "bg-purple-500/10 text-purple-400 border border-purple-500/20"
+                                ? "bg-indigo-50 text-indigo-700 border border-indigo-200"
                                 : item.user_role === "admin"
-                                ? "bg-theme-red/10 text-theme-red border border-theme-red/20"
-                                : "bg-neutral-500/10 text-neutral-400 border border-neutral-500/20"
+                                ? "bg-red-50 text-red-600 border border-red-200"
+                                : "bg-neutral-500/10 text-[#566a8f] border border-neutral-500/20"
                             }`}
                           >
                             {item.user_role || "Guest"}
                           </span>
                           {item.erp_id && (
-                            <span className="text-[11px] font-mono text-neutral-300">
+                            <span className="text-[11px] font-mono text-[#243656]">
                               {item.erp_id}
                             </span>
                           )}
@@ -466,11 +466,11 @@ export function QueryTraceDashboard() {
 
                       {/* Query Text */}
                       <td className="py-3 px-4 max-w-xs md:max-w-md">
-                        <p className="text-neutral-200 truncate font-medium group-hover:text-white" title={item.query_text}>
+                        <p className="text-[#1e2f4d] truncate font-medium group-hover:text-[#0b1b3b]" title={item.query_text}>
                           {item.query_text}
                         </p>
                         {item.is_personal_data && (
-                          <span className="inline-block mt-0.5 text-[9px] font-semibold text-purple-400 bg-purple-500/10 px-1.5 py-0.2 rounded border border-purple-500/20">
+                          <span className="inline-block mt-0.5 text-[9px] font-semibold text-indigo-700 bg-indigo-50 px-1.5 py-0.2 rounded border border-indigo-200">
                             Personal Scope
                           </span>
                         )}
@@ -479,25 +479,25 @@ export function QueryTraceDashboard() {
                       {/* Status */}
                       <td className="py-3 px-4 whitespace-nowrap">
                         {statusUpper === "passed" && (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
                             <CheckCircle2 className="size-3" />
                             Passed
                           </span>
                         )}
                         {statusUpper === "failed" && (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-red-500/10 text-red-400 border border-red-500/20">
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-red-50 text-red-600 border border-red-200">
                             <XCircle className="size-3" />
                             Failed
                           </span>
                         )}
                         {statusUpper === "flagged" && (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/10 text-amber-400 border border-amber-500/20">
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">
                             <ShieldAlert className="size-3" />
                             Flagged
                           </span>
                         )}
                         {statusUpper === "fallback" && (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-neutral-500/10 text-neutral-400 border border-neutral-500/20">
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-neutral-500/10 text-[#566a8f] border border-neutral-500/20">
                             <HelpCircle className="size-3" />
                             Fallback
                           </span>
@@ -508,29 +508,29 @@ export function QueryTraceDashboard() {
                       <td className="py-3 px-4 whitespace-nowrap">
                         {item.failure_stage && item.failure_stage !== "none" ? (
                           <div className="flex flex-col">
-                            <span className="text-[11px] font-medium text-red-400">
+                            <span className="text-[11px] font-medium text-red-600">
                               {STAGE_LABELS[item.failure_stage] || item.failure_stage}
                             </span>
                             {item.failure_reason && (
-                              <span className="text-[10px] text-neutral-500 truncate max-w-[140px]" title={item.failure_reason}>
+                              <span className="text-[10px] text-[#566a8f] truncate max-w-[140px]" title={item.failure_reason}>
                                 {item.failure_reason}
                               </span>
                             )}
                           </div>
                         ) : (
-                          <span className="text-[11px] text-neutral-500">—</span>
+                          <span className="text-[11px] text-[#566a8f]">—</span>
                         )}
                       </td>
 
                       {/* Sources */}
                       <td className="py-3 px-4 whitespace-nowrap font-mono text-[11px]">
                         {item.sources_count > 0 ? (
-                          <span className="inline-flex items-center gap-1 text-neutral-300">
-                            <FileText className="size-3 text-theme-yellow" />
+                          <span className="inline-flex items-center gap-1 text-[#243656]">
+                            <FileText className="size-3 text-[#2563eb]" />
                             {item.sources_count} {item.sources_count === 1 ? "source" : "sources"}
                           </span>
                         ) : (
-                          <span className="text-neutral-500">0 sources</span>
+                          <span className="text-[#566a8f]">0 sources</span>
                         )}
                       </td>
 
@@ -540,16 +540,16 @@ export function QueryTraceDashboard() {
                           <span
                             className={
                               item.latency_total_ms > 6000
-                                ? "text-red-400"
+                                ? "text-red-600"
                                 : item.latency_total_ms > 3000
-                                ? "text-amber-400"
-                                : "text-neutral-300"
+                                ? "text-amber-700"
+                                : "text-[#243656]"
                             }
                           >
                             {item.latency_total_ms}ms
                           </span>
                         ) : (
-                          <span className="text-neutral-500">—</span>
+                          <span className="text-[#566a8f]">—</span>
                         )}
                       </td>
 
@@ -560,7 +560,7 @@ export function QueryTraceDashboard() {
                             e.stopPropagation()
                             setSelectedTrace(item)
                           }}
-                          className="px-2.5 py-1 rounded-lg bg-theme-gray-light border border-theme-gray-lighter text-[11px] font-medium text-neutral-200 hover:text-white hover:bg-theme-gray transition-colors"
+                          className="px-2.5 py-1 rounded-lg bg-[#eff5ff] border border-[#c5d6f2] text-[11px] font-medium text-[#1e2f4d] hover:text-[#0b1b3b] hover:bg-[#f4f8ff] transition-colors"
                         >
                           Inspect
                         </button>
@@ -574,17 +574,17 @@ export function QueryTraceDashboard() {
         </div>
 
         {/* ── Pagination Controls ────────────────────────────────────────── */}
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-theme-gray-light px-4 py-3 bg-theme-gray-light/20">
-          <div className="text-[11px] text-neutral-400 font-sans">
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-[#dce6f7] px-4 py-3 bg-[#f8fbff]">
+          <div className="text-[11px] text-[#566a8f] font-sans">
             Showing{" "}
-            <span className="font-semibold text-neutral-200">
+            <span className="font-semibold text-[#1e2f4d]">
               {totalItems === 0 ? 0 : (page - 1) * pageSize + 1}
             </span>{" "}
             to{" "}
-            <span className="font-semibold text-neutral-200">
+            <span className="font-semibold text-[#1e2f4d]">
               {Math.min(page * pageSize, totalItems)}
             </span>{" "}
-            of <span className="font-semibold text-neutral-200">{totalItems}</span> traces
+            of <span className="font-semibold text-[#1e2f4d]">{totalItems}</span> traces
           </div>
 
           <div className="flex items-center gap-2">
@@ -594,7 +594,7 @@ export function QueryTraceDashboard() {
                 setPageSize(Number(e.target.value))
                 setPage(1)
               }}
-              className="rounded-lg border border-theme-gray-lighter bg-theme-gray-light px-2 py-1 text-xs text-neutral-300 outline-none"
+              className="rounded-lg border border-[#c5d6f2] bg-[#eff5ff] px-2 py-1 text-xs text-[#243656] outline-none"
             >
               <option value={10}>10 / page</option>
               <option value={20}>20 / page</option>
@@ -605,20 +605,20 @@ export function QueryTraceDashboard() {
             <button
               onClick={() => setPage((p) => Math.max(1, p - 1))}
               disabled={page <= 1 || loading}
-              className="flex items-center gap-1 rounded-lg border border-theme-gray-lighter bg-theme-gray-light px-2.5 py-1 text-xs text-neutral-300 hover:bg-theme-gray disabled:opacity-40 transition-opacity"
+              className="flex items-center gap-1 rounded-lg border border-[#c5d6f2] bg-[#eff5ff] px-2.5 py-1 text-xs text-[#243656] hover:bg-[#f4f8ff] disabled:opacity-40 transition-opacity"
             >
               <ChevronLeft className="size-3.5" />
               <span>Prev</span>
             </button>
 
-            <span className="text-xs text-neutral-400 px-2 font-mono">
+            <span className="text-xs text-[#566a8f] px-2 font-mono">
               {page} / {totalPages}
             </span>
 
             <button
               onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
               disabled={page >= totalPages || loading}
-              className="flex items-center gap-1 rounded-lg border border-theme-gray-lighter bg-theme-gray-light px-2.5 py-1 text-xs text-neutral-300 hover:bg-theme-gray disabled:opacity-40 transition-opacity"
+              className="flex items-center gap-1 rounded-lg border border-[#c5d6f2] bg-[#eff5ff] px-2.5 py-1 text-xs text-[#243656] hover:bg-[#f4f8ff] disabled:opacity-40 transition-opacity"
             >
               <span>Next</span>
               <ChevronRight className="size-3.5" />
@@ -629,28 +629,28 @@ export function QueryTraceDashboard() {
 
       {/* ── 4. Slide-out Inspection Drawer ─────────────────────────────────── */}
       {selectedTrace && (
-        <div className="fixed inset-0 z-50 flex justify-end bg-black/70 backdrop-blur-sm animate-in fade-in duration-150">
+        <div className="fixed inset-0 z-50 flex justify-end bg-[#0b1b3b]/35 backdrop-blur-sm animate-in fade-in duration-150">
           {/* Backdrop click dismiss */}
           <div className="flex-1" onClick={() => setSelectedTrace(null)} />
 
           {/* Drawer container */}
-          <div className="w-full md:max-w-2xl bg-theme-black border-l border-theme-gray-light h-full shadow-2xl flex flex-col animate-in slide-in-from-right duration-200">
+          <div className="w-full md:max-w-2xl bg-[#f5f8ff] border-l border-[#dce6f7] h-full shadow-2xl flex flex-col animate-in slide-in-from-right duration-200">
             {/* Header */}
-            <div className="flex items-center justify-between p-5 border-b border-theme-gray-light bg-theme-gray/80">
+            <div className="flex items-center justify-between p-5 border-b border-[#dce6f7] bg-white">
               <div>
                 <div className="flex items-center gap-2">
-                  <h2 className="text-base font-bold text-neutral-100 font-sans">Query Trace Details</h2>
-                  <span className="text-[10px] font-mono text-neutral-400 bg-theme-gray-light px-2 py-0.5 rounded border border-theme-gray-lighter">
+                  <h2 className="text-base font-bold text-[#0b1b3b] font-sans">Query Trace Details</h2>
+                  <span className="text-[10px] font-mono text-[#566a8f] bg-[#eff5ff] px-2 py-0.5 rounded border border-[#c5d6f2]">
                     {selectedTrace.id.slice(0, 8)}
                   </span>
                 </div>
-                <p className="text-xs text-neutral-400 mt-0.5 font-mono">
+                <p className="text-xs text-[#566a8f] mt-0.5 font-mono">
                   {formatDate(selectedTrace.created_at)}
                 </p>
               </div>
               <button
                 onClick={() => setSelectedTrace(null)}
-                className="p-1.5 rounded-lg text-neutral-400 hover:text-white hover:bg-theme-gray-light transition-colors"
+                className="p-1.5 rounded-lg text-[#566a8f] hover:text-[#0b1b3b] hover:bg-[#eff5ff] transition-colors"
               >
                 <X className="size-5" />
               </button>
@@ -662,27 +662,27 @@ export function QueryTraceDashboard() {
               <div
                 className={`p-4 rounded-xl border flex flex-col gap-2 ${
                   selectedTrace.status === "passed"
-                    ? "bg-emerald-500/10 border-emerald-500/20 text-emerald-300"
+                    ? "bg-emerald-50 border-emerald-200 text-emerald-700"
                     : selectedTrace.status === "flagged"
-                    ? "bg-amber-500/10 border-amber-500/20 text-amber-300"
-                    : "bg-red-500/10 border-red-500/20 text-red-300"
+                    ? "bg-amber-50 border-amber-200 text-amber-800"
+                    : "bg-red-50 border-red-200 text-red-700"
                 }`}
               >
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     {selectedTrace.status === "passed" ? (
-                      <CheckCircle2 className="size-4 text-emerald-400" />
+                      <CheckCircle2 className="size-4 text-emerald-700" />
                     ) : selectedTrace.status === "flagged" ? (
-                      <ShieldAlert className="size-4 text-amber-400" />
+                      <ShieldAlert className="size-4 text-amber-700" />
                     ) : (
-                      <XCircle className="size-4 text-red-400" />
+                      <XCircle className="size-4 text-red-600" />
                     )}
                     <span className="text-xs font-bold uppercase tracking-wider">
                       Execution {selectedTrace.status}
                     </span>
                   </div>
                   {selectedTrace.is_personal_data && (
-                    <span className="text-[10px] uppercase tracking-wider font-semibold bg-purple-500/20 text-purple-300 px-2 py-0.5 rounded border border-purple-500/30">
+                    <span className="text-[10px] uppercase tracking-wider font-semibold bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded border border-indigo-200">
                       Personal Data
                     </span>
                   )}
@@ -690,14 +690,14 @@ export function QueryTraceDashboard() {
 
                 {selectedTrace.failure_stage && selectedTrace.failure_stage !== "none" && (
                   <div className="mt-1 text-xs">
-                    <p className="font-semibold text-neutral-200">
+                    <p className="font-semibold text-[#1e2f4d]">
                       Failure Stage:{" "}
-                      <span className="text-theme-yellow">
+                      <span className="text-[#2563eb]">
                         {STAGE_LABELS[selectedTrace.failure_stage] || selectedTrace.failure_stage}
                       </span>
                     </p>
                     {selectedTrace.failure_reason && (
-                      <p className="text-[11px] text-neutral-300 mt-1 font-mono bg-black/40 p-2 rounded border border-white/5">
+                      <p className="text-[11px] text-[#243656] mt-1 font-mono bg-[#f4f7fd] p-2 rounded border border-[#e6eefb]">
                         {selectedTrace.failure_reason}
                       </p>
                     )}
@@ -706,57 +706,57 @@ export function QueryTraceDashboard() {
               </div>
 
               {/* Query & User Details */}
-              <div className="rounded-xl border border-theme-gray-light bg-theme-gray/60 p-4 space-y-3">
+              <div className="rounded-xl border border-[#dce6f7] bg-white p-4 space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-semibold uppercase tracking-wider text-neutral-400 font-sans">
+                  <span className="text-[11px] font-semibold uppercase tracking-wider text-[#566a8f] font-sans">
                     User Query
                   </span>
                   <button
                     onClick={() => handleCopyQuery(selectedTrace.query_text)}
-                    className="flex items-center gap-1 text-[11px] text-neutral-400 hover:text-white transition-colors"
+                    className="flex items-center gap-1 text-[11px] text-[#566a8f] hover:text-[#0b1b3b] transition-colors"
                   >
-                    {copiedQuery ? <Check className="size-3 text-emerald-400" /> : <Copy className="size-3" />}
+                    {copiedQuery ? <Check className="size-3 text-emerald-700" /> : <Copy className="size-3" />}
                     <span>{copiedQuery ? "Copied" : "Copy"}</span>
                   </button>
                 </div>
-                <p className="text-sm font-medium text-neutral-100 bg-theme-gray-light/60 p-3 rounded-lg border border-theme-gray-lighter">
+                <p className="text-sm font-medium text-[#0b1b3b] bg-[#f4f8ff] p-3 rounded-lg border border-[#c5d6f2]">
                   {selectedTrace.query_text}
                 </p>
 
                 {/* Identity Metadata Pills */}
                 <div className="flex flex-wrap gap-2 pt-1 text-[11px]">
-                  <div className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-theme-gray-light border border-theme-gray-lighter text-neutral-300">
-                    <User className="size-3 text-neutral-400" />
-                    <span>Role: <strong className="text-neutral-100 capitalize">{selectedTrace.user_role || "guest"}</strong></span>
+                  <div className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#eff5ff] border border-[#c5d6f2] text-[#243656]">
+                    <User className="size-3 text-[#566a8f]" />
+                    <span>Role: <strong className="text-[#0b1b3b] capitalize">{selectedTrace.user_role || "guest"}</strong></span>
                   </div>
                   {selectedTrace.erp_id && (
-                    <div className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-theme-gray-light border border-theme-gray-lighter text-neutral-300 font-mono">
-                      <span>ERP: <strong className="text-neutral-100">{selectedTrace.erp_id}</strong></span>
+                    <div className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#eff5ff] border border-[#c5d6f2] text-[#243656] font-mono">
+                      <span>ERP: <strong className="text-[#0b1b3b]">{selectedTrace.erp_id}</strong></span>
                     </div>
                   )}
                   {selectedTrace.user_dept && (
-                    <div className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-theme-gray-light border border-theme-gray-lighter text-neutral-300">
-                      <span>Dept: <strong className="text-neutral-100">{selectedTrace.user_dept}</strong></span>
+                    <div className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#eff5ff] border border-[#c5d6f2] text-[#243656]">
+                      <span>Dept: <strong className="text-[#0b1b3b]">{selectedTrace.user_dept}</strong></span>
                     </div>
                   )}
                   {selectedTrace.query_type && (
-                    <div className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-theme-gray-light border border-theme-gray-lighter text-neutral-300 font-mono">
-                      <span>Type: <strong className="text-neutral-100">{selectedTrace.query_type}</strong></span>
+                    <div className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#eff5ff] border border-[#c5d6f2] text-[#243656] font-mono">
+                      <span>Type: <strong className="text-[#0b1b3b]">{selectedTrace.query_type}</strong></span>
                     </div>
                   )}
                 </div>
               </div>
 
               {/* Latency Timing Waterfall */}
-              <div className="rounded-xl border border-theme-gray-light bg-theme-gray/60 p-4 space-y-3">
+              <div className="rounded-xl border border-[#dce6f7] bg-white p-4 space-y-3">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-1.5">
-                    <Zap className="size-4 text-theme-yellow" />
-                    <span className="text-xs font-semibold uppercase tracking-wider text-neutral-300">
+                    <Zap className="size-4 text-[#2563eb]" />
+                    <span className="text-xs font-semibold uppercase tracking-wider text-[#243656]">
                       Timing Waterfall
                     </span>
                   </div>
-                  <span className="text-xs font-mono font-bold text-neutral-100">
+                  <span className="text-xs font-mono font-bold text-[#0b1b3b]">
                     Total: {selectedTrace.latency_total_ms ?? 0}ms
                   </span>
                 </div>
@@ -764,7 +764,7 @@ export function QueryTraceDashboard() {
                 {/* Waterfall Visual Bar */}
                 {selectedTrace.latency_total_ms && selectedTrace.latency_total_ms > 0 ? (
                   <div className="space-y-2">
-                    <div className="h-3 w-full rounded-full bg-theme-gray-light flex overflow-hidden">
+                    <div className="h-3 w-full rounded-full bg-[#eff5ff] flex overflow-hidden">
                       {selectedTrace.latency_guardrail_ms != null && selectedTrace.latency_guardrail_ms > 0 && (
                         <div
                           style={{
@@ -805,66 +805,66 @@ export function QueryTraceDashboard() {
 
                     {/* Breakdown Numbers */}
                     <div className="grid grid-cols-3 gap-2 pt-1 text-[10px]">
-                      <div className="p-2 rounded bg-theme-gray-light/40 border border-theme-gray-lighter/40">
+                      <div className="p-2 rounded bg-[#f4f8ff] border border-[#c5d6f2]/40">
                         <div className="flex items-center gap-1 text-indigo-400 font-medium">
                           <span className="size-2 rounded-full bg-indigo-500" />
                           Guardrail
                         </div>
-                        <div className="text-xs font-mono font-bold text-neutral-200 mt-1">
+                        <div className="text-xs font-mono font-bold text-[#1e2f4d] mt-1">
                           {selectedTrace.latency_guardrail_ms ?? 0}ms
                         </div>
                       </div>
 
-                      <div className="p-2 rounded bg-theme-gray-light/40 border border-theme-gray-lighter/40">
-                        <div className="flex items-center gap-1 text-amber-400 font-medium">
+                      <div className="p-2 rounded bg-[#f4f8ff] border border-[#c5d6f2]/40">
+                        <div className="flex items-center gap-1 text-amber-700 font-medium">
                           <span className="size-2 rounded-full bg-amber-500" />
                           Retrieval
                         </div>
-                        <div className="text-xs font-mono font-bold text-neutral-200 mt-1">
+                        <div className="text-xs font-mono font-bold text-[#1e2f4d] mt-1">
                           {selectedTrace.latency_retrieval_ms ?? 0}ms
                         </div>
                       </div>
 
-                      <div className="p-2 rounded bg-theme-gray-light/40 border border-theme-gray-lighter/40">
-                        <div className="flex items-center gap-1 text-emerald-400 font-medium">
+                      <div className="p-2 rounded bg-[#f4f8ff] border border-[#c5d6f2]/40">
+                        <div className="flex items-center gap-1 text-emerald-700 font-medium">
                           <span className="size-2 rounded-full bg-emerald-500" />
                           Generation
                         </div>
-                        <div className="text-xs font-mono font-bold text-neutral-200 mt-1">
+                        <div className="text-xs font-mono font-bold text-[#1e2f4d] mt-1">
                           {selectedTrace.latency_generation_ms ?? 0}ms
                         </div>
                       </div>
                     </div>
                   </div>
                 ) : (
-                  <p className="text-[11px] text-neutral-500">Latency timing was not captured for this trace.</p>
+                  <p className="text-[11px] text-[#566a8f]">Latency timing was not captured for this trace.</p>
                 )}
               </div>
 
               {/* Answer Preview */}
-              <div className="rounded-xl border border-theme-gray-light bg-theme-gray/60 p-4 space-y-3">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-neutral-400 font-sans block">
+              <div className="rounded-xl border border-[#dce6f7] bg-white p-4 space-y-3">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-[#566a8f] font-sans block">
                   Generated Answer / Response
                 </span>
                 {selectedTrace.answer_preview ? (
-                  <div className="rounded-lg bg-theme-gray-light/40 p-4 border border-theme-gray-lighter/50 text-xs text-neutral-200 leading-relaxed max-h-64 overflow-y-auto">
+                  <div className="rounded-lg bg-[#f4f8ff] p-4 border border-[#c5d6f2]/50 text-xs text-[#1e2f4d] leading-relaxed max-h-64 overflow-y-auto">
                     <MarkdownContent content={selectedTrace.answer_preview} />
                   </div>
                 ) : (
-                  <p className="text-xs text-neutral-500 italic">No answer generated.</p>
+                  <p className="text-xs text-[#566a8f] italic">No answer generated.</p>
                 )}
               </div>
 
               {/* Retrieved Sources */}
-              <div className="rounded-xl border border-theme-gray-light bg-theme-gray/60 p-4 space-y-3">
+              <div className="rounded-xl border border-[#dce6f7] bg-white p-4 space-y-3">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-1.5">
-                    <Database className="size-4 text-theme-yellow" />
-                    <span className="text-xs font-semibold uppercase tracking-wider text-neutral-300">
+                    <Database className="size-4 text-[#2563eb]" />
+                    <span className="text-xs font-semibold uppercase tracking-wider text-[#243656]">
                       Retrieved Knowledge Sources
                     </span>
                   </div>
-                  <span className="text-xs font-mono text-neutral-400">
+                  <span className="text-xs font-mono text-[#566a8f]">
                     {selectedTrace.sources_count} found
                   </span>
                 </div>
@@ -874,25 +874,25 @@ export function QueryTraceDashboard() {
                     {selectedTrace.sources_fetched.map((src, i) => (
                       <div
                         key={i}
-                        className="p-3 rounded-lg bg-theme-gray-light/40 border border-theme-gray-lighter text-xs space-y-1"
+                        className="p-3 rounded-lg bg-[#f4f8ff] border border-[#c5d6f2] text-xs space-y-1"
                       >
                         <div className="flex items-start justify-between gap-2">
-                          <span className="font-semibold text-neutral-200 break-all">
+                          <span className="font-semibold text-[#1e2f4d] break-all">
                             {src.title || src.file || src.path || `Source #${i + 1}`}
                           </span>
                           {src.score != null && (
-                            <span className="font-mono text-[10px] text-theme-yellow bg-theme-yellow/10 px-1.5 py-0.5 rounded border border-theme-yellow/20">
+                            <span className="font-mono text-[10px] text-[#2563eb] bg-[#eff6ff] px-1.5 py-0.5 rounded border border-blue-200">
                               Score: {Number(src.score).toFixed(3)}
                             </span>
                           )}
                         </div>
                         {src.file && src.file !== src.title && (
-                          <div className="text-[11px] font-mono text-neutral-400 truncate">
+                          <div className="text-[11px] font-mono text-[#566a8f] truncate">
                             File: {src.file}
                           </div>
                         )}
                         {(src.start_line != null || src.end_line != null) && (
-                          <div className="text-[10px] font-mono text-neutral-500">
+                          <div className="text-[10px] font-mono text-[#566a8f]">
                             Lines: {src.start_line ?? 1}–{src.end_line ?? "?"}
                           </div>
                         )}
@@ -900,7 +900,7 @@ export function QueryTraceDashboard() {
                     ))}
                   </div>
                 ) : (
-                  <div className="p-4 rounded-lg bg-theme-gray-light/20 border border-theme-gray-lighter/30 text-center text-xs text-neutral-500">
+                  <div className="p-4 rounded-lg bg-[#f8fbff] border border-[#c5d6f2]/30 text-center text-xs text-[#566a8f]">
                     No knowledge sources retrieved for this turn.
                   </div>
                 )}
