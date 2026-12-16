@@ -2,6 +2,7 @@
 import logging
 import math
 import os
+import re
 import threading
 import time
 
@@ -32,6 +33,37 @@ _pinecone_rerank_pool = ContextThreadPoolExecutor(
     max_workers=_PINECONE_RERANK_WORKERS, thread_name_prefix="pinecone-rerank",
 )
 _pinecone_rerank_slots = threading.BoundedSemaphore(_PINECONE_RERANK_WORKERS)
+
+
+_YEAR = re.compile(r"\b20\d\d\b")
+_COURSE = re.compile(r"\b[A-Za-z]{2}\d{3}\b")
+
+
+def _strong_rerank_miss(query, candidate):
+    """Return why a hosted score cannot rescue a passage, or None when it can.
+
+    A high real reranker score keeps a passage the word filter rejected,
+    unless a year or course code in the question is absent from the passage.
+    AURA_STRONG_RERANK_THRESHOLD=1.1 switches the rescue off.
+    """
+    if candidate.get("cross_score") is None:
+        return "no_word_match"
+    limit = float(os.getenv("AURA_STRONG_RERANK_THRESHOLD", "0.70"))
+    if candidate.get("relevance_score", 0.0) < limit:
+        return "no_word_match"
+    meta = candidate.get("metadata") or {}
+    seen = " ".join(str(meta.get(k) or "") for k in (
+        "title", "h1", "h2", "h3", "text", "academic_year", "relative_path")).lower()
+    years = set(_YEAR.findall(query))
+    if years and not any(year in seen for year in years):
+        return "wrong_year"
+    if not all(code.lower() in seen for code in _COURSE.findall(query)):
+        return "missing_course_code"
+    return None
+
+
+def _strong_rerank(query, candidate):
+    return _strong_rerank_miss(query, candidate) is None
 
 
 class _RerankBusy(RuntimeError):
@@ -392,6 +424,10 @@ def _expand_curriculum_details(pipeline, merged, expand_ids, neighbor_is_eligibl
     return merged + extras
 
 
+def _note_drop(dropped, candidate, reason):
+    dropped.setdefault(reason, []).append(candidate.get('id'))
+
+
 def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None, *, include_folder_dense=True):
     from .artifacts import require_bundle
     require_bundle()
@@ -553,13 +589,27 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None, *,
         question_ranked, reason = outcomes[index - 1]
         threshold = 0.55 if reranker_mode("off") == "voyage" and reason is None else 0.45
         relevant = []
+        dropped = {}
         for candidate in question_ranked:
             use_lexical = bool(candidate.get('retrieval_fallback')) or 'gte_bonus' in candidate
+            real_score = not use_lexical and candidate.get('cross_score') is not None
+            if real_score and candidate['relevance_score'] < floor:
+                # A passage the reranker scored near zero is not kept on words alone.
+                _note_drop(dropped, candidate, 'low_score')
+                continue
             if use_lexical or quality_guards_enabled():
                 score = fallback_relevance(item['query'], candidate.get('metadata', {}))
                 if score <= 0:
                     score = _paired_sibling_relevance(item['query'], candidate, question_ranked)
+                if score <= 0 and not use_lexical:
+                    miss = _strong_rerank_miss(item['query'], candidate)
+                    if miss is None:
+                        score = 0.5  # below a full word match, but kept
+                    else:
+                        _note_drop(dropped, candidate, miss)
+                        continue
                 if score <= 0:
+                    _note_drop(dropped, candidate, 'no_word_match')
                     continue
                 candidate = (
                     {**candidate, 'relevance_score': score, 'cross_score': None}
@@ -569,6 +619,13 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None, *,
             if (candidate['relevance_score'] >= floor
                     or candidate.get('fallback_relevance_score', 0) > 0):
                 relevant.append(candidate)
+            else:
+                _note_drop(dropped, candidate, 'low_score')
+        if dropped:
+            # Counts and chunk ids only: never the question text.
+            logger.info('Evidence filter dropped passages for sub-question %d: %s', index,
+                        {reason: len(ids) for reason, ids in dropped.items()})
+            logger.debug('Evidence filter dropped chunk ids for sub-question %d: %s', index, dropped)
         primary = (
             pipeline._institutional_evidence(item['query'], roles, academic_scope)
             if hasattr(pipeline, '_institutional_evidence')
