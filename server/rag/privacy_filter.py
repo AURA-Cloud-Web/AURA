@@ -71,6 +71,24 @@ STUDENT_ID_PAT = re.compile(r"\b20\d{7}\b", re.IGNORECASE) # e.g. 202401001
 MOBILE_PAT = re.compile(r"\b(?:\+91[\s\-]?)?[6-9]\d{9}\b") # e.g. +91 9876543210 or 9876543210
 UUID_PAT = re.compile(r"\b[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\b")
 
+# Official support roles whose published contact numbers students may need
+# in an emergency (hostel wardens, hostel supervisors, counsellor, placement).
+PUBLIC_SUPPORT_ROLES = (
+    "warden",
+    "hostel supervisor",
+    "counsellor",
+    "counselor",
+    "counselling",
+    "assistant manager - placement",
+)
+
+
+def _has_public_contact(line: str) -> bool:
+    text = re.sub(r"\s+", " ", line.lower()).replace("\u2013", "-").replace("\u2014", "-")
+    return "1800" in text or any(
+        term in text for term in (*PUBLIC_HELPLINE_TERMS, *PUBLIC_SUPPORT_ROLES)
+    )
+
 
 class ResponsePrivacyFilter:
     """
@@ -178,11 +196,13 @@ class ResponsePrivacyFilter:
             context_text,
         )
         
-        # Scrub personal mobile numbers except lines labeled as helpline/emergency/security/desk
+        # Scrub personal mobile numbers except lines naming a public helpline
+        # or an official support role (warden, hostel supervisor, counsellor...).
+        # Landlines (079-) are not mobiles, so they no longer exempt a line.
         lines = sanitized.splitlines()
         filtered_lines = []
         for line in lines:
-            if any(term in line.lower() for term in PUBLIC_HELPLINE_TERMS) or "1800" in line or "079-" in line:
+            if _has_public_contact(line):
                 filtered_lines.append(line)
             else:
                 line_scrubbed = re.sub(r"(?i)(?:mobile|phone|contact)\s*(?:no|number)?\s*[:=]?\s*(?:\+91[\s\-]?)?[6-9]\d{9}", "[REDACTED_MOBILE_NUMBER]", line)
@@ -238,11 +258,11 @@ class ResponsePrivacyFilter:
         sanitized = STUDENT_ID_PAT.sub(_redact_bare_id, sanitized)
 
         # 2. Redact personal Phone / Mobile numbers -- line by line, exempting
-        #    only the line that actually mentions a public helpline term.
+        #    only the line that actually mentions a public helpline term or an official support role.
         lines = sanitized.splitlines(keepends=True)
         redacted_lines = []
         for line in lines:
-            if any(term in line.lower() for term in PUBLIC_HELPLINE_TERMS) or "1800" in line or "079-" in line:
+            if _has_public_contact(line):
                 redacted_lines.append(line)
                 continue
             line = re.sub(r"(?i)(?:mobile|phone|contact)\s*(?:number|no)?\s*[:=]?\s*(?:\+91[\s\-]?)?[6-9]\d{9}", "Mobile: [REDACTED]", line)
