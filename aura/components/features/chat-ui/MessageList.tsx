@@ -59,7 +59,7 @@ export function MessageList({
     const onScroll = () => {
       const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight
       stickToBottomRef.current = distanceFromBottom < 120
-      setShowScrollButton(distanceFromBottom > 240)
+      setShowScrollButton(distanceFromBottom >= 120)
     }
 
     el.addEventListener("scroll", onScroll, { passive: true })
@@ -69,13 +69,13 @@ export function MessageList({
   const scrollToBottom = useCallback(() => {
     stickToBottomRef.current = true
     setShowScrollButton(false)
-    bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" })
+    bottomRef.current?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth", block: "end" })
   }, [])
 
   useEffect(() => {
     if (!stickToBottomRef.current) return
     bottomRef.current?.scrollIntoView({
-      behavior: loading ? "auto" : "smooth",
+      behavior: "instant",
       block: "end",
     })
   }, [messages, loading, thinkingStep])
@@ -83,16 +83,19 @@ export function MessageList({
   return (
     <div
       ref={containerRef}
-      className="relative mx-auto w-full max-w-3xl 2xl:max-w-4xl px-4 py-6 md:py-8"
+      className="relative mx-auto w-full max-w-3xl px-4 md:px-6 py-6 md:py-8"
+      role="log"
+      aria-label="Conversation"
       aria-live="polite"
+      aria-busy={loading}
       aria-atomic="false"
     >
       <div className="space-y-7">
         {continuation ? (
-          <div className="flex items-center gap-3 text-xs font-medium text-[#64748b]">
-            <span className="h-px flex-1 bg-[#e2eaf8]" />
-            <span className="whitespace-nowrap">Continued from a previous conversation</span>
-            <span className="h-px flex-1 bg-[#e2eaf8]" />
+          <div className="flex items-center gap-3 text-xs font-medium text-quiet">
+            <span className="h-px flex-1 bg-border" />
+            <span className="text-center">Continued from a previous conversation</span>
+            <span className="h-px flex-1 bg-border" />
           </div>
         ) : null}
         {messages.map((message, index) => {
@@ -105,7 +108,7 @@ export function MessageList({
             return null
           }
           const isLatestAssistant =
-            message.role === "assistant" && index === lastAssistantIndex && !loading
+            message.role === "assistant" && index === messages.length - 1 && !loading
           return (
             <Message
               key={`${message.timestamp ?? index}-${message.role}-${index}`}
@@ -124,10 +127,17 @@ export function MessageList({
                 !loading && index === messages.length - 1 ? onBookingPrompt : undefined
               }
               activeTimetableSync={index === latestTimetableSyncIndex}
-              calendarSync={calendarSync}
+              calendarSync={message.calendar_action?.type === "connect_required" ? calendarSync : undefined}
             />
           )
         })}
+        {!loading && lastMessage?.role === "user" && (
+          <div className="flex items-center justify-end gap-3 text-sm text-aura-slate">
+            No reply received.
+            <button type="button" className="rounded-lg border border-aura-border px-3 py-2 font-medium text-aura-cobalt-hover hover:bg-aura-canvas"
+              onClick={onRegenerate}>Try again</button>
+          </div>
+        )}
         {showIndicator || showActiveStepAfterContent ? (
           <StreamingIndicator thinkingStep={thinkingStep} />
         ) : null}
@@ -142,8 +152,8 @@ export function MessageList({
           aria-hidden={!showScrollButton}
           tabIndex={showScrollButton ? 0 : -1}
           className={cn(
-            "absolute bottom-0 left-1/2 inline-flex size-9 -translate-x-1/2 items-center justify-center rounded-full border border-[#dce6f7] bg-white text-[#1d4ed8] shadow-[0_6px_20px_-6px_rgba(11,27,59,0.2)] transition-all duration-200",
-            "hover:border-[#93c5fd] hover:bg-[#f4f8ff] active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563eb]/35",
+            "absolute bottom-0 left-1/2 inline-flex size-9 -translate-x-1/2 items-center justify-center rounded-full border border-border bg-card text-aura-cobalt-hover shadow-[0_6px_20px_-6px_rgba(11,27,59,0.2)] transition-all duration-200",
+            "hover:border-hover-line hover:bg-muted active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-aura-cobalt/35",
             showScrollButton
               ? "pointer-events-auto scale-100 opacity-100"
               : "pointer-events-none scale-90 opacity-0",

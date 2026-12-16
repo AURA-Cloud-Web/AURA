@@ -14,7 +14,8 @@ import {
   Settings,
   Sparkles,
 } from "lucide-react"
-import { cn } from "@/lib/utils"
+
+import { DashboardTabs } from "@/components/features/dashboard/DashboardTabs"
 import { WorkspaceShell } from "@/components/ui/workspace-shell"
 import { KpiTile } from "@/components/ui/aura-primitives"
 import { useTimetable, type TimetableSlot } from "@/hooks/use-timetable"
@@ -97,10 +98,10 @@ export function FacultyCalendarDashboard({
   const nextSession = todaySlots.find((s) => s.end_time > currentIstTimeHHMM()) ?? null
 
   const tabs = [
-    { id: "schedule" as const, label: "Teaching Schedule", icon: Calendar },
-    { id: "appointments" as const, label: "Appointments & Requests", icon: CalendarCheck },
-    { id: "availability" as const, label: "Office Hours & Availability", icon: CalendarClock },
-    { id: "events" as const, label: "Campus Events", icon: Sparkles },
+    { id: "schedule" as const, label: "Teaching Schedule", shortLabel: "Schedule", icon: Calendar },
+    { id: "appointments" as const, label: "Appointments & Requests", shortLabel: "Requests", icon: CalendarCheck },
+    { id: "availability" as const, label: "Office Hours & Availability", shortLabel: "Hours", icon: CalendarClock },
+    { id: "events" as const, label: "Campus Events", shortLabel: "Events", icon: Sparkles },
   ]
 
   return (
@@ -113,41 +114,21 @@ export function FacultyCalendarDashboard({
           <NotificationToggle />
           <Link
             href="/settings/calendar"
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[#E2E8F0] bg-[#F7F9FC] px-3 py-1.5 text-xs font-semibold text-[#1E293B] transition-colors hover:border-[#93C5FD] hover:bg-[#EFF6FF] hover:text-[#1D4ED8]"
+            aria-label="Calendar Settings"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-aura-surface-subtle px-3 py-1.5 text-xs font-semibold text-aura-navy-soft transition-colors hover:border-hover-line hover:bg-accent hover:text-aura-cobalt-hover"
           >
-            <Settings className="size-3.5 text-[#2563EB]" />
+            <Settings className="size-3.5 text-aura-cobalt" />
             <span className="hidden sm:inline">Calendar Settings</span>
           </Link>
         </div>
       }
       subNav={
-        <div
-          role="tablist"
-          aria-label="Faculty dashboard sections"
-          className="flex gap-1.5 overflow-x-auto pb-0.5"
-        >
-          {tabs.map(({ id, label, icon: Icon }) => {
-            const active = activeTab === id
-            return (
-              <button
-                key={id}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => setActiveTab(id)}
-                className={cn(
-                  "inline-flex shrink-0 items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold transition-all",
-                  active
-                    ? "bg-[#2563EB] text-white shadow-xs"
-                    : "border border-[#E2E8F0] bg-[#F7F9FC] text-[#475569] hover:border-[#93C5FD] hover:bg-white hover:text-[#172554]",
-                )}
-              >
-                <Icon className="size-3.5" />
-                {label}
-              </button>
-            )
-          })}
-        </div>
+        <DashboardTabs
+          label="Faculty dashboard sections"
+          tabs={tabs}
+          active={activeTab}
+          onSelect={setActiveTab}
+        />
       }
     >
       {activeTab === "appointments" ? (
@@ -189,21 +170,21 @@ export function FacultyCalendarDashboard({
           </div>
 
           <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-            <div className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-[0_1px_3px_rgba(23,37,84,0.04)] lg:col-span-8">
+            <div className="rounded-2xl border border-border bg-card p-5 shadow-[0_1px_3px_rgba(23,37,84,0.04)] lg:col-span-8">
               <div className="mb-4 flex items-center justify-between gap-2">
-                <h3 className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#172554]">
-                  <Calendar className="size-4 text-[#2563EB]" />
+                <h3 className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-aura-navy">
+                  <Calendar className="size-4 text-aura-cobalt" />
                   Weekly Teaching Schedule
                 </h3>
                 {refreshing ? (
-                  <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#64748B]">
-                    <Loader2 className="size-3 animate-spin text-[#2563EB]" /> Updating…
+                  <span className="inline-flex items-center gap-1 text-[11px] font-medium text-quiet">
+                    <Loader2 className="size-3 animate-spin text-aura-cobalt" /> Updating…
                   </span>
                 ) : null}
               </div>
 
               {error && hasLoadedOnce ? (
-                <div role="alert" className="mb-3 flex items-center justify-between gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-[#DC2626]">
+                <div role="alert" className="mb-3 flex items-center justify-between gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-destructive">
                   <span>{error}</span>
                   <button type="button" onClick={() => void refetch()} className="shrink-0 font-semibold underline underline-offset-2">
                     Retry
@@ -212,30 +193,30 @@ export function FacultyCalendarDashboard({
               ) : null}
 
               {loading && !hasLoadedOnce ? (
-                <div className="flex items-center justify-center gap-2 py-10 text-xs text-[#64748B]">
-                  <Loader2 className="size-4 animate-spin text-[#2563EB]" /> Loading teaching schedule…
+                <div className="flex items-center justify-center gap-2 py-10 text-xs text-quiet">
+                  <Loader2 className="size-4 animate-spin text-aura-cobalt" /> Loading teaching schedule…
                 </div>
               ) : error && !hasLoadedOnce ? (
-                <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-xs text-[#DC2626]">
+                <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-xs text-destructive">
                   {error}
                   <button type="button" onClick={() => void refetch()} className="ml-2 font-semibold underline underline-offset-2">
                     Retry
                   </button>
                 </div>
               ) : grouped.length === 0 ? (
-                <p className="py-8 text-center text-xs text-[#64748B]">
+                <p className="py-8 text-center text-xs text-quiet">
                   No linked classes found in your teaching timetable yet.
                 </p>
               ) : (
-                <div className="chat-v2-scroll space-y-4 lg:max-h-[calc(100dvh-23rem)] lg:overflow-y-auto lg:pr-1">
+                <div className="space-y-4">
                   {grouped.map(([dayNum, slots]) => (
                     <div key={slots[0].day}>
                       <div className="mb-2 flex items-center gap-2">
-                        <h4 className="text-[11px] font-bold uppercase tracking-wider text-[#64748B]">
+                        <h4 className="text-[11px] font-bold uppercase tracking-wider text-quiet">
                           {slots[0].day}
                         </h4>
                         {dayNum === todayIdx ? (
-                          <span className="rounded-full bg-[#EFF6FF] px-2 py-0.5 text-[10px] font-semibold text-[#1D4ED8]">
+                          <span className="rounded-full bg-accent px-2 py-0.5 text-[10px] font-semibold text-aura-cobalt-hover">
                             Today
                           </span>
                         ) : null}
@@ -247,21 +228,21 @@ export function FacultyCalendarDashboard({
                           .map((slot) => (
                             <div
                               key={slot.id}
-                              className="rounded-xl border border-[#E2E8F0] bg-[#F7F9FC] p-3.5 text-xs transition-colors hover:border-[#93C5FD] hover:bg-white"
+                              className="rounded-xl border border-border bg-aura-surface-subtle p-3.5 text-xs transition-colors hover:border-hover-line hover:bg-card"
                             >
-                              <div className="flex items-center justify-between text-[#64748B]">
+                              <div className="flex items-center justify-between text-quiet">
                                 <span className="inline-flex items-center gap-1 font-medium">
-                                  <Clock className="size-3 text-[#2563EB]" /> {slot.start_time} – {slot.end_time}
+                                  <Clock className="size-3 text-aura-cobalt" /> {slot.start_time} – {slot.end_time}
                                 </span>
-                                <span className="rounded-full border border-blue-200 bg-[#EFF6FF] px-2 py-0.5 text-[10px] font-semibold capitalize text-[#1D4ED8]">
+                                <span className="rounded-full border border-blue-200 bg-accent px-2 py-0.5 text-[10px] font-semibold capitalize text-aura-cobalt-hover">
                                   {slot.session_type}
                                 </span>
                               </div>
-                              <p className="mt-1.5 text-sm font-semibold text-[#172554]">
+                              <p className="mt-1.5 text-sm font-semibold text-aura-navy">
                                 {slot.course_name} {slot.course_code ? `(${slot.course_code})` : ""}
                               </p>
                               {slot.room ? (
-                                <p className="mt-1 flex items-center gap-1 text-[#64748B]">
+                                <p className="mt-1 flex items-center gap-1 text-quiet">
                                   <MapPin className="size-3" /> {slot.room}
                                 </p>
                               ) : null}
@@ -275,12 +256,12 @@ export function FacultyCalendarDashboard({
             </div>
 
             <div className="space-y-4 lg:col-span-4">
-              <section className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-[0_1px_3px_rgba(23,37,84,0.04)]">
+              <section className="rounded-2xl border border-border bg-card p-5 shadow-[0_1px_3px_rgba(23,37,84,0.04)]">
                 <div className="mb-3 flex items-center gap-2">
-                  <span className="inline-flex size-7 items-center justify-center rounded-lg bg-[#EFF6FF] text-[#2563EB]">
+                  <span className="inline-flex size-7 items-center justify-center rounded-lg bg-accent text-aura-cobalt">
                     <MessageSquare className="size-3.5" />
                   </span>
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-[#172554]">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-aura-navy">
                     Quick Actions
                   </h3>
                 </div>
@@ -290,29 +271,29 @@ export function FacultyCalendarDashboard({
                       key={prompt}
                       type="button"
                       onClick={() => onSelectPrompt(prompt)}
-                      className="group flex w-full items-center justify-between gap-2 rounded-xl border border-[#E2E8F0] bg-[#F7F9FC] px-3.5 py-2.5 text-left text-xs font-medium text-[#1E293B] transition-all hover:border-[#93C5FD] hover:bg-[#EFF6FF] hover:text-[#1D4ED8]"
+                      className="group flex w-full items-center justify-between gap-2 rounded-xl border border-border bg-aura-surface-subtle px-3.5 py-2.5 text-left text-xs font-medium text-aura-navy-soft transition-all hover:border-hover-line hover:bg-accent hover:text-aura-cobalt-hover"
                     >
                       <span>{prompt}</span>
-                      <ArrowRight className="size-3.5 shrink-0 text-[#94A3B8] transition-transform group-hover:translate-x-0.5 group-hover:text-[#2563EB]" />
+                      <ArrowRight className="size-3.5 shrink-0 text-quiet transition-transform group-hover:translate-x-0.5 group-hover:text-aura-cobalt" />
                     </button>
                   ))}
                 </div>
               </section>
 
-              <section className="rounded-2xl border border-blue-200/80 bg-[#EFF6FF]/60 p-5">
+              <section className="rounded-2xl border border-blue-200/80 bg-accent/60 p-5">
                 <div className="flex items-start gap-3">
-                  <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-white text-[#2563EB] shadow-2xs ring-1 ring-[#E2E8F0]">
+                  <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-card text-aura-cobalt shadow-2xs ring-1 ring-border">
                     <CalendarClock className="size-4" />
                   </span>
                   <div className="min-w-0 flex-1">
-                    <h3 className="text-sm font-semibold text-[#172554]">Office Hours &amp; Rules</h3>
-                    <p className="mt-1 text-xs leading-relaxed text-[#64748B]">
+                    <h3 className="text-sm font-semibold text-aura-navy">Office Hours &amp; Rules</h3>
+                    <p className="mt-1 text-xs leading-relaxed text-quiet">
                       Update weekly consultation slots and student booking buffers anytime.
                     </p>
                     <button
                       type="button"
                       onClick={() => setActiveTab("availability")}
-                      className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-[#2563EB] hover:text-[#1D4ED8] hover:underline"
+                      className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-aura-cobalt hover:text-aura-cobalt-hover hover:underline"
                     >
                       Edit Availability <ArrowRight className="size-3.5" />
                     </button>

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react"
 import { Check, Copy } from "lucide-react"
+import { toast } from "sonner"
 import { cn } from "@/lib/utils"
 
 interface CodeBlockProps {
@@ -26,14 +27,14 @@ export function CodeBlock({ code, language }: CodeBlockProps) {
       if (copyTimerRef.current) clearTimeout(copyTimerRef.current)
       copyTimerRef.current = setTimeout(() => setCopied(false), 1500)
     } catch {
-      /* clipboard unavailable */
+      toast.error("Couldn’t copy code. Select the text and copy it manually.")
     }
   }
 
   return (
-    <div className="group/code relative my-3 overflow-hidden rounded-xl border border-[#dce6f7] bg-[#f8fbff] shadow-xs">
-      <div className="flex items-center justify-between border-b border-[#dce6f7] bg-[#eef4ff] px-3.5 py-1.5">
-        <span className="font-mono text-[11px] font-medium uppercase tracking-wide text-[#475d85]">
+    <div className="group/code relative my-3 overflow-hidden rounded-xl border border-border bg-aura-surface-subtle shadow-xs">
+      <div className="flex items-center justify-between border-b border-border bg-muted px-3.5 py-1.5">
+        <span className="truncate font-mono text-[11px] font-medium uppercase tracking-wide text-aura-slate">
           {language || "code"}
         </span>
         <button
@@ -41,13 +42,13 @@ export function CodeBlock({ code, language }: CodeBlockProps) {
           onClick={handleCopy}
           aria-label={copied ? "Copied" : "Copy code"}
           className={cn(
-            "inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium transition-colors",
-            "text-[#475d85] hover:bg-white hover:text-[#0b1b3b]",
+            "inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium transition-colors",
+            "text-aura-slate hover:bg-card hover:text-foreground",
           )}
         >
           {copied ? (
             <>
-              <Check className="size-3.5 text-[#2563eb]" />
+              <Check className="size-3.5 text-aura-cobalt" />
               Copied
             </>
           ) : (
@@ -58,8 +59,8 @@ export function CodeBlock({ code, language }: CodeBlockProps) {
           )}
         </button>
       </div>
-      <pre className="overflow-x-auto bg-[#f8fbff] p-4 text-[13px] leading-relaxed">
-        <code className="font-mono text-[#0b1b3b]">{code}</code>
+      <pre tabIndex={0} aria-label="Code" className="overflow-x-auto bg-aura-surface-subtle p-4 text-[13px] leading-relaxed">
+        <code className="font-mono text-foreground">{code}</code>
       </pre>
     </div>
   )

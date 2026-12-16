@@ -49,8 +49,8 @@ const PROVIDERS: ProviderMeta[] = [
     placeholder: "gsk_…",
     getKeyUrl: "https://console.groq.com/keys",
     getKeyLabel: "Get a Groq key",
-    accentBg: "bg-[#EFF6FF]",
-    accentText: "text-[#1D4ED8]",
+    accentBg: "bg-accent",
+    accentText: "text-aura-cobalt-hover",
     accentBorder: "border-blue-200/80",
   },
   {
@@ -89,15 +89,15 @@ function QuotaTile({ quota }: { quota: LlmQuota }) {
     return (
       <SurfaceCard padding="sm" className="flex flex-col justify-between">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#64748B]">
+          <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-quiet">
             Daily Question Limit
           </span>
-          <span className="inline-flex size-7 items-center justify-center rounded-lg bg-emerald-50 text-[#059669]">
+          <span className="inline-flex size-7 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600">
             <Gauge className="size-3.5" />
           </span>
         </div>
-        <p className="mt-2 text-base font-bold text-[#172554]">Unlimited</p>
-        <p className="mt-1 text-[11px] leading-snug text-[#64748B]">
+        <p className="mt-2 text-base font-bold text-aura-navy">Unlimited</p>
+        <p className="mt-1 text-[11px] leading-snug text-quiet">
           No daily question limit applies to your account.
         </p>
       </SurfaceCard>
@@ -112,9 +112,9 @@ function QuotaTile({ quota }: { quota: LlmQuota }) {
   const showsUpgradeHint = !quota.ownKey && noKey !== null && ownKey !== null && ownKey > noKey
 
   return (
-    <SurfaceCard padding="sm" className="flex flex-col justify-between border-blue-200/80 bg-[#EFF6FF]/50">
+    <SurfaceCard padding="sm" className="flex flex-col justify-between border-blue-200/80 bg-accent/50">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#1D4ED8]">
+        <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-aura-cobalt-hover">
           Daily Question Quota
         </span>
         <StatusPill tone={remaining === 0 ? "warning" : "blue"}>
@@ -122,17 +122,17 @@ function QuotaTile({ quota }: { quota: LlmQuota }) {
         </StatusPill>
       </div>
       <div className="mt-1.5">
-        <p className="text-sm font-bold text-[#172554]">
+        <p className="text-sm font-bold text-aura-navy">
           {remaining} of {quota.limit} questions left today
         </p>
         <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-blue-100">
           <div
-            className="h-full rounded-full bg-[#2563EB] transition-all duration-300"
+            className="h-full rounded-full bg-primary transition-all duration-300"
             style={{ width: `${pct}%` }}
           />
         </div>
       </div>
-      <p className="mt-1.5 text-[11px] leading-snug text-[#475569]">
+      <p className="mt-1.5 text-[11px] leading-snug text-aura-slate">
         {showsUpgradeHint
           ? `Add a key to raise from ${noKey} to ${ownKey}. Resets at 5:30 AM IST (00:00 UTC).`
           : `${used} used · Resets at 5:30 AM IST (00:00 UTC).`}
@@ -245,7 +245,7 @@ function ProviderPanel({
   }
 
   return (
-    <section className="flex flex-col justify-between gap-3.5 rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-[0_1px_3px_rgba(23,37,84,0.04),0_8px_24px_-16px_rgba(23,37,84,0.08)]">
+    <section className="flex flex-col justify-between gap-3.5 rounded-2xl border border-border bg-card p-5 shadow-[0_1px_3px_rgba(23,37,84,0.04),0_8px_24px_-16px_rgba(23,37,84,0.08)]">
       {/* Header */}
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
@@ -255,7 +255,7 @@ function ProviderPanel({
             >
               <Cpu className="size-3.5" />
             </span>
-            <h2 className="text-sm font-bold text-[#172554]">{meta.name}</h2>
+            <h2 className="text-sm font-bold text-aura-navy">{meta.name}</h2>
             {status.set ? (
               <StatusPill tone="success">
                 <CheckCircle2 className="size-3" />
@@ -270,13 +270,13 @@ function ProviderPanel({
               </StatusPill>
             )}
           </div>
-          <p className="mt-1 text-xs leading-relaxed text-[#64748B]">{meta.tagline}</p>
+          <p className="mt-1 text-xs leading-relaxed text-quiet">{meta.tagline}</p>
         </div>
         <a
           href={meta.getKeyUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-[#E2E8F0] bg-[#F7F9FC] px-2.5 py-1.5 text-[11px] font-semibold text-[#2563EB] transition-colors hover:border-[#93C5FD] hover:bg-[#EFF6FF]"
+          className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-border bg-aura-surface-subtle px-2.5 py-1.5 text-[11px] font-semibold text-aura-cobalt transition-colors hover:border-hover-line hover:bg-accent"
         >
           {meta.getKeyLabel}
           <ExternalLink className="size-3" />
@@ -298,20 +298,20 @@ function ProviderPanel({
                 key={entry.id}
                 className={`rounded-xl border px-3 py-2.5 transition-colors ${
                   entry.isActive
-                    ? "border-[#E2E8F0] bg-[#F8FAFC]"
+                    ? "border-border bg-aura-surface-subtle"
                     : "border-slate-200/80 bg-slate-50/70 opacity-75"
                 }`}
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex min-w-0 items-center gap-1.5">
-                    <span className="truncate text-xs font-semibold text-[#172554]">
+                    <span className="truncate text-xs font-semibold text-aura-navy">
                       {entry.label || "Primary key"}
                     </span>
-                    <code className="rounded bg-white px-1.5 py-0.5 font-mono text-[11px] text-[#475569] ring-1 ring-slate-200/80">
+                    <code className="rounded bg-card px-1.5 py-0.5 font-mono text-[11px] text-aura-slate ring-1 ring-slate-200/80">
                       ····{entry.hint}
                     </code>
                     {entry.isPrimary && entry.isActive && (
-                      <span className="rounded-full bg-[#EFF6FF] px-1.5 py-0.5 text-[10px] font-semibold text-[#1D4ED8]">
+                      <span className="rounded-full bg-accent px-1.5 py-0.5 text-[10px] font-semibold text-aura-cobalt-hover">
                         Primary
                       </span>
                     )}
@@ -323,7 +323,7 @@ function ProviderPanel({
                     {entry.lastError && (
                       <span
                         title={entry.lastError}
-                        className="rounded-full bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-[#D97706] ring-1 ring-amber-200/80"
+                        className="rounded-full bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-600 ring-1 ring-amber-200/80"
                       >
                         {entry.lastError}
                       </span>
@@ -338,7 +338,7 @@ function ProviderPanel({
                         disabled={isRowBusy}
                         onClick={() => void onUpdateEntry(meta.id, entry.id, { isPrimary: true })}
                         title="Set as primary key"
-                        className="inline-flex items-center gap-1 rounded-lg border border-[#E2E8F0] bg-white px-2 py-1 text-[11px] font-medium text-[#475569] transition-colors hover:border-[#93C5FD] hover:text-[#1D4ED8] disabled:opacity-40"
+                        className="inline-flex items-center gap-1 rounded-lg border border-border bg-card px-2 py-1 text-[11px] font-medium text-aura-slate transition-colors hover:border-hover-line hover:text-aura-cobalt-hover disabled:opacity-40"
                       >
                         <Star className="size-3" />
                         Primary
@@ -352,7 +352,7 @@ function ProviderPanel({
                           void onUpdateEntry(meta.id, entry.id, { isActive: !entry.isActive })
                         }
                         title={entry.isActive ? "Pause key" : "Resume key"}
-                        className="inline-flex items-center justify-center rounded-lg border border-[#E2E8F0] bg-white p-1 text-[#475569] transition-colors hover:border-[#93C5FD] hover:text-[#1D4ED8] disabled:opacity-40"
+                        className="inline-flex items-center justify-center rounded-lg border border-border bg-card p-1 text-aura-slate transition-colors hover:border-hover-line hover:text-aura-cobalt-hover disabled:opacity-40"
                       >
                         {entry.isActive ? <Pause className="size-3" /> : <Play className="size-3" />}
                       </button>
@@ -367,7 +367,7 @@ function ProviderPanel({
                         )
                       }}
                       title="Set daily token limit"
-                      className="inline-flex items-center justify-center rounded-lg border border-[#E2E8F0] bg-white p-1 text-[#475569] transition-colors hover:border-[#93C5FD] hover:text-[#1D4ED8] disabled:opacity-40"
+                      className="inline-flex items-center justify-center rounded-lg border border-border bg-card p-1 text-aura-slate transition-colors hover:border-hover-line hover:text-aura-cobalt-hover disabled:opacity-40"
                     >
                       <SlidersHorizontal className="size-3" />
                     </button>
@@ -379,7 +379,7 @@ function ProviderPanel({
                           ? void onRemoveAll(meta.id)
                           : void onRemoveEntry(meta.id, entry.id)
                       }
-                      className="inline-flex items-center gap-1 rounded-lg border border-[#E2E8F0] bg-white px-2 py-1 text-[11px] font-medium text-[#64748B] transition-colors hover:border-red-200 hover:bg-red-50 hover:text-[#DC2626] disabled:opacity-40"
+                      className="inline-flex items-center gap-1 rounded-lg border border-border bg-card px-2 py-1 text-[11px] font-medium text-quiet transition-colors hover:border-red-200 hover:bg-red-50 hover:text-destructive disabled:opacity-40"
                     >
                       <Trash2 className="size-3" />
                       Remove
@@ -389,28 +389,28 @@ function ProviderPanel({
 
                 {/* Real Token Usage Metrics Row */}
                 <div className="mt-2 grid grid-cols-3 gap-2 text-[11px]">
-                  <div className="rounded-lg bg-white px-2 py-1 ring-1 ring-slate-200/70">
-                    <span className="block text-[10px] text-[#94A3B8]">Today</span>
-                    <span className="font-semibold text-[#1E293B]">
+                  <div className="rounded-lg bg-card px-2 py-1 ring-1 ring-slate-200/70">
+                    <span className="block text-[10px] text-quiet">Today</span>
+                    <span className="font-semibold text-aura-navy-soft">
                       {formatCompactNumber(entry.todayTokens)} tok
                     </span>
-                    <span className="ml-1 text-[10px] text-[#64748B]">
+                    <span className="ml-1 text-[10px] text-quiet">
                       · {entry.todayRequests} req
                     </span>
                   </div>
-                  <div className="rounded-lg bg-white px-2 py-1 ring-1 ring-slate-200/70">
-                    <span className="block text-[10px] text-[#94A3B8]">All-time</span>
-                    <span className="font-semibold text-[#1E293B]">
+                  <div className="rounded-lg bg-card px-2 py-1 ring-1 ring-slate-200/70">
+                    <span className="block text-[10px] text-quiet">All-time</span>
+                    <span className="font-semibold text-aura-navy-soft">
                       {formatCompactNumber(entry.totalTokens)} tok
                     </span>
-                    <span className="ml-1 text-[10px] text-[#64748B]">
+                    <span className="ml-1 text-[10px] text-quiet">
                       ({formatCompactNumber(entry.promptTokens)} in /{" "}
                       {formatCompactNumber(entry.completionTokens)} out)
                     </span>
                   </div>
-                  <div className="rounded-lg bg-white px-2 py-1 ring-1 ring-slate-200/70">
-                    <span className="block text-[10px] text-[#94A3B8]">Activity</span>
-                    <span className="font-semibold text-[#1E293B]">
+                  <div className="rounded-lg bg-card px-2 py-1 ring-1 ring-slate-200/70">
+                    <span className="block text-[10px] text-quiet">Activity</span>
+                    <span className="font-semibold text-aura-navy-soft">
                       {formatRelativeTime(entry.lastUsedAt)}
                     </span>
                   </div>
@@ -419,13 +419,13 @@ function ProviderPanel({
                 {/* Optional Daily Token Limit Progress Bar */}
                 {limitPct !== null && entry.dailyTokenLimit && (
                   <div className="mt-2">
-                    <div className="flex items-center justify-between text-[10px] text-[#64748B]">
+                    <div className="flex items-center justify-between text-[10px] text-quiet">
                       <span>
                         Daily budget: {formatCompactNumber(entry.todayTokens)} /{" "}
                         {formatCompactNumber(entry.dailyTokenLimit)} tokens
                       </span>
                       <span
-                        className={limitPct >= 90 ? "font-semibold text-[#DC2626]" : "font-medium"}
+                        className={limitPct >= 90 ? "font-semibold text-destructive" : "font-medium"}
                       >
                         {limitPct}%
                       </span>
@@ -434,10 +434,10 @@ function ProviderPanel({
                       <div
                         className={`h-full rounded-full transition-all ${
                           limitPct >= 90
-                            ? "bg-[#DC2626]"
+                            ? "bg-red-600"
                             : limitPct >= 70
-                              ? "bg-[#D97706]"
-                              : "bg-[#2563EB]"
+                              ? "bg-amber-600"
+                              : "bg-primary"
                         }`}
                         style={{ width: `${limitPct}%` }}
                       />
@@ -447,7 +447,7 @@ function ProviderPanel({
 
                 {/* Inline Daily Limit Editor */}
                 {editingLimitId === entry.id && (
-                  <div className="mt-2 flex items-center gap-2 rounded-lg border border-blue-200 bg-white p-2">
+                  <div className="mt-2 flex items-center gap-2 rounded-lg border border-blue-200 bg-card p-2">
                     <input
                       type="number"
                       min={0}
@@ -456,12 +456,12 @@ function ProviderPanel({
                       onChange={(e) => setEditingLimitValue(e.target.value)}
                       placeholder="Daily token limit (blank = none)"
                       aria-label={`Daily token limit for ${entry.label}`}
-                      className="h-7 flex-1 rounded-md border border-[#E2E8F0] px-2 text-xs text-[#1E293B] outline-none focus:border-[#2563EB]"
+                      className="h-7 flex-1 rounded-md border border-border px-2 text-xs text-aura-navy-soft outline-none focus:border-aura-cobalt"
                     />
                     <button
                       type="button"
                       onClick={() => void handleSaveEntryLimit(entry.id)}
-                      className="rounded-md bg-[#2563EB] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[#1D4ED8]"
+                      className="rounded-md bg-primary px-2.5 py-1 text-[11px] font-semibold text-primary-foreground hover:bg-action-hover"
                     >
                       Save
                     </button>
@@ -472,10 +472,10 @@ function ProviderPanel({
           })}
         </div>
       ) : status.set ? (
-        <div className="flex items-center justify-between rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2.5">
-          <div className="flex items-center gap-2 text-xs text-[#1E293B]">
+        <div className="flex items-center justify-between rounded-xl border border-border bg-aura-surface-subtle px-3 py-2.5">
+          <div className="flex items-center gap-2 text-xs text-aura-navy-soft">
             <span className="font-semibold">Primary key</span>
-            <code className="rounded bg-white px-1.5 py-0.5 font-mono text-[11px] text-[#475569] ring-1 ring-slate-200">
+            <code className="rounded bg-card px-1.5 py-0.5 font-mono text-[11px] text-aura-slate ring-1 ring-slate-200">
               ····{status.hint}
             </code>
           </div>
@@ -483,7 +483,7 @@ function ProviderPanel({
             type="button"
             disabled={disabled || busy}
             onClick={() => void onRemoveAll(meta.id)}
-            className="inline-flex items-center gap-1 rounded-lg border border-[#E2E8F0] bg-white px-2.5 py-1 text-[11px] font-medium text-[#64748B] transition-colors hover:border-red-200 hover:bg-red-50 hover:text-[#DC2626] disabled:opacity-40"
+            className="inline-flex items-center gap-1 rounded-lg border border-border bg-card px-2.5 py-1 text-[11px] font-medium text-quiet transition-colors hover:border-red-200 hover:bg-red-50 hover:text-destructive disabled:opacity-40"
           >
             <Trash2 className="size-3" />
             Remove
@@ -492,15 +492,15 @@ function ProviderPanel({
       ) : null}
 
       {/* Add / Replace Key Form */}
-      <form onSubmit={handlePrimarySubmit} className="space-y-2.5 border-t border-[#E2E8F0] pt-3">
+      <form onSubmit={handlePrimarySubmit} className="space-y-2.5 border-t border-border pt-3">
         <div className="flex items-center justify-between">
-          <label htmlFor={`key-${meta.id}`} className="text-xs font-semibold text-[#1E293B]">
+          <label htmlFor={`key-${meta.id}`} className="text-xs font-semibold text-aura-navy-soft">
             {status.set ? "Replace key" : "API key"}
           </label>
           <button
             type="button"
             onClick={() => setShowOptions((v) => !v)}
-            className="text-[11px] font-medium text-[#2563EB] hover:underline"
+            className="text-[11px] font-medium text-aura-cobalt hover:underline"
           >
             {showOptions ? "Hide label & limit" : "+ Label / daily limit"}
           </button>
@@ -515,7 +515,7 @@ function ProviderPanel({
               placeholder="Nickname (e.g. Personal, Backup)"
               maxLength={48}
               disabled={disabled || busy}
-              className="h-9 rounded-lg border border-[#E2E8F0] bg-[#F7F9FC] px-3 text-xs text-[#1E293B] outline-none transition focus:border-[#2563EB] focus:bg-white"
+              className="h-9 rounded-lg border border-border bg-aura-surface-subtle px-3 text-xs text-aura-navy-soft outline-none transition focus:border-aura-cobalt focus:bg-card"
             />
             <input
               type="number"
@@ -525,7 +525,7 @@ function ProviderPanel({
               onChange={(e) => setLimitInput(e.target.value)}
               placeholder="Daily token limit (optional)"
               disabled={disabled || busy}
-              className="h-9 rounded-lg border border-[#E2E8F0] bg-[#F7F9FC] px-3 text-xs text-[#1E293B] outline-none transition focus:border-[#2563EB] focus:bg-white"
+              className="h-9 rounded-lg border border-border bg-aura-surface-subtle px-3 text-xs text-aura-navy-soft outline-none transition focus:border-aura-cobalt focus:bg-card"
             />
           </div>
         )}
@@ -542,7 +542,7 @@ function ProviderPanel({
             autoCapitalize="off"
             spellCheck={false}
             disabled={disabled || busy}
-            className="h-9 min-w-[180px] flex-1 rounded-xl border border-[#E2E8F0] bg-[#F7F9FC] px-3 font-mono text-xs text-[#1E293B] outline-none transition placeholder:text-[#94A3B8] focus:border-[#2563EB] focus:bg-white focus:ring-2 focus:ring-blue-500/15 disabled:opacity-50"
+            className="h-9 min-w-[180px] flex-1 rounded-xl border border-border bg-aura-surface-subtle px-3 font-mono text-xs text-aura-navy-soft outline-none transition placeholder:text-quiet focus:border-aura-cobalt focus:bg-card focus:ring-2 focus:ring-blue-500/15 disabled:opacity-50"
           />
 
           {status.set ? (
@@ -551,7 +551,7 @@ function ProviderPanel({
                 type="button"
                 disabled={!canSubmit}
                 onClick={() => void handleAddAnother()}
-                className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#2563EB] px-3.5 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-[#1D4ED8] disabled:cursor-not-allowed disabled:opacity-40"
+                className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-primary px-3.5 text-xs font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-action-hover disabled:cursor-not-allowed disabled:opacity-40"
               >
                 {busy ? <Loader2 className="size-3.5 animate-spin" /> : <Plus className="size-3.5" />}
                 Add key
@@ -559,7 +559,7 @@ function ProviderPanel({
               <button
                 type="submit"
                 disabled={!canSubmit}
-                className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[#E2E8F0] bg-white px-3 text-xs font-semibold text-[#1E293B] transition-colors hover:border-[#93C5FD] hover:bg-[#EFF6FF] hover:text-[#1D4ED8] disabled:cursor-not-allowed disabled:opacity-40"
+                className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-border bg-card px-3 text-xs font-semibold text-aura-navy-soft transition-colors hover:border-hover-line hover:bg-accent hover:text-aura-cobalt-hover disabled:cursor-not-allowed disabled:opacity-40"
               >
                 <KeyRound className="size-3.5" />
                 Update key
@@ -569,7 +569,7 @@ function ProviderPanel({
             <button
               type="submit"
               disabled={!canSubmit}
-              className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#2563EB] px-4 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-[#1D4ED8] disabled:cursor-not-allowed disabled:opacity-40"
+              className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-primary px-4 text-xs font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-action-hover disabled:cursor-not-allowed disabled:opacity-40"
             >
               {busy ? (
                 <Loader2 className="size-3.5 animate-spin" />
@@ -586,10 +586,10 @@ function ProviderPanel({
             role={feedback.kind === "error" ? "alert" : "status"}
             className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-xs ${
               feedback.kind === "success"
-                ? "border-emerald-200 bg-emerald-50 text-[#059669]"
+                ? "border-emerald-200 bg-emerald-50 text-emerald-600"
                 : feedback.kind === "warning"
-                  ? "border-amber-200 bg-amber-50 text-[#D97706]"
-                  : "border-red-200 bg-red-50 text-[#DC2626]"
+                  ? "border-amber-200 bg-amber-50 text-amber-600"
+                  : "border-red-200 bg-red-50 text-destructive"
             }`}
           >
             {feedback.kind === "success" ? (
@@ -651,8 +651,8 @@ export default function ApiKeysSettingsPage() {
 
   if (status === "loading" || status === "unauthenticated" || isGuest) {
     return (
-      <div className="flex h-[100dvh] items-center justify-center bg-[#F7F9FC]">
-        <Loader2 className="size-7 animate-spin text-[#2563EB]" />
+      <div className="flex h-[100dvh] items-center justify-center bg-aura-surface-subtle">
+        <Loader2 className="size-7 animate-spin text-aura-cobalt" />
       </div>
     )
   }
@@ -767,22 +767,22 @@ export default function ApiKeysSettingsPage() {
           type="button"
           onClick={() => void refresh()}
           disabled={isLoading}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-[#E2E8F0] bg-white px-3 py-1.5 text-xs font-semibold text-[#1E293B] transition-colors hover:border-[#93C5FD] hover:bg-[#EFF6FF] hover:text-[#1D4ED8] disabled:opacity-50"
+          className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3 py-1.5 text-xs font-semibold text-aura-navy-soft transition-colors hover:border-hover-line hover:bg-accent hover:text-aura-cobalt-hover disabled:opacity-50"
         >
-          <RefreshCw className={`size-3.5 text-[#2563EB] ${isLoading ? "animate-spin" : ""}`} />
+          <RefreshCw className={`size-3.5 text-aura-cobalt ${isLoading ? "animate-spin" : ""}`} />
           Refresh
         </button>
       }
     >
       {isLoading && !data ? (
         <SurfaceCard padding="lg" className="flex items-center justify-center py-12">
-          <Loader2 className="size-5 animate-spin text-[#2563EB]" />
-          <span className="ml-2.5 text-sm text-[#64748B]">Loading your API keys and usage…</span>
+          <Loader2 className="size-5 animate-spin text-aura-cobalt" />
+          <span className="ml-2.5 text-sm text-quiet">Loading your API keys and usage…</span>
         </SurfaceCard>
       ) : error ? (
         <div
           role="alert"
-          className="flex items-center justify-between gap-3 rounded-2xl border border-red-200 bg-red-50 px-5 py-4 text-sm text-[#DC2626]"
+          className="flex items-center justify-between gap-3 rounded-2xl border border-red-200 bg-red-50 px-5 py-4 text-sm text-destructive"
         >
           <div className="flex items-center gap-2.5">
             <AlertCircle className="size-4 shrink-0" />
@@ -791,7 +791,7 @@ export default function ApiKeysSettingsPage() {
           <button
             type="button"
             onClick={() => void refresh()}
-            className="rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-semibold text-[#DC2626] hover:bg-red-50"
+            className="rounded-lg border border-red-200 bg-card px-3 py-1.5 text-xs font-semibold text-destructive hover:bg-red-50"
           >
             Retry
           </button>
@@ -801,9 +801,9 @@ export default function ApiKeysSettingsPage() {
           {!data.storageReady && (
             <div
               role="status"
-              className="flex items-center gap-2.5 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs font-medium text-[#B45309]"
+              className="flex items-center gap-2.5 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs font-medium text-amber-700"
             >
-              <AlertCircle className="size-4 shrink-0 text-[#D97706]" />
+              <AlertCircle className="size-4 shrink-0 text-amber-600" />
               Saving personal API keys is not enabled on this server yet.
             </div>
           )}
@@ -814,11 +814,11 @@ export default function ApiKeysSettingsPage() {
               <QuotaTile quota={data.quota} />
             ) : (
               <SurfaceCard padding="sm" className="flex flex-col justify-between">
-                <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#64748B]">
+                <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-quiet">
                   Daily Question Quota
                 </span>
-                <p className="mt-2 text-sm font-semibold text-[#172554]">Unavailable</p>
-                <p className="mt-1 text-[11px] text-[#64748B]">
+                <p className="mt-2 text-sm font-semibold text-aura-navy">Unavailable</p>
+                <p className="mt-1 text-[11px] text-quiet">
                   Quota metrics will appear once chat service responds.
                 </p>
               </SurfaceCard>
@@ -826,56 +826,56 @@ export default function ApiKeysSettingsPage() {
 
             <SurfaceCard padding="sm" className="flex flex-col justify-between">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#64748B]">
+                <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-quiet">
                   Tokens Today
                 </span>
-                <span className="inline-flex size-7 items-center justify-center rounded-lg bg-[#EFF6FF] text-[#2563EB]">
+                <span className="inline-flex size-7 items-center justify-center rounded-lg bg-accent text-aura-cobalt">
                   <Activity className="size-3.5" />
                 </span>
               </div>
-              <p className="mt-1.5 text-xl font-bold tracking-tight text-[#172554]">
+              <p className="mt-1.5 text-xl font-bold tracking-tight text-aura-navy">
                 {formatCompactNumber(todayTokens)}
               </p>
-              <p className="mt-1 text-[11px] text-[#64748B]">
+              <p className="mt-1 text-[11px] text-quiet">
                 {todayRequests} {todayRequests === 1 ? "request" : "requests"} today · Resets UTC midnight
               </p>
             </SurfaceCard>
 
             <SurfaceCard padding="sm" className="flex flex-col justify-between">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#64748B]">
+                <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-quiet">
                   All-Time Token Usage
                 </span>
                 <span className="inline-flex size-7 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">
                   <Sparkles className="size-3.5" />
                 </span>
               </div>
-              <p className="mt-1.5 text-xl font-bold tracking-tight text-[#172554]">
+              <p className="mt-1.5 text-xl font-bold tracking-tight text-aura-navy">
                 {formatCompactNumber(totalTokens)}
               </p>
-              <p className="mt-1 text-[11px] text-[#64748B]">
+              <p className="mt-1 text-[11px] text-quiet">
                 {formatCompactNumber(promptTokens)} input · {formatCompactNumber(completionTokens)} output
               </p>
             </SurfaceCard>
 
             <SurfaceCard padding="sm" className="flex flex-col justify-between">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#64748B]">
+                <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-quiet">
                   Active Key Pool
                 </span>
-                <span className="inline-flex size-7 items-center justify-center rounded-lg bg-emerald-50 text-[#059669]">
+                <span className="inline-flex size-7 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600">
                   <Layers className="size-3.5" />
                 </span>
               </div>
               <div className="mt-1.5 flex items-baseline gap-2">
-                <p className="text-xl font-bold tracking-tight text-[#172554]">
+                <p className="text-xl font-bold tracking-tight text-aura-navy">
                   {activeKeyCount}
                 </p>
-                <span className="text-xs font-medium text-[#64748B]">
+                <span className="text-xs font-medium text-quiet">
                   ({groqActive} Groq · {geminiActive} Gemini)
                 </span>
               </div>
-              <p className="mt-1 text-[11px] text-[#64748B]">
+              <p className="mt-1 text-[11px] text-quiet">
                 {activeKeyCount >= 2
                   ? "Automatic failover enabled across active keys."
                   : "Add backup keys to avoid rate-limit interruptions."}
@@ -905,15 +905,15 @@ export default function ApiKeysSettingsPage() {
           </div>
 
           {/* Compact Security Footer */}
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#E2E8F0] bg-white/80 px-4 py-2.5 text-[11px] text-[#64748B]">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-card/80 px-4 py-2.5 text-[11px] text-quiet">
             <div className="flex items-center gap-2">
-              <ShieldCheck className="size-3.5 shrink-0 text-[#2563EB]" />
+              <ShieldCheck className="size-3.5 shrink-0 text-aura-cobalt" />
               <span>
                 Keys are Fernet-encrypted at rest and never shown again (only the last 4 characters).
                 Your keys count against your own provider account and can be paused or removed anytime.
               </span>
             </div>
-            <div className="flex items-center gap-3 font-medium text-[#2563EB]">
+            <div className="flex items-center gap-3 font-medium text-aura-cobalt">
               <a
                 href="https://ai.google.dev/gemini-api/terms"
                 target="_blank"

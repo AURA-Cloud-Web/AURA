@@ -8,21 +8,34 @@
   --font-heading: var(--font-sans);
   --font-sans: var(--font-geist-sans), 'Geist Fallback', ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), 'Geist Mono Fallback', ui-monospace, SFMono-Regular, monospace;
+}
 
-  /* AURA 2.0 Enterprise White & Cobalt Blue Palette */
-  --color-aura-canvas: #f5f8ff;
+/* Palette utilities use variables so light and dark share the same markup. */
+@theme {
+  --color-action-hover: #a83609;
+  --color-bubble: #a53d12;
+  --color-avatar: #165744;
+  --color-overlay: #162d25;
+  --color-quiet: #646960;
+  --color-subtle-line: #ede9dd;
+  --color-hover-line: #79ab94;
+  --color-info: #d3f8e7;
+  --color-aura-sky: #12624d;
+  --radius-composer: 1.25rem;
+  --shadow-composer: 0 2px 4px rgb(69 48 18 / 4%), 0 14px 32px -13px rgb(78 53 17 / 17%);
+  --color-aura-canvas: #faf7ef;
   --color-aura-surface: #ffffff;
-  --color-aura-surface-subtle: #f8fbff;
-  --color-aura-surface-muted: #eff5ff;
-  --color-aura-border: #dce6f7;
-  --color-aura-border-strong: #c2d4f0;
-  --color-aura-navy: #0b1b3b;
-  --color-aura-navy-soft: #243656;
-  --color-aura-slate: #566a8f;
-  --color-aura-cobalt: #2563eb;
-  --color-aura-cobalt-hover: #1d4ed8;
-  --color-aura-cobalt-deep: #1e3a8a;
-  --color-aura-cobalt-soft: #eff6ff;
+  --color-aura-surface-subtle: #faf8f1;
+  --color-aura-surface-muted: #f1efe6;
+  --color-aura-border: #e4e1d5;
+  --color-aura-border-strong: #cec9ba;
+  --color-aura-navy: #172d25;
+  --color-aura-navy-soft: #2a3d35;
+  --color-aura-slate: #58645b;
+  --color-aura-cobalt: #b33e09;
+  --color-aura-cobalt-hover: #096349;
+  --color-aura-cobalt-deep: #144a3b;
+  --color-aura-cobalt-soft: #e4f4ea;
 
   /* Legacy tokens mapped to AURA 2.0 equivalents for graceful compatibility */
   --color-theme-black: #f5f8ff;
@@ -31,7 +44,9 @@
   --color-theme-gray-lighter: #c5d6f2;
   --color-theme-red: #dc2626;
   --color-theme-yellow: #2563eb;
+}
 
+@theme inline {
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -87,7 +102,6 @@
   --color-aura-yellow: #f59e0b;
   --color-aura-mint: #059669;
   --color-aura-coral: #dc2626;
-  --color-aura-sky: #0284c7;
   --color-aura-ink: #0b1b3b;
   --color-aura-cream: #f8fbff;
   --color-aura-lavender: #eff6ff;
@@ -95,57 +109,222 @@
 
 :root {
   color-scheme: light;
-  --background: #ffffff;
-  --foreground: #0b1b3b;
+  --background: #fffdf8;
+  --foreground: var(--color-aura-navy);
   --card: #ffffff;
-  --card-foreground: #0b1b3b;
+  --card-foreground: var(--foreground);
   --popover: #ffffff;
-  --popover-foreground: #0b1b3b;
-  --primary: #2563eb;
+  --popover-foreground: var(--foreground);
+  --primary: #c3470b;
   --primary-foreground: #ffffff;
-  --secondary: #eff5ff;
-  --secondary-foreground: #1e3a8a;
-  --muted: #f4f8ff;
-  --muted-foreground: #566a8f;
-  --accent: #eff6ff;
-  --accent-foreground: #1d4ed8;
-  --destructive: #dc2626;
-  --border: #dce6f7;
-  --input: #d5e2f6;
-  --ring: #2563eb;
-  --chart-1: #2563eb;
-  --chart-2: #0284c7;
-  --chart-3: #1d4ed8;
-  --chart-4: #3b82f6;
-  --chart-5: #60a5fa;
+  --secondary: #fbe7d7;
+  --secondary-foreground: #85310e;
+  --muted: #f2f0e8;
+  --muted-foreground: var(--color-aura-slate);
+  --accent: var(--color-aura-cobalt-soft);
+  --accent-foreground: var(--color-aura-cobalt-hover);
+  --destructive: #b91c1c;
+  --border: var(--color-aura-border);
+  --input: var(--color-aura-border-strong);
+  --ring: var(--color-aura-cobalt);
+  --chart-1: var(--primary);
+  --chart-2: #067353;
+  --chart-3: #986108;
+  --chart-4: #b63659;
+  --chart-5: #527031;
   --radius: 0.75rem;
-  --sidebar: #f6f9ff;
-  --sidebar-foreground: #0b1b3b;
-  --sidebar-primary: #2563eb;
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #e8f1ff;
-  --sidebar-accent-foreground: #1d4ed8;
-  --sidebar-border: #dce6f7;
-  --sidebar-ring: #2563eb;
+  --sidebar: #f6f4eb;
+  --control-duration: 160ms;
+  --sidebar-foreground: var(--foreground);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: var(--accent);
+  --sidebar-accent-foreground: var(--accent-foreground);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--ring);
 }
+
+:root:not(.dark) {
+  --color-emerald-600: #047857;
+  --color-blue-50: var(--accent);
+  --color-blue-100: #d2eddd;
+  --color-blue-200: #abd8c4;
+  --color-blue-300: #79b49b;
+  --color-blue-500: var(--ring);
+  --color-slate-50: var(--card);
+  --color-slate-200: var(--border);
+  --color-slate-600: var(--muted-foreground);
+}
+
+/* Campus at dusk. Orange marks actions, mint marks references and links. */
+:root.dark {
+  color-scheme: dark;
+  --background: #000;
+  --foreground: #fcf8f4;
+  --card: #101111;
+  --card-foreground: var(--foreground);
+  --popover: #191b1a;
+  --popover-foreground: var(--foreground);
+  --primary: #ff884c;
+  --primary-foreground: #210e04;
+  --secondary: #292b29;
+  --secondary-foreground: #e8e6e3;
+  --muted: #1b1d1c;
+  --muted-foreground: #b3b3ad;
+  --accent: #102b24;
+  --accent-foreground: #7ce3c4;
+  --destructive: #ff9a90;
+  --border: #292b2a;
+  --input: #424642;
+  --ring: #ff9b62;
+  --chart-1: var(--primary);
+  --chart-2: var(--accent-foreground);
+  --chart-3: #ffd176;
+  --chart-4: #ff91a5;
+  --chart-5: #a1cba1;
+  --sidebar: var(--background);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: var(--accent);
+  --sidebar-accent-foreground: var(--accent-foreground);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--ring);
+  --shadow-composer: inset 0 1px 0 rgb(255 255 255 / 4%);
+  --color-aura-canvas: var(--background);
+  --color-aura-surface: var(--card);
+  --color-aura-surface-subtle: #151716;
+  --color-aura-surface-muted: var(--muted);
+  --color-aura-border: var(--border);
+  --color-aura-border-strong: var(--input);
+  --color-aura-navy: var(--foreground);
+  --color-aura-navy-soft: #eae7e3;
+  --color-aura-slate: var(--muted-foreground);
+  --color-aura-cobalt: var(--ring);
+  --color-aura-cobalt-hover: var(--accent-foreground);
+  --color-aura-cobalt-deep: var(--accent-foreground);
+  --color-aura-cobalt-soft: var(--accent);
+  --color-action-hover: #ffa36e;
+  --color-bubble: #442315;
+  --color-avatar: #175346;
+  --color-overlay: #000;
+  --color-aura-sky: var(--accent-foreground);
+  --color-quiet: #aaa9a3;
+  --color-subtle-line: #232624;
+  --color-hover-line: #4e9c84;
+  --color-info: var(--accent-foreground);
+
+  /* Status badges and validation across scheduling, chat and reports. */
+  --color-blue-50: var(--accent);
+  --color-blue-100: #1b4236;
+  --color-blue-200: #295848;
+  --color-blue-300: #4a9077;
+  --color-blue-500: var(--ring);
+  --color-slate-50: var(--card);
+  --color-slate-200: var(--border);
+  --color-slate-600: var(--muted-foreground);
+  --color-red-50: #402723;
+  --color-red-100: #522e28;
+  --color-red-200: #7a413a;
+  --color-red-300: #bc6e61;
+  --color-amber-50: #392f20;
+  --color-amber-200: #745934;
+  --color-amber-600: #edb969;
+  --color-amber-700: #f6c67f;
+  --color-amber-800: #ffd89a;
+  --color-emerald-50: #1f3328;
+  --color-emerald-100: #2e4539;
+  --color-emerald-200: #506f59;
+  --color-emerald-600: #8fd8aa;
+  --color-emerald-700: #a9dfbc;
+  --color-emerald-800: #c1e8cf;
+  --color-indigo-50: #352e36;
+  --color-indigo-200: #665369;
+  --color-indigo-400: #d3afd7;
+  --color-indigo-500: #b08bb5;
+  --color-indigo-600: #d6b0d7;
+  --color-indigo-700: #ecd1ec;
+  --color-sky-50: #25342e;
+  --color-sky-200: #496556;
+  --color-sky-600: #9dd1af;
+  --color-sky-700: #b6dcc2;
+  --color-sky-800: #c8e6d1;
+}
+
+.welcome-mark > svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  mask-image: linear-gradient(90deg, transparent, black 50%);
+  opacity: 0.78;
+}
+
+@media (width >= 40rem) {
+  .welcome-mark > svg { stroke-width: 1.1; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .welcome-mark > svg > path {
+    transform-origin: 100% 91%;
+    transition: transform 480ms cubic-bezier(.2,.7,.2,1);
+  }
+  .chat-welcome:has(textarea:focus) .welcome-mark > svg > path {
+    transform: scaleY(.76);
+  }
+}
+
+.prompt-icon {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background-color: color-mix(in srgb, currentColor 13%, transparent);
+}
+@media (width < 40rem) and (height < 49rem) {
+  .chat-welcome { padding-block: 1rem; }
+  .chat-welcome h1 { font-size: 1.4375rem; }
+  .chat-welcome section { margin-top: 0.75rem; }
+  .chat-welcome section button { padding-block: 0.5rem; }
+}
+
+.dark .shadow-composer { box-shadow: var(--shadow-composer); }
+.composer-shell:focus-within {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 13%, transparent), var(--shadow-composer);
+}
+.dark .chat-v2-scroll { scrollbar-color: #4b514e transparent; }
+.dark .aurora-layer { display: none; }
+:root:not(.dark) ::selection { background: #ffe0bd; color: #522509; }
+.dark ::selection { background: #286451; color: #fff; }
+
 
 @layer base {
   * {
     @apply border-border outline-ring/50;
   }
+  :where(button, summary, a, input, select, textarea) {
+    touch-action: manipulation;
+    transition-duration: var(--control-duration);
+  }
+  button:enabled, summary { cursor: pointer; }
+  :where(button, a, summary, input, select, textarea, [tabindex]):focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  dialog { overscroll-behavior: contain; }
   html {
-    @apply font-sans bg-white text-[#0b1b3b];
-    color-scheme: light;
+    @apply font-sans bg-background text-foreground;
   }
   body {
-    @apply bg-[#f5f8ff] text-[#0b1b3b] selection:bg-blue-100 selection:text-blue-900;
+    @apply bg-aura-canvas text-foreground;
   }
 }
 
 /* ------- AURA 2.0 Surface & Shadow Utilities ------- */
 @utility aura-card {
-  background-color: #ffffff;
-  border: 1px solid #dce6f7;
+  background-color: var(--card);
+  border: 1px solid var(--border);
   box-shadow:
     0 1px 2px rgba(11, 27, 59, 0.04),
     0 8px 24px -14px rgba(37, 99, 235, 0.12);
@@ -155,11 +334,28 @@
   transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
 }
 
-/* ------- Assistant Editorial Prose (Light Navy & Cobalt) ------- */
+/* ------- Assistant Editorial Prose (Shared typography) ------- */
 .chat-v2-prose {
-  color: #1e2f4d;
+  color: var(--color-aura-navy-soft);
   line-height: 1.68;
-  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+.chat-v2-prose > :first-child { margin-top: 0; }
+.chat-v2-prose > :last-child { margin-bottom: 0; }
+.chat-v2-prose .table-scroll {
+  overflow-x: auto;
+  margin: 1rem 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overscroll-behavior-inline: contain;
+  font-variant-numeric: tabular-nums;
+}
+.chat-v2-prose .table-scroll :is(th, td) {
+  min-width: 7rem;
+  vertical-align: top;
+}
+.chat-v2-prose .table-scroll tbody tr:nth-child(even) {
+  background-color: var(--muted);
 }
 .chat-v2-prose p {
   margin: 0.55rem 0;
@@ -175,7 +371,7 @@
 .chat-v2-prose h3,
 .chat-v2-prose h4 {
   font-weight: 600;
-  color: #0b1b3b;
+  color: var(--foreground);
   margin: 1.15rem 0 0.5rem;
   line-height: 1.32;
   letter-spacing: -0.015em;
@@ -190,7 +386,7 @@
   font-size: 1.02rem;
 }
 .chat-v2-prose strong {
-  color: #0b1b3b;
+  color: var(--foreground);
   font-weight: 600;
 }
 .chat-v2-prose ul,
@@ -208,88 +404,81 @@
   margin: 0.28rem 0;
 }
 .chat-v2-prose li::marker {
-  color: #2563eb;
+  color: var(--color-aura-cobalt);
 }
 .chat-v2-prose a {
-  color: #1d4ed8;
+  color: var(--color-aura-cobalt-hover);
   text-decoration: underline;
-  text-decoration-color: rgba(37, 99, 235, 0.35);
+  text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
   text-underline-offset: 3px;
   font-weight: 500;
   transition: color 150ms ease, text-decoration-color 150ms ease;
 }
 .chat-v2-prose a:hover {
-  color: #1e40af;
-  text-decoration-color: #1e40af;
+  color: var(--color-aura-cobalt-hover);
+  text-decoration-color: var(--color-aura-cobalt-hover);
 }
 .chat-v2-prose blockquote {
-  border-left: 3px solid #93c5fd;
-  background: #f5f9ff;
+  border-left: 3px solid var(--color-hover-line);
+  background: var(--muted);
   border-radius: 0 0.5rem 0.5rem 0;
   padding: 0.5rem 0.9rem;
   margin: 0.7rem 0;
-  color: #334e7a;
+  color: var(--color-aura-navy-soft);
 }
 .chat-v2-prose :not(pre) > code {
-  background: #eff5ff;
-  color: #1e40af;
-  border: 1px solid #dbeafe;
+  background: var(--color-aura-surface-muted);
+  color: var(--color-aura-cobalt-hover);
+  border: 1px solid var(--border);
   border-radius: 0.375rem;
   padding: 0.1rem 0.38rem;
   font-size: 0.86em;
   font-family: var(--font-mono);
 }
 .chat-v2-prose pre {
-  background: #f8fbff;
-  border: 1px solid #dce6f7;
-  border-radius: 12px;
-  padding: 12px 14px;
+  white-space: pre;
   overflow-x: auto;
 }
 .chat-v2-prose pre code {
   background: transparent;
   border: none;
-  color: #0b1b3b;
+  color: var(--foreground);
   padding: 0;
 }
 .chat-v2-prose table {
   width: 100%;
   border-collapse: collapse;
-  margin: 0.75rem 0;
-  font-size: 0.88rem;
-  border-radius: 0.75rem;
-  overflow: hidden;
-  border: 1px solid #dce6f7;
+  font-size: 0.9rem;
 }
 .chat-v2-prose th {
-  background: #f4f8ff;
-  color: #0b1b3b;
+  background: var(--accent);
+  color: var(--accent-foreground);
   font-weight: 600;
-  border-bottom: 1px solid #dce6f7;
+  border-bottom: 1px solid var(--border);
   padding: 0.55rem 0.75rem;
   text-align: left;
 }
 .chat-v2-prose td {
-  border-bottom: 1px solid #ebf1fb;
+  border-bottom: 1px solid var(--color-subtle-line);
   padding: 0.5rem 0.75rem;
   text-align: left;
-  color: #243656;
+  color: var(--color-aura-navy-soft);
 }
 .chat-v2-prose tr:last-child td {
   border-bottom: none;
 }
 .chat-v2-prose hr {
   border: none;
-  border-top: 1px solid #e2eaf8;
+  border-top: 1px solid var(--border);
   margin: 1rem 0;
 }
 
 .skeleton-shimmer {
   background: linear-gradient(
     90deg,
-    #eef4ff 25%,
-    #e0ecff 37%,
-    #eef4ff 63%
+    var(--muted) 25%,
+    var(--border) 37%,
+    var(--muted) 63%
   );
   background-size: 800px 100%;
   animation: shimmer 1.6s ease-in-out infinite;
@@ -300,7 +489,7 @@
   100% { background-position: 400px 0; }
 }
 
-/* ------- Refined Light Scrollbar ------- */
+/* ------- Scrollbar ------- */
 .chat-v2-scroll::-webkit-scrollbar {
   width: 10px;
   height: 10px;
@@ -309,17 +498,17 @@
   background: transparent;
 }
 .chat-v2-scroll::-webkit-scrollbar-thumb {
-  background: rgba(37, 99, 235, 0.16);
+  background: color-mix(in srgb, var(--ring) 16%, transparent);
   border-radius: 9999px;
   border: 3px solid transparent;
   background-clip: padding-box;
 }
 .chat-v2-scroll::-webkit-scrollbar-thumb:hover {
-  background: rgba(37, 99, 235, 0.32);
+  background: color-mix(in srgb, var(--ring) 32%, transparent);
   background-clip: padding-box;
 }
 .chat-v2-scroll {
-  scrollbar-color: rgba(37, 99, 235, 0.2) transparent;
+  scrollbar-color: rgb(26 81 62 / 25%) transparent;
   scrollbar-width: thin;
 }
 
@@ -333,7 +522,7 @@
 
 /* ------- Refined Navy-to-Cobalt Title Accent (subtle, no rainbow) ------- */
 .text-gradient-aura {
-  color: #0b1b3b;
+  color: var(--foreground);
 }
 
 /* ------- Shimmering "thinking" label (refined steel-to-cobalt) ------- */
@@ -344,9 +533,9 @@
 .text-shimmer {
   background-image: linear-gradient(
     90deg,
-    #64748b 0%,
-    #2563eb 50%,
-    #64748b 100%
+    var(--color-quiet) 0%,
+    var(--color-aura-cobalt) 50%,
+    var(--color-quiet) 100%
   );
   background-size: 200% auto;
   -webkit-background-clip: text;
@@ -365,9 +554,9 @@
   inset: 0;
   pointer-events: none;
   background:
-    radial-gradient(52% 42% at 50% 0%, rgba(37, 99, 235, 0.065), transparent 72%),
-    radial-gradient(38% 36% at 85% 12%, rgba(96, 165, 250, 0.06), transparent 74%),
-    radial-gradient(36% 36% at 14% 16%, rgba(147, 197, 253, 0.06), transparent 74%);
+    radial-gradient(52% 42% at 50% 0%, rgb(247 175 53 / 9%), transparent 72%),
+    radial-gradient(38% 36% at 85% 12%, rgb(247 149 54 / 6%), transparent 74%),
+    radial-gradient(36% 36% at 14% 16%, rgb(84 171 122 / 5%), transparent 74%);
   filter: blur(22px);
   animation: aurora-drift 22s ease-in-out infinite alternate;
   will-change: transform;
@@ -408,7 +597,7 @@
   width: 2px;
   height: 1.05em;
   border-radius: 1px;
-  background: #2563eb;
+  background: var(--color-aura-cobalt);
   animation: msg-caret 1s steps(1) infinite;
 }
 
@@ -418,249 +607,49 @@
     transform 160ms ease;
 }
 
-/* ------- BrandMark Active / Streaming Pulse & AURA 2.0 SVG Motion ------- */
-@keyframes brand-mark-pulse {
-  0%, 100% {
-    filter: drop-shadow(0 2px 6px rgba(37, 99, 235, 0.28));
+/* Fold uses the selected site theme, even when it differs from the OS. */
+.aura-logo-root {
+  --fold-sun: #ff9220;
+  --fold-orange: #cf4806;
+  --fold-orange-shade: #913100;
+  --fold-leaf: #16816a;
+  --fold-green: #0b624d;
+  --fold-green-shade: #094838;
+}
+.dark .aura-logo-root {
+  --fold-sun: #ffb941;
+  --fold-orange: #ff7034;
+  --fold-orange-shade: #c7460f;
+  --fold-leaf: #2daa89;
+  --fold-green: #75e6bd;
+  --fold-green-shade: #258168;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .aura-logo-animated .aura-logo-diamond,
+  .brand-mark-active .aura-logo-diamond {
+    transform-origin: center;
+    transform-box: fill-box;
+    animation: fold-float 3.2s ease-in-out infinite;
   }
-  50% {
-    filter: drop-shadow(0 0 14px rgba(56, 189, 248, 0.62));
-  }
+  .brand-mark-active .aura-logo-diamond { animation-duration: 1.4s; }
 }
 
-@keyframes aura-charm-sway {
-  0%, 100% {
-    transform: rotate(-1.7deg);
-  }
-  50% {
-    transform: rotate(1.7deg);
-  }
-}
-
-@keyframes aura-orbit-breathe {
-  0%, 100% {
-    opacity: 0.62;
-  }
-  50% {
-    opacity: 1;
-  }
-}
-
-@keyframes aura-floor-breathe {
-  0%, 100% {
-    opacity: 0.7;
-    transform: scaleX(0.95);
-  }
-  50% {
-    opacity: 1;
-    transform: scaleX(1.04);
-  }
-}
-
-@keyframes aura-spark-float {
-  0%, 100% {
-    transform: translate3d(0, 0, 0) scale(1);
-    opacity: 0.92;
-  }
-  50% {
-    transform: translate3d(1.5px, -3.5px, 0) scale(1.06);
-    opacity: 1;
-  }
-}
-
-.brand-mark-active {
-  animation: brand-mark-pulse 1.9s ease-in-out infinite;
-}
-
-.aura-logo-charm {
-  transform-box: view-box;
-  transform-origin: 256px 181px;
-  transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.aura-logo-floor {
-  transform-box: fill-box;
-  transform-origin: center;
-}
-
-.aura-logo-spark {
-  transform-box: fill-box;
-  transform-origin: center;
-  transition: transform 350ms cubic-bezier(0.22, 1, 0.36, 1), opacity 350ms ease;
-}
-
-.aura-logo-root:hover .aura-logo-charm {
-  transform: rotate(2.6deg);
-}
-
-.aura-logo-root:hover .aura-logo-spark-1 {
-  transform: translate3d(2px, -3px, 0) scale(1.07);
-}
-.aura-logo-root:hover .aura-logo-spark-2 {
-  transform: translate3d(3px, -4px, 0) scale(1.08);
-}
-.aura-logo-root:hover .aura-logo-spark-3 {
-  transform: translate3d(3.5px, -4.5px, 0) scale(1.1);
-}
-.aura-logo-root:hover .aura-logo-spark-4 {
-  transform: translate3d(4px, -5px, 0) scale(1.12);
-}
-
-.aura-logo-animated .aura-logo-charm {
-  animation: aura-charm-sway 4.8s ease-in-out infinite;
-}
-
-.aura-logo-animated .aura-logo-orbit-left {
-  animation: aura-orbit-breathe 3.8s ease-in-out infinite;
-}
-
-.aura-logo-animated .aura-logo-orbit-right {
-  animation: aura-orbit-breathe 3.8s ease-in-out 1.4s infinite;
-}
-
-.aura-logo-animated .aura-logo-floor {
-  animation: aura-floor-breathe 4.2s ease-in-out infinite;
-}
-
-.aura-logo-animated .aura-logo-spark-1 {
-  animation: aura-spark-float 3.2s ease-in-out 0s infinite;
-}
-.aura-logo-animated .aura-logo-spark-2 {
-  animation: aura-spark-float 3.2s ease-in-out 0.35s infinite;
-}
-.aura-logo-animated .aura-logo-spark-3 {
-  animation: aura-spark-float 3.2s ease-in-out 0.7s infinite;
-}
-.aura-logo-animated .aura-logo-spark-4 {
-  animation: aura-spark-float 3.2s ease-in-out 1.05s infinite;
-}
-
-.aura-logo-is-active .aura-logo-charm {
-  animation: aura-charm-sway 2.8s ease-in-out infinite;
-}
-.aura-logo-is-active .aura-logo-orbit-left,
-.aura-logo-is-active .aura-logo-orbit-right {
-  animation: aura-orbit-breathe 1.8s ease-in-out infinite;
-}
-.aura-logo-is-active .aura-logo-spark-1 {
-  animation: aura-spark-float 1.6s ease-in-out 0s infinite;
-}
-.aura-logo-is-active .aura-logo-spark-2 {
-  animation: aura-spark-float 1.6s ease-in-out 0.18s infinite;
-}
-.aura-logo-is-active .aura-logo-spark-3 {
-  animation: aura-spark-float 1.6s ease-in-out 0.36s infinite;
-}
-.aura-logo-is-active .aura-logo-spark-4 {
-  animation: aura-spark-float 1.6s ease-in-out 0.54s infinite;
-}
-
-/* ------- Subtle Cobalt Rotating Outline While Thinking ------- */
-@property --composer-spin-angle {
-  syntax: "<angle>";
-  inherits: false;
-  initial-value: 0deg;
-}
-
-@keyframes composer-outline-spin {
-  to {
-    --composer-spin-angle: 360deg;
-  }
-}
-
-.composer-thinking-wrap {
-  position: relative;
-  border-radius: 22px;
-}
-
-.composer-thinking-wrap.is-thinking::before {
-  content: "";
-  position: absolute;
-  inset: -1.5px;
-  border-radius: inherit;
-  padding: 1.5px;
-  background: conic-gradient(
-    from var(--composer-spin-angle),
-    #2563eb 0%,
-    #60a5fa 30%,
-    #dbeafe 55%,
-    #1d4ed8 80%,
-    #2563eb 100%
-  );
-  -webkit-mask:
-    linear-gradient(#fff 0 0) content-box,
-    linear-gradient(#fff 0 0);
-  -webkit-mask-composite: xor;
-  mask:
-    linear-gradient(#fff 0 0) content-box,
-    linear-gradient(#fff 0 0);
-  mask-composite: exclude;
-  animation: composer-outline-spin 2.2s linear infinite;
-  pointer-events: none;
-  z-index: 2;
-}
-
-.composer-thinking-wrap.is-thinking::after {
-  content: "";
-  position: absolute;
-  inset: -4px;
-  border-radius: inherit;
-  background: conic-gradient(
-    from var(--composer-spin-angle),
-    rgba(37, 99, 235, 0.22) 0%,
-    rgba(96, 165, 250, 0.14) 40%,
-    rgba(219, 234, 254, 0.1) 65%,
-    rgba(37, 99, 235, 0.22) 100%
-  );
-  filter: blur(10px);
-  opacity: 0.6;
-  animation: composer-outline-spin 2.2s linear infinite;
-  pointer-events: none;
-  z-index: 0;
-}
-
-.composer-thinking-wrap.is-thinking > .composer-shell {
-  border-color: transparent;
-}
-
-/* ------- Document Viewer AST highlight ------- */
-[data-highlighted="true"] {
-  background-color: #eff6ff;
-  border-left: 3px solid #2563eb;
-  box-shadow: inset 0 1px 0 0 rgba(37, 99, 235, 0.08);
-  transition: background-color 0.25s ease;
-  padding: 0.25rem 0.5rem;
-  margin-left: -0.5rem;
-  margin-right: -0.5rem;
-  border-radius: 4px;
+@keyframes fold-float {
+  50% { transform: translateY(-3px) scale(1.12); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .aurora-layer,
-  .msg-enter,
-  .msg-caret,
-  .chat-v2-dot,
-  .text-shimmer,
-  .loading-msg-fade,
-  .brand-mark-active,
-  .aura-logo-charm,
-  .aura-logo-orbit-left,
-  .aura-logo-orbit-right,
-  .aura-logo-floor,
-  .aura-logo-spark,
-  .composer-thinking-wrap.is-thinking::before,
-  .composer-thinking-wrap.is-thinking::after {
-    animation: none !important;
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
-  .aura-logo-charm,
-  .aura-logo-spark,
-  .msg-actions {
-    transition: none !important;
-  }
-  .composer-thinking-wrap.is-thinking::before {
-    background: #2563eb;
-  }
-  .composer-thinking-wrap.is-thinking::after {
-    opacity: 0.2;
-  }
+}
+@media (pointer: coarse) {
+  input:not([type="checkbox"], [type="radio"]), select, textarea { font-size: 1rem; }
+}
+@media (max-height: 540px) {
+  .composer-shell textarea { max-height: 22dvh; }
 }

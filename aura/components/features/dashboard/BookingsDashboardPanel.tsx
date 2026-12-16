@@ -55,18 +55,18 @@ export function BookingsDashboardPanel({
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#dce6f7] bg-white p-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card p-4">
         <div>
-          <h2 className="text-sm font-bold text-[#0b1b3b]">
+          <h2 className="text-sm font-bold text-foreground">
             {isFaculty ? "Appointments & Student Requests" : "Faculty Appointments & Meetings"}
           </h2>
-          <p className="mt-0.5 text-xs text-[#566a8f]">
+          <p className="mt-0.5 text-xs text-aura-slate">
             Propose faculty meetings, find common group free slots, and manage confirmations or reschedules.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {refreshing ? (
-            <span className="inline-flex items-center gap-1 text-[10px] text-[#566a8f]">
+            <span className="inline-flex items-center gap-1 text-[10px] text-aura-slate">
               <Loader2 className="size-3 animate-spin" /> Updating…
             </span>
           ) : null}
@@ -74,7 +74,7 @@ export function BookingsDashboardPanel({
             <button
               type="button"
               onClick={() => setActiveComposer((v) => (v === "appointment" ? "none" : "appointment"))}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#2563eb] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#1d4ed8] hover:opacity-90"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-3.5 py-2 text-xs font-bold text-primary-foreground hover:bg-action-hover hover:opacity-90"
             >
               <CalendarPlus className="size-3.5" />
               Book Faculty Appointment
@@ -92,12 +92,12 @@ export function BookingsDashboardPanel({
       </div>
 
       {error ? (
-        <div role="alert" className="flex items-start justify-between gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700">
+        <div role="alert" className="flex items-start justify-between gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-destructive">
           <div className="flex items-start gap-2">
             <AlertTriangle className="mt-0.5 size-4 shrink-0" />
             <span>{error}</span>
           </div>
-          <button type="button" onClick={() => void refetch()} className="shrink-0 font-semibold underline underline-offset-2 hover:text-[#0b1b3b]">
+          <button type="button" onClick={() => void refetch()} className="shrink-0 font-semibold underline underline-offset-2 hover:text-foreground">
             Retry
           </button>
         </div>
@@ -105,21 +105,21 @@ export function BookingsDashboardPanel({
 
       {unreadNotifications.length > 0 ? (
         <section aria-label="Booking notifications" className="space-y-2">
-          <h3 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#566a8f]">
-            <Bell className="size-3.5 text-[#2563eb]" />
+          <h3 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-aura-slate">
+            <Bell className="size-3.5 text-aura-cobalt" />
             Booking Updates ({unreadNotifications.length})
           </h3>
           {unreadNotifications.map((notif) => (
-            <div key={notif.notification_id} className="flex items-start justify-between gap-3 rounded-xl border border-blue-200 bg-[#f6f9ff] p-3 text-xs">
+            <div key={notif.notification_id} className="flex items-start justify-between gap-3 rounded-xl border border-blue-200 bg-aura-surface-subtle p-3 text-xs">
               <div className="min-w-0 flex-1">
-                <p className="font-semibold text-[#0b1b3b]">{notif.title}</p>
-                <p className="mt-0.5 text-[#243656]">{notif.body}</p>
+                <p className="font-semibold text-foreground">{notif.title}</p>
+                <p className="mt-0.5 text-aura-navy-soft">{notif.body}</p>
               </div>
               <button
                 type="button"
                 aria-label={`Dismiss ${notif.title}`}
                 onClick={() => void markNotificationRead(notif.notification_id)}
-                className="rounded-lg p-1 text-[#566a8f] hover:text-[#0b1b3b]"
+                className="rounded-lg p-1 text-aura-slate hover:text-foreground"
               >
                 <X className="size-3.5" />
               </button>
@@ -150,7 +150,7 @@ export function BookingsDashboardPanel({
 
       <section aria-label="Appointments list" className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-[#566a8f]">
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-aura-slate">
             Bookings ({filteredBookings.length})
           </h3>
           <div className="flex flex-wrap gap-1.5">
@@ -162,8 +162,8 @@ export function BookingsDashboardPanel({
                 className={cn(
                   "rounded-full border px-2.5 py-0.5 text-[10px] font-semibold transition-colors",
                   statusFilter === status
-                    ? "border-blue-300 bg-[#eff6ff] text-[#2563eb]"
-                    : "border-[#dce6f7] bg-[#f8fbff] text-[#566a8f] hover:text-[#0b1b3b]",
+                    ? "border-blue-300 bg-accent text-aura-cobalt"
+                    : "border-border bg-aura-surface-subtle text-aura-slate hover:text-foreground",
                 )}
               >
                 {status.replace(/_/g, " ")}
@@ -173,11 +173,11 @@ export function BookingsDashboardPanel({
         </div>
 
         {loading && !hasLoadedOnce ? (
-          <div className="flex items-center justify-center rounded-2xl border border-[#dce6f7] bg-white p-8 text-xs text-[#566a8f]">
-            <Loader2 className="mr-2 size-4 animate-spin text-[#2563eb]" /> Loading appointments…
+          <div className="flex items-center justify-center rounded-2xl border border-border bg-card p-8 text-xs text-aura-slate">
+            <Loader2 className="mr-2 size-4 animate-spin text-aura-cobalt" /> Loading appointments…
           </div>
         ) : filteredBookings.length === 0 ? (
-          <div className="rounded-2xl border border-[#dce6f7] bg-white p-6 text-center text-xs text-[#566a8f]">
+          <div className="rounded-2xl border border-border bg-card p-6 text-center text-xs text-aura-slate">
             No bookings match this filter yet. Start a booking above or ask AURA in chat.
           </div>
         ) : (

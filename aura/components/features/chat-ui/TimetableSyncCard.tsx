@@ -18,8 +18,8 @@ export function TimetableSyncCard({ eventCount, active = true }: TimetableSyncCa
         <div className="flex items-start gap-2.5">
           <Check className="mt-0.5 size-4 shrink-0 text-emerald-600" />
           <div>
-            <p className="text-sm font-semibold text-[#0b1b3b]">Timetable synced</p>
-            <p className="mt-0.5 text-xs text-[#475d85]">
+            <p className="text-sm font-semibold text-foreground">Timetable synced</p>
+            <p className="mt-0.5 text-xs text-aura-slate">
               {active
                 ? `${status.created} created · ${status.updated} updated · ${status.removed} removed`
                 : eventCount
@@ -41,10 +41,10 @@ export function TimetableSyncCard({ eventCount, active = true }: TimetableSyncCa
     return (
       <div className="mt-3 rounded-2xl border border-red-200 bg-red-50/80 p-4 animate-in fade-in slide-in-from-bottom-1 duration-300">
         <div className="flex items-start gap-2.5">
-          <AlertTriangle className="mt-0.5 size-4 shrink-0 text-red-600" />
+          <AlertTriangle className="mt-0.5 size-4 shrink-0 text-destructive" />
           <div>
-            <p className="text-sm font-semibold text-[#0b1b3b]">Calendar sync couldn&apos;t finish</p>
-            <p className="mt-0.5 text-xs text-[#475d85]">Please try syncing again.</p>
+            <p className="text-sm font-semibold text-foreground">Calendar sync couldn&apos;t finish</p>
+            <p className="mt-0.5 text-xs text-aura-slate">Please try syncing again.</p>
           </div>
         </div>
       </div>
@@ -54,21 +54,21 @@ export function TimetableSyncCard({ eventCount, active = true }: TimetableSyncCa
   return (
     <div
       role="status"
-      className="mt-3 rounded-2xl border border-blue-200 bg-[#f6f9ff] p-4 animate-in fade-in slide-in-from-bottom-1 duration-300"
+      className="mt-3 rounded-2xl border border-blue-200 bg-aura-surface-subtle p-4 animate-in fade-in slide-in-from-bottom-1 duration-300"
     >
       <div className="flex items-start gap-2.5">
-        <Loader2 className="mt-0.5 size-4 shrink-0 animate-spin text-[#2563eb]" />
+        <Loader2 className="mt-0.5 size-4 shrink-0 animate-spin text-aura-cobalt" />
         <div>
-          <p className="text-sm font-semibold text-[#0b1b3b]">
+          <p className="text-sm font-semibold text-foreground">
             {status.phase === "queued" ? "Queued for calendar sync…" : "Syncing timetable…"}
           </p>
-          <p className="mt-0.5 text-xs text-[#475d85]">
+          <p className="mt-0.5 text-xs text-aura-slate">
             {eventCount
               ? `Adding ${eventCount} recurring class events to Google Calendar.`
               : "Adding your recurring class events to Google Calendar."}
           </p>
-          <p className="mt-1 inline-flex items-center gap-1 text-xs text-[#64748b]">
-            <CalendarCheck className="size-3 text-[#2563eb]" /> You can keep chatting while this finishes.
+          <p className="mt-1 inline-flex items-center gap-1 text-xs text-quiet">
+            <CalendarCheck className="size-3 text-aura-cobalt" /> You can keep chatting while this finishes.
           </p>
         </div>
       </div>

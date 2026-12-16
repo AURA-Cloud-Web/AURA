@@ -26,8 +26,8 @@ interface TimetableEditModalProps {
 }
 
 const inputClass =
-  "w-full rounded-lg border border-[#dce6f7] bg-[#f4f8ff] px-3 py-2 text-xs text-[#0b1b3b] outline-none focus:border-[#2563eb]/60"
-const labelClass = "mb-1 block text-[10px] font-medium uppercase tracking-wide text-[#566a8f]"
+  "w-full rounded-lg border border-border bg-muted px-3 py-2 text-xs text-foreground outline-none focus:border-aura-cobalt/60"
+const labelClass = "mb-1 block text-[10px] font-medium uppercase tracking-wide text-aura-slate"
 
 export function TimetableEditModal({
   mode,
@@ -111,40 +111,40 @@ export function TimetableEditModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-[#0b1b3b]/30 p-0 sm:items-center sm:p-4"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-overlay/30 p-0 sm:items-center sm:p-4"
       onClick={onClose}
     >
       <div
-        className="max-h-[90vh] w-full overflow-y-auto rounded-t-2xl border border-[#dce6f7] bg-white p-5 sm:max-w-md sm:rounded-2xl"
+        className="max-h-[90vh] w-full overflow-y-auto rounded-t-2xl border border-border bg-card p-5 sm:max-w-md sm:rounded-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-4 flex items-center justify-between">
-          <h3 className="text-sm font-semibold text-[#0b1b3b]">
+          <h3 className="text-sm font-semibold text-foreground">
             {mode === "add" ? "Add a class" : "Edit class"}
           </h3>
-          <button type="button" onClick={onClose} className="text-[#566a8f] hover:text-[#243656]">
+          <button type="button" onClick={onClose} className="text-aura-slate hover:text-aura-navy-soft">
             <X className="size-4" />
           </button>
         </div>
 
         {error && (
-          <p className="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-600">
+          <p className="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-destructive">
             {error}
           </p>
         )}
 
         {isLockedOverride ? (
           <div className="space-y-4">
-            <p className="text-xs leading-relaxed text-[#566a8f]">
+            <p className="text-xs leading-relaxed text-aura-slate">
               This class already has a personal change on it, so it can&apos;t be edited further from here —
               remove the change first, then add it again the way you&apos;d like.
             </p>
-            <div className="rounded-xl border border-[#dce6f7] bg-[#f4f8ff] px-3 py-2.5 text-xs">
-              <p className="font-semibold text-[#0b1b3b]">
+            <div className="rounded-xl border border-border bg-muted px-3 py-2.5 text-xs">
+              <p className="font-semibold text-foreground">
                 {courseName}
                 {courseCode ? ` (${courseCode})` : ""}
               </p>
-              <p className="mt-1 text-[#566a8f]">
+              <p className="mt-1 text-aura-slate">
                 {day} • {startTime}–{endTime}
               </p>
             </div>
@@ -152,7 +152,7 @@ export function TimetableEditModal({
               type="button"
               onClick={() => void handleRemove()}
               disabled={saving}
-              className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-red-300 py-2.5 text-xs font-semibold text-red-600 transition-colors hover:bg-red-50 disabled:opacity-40"
+              className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-red-300 py-2.5 text-xs font-semibold text-destructive transition-colors hover:bg-red-50 disabled:opacity-40"
             >
               {saving ? <Loader2 className="size-3.5 animate-spin" /> : <Trash2 className="size-3.5" />}
               Remove this change
@@ -164,7 +164,7 @@ export function TimetableEditModal({
               <label className={labelClass}>Day</label>
               {mode === "edit" ? (
                 <div className={inputClass}>
-                  <span className="text-[#566a8f]">{day} (fixed — this identifies the class)</span>
+                  <span className="text-aura-slate">{day} (fixed — this identifies the class)</span>
                 </div>
               ) : (
                 <select
@@ -284,7 +284,7 @@ export function TimetableEditModal({
                     void handleRemove()
                   }}
                   disabled={saving}
-                  className="flex items-center justify-center gap-1.5 rounded-xl border border-red-300 px-3 py-2.5 text-xs font-semibold text-red-600 transition-colors hover:bg-red-50 disabled:opacity-40"
+                  className="flex items-center justify-center gap-1.5 rounded-xl border border-red-300 px-3 py-2.5 text-xs font-semibold text-destructive transition-colors hover:bg-red-50 disabled:opacity-40"
                 >
                   <Trash2 className="size-3.5" /> Remove
                 </button>
@@ -293,7 +293,7 @@ export function TimetableEditModal({
                 type="button"
                 onClick={() => void handleSave()}
                 disabled={!canSave || saving}
-                className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#2563eb] py-2.5 text-xs font-bold text-white hover:bg-[#1d4ed8] transition-opacity hover:opacity-90 disabled:opacity-40"
+                className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-primary py-2.5 text-xs font-bold text-primary-foreground hover:bg-action-hover transition-opacity hover:opacity-90 disabled:opacity-40"
               >
                 {saving && <Loader2 className="size-3.5 animate-spin" />}
                 {mode === "add" ? "Add class" : "Save changes"}

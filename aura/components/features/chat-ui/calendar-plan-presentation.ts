@@ -10,9 +10,9 @@ export interface PhaseMeta {
 export const PHASE_META: Record<CalendarPlanPhase, PhaseMeta> = {
   plan_ready: {
     label: "Plan ready",
-    badgeClass: "border-blue-200 bg-blue-50 text-[#1d4ed8]",
-    borderClass: "border-blue-200 bg-[#f6f9ff]",
-    iconClass: "text-[#2563eb]",
+    badgeClass: "border-blue-200 bg-blue-50 text-aura-cobalt-hover",
+    borderClass: "border-blue-200 bg-aura-surface-subtle",
+    iconClass: "text-aura-cobalt",
   },
   waiting_for_clarification: {
     label: "Waiting for clarification",
@@ -22,9 +22,9 @@ export const PHASE_META: Record<CalendarPlanPhase, PhaseMeta> = {
   },
   waiting_for_confirmation: {
     label: "Waiting for confirmation",
-    badgeClass: "border-blue-200 bg-blue-50 text-[#1d4ed8]",
-    borderClass: "border-blue-200 bg-[#f6f9ff]",
-    iconClass: "text-[#2563eb]",
+    badgeClass: "border-blue-200 bg-blue-50 text-aura-cobalt-hover",
+    borderClass: "border-blue-200 bg-aura-surface-subtle",
+    iconClass: "text-aura-cobalt",
   },
   approval_required: {
     label: "Approval required",
@@ -34,15 +34,15 @@ export const PHASE_META: Record<CalendarPlanPhase, PhaseMeta> = {
   },
   executing: {
     label: "Executing",
-    badgeClass: "border-blue-200 bg-blue-50 text-[#1d4ed8]",
-    borderClass: "border-blue-200 bg-[#f6f9ff]",
-    iconClass: "text-[#2563eb] animate-spin",
+    badgeClass: "border-blue-200 bg-blue-50 text-aura-cobalt-hover",
+    borderClass: "border-blue-200 bg-aura-surface-subtle",
+    iconClass: "text-aura-cobalt animate-spin",
   },
   verifying: {
     label: "Verifying",
-    badgeClass: "border-blue-200 bg-blue-50 text-[#1d4ed8]",
-    borderClass: "border-blue-200 bg-[#f6f9ff]",
-    iconClass: "text-[#2563eb] animate-spin",
+    badgeClass: "border-blue-200 bg-blue-50 text-aura-cobalt-hover",
+    borderClass: "border-blue-200 bg-aura-surface-subtle",
+    iconClass: "text-aura-cobalt animate-spin",
   },
   completed: {
     label: "Completed",
@@ -64,15 +64,15 @@ export const PHASE_META: Record<CalendarPlanPhase, PhaseMeta> = {
   },
   failed: {
     label: "Failed",
-    badgeClass: "border-red-200 bg-red-50 text-red-700",
+    badgeClass: "border-red-200 bg-red-50 text-destructive",
     borderClass: "border-red-200 bg-red-50/40",
-    iconClass: "text-red-600",
+    iconClass: "text-destructive",
   },
   cancelled: {
     label: "Cancelled",
-    badgeClass: "border-[#dce6f7] bg-[#f4f8ff] text-[#566a8f]",
-    borderClass: "border-[#dce6f7] bg-[#f8fbff]",
-    iconClass: "text-[#64748b]",
+    badgeClass: "border-border bg-muted text-aura-slate",
+    borderClass: "border-border bg-aura-surface-subtle",
+    iconClass: "text-quiet",
   },
 }
 
@@ -96,7 +96,7 @@ export function conflictBadgeClass(status: string): string {
     return "border-emerald-200 bg-emerald-50 text-emerald-700"
   }
   if (s.includes("conflict") || s === "blocked") {
-    return "border-red-200 bg-red-50 text-red-700"
+    return "border-red-200 bg-red-50 text-destructive"
   }
   return "border-amber-200 bg-amber-50 text-amber-800"
 }

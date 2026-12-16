@@ -13,6 +13,7 @@ import {
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { BrandMark } from "@/components/ui/brand-mark"
+import { ThemeToggle } from "@/components/ui/theme-toggle"
 
 interface WorkspaceShellProps {
   title: string
@@ -80,21 +81,18 @@ export function WorkspaceShell({
   ]
 
   return (
-    <div className="flex h-[100dvh] w-full overflow-hidden bg-[#F7F9FC] text-[#1E293B]">
+    <div className="flex h-[100dvh] w-full overflow-hidden bg-aura-surface-subtle text-aura-navy-soft dark:bg-background">
       {/* Desktop Left Navigation Rail */}
-      <aside className="hidden w-64 shrink-0 flex-col border-r border-[#E2E8F0] bg-white md:flex">
-        <div className="flex h-16 items-center gap-2.5 border-b border-[#E2E8F0] px-5">
+      <aside className="hidden w-[272px] shrink-0 flex-col border-r border-aura-border bg-sidebar lg:flex">
+        <div className="flex h-16 items-center gap-2.5 border-b border-border px-5">
           <Link href="/" className="flex items-center gap-2.5">
             <BrandMark className="size-8" />
-            <div className="flex flex-col leading-tight">
-              <span className="text-[15px] font-bold tracking-tight text-[#172554]">AURA</span>
-              <span className="text-[10px] font-medium text-[#64748B]">DAU AI Platform</span>
-            </div>
+            <span className="text-xl font-bold tracking-tight text-aura-navy">AURA</span>
           </Link>
         </div>
 
         <nav className="chat-v2-scroll flex-1 overflow-y-auto px-3 py-4" aria-label="Workspace navigation">
-          <p className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-wider text-[#94A3B8]">
+          <p className="mb-2 px-3 text-xs font-semibold text-aura-slate">
             Workspace
           </p>
           <div className="space-y-1">
@@ -102,14 +100,15 @@ export function WorkspaceShell({
               <Link
                 key={href}
                 href={href}
+                aria-current={active ? "page" : undefined}
                 className={cn(
                   "flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium transition-colors",
                   active
-                    ? "bg-[#EFF6FF] text-[#1D4ED8] ring-1 ring-blue-200/70"
-                    : "text-[#475569] hover:bg-[#F1F5F9] hover:text-[#172554]",
+                    ? "bg-accent text-aura-cobalt-hover ring-1 ring-blue-200/70"
+                    : "text-aura-slate hover:bg-muted hover:text-aura-navy",
                 )}
               >
-                <Icon className={cn("size-4 shrink-0", active ? "text-[#2563EB]" : "text-[#64748B]")} />
+                <Icon className={cn("size-4 shrink-0", active ? "text-aura-cobalt" : "text-quiet")} />
                 {label}
               </Link>
             ))}
@@ -117,7 +116,7 @@ export function WorkspaceShell({
 
           {section === "settings" ? (
             <div className="mt-6">
-              <p className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-wider text-[#94A3B8]">
+              <p className="mb-2 px-3 text-xs font-semibold text-aura-slate">
                 Preferences
               </p>
               <div className="space-y-1">
@@ -125,14 +124,15 @@ export function WorkspaceShell({
                   <Link
                     key={href}
                     href={href}
+                    aria-current={active ? "page" : undefined}
                     className={cn(
                       "flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium transition-colors",
                       active
-                        ? "bg-[#EFF6FF] text-[#1D4ED8] ring-1 ring-blue-200/60"
-                        : "text-[#64748B] hover:bg-[#F1F5F9] hover:text-[#172554]",
+                        ? "bg-accent text-aura-cobalt-hover ring-1 ring-blue-200/60"
+                        : "text-quiet hover:bg-muted hover:text-aura-navy",
                     )}
                   >
-                    <Icon className={cn("size-3.5 shrink-0", active ? "text-[#2563EB]" : "text-[#64748B]")} />
+                    <Icon className={cn("size-3.5 shrink-0", active ? "text-aura-cobalt" : "text-quiet")} />
                     {label}
                   </Link>
                 ))}
@@ -141,10 +141,10 @@ export function WorkspaceShell({
           ) : null}
         </nav>
 
-        <div className="border-t border-[#E2E8F0] p-3">
+        <div className="border-t border-border p-3">
           <Link
             href="/"
-            className="flex w-full items-center justify-center gap-2 rounded-xl border border-[#E2E8F0] bg-[#F7F9FC] px-3 py-2 text-xs font-semibold text-[#1E293B] transition-colors hover:border-[#93C5FD] hover:bg-[#EFF6FF] hover:text-[#1D4ED8]"
+            className="flex w-full items-center justify-center gap-2 rounded-xl border border-border bg-aura-surface-subtle px-3 py-2 text-xs font-semibold text-aura-navy-soft transition-colors hover:border-hover-line hover:bg-accent hover:text-aura-cobalt-hover"
           >
             <ArrowLeft className="size-3.5" />
             Back to Chat
@@ -154,46 +154,48 @@ export function WorkspaceShell({
 
       {/* Main Content Pane (Single Viewport with Internal Scrolling) */}
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
-        <header className="shrink-0 border-b border-[#E2E8F0] bg-white/95 px-4 py-3 backdrop-blur-md md:px-7 md:py-3.5">
-          <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3">
-            <div className="flex min-w-0 items-center gap-3">
-              <Link href="/" className="md:hidden" aria-label="Back to Chat">
+        <header className="shrink-0 border-b border-border bg-card/95 px-4 py-3 backdrop-blur-md md:px-7 md:py-3.5">
+          <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3">
+            <div className="flex min-w-0 flex-1 items-center gap-3">
+              <Link href="/" className="lg:hidden" aria-label="Back to Chat">
                 <BrandMark className="size-8" />
               </Link>
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
-                  <h1 className="truncate text-base font-bold tracking-tight text-[#172554] md:text-lg">
+                  <h1 className="truncate text-base font-bold tracking-tight text-aura-navy md:text-lg">
                     {title}
                   </h1>
                   {badge ? (
-                    <span className="hidden rounded-full border border-blue-200 bg-[#EFF6FF] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#1D4ED8] sm:inline-flex">
+                    <span className="hidden rounded-full border border-blue-200 bg-accent px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-aura-cobalt-hover sm:inline-flex">
                       {badge}
                     </span>
                   ) : null}
                 </div>
                 {subtitle ? (
-                  <p className="truncate text-xs text-[#64748B]">{subtitle}</p>
+                  <p className="text-pretty text-xs text-aura-slate">{subtitle}</p>
                 ) : null}
               </div>
             </div>
 
-            {headerActions ? (
-              <div className="flex shrink-0 items-center gap-2">{headerActions}</div>
-            ) : null}
+            <div className={cn("flex max-w-full items-center gap-2", headerActions && "w-full justify-between md:w-auto")}>
+              {headerActions}
+              <ThemeToggle />
+            </div>
           </div>
 
           {/* Mobile Settings Sub-Nav Pills */}
           {section === "settings" ? (
-            <div className="mt-3 flex gap-1.5 overflow-x-auto pb-0.5 md:hidden">
+            <div className="mt-3 flex gap-1.5 overflow-x-auto pb-0.5 lg:hidden">
               {settingsSubItems.map(({ href, label, icon: Icon, active }) => (
                 <Link
                   key={href}
                   href={href}
+                  aria-current={active ? "page" : undefined}
                   className={cn(
                     "inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-colors",
                     active
-                      ? "bg-[#2563EB] text-white shadow-xs"
-                      : "border border-[#E2E8F0] bg-[#F7F9FC] text-[#475569]",
+                      ? "bg-primary text-primary-foreground shadow-xs"
+                      : "border border-border bg-aura-surface-subtle text-aura-slate",
                   )}
                 >
                   <Icon className="size-3.5" />
@@ -210,7 +212,7 @@ export function WorkspaceShell({
 
         <main
           id="main-content"
-          className="chat-v2-scroll flex-1 overflow-y-auto px-4 py-5 pb-24 md:px-7 md:py-5 md:pb-8"
+          className="chat-v2-scroll flex-1 overflow-y-auto px-4 py-5 pb-[calc(6rem+env(safe-area-inset-bottom))] md:px-7 md:py-5 lg:pb-8"
         >
           <div className={cn("mx-auto w-full max-w-6xl", contentClassName)}>{children}</div>
         </main>
@@ -219,21 +221,22 @@ export function WorkspaceShell({
       {/* Mobile Bottom Navigation Bar */}
       <nav
         aria-label="Mobile navigation"
-        className="fixed inset-x-0 bottom-0 z-40 flex h-16 items-center justify-around border-t border-[#E2E8F0] bg-white/95 px-2 backdrop-blur-md md:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 flex h-[calc(4rem+env(safe-area-inset-bottom))] items-center justify-around pb-[env(safe-area-inset-bottom)] border-t border-border bg-card/95 px-2 backdrop-blur-md lg:hidden"
       >
         {navItems.map(({ href, label, icon: Icon, active }) => (
           <Link
             key={href}
             href={href}
+            aria-current={active ? "page" : undefined}
             className={cn(
               "flex flex-1 flex-col items-center justify-center gap-1 rounded-xl py-1.5 text-[11px] font-semibold transition-colors",
-              active ? "text-[#2563EB]" : "text-[#64748B]",
+              active ? "text-aura-cobalt" : "text-quiet",
             )}
           >
             <span
               className={cn(
                 "flex h-7 w-12 items-center justify-center rounded-full transition-colors",
-                active && "bg-[#EFF6FF]",
+                active && "bg-accent",
               )}
             >
               <Icon className="size-4" />

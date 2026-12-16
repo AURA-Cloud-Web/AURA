@@ -37,12 +37,12 @@ export function FacultyCalendarConnectCard({
         className={cn(
           "flex flex-col rounded-xl border p-3.5 text-left transition-colors",
           selectedScope === "readonly"
-            ? "border-[#2563eb] bg-[#eff6ff]"
-            : "border-[#dce6f7] bg-[#f8fbff] hover:border-[#c5d6f2]",
+            ? "border-aura-cobalt bg-accent"
+            : "border-border bg-aura-surface-subtle hover:border-aura-border-strong",
         )}
       >
-        <span className="text-xs font-semibold text-[#0b1b3b]">Read-only availability (default)</span>
-        <span className="mt-1 text-[11px] leading-relaxed text-[#566a8f]">
+        <span className="text-xs font-semibold text-foreground">Read-only availability (default)</span>
+        <span className="mt-1 text-[11px] leading-relaxed text-aura-slate">
           Reads Google Calendar free/busy blocks so AURA avoids double-booking without writing events.
         </span>
       </button>
@@ -55,12 +55,12 @@ export function FacultyCalendarConnectCard({
         className={cn(
           "flex flex-col rounded-xl border p-3.5 text-left transition-colors",
           selectedScope === "events"
-            ? "border-[#2563eb] bg-[#eff6ff]"
-            : "border-[#dce6f7] bg-[#f8fbff] hover:border-[#c5d6f2]",
+            ? "border-aura-cobalt bg-accent"
+            : "border-border bg-aura-surface-subtle hover:border-aura-border-strong",
         )}
       >
-        <span className="text-xs font-semibold text-[#0b1b3b]">Enable direct booking invites (calendar.events)</span>
-        <span className="mt-1 text-[11px] leading-relaxed text-[#566a8f]">
+        <span className="text-xs font-semibold text-foreground">Enable direct booking invites (calendar.events)</span>
+        <span className="mt-1 text-[11px] leading-relaxed text-aura-slate">
           Opt in to let AURA create, reschedule, and send Google Calendar invites for confirmed bookings.
         </span>
       </button>
@@ -69,14 +69,14 @@ export function FacultyCalendarConnectCard({
 
   if (!isConnected) {
     return (
-      <div className="overflow-hidden rounded-2xl border border-[#dce6f7] bg-white p-6 shadow-2xl backdrop-blur-xl">
+      <div className="overflow-hidden rounded-2xl border border-border bg-card p-6 shadow-2xl backdrop-blur-xl">
         <div className="mb-5 flex items-center gap-3">
-          <div className="flex size-12 items-center justify-center rounded-xl bg-[#eff5ff]">
-            <CalendarX2 className="size-6 text-[#566a8f]" />
+          <div className="flex size-12 items-center justify-center rounded-xl bg-aura-surface-muted">
+            <CalendarX2 className="size-6 text-aura-slate" />
           </div>
           <div>
-            <p className="text-sm font-semibold text-[#0b1b3b]">Google Calendar Not Linked</p>
-            <p className="text-xs text-[#566a8f]">
+            <p className="text-sm font-semibold text-foreground">Google Calendar Not Linked</p>
+            <p className="text-xs text-aura-slate">
               Link your Google Calendar so student bookings respect your real busy schedule.
             </p>
           </div>
@@ -94,7 +94,7 @@ export function FacultyCalendarConnectCard({
               scope: selectedScope,
             })
           }
-          className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#2563eb] py-3 text-sm font-bold text-white hover:bg-[#1d4ed8] transition-opacity hover:opacity-90"
+          className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary py-3 text-sm font-bold text-primary-foreground hover:bg-action-hover transition-opacity hover:opacity-90"
         >
           <CalendarCheck2 className="size-4" />
           Connect Google Calendar
@@ -104,18 +104,18 @@ export function FacultyCalendarConnectCard({
   }
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-[#dce6f7] bg-white p-6 shadow-2xl backdrop-blur-xl">
+    <div className="overflow-hidden rounded-2xl border border-border bg-card p-6 shadow-2xl backdrop-blur-xl">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <div className="flex size-12 items-center justify-center rounded-xl bg-emerald-50 ring-1 ring-green-500/20">
             <CheckCircle2 className="size-6 text-emerald-700" />
           </div>
           <div>
-            <p className="text-sm font-semibold text-[#0b1b3b]">Calendar Connected</p>
-            <p className="text-xs text-[#566a8f]">{email ?? "Your Google account"} is linked.</p>
+            <p className="text-sm font-semibold text-foreground">Calendar Connected</p>
+            <p className="text-xs text-aura-slate">{email ?? "Your Google account"} is linked.</p>
           </div>
         </div>
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-[#eff6ff] px-3 py-1 text-[11px] font-semibold text-[#2563eb]">
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-accent px-3 py-1 text-[11px] font-semibold text-aura-cobalt">
           <Shield className="size-3" />
           {canWriteCalendar ? "calendar.events enabled" : "Read-only availability"}
         </span>
@@ -134,7 +134,7 @@ export function FacultyCalendarConnectCard({
               scope: selectedScope,
             })
           }
-          className="flex w-full items-center justify-center gap-2 rounded-xl border border-blue-300 bg-[#eff6ff] py-2.5 text-xs font-semibold text-[#2563eb] transition-colors hover:bg-[#eff6ff] disabled:opacity-60"
+          className="flex w-full items-center justify-center gap-2 rounded-xl border border-blue-300 bg-accent py-2.5 text-xs font-semibold text-aura-cobalt transition-colors hover:bg-accent disabled:opacity-60"
         >
           <CalendarCheck2 className="size-4" />
           Update Calendar Permission Scope
@@ -145,7 +145,7 @@ export function FacultyCalendarConnectCard({
           type="button"
           onClick={() => void onDisconnect()}
           disabled={isSyncing}
-          className="flex w-full items-center justify-center gap-2 rounded-xl border border-red-200 bg-red-50/70 py-2.5 text-xs font-semibold text-red-600 transition-all hover:bg-red-50 disabled:opacity-60"
+          className="flex w-full items-center justify-center gap-2 rounded-xl border border-red-200 bg-red-50/70 py-2.5 text-xs font-semibold text-destructive transition-all hover:bg-red-50 disabled:opacity-60"
         >
           {isSyncing ? <Loader2 className="size-3.5 animate-spin" /> : <Unlink className="size-3.5" />}
           Disconnect Google Calendar

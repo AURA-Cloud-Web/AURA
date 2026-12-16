@@ -1,188 +1,95 @@
 "use client"
 
-import { useEffect, useMemo, useRef, useState } from "react"
-import { AnimatePresence, motion } from "framer-motion"
+import { useEffect, useState } from "react"
 import { FileText, Loader2, X } from "lucide-react"
-
-import { useDocumentViewer } from "@/hooks/use-document-viewer"
+import { useDocumentViewer, type DocumentViewerTarget } from "@/hooks/use-document-viewer"
+import { Dialog } from "@/components/ui/dialog"
 import { MarkdownContent } from "@/components/ui/markdown-content"
+import { lineLabel } from "@/components/ui/source-reference"
 import { getCachedDocument, prefetchDocumentContent } from "@/lib/document-cache"
-
-interface FetchState {
-  status: "idle" | "loading" | "loaded" | "error"
-  content?: string
-  error?: string
-}
 
 export function DocumentViewerSheet() {
   const { target, isOpen, closeDocument } = useDocumentViewer()
-
-  return (
-    <AnimatePresence>
-      {isOpen && target ? (
-        <DocumentViewerPanel key={target.path} target={target} onClose={closeDocument} />
-      ) : null}
-    </AnimatePresence>
-  )
+  return isOpen && target
+    ? <DocumentViewerPanel key={target.path} target={target} onClose={closeDocument} />
+    : null
 }
 
-function DocumentViewerPanel({
-  target,
-  onClose,
-}: {
-  target: { path: string; title?: string; startLine?: number; endLine?: number }
-  onClose: () => void
-}) {
-  const [state, setState] = useState<FetchState>(() => {
-    const cached = getCachedDocument(target.path)
-    return cached !== undefined
-      ? { status: "loaded", content: cached }
-      : { status: "idle" }
-  })
-  const scrollRef = useRef<HTMLDivElement | null>(null)
-  const closeButtonRef = useRef<HTMLButtonElement>(null)
+function DocumentViewerPanel({ target, onClose }: { target: DocumentViewerTarget; onClose: () => void }) {
+  const [content, setContent] = useState(() => getCachedDocument(target.path))
+  const [failed, setFailed] = useState(false)
+  const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
-    const handleEscape = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose()
-    }
-    document.addEventListener("keydown", handleEscape)
-    closeButtonRef.current?.focus()
-    return () => document.removeEventListener("keydown", handleEscape)
-  }, [onClose])
-
-  useEffect(() => {
-    const cached = getCachedDocument(target.path)
-    if (cached !== undefined) {
-      setState({ status: "loaded", content: cached })
-      return
-    }
+    if (content !== undefined) return
     let cancelled = false
-    setState({ status: "loading" })
-    void prefetchDocumentContent(target.path)
-      .then((content) => {
-        if (cancelled) return
-        setState({ status: "loaded", content })
-      })
-      .catch((err: Error) => {
-        if (cancelled) return
-        setState({ status: "error", error: err.message })
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [target.path])
-
-  const { strippedContent, startLine, endLine } = useMemo(() => {
-    const rawLines = state.content?.split("\n") ?? []
-    let offset = 0
-    if (rawLines[0]?.trim() === "---") {
-      const frontmatterEndIndex = rawLines.findIndex((line, i) => i > 0 && line.trim() === "---")
-      if (frontmatterEndIndex !== -1) {
-        offset = frontmatterEndIndex + 1
-      }
-    }
-
-    const strippedLines = rawLines.slice(offset)
-    let sLine = target.startLine ? Math.max(1, target.startLine - offset) : undefined
-    let eLine = target.endLine
-      ? Math.max(1, target.endLine - offset)
-      : sLine
-
-    if (sLine !== undefined && strippedLines.length > 0) {
-      const idx = sLine - 1
-      if (idx >= 0 && idx < strippedLines.length && !strippedLines[idx].trim()) {
-        if (idx > 0 && /^#{1,6}\s/.test(strippedLines[idx - 1])) {
-          sLine = idx
-        } else if (idx + 1 < strippedLines.length && strippedLines[idx + 1].trim()) {
-          sLine = idx + 2
-        }
-      }
-
-      if (eLine === undefined || eLine <= sLine) {
-        let scan = sLine
-        while (scan < strippedLines.length) {
-          const line = strippedLines[scan]
-          if (/^#{1,3}\s/.test(line) && scan >= sLine) {
-            break
-          }
-          scan++
-          if (scan - sLine >= 35) break
-        }
-        eLine = Math.max(sLine, scan)
-      }
-    }
-
-    return {
-      strippedContent: strippedLines.join("\n"),
-      startLine: sLine,
-      endLine: eLine,
-    }
-  }, [state.content, target.startLine, target.endLine])
+    void prefetchDocumentContent(target.path).then(
+      text => { if (!cancelled) setContent(text) },
+      () => { if (!cancelled) setFailed(true) },
+    )
+    return () => { cancelled = true }
+  }, [target.path, content, attempt])
 
   return (
-    <>
-      <motion.div
-        className="fixed inset-0 z-40 bg-[#0b1b3b]/30 backdrop-blur-xs"
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        onClick={onClose}
-        aria-hidden="true"
-      />
-      <motion.aside
-        role="dialog"
-        aria-modal="true"
-        aria-label={target.title ?? "Source document"}
-        className="fixed inset-y-0 right-0 z-50 flex w-full max-w-xl flex-col border-l border-[#dce6f7] bg-white shadow-2xl"
-        initial={{ x: "100%" }}
-        animate={{ x: 0 }}
-        exit={{ x: "100%" }}
-        transition={{ type: "spring", stiffness: 320, damping: 32 }}
-      >
-        <div className="flex items-center justify-between gap-3 border-b border-[#dce6f7] bg-[#f8fbff] px-5 py-3.5">
-          <div className="flex min-w-0 items-center gap-2.5">
-            <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-[#eff6ff] text-[#2563eb]">
-              <FileText className="size-4" />
-            </span>
-            <div className="min-w-0">
-              <p className="truncate text-sm font-semibold text-[#0b1b3b]">
-                {target.title ?? target.path}
-              </p>
-              <p className="truncate text-xs text-[#64748b]">{target.path}</p>
-            </div>
+    <Dialog label={target.title || "Source document"} onClose={onClose}
+      className="ml-auto mr-0 h-dvh max-h-dvh w-full max-w-xl shadow-xl">
+      <div className="flex h-full flex-col">
+        <div className="flex items-center gap-3 border-b border-aura-border bg-aura-canvas px-4 py-3">
+          <FileText className="size-5 shrink-0 text-aura-cobalt" />
+          <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+            <h2 className="text-sm font-semibold">{target.title || target.path}</h2>
+            {target.title !== target.path && <p className="text-xs text-aura-slate">{target.path}</p>}
           </div>
-          <button
-            ref={closeButtonRef}
-            type="button"
-            onClick={onClose}
-            aria-label="Close document viewer"
-            className="shrink-0 rounded-lg p-1.5 text-[#566a8f] transition-colors hover:bg-white hover:text-[#0b1b3b]"
-          >
+          <button type="button" onClick={onClose} aria-label="Close document viewer"
+            className="rounded-lg p-2.5 text-aura-slate hover:bg-card hover:text-aura-navy">
             <X className="size-5" />
           </button>
         </div>
-
-        <div ref={scrollRef} className="chat-v2-scroll flex-1 overflow-y-auto bg-white">
-          {state.status === "loading" || state.status === "idle" ? (
-            <div className="flex h-full items-center justify-center gap-2 text-sm text-[#566a8f]">
-              <Loader2 className="size-4 animate-spin text-[#2563eb]" />
-              Loading source…
+        <div className="chat-v2-scroll flex-1 overflow-y-auto overscroll-contain p-5 text-[15px] leading-relaxed sm:p-6">
+          {failed ? (
+            <div role="alert" className="text-sm">
+              <p>This document couldn’t be opened. It may be unavailable or require different access.</p>
+              <button type="button" className="mt-3 py-2 font-medium text-aura-cobalt-hover hover:underline"
+                onClick={() => { setFailed(false); setAttempt(n => n + 1) }}>Try again</button>
             </div>
-          ) : state.status === "error" ? (
-            <div className="p-5 text-sm text-red-600">{state.error}</div>
-          ) : (
-            <div className="px-6 py-6 font-sans text-[15px] leading-relaxed text-[#243656]">
-              <MarkdownContent
-                content={strippedContent}
-                highlightStart={startLine}
-                highlightEnd={endLine}
-                sanitize={false}
-              />
+          ) : content === undefined ? (
+            <div role="status" className="flex items-center gap-2 text-sm text-aura-slate">
+              <Loader2 className="size-4 animate-spin" /> Loading source…
             </div>
-          )}
+          ) : <SourceDocument content={content} target={target} />}
         </div>
-      </motion.aside>
+      </div>
+    </Dialog>
+  )
+}
+
+function SourceDocument({ content, target }: { content: string; target: DocumentViewerTarget }) {
+  // The API numbers the original file, including front matter. Never extend a single
+  // line to the next heading or label adjacent Markdown blocks as cited evidence.
+  const lines = content.split("\n")
+  const frontMatterEnd = lines[0]?.trim() === "---"
+    ? lines.findIndex((line, i) => i > 0 && line.trim() === "---")
+    : -1
+  const label = lineLabel(target)
+  const start = target.startLine
+  const end = target.endLine ?? start
+  const excerpt = label && start && end && start > frontMatterEnd + 1 && end <= lines.length
+    ? lines.slice(start - 1, end).join("\n").trim()
+    : ""
+  return (
+    <>
+      {start !== undefined && (
+        <section className="mb-6 rounded-r-lg border-l-4 border-accent-foreground bg-accent p-4">
+          {excerpt ? (
+            <>
+              <h3 className="mb-2 text-xs font-semibold text-aura-cobalt-hover">{label}</h3>
+              <blockquote className="max-h-[38dvh] overflow-auto whitespace-pre-wrap [overflow-wrap:anywhere]">{excerpt}</blockquote>
+            </>
+          ) : <p className="text-sm text-aura-slate">The cited passage couldn’t be located in this version.</p>}
+        </section>
+      )}
+      <h3 className="mb-4 border-b border-aura-border pb-2 text-sm font-semibold text-aura-slate">Full document</h3>
+      <MarkdownContent content={lines.slice(frontMatterEnd + 1).join("\n")} sanitize={false} />
     </>
   )
 }

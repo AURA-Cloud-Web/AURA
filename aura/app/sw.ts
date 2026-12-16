@@ -96,8 +96,8 @@ self.addEventListener("push", (event: any) => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     (self as any).registration.showNotification(data.title, {
       body: data.body,
-      icon: "/icon-light-32x32.png",
-      badge: "/icon-light-32x32.png",
+      icon: "/icon-192.png",
+      badge: "/icon-32.png",
       data: { url: targetUrl },
       tag: data.tag || "aura-calendar-notification",
     })
