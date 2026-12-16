@@ -1073,13 +1073,13 @@
       "category": "folder_coverage",
       "role": "public",
       "question": "What CTC falls under Category II in the company categorization rules?",
-      "expected_document": "data/placements/company_categorization_rules.md",
+      "expected_document": "data/placements/placement_policy_2026_27.md",
       "acceptable_documents": [
-        "data/placements/company_categorization_rules.md"
+        "data/placements/placement_policy_2026_27.md"
       ],
       "expected_url": null,
-      "answer_fragment": "Below 10 LPA",
-      "expected_answer": "Below 10 LPA",
+      "answer_fragment": "below INR 10 lakhs per annum",
+      "expected_answer": "A gross CTC below INR 10 LPA falls under Category II. Exactly 10 LPA is Category I.",
       "test_unauthorized_role": null
     },
     {
@@ -1088,13 +1088,13 @@
       "category": "folder_coverage",
       "role": "public",
       "question": "How are internship-only offers categorized under the company categorization rules?",
-      "expected_document": "data/placements/company_categorization_rules.md",
+      "expected_document": "data/placements/placement_policy_2026_27.md",
       "acceptable_documents": [
-        "data/placements/company_categorization_rules.md"
+        "data/placements/placement_policy_2026_27.md"
       ],
       "expected_url": null,
-      "answer_fragment": "post-internship CTC",
-      "expected_answer": "post-internship CTC",
+      "answer_fragment": "projected full-time employment (FTE) conversion CTC",
+      "expected_answer": "A winter internship-only offer uses the projected full-time conversion CTC declared by the company.",
       "test_unauthorized_role": null
     },
     {
@@ -1215,6 +1215,186 @@
       "expected_url": null,
       "answer_fragment": "visit too frequently",
       "expected_answer": "visit too frequently",
+      "test_unauthorized_role": null
+    },
+    {
+      "id": "fq-43",
+      "cluster": "placements",
+      "category": "folder_coverage",
+      "role": "public",
+      "question": "What minimum CPI does the 2026-27 placement policy require for the final year batch of 2026?",
+      "expected_document": "data/placements/placement_policy_2026_27.md",
+      "acceptable_documents": [
+        "data/placements/placement_policy_2026_27.md"
+      ],
+      "expected_url": null,
+      "answer_fragment": "6.0 and above for PG programs and 5.0 and above for UG programs",
+      "expected_answer": "For the batch of 2026, the minimum CPI is 6.0 for PG and 5.0 for UG. Additional company requirements apply.",
+      "test_unauthorized_role": null
+    },
+    {
+      "id": "fq-44",
+      "cluster": "placements",
+      "category": "folder_coverage",
+      "role": "public",
+      "question": "Who can register for summer internships under the 2026-27 placement policy?",
+      "expected_document": "data/placements/placement_policy_2026_27.md",
+      "acceptable_documents": [
+        "data/placements/placement_policy_2026_27.md"
+      ],
+      "expected_url": null,
+      "answer_fragment": "pre-final year students graduating in 2028",
+      "expected_answer": "The policy names pre-final year students graduating in 2028.",
+      "test_unauthorized_role": null
+    },
+    {
+      "id": "fq-45",
+      "cluster": "placements",
+      "category": "folder_coverage",
+      "role": "public",
+      "question": "What is the minimum switch target for a Category II winter internship with a 7 LPA conversion CTC?",
+      "expected_document": "data/placements/placement_policy_2026_27.md",
+      "acceptable_documents": [
+        "data/placements/placement_policy_2026_27.md"
+      ],
+      "expected_url": null,
+      "answer_fragment": "10.50",
+      "expected_answer": "The 1.5× threshold on 7 LPA is 10.50 LPA.",
+      "test_unauthorized_role": null
+    },
+    {
+      "id": "fq-46",
+      "cluster": "placements",
+      "category": "folder_coverage",
+      "role": "public",
+      "question": "Which placement drives can eligible students switch to after December 31, 2026?",
+      "expected_document": "data/placements/placement_policy_2026_27.md",
+      "acceptable_documents": [
+        "data/placements/placement_policy_2026_27.md"
+      ],
+      "expected_url": null,
+      "answer_fragment": "exclusively toward Job (J) only",
+      "expected_answer": "The general switch deadline is December 31, 2026. Section 4.2 specifies job-only drives for eligible students after that date.",
+      "test_unauthorized_role": null
+    },
+    {
+      "id": "fq-47",
+      "cluster": "placements",
+      "category": "folder_coverage",
+      "role": "public",
+      "question": "What is the low CTC protection rule in the 2026-27 placement policy?",
+      "expected_document": "data/placements/placement_policy_2026_27.md",
+      "acceptable_documents": [
+        "data/placements/placement_policy_2026_27.md"
+      ],
+      "expected_url": null,
+      "answer_fragment": "less than or equal to 4.00 LPA",
+      "expected_answer": "Students with a WI, WI+J or J offer at or below 4.00 LPA can keep applying throughout the drive.",
+      "test_unauthorized_role": null
+    },
+    {
+      "id": "fq-48",
+      "cluster": "placements",
+      "category": "folder_coverage",
+      "role": "public",
+      "question": "Can I join another Dream Company selection process while my Dream result is pending?",
+      "expected_document": "data/placements/placement_policy_2026_27.md",
+      "acceptable_documents": [
+        "data/placements/placement_policy_2026_27.md"
+      ],
+      "expected_url": null,
+      "answer_fragment": "cannot join concurrent Dream selection processes",
+      "expected_answer": "No. A pending Dream result prevents concurrent Dream selection processes.",
+      "test_unauthorized_role": null
+    },
+    {
+      "id": "fq-49",
+      "cluster": "placements",
+      "category": "folder_coverage",
+      "role": "public",
+      "question": "How many offers can I reject under the 2026-27 placement policy?",
+      "expected_document": "data/placements/placement_policy_2026_27.md",
+      "acceptable_documents": [
+        "data/placements/placement_policy_2026_27.md"
+      ],
+      "expected_url": null,
+      "answer_fragment": "maximum of one offer",
+      "expected_answer": "The general cap is one offer. Rejecting a second during parallel processes or switches removes the student from the drive. Separate internship obligations apply.",
+      "test_unauthorized_role": null
+    },
+    {
+      "id": "fq-50",
+      "cluster": "placements",
+      "category": "folder_coverage",
+      "role": "public",
+      "question": "Can I switch or reject a summer internship secured through campus placements?",
+      "expected_document": "data/placements/placement_policy_2026_27.md",
+      "acceptable_documents": [
+        "data/placements/placement_policy_2026_27.md"
+      ],
+      "expected_url": null,
+      "answer_fragment": "strictly prohibited for Summer Internships",
+      "expected_answer": "No. A campus summer internship must be completed with the original organization.",
+      "test_unauthorized_role": null
+    },
+    {
+      "id": "fq-51",
+      "cluster": "placements",
+      "category": "folder_coverage",
+      "role": "public",
+      "question": "How many Category I companies can I apply to with a Category II PPO?",
+      "expected_document": "data/placements/placement_policy_2026_27.md",
+      "acceptable_documents": [
+        "data/placements/placement_policy_2026_27.md"
+      ],
+      "expected_url": null,
+      "answer_fragment": "a maximum of two Category I companies",
+      "expected_answer": "Up to two Category I companies, subject to the 1.5× CTC condition in section 8.2.",
+      "test_unauthorized_role": null
+    },
+    {
+      "id": "fq-52",
+      "cluster": "placements",
+      "category": "folder_coverage",
+      "role": "public",
+      "question": "Can I join other drives while waiting for a Category I PPO after getting a Category II offer?",
+      "expected_document": "data/placements/placement_policy_2026_27.md",
+      "acceptable_documents": [
+        "data/placements/placement_policy_2026_27.md"
+      ],
+      "expected_url": null,
+      "answer_fragment": "they can join other organization drives",
+      "expected_answer": "Yes. If the Category I PPO arrives, the student must accept it and the Placement Office cancels the Category II offer.",
+      "test_unauthorized_role": null
+    },
+    {
+      "id": "fq-53",
+      "cluster": "placements",
+      "category": "folder_coverage",
+      "role": "public",
+      "question": "When must I submit my internship and final corporate offer letters to the placement cell for 2026-27?",
+      "expected_document": "data/placements/placement_policy_2026_27.md",
+      "acceptable_documents": [
+        "data/placements/placement_policy_2026_27.md"
+      ],
+      "expected_url": null,
+      "answer_fragment": "August 31, 2027",
+      "expected_answer": "Internship letters are due December 31, 2026 and final corporate offer letters are due August 31, 2027.",
+      "test_unauthorized_role": null
+    },
+    {
+      "id": "fq-54",
+      "cluster": "placements",
+      "category": "folder_coverage",
+      "role": "public",
+      "question": "Can students share placement interview contents or selection results on social media?",
+      "expected_document": "data/placements/placement_policy_2026_27.md",
+      "acceptable_documents": [
+        "data/placements/placement_policy_2026_27.md"
+      ],
+      "expected_url": null,
+      "answer_fragment": "prohibited from publishing any placement-related details",
+      "expected_answer": "No. The policy prohibits posting placement details, including interview content and selection results, on social media.",
       "test_unauthorized_role": null
     },
     {
