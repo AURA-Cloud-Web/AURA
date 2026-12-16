@@ -697,9 +697,9 @@ class AuraChatGraph:
 
     # ── Nodes (each mirrors one guarded step of AuraChat.chat()) ────────
 
-    def _check_explicit_privacy(self, state: AuraState) -> bool:
+    def _check_explicit_privacy(self, state: AuraState, query_override: Optional[str] = None) -> bool:
         """Fail-closed check for queries explicitly asking for private student IDs / personal phones."""
-        query = state.get("query") or ""
+        query = query_override if query_override is not None else (state.get("query") or "")
         identity = state.get("identity")
         role = getattr(identity, "role", None) if identity else None
         if role not in (None, "guest"):
@@ -945,7 +945,9 @@ class AuraChatGraph:
                                "is_guardrail": True, "status": "flagged",
                                "failure_stage": "wellness_guardrail", "failure_reason": "WELLNESS_CRISIS"}
             return state
-        if AuraChatGraph._check_explicit_privacy(self, state):
+        from privacy_filter import is_pronoun_phone_followup
+        deferred_privacy = bool(state.get("history")) and is_pronoun_phone_followup(state["query"])
+        if not deferred_privacy and AuraChatGraph._check_explicit_privacy(self, state):
             return state
         from personal_query_classifier import is_pure_profile_query
         q_text = state["query"]
@@ -1064,6 +1066,8 @@ class AuraChatGraph:
         try:
             plan = self.pipeline.planner.plan_turn(state["query"], state.get("history"), state.get("summary"))
         except Exception:
+            if deferred_privacy and AuraChatGraph._check_explicit_privacy(self, state):
+                return state
             if (
                 AuraChatGraph._has_personal_action_signal(eff_q, q_hist)
                 or is_own_timetable_query(eff_q)
@@ -1226,6 +1230,13 @@ class AuraChatGraph:
                 "failure_stage": stage,
                 "failure_reason": reason,
             }
+            return state
+        sub_queries = plan.get("sub_queries") or []
+        if sub_queries:
+            for sq in sub_queries:
+                if AuraChatGraph._check_explicit_privacy(self, state, query_override=sq.get("query") or ""):
+                    return state
+        elif deferred_privacy and AuraChatGraph._check_explicit_privacy(self, state):
             return state
         if plan["intent"] in {"public_rag", "pulse_query"}:
             result = structured_answer(self.pipeline, state)
