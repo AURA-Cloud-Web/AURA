@@ -251,6 +251,29 @@
   --color-sky-800: #c8e6d1;
 }
 
+.welcome-mark > svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  mask-image: linear-gradient(90deg, transparent, black 50%);
+  opacity: 0.78;
+}
+
+@media (width >= 40rem) {
+  .welcome-mark > svg { stroke-width: 1.1; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .welcome-mark > svg > path {
+    transform-origin: 100% 91%;
+    transition: transform 480ms cubic-bezier(.2,.7,.2,1);
+  }
+  .chat-welcome:has(textarea:focus) .welcome-mark > svg > path {
+    transform: scaleY(.76);
+  }
+}
+
 .prompt-icon {
   display: grid;
   place-items: center;

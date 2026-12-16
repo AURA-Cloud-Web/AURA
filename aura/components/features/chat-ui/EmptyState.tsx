@@ -80,6 +80,35 @@ function timeGreeting(date: Date): string {
   return "Good evening"
 }
 
+// Each page curves back to the same spine. Skip alternate lines on small screens.
+function pageLines(offset: number, count: number) {
+  return Array.from({ length: count }, (_, line) => {
+    const i = offset + line * 2
+    return `M${5 * i} ${92 - 4 * i} C${85 + 4 * i} ${78 - 3 * i} 187 ${44 - 4 * i} 284 91`
+  }).join(" ")
+}
+
+const pages = (
+  <>
+    <path d={pageLines(0, 10)} />
+    <path className="hidden sm:block" d={pageLines(1, 9)} />
+  </>
+)
+
+function WelcomeMark() {
+  return (
+    <div aria-hidden="true" className="welcome-mark mx-auto mb-5 flex max-w-xl items-end justify-center gap-2 sm:gap-3 [@media(max-height:530px)]:hidden">
+      <svg viewBox="0 0 284 100" className="min-w-0 flex-1 text-chart-2">
+        {pages}
+      </svg>
+      <BrandMark className="size-12 sm:size-16" />
+      <svg viewBox="0 0 284 100" className="min-w-0 flex-1 -scale-x-100 text-primary">
+        {pages}
+      </svg>
+    </div>
+  )
+}
+
 export function EmptyState({ onSelectPrompt, composer, userName, disabled = false }: EmptyStateProps) {
   const { data: session } = useSession()
   const [mounted, setMounted] = useState(false)
@@ -87,7 +116,7 @@ export function EmptyState({ onSelectPrompt, composer, userName, disabled = fals
 
   const firstName = (userName || session?.user?.name || "").trim().split(" ")[0]
   const heading =
-    mounted && firstName ? `${timeGreeting(new Date())}, ${firstName}` : "What would you like to know?"
+    mounted && firstName ? `${timeGreeting(new Date())}, ${firstName}` : "What can I help you find?"
 
   const role = session?.user?.role as string | undefined
   const isStudent = role === "student"
@@ -98,9 +127,7 @@ export function EmptyState({ onSelectPrompt, composer, userName, disabled = fals
   return (
     <div className="chat-welcome mx-auto flex min-h-full w-full max-w-3xl flex-col justify-center py-6 sm:py-10">
       <div className="px-5 text-center">
-        <div aria-hidden="true" className="mb-5 flex justify-center [@media(max-height:530px)]:hidden">
-          <BrandMark className="size-12 sm:size-16" />
-        </div>
+        <WelcomeMark />
         <h1 className="text-balance text-[1.75rem] font-semibold leading-[1.15] tracking-[-0.045em] text-aura-navy sm:text-[2.5rem]">
           {heading}
         </h1>
