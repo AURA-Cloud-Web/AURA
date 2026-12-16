@@ -450,13 +450,16 @@ def _evidence_doc(doc_id, **metadata):
 
 
 def _run_planned(monkeypatch, query, docs, rerank, folders=("admissions",), chunks=None,
-                 sub_queries=None, workers=2):
+                 sub_queries=None, workers=2, role="public", scope=None, provider="pinecone"):
     from pipeline.llm_context import ContextThreadPoolExecutor
     from pipeline.retrieval.bm25_retriever import BM25Retriever
     from pipeline.retrieval.context_builder import ContextBuilder
 
     monkeypatch.setenv("AURA_RAG_QUALITY_GUARDS", "true")
-    monkeypatch.setenv("RERANKER_MODE", "pinecone")
+    monkeypatch.setenv("RERANKER_MODE", provider)
+    if provider == "lambda":
+        monkeypatch.setattr(pr, "_lambda_retry_at", 0.0)
+        monkeypatch.setattr(pr, "lambda_rerank", rerank)
     monkeypatch.setenv("AURA_MIN_RELEVANCE_SCORE", "0.02")
     monkeypatch.setattr(pr, "_rerank_retry_at", 0.0)
     monkeypatch.setattr("pipeline.retrieval.artifacts.require_bundle", lambda: {})
@@ -474,7 +477,7 @@ def _run_planned(monkeypatch, query, docs, rerank, folders=("admissions",), chun
     pipeline._multi_pool = ContextThreadPoolExecutor(max_workers=workers)
     plan = {"sub_queries": sub_queries or [{"query": query, "folders": list(folders), "entities": {}}]}
     try:
-        return pr.retrieve_planned(pipeline, plan)
+        return pr.retrieve_planned(pipeline, plan, user_role=role, academic_scope=scope)
     finally:
         pipeline._multi_pool.shutdown()
 
@@ -813,3 +816,67 @@ def test_dual_degree_and_bs_ms_are_the_same_phrase(monkeypatch):
     assert fallback_relevance("What is the fee for the BS-MS programme?", fee["metadata"]) > 0
     out = _run_planned(monkeypatch, query, [fee], _hosted_scores({"bsms-fee": 0.30}))
     assert [c["id"] for c in out["chunks"]] == ["bsms-fee"]
+
+
+def _gte_scores(scores):
+    from pipeline.retrieval.lambda_reranker import gte_rank_bonus
+
+    def rerank(query, candidates):
+        return list(gte_rank_bonus(_hosted_scores(scores)(query, candidates)))
+    return rerank
+
+
+@pytest.mark.parametrize("query", [
+    "Padhai ke liye paiso ki madad kaise milegi?",
+    "Where can I get mony suport?",
+    "My family cannot afford tuition. What help is there?",
+])
+def test_gte_keeps_semantic_top_five_without_literal_overlap(monkeypatch, query):
+    docs = [_evidence_doc(str(i), title="Financial Aid", text=f"Merit scholarships category {i}",
+                          relative_path=f"data/admissions/{i}.md") for i in range(5)]
+    docs.append(_evidence_doc("decoy", title=query, text=query))
+    scores = dict(zip([d["id"] for d in docs], [.98, .85, .7, .55, .25, .22]))
+    assert fallback_relevance(query, docs[0]["metadata"]) == 0
+    out = _run_planned(monkeypatch, query, docs, _gte_scores(scores), provider="lambda")
+    assert [c["id"] for c in out["chunks"]] == ["0", "1", "2", "3", "4"]
+    assert out["chunks"][0]["cross_score"] is not None
+
+
+@pytest.mark.parametrize("query,score", [
+    ("Padhai ke liye paiso ki madad kaise milegi?", .886),
+    ("What is the helicopter parking fee on campus?", .99),
+    ("What was the tuition for IT312 in 2025?", .99),
+    ("Where is IT312 taught?", .99),
+])
+def test_gte_keeps_negative_guards(monkeypatch, query, score):
+    doc = _evidence_doc("other", title="Campus expenses", text="IT311 tuition and parking fees for 2024")
+    out = _run_planned(monkeypatch, query, [doc], _gte_scores({"other": score}), provider="lambda")
+    assert out["chunks"] == []
+
+
+@pytest.mark.parametrize("query", [
+    "Which program outcomes is this course mapped to?",
+    "Which semester and program is MC124 placed in?",
+    "Which student participated in a conference programme?",
+    "Which government school visited under an NCERT programme?",
+    "Device modeling workshop is under which programme and year?",
+    "Which programs require a portfolio?",
+])
+def test_incidental_programme_mentions_do_not_pin_the_catalogue(query):
+    assert not pr.asks_for_programme_list(query)
+
+
+@pytest.mark.parametrize("topic", ["Semester Registration Procedures", "Add Drop Guidelines"])
+def test_audit_student_scope_preserves_restricted_access(monkeypatch, topic):
+    from eval.run_audit_eval import _audit_scope
+
+    doc = _evidence_doc("policy", title=topic, text=topic, authorization=["student"],
+                        applicability_scope="global")
+    for role, scope, expected in [
+        ("student", _audit_scope("student"), ["policy"]),
+        ("student", None, []),
+        ("public", _audit_scope("public"), []),
+    ]:
+        out = _run_planned(monkeypatch, topic, [doc], _hosted_scores({"policy": .99}),
+                           role=role, scope=scope)
+        assert [c["id"] for c in out["chunks"]] == expected

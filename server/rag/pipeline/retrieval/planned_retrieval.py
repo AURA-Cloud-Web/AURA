@@ -468,11 +468,15 @@ def _expand_curriculum_details(pipeline, merged, expand_ids, neighbor_is_eligibl
 
 # "What programmes does DAU offer?" asks for the full list. Questions that
 # name one degree or ask about courses are left to ordinary ranking.
-_PROGRAMMES = r"program(?:me)?s?|degrees?"
+# Require a request for a catalogue. "Which ... programme" also occurs in
+# questions about events, individual courses, outcomes and regulations.
+_PROGRAMMES = r"(?:program(?:me)?s|degrees)"
+_LEVEL = r"(?:(?:undergraduate|postgraduate|doctoral|academic|ug|pg|phd|dual degree|and|&|all|the)\s+)*"
 _LISTING = re.compile(
-    rf"\b(?:{_PROGRAMMES})\b.*\b(?:offer\w*|provide\w*|available|has|have)\b"
-    rf"|\b(?:offer\w*|provide\w*)\b.*\b(?:{_PROGRAMMES})\b"
-    rf"|\b(?:list|types? of|which|all)\b.*\b(?:{_PROGRAMMES})\b",
+    rf"\b(?:which|what|list(?: of)?|types? of|all|show me)\s+{_LEVEL}{_PROGRAMMES}\b"
+    rf"(?=\s*(?:[?.!]*$|of study\b|(?:at|by|available|offered|provided)\b|"
+    rf"(?:are|does|do|can)\b.{{0,45}}\b(?:offer\w*|provide\w*|available|have|study|pursue)\b))"
+    rf"|\b(?:offer\w*|provide\w*)\s+{_LEVEL}{_PROGRAMMES}\b(?=\s*[?.!]*$)",
     re.I,
 )
 _NAMED_DEGREE = re.compile(
@@ -666,10 +670,31 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None, *,
     for index, item in enumerate(questions, 1):
         question_ranked, reason = outcomes[index - 1]
         threshold = 0.55 if reranker_mode("off") == "voyage" and reason is None else 0.45
+        # GTE only grants a rank bonus at >= 0.90 (negative probes reached
+        # 0.886). Require a compatible anchor before trusting semantic order.
+        # Below that threshold keep the lexical route for the entire question.
+        semantic = any(
+            c.get("gte_bonus") and not c.get("retrieval_fallback")
+            and _strong_rerank_miss(item["query"], c, limit=floor) is None
+            for c in question_ranked
+        )
         relevant = []
         borderline = False
         dropped = {}
         for candidate in question_ranked:
+            if semantic or ("gte_bonus" in candidate and candidate.get("cross_score") is not None):
+                miss = _strong_rerank_miss(item["query"], candidate, limit=0.0)
+                if miss:
+                    _note_drop(dropped, candidate, miss)
+                    continue
+                if semantic:
+                    if "gte_bonus" not in candidate or candidate.get("retrieval_fallback"):
+                        _note_drop(dropped, candidate, "unscored")
+                    elif candidate["relevance_score"] < floor:
+                        _note_drop(dropped, candidate, "low_score")
+                    else:
+                        relevant.append(candidate)
+                    continue
             use_lexical = bool(candidate.get('retrieval_fallback')) or 'gte_bonus' in candidate
             real_score = not use_lexical and candidate.get('cross_score') is not None
             if real_score and candidate['relevance_score'] < floor:
@@ -774,6 +799,8 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None, *,
         def _rank_key(c):
             meta = c.get('metadata') or {}
             is_primary = primary_order.get(c['id'], 0)
+            if semantic:
+                return (is_primary, c["relevance_score"])
             heading_factor = max(
                 heading_rank_factor(query_terms, meta),
                 heading_rank_factor(subject_terms, meta),
@@ -804,15 +831,18 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None, *,
         )
         if confident_leader:
             document = document_key(leader['metadata'])
-            if document:
+            if document and not semantic:
                 relevant = [
                     c for c in relevant
                     if document_key(c['metadata']) == document
                     or c['relevance_score'] >= 0.35 * leader['relevance_score']
                     or (_heading_coverage(subject_terms, c.get('metadata') or {}) >= 1.0 and c['relevance_score'] >= floor)
                 ]
+            if document:
                 expand_ids.add(leader['id'])
-        if relevant and ((reason and reason != "voyage_fallback_pinecone") or "gte_bonus" in relevant[0]):
+        # select_context can replace the last slot with a lower-ranked field
+        # match. Keep the eligible GTE top-k intact through context assembly.
+        if relevant and not semantic and ((reason and reason != "voyage_fallback_pinecone") or "gte_bonus" in relevant[0]):
             from .context_evidence import select_context
             relevant = select_context(item["query"], relevant, cap)
         else:
@@ -823,7 +853,7 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None, *,
                     c['relevance_score'] >= threshold or c.get('retrieval_fallback')
                 ):
                     expand_ids.add(c['id'])
-        if not primaries:
+        if not primaries and not semantic:
             relevant = fuse_selected(relevant)
         selected.append(relevant)
         per_question.append({'index': index, 'question': item['query'], 'chunks': len(relevant), 'in_context': False,
