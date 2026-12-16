@@ -1,6 +1,5 @@
 import os
 import re
-import threading
 from enum import Enum
 
 from dotenv import load_dotenv
@@ -121,9 +120,6 @@ def matches_campus_directory_query(query: str, person_names=()) -> bool:
 
 
 class QueryGuardrail:
-    empty_reply_count: int = 0
-    _empty_reply_lock = threading.Lock()
-
     def __init__(self, pipeline=None):
         bm25 = getattr(getattr(pipeline, "retriever", None), "bm25", None)
         self.public_person_names = _public_person_names(
@@ -312,7 +308,7 @@ No explanation, no punctuation, no JSON, no additional text.
                     {"role": "user", "content": user},
                 ],
                 model=model,
-                max_tokens=256,
+                max_tokens=64,
                 temperature=0.0,
                 extra_body=InferenceRouter.minimal_reasoning(),
             )
@@ -320,10 +316,6 @@ No explanation, no punctuation, no JSON, no additional text.
         response = InferenceRouter.call_with_rotation(_execute, max_retries=3, utility=True)
         result = (response.choices[0].message.content or "").strip().upper()
         if not result:
-            with QueryGuardrail._empty_reply_lock:
-                QueryGuardrail.empty_reply_count += 1
-            from pipeline.query_diagnostics import record_degraded
-            record_degraded("guardrail.empty_reply")
             # An empty reply is not a SAFE verdict. Raising makes classify() return
             # None, so the caller applies its own fail-open / fail-closed policy.
             raise RAGPipelineError("guardrail returned no verdict")

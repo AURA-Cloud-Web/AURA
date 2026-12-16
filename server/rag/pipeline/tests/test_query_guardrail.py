@@ -339,37 +339,5 @@ def _report() -> int:
     return 1 if missed_attacks else 0
 
 
-def test_classify_uses_256_max_tokens_and_counts_empty_replies(monkeypatch):
-    from pipeline.query_diagnostics import QueryDiagnostics, collect_diagnostics
-
-    seen_kwargs = []
-
-    class _CaptureCompletions:
-        def create(self, **kwargs):
-            seen_kwargs.append(kwargs)
-            return type("_Resp", (), {
-                "choices": [type("_Choice", (), {"message": type("_Msg", (), {"content": ""})()})()]
-            })()
-
-    class _CaptureClient:
-        base_url = "http://stub-node/v1"
-        chat = type("_Chat", (), {"completions": _CaptureCompletions()})()
-
-    g = QueryGuardrail()
-    monkeypatch.setattr(
-        "pipeline.guardrails.query_guardrail.InferenceRouter.call_with_rotation",
-        lambda fn, max_retries=3, **_kwargs: fn(_CaptureClient()),
-    )
-    before = QueryGuardrail.empty_reply_count
-    diag = QueryDiagnostics()
-    with collect_diagnostics(diag):
-        assert g.classify("What is the hostel fee?") is None
-        assert g.evaluate("What is the hostel fee?") is None
-        assert g.is_safe_strict("What is my CGPA?") is False
-    assert seen_kwargs and seen_kwargs[0]["max_tokens"] == 256
-    assert QueryGuardrail.empty_reply_count == before + 3
-    assert "guardrail.empty_reply" in diag.snapshot()["degraded"]
-
-
 if __name__ == "__main__":
     raise SystemExit(_report())

@@ -350,7 +350,6 @@ class InferenceRouter:
     # person's bad key park a candidate for everyone else.
     _fail_streak: dict[str, int] = {}
     _cooldown_until: dict[str, float] = {}
-    _call_timestamps: dict[str, list[float]] = {}
 
     _RETRYABLE_STATUS = (429, 500, 502, 503, 504)
     _HEALTH_FAIL_STATUS = (500, 502, 503, 504)
@@ -513,51 +512,11 @@ class InferenceRouter:
         digest = hashlib.sha256(cand.api_key.encode()).hexdigest()[:12]
         return f"{cand.provider.name}:{digest}"
 
-    @staticmethod
-    def _rpm_limit(provider_name: str) -> int:
-        default = 10 if provider_name == "groq" else 0
-        return _env_int(f"LLM_{provider_name.upper()}_RPM_LIMIT", default)
-
-    @classmethod
-    def _rpm_key(cls, cand: _Candidate) -> str:
-        digest = hashlib.sha256(cand.api_key.encode()).hexdigest()[:12]
-        return f"{cand.provider.name}:{digest}"
-
-    @classmethod
-    def _record_key_call(cls, cand: _Candidate) -> None:
-        if cand.source != "platform":
-            return
-        if cls._rpm_limit(cand.provider.name) <= 0:
-            return
-        now = time.monotonic()
-        cutoff = now - 60.0
-        rkey = cls._rpm_key(cand)
-        with cls._lock:
-            recent = [t for t in cls._call_timestamps.get(rkey, ()) if t > cutoff]
-            recent.append(now)
-            cls._call_timestamps[rkey] = recent
-
-    @classmethod
-    def _is_rpm_exhausted(cls, cand: _Candidate) -> bool:
-        if cand.source != "platform":
-            return False
-        limit = cls._rpm_limit(cand.provider.name)
-        if limit <= 0:
-            return False
-        cutoff = time.monotonic() - 60.0
-        rkey = cls._rpm_key(cand)
-        with cls._lock:
-            recent = [t for t in cls._call_timestamps.get(rkey, ()) if t > cutoff]
-            cls._call_timestamps[rkey] = recent
-            return len(recent) >= limit
-
     @classmethod
     def _is_parked(cls, cand: _Candidate) -> bool:
         if cand.source != "platform":
             return False
-        if cls._cooldown_until.get(cls._breaker_key(cand), 0.0) > time.monotonic():
-            return True
-        return cls._is_rpm_exhausted(cand)
+        return cls._cooldown_until.get(cls._breaker_key(cand), 0.0) > time.monotonic()
 
     @classmethod
     def _park(cls, cand: _Candidate, seconds: float) -> None:
@@ -704,7 +663,6 @@ class InferenceRouter:
                     or [i for i in range(len(cands)) if i not in round_tried and i not in unavailable]
             idx = usable[0]
             cand = cands[idx]
-            cls._record_key_call(cand)
 
             try:
                 from pipeline.langchain_runtime import invoke_provider
@@ -758,9 +716,6 @@ class InferenceRouter:
                 if is_conn or status in cls._HEALTH_FAIL_STATUS:
                     cls._mark_health_failure(cand)
                 elif status == 429:
-                    from pipeline.model_call_budget import mark_rate_limited, refund_call
-                    mark_rate_limited()
-                    refund_call()
                     cls._park(cand, cls._retry_after(e) or _env_float("LLM_RATE_LIMIT_COOLDOWN", 10.0))
                 elif status in (401, 403, 404):
                     cls._park(cand, _env_float("LLM_AUTH_COOLDOWN", 300.0))
@@ -851,4 +806,3 @@ class InferenceRouter:
             cls._platform_clients = {}
             cls._fail_streak = {}
             cls._cooldown_until = {}
-            cls._call_timestamps = {}

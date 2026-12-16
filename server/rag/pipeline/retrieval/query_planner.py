@@ -414,36 +414,13 @@ class QueryPlanner:
         }
 
     def plan_turn(self, query, history=None, summary=None):
-        import hashlib
-        from .folder_planner import PROMPT, PULSE_PROMPT, pulse_enabled, validate_plan
+        from .folder_planner import IncompleteClaim, PROMPT, PULSE_PROMPT, pulse_enabled, validate_plan
         from pipeline.memory.history_window import history_messages
         from pipeline.model_call_budget import remaining_calls
-        from pipeline import redis_client
         recent = history_messages(history)
         has_history = bool(recent)
         summary_str = str(summary or "")[:4000]
         system_prompt = PROMPT + (PULSE_PROMPT if pulse_enabled() else "")
-
-        # Cache validated standalone, non-personal plans in Redis.
-        cache_key = None
-        if not has_history and not summary_str.strip():
-            norm_q = re.sub(r"[?!.]+$", "", " ".join((query or "").strip().lower().split())).strip()
-            looks_personal = bool(re.search(r"\b(?:my|mine|i|me|myself|timetable|calendar)\b", norm_q))
-            if norm_q and not looks_personal:
-                corpus_ver = (os.getenv("AURA_CORPUS_VERSION") or "0").strip()
-                prompt_ver = hashlib.sha256(system_prompt.encode("utf-8")).hexdigest()[:12]
-                q_hash = hashlib.sha256(norm_q.encode("utf-8")).hexdigest()[:24]
-                cache_key = f"aura:plan-cache:{corpus_ver}:{prompt_ver}:{q_hash}"
-                rclient = redis_client._get_redis()
-                if rclient is not None:
-                    try:
-                        cached_raw = rclient.get(cache_key)
-                        if cached_raw:
-                            cached_plan = json.loads(cached_raw)
-                            if isinstance(cached_plan, dict):
-                                return cached_plan
-                    except Exception:
-                        pass
 
         payload = {"query": query, "history": recent, "summary": summary_str}
         messages = [{"role": "system", "content": system_prompt},
@@ -468,11 +445,17 @@ class QueryPlanner:
 
         content, raw_plan = ask(max_retries=2)
         try:
-            validated = validate_plan(raw_plan, has_history=has_history, query=query)
+            return validate_plan(raw_plan, has_history=has_history, query=query)
         except ValueError as exc:
+            # A dropped part of a claim still leaves a usable plan. Keep it, so
+            # this check can improve an answer but never cost the user one.
+            partial = (validate_plan(raw_plan, has_history=has_history)
+                       if isinstance(exc, IncompleteClaim) else None)
             left = remaining_calls()
             # Never give the model a second go at a safety decision.
             if raw_plan.get("safety") != "safe" or (left is not None and left < 2):
+                if partial is not None:
+                    return partial
                 raise
             messages += [
                 {"role": "assistant", "content": content},
@@ -481,21 +464,18 @@ class QueryPlanner:
                  "Each enum field takes exactly one value."},
             ]
             # A single attempt, so the answer still has a call.
-            validated = validate_plan(ask(max_retries=1)[1], has_history=has_history, query=query)
-
-        if (
-            cache_key is not None
-            and validated.get("safety") == "safe"
-            and validated.get("intent") not in {"personal", "timetable", "pulse_contribute"}
-        ):
-            rclient = redis_client._get_redis()
-            if rclient is not None:
-                try:
-                    ttl = int(os.getenv("AURA_PLAN_CACHE_TTL_SECONDS", "3600"))
-                    rclient.set(cache_key, json.dumps(validated), ex=ttl)
-                except Exception:
-                    pass
-        return validated
+            try:
+                retried = ask(max_retries=1)[1]
+            except ValueError:
+                raise
+            except Exception:
+                if partial is not None:
+                    return partial
+                raise
+            try:
+                return validate_plan(retried, has_history=has_history, query=query)
+            except IncompleteClaim:
+                return validate_plan(retried, has_history=has_history)
 
     def plan(self, query, academic_scope=None, identity=None):
         # Follow-ups arrive already rewritten into standalone questions by

@@ -710,3 +710,78 @@ def test_two_part_claim_keeps_both_parts(monkeypatch):
     assert "attendance" in combined
     assert "scholarship" in combined
 
+
+def _claim(monkeypatch, *queries_per_plan):
+    from pipeline.retrieval import folder_planner
+    monkeypatch.setattr(folder_planner, "pulse_enabled", lambda: False)
+    return _fake_planner_model(monkeypatch, *(
+        {"intent": "public_rag", "safety": "safe", "sub_queries": [
+            {"query": q, "folders": ["academics"], "entities": {}} for q in queries]}
+        for queries in queries_per_plan))
+
+
+AUDIT_CLAIM = ("I heard that DAU requires 75% mandatory attendance for every single course "
+               "with no instructor discretion. Is that true?")
+
+
+def test_audit_claim_about_instructor_discretion_keeps_both_parts(monkeypatch):
+    calls = _claim(monkeypatch, ["Minimum attendance per course at DAU"],
+                   ["Minimum attendance per course at DAU", "Can an instructor use discretion on attendance at DAU?"])
+    with model_call_budget(3):
+        result = QueryPlanner().plan_turn(AUDIT_CLAIM)
+    assert len(calls) == 2
+    assert "discretion" in result["sub_queries"][1]["query"]
+
+
+@pytest.mark.parametrize(("limit", "expected_calls"), [(2, 1), (3, 2)])
+def test_claim_check_never_costs_the_user_an_answer(monkeypatch, limit, expected_calls):
+    calls = _claim(monkeypatch, ["Minimum attendance at DAU"], ["Minimum attendance at DAU"])
+    with model_call_budget(limit):
+        result = QueryPlanner().plan_turn(AUDIT_CLAIM)
+    assert len(calls) == expected_calls
+    assert result["sub_queries"][0]["query"] == "Minimum attendance at DAU"
+
+
+def test_claim_plan_survives_a_provider_failure_on_the_retry(monkeypatch):
+    calls = _claim(monkeypatch, ["Minimum attendance at DAU"])
+    working = InferenceRouter.call_with_rotation
+
+    def call(fn, **kwargs):
+        if calls:
+            raise RuntimeError("429")
+        return working(fn, **kwargs)
+    monkeypatch.setattr(InferenceRouter, "call_with_rotation", call)
+    with model_call_budget(3):
+        assert QueryPlanner().plan_turn(AUDIT_CLAIM)["safety"] == "safe"
+
+
+def test_unclear_safety_on_the_retry_is_still_rejected(monkeypatch):
+    from pipeline.retrieval import folder_planner
+    monkeypatch.setattr(folder_planner, "pulse_enabled", lambda: False)
+    first = {"intent": "public_rag", "safety": "safe", "sub_queries": [
+        {"query": "Minimum attendance at DAU", "folders": ["academics"], "entities": {}}]}
+    _fake_planner_model(monkeypatch, first, {**first, "safety": "safe|unsafe"})
+    with model_call_budget(3), pytest.raises(ValueError, match="safety"):
+        QueryPlanner().plan_turn(AUDIT_CLAIM)
+
+
+def test_shared_initials_ask_instead_of_guessing():
+    from pipeline.retrieval.folder_planner import build_initials_choices, resolve_faculty_initials
+    choices = build_initials_choices(
+        {"PM": "Prasenjit Majumder", "AB": "Ajay Beniwal"},
+        ["Rahul Dubey", "Rajib Lochan Das", "Parth Mehta", "Arnab Barua", "J Mulherkar", "Jaideep Mulherkar",
+         "Manish K Gupta", "Manish K. Gupta", "Anil Roy (On Leave)",
+         "Policies/Faculty Entrepreneurship Policy", "Professor of Practice", "Teaching Fellows"])
+    query, ask = resolve_faculty_initials("What does RD sir teach?", choices)
+    assert query == "What does RD sir teach?"
+    assert "Rahul Dubey" in ask and "Rajib Lochan Das" in ask
+    # An official short name decides, whoever else has the same initials.
+    assert resolve_faculty_initials("PM sir", choices) == ("Prasenjit Majumder", None)
+    assert resolve_faculty_initials("Prof. AB", choices) == ("Ajay Beniwal", None)
+    # Two spellings of one name are one person.
+    assert resolve_faculty_initials("JM sir", choices) == ("Jaideep Mulherkar", None)
+    assert len(choices["MG"]) == 1
+    assert choices["AR"] == ["Anil Roy"]
+    # Page titles and role headings are not people.
+    assert resolve_faculty_initials("PP sir", choices) == ("PP sir", None)
+    assert "TF" not in choices

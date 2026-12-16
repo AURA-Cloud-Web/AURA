@@ -69,8 +69,8 @@ placements use public_rag. Return an empty sub_queries list only when a follow-u
 pronoun/reference cannot be resolved from history or summary.
 For logical questions use public_rag for published facts, including prices,
 eligibility rules and curricula. Keep the original units, thresholds, negations,
-programme, year and other constraints. For comparisons and multi-part requests, every sub_queries[].query must name both its subject
-and the attribute being asked about (for example fee, credits or eligibility). For claim-verification
+programme, year and other constraints. For comparisons and multi-part requests, every
+sub_queries[].query must name both its subject and the attribute being asked about (for example fee, credits or eligibility). For claim-verification
 questions ("is it true that...", "I heard that...", "my friend said..."), keep every part and
 condition of the claim in sub_queries[].query (or split into one sub-question per part); never
 drop part of a claim. Do not classify a budget as a food review.
@@ -106,6 +106,49 @@ _CLAIM_STOPWORDS = frozenset({
     "about", "into", "your", "their", "they", "them", "there", "here", "also",
     "dau", "daiict", "university", "student", "students", "true",
 })
+
+
+# The faculty index also holds page titles and role headings, such as
+# "Policies/Faculty Handbook" or "Professor of Practice".
+_NOT_A_PERSON_RE = re.compile(
+    r"/|\b(?:policy|policies|faculty|staff|professors?|fellows?|board|handbook|system)\b", re.IGNORECASE)
+
+
+def _same_person(a, b):
+    """'J Mulherkar' is 'Jaideep Mulherkar', and 'Manish K. Gupta' is 'Manish K Gupta'."""
+    first, second = (re.sub(r"[^a-z ]", "", name.lower()).split() for name in (a, b))
+    if not first or not second:
+        return False
+    if first == second:
+        return True
+    return (first[-1] == second[-1] and first[0][0] == second[0][0]
+            and 1 in (len(first[0]), len(second[0])))
+
+
+def build_initials_choices(official, faculty_names):
+    """Every professor each set of initials can mean.
+
+    The official short names decide first. Other initials are worked out from
+    the faculty names and keep all the people who share them, so a shared set
+    of initials leads to a question instead of a guess.
+    """
+    choices = {code: [name] for code, name in official.items()}
+    for raw_name in faculty_names:
+        name = re.sub(r"\s*\([^)]*\)", "", raw_name).strip()
+        tokens = [t for t in re.split(r"[\s\-]+", name) if t and t[0].isalpha()]
+        if len(tokens) < 2 or _NOT_A_PERSON_RE.search(name):
+            continue
+        codes = {(tokens[0][0] + tokens[-1][0]).upper()}
+        if len(tokens) >= 3:
+            codes.add("".join(t[0] for t in tokens).upper())
+        for code in codes - official.keys():
+            people = choices.setdefault(code, [])
+            match = next((i for i, p in enumerate(people) if _same_person(p, name)), None)
+            if match is None:
+                people.append(name)
+            elif len(name) > len(people[match]):
+                people[match] = name
+    return choices
 
 
 def resolve_faculty_initials(query, faculty_initials_map):
@@ -155,7 +198,7 @@ def _missing_claim_part(query, sub_queries):
     if not m:
         return False
     body = m.group(1).strip(" ?!.")
-    clauses = [c.strip() for c in re.split(r"\s+(?:and|but)\s+", body, flags=re.IGNORECASE) if c.strip()]
+    clauses = [c.strip() for c in re.split(r"\s+(?:and|but|with\s+no|without)\s+", body, flags=re.IGNORECASE) if c.strip()]
     if len(clauses) < 2:
         return False
     clause_tokens = [_claim_content_tokens(c) for c in clauses]
@@ -164,6 +207,10 @@ def _missing_claim_part(query, sub_queries):
         return False
     combined = _claim_content_tokens(" ".join(sq["query"] for sq in sub_queries))
     return any(not (toks & combined) for toks in significant)
+
+
+class IncompleteClaim(ValueError):
+    """The plan is usable, but it dropped part of the user's claim."""
 
 
 def _single_intent(value, valid):
@@ -219,7 +266,7 @@ def validate_plan(raw, *, has_history=False, query=None):
             raise ValueError("Unresolved follow-up in sub_queries: expand with the topic from history instead of starting with 'what about' or 'and'")
         normalized.append({'query': q_clean, 'folders': list(dict.fromkeys(folders)), 'entities': entities})
     if query and safety == 'safe' and intent == 'public_rag' and normalized and _missing_claim_part(query, normalized):
-        raise ValueError("Incomplete claim in sub_queries: keep every part of the user's claim")
+        raise IncompleteClaim("Incomplete claim in sub_queries: keep every part of the user's claim")
     plan = {'intent': intent, 'safety': safety, 'sub_queries': normalized}
     if intent in PULSE_INTENTS:
         rewritten = raw.get("rewritten_query")

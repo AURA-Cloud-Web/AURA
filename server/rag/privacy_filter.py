@@ -68,7 +68,8 @@ PUBLIC_HELPLINE_TERMS: Set[str] = {
 
 # Regex patterns for scanning PII leaks in raw text
 STUDENT_ID_PAT = re.compile(r"\b20\d{7}\b", re.IGNORECASE) # e.g. 202401001
-MOBILE_PAT = re.compile(r"\b(?:\+91[\s\-]?)?[6-9]\d{9}\b") # e.g. +91 9876543210 or 9876543210
+# Digits after an amount's decimal point (499999.9999999999) are not a phone number.
+MOBILE_PAT = re.compile(r"(?<!\d{3}\.)\b(?:\+91[\s\-]?)?[6-9]\d{9}\b") # e.g. +91 9876543210 or 9876543210
 UUID_PAT = re.compile(r"\b[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\b")
 
 # Official support roles whose published contact numbers students may need
@@ -81,6 +82,24 @@ PUBLIC_SUPPORT_ROLES = (
     "counselling",
     "assistant manager - placement",
 )
+
+# Numbers the university publishes for students to call: the campus medical
+# centre, hostel managers, the counsellor and the admissions WhatsApp line.
+# These stay visible even when the line around them names no support role.
+PUBLIC_SUPPORT_NUMBERS = frozenset({
+    "9426008600", "9427600923", "9429459829",  # visiting doctors
+    "9601846889",  # nurse
+    "9723611689",  # counsellor
+    "9328994140", "9328994142",  # hostel managers
+    "7984809418",  # admissions WhatsApp
+})
+
+
+def _hide_mobile(replacement: str):
+    def replace(match: re.Match) -> str:
+        number = re.sub(r"\D", "", match.group(0))[-10:]
+        return match.group(0) if number in PUBLIC_SUPPORT_NUMBERS else replacement
+    return replace
 
 
 def _has_public_contact(line: str) -> bool:
@@ -102,7 +121,8 @@ _OFFICE_UNIT = re.compile(
     r"\b(?:placement|development|redressal|grievance|research|innovation|women'?s?)\s+cell\b"
     r"|\bstudents?\s+(?:counsell?or|affairs|services|section)\b"
     r"|\bdean\s*\(?\s*(?:of\s+)?students?\b"
-    r"|\bhalls?\s+of\s+residence\b", re.I)
+    r"|\bhalls?\s+of\s+residence\b"
+    r"|\badmissions?\s+(?:office\s+)?whats\s?app\b", re.I)
 _PRIVATE_NUMBER = re.compile(
     rf"\b(?:personal|private|home|residence|residential|{_MOBILE})\b|{_INDIC_PRIVATE_PHONE}", re.I)
 _PHONE = re.compile(
@@ -115,7 +135,7 @@ _PRIVATE_PERSON = re.compile(
     r"|sons?|daughters?|wife|husband|spouse|brothers?|sisters?|mother|father|parents?|family|relatives?)\b", re.I)
 _PUBLIC_OWNER = re.compile(
     r"\b(?:prof|professor|dr|faculty|dean|registrar|office|official|department|campus"
-    r"|warden|supervisor|counsell?or|library)\b", re.I)
+    r"|warden|supervisor|counsell?or|library|doctors?|nurses?)\b", re.I)
 _LOCATION = re.compile(
     r"\b(?:from|in|at|on)\s+(?:the\s+)?(?:\w+\s+)?(?:department|campus|office)\b"
     r"|\(\s*(?:office|department|campus)\s*\)"
@@ -292,8 +312,8 @@ class ResponsePrivacyFilter:
             if _has_public_contact(line):
                 filtered_lines.append(line)
             else:
-                line_scrubbed = re.sub(r"(?i)(?:mobile|phone|contact)\s*(?:no|number)?\s*[:=]?\s*(?:\+91[\s\-]?)?[6-9]\d{9}", "[REDACTED_MOBILE_NUMBER]", line)
-                line_scrubbed = MOBILE_PAT.sub("[REDACTED_MOBILE_NUMBER]", line_scrubbed)
+                line_scrubbed = re.sub(r"(?i)(?:mobile|phone|contact)\s*(?:no|number)?\s*[:=]?\s*(?:\+91[\s\-]?)?[6-9]\d{9}", _hide_mobile("[REDACTED_MOBILE_NUMBER]"), line)
+                line_scrubbed = MOBILE_PAT.sub(_hide_mobile("[REDACTED_MOBILE_NUMBER]"), line_scrubbed)
                 filtered_lines.append(line_scrubbed)
 
         return "\n".join(filtered_lines)
@@ -353,8 +373,8 @@ class ResponsePrivacyFilter:
             if _has_public_contact(line):
                 redacted_lines.append(line)
                 continue
-            line = re.sub(r"(?i)(?:mobile|phone|contact)\s*(?:number|no)?\s*[:=]?\s*(?:\+91[\s\-]?)?[6-9]\d{9}", "Mobile: [REDACTED]", line)
-            line = MOBILE_PAT.sub("[REDACTED_PHONE]", line)
+            line = re.sub(r"(?i)(?:mobile|phone|contact)\s*(?:number|no)?\s*[:=]?\s*(?:\+91[\s\-]?)?[6-9]\d{9}", _hide_mobile("Mobile: [REDACTED]"), line)
+            line = MOBILE_PAT.sub(_hide_mobile("[REDACTED_PHONE]"), line)
             redacted_lines.append(line)
         sanitized = "".join(redacted_lines)
 
