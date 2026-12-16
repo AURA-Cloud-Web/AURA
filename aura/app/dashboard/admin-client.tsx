@@ -17,6 +17,7 @@ import {
 import { ComposedChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts"
 import { cn } from "@/lib/utils"
 import { getErrorMessage, toastError, toastSuccess } from "@/lib/toast"
+import { DashboardTabs } from "@/components/features/dashboard/DashboardTabs"
 import { WorkspaceShell } from "@/components/ui/workspace-shell"
 import { AdminAccessManager } from "@/components/features/dashboard/AdminAccessManager"
 import { UserActivityStats } from "@/components/features/dashboard/UserActivityStats"
@@ -61,14 +62,13 @@ const BoxShape = (props: BoxShapeProps) => {
   if (!payload) return null
   const { min, q1, median, q3, max } = payload
 
-  const valueRange = q3 - q1
-  const scale = valueRange > 0 ? height / valueRange : 0
-
-  const q3Y = y
-  const q1Y = y + height
-  const medianY = valueRange > 0 ? q3Y + (q3 - median) * scale : y
-  const maxY = valueRange > 0 ? q3Y - (max - q3) * scale : y - 10
-  const minY = valueRange > 0 ? q1Y + (q1 - min) * scale : y + 10
+  // Recharts scales each range bar to the full whisker span, including outliers.
+  const maxY = y
+  const minY = y + height
+  const scale = max > min ? height / (max - min) : 0
+  const q3Y = maxY + (max - q3) * scale
+  const q1Y = maxY + (max - q1) * scale
+  const medianY = maxY + (max - median) * scale
   const centerX = x + width / 2
 
   return (
@@ -79,9 +79,9 @@ const BoxShape = (props: BoxShapeProps) => {
       <line x1={centerX} y1={q1Y} x2={centerX} y2={minY} stroke={fill} strokeWidth={2} />
       <line x1={x + width * 0.25} y1={minY} x2={x + width * 0.75} y2={minY} stroke={fill} strokeWidth={2} />
 
-      <rect x={x} y={q3Y} width={width} height={Math.max(height, 2)} fill={fill} fillOpacity={0.22} stroke={fill} strokeWidth={1.5} rx={4} />
+      <rect x={x} y={q3Y} width={width} height={Math.max(q1Y - q3Y, 1)} fill={fill} fillOpacity={0.22} stroke={fill} strokeWidth={1.5} rx={4} />
 
-      <line x1={x} y1={medianY} x2={x + width} y2={medianY} stroke="#172554" strokeWidth={2.5} />
+      <line x1={x} y1={medianY} x2={x + width} y2={medianY} stroke="var(--foreground)" strokeWidth={2.5} />
     </g>
   )
 }
@@ -230,10 +230,10 @@ export default function AdminBindingsClient() {
   }
 
   const tabs = [
-    { id: "traces" as const, label: "Query Telemetry", icon: Activity },
-    { id: "access" as const, label: "Access & Role Bindings", icon: Shield },
-    { id: "bugs" as const, label: "Bug Reports", icon: Bug },
-    { id: "latency" as const, label: "System Latency", icon: Clock },
+    { id: "traces" as const, label: "Query Telemetry", shortLabel: "Queries", icon: Activity },
+    { id: "access" as const, label: "Access & Role Bindings", shortLabel: "Access", icon: Shield },
+    { id: "bugs" as const, label: "Bug Reports", shortLabel: "Bugs", icon: Bug },
+    { id: "latency" as const, label: "System Latency", shortLabel: "Latency", icon: Clock },
   ]
 
   return (
@@ -244,29 +244,12 @@ export default function AdminBindingsClient() {
       badge="Admin"
       showCalendarSettings={false}
       subNav={
-        <div role="tablist" aria-label="Admin sections" className="flex gap-1.5 overflow-x-auto pb-0.5">
-          {tabs.map(({ id, label, icon: Icon }) => {
-            const active = activeTab === id
-            return (
-              <button
-                key={id}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => setActiveTab(id)}
-                className={cn(
-                  "inline-flex shrink-0 items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold transition-all",
-                  active
-                    ? "bg-[#2563EB] text-white shadow-xs"
-                    : "border border-[#E2E8F0] bg-[#F7F9FC] text-[#475569] hover:border-[#93C5FD] hover:bg-white hover:text-[#172554]",
-                )}
-              >
-                <Icon className="size-3.5" />
-                {label}
-              </button>
-            )
-          })}
-        </div>
+        <DashboardTabs
+          label="Admin sections"
+          tabs={tabs}
+          active={activeTab}
+          onSelect={setActiveTab}
+        />
       }
     >
       {activeTab === "traces" && <QueryTraceDashboard />}
@@ -278,36 +261,36 @@ export default function AdminBindingsClient() {
           <UserActivityStats />
           <AdminAccessManager />
 
-          <div className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-[0_1px_3px_rgba(23,37,84,0.04)]">
+          <div className="rounded-2xl border border-border bg-card p-5 shadow-[0_1px_3px_rgba(23,37,84,0.04)]">
             <form onSubmit={handleSearch} className="flex flex-col gap-2.5 sm:flex-row">
               <div className="relative flex-1">
-                <Search className="absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-[#64748B]" />
+                <Search className="absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-quiet" />
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search user by ERP ID (e.g. 202101001, FAC001)..."
-                  className="w-full rounded-xl border border-[#E2E8F0] bg-[#F7F9FC] py-2.5 pl-10 pr-4 text-sm text-[#1E293B] outline-none transition-colors placeholder:text-[#94A3B8] focus:border-[#2563EB] focus:bg-white focus:ring-2 focus:ring-blue-500/15"
+                  className="w-full rounded-xl border border-border bg-aura-surface-subtle py-2.5 pl-10 pr-4 text-sm text-aura-navy-soft outline-none transition-colors placeholder:text-quiet focus:border-aura-cobalt focus:bg-card focus:ring-2 focus:ring-blue-500/15"
                 />
               </div>
               <button
                 type="submit"
                 disabled={loading}
-                className="flex items-center justify-center gap-2 rounded-xl bg-[#2563EB] px-6 py-2.5 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-[#1D4ED8] disabled:opacity-50"
+                className="flex items-center justify-center gap-2 rounded-xl bg-primary px-6 py-2.5 text-sm font-semibold text-primary-foreground shadow-xs transition-colors hover:bg-action-hover disabled:opacity-50"
               >
                 {loading ? <Loader2 className="size-4 animate-spin" /> : "Lookup"}
               </button>
             </form>
 
             {error && (
-              <div className="mt-4 flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-[#DC2626]">
+              <div className="mt-4 flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-destructive">
                 <AlertCircle className="size-4 shrink-0" />
                 <span>{error}</span>
               </div>
             )}
 
             {success && (
-              <div className="mt-4 flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs text-[#059669]">
+              <div className="mt-4 flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-600">
                 <CheckCircle2 className="size-4 shrink-0" />
                 <span>{success}</span>
               </div>
@@ -316,14 +299,14 @@ export default function AdminBindingsClient() {
 
           {erpId && !loading && (
             <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
-              <div className="h-fit rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-[0_1px_3px_rgba(23,37,84,0.04)] md:col-span-1">
-                <h2 className="mb-4 flex items-center gap-1.5 text-sm font-bold text-[#172554]">
-                  <Plus className="size-4 text-[#2563EB]" />
+              <div className="h-fit rounded-2xl border border-border bg-card p-5 shadow-[0_1px_3px_rgba(23,37,84,0.04)] md:col-span-1">
+                <h2 className="mb-4 flex items-center gap-1.5 text-sm font-bold text-aura-navy">
+                  <Plus className="size-4 text-aura-cobalt" />
                   Grant Scope
                 </h2>
                 <form onSubmit={handleAddBinding} className="flex flex-col gap-4">
                   <div className="flex flex-col gap-1.5">
-                    <label className="text-[10px] font-bold uppercase tracking-wider text-[#64748B]">
+                    <label className="text-[10px] font-bold uppercase tracking-wider text-quiet">
                       Binding String
                     </label>
                     <input
@@ -332,24 +315,24 @@ export default function AdminBindingsClient() {
                       onChange={(e) => setNewBinding(e.target.value)}
                       placeholder="e.g. class_advisor:ICT:2024"
                       required
-                      className="w-full rounded-xl border border-[#E2E8F0] bg-[#F7F9FC] px-3 py-2 text-xs text-[#1E293B] outline-none placeholder:text-[#94A3B8] focus:border-[#2563EB] focus:bg-white"
+                      className="w-full rounded-xl border border-border bg-aura-surface-subtle px-3 py-2 text-xs text-aura-navy-soft outline-none placeholder:text-quiet focus:border-aura-cobalt focus:bg-card"
                     />
-                    <span className="mt-0.5 text-[10px] leading-normal text-[#64748B]">
+                    <span className="mt-0.5 text-[10px] leading-normal text-quiet">
                       Roles include faculty_convenor_ug, faculty_convenor_pg, dean_students, dean_faculty, dean_academic, registrar, admin_staff, superadmin, and exam_committee. Scoped bindings include faculty_coord, class_advisor, and course_instructor.
                     </span>
                   </div>
 
                   <div className="flex flex-col gap-1.5">
-                    <label className="text-[10px] font-bold uppercase tracking-wider text-[#64748B]">
+                    <label className="text-[10px] font-bold uppercase tracking-wider text-quiet">
                       Expiration Date
                     </label>
                     <input
                       type="datetime-local"
                       value={expiresAt}
                       onChange={(e) => setExpiresAt(e.target.value)}
-                      className="w-full rounded-xl border border-[#E2E8F0] bg-[#F7F9FC] px-3 py-2 text-xs text-[#1E293B] outline-none focus:border-[#2563EB] focus:bg-white"
+                      className="w-full rounded-xl border border-border bg-aura-surface-subtle px-3 py-2 text-xs text-aura-navy-soft outline-none focus:border-aura-cobalt focus:bg-card"
                     />
-                    <span className="text-[10px] leading-normal text-[#64748B]">
+                    <span className="text-[10px] leading-normal text-quiet">
                       Leave empty for permanent bindings.
                     </span>
                   </div>
@@ -357,22 +340,22 @@ export default function AdminBindingsClient() {
                   <button
                     type="submit"
                     disabled={submitting}
-                    className="mt-1 flex w-full items-center justify-center gap-2 rounded-xl bg-[#2563EB] py-2 text-xs font-semibold text-white transition-colors hover:bg-[#1D4ED8] disabled:opacity-50"
+                    className="mt-1 flex w-full items-center justify-center gap-2 rounded-xl bg-primary py-2 text-xs font-semibold text-primary-foreground transition-colors hover:bg-action-hover disabled:opacity-50"
                   >
                     {submitting ? <Loader2 className="size-3.5 animate-spin" /> : "Grant Binding"}
                   </button>
                 </form>
               </div>
 
-              <div className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-[0_1px_3px_rgba(23,37,84,0.04)] md:col-span-2">
-                <h2 className="mb-4 flex items-center gap-1.5 text-sm font-bold text-[#172554]">
-                  <Shield className="size-4 text-[#2563EB]" />
+              <div className="rounded-2xl border border-border bg-card p-5 shadow-[0_1px_3px_rgba(23,37,84,0.04)] md:col-span-2">
+                <h2 className="mb-4 flex items-center gap-1.5 text-sm font-bold text-aura-navy">
+                  <Shield className="size-4 text-aura-cobalt" />
                   Active Bindings (ERP: {erpId})
                 </h2>
 
                 {bindings.length === 0 ? (
-                  <div className="rounded-xl border border-dashed border-[#CBD5E1] bg-[#F7F9FC] py-10 text-center">
-                    <p className="text-xs text-[#64748B]">No active bindings found for this user.</p>
+                  <div className="rounded-xl border border-dashed border-input bg-aura-surface-subtle py-10 text-center">
+                    <p className="text-xs text-quiet">No active bindings found for this user.</p>
                   </div>
                 ) : (
                   <div className="space-y-2.5">
@@ -383,23 +366,23 @@ export default function AdminBindingsClient() {
                           "flex items-center justify-between rounded-xl border px-4 py-3",
                           b.revoked
                             ? "border-red-100 bg-red-50/40 opacity-60"
-                            : "border-[#E2E8F0] bg-[#F7F9FC]",
+                            : "border-border bg-aura-surface-subtle",
                         )}
                       >
                         <div className="flex min-w-0 flex-1 flex-col gap-1">
-                          <span className="truncate font-mono text-xs font-semibold text-[#172554]">
+                          <span className="truncate font-mono text-xs font-semibold text-aura-navy">
                             {b.binding}
                           </span>
-                          <div className="flex flex-wrap items-center gap-3 text-[11px] text-[#64748B]">
+                          <div className="flex flex-wrap items-center gap-3 text-[11px] text-quiet">
                             <span>Granted: {new Date(b.granted_at).toLocaleDateString()}</span>
                             {b.expires_at && (
-                              <span className="flex items-center gap-1 font-medium text-[#1D4ED8]">
+                              <span className="flex items-center gap-1 font-medium text-aura-cobalt-hover">
                                 <Calendar className="size-3" />
                                 Expires: {new Date(b.expires_at).toLocaleDateString()}
                               </span>
                             )}
                             {b.revoked && (
-                              <span className="font-semibold text-[#DC2626]">Revoked</span>
+                              <span className="font-semibold text-destructive">Revoked</span>
                             )}
                           </div>
                         </div>
@@ -409,7 +392,7 @@ export default function AdminBindingsClient() {
                             onClick={() => handleRevokeBinding(b.id, b.binding)}
                             disabled={revokingId === b.id}
                             aria-label={`Revoke ${b.binding}`}
-                            className="ml-4 shrink-0 rounded-lg p-2 text-[#64748B] transition-colors hover:bg-red-50 hover:text-[#DC2626] disabled:opacity-50"
+                            className="ml-4 shrink-0 rounded-lg p-2 text-quiet transition-colors hover:bg-red-50 hover:text-destructive disabled:opacity-50"
                           >
                             {revokingId === b.id ? (
                               <Loader2 className="size-4 animate-spin" />
@@ -429,18 +412,19 @@ export default function AdminBindingsClient() {
       )}
 
       {activeTab === "latency" && (
-        <div className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-[0_1px_3px_rgba(23,37,84,0.04)]">
+        <div className="rounded-2xl border border-border bg-card p-5 shadow-[0_1px_3px_rgba(23,37,84,0.04)]">
           <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-            <h2 className="flex items-center gap-2 text-base font-bold text-[#172554]">
-              <Activity className="size-5 text-[#2563EB]" />
+            <h2 className="flex items-center gap-2 text-base font-bold text-aura-navy">
+              <Activity className="size-5 text-aura-cobalt" />
               System Latency Metrics
             </h2>
             <div className="flex items-center gap-2">
-              <Clock className="size-4 text-[#64748B]" />
+              <Clock className="size-4 text-quiet" />
               <select
+                aria-label="Latency time range"
                 value={latencyHours}
                 onChange={(e) => setLatencyHours(Number(e.target.value))}
-                className="rounded-xl border border-[#E2E8F0] bg-[#F7F9FC] px-3 py-1.5 text-xs font-medium text-[#1E293B] outline-none focus:border-[#2563EB]"
+                className="rounded-xl border border-border bg-aura-surface-subtle px-3 py-1.5 text-xs font-medium text-aura-navy-soft outline-none focus:border-aura-cobalt"
               >
                 <option value={1}>Last 1 Hour</option>
                 <option value={12}>Last 12 Hours</option>
@@ -452,27 +436,27 @@ export default function AdminBindingsClient() {
           </div>
 
           {latencyError && (
-            <div className="mb-4 flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-[#DC2626]">
+            <div className="mb-4 flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-destructive">
               <AlertCircle className="size-4 shrink-0" />
               <span>{latencyError}</span>
             </div>
           )}
 
           {latencyLoading ? (
-            <div className="flex items-center justify-center py-20 text-[#2563EB]">
+            <div className="flex items-center justify-center py-20 text-aura-cobalt">
               <Loader2 className="size-6 animate-spin" />
             </div>
           ) : latencyStats && latencyStats.total_requests > 0 ? (
             <div className="space-y-6">
               <div className="grid grid-cols-2 gap-3.5 md:grid-cols-4">
                 {latencyStats.segments.map((seg) => (
-                  <div key={seg.name} className="rounded-xl border border-[#E2E8F0] bg-[#F7F9FC] p-4">
-                    <div className="mb-1 text-xs font-medium capitalize text-[#64748B]">{seg.name} Latency</div>
-                    <div className="flex items-baseline gap-2">
-                      <span className="text-xl font-bold text-[#172554]">{seg.median.toFixed(2)}s</span>
-                      <span className="text-[10px] font-medium text-[#64748B]">median</span>
+                  <div key={seg.name} className="rounded-xl border border-border bg-aura-surface-subtle p-4">
+                    <div className="mb-1 text-xs font-medium capitalize text-quiet">{seg.name} Latency</div>
+                    <div className="flex flex-wrap items-baseline gap-x-2">
+                      <span className="text-xl font-bold text-aura-navy">{seg.median.toFixed(2)}s</span>
+                      <span className="text-[10px] font-medium text-quiet">median</span>
                     </div>
-                    <div className="mt-2 flex justify-between text-[11px] text-[#64748B]">
+                    <div className="mt-2 flex flex-wrap justify-between gap-x-2 text-[11px] text-quiet">
                       <span>Max: {seg.max.toFixed(2)}s</span>
                       <span>Mean: {seg.mean.toFixed(2)}s</span>
                     </div>
@@ -485,30 +469,30 @@ export default function AdminBindingsClient() {
                   <ComposedChart
                     data={latencyStats.segments.map((s) => ({
                       ...s,
-                      box: [s.q1, s.q3],
+                      box: [s.min, s.max],
                     }))}
-                    margin={{ top: 16, right: 20, bottom: 16, left: 16 }}
+                    margin={{ top: 16, right: 10, bottom: 16, left: 0 }}
                   >
-                    <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />
-                    <XAxis dataKey="name" stroke="#CBD5E1" tick={{ fill: "#475569", fontSize: 12 }} textAnchor="middle" />
-                    <YAxis stroke="#CBD5E1" tick={{ fill: "#475569", fontSize: 12 }} unit="s" width={42} />
+                    <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
+                    <XAxis dataKey="name" angle={-25} height={74} interval={0} stroke="var(--input)" tick={{ fill: "var(--muted-foreground)", fontSize: 12 }} textAnchor="end" />
+                    <YAxis stroke="var(--input)" tick={{ fill: "var(--muted-foreground)", fontSize: 12 }} unit="s" width={42} />
                     <Tooltip
-                      cursor={{ fill: "rgba(37,99,235,0.05)" }}
+                      cursor={{ fill: "var(--muted)" }}
                       content={({ active, payload }: { active?: boolean; payload?: readonly { payload?: LatencySegment }[] }) => {
                         if (active && payload && payload.length && payload[0].payload) {
                           const data = payload[0].payload
                           return (
-                            <div className="space-y-1 rounded-xl border border-[#E2E8F0] bg-white p-3 text-xs shadow-lg">
-                              <div className="mb-2 border-b border-[#F1F5F9] pb-1 font-bold capitalize text-[#172554]">
+                            <div className="space-y-1 rounded-xl border border-border bg-card p-3 text-xs shadow-lg">
+                              <div className="mb-2 border-b border-subtle-line pb-1 font-bold capitalize text-aura-navy">
                                 {data.name} Phase
                               </div>
-                              <div className="flex justify-between gap-4"><span className="text-[#64748B]">Max:</span> <span className="font-mono font-semibold text-[#DC2626]">{data.max.toFixed(3)}s</span></div>
-                              <div className="flex justify-between gap-4"><span className="text-[#64748B]">Q3 (75%):</span> <span className="font-mono text-[#172554]">{data.q3.toFixed(3)}s</span></div>
-                              <div className="flex justify-between gap-4"><span className="text-[#64748B]">Median:</span> <span className="font-mono font-semibold text-[#2563EB]">{data.median.toFixed(3)}s</span></div>
-                              <div className="flex justify-between gap-4"><span className="text-[#64748B]">Q1 (25%):</span> <span className="font-mono text-[#172554]">{data.q1.toFixed(3)}s</span></div>
-                              <div className="flex justify-between gap-4"><span className="text-[#64748B]">Min:</span> <span className="font-mono text-[#64748B]">{data.min.toFixed(3)}s</span></div>
-                              <div className="mt-2 flex justify-between gap-4 border-t border-[#F1F5F9] pt-1">
-                                <span className="text-[#64748B]">Mean:</span> <span className="font-mono font-medium text-[#1E293B]">{data.mean.toFixed(3)}s</span>
+                              <div className="flex justify-between gap-4"><span className="text-quiet">Max:</span> <span className="font-mono font-semibold text-destructive">{data.max.toFixed(3)}s</span></div>
+                              <div className="flex justify-between gap-4"><span className="text-quiet">Q3 (75%):</span> <span className="font-mono text-aura-navy">{data.q3.toFixed(3)}s</span></div>
+                              <div className="flex justify-between gap-4"><span className="text-quiet">Median:</span> <span className="font-mono font-semibold text-aura-cobalt">{data.median.toFixed(3)}s</span></div>
+                              <div className="flex justify-between gap-4"><span className="text-quiet">Q1 (25%):</span> <span className="font-mono text-aura-navy">{data.q1.toFixed(3)}s</span></div>
+                              <div className="flex justify-between gap-4"><span className="text-quiet">Min:</span> <span className="font-mono text-quiet">{data.min.toFixed(3)}s</span></div>
+                              <div className="mt-2 flex justify-between gap-4 border-t border-subtle-line pt-1">
+                                <span className="text-quiet">Mean:</span> <span className="font-mono font-medium text-aura-navy-soft">{data.mean.toFixed(3)}s</span>
                               </div>
                             </div>
                           )
@@ -518,20 +502,20 @@ export default function AdminBindingsClient() {
                     />
                     <Bar
                       dataKey="box"
-                      fill="#2563EB"
+                      fill="var(--chart-1)"
                       shape={(props: BoxShapeProps) => <BoxShape {...props} />}
                       barSize={40}
                     />
                   </ComposedChart>
                 </ResponsiveContainer>
               </div>
-              <div className="text-center text-xs text-[#64748B]">
+              <div className="text-center text-xs text-quiet">
                 Based on {latencyStats.total_requests} requests
               </div>
             </div>
           ) : (
-            <div className="rounded-xl border border-dashed border-[#CBD5E1] bg-[#F7F9FC] py-10 text-center">
-              <p className="text-xs text-[#64748B]">No latency data available for the selected time range.</p>
+            <div className="rounded-xl border border-dashed border-input bg-aura-surface-subtle py-10 text-center">
+              <p className="text-xs text-quiet">No latency data available for the selected time range.</p>
             </div>
           )}
         </div>

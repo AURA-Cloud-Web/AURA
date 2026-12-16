@@ -71,16 +71,16 @@ export function SharedEventsPanel({
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#dce6f7] bg-white p-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card p-4">
         <div>
-          <h2 className="text-sm font-bold text-[#0b1b3b]">Shared Campus &amp; Department Events</h2>
-          <p className="mt-0.5 text-xs text-[#566a8f]">
+          <h2 className="text-sm font-bold text-foreground">Shared Campus &amp; Department Events</h2>
+          <p className="mt-0.5 text-xs text-aura-slate">
             Seminars, club sessions, workshops, and academic events visible to your university scope.
           </p>
         </div>
         <div className="flex items-center gap-2">
           {refreshing ? (
-            <span className="inline-flex items-center gap-1 text-[10px] text-[#566a8f]">
+            <span className="inline-flex items-center gap-1 text-[10px] text-aura-slate">
               <Loader2 className="size-3 animate-spin" /> Updating…
             </span>
           ) : null}
@@ -88,7 +88,7 @@ export function SharedEventsPanel({
             <button
               type="button"
               onClick={() => setShowCreate((v) => !v)}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#2563eb] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#1d4ed8] hover:opacity-90"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-3.5 py-2 text-xs font-bold text-primary-foreground hover:bg-action-hover hover:opacity-90"
             >
               <Plus className="size-3.5" /> Create Event
             </button>
@@ -97,50 +97,50 @@ export function SharedEventsPanel({
       </div>
 
       {error ? (
-        <div role="alert" className="flex items-start justify-between gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700">
+        <div role="alert" className="flex items-start justify-between gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-destructive">
           <div className="flex items-start gap-2">
             <AlertTriangle className="mt-0.5 size-4 shrink-0" />
             <span>{error}</span>
           </div>
-          <button type="button" onClick={() => void refetch()} className="shrink-0 font-semibold underline underline-offset-2 hover:text-[#0b1b3b]">
+          <button type="button" onClick={() => void refetch()} className="shrink-0 font-semibold underline underline-offset-2 hover:text-foreground">
             Retry
           </button>
         </div>
       ) : null}
 
       {showCreate && canCreateEvent ? (
-        <form onSubmit={(e) => void handleCreate(e)} className="rounded-2xl border border-blue-200 bg-white/85 p-5 space-y-3 text-xs">
-          <h3 className="text-sm font-bold text-[#0b1b3b]">Publish Shared Event</h3>
-          {formError ? <p role="alert" className="text-red-600">{formError}</p> : null}
+        <form onSubmit={(e) => void handleCreate(e)} className="rounded-2xl border border-blue-200 bg-card/85 p-5 space-y-3 text-xs">
+          <h3 className="text-sm font-bold text-foreground">Publish Shared Event</h3>
+          {formError ? <p role="alert" className="text-destructive">{formError}</p> : null}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <input type="text" aria-label="Event title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Event title (e.g. AI Seminar)" className="rounded-xl border border-[#dce6f7] bg-[#f8fbff] px-3 py-2 text-[#0b1b3b] placeholder:text-[#6b7fa3] sm:col-span-2" />
-            <select aria-label="Event category" value={category} onChange={(e) => setCategory(e.target.value)} className="rounded-xl border border-[#dce6f7] bg-[#f8fbff] px-3 py-2 text-[#0b1b3b]">
+            <input type="text" aria-label="Event title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Event title (e.g. AI Seminar)" className="rounded-xl border border-border bg-aura-surface-subtle px-3 py-2 text-foreground placeholder:text-quiet sm:col-span-2" />
+            <select aria-label="Event category" value={category} onChange={(e) => setCategory(e.target.value)} className="rounded-xl border border-border bg-aura-surface-subtle px-3 py-2 text-foreground">
               <option value="seminar">Department Seminar</option>
               <option value="workshop">Workshop</option>
               <option value="club_meeting">Club Session</option>
               <option value="academic">Academic Event</option>
               <option value="committee">Committee Meeting</option>
             </select>
-            <select aria-label="Event visibility" value={visibility} onChange={(e) => setVisibility(e.target.value as SharedEventVisibility)} className="rounded-xl border border-[#dce6f7] bg-[#f8fbff] px-3 py-2 text-[#0b1b3b]">
+            <select aria-label="Event visibility" value={visibility} onChange={(e) => setVisibility(e.target.value as SharedEventVisibility)} className="rounded-xl border border-border bg-aura-surface-subtle px-3 py-2 text-foreground">
               <option value="department">Department</option>
               <option value="university">University-wide</option>
               <option value="cohort">Cohort</option>
               <option value="invite_only">Invite only</option>
             </select>
-            <input type="date" aria-label="Event date" value={date} onChange={(e) => setDate(e.target.value)} className="rounded-xl border border-[#dce6f7] bg-[#f8fbff] px-3 py-2 text-[#0b1b3b]" />
+            <input type="date" aria-label="Event date" value={date} onChange={(e) => setDate(e.target.value)} className="rounded-xl border border-border bg-aura-surface-subtle px-3 py-2 text-foreground" />
             <div className="flex items-center gap-2">
-              <input type="time" aria-label="Start time" value={startTime} onChange={(e) => setStartTime(e.target.value)} className="w-full rounded-xl border border-[#dce6f7] bg-[#f8fbff] px-2.5 py-2 text-[#0b1b3b]" />
-              <span className="text-[#566a8f]">–</span>
-              <input type="time" aria-label="End time" value={endTime} onChange={(e) => setEndTime(e.target.value)} className="w-full rounded-xl border border-[#dce6f7] bg-[#f8fbff] px-2.5 py-2 text-[#0b1b3b]" />
+              <input type="time" aria-label="Start time" value={startTime} onChange={(e) => setStartTime(e.target.value)} className="w-full rounded-xl border border-border bg-aura-surface-subtle px-2.5 py-2 text-foreground" />
+              <span className="text-aura-slate">–</span>
+              <input type="time" aria-label="End time" value={endTime} onChange={(e) => setEndTime(e.target.value)} className="w-full rounded-xl border border-border bg-aura-surface-subtle px-2.5 py-2 text-foreground" />
             </div>
-            <input type="text" aria-label="Event location" value={location} onChange={(e) => setLocation(e.target.value)} placeholder="Venue / Room" className="rounded-xl border border-[#dce6f7] bg-[#f8fbff] px-3 py-2 text-[#0b1b3b] placeholder:text-[#6b7fa3] sm:col-span-2" />
-            <input type="text" aria-label="Event description" value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Summary (optional)" className="rounded-xl border border-[#dce6f7] bg-[#f8fbff] px-3 py-2 text-[#0b1b3b] placeholder:text-[#6b7fa3] sm:col-span-2" />
+            <input type="text" aria-label="Event location" value={location} onChange={(e) => setLocation(e.target.value)} placeholder="Venue / Room" className="rounded-xl border border-border bg-aura-surface-subtle px-3 py-2 text-foreground placeholder:text-quiet sm:col-span-2" />
+            <input type="text" aria-label="Event description" value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Summary (optional)" className="rounded-xl border border-border bg-aura-surface-subtle px-3 py-2 text-foreground placeholder:text-quiet sm:col-span-2" />
           </div>
           <div className="flex gap-2">
-            <button type="submit" disabled={submitting} className="rounded-xl bg-[#2563eb] px-4 py-2 font-bold text-white hover:bg-[#1d4ed8] disabled:opacity-50">
+            <button type="submit" disabled={submitting} className="rounded-xl bg-primary px-4 py-2 font-bold text-primary-foreground hover:bg-action-hover disabled:opacity-50">
               {submitting ? "Publishing…" : "Publish Event"}
             </button>
-            <button type="button" onClick={() => setShowCreate(false)} className="rounded-xl border border-[#dce6f7] px-4 py-2 text-[#243656]">
+            <button type="button" onClick={() => setShowCreate(false)} className="rounded-xl border border-border px-4 py-2 text-aura-navy-soft">
               Cancel
             </button>
           </div>
@@ -156,8 +156,8 @@ export function SharedEventsPanel({
             className={cn(
               "rounded-full border px-2.5 py-0.5 text-[10px] font-semibold uppercase transition-colors",
               visibilityFilter === vis
-                ? "border-blue-300 bg-[#eff6ff] text-[#2563eb]"
-                : "border-[#dce6f7] bg-[#f8fbff] text-[#566a8f] hover:text-[#0b1b3b]",
+                ? "border-blue-300 bg-accent text-aura-cobalt"
+                : "border-border bg-aura-surface-subtle text-aura-slate hover:text-foreground",
             )}
           >
             {vis.replace(/_/g, " ")}
@@ -166,11 +166,11 @@ export function SharedEventsPanel({
       </div>
 
       {loading && !hasLoadedOnce ? (
-        <div className="flex items-center justify-center rounded-2xl border border-[#dce6f7] bg-white p-8 text-xs text-[#566a8f]">
-          <Loader2 className="mr-2 size-4 animate-spin text-[#2563eb]" /> Loading campus events…
+        <div className="flex items-center justify-center rounded-2xl border border-border bg-card p-8 text-xs text-aura-slate">
+          <Loader2 className="mr-2 size-4 animate-spin text-aura-cobalt" /> Loading campus events…
         </div>
       ) : filtered.length === 0 ? (
-        <div className="rounded-2xl border border-[#dce6f7] bg-white p-6 text-center text-xs text-[#566a8f]">
+        <div className="rounded-2xl border border-border bg-card p-6 text-center text-xs text-aura-slate">
           No shared campus events scheduled for this visibility scope yet.
         </div>
       ) : (
@@ -179,39 +179,39 @@ export function SharedEventsPanel({
             const busy = busyEventId === ev.event_id
             const isCancelled = ev.status?.toUpperCase() === "CANCELLED"
             return (
-              <article key={ev.event_id} className="rounded-2xl border border-[#dce6f7] bg-white/75 p-4 text-xs">
+              <article key={ev.event_id} className="rounded-2xl border border-border bg-card/75 p-4 text-xs">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="text-sm font-semibold text-[#0b1b3b]">{ev.title}</h3>
-                      <span className="rounded-full border border-blue-200 bg-[#eff6ff] px-2 py-0.5 text-[10px] font-semibold uppercase text-[#2563eb]">
+                      <h3 className="text-sm font-semibold text-foreground">{ev.title}</h3>
+                      <span className="rounded-full border border-blue-200 bg-accent px-2 py-0.5 text-[10px] font-semibold uppercase text-aura-cobalt">
                         {ev.visibility.replace(/_/g, " ")}
                       </span>
-                      <span className="rounded-full border border-[#dce6f7] bg-[#f8fbff] px-2 py-0.5 text-[10px] uppercase text-[#566a8f]">
+                      <span className="rounded-full border border-border bg-aura-surface-subtle px-2 py-0.5 text-[10px] uppercase text-aura-slate">
                         {ev.category}
                       </span>
                       {isCancelled ? (
-                        <span className="rounded-full border border-red-200 bg-red-50 px-2 py-0.5 text-[10px] font-semibold uppercase text-red-600">
+                        <span className="rounded-full border border-red-200 bg-red-50 px-2 py-0.5 text-[10px] font-semibold uppercase text-destructive">
                           Cancelled
                         </span>
                       ) : null}
                     </div>
-                    {ev.description ? <p className="mt-1 text-[#566a8f]">{ev.description}</p> : null}
+                    {ev.description ? <p className="mt-1 text-aura-slate">{ev.description}</p> : null}
                   </div>
                   {typeof ev.participant_count === "number" ? (
-                    <span className="inline-flex items-center gap-1 text-[#566a8f]">
+                    <span className="inline-flex items-center gap-1 text-aura-slate">
                       <Users className="size-3.5" /> {ev.participant_count}{ev.max_participants ? `/${ev.max_participants}` : ""}
                     </span>
                   ) : null}
                 </div>
 
-                <div className="mt-2.5 flex flex-wrap items-center gap-3 text-[#243656]">
+                <div className="mt-2.5 flex flex-wrap items-center gap-3 text-aura-navy-soft">
                   <span className="inline-flex items-center gap-1">
-                    <CalendarDays className="size-3.5 text-[#2563eb]" />
+                    <CalendarDays className="size-3.5 text-aura-cobalt" />
                     {ev.date ?? ev.start_at.slice(0, 10)} · {ev.start_time ?? ev.start_at.slice(11, 16)}–{ev.end_time ?? ev.end_at.slice(11, 16)}
                   </span>
-                  {ev.location ? <span className="inline-flex items-center gap-1 text-[#566a8f]"><MapPin className="size-3.5" /> {ev.location}</span> : null}
-                  {ev.meeting_link ? <a href={ev.meeting_link} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-[#2563eb] hover:underline"><Video className="size-3.5" /> Link</a> : null}
+                  {ev.location ? <span className="inline-flex items-center gap-1 text-aura-slate"><MapPin className="size-3.5" /> {ev.location}</span> : null}
+                  {ev.meeting_link ? <a href={ev.meeting_link} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-aura-cobalt hover:underline"><Video className="size-3.5" /> Link</a> : null}
                 </div>
 
                 {ev.has_conflict ? (
@@ -233,8 +233,8 @@ export function SharedEventsPanel({
                         className={cn(
                           "rounded-xl border px-3 py-1.5 text-xs font-medium capitalize transition-colors disabled:opacity-50",
                           ev.my_rsvp === rsvp
-                            ? "border-[#2563eb] bg-[#eff6ff] font-semibold text-[#2563eb]"
-                            : "border-[#dce6f7] bg-[#f8fbff] text-[#243656] hover:text-[#0b1b3b]",
+                            ? "border-aura-cobalt bg-accent font-semibold text-aura-cobalt"
+                            : "border-border bg-aura-surface-subtle text-aura-navy-soft hover:text-foreground",
                         )}
                       >
                         {rsvp}
@@ -245,7 +245,7 @@ export function SharedEventsPanel({
                         type="button"
                         disabled={busy}
                         onClick={() => void cancelEvent(ev.event_id)}
-                        className="ml-auto inline-flex items-center gap-1 rounded-xl border border-red-200 px-3 py-1.5 text-xs font-medium text-red-600 hover:bg-red-50 disabled:opacity-50"
+                        className="ml-auto inline-flex items-center gap-1 rounded-xl border border-red-200 px-3 py-1.5 text-xs font-medium text-destructive hover:bg-red-50 disabled:opacity-50"
                       >
                         <XCircle className="size-3.5" /> Cancel Event
                       </button>

@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, Suspense, useEffect } from "react"
+import { useState, Suspense } from "react"
 import Link from "next/link"
 import { signIn } from "next-auth/react"
 import { useSearchParams } from "next/navigation"
@@ -11,7 +11,8 @@ import {
   AlertCircle,
   Shield,
 } from "lucide-react"
-import { AnimatedBrandMark } from "@/components/ui/animated-brand-mark"
+import { BrandMark } from "@/components/ui/brand-mark"
+import { ThemeToggle } from "@/components/ui/theme-toggle"
 import { toastError } from "@/lib/toast"
 
 function GoogleIcon({ className }: { className?: string }) {
@@ -39,7 +40,7 @@ function GoogleIcon({ className }: { className?: string }) {
 
 function LoginCard() {
   const [loading, setLoading] = useState<
-    "google" | "demo-student" | "demo-faculty" | "demo-admin" | null
+    "guest" | "google" | "demo-student" | "demo-faculty" | "demo-admin" | null
   >(null)
   const searchParams = useSearchParams()
   const errorParam = searchParams.get("error")
@@ -55,10 +56,6 @@ function LoginCard() {
   } else if (errorParam) {
     errorMsg = "Authentication failed. Please try again."
   }
-
-  useEffect(() => {
-    if (errorMsg) toastError(errorMsg)
-  }, [errorMsg])
 
   const handleGoogleSignIn = async () => {
     setLoading("google")
@@ -101,11 +98,11 @@ function LoginCard() {
   }
 
   return (
-    <div className="w-full rounded-2xl border border-[#E2E8F0] bg-white p-6 shadow-[0_12px_36px_-16px_rgba(23,37,84,0.12)] sm:p-7">
+    <div className="w-full rounded-2xl border border-aura-border bg-card p-5 shadow-composer sm:p-8">
       <div className="mb-5">
-        <h1 className="text-lg font-semibold tracking-tight text-[#172554]">Sign in</h1>
-        <p className="mt-1 text-xs text-[#64748B]">
-          Use your <span className="font-mono font-medium text-[#1D4ED8]">@dau.ac.in</span> Google
+        <h1 className="text-2xl font-semibold tracking-tight text-aura-navy">Sign in</h1>
+        <p className="mt-2 text-sm text-aura-slate">
+          Use your <span className="font-mono font-medium text-aura-cobalt-hover">@dau.ac.in</span> Google
           account.
         </p>
       </div>
@@ -113,7 +110,7 @@ function LoginCard() {
       {errorMsg && (
         <div
           role="alert"
-          className="mb-4 flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 p-3 text-xs leading-relaxed text-[#DC2626]"
+          className="mb-4 flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 p-3 text-xs leading-relaxed text-destructive"
         >
           <AlertCircle className="mt-0.5 size-4 shrink-0" />
           <span>{errorMsg}</span>
@@ -124,7 +121,7 @@ function LoginCard() {
         type="button"
         onClick={handleGoogleSignIn}
         disabled={loading !== null}
-        className="flex h-11 w-full cursor-pointer items-center justify-center gap-2.5 rounded-xl bg-[#2563EB] px-4 text-sm font-semibold text-white shadow-[0_6px_18px_-6px_rgba(37,99,235,0.5)] transition-all hover:bg-[#1D4ED8] active:scale-[0.99] disabled:opacity-60"
+        className="flex min-h-12 w-full cursor-pointer items-center justify-center gap-2.5 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-action-hover active:scale-[0.99] disabled:opacity-60"
       >
         {loading === "google" ? (
           <Loader2 className="size-4 animate-spin" />
@@ -133,31 +130,33 @@ function LoginCard() {
             <GoogleIcon className="size-3.5" />
           </span>
         )}
-        Continue with Google
+        Continue with Google Workspace
       </button>
 
-      <div className="my-4 flex items-center gap-3 text-[11px] font-medium text-[#94A3B8]">
-        <div className="h-px flex-1 bg-[#E2E8F0]" />
+      <div className="my-4 flex items-center gap-3 text-[11px] font-medium text-aura-slate">
+        <div className="h-px flex-1 bg-border" />
         or
-        <div className="h-px flex-1 bg-[#E2E8F0]" />
+        <div className="h-px flex-1 bg-border" />
       </div>
 
       <button
         type="button"
         onClick={() => {
+          setLoading("guest")
           window.location.href = "/api/auth/guest"
         }}
-        className="flex h-10 w-full cursor-pointer items-center justify-center rounded-xl border border-[#E2E8F0] bg-[#F7F9FC] px-4 text-sm font-medium text-[#1E293B] transition-colors hover:border-[#93C5FD] hover:bg-[#EFF6FF] hover:text-[#1D4ED8]"
+        disabled={loading !== null}
+        className="flex min-h-12 w-full disabled:opacity-60 cursor-pointer items-center justify-center rounded-xl border border-accent-foreground/30 bg-accent px-4 text-sm font-medium text-accent-foreground transition-colors hover:border-accent-foreground hover:bg-blue-100 dark:hover:bg-accent-foreground/20"
       >
-        Continue as Guest
+        {loading === "guest" ? "Opening chat…" : "Continue as Guest"}
       </button>
-      <p className="mt-2 text-center text-[11px] text-[#64748B]">
-        Public queries only. Sign in for timetable and settings.
+      <p className="mt-2 text-center text-xs leading-relaxed text-aura-slate">
+        Guests can ask about public university information. Sign in for your timetable and settings.
       </p>
 
       {process.env.NODE_ENV === "development" && (
-        <div className="mt-5 border-t border-[#E2E8F0] pt-4">
-          <p className="mb-2 text-center text-[10px] font-semibold uppercase tracking-wider text-[#94A3B8]">
+        <div className="mt-5 border-t border-border pt-4">
+          <p className="mb-2 text-center text-[10px] font-semibold uppercase tracking-wider text-quiet">
             Dev Access
           </p>
           <div className="grid grid-cols-3 gap-2">
@@ -165,12 +164,12 @@ function LoginCard() {
               type="button"
               onClick={() => handleDemoSignIn("student")}
               disabled={loading !== null}
-              className="flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-[#F7F9FC] px-2 text-xs font-medium text-[#1E293B] transition-colors hover:border-[#93C5FD] hover:bg-[#EFF6FF] hover:text-[#1D4ED8] disabled:opacity-60"
+              className="flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-border bg-aura-surface-subtle px-2 text-xs font-medium text-aura-navy-soft transition-colors hover:border-hover-line hover:bg-accent hover:text-aura-cobalt-hover disabled:opacity-60"
             >
               {loading === "demo-student" ? (
                 <Loader2 className="size-3.5 animate-spin" />
               ) : (
-                <GraduationCap className="size-3.5 text-[#2563EB]" />
+                <GraduationCap className="size-3.5 text-aura-cobalt" />
               )}
               Student
             </button>
@@ -178,12 +177,12 @@ function LoginCard() {
               type="button"
               onClick={() => handleDemoSignIn("faculty")}
               disabled={loading !== null}
-              className="flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-[#F7F9FC] px-2 text-xs font-medium text-[#1E293B] transition-colors hover:border-[#93C5FD] hover:bg-[#EFF6FF] hover:text-[#1D4ED8] disabled:opacity-60"
+              className="flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-border bg-aura-surface-subtle px-2 text-xs font-medium text-aura-navy-soft transition-colors hover:border-hover-line hover:bg-accent hover:text-aura-cobalt-hover disabled:opacity-60"
             >
               {loading === "demo-faculty" ? (
                 <Loader2 className="size-3.5 animate-spin" />
               ) : (
-                <BookOpen className="size-3.5 text-[#2563EB]" />
+                <BookOpen className="size-3.5 text-aura-cobalt text-chart-2" />
               )}
               Faculty
             </button>
@@ -191,12 +190,12 @@ function LoginCard() {
               type="button"
               onClick={() => handleDemoSignIn("admin")}
               disabled={loading !== null}
-              className="flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-[#F7F9FC] px-2 text-xs font-medium text-[#1E293B] transition-colors hover:border-[#93C5FD] hover:bg-[#EFF6FF] hover:text-[#1D4ED8] disabled:opacity-60"
+              className="flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-border bg-aura-surface-subtle px-2 text-xs font-medium text-aura-navy-soft transition-colors hover:border-hover-line hover:bg-accent hover:text-aura-cobalt-hover disabled:opacity-60"
             >
               {loading === "demo-admin" ? (
                 <Loader2 className="size-3.5 animate-spin" />
               ) : (
-                <Shield className="size-3.5 text-[#2563EB]" />
+                <Shield className="size-3.5 text-aura-cobalt text-chart-3" />
               )}
               Admin
             </button>
@@ -209,50 +208,27 @@ function LoginCard() {
 
 export default function LoginPage() {
   return (
-    <div className="relative flex min-h-[100dvh] w-full flex-col items-center justify-center bg-[#F7F9FC] px-4 py-8 text-[#1E293B]">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(37,99,235,0.07),transparent_55%)]"
-      />
-
-      <main
-        id="main-content"
-        className="relative z-10 flex w-full max-w-[400px] flex-col items-center"
-      >
-        {/* Institutional Identity Lockup */}
-        <div className="mb-6 flex items-center gap-3">
-          <AnimatedBrandMark className="size-10" />
-          <div className="leading-tight">
-            <span className="block text-xl font-bold tracking-tight text-[#172554]">AURA</span>
-            <span className="block text-xs font-medium text-[#64748B]">
-              Dhirubhai Ambani University
-            </span>
+    <main id="main-content" className="flex min-h-dvh flex-col items-center justify-center bg-aura-canvas px-4 py-8">
+      <div className="absolute right-3 top-3 sm:right-5 sm:top-5"><ThemeToggle /></div>
+      <div className="w-full max-w-[27rem] space-y-7">
+        <div className="text-center">
+          <div className="flex items-center justify-center gap-3">
+            <BrandMark className="size-12 sm:size-14" />
+            <span className="text-3xl font-bold tracking-[-0.045em] text-aura-navy sm:text-4xl">AURA</span>
           </div>
+          <p className="mt-4 text-xl font-semibold tracking-tight text-aura-navy">DAU AI Assistant</p>
+          <p className="mt-1 text-sm text-aura-slate">Dhirubhai Ambani University</p>
         </div>
-
-        <Suspense
-          fallback={
-            <div className="flex w-full justify-center rounded-2xl border border-[#E2E8F0] bg-white p-10 shadow-xs">
-              <Loader2 className="size-6 animate-spin text-[#2563EB]" />
-            </div>
-          }
-        >
-          <LoginCard />
-        </Suspense>
-
-        {/* Minimal Footer */}
-        <footer className="mt-6 flex items-center gap-3 text-xs text-[#64748B]">
-          <span>DAU · Gandhinagar</span>
-          <span aria-hidden="true">·</span>
-          <Link href="/privacy" className="transition-colors hover:text-[#1D4ED8] hover:underline">
-            Privacy
-          </Link>
-          <span aria-hidden="true">·</span>
-          <Link href="/terms" className="transition-colors hover:text-[#1D4ED8] hover:underline">
-            Terms
-          </Link>
-        </footer>
-      </main>
-    </div>
+        <div>
+          <Suspense fallback={<div className="grid h-80 place-items-center" role="status">Loading sign-in…</div>}>
+            <LoginCard />
+          </Suspense>
+          <footer className="mt-5 flex flex-wrap items-center justify-center gap-5 text-sm text-aura-slate">
+            <Link href="/privacy" className="py-2 hover:text-aura-cobalt-hover hover:underline">Privacy</Link>
+            <Link href="/terms" className="py-2 hover:text-aura-cobalt-hover hover:underline">Terms</Link>
+          </footer>
+        </div>
+      </div>
+    </main>
   )
 }

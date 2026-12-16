@@ -5,7 +5,7 @@ import rehypeSanitize, { defaultSchema } from "rehype-sanitize"
 import { CodeBlock } from "@/components/ui/code-block"
 
 import { Citation } from "@/lib/chat-types"
-import { useDocumentViewer } from "@/hooks/use-document-viewer"
+import { SourceReference } from "@/components/ui/source-reference"
 
 const sanitizeSchema = {
   ...defaultSchema,
@@ -16,64 +16,14 @@ const sanitizeSchema = {
   },
   attributes: {
     ...defaultSchema.attributes,
-    "*": [...(defaultSchema.attributes?.["*"] ?? []), "className", "data-highlighted"],
+    "*": [...(defaultSchema.attributes?.["*"] ?? []), "className"],
   }
 }
 
 interface MarkdownContentProps {
   content: string
   citations?: Citation[]
-  highlightStart?: number
-  highlightEnd?: number
   sanitize?: boolean
-}
-
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function shouldHighlight(node: any, highlightStart?: number, highlightEnd?: number) {
-  if (!node || !node.position || !highlightStart) return undefined
-  const start = node.position.start.line
-  const end = node.position.end.line
-  const targetEnd = highlightEnd ?? highlightStart
-  if (start <= targetEnd && end >= highlightStart) return "true"
-  if (targetEnd === highlightStart && start - 1 <= highlightStart && end + 1 >= highlightStart) {
-    return "true"
-  }
-  return undefined
-}
-
-function InlineCitation({ index, citation }: { index: number; citation: Citation }) {
-  const { openDocument, prefetchDocument } = useDocumentViewer()
-  const hasSource = Boolean(citation.path)
-
-  if (!hasSource) {
-    return (
-      <span className="mx-0.5 inline-flex items-center justify-center rounded-full border border-[#dce6f7] bg-[#eff5ff] px-1.5 py-0.5 text-[10px] font-semibold text-[#475d85]">
-        {index}
-      </span>
-    )
-  }
-
-  const viewerTarget = {
-    path: citation.path!,
-    title: citation.title ?? citation.file,
-    startLine: citation.startLine,
-    endLine: citation.endLine,
-  }
-
-  return (
-    <button
-      type="button"
-      onMouseEnter={() => {
-        if (typeof window !== "undefined" && window.innerWidth < 768) return
-        prefetchDocument(viewerTarget)
-      }}
-      onClick={() => openDocument(viewerTarget)}
-      className="mx-0.5 inline-flex cursor-pointer items-center justify-center rounded-full border border-blue-200 bg-blue-50 px-1.5 py-0.5 text-[10px] font-semibold text-[#1d4ed8] transition-colors hover:bg-[#2563eb] hover:text-white"
-      aria-label={`View source: ${citation.title ?? citation.file}`}
-    >
-      {index}
-    </button>
-  )
 }
 
 function processCitationChildren(children: React.ReactNode, citations?: Citation[]) {
@@ -89,83 +39,43 @@ function processCitationChildren(children: React.ReactNode, citations?: Citation
         const index = parseInt(match[1], 10)
         const citation = citations[index - 1]
         if (!citation) return part
-        return <InlineCitation key={`cit-${idx}-${i}`} index={index} citation={citation} />
+        return <SourceReference inline key={`cit-${idx}-${i}`} index={index} citation={citation} />
       }
       return part
     })
   })
 }
 
-function MarkdownContentInner({ content, citations, highlightStart, highlightEnd, sanitize = true }: MarkdownContentProps) {
-  const containerRef = React.useRef<HTMLDivElement>(null)
-
-  React.useEffect(() => {
-    if (highlightStart) {
-      const timer = setTimeout(() => {
-        const el = containerRef.current?.querySelector("[data-highlighted='true']")
-        if (el) {
-          el.scrollIntoView({ block: "center", behavior: "smooth" })
-        }
-      }, 120)
-      return () => clearTimeout(timer)
-    }
-  }, [highlightStart, highlightEnd, content])
-
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const rehypePlugins = sanitize ? [[rehypeSanitize, sanitizeSchema]] as any : []
-
+function MarkdownContentInner({ content, citations, sanitize = true }: MarkdownContentProps) {
   return (
-    <div ref={containerRef} className="chat-v2-prose max-w-none">
+    <div className="chat-v2-prose min-w-0">
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
-        rehypePlugins={rehypePlugins}
+        rehypePlugins={sanitize ? [[rehypeSanitize, sanitizeSchema]] : []}
         components={{
-          p({ node, children, ...props }) {
-            return <p {...props} data-highlighted={shouldHighlight(node, highlightStart, highlightEnd)}>{processCitationChildren(children, citations)}</p>
-          },
-          li({ node, children, ...props }) {
-            return <li {...props} data-highlighted={shouldHighlight(node, highlightStart, highlightEnd)}>{processCitationChildren(children, citations)}</li>
-          },
-          td({ node, children, ...props }) {
-            return <td {...props} data-highlighted={shouldHighlight(node, highlightStart, highlightEnd)}>{processCitationChildren(children, citations)}</td>
-          },
-          h1: ({ node, ...props }) => <h1 {...props} data-highlighted={shouldHighlight(node, highlightStart, highlightEnd)} />,
-          h2: ({ node, ...props }) => <h2 {...props} data-highlighted={shouldHighlight(node, highlightStart, highlightEnd)} />,
-          h3: ({ node, ...props }) => <h3 {...props} data-highlighted={shouldHighlight(node, highlightStart, highlightEnd)} />,
-          h4: ({ node, ...props }) => <h4 {...props} data-highlighted={shouldHighlight(node, highlightStart, highlightEnd)} />,
-          ul: ({ node, ...props }) => <ul {...props} data-highlighted={shouldHighlight(node, highlightStart, highlightEnd)} />,
-          ol: ({ node, ...props }) => <ol {...props} data-highlighted={shouldHighlight(node, highlightStart, highlightEnd)} />,
-          blockquote: ({ node, ...props }) => <blockquote {...props} data-highlighted={shouldHighlight(node, highlightStart, highlightEnd)} />,
-          table: ({ node, ...props }) => <table {...props} data-highlighted={shouldHighlight(node, highlightStart, highlightEnd)} />,
-          a({ href, children, ...props }) {
+          p: ({ children }) => <p>{processCitationChildren(children, citations)}</p>,
+          li: ({ children }) => <li>{processCitationChildren(children, citations)}</li>,
+          td: ({ children, style }) => <td style={style}>{processCitationChildren(children, citations)}</td>,
+          table: ({ children }) => (
+            <div className="table-scroll chat-v2-scroll" role="region" aria-label="Scrollable table" tabIndex={0}>
+              <table>{children}</table>
+            </div>
+          ),
+          a({ href, children }) {
             if (href?.startsWith("#citation-")) {
-              const index = parseInt(href.replace("#citation-", ""), 10)
+              const index = Number(href.slice("#citation-".length))
               const citation = citations?.[index - 1]
-              if (citation) {
-                return <InlineCitation index={index} citation={citation} />
-              }
+              return citation ? <SourceReference inline index={index} citation={citation} /> : <>{children}</>
             }
-            return (
-              <a href={href} {...props} target="_blank" rel="noopener noreferrer">
-                {children}
-              </a>
-            )
+            return <a href={href} target="_blank" rel="noopener noreferrer">{children}</a>
           },
-          // eslint-disable-next-line @typescript-eslint/no-unused-vars
-          code({ node, className, children, ...props }) {
-            const match = /language-(\w+)/.exec(className || "")
-            const text = String(children).replace(/\n$/, "")
-            const isMultiline = text.includes("\n") || Boolean(match)
-
-            if (!isMultiline) {
-              return (
-                <code className={className} {...props}>
-                  {children}
-                </code>
-              )
+          pre({ children }) {
+            const child = React.Children.toArray(children)[0]
+            if (!React.isValidElement<{ className?: string; children?: React.ReactNode }>(child)) {
+              return <pre>{children}</pre>
             }
-
-            return <CodeBlock code={text} language={match?.[1]} />
+            const language = /language-(\S+)/.exec(child.props.className ?? "")?.[1]
+            return <CodeBlock code={String(child.props.children ?? "").replace(/\n$/, "")} language={language} />
           },
         }}
       >

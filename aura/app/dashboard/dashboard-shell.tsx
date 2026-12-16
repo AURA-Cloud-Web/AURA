@@ -44,8 +44,8 @@ export default function DashboardShell({ user }: DashboardShellProps) {
     body = <AdminBindingsClient />
   } else {
     body = (
-      <div className="flex h-[100dvh] items-center justify-center bg-[#f5f8ff] font-sans text-[#0b1b3b]">
-        <p className="text-sm text-[#566a8f]">Unauthorized role access: {role}</p>
+      <div className="flex h-[100dvh] items-center justify-center bg-aura-canvas font-sans text-foreground">
+        <p className="text-sm text-aura-slate">Unauthorized role access: {role}</p>
       </div>
     )
   }

@@ -1,6 +1,23 @@
 import { test, expect } from "@playwright/test";
 
 test.describe("AURA PWA - Smoke Tests", () => {
+  test("@pwa preserves a draft across disconnection and reconnection", async ({ page, context }) => {
+    await page.goto("/login");
+    await page.getByRole("button", { name: "Continue as Guest" }).click();
+    await expect(page.getByText("3 messages left")).toBeVisible();
+    const input = page.getByLabel("Message AURA");
+    const send = page.getByLabel("Send message");
+    await input.fill("What programs does DAU offer?");
+    await expect(send).toBeEnabled();
+    await context.setOffline(true);
+    await expect(page.getByText(/You’re offline/)).toBeVisible();
+    await expect(send).toBeDisabled();
+    await context.setOffline(false);
+    await expect(page.getByText(/You’re offline/)).toBeHidden();
+    await expect(send).toBeEnabled();
+    await expect(input).toHaveValue("What programs does DAU offer?");
+  });
+
   // Test 1: Unauthenticated user flow
   test("guest user sees limited chat access and a sign-in action", async ({ page }) => {
     await page.goto("/");
@@ -8,7 +25,7 @@ test.describe("AURA PWA - Smoke Tests", () => {
     await page.getByRole("button", { name: "Continue as Guest" }).click();
     await expect(page.getByRole("textbox", { name: "Message AURA" })).toBeVisible();
     await expect(page.getByText("3 messages left")).toBeVisible();
-    await page.getByRole("button", { name: "Sign in", exact: true }).click();
+    await page.getByRole("link", { name: "Sign in", exact: true }).click();
     await expect(page.getByRole("button", { name: "Continue with Google Workspace" })).toBeVisible();
   });
 
@@ -56,7 +73,7 @@ test.describe("AURA PWA - Smoke Tests", () => {
     const googleBtn = page.locator("button:has-text('Continue with Google Workspace')");
     await expect(googleBtn).toBeVisible();
 
-    await expect(page.locator("text=AURA")).toBeVisible();
+    await expect(page.getByText("AURA", { exact: true })).toBeVisible();
     await expect(page.locator("text=DAU AI Assistant")).toBeVisible();
   });
 

@@ -291,7 +291,7 @@ describe("faculty chat presentation", () => {
     expect(input).toHaveAttribute("placeholder", "Ask AURA anything about DAU…")
     expect(input).toHaveAttribute("enterkeyhint", "send")
     expect(input).toHaveClass("text-base")
-    expect(input).toHaveClass("caret-[#2563eb]")
+    expect(input).toHaveClass("caret-aura-cobalt")
   })
 
   it("hides student-only and department fields from the faculty profile", () => {

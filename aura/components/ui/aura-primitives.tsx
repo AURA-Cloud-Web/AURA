@@ -13,7 +13,7 @@ export function SurfaceCard({ children, className, padding = "md" }: SurfaceCard
   return (
     <div
       className={cn(
-        "rounded-2xl border border-[#E2E8F0] bg-white shadow-[0_1px_3px_rgba(23,37,84,0.04),0_8px_24px_-16px_rgba(23,37,84,0.08)]",
+        "rounded-2xl border border-border bg-card shadow-[0_1px_3px_rgba(23,37,84,0.04),0_8px_24px_-16px_rgba(23,37,84,0.08)]",
         padding === "sm" && "p-4",
         padding === "md" && "p-5",
         padding === "lg" && "p-6",
@@ -38,13 +38,13 @@ export function SectionHeading({ icon, title, subtitle, action, className }: Sec
     <div className={cn("flex items-center justify-between gap-3", className)}>
       <div className="flex min-w-0 items-center gap-2.5">
         {icon ? (
-          <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-xl bg-[#EFF6FF] text-[#2563EB] ring-1 ring-blue-100">
+          <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-xl bg-accent text-aura-cobalt ring-1 ring-blue-100">
             {icon}
           </span>
         ) : null}
         <div className="min-w-0">
-          <h2 className="truncate text-sm font-semibold tracking-tight text-[#172554]">{title}</h2>
-          {subtitle ? <p className="truncate text-xs text-[#64748B]">{subtitle}</p> : null}
+          <h2 className="truncate text-sm font-semibold tracking-tight text-aura-navy">{title}</h2>
+          {subtitle ? <p className="truncate text-xs text-quiet">{subtitle}</p> : null}
         </div>
       </div>
       {action ? <div className="shrink-0">{action}</div> : null}
@@ -55,11 +55,11 @@ export function SectionHeading({ icon, title, subtitle, action, className }: Sec
 type StatusTone = "blue" | "success" | "warning" | "error" | "neutral"
 
 const TONE_STYLES: Record<StatusTone, string> = {
-  blue: "border-blue-200 bg-[#EFF6FF] text-[#1D4ED8]",
-  success: "border-emerald-200 bg-emerald-50 text-[#059669]",
-  warning: "border-amber-200 bg-amber-50 text-[#D97706]",
-  error: "border-red-200 bg-red-50 text-[#DC2626]",
-  neutral: "border-[#E2E8F0] bg-[#F1F5F9] text-[#475569]",
+  blue: "border-blue-200 bg-accent text-aura-cobalt-hover",
+  success: "border-emerald-200 bg-emerald-50 text-emerald-600",
+  warning: "border-amber-200 bg-amber-50 text-amber-600",
+  error: "border-red-200 bg-red-50 text-destructive",
+  neutral: "border-border bg-muted text-aura-slate",
 }
 
 export function StatusPill({
@@ -103,24 +103,24 @@ export function KpiTile({
 }: KpiTileProps) {
   const iconWrap =
     tone === "success"
-      ? "bg-emerald-50 text-[#059669] ring-emerald-200/70"
+      ? "bg-emerald-50 text-emerald-600 ring-emerald-200/70"
       : tone === "warning"
-        ? "bg-amber-50 text-[#D97706] ring-amber-200/70"
+        ? "bg-amber-50 text-amber-600 ring-amber-200/70"
         : tone === "neutral"
-          ? "bg-[#F1F5F9] text-[#475569] ring-[#E2E8F0]"
-          : "bg-[#EFF6FF] text-[#2563EB] ring-blue-200/70"
+          ? "bg-muted text-aura-slate ring-border"
+          : "bg-accent text-aura-cobalt ring-blue-200/70"
 
   const inner = (
     <div className="flex items-start justify-between gap-3">
       <div className="min-w-0 flex-1">
-        <p className="text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
+        <p className="text-[11px] font-semibold uppercase tracking-wider text-quiet">
           {label}
         </p>
-        <p className="mt-1 truncate text-base font-bold tracking-tight text-[#172554]">
+        <p className="mt-1 break-words text-base font-bold tracking-tight text-aura-navy">
           {value}
         </p>
         {detail ? (
-          <p className="mt-0.5 truncate text-xs text-[#64748B]">{detail}</p>
+          <p className="mt-0.5 text-pretty text-xs text-quiet">{detail}</p>
         ) : null}
       </div>
       <span
@@ -139,7 +139,7 @@ export function KpiTile({
       <button
         type="button"
         onClick={onClick}
-        className="w-full rounded-2xl border border-[#E2E8F0] bg-white p-4 text-left shadow-[0_1px_2px_rgba(23,37,84,0.04)] transition-all hover:-translate-y-0.5 hover:border-[#93C5FD] hover:shadow-[0_10px_24px_-14px_rgba(37,99,235,0.2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]/30"
+        className="w-full rounded-2xl border border-border bg-card p-4 text-left shadow-[0_1px_2px_rgba(23,37,84,0.04)] transition-all hover:-translate-y-0.5 hover:border-hover-line hover:shadow-[0_10px_24px_-14px_rgba(37,99,235,0.2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-aura-cobalt/30"
       >
         {inner}
       </button>
@@ -147,7 +147,7 @@ export function KpiTile({
   }
 
   return (
-    <div className="rounded-2xl border border-[#E2E8F0] bg-white p-4 shadow-[0_1px_2px_rgba(23,37,84,0.04)]">
+    <div className="rounded-2xl border border-border bg-card p-4 shadow-[0_1px_2px_rgba(23,37,84,0.04)]">
       {inner}
     </div>
   )

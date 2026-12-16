@@ -61,16 +61,16 @@ export function AutomationPolicySelector({
   return (
     <section
       id="automation"
-      className="rounded-2xl border border-[#E2E8F0] bg-white p-4 shadow-[0_1px_3px_rgba(23,37,84,0.04)] sm:p-5"
+      className="rounded-2xl border border-border bg-card p-4 shadow-[0_1px_3px_rgba(23,37,84,0.04)] sm:p-5"
     >
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-[#F1F5F9] pb-3.5">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-subtle-line pb-3.5">
         <div className="flex items-center gap-2.5">
-          <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-xl bg-[#EFF6FF] text-[#2563EB] ring-1 ring-blue-100">
+          <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-xl bg-accent text-aura-cobalt ring-1 ring-blue-100">
             <Bot className="size-4" />
           </span>
           <div>
-            <h2 className="text-sm font-bold text-[#172554]">Automation Policy</h2>
-            <p className="text-[11px] text-[#64748B]">
+            <h2 className="text-sm font-bold text-aura-navy">Automation Policy</h2>
+            <p className="text-[11px] text-quiet">
               Choose how much control AURA has over your calendar.
             </p>
           </div>
@@ -80,7 +80,7 @@ export function AutomationPolicySelector({
           type="button"
           disabled={saving || (policy.automation_disabled && policy.automation_level === 0)}
           onClick={onDisableAll}
-          className="inline-flex items-center gap-1 rounded-xl border border-red-200 bg-red-50 px-2.5 py-1.5 text-[11px] font-semibold text-[#DC2626] transition-colors hover:bg-red-100 disabled:opacity-50"
+          className="inline-flex items-center gap-1 rounded-xl border border-red-200 bg-red-50 px-2.5 py-1.5 text-[11px] font-semibold text-destructive transition-colors hover:bg-red-100 disabled:opacity-50"
         >
           <ShieldOff className="size-3" />
           {policy.automation_disabled ? "Automation Disabled" : "Disable Automation"}
@@ -101,18 +101,18 @@ export function AutomationPolicySelector({
               className={cn(
                 "flex w-full items-start gap-3 rounded-xl border p-3 text-left transition-all",
                 selected
-                  ? "border-[#2563EB] bg-[#EFF6FF]/70 ring-1 ring-[#2563EB]/20"
-                  : "border-[#E2E8F0] bg-[#F7F9FC] hover:border-[#93C5FD] hover:bg-white",
+                  ? "border-aura-cobalt bg-accent/70 ring-1 ring-aura-cobalt/20"
+                  : "border-border bg-aura-surface-subtle hover:border-hover-line hover:bg-card",
               )}
             >
               <span
                 className={cn(
                   "mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full border transition-colors",
-                  selected ? "border-[#2563EB] bg-[#2563EB]" : "border-[#CBD5E1] bg-white",
+                  selected ? "border-aura-cobalt bg-primary" : "border-input bg-card",
                 )}
                 aria-hidden="true"
               >
-                {selected ? <span className="size-1.5 rounded-full bg-white" /> : null}
+                {selected ? <span className="size-1.5 rounded-full bg-card" /> : null}
               </span>
               <span className="min-w-0 flex-1">
                 <span className="flex flex-wrap items-center gap-1.5">
@@ -120,15 +120,15 @@ export function AutomationPolicySelector({
                     className={cn(
                       "rounded-md px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide",
                       selected
-                        ? "bg-[#2563EB] text-white"
-                        : "bg-[#E2E8F0]/80 text-[#475569]",
+                        ? "bg-primary text-primary-foreground"
+                        : "bg-border/80 text-aura-slate",
                     )}
                   >
                     {opt.badge}
                   </span>
-                  <span className="text-xs font-semibold text-[#172554]">{opt.shortTitle}</span>
+                  <span className="text-xs font-semibold text-aura-navy">{opt.shortTitle}</span>
                 </span>
-                <span className="mt-1 block text-[11px] leading-relaxed text-[#64748B]">
+                <span className="mt-1 block text-[11px] leading-relaxed text-quiet">
                   {opt.desc}
                 </span>
               </span>

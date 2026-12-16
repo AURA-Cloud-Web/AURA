@@ -10,7 +10,7 @@ export function NotificationToggle() {
 
   if (pending === "subscribe") {
     return (
-      <span className="inline-flex items-center gap-1.5 rounded-full border border-[#dce6f7] bg-white px-3 py-1.5 text-[11px] text-[#566a8f]">
+      <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-[11px] text-aura-slate">
         <Loader2 className="size-3 animate-spin" /> Enabling…
       </span>
     )
@@ -18,7 +18,7 @@ export function NotificationToggle() {
 
   if (pending === "unsubscribe") {
     return (
-      <span className="inline-flex items-center gap-1.5 rounded-full border border-[#dce6f7] bg-white px-3 py-1.5 text-[11px] text-[#566a8f]">
+      <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-[11px] text-aura-slate">
         <Loader2 className="size-3 animate-spin" /> Turning off…
       </span>
     )
@@ -26,7 +26,7 @@ export function NotificationToggle() {
 
   if (status === "loading") {
     return (
-      <span className="inline-flex items-center gap-1.5 rounded-full border border-[#dce6f7] bg-white px-3 py-1.5 text-[11px] text-[#566a8f]">
+      <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-[11px] text-aura-slate">
         <Loader2 className="size-3 animate-spin" /> Checking notifications…
       </span>
     )
@@ -34,8 +34,8 @@ export function NotificationToggle() {
 
   if (status === "denied") {
     return (
-      <span className="inline-flex items-center gap-1.5 rounded-full border border-[#dce6f7] bg-white px-3 py-1.5 text-[11px] text-[#566a8f]">
-        <BellOff className="size-3" /> Notifications blocked in browser settings
+      <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-[11px] text-aura-slate">
+        <BellOff className="size-3" /> <span>Notifications blocked<span className="hidden sm:inline"> in browser settings</span></span>
       </span>
     )
   }
@@ -58,9 +58,9 @@ export function NotificationToggle() {
       type="button"
       onClick={subscribe}
       disabled={pending !== null}
-      className="inline-flex items-center gap-1.5 rounded-full border border-[#dce6f7] bg-white px-3 py-1.5 text-[11px] font-medium text-[#243656] transition-colors hover:border-blue-300 hover:text-[#2563eb] disabled:opacity-50"
+      className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-[11px] font-medium text-aura-navy-soft transition-colors hover:border-blue-300 hover:text-aura-cobalt disabled:opacity-50"
     >
-      <Bell className="size-3" /> Remind me before events
+      <Bell className="size-3" /> <span>Remind me<span className="hidden sm:inline"> before events</span></span>
     </button>
   )
 }

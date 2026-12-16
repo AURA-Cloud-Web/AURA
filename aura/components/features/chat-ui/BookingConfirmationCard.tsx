@@ -26,14 +26,14 @@ interface BookingConfirmationCardProps {
 
 const BOOKING_STATUS_META: Record<string, { label: string; border: string; text: string }> = {
   proposed: { label: "Appointment proposal", border: "border-sky-200 bg-sky-50/40", text: "text-sky-700" },
-  pending: { label: "Calendar event pending", border: "border-blue-200 bg-[#f6f9ff]", text: "text-[#1d4ed8]" },
-  pending_confirmation: { label: "Pending confirmation", border: "border-blue-200 bg-[#f6f9ff]", text: "text-[#1d4ed8]" },
+  pending: { label: "Calendar event pending", border: "border-blue-200 bg-aura-surface-subtle", text: "text-aura-cobalt-hover" },
+  pending_confirmation: { label: "Pending confirmation", border: "border-blue-200 bg-aura-surface-subtle", text: "text-aura-cobalt-hover" },
   confirmed: { label: "Calendar event confirmed", border: "border-emerald-200 bg-emerald-50/40", text: "text-emerald-700" },
   rescheduled: { label: "Booking rescheduled", border: "border-amber-200 bg-amber-50/40", text: "text-amber-800" },
   completed: { label: "Booking completed", border: "border-emerald-200 bg-emerald-50/40", text: "text-emerald-700" },
-  cancelled: { label: "Booking cancelled", border: "border-[#dce6f7] bg-[#f8fbff]", text: "text-[#566a8f]" },
-  expired: { label: "Proposal expired", border: "border-[#dce6f7] bg-[#f8fbff]", text: "text-[#566a8f]" },
-  failed: { label: "Calendar event could not be created", border: "border-red-200 bg-red-50/40", text: "text-red-700" },
+  cancelled: { label: "Booking cancelled", border: "border-border bg-aura-surface-subtle", text: "text-aura-slate" },
+  expired: { label: "Proposal expired", border: "border-border bg-aura-surface-subtle", text: "text-aura-slate" },
+  failed: { label: "Calendar event could not be created", border: "border-red-200 bg-red-50/40", text: "text-destructive" },
 }
 
 function buildRescheduleRange(dateStr: string, timeStr: string, durationMinutes?: number | null): { startAt: string; endAt: string } | null {
@@ -115,48 +115,48 @@ export function BookingConfirmationCard({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className={cn("text-xs font-semibold", meta.text)}>{meta.label}</p>
             {action.booking_id ? (
-              <span className="font-mono text-[10px] text-[#64748b]">#{action.booking_id}</span>
+              <span className="font-mono text-[10px] text-quiet">#{action.booking_id}</span>
             ) : null}
           </div>
 
           {action.event_title ? (
-            <p className="mt-1 text-sm font-semibold text-[#0b1b3b]">{action.event_title}</p>
+            <p className="mt-1 text-sm font-semibold text-foreground">{action.event_title}</p>
           ) : null}
           {action.description ? (
-            <p className="mt-0.5 text-xs text-[#475d85]">{action.description}</p>
+            <p className="mt-0.5 text-xs text-aura-slate">{action.description}</p>
           ) : null}
           {(action.date || action.time) ? (
-            <p className="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-[#243656]">
-              <CalendarCheck className="size-3.5 shrink-0 text-[#2563eb]" />
+            <p className="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-aura-navy-soft">
+              <CalendarCheck className="size-3.5 shrink-0 text-aura-cobalt" />
               {[action.date, action.time, action.duration_minutes ? `${action.duration_minutes}m` : null].filter(Boolean).join(" · ")}
             </p>
           ) : null}
           {action.faculty_name ? (
-            <p className="mt-1 text-xs text-[#475d85]">Faculty: {action.faculty_name}</p>
+            <p className="mt-1 text-xs text-aura-slate">Faculty: {action.faculty_name}</p>
           ) : null}
           {action.location ? (
-            <p className="mt-1 flex items-center gap-1.5 text-xs text-[#566a8f]">
+            <p className="mt-1 flex items-center gap-1.5 text-xs text-aura-slate">
               <MapPin className="size-3 shrink-0" /> {action.location}
             </p>
           ) : null}
           {action.meeting_link ? (
-            <a href={action.meeting_link} target="_blank" rel="noopener noreferrer" className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-[#2563eb] hover:underline">
+            <a href={action.meeting_link} target="_blank" rel="noopener noreferrer" className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-aura-cobalt hover:underline">
               <Video className="size-3.5" /> Meeting link
             </a>
           ) : null}
 
           {action.participants && action.participants.length > 0 ? (
             <div className="mt-2 flex flex-wrap items-center gap-1.5">
-              <Users className="size-3.5 text-[#64748b]" />
+              <Users className="size-3.5 text-quiet" />
               {action.participants.map((p, idx) => (
-                <span key={p.erp_id ?? p.participant_erp_id ?? p.email ?? p.participant_email ?? idx} className="rounded-full border border-[#dce6f7] bg-white px-2 py-0.5 text-[10px] font-medium text-[#243656]">
+                <span key={p.erp_id ?? p.participant_erp_id ?? p.email ?? p.participant_email ?? idx} className="rounded-full border border-border bg-card px-2 py-0.5 text-[10px] font-medium text-aura-navy-soft">
                   {p.name ?? p.display_name ?? p.full_name ?? p.email ?? p.participant_email ?? p.erp_id ?? p.participant_erp_id}
                   {p.rsvp_status ? ` · ${p.rsvp_status}` : ""}
                 </span>
               ))}
             </div>
           ) : action.attendees && action.attendees.length > 0 ? (
-            <p className="mt-1 text-xs text-[#566a8f]">With: {action.attendees.join(", ")}</p>
+            <p className="mt-1 text-xs text-aura-slate">With: {action.attendees.join(", ")}</p>
           ) : null}
 
           {action.completeness && action.completeness !== "complete" ? (
@@ -171,7 +171,7 @@ export function BookingConfirmationCard({
               href={action.calendar_link}
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-[#2563eb] transition-colors hover:underline"
+              className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-aura-cobalt transition-colors hover:underline"
             >
               View in Google Calendar <ExternalLink className="size-3" />
             </a>
@@ -192,10 +192,10 @@ export function BookingConfirmationCard({
               }}
               className="mt-3 flex flex-wrap items-center gap-2"
             >
-              <input type="date" aria-label="Reschedule date" value={newDate} onChange={(e) => setNewDate(e.target.value)} className="rounded-lg border border-[#d5e2f6] bg-white px-2 py-1 text-xs text-[#0b1b3b]" />
-              <input type="time" aria-label="Reschedule time" value={newTime} onChange={(e) => setNewTime(e.target.value)} className="rounded-lg border border-[#d5e2f6] bg-white px-2 py-1 text-xs text-[#0b1b3b]" />
-              <input type="text" aria-label="Reschedule note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} placeholder="Reason (optional)…" className="min-w-[140px] flex-1 rounded-lg border border-[#d5e2f6] bg-white px-2.5 py-1 text-xs text-[#0b1b3b] placeholder:text-[#94a3b8]" />
-              <button type="submit" disabled={isSubmitting || !newDate || !newTime} className="rounded-lg bg-[#2563eb] px-3 py-1 text-xs font-semibold text-white hover:bg-[#1d4ed8] disabled:opacity-50">
+              <input type="date" aria-label="Reschedule date" value={newDate} onChange={(e) => setNewDate(e.target.value)} className="rounded-lg border border-input bg-card px-2 py-1 text-xs text-foreground" />
+              <input type="time" aria-label="Reschedule time" value={newTime} onChange={(e) => setNewTime(e.target.value)} className="rounded-lg border border-input bg-card px-2 py-1 text-xs text-foreground" />
+              <input type="text" aria-label="Reschedule note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} placeholder="Reason (optional)…" className="min-w-[140px] flex-1 rounded-lg border border-input bg-card px-2.5 py-1 text-xs text-foreground placeholder:text-quiet" />
+              <button type="submit" disabled={isSubmitting || !newDate || !newTime} className="rounded-lg bg-primary px-3 py-1 text-xs font-semibold text-primary-foreground hover:bg-action-hover disabled:opacity-50">
                 Apply Reschedule
               </button>
             </form>
@@ -208,7 +208,7 @@ export function BookingConfirmationCard({
                   type="button"
                   disabled={isSubmitting}
                   onClick={() => dispatchAction("confirm")}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#2563eb] px-3.5 py-1.5 text-xs font-semibold text-white shadow-xs hover:bg-[#1d4ed8] disabled:opacity-60"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-3.5 py-1.5 text-xs font-semibold text-primary-foreground shadow-xs hover:bg-action-hover disabled:opacity-60"
                 >
                   {isSubmitting ? <Loader2 className="size-3.5 animate-spin" /> : <Check className="size-3.5" />}
                   Confirm
@@ -218,7 +218,7 @@ export function BookingConfirmationCard({
                 type="button"
                 disabled={isSubmitting}
                 onClick={() => setRescheduleOpen((v) => !v)}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-[#dce6f7] bg-white px-3 py-1.5 text-xs font-medium text-[#243656] hover:bg-[#f4f8ff] disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3 py-1.5 text-xs font-medium text-aura-navy-soft hover:bg-muted disabled:opacity-50"
               >
                 <CalendarClock className="size-3.5" />
                 Reschedule
@@ -227,7 +227,7 @@ export function BookingConfirmationCard({
                 type="button"
                 disabled={isSubmitting}
                 onClick={() => dispatchAction("cancel")}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-red-200 bg-white px-3 py-1.5 text-xs font-medium text-red-600 hover:bg-red-50 disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-red-200 bg-card px-3 py-1.5 text-xs font-medium text-destructive hover:bg-red-50 disabled:opacity-50"
               >
                 <CalendarX2 className="size-3.5" />
                 Cancel
