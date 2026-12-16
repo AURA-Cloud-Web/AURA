@@ -31,9 +31,17 @@ _DOTTED = re.compile(r"\b(?:[a-z]{1,2}\.)+[a-z]\b\.?", re.I | re.ASCII)
 _IDENTIFIER = re.compile(r"\b([a-z]{1,5})[-‐‑–](\d{3,})\b", re.I | re.ASCII)
 
 
+# DAU's dual degree programmes are its BS-MS programmes. With quality guards
+# on, treat the two names as one phrase so either wording finds the other's
+# passages.
+_DUAL_DEGREE = re.compile(r"\b(?:bs\s*[-‐‑–+/&]?\s*ms|dual[\s-]+degrees?)\b")
+
+
 def _terms(text: str) -> set[str]:
     text = unicodedata.normalize("NFKC", text).casefold()
     text = re.sub(r"['’]s\b", "", text)
+    if quality_guards_enabled():
+        text = _DUAL_DEGREE.sub(" bsms ", text)
     text = normalize_degrees(text)
     text = _DOTTED.sub(lambda match: match[0].replace(".", ""), text)
     text = _IDENTIFIER.sub(r"\1\2", text)

@@ -89,6 +89,28 @@ def normalize_lookup_phrasing(text):
                   "specialization", text, flags=re.I)
 
 
+# Words that name one part of the university rather than the university.
+_UNIT_WORDS = (r"centre|center|complex|club|lab|laborator(?:y|ies)|library|department|dept|"
+               r"committee|cell|hostel|school|council|society|chapter|wing|office|team")
+_UNIT = re.compile(rf"\b(?:{_UNIT_WORDS})s?\b", re.IGNORECASE)
+# A question about one programme is not about the university as a whole either.
+_PART = re.compile(rf"\b(?:{_UNIT_WORDS}|program(?:me)?)s?\b", re.IGNORECASE)
+_UNIVERSITY = re.compile(r"\b(?:university|institute|about\s+us)\b", re.IGNORECASE)
+
+
+def university_level(query):
+    """True when a question names the university itself and no unit within it."""
+    named = _INSTITUTION.search(query) or _UNIVERSITY.search(query)
+    return bool(named) and not _PART.search(_INSTITUTION.sub(" ", query))
+
+
+def single_unit_page(metadata):
+    """A page about one unit of the university, such as the Sports Complex."""
+    path = str(metadata.get("relative_path") or "").replace("\\", "/")
+    title = str(metadata.get("title") or "")
+    return path.startswith("data/infrastructure/") or bool(_UNIT.search(_INSTITUTION.sub(" ", title)))
+
+
 def topic_query(query, bm25=None):
     """Build a second lexical view when a parent name or field phrasing obscures the subject.
 
