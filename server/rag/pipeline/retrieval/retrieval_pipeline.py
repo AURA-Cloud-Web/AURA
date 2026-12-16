@@ -1836,7 +1836,9 @@ class RetrievalPipeline:
 
         topic = topic_query(question)
         headings = {"vision": "Vision", "mission": "Mission", "quality policy": "Quality Policy"}
-        heading = headings.get((topic or "").removeprefix("official "))
+        # "Vision statement" names the same section as "vision".
+        topic_key = re.sub(r"\s+statements?$", "", (topic or "").removeprefix("official "))
+        heading = headings.get(topic_key)
         launch = re.search(r"\b(?:launch(?:ed)?|introduc(?:e|ed))\b", question, re.I)
         if launch and re.search(r"\b(?:program(?:me)?|minor)\b", question, re.I):
             heading = "Milestones"
