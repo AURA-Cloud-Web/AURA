@@ -618,7 +618,6 @@
     "administration/daiict_ac_in_sites_default_files_other_files_tender_tandc_wi_fi_set_up_for_refur.md": 20,
     "administration/daiict_ac_in_sites_default_files_other_files_travel_policy_pdf.md": 12,
     "administration/daiict_ac_in_sites_default_files_other_files_ugc_notification_change_of_name_dau.md": 2,
-    "administration/daiict_ac_in_sites_default_files_other_files_ugc_proforma_for_inspection_with_ap.md": 1452,
     "administration/daiict_ac_in_sites_default_files_other_files_washroom_facility_faculty_staff_din.md": 15,
     "administration/daiict_ac_in_sites_default_files_other_files_washroom_renovation_of_students_mes.md": 15,
     "administration/daiict_ac_in_sites_default_files_other_files_whistle_blowers_policy_pdf.md": 5,
@@ -1595,7 +1594,6 @@
     "academics/timetable/Electives_All.md": 134,
     "administration/about_aura_development_team.md": 4,
     "administration/daiict_ac_in_sites_default_files_other_files_public_self_disclosure_2025_pdf.md": 26,
-    "administration/daiict_ac_in_sites_default_files_other_files_ugc_12b_proforma_for_seeking_inform.md": 761,
     "administration/international_students_policy_dafs_category.md": 18,
     "admissions/phd_admissions/admission_phd.md": 46,
     "admissions/ug_admissions/ug_admissions_2026_27_comprehensive_guide.md": 13,
@@ -1634,7 +1632,9 @@
     "academics/careers/careers_non_teaching_staff_positions_v2.md": 4,
     "academics/directory_v2.md": 172,
     "placements/placement_policy_2026_27.md": 19,
-    "placements/placement_statistics_2025_26.md": 40
+    "placements/placement_statistics_2025_26.md": 40,
+    "administration/daiict_ac_in_sites_default_files_other_files_ugc_12b_proforma_for_seeking_inform.md": 761,
+    "administration/daiict_ac_in_sites_default_files_other_files_ugc_proforma_for_inspection_with_ap.md": 1450
   },
   "aliases": {
     "academics/academic_policy_da-iict_student_code_of_conduct_and_dac_guidelines.md": "academics/academic_policy_student.md",
@@ -1707,11 +1707,11 @@
   },
   "errors": [],
   "duplicate_chunk_rows_removed": 12,
-  "chunk_count": 26864,
+  "chunk_count": 26862,
   "sha256": {
-    "metadata.json": "cea8c38ae1cee79e66a51c18e3e8de1b48ade643230dd054a37ff66f17376d3a",
-    "entity_index.json": "12482439bfd980cf2c74fbb18ea15ff9eb83b649a8175407fc5c2eb8b38f782a"
+    "metadata.json": "7af874e076100071b18fcd7a0f96b85b3794ae8b9c286e25fa3c30775c16cc40",
+    "entity_index.json": "3941fdd94bb447625fff01dfe3e9a20f3f9a703916147d9b645217d7f466ed84"
   },
-  "corpus_version": "d6fcd07882a37157",
-  "source_corpus_sha256": "00e11ef7b6d9cefee7ebad294c24099be643b5137b4b378c793f2463d66537b3"
+  "corpus_version": "8a7283ce48572906",
+  "source_corpus_sha256": "c51bafb7d5586b20c706cdf0b28a64ed61ea1d7bee2235b5ec3d0a590b18fa63"
 }
