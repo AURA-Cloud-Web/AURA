@@ -9,9 +9,17 @@ line that actually contains a helpline term, matching the (already correct)
 pattern sanitize_retrieved_context uses for the same problem.
 """
 
+import random
+
 import pytest
 
-from privacy_filter import PUBLIC_HELPLINE_TERMS, ResponsePrivacyFilter, sanitize_response
+from privacy_filter import (
+    PUBLIC_HELPLINE_TERMS,
+    PUBLIC_SUPPORT_ROLES,
+    ResponsePrivacyFilter,
+    _has_public_contact,
+    sanitize_response,
+)
 
 
 def _filter(role="student"):
@@ -112,3 +120,340 @@ def test_sanitize_response_convenience_wrapper_applies_the_same_fix():
     result = sanitize_response(text, user_role="student")
     assert "1800-000-0000" in result
     assert "9876543210" not in result
+
+
+# ── Issue #112: landline (079-) no longer exempts personal mobiles ────────
+
+LANDLINE = "079-00000000"
+MOBILE = "9000000000"
+MOBILE2 = "9111111111"
+
+
+@pytest.fixture
+def pf():
+    return ResponsePrivacyFilter(user_role="student")
+
+
+# =====================================================================
+# NORMAL
+# =====================================================================
+
+def test_mobile_only_line_is_redacted(pf):
+    assert pf.filter_response_text(f"Prof. X: {MOBILE}") == "Prof. X: [REDACTED_PHONE]"
+
+
+def test_labeled_mobile_is_redacted(pf):
+    assert pf.filter_response_text(f"Mobile: {MOBILE}") == "Mobile: [REDACTED]"
+
+
+@pytest.mark.parametrize("line", [
+    f"Resident Warden: {LANDLINE} / {MOBILE}",
+    f"Resident Warden: {MOBILE}",                       # no landline needed
+    f"RESIDENT WARDEN: {LANDLINE} / {MOBILE}",          # case-insensitive
+    f"Hostel Supervisors: {LANDLINE} / {MOBILE}",
+    f"Student Counsellor: {LANDLINE} / {MOBILE}",
+    f"Counselor: {LANDLINE} / {MOBILE}",
+    f"Assistant Manager - Placement: {LANDLINE} / {MOBILE}",
+    f"Campus Security Desk: {LANDLINE} / {MOBILE}",      # existing helpline term
+    f"Toll Free: 1800-000-0000 / {MOBILE}",             # existing 1800 rule
+])
+def test_public_support_lines_unchanged(pf, line):
+    assert pf.filter_response_text(line) == line
+
+
+def test_landline_only_unchanged(pf):
+    line = f"Phone: {LANDLINE}"
+    assert pf.filter_response_text(line) == line
+
+
+def test_authorized_role_sees_everything():
+    line = f"Prof. X: {LANDLINE} / {MOBILE}"
+    assert ResponsePrivacyFilter(user_role="registrar").filter_response_text(line) == line
+
+
+@pytest.mark.parametrize("value", ["", None])
+def test_empty_input_returned_as_is(pf, value):
+    assert pf.filter_response_text(value) == value
+
+
+def test_sanitize_response_wrapper_matches_class(pf):
+    line = f"Prof. X: {LANDLINE} / {MOBILE}"
+    assert sanitize_response(line) == pf.filter_response_text(line)
+
+
+# =====================================================================
+# TRICKY
+# =====================================================================
+
+def test_mixed_line_hides_mobile_keeps_landline(pf):
+    out = pf.filter_response_text(f"Prof. X: {LANDLINE} / {MOBILE}")
+    assert out == f"Prof. X: {LANDLINE} / [REDACTED_PHONE]"
+
+
+def test_two_mobiles_one_landline_on_one_line(pf):
+    out = pf.filter_response_text(f"Prof. X: {MOBILE} / {MOBILE2} / {LANDLINE}")
+    assert out == f"Prof. X: [REDACTED_PHONE] / [REDACTED_PHONE] / {LANDLINE}"
+
+
+def test_labeled_mobile_next_to_labeled_landline(pf):
+    out = pf.filter_response_text(f"Prof. X, Phone: {LANDLINE}, Mobile: {MOBILE}")
+    assert out == f"Prof. X, Phone: {LANDLINE}, Mobile: [REDACTED]"
+
+
+def test_role_on_previous_line_does_not_exempt_next_line(pf):
+    out = pf.filter_response_text(f"Resident Warden\nProf. X: {MOBILE}")
+    assert out == "Resident Warden\nProf. X: [REDACTED_PHONE]"
+
+
+def test_query_text_cannot_exempt_a_non_support_line(pf):
+    # The exemption is per line of the RESPONSE; the query must never matter.
+    out = pf.filter_response_text(f"Prof. X: {MOBILE}", query="warden helpline emergency")
+    assert MOBILE not in out
+
+
+def test_support_exemption_does_not_cover_student_id_or_uuid(pf):
+    uuid = "123e4567-e89b-12d3-a456-426614174000"
+    line = f"Resident Warden: {LANDLINE} (ID 202401001) ref {uuid}"
+    out = pf.filter_response_text(line)
+    assert "202401001" not in out
+    assert uuid not in out
+    assert LANDLINE in out
+
+
+def test_markdown_table_rows(pf):
+    table = (
+        f"| Prof. X | {LANDLINE} | {MOBILE} |\n"
+        f"| Resident Warden | {LANDLINE} | {MOBILE2} |\n"
+    )
+    out = pf.filter_response_text(table)
+    assert out == (
+        f"| Prof. X | {LANDLINE} | [REDACTED_PHONE] |\n"
+        f"| Resident Warden | {LANDLINE} | {MOBILE2} |\n"
+    )
+
+
+@pytest.mark.parametrize("line", [
+    f"Prof. X:{MOBILE}",
+    f"Prof. X ({MOBILE})",
+    f"Prof. X,{MOBILE}",
+    f"Prof. X: {LANDLINE},{MOBILE}",
+    f"Prof. X: {LANDLINE}/{MOBILE}",
+])
+def test_glued_separators_still_redacted(pf, line):
+    assert MOBILE not in pf.filter_response_text(line)
+
+
+def test_generic_placement_is_not_a_support_role(pf):
+    # Only "assistant manager - placement" is exempt, not anything with "placement".
+    out = pf.filter_response_text(f"Placement Officer: {LANDLINE} / {MOBILE}")
+    assert MOBILE not in out and LANDLINE in out
+
+
+@pytest.mark.parametrize("line, expected", [
+    ("", False),
+    (LANDLINE, False),                                   # a landline alone never exempts
+    (f"Prof. X: {LANDLINE} / {MOBILE}", False),
+    ("Placement Cell", False),
+    ("Assistant Manager - Admissions", False),
+    ("Resident Warden", True),
+    ("RESIDENT WARDEN", True),
+    ("Counselor", True),
+    ("Counsellor", True),
+    ("Assistant Manager - Placement", True),
+    ("Toll Free 1800-000-0000", True),
+    ("Campus Security Desk", True),
+])
+def test_has_public_contact_table(line, expected):
+    assert _has_public_contact(line) is expected
+
+
+def test_term_lists_are_lowercase():
+    # The helper lowercases the line but not the terms, so an uppercase
+    # entry would silently never match.
+    assert all(t == t.lower() for t in PUBLIC_SUPPORT_ROLES)
+    assert all(t == t.lower() for t in PUBLIC_HELPLINE_TERMS)
+
+
+# =====================================================================
+# HARD
+# =====================================================================
+
+SUPPORT_LINES = [
+    f"Boys Hostel Warden: Mr. A, {LANDLINE} / 9000000000",
+    f"Girls Hostel Warden - {LANDLINE} / 9111111111",
+    f"Hostel Supervisors: {LANDLINE} / 9222222222",
+    f"Student Counsellor: {LANDLINE} / 9333333333",
+    f"Counselor (Wellness Cell): {LANDLINE} / 9444444444",
+    f"Assistant Manager - Placement: {LANDLINE} / 9555555555",
+    f"Campus Security Desk: {LANDLINE} / 9666666666",
+    f"Anti-Ragging Helpline: 1800-000-0000 / 9777777777",
+]
+OTHER_LINES = [
+    f"Prof. A: {LANDLINE} / 9000000000",
+    f"Dr. B (Dean's Office): {LANDLINE} / 9111111111",
+    f"HOD Computer Science: {LANDLINE} / 9222222222",
+    f"Club Convenor: {LANDLINE} / 9333333333",
+    f"Registrar Office: {LANDLINE} / 9444444444",
+]
+
+
+@pytest.mark.parametrize("line", SUPPORT_LINES)
+def test_realistic_support_lines_kept_in_output(pf, line):
+    assert pf.filter_response_text(line) == line
+
+
+@pytest.mark.parametrize("line", OTHER_LINES)
+def test_realistic_other_lines_mobile_hidden_landline_kept(pf, line):
+    mobile = line.split(" / ")[1]
+    out = pf.filter_response_text(line)
+    assert mobile not in out
+    assert LANDLINE in out
+
+
+# Same decisions must hold in sanitize_retrieved_context (labeled mobiles only)
+def _labeled(line):
+    return line.replace(" / ", ", Mobile: ")
+
+
+@pytest.mark.parametrize("line", SUPPORT_LINES)
+def test_context_scrub_keeps_support_lines(pf, line):
+    labeled = _labeled(line)
+    assert pf.sanitize_retrieved_context(labeled) == labeled
+
+
+@pytest.mark.parametrize("line", OTHER_LINES)
+def test_context_scrub_hides_other_mobiles_keeps_landline(pf, line):
+    mobile = line.split(" / ")[1]
+    out = pf.sanitize_retrieved_context(_labeled(line))
+    assert mobile not in out
+    assert LANDLINE in out
+    assert "[REDACTED_MOBILE_NUMBER]" in out
+
+
+def test_crlf_line_endings_preserved(pf):
+    text = (
+        f"Prof. X: {LANDLINE} / {MOBILE}\r\n"
+        f"Resident Warden: {LANDLINE} / {MOBILE2}\r\n"
+    )
+    assert pf.filter_response_text(text) == (
+        f"Prof. X: {LANDLINE} / [REDACTED_PHONE]\r\n"
+        f"Resident Warden: {LANDLINE} / {MOBILE2}\r\n"
+    )
+
+
+def test_unicode_line_separator_splits_role_from_number(pf):
+    # str.splitlines() also splits on \u2028, so the role is on another "line".
+    out = pf.filter_response_text(f"Resident Warden\u2028{MOBILE}")
+    assert MOBILE not in out
+
+
+def test_mention_of_role_does_not_exempt_other_lines(pf):
+    text = (
+        "Contact the hostel warden for room issues.\n"
+        f"Prof. X: {MOBILE}\n"
+        f"Club Convenor: {LANDLINE} / {MOBILE2}\n"
+    )
+    out = pf.filter_response_text(text)
+    assert MOBILE not in out and MOBILE2 not in out
+
+
+def test_filter_is_idempotent(pf):
+    text = "\n".join(SUPPORT_LINES + OTHER_LINES)
+    once = pf.filter_response_text(text)
+    assert pf.filter_response_text(once) == once
+
+
+def test_context_scrub_joins_with_newline_and_keeps_no_trailing_newline(pf):
+    text = f"Prof. X: {LANDLINE}, Mobile: {MOBILE}\nResident Warden: {LANDLINE}, Mobile: {MOBILE2}"
+    assert pf.sanitize_retrieved_context(text) == (
+        f"Prof. X: {LANDLINE}, [REDACTED_MOBILE_NUMBER]\n"
+        f"Resident Warden: {LANDLINE}, Mobile: {MOBILE2}"
+    )
+
+
+# =====================================================================
+# SYSTEM BREAK
+# =====================================================================
+
+def test_large_input_correctness(pf):
+    support = f"Resident Warden: {LANDLINE} / {MOBILE}\n"
+    other = f"Prof. X: {LANDLINE} / {MOBILE}\n"
+    out = pf.filter_response_text((support + other) * 5000)
+    lines = out.splitlines(keepends=True)
+    assert len(lines) == 10000
+    assert lines[0::2] == [support] * 5000
+    assert all(MOBILE not in l and LANDLINE in l for l in lines[1::2])
+
+
+def test_randomized_lines_never_leak_or_over_redact(pf):
+    rng = random.Random(1337)
+    others = ["Prof. A", "Dr. B", "HOD CSE", "Club Convenor", "Dean Office",
+              "Registrar Office", "Faculty Mentor"]
+    supports = ["Resident Warden", "Hostel Supervisor", "Student Counsellor",
+                "Counselor", "Assistant Manager - Placement", "Security Desk"]
+    seps = [" / ", ", ", " | ", "; "]
+
+    for _ in range(500):
+        landline = "079-" + "".join(rng.choices("0123456789", k=8))
+        mobile = rng.choice("6789") + "".join(rng.choices("0123456789", k=9))
+        sep = rng.choice(seps)
+
+        other_line = f"{rng.choice(others)}: {landline}{sep}{mobile}"
+        out = pf.filter_response_text(other_line)
+        assert mobile not in out, other_line
+        assert landline in out, other_line
+
+        support_line = f"{rng.choice(supports)}: {landline}{sep}{mobile}"
+        assert pf.filter_response_text(support_line) == support_line, support_line
+
+
+@pytest.mark.parametrize("role, should_redact", [
+    ("student", True),
+    (None, True),            # fails closed
+    ("", True),
+    ("unknown_role", True),
+    (" registrar", True),    # stray whitespace is NOT authorized
+    ("REGISTRAR", False),    # case-insensitive match is authorized
+])
+def test_role_handling_fails_closed(role, should_redact):
+    line = f"Prof. X: {LANDLINE} / {MOBILE}"
+    out = ResponsePrivacyFilter(user_role=role).filter_response_text(line)
+    assert (MOBILE not in out) is should_redact
+
+
+@pytest.mark.parametrize("line", [
+    pytest.param(f"Hostel\u00a0Supervisors: {LANDLINE} / {MOBILE}", id="nbsp"),
+    pytest.param(f"Hostel  Supervisors: {LANDLINE} / {MOBILE}", id="double_space"),
+    pytest.param(f"Assistant Manager \u2013 Placement: {LANDLINE} / {MOBILE}", id="en_dash"),
+    pytest.param(f"Counselling Centre: {LANDLINE} / {MOBILE}", id="counselling"),
+])
+def test_support_line_formatting_variants_stay_visible(pf, line):
+    assert pf.filter_response_text(line) == line
+
+
+# =====================================================================
+# KNOWN GAPS: assert the DESIRED behavior, expected to fail today.
+# Non-strict, so they won't break CI. Delete this block if you want the
+# PR to cover only the issue's scope.
+# =====================================================================
+
+
+@pytest.mark.xfail(reason="line-level exemption: one role word exempts every mobile on that line", strict=False)
+def test_gap_same_line_sentence_with_unrelated_private_mobile(pf):
+    line = f"The hostel warden is Mr. A ({LANDLINE}); Prof. X can be reached on {MOBILE}."
+    assert MOBILE not in pf.filter_response_text(line)
+
+
+@pytest.mark.xfail(reason="substring match: surname Warden looks like the role", strict=False)
+def test_gap_person_named_warden(pf):
+    assert MOBILE not in pf.filter_response_text(f"Prof. Warden: {LANDLINE} / {MOBILE}")
+
+
+@pytest.mark.xfail(reason="pre-existing: bare MOBILE_PAT \\b fails before an unseparated +91", strict=False)
+def test_gap_unlabeled_plus91_without_separator(pf):
+    assert MOBILE not in pf.filter_response_text(f"Prof. X: +91{MOBILE}")
+
+
+@pytest.mark.xfail(reason="pre-existing: digits split by a space are not matched", strict=False)
+def test_gap_spaced_mobile(pf):
+    assert "90000 00000" not in pf.filter_response_text("Prof. X: 90000 00000")
