@@ -449,7 +449,8 @@ def _evidence_doc(doc_id, **metadata):
         "start_line": 1, "end_line": 5, **metadata}}
 
 
-def _run_planned(monkeypatch, query, docs, rerank, folders=("admissions",), chunks=None):
+def _run_planned(monkeypatch, query, docs, rerank, folders=("admissions",), chunks=None,
+                 sub_queries=None, workers=2):
     from pipeline.llm_context import ContextThreadPoolExecutor
     from pipeline.retrieval.bm25_retriever import BM25Retriever
     from pipeline.retrieval.context_builder import ContextBuilder
@@ -470,8 +471,8 @@ def _run_planned(monkeypatch, query, docs, rerank, folders=("admissions",), chun
     pipeline.entity_retriever = NS(_chunk_map={d["id"]: d["metadata"] for d in docs},
                                    retrieve_by_entities=lambda *a, **kw: [])
     pipeline.builder = ContextBuilder()
-    pipeline._multi_pool = ContextThreadPoolExecutor(max_workers=2)
-    plan = {"sub_queries": [{"query": query, "folders": list(folders), "entities": {}}]}
+    pipeline._multi_pool = ContextThreadPoolExecutor(max_workers=workers)
+    plan = {"sub_queries": sub_queries or [{"query": query, "folders": list(folders), "entities": {}}]}
     try:
         return pr.retrieve_planned(pipeline, plan)
     finally:
@@ -572,3 +573,161 @@ def test_real_reranker_score_below_the_floor_is_dropped_despite_matching_words(m
     out = _run_planned(monkeypatch, "What are the hostel fees at DAU?", [hostel],
                        _hosted_scores({"hostel": 0.03}))
     assert [c["id"] for c in out["chunks"]] == ["hostel"]
+
+
+# Issue #117: rerank slots and page ranking.
+
+def test_three_part_question_reranks_all_three_parts(monkeypatch):
+    # Two hosted rerank slots and three parts: the third part waits for a slot
+    # instead of falling back with reranker_busy.
+    import time
+
+    parts = {
+        "BS-MS fee": _evidence_doc("bsms-fee", title="BS-MS Admissions", h2="Fees Structure",
+                                   relative_path="data/admissions/bs_ms.md",
+                                   text="The BS-MS counselling fee is Rs. 1,75,000."),
+        "M.Sc. Data Science fee": _evidence_doc("msc-fee", title="M.Sc. Data Science Admissions",
+                                                h2="Fees Structure",
+                                                relative_path="data/admissions/msc_ds.md",
+                                                text="The M.Sc. Data Science counselling fee is Rs. 1,00,000."),
+        "PG registration date": _evidence_doc("pg-reg", title="Academic Calendar", h2="Autumn 2026-27",
+                                              relative_path="data/student_services/calendar.md",
+                                              text="Fresh PG registration and orientation is on 27 July 2026."),
+    }
+    queries = {
+        "BS-MS fee": "What is the counselling fee for BS-MS at DAU?",
+        "M.Sc. Data Science fee": "What is the counselling fee for M.Sc. Data Science at DAU?",
+        "PG registration date": "When is fresh PG registration and orientation in Autumn 2026-27?",
+    }
+    scores = {"bsms-fee": 0.9, "msc-fee": 0.9, "pg-reg": 0.9}
+    calls = []
+
+    def slow_rerank(query, candidates):
+        calls.append(query)
+        time.sleep(0.3)  # keep both slots busy while the third part starts
+        return _hosted_scores(scores)(query, candidates)
+
+    monkeypatch.setattr(pr, "_pinecone_rerank_slots", threading.BoundedSemaphore(2))
+    docs = list(parts.values())
+    sub_queries = [{"query": queries[k], "folders": [], "entities": {}} for k in parts]
+    out = _run_planned(monkeypatch, None, docs, slow_rerank, sub_queries=sub_queries, workers=3)
+    assert len(calls) == 3
+    assert out["degraded"] == []
+    assert [q["chunks"] > 0 for q in out["per_question"]] == [True, True, True]
+
+
+def test_rerank_slot_wait_stays_within_the_time_left(monkeypatch):
+    import time
+
+    slots = threading.BoundedSemaphore(1)
+    slots.acquire()  # another request holds the only slot
+    monkeypatch.setattr(pr, "_pinecone_rerank_slots", slots)
+    started = time.monotonic()
+    try:
+        with pytest.raises(pr._RerankBusy):
+            pr._bounded_hosted_rerank("q", [candidate("hostel", "Hostel fees")], timeout=0.2)
+    finally:
+        slots.release()
+    assert time.monotonic() - started < 1.0
+
+
+_ABOUT = {
+    heading: _evidence_doc(
+        f"about-{heading.lower().replace(' ', '-')}", title="About us", h2=heading,
+        relative_path="data/academics/about_us.md", text=text)
+    for heading, text in (
+        ("Vision", "To help build a knowledge-led society founded on intellectual freedom."),
+        ("Mission", "To become a first choice academic institute for students and faculty."),
+        ("Quality Policy", "To pursue global standards of excellence in teaching and research."),
+        ("History", "Dhirubhai Ambani Institute of Information and Communication Technology was set up in 2001."),
+    )
+}
+_SPORTS_VISION = _evidence_doc(
+    "sports-vision", title="Sports Complex", h2="1. Vision",
+    relative_path="data/infrastructure/sports_complex.md",
+    text="Our vision is to make sport part of every student's life at DAU.")
+_NEP = _evidence_doc(
+    "nep", title="National Education Policy 2020", h2="Governance and Autonomy",
+    relative_path="data/administration/national_education_policy_2020.md",
+    text="The NEP 2020 vision for universities and their governance and quality.")
+
+
+def _paths(out):
+    return [c["metadata"]["relative_path"] for c in out["chunks"]]
+
+
+def test_university_question_ranks_about_us_above_a_single_unit_page(monkeypatch):
+    docs = [_SPORTS_VISION, _ABOUT["Vision"]]
+    out = _run_planned(monkeypatch, "What is DAU's Vision statement?", docs,
+                       _hosted_scores({"sports-vision": 0.84, "about-vision": 0.30}),
+                       folders=("administration",), chunks=docs + list(_ABOUT.values()))
+    assert _paths(out)[0] == "data/academics/about_us.md"
+    assert "data/infrastructure/sports_complex.md" not in _paths(out)
+
+
+def test_question_about_one_unit_keeps_that_unit_page(monkeypatch):
+    docs = [_SPORTS_VISION, _ABOUT["Vision"]]
+    out = _run_planned(monkeypatch, "What is the vision of the Sports Complex at DAU?", docs,
+                       _hosted_scores({"sports-vision": 0.84, "about-vision": 0.30}),
+                       folders=("infrastructure",), chunks=docs + list(_ABOUT.values()))
+    assert _paths(out)[0] == "data/infrastructure/sports_complex.md"
+
+
+def test_vision_mission_and_quality_policy_all_come_from_about_us(monkeypatch):
+    query = "Summarize DAU's Vision, Mission, and Quality Policy as stated on the official About Us page"
+    out = _run_planned(monkeypatch, query, [_NEP], _hosted_scores({"nep": 0.76}),
+                       folders=("administration",), chunks=[_NEP] + list(_ABOUT.values()))
+    headings = [c["metadata"].get("h2") for c in out["chunks"]
+                if c["metadata"]["relative_path"] == "data/academics/about_us.md"]
+    assert headings[:3] == ["Vision", "Mission", "Quality Policy"]
+    assert _paths(out)[0] == "data/academics/about_us.md"
+
+
+def test_renamed_institute_vision_question_uses_about_us(monkeypatch):
+    query = "Does DA-IICT still exist or is it DAU now, and what is its Vision?"
+    out = _run_planned(monkeypatch, query, [_NEP], _hosted_scores({"nep": 0.9}),
+                       folders=("administration",), chunks=[_NEP] + list(_ABOUT.values()))
+    assert ("data/academics/about_us.md", "Vision") in [
+        (c["metadata"]["relative_path"], c["metadata"].get("h2")) for c in out["chunks"]]
+
+
+def _programmes(h2, text, index):
+    return _evidence_doc(
+        f"programmes-{index}", title="Programs of Study", h2=h2, chunk_index=index,
+        relative_path="data/student_services/programs_of_study.md", text=text)
+
+
+_PROGRAMME_LIST = [
+    _programmes("Undergraduate Programs (B.Tech., 4 years / 8 semesters)", "1. B.Tech. (ICT) 2. B.Tech. (MnC)", 1),
+    _programmes("Dual Degree Programs (BS-MS, 5-year integrated)", "BS-MS in Information Technology", 2),
+    _programmes("Postgraduate Programs (2 years)", "1. M.Tech. (ICT) 2. M.Sc. (IT) 3. M.Des.", 3),
+    _programmes("Doctoral Program", "Ph.D. in ICT, Mathematics and Humanities", 4),
+    _programmes("Contact Us", "Email the academic office for questions.", 6),
+]
+_CAREERS = _evidence_doc(
+    "careers", title="Faculty Positions", h2="Application Process",
+    relative_path="data/academics/careers/careers_faculty_tenure_v2.md",
+    text="DAU invites applications for undergraduate and postgraduate teaching programmes.")
+
+
+@pytest.mark.parametrize("query", [
+    "What undergraduate and postgraduate programmes does DAU offer?",
+    "Which programs are offered at DAU?",
+])
+def test_programme_question_puts_the_programme_list_first(monkeypatch, query):
+    out = _run_planned(monkeypatch, query, [_CAREERS], _hosted_scores({"careers": 0.998}),
+                       folders=("academics",), chunks=[_CAREERS] + _PROGRAMME_LIST)
+    headings = [c["metadata"].get("h2") for c in out["chunks"]]
+    assert headings[:4] == [d["metadata"]["h2"] for d in _PROGRAMME_LIST[:4]]
+
+
+def test_dual_degree_and_bs_ms_are_the_same_phrase(monkeypatch):
+    fee = _evidence_doc(
+        "bsms-fee", title="BS-MS (Data Science & AI) Admissions", h2="Fees Structure",
+        relative_path="data/admissions/dual_degree_admissions/bs_ms_dsai.md",
+        text="BS-MS counselling fee: Rs. 1,75,000.")
+    query = "What is the fee for the dual degree programme at DAU?"
+    assert fallback_relevance(query, fee["metadata"]) > 0
+    assert fallback_relevance("What is the fee for the BS-MS programme?", fee["metadata"]) > 0
+    out = _run_planned(monkeypatch, query, [fee], _hosted_scores({"bsms-fee": 0.30}))
+    assert [c["id"] for c in out["chunks"]] == ["bsms-fee"]
