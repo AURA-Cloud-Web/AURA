@@ -108,7 +108,8 @@ jobs:
         api-roles: ["", "anon", "authenticated", "anon,authenticated"]
     services:
       postgres:
-        image: postgres:16
+        # Avoid Docker Hub login failures during hosted runner service startup.
+        image: mirror.gcr.io/library/postgres:16
         env:
           POSTGRES_DB: aura_migration_test
           POSTGRES_USER: postgres
