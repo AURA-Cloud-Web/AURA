@@ -1083,10 +1083,26 @@ class AuraChatGraph:
             }
             return state
         from pipeline.retrieval.comparisons import comparison_parts, reasoning_searches, structured_answer
-        parts = comparison_parts(state["query"])
+        from pipeline.retrieval.folder_planner import resolve_faculty_initials
+        planning_query, initials_clarification = resolve_faculty_initials(
+            state["query"],
+            getattr(self.pipeline, "faculty_initials_choices", None)
+            or getattr(self.pipeline, "faculty_initials_map", None),
+        )
+        if initials_clarification:
+            state["result"] = {
+                "answer": initials_clarification,
+                "sources": [],
+                "status": "failed",
+                "failure_stage": "planning",
+                "failure_reason": "PLANNING_CLARIFICATION",
+                "needs_clarification": True,
+            }
+            return state
+        parts = comparison_parts(planning_query)
         try:
             from pipeline.retrieval.plan_cache import cached_plan_turn
-            plan = cached_plan_turn(self.pipeline.planner, state["query"], state.get("history"), state.get("summary"))
+            plan = cached_plan_turn(self.pipeline.planner, planning_query, state.get("history"), state.get("summary"))
         except Exception as plan_exc:
             planner_busy = _planner_was_busy(plan_exc)
             if deferred_privacy and AuraChatGraph._check_explicit_privacy(self, state):

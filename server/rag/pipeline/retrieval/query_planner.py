@@ -414,25 +414,68 @@ class QueryPlanner:
         }
 
     def plan_turn(self, query, history=None, summary=None):
-        from .folder_planner import PROMPT, PULSE_PROMPT, pulse_enabled, validate_plan
+        from .folder_planner import IncompleteClaim, PROMPT, PULSE_PROMPT, pulse_enabled, validate_plan
         from pipeline.memory.history_window import history_messages
+        from pipeline.model_call_budget import remaining_calls
         recent = history_messages(history)
-        payload = {"query": query, "history": recent, "summary": str(summary or "")[:4000]}
-        response = InferenceRouter.call_with_rotation(
-            lambda client: client.chat.completions.create(
-                model=self.model, temperature=0, max_tokens=1200,
-                response_format={"type": "json_object"},
-                messages=[{"role": "system", "content": PROMPT + (PULSE_PROMPT if pulse_enabled() else "")},
-                          {"role": "user", "content": json.dumps(payload)}],
-                extra_body={**InferenceRouter.minimal_reasoning(),
-                            "aura_single_attempt": True},
-            ), max_retries=2, utility=True,
-        )
-        raw_plan = _extract_json_object(response.choices[0].message.content or "")
-        for enum_key in ("intent", "safety", "domain"):
-            if isinstance(raw_plan.get(enum_key), str):
-                raw_plan[enum_key] = raw_plan[enum_key].strip().lower()
-        return validate_plan(raw_plan)
+        has_history = bool(recent)
+        summary_str = str(summary or "")[:4000]
+        system_prompt = PROMPT + (PULSE_PROMPT if pulse_enabled() else "")
+
+        payload = {"query": query, "history": recent, "summary": summary_str}
+        messages = [{"role": "system", "content": system_prompt},
+                    {"role": "user", "content": json.dumps(payload)}]
+
+        def ask(max_retries):
+            response = InferenceRouter.call_with_rotation(
+                lambda client: client.chat.completions.create(
+                    model=self.model, temperature=0, max_tokens=1200,
+                    response_format={"type": "json_object"},
+                    messages=messages,
+                    extra_body={**InferenceRouter.minimal_reasoning(),
+                                "aura_single_attempt": True},
+                ), max_retries=max_retries, utility=True,
+            )
+            content = response.choices[0].message.content or ""
+            raw_plan = _extract_json_object(content)
+            for enum_key in ("intent", "safety", "domain"):
+                if isinstance(raw_plan.get(enum_key), str):
+                    raw_plan[enum_key] = raw_plan[enum_key].strip().lower()
+            return content, raw_plan
+
+        content, raw_plan = ask(max_retries=2)
+        try:
+            return validate_plan(raw_plan, has_history=has_history, query=query)
+        except ValueError as exc:
+            # A dropped part of a claim still leaves a usable plan. Keep it, so
+            # this check can improve an answer but never cost the user one.
+            partial = (validate_plan(raw_plan, has_history=has_history)
+                       if isinstance(exc, IncompleteClaim) else None)
+            left = remaining_calls()
+            # Never give the model a second go at a safety decision.
+            if raw_plan.get("safety") != "safe" or (left is not None and left < 2):
+                if partial is not None:
+                    return partial
+                raise
+            messages += [
+                {"role": "assistant", "content": content},
+                {"role": "user", "content": f"That plan was rejected: {exc}. "
+                 "Return the whole JSON plan again with that field corrected. "
+                 "Each enum field takes exactly one value."},
+            ]
+            # A single attempt, so the answer still has a call.
+            try:
+                retried = ask(max_retries=1)[1]
+            except ValueError:
+                raise
+            except Exception:
+                if partial is not None:
+                    return partial
+                raise
+            try:
+                return validate_plan(retried, has_history=has_history, query=query)
+            except IncompleteClaim:
+                return validate_plan(retried, has_history=has_history)
 
     def plan(self, query, academic_scope=None, identity=None):
         # Follow-ups arrive already rewritten into standalone questions by

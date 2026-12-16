@@ -125,6 +125,7 @@ class RetrievalPipeline:
         self.faculty_names_lower = []
         self.faculty_names_map = {}
         self.faculty_initials_map = {}
+        self.faculty_initials_choices = {}
         chunks = None
         share_metadata = os.getenv("AURA_SHARE_RETRIEVAL_METADATA", "false").lower() == "true"
         if share_metadata:
@@ -181,6 +182,7 @@ class RetrievalPipeline:
                             if init and init != "VF":
                                 self.faculty_initials_map[init] = raw_n
 
+            official_initials = dict(self.faculty_initials_map)
             for fn in self.faculty_names:
                 tokens = [w for w in re.split(r"[\s\-]+", fn) if w and w[0].isalpha()]
                 if len(tokens) >= 2:
@@ -198,6 +200,9 @@ class RetrievalPipeline:
             }
             for k, v in WELL_KNOWN_INITIALS.items():
                 self.faculty_initials_map[k] = v
+            from .folder_planner import build_initials_choices
+            self.faculty_initials_choices = build_initials_choices(
+                {**official_initials, **WELL_KNOWN_INITIALS}, self.faculty_names)
         except Exception as e:
             logger.warning("Failed to build faculty initials map: %s", e)
 

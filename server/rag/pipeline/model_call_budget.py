@@ -165,6 +165,15 @@ def planning_window(seconds=None):
                 budget.stop_kind = ""
 
 
+def remaining_calls():
+    """Calls left in this request, or None when unlimited."""
+    budget = _budget.get()
+    if budget is None or budget.limit is None:
+        return None
+    with budget.lock:
+        return budget.limit - budget.used
+
+
 def in_chat_request():
     return _budget.get() is not None
 
