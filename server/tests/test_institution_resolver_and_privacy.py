@@ -126,6 +126,16 @@ class TestInstitutionResolverAndPrivacy(unittest.TestCase):
         self.assertIn("079-68261700", cleaned)
         self.assertIn("1800-180-5522", cleaned)
 
+    def test_mixed_landline_and_unlabelled_mobile_keeps_only_landline(self):
+        line = "Prof. X: 079-68261605 / +91 9876543210"
+        cleaned_resp = self.student_privacy_filter.filter_response_text(line)
+        self.assertIn("079-68261605", cleaned_resp)
+        self.assertNotIn("9876543210", cleaned_resp)
+
+        cleaned_ctx = self.student_privacy_filter.sanitize_retrieved_context(line)
+        self.assertIn("079-68261605", cleaned_ctx)
+        self.assertNotIn("9876543210", cleaned_ctx)
+
 
 if __name__ == "__main__":
     unittest.main()

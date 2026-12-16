@@ -414,25 +414,88 @@ class QueryPlanner:
         }
 
     def plan_turn(self, query, history=None, summary=None):
+        import hashlib
         from .folder_planner import PROMPT, PULSE_PROMPT, pulse_enabled, validate_plan
         from pipeline.memory.history_window import history_messages
+        from pipeline.model_call_budget import remaining_calls
+        from pipeline import redis_client
         recent = history_messages(history)
-        payload = {"query": query, "history": recent, "summary": str(summary or "")[:4000]}
-        response = InferenceRouter.call_with_rotation(
-            lambda client: client.chat.completions.create(
-                model=self.model, temperature=0, max_tokens=1200,
-                response_format={"type": "json_object"},
-                messages=[{"role": "system", "content": PROMPT + (PULSE_PROMPT if pulse_enabled() else "")},
-                          {"role": "user", "content": json.dumps(payload)}],
-                extra_body={**InferenceRouter.minimal_reasoning(),
-                            "aura_single_attempt": True},
-            ), max_retries=2, utility=True,
-        )
-        raw_plan = _extract_json_object(response.choices[0].message.content or "")
-        for enum_key in ("intent", "safety", "domain"):
-            if isinstance(raw_plan.get(enum_key), str):
-                raw_plan[enum_key] = raw_plan[enum_key].strip().lower()
-        return validate_plan(raw_plan)
+        has_history = bool(recent)
+        summary_str = str(summary or "")[:4000]
+        system_prompt = PROMPT + (PULSE_PROMPT if pulse_enabled() else "")
+
+        # Cache validated standalone, non-personal plans in Redis.
+        cache_key = None
+        if not has_history and not summary_str.strip():
+            norm_q = re.sub(r"[?!.]+$", "", " ".join((query or "").strip().lower().split())).strip()
+            looks_personal = bool(re.search(r"\b(?:my|mine|i|me|myself|timetable|calendar)\b", norm_q))
+            if norm_q and not looks_personal:
+                corpus_ver = (os.getenv("AURA_CORPUS_VERSION") or "0").strip()
+                prompt_ver = hashlib.sha256(system_prompt.encode("utf-8")).hexdigest()[:12]
+                q_hash = hashlib.sha256(norm_q.encode("utf-8")).hexdigest()[:24]
+                cache_key = f"aura:plan-cache:{corpus_ver}:{prompt_ver}:{q_hash}"
+                rclient = redis_client._get_redis()
+                if rclient is not None:
+                    try:
+                        cached_raw = rclient.get(cache_key)
+                        if cached_raw:
+                            cached_plan = json.loads(cached_raw)
+                            if isinstance(cached_plan, dict):
+                                return cached_plan
+                    except Exception:
+                        pass
+
+        payload = {"query": query, "history": recent, "summary": summary_str}
+        messages = [{"role": "system", "content": system_prompt},
+                    {"role": "user", "content": json.dumps(payload)}]
+
+        def ask(max_retries):
+            response = InferenceRouter.call_with_rotation(
+                lambda client: client.chat.completions.create(
+                    model=self.model, temperature=0, max_tokens=1200,
+                    response_format={"type": "json_object"},
+                    messages=messages,
+                    extra_body={**InferenceRouter.minimal_reasoning(),
+                                "aura_single_attempt": True},
+                ), max_retries=max_retries, utility=True,
+            )
+            content = response.choices[0].message.content or ""
+            raw_plan = _extract_json_object(content)
+            for enum_key in ("intent", "safety", "domain"):
+                if isinstance(raw_plan.get(enum_key), str):
+                    raw_plan[enum_key] = raw_plan[enum_key].strip().lower()
+            return content, raw_plan
+
+        content, raw_plan = ask(max_retries=2)
+        try:
+            validated = validate_plan(raw_plan, has_history=has_history, query=query)
+        except ValueError as exc:
+            left = remaining_calls()
+            # Never give the model a second go at a safety decision.
+            if raw_plan.get("safety") != "safe" or (left is not None and left < 2):
+                raise
+            messages += [
+                {"role": "assistant", "content": content},
+                {"role": "user", "content": f"That plan was rejected: {exc}. "
+                 "Return the whole JSON plan again with that field corrected. "
+                 "Each enum field takes exactly one value."},
+            ]
+            # A single attempt, so the answer still has a call.
+            validated = validate_plan(ask(max_retries=1)[1], has_history=has_history, query=query)
+
+        if (
+            cache_key is not None
+            and validated.get("safety") == "safe"
+            and validated.get("intent") not in {"personal", "timetable", "pulse_contribute"}
+        ):
+            rclient = redis_client._get_redis()
+            if rclient is not None:
+                try:
+                    ttl = int(os.getenv("AURA_PLAN_CACHE_TTL_SECONDS", "3600"))
+                    rclient.set(cache_key, json.dumps(validated), ex=ttl)
+                except Exception:
+                    pass
+        return validated
 
     def plan(self, query, academic_scope=None, identity=None):
         # Follow-ups arrive already rewritten into standalone questions by

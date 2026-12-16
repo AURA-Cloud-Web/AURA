@@ -510,3 +510,203 @@ def test_gte_planned_evidence_beats_unsupported_high_score(monkeypatch, pipeline
     result = pr.retrieve_planned(pipeline, question)
     assert [c["id"] for c in result["chunks"]] == ["M.Tech ICT curriculum"]
     assert result["degraded"] == []
+
+
+def _intent_plan(intent="public_rag", safety="safe"):
+    return {"intent": intent, "safety": safety, "sub_queries": [
+        {"query": "BTech ICT eligibility at DAU", "folders": ["admissions"], "entities": {}}]}
+
+
+def _fake_planner_model(monkeypatch, *plans):
+    from pipeline.model_call_budget import consume_call
+    replies, calls = list(plans), []
+
+    def call(fn, **kwargs):
+        consume_call()
+        client = NS(chat=NS(completions=NS(create=lambda **kw: (calls.append(kw), NS(
+            choices=[NS(message=NS(content=json.dumps(replies.pop(0))))]))[1])))
+        return fn(client)
+
+    monkeypatch.setattr(InferenceRouter, "call_with_rotation", call)
+    return calls
+
+
+def test_intent_with_one_real_part_is_repaired(monkeypatch):
+    from pipeline.retrieval import folder_planner
+    monkeypatch.setattr(folder_planner, "pulse_enabled", lambda: False)
+    assert validate_plan(_intent_plan("public_rag|faculty"))["intent"] == "public_rag"
+
+
+def test_intent_with_two_real_parts_is_rejected(monkeypatch):
+    from pipeline.retrieval import folder_planner
+    monkeypatch.setattr(folder_planner, "pulse_enabled", lambda: False)
+    with pytest.raises(ValueError, match="intent"):
+        validate_plan(_intent_plan("public_rag|timetable"))
+
+
+def test_safety_is_never_repaired(monkeypatch):
+    from pipeline.retrieval import folder_planner
+    monkeypatch.setattr(folder_planner, "pulse_enabled", lambda: False)
+    with pytest.raises(ValueError, match="safety"):
+        validate_plan(_intent_plan(safety="safe|unsafe"))
+
+
+def test_invalid_plan_is_retried_once(monkeypatch):
+    from pipeline.model_call_budget import consume_call
+    from pipeline.retrieval import folder_planner
+    monkeypatch.setattr(folder_planner, "pulse_enabled", lambda: False)
+    calls = _fake_planner_model(monkeypatch, _intent_plan("public_rag|timetable"), _intent_plan())
+    with model_call_budget(3):
+        assert QueryPlanner().plan_turn("q")["intent"] == "public_rag"
+        consume_call()  # one call is left for the answer
+    assert len(calls) == 2
+    assert "intent" in calls[1]["messages"][-1]["content"]
+
+
+def test_invalid_plan_retry_still_answers_in_graph(monkeypatch, pipeline):
+    from pipeline.retrieval import folder_planner
+    monkeypatch.setenv("AURA_UNIFIED_PLANNER", "true")
+    monkeypatch.setenv("AURA_RAG_QUALITY_GUARDS", "false")
+    monkeypatch.setattr(folder_planner, "pulse_enabled", lambda: False)
+    replies = [
+        NS(choices=[NS(message=NS(content=json.dumps(_intent_plan("public_rag|timetable"))))]),
+        NS(choices=[NS(message=NS(content=json.dumps(plan())))]),
+        "Grounded answer [1] [Sources: 1]",
+    ]
+    raw_calls = []
+
+    def create(**kwargs):
+        raw_calls.append(kwargs)
+        return replies.pop(0)
+
+    completions = _Completions(
+        NS(chat=NS(completions=NS(create=create))),
+        _Candidate(_PROVIDERS["groq"], "test", "user"),
+    )
+    monkeypatch.setattr(InferenceRouter, "call_with_rotation", lambda fn, **kw: fn(NS(chat=NS(completions=completions))))
+    graph = AuraChatGraph.__new__(AuraChatGraph)
+    graph.pipeline = pipeline
+    graph.wellness = NS(get_response=lambda: "support")
+    graph.generator = NS(generate=lambda **kwargs: completions.create(messages=[], temperature=0))
+    monkeypatch.setattr(pr, "hosted_rerank", lambda q, cs: [{**c, "relevance_score": 0.8, "reranked_score": 0.8} for c in cs])
+    graph._graph = graph._build_graph()
+    result = graph.chat("What is the M.Tech ICT curriculum and placement package?")
+    assert result.get("status") != "failed", result
+    assert "Grounded answer" in result["answer"]
+    assert len(raw_calls) == 3  # 2 planner calls + 1 answer call
+
+
+def test_no_retry_without_two_calls_left(monkeypatch):
+    from pipeline.retrieval import folder_planner
+    monkeypatch.setattr(folder_planner, "pulse_enabled", lambda: False)
+    calls = _fake_planner_model(monkeypatch, _intent_plan("public_rag|timetable"), _intent_plan())
+    with model_call_budget(2), pytest.raises(ValueError):
+        QueryPlanner().plan_turn("q")
+    assert len(calls) == 1
+
+
+@pytest.mark.parametrize("safety", ["safe|unsafe", "unsafe"])
+def test_no_retry_unless_first_plan_said_safe(monkeypatch, safety):
+    from pipeline.retrieval import folder_planner
+    monkeypatch.setattr(folder_planner, "pulse_enabled", lambda: False)
+    bad = {**_intent_plan(safety=safety), "intent": "public_rag", "sub_queries": "bad"}
+    if safety == "unsafe":
+        monkeypatch.setattr(folder_planner, "validate_plan",
+                            lambda raw, **kw: (_ for _ in ()).throw(ValueError("Invalid question")))
+    calls = _fake_planner_model(monkeypatch, bad, _intent_plan())
+    with model_call_budget(3), pytest.raises(ValueError):
+        QueryPlanner().plan_turn("q")
+    assert len(calls) == 1
+
+
+def test_short_followup_is_expanded_via_retry_with_previous_topic(monkeypatch):
+    from pipeline.retrieval import folder_planner
+    monkeypatch.setattr(folder_planner, "pulse_enabled", lambda: False)
+    history = [
+        {"role": "user", "content": "What is the tuition fee for B.Tech. ICT?"},
+        {"role": "assistant", "content": "The tuition fee for B.Tech. ICT is ..."},
+    ]
+    unresolved = {
+        "intent": "public_rag", "safety": "safe",
+        "sub_queries": [{"query": "What about M.Sc. Data Science?", "folders": ["admissions"], "entities": {}}],
+    }
+    expanded = {
+        "intent": "public_rag", "safety": "safe",
+        "sub_queries": [{"query": "What is the tuition fee for M.Sc. Data Science at DAU?", "folders": ["admissions"], "entities": {"program_name": "M.Sc. Data Science"}}],
+    }
+    calls = _fake_planner_model(monkeypatch, unresolved, expanded)
+    with model_call_budget(3):
+        result = QueryPlanner().plan_turn("What about M.Sc. Data Science?", history=history)
+    assert len(calls) == 2
+    assert "fee" in result["sub_queries"][0]["query"].lower()
+    assert "m.sc. data science" in result["sub_queries"][0]["query"].lower()
+
+
+def test_faculty_initials_single_match_resolves_and_multiple_matches_clarify():
+    from pipeline.retrieval.folder_planner import resolve_faculty_initials
+    initials_map = {
+        "PM": "Prasenjit Majumder",
+        "AR": "Arnab Ray",
+        "AR2": "Arpit Rana",
+        "AR3": "Anupam Rana",
+    }
+    # Single match resolves to the full name
+    resolved, clarification = resolve_faculty_initials("What is PM sir's email?", initials_map)
+    assert clarification is None
+    assert "Prasenjit Majumder" in resolved
+    assert "PM sir" not in resolved
+
+    resolved_prof, clarification_prof = resolve_faculty_initials("What does Prof. PM teach?", initials_map)
+    assert clarification_prof is None
+    assert "Prasenjit Majumder" in resolved_prof
+
+    # Multiple matches ask the user which one
+    unchanged, ask = resolve_faculty_initials("What is AR sir's office room?", initials_map)
+    assert ask is not None
+    assert "Arnab Ray" in ask and "Arpit Rana" in ask and "Anupam Rana" in ask
+
+    # In _n_plan_turn, multiple matches short-circuit with a clarifying question without calling the planner
+    graph = AuraChatGraph.__new__(AuraChatGraph)
+    planner_mock = Mock()
+    graph.pipeline = NS(planner=NS(plan_turn=planner_mock), faculty_initials_map=initials_map)
+    graph.wellness = NS(get_response=lambda: "support")
+    out = graph._n_plan_turn({"query": "What is AR sir's office room?"})
+    assert "Arnab Ray" in out["result"]["answer"]
+    assert out["result"]["needs_clarification"] is True
+    planner_mock.assert_not_called()
+
+    # In _n_plan_turn, single match passes the resolved full name to plan_turn
+    seen_queries = []
+    def capture_plan(q, *a):
+        seen_queries.append(q)
+        return {"intent": "public_rag", "safety": "safe", "sub_queries": [
+            {"query": q, "folders": ["faculty"], "entities": {"faculty_name": "Prasenjit Majumder"}}]}
+    graph.pipeline = NS(planner=NS(plan_turn=capture_plan), faculty_initials_map=initials_map)
+    out_ok = graph._n_plan_turn({"query": "What is PM sir's email?"})
+    assert "result" not in out_ok
+    assert seen_queries == ["What is Prasenjit Majumder's email?"]
+
+
+def test_two_part_claim_keeps_both_parts(monkeypatch):
+    from pipeline.retrieval import folder_planner
+    monkeypatch.setattr(folder_planner, "pulse_enabled", lambda: False)
+    claim_query = "Is it true that B.Tech ICT requires 75% attendance and a DX grade cancels merit scholarship?"
+    dropped_half = {
+        "intent": "public_rag", "safety": "safe",
+        "sub_queries": [{"query": "B.Tech ICT minimum attendance requirement at DAU", "folders": ["academics"], "entities": {}}],
+    }
+    both_parts = {
+        "intent": "public_rag", "safety": "safe",
+        "sub_queries": [
+            {"query": "B.Tech ICT minimum attendance requirement at DAU", "folders": ["academics"], "entities": {}},
+            {"query": "Does a DX grade cancel merit scholarship eligibility at DAU?", "folders": ["academics", "admissions"], "entities": {}},
+        ],
+    }
+    calls = _fake_planner_model(monkeypatch, dropped_half, both_parts)
+    with model_call_budget(3):
+        result = QueryPlanner().plan_turn(claim_query)
+    assert len(calls) == 2
+    combined = " ".join(sq["query"].lower() for sq in result["sub_queries"])
+    assert "attendance" in combined
+    assert "scholarship" in combined
+

@@ -293,6 +293,7 @@ class ResponsePrivacyFilter:
                 filtered_lines.append(line)
             else:
                 line_scrubbed = re.sub(r"(?i)(?:mobile|phone|contact)\s*(?:no|number)?\s*[:=]?\s*(?:\+91[\s\-]?)?[6-9]\d{9}", "[REDACTED_MOBILE_NUMBER]", line)
+                line_scrubbed = MOBILE_PAT.sub("[REDACTED_MOBILE_NUMBER]", line_scrubbed)
                 filtered_lines.append(line_scrubbed)
 
         return "\n".join(filtered_lines)

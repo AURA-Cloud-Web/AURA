@@ -1062,9 +1062,25 @@ class AuraChatGraph:
             }
             return state
         from pipeline.retrieval.comparisons import comparison_parts, reasoning_searches, structured_answer
-        parts = comparison_parts(state["query"])
+        from pipeline.retrieval.folder_planner import resolve_faculty_initials
+        planning_query, initials_clarification = resolve_faculty_initials(
+            state["query"], getattr(self.pipeline, "faculty_initials_map", None)
+        )
+        if initials_clarification:
+            state["result"] = {
+                "answer": initials_clarification,
+                "sources": [],
+                "status": "failed",
+                "failure_stage": "planning",
+                "failure_reason": "PLANNING_CLARIFICATION",
+                "needs_clarification": True,
+            }
+            return state
+        parts = comparison_parts(planning_query)
+        from pipeline.model_call_budget import planning_time_cap
         try:
-            plan = self.pipeline.planner.plan_turn(state["query"], state.get("history"), state.get("summary"))
+            with planning_time_cap():
+                plan = self.pipeline.planner.plan_turn(planning_query, state.get("history"), state.get("summary"))
         except Exception:
             if deferred_privacy and AuraChatGraph._check_explicit_privacy(self, state):
                 return state
@@ -3190,11 +3206,15 @@ class AuraChatGraph:
 
         except Exception as e:
             err_str = str(e).lower()
-            from pipeline.model_call_budget import ModelBudgetExceeded
+            from pipeline.model_call_budget import ModelBudgetExceeded, RATE_LIMIT_BUSY_MESSAGE, is_rate_limited
             if isinstance(e, ModelBudgetExceeded):
                 return {"answer": str(e), "sources": [], "status": "failed",
                         "failure_stage": "model_budget", "failure_reason": "MODEL_BUDGET_EXCEEDED"}
-            if any(kw in err_str for kw in ["timeout", "timed out", "rate limit", "429", "connection"]):
+            if any(kw in err_str for kw in ["rate limit", "429"]) or is_rate_limited():
+                msg = RATE_LIMIT_BUSY_MESSAGE
+                stage = "vllm_timeout"
+                reason = "RATE_LIMITED"
+            elif any(kw in err_str for kw in ["timeout", "timed out", "connection"]):
                 msg = "I'm experiencing a temporary connection issue. Please try again in a few seconds."
                 stage = "vllm_timeout"
                 reason = "VLLM_TIMEOUT"
