@@ -17447,12 +17447,14 @@ Voene Call: 07S 08 068 08-08
 Email: pg admissions/aljdalic|duijac|dot in
 Wabsala" wiwceiciac.in
 
+<!-- aura:unreadable-ocr -->
 Science (Agrigulture Analytics) — Mi . AAI
 
 1 Progran) Geers
 The MoS0. (Agneulture Analyties} is Jointly oflered by DAU, Anand Agneulture University anc
 indian ineiiute of Romote Sensing with active participation of IndustinsAcschornizn try olleeiig
 ‘ilu meirhork ures
+<!-- /aura:unreadable-ocr -->
 
 Rolaaynculiies CoOmLUIGS 150 obo! GDP ath. cof tities Doel crete aricept Tie eoonabey
 Auld sullers trom varus cris og. fragmentation ef the band holding, high input cost, chrate
@@ -21632,6 +21634,7 @@ in | Soncov | wo | so | es
 
 EL
 a ee ee ee
+<!-- aura:unreadable-ocr -->
 
 [ai a OT
 zz: ed
@@ -21657,6 +21660,7 @@ Ve
 [| sswtsecoy | ag | 30 | so
 [| settee [a0 | 30
 [not Srtsfscioy | oa
+<!-- /aura:unreadable-ocr -->
 
 Corse
 
@@ -21982,6 +21986,7 @@ ee
 
 235
 
+<!-- aura:unreadable-ocr -->
 DHIRUGHAL AMBANM] UNIVERSITY
 pearly Poe a Cred dobar eae of [eientien ind Gonevenabon Gechewteg: |
 Sthedele atohed le and fe relay part od ACDOUnES
@@ -22011,6 +22016,7 @@ aor Berk bee
 
 Ph eT
 
+<!-- /aura:unreadable-ocr -->
 236
 
 DHIRUBHAL AMBANT [MSTITUTE OF INFORMATION AND COMMUNICATION TLCHNOLOGY

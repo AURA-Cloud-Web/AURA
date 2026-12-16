@@ -70,6 +70,13 @@ def is_low_quality_chunk(chunk_text: str) -> bool:
     # (a malformed table fragment) doesn't count as 20 "characters" of
     # content.
     alnum_only = re.sub(r"[^a-z0-9]", "", normalized)
+    # A short sentence under a specific heading can be the entire rule.
+    # Require prose and punctuation so scan fragments and table separators
+    # do not survive solely because they have a heading.
+    if (10 <= len(alnum_only) < MIN_CHUNK_CHARS
+            and re.search(r"^H[1-4]:\s+\S", chunk_text, re.M)
+            and re.fullmatch(r"[a-z]+(?: [a-z]+)+[.!]", normalized)):
+        return False
     return len(alnum_only) < MIN_CHUNK_CHARS
 
 
