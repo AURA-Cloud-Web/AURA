@@ -102,7 +102,7 @@ export function Composer({
       className={cn(
         "relative shrink-0",
         variant === "docked"
-          ? "max-h-[52dvh] overflow-y-auto bg-background pt-2 pb-[env(safe-area-inset-bottom)]"
+          ? "max-h-[52dvh] overflow-y-auto bg-background pt-2.5 pb-[env(safe-area-inset-bottom)]"
           : "pt-1",
       )}
     >
@@ -191,7 +191,7 @@ export function Composer({
         ) : null}
 
         {showInput ? (
-          <div className="relative">
+          <div className={cn("composer-thinking-wrap", loading && "is-thinking")}>
             <div
               className={cn(
                 "composer-shell group relative z-[1] rounded-[var(--radius-composer)] border bg-card px-3 pb-3 pt-2.5 transition-[border-color,box-shadow]",
