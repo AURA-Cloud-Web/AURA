@@ -569,7 +569,8 @@ class RetrievalPipeline:
         # any specific program's name — so it applies uniformly to every
         # program_list-tagged doc (UG, PG, dual-degree, doctoral) and never
         # needs updating when a program is added, renamed, or removed.
-        _PROGRAM_NOUN_RE = r"programs?|degrees?|courses?"
+        _PROGRAM_NOUN_RE = (r"program(?:me)?s?|degrees?|courses?" if quality_guards_enabled()
+                            else r"programs?|degrees?|courses?")
         _OFFER_VERB_RE = r"offer|offers|offered|offering|provide|provides|has|have|available"
         is_broad_program_listing = bool(
             re.search(rf"\b({_PROGRAM_NOUN_RE})\b.*\b({_OFFER_VERB_RE})\b", q_lower)
@@ -1836,7 +1837,9 @@ class RetrievalPipeline:
 
         topic = topic_query(question)
         headings = {"vision": "Vision", "mission": "Mission", "quality policy": "Quality Policy"}
-        heading = headings.get((topic or "").removeprefix("official "))
+        # "Vision statement" names the same section as "vision".
+        topic_key = re.sub(r"\s+statements?$", "", (topic or "").removeprefix("official "))
+        heading = headings.get(topic_key)
         launch = re.search(r"\b(?:launch(?:ed)?|introduc(?:e|ed))\b", question, re.I)
         if launch and re.search(r"\b(?:program(?:me)?|minor)\b", question, re.I):
             heading = "Milestones"
@@ -1873,6 +1876,45 @@ class RetrievalPipeline:
                 for line in hit["metadata"]["text"].splitlines()
             )]
         return next(iter(self._eligible_results(hits, academic_scope)), None)
+
+    _ABOUT_SECTIONS = (("vision", "Vision"), ("mission", "Mission"), ("quality policy", "Quality Policy"))
+
+    def _institutional_sections(self, question, allowed_roles, academic_scope) -> list[dict]:
+        """The About Us sections that a question about the university itself names.
+
+        One named section keeps the single lookup above. A question that names
+        several, or names one beside other words ("is it DAU now, and what is
+        its Vision?"), gets each section it names, in About Us order.
+        """
+        from .topic_query import university_level
+
+        single = self._institutional_evidence(question, allowed_roles, academic_scope)
+        if single:
+            return [single]
+        if "public" not in allowed_roles or not university_level(question):
+            return []
+        lexical = getattr(self.retriever, "bm25", None)
+        if lexical is None:
+            return []
+        sections = []
+        for word, heading in self._ABOUT_SECTIONS:
+            if not re.search(rf"\b{word}\b", question, re.I):
+                continue
+            filters = self._combine_filters(
+                {"relative_path": "data/academics/about_us.md", "h2": heading,
+                 "authorization": {"$in": ["public"]}},
+                self._academic_scope_filter(academic_scope),
+            )
+            hits = [
+                {"id": chunk["chunk_id"], "metadata": chunk, "score": 1.0}
+                for chunk in getattr(lexical, "chunks", ())
+                if "public" in (chunk.get("authorization") or ())
+                and lexical._matches_filter(chunk, filters)
+            ]
+            section = next(iter(self._eligible_results(hits, academic_scope)), None)
+            if section:
+                sections.append(section)
+        return sections
 
     def _curriculum_evidence(self, question, allowed_roles, academic_scope) -> dict | None:
         """Find a policy allocation or course objective for a narrowly matched public query."""

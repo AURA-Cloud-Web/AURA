@@ -13,16 +13,17 @@ import { Header } from "./Header"
 import { MessageList } from "./MessageList"
 import { Composer } from "./Composer"
 import { EmptyState } from "./EmptyState"
-import { ProfileModal } from "./ProfileModal"
-import { BugReportModal } from "./BugReportModal"
 import { DocumentViewerSheet } from "./DocumentViewerSheet"
 import { useSession } from "next-auth/react"
 import { InstallPromptBanner } from "./InstallPromptBanner"
-import { AuroraBackground } from "@/components/ui/aurora-background"
+import dynamic from "next/dynamic"
+
+const ProfileModal = dynamic(() => import("./ProfileModal").then(m => m.ProfileModal))
+const BugReportModal = dynamic(() => import("./BugReportModal").then(m => m.BugReportModal))
 
 export function ChatShell() {
   const chat = useAuraChat()
-  const { canInstall, promptInstall, showInstallUi } = usePWAInstall()
+  const { canInstall, promptInstall } = usePWAInstall()
   const router = useRouter()
   const searchParams = useSearchParams()
   const { data: session } = useSession()
@@ -128,6 +129,7 @@ export function ChatShell() {
 
   const composer = (
     <Composer
+      unavailable={!chat.hasHydrated || isOffline}
       inputText={chat.inputText}
       setInputText={chat.setInputText}
       loading={chat.loading}
@@ -146,7 +148,7 @@ export function ChatShell() {
 
   return (
     <DocumentViewerProvider key={chat.storageScope ?? "pending-session"}>
-      <div className="flex h-[100dvh] overflow-hidden bg-white text-[#0b1b3b]">
+      <div className="flex h-[100dvh] overflow-hidden bg-background text-foreground">
         <Sidebar
           threads={chat.threads}
           activeThreadId={chat.activeThreadId}
@@ -162,13 +164,11 @@ export function ChatShell() {
           onCollapse={toggleDesktopSidebar}
         />
 
-        <main id="main-content" className="relative flex min-w-0 flex-1 flex-col bg-white">
-          <div className="pointer-events-none absolute inset-0 overflow-hidden">
-            <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(37,99,235,0.045),transparent_58%),radial-gradient(ellipse_at_bottom_right,rgba(147,197,253,0.06),transparent_55%)]" />
-          </div>
-
-          <div className="relative z-10 flex h-full flex-col">
+        <main id="main-content" className="relative flex min-w-0 flex-1 flex-col bg-background">
+          <div className="relative flex h-full min-h-0 flex-col">
             <Header
+              key={`header-${chat.activeThreadId}`}
+              hasMessages={hasMessages}
               onToggleSidebar={() => setSidebarOpen(true)}
               onToggleDesktopSidebar={toggleDesktopSidebar}
               desktopSidebarOpen={desktopSidebarOpen}
@@ -184,21 +184,21 @@ export function ChatShell() {
               <div className="flex items-center justify-center gap-2 border-b border-amber-200 bg-amber-50 px-4 py-2 text-xs font-medium text-amber-800">
                 <span className="size-2 animate-pulse rounded-full bg-amber-500" />
                 <WifiOff className="size-3.5" />
-                You&apos;re offline. Messages will fail until you reconnect.
+                You’re offline. You can keep writing until you reconnect.
               </div>
             ) : null}
 
             {chat.errorMessage ? (
               <div
                 role="alert"
-                className="flex items-center justify-center gap-3 border-b border-red-200 bg-red-50 px-4 py-2 text-xs font-medium text-red-700"
+                className="flex items-center justify-center gap-3 border-b border-red-200 bg-red-50 px-4 py-2 text-xs font-medium text-destructive"
               >
                 <span className="min-w-0 text-center">{chat.errorMessage}</span>
                 <button
                   type="button"
                   onClick={() => chat.setErrorMessage(null)}
                   aria-label="Dismiss error"
-                  className="shrink-0 rounded-md px-2 py-0.5 text-[11px] font-semibold text-red-700 transition-colors hover:bg-red-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400/50"
+                  className="shrink-0 rounded-md px-2 py-0.5 text-[11px] font-semibold text-destructive transition-colors hover:bg-red-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400/50"
                 >
                   Dismiss
                 </button>
@@ -206,7 +206,7 @@ export function ChatShell() {
             ) : null}
 
             {hasMessages ? (
-              <div className="flex-1 overflow-y-auto chat-v2-scroll">
+              <div key={`log-${chat.activeThreadId}`} className="min-h-0 flex-1 overflow-y-auto chat-v2-scroll">
                 <MessageList
                   calendarSync={calendarSync}
                   messages={chat.messages}
@@ -222,35 +222,33 @@ export function ChatShell() {
               </div>
             ) : (
               <div className="min-h-0 flex-1 overflow-y-auto chat-v2-scroll">
-                <AuroraBackground className="flex min-h-full items-center justify-center py-2">
-                  <EmptyState
-                    onSelectPrompt={chat.handleSendMessage}
-                    userName={chat.studentProfile.name}
-                    disabled={chat.loading}
-                  />
-                </AuroraBackground>
+                <EmptyState
+                  composer={composer}
+                  onSelectPrompt={chat.handleSendMessage}
+                  userName={chat.studentProfile.name}
+                  disabled={!chat.hasHydrated || chat.loading || chat.isRecording || chat.isTranscribing || isOffline}
+                />
               </div>
             )}
 
-            <div className="shrink-0">{composer}</div>
-            {showInstallUi ? <div className="h-24 shrink-0 sm:h-28" aria-hidden /> : null}
+            {hasMessages && composer}
+            <InstallPromptBanner inline />
           </div>
         </main>
 
-        <ProfileModal
+        {profileOpen && <ProfileModal
           open={profileOpen}
           onClose={() => setProfileOpen(false)}
           profile={chat.studentProfile}
           onSave={chat.saveProfile}
-        />
+        />}
 
-        <BugReportModal
+        {bugReportOpen && <BugReportModal
           open={bugReportOpen}
           onClose={() => setBugReportOpen(false)}
-        />
+        />}
 
         <DocumentViewerSheet />
-        <InstallPromptBanner />
       </div>
     </DocumentViewerProvider>
   )

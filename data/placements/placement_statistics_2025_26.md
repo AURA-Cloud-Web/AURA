@@ -7,6 +7,7 @@ scraped_date: "2026-06-10"
 team: "Team D"
 reverified_date: "2026-08-06"
 reverification_note: "PDF reconfirmed live and reachable, content unchanged. NOTE: this printed brochure is a point-in-time snapshot and is now stale in two respects vs. the live https://www.daiict.ac.in/placements page: (1) it lists Prof. Hemant A. Patil as Placement Convener — the live page now shows Prof. Yash Agrawal; (2) it lists Shri Siddharth Swaminarayan as (Non-Member) Executive Registrar on the Board of Governors — the live Academic Council page (daiict.ac.in/academic-council) now shows Shri Prem Kumar Chopra in that Executive-Registrar/Non-Member-Secretary role. Both look like real personnel changes since the brochure was printed, not scraping errors. Prefer the live-page names for current-state questions; use the brochure for anything explicitly historical (e.g. 2024-25 placement highlights, Board of Governors as printed in this edition)."
+archive_note: "Policy pages 25–26 archived under docs/archive/placements/2025-26/ and excluded from retrieval."
 authorization: ["public"]
 ---
 
@@ -31,7 +32,6 @@ Formerly DA-IICT
 * Faculty Speaks: 21
 * Message from Placement Cell Conveners: 23
 * Message from Head - Career Planning, Placement and Marketing: 24
-* Placement Policy 2025-26: 25
 * Placement Process: 27
 * Placement Highlights 2024-25: 28
 * Recruiters: 29
@@ -254,57 +254,6 @@ Formerly DA-IICT
 ## Message from Head - Career Planning, Placement and Marketing
 
 * **Mr. Souvik Sarkar:** We believe that true academic excellence is not just achieved within classrooms, but through the synergy of knowledge, experience, and opportunity. Our commitment is to nurture talented young minds by providing them with a strong academic foundation, guided by our distinguished faculty, and complemented by real-world exposure through industry and alumni engagement. We design our programs to go beyond traditional learning, blending rigorous core courses, industry-driven electives, and hands-on project experiences to equip students with the knowledge, skills, and professional acumen they need to thrive. We strive to create an ecosystem where every student finds a pathway aligned with their passion and ambition, ensuring that their journey from campus to career is not just successful but transformative. Our ultimate goal is to empower students not just for their first job, but for a lifetime of meaningful contributions as responsible and impactful leaders of tomorrow.
-
-## Placement Policy 2025-26
-
-### Eligibility to Participate
-
-* All students of final and pre-final year are eligible for placement process, provided:
-  * The placement cell has confirmed their registration
-  * They meet the eligibility criteria specified by both the company and the placement policy
-
-### Types of Offers
-
-* Internship + Job (I+J)
-* Job (J) only
-* Internship (I) only
-* Summer Internship (SI)
-* For I+J and J offers, the company's declared CTC is used for offer categorization.
-* For I only, the post internship CTC (if converted to a job) is used.
-
-### Company Categories
-
-* **Category I:** 10 LPA and Above
-* **Category II:** Below 10 LPA
-
-### Offer and Switching Rules
-
-* If a student receives a Job (J) or Internship + Job (I+J) offer from a Category I company, this is the final offer. The student is out of the placement process and cannot switch to another company
-* If a student receives a Internship (1) only offer from a Category II company, they have one chance to switch provided:
-  * The next company must offer at least 1.5 times the CTC of the initial Category II offer
-  * Example: If the first offer is 5 LPA, the next eligible offer must be at least 7.5 LPA
-* If the new offer is a Job (J) that allows internships elsewhere, the student may keep both
-
-### Dream Category Companies
-
-* At the placement cell's discretion, some companies are classified as "Dream" companies
-* All students, even those who have used their switch, can apply to Dream companies
-* If a student receives a Dream company offer, all previous offers are automatically rejected, and the student exits the placement process
-
-### Offer Rejection Policy
-
-* An offer is considered rejected if:
-  * The student informs the placement office in writing only
-  * The student does not accepts offer within the declared time period
-* If a student rejects a Job (J) only or Internship + Job (I + J) offer from a Category I or Category II Company, then they would be considered as not interested in obtaining an offer from the Placement Drive, and will be out of it
-* A student can only reject one offer at maximum, while exercising the switch option or due to a parallel process, if they reject the second offer then they will be out of the placement drive
-* On upgrading to a higher category company, the previous offer stands rejected automatically
-
-### Process Conduct
-
-* Students must not leave the placement process of a company midway; doing so is considered a rejection and may lead to Placement and Internship Affairs and Action Committee (PIAAC)
-* All communication regarding offers and rejections must go through the placement office and within specified timelines
-* Any complaint/allegation from the company which affects the reputation of the university will lead the student to Placement and Internship Affairs and Action Committee (PIAAC)
 
 ## Placement Process
 

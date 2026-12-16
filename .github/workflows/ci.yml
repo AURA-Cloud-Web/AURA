@@ -207,6 +207,7 @@ jobs:
         # (Pinecone / torch / missing workflow tool packages).
         run: >
           timeout --signal=INT --kill-after=15s 300s pytest pipeline/tests
+          ../tests/test_institution_resolver_and_privacy.py
           -vv
           -o faulthandler_timeout=90
           --tb=short

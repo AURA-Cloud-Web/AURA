@@ -13,3 +13,9 @@ def test_render_blueprint_explicitly_keeps_unified_flow_disabled():
     image = (ROOT / "server/Dockerfile.render").read_text(encoding="utf-8")
     assert "AURA_UNIFIED_PLANNER=false" in image
 
+
+
+def test_render_image_relaxes_question_words_with_quality_guards():
+    image = (ROOT / "server/Dockerfile.render").read_text(encoding="utf-8")
+    assert "AURA_RAG_QUALITY_GUARDS=true" in image
+    assert "AURA_RAG_RELAX_QUESTION_WORDS=true" in image

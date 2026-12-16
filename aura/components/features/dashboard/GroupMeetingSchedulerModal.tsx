@@ -27,8 +27,8 @@ function tomorrowIso(): string {
 const AVAILABILITY_CHIP: Record<string, string> = {
   free: "border-emerald-200 bg-emerald-50 text-emerald-700",
   tentative: "border-amber-200 bg-amber-50 text-amber-800",
-  busy: "border-red-200 bg-red-50 text-red-600",
-  unknown: "border-neutral-600/40 bg-[#e2eaf8]/30 text-[#566a8f]",
+  busy: "border-red-200 bg-red-50 text-destructive",
+  unknown: "border-neutral-600/40 bg-border/30 text-aura-slate",
 }
 
 export function GroupMeetingSchedulerModal({
@@ -126,25 +126,25 @@ export function GroupMeetingSchedulerModal({
   return (
     <form
       onSubmit={(e) => void handleSchedule(e)}
-      className="rounded-2xl border border-sky-200 bg-white/85 p-5 space-y-4"
+      className="rounded-2xl border border-sky-200 bg-card/85 p-5 space-y-4"
     >
       <div className="flex items-center justify-between gap-2">
-        <h3 className="flex items-center gap-2 text-sm font-bold text-[#0b1b3b]">
+        <h3 className="flex items-center gap-2 text-sm font-bold text-foreground">
           <Users className="size-4 text-sky-700" />
           Schedule Group Meeting
         </h3>
-        <button type="button" onClick={onClose} className="text-xs text-[#566a8f] hover:text-[#0b1b3b]">
+        <button type="button" onClick={onClose} className="text-xs text-aura-slate hover:text-foreground">
           Close
         </button>
       </div>
 
-      <p className="flex items-center gap-1.5 text-[11px] text-[#566a8f]">
+      <p className="flex items-center gap-1.5 text-[11px] text-aura-slate">
         <Shield className="size-3.5 shrink-0 text-sky-700" />
         Privacy protected: only Free, Busy, or Tentative status is checked — private calendar titles are never exposed.
       </p>
 
       {formError ? (
-        <div role="alert" className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700">
+        <div role="alert" className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-destructive">
           <AlertTriangle className="mt-0.5 size-4 shrink-0" />
           <span>{formError}</span>
         </div>
@@ -157,13 +157,13 @@ export function GroupMeetingSchedulerModal({
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search students or faculty by name or email…"
           aria-label="Search participants"
-          className="min-w-0 flex-1 rounded-xl border border-[#dce6f7] bg-[#f8fbff] px-3 py-2 text-xs text-[#0b1b3b] placeholder:text-[#6b7fa3]"
+          className="min-w-0 flex-1 rounded-xl border border-border bg-aura-surface-subtle px-3 py-2 text-xs text-foreground placeholder:text-quiet"
         />
         <button
           type="button"
           disabled={searching}
           onClick={() => void handleSearch()}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-[#dce6f7] bg-[#f8fbff] px-3 py-2 text-xs text-[#1e2f4d] hover:bg-[#eff5ff] disabled:opacity-50"
+          className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-aura-surface-subtle px-3 py-2 text-xs text-aura-navy-soft hover:bg-aura-surface-muted disabled:opacity-50"
         >
           {searching ? <Loader2 className="size-3.5 animate-spin" /> : <Search className="size-3.5" />}
           Search
@@ -173,12 +173,12 @@ export function GroupMeetingSchedulerModal({
       {directory.length > 0 ? (
         <div className="flex flex-wrap gap-2">
           {directory.map((person) => (
-            <div key={person.erp_id} className="inline-flex items-center gap-1 rounded-xl border border-[#dce6f7] bg-[#f8fbff] px-2.5 py-1 text-xs text-[#1e2f4d]">
+            <div key={person.erp_id} className="inline-flex items-center gap-1 rounded-xl border border-border bg-aura-surface-subtle px-2.5 py-1 text-xs text-aura-navy-soft">
               <span>{person.full_name} ({person.role})</span>
-              <button type="button" onClick={() => addParticipant(person, true)} className="rounded bg-[#eff6ff] px-1.5 py-0.5 text-[10px] font-semibold text-[#2563eb] hover:bg-blue-100">
+              <button type="button" onClick={() => addParticipant(person, true)} className="rounded bg-accent px-1.5 py-0.5 text-[10px] font-semibold text-aura-cobalt hover:bg-blue-100">
                 + Required
               </button>
-              <button type="button" onClick={() => addParticipant(person, false)} className="rounded bg-[#eff5ff] px-1.5 py-0.5 text-[10px] text-[#243656] hover:text-[#0b1b3b]">
+              <button type="button" onClick={() => addParticipant(person, false)} className="rounded bg-aura-surface-muted px-1.5 py-0.5 text-[10px] text-aura-navy-soft hover:text-foreground">
                 + Optional
               </button>
             </div>
@@ -189,14 +189,14 @@ export function GroupMeetingSchedulerModal({
       {selected.length > 0 ? (
         <div className="flex flex-wrap gap-1.5">
           {selected.map(({ person, required }) => (
-            <span key={person.erp_id} className="inline-flex items-center gap-1.5 rounded-full border border-sky-200 bg-sky-50 px-2.5 py-1 text-xs text-[#0b1b3b]">
+            <span key={person.erp_id} className="inline-flex items-center gap-1.5 rounded-full border border-sky-200 bg-sky-50 px-2.5 py-1 text-xs text-foreground">
               <span>{person.full_name}</span>
               <span className="text-[10px] text-sky-700">{required ? "Required" : "Optional"}</span>
               <button
                 type="button"
                 aria-label={`Remove ${person.full_name}`}
                 onClick={() => setSelected((prev) => prev.filter((p) => p.person.erp_id !== person.erp_id))}
-                className="text-[#566a8f] hover:text-[#0b1b3b]"
+                className="text-aura-slate hover:text-foreground"
               >
                 <X className="size-3" />
               </button>
@@ -207,12 +207,12 @@ export function GroupMeetingSchedulerModal({
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
         <label className="text-xs">
-          <span className="mb-1 block font-semibold text-[#243656]">Date</span>
-          <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="w-full rounded-xl border border-[#dce6f7] bg-[#f8fbff] px-3 py-2 text-xs text-[#0b1b3b]" />
+          <span className="mb-1 block font-semibold text-aura-navy-soft">Date</span>
+          <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="w-full rounded-xl border border-border bg-aura-surface-subtle px-3 py-2 text-xs text-foreground" />
         </label>
         <label className="text-xs">
-          <span className="mb-1 block font-semibold text-[#243656]">Duration</span>
-          <select value={duration} onChange={(e) => setDuration(Number(e.target.value))} className="w-full rounded-xl border border-[#dce6f7] bg-[#f8fbff] px-3 py-2 text-xs text-[#0b1b3b]">
+          <span className="mb-1 block font-semibold text-aura-navy-soft">Duration</span>
+          <select value={duration} onChange={(e) => setDuration(Number(e.target.value))} className="w-full rounded-xl border border-border bg-aura-surface-subtle px-3 py-2 text-xs text-foreground">
             <option value={30}>30 min</option>
             <option value={45}>45 min</option>
             <option value={60}>60 min</option>
@@ -220,8 +220,8 @@ export function GroupMeetingSchedulerModal({
           </select>
         </label>
         <label className="text-xs">
-          <span className="mb-1 block font-semibold text-[#243656]">Time Window</span>
-          <select value={period} onChange={(e) => setPeriod(e.target.value as typeof period)} className="w-full rounded-xl border border-[#dce6f7] bg-[#f8fbff] px-3 py-2 text-xs text-[#0b1b3b]">
+          <span className="mb-1 block font-semibold text-aura-navy-soft">Time Window</span>
+          <select value={period} onChange={(e) => setPeriod(e.target.value as typeof period)} className="w-full rounded-xl border border-border bg-aura-surface-subtle px-3 py-2 text-xs text-foreground">
             <option value="any">Any time</option>
             <option value="morning">Morning</option>
             <option value="afternoon">Afternoon</option>
@@ -253,20 +253,20 @@ export function GroupMeetingSchedulerModal({
                 className={cn(
                   "flex w-full flex-col gap-1.5 rounded-xl border p-3 text-left text-xs transition-colors",
                   active
-                    ? "border-[#2563eb] bg-[#eff6ff]"
-                    : "border-[#dce6f7] bg-[#f8fbff] hover:border-[#c5d6f2]",
+                    ? "border-aura-cobalt bg-accent"
+                    : "border-border bg-aura-surface-subtle hover:border-aura-border-strong",
                 )}
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-semibold text-[#0b1b3b]">
+                  <span className="font-semibold text-foreground">
                     {cand.date} · {cand.start_time}–{cand.end_time} ({cand.duration_minutes}m)
                   </span>
-                  <span className="text-[11px] font-medium text-[#2563eb]">
+                  <span className="text-[11px] font-medium text-aura-cobalt">
                     {cand.available_count}/{cand.total_count} available · Score {Math.round(cand.score)}
                   </span>
                 </div>
                 {cand.rank_reasons.length > 0 ? (
-                  <p className="text-[11px] text-[#566a8f]">{cand.rank_reasons.join(" · ")}</p>
+                  <p className="text-[11px] text-aura-slate">{cand.rank_reasons.join(" · ")}</p>
                 ) : null}
                 {cand.participant_availability && cand.participant_availability.length > 0 ? (
                   <div className="flex flex-wrap gap-1.5">
@@ -288,11 +288,11 @@ export function GroupMeetingSchedulerModal({
       ) : null}
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <input type="text" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Group meeting title" aria-label="Group meeting title" className="rounded-xl border border-[#dce6f7] bg-[#f8fbff] px-3 py-2 text-xs text-[#0b1b3b] placeholder:text-[#6b7fa3]" />
-        <input type="text" value={location} onChange={(e) => setLocation(e.target.value)} placeholder="Location or room (optional)" aria-label="Meeting location" className="rounded-xl border border-[#dce6f7] bg-[#f8fbff] px-3 py-2 text-xs text-[#0b1b3b] placeholder:text-[#6b7fa3]" />
+        <input type="text" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Group meeting title" aria-label="Group meeting title" className="rounded-xl border border-border bg-aura-surface-subtle px-3 py-2 text-xs text-foreground placeholder:text-quiet" />
+        <input type="text" value={location} onChange={(e) => setLocation(e.target.value)} placeholder="Location or room (optional)" aria-label="Meeting location" className="rounded-xl border border-border bg-aura-surface-subtle px-3 py-2 text-xs text-foreground placeholder:text-quiet" />
       </div>
 
-      <button type="submit" disabled={submitting || !chosenSlot} className="inline-flex items-center gap-1.5 rounded-xl bg-[#2563eb] px-4 py-2 text-xs font-bold text-white hover:bg-[#1d4ed8] disabled:opacity-50">
+      <button type="submit" disabled={submitting || !chosenSlot} className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-foreground hover:bg-action-hover disabled:opacity-50">
         {submitting ? <Loader2 className="size-3.5 animate-spin" /> : <Check className="size-3.5" />}
         Create Group Meeting
       </button>

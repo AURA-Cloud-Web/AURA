@@ -18,7 +18,7 @@ interface PlanExplanationBlockProps {
 }
 
 const SEVERITY_CLASS: Record<string, string> = {
-  critical: "border-red-200 bg-red-50 text-red-700",
+  critical: "border-red-200 bg-red-50 text-destructive",
   warning: "border-amber-200 bg-amber-50 text-amber-800",
   info: "border-sky-200 bg-sky-50 text-sky-800",
 }
@@ -53,26 +53,26 @@ export function PlanExplanationBlock({
   return (
     <div className="mt-3 space-y-2.5">
       {goalProgress ? (
-        <div className="rounded-xl border border-[#dce6f7] bg-white p-3">
+        <div className="rounded-xl border border-border bg-card p-3">
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-            <span className="inline-flex items-center gap-1.5 font-semibold text-[#0b1b3b]">
-              <Target className="size-3.5 text-[#2563eb]" />
+            <span className="inline-flex items-center gap-1.5 font-semibold text-foreground">
+              <Target className="size-3.5 text-aura-cobalt" />
               Goal Progress ({goalProgress.status})
               {typeof automationLevel === "number" ? (
-                <span className="rounded-md bg-[#eff6ff] px-1.5 py-0.5 text-[10px] font-semibold text-[#1d4ed8]">
+                <span className="rounded-md bg-accent px-1.5 py-0.5 text-[10px] font-semibold text-aura-cobalt-hover">
                   Automation L{automationLevel}
                 </span>
               ) : null}
             </span>
-            <span className="text-[11px] text-[#566a8f]">
+            <span className="text-[11px] text-aura-slate">
               {formatPlanDuration(goalProgress.completed_minutes)} done ·{" "}
               {formatPlanDuration(goalProgress.scheduled_minutes)} scheduled ·{" "}
               {formatPlanDuration(goalProgress.remaining_minutes)} remaining
             </span>
           </div>
-          <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[#e6eefb]">
+          <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-subtle-line">
             <div
-              className="h-full rounded-full bg-[#2563eb] transition-all"
+              className="h-full rounded-full bg-primary transition-all"
               style={{ width: `${pct}%` }}
             />
           </div>
@@ -80,10 +80,10 @@ export function PlanExplanationBlock({
       ) : null}
 
       {hasExplanation && explanation ? (
-        <div className="rounded-xl border border-[#dce6f7] bg-white p-3 text-xs">
+        <div className="rounded-xl border border-border bg-card p-3 text-xs">
           {explanation.summary?.trim() ? (
-            <p className="flex items-start gap-1.5 font-medium text-[#0b1b3b]">
-              <Sparkles className="mt-0.5 size-3.5 shrink-0 text-[#2563eb]" />
+            <p className="flex items-start gap-1.5 font-medium text-foreground">
+              <Sparkles className="mt-0.5 size-3.5 shrink-0 text-aura-cobalt" />
               <span>{explanation.summary}</span>
             </p>
           ) : null}
@@ -112,7 +112,7 @@ export function PlanExplanationBlock({
             </div>
           ) : null}
           {explanation.affected_existing_events.length > 0 ? (
-            <p className="mt-2 flex items-center gap-1 text-[11px] text-[#566a8f]">
+            <p className="mt-2 flex items-center gap-1 text-[11px] text-aura-slate">
               <Info className="size-3 shrink-0" />
               Affected existing events: {explanation.affected_existing_events.join(", ")}
             </p>
@@ -134,9 +134,9 @@ export function PlanExplanationBlock({
                 <Lightbulb className="size-3.5 shrink-0" />
                 {rec.title}
               </p>
-              <p className="mt-0.5 text-[#243656]">{rec.description}</p>
+              <p className="mt-0.5 text-aura-navy-soft">{rec.description}</p>
               {rec.suggested_action ? (
-                <p className="mt-1 text-[11px] text-[#566a8f]">
+                <p className="mt-1 text-[11px] text-aura-slate">
                   Suggested: {rec.suggested_action}
                 </p>
               ) : null}

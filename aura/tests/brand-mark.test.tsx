@@ -5,8 +5,8 @@ import { AnimatedBrandMark } from "@/components/ui/animated-brand-mark"
 import { BrandMark } from "@/components/ui/brand-mark"
 
 describe("BrandMark and AnimatedBrandMark", () => {
-  it("scopes SVG gradient, filter, and clipPath IDs uniquely across multiple instances", () => {
-    const { container } = render(
+  it("resolves both Fold gradients within each mark in a conversation", () => {
+    render(
       <div>
         <BrandMark className="size-8" />
         <BrandMark className="size-7" isActive />
@@ -14,44 +14,35 @@ describe("BrandMark and AnimatedBrandMark", () => {
       </div>,
     )
 
-    const svgs = screen.getAllByRole("img", { name: "AURA 2.0 Logo" })
-    expect(svgs).toHaveLength(3)
-
-    const defsIds = Array.from(container.querySelectorAll("defs [id]")).map((el) => el.id)
-    expect(defsIds.length).toBeGreaterThan(30)
-    expect(new Set(defsIds).size).toBe(defsIds.length)
+    const marks = screen.getAllByRole("img", { name: "AURA logo" })
+    expect(marks).toHaveLength(3)
+    const ids = new Set<string>()
+    for (const mark of marks) {
+      const gradients = mark.querySelectorAll("linearGradient")
+      expect(gradients).toHaveLength(2)
+      for (const gradient of gradients) {
+        expect(ids.has(gradient.id)).toBe(false)
+        ids.add(gradient.id)
+        expect(mark.querySelector(`path[fill="url(#${gradient.id})"]`)).not.toBeNull()
+      }
+    }
   })
 
-  it("hides the fine Nimbu & Mirchi charm below 24px or when showCharm is false", () => {
+  it("keeps the single diamond visible even at small sizes", () => {
     const { container, rerender } = render(<BrandMark size={20} />)
-    expect(container.querySelector(".aura-logo-charm")).toBeNull()
-
+    expect(container.querySelectorAll(".aura-logo-diamond")).toHaveLength(1)
     rerender(<BrandMark className="size-4" />)
-    expect(container.querySelector(".aura-logo-charm")).toBeNull()
-
-    rerender(<BrandMark size={36} showCharm={false} />)
-    expect(container.querySelector(".aura-logo-charm")).toBeNull()
-
-    rerender(<BrandMark size={36} />)
-    expect(container.querySelector(".aura-logo-charm")).not.toBeNull()
-
-    rerender(<BrandMark className="size-8" />)
-    expect(container.querySelector(".aura-logo-charm")).not.toBeNull()
+    expect(container.querySelectorAll(".aura-logo-diamond")).toHaveLength(1)
   })
 
-  it("applies active streaming and layered motion classes cleanly", () => {
-    const { container } = render(
-      <div>
-        <BrandMark className="size-8" isActive />
-        <AnimatedBrandMark className="size-12 md:size-14" isThinking />
-      </div>,
-    )
-
-    const roots = container.querySelectorAll(".aura-logo-root")
-    expect(roots).toHaveLength(2)
-    expect(roots[0]).toHaveClass("brand-mark-active", "aura-logo-is-active")
-    expect(roots[1]).toHaveClass("aura-logo-animated", "brand-mark-active", "aura-logo-is-active")
-    expect(container.querySelectorAll(".aura-logo-spark").length).toBe(8)
+  it("activates the diamond only while thinking or explicitly animated", () => {
+    const { container, rerender } = render(<BrandMark isActive />)
+    expect(container.firstElementChild).toHaveClass("brand-mark-active")
+    rerender(<BrandMark />)
+    expect(container.firstElementChild).not.toHaveClass("brand-mark-active")
+    expect(container.firstElementChild).not.toHaveClass("aura-logo-animated")
+    rerender(<AnimatedBrandMark isThinking />)
+    expect(container.firstElementChild).toHaveClass("aura-logo-animated", "brand-mark-active")
   })
 
   it("preserves Tailwind responsive sizing when numeric size is omitted", () => {

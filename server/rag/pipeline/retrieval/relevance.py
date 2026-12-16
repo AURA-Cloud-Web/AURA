@@ -25,15 +25,27 @@ def quality_guards_enabled() -> bool:
     return os.getenv("AURA_RAG_QUALITY_GUARDS", "false").strip().lower() == "true"
 
 
+def question_words_relaxed() -> bool:
+    return os.getenv("AURA_RAG_RELAX_QUESTION_WORDS", "false").strip().lower() == "true"
+
+
 # Formatting variants must not turn an individual's initials or an identifier
 # into several independent matches. Keep years, numbers and alphanumerics exact.
 _DOTTED = re.compile(r"\b(?:[a-z]{1,2}\.)+[a-z]\b\.?", re.I | re.ASCII)
 _IDENTIFIER = re.compile(r"\b([a-z]{1,5})[-‐‑–](\d{3,})\b", re.I | re.ASCII)
 
 
+# DAU's dual degree programmes are its BS-MS programmes. With quality guards
+# on, treat the two names as one phrase so either wording finds the other's
+# passages.
+_DUAL_DEGREE = re.compile(r"\b(?:bs\s*[-‐‑–+/&]?\s*ms|dual[\s-]+degrees?)\b")
+
+
 def _terms(text: str) -> set[str]:
     text = unicodedata.normalize("NFKC", text).casefold()
     text = re.sub(r"['’]s\b", "", text)
+    if quality_guards_enabled():
+        text = _DUAL_DEGREE.sub(" bsms ", text)
     text = normalize_degrees(text)
     text = _DOTTED.sub(lambda match: match[0].replace(".", ""), text)
     text = _IDENTIFIER.sub(r"\1\2", text)
@@ -45,6 +57,14 @@ def _terms(text: str) -> set[str]:
 # never an arbitrary missing name, identifier, year, negation or attribute.
 _LOOKUP_WORDS = _terms("describe explain say show list give obtain earn get take happen "
                        "cover guide document information detail need recommend highlight")
+# Verbs a question uses to ask about a record ("what did X publish", "which tool
+# did Y build"). Pages list the record without repeating the verb, so with
+# AURA_RAG_RELAX_QUESTION_WORDS on they are discounted like the words above.
+# The names and topics in the question must still all appear in the passage.
+_QUESTION_VERBS = _terms("publish published write wrote written present presented build built "
+                         "develop developed have has had gave given win won join joined "
+                         "teach taught study studied hold held collaborate collaborated "
+                         "receive received author authored")
 # Common relations expressed differently in headings, prose and tables. Add
 # evidence-side equivalents; these do not remove a requested constraint.
 DURATION = re.compile(r"\b(?:\d+|one|two|three|four|five|six)[ -](?:years?|months?|semesters?)\b", re.I)
@@ -132,7 +152,10 @@ def _lookup_terms(query):
     text = re.sub(r"\bwhich (?:subjects|fields) (?:do|does|did)\b", " ", text, flags=re.I)
     text = re.sub(r"\bwhich room hosts?\b", "room", text, flags=re.I)
     text = re.sub(r"\bwhat happened (?:on|at|during)\b", " ", text, flags=re.I)
-    return _terms(text) - _LOOKUP_WORDS
+    terms = _terms(text) - _LOOKUP_WORDS
+    if question_words_relaxed():
+        terms -= _QUESTION_VERBS
+    return terms
 
 
 def _term_in_evidence(term: str, evidence: set[str]) -> bool:

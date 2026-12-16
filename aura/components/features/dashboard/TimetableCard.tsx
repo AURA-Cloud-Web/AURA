@@ -51,27 +51,27 @@ function isElective(slot: TimetableSlot): boolean {
 }
 
 function slotAccentBar(slot: TimetableSlot): string {
-  if (slot.session_type === "lab" || slot.session_type === "tutorial") return "bg-[#059669]"
+  if (slot.session_type === "lab" || slot.session_type === "tutorial") return "bg-emerald-600"
   if (isElective(slot)) return "bg-indigo-500"
-  return "bg-[#2563EB]"
+  return "bg-primary"
 }
 
 function ClassCard({ slot, onClick }: { slot: TimetableSlot; onClick?: () => void }) {
   const content = (
     <div className="flex items-stretch gap-3">
-      <div className="flex w-14 shrink-0 flex-col justify-center border-r border-[#E2E8F0] pr-2.5 text-right">
-        <span className="text-[11px] font-bold text-[#172554]">{slot.start_time}</span>
-        <span className="text-[10px] text-[#64748B]">{slot.end_time}</span>
+      <div className="flex w-14 shrink-0 flex-col justify-center border-r border-border pr-2.5 text-right">
+        <span className="text-[11px] font-bold text-aura-navy">{slot.start_time}</span>
+        <span className="text-[10px] text-quiet">{slot.end_time}</span>
       </div>
       <span className={`w-1 shrink-0 rounded-full ${slotAccentBar(slot)}`} aria-hidden="true" />
       <div className="min-w-0 flex-1 py-0.5">
-        <p className="text-xs font-semibold leading-snug text-[#172554]">
+        <p className="text-xs font-semibold leading-snug text-aura-navy">
           {slot.course_name}
           {slot.course_code ? ` (${slot.course_code})` : ""}
         </p>
-        <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[#64748B]">
+        <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-quiet">
           {slot.room ? (
-            <span className="inline-flex items-center gap-1 font-medium text-[#2563EB]">
+            <span className="inline-flex items-center gap-1 font-medium text-aura-cobalt">
               <MapPin className="size-3" />
               {slot.room}
             </span>
@@ -87,7 +87,7 @@ function ClassCard({ slot, onClick }: { slot: TimetableSlot; onClick?: () => voi
       <button
         type="button"
         onClick={onClick}
-        className="w-full rounded-xl border border-[#E2E8F0] bg-[#F7F9FC] px-3 py-2.5 text-left transition-colors hover:border-[#93C5FD] hover:bg-white hover:ring-1 hover:ring-[#2563EB]/30"
+        className="w-full rounded-xl border border-border bg-aura-surface-subtle px-3 py-2.5 text-left transition-colors hover:border-hover-line hover:bg-card hover:ring-1 hover:ring-aura-cobalt/30"
       >
         {content}
       </button>
@@ -95,7 +95,7 @@ function ClassCard({ slot, onClick }: { slot: TimetableSlot; onClick?: () => voi
   }
 
   return (
-    <div className="rounded-xl border border-[#E2E8F0] bg-[#F7F9FC] px-3 py-2.5 transition-colors hover:bg-white">
+    <div className="rounded-xl border border-border bg-aura-surface-subtle px-3 py-2.5 transition-colors hover:bg-card">
       {content}
     </div>
   )
@@ -103,16 +103,16 @@ function ClassCard({ slot, onClick }: { slot: TimetableSlot; onClick?: () => voi
 
 function GridCell({ slot, onClick }: { slot: TimetableSlot; onClick?: () => void }) {
   const accent = slotAccentBar(slot)
-  const classes = `relative flex h-full w-full flex-col items-center justify-center gap-0.5 overflow-hidden rounded-lg border border-[#E2E8F0] bg-[#F7F9FC] px-1.5 py-2 text-center leading-tight transition-all ${
-    onClick ? "hover:border-[#93C5FD] hover:bg-white hover:ring-1 hover:ring-[#2563EB]/40" : "hover:border-[#CBD5E1] hover:bg-white"
+  const classes = `relative flex h-full w-full flex-col items-center justify-center gap-0.5 overflow-hidden rounded-lg border border-border bg-aura-surface-subtle px-1.5 py-2 text-center leading-tight transition-all ${
+    onClick ? "hover:border-hover-line hover:bg-card hover:ring-1 hover:ring-aura-cobalt/40" : "hover:border-input hover:bg-card"
   }`
   const inner = (
     <>
       <span className={`absolute inset-y-1.5 left-1 w-0.5 rounded-full ${accent}`} aria-hidden="true" />
-      <p className="pl-1 text-[10px] font-semibold text-[#172554]">
+      <p className="pl-1 text-[10px] font-semibold text-aura-navy">
         {slot.course_code || slot.course_name}
       </p>
-      {slot.room ? <p className="pl-1 text-[9px] text-[#64748B]">{slot.room}</p> : null}
+      {slot.room ? <p className="pl-1 text-[9px] text-quiet">{slot.room}</p> : null}
     </>
   )
   if (onClick) {
@@ -141,15 +141,15 @@ function EmptyCell({ onClick }: { onClick?: () => void }) {
         type="button"
         onClick={onClick}
         title="Add a class here"
-        className="flex h-full w-full items-center justify-center rounded-lg border border-dashed border-[#CBD5E1] py-2 text-[#94A3B8] transition-colors hover:border-[#2563EB] hover:bg-[#EFF6FF] hover:text-[#2563EB]"
+        className="flex h-full w-full items-center justify-center rounded-lg border border-dashed border-input py-2 text-quiet transition-colors hover:border-aura-cobalt hover:bg-accent hover:text-aura-cobalt"
       >
         <Plus className="size-3" />
       </button>
     )
   }
   return (
-    <div className="flex h-full items-center justify-center rounded-lg border border-dashed border-[#E2E8F0]/80 py-2">
-      <span className="text-[10px] text-[#CBD5E1]">–</span>
+    <div className="flex h-full items-center justify-center rounded-lg border border-dashed border-border/80 py-2">
+      <span className="text-[10px] text-quiet">–</span>
     </div>
   )
 }
@@ -213,9 +213,9 @@ export function TimetableCard({
 
   if (loading && !data && !hasLoadedOnce) {
     return (
-      <div className="rounded-2xl border border-[#E2E8F0] bg-white p-5">
-        <div className="flex items-center gap-2 text-xs text-[#64748B]">
-          <Loader2 className="size-3.5 animate-spin text-[#2563EB]" /> Loading your timetable…
+      <div className="rounded-2xl border border-border bg-card p-5">
+        <div className="flex items-center gap-2 text-xs text-quiet">
+          <Loader2 className="size-3.5 animate-spin text-aura-cobalt" /> Loading your timetable…
         </div>
       </div>
     )
@@ -312,22 +312,22 @@ export function TimetableCard({
       </div>
 
       {/* Main Timetable Card */}
-      <div className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-[0_1px_3px_rgba(23,37,84,0.04)]">
+      <div className="rounded-2xl border border-border bg-card p-5 shadow-[0_1px_3px_rgba(23,37,84,0.04)]">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <CalendarDays className="size-4 shrink-0 text-[#2563EB]" />
-            <h2 className="text-sm font-semibold text-[#172554]">My Timetable</h2>
+            <CalendarDays className="size-4 shrink-0 text-aura-cobalt" />
+            <h2 className="text-sm font-semibold text-aura-navy">My Timetable</h2>
             {calendarStatus === "connected" && (
               <span
                 title="Changes here keep your Google Calendar in sync"
-                className="hidden items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-[#059669] sm:inline-flex"
+                className="hidden items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-600 sm:inline-flex"
               >
                 <CalendarCheck2 className="size-3" /> Synced
               </span>
             )}
             {refreshing && (
-              <span className="inline-flex items-center gap-1 text-[10px] text-[#64748B]">
-                <Loader2 className="size-3 animate-spin text-[#2563EB]" /> Updating…
+              <span className="inline-flex items-center gap-1 text-[10px] text-quiet">
+                <Loader2 className="size-3 animate-spin text-aura-cobalt" /> Updating…
               </span>
             )}
           </div>
@@ -336,7 +336,7 @@ export function TimetableCard({
               <button
                 type="button"
                 onClick={() => setActiveEdit({ mode: "add", day: DAY_NAMES[todayIndex] })}
-                className="inline-flex items-center gap-1 rounded-lg bg-[#EFF6FF] px-2.5 py-1 text-[11px] font-semibold text-[#1D4ED8] hover:bg-blue-100"
+                className="inline-flex items-center gap-1 rounded-lg bg-accent px-2.5 py-1 text-[11px] font-semibold text-aura-cobalt-hover hover:bg-blue-100"
               >
                 <Plus className="size-3" /> Add class
               </button>
@@ -346,8 +346,8 @@ export function TimetableCard({
               onClick={() => setEditMode((v) => !v)}
               className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
                 editMode
-                  ? "border-blue-200 bg-[#EFF6FF] text-[#1D4ED8]"
-                  : "border-[#E2E8F0] bg-[#F7F9FC] text-[#475569] hover:border-[#93C5FD] hover:text-[#172554]"
+                  ? "border-blue-200 bg-accent text-aura-cobalt-hover"
+                  : "border-border bg-aura-surface-subtle text-aura-slate hover:border-hover-line hover:text-aura-navy"
               }`}
             >
               <Pencil className="size-3" /> {editMode ? "Done" : "Edit"}
@@ -355,7 +355,7 @@ export function TimetableCard({
             <button
               type="button"
               onClick={() => setShowManualSetup(true)}
-              className="inline-flex items-center gap-1 rounded-lg border border-[#E2E8F0] bg-[#F7F9FC] px-2.5 py-1 text-[11px] font-semibold text-[#475569] transition-colors hover:border-[#93C5FD] hover:text-[#172554]"
+              className="inline-flex items-center gap-1 rounded-lg border border-border bg-aura-surface-subtle px-2.5 py-1 text-[11px] font-semibold text-aura-slate transition-colors hover:border-hover-line hover:text-aura-navy"
             >
               <Settings2 className="size-3" /> Customize
             </button>
@@ -363,12 +363,12 @@ export function TimetableCard({
         </div>
 
         {editMode && (
-          <p className="mb-3 text-[11px] leading-relaxed text-[#64748B]">
+          <p className="mb-3 text-[11px] leading-relaxed text-quiet">
             Tap any class to edit or remove it, or tap a blank slot to add one.
             {calendarStatus === "not_connected" && (
               <>
                 {" "}
-                <Link href="/settings/calendar" className="font-medium text-[#2563EB] underline underline-offset-2">
+                <Link href="/settings/calendar" className="font-medium text-aura-cobalt underline underline-offset-2">
                   Connect Google Calendar
                 </Link>{" "}
                 to keep changes synced automatically.
@@ -381,10 +381,10 @@ export function TimetableCard({
           <button
             type="button"
             onClick={handlePersonalizeInChat}
-            className="mb-4 flex w-full items-start gap-2 rounded-xl border border-blue-200 bg-[#EFF6FF]/70 px-3.5 py-2.5 text-left transition-colors hover:bg-[#EFF6FF]"
+            className="mb-4 flex w-full items-start gap-2 rounded-xl border border-blue-200 bg-accent/70 px-3.5 py-2.5 text-left transition-colors hover:bg-accent"
           >
-            <Sparkles className="mt-0.5 size-3.5 shrink-0 text-[#2563EB]" />
-            <span className="text-xs leading-relaxed text-[#1E293B]">
+            <Sparkles className="mt-0.5 size-3.5 shrink-0 text-aura-cobalt" />
+            <span className="text-xs leading-relaxed text-aura-navy-soft">
               {data?.is_common
                 ? "Choose your section to see section-specific classes. "
                 : "Your core schedule is set — "}
@@ -394,7 +394,7 @@ export function TimetableCard({
         )}
 
         {error && data ? (
-          <p className="mb-3 text-xs text-[#DC2626]">
+          <p className="mb-3 text-xs text-destructive">
             {error}{" "}
             <button type="button" onClick={() => refetch()} className="font-semibold underline underline-offset-2">
               Retry
@@ -403,9 +403,9 @@ export function TimetableCard({
         ) : null}
 
         {error && !data ? (
-          <p className="text-xs text-[#64748B]">
+          <p className="text-xs text-quiet">
             Unable to load timetable right now.{" "}
-            <button type="button" onClick={() => refetch()} className="font-semibold text-[#2563EB] underline underline-offset-2">
+            <button type="button" onClick={() => refetch()} className="font-semibold text-aura-cobalt underline underline-offset-2">
               Try again
             </button>
           </p>
@@ -424,14 +424,14 @@ export function TimetableCard({
                       onClick={() => setSelectedDay(idx)}
                       className={`inline-flex shrink-0 snap-start items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
                         isSelected
-                          ? "bg-[#2563EB] text-white shadow-2xs"
-                          : "border border-[#E2E8F0] bg-[#F7F9FC] text-[#475569] hover:bg-[#EFF6FF] hover:text-[#172554]"
+                          ? "bg-primary text-primary-foreground shadow-2xs"
+                          : "border border-border bg-aura-surface-subtle text-aura-slate hover:bg-accent hover:text-aura-navy"
                       }`}
                     >
                       <span>{day}</span>
                       {isToday ? (
                         <span
-                          className={`size-1.5 rounded-full ${isSelected ? "bg-white" : "bg-[#2563EB]"}`}
+                          className={`size-1.5 rounded-full ${isSelected ? "bg-primary-foreground" : "bg-primary"}`}
                           aria-label="Today"
                         />
                       ) : null}
@@ -440,7 +440,7 @@ export function TimetableCard({
                 })}
               </div>
               {mobileEntries.length === 0 ? (
-                <p className="py-6 text-center text-xs text-[#64748B]">No classes scheduled.</p>
+                <p className="py-6 text-center text-xs text-quiet">No classes scheduled.</p>
               ) : (
                 <div className="flex flex-col gap-2">
                   {mobileEntries.map((slot) => (
@@ -456,7 +456,7 @@ export function TimetableCard({
                 <button
                   type="button"
                   onClick={() => setActiveEdit({ mode: "add", day: DAY_NAMES[selectedDay] })}
-                  className="mt-2.5 flex w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-[#CBD5E1] py-2 text-xs font-medium text-[#64748B] hover:border-[#2563EB] hover:text-[#2563EB]"
+                  className="mt-2.5 flex w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-input py-2 text-xs font-medium text-quiet hover:border-aura-cobalt hover:text-aura-cobalt"
                 >
                   <Plus className="size-3.5" /> Add a class on {DAY_NAMES[selectedDay]}
                 </button>
@@ -464,7 +464,7 @@ export function TimetableCard({
             </div>
 
             {/* DESKTOP VIEW: Scrollable Weekly Grid */}
-            <div className="chat-v2-scroll hidden max-h-[calc(100dvh-23rem)] overflow-auto md:block">
+            <div role="region" aria-label="Weekly timetable" tabIndex={0} className="chat-v2-scroll hidden overflow-x-auto md:block">
               <table className="w-full table-fixed border-separate border-spacing-1.5">
                 <colgroup>
                   <col className="w-14" />
@@ -472,7 +472,7 @@ export function TimetableCard({
                     <col key={day} />
                   ))}
                 </colgroup>
-                <thead className="sticky top-0 z-10 bg-white">
+                <thead className="sticky top-0 z-10 bg-card">
                   <tr>
                     <th aria-hidden className="p-0" />
                     {DAY_NAMES.map((day, idx) => (
@@ -480,13 +480,13 @@ export function TimetableCard({
                         key={day}
                         className={`rounded-lg py-1.5 text-xs font-semibold ${
                           todayIndex === idx
-                            ? "bg-[#EFF6FF] text-[#1D4ED8] ring-1 ring-blue-200/70"
-                            : "text-[#64748B]"
+                            ? "bg-accent text-aura-cobalt-hover ring-1 ring-blue-200/70"
+                            : "text-quiet"
                         }`}
                       >
                         <span>{day}</span>
                         {todayIndex === idx ? (
-                          <span className="ml-1.5 rounded-full bg-[#2563EB] px-1.5 py-0.5 text-[9px] font-bold uppercase text-white">
+                          <span className="ml-1.5 rounded-full bg-primary px-1.5 py-0.5 text-[9px] font-bold uppercase text-primary-foreground">
                             Today
                           </span>
                         ) : null}
@@ -497,14 +497,14 @@ export function TimetableCard({
                 <tbody>
                   {coreRows.length === 0 ? (
                     <tr>
-                      <td colSpan={DAY_NAMES.length + 1} className="py-6 text-center text-xs text-[#94A3B8]">
+                      <td colSpan={DAY_NAMES.length + 1} className="py-6 text-center text-xs text-quiet">
                         No classes scheduled.
                       </td>
                     </tr>
                   ) : (
                     coreRows.map((row) => (
                       <tr key={row.start} className="h-16">
-                        <td className="align-middle text-[10px] font-medium leading-tight text-[#64748B]">
+                        <td className="align-middle text-[10px] font-medium leading-tight text-quiet">
                           {row.start}
                           <br />
                           {row.end}
@@ -547,7 +547,7 @@ export function TimetableCard({
                       </tr>
                       {electiveRows.map((row) => (
                         <tr key={row.start} className="h-16">
-                          <td className="align-middle text-[10px] font-medium leading-tight text-[#64748B]">
+                          <td className="align-middle text-[10px] font-medium leading-tight text-quiet">
                             {row.start}
                             <br />
                             {row.end}
@@ -584,14 +584,14 @@ export function TimetableCard({
                     <>
                       <tr>
                         <td colSpan={DAY_NAMES.length + 1} className="pt-2">
-                          <div className="rounded-lg bg-emerald-50 py-1 text-center text-[10px] font-semibold uppercase tracking-wide text-[#059669]">
+                          <div className="rounded-lg bg-emerald-50 py-1 text-center text-[10px] font-semibold uppercase tracking-wide text-emerald-600">
                             Lab / Tutorial
                           </div>
                         </td>
                       </tr>
                       {labRows.map((row) => (
                         <tr key={row.start} className="h-16">
-                          <td className="align-middle text-[10px] font-medium leading-tight text-[#64748B]">
+                          <td className="align-middle text-[10px] font-medium leading-tight text-quiet">
                             {row.start}
                             <br />
                             {row.end}

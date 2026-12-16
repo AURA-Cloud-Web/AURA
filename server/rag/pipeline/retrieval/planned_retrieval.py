@@ -2,6 +2,7 @@
 import logging
 import math
 import os
+import re
 import threading
 import time
 
@@ -10,7 +11,7 @@ from .graph_lite import graph_lite_enabled
 from .rbac import get_allowed_roles
 from .reranker import canonical_folder, folder_of, rerank_document_text, reranker_mode
 from .lambda_reranker import fuse_selected, lambda_rerank
-from .topic_query import rank_topic_hits, topic_query
+from .topic_query import rank_topic_hits, single_unit_page, topic_query, university_level
 from .relevance import answer_matcher, _lookup_terms, _terms, fallback_relevance, quality_guards_enabled, retrieval_fallback
 from .relevance import subject_supported
 from pipeline.llm_context import ContextThreadPoolExecutor
@@ -32,6 +33,37 @@ _pinecone_rerank_pool = ContextThreadPoolExecutor(
     max_workers=_PINECONE_RERANK_WORKERS, thread_name_prefix="pinecone-rerank",
 )
 _pinecone_rerank_slots = threading.BoundedSemaphore(_PINECONE_RERANK_WORKERS)
+
+
+_YEAR = re.compile(r"\b20\d\d\b")
+_COURSE = re.compile(r"\b[A-Za-z]{2}\d{3}\b")
+
+
+def _strong_rerank_miss(query, candidate):
+    """Return why a hosted score cannot rescue a passage, or None when it can.
+
+    A high real reranker score keeps a passage the word filter rejected,
+    unless a year or course code in the question is absent from the passage.
+    AURA_STRONG_RERANK_THRESHOLD=1.1 switches the rescue off.
+    """
+    if candidate.get("cross_score") is None:
+        return "no_word_match"
+    limit = float(os.getenv("AURA_STRONG_RERANK_THRESHOLD", "0.70"))
+    if candidate.get("relevance_score", 0.0) < limit:
+        return "no_word_match"
+    meta = candidate.get("metadata") or {}
+    seen = " ".join(str(meta.get(k) or "") for k in (
+        "title", "h1", "h2", "h3", "text", "academic_year", "relative_path")).lower()
+    years = set(_YEAR.findall(query))
+    if years and not any(year in seen for year in years):
+        return "wrong_year"
+    if not all(code.lower() in seen for code in _COURSE.findall(query)):
+        return "missing_course_code"
+    return None
+
+
+def _strong_rerank(query, candidate):
+    return _strong_rerank_miss(query, candidate) is None
 
 
 class _RerankBusy(RuntimeError):
@@ -102,15 +134,27 @@ def _soft_fallback(query, candidates):
 
 
 def _bounded_hosted_rerank(query, candidates, timeout):
+    # A question can have more parts than there are slots. With quality
+    # guards on, wait for a free slot, within the time this call may use,
+    # before falling back.
     return _bounded_call(_pinecone_rerank_pool, _pinecone_rerank_slots, hosted_rerank,
-                         query, candidates, timeout)
+                         query, candidates, timeout, wait=quality_guards_enabled())
 
 
-def _bounded_call(pool, slots, provider, query, candidates, timeout):
+def _bounded_call(pool, slots, provider, query, candidates, timeout, wait=False):
     # The SDK takes a client-wide timeout. Limit the caller's wait and keep
     # a timed-out call's slot occupied until the SDK actually returns.
-    if not slots.acquire(blocking=False):
-        raise _RerankBusy
+    if not wait:
+        if not slots.acquire(blocking=False):
+            raise _RerankBusy
+    else:
+        started = time.monotonic()
+        if not slots.acquire(timeout=timeout):
+            raise _RerankBusy
+        timeout -= time.monotonic() - started
+        if timeout <= 0:
+            slots.release()
+            raise _RerankBusy
     try:
         future = pool.submit(provider, query, candidates)
     except BaseException:
@@ -392,6 +436,46 @@ def _expand_curriculum_details(pipeline, merged, expand_ids, neighbor_is_eligibl
     return merged + extras
 
 
+# "What programmes does DAU offer?" asks for the full list. Questions that
+# name one degree or ask about courses are left to ordinary ranking.
+_PROGRAMMES = r"program(?:me)?s?|degrees?"
+_LISTING = re.compile(
+    rf"\b(?:{_PROGRAMMES})\b.*\b(?:offer\w*|provide\w*|available|has|have)\b"
+    rf"|\b(?:offer\w*|provide\w*)\b.*\b(?:{_PROGRAMMES})\b"
+    rf"|\b(?:list|types? of|which|all)\b.*\b(?:{_PROGRAMMES})\b",
+    re.I,
+)
+_NAMED_DEGREE = re.compile(
+    r"\b(?:b\.?\s?tech|m\.?\s?tech|m\.?\s?sc|m\.?\s?des|bs\s*[-+–]?\s*ms|ph\.?\s?d|dual[\s-]+degree)\b", re.I)
+_LEVELS = (
+    (re.compile(r"\bunder\s*-?graduate|\bug\b|\bbachelor", re.I), ("Undergraduate", "Dual Degree")),
+    (re.compile(r"\bpost\s*-?graduate|\bpg\b|\bmaster", re.I), ("Postgraduate", "Doctoral")),
+    (re.compile(r"\bdual\b|\bintegrated\b", re.I), ("Dual Degree",)),
+    (re.compile(r"\bdoctoral|\bph\.?\s?d|\bresearch degree", re.I), ("Doctoral",)),
+)
+_LIST_PAGE = "/programs_of_study.md"
+
+
+def asks_for_programme_list(query):
+    return bool(_LISTING.search(query or "")) and not _NAMED_DEGREE.search(query or "")
+
+
+def programme_list_sections(query, chunks):
+    """Sections of the programme list page for the levels a question asks about."""
+    levels = [level for pattern, names in _LEVELS if pattern.search(query) for level in names]
+    rows = [c for c in chunks if str(c.get("relative_path") or "").endswith(_LIST_PAGE)
+            and any(str(c.get("h2") or "").startswith(level) for level in
+                    (levels or ("Undergraduate", "Dual Degree", "Postgraduate", "Doctoral")))]
+    if not rows:
+        # Without the combined page, use each level's own list page.
+        rows = [c for c in chunks if c.get("category") == "program_list" and c.get("chunk_index") == 0]
+    return sorted(rows, key=lambda c: (str(c.get("relative_path")), c.get("chunk_index") or 0))
+
+
+def _note_drop(dropped, candidate, reason):
+    dropped.setdefault(reason, []).append(candidate.get('id'))
+
+
 def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None, *, include_folder_dense=True):
     from .artifacts import require_bundle
     require_bundle()
@@ -553,13 +637,27 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None, *,
         question_ranked, reason = outcomes[index - 1]
         threshold = 0.55 if reranker_mode("off") == "voyage" and reason is None else 0.45
         relevant = []
+        dropped = {}
         for candidate in question_ranked:
             use_lexical = bool(candidate.get('retrieval_fallback')) or 'gte_bonus' in candidate
+            real_score = not use_lexical and candidate.get('cross_score') is not None
+            if real_score and candidate['relevance_score'] < floor:
+                # A passage the reranker scored near zero is not kept on words alone.
+                _note_drop(dropped, candidate, 'low_score')
+                continue
             if use_lexical or quality_guards_enabled():
                 score = fallback_relevance(item['query'], candidate.get('metadata', {}))
                 if score <= 0:
                     score = _paired_sibling_relevance(item['query'], candidate, question_ranked)
+                if score <= 0 and not use_lexical:
+                    miss = _strong_rerank_miss(item['query'], candidate)
+                    if miss is None:
+                        score = 0.5  # below a full word match, but kept
+                    else:
+                        _note_drop(dropped, candidate, miss)
+                        continue
                 if score <= 0:
+                    _note_drop(dropped, candidate, 'no_word_match')
                     continue
                 candidate = (
                     {**candidate, 'relevance_score': score, 'cross_score': None}
@@ -569,12 +667,32 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None, *,
             if (candidate['relevance_score'] >= floor
                     or candidate.get('fallback_relevance_score', 0) > 0):
                 relevant.append(candidate)
-        primary = (
-            pipeline._institutional_evidence(item['query'], roles, academic_scope)
-            if hasattr(pipeline, '_institutional_evidence')
-            else None
-        )
-        if primary and permitted(primary.get('metadata') or {}):
+            else:
+                _note_drop(dropped, candidate, 'low_score')
+        if dropped:
+            # Counts and chunk ids only: never the question text.
+            logger.info('Evidence filter dropped passages for sub-question %d: %s', index,
+                        {reason: len(ids) for reason, ids in dropped.items()})
+            logger.debug('Evidence filter dropped chunk ids for sub-question %d: %s', index, dropped)
+        # The university's own About Us sections, and the programme list for a
+        # "what programmes" question, answer ahead of anything the search found.
+        guarded = quality_guards_enabled()
+        if guarded and hasattr(pipeline, '_institutional_sections'):
+            institutional = pipeline._institutional_sections(item['query'], roles, academic_scope)
+        elif hasattr(pipeline, '_institutional_evidence'):
+            institutional = [pipeline._institutional_evidence(item['query'], roles, academic_scope)]
+        else:
+            institutional = []
+        primaries = [p for p in institutional if p]
+        if guarded and asks_for_programme_list(item['query']):
+            listed = [
+                {'id': chunk['chunk_id'], 'metadata': chunk, 'score': 1.0}
+                for chunk in programme_list_sections(
+                    item['query'], getattr(pipeline.retriever.bm25, 'chunks', None) or ())
+            ]
+            primaries += pipeline._eligible_results(listed, academic_scope)
+        primaries = [p for p in primaries if permitted(p.get('metadata') or {})]
+        for primary in primaries:
             pid = primary['id']
             existing = next((c for c in relevant if c['id'] == pid), None)
             if existing is not None:
@@ -587,6 +705,12 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None, *,
                     'relevance_score': max(float(primary.get('relevance_score', 0.0)), 0.95),
                     'fallback_relevance_score': 0.95,
                 })
+        primary_order = {p['id']: len(primaries) - n for n, p in enumerate(primaries)}
+        if guarded and any(p in institutional for p in primaries) and university_level(item['query']):
+            # A page about one unit (its own "Vision") does not answer a
+            # question about the university once the university's section is here.
+            relevant = [c for c in relevant
+                        if c['id'] in primary_order or not single_unit_page(c.get('metadata') or {})]
         query_terms = BM25Retriever.distinct_terms(item['query'])
         subject_terms = BM25Retriever.distinct_terms(topic_query(item['query']) or item['query'])
         planned_folders = {canonical_folder(folder) for folder in (item.get('folders') or ())}
@@ -613,7 +737,7 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None, *,
 
         def _rank_key(c):
             meta = c.get('metadata') or {}
-            is_primary = bool(primary and c['id'] == primary['id'])
+            is_primary = primary_order.get(c['id'], 0)
             heading_factor = max(
                 heading_rank_factor(query_terms, meta),
                 heading_rank_factor(subject_terms, meta),
@@ -663,7 +787,7 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None, *,
                     c['relevance_score'] >= threshold or c.get('retrieval_fallback')
                 ):
                     expand_ids.add(c['id'])
-        if not primary:
+        if not primaries:
             relevant = fuse_selected(relevant)
         selected.append(relevant)
         per_question.append({'index': index, 'question': item['query'], 'chunks': len(relevant), 'in_context': False})
