@@ -63,3 +63,17 @@ it("does not submit Enter while composing text or transcribing audio", () => {
   fireEvent.keyDown(input, { key: "Enter" })
   expect(props.onSend).not.toHaveBeenCalled()
 })
+
+it("applies the thinking glow wrapper on Composer only while loading", () => {
+  const props = {
+    inputText: "", setInputText: vi.fn(), loading: false, isRecording: false,
+    isTranscribing: false, onSend: vi.fn(), onMicClick: vi.fn(),
+  }
+  const view = render(<Composer {...props} />)
+  const wrap = view.container.querySelector(".composer-thinking-wrap")
+  expect(wrap).not.toBeNull()
+  expect(wrap).not.toHaveClass("is-thinking")
+
+  view.rerender(<Composer {...props} loading />)
+  expect(wrap).toHaveClass("is-thinking")
+})

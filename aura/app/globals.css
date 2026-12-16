@@ -290,7 +290,7 @@
 }
 
 .dark .shadow-composer { box-shadow: var(--shadow-composer); }
-.composer-shell:focus-within {
+.composer-thinking-wrap:not(.is-thinking) > .composer-shell:focus-within {
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 13%, transparent), var(--shadow-composer);
 }
 .dark .chat-v2-scroll { scrollbar-color: #4b514e transparent; }
@@ -525,7 +525,7 @@
   color: var(--foreground);
 }
 
-/* ------- Shimmering "thinking" label (refined steel-to-cobalt) ------- */
+/* ------- Shimmering "thinking" label (Fold ember-to-mint sheen) ------- */
 @keyframes text-shimmer {
   0% { background-position: 150% center; }
   100% { background-position: -50% center; }
@@ -533,15 +533,216 @@
 .text-shimmer {
   background-image: linear-gradient(
     90deg,
-    var(--color-quiet) 0%,
-    var(--color-aura-cobalt) 50%,
-    var(--color-quiet) 100%
+    var(--color-aura-slate) 0%,
+    var(--color-aura-slate) 28%,
+    var(--primary) 50%,
+    var(--accent-foreground) 68%,
+    var(--color-aura-slate) 100%
   );
-  background-size: 200% auto;
+  background-size: 220% auto;
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  animation: text-shimmer 2.2s linear infinite;
+  animation: text-shimmer 2.1s linear infinite;
+}
+
+/* ------- Fold Thinking Indicator Cluster ------- */
+@keyframes thinking-orbit {
+  to { transform: rotate(360deg); }
+}
+@keyframes thinking-halo-breathe {
+  0%, 100% {
+    opacity: 0.45;
+    transform: scale(0.96);
+  }
+  50% {
+    opacity: 0.9;
+    transform: scale(1.06);
+  }
+}
+@keyframes thinking-wave {
+  0%, 100% {
+    opacity: 0.35;
+    transform: scaleY(0.45);
+  }
+  45% {
+    opacity: 1;
+    transform: scaleY(1);
+  }
+}
+@keyframes thinking-sweep {
+  0% { transform: translateX(-110%); }
+  100% { transform: translateX(260%); }
+}
+
+.thinking-mark-halo {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+}
+.thinking-mark-halo::before {
+  content: "";
+  position: absolute;
+  inset: -5px;
+  border-radius: inherit;
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--primary) 26%, transparent) 0%,
+    color-mix(in srgb, var(--accent-foreground) 14%, transparent) 55%,
+    transparent 74%
+  );
+  animation: thinking-halo-breathe 2s ease-in-out infinite;
+  pointer-events: none;
+}
+.thinking-orbit-ring {
+  position: absolute;
+  inset: -4px;
+  border-radius: 9999px;
+  padding: 1.5px;
+  background: conic-gradient(
+    from 0deg,
+    var(--primary) 0%,
+    #ff9220 24%,
+    transparent 45%,
+    var(--accent-foreground) 72%,
+    transparent 92%,
+    var(--primary) 100%
+  );
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  animation: thinking-orbit 1.8s linear infinite;
+  pointer-events: none;
+}
+.dark .thinking-orbit-ring {
+  background: conic-gradient(
+    from 0deg,
+    var(--primary) 0%,
+    #ffb941 24%,
+    transparent 45%,
+    var(--accent-foreground) 72%,
+    transparent 92%,
+    var(--primary) 100%
+  );
+}
+.thinking-wave-bar {
+  width: 2.5px;
+  height: 12px;
+  border-radius: 9999px;
+  transform-origin: center bottom;
+  animation: thinking-wave 1.15s ease-in-out infinite;
+}
+.thinking-progress-track {
+  position: relative;
+  height: 2px;
+  width: 100%;
+  max-width: 13.5rem;
+  overflow: hidden;
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--border) 75%, transparent);
+}
+.thinking-progress-bar {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  width: 44%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, transparent, var(--primary), #ff9220, var(--accent-foreground), transparent);
+  animation: thinking-sweep 1.55s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+.dark .thinking-progress-bar {
+  background: linear-gradient(90deg, transparent, var(--primary), #ffb941, var(--accent-foreground), transparent);
+}
+
+/* ------- Fold Rotating Boundary Glow on Composer While Thinking ------- */
+@property --composer-spin-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@keyframes composer-outline-spin {
+  to {
+    --composer-spin-angle: 360deg;
+  }
+}
+
+.composer-thinking-wrap {
+  position: relative;
+  border-radius: calc(var(--radius-composer) + 1.5px);
+}
+
+.composer-thinking-wrap.is-thinking::before {
+  content: "";
+  position: absolute;
+  inset: -1.5px;
+  border-radius: inherit;
+  padding: 1.75px;
+  background: conic-gradient(
+    from var(--composer-spin-angle),
+    var(--primary) 0%,
+    #ff9220 22%,
+    color-mix(in srgb, var(--accent-foreground) 85%, #ffffff) 48%,
+    var(--accent-foreground) 70%,
+    var(--primary) 100%
+  );
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  animation: composer-outline-spin 2.4s linear infinite;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.composer-thinking-wrap.is-thinking::after {
+  content: "";
+  position: absolute;
+  inset: -5px;
+  border-radius: inherit;
+  background: conic-gradient(
+    from var(--composer-spin-angle),
+    color-mix(in srgb, var(--primary) 34%, transparent) 0%,
+    rgb(255 146 32 / 24%) 28%,
+    color-mix(in srgb, var(--accent-foreground) 24%, transparent) 62%,
+    color-mix(in srgb, var(--primary) 34%, transparent) 100%
+  );
+  filter: blur(11px);
+  opacity: 0.56;
+  animation: composer-outline-spin 2.4s linear infinite;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.dark .composer-thinking-wrap.is-thinking::before {
+  background: conic-gradient(
+    from var(--composer-spin-angle),
+    var(--primary) 0%,
+    #ffb941 24%,
+    var(--accent-foreground) 55%,
+    #2daa89 78%,
+    var(--primary) 100%
+  );
+}
+
+.dark .composer-thinking-wrap.is-thinking::after {
+  opacity: 0.72;
+  filter: blur(13px);
+}
+
+.composer-thinking-wrap.is-thinking > .composer-shell {
+  border-color: transparent;
 }
 
 /* ------- Subtle Ambient Pale-Blue Wash ------- */
@@ -645,6 +846,24 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+  .text-shimmer {
+    background-image: none;
+    color: var(--color-aura-slate);
+  }
+  .composer-thinking-wrap.is-thinking::before {
+    background: linear-gradient(90deg, var(--primary), var(--accent-foreground));
+  }
+  .composer-thinking-wrap.is-thinking::after {
+    opacity: 0.22;
+  }
+  .thinking-orbit-ring {
+    opacity: 0.65;
+  }
+  .thinking-progress-bar {
+    width: 100%;
+    transform: none;
+    opacity: 0.45;
   }
 }
 @media (pointer: coarse) {
