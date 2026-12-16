@@ -219,3 +219,26 @@ def test_explicit_academic_applicability_takes_precedence():
         "admission_year_from": 2024,
         "admission_year_to": 2026,
     }
+
+
+def test_reviewed_ocr_block_is_excluded_before_chunking(tmp_path):
+    path = tmp_path / "data" / "administration" / "scan.md"
+    path.parent.mkdir(parents=True)
+    path.write_text("---\ntitle: Report\nauthorization: [faculty]\n---\n"
+                    "<!-- aura:unreadable-ocr -->\n## Unreadable\n"
+                    "Corrupt scan fragment in an old report.\n<!-- /aura:unreadable-ocr -->\n"
+                    "## Report\nThe committee approved the annual budget.\n")
+    chunks = process_markdown_file(path)
+    assert len(chunks) == 1
+    assert "approved the annual budget" in chunks[0]["text"]
+    assert "Corrupt" not in chunks[0]["text"]
+    assert chunks[0]["start_line"] >= 9
+    assert chunks[0]["authorization"] == ["faculty"]
+
+
+def test_ocr_marker_cannot_silently_hide_the_rest_of_a_document():
+    import pytest
+    from process_corpus import _mask_unreadable_ocr
+
+    with pytest.raises(ValueError, match="Unclosed"):
+        _mask_unreadable_ocr("<!-- aura:unreadable-ocr -->\nremaining material")

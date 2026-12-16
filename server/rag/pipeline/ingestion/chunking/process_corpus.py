@@ -729,6 +729,27 @@ def _strip_extracted_curriculum_tables(content: str, curriculum_chunks: list[dic
     return "\n".join(kept_lines).strip()
 
 
+def _mask_unreadable_ocr(body):
+    """Keep source line numbers stable while excluding reviewed scan fragments."""
+    lines = body.splitlines(keepends=True)
+    hidden = False
+    for i, line in enumerate(lines):
+        marker = line.strip()
+        if marker == "<!-- aura:unreadable-ocr -->":
+            if hidden:
+                raise ValueError("Nested unreadable OCR marker")
+            hidden = True
+        if hidden:
+            lines[i] = "\n" if line.endswith("\n") else ""
+        if marker == "<!-- /aura:unreadable-ocr -->":
+            if not hidden:
+                raise ValueError("Unexpected end of unreadable OCR block")
+            hidden = False
+    if hidden:
+        raise ValueError("Unclosed unreadable OCR block")
+    return "".join(lines)
+
+
 def process_markdown_file(file_path):
     file_path = Path(file_path)
     INGESTION_METRICS["files_processed"] += 1
@@ -745,6 +766,8 @@ def process_markdown_file(file_path):
     file_lines = raw_content.replace("\r\n", "\n").split("\n")
 
     metadata, body = extract_frontmatter(raw_content)
+    if "<!-- aura:unreadable-ocr -->" in body or "<!-- /aura:unreadable-ocr -->" in body:
+        body = _mask_unreadable_ocr(body)
     if "{ORIGINAL_URL}" in body:
         raise ValueError(f"Unresolved source URL placeholder in {relative_path}")
 
