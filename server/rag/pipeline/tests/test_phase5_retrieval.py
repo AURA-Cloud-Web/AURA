@@ -880,3 +880,24 @@ def test_audit_student_scope_preserves_restricted_access(monkeypatch, topic):
         out = _run_planned(monkeypatch, topic, [doc], _hosted_scores({"policy": .99}),
                            role=role, scope=scope)
         assert [c["id"] for c in out["chunks"]] == expected
+
+
+def test_a_named_programme_is_reranked_by_its_page_name_without_other_programmes(monkeypatch):
+    query = "What are the core subjects of the Mathematics and Computing programme at DAU?"
+    docs = [
+        _evidence_doc("mnc", title="B.Tech. (MnC)", text="Foundation Courses: 28 compulsory courses.",
+                      relative_path="data/academics/btech_mnc.md"),
+        _evidence_doc("csai", title="B.Tech. (CS and AI)", text="Foundation Courses: 30 compulsory courses.",
+                      relative_path="data/academics/btech_csai.md"),
+    ]
+    asked = []
+
+    def rerank(q, candidates):
+        asked.append((q, {c["id"] for c in candidates}))
+        return _hosted_scores({"mnc": 0.95 if "(MnC)" in q else 0.03, "csai": 0.80})(q, candidates)
+
+    monkeypatch.setenv("AURA_RAG_PROGRAMME_NAMES", "false")
+    assert [c["id"] for c in _run_planned(monkeypatch, query, docs, rerank)["chunks"]] == ["csai"]
+    monkeypatch.setenv("AURA_RAG_PROGRAMME_NAMES", "true")
+    assert [c["id"] for c in _run_planned(monkeypatch, query, docs, rerank)["chunks"]] == ["mnc"]
+    assert "(MnC)" in asked[-1][0] and asked[-1][1] == {"mnc"}
