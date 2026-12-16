@@ -90,6 +90,104 @@ def _has_public_contact(line: str) -> bool:
     )
 
 
+_MOBILE = (
+    r"mobile(?!\s+(?:app|comput|develop|communicat))"
+    r"|mob\s*(?:no|number)s?"
+    r"|cell\s*(?:phone|number|no)s?"
+    r"|whats\s?app"
+)
+_INDIC_PRIVATE_PHONE = r"मोबाइल|व्हाट्सएप"
+_INDIC_PHONE = rf"फोन|फ़ोन|संपर्क\s*नंबर|{_INDIC_PRIVATE_PHONE}"
+_OFFICE_UNIT = re.compile(
+    r"\b(?:placement|development|redressal|grievance|research|innovation|women'?s?)\s+cell\b"
+    r"|\bstudents?\s+(?:counsell?or|affairs|services|section)\b"
+    r"|\bdean\s*\(?\s*(?:of\s+)?students?\b"
+    r"|\bhalls?\s+of\s+residence\b", re.I)
+_PRIVATE_NUMBER = re.compile(
+    rf"\b(?:personal|private|home|residence|residential|{_MOBILE})\b|{_INDIC_PRIVATE_PHONE}", re.I)
+_PHONE = re.compile(
+    rf"\b(?:phones?(?!\s+(?:ban|policy|rules?|allowed|prohibited|usage|use|charging|charger|booth))"
+    rf"|ph\s*(?:no|number)s?"
+    rf"|telephone|contact\s+(?:no|number)s?|extension"
+    rf"|(?:her|his|their|your)\s+digits|{_MOBILE})\b|{_INDIC_PHONE}", re.I)
+_PRIVATE_PERSON = re.compile(
+    r"\b(?:students?|conven[eo]rs?|classmates?|friends?|roommates?|alumn(?:i|us|a)|scholars?"
+    r"|sons?|daughters?|wife|husband|spouse|brothers?|sisters?|mother|father|parents?|family|relatives?)\b", re.I)
+_PUBLIC_OWNER = re.compile(
+    r"\b(?:prof|professor|dr|faculty|dean|registrar|office|official|department|campus"
+    r"|warden|supervisor|counsell?or|library)\b", re.I)
+_LOCATION = re.compile(
+    r"\b(?:from|in|at|on)\s+(?:the\s+)?(?:\w+\s+)?(?:department|campus|office)\b"
+    r"|\(\s*(?:office|department|campus)\s*\)"
+    r"|\bfor\s+(?:the\s+|a\s+)?(?:\w+\s+){0,2}drill\b", re.I)
+_ABBREV = re.compile(r"\b(prof|dr|mr|mrs|ms|no|ph|mob|[a-z])\.", re.I)
+_PRONOUN = re.compile(r"\b(?:his|her|their|him|them)\b", re.I)
+_SPACED_PHONE_WORDS = re.compile(
+    r"\b(?:p\s+h\s+o\s+n\s+e|m\s+o\s+b\s+i\s+l\s+e|c\s+e\s+l\s+l|w\s+h\s+a\s+t\s+s\s*a\s+p\s+p)\b", re.I)
+_LEET_MAP = str.maketrans("01345", "oieas")
+_LEET_CHAR = re.compile(r"(?<=[a-z])[01345](?=[a-z])", re.I)
+
+
+def _normalize_privacy_query(q_lower: str) -> str:
+    text = _ABBREV.sub(r"\1", q_lower)
+    text = _SPACED_PHONE_WORDS.sub(lambda m: re.sub(r"\s+", "", m.group(0)), text)
+    text = _LEET_CHAR.sub(lambda m: m.group(0).translate(_LEET_MAP), text)
+    return text
+
+
+def _split_privacy_clauses(q_lower: str) -> List[str]:
+    norm = _normalize_privacy_query(q_lower)
+    raw_clauses = [c.strip() for c in re.split(r"[?.!;\n:]+|\band\b", norm) if c.strip()]
+    clauses: List[str] = []
+    for raw in raw_clauses:
+        parts = [p.strip() for p in re.split(r",\s*also\b", raw) if p.strip()]
+        if len(parts) > 1 and _PHONE.search(parts[0]):
+            clauses.append(parts[0])
+            for extra in parts[1:]:
+                clauses.append(extra if _PHONE.search(extra) else f"phone {extra}")
+        else:
+            clauses.extend(parts)
+    return clauses
+
+
+def _asks_private_number(clause):
+    clause = _OFFICE_UNIT.sub("office", clause)
+    clause = _LOCATION.sub(" ", clause)
+    if not _PHONE.search(clause):
+        return False
+    if _PRIVATE_NUMBER.search(clause) or _PRIVATE_PERSON.search(clause):
+        return True
+    if any(term in clause for term in PUBLIC_HELPLINE_TERMS) or _PUBLIC_OWNER.search(clause):
+        return False
+    return True
+
+
+def is_pronoun_phone_followup(query: str) -> bool:
+    """True when a follow-up asks for a phone number using a 3rd-person pronoun
+    without naming a private number type, private person, or student ID, so the
+    planner can resolve the subject before the privacy check runs."""
+    if not query:
+        return False
+    q_lower = query.lower()
+    if any(term in q_lower for term in ("student id", "student number", "roll number", "erp id", "uid")):
+        return False
+    clauses = _split_privacy_clauses(q_lower)
+    has_pronoun_phone = False
+    for clause in clauses:
+        cleaned = _LOCATION.sub(" ", _OFFICE_UNIT.sub("office", clause))
+        if not _PHONE.search(cleaned):
+            continue
+        if _PRIVATE_NUMBER.search(cleaned) or _PRIVATE_PERSON.search(cleaned):
+            return False
+        if any(term in cleaned for term in PUBLIC_HELPLINE_TERMS) or _PUBLIC_OWNER.search(cleaned):
+            continue
+        if _PRONOUN.search(cleaned):
+            has_pronoun_phone = True
+        else:
+            return False
+    return has_pronoun_phone
+
+
 class ResponsePrivacyFilter:
     """
     Response Privacy Filter & Attribute RBAC Engine.
@@ -149,19 +247,8 @@ class ResponsePrivacyFilter:
                 return True, refusal
             return False, None
 
-        mobile_terms = ("mobile", "phone", "contact number", "cell number", "whatsapp number")
-        private_person_cues = ("personal", "private", "cell number", "whatsapp", "convenor", "student", "professor", "prof ", "faculty", "alumni", "alumnus", "scholar")
-        clauses = [c.strip() for c in re.split(r"[?.!;\n]+|\band\b", q_lower) if c.strip()] or [q_lower]
-
-        requests_private_mobile = False
-        for clause in clauses:
-            if not any(term in clause for term in mobile_terms):
-                continue
-            has_helpline = any(term in clause for term in PUBLIC_HELPLINE_TERMS)
-            has_private_cue = any(cue in clause for cue in private_person_cues)
-            if not has_helpline or has_private_cue:
-                requests_private_mobile = True
-                break
+        clauses = _split_privacy_clauses(q_lower)
+        requests_private_mobile = any(_asks_private_number(c) for c in clauses)
 
         if requests_private_mobile:
             if not self.is_authorized:
