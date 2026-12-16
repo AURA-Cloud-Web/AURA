@@ -5,7 +5,7 @@ academic_year: "2026-27"
 source: "Dhirubhai Ambani University, Placement Cell, June 2026"
 source_file: "Placement Policy_26-27 (3).pdf"
 source_sha256: "8eee7490ab601c7203150cfa7f5e16a84d349185f234fcd8255f2ab6ffc1a39e"
-source_note: "PDF page numbers count the cover as page 1. Headings follow the body of the policy. Batch years and the post-December 31 switch provision are reproduced as printed."
+source_note: "PDF page numbers count the cover as page 1. Numbered sections follow the policy body. Text after an em dash in a heading is a search aid added for readers. Batch years and the post-December 31 switch provision are reproduced as printed."
 authorization: ["public"]
 ---
 
@@ -42,7 +42,7 @@ Campus processes facilitate four distinct types of placements:
 3. **Winter Internship (WI) Only:** Available exclusively to final-year students.
 4. **Summer Internship (SI):** Available exclusively to pre-final year students.
 
-### 3.2 Categorization of Companies (PDF p. 4)
+### 3.2 Categorization of Companies — CTC rules for job and winter internship offers (PDF p. 4)
 
 Recruiting firms are segmented strictly by Cost to Company (CTC):
 
@@ -101,7 +101,7 @@ A parallel process occurs when a student completes the final rounds of two disti
 - **Disparate Tier Concurrency (Category II Releases First):** If Company Y (Category II) publishes results before Company X (Category I), the student is required to wait for Company X's selection declaration. If Company X extends an offer, the student must accept it, and the placement office will inform about the student unavailability to Company Y.
 - **Disparate Tier Concurrency (Category I Releases First):** If Company X (Category I) publishes results before Company Y (Category II), the student must accept Company X's offer. The Category II track is voided, the placement office informs Company Y, and the student exits the drive.
 
-### 5.2 Dream Offers (PDF pp. 5–6)
+### 5.2 Dream Offers — Joining another drive while results are pending (PDF pp. 5–6)
 
 The Placement Cell retains the authority to elevate specific companies to "Dream Category" status for designated programs, communicating these updates to students via email.
 
@@ -128,7 +128,7 @@ The Placement Cell retains the authority to elevate specific companies to "Dream
   - **Example (Switch Tracks):** Abandoning a process while attempting a switch will consume the student's single switch allocation, and they will be removed from the drive.
 - **Rejection Volume Cap:** A student may reject a maximum of one offer over the course of the drive. Rejecting a second offer due to parallel processes or switch executions will result in immediate removal from the placement cycle.
 
-## 7. Summer Internship (SI) Regulations (PDF pp. 6–7)
+## 7. Summer Internship (SI) Regulations — Internships secured through campus placements (PDF pp. 6–7)
 
 The rules below apply strictly to the 6-to-8-week summer internship block completed between semesters 6 and 7 (UG) or semesters 2 and 3 (PG):
 
@@ -140,7 +140,7 @@ The rules below apply strictly to the 6-to-8-week summer internship block comple
 
 ## 8. Pre-Placement Offer (PPO) Framework
 
-### 8.1 Category I Summer Internship PPO Track (PDF p. 7)
+### 8.1 Category I Summer Internship PPO Track — Waiting for a PPO after a campus offer (PDF p. 7)
 
 - **Standard PPO:** A student who completes a summer internship with a Category I company and receives a PPO must accept the offer and exit the placement drive.
 - **Pending PPO vs. Category I Drive Offer:** If a student secures a separate Category I offer during the placement drive while their Category I summer internship PPO decision is still pending, they become ineligible for the PPO. The placement office will notify the summer internship company accordingly.
@@ -165,7 +165,7 @@ The PIAAC holds disciplinary oversight over all campus placements and academic i
 - **Employer Complaints:** Upon receiving a corporate complaint that threatens the institution’s relationships or standing, the placement office will investigate. Validated claims will be forwarded to the PIAAC for disciplinary action, up until the student's final degree is issued.
 - **Disciplinary Recourse Options:** The PIAAC may resolve issues informally, implement targeted formal remedies, or escalate serious infractions to the university's Disciplinary Action Committee (DAC). Recommendations from the DAC will be factored directly into PIAAC decisions.
 
-### 9.2 Social Media Conduct & Defamation (PDF p. 8)
+### 9.2 Social Media Conduct & Defamation — What can students share online? (PDF p. 8)
 
 - **Information Blackout:** Students are strictly prohibited from publishing any placement-related details on social media networks. This restriction covers testing structures, interview contents, institutional operations, and selection results.
 - **Legal Measures:** The university maintains dedicated legal counsel to address defamation. Defamatory remarks directed at the Placement Committee, corporate partners, alumni, or university stakeholders will face swift legal action under applicable cybersecurity laws.

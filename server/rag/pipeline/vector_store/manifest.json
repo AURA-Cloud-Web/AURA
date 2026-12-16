@@ -1709,9 +1709,9 @@
   "duplicate_chunk_rows_removed": 12,
   "chunk_count": 26864,
   "sha256": {
-    "metadata.json": "fddb505171ae65d08096a7313abc795bb02af4b1a1c35b73ba3c4f6d04ffadea",
+    "metadata.json": "cea8c38ae1cee79e66a51c18e3e8de1b48ade643230dd054a37ff66f17376d3a",
     "entity_index.json": "12482439bfd980cf2c74fbb18ea15ff9eb83b649a8175407fc5c2eb8b38f782a"
   },
-  "corpus_version": "a56f30b255acdf81",
-  "source_corpus_sha256": "40df7a9e85af3d640120380ec73bfb0071c709023f3adbb71df97e81aed3a12c"
+  "corpus_version": "d6fcd07882a37157",
+  "source_corpus_sha256": "00e11ef7b6d9cefee7ebad294c24099be643b5137b4b378c793f2463d66537b3"
 }
