@@ -424,3 +424,151 @@ def test_hosted_reranker_preserves_canonical_heading_owners_and_curriculum_expan
         assert "Verilog HDL" in curr_out["context"]
     finally:
         pipeline._multi_pool.shutdown()
+
+
+# Evidence filter (issue #113). A high hosted reranker score may rescue a
+# passage that the word filter rejects, as long as every year and course code
+# in the question also appears in it. A real score must also clear the floor.
+
+def _hosted_scores(scores):
+    """Stand-in for hosted_rerank that returns real probabilities and logits."""
+    def rerank(query, candidates):
+        rows = []
+        for c in candidates:
+            p = scores[c["id"]]
+            clamped = min(1 - 1e-7, max(1e-7, p))
+            rows.append({**c, "relevance_score": p, "reranked_score": p,
+                         "cross_score": math.log(clamped / (1 - clamped))})
+        return sorted(rows, key=lambda c: c["relevance_score"], reverse=True)
+    return rerank
+
+
+def _evidence_doc(doc_id, **metadata):
+    return {"id": doc_id, "score": 0.6, "metadata": {
+        "chunk_id": doc_id, "h1": "Main Content", "authorization": ["public"],
+        "start_line": 1, "end_line": 5, **metadata}}
+
+
+def _run_planned(monkeypatch, query, docs, rerank, folders=("admissions",), chunks=None):
+    from pipeline.llm_context import ContextThreadPoolExecutor
+    from pipeline.retrieval.bm25_retriever import BM25Retriever
+    from pipeline.retrieval.context_builder import ContextBuilder
+
+    monkeypatch.setenv("AURA_RAG_QUALITY_GUARDS", "true")
+    monkeypatch.setenv("RERANKER_MODE", "pinecone")
+    monkeypatch.setenv("AURA_MIN_RELEVANCE_SCORE", "0.02")
+    monkeypatch.setattr(pr, "_rerank_retry_at", 0.0)
+    monkeypatch.setattr("pipeline.retrieval.artifacts.require_bundle", lambda: {})
+    monkeypatch.setattr(pr, "hosted_rerank", rerank)
+    lexical = BM25Retriever.__new__(BM25Retriever)
+    lexical.chunks = [d["metadata"] for d in (chunks or docs)]
+    # Section lookups filter on relative_path; ordinary searches return every doc.
+    lexical.retrieve = lambda q, *a, metadata_filter=None, **kw: (
+        [] if "relative_path" in str(metadata_filter) else list(docs))
+    pipeline = RetrievalPipeline.__new__(RetrievalPipeline)
+    pipeline.retriever = NS(index=None, bm25=lexical)
+    pipeline.entity_retriever = NS(_chunk_map={d["id"]: d["metadata"] for d in docs},
+                                   retrieve_by_entities=lambda *a, **kw: [])
+    pipeline.builder = ContextBuilder()
+    pipeline._multi_pool = ContextThreadPoolExecutor(max_workers=2)
+    plan = {"sub_queries": [{"query": query, "folders": list(folders), "entities": {}}]}
+    try:
+        return pr.retrieve_planned(pipeline, plan)
+    finally:
+        pipeline._multi_pool.shutdown()
+
+
+_SCHOLARSHIPS = _evidence_doc(
+    "scholarships", title="Scholarships and Financial Aid",
+    relative_path="data/admissions/scholarships.md",
+    text="DAU offers merit scholarships and need-based financial aid for students.")
+
+
+def test_strong_rerank_keeps_a_passage_missing_one_ordinary_word(monkeypatch):
+    query = "What scholarships or financial aid options are available for students at DAU?"
+    assert fallback_relevance(query, _SCHOLARSHIPS["metadata"]) == 0  # "options" is missing
+    out = _run_planned(monkeypatch, query, [_SCHOLARSHIPS], _hosted_scores({"scholarships": 0.95}))
+    assert [c["id"] for c in out["chunks"]] == ["scholarships"]
+    assert out["abstention_reason"] is None
+
+
+def test_strong_rerank_threshold_above_one_switches_the_rescue_off(monkeypatch):
+    monkeypatch.setenv("AURA_STRONG_RERANK_THRESHOLD", "1.1")
+    query = "What scholarships or financial aid options are available for students at DAU?"
+    out = _run_planned(monkeypatch, query, [_SCHOLARSHIPS], _hosted_scores({"scholarships": 0.95}))
+    assert out["chunks"] == []
+    assert out["abstention_reason"] == "no_relevant_documents"
+
+
+def test_strong_rerank_never_rescues_a_passage_about_another_year(monkeypatch):
+    doc = _evidence_doc(
+        "convocation-2026", title="Convocation 2026", academic_year=2026,
+        relative_path="data/news/convocation_2026.md",
+        text="The DAU convocation 2026 was held on 10 January 2026.")
+    out = _run_planned(monkeypatch, "When is the 2029 convocation at DAU?", [doc],
+                       _hosted_scores({"convocation-2026": 0.95}), folders=("news",))
+    assert out["chunks"] == []
+    assert out["abstention_reason"] == "no_relevant_documents"
+
+
+def test_strong_rerank_never_rescues_a_passage_without_the_course_code(monkeypatch):
+    doc = _evidence_doc(
+        "it313", title="IT313 Software Design", relative_path="data/academics/btech_ict.md",
+        text="IT313 Software Design covers design patterns.")
+    out = _run_planned(monkeypatch, "What does the IT314 course cover at DAU?", [doc],
+                       _hosted_scores({"it313": 0.95}), folders=("academics",))
+    assert out["chunks"] == []
+
+
+def test_mid_score_passage_for_a_degree_that_does_not_exist_is_dropped(monkeypatch):
+    doc = _evidence_doc(
+        "btech-fees", title="B.Tech Fees", h2="Fee Structure",
+        relative_path="data/admissions/btech_fees.md",
+        text="B.Tech tuition fee at DAU is Rs. 2,50,000 per year.")
+    out = _run_planned(monkeypatch, "What is the tuition fee for the B.Arch programme at DAU?",
+                       [doc], _hosted_scores({"btech-fees": 0.54}))
+    assert out["chunks"] == []
+    assert out["abstention_reason"] == "no_relevant_documents"
+
+
+@pytest.mark.parametrize("query", ["What is DAU's Vision statement?", "DAU's Vision statement"])
+def test_vision_statement_puts_about_us_ahead_of_a_single_unit_page(monkeypatch, query):
+    about = _evidence_doc(
+        "about-vision", title="About Us", h2="Vision", relative_path="data/academics/about_us.md",
+        text="To be a globally recognised university that nurtures innovation and leadership.")
+    sports = _evidence_doc(
+        "sports-vision", title="Sports Complex", h2="Vision",
+        relative_path="data/student_services/sports_complex.md",
+        text="Our vision is to make sport part of every student's life at DAU.")
+    out = _run_planned(monkeypatch, query, [sports, about],
+                       _hosted_scores({"sports-vision": 0.84, "about-vision": 0.30}),
+                       folders=("academics",))
+    assert out["chunks"]
+    assert out["chunks"][0]["metadata"]["relative_path"] == "data/academics/about_us.md"
+
+
+def test_without_a_real_reranker_score_the_word_filter_is_unchanged(monkeypatch):
+    # Scores without cross_score are not real reranker output: no rescue.
+    query = "What scholarships or financial aid options are available for students at DAU?"
+    out = _run_planned(monkeypatch, query, [_SCHOLARSHIPS],
+                       lambda q, cs: [{**c, "relevance_score": 0.95} for c in cs])
+    assert out["chunks"] == []
+    hostel = _evidence_doc(
+        "hostel", title="Hostel", h2="Hostel Fees", relative_path="data/student_services/hostel.md",
+        text="Hostel fees at DAU are Rs. 60,000 per year.")
+    out = _run_planned(monkeypatch, "What are the hostel fees at DAU?", [hostel],
+                       lambda q, cs: [{**c, "relevance_score": 0.0} for c in cs])
+    assert [c["id"] for c in out["chunks"]] == ["hostel"]
+
+
+def test_real_reranker_score_below_the_floor_is_dropped_despite_matching_words(monkeypatch):
+    hostel = _evidence_doc(
+        "hostel", title="Hostel", h2="Hostel Fees", relative_path="data/student_services/hostel.md",
+        text="Hostel fees at DAU are Rs. 60,000 per year.")
+    assert fallback_relevance("What are the hostel fees at DAU?", hostel["metadata"]) > 0
+    out = _run_planned(monkeypatch, "What are the hostel fees at DAU?", [hostel],
+                       _hosted_scores({"hostel": 0.0}))
+    assert out["chunks"] == []
+    out = _run_planned(monkeypatch, "What are the hostel fees at DAU?", [hostel],
+                       _hosted_scores({"hostel": 0.03}))
+    assert [c["id"] for c in out["chunks"]] == ["hostel"]
