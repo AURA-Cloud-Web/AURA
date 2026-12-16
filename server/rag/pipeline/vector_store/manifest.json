@@ -1339,17 +1339,11 @@
     "news_articles/newsletter.md": 3,
     "notices/important_notice.md": 2,
     "people/doctoral_scholars.md": 191,
-    "placements/company_categorization_rules.md": 2,
     "placements/da_iict_extends_its_record_of_excellent_placements_google_opens_the_drive_for_the_first_time.md": 4,
-    "placements/dream_category_exceptions.md": 3,
     "placements/iprs_report_2023_24.md": 9,
     "placements/iprs_report_2025_26.md": 6,
-    "placements/offer_rejection_policy.md": 3,
     "placements/piaac_committee_tor.md": 29,
     "placements/placement_cell.md": 28,
-    "placements/placement_process_steps.md": 9,
-    "placements/placement_statistics_2025_26.md": 47,
-    "placements/placement_switching_mechanics.md": 3,
     "policies/academic_integrity_policy_plagiarism_prevention_framework.md": 21,
     "policies/alumni_data_privacy_policy.md": 14,
     "policies/an_incentive_policy_for_faculty_research_publications.md": 9,
@@ -1638,7 +1632,9 @@
     "academics/careers/careers_faculty_position_mathematics_statistics_v2.md": 9,
     "academics/careers/careers_faculty_tenure_v2.md": 17,
     "academics/careers/careers_non_teaching_staff_positions_v2.md": 4,
-    "academics/directory_v2.md": 172
+    "academics/directory_v2.md": 172,
+    "placements/placement_policy_2026_27.md": 19,
+    "placements/placement_statistics_2025_26.md": 40
   },
   "aliases": {
     "academics/academic_policy_da-iict_student_code_of_conduct_and_dac_guidelines.md": "academics/academic_policy_student.md",
@@ -1711,11 +1707,11 @@
   },
   "errors": [],
   "duplicate_chunk_rows_removed": 12,
-  "chunk_count": 26872,
+  "chunk_count": 26864,
   "sha256": {
-    "metadata.json": "f2b0a702d8925d9925e1e0a301c3c2d006ba3f56679c05583b1ed05e04585a0f",
-    "entity_index.json": "cada534e9e4522e74a9c913e4fd08cbb1866a9f4934b458f10e5cb2a93f0e444"
+    "metadata.json": "fddb505171ae65d08096a7313abc795bb02af4b1a1c35b73ba3c4f6d04ffadea",
+    "entity_index.json": "12482439bfd980cf2c74fbb18ea15ff9eb83b649a8175407fc5c2eb8b38f782a"
   },
-  "corpus_version": "43c448ecdf7ae5e4",
-  "source_corpus_sha256": "0b1598511e0ec45871396678909807f99a88bc6d81e65caea14e5a62f661e616"
+  "corpus_version": "a56f30b255acdf81",
+  "source_corpus_sha256": "40df7a9e85af3d640120380ec73bfb0071c709023f3adbb71df97e81aed3a12c"
 }

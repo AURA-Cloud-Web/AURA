@@ -31,8 +31,20 @@ data/notices/important_notice.md,public,Has the university appointed an agent to
 data/notices/important_notice.md,public,Who issued the notice about fabricated admission letters?,Executive Registrar
 data/people/doctoral_scholars.md,public,What was doctoral scholar Sayuri Kosambi's year of joining?,"January, 2026"
 data/people/doctoral_scholars.md,public,When did doctoral scholar Pratibha Gajraj join?,"January, 2026"
-data/placements/company_categorization_rules.md,public,What CTC falls under Category II in the company categorization rules?,Below 10 LPA
-data/placements/company_categorization_rules.md,public,How are internship-only offers categorized under the company categorization rules?,post-internship CTC
+data/placements/placement_policy_2026_27.md,public,What CTC falls under Category II in the company categorization rules?,below INR 10 lakhs per annum
+data/placements/placement_policy_2026_27.md,public,How are internship-only offers categorized under the company categorization rules?,projected full-time employment (FTE) conversion CTC
+data/placements/placement_policy_2026_27.md,public,What minimum CPI does the 2026-27 placement policy require for the final year batch of 2026?,6.0 and above for PG programs and 5.0 and above for UG programs
+data/placements/placement_policy_2026_27.md,public,Who can register for summer internships under the 2026-27 placement policy?,pre-final year students graduating in 2028
+data/placements/placement_policy_2026_27.md,public,What is the minimum switch target for a Category II winter internship with a 7 LPA conversion CTC?,10.50
+data/placements/placement_policy_2026_27.md,public,"Which placement drives can eligible students switch to after December 31, 2026?",exclusively toward Job (J) only
+data/placements/placement_policy_2026_27.md,public,What is the low CTC protection rule in the 2026-27 placement policy?,less than or equal to 4.00 LPA
+data/placements/placement_policy_2026_27.md,public,Can I join another Dream Company selection process while my Dream result is pending?,cannot join concurrent Dream selection processes
+data/placements/placement_policy_2026_27.md,public,How many offers can I reject under the 2026-27 placement policy?,maximum of one offer
+data/placements/placement_policy_2026_27.md,public,Can I switch or reject a summer internship secured through campus placements?,strictly prohibited for Summer Internships
+data/placements/placement_policy_2026_27.md,public,How many Category I companies can I apply to with a Category II PPO?,a maximum of two Category I companies
+data/placements/placement_policy_2026_27.md,public,Can I join other drives while waiting for a Category I PPO after getting a Category II offer?,they can join other organization drives
+data/placements/placement_policy_2026_27.md,public,When must I submit my internship and final corporate offer letters to the placement cell for 2026-27?,"August 31, 2027"
+data/placements/placement_policy_2026_27.md,public,Can students share placement interview contents or selection results on social media?,prohibited from publishing any placement-related details
 data/policies/data_retention_policy.md,public,How long are academic transcripts kept under the data retention policy?,Permanent / indefinite
 data/policies/data_retention_policy.md,public,Where does the data retention policy say student data is stored?,local institute computers
 data/research/seed_grant_policy.md,public,What is the maximum seed grant amount in the 2025 policy?,"10,00,000"
