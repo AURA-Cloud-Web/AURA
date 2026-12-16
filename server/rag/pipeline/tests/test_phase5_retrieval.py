@@ -575,6 +575,76 @@ def test_real_reranker_score_below_the_floor_is_dropped_despite_matching_words(m
     assert [c["id"] for c in out["chunks"]] == ["hostel"]
 
 
+# Borderline evidence: the word filter dropped every passage, yet the reranker
+# was fairly sure of some of them.
+
+_GRADING_QUERY = "What are the grading rules or DX grade conditions in the academic requirements?"
+_GRADING = _evidence_doc(
+    "grading", title="Academic Requirements", h2="Course Assessment",
+    relative_path="data/academics/academic_requirements.md",
+    text="Letter grades run from AA to F on a 10-point scale.")
+
+
+def _run_grading(monkeypatch, score, *others, flag="true"):
+    monkeypatch.setenv("AURA_RAG_BORDERLINE_EVIDENCE", flag)
+    docs = [_GRADING, *(doc for doc, _ in others)]
+    scores = {"grading": score, **{doc["id"]: value for doc, value in others}}
+    out = _run_planned(monkeypatch, _GRADING_QUERY, docs, _hosted_scores(scores), folders=("academics",))
+    # The answer model is warned exactly when it is shown borderline passages.
+    assert ('<loose_match q="1">' in out["context"]) == bool(out["chunks"])
+    return [c["id"] for c in out["chunks"]]
+
+
+def test_borderline_passage_reaches_the_model_when_nothing_else_is_left(monkeypatch):
+    assert fallback_relevance(_GRADING_QUERY, _GRADING["metadata"]) == 0
+    assert _run_grading(monkeypatch, 0.55, flag="false") == []
+    assert _run_grading(monkeypatch, 0.55) == ["grading"]
+
+
+def test_borderline_passage_below_the_limit_stays_dropped(monkeypatch):
+    assert _run_grading(monkeypatch, 0.49) == []
+    monkeypatch.setenv("AURA_BORDERLINE_MIN_SCORE", "0.40")
+    assert _run_grading(monkeypatch, 0.49) == ["grading"]
+
+
+def test_borderline_evidence_leaves_out_far_weaker_passages(monkeypatch):
+    weak = _evidence_doc("weak", title="Library", relative_path="data/infrastructure/library.md",
+                         text="The library lends books to students.")
+    assert _run_grading(monkeypatch, 0.60, (weak, 0.20)) == ["grading"]
+
+
+def test_borderline_evidence_is_not_added_when_a_passage_was_kept(monkeypatch):
+    monkeypatch.setenv("AURA_RAG_BORDERLINE_EVIDENCE", "true")
+    query = "What are the hostel fees at DAU?"
+    hostel = _evidence_doc(
+        "hostel", title="Hostel", h2="Hostel Fees", relative_path="data/student_services/hostel.md",
+        text="Hostel fees at DAU are Rs. 60,000 per year.")
+    out = _run_planned(monkeypatch, query, [hostel, _GRADING],
+                       _hosted_scores({"hostel": 0.60, "grading": 0.65}))
+    assert [c["id"] for c in out["chunks"]] == ["hostel"]
+    assert "loose_match" not in out["context"]
+
+
+@pytest.mark.parametrize("query, text", [
+    ("When is the 2029 convocation at DAU?", "The DAU convocation 2026 was held on 10 January 2026."),
+    ("What does the IT314 course cover at DAU?", "IT313 Software Design covers design patterns."),
+])
+def test_borderline_evidence_never_crosses_years_or_course_codes(monkeypatch, query, text):
+    monkeypatch.setenv("AURA_RAG_BORDERLINE_EVIDENCE", "true")
+    doc = _evidence_doc("other", title="Other", relative_path="data/news/other.md", text=text)
+    out = _run_planned(monkeypatch, query, [doc], _hosted_scores({"other": 0.65}))
+    assert out["chunks"] == []
+
+
+def test_borderline_evidence_needs_a_real_reranker_score(monkeypatch):
+    monkeypatch.setenv("AURA_RAG_BORDERLINE_EVIDENCE", "true")
+    for extra in ({}, {"cross_score": 0.2, "retrieval_fallback": True}, {"cross_score": 0.2, "gte_bonus": 0.0}):
+        out = _run_planned(monkeypatch, _GRADING_QUERY, [_GRADING],
+                           lambda q, cs, extra=extra: [{**c, "relevance_score": 0.65, **extra} for c in cs],
+                           folders=("academics",))
+        assert out["chunks"] == []
+
+
 # Issue #117: rerank slots and page ranking.
 
 def test_three_part_question_reranks_all_three_parts(monkeypatch):

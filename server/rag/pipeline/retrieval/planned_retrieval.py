@@ -39,7 +39,7 @@ _YEAR = re.compile(r"\b20\d\d\b")
 _COURSE = re.compile(r"\b[A-Za-z]{2}\d{3}\b")
 
 
-def _strong_rerank_miss(query, candidate):
+def _strong_rerank_miss(query, candidate, limit=None):
     """Return why a hosted score cannot rescue a passage, or None when it can.
 
     A high real reranker score keeps a passage the word filter rejected,
@@ -48,7 +48,8 @@ def _strong_rerank_miss(query, candidate):
     """
     if candidate.get("cross_score") is None:
         return "no_word_match"
-    limit = float(os.getenv("AURA_STRONG_RERANK_THRESHOLD", "0.70"))
+    if limit is None:
+        limit = float(os.getenv("AURA_STRONG_RERANK_THRESHOLD", "0.70"))
     if candidate.get("relevance_score", 0.0) < limit:
         return "no_word_match"
     meta = candidate.get("metadata") or {}
@@ -64,6 +65,35 @@ def _strong_rerank_miss(query, candidate):
 
 def _strong_rerank(query, candidate):
     return _strong_rerank_miss(query, candidate) is None
+
+
+# Without this, a rule for one programme or place is offered as everyone's.
+_LOOSE_MATCH = (
+    "These documents only loosely match this question. They may be about another programme, "
+    "place or rule. Answer only what they state directly about what was asked. If they do not, "
+    "say the information was not found, and do not offer a rule or figure for something else."
+)
+
+
+def _borderline_evidence(query, candidates):
+    """The best passages for a question whose passages were all dropped.
+
+    One ordinary word missing from a passage is enough for the word filter to
+    drop it, so a question can lose every passage although the reranker was
+    fairly sure of some. Showing the answer model those few lets it answer, or
+    say that they don't hold the answer. Passages about another year or course
+    stay dropped. Only real reranker scores count.
+    """
+    if os.getenv("AURA_RAG_BORDERLINE_EVIDENCE", "false").strip().lower() != "true":
+        return []
+    if any(c.get("retrieval_fallback") or "gte_bonus" in c for c in candidates):
+        return []
+    limit = float(os.getenv("AURA_BORDERLINE_MIN_SCORE", "0.50"))
+    usable = [c for c in candidates if _strong_rerank_miss(query, c, limit=0.0) is None]
+    best = max((c["relevance_score"] for c in usable), default=0.0)
+    if best < limit:
+        return []
+    return [c for c in usable if c["relevance_score"] >= 0.5 * best]
 
 
 class _RerankBusy(RuntimeError):
@@ -637,6 +667,7 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None, *,
         question_ranked, reason = outcomes[index - 1]
         threshold = 0.55 if reranker_mode("off") == "voyage" and reason is None else 0.45
         relevant = []
+        borderline = False
         dropped = {}
         for candidate in question_ranked:
             use_lexical = bool(candidate.get('retrieval_fallback')) or 'gte_bonus' in candidate
@@ -669,6 +700,11 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None, *,
                 relevant.append(candidate)
             else:
                 _note_drop(dropped, candidate, 'low_score')
+        if not relevant and quality_guards_enabled():
+            relevant = _borderline_evidence(item['query'], question_ranked)
+            borderline = bool(relevant)
+            if borderline:
+                logger.info('Kept %d borderline passages for sub-question %d', len(relevant), index)
         if dropped:
             # Counts and chunk ids only: never the question text.
             logger.info('Evidence filter dropped passages for sub-question %d: %s', index,
@@ -790,7 +826,8 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None, *,
         if not primaries:
             relevant = fuse_selected(relevant)
         selected.append(relevant)
-        per_question.append({'index': index, 'question': item['query'], 'chunks': len(relevant), 'in_context': False})
+        per_question.append({'index': index, 'question': item['query'], 'chunks': len(relevant), 'in_context': False,
+                             'borderline': borderline})
     merged = pipeline._merge_question_chunks(selected)
     is_neighbor_eligible = lambda meta: permitted(meta) and (
         academic_scope is None or academic_scope.document_is_eligible(meta)
@@ -808,6 +845,8 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None, *,
         item['in_context'] = any(item['index'] in c['questions'] for c in included)
     context = built['context']
     notes = pipeline._no_evidence_notes(per_question)
+    notes += [f'<loose_match q="{item["index"]}">{_LOOSE_MATCH}</loose_match>'
+              for item in per_question if item['borderline'] and item['in_context']]
     if notes:
         context = context.replace('\n</context>', '\n' + '\n'.join(notes) + '\n</context>')
     return {**built, 'context': context, 'chunks': included, 'plan': plan,

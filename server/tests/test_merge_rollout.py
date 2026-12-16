@@ -19,3 +19,8 @@ def test_render_image_relaxes_question_words_with_quality_guards():
     image = (ROOT / "server/Dockerfile.render").read_text(encoding="utf-8")
     assert "AURA_RAG_QUALITY_GUARDS=true" in image
     assert "AURA_RAG_RELAX_QUESTION_WORDS=true" in image
+
+
+def test_render_image_shows_borderline_evidence_to_the_answer_model():
+    image = (ROOT / "server/Dockerfile.render").read_text(encoding="utf-8")
+    assert "AURA_RAG_BORDERLINE_EVIDENCE=true" in image

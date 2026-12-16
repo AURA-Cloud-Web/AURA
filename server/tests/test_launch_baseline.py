@@ -178,7 +178,7 @@ def test_configuration_fingerprint_binds_data_model_and_ingestion_but_not_creden
 
 @pytest.mark.parametrize("setting", ["AURA_UNIFIED_PLANNER", "GROQ_UTILITY_MODEL", "RERANKER_MODE",
                                     "AURA_RAG_QUALITY_GUARDS", "AURA_RAG_RELAX_QUESTION_WORDS",
-                                    "LLM_GEMINI_SAMPLING_PARAMS",
+                                    "AURA_RAG_BORDERLINE_EVIDENCE", "LLM_GEMINI_SAMPLING_PARAMS",
                                     "AURA_MIN_RELEVANCE_SCORE", "AURA_FOLDER_RRF_BOOST", "AURA_MULTI_PER_QUESTION_TOP_K"])
 def test_checkpoint_signature_binds_new_route_settings(baseline, monkeypatch, setting):
     monkeypatch.setattr(baseline.subprocess, "check_output", lambda *a, **kw: "trees")
