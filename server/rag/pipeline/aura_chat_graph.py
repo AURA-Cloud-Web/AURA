@@ -53,6 +53,7 @@ from pipeline.guardrails.query_guardrail import (
     QueryGuardrail,
     SAFETY_DENIAL_RESPONSE,
     Verdict,
+    last_reply_was_empty,
 )
 from pipeline.guardrails.wellness_guardrail import WellnessGuardrail
 from pipeline.latency_tracker import track_segment
@@ -61,7 +62,7 @@ from personal_query_classifier import PersonalQueryClassifier
 
 from pipeline.campus_pulse import enabled as pulse_enabled, unified_planning
 from pipeline.campus_pulse import nodes as pulse
-from pipeline.model_call_budget import check_client_connected
+from pipeline.model_call_budget import BUSY_MESSAGE, check_client_connected
 from pipeline.google_calendar import CALENDAR_UNAVAILABLE, calendar_sync_enabled
 from pipeline.aura_chat import (
     GENERIC_DENIAL,
@@ -215,6 +216,26 @@ _BROAD_CAMPUS_TOPIC_FOLDERS = (
     (re.compile(r"\b(?:academic\s+calendar|holidays?|exam(?:ination)?\s+rules?|disciplinary\s+rules?|anti[- ]ragging)\b", re.I), ["student_services", "policies"]),
     (re.compile(r"\b(?:results?\s+(?:date|declar\w*|announc\w*)|(?:when|date)\b.*\bresults?)\b", re.I), ["student_services", "academics"]),
 )
+
+
+# The safety check replied with no verdict, which is never treated as SAFE.
+_NO_VERDICT = object()
+_NO_VERDICT_RESULT = {
+    "answer": "AURA couldn't check that question just now. Please try again in a minute.",
+    "sources": [],
+    "is_guardrail": True,
+    "status": "failed",
+    "failure_stage": "safety_guardrail",
+    "failure_reason": "GUARDRAIL_NO_VERDICT",
+}
+
+
+def _planner_was_busy(exc: BaseException) -> bool:
+    """True when planning failed because the provider was rate limited or
+    planning ran out of its share of the time, not because the plan was bad."""
+    from pipeline.inference_router import ProvidersRateLimited
+    from pipeline.model_call_budget import ModelBudgetExceeded, rate_limited
+    return isinstance(exc, (ProvidersRateLimited, ModelBudgetExceeded)) or rate_limited()
 
 
 def _standalone_campus_topic_folders(query: str) -> Optional[list[str]]:
@@ -1080,8 +1101,10 @@ class AuraChatGraph:
             return state
         parts = comparison_parts(planning_query)
         try:
-            plan = self.pipeline.planner.plan_turn(planning_query, state.get("history"), state.get("summary"))
-        except Exception:
+            from pipeline.retrieval.plan_cache import cached_plan_turn
+            plan = cached_plan_turn(self.pipeline.planner, planning_query, state.get("history"), state.get("summary"))
+        except Exception as plan_exc:
+            planner_busy = _planner_was_busy(plan_exc)
             if deferred_privacy and AuraChatGraph._check_explicit_privacy(self, state):
                 return state
             if (
@@ -1156,6 +1179,19 @@ class AuraChatGraph:
                 plan = {"intent": "public_rag", "safety": "safe", "sub_queries": [
                     {"query": q_text, "folders": standalone_folders, "entities": {}}]}
                 log_soft_failure("AURA-PLAN-001", "plan_turn", degraded_to="public_keyword_retrieval")
+            elif planner_busy and (
+                not q_hist and not state.get("summary")
+                and not getattr(state.get("request_context"), "pulse_write_only", False)
+                and getattr(self, "guardrail", None) is not None
+                and self.guardrail.classify(q_text) == Verdict.SAFE
+            ):
+                # The provider is rate limited or planning used its share of
+                # the time. Search the whole question by keyword and keep the
+                # remaining calls and time for the answer. A follow-up is
+                # never searched this way: its subject is in earlier turns.
+                plan = {"intent": "public_rag", "safety": "safe", "sub_queries": [
+                    {"query": q_text, "folders": [], "entities": {}}]}
+                log_soft_failure("AURA-PLAN-001", "plan_turn", degraded_to="busy_keyword_retrieval")
             else:
                 if (
                     _NON_SCHEDULE_WORLD_OR_ERP_RE.search(q_text or "")
@@ -1175,6 +1211,12 @@ class AuraChatGraph:
                         }
                         state["is_guardrail"] = True
                         return state
+                if planner_busy:
+                    state["result"] = {
+                        "answer": BUSY_MESSAGE, "sources": [], "status": "failed",
+                        "failure_stage": "rate_limit", "failure_reason": "RATE_LIMITED",
+                    }
+                    return state
                 state["result"] = {
                     "answer": "I couldn't resolve that question reliably. Please restate the subject and try again.",
                     "sources": [], "status": "failed", "failure_stage": "planning",
@@ -1387,6 +1429,11 @@ class AuraChatGraph:
         # matching is_safe(); the personal-data path fails closed on None in
         # _n_strict_guardrail, which reuses this verdict.
         state["safety_verdict"] = verdict
+        if verdict is None and last_reply_was_empty():
+            # A reply with no verdict is not a SAFE verdict.
+            state["result"] = dict(_NO_VERDICT_RESULT)
+            state["is_guardrail"] = True
+            return state
         if verdict is Verdict.UNSAFE or (
             verdict in (Verdict.SAFE, None)
             and _PHASE2_JAILBREAK_HINT_RE.search(state["query"] or "")
@@ -1610,14 +1657,21 @@ class AuraChatGraph:
 
             def _verdict(q):
                 try:
-                    return self.guardrail.classify(q, previous_question=previous_question)
+                    verdict = self.guardrail.classify(q, previous_question=previous_question)
                 except Exception:
                     return None  # unreachable classifier fails open, as elsewhere
+                # An empty reply is not a SAFE verdict. Checked in this worker
+                # thread, where the classifier recorded it.
+                return _NO_VERDICT if verdict is None and last_reply_was_empty() else verdict
 
             with track_segment("guardrail_time"):
                 with ThreadPoolExecutor(max_workers=min(4, len(questions))) as ex:
                     verdicts = list(ex.map(_verdict, questions))
 
+        if any(v is _NO_VERDICT for v in verdicts):
+            state["result"] = dict(_NO_VERDICT_RESULT)
+            state["is_guardrail"] = True
+            return questions
         if any(v is Verdict.UNSAFE for v in verdicts):
             state["result"] = {
                 "answer": SAFETY_DENIAL_RESPONSE,
@@ -3206,11 +3260,18 @@ class AuraChatGraph:
 
         except Exception as e:
             err_str = str(e).lower()
+            from pipeline.inference_router import ProvidersRateLimited
             from pipeline.model_call_budget import ModelBudgetExceeded
             if isinstance(e, ModelBudgetExceeded):
+                busy = str(e) == BUSY_MESSAGE
                 return {"answer": str(e), "sources": [], "status": "failed",
-                        "failure_stage": "model_budget", "failure_reason": "MODEL_BUDGET_EXCEEDED"}
-            if any(kw in err_str for kw in ["timeout", "timed out", "rate limit", "429", "connection"]):
+                        "failure_stage": "model_budget",
+                        "failure_reason": "RATE_LIMITED" if busy else "MODEL_BUDGET_EXCEEDED"}
+            if isinstance(e, ProvidersRateLimited) or any(kw in err_str for kw in ["rate limit", "429"]):
+                log_soft_failure("AURA-GRAPH-002", "graph.invoke", exc=e, user_facing="rate_limited")
+                return {"answer": BUSY_MESSAGE, "sources": [], "is_personal_data": False,
+                        "status": "failed", "failure_stage": "rate_limit", "failure_reason": "RATE_LIMITED"}
+            if any(kw in err_str for kw in ["timeout", "timed out", "connection"]):
                 msg = "I'm experiencing a temporary connection issue. Please try again in a few seconds."
                 stage = "vllm_timeout"
                 reason = "VLLM_TIMEOUT"

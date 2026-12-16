@@ -9,6 +9,7 @@ _FAILURE_PREFIXES = (
     "i'm experiencing a temporary connection",
     "your question and the retrieved context together exceed",
     "something went wrong while processing your request",
+    "aura is busy, please try again",
 )
 
 

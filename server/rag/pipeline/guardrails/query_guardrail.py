@@ -1,10 +1,55 @@
+import logging
 import os
 import re
+import threading
+from contextvars import ContextVar
 from enum import Enum
 
 from dotenv import load_dotenv
 from pipeline.exceptions import RAGPipelineError
 from pipeline.inference_router import InferenceRouter
+
+logger = logging.getLogger(__name__)
+
+# Room for a reasoning model to think and still write its one-word verdict.
+# At 64 tokens a reasoning model could spend everything on thinking and reply
+# with nothing.
+_VERDICT_MAX_TOKENS = 256
+
+
+class EmptyGuardrailReply(RAGPipelineError):
+    """The safety check answered, but with no verdict."""
+
+
+_last_reply_empty: ContextVar[bool] = ContextVar("aura_guardrail_reply_empty", default=False)
+_empty_replies = 0
+_empty_lock = threading.Lock()
+
+
+def _count_empty_reply() -> None:
+    global _empty_replies
+    with _empty_lock:
+        _empty_replies += 1
+    from pipeline.query_diagnostics import record_degraded
+    record_degraded("guardrail.empty_reply")
+    try:
+        from api.metrics import GUARDRAIL_EMPTY_REPLIES
+        GUARDRAIL_EMPTY_REPLIES.inc()
+    except Exception:
+        pass
+    logger.warning("guardrail_empty_reply count=%d", _empty_replies)
+
+
+def empty_reply_count() -> int:
+    """Empty safety-check replies seen by this worker since it started."""
+    return _empty_replies
+
+
+def last_reply_was_empty() -> bool:
+    """True when this request's latest safety check came back with no verdict.
+    An empty reply is never a SAFE verdict, unlike an unreachable classifier,
+    which the public path lets through."""
+    return _last_reply_empty.get()
 
 
 class Verdict(Enum):
@@ -308,7 +353,7 @@ No explanation, no punctuation, no JSON, no additional text.
                     {"role": "user", "content": user},
                 ],
                 model=model,
-                max_tokens=64,
+                max_tokens=_VERDICT_MAX_TOKENS,
                 temperature=0.0,
                 extra_body=InferenceRouter.minimal_reasoning(),
             )
@@ -318,7 +363,7 @@ No explanation, no punctuation, no JSON, no additional text.
         if not result:
             # An empty reply is not a SAFE verdict. Raising makes classify() return
             # None, so the caller applies its own fail-open / fail-closed policy.
-            raise RAGPipelineError("guardrail returned no verdict")
+            raise EmptyGuardrailReply("guardrail returned no verdict")
 
         if os.getenv("DEBUG", "false").lower() == "true":
             print(f"[Guardrail] Query: '{query}' -> Result: {result}")
@@ -338,8 +383,13 @@ No explanation, no punctuation, no JSON, no additional text.
         # Single classification attempt. Returns a Verdict, or None when the
         # guardrail LLM is unreachable — callers apply their own fail-open /
         # fail-closed policy without paying a second identical LLM round-trip.
+        _last_reply_empty.set(False)
         try:
             return self._classify(query, previous_question=previous_question)
+        except EmptyGuardrailReply:
+            _last_reply_empty.set(True)
+            _count_empty_reply()
+            return None
         except Exception as e:
             from pipeline.query_diagnostics import record_degraded
             record_degraded('guardrail.classification_unavailable')
@@ -357,8 +407,11 @@ No explanation, no punctuation, no JSON, no additional text.
 
     def is_safe(self, query: str) -> bool:
         verdict = self.evaluate(query)
-        # Fail open to prevent blocking all queries if the LLM API is down
-        return True if verdict is None else verdict
+        if verdict is None:
+            # Fail open when the LLM API is down, so it cannot block every
+            # query. A reply that came back empty is not a verdict of SAFE.
+            return not last_reply_was_empty()
+        return verdict
 
     def is_safe_strict(self, query: str) -> bool:
         # Like is_safe() but fails CLOSED on any exception.

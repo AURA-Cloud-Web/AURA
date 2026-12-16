@@ -103,6 +103,19 @@ INFERENCE_NODE_FAILURES = Counter(
     ["node"],
 )
 
+# 429s still reaching providers after the per-minute count and failover. This
+# is the number that decides whether a higher provider limit is worth paying for.
+LLM_RATE_LIMITED = Counter(
+    "aura_llm_rate_limited_total",
+    "Provider calls rejected with HTTP 429",
+    ["provider", "source"],
+)
+
+GUARDRAIL_EMPTY_REPLIES = Counter(
+    "aura_guardrail_empty_replies_total",
+    "Safety-check replies that came back with no verdict",
+)
+
 
 _multiproc_registry = None
 

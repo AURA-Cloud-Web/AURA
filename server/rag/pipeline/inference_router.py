@@ -35,6 +35,7 @@ import random
 import re
 import threading
 import time
+from collections import deque
 from dataclasses import dataclass
 
 import httpx
@@ -44,6 +45,11 @@ from pipeline.exceptions import RAGPipelineError
 from pipeline.llm_context import current_user_keys
 
 logger = logging.getLogger(__name__)
+
+
+class ProvidersRateLimited(RAGPipelineError):
+    """Every provider failed and at least one of them rejected the call with
+    HTTP 429, so the reply should say AURA is busy rather than broken."""
 
 
 def _env_float(name: str, default: float) -> float:
@@ -350,6 +356,8 @@ class InferenceRouter:
     # person's bad key park a candidate for everyone else.
     _fail_streak: dict[str, int] = {}
     _cooldown_until: dict[str, float] = {}
+    # Recent request times per platform key, for LLM_<PROVIDER>_CALLS_PER_MINUTE.
+    _recent_calls: dict[str, deque] = {}
 
     _RETRYABLE_STATUS = (429, 500, 502, 503, 504)
     _HEALTH_FAIL_STATUS = (500, 502, 503, 504)
@@ -553,12 +561,56 @@ class InferenceRouter:
                     cls._cooldown_until.get(bkey, 0.0), time.monotonic() + backoff
                 )
 
+    # ── Per-minute call count (platform keys) ────────────────────────────────
+    # Providers such as Groq allow a fixed number of requests per minute for a
+    # whole organisation. Counting our own calls lets a request move to the
+    # fallback provider before the limit is hit, instead of spending a call and
+    # a retry on a 429. The count is kept per worker process, so set the limit
+    # to the provider's limit divided by the number of workers. Unset or 0
+    # turns counting off.
+    _WINDOW_SECONDS = 60.0
+
+    @staticmethod
+    def _calls_per_minute(provider: _Provider) -> int:
+        return max(0, _env_int(f"LLM_{provider.name.upper()}_CALLS_PER_MINUTE", 0))
+
+    @classmethod
+    def _recent(cls, cand: _Candidate, now: float) -> deque:
+        calls = cls._recent_calls.setdefault(cls._breaker_key(cand), deque())
+        while calls and now - calls[0] >= cls._WINDOW_SECONDS:
+            calls.popleft()
+        return calls
+
+    @classmethod
+    def _note_call(cls, cand: _Candidate) -> None:
+        if cand.source != "platform" or not cls._calls_per_minute(cand.provider):
+            return
+        with cls._lock:
+            now = time.monotonic()
+            cls._recent(cand, now).append(now)
+
+    @classmethod
+    def _window_full(cls, cand: _Candidate) -> bool:
+        limit = cls._calls_per_minute(cand.provider)
+        if cand.source != "platform" or not limit:
+            return False
+        with cls._lock:
+            return len(cls._recent(cand, time.monotonic())) >= limit
+
     # ── Metrics ──────────────────────────────────────────────────────────────
     @staticmethod
     def _record_dispatch(cand: _Candidate) -> None:
         try:
             from api.metrics import INFERENCE_NODE_REQUESTS
             INFERENCE_NODE_REQUESTS.labels(node=cand.label).inc()
+        except Exception:
+            pass
+
+    @staticmethod
+    def _record_rate_limited(cand: _Candidate) -> None:
+        try:
+            from api.metrics import LLM_RATE_LIMITED
+            LLM_RATE_LIMITED.labels(provider=cand.provider.name, source=cand.source).inc()
         except Exception:
             pass
 
@@ -633,16 +685,26 @@ class InferenceRouter:
             cands = [c for c in cands if _user_cand_usable(c)]
             if not cands:
                 raise RAGPipelineError("Saved provider keys unavailable for this request")
+        from pipeline.query_diagnostics import record_degraded
         unavailable = set()
         round_tried: set[int] = set()
         retry_delay = initial_retry_delay
         last_exc: Exception | None = None
+        saw_rate_limit = False
 
         for attempt in range(max_retries):
             usable = [
                 i for i, c in enumerate(cands)
                 if i not in unavailable and i not in round_tried and not cls._is_parked(c)
             ]
+            if len(usable) > 1:
+                # Move to the fallback before the main key's per-minute limit
+                # is reached; with no fallback the main key is still tried.
+                open_now = [i for i in usable if not cls._window_full(cands[i])]
+                if open_now:
+                    usable = open_now
+                elif usable:
+                    record_degraded("provider.per_minute_limit_reached")
             if not usable:
                 if len(unavailable) == len(cands):
                     break
@@ -664,6 +726,7 @@ class InferenceRouter:
             idx = usable[0]
             cand = cands[idx]
 
+            cls._note_call(cand)
             try:
                 from pipeline.langchain_runtime import invoke_provider
                 result = invoke_provider(fn, cls._client_for(cand))
@@ -695,6 +758,14 @@ class InferenceRouter:
 
                 from pipeline.limit_errors import classify_provider_error
                 from pipeline.query_diagnostics import record_limit
+
+                if status == 429:
+                    from pipeline.model_call_budget import note_rate_limited, refund_call
+                    saw_rate_limit = True
+                    note_rate_limited()
+                    cls._record_rate_limited(cand)
+                    if refund_call():
+                        record_degraded("provider.rate_limit_call_refunded")
 
                 limit_detail = classify_provider_error(
                     e, provider=cand.provider.name, source=cand.source
@@ -744,7 +815,8 @@ class InferenceRouter:
                 cls._record_dispatch(cand)
                 return result
 
-        raise RAGPipelineError(
+        error = ProvidersRateLimited if saw_rate_limit else RAGPipelineError
+        raise error(
             cls._redact(f"All LLM providers exhausted after {max_retries} attempts: {last_exc}", cands)
         ) from last_exc
 
@@ -806,3 +878,4 @@ class InferenceRouter:
             cls._platform_clients = {}
             cls._fail_streak = {}
             cls._cooldown_until = {}
+            cls._recent_calls = {}
