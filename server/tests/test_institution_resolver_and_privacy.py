@@ -11,7 +11,7 @@ for p in (str(SERVER_DIR), str(RAG_DIR)):
         sys.path.insert(0, p)
 
 from institution_resolver import get_institution_resolver, InstitutionResolver
-from privacy_filter import ResponsePrivacyFilter, sanitize_response
+from privacy_filter import PUBLIC_SUPPORT_NUMBERS, ResponsePrivacyFilter, sanitize_response
 
 
 class TestInstitutionResolverAndPrivacy(unittest.TestCase):
@@ -125,6 +125,57 @@ class TestInstitutionResolverAndPrivacy(unittest.TestCase):
         cleaned = self.student_privacy_filter.filter_response_text(helpline_response, query=query)
         self.assertIn("079-68261700", cleaned)
         self.assertIn("1800-180-5522", cleaned)
+
+    def test_mixed_landline_and_unlabelled_mobile_keeps_only_landline(self):
+        line = "Prof. X: 079-68261605 / +91 9876543210"
+        cleaned_resp = self.student_privacy_filter.filter_response_text(line)
+        self.assertIn("079-68261605", cleaned_resp)
+        self.assertNotIn("9876543210", cleaned_resp)
+
+        cleaned_ctx = self.student_privacy_filter.sanitize_retrieved_context(line)
+        self.assertIn("079-68261605", cleaned_ctx)
+        self.assertNotIn("9876543210", cleaned_ctx)
+
+    def test_published_support_numbers_stay_visible(self):
+        for line in (
+            "| **Dr. Arvindsinh Vaghela** | 08:00 - 09:00 hrs | 9426008600 | Sector 6A |",
+            "| Mr. Chirag Patni | 03:30 PM - 12:00 AM | 9601846889 |",
+            "| Ms. Nitu Singh Bhadouria | Mob: 9723611689 |",
+            "| Mr. Jitendra Parmar, Assistant Manager - Hostel | HoR - Men / 544 | 9328994140 |",
+            "- WhatsApp (messages only, not for calling): 7984809418",
+            "Contact No: +91 9601846889",
+        ):
+            self.assertEqual(self.student_privacy_filter.sanitize_retrieved_context(line), line)
+            self.assertEqual(self.student_privacy_filter.filter_response_text(line), line)
+
+    def test_support_number_does_not_expose_another_number_on_its_line(self):
+        line = "Nurse on duty 9601846889, Rahul 9876543210"
+        for cleaned in (self.student_privacy_filter.sanitize_retrieved_context(line),
+                        self.student_privacy_filter.filter_response_text(line)):
+            self.assertIn("9601846889", cleaned)
+            self.assertNotIn("9876543210", cleaned)
+
+    def test_support_numbers_are_still_published_in_the_corpus(self):
+        data = Path(__file__).resolve().parents[2] / "data"
+        text = "".join((data / name).read_text(encoding="utf-8") for name in (
+            "infrastructure/medical_facility_v2.md", "student_services/contact/contact_us.md"))
+        missing = {n for n in PUBLIC_SUPPORT_NUMBERS if n not in text}
+        self.assertEqual(missing, set())
+
+    def test_long_decimal_amounts_are_not_phone_numbers(self):
+        self.assertEqual(
+            self.student_privacy_filter.sanitize_retrieved_context("Median salary 699999.9999999999"),
+            "Median salary 699999.9999999999")
+        self.assertNotIn("9876543210", self.student_privacy_filter.sanitize_retrieved_context("1.9876543210"))
+
+    def test_students_can_ask_for_support_numbers(self):
+        for query in ("What is the campus doctor's phone number?", "What is the nurse's contact number?",
+                      "What is the admissions WhatsApp number?"):
+            self.assertFalse(self.student_privacy_filter.check_explicit_privacy_request(query)[0], query)
+        for query in ("What is the WhatsApp number of the convenor?", "What is the doctor's daughter's phone number?",
+                      "What is the doctor's personal mobile number?"):
+            self.assertTrue(self.student_privacy_filter.check_explicit_privacy_request(query)[0], query)
+
 
 
 if __name__ == "__main__":
