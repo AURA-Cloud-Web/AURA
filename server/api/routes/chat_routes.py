@@ -698,6 +698,7 @@ _PUBLIC_FAILURE_CODES = {
     "wellness_guardrail": "WELLNESS_RESPONSE", "academic_scope_missing": "ACADEMIC_SCOPE_UNAVAILABLE",
     "retrieval_empty": "RETRIEVAL_EMPTY", "vllm_timeout": "VLLM_TIMEOUT",
     "planning": "PLANNING_CLARIFICATION", "model_budget": "MODEL_BUDGET_EXCEEDED",
+    "rate_limit": "RATE_LIMITED",
 }
 
 
