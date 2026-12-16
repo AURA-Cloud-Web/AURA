@@ -444,7 +444,8 @@ describe("Calendar & Timetable full-stack audit regressions", () => {
 
   it("keeps loaded dashboard panels visible during background refreshes instead of flashing Loading", async () => {
     // TimetableCard mobile view defaults to today's weekday (0=Mon..4=Fri, weekends->0)
-    const jsDay = new Date().getDay()
+    // in India time, whatever the time zone of the machine running the test.
+    const jsDay = new Date(Date.now() + 5.5 * 60 * 60 * 1000).getUTCDay()
     const todayIdx = jsDay === 0 || jsDay === 6 ? 0 : jsDay - 1
     const todayName = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"][todayIdx]
     const mockSlot = {
