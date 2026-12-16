@@ -22,6 +22,9 @@ logger = logging.getLogger(__name__)
 _rerank_lock = threading.Lock()
 _rerank_retry_at = 0.0
 _lambda_retry_at = 0.0
+_lambda_failures = 0
+_LAMBDA_QUEUE_SECONDS = 0.25
+_LAMBDA_FAILURE_LIMIT = 2
 _lambda_pool = ContextThreadPoolExecutor(max_workers=2, thread_name_prefix="lambda-rerank")
 _lambda_slots = threading.BoundedSemaphore(2)
 _voyage_session_lock = threading.Lock()
@@ -171,7 +174,7 @@ def _bounded_hosted_rerank(query, candidates, timeout):
                          query, candidates, timeout, wait=quality_guards_enabled())
 
 
-def _bounded_call(pool, slots, provider, query, candidates, timeout, wait=False):
+def _bounded_call(pool, slots, provider, query, candidates, timeout, wait=False, max_wait=None):
     # The SDK takes a client-wide timeout. Limit the caller's wait and keep
     # a timed-out call's slot occupied until the SDK actually returns.
     if not wait:
@@ -179,7 +182,8 @@ def _bounded_call(pool, slots, provider, query, candidates, timeout, wait=False)
             raise _RerankBusy
     else:
         started = time.monotonic()
-        if not slots.acquire(timeout=timeout):
+        queue_budget = timeout if max_wait is None else min(timeout, max_wait)
+        if not slots.acquire(timeout=queue_budget):
             raise _RerankBusy
         timeout -= time.monotonic() - started
         if timeout <= 0:
@@ -201,7 +205,7 @@ def _bounded_call(pool, slots, provider, query, candidates, timeout, wait=False)
 
 def rank_candidates(query, candidates):
     """Score candidates with a hosted provider or retain the fused pool for fallback."""
-    global _rerank_retry_at, _lambda_retry_at
+    global _rerank_retry_at, _lambda_retry_at, _lambda_failures
     mode = reranker_mode("off")
     if mode == 'off':
         record_degraded('retrieval.reranker_disabled')
@@ -212,7 +216,8 @@ def rank_candidates(query, candidates):
         return [], None
     with _rerank_lock:
         cooling = time.monotonic() < _rerank_retry_at
-    if cooling:
+    # The backup provider has its own cooldown, independent of Lambda.
+    if cooling and mode != "lambda":
         record_degraded('retrieval.reranker_cooldown')
         return _soft_fallback(query, candidates), 'reranker_cooldown'
     timeout = _rerank_http_timeout()
@@ -225,14 +230,32 @@ def rank_candidates(query, candidates):
             skip = time.monotonic() < _lambda_retry_at
         if not skip:
             try:
-                return _bounded_call(_lambda_pool, _lambda_slots, lambda_rerank,
-                                     query, candidates, timeout), None
+                ranked = _bounded_call(
+                    _lambda_pool, _lambda_slots, lambda_rerank, query, candidates,
+                    timeout, wait=True, max_wait=_LAMBDA_QUEUE_SECONDS,
+                )
             except _RerankBusy:
                 record_degraded('retrieval.lambda_busy')
             except Exception:
                 record_degraded('retrieval.lambda_failed')
                 with _rerank_lock:
-                    _lambda_retry_at = time.monotonic() + 60
+                    _lambda_failures += 1
+                    if _lambda_failures >= _LAMBDA_FAILURE_LIMIT:
+                        _lambda_retry_at = time.monotonic() + 60
+                        _lambda_failures = 0
+            else:
+                with _rerank_lock:
+                    _lambda_failures = 0
+                    _lambda_retry_at = 0.0
+                return ranked, None
+        else:
+            record_degraded('retrieval.lambda_cooldown')
+        # A failed Pinecone backup must not suppress healthy Lambda requests.
+        with _rerank_lock:
+            backup_cooling = time.monotonic() < _rerank_retry_at
+        if backup_cooling:
+            record_degraded('retrieval.reranker_cooldown')
+            return _soft_fallback(query, candidates), 'reranker_cooldown'
         # Recheck the chat budget after a cold start. Never retry Lambda.
         timeout = _rerank_http_timeout(min(6.0, deadline - time.monotonic()))
         if timeout is None or timeout <= 0 or not os.getenv('PINECONE_API_KEY'):

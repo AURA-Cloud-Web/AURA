@@ -15,6 +15,7 @@ def client(monkeypatch):
     monkeypatch.setenv("PINECONE_API_KEY", "test")
     monkeypatch.setenv("BGE_LAMBDA_MAX_PASSAGES", "10")
     monkeypatch.setattr(pr, "_lambda_retry_at", 0)
+    monkeypatch.setattr(pr, "_lambda_failures", 0)
     monkeypatch.setattr(pr, "_rerank_retry_at", 0)
     mock = Mock()
     monkeypatch.setattr(provider, "_get_client", lambda: mock)
@@ -57,13 +58,13 @@ def test_rerank_uses_excerpts_and_preserves_sources(client, monkeypatch):
 ])
 def test_invalid_scores_use_pinecone_and_cool_down(client, monkeypatch, rows):
     items = [candidate(0)]
-    client.invoke.return_value = response(rows)
+    client.invoke.side_effect = lambda **kwargs: response(rows)
     fallback = Mock(return_value=items)
     monkeypatch.setattr(pr, "hosted_rerank", fallback)
-    for _ in range(2):
+    for _ in range(3):
         assert pr.rank_candidates("dates", items) == (items, "lambda_fallback_pinecone")
-    assert client.invoke.call_count == 1
-    assert fallback.call_count == 2
+    assert client.invoke.call_count == 2
+    assert fallback.call_count == 3
 
 
 def test_function_error_without_backup_preserves_fused_order(client, monkeypatch):
@@ -105,6 +106,50 @@ def test_lambda_saturation_uses_separate_pinecone_workers(client, monkeypatch):
     assert pr.rank_candidates("dates", [candidate(0)])[1] == "lambda_fallback_pinecone"
     client.invoke.assert_not_called()
     assert pr._lambda_retry_at == 0
+    assert pr._lambda_failures == 0
+    slots.acquire.assert_called_once_with(timeout=.25)
+
+
+def test_success_resets_consecutive_failures(client, monkeypatch):
+    items = [candidate(0)]
+    client.invoke.side_effect = [TimeoutError(), response([{"index": 0, "relevance_score": .9}]),
+                                 TimeoutError()]
+    monkeypatch.setattr(pr, "hosted_rerank", Mock(return_value=items))
+    assert pr.rank_candidates("dates", items)[1] == "lambda_fallback_pinecone"
+    assert pr.rank_candidates("dates", items)[1] is None
+    assert pr.rank_candidates("dates", items)[1] == "lambda_fallback_pinecone"
+    assert pr._lambda_failures == 1
+    assert pr._lambda_retry_at == 0
+
+
+def test_pinecone_outage_does_not_disable_lambda(client, monkeypatch):
+    monkeypatch.setattr(pr, "_rerank_retry_at", math.inf)
+    backup = Mock()
+    monkeypatch.setattr(pr, "hosted_rerank", backup)
+    client.invoke.side_effect = [TimeoutError(), response([{"index": 0, "relevance_score": .8}])]
+    assert pr.rank_candidates("dates", [candidate(0)])[1] == "reranker_cooldown"
+    assert pr.rank_candidates("dates", [candidate(0)])[1] is None
+    backup.assert_not_called()
+
+
+def test_lambda_wait_is_bounded_and_charged_to_deadline(monkeypatch):
+    slots, pool = Mock(), Mock()
+    slots.acquire.return_value = True
+    monkeypatch.setattr(pr, "time", Mock(monotonic=Mock(side_effect=[10., 10.125])))
+    pr._bounded_call(pool, slots, Mock(), "q", [], 6, wait=True, max_wait=.25)
+    slots.acquire.assert_called_once_with(timeout=.25)
+    pool.submit.return_value.result.assert_called_once_with(timeout=5.875)
+
+
+def test_queue_timeout_never_starts_late_provider_call(monkeypatch):
+    slots, pool = Mock(), Mock()
+    slots.acquire.return_value = True
+    monkeypatch.setattr(pr, "time", Mock(monotonic=Mock(side_effect=[10., 10.2])))
+    with pytest.raises(pr._RerankBusy):
+        pr._bounded_call(pool, slots, Mock(), "q", [], .1, wait=True, max_wait=.25)
+    slots.acquire.assert_called_once_with(timeout=.1)
+    slots.release.assert_called_once()
+    pool.submit.assert_not_called()
 
 
 def test_excerpts_preserve_body_instead_of_repeated_metadata():
