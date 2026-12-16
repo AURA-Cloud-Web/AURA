@@ -619,6 +619,7 @@ def test_three_part_question_reranks_all_three_parts(monkeypatch):
 def test_rerank_slot_wait_stays_within_the_time_left(monkeypatch):
     import time
 
+    monkeypatch.setenv("AURA_RAG_QUALITY_GUARDS", "true")
     slots = threading.BoundedSemaphore(1)
     slots.acquire()  # another request holds the only slot
     monkeypatch.setattr(pr, "_pinecone_rerank_slots", slots)
@@ -663,6 +664,16 @@ def test_university_question_ranks_about_us_above_a_single_unit_page(monkeypatch
                        folders=("administration",), chunks=docs + list(_ABOUT.values()))
     assert _paths(out)[0] == "data/academics/about_us.md"
     assert "data/infrastructure/sports_complex.md" not in _paths(out)
+
+
+def test_page_ranking_is_unchanged_with_quality_guards_off(monkeypatch):
+    docs = [_SPORTS_VISION, _ABOUT["Vision"]]
+    # Only the new ranking is switched off; the rest of the guarded filter stays on.
+    monkeypatch.setattr(pr, "quality_guards_enabled", lambda: False)
+    out = _run_planned(monkeypatch, "What is DAU's Vision statement?", docs,
+                       _hosted_scores({"sports-vision": 0.84, "about-vision": 0.30}),
+                       folders=("administration",), chunks=docs + list(_ABOUT.values()))
+    assert "data/infrastructure/sports_complex.md" in _paths(out)
 
 
 def test_question_about_one_unit_keeps_that_unit_page(monkeypatch):
@@ -727,6 +738,7 @@ def test_dual_degree_and_bs_ms_are_the_same_phrase(monkeypatch):
         relative_path="data/admissions/dual_degree_admissions/bs_ms_dsai.md",
         text="BS-MS counselling fee: Rs. 1,75,000.")
     query = "What is the fee for the dual degree programme at DAU?"
+    monkeypatch.setenv("AURA_RAG_QUALITY_GUARDS", "true")
     assert fallback_relevance(query, fee["metadata"]) > 0
     assert fallback_relevance("What is the fee for the BS-MS programme?", fee["metadata"]) > 0
     out = _run_planned(monkeypatch, query, [fee], _hosted_scores({"bsms-fee": 0.30}))
