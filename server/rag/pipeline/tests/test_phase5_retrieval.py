@@ -450,13 +450,16 @@ def _evidence_doc(doc_id, **metadata):
 
 
 def _run_planned(monkeypatch, query, docs, rerank, folders=("admissions",), chunks=None,
-                 sub_queries=None, workers=2):
+                 sub_queries=None, workers=2, role="public", scope=None, provider="pinecone"):
     from pipeline.llm_context import ContextThreadPoolExecutor
     from pipeline.retrieval.bm25_retriever import BM25Retriever
     from pipeline.retrieval.context_builder import ContextBuilder
 
     monkeypatch.setenv("AURA_RAG_QUALITY_GUARDS", "true")
-    monkeypatch.setenv("RERANKER_MODE", "pinecone")
+    monkeypatch.setenv("RERANKER_MODE", provider)
+    if provider == "lambda":
+        monkeypatch.setattr(pr, "_lambda_retry_at", 0.0)
+        monkeypatch.setattr(pr, "lambda_rerank", rerank)
     monkeypatch.setenv("AURA_MIN_RELEVANCE_SCORE", "0.02")
     monkeypatch.setattr(pr, "_rerank_retry_at", 0.0)
     monkeypatch.setattr("pipeline.retrieval.artifacts.require_bundle", lambda: {})
@@ -474,7 +477,7 @@ def _run_planned(monkeypatch, query, docs, rerank, folders=("admissions",), chun
     pipeline._multi_pool = ContextThreadPoolExecutor(max_workers=workers)
     plan = {"sub_queries": sub_queries or [{"query": query, "folders": list(folders), "entities": {}}]}
     try:
-        return pr.retrieve_planned(pipeline, plan)
+        return pr.retrieve_planned(pipeline, plan, user_role=role, academic_scope=scope)
     finally:
         pipeline._multi_pool.shutdown()
 
@@ -573,6 +576,76 @@ def test_real_reranker_score_below_the_floor_is_dropped_despite_matching_words(m
     out = _run_planned(monkeypatch, "What are the hostel fees at DAU?", [hostel],
                        _hosted_scores({"hostel": 0.03}))
     assert [c["id"] for c in out["chunks"]] == ["hostel"]
+
+
+# Borderline evidence: the word filter dropped every passage, yet the reranker
+# was fairly sure of some of them.
+
+_GRADING_QUERY = "What are the grading rules or DX grade conditions in the academic requirements?"
+_GRADING = _evidence_doc(
+    "grading", title="Academic Requirements", h2="Course Assessment",
+    relative_path="data/academics/academic_requirements.md",
+    text="Letter grades run from AA to F on a 10-point scale.")
+
+
+def _run_grading(monkeypatch, score, *others, flag="true"):
+    monkeypatch.setenv("AURA_RAG_BORDERLINE_EVIDENCE", flag)
+    docs = [_GRADING, *(doc for doc, _ in others)]
+    scores = {"grading": score, **{doc["id"]: value for doc, value in others}}
+    out = _run_planned(monkeypatch, _GRADING_QUERY, docs, _hosted_scores(scores), folders=("academics",))
+    # The answer model is warned exactly when it is shown borderline passages.
+    assert ('<loose_match q="1">' in out["context"]) == bool(out["chunks"])
+    return [c["id"] for c in out["chunks"]]
+
+
+def test_borderline_passage_reaches_the_model_when_nothing_else_is_left(monkeypatch):
+    assert fallback_relevance(_GRADING_QUERY, _GRADING["metadata"]) == 0
+    assert _run_grading(monkeypatch, 0.55, flag="false") == []
+    assert _run_grading(monkeypatch, 0.55) == ["grading"]
+
+
+def test_borderline_passage_below_the_limit_stays_dropped(monkeypatch):
+    assert _run_grading(monkeypatch, 0.49) == []
+    monkeypatch.setenv("AURA_BORDERLINE_MIN_SCORE", "0.40")
+    assert _run_grading(monkeypatch, 0.49) == ["grading"]
+
+
+def test_borderline_evidence_leaves_out_far_weaker_passages(monkeypatch):
+    weak = _evidence_doc("weak", title="Library", relative_path="data/infrastructure/library.md",
+                         text="The library lends books to students.")
+    assert _run_grading(monkeypatch, 0.60, (weak, 0.20)) == ["grading"]
+
+
+def test_borderline_evidence_is_not_added_when_a_passage_was_kept(monkeypatch):
+    monkeypatch.setenv("AURA_RAG_BORDERLINE_EVIDENCE", "true")
+    query = "What are the hostel fees at DAU?"
+    hostel = _evidence_doc(
+        "hostel", title="Hostel", h2="Hostel Fees", relative_path="data/student_services/hostel.md",
+        text="Hostel fees at DAU are Rs. 60,000 per year.")
+    out = _run_planned(monkeypatch, query, [hostel, _GRADING],
+                       _hosted_scores({"hostel": 0.60, "grading": 0.65}))
+    assert [c["id"] for c in out["chunks"]] == ["hostel"]
+    assert "loose_match" not in out["context"]
+
+
+@pytest.mark.parametrize("query, text", [
+    ("When is the 2029 convocation at DAU?", "The DAU convocation 2026 was held on 10 January 2026."),
+    ("What does the IT314 course cover at DAU?", "IT313 Software Design covers design patterns."),
+])
+def test_borderline_evidence_never_crosses_years_or_course_codes(monkeypatch, query, text):
+    monkeypatch.setenv("AURA_RAG_BORDERLINE_EVIDENCE", "true")
+    doc = _evidence_doc("other", title="Other", relative_path="data/news/other.md", text=text)
+    out = _run_planned(monkeypatch, query, [doc], _hosted_scores({"other": 0.65}))
+    assert out["chunks"] == []
+
+
+def test_borderline_evidence_needs_a_real_reranker_score(monkeypatch):
+    monkeypatch.setenv("AURA_RAG_BORDERLINE_EVIDENCE", "true")
+    for extra in ({}, {"cross_score": 0.2, "retrieval_fallback": True}, {"cross_score": 0.2, "gte_bonus": 0.0}):
+        out = _run_planned(monkeypatch, _GRADING_QUERY, [_GRADING],
+                           lambda q, cs, extra=extra: [{**c, "relevance_score": 0.65, **extra} for c in cs],
+                           folders=("academics",))
+        assert out["chunks"] == []
 
 
 # Issue #117: rerank slots and page ranking.
@@ -743,3 +816,166 @@ def test_dual_degree_and_bs_ms_are_the_same_phrase(monkeypatch):
     assert fallback_relevance("What is the fee for the BS-MS programme?", fee["metadata"]) > 0
     out = _run_planned(monkeypatch, query, [fee], _hosted_scores({"bsms-fee": 0.30}))
     assert [c["id"] for c in out["chunks"]] == ["bsms-fee"]
+
+
+def _gte_scores(scores):
+    from pipeline.retrieval.lambda_reranker import gte_rank_bonus
+
+    def rerank(query, candidates):
+        return list(gte_rank_bonus(_hosted_scores(scores)(query, candidates)))
+    return rerank
+
+
+@pytest.mark.parametrize("query", [
+    "Padhai ke liye paiso ki madad kaise milegi?",
+    "Where can I get mony suport?",
+    "My family cannot afford tuition. What help is there?",
+])
+def test_gte_keeps_semantic_top_five_without_literal_overlap(monkeypatch, query):
+    docs = [_evidence_doc(str(i), title="Financial Aid", text=f"Merit scholarships category {i}",
+                          relative_path=f"data/admissions/{i}.md") for i in range(5)]
+    docs.append(_evidence_doc("decoy", title=query, text=query))
+    scores = dict(zip([d["id"] for d in docs], [.98, .85, .7, .55, .25, .22]))
+    assert fallback_relevance(query, docs[0]["metadata"]) == 0
+    out = _run_planned(monkeypatch, query, docs, _gte_scores(scores), provider="lambda")
+    assert [c["id"] for c in out["chunks"]] == ["0", "1", "2", "3", "4"]
+    assert out["chunks"][0]["cross_score"] is not None
+
+
+@pytest.mark.parametrize("query,score", [
+    ("Padhai ke liye paiso ki madad kaise milegi?", .886),
+    ("What is the helicopter parking fee on campus?", .99),
+    ("What was the tuition for IT312 in 2025?", .99),
+    ("Where is IT312 taught?", .99),
+])
+def test_gte_keeps_negative_guards(monkeypatch, query, score):
+    doc = _evidence_doc("other", title="Campus expenses", text="IT311 tuition and parking fees for 2024")
+    out = _run_planned(monkeypatch, query, [doc], _gte_scores({"other": score}), provider="lambda")
+    assert out["chunks"] == []
+
+
+@pytest.mark.parametrize("enabled", [False, True])
+def test_optional_gte_rescue_keeps_supported_paraphrase_with_warning(monkeypatch, enabled):
+    monkeypatch.setenv("AURA_GTE_EVIDENCE_RESCUE", str(enabled))
+    doc = _evidence_doc("funding", title="Financial Aid",
+                        text="The merit scholarship covers all tuition fees.")
+    query = "Which merit scholarship pays tuition fees?"
+    assert fallback_relevance(query, doc["metadata"]) == 0
+    out = _run_planned(monkeypatch, query, [doc], _gte_scores({"funding": .87}), provider="lambda")
+    assert bool(out["chunks"]) == enabled
+    assert ('<loose_match q="1">' in out["context"]) == enabled
+    if enabled:
+        assert out["chunks"][0]["relevance_score"] == .87
+
+
+def test_gte_rescue_does_not_follow_incidental_name_in_tail(monkeypatch):
+    monkeypatch.setenv("AURA_GTE_EVIDENCE_RESCUE", "true")
+    query = "When does the campus in Riverton open for admissions?"
+    lead = _evidence_doc("lead", text="The campus will open for admissions in July.")
+    tail = _evidence_doc("tail", text="Campus admissions staff attended a fair in Riverton.")
+    out = _run_planned(monkeypatch, query, [lead, tail], _gte_scores({"lead": .89, "tail": .87}),
+                       provider="lambda")
+    assert not out["chunks"]
+
+
+@pytest.mark.parametrize("extra", [
+    {"cross_score": None}, {"retrieval_fallback": True}, {"relevance_score": .84},
+])
+def test_gte_rescue_needs_real_score(monkeypatch, extra):
+    monkeypatch.setenv("AURA_GTE_EVIDENCE_RESCUE", "true")
+    hit = dict(_SCHOLARSHIPS, gte_bonus=0, relevance_score=.88, cross_score=2)
+    assert not pr._gte_supported_passages("merit scholarship financial aid", [{**hit, **extra}])
+
+
+@pytest.mark.parametrize("suffix", ["in 2025", "for IT312", "for XQZ", "in Riverton"])
+def test_gte_rescue_keeps_identifiers_and_scope(monkeypatch, suffix):
+    monkeypatch.setenv("AURA_GTE_EVIDENCE_RESCUE", "true")
+    hit = dict(_SCHOLARSHIPS, gte_bonus=0, relevance_score=.88, cross_score=2)
+    assert not pr._gte_supported_passages("merit scholarship financial aid " + suffix, [hit])
+
+
+def test_gte_rescue_respects_floor_provider_and_body(monkeypatch):
+    monkeypatch.setenv("AURA_GTE_EVIDENCE_RESCUE", "true")
+    query = "merit scholarships financial aid"
+    hit = dict(_SCHOLARSHIPS, relevance_score=.88, cross_score=2)
+    assert not pr._gte_supported_passages(query, [hit])
+    hit["gte_bonus"] = 0
+    assert pr._gte_supported_passages(query, [hit]) == [hit]
+    assert not pr._gte_supported_passages(query, [hit], floor=.89)
+    hit["metadata"] = {"title": query, "text": "Document Title: " + query + "\nUnrelated body."}
+    assert not pr._gte_supported_passages(query, [hit])
+
+
+def test_gte_secondary_passages_must_share_anchor_terms(monkeypatch):
+    monkeypatch.setenv("AURA_GTE_EVIDENCE_RESCUE", "true")
+    query = "merit scholarship tuition fees renewal"
+
+    def hit(text, score):
+        return dict(metadata={"text": text}, gte_bonus=0, cross_score=2, relevance_score=score)
+
+    lead = hit("merit scholarship tuition", .87)
+    related = hit("merit scholarship tuition renewal", .82)
+    unrelated = hit("tuition fees renewal", .83)
+    weak = hit("merit scholarship tuition renewal", .79)
+    assert pr._gte_supported_passages(query, [lead, unrelated, related, weak]) == [lead, related]
+    assert pr._gte_supported_passages(query, [lead, related], floor=.84) == [lead]
+    assert not pr._gte_supported_passages(query, [related, weak])
+
+
+def test_lower_gte_leader_needs_detailed_body_support(monkeypatch):
+    monkeypatch.setenv("AURA_GTE_EVIDENCE_RESCUE", "true")
+    query = "merit scholarship tuition fees renewal"
+    lead = dict(metadata={"text": query}, gte_bonus=0, cross_score=2, relevance_score=.82)
+    assert pr._gte_supported_passages(query, [lead]) == [lead]
+    assert not pr._gte_supported_passages(query + " in Riverton", [lead])
+    assert not pr._gte_supported_passages(query + " hostel accommodation expenses", [lead])
+    lead["metadata"] = {"title": query, "text": "Document Title: " + query + "\nTuition fees"}
+    assert not pr._gte_supported_passages(query, [lead])
+
+@pytest.mark.parametrize("query", [
+    "Which program outcomes is this course mapped to?",
+    "Which semester and program is MC124 placed in?",
+    "Which student participated in a conference programme?",
+    "Which government school visited under an NCERT programme?",
+    "Device modeling workshop is under which programme and year?",
+    "Which programs require a portfolio?",
+])
+def test_incidental_programme_mentions_do_not_pin_the_catalogue(query):
+    assert not pr.asks_for_programme_list(query)
+
+
+@pytest.mark.parametrize("topic", ["Semester Registration Procedures", "Add Drop Guidelines"])
+def test_audit_student_scope_preserves_restricted_access(monkeypatch, topic):
+    from eval.run_audit_eval import _audit_scope
+
+    doc = _evidence_doc("policy", title=topic, text=topic, authorization=["student"],
+                        applicability_scope="global")
+    for role, scope, expected in [
+        ("student", _audit_scope("student"), ["policy"]),
+        ("student", None, []),
+        ("public", _audit_scope("public"), []),
+    ]:
+        out = _run_planned(monkeypatch, topic, [doc], _hosted_scores({"policy": .99}),
+                           role=role, scope=scope)
+        assert [c["id"] for c in out["chunks"]] == expected
+
+
+def test_a_named_programme_is_reranked_by_its_page_name_without_other_programmes(monkeypatch):
+    query = "What are the core subjects of the Mathematics and Computing programme at DAU?"
+    docs = [
+        _evidence_doc("mnc", title="B.Tech. (MnC)", text="Foundation Courses: 28 compulsory courses.",
+                      relative_path="data/academics/btech_mnc.md"),
+        _evidence_doc("csai", title="B.Tech. (CS and AI)", text="Foundation Courses: 30 compulsory courses.",
+                      relative_path="data/academics/btech_csai.md"),
+    ]
+    asked = []
+
+    def rerank(q, candidates):
+        asked.append((q, {c["id"] for c in candidates}))
+        return _hosted_scores({"mnc": 0.95 if "(MnC)" in q else 0.03, "csai": 0.80})(q, candidates)
+
+    monkeypatch.setenv("AURA_RAG_PROGRAMME_NAMES", "false")
+    assert [c["id"] for c in _run_planned(monkeypatch, query, docs, rerank)["chunks"]] == ["csai"]
+    monkeypatch.setenv("AURA_RAG_PROGRAMME_NAMES", "true")
+    assert [c["id"] for c in _run_planned(monkeypatch, query, docs, rerank)["chunks"]] == ["mnc"]
+    assert "(MnC)" in asked[-1][0] and asked[-1][1] == {"mnc"}

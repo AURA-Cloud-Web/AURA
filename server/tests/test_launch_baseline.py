@@ -177,13 +177,22 @@ def test_configuration_fingerprint_binds_data_model_and_ingestion_but_not_creden
 
 
 @pytest.mark.parametrize("setting", ["AURA_UNIFIED_PLANNER", "GROQ_UTILITY_MODEL", "RERANKER_MODE",
-                                    "AURA_RAG_QUALITY_GUARDS", "LLM_GEMINI_SAMPLING_PARAMS",
+                                    "AURA_RAG_QUALITY_GUARDS", "AURA_RAG_RELAX_QUESTION_WORDS",
+                                    "AURA_RAG_BORDERLINE_EVIDENCE", "AURA_RAG_PROGRAMME_NAMES", "LLM_GEMINI_SAMPLING_PARAMS",
                                     "AURA_MIN_RELEVANCE_SCORE", "AURA_FOLDER_RRF_BOOST", "AURA_MULTI_PER_QUESTION_TOP_K"])
 def test_checkpoint_signature_binds_new_route_settings(baseline, monkeypatch, setting):
     monkeypatch.setattr(baseline.subprocess, "check_output", lambda *a, **kw: "trees")
     monkeypatch.delenv(setting, raising=False)
     original = baseline.evaluation_signature("smoke")
     monkeypatch.setenv(setting, "changed")
+    assert baseline.evaluation_signature("smoke") != original
+
+
+def test_checkpoint_signature_binds_gte_rescue(baseline, monkeypatch):
+    monkeypatch.setattr(baseline.subprocess, "check_output", lambda *a, **kw: "trees")
+    monkeypatch.delenv("AURA_GTE_EVIDENCE_RESCUE", raising=False)
+    original = baseline.evaluation_signature("smoke")
+    monkeypatch.setenv("AURA_GTE_EVIDENCE_RESCUE", "true")
     assert baseline.evaluation_signature("smoke") != original
 
 

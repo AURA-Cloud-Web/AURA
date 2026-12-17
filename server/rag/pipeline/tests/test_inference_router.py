@@ -680,6 +680,7 @@ def test_public_request_can_fail_over_on_its_third_attempt(monkeypatch):
             InferenceRouter.call_with_rotation(call, utility=True)
             answer = InferenceRouter.call_with_rotation(call)
             assert answer.choices[0].message.content == "from groq"
+            consume_call()  # the call Gemini rejected with 429 was given back
             with pytest.raises(ModelBudgetExceeded):
                 consume_call()
     finally:
@@ -707,3 +708,210 @@ def test_exhausted_user_key_is_skipped_for_rest_of_chat(monkeypatch):
         reset_user_keys(token)
     assert seen == ["groq"]
     assert keys.rate_limited == ["groq"]
+
+
+# ── rate limits (#116) ───────────────────────────────────────────────────────
+
+def _call(c):
+    return c.chat.completions.create(model="x", messages=[{"role": "user", "content": "q"}])
+
+
+def test_after_a_429_the_question_still_has_calls_for_a_plan_and_an_answer():
+    from pipeline.model_call_budget import model_call_budget, rate_limited
+    hits = []
+
+    def groq(request):
+        hits.append("groq")
+        return httpx.Response(429, json={"error": {"message": "rate limit reached"}})
+
+    def gemini(request):
+        hits.append("gemini")
+        return httpx.Response(200, json=_completion_json("ok"))
+
+    _install_transport("groq", groq)
+    _install_transport("gemini", gemini)
+    # Two calls: one for the plan and one for the answer. The rejected
+    # call is given back, so the failover does not use up the answer's call.
+    with model_call_budget(2):
+        plan = InferenceRouter.call_with_rotation(_call, utility=True)
+        answer = InferenceRouter.call_with_rotation(_call)
+        assert rate_limited() is True
+    assert plan.choices[0].message.content == "ok"
+    assert answer.choices[0].message.content == "ok"
+    assert hits == ["groq", "gemini", "gemini"]
+
+
+def test_a_rejected_call_is_given_back_at_most_once_per_question():
+    from pipeline.model_call_budget import (
+        ModelBudgetExceeded, consume_call, model_call_budget, refund_call,
+    )
+    assert refund_call() is False  # no question in progress
+    with model_call_budget(2):
+        assert refund_call() is False  # nothing used yet
+        consume_call()
+        consume_call()
+        assert refund_call() is True
+        consume_call()
+        assert refund_call() is False
+        with pytest.raises(ModelBudgetExceeded):
+            consume_call()
+
+
+def test_a_full_per_minute_count_sends_the_next_call_to_the_fallback_without_trying_the_main(monkeypatch):
+    monkeypatch.setenv("LLM_GROQ_CALLS_PER_MINUTE", "2")
+    hits = []
+
+    def groq(request):
+        hits.append("groq")
+        return httpx.Response(200, json=_completion_json("from groq"))
+
+    def gemini(request):
+        hits.append("gemini")
+        return httpx.Response(200, json=_completion_json("from gemini"))
+
+    _install_transport("groq", groq)
+    _install_transport("gemini", gemini)
+    for _ in range(3):
+        out = InferenceRouter.call_with_rotation(_call, utility=True)
+    assert hits == ["groq", "groq", "gemini"]
+    assert out.choices[0].message.content == "from gemini"
+
+
+def test_the_per_minute_count_only_covers_the_last_60_seconds(monkeypatch):
+    monkeypatch.setenv("LLM_GROQ_CALLS_PER_MINUTE", "1")
+    clock = [1000.0]
+    monkeypatch.setattr("pipeline.inference_router.time",
+                        SimpleNamespace(monotonic=lambda: clock[0], sleep=lambda s: None))
+    seen = []
+    fn = lambda c: seen.append(c.provider) or "ok"
+    InferenceRouter.call_with_rotation(fn, utility=True)
+    InferenceRouter.call_with_rotation(fn, utility=True)
+    clock[0] += 61
+    InferenceRouter.call_with_rotation(fn, utility=True)
+    assert seen == ["groq", "gemini", "groq"]
+
+
+def test_a_full_count_still_uses_the_main_provider_when_there_is_no_fallback(monkeypatch):
+    monkeypatch.delenv("GEMINI_API_KEY")
+    monkeypatch.setenv("LLM_GROQ_CALLS_PER_MINUTE", "1")
+    seen = []
+    fn = lambda c: seen.append(c.provider) or "ok"
+    InferenceRouter.call_with_rotation(fn, utility=True)
+    InferenceRouter.call_with_rotation(fn, utility=True)
+    assert seen == ["groq", "groq"]
+
+
+def test_per_minute_counting_is_off_unless_a_limit_is_set():
+    seen = []
+    fn = lambda c: seen.append(c.provider) or "ok"
+    for _ in range(5):
+        InferenceRouter.call_with_rotation(fn, utility=True)
+    assert seen == ["groq"] * 5
+
+
+def test_a_rate_limit_turns_the_stop_message_into_a_busy_reply():
+    from pipeline.model_call_budget import (
+        BUSY_MESSAGE, ModelBudgetExceeded, consume_call, model_call_budget, note_rate_limited,
+    )
+    assert BUSY_MESSAGE == "AURA is busy, please try again in a minute."
+    with model_call_budget(1):
+        consume_call()
+        note_rate_limited()
+        with pytest.raises(ModelBudgetExceeded, match="AURA is busy, please try again in a minute"):
+            consume_call()
+
+
+def test_planning_gets_at_most_15_seconds_and_leaves_the_rest_for_the_answer(monkeypatch):
+    import pipeline.model_call_budget as mcb
+    clock = [100.0]
+    monkeypatch.setattr(mcb, "time", SimpleNamespace(monotonic=lambda: clock[0]))
+    with mcb.model_call_budget(3, deadline=155.0):
+        with pytest.raises(mcb.ModelBudgetExceeded):
+            with mcb.planning_window():
+                assert mcb.remaining_seconds() == pytest.approx(15)
+                clock[0] += 16
+                mcb.consume_call()
+        # The planning stop does not end the question.
+        assert mcb.remaining_seconds() == pytest.approx(39)
+        mcb.consume_call()
+
+
+class _FakeRedis:
+    def __init__(self):
+        self.store = {}
+
+    def get(self, key):
+        return self.store.get(key)
+
+    def set(self, key, value, ttl_seconds):
+        self.store[key] = value
+        return True
+
+
+class _CountingPlanner:
+    def __init__(self, intent="public_rag"):
+        self.calls = 0
+        self.intent = intent
+
+    def plan_turn(self, query, history=None, summary=None):
+        self.calls += 1
+        return {"intent": self.intent, "safety": "safe",
+                "sub_queries": [{"query": query, "folders": ["admissions"], "entities": {}}]}
+
+
+@pytest.fixture
+def plan_cache(monkeypatch):
+    from pipeline.retrieval import plan_cache as module
+    fake = _FakeRedis()
+    monkeypatch.setattr("pipeline.redis_client.get_value", fake.get)
+    monkeypatch.setattr("pipeline.redis_client.set_value", fake.set)
+    monkeypatch.setenv("AURA_PLAN_CACHE_TTL_SECONDS", "3600")
+    return module, fake
+
+
+def test_a_repeated_public_question_reuses_its_validated_plan(plan_cache):
+    module, fake = plan_cache
+    planner = _CountingPlanner()
+    first = module.cached_plan_turn(planner, "What is the B.Tech fee?", [], "")
+    again = module.cached_plan_turn(planner, "  what is the b.tech fee ", [], "")
+    assert planner.calls == 1
+    assert again == first
+    assert len(fake.store) == 1
+
+
+def test_a_plan_with_chat_history_or_a_personal_question_is_never_cached(plan_cache):
+    module, fake = plan_cache
+    planner = _CountingPlanner()
+    history = [{"role": "user", "content": "Tell me about B.Tech"}]
+    for _ in range(2):
+        module.cached_plan_turn(planner, "What is the fee?", history, "")
+        module.cached_plan_turn(planner, "What is the fee?", [], "Earlier we talked about B.Tech.")
+        module.cached_plan_turn(planner, "What is my fee?", [], "")
+        module.cached_plan_turn(planner, "Which courses am I taking?", [], "")
+    assert planner.calls == 8
+    personal = _CountingPlanner(intent="personal")
+    for _ in range(2):
+        module.cached_plan_turn(personal, "Show the hostel timings", [], "")
+    assert personal.calls == 2
+    assert fake.store == {}
+
+
+def test_the_plan_cache_key_changes_with_the_corpus_and_the_prompt(plan_cache, monkeypatch):
+    module, _ = plan_cache
+    monkeypatch.setenv("AURA_CORPUS_VERSION", "1")
+    old = module.plan_cache_key("Hostel rules?")
+    assert module.plan_cache_key("hostel   rules") == old
+    monkeypatch.setenv("AURA_CORPUS_VERSION", "2")
+    assert module.plan_cache_key("hostel rules") != old
+    monkeypatch.setattr("pipeline.retrieval.folder_planner.PROMPT", "a different prompt")
+    monkeypatch.setenv("AURA_CORPUS_VERSION", "1")
+    assert module.plan_cache_key("hostel rules") != old
+
+
+def test_the_plan_cache_is_off_unless_a_ttl_is_set(plan_cache, monkeypatch):
+    module, fake = plan_cache
+    monkeypatch.delenv("AURA_PLAN_CACHE_TTL_SECONDS")
+    planner = _CountingPlanner()
+    module.cached_plan_turn(planner, "What is the B.Tech fee?", [], "")
+    module.cached_plan_turn(planner, "What is the B.Tech fee?", [], "")
+    assert planner.calls == 2 and fake.store == {}

@@ -107,3 +107,38 @@ def set_if_not_exists(key: str, ttl_seconds: int) -> bool:
 
 def available() -> bool:
     return _get_redis() is not None
+
+
+def _drop_failed(client) -> None:
+    global _redis, _redis_checked, _last_failed_at
+    with _lock:
+        if _redis is client:
+            _redis = None
+            _redis_checked = True
+            _last_failed_at = time.monotonic()
+
+
+def get_value(key: str) -> Optional[str]:
+    """Read a cached string. Returns None when Redis is not configured, is
+    unreachable, or has no value. Caches have no in-memory fallback: a miss
+    only costs the work the cache would have saved."""
+    client = _get_redis()
+    if client is None:
+        return None
+    try:
+        return client.get(key)
+    except Exception:
+        _drop_failed(client)
+        return None
+
+
+def set_value(key: str, value: str, ttl_seconds: int) -> bool:
+    """Store a string with a TTL. Returns False instead of raising."""
+    client = _get_redis()
+    if client is None:
+        return False
+    try:
+        return bool(client.set(key, value, ex=ttl_seconds))
+    except Exception:
+        _drop_failed(client)
+        return False

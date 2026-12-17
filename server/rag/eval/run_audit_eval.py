@@ -25,6 +25,26 @@ from pipeline.retrieval.reranker import Reranker
 from pipeline.retrieval.retrieval_pipeline import RetrievalPipeline
 
 
+def _audit_scope(role):
+    """Model an authenticated student in offline audits only.
+
+    Without a profile planned retrieval intentionally permits public data only.
+    A synthetic programme avoids granting access to real programme cohorts.
+    """
+    if role != "student":
+        return None
+    from api.request_context import AcademicScope
+
+    return AcademicScope(
+        erp_id="audit", identity_version=1, admission_year=2025, programme_id="audit",
+        branch_id=None, department_id=None, degree_level="UG", profile_version=1,
+        academic_status="active", expected_graduation_year=None, curriculum_version=None,
+        regulation_version=None, enrollment_snapshot_id=None, current_semester=None,
+        registered_course_codes=(), elective_course_codes=(), profile_stale=False,
+        enrollment_stale=False,
+    )
+
+
 def _norm(text: str) -> str:
     return " ".join(re.findall(r"\w+", (text or "").casefold()))
 
@@ -121,9 +141,9 @@ def evaluate(dataset_path: Path, *, route: str = "planned", guards: bool = True,
 
     def retrieve_case(question: str, role: str, folders: list[str]):
         if route == "legacy":
-            return pipeline.get_context(question, user_role=role, standalone=True)
+            return pipeline.get_context(question, user_role=role, academic_scope=_audit_scope(role), standalone=True)
         plan = {"sub_queries": [{"query": question, "folders": folders, "entities": {}}]}
-        return retrieve_planned(pipeline, plan, user_role=role)
+        return retrieve_planned(pipeline, plan, user_role=role, academic_scope=_audit_scope(role))
 
     answerable_rows = []
     negative_rows = []

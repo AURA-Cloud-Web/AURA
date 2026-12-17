@@ -11,9 +11,10 @@ from .graph_lite import graph_lite_enabled
 from .rbac import get_allowed_roles
 from .reranker import canonical_folder, folder_of, rerank_document_text, reranker_mode
 from .lambda_reranker import fuse_selected, lambda_rerank
+from . import programme_match
 from .topic_query import rank_topic_hits, single_unit_page, topic_query, university_level
 from .relevance import answer_matcher, _lookup_terms, _terms, fallback_relevance, quality_guards_enabled, retrieval_fallback
-from .relevance import subject_supported
+from .relevance import gte_rescue_enabled, subject_supported
 from pipeline.llm_context import ContextThreadPoolExecutor
 from pipeline.query_diagnostics import record_degraded
 from pipeline.model_call_budget import ModelBudgetExceeded
@@ -22,6 +23,9 @@ logger = logging.getLogger(__name__)
 _rerank_lock = threading.Lock()
 _rerank_retry_at = 0.0
 _lambda_retry_at = 0.0
+_lambda_failures = 0
+_LAMBDA_QUEUE_SECONDS = 0.25
+_LAMBDA_FAILURE_LIMIT = 2
 _lambda_pool = ContextThreadPoolExecutor(max_workers=2, thread_name_prefix="lambda-rerank")
 _lambda_slots = threading.BoundedSemaphore(2)
 _voyage_session_lock = threading.Lock()
@@ -39,7 +43,7 @@ _YEAR = re.compile(r"\b20\d\d\b")
 _COURSE = re.compile(r"\b[A-Za-z]{2}\d{3}\b")
 
 
-def _strong_rerank_miss(query, candidate):
+def _strong_rerank_miss(query, candidate, limit=None):
     """Return why a hosted score cannot rescue a passage, or None when it can.
 
     A high real reranker score keeps a passage the word filter rejected,
@@ -48,7 +52,8 @@ def _strong_rerank_miss(query, candidate):
     """
     if candidate.get("cross_score") is None:
         return "no_word_match"
-    limit = float(os.getenv("AURA_STRONG_RERANK_THRESHOLD", "0.70"))
+    if limit is None:
+        limit = float(os.getenv("AURA_STRONG_RERANK_THRESHOLD", "0.70"))
     if candidate.get("relevance_score", 0.0) < limit:
         return "no_word_match"
     meta = candidate.get("metadata") or {}
@@ -64,6 +69,81 @@ def _strong_rerank_miss(query, candidate):
 
 def _strong_rerank(query, candidate):
     return _strong_rerank_miss(query, candidate) is None
+
+
+# Without this, a rule for one programme or place is offered as everyone's.
+_LOOSE_MATCH = (
+    "These documents only loosely match this question. They may be about another programme, "
+    "place or rule. Answer only what they state directly about what was asked. If they do not, "
+    "say the information was not found, and do not offer a rule or figure for something else."
+)
+
+
+def _gte_supported_passages(query, candidates, floor=0.0):
+    """Recover corroborated GTE passages only after ordinary selection abstains."""
+    if not gte_rescue_enabled():
+        return []
+    if not candidates or "gte_bonus" not in candidates[0]:
+        return []
+    terms = _lookup_terms(query)
+    if len(terms) < 3:
+        return []
+    # Do not trade a missing identifier, acronym or proper name for overlap
+    # on generic words such as "office", "hours" and "location".
+    identifiers = _terms(" ".join(re.findall(
+        r"\b(?:[A-Z]{2,}|[a-zA-Z]*\d\w*|(?<!^)[A-Z][a-z]+)\b", query
+    ))) & terms
+    supported = []
+    anchor_terms = set()
+    for position, hit in enumerate(candidates[:5]):
+        if position and not supported:
+            return []
+        if ("gte_bonus" not in hit or hit.get("retrieval_fallback")
+                or _strong_rerank_miss(query, hit, limit=max(floor, 0.80))):
+            continue
+        meta = hit.get("metadata") or {}
+        visible = _terms(" ".join(str(meta.get(k) or "") for k in ("title", "h1", "h2", "h3", "text")))
+        matched = terms & visible
+        if not identifiers <= matched or len(matched) < max(3, 0.6 * len(terms)):
+            continue
+        # Below the usual cutoff, require independent corroboration.
+        # A detailed query can supply it directly. Otherwise a secondary
+        # passage must share three query terms with the validated leader.
+        if hit["relevance_score"] < 0.85:
+            if position:
+                if len(matched & anchor_terms) < 3:
+                    continue
+            elif len(matched) < max(5, 0.7 * len(terms)):
+                continue
+        body = re.sub(r"^(?:H[1-4]|Document Title|Faculty Name):[^\n]*", "",
+                      str(meta.get("text") or ""), flags=re.M)
+        min_body = 3 if not position and hit["relevance_score"] < 0.85 else 1
+        if len(matched & _terms(body)) >= min_body and subject_supported(query, [hit]):
+            supported.append(hit)
+            if not position:
+                anchor_terms = matched
+    return supported
+
+
+def _borderline_evidence(query, candidates):
+    """The best passages for a question whose passages were all dropped.
+
+    One ordinary word missing from a passage is enough for the word filter to
+    drop it, so a question can lose every passage although the reranker was
+    fairly sure of some. Showing the answer model those few lets it answer, or
+    say that they don't hold the answer. Passages about another year or course
+    stay dropped. Only real reranker scores count.
+    """
+    if os.getenv("AURA_RAG_BORDERLINE_EVIDENCE", "false").strip().lower() != "true":
+        return []
+    if any(c.get("retrieval_fallback") or "gte_bonus" in c for c in candidates):
+        return []
+    limit = float(os.getenv("AURA_BORDERLINE_MIN_SCORE", "0.50"))
+    usable = [c for c in candidates if _strong_rerank_miss(query, c, limit=0.0) is None]
+    best = max((c["relevance_score"] for c in usable), default=0.0)
+    if best < limit:
+        return []
+    return [c for c in usable if c["relevance_score"] >= 0.5 * best]
 
 
 class _RerankBusy(RuntimeError):
@@ -141,7 +221,7 @@ def _bounded_hosted_rerank(query, candidates, timeout):
                          query, candidates, timeout, wait=quality_guards_enabled())
 
 
-def _bounded_call(pool, slots, provider, query, candidates, timeout, wait=False):
+def _bounded_call(pool, slots, provider, query, candidates, timeout, wait=False, max_wait=None):
     # The SDK takes a client-wide timeout. Limit the caller's wait and keep
     # a timed-out call's slot occupied until the SDK actually returns.
     if not wait:
@@ -149,7 +229,8 @@ def _bounded_call(pool, slots, provider, query, candidates, timeout, wait=False)
             raise _RerankBusy
     else:
         started = time.monotonic()
-        if not slots.acquire(timeout=timeout):
+        queue_budget = timeout if max_wait is None else min(timeout, max_wait)
+        if not slots.acquire(timeout=queue_budget):
             raise _RerankBusy
         timeout -= time.monotonic() - started
         if timeout <= 0:
@@ -171,7 +252,7 @@ def _bounded_call(pool, slots, provider, query, candidates, timeout, wait=False)
 
 def rank_candidates(query, candidates):
     """Score candidates with a hosted provider or retain the fused pool for fallback."""
-    global _rerank_retry_at, _lambda_retry_at
+    global _rerank_retry_at, _lambda_retry_at, _lambda_failures
     mode = reranker_mode("off")
     if mode == 'off':
         record_degraded('retrieval.reranker_disabled')
@@ -182,7 +263,8 @@ def rank_candidates(query, candidates):
         return [], None
     with _rerank_lock:
         cooling = time.monotonic() < _rerank_retry_at
-    if cooling:
+    # The backup provider has its own cooldown, independent of Lambda.
+    if cooling and mode != "lambda":
         record_degraded('retrieval.reranker_cooldown')
         return _soft_fallback(query, candidates), 'reranker_cooldown'
     timeout = _rerank_http_timeout()
@@ -195,14 +277,32 @@ def rank_candidates(query, candidates):
             skip = time.monotonic() < _lambda_retry_at
         if not skip:
             try:
-                return _bounded_call(_lambda_pool, _lambda_slots, lambda_rerank,
-                                     query, candidates, timeout), None
+                ranked = _bounded_call(
+                    _lambda_pool, _lambda_slots, lambda_rerank, query, candidates,
+                    timeout, wait=True, max_wait=_LAMBDA_QUEUE_SECONDS,
+                )
             except _RerankBusy:
                 record_degraded('retrieval.lambda_busy')
             except Exception:
                 record_degraded('retrieval.lambda_failed')
                 with _rerank_lock:
-                    _lambda_retry_at = time.monotonic() + 60
+                    _lambda_failures += 1
+                    if _lambda_failures >= _LAMBDA_FAILURE_LIMIT:
+                        _lambda_retry_at = time.monotonic() + 60
+                        _lambda_failures = 0
+            else:
+                with _rerank_lock:
+                    _lambda_failures = 0
+                    _lambda_retry_at = 0.0
+                return ranked, None
+        else:
+            record_degraded('retrieval.lambda_cooldown')
+        # A failed Pinecone backup must not suppress healthy Lambda requests.
+        with _rerank_lock:
+            backup_cooling = time.monotonic() < _rerank_retry_at
+        if backup_cooling:
+            record_degraded('retrieval.reranker_cooldown')
+            return _soft_fallback(query, candidates), 'reranker_cooldown'
         # Recheck the chat budget after a cold start. Never retry Lambda.
         timeout = _rerank_http_timeout(min(6.0, deadline - time.monotonic()))
         if timeout is None or timeout <= 0 or not os.getenv('PINECONE_API_KEY'):
@@ -438,11 +538,15 @@ def _expand_curriculum_details(pipeline, merged, expand_ids, neighbor_is_eligibl
 
 # "What programmes does DAU offer?" asks for the full list. Questions that
 # name one degree or ask about courses are left to ordinary ranking.
-_PROGRAMMES = r"program(?:me)?s?|degrees?"
+# Require a request for a catalogue. "Which ... programme" also occurs in
+# questions about events, individual courses, outcomes and regulations.
+_PROGRAMMES = r"(?:program(?:me)?s|degrees)"
+_LEVEL = r"(?:(?:undergraduate|postgraduate|doctoral|academic|ug|pg|phd|dual degree|and|&|all|the)\s+)*"
 _LISTING = re.compile(
-    rf"\b(?:{_PROGRAMMES})\b.*\b(?:offer\w*|provide\w*|available|has|have)\b"
-    rf"|\b(?:offer\w*|provide\w*)\b.*\b(?:{_PROGRAMMES})\b"
-    rf"|\b(?:list|types? of|which|all)\b.*\b(?:{_PROGRAMMES})\b",
+    rf"\b(?:which|what|list(?: of)?|types? of|all|show me)\s+{_LEVEL}{_PROGRAMMES}\b"
+    rf"(?=\s*(?:[?.!]*$|of study\b|(?:at|by|available|offered|provided)\b|"
+    rf"(?:are|does|do|can)\b.{{0,45}}\b(?:offer\w*|provide\w*|available|have|study|pursue)\b))"
+    rf"|\b(?:offer\w*|provide\w*)\s+{_LEVEL}{_PROGRAMMES}\b(?=\s*[?.!]*$)",
     re.I,
 )
 _NAMED_DEGREE = re.compile(
@@ -498,6 +602,7 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None, *,
     cap = single_cap if len(questions) == 1 else multi_cap
     boost = max(1.0, float(os.getenv('AURA_FOLDER_RRF_BOOST', '1.35')))
     resolver = get_institution_resolver()
+    name_programmes = programme_match.enabled()
 
     def _canonicalize_entities(raw_entities):
         norm = dict(raw_entities or {})
@@ -522,6 +627,8 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None, *,
     def search(item):
         raw_query = item['query']
         search_query = pipeline._expand_semesters(resolver.resolve(raw_query))
+        if name_programmes:
+            search_query = programme_match.with_page_names(search_query)
         metadata_filter = pipeline._combine_filters(
             {"authorization": {"$in": roles}}, pipeline._academic_scope_filter(academic_scope))
         lexical = [c for c in pipeline.retriever.bm25.retrieve(
@@ -583,7 +690,13 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None, *,
         all_pools = (lexical, dense, entities, topical, folder_lexical, folder_dense, graph_hits)
         pools = [[c for c in pool if c['id'] in ids] for pool in all_pools]
         fused = fuse(pools, item['folders'], boost)
-        fused = cap_candidates(fused, pools[3], pool_size)
+        topic_pool = pools[3]
+        if name_programmes:
+            # Before the cap, so the named programme's own pages take the places.
+            fused = programme_match.without_other_programmes(raw_query, fused)
+            kept = {c['id'] for c in fused}
+            topic_pool = [c for c in topic_pool if c['id'] in kept]
+        fused = cap_candidates(fused, topic_pool, pool_size)
         names = ('lexical', 'dense', 'entity', 'topic', 'folder_lexical', 'folder_dense', 'graph')
         stages = {name: candidate_records(pool) for name, pool in zip(names, pools)}
         logger.debug('Planned retrieval lanes: %s', {name: len(rows) for name, rows in stages.items()})
@@ -621,7 +734,8 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None, *,
     # answering a sibling question outrank the right ones for this question.
     def rerank(index_item):
         index, item = index_item
-        return rank_candidates(item['query'], [c for c in dedup if index in c['questions']])
+        query = programme_match.with_page_names(item['query']) if name_programmes else item['query']
+        return rank_candidates(query, [c for c in dedup if index in c['questions']])
     outcomes = list(pipeline._multi_executor().map(rerank, enumerate(questions, 1)))
     ranked_by_question = [ranked for ranked, _ in outcomes]
     degraded_reason = next((reason for _, reason in outcomes if reason), None)
@@ -636,9 +750,31 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None, *,
     for index, item in enumerate(questions, 1):
         question_ranked, reason = outcomes[index - 1]
         threshold = 0.55 if reranker_mode("off") == "voyage" and reason is None else 0.45
+        # GTE only grants a rank bonus at >= 0.90 (negative probes reached
+        # 0.886). Require a compatible anchor before trusting semantic order.
+        # Below that threshold keep the lexical route for the entire question.
+        semantic = any(
+            c.get("gte_bonus") and not c.get("retrieval_fallback")
+            and _strong_rerank_miss(item["query"], c, limit=floor) is None
+            for c in question_ranked
+        )
         relevant = []
+        borderline = False
         dropped = {}
         for candidate in question_ranked:
+            if semantic or ("gte_bonus" in candidate and candidate.get("cross_score") is not None):
+                miss = _strong_rerank_miss(item["query"], candidate, limit=0.0)
+                if miss:
+                    _note_drop(dropped, candidate, miss)
+                    continue
+                if semantic:
+                    if "gte_bonus" not in candidate or candidate.get("retrieval_fallback"):
+                        _note_drop(dropped, candidate, "unscored")
+                    elif candidate["relevance_score"] < floor:
+                        _note_drop(dropped, candidate, "low_score")
+                    else:
+                        relevant.append(candidate)
+                    continue
             use_lexical = bool(candidate.get('retrieval_fallback')) or 'gte_bonus' in candidate
             real_score = not use_lexical and candidate.get('cross_score') is not None
             if real_score and candidate['relevance_score'] < floor:
@@ -669,6 +805,15 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None, *,
                 relevant.append(candidate)
             else:
                 _note_drop(dropped, candidate, 'low_score')
+        if not relevant and quality_guards_enabled():
+            relevant = _gte_supported_passages(item['query'], question_ranked, floor)
+            if relevant:
+                semantic = True
+            else:
+                relevant = _borderline_evidence(item['query'], question_ranked)
+            borderline = bool(relevant)
+            if borderline:
+                logger.info('Kept %d borderline passages for sub-question %d', len(relevant), index)
         if dropped:
             # Counts and chunk ids only: never the question text.
             logger.info('Evidence filter dropped passages for sub-question %d: %s', index,
@@ -738,6 +883,8 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None, *,
         def _rank_key(c):
             meta = c.get('metadata') or {}
             is_primary = primary_order.get(c['id'], 0)
+            if semantic:
+                return (is_primary, c["relevance_score"])
             heading_factor = max(
                 heading_rank_factor(query_terms, meta),
                 heading_rank_factor(subject_terms, meta),
@@ -768,15 +915,18 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None, *,
         )
         if confident_leader:
             document = document_key(leader['metadata'])
-            if document:
+            if document and not semantic:
                 relevant = [
                     c for c in relevant
                     if document_key(c['metadata']) == document
                     or c['relevance_score'] >= 0.35 * leader['relevance_score']
                     or (_heading_coverage(subject_terms, c.get('metadata') or {}) >= 1.0 and c['relevance_score'] >= floor)
                 ]
+            if document:
                 expand_ids.add(leader['id'])
-        if relevant and ((reason and reason != "voyage_fallback_pinecone") or "gte_bonus" in relevant[0]):
+        # select_context can replace the last slot with a lower-ranked field
+        # match. Keep the eligible GTE top-k intact through context assembly.
+        if relevant and not semantic and ((reason and reason != "voyage_fallback_pinecone") or "gte_bonus" in relevant[0]):
             from .context_evidence import select_context
             relevant = select_context(item["query"], relevant, cap)
         else:
@@ -787,10 +937,11 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None, *,
                     c['relevance_score'] >= threshold or c.get('retrieval_fallback')
                 ):
                     expand_ids.add(c['id'])
-        if not primaries:
+        if not primaries and not semantic:
             relevant = fuse_selected(relevant)
         selected.append(relevant)
-        per_question.append({'index': index, 'question': item['query'], 'chunks': len(relevant), 'in_context': False})
+        per_question.append({'index': index, 'question': item['query'], 'chunks': len(relevant), 'in_context': False,
+                             'borderline': borderline})
     merged = pipeline._merge_question_chunks(selected)
     is_neighbor_eligible = lambda meta: permitted(meta) and (
         academic_scope is None or academic_scope.document_is_eligible(meta)
@@ -808,6 +959,8 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None, *,
         item['in_context'] = any(item['index'] in c['questions'] for c in included)
     context = built['context']
     notes = pipeline._no_evidence_notes(per_question)
+    notes += [f'<loose_match q="{item["index"]}">{_LOOSE_MATCH}</loose_match>'
+              for item in per_question if item['borderline'] and item['in_context']]
     if notes:
         context = context.replace('\n</context>', '\n' + '\n'.join(notes) + '\n</context>')
     return {**built, 'context': context, 'chunks': included, 'plan': plan,

@@ -341,3 +341,50 @@ def _report() -> int:
 
 if __name__ == "__main__":
     raise SystemExit(_report())
+
+
+# ---------------------------------------------------------------------------
+# Output limit and empty replies (#116)
+# ---------------------------------------------------------------------------
+
+def test_safety_check_leaves_room_for_reasoning_models(monkeypatch):
+    # A 64-token limit let a reasoning model spend everything on thinking and
+    # return nothing.
+    seen = {}
+
+    class _Completions(_StubCompletions):
+        def create(self, **kwargs):
+            seen.update(kwargs)
+            return super().create(**kwargs)
+
+    class _Client:
+        base_url = "http://stub-node/v1"
+        chat = type("_Chat", (), {"completions": _Completions("SAFE")})()
+
+    monkeypatch.setattr(
+        "pipeline.guardrails.query_guardrail.InferenceRouter.call_with_rotation",
+        lambda fn, max_retries=3, **_kwargs: fn(_Client()),
+    )
+    assert QueryGuardrail().classify("any query") is Verdict.SAFE
+    assert seen["max_tokens"] == 256
+
+
+@pytest.mark.parametrize("content", ["", "   ", None])
+def test_empty_safety_reply_is_never_treated_as_safe(content, monkeypatch):
+    from pipeline.guardrails import query_guardrail
+    before = query_guardrail.empty_reply_count()
+    g = _guardrail_returning(monkeypatch, content)
+    assert g.classify("What are library timings?") is None
+    assert query_guardrail.last_reply_was_empty() is True
+    assert g.is_safe("What are library timings?") is False
+    assert g.is_safe_strict("What is my CGPA?") is False
+    assert query_guardrail.empty_reply_count() == before + 3
+
+
+def test_an_unreachable_safety_check_is_not_counted_as_empty(monkeypatch):
+    from pipeline.guardrails import query_guardrail
+    before = query_guardrail.empty_reply_count()
+    down = _guardrail_returning(monkeypatch, None, raises=True)
+    assert down.classify("any query") is None
+    assert query_guardrail.last_reply_was_empty() is False
+    assert query_guardrail.empty_reply_count() == before

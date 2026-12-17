@@ -19,7 +19,7 @@ BGE_LAMBDA_REGION=ap-southeast-2
 
 By default each subquestion sends its query and up to twenty excerpts from the existing authorized candidate pool. Each excerpt fits 255 characters. Compact source labels leave room for body text, with a preference for distinctive query terms and evidence such as dates or durations. The function name and BGE-prefixed environment variables are retained for compatibility. Only indices and scores are used from the response. The original passages stay available to answer generation. The function must return a results array with one unique zero-based index and a finite relevance_score between zero and one for every submitted passage.
 
-Both retrieval paths use GTE to refine retrieval order. A score at or above 0.90 adds 0.10 divided by model rank to the reciprocal retrieval rank (offset 3) within a tied lexical group. Fusion runs after selection. A lexical leader scoring at least 0.8 keeps first place. Explicit titles, comparisons and complete lists retain their specialized order. Ties receive equal bonuses. This provisional threshold was chosen after five unsupported queries scored as high as 0.886. It controls promotion only. Lexical and subject checks still determine eligibility, so a low GTE score alone cannot exclude a strong match. The existing floor and relative ratio still apply to lexical evidence with quality guards enabled.
+Planned retrieval keeps GTE order when a compatible score reaches 0.90. Year, course, subject, access and relevance checks still apply. Weaker groups use lexical selection. The threshold is provisional because unsupported probes reached 0.886.
 
 The legacy reranker only compares hits from the scored shortlist on successful inference. If both providers fail, all eligible candidates remain available for retrieval fallback.
 
@@ -30,9 +30,23 @@ The legacy reranker only compares hits from the scored shortlist on successful i
 | `BGE_LAMBDA_MAX_PASSAGES` | 20 | 10–20 |
 | `BGE_LAMBDA_MAX_CHARS` | 255 | 255–1600 per passage |
 
-Values outside the range are clamped and malformed values use defaults. With a smaller budget the last flexible slot follows the same evidence rule until all 20 candidates fit. The function tokenizes each query and passage together and truncates the passage at the 512-token pair limit. Changing these settings needs a backend restart. Test latency before raising either value. The client still makes one Lambda request per subquestion.
+Values outside the range are clamped and malformed values use defaults. With a smaller budget the last flexible slot follows the same evidence rule until all 20 candidates fit. The function tokenizes each query and passage together and truncates the passage at the 512-token pair limit. Changing these settings needs a backend restart. Test latency before raising either value. By default the client makes one Lambda request per subquestion.
 
-Each process allows two simultaneous Lambda calls with no SDK retries. The caller waits up to six seconds, subject to the remaining chat budget. A timeout can still incur Lambda charges. Failure starts a 60-second Lambda cooldown. During cooldown or saturation the backend tries Pinecone directly. Backup calls have a separate worker pool and must fit within eight seconds total reranking time and the chat budget. If both providers are unavailable, AURA uses its existing retrieval fallback.
+Each process allows two simultaneous Lambda calls with no SDK retries. A request waits at most 0.25 seconds for a free call before it tries Pinecone, and that wait counts against its deadline. The caller waits up to six seconds, subject to the remaining chat budget. A timeout can still incur Lambda charges. Two consecutive failures start a 60-second Lambda cooldown, and any success resets the count. During cooldown or saturation the backend tries Pinecone directly. A Pinecone cooldown pauses only the backup, so Lambda keeps serving requests. Backup calls have a separate worker pool and must fit within eight seconds total reranking time and the chat budget. If both providers are unavailable, AURA uses its existing retrieval fallback.
+
+### Optional parallel scoring
+
+Set `AURA_GTE_PARALLEL=true` in a test backend to split a full 20-passage request into two concurrent invocations. Smaller pools keep one invocation. The current INT8 handler sorts by length and scores groups of four. Sending the shortest 12 and longest 8 together preserves those groups. The client validates both responses and restores original indices before ranking. A failure on either side triggers the existing whole-query fallback. To roll back, unset the flag and restart.
+
+This doubles invocation count for full pools. A second execution environment may start cold even with scheduled warm-ups. Each backend process permits two concurrent reranking jobs, so up to four Lambda invocations can overlap per process. Check total concurrency across workers before enabling. Billed duration depends on both invocations.
+
+For a paired check from the backend, run this in `server/rag` with the retrieval bundle available and AWS access configured.
+
+```sh
+PYTHONPATH=..:. python -m eval.benchmark_gte_latency --live --questions 20
+```
+
+This makes up to 60 billed invocations using public fixtures only. It compares both modes directly, bypassing planner, fallback and generation. It reports errors separately from successful latency percentiles. Count errors as misses against the six-second target. Require identical scores and measure cold starts before any rollout. Backend timing logs include passage count, mode, SDK completion status and elapsed milliseconds. The SDK can finish after the caller has timed out.
 
 ## Historical BGE evaluation before the GTE migration
 

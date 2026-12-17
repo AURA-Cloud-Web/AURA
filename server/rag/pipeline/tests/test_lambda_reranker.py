@@ -15,6 +15,7 @@ def client(monkeypatch):
     monkeypatch.setenv("PINECONE_API_KEY", "test")
     monkeypatch.setenv("BGE_LAMBDA_MAX_PASSAGES", "10")
     monkeypatch.setattr(pr, "_lambda_retry_at", 0)
+    monkeypatch.setattr(pr, "_lambda_failures", 0)
     monkeypatch.setattr(pr, "_rerank_retry_at", 0)
     mock = Mock()
     monkeypatch.setattr(provider, "_get_client", lambda: mock)
@@ -57,13 +58,13 @@ def test_rerank_uses_excerpts_and_preserves_sources(client, monkeypatch):
 ])
 def test_invalid_scores_use_pinecone_and_cool_down(client, monkeypatch, rows):
     items = [candidate(0)]
-    client.invoke.return_value = response(rows)
+    client.invoke.side_effect = lambda **kwargs: response(rows)
     fallback = Mock(return_value=items)
     monkeypatch.setattr(pr, "hosted_rerank", fallback)
-    for _ in range(2):
+    for _ in range(3):
         assert pr.rank_candidates("dates", items) == (items, "lambda_fallback_pinecone")
-    assert client.invoke.call_count == 1
-    assert fallback.call_count == 2
+    assert client.invoke.call_count == 2
+    assert fallback.call_count == 3
 
 
 def test_function_error_without_backup_preserves_fused_order(client, monkeypatch):
@@ -105,6 +106,50 @@ def test_lambda_saturation_uses_separate_pinecone_workers(client, monkeypatch):
     assert pr.rank_candidates("dates", [candidate(0)])[1] == "lambda_fallback_pinecone"
     client.invoke.assert_not_called()
     assert pr._lambda_retry_at == 0
+    assert pr._lambda_failures == 0
+    slots.acquire.assert_called_once_with(timeout=.25)
+
+
+def test_success_resets_consecutive_failures(client, monkeypatch):
+    items = [candidate(0)]
+    client.invoke.side_effect = [TimeoutError(), response([{"index": 0, "relevance_score": .9}]),
+                                 TimeoutError()]
+    monkeypatch.setattr(pr, "hosted_rerank", Mock(return_value=items))
+    assert pr.rank_candidates("dates", items)[1] == "lambda_fallback_pinecone"
+    assert pr.rank_candidates("dates", items)[1] is None
+    assert pr.rank_candidates("dates", items)[1] == "lambda_fallback_pinecone"
+    assert pr._lambda_failures == 1
+    assert pr._lambda_retry_at == 0
+
+
+def test_pinecone_outage_does_not_disable_lambda(client, monkeypatch):
+    monkeypatch.setattr(pr, "_rerank_retry_at", math.inf)
+    backup = Mock()
+    monkeypatch.setattr(pr, "hosted_rerank", backup)
+    client.invoke.side_effect = [TimeoutError(), response([{"index": 0, "relevance_score": .8}])]
+    assert pr.rank_candidates("dates", [candidate(0)])[1] == "reranker_cooldown"
+    assert pr.rank_candidates("dates", [candidate(0)])[1] is None
+    backup.assert_not_called()
+
+
+def test_lambda_wait_is_bounded_and_charged_to_deadline(monkeypatch):
+    slots, pool = Mock(), Mock()
+    slots.acquire.return_value = True
+    monkeypatch.setattr(pr, "time", Mock(monotonic=Mock(side_effect=[10., 10.125])))
+    pr._bounded_call(pool, slots, Mock(), "q", [], 6, wait=True, max_wait=.25)
+    slots.acquire.assert_called_once_with(timeout=.25)
+    pool.submit.return_value.result.assert_called_once_with(timeout=5.875)
+
+
+def test_queue_timeout_never_starts_late_provider_call(monkeypatch):
+    slots, pool = Mock(), Mock()
+    slots.acquire.return_value = True
+    monkeypatch.setattr(pr, "time", Mock(monotonic=Mock(side_effect=[10., 10.2])))
+    with pytest.raises(pr._RerankBusy):
+        pr._bounded_call(pool, slots, Mock(), "q", [], .1, wait=True, max_wait=.25)
+    slots.acquire.assert_called_once_with(timeout=.1)
+    slots.release.assert_called_once()
+    pool.submit.assert_not_called()
 
 
 def test_excerpts_preserve_body_instead_of_repeated_metadata():
@@ -253,3 +298,76 @@ def test_gte_keeps_confident_leader_even_on_a_lexical_tie():
         {"id": 2, "relevance_score": .8, "gte_bonus": .1},
     ]
     assert provider.fuse_selected(selected) == selected
+
+
+def test_parallel_preserves_handler_batches_scores_and_global_ties(client, monkeypatch):
+    import threading
+
+    monkeypatch.setenv("BGE_LAMBDA_MAX_PASSAGES", "20")
+    docs = [str(i).zfill(2) + "x" * ((i * 7) % 11) for i in range(20)]
+    monkeypatch.setattr(provider, "excerpts", lambda *a, **kw: docs)
+    barrier = threading.Barrier(2)
+    batches = []
+
+    def invoke(**kw):
+        data = json.loads(kw["Payload"])["documents"]
+        if len(data) < 20:
+            barrier.wait(timeout=3)
+        order = sorted(range(len(data)), key=lambda i: len(data[i]))
+        batches.extend(tuple(data[j] for j in order[i:i+4]) for i in range(0, len(data), 4))
+        return response([{"index": j, "relevance_score": (int(data[j][:2]) % 5) / 4}
+                         for j in reversed(order)])
+
+    client.invoke.side_effect = invoke
+    items = [candidate(i) for i in range(20)]
+    monkeypatch.delenv("AURA_GTE_PARALLEL", raising=False)
+    baseline = provider.lambda_rerank("dates", items)
+    assert client.invoke.call_count == 1
+    original = sorted(batches)
+    batches.clear()
+    monkeypatch.setenv("AURA_GTE_PARALLEL", "true")
+    assert provider.lambda_rerank("dates", items) == baseline
+    assert client.invoke.call_count == 3
+    assert sorted(batches) == original
+
+
+def test_parallel_partial_response_uses_whole_fallback(client, monkeypatch):
+    monkeypatch.setenv("BGE_LAMBDA_MAX_PASSAGES", "20")
+    monkeypatch.setenv("AURA_GTE_PARALLEL", "true")
+
+    def invoke(**kw):
+        n = len(json.loads(kw["Payload"])["documents"])
+        return response([{"index": i, "relevance_score": .9} for i in range(n if n == 12 else 7)])
+
+    client.invoke.side_effect = invoke
+    fallback = Mock(return_value=[])
+    monkeypatch.setattr(pr, "hosted_rerank", fallback)
+    items = [candidate(i) for i in range(20)]
+    assert pr.rank_candidates("dates", items) == ([], "lambda_fallback_pinecone")
+    fallback.assert_called_once_with("dates", items)
+
+
+def test_parallel_small_pool_stays_single(client, monkeypatch):
+    monkeypatch.setenv("AURA_GTE_PARALLEL", "true")
+    client.invoke.return_value = response([{"index": 0, "relevance_score": .8}])
+    assert len(provider.lambda_rerank("dates", [candidate(0)])) == 1
+    assert client.invoke.call_count == 1
+
+
+def test_latency_benchmark_counts_failures_and_mismatches(monkeypatch):
+    from eval import benchmark_gte_latency as bench
+
+    order = []
+
+    def score(query, docs, parallel):
+        order.append(parallel)
+        if query == "timeout" and parallel:
+            raise TimeoutError()
+        return [float(parallel)] * len(docs)
+
+    monkeypatch.setattr(bench, "_score_documents", score)
+    report = bench.compare([("timeout", ["test"] * 20), ("mismatch", ["test"] * 20)], 2)
+    assert order == [False, True, True, False]
+    assert report["paired"] == report["score_mismatches"] == 1
+    assert report["parallel"]["errors"] == 1
+    assert report["single"]["completed"] == 2
