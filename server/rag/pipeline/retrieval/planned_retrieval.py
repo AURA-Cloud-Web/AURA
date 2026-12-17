@@ -75,6 +75,39 @@ _LOOSE_MATCH = (
 )
 
 
+def _gte_supported_passages(query, candidates, floor=0.0):
+    """Recover corroborated GTE passages only after ordinary selection abstains."""
+    if os.getenv("AURA_GTE_EVIDENCE_RESCUE", "false").strip().lower() != "true":
+        return []
+    if not candidates or "gte_bonus" not in candidates[0]:
+        return []
+    terms = _lookup_terms(query)
+    if len(terms) < 3:
+        return []
+    # Do not trade a missing identifier, acronym or proper name for overlap
+    # on generic words such as "office", "hours" and "location".
+    identifiers = _terms(" ".join(re.findall(
+        r"\b(?:[A-Z]{2,}|[a-zA-Z]*\d\w*|(?<!^)[A-Z][a-z]+)\b", query
+    ))) & terms
+    supported = []
+    for hit in candidates[:5]:
+        if ("gte_bonus" not in hit or hit.get("retrieval_fallback")
+                or _strong_rerank_miss(query, hit, limit=max(floor, 0.85))):
+            continue
+        meta = hit.get("metadata") or {}
+        visible = _terms(" ".join(str(meta.get(k) or "") for k in ("title", "h1", "h2", "h3", "text")))
+        matched = terms & visible
+        if not identifiers <= matched or len(matched) < max(3, 0.6 * len(terms)):
+            continue
+        body = re.sub(r"^(?:H[1-4]|Document Title|Faculty Name):[^\n]*", "",
+                      str(meta.get("text") or ""), flags=re.M)
+        if matched & _terms(body) and subject_supported(query, [hit]):
+            supported.append(hit)
+    # A matching name buried in a lower-ranked, incidental mention cannot
+    # override a leader that contradicts the question.
+    return supported if supported and supported[0] is candidates[0] else []
+
+
 def _borderline_evidence(query, candidates):
     """The best passages for a question whose passages were all dropped.
 
@@ -726,7 +759,11 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None, *,
             else:
                 _note_drop(dropped, candidate, 'low_score')
         if not relevant and quality_guards_enabled():
-            relevant = _borderline_evidence(item['query'], question_ranked)
+            relevant = _gte_supported_passages(item['query'], question_ranked, floor)
+            if relevant:
+                semantic = True
+            else:
+                relevant = _borderline_evidence(item['query'], question_ranked)
             borderline = bool(relevant)
             if borderline:
                 logger.info('Kept %d borderline passages for sub-question %d', len(relevant), index)
