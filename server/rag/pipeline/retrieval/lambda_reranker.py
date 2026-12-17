@@ -1,14 +1,18 @@
 """Private, synchronous Lambda client for the GTE ModernBERT ONNX handler."""
 import json
+import logging
 import math
 import os
 import re
 import threading
+import time
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 
 from .relevance import _terms, answer_matcher, fallback_relevance
 
+logger = logging.getLogger(__name__)
 _client = None
 _lock = threading.Lock()
 _STOP = set("what is are how who the in on with for by and from which of to does at".split())
@@ -172,13 +176,7 @@ def fuse_selected(selected):
     return result
 
 
-def lambda_rerank(query, candidates):
-    limit = _budget("BGE_LAMBDA_MAX_PASSAGES", 20, 10, 20)
-    max_chars = _budget("BGE_LAMBDA_MAX_CHARS", 255, 255, 1600)
-    pool = _shortlist(query, candidates, limit=limit)
-    if not pool:
-        return []
-    documents = excerpts(query, pool, max_chars=max_chars)
+def _invoke(query, documents):
     response = _get_client().invoke(
         FunctionName=os.getenv("BGE_LAMBDA_FUNCTION", "aura-bge-reranker-v2-m3"),
         InvocationType="RequestResponse",
@@ -189,17 +187,67 @@ def lambda_rerank(query, candidates):
             raise ValueError("Lambda reranker invocation failed")
         rows = json.load(stream)["results"]
 
-    seen, ranked = set(), []
+    scores = [None] * len(documents)
     for row in rows:
         index, score = row["index"], row["relevance_score"]
-        if (type(index) is not int or index not in range(len(pool)) or index in seen
+        if (type(index) is not int or index not in range(len(documents)) or scores[index] is not None
                 or type(score) not in (int, float) or not 0 <= score <= 1):
             raise ValueError("Invalid Lambda reranker result")
-        seen.add(index)
+        scores[index] = score
+    if None in scores:
+        raise ValueError("Incomplete Lambda reranker response")
+    return scores
+
+
+def _score_documents(query, documents, parallel):
+    if not parallel:
+        return _invoke(query, documents)
+
+    # The deployed INT8 handler stable-sorts by character length and scores
+    # groups of four. Preserve those exact groups, including padding, so
+    # quantization sees the same inputs. Give the longer passages fewer groups.
+    order = sorted(range(len(documents)), key=lambda i: len(documents[i]))
+    groups = (order[:12], order[12:])
+
+    def score(indices):
+        return _invoke(query, [documents[i] for i in indices])
+
+    # The outer bounded call owns the deadline and retains its slot until
+    # both workers finish. A failed half must never produce a partial ranking.
+    with ThreadPoolExecutor(max_workers=1, thread_name_prefix="gte-split") as worker:
+        first = worker.submit(score, groups[0])
+        second = score(groups[1])
+        values = first.result() + second
+    scores = [None] * len(order)
+    for index, value in zip(order, values):
+        scores[index] = value
+    return scores
+
+
+def lambda_rerank(query, candidates):
+    limit = _budget("BGE_LAMBDA_MAX_PASSAGES", 20, 10, 20)
+    max_chars = _budget("BGE_LAMBDA_MAX_CHARS", 255, 255, 1600)
+    pool = _shortlist(query, candidates, limit=limit)
+    if not pool:
+        return []
+    documents = excerpts(query, pool, max_chars=max_chars)
+    parallel = (
+        len(documents) == 20
+        and os.getenv("AURA_GTE_PARALLEL", "false").strip().lower() == "true"
+    )
+    start = time.monotonic()
+    success = False
+    try:
+        scores = _score_documents(query, documents, parallel)
+        success = True
+    finally:
+        logger.info("GTE passages=%d parallel=%s success=%s elapsed_ms=%d",
+                    len(documents), parallel, success, (time.monotonic() - start) * 1000)
+
+    ranked = []
+    for index, score in enumerate(scores):
         probability = min(1 - 1e-7, max(1e-7, score))
         ranked.append({**pool[index], "relevance_score": score, "reranked_score": score,
                        "cross_score": math.log(probability / (1 - probability))})
-    if len(seen) != len(pool):
-        raise ValueError("Incomplete Lambda reranker response")
     ranked.sort(key=lambda c: c["relevance_score"], reverse=True)
     return list(gte_rank_bonus(ranked))

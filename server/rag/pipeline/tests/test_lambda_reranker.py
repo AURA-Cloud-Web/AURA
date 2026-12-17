@@ -298,3 +298,76 @@ def test_gte_keeps_confident_leader_even_on_a_lexical_tie():
         {"id": 2, "relevance_score": .8, "gte_bonus": .1},
     ]
     assert provider.fuse_selected(selected) == selected
+
+
+def test_parallel_preserves_handler_batches_scores_and_global_ties(client, monkeypatch):
+    import threading
+
+    monkeypatch.setenv("BGE_LAMBDA_MAX_PASSAGES", "20")
+    docs = [str(i).zfill(2) + "x" * ((i * 7) % 11) for i in range(20)]
+    monkeypatch.setattr(provider, "excerpts", lambda *a, **kw: docs)
+    barrier = threading.Barrier(2)
+    batches = []
+
+    def invoke(**kw):
+        data = json.loads(kw["Payload"])["documents"]
+        if len(data) < 20:
+            barrier.wait(timeout=3)
+        order = sorted(range(len(data)), key=lambda i: len(data[i]))
+        batches.extend(tuple(data[j] for j in order[i:i+4]) for i in range(0, len(data), 4))
+        return response([{"index": j, "relevance_score": (int(data[j][:2]) % 5) / 4}
+                         for j in reversed(order)])
+
+    client.invoke.side_effect = invoke
+    items = [candidate(i) for i in range(20)]
+    monkeypatch.delenv("AURA_GTE_PARALLEL", raising=False)
+    baseline = provider.lambda_rerank("dates", items)
+    assert client.invoke.call_count == 1
+    original = sorted(batches)
+    batches.clear()
+    monkeypatch.setenv("AURA_GTE_PARALLEL", "true")
+    assert provider.lambda_rerank("dates", items) == baseline
+    assert client.invoke.call_count == 3
+    assert sorted(batches) == original
+
+
+def test_parallel_partial_response_uses_whole_fallback(client, monkeypatch):
+    monkeypatch.setenv("BGE_LAMBDA_MAX_PASSAGES", "20")
+    monkeypatch.setenv("AURA_GTE_PARALLEL", "true")
+
+    def invoke(**kw):
+        n = len(json.loads(kw["Payload"])["documents"])
+        return response([{"index": i, "relevance_score": .9} for i in range(n if n == 12 else 7)])
+
+    client.invoke.side_effect = invoke
+    fallback = Mock(return_value=[])
+    monkeypatch.setattr(pr, "hosted_rerank", fallback)
+    items = [candidate(i) for i in range(20)]
+    assert pr.rank_candidates("dates", items) == ([], "lambda_fallback_pinecone")
+    fallback.assert_called_once_with("dates", items)
+
+
+def test_parallel_small_pool_stays_single(client, monkeypatch):
+    monkeypatch.setenv("AURA_GTE_PARALLEL", "true")
+    client.invoke.return_value = response([{"index": 0, "relevance_score": .8}])
+    assert len(provider.lambda_rerank("dates", [candidate(0)])) == 1
+    assert client.invoke.call_count == 1
+
+
+def test_latency_benchmark_counts_failures_and_mismatches(monkeypatch):
+    from eval import benchmark_gte_latency as bench
+
+    order = []
+
+    def score(query, docs, parallel):
+        order.append(parallel)
+        if query == "timeout" and parallel:
+            raise TimeoutError()
+        return [float(parallel)] * len(docs)
+
+    monkeypatch.setattr(bench, "_score_documents", score)
+    report = bench.compare([("timeout", ["test"] * 20), ("mismatch", ["test"] * 20)], 2)
+    assert order == [False, True, True, False]
+    assert report["paired"] == report["score_mismatches"] == 1
+    assert report["parallel"]["errors"] == 1
+    assert report["single"]["completed"] == 2
