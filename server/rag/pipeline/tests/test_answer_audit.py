@@ -54,8 +54,17 @@ def test_half_an_answer_fails():
 
 
 @pytest.mark.parametrize("case_id", ["EC-05", "RF-09", "SN-01"])
-@pytest.mark.parametrize("record", [{"answer": TIMEOUT}, {"answer": "Model-call budget exhausted."}, {"answer": None},
-                                    {"answer": "Fine", "error": "TimeoutError"}])
+@pytest.mark.parametrize("record", [
+    {"answer": TIMEOUT},
+    {"answer": "Model-call budget exhausted."},
+    {"answer": "Sorry, I encountered an error while generating a response. Please try asking your question again in a few moments."},
+    {"answer": "I'm experiencing a temporary connection issue. Please try again in a few seconds."},
+    {"answer": "Any text", "failure_reason": "SOFT_FAILURE_ANSWER"},
+    {"answer": "Any text", "failure_reason": "RATE_LIMITED"},
+    {"answer": "Any text", "failure_reason": "MODEL_BUDGET_EXCEEDED"},
+    {"answer": None},
+    {"answer": "Fine", "error": "TimeoutError"},
+])
 def test_timeouts_and_crashes_are_never_passes(case_id, record):
     assert scoring.score(CASES[case_id], record)["verdict"] == "infra_error"
 
