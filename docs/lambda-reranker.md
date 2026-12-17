@@ -32,6 +32,8 @@ The legacy reranker only compares hits from the scored shortlist on successful i
 
 Values outside the range are clamped and malformed values use defaults. With a smaller budget the last flexible slot follows the same evidence rule until all 20 candidates fit. The function tokenizes each query and passage together and truncates the passage at the 512-token pair limit. Changing these settings needs a backend restart. Test latency before raising either value. By default the client makes one Lambda request per subquestion.
 
+Each process allows two simultaneous Lambda calls with no SDK retries. The caller waits up to six seconds, subject to the remaining chat budget. A timeout can still incur Lambda charges. Failure starts a 60-second Lambda cooldown. During cooldown or saturation the backend tries Pinecone directly. Backup calls have a separate worker pool and must fit within eight seconds total reranking time and the chat budget. If both providers are unavailable, AURA uses its existing retrieval fallback.
+
 ### Optional parallel scoring
 
 Set `AURA_GTE_PARALLEL=true` in a test backend to split a full 20-passage request into two concurrent invocations. Smaller pools keep one invocation. The current INT8 handler sorts by length and scores groups of four. Sending the shortest 12 and longest 8 together preserves those groups. The client validates both responses and restores original indices before ranking. A failure on either side triggers the existing whole-query fallback. To roll back, unset the flag and restart.
@@ -45,8 +47,6 @@ PYTHONPATH=..:. python -m eval.benchmark_gte_latency --live --questions 20
 ```
 
 This makes up to 60 billed invocations using public fixtures only. It compares both modes directly, bypassing planner, fallback and generation. It reports errors separately from successful latency percentiles. Count errors as misses against the six-second target. Require identical scores and measure cold starts before any rollout. Backend timing logs include passage count, mode, SDK completion status and elapsed milliseconds. The SDK can finish after the caller has timed out.
-
-There are no SDK retries. The caller waits up to six seconds, subject to the remaining chat budget. A timeout can still incur Lambda charges. Failure starts a 60-second Lambda cooldown. During cooldown or saturation the backend tries Pinecone directly. Backup calls have a separate worker pool and must fit within eight seconds total reranking time and the chat budget. If both providers are unavailable, AURA uses its existing retrieval fallback.
 
 ## Historical BGE evaluation before the GTE migration
 
