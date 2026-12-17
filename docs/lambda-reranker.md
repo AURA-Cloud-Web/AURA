@@ -43,6 +43,30 @@ The defaults were chosen on 1,000 answerable and 61 unanswerable questions writt
 
 Median Lambda time was 2.6 s at 10 × 400 and 3.7 s at 20 × 255, from a development machine. The cutoff was chosen on these same questions, so expect somewhat lower results on new ones. Retest the cutoff whenever the input size changes. Pinecone reranking was not run on this set.
 
+#### Recommended settings
+
+```sh
+BGE_LAMBDA_MAX_PASSAGES=20
+BGE_LAMBDA_MAX_CHARS=400
+AURA_GTE_PARALLEL=true
+AURA_GTE_PROMOTION_SCORE=0.88
+AURA_GTE_LOOSE_SCORE=0.84
+AURA_GTE_EVIDENCE_RESCUE=true
+```
+
+A question left with no passages keeps the GTE ones when the best scores at least `AURA_GTE_LOOSE_SCORE`, with a note telling the answer model that they only loosely match. In Lambda mode, a question that names an outside degree or branch (MBA, aerospace) or a DAU site in another city only uses passages that name it too.
+
+Settings were fixed on half of the questions and checked on the other half. Saved live Lambda scores were replayed through the real filter. "No warning" counts unanswerable questions that received passages without the loose-match note.
+
+| Half | Answerable | Answer in context | Empty | Unanswerable let through | No warning |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Tuning | 498 | 91.8% | 4.0% | 23 / 75 | 8 |
+| Held out | 502 | 92.6% | 2.4% | 11 / 76 | 2 |
+
+The split calls took 3.1 s at the median and 4.3 s at the 95th percentile, and 7 of 1,151 passed six seconds. This measures whether the evidence reaches the answer model, not whether the final answer is correct.
+
+Keep 10 passages when parallel scoring is off: a single 20 × 400 call passed six seconds on 23 of 166 questions.
+
 Values outside the range are clamped and malformed values use defaults. With a smaller budget the last flexible slot follows the same evidence rule until all 20 candidates fit. The function tokenizes each query and passage together and truncates the passage at the 512-token pair limit. Changing these settings needs a backend restart. Test latency before raising either value. By default the client makes one Lambda request per subquestion.
 
 Each process allows two simultaneous Lambda calls with no SDK retries. A request waits at most 0.25 seconds for a free call before it tries Pinecone, and that wait counts against its deadline. The caller waits up to six seconds, subject to the remaining chat budget. A timeout can still incur Lambda charges. Two consecutive failures start a 60-second Lambda cooldown, and any success resets the count. During cooldown or saturation the backend tries Pinecone directly. A Pinecone cooldown pauses only the backup, so Lambda keeps serving requests. Backup calls have a separate worker pool and must fit within eight seconds total reranking time and the chat budget. If both providers are unavailable, AURA uses its existing retrieval fallback.

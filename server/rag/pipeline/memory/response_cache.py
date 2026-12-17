@@ -5,7 +5,7 @@ import os
 import re
 from pipeline.campus_pulse import unified_planning
 from pipeline.india_time import now_ist
-from pipeline.retrieval.lambda_reranker import gte_promotion_score
+from pipeline.retrieval.lambda_reranker import gte_loose_score, gte_promotion_score
 from pipeline.retrieval.relevance import gte_rescue_enabled, quality_guards_enabled
 from pipeline.retrieval.reranker import reranker_mode
 from pipeline.retrieval.artifacts import artifact_dir, require_bundle
@@ -41,7 +41,7 @@ def _cache_version() -> str:
     if quality_guards_enabled() and gte_rescue_enabled():
         quality += "-gte-rescue-v1"
     if quality_guards_enabled() and reranker_mode() == "lambda":
-        quality += f"-gte-{gte_promotion_score():g}"
+        quality += f"-gte-{gte_promotion_score():g}-{gte_loose_score():g}"
     return f"context-free-v7-{route}-{quality}-{corpus}-{prompt}"
 
 

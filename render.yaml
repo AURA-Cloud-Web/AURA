@@ -54,11 +54,16 @@ services:
         value: pinecone
       # Used only with RERANKER_MODE=lambda. Change these together.
       - key: BGE_LAMBDA_MAX_PASSAGES
-        value: "10"
+        value: "20"
       - key: BGE_LAMBDA_MAX_CHARS
         value: "400"
+      # Two calls per search. One 20 x 400 call often passes the 6 s limit.
+      - key: AURA_GTE_PARALLEL
+        value: "true"
       - key: AURA_GTE_PROMOTION_SCORE
         value: "0.88"
+      - key: AURA_GTE_LOOSE_SCORE
+        value: "0.84"
       - key: AURA_GTE_EVIDENCE_RESCUE
         value: "true"
       - key: AURA_MAX_CONTEXT_TOKENS

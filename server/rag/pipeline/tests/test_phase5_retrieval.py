@@ -868,6 +868,43 @@ def test_optional_gte_rescue_keeps_supported_paraphrase_with_warning(monkeypatch
         assert out["chunks"][0]["relevance_score"] == .87
 
 
+@pytest.mark.parametrize("limit,score,kept", [
+    (None, .87, False), ("0.84", .87, True), ("0.84", .83, False), ("invalid", .87, False), ("nan", .87, False),
+])
+def test_gte_loose_tier_keeps_near_misses_with_warning(monkeypatch, limit, score, kept):
+    if limit is None:
+        monkeypatch.delenv("AURA_GTE_LOOSE_SCORE", raising=False)
+    else:
+        monkeypatch.setenv("AURA_GTE_LOOSE_SCORE", limit)
+    doc = _evidence_doc("aid", title="Financial Aid", text="Merit scholarships for students")
+    out = _run_planned(monkeypatch, "My family cannot afford it. What help is there?", [doc],
+                       _gte_scores({"aid": score}), provider="lambda")
+    assert bool(out["chunks"]) == kept
+    assert ('<loose_match q="1">' in out["context"]) == kept
+
+
+def test_gte_loose_tier_keeps_year_and_course_checks(monkeypatch):
+    monkeypatch.setenv("AURA_GTE_LOOSE_SCORE", "0.84")
+    doc = _evidence_doc("other", title="Fees", text="IT311 tuition for 2024")
+    out = _run_planned(monkeypatch, "How costly was IT312 in 2025?", [doc],
+                       _gte_scores({"other": .87}), provider="lambda")
+    assert out["chunks"] == []
+
+
+@pytest.mark.parametrize("query,text,kept", [
+    ("What is the hostel fee at the DAU Pune campus?", "Hostel fee per semester", False),
+    ("What is the MBA tuition fee at DAU?", "Tuition fee per semester", False),
+    ("Who heads the aerospace engineering department?", "Department heads", False),
+    ("Which alum did an MBA?", "An alum completed an MBA", True),
+    ("I studied in Dubai, what marks do I need?", "NRI applicants need 80% marks", True),
+    ("Does the Mumbai centre host the exam for DAU?", "Exam centres: Mumbai, Ahmedabad", True),
+])
+def test_lambda_needs_the_outside_name_in_the_passage(monkeypatch, query, text, kept):
+    doc = _evidence_doc("page", title="DAU page", text=text)
+    out = _run_planned(monkeypatch, query, [doc], _gte_scores({"page": .95}), provider="lambda")
+    assert bool(out["chunks"]) == kept
+
+
 def test_gte_rescue_does_not_follow_incidental_name_in_tail(monkeypatch):
     monkeypatch.setenv("AURA_GTE_EVIDENCE_RESCUE", "true")
     query = "When does the campus in Riverton open for admissions?"
