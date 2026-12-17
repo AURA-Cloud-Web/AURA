@@ -656,13 +656,13 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None, *,
                 if q_vec is not None:
                     response = pipeline.retriever.index.query(
                         vector=q_vec, top_k=50,
-                        include_metadata=True, filter=metadata_filter)
+                        include_metadata=False, filter=metadata_filter)
                     dense = [{**c, 'metadata': local_chunks[c['id']]}
                              for c in response.get('matches', []) if c['id'] in local_chunks]
                     if target_folders and include_folder_dense:
                         f_resp = pipeline.retriever.index.query(
                             vector=q_vec, top_k=20,
-                            include_metadata=True, filter=folder_filter)
+                            include_metadata=False, filter=folder_filter)
                         folder_dense = [{**c, 'metadata': local_chunks[c['id']]}
                                         for c in f_resp.get('matches', []) if c['id'] in local_chunks]
                 else:
