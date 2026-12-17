@@ -188,6 +188,14 @@ def test_checkpoint_signature_binds_new_route_settings(baseline, monkeypatch, se
     assert baseline.evaluation_signature("smoke") != original
 
 
+def test_checkpoint_signature_binds_gte_rescue(baseline, monkeypatch):
+    monkeypatch.setattr(baseline.subprocess, "check_output", lambda *a, **kw: "trees")
+    monkeypatch.delenv("AURA_GTE_EVIDENCE_RESCUE", raising=False)
+    original = baseline.evaluation_signature("smoke")
+    monkeypatch.setenv("AURA_GTE_EVIDENCE_RESCUE", "true")
+    assert baseline.evaluation_signature("smoke") != original
+
+
 @pytest.mark.parametrize("failed", [False, True])
 def test_rate_limit_pauses_batch_and_retains_evidence(baseline, fixture, failed):
     ask = Mock(return_value={"answer": "Test", "status": "failed" if failed else "passed",

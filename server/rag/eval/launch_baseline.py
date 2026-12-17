@@ -70,6 +70,7 @@ def evaluation_signature(mode):
         "AURA_RAG_QUALITY_GUARDS", "AURA_RAG_RELAX_QUESTION_WORDS",
         "AURA_RAG_BORDERLINE_EVIDENCE", "AURA_RAG_PROGRAMME_NAMES", "LLM_GEMINI_SAMPLING_PARAMS",
         "AURA_MIN_RELEVANCE_SCORE", "AURA_FOLDER_RRF_BOOST", "AURA_MULTI_PER_QUESTION_TOP_K",
+        "AURA_GTE_EVIDENCE_RESCUE",
     )}
     return hashlib.sha256(json.dumps([mode, trees, settings], sort_keys=True).encode()).hexdigest()
 

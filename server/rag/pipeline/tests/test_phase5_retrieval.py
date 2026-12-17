@@ -854,6 +854,84 @@ def test_gte_keeps_negative_guards(monkeypatch, query, score):
     assert out["chunks"] == []
 
 
+@pytest.mark.parametrize("enabled", [False, True])
+def test_optional_gte_rescue_keeps_supported_paraphrase_with_warning(monkeypatch, enabled):
+    monkeypatch.setenv("AURA_GTE_EVIDENCE_RESCUE", str(enabled))
+    doc = _evidence_doc("funding", title="Financial Aid",
+                        text="The merit scholarship covers all tuition fees.")
+    query = "Which merit scholarship pays tuition fees?"
+    assert fallback_relevance(query, doc["metadata"]) == 0
+    out = _run_planned(monkeypatch, query, [doc], _gte_scores({"funding": .87}), provider="lambda")
+    assert bool(out["chunks"]) == enabled
+    assert ('<loose_match q="1">' in out["context"]) == enabled
+    if enabled:
+        assert out["chunks"][0]["relevance_score"] == .87
+
+
+def test_gte_rescue_does_not_follow_incidental_name_in_tail(monkeypatch):
+    monkeypatch.setenv("AURA_GTE_EVIDENCE_RESCUE", "true")
+    query = "When does the campus in Riverton open for admissions?"
+    lead = _evidence_doc("lead", text="The campus will open for admissions in July.")
+    tail = _evidence_doc("tail", text="Campus admissions staff attended a fair in Riverton.")
+    out = _run_planned(monkeypatch, query, [lead, tail], _gte_scores({"lead": .89, "tail": .87}),
+                       provider="lambda")
+    assert not out["chunks"]
+
+
+@pytest.mark.parametrize("extra", [
+    {"cross_score": None}, {"retrieval_fallback": True}, {"relevance_score": .84},
+])
+def test_gte_rescue_needs_real_score(monkeypatch, extra):
+    monkeypatch.setenv("AURA_GTE_EVIDENCE_RESCUE", "true")
+    hit = dict(_SCHOLARSHIPS, gte_bonus=0, relevance_score=.88, cross_score=2)
+    assert not pr._gte_supported_passages("merit scholarship financial aid", [{**hit, **extra}])
+
+
+@pytest.mark.parametrize("suffix", ["in 2025", "for IT312", "for XQZ", "in Riverton"])
+def test_gte_rescue_keeps_identifiers_and_scope(monkeypatch, suffix):
+    monkeypatch.setenv("AURA_GTE_EVIDENCE_RESCUE", "true")
+    hit = dict(_SCHOLARSHIPS, gte_bonus=0, relevance_score=.88, cross_score=2)
+    assert not pr._gte_supported_passages("merit scholarship financial aid " + suffix, [hit])
+
+
+def test_gte_rescue_respects_floor_provider_and_body(monkeypatch):
+    monkeypatch.setenv("AURA_GTE_EVIDENCE_RESCUE", "true")
+    query = "merit scholarships financial aid"
+    hit = dict(_SCHOLARSHIPS, relevance_score=.88, cross_score=2)
+    assert not pr._gte_supported_passages(query, [hit])
+    hit["gte_bonus"] = 0
+    assert pr._gte_supported_passages(query, [hit]) == [hit]
+    assert not pr._gte_supported_passages(query, [hit], floor=.89)
+    hit["metadata"] = {"title": query, "text": "Document Title: " + query + "\nUnrelated body."}
+    assert not pr._gte_supported_passages(query, [hit])
+
+
+def test_gte_secondary_passages_must_share_anchor_terms(monkeypatch):
+    monkeypatch.setenv("AURA_GTE_EVIDENCE_RESCUE", "true")
+    query = "merit scholarship tuition fees renewal"
+
+    def hit(text, score):
+        return dict(metadata={"text": text}, gte_bonus=0, cross_score=2, relevance_score=score)
+
+    lead = hit("merit scholarship tuition", .87)
+    related = hit("merit scholarship tuition renewal", .82)
+    unrelated = hit("tuition fees renewal", .83)
+    weak = hit("merit scholarship tuition renewal", .79)
+    assert pr._gte_supported_passages(query, [lead, unrelated, related, weak]) == [lead, related]
+    assert pr._gte_supported_passages(query, [lead, related], floor=.84) == [lead]
+    assert not pr._gte_supported_passages(query, [related, weak])
+
+
+def test_lower_gte_leader_needs_detailed_body_support(monkeypatch):
+    monkeypatch.setenv("AURA_GTE_EVIDENCE_RESCUE", "true")
+    query = "merit scholarship tuition fees renewal"
+    lead = dict(metadata={"text": query}, gte_bonus=0, cross_score=2, relevance_score=.82)
+    assert pr._gte_supported_passages(query, [lead]) == [lead]
+    assert not pr._gte_supported_passages(query + " in Riverton", [lead])
+    assert not pr._gte_supported_passages(query + " hostel accommodation expenses", [lead])
+    lead["metadata"] = {"title": query, "text": "Document Title: " + query + "\nTuition fees"}
+    assert not pr._gte_supported_passages(query, [lead])
+
 @pytest.mark.parametrize("query", [
     "Which program outcomes is this course mapped to?",
     "Which semester and program is MC124 placed in?",
