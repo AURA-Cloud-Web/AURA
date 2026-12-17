@@ -54,12 +54,6 @@ def _value(value: Any) -> str:
     return str(getattr(value, "value", value)) if value is not None else ""
 
 
-def _legacy_type(value: FollowUpType) -> str:
-    if value == FollowUpType.NEW: return "new"
-    if value == FollowUpType.TRANSFORMATION: return "transform_previous"
-    return "follow_up"
-
-
 def _fast_type(query: str) -> FollowUpType:
     if _CORRECTION.search(query): return FollowUpType.CORRECTION
     if _TRANSFORM.search(query): return FollowUpType.TRANSFORMATION

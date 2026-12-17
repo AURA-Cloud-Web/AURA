@@ -7,7 +7,7 @@ from pipeline.understanding import (
     UnderstandingResult, UnderstandingStatus,
 )
 from pipeline.understanding.schema_validator import (
-    UnderstandingValidationError, validate_payload,
+    UnderstandingValidationError, parse_type, validate_payload,
 )
 from pipeline.retrieval import query_understanding as qu
 
@@ -294,3 +294,128 @@ def test_immutable_contract_legacy_adapters_and_status_properties():
         pass
     else:
         raise AssertionError("typed question contract is mutable")
+
+
+def test_schema_validator_rejects_malformed_values_and_untrusted_entities():
+    invalid_payloads = (
+        {"followup_type": None, "questions": [{"text": "x"}]},
+        {"followup_type": "NEW", "questions": []},
+        {"followup_type": "NEW", "questions": ["x", "y"]},
+        {"followup_type": "NEW", "questions": [{"text": " "}]},
+        {"followup_type": "NEW", "questions": [{"text": "x", "unresolved_references": [1]}]},
+    )
+    for payload in invalid_payloads:
+        try:
+            validate_payload(payload, clause_ids={"C1"}, evidence_ids={"T1"}, max_questions=1)
+        except UnderstandingValidationError:
+            pass
+        else:
+            raise AssertionError(f"invalid response accepted: {payload}")
+    assert parse_type("FOLLOW_UP") == FollowUpType.CONTINUATION
+    valid_legacy, _ = validate_payload({"type": "NEW", "questions": ["plain question"]},
+                                       clause_ids={"C1"}, evidence_ids={"T1"}, max_questions=1)
+    assert valid_legacy == FollowUpType.NEW
+    from pipeline.understanding.schema_validator import validate_preservation
+    for query, rewrite, reason in (("What about ICT?", "What about ICT and ECE?", "UNSUPPORTED_ENTITY_SUBSTITUTION"),
+                                   ("What costs 4?", "What costs 4 and 5?", "UNSUPPORTED_NUMBER")):
+        try:
+            validate_preservation(query, [{"text": rewrite}])
+        except UnderstandingValidationError as exc:
+            assert exc.reason == reason
+        else:
+            raise AssertionError(f"unsupported data accepted: {rewrite}")
+
+
+def test_unified_plan_malformed_empty_dependency_and_preservation_cases():
+    assert ContextualUnderstandingEngine.adapt_unified_plan("PCA?", {"sub_queries": [None]}).requires_clarification
+    assert ContextualUnderstandingEngine.adapt_unified_plan("PCA?", {"sub_queries": []}).reason_codes == ("UNIFIED_PLAN_EMPTY",)
+    clause = NS(clause_id="C2", raw_text="What about ICT?", constraint_ids=())
+    relation = NS(source_id="C1", target_id="C2", relationship="SEQUENCE")
+    comp = NS(clauses=(NS(clause_id="C1", raw_text="Find CSE", constraint_ids=()), clause),
+              relationships=(relation,), prohibited_actions=(), is_compound=True)
+    result = ContextualUnderstandingEngine.adapt_unified_plan(
+        "Find CSE and what about ICT?", {"sub_queries": [{"query": "Find CSE"}, {"query": "What about ICT?"}]},
+        compound_analysis=comp)
+    assert result.resolved_questions[1].depends_on == ("C1",)
+    assert ContextualUnderstandingEngine.adapt_unified_plan("What is ICT?", {"sub_queries": [{"query": "What is CSE?"}]}).requires_clarification
+
+
+def test_context_missing_branches_and_summary_evidence_filtering(monkeypatch):
+    engine = ContextualUnderstandingEngine()
+    q = "What about its fee?"
+    missing = engine.understand(q, processed_query=pq(q), selected_context=context(),
+                                compound_analysis=NS(requires_clarification=True))
+    assert missing.reason_codes == ("MISSING_ANTECEDENT",)
+    unresolved_but_present = engine.understand(q, processed_query=pq(q),
+        selected_context=context(turns=(NS(turn_index=1, content="ICT fee", trust="server_verified"),),
+                                 status="unresolved"))
+    assert unresolved_but_present.reason_codes == ("CONTEXT_UNRESOLVED",)
+
+    summary = NS(entry_index=3, text="ICT admissions", superseded=False, source="summary", trust="untrusted_client_summary")
+    stale = NS(entry_index=2, text="CSE admissions", superseded=True, source="summary", trust="untrusted_client_summary")
+    response = {"followup_type": "ENTITY_SUBSTITUTION", "questions": [{
+        "text": "What is the ICT fee?", "source_clause_ids": [], "evidence_ids": ["S3"],
+        "depends_on": [], "unresolved_references": [],
+    }]}
+    install(monkeypatch, json.dumps(response))
+    blocked_turn = NS(turn_index=9, content="withheld evidence", trust="unsupported_trust")
+    result = engine.understand(q, processed_query=pq(q),
+        selected_context=context(turns=(blocked_turn,), summaries=(summary, stale)))
+    assert result.questions == ("What is the ICT fee?",)
+
+
+def test_single_remaining_budget_call_prevents_repair(monkeypatch):
+    from pipeline.model_call_budget import consume_call
+    query, comp, ctx = _contextual_case()
+    fake = install(monkeypatch, '{"bad":true}')
+    original = fake.create
+    def charged_create(**kwargs):
+        response = original(**kwargs)
+        consume_call()
+        return response
+    fake.create = charged_create
+    with model_call_budget(2):
+        result = ContextualUnderstandingEngine().understand(query, processed_query=pq(query),
+            selected_context=ctx, compound_analysis=comp)
+    assert len(fake.calls) == 1 and result.llm_calls == 1
+
+
+def test_fast_type_classifier_all_deterministic_labels():
+    from pipeline.understanding.understanding_engine import _fast_type
+    assert _fast_type("Actually, I meant IT315") == FollowUpType.CORRECTION
+    assert _fast_type("Simplify that answer") == FollowUpType.TRANSFORMATION
+    assert _fast_type("Please repeat") == FollowUpType.REPEAT
+    assert _fast_type("Yes, proceed") == FollowUpType.CONFIRMATION
+    assert _fast_type("Compare PCA versus LDA") == FollowUpType.COMPARISON
+    assert _fast_type("What is PCA?") == FollowUpType.NEW
+
+
+def test_contextual_reference_without_evidence_and_goal_drop(monkeypatch):
+    engine = ContextualUnderstandingEngine()
+    result = engine.understand("What about it?", processed_query=pq("What about it?"), selected_context=context())
+    assert result.reason_codes == ("MISSING_ANTECEDENT",)
+
+    query = "What about ICT and what about its fee?"
+    clauses = (NS(clause_id="C1", raw_text="What about ICT", constraint_ids=()),
+               NS(clause_id="C2", raw_text="what about its fee?", constraint_ids=()))
+    comp = NS(query_structure="SINGLE", clauses=clauses, relationships=(), prohibited_actions=(), is_compound=True)
+    ctx = context(turns=(NS(turn_index=1, content="ICT admissions", trust="server_verified"),))
+    one = {"followup_type": "CONTINUATION", "questions": [{
+        "text": "What is the ICT fee?", "source_clause_ids": ["C1"], "evidence_ids": ["T1"],
+        "depends_on": [], "unresolved_references": [],
+    }]}
+    fake = install(monkeypatch, json.dumps(one), json.dumps(one))
+    result = engine.understand(query, processed_query=pq(query), selected_context=ctx, compound_analysis=comp)
+    assert len(fake.calls) == 2 and result.requires_clarification
+
+
+def test_nonrepairable_validation_error_stops_after_first_attempt(monkeypatch):
+    import pipeline.understanding.understanding_engine as module
+    query, comp, ctx = _contextual_case()
+    fake = install(monkeypatch, '{"followup_type":"NEW","questions":[{"text":"x"}]}')
+    def reject(*args, **kwargs):
+        raise UnderstandingValidationError("POLICY", repairable=False)
+    monkeypatch.setattr(module, "validate_payload", reject)
+    result = ContextualUnderstandingEngine().understand(query, processed_query=pq(query),
+        selected_context=ctx, compound_analysis=comp)
+    assert result.requires_clarification and len(fake.calls) == 1
