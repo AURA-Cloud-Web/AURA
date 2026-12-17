@@ -1,6 +1,6 @@
 # GTE ModernBERT on AWS Lambda
 
-The backend can invoke the private ONNX INT8 function through the AWS SDK. Render keeps its current Pinecone default. No reindexing is required.
+The backend can invoke the private ONNX INT8 function through the AWS SDK. `render.yaml` sets `RERANKER_MODE=lambda` for production, with Pinecone as the fallback. The Docker image default stays `pinecone`. No reindexing is required.
 
 ## Enable in a test environment
 
@@ -69,7 +69,7 @@ Keep 10 passages when parallel scoring is off: a single 20 × 400 call passed si
 
 Values outside the range are clamped and malformed values use defaults. With a smaller budget the last flexible slot follows the same evidence rule until all 20 candidates fit. The function tokenizes each query and passage together and truncates the passage at the 512-token pair limit. Changing these settings needs a backend restart. Test latency before raising either value. By default the client makes one Lambda request per subquestion.
 
-Each process allows two simultaneous Lambda calls with no SDK retries. A request waits at most 0.25 seconds for a free call before it tries Pinecone, and that wait counts against its deadline. The caller waits up to six seconds, subject to the remaining chat budget. A timeout can still incur Lambda charges. Two consecutive failures start a 60-second Lambda cooldown, and any success resets the count. During cooldown or saturation the backend tries Pinecone directly. A Pinecone cooldown pauses only the backup, so Lambda keeps serving requests. Backup calls have a separate worker pool and must fit within eight seconds total reranking time and the chat budget. If both providers are unavailable, AURA uses its existing retrieval fallback.
+Each process allows two simultaneous Lambda calls with no SDK retries. A request waits at most 0.25 seconds for a free call before it tries Pinecone, and that wait counts against its deadline. The caller waits up to eight seconds, subject to the remaining chat budget. A timeout can still incur Lambda charges. Two consecutive failures start a 60-second Lambda cooldown, and any success resets the count. During cooldown or saturation the backend tries Pinecone directly. A Pinecone cooldown pauses only the backup, so Lambda keeps serving requests. Backup calls have a separate worker pool and must fit within ten seconds total reranking time and the chat budget. If both providers are unavailable, AURA uses its existing retrieval fallback.
 
 ### Optional parallel scoring
 
@@ -83,7 +83,7 @@ For a paired check from the backend, run this in `server/rag` with the retrieval
 PYTHONPATH=..:. python -m eval.benchmark_gte_latency --live --questions 20
 ```
 
-This makes up to 60 billed invocations using public fixtures only. It compares both modes directly, bypassing planner, fallback and generation. It reports errors separately from successful latency percentiles. Count errors as misses against the six-second target. Require identical scores and measure cold starts before any rollout. Backend timing logs include passage count, mode, SDK completion status and elapsed milliseconds. The SDK can finish after the caller has timed out.
+This makes up to 60 billed invocations using public fixtures only. It compares both modes directly, bypassing planner, fallback and generation. It reports errors separately from successful latency percentiles. Count errors as misses against the eight-second limit. Require identical scores and measure cold starts before any rollout. Backend timing logs include passage count, mode, SDK completion status and elapsed milliseconds. The SDK can finish after the caller has timed out.
 
 ## Historical BGE evaluation before the GTE migration
 

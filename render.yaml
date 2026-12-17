@@ -50,8 +50,19 @@ services:
         value: "4"
       - key: AURA_MIN_RELEVANCE_SCORE
         value: "0.02"
+      # GTE on AWS Lambda, with Pinecone as the fallback. Set back to pinecone to
+      # roll back. See docs/lambda-reranker.md.
       - key: RERANKER_MODE
-        value: pinecone
+        value: lambda
+      - key: BGE_LAMBDA_FUNCTION
+        value: aura-bge-reranker-v2-m3
+      - key: BGE_LAMBDA_REGION
+        value: ap-southeast-2
+      # An identity that may only invoke the function above.
+      - key: AWS_ACCESS_KEY_ID
+        sync: false
+      - key: AWS_SECRET_ACCESS_KEY
+        sync: false
       # Used only with RERANKER_MODE=lambda. Change these together.
       - key: BGE_LAMBDA_MAX_PASSAGES
         value: "20"

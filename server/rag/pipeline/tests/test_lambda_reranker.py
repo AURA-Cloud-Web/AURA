@@ -87,6 +87,21 @@ def test_timeout_rechecks_chat_budget(client, monkeypatch):
     fallback.assert_not_called()
 
 
+def test_lambda_gets_eight_seconds_and_leaves_time_for_pinecone(client, monkeypatch):
+    monkeypatch.setattr(pr.time, "monotonic", Mock(return_value=1000.0))
+    waits = []
+
+    def call(pool, slots, provider, query, candidates, timeout, **kwargs):
+        waits.append(timeout)
+        if len(waits) == 1:
+            pr.time.monotonic.return_value += timeout
+            raise TimeoutError
+        return candidates
+    monkeypatch.setattr(pr, "_bounded_call", call)
+    assert pr.rank_candidates("dates", [candidate(0)])[1] == "lambda_fallback_pinecone"
+    assert waits == [provider.LAMBDA_TIMEOUT_SECONDS, 2] == [8, 2]
+
+
 def test_expired_budget_skips_all_providers(client, monkeypatch):
     from pipeline import model_call_budget
 

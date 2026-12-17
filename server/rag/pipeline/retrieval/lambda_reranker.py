@@ -13,6 +13,8 @@ from contextlib import closing
 from .relevance import _terms, answer_matcher, fallback_relevance
 
 logger = logging.getLogger(__name__)
+# Keep the socket limit and the caller's wait the same.
+LAMBDA_TIMEOUT_SECONDS = 8
 _client = None
 _lock = threading.Lock()
 _STOP = set("what is are how who the in on with for by and from which of to does at".split())
@@ -28,7 +30,7 @@ def _get_client():
             # A retry can duplicate a billed invocation after the caller gives up.
             _client = boto3.session.Session().client(
                 "lambda", region_name=os.getenv("BGE_LAMBDA_REGION", "ap-southeast-2"),
-                config=Config(connect_timeout=1, read_timeout=6, retries={"total_max_attempts": 1}),
+                config=Config(connect_timeout=1, read_timeout=LAMBDA_TIMEOUT_SECONDS, retries={"total_max_attempts": 1}),
             )
         return _client
 

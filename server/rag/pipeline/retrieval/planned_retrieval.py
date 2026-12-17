@@ -10,7 +10,7 @@ from .bm25_retriever import BM25Retriever, heading_rank_factor
 from .graph_lite import graph_lite_enabled
 from .rbac import get_allowed_roles
 from .reranker import canonical_folder, folder_of, rerank_document_text, reranker_mode
-from .lambda_reranker import fuse_selected, gte_loose_score, lambda_rerank
+from .lambda_reranker import LAMBDA_TIMEOUT_SECONDS, fuse_selected, gte_loose_score, lambda_rerank
 from . import outside_scope, programme_match
 from .topic_query import rank_topic_hits, single_unit_page, topic_query, university_level
 from .relevance import answer_matcher, _lookup_terms, _terms, fallback_relevance, quality_guards_enabled, retrieval_fallback
@@ -286,7 +286,7 @@ def rank_candidates(query, candidates):
     if cooling and mode != "lambda":
         record_degraded('retrieval.reranker_cooldown')
         return _soft_fallback(query, candidates), 'reranker_cooldown'
-    timeout = _rerank_http_timeout()
+    timeout = _rerank_http_timeout(LAMBDA_TIMEOUT_SECONDS) if mode == 'lambda' else _rerank_http_timeout()
     if timeout is None:
         record_degraded('retrieval.reranker_budget_skip')
         return _soft_fallback(query, candidates), 'reranker_budget_skip'
