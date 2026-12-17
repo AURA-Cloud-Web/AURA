@@ -557,6 +557,9 @@ class AuraState(TypedDict, total=False):
     thread_id: Optional[str]
     calendar_action: Any  # structured UI card decision payload (confirm/cancel/modify/alternatives)
     summary: Optional[str]  # rolling conversation memory (pipeline.memory)
+    selected_context: Any  # Node 3 provenance-aware context selection result
+    selected_history: list
+    selected_summary: Optional[str]
 
     folder_plan: dict
     query_type: Optional[str]
@@ -1064,7 +1067,11 @@ class AuraChatGraph:
         from pipeline.retrieval.comparisons import comparison_parts, reasoning_searches, structured_answer
         parts = comparison_parts(state["query"])
         try:
-            plan = self.pipeline.planner.plan_turn(state["query"], state.get("history"), state.get("summary"))
+            plan = self.pipeline.planner.plan_turn(
+                state["query"],
+                state.get("selected_history", state.get("history")),
+                state.get("selected_summary", state.get("summary")),
+            )
         except Exception:
             if deferred_privacy and AuraChatGraph._check_explicit_privacy(self, state):
                 return state
@@ -1549,8 +1556,8 @@ class AuraChatGraph:
                 with track_segment("understand_time"):
                     und = understander.understand(
                         query,
-                        history=history,
-                        summary=state.get("summary"),
+                        history=state.get("selected_history", history),
+                        summary=state.get("selected_summary", state.get("summary")),
                         academic_scope=state.get("academic_scope"),
                     )
             except Exception as exc:
@@ -2674,7 +2681,8 @@ class AuraChatGraph:
             # The resolved question when history was applied, so a follow-up
             # like "and last semester?" is classified for what it means.
             classification = self.classifier.classify(
-                state.get("standalone_query") or state["query"], history=history
+                state.get("standalone_query") or state["query"],
+                history=state.get("selected_history", history),
             )
             state["classification"] = classification
             state["query_type"] = classification["type"]
@@ -2682,7 +2690,7 @@ class AuraChatGraph:
 
         request_context = state.get("request_context")
         role = request_context.effective_role if request_context else "guest"
-        classifications = AuraChatGraph._classify_many(self, questions, history)
+        classifications = AuraChatGraph._classify_many(self, questions, state.get("selected_history", history))
         lanes = merge_classifications(
             questions, classifications, guest=(role == "guest"), denial_text=GENERIC_DENIAL
         )
@@ -3057,14 +3065,14 @@ class AuraChatGraph:
                 query=gen_query,
                 context=combined_context,
                 plan=retrieval_result.get("plan") if has_rag else None,
-                history=state.get("history") or [],
+                history=state.get("selected_history", state.get("history")) or [],
                 profile=AuraChatGraph._answer_profile(self, state),
                 system_addendum=(PERSONAL_DATA_SYSTEM_ADDENDUM if is_personal else
                                  pulse.GROUNDING if state.get("folder_plan", {}).get("pulse_filter") else None),
                 on_delta=(_safe_on_delta if on_delta is not None else None),
                 on_profile_update=state.get("on_profile_update"),
                 profile_erp_id=state.get("identity").erp_id if state.get("identity") else None,
-                summary=(state.get("summary") or None),
+                summary=(state.get("selected_summary", state.get("summary")) or None),
                 tracking_flags=request_context.tracking_flags if request_context else None,
                 **gen_kwargs,
             )
@@ -3146,6 +3154,67 @@ class AuraChatGraph:
             identity = SimpleIdentity(identity)
 
         try:
+            from pipeline.memory.context_selection import SelectionRequest, select_context
+            from pipeline.token_budget import TokenBudget
+            try:
+                from pipeline.input_processing import InputProcessor
+                # Node 3 consumes Node 2 evidence; guards and tools below keep
+                # receiving the untouched user query.
+                processed_query = InputProcessor().process({"query": query})
+            except Exception:
+                processed_query = query
+            owner_id = getattr(identity, "erp_id", None) if identity is not None else None
+            try:
+                cfg = TokenBudget.from_env(discover=False).config
+                node3_available = max(0, cfg.max_input_tokens - cfg.max_system_prompt_tokens - 128)
+            except Exception:
+                node3_available = 4096
+            try:
+                selected_context = select_context(SelectionRequest(
+                    query=processed_query,
+                    history=tuple(history or ()),
+                    summary=str(summary or ""),
+                    academic_scope=request_context.academic_scope if request_context else None,
+                    academic_scope_server_verified=bool(request_context and request_context.academic_scope),
+                    available_tokens=node3_available,
+                    user_id=str(owner_id) if owner_id is not None else None,
+                    thread_id=str(thread_id) if thread_id is not None else None,
+                    expected_user_id=str(owner_id) if owner_id is not None else None,
+                    expected_thread_id=str(thread_id) if thread_id is not None else None,
+                ))
+                selected_history = selected_context.history_messages()
+                selected_summary = selected_context.summary_text() or None
+            except Exception as selection_error:
+                # Fail closed for prompt context, while preserving the original
+                # transcript for deterministic guardrails and tool routing.
+                from pipeline.memory.context_selection.schemas import ContextDemand, ContextStatus, SelectedContext
+                selected_context = SelectedContext(
+                    status=ContextStatus.DEGRADED,
+                    demand_type=ContextDemand.UNCERTAIN,
+                    token_budget=0,
+                    degraded=True,
+                    diagnostics=(f"node3_failed_closed:{type(selection_error).__name__}",),
+                )
+                selected_history, selected_summary = [], None
+            unresolved = selected_context.status.value == "unresolved"
+            budget_exceeded = selected_context.status.value == "budget_exceeded"
+            degraded_reference = selected_context.degraded and selected_context.demand_type.value != "self_contained"
+            if unresolved or budget_exceeded or degraded_reference:
+                if budget_exceeded:
+                    answer = "This request needs more conversation context than fits safely. Please narrow it or ask about one item at a time."
+                    reason = "CONTEXT_BUDGET_EXCEEDED"
+                else:
+                    answer = "I don’t have enough permitted earlier context to resolve that reference. Please repeat the item or resend the relevant part of the conversation."
+                    reason = "CONTEXT_UNRESOLVED"
+                return {
+                    "answer": answer,
+                    "sources": [],
+                    "status": "needs_clarification",
+                    "needs_clarification": True,
+                    "failure_stage": "context_selection",
+                    "failure_reason": reason,
+                    "context_selection_status": selected_context.status.value,
+                }
             initial_state: AuraState = {
                 "query": query,
                 "history": history or [],
@@ -3159,6 +3228,9 @@ class AuraChatGraph:
                 "thread_id": thread_id,
                 "calendar_action": calendar_action,
                 "summary": summary or "",
+                "selected_context": selected_context,
+                "selected_history": selected_history,
+                "selected_summary": selected_summary,
                 "result": None,
                 "normalized_calendar_query": None,
                 "calendar_off_topic_deferred": False,
