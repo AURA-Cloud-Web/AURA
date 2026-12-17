@@ -13,7 +13,7 @@ from .reranker import canonical_folder, folder_of, rerank_document_text, reranke
 from .lambda_reranker import fuse_selected, lambda_rerank
 from .topic_query import rank_topic_hits, single_unit_page, topic_query, university_level
 from .relevance import answer_matcher, _lookup_terms, _terms, fallback_relevance, quality_guards_enabled, retrieval_fallback
-from .relevance import subject_supported
+from .relevance import gte_rescue_enabled, subject_supported
 from pipeline.llm_context import ContextThreadPoolExecutor
 from pipeline.query_diagnostics import record_degraded
 from pipeline.model_call_budget import ModelBudgetExceeded
@@ -77,7 +77,7 @@ _LOOSE_MATCH = (
 
 def _gte_supported_passages(query, candidates, floor=0.0):
     """Recover corroborated GTE passages only after ordinary selection abstains."""
-    if os.getenv("AURA_GTE_EVIDENCE_RESCUE", "false").strip().lower() != "true":
+    if not gte_rescue_enabled():
         return []
     if not candidates or "gte_bonus" not in candidates[0]:
         return []
@@ -90,22 +90,35 @@ def _gte_supported_passages(query, candidates, floor=0.0):
         r"\b(?:[A-Z]{2,}|[a-zA-Z]*\d\w*|(?<!^)[A-Z][a-z]+)\b", query
     ))) & terms
     supported = []
-    for hit in candidates[:5]:
+    anchor_terms = set()
+    for position, hit in enumerate(candidates[:5]):
+        if position and not supported:
+            return []
         if ("gte_bonus" not in hit or hit.get("retrieval_fallback")
-                or _strong_rerank_miss(query, hit, limit=max(floor, 0.85))):
+                or _strong_rerank_miss(query, hit, limit=max(floor, 0.80))):
             continue
         meta = hit.get("metadata") or {}
         visible = _terms(" ".join(str(meta.get(k) or "") for k in ("title", "h1", "h2", "h3", "text")))
         matched = terms & visible
         if not identifiers <= matched or len(matched) < max(3, 0.6 * len(terms)):
             continue
+        # Below the usual cutoff, require independent corroboration.
+        # A detailed query can supply it directly. Otherwise a secondary
+        # passage must share three query terms with the validated leader.
+        if hit["relevance_score"] < 0.85:
+            if position:
+                if len(matched & anchor_terms) < 3:
+                    continue
+            elif len(matched) < max(5, 0.7 * len(terms)):
+                continue
         body = re.sub(r"^(?:H[1-4]|Document Title|Faculty Name):[^\n]*", "",
                       str(meta.get("text") or ""), flags=re.M)
-        if matched & _terms(body) and subject_supported(query, [hit]):
+        min_body = 3 if not position and hit["relevance_score"] < 0.85 else 1
+        if len(matched & _terms(body)) >= min_body and subject_supported(query, [hit]):
             supported.append(hit)
-    # A matching name buried in a lower-ranked, incidental mention cannot
-    # override a leader that contradicts the question.
-    return supported if supported and supported[0] is candidates[0] else []
+            if not position:
+                anchor_terms = matched
+    return supported
 
 
 def _borderline_evidence(query, candidates):

@@ -25,6 +25,10 @@ def quality_guards_enabled() -> bool:
     return os.getenv("AURA_RAG_QUALITY_GUARDS", "false").strip().lower() == "true"
 
 
+def gte_rescue_enabled() -> bool:
+    return os.getenv("AURA_GTE_EVIDENCE_RESCUE", "false").strip().lower() == "true"
+
+
 def question_words_relaxed() -> bool:
     return os.getenv("AURA_RAG_RELAX_QUESTION_WORDS", "false").strip().lower() == "true"
 

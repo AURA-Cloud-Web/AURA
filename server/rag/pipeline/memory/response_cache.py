@@ -5,7 +5,7 @@ import os
 import re
 from pipeline.campus_pulse import unified_planning
 from pipeline.india_time import now_ist
-from pipeline.retrieval.relevance import quality_guards_enabled
+from pipeline.retrieval.relevance import gte_rescue_enabled, quality_guards_enabled
 from pipeline.retrieval.artifacts import artifact_dir, require_bundle
 from typing import Optional
 
@@ -32,6 +32,8 @@ def _cache_version() -> str:
     # Invalidate cached answers selected with the previous retrieval ranking.
     route = "folder-v2" if unified else "legacy"
     quality = "quality-v1" if quality_guards_enabled() else "original"
+    if quality_guards_enabled() and gte_rescue_enabled():
+        quality += "-gte-rescue-v1"
     return f"context-free-v7-{route}-{quality}-{corpus}-{prompt}"
 
 

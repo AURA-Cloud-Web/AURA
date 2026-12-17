@@ -932,3 +932,30 @@ def test_audit_student_scope_preserves_restricted_access(monkeypatch, topic):
         out = _run_planned(monkeypatch, topic, [doc], _hosted_scores({"policy": .99}),
                            role=role, scope=scope)
         assert [c["id"] for c in out["chunks"]] == expected
+
+
+def test_gte_secondary_passages_must_share_anchor_terms(monkeypatch):
+    monkeypatch.setenv("AURA_GTE_EVIDENCE_RESCUE", "true")
+    query = "merit scholarship tuition fees renewal"
+
+    def hit(text, score):
+        return dict(metadata={"text": text}, gte_bonus=0, cross_score=2, relevance_score=score)
+
+    lead = hit("merit scholarship tuition", .87)
+    related = hit("merit scholarship tuition renewal", .82)
+    unrelated = hit("tuition fees renewal", .83)
+    weak = hit("merit scholarship tuition renewal", .79)
+    assert pr._gte_supported_passages(query, [lead, unrelated, related, weak]) == [lead, related]
+    assert pr._gte_supported_passages(query, [lead, related], floor=.84) == [lead]
+    assert not pr._gte_supported_passages(query, [related, weak])
+
+
+def test_lower_gte_leader_needs_detailed_body_support(monkeypatch):
+    monkeypatch.setenv("AURA_GTE_EVIDENCE_RESCUE", "true")
+    query = "merit scholarship tuition fees renewal"
+    lead = dict(metadata={"text": query}, gte_bonus=0, cross_score=2, relevance_score=.82)
+    assert pr._gte_supported_passages(query, [lead]) == [lead]
+    assert not pr._gte_supported_passages(query + " in Riverton", [lead])
+    assert not pr._gte_supported_passages(query + " hostel accommodation expenses", [lead])
+    lead["metadata"] = {"title": query, "text": "Document Title: " + query + "\nTuition fees"}
+    assert not pr._gte_supported_passages(query, [lead])

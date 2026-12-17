@@ -96,3 +96,13 @@ def test_response_cache_skips_uncited_answers():
         cache._r = client
         cache.set("test query", {"answer": "I could not find that.", "sources": []})
         client.set.assert_not_called()
+
+
+def test_response_cache_isolates_gte_rescue(monkeypatch):
+    monkeypatch.setenv("AURA_RAG_QUALITY_GUARDS", "true")
+    monkeypatch.delenv("AURA_GTE_EVIDENCE_RESCUE", raising=False)
+    original = ResponseCache()._key("hostel rules")
+    monkeypatch.setenv("AURA_GTE_EVIDENCE_RESCUE", "true")
+    assert ResponseCache()._key("hostel rules") != original
+    monkeypatch.setenv("AURA_GTE_EVIDENCE_RESCUE", "false")
+    assert ResponseCache()._key("hostel rules") == original
