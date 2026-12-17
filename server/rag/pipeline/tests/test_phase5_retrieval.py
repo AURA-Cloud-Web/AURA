@@ -854,34 +854,6 @@ def test_gte_keeps_negative_guards(monkeypatch, query, score):
     assert out["chunks"] == []
 
 
-@pytest.mark.parametrize("query", [
-    "Which program outcomes is this course mapped to?",
-    "Which semester and program is MC124 placed in?",
-    "Which student participated in a conference programme?",
-    "Which government school visited under an NCERT programme?",
-    "Device modeling workshop is under which programme and year?",
-    "Which programs require a portfolio?",
-])
-def test_incidental_programme_mentions_do_not_pin_the_catalogue(query):
-    assert not pr.asks_for_programme_list(query)
-
-
-@pytest.mark.parametrize("topic", ["Semester Registration Procedures", "Add Drop Guidelines"])
-def test_audit_student_scope_preserves_restricted_access(monkeypatch, topic):
-    from eval.run_audit_eval import _audit_scope
-
-    doc = _evidence_doc("policy", title=topic, text=topic, authorization=["student"],
-                        applicability_scope="global")
-    for role, scope, expected in [
-        ("student", _audit_scope("student"), ["policy"]),
-        ("student", None, []),
-        ("public", _audit_scope("public"), []),
-    ]:
-        out = _run_planned(monkeypatch, topic, [doc], _hosted_scores({"policy": .99}),
-                           role=role, scope=scope)
-        assert [c["id"] for c in out["chunks"]] == expected
-
-
 @pytest.mark.parametrize("enabled", [False, True])
 def test_optional_gte_rescue_keeps_supported_paraphrase_with_warning(monkeypatch, enabled):
     monkeypatch.setenv("AURA_GTE_EVIDENCE_RESCUE", str(enabled))
@@ -932,3 +904,31 @@ def test_gte_rescue_respects_floor_provider_and_body(monkeypatch):
     assert not pr._gte_supported_passages(query, [hit], floor=.89)
     hit["metadata"] = {"title": query, "text": "Document Title: " + query + "\nUnrelated body."}
     assert not pr._gte_supported_passages(query, [hit])
+
+
+@pytest.mark.parametrize("query", [
+    "Which program outcomes is this course mapped to?",
+    "Which semester and program is MC124 placed in?",
+    "Which student participated in a conference programme?",
+    "Which government school visited under an NCERT programme?",
+    "Device modeling workshop is under which programme and year?",
+    "Which programs require a portfolio?",
+])
+def test_incidental_programme_mentions_do_not_pin_the_catalogue(query):
+    assert not pr.asks_for_programme_list(query)
+
+
+@pytest.mark.parametrize("topic", ["Semester Registration Procedures", "Add Drop Guidelines"])
+def test_audit_student_scope_preserves_restricted_access(monkeypatch, topic):
+    from eval.run_audit_eval import _audit_scope
+
+    doc = _evidence_doc("policy", title=topic, text=topic, authorization=["student"],
+                        applicability_scope="global")
+    for role, scope, expected in [
+        ("student", _audit_scope("student"), ["policy"]),
+        ("student", None, []),
+        ("public", _audit_scope("public"), []),
+    ]:
+        out = _run_planned(monkeypatch, topic, [doc], _hosted_scores({"policy": .99}),
+                           role=role, scope=scope)
+        assert [c["id"] for c in out["chunks"]] == expected
