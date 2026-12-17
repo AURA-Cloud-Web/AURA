@@ -11,6 +11,7 @@ from .graph_lite import graph_lite_enabled
 from .rbac import get_allowed_roles
 from .reranker import canonical_folder, folder_of, rerank_document_text, reranker_mode
 from .lambda_reranker import fuse_selected, lambda_rerank
+from . import programme_match
 from .topic_query import rank_topic_hits, single_unit_page, topic_query, university_level
 from .relevance import answer_matcher, _lookup_terms, _terms, fallback_relevance, quality_guards_enabled, retrieval_fallback
 from .relevance import subject_supported
@@ -555,6 +556,7 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None, *,
     cap = single_cap if len(questions) == 1 else multi_cap
     boost = max(1.0, float(os.getenv('AURA_FOLDER_RRF_BOOST', '1.35')))
     resolver = get_institution_resolver()
+    name_programmes = programme_match.enabled()
 
     def _canonicalize_entities(raw_entities):
         norm = dict(raw_entities or {})
@@ -579,6 +581,8 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None, *,
     def search(item):
         raw_query = item['query']
         search_query = pipeline._expand_semesters(resolver.resolve(raw_query))
+        if name_programmes:
+            search_query = programme_match.with_page_names(search_query)
         metadata_filter = pipeline._combine_filters(
             {"authorization": {"$in": roles}}, pipeline._academic_scope_filter(academic_scope))
         lexical = [c for c in pipeline.retriever.bm25.retrieve(
@@ -640,7 +644,13 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None, *,
         all_pools = (lexical, dense, entities, topical, folder_lexical, folder_dense, graph_hits)
         pools = [[c for c in pool if c['id'] in ids] for pool in all_pools]
         fused = fuse(pools, item['folders'], boost)
-        fused = cap_candidates(fused, pools[3], pool_size)
+        topic_pool = pools[3]
+        if name_programmes:
+            # Before the cap, so the named programme's own pages take the places.
+            fused = programme_match.without_other_programmes(raw_query, fused)
+            kept = {c['id'] for c in fused}
+            topic_pool = [c for c in topic_pool if c['id'] in kept]
+        fused = cap_candidates(fused, topic_pool, pool_size)
         names = ('lexical', 'dense', 'entity', 'topic', 'folder_lexical', 'folder_dense', 'graph')
         stages = {name: candidate_records(pool) for name, pool in zip(names, pools)}
         logger.debug('Planned retrieval lanes: %s', {name: len(rows) for name, rows in stages.items()})
@@ -678,7 +688,8 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None, *,
     # answering a sibling question outrank the right ones for this question.
     def rerank(index_item):
         index, item = index_item
-        return rank_candidates(item['query'], [c for c in dedup if index in c['questions']])
+        query = programme_match.with_page_names(item['query']) if name_programmes else item['query']
+        return rank_candidates(query, [c for c in dedup if index in c['questions']])
     outcomes = list(pipeline._multi_executor().map(rerank, enumerate(questions, 1)))
     ranked_by_question = [ranked for ranked, _ in outcomes]
     degraded_reason = next((reason for _, reason in outcomes if reason), None)

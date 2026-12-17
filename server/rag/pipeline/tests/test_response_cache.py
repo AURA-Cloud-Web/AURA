@@ -89,6 +89,15 @@ def test_response_cache_fails_gracefully_when_redis_is_down():
             pytest.fail("set() raised an error when Redis was down")
 
 
+def test_response_cache_isolates_programme_names(monkeypatch):
+    monkeypatch.delenv("AURA_RAG_PROGRAMME_NAMES", raising=False)
+    original = ResponseCache()._key("btech mnc curriculum")
+    monkeypatch.setenv("AURA_RAG_PROGRAMME_NAMES", "true")
+    assert ResponseCache()._key("btech mnc curriculum") != original
+    monkeypatch.setenv("AURA_RAG_PROGRAMME_NAMES", "false")
+    assert ResponseCache()._key("btech mnc curriculum") == original
+
+
 def test_response_cache_skips_uncited_answers():
     client = MagicMock()
     with patch("redis.Redis.from_url", return_value=client):
