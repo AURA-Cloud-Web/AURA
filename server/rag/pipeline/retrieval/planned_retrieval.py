@@ -750,8 +750,8 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None, *,
     for index, item in enumerate(questions, 1):
         question_ranked, reason = outcomes[index - 1]
         threshold = 0.55 if reranker_mode("off") == "voyage" and reason is None else 0.45
-        # GTE only grants a rank bonus at >= 0.90 (negative probes reached
-        # 0.886). Require a compatible anchor before trusting semantic order.
+        # GTE only grants a rank bonus at AURA_GTE_PROMOTION_SCORE or above.
+        # Require a compatible anchor before trusting semantic order.
         # Below that threshold keep the lexical route for the entire question.
         semantic = any(
             c.get("gte_bonus") and not c.get("retrieval_fallback")

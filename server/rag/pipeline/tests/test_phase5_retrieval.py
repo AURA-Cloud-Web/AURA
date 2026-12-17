@@ -843,7 +843,7 @@ def test_gte_keeps_semantic_top_five_without_literal_overlap(monkeypatch, query)
 
 
 @pytest.mark.parametrize("query,score", [
-    ("Padhai ke liye paiso ki madad kaise milegi?", .886),
+    ("Padhai ke liye paiso ki madad kaise milegi?", .879),
     ("What is the helicopter parking fee on campus?", .99),
     ("What was the tuition for IT312 in 2025?", .99),
     ("Where is IT312 taught?", .99),
@@ -873,7 +873,7 @@ def test_gte_rescue_does_not_follow_incidental_name_in_tail(monkeypatch):
     query = "When does the campus in Riverton open for admissions?"
     lead = _evidence_doc("lead", text="The campus will open for admissions in July.")
     tail = _evidence_doc("tail", text="Campus admissions staff attended a fair in Riverton.")
-    out = _run_planned(monkeypatch, query, [lead, tail], _gte_scores({"lead": .89, "tail": .87}),
+    out = _run_planned(monkeypatch, query, [lead, tail], _gte_scores({"lead": .87, "tail": .86}),
                        provider="lambda")
     assert not out["chunks"]
 

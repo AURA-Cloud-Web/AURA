@@ -9,6 +9,7 @@ The backend can invoke the private ONNX INT8 function through the AWS SDK. Rende
 
 ```sh
 RERANKER_MODE=lambda
+AURA_GTE_EVIDENCE_RESCUE=true
 BGE_LAMBDA_FUNCTION=aura-bge-reranker-v2-m3
 BGE_LAMBDA_REGION=ap-southeast-2
 ```
@@ -17,9 +18,9 @@ BGE_LAMBDA_REGION=ap-southeast-2
 
 ## Behavior
 
-By default each subquestion sends its query and up to twenty excerpts from the existing authorized candidate pool. Each excerpt fits 255 characters. Compact source labels leave room for body text, with a preference for distinctive query terms and evidence such as dates or durations. The function name and BGE-prefixed environment variables are retained for compatibility. Only indices and scores are used from the response. The original passages stay available to answer generation. The function must return a results array with one unique zero-based index and a finite relevance_score between zero and one for every submitted passage.
+By default each subquestion sends its query and up to ten excerpts from the existing authorized candidate pool. Each excerpt fits 400 characters. Compact source labels leave room for body text, with a preference for distinctive query terms and evidence such as dates or durations. The function name and BGE-prefixed environment variables are retained for compatibility. Only indices and scores are used from the response. The original passages stay available to answer generation. The function must return a results array with one unique zero-based index and a finite relevance_score between zero and one for every submitted passage.
 
-Planned retrieval keeps GTE order when a compatible score reaches 0.90. Year, course, subject, access and relevance checks still apply. Weaker groups use lexical selection. The threshold is provisional because unsupported probes reached 0.886.
+Planned retrieval keeps GTE order when a compatible score reaches `AURA_GTE_PROMOTION_SCORE` (default 0.88). Year, course, subject, access and relevance checks still apply. Weaker groups use lexical selection. The cutoff is a compromise: earlier unsupported probes reached 0.886 and some unanswerable questions score above 0.90.
 
 The legacy reranker only compares hits from the scored shortlist on successful inference. If both providers fail, all eligible candidates remain available for retrieval fallback.
 
@@ -27,8 +28,20 @@ The legacy reranker only compares hits from the scored shortlist on successful i
 
 | Backend setting | Default | Accepted range |
 | --- | ---: | ---: |
-| `BGE_LAMBDA_MAX_PASSAGES` | 20 | 10–20 |
-| `BGE_LAMBDA_MAX_CHARS` | 255 | 255–1600 per passage |
+| `BGE_LAMBDA_MAX_PASSAGES` | 10 | 10–20 |
+| `BGE_LAMBDA_MAX_CHARS` | 400 | 255–1600 per passage |
+
+The defaults were chosen on 1,000 answerable and 61 unanswerable questions written for this corpus, with one self-contained question per search. "Let through" counts unanswerable questions that received any passage.
+
+| Passages × characters | Cutoff | Rescue | Answer in context | Empty | Let through |
+| --- | ---: | --- | ---: | ---: | ---: |
+| 20 × 255 | 0.90 | off | 68.5% | 28.9% | 4 |
+| 10 × 400 | 0.90 | off | 68.8% | 28.5% | 4 |
+| 10 × 400 | 0.90 | on | 76.8% | 18.6% | 5 |
+| 10 × 400 | 0.88 | on | 83.3% | 11.9% | 5 |
+| 10 × 400 | 0.87 | on | 85.0% | 9.8% | 8 |
+
+Median Lambda time was 2.6 s at 10 × 400 and 3.7 s at 20 × 255, from a development machine. The cutoff was chosen on these same questions, so expect somewhat lower results on new ones. Retest the cutoff whenever the input size changes. Pinecone reranking was not run on this set.
 
 Values outside the range are clamped and malformed values use defaults. With a smaller budget the last flexible slot follows the same evidence rule until all 20 candidates fit. The function tokenizes each query and passage together and truncates the passage at the 512-token pair limit. Changing these settings needs a backend restart. Test latency before raising either value. By default the client makes one Lambda request per subquestion.
 
