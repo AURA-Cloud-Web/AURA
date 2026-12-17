@@ -22,6 +22,7 @@ class _Budget:
     limit: int | None
     deadline: float
     cancelled: Event | None = None
+    hard_limit: int = 6
     used: int = 0
     stopped: str = ""
     stop_kind: str = ""
@@ -46,9 +47,9 @@ def budget_context(context):
 
 
 def chat_call_limit():
-    # Legacy routing runs separate guards and classifiers during the rollout.
-    # Public turns normally use two attempts. The third permits provider failover.
-    return 3 if unified_planning() else 12
+    # Unified planning reserves a smaller initial window; other graph lanes
+    # share the same six-call request ceiling.
+    return 3 if unified_planning() else 6
 
 
 @contextmanager
@@ -56,7 +57,8 @@ def model_call_budget(limit, deadline=None, cancelled=None):
     if _budget.get() is not None:
         yield
         return
-    token = _budget.set(_Budget(limit, deadline if deadline is not None else time.monotonic() + CHAT_DEADLINE_SECONDS, cancelled))
+    bounded_limit = min(6, limit) if limit is not None else None
+    token = _budget.set(_Budget(bounded_limit, deadline if deadline is not None else time.monotonic() + CHAT_DEADLINE_SECONDS, cancelled))
     try:
         yield
     finally:
@@ -66,7 +68,7 @@ def model_call_budget(limit, deadline=None, cancelled=None):
 def allow_tool_workflow():
     budget = _budget.get()
     if budget is not None and budget.limit in (2, 3):
-        budget.limit = 10
+        budget.limit = min(6, budget.hard_limit)
 
 
 def check_client_connected():
@@ -172,6 +174,15 @@ def remaining_calls():
         return None
     with budget.lock:
         return budget.limit - budget.used
+
+
+def calls_used():
+    """Actual provider completion attempts charged to the shared request ledger."""
+    budget = _budget.get()
+    if budget is None:
+        return 0
+    with budget.lock:
+        return budget.used
 
 
 def in_chat_request():

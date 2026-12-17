@@ -343,7 +343,8 @@ def test_shared_request_budget_bounds_all_workers_and_tool_calls():
         consume_call()
         allow_tool_workflow()
         futures = [pool.submit(consume_call) for _ in range(20)]
-        assert sum(f.exception() is None for f in futures) == 9
+        # One call was already consumed; the shared request is capped at six.
+        assert sum(f.exception() is None for f in futures) == 5
         assert all(isinstance(f.exception(), ModelBudgetExceeded) for f in futures if f.exception())
 
 

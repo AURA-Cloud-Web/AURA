@@ -1,0 +1,99 @@
+"""Strict structured-response and preservation validation for Node 6."""
+from __future__ import annotations
+
+import re
+from typing import Any
+
+from .schemas import FollowUpType
+
+_ALLOWED_TOP = {"followup_type", "type", "questions"}
+_ALLOWED_QUESTION = {
+    "text", "question", "followup_type", "source_clause_ids", "evidence_ids",
+    "depends_on", "unresolved_references",
+}
+_ENTITY = re.compile(r"\b(?:IT-?\d{3,4}|CSE|ICT|ECE|B\.Tech(?:\s*\([^)]*\))?|M\.Tech|PCA|LDA)\b", re.I)
+_NUMBER = re.compile(r"(?<!\w)(?:\d+(?:\.\d+)?%?|\d{1,2}:\d{2}\s*(?:AM|PM)?)(?!\w)", re.I)
+_COMPARATOR = re.compile(r"\b(?:less than|fewer than|greater than|more than|at least|at most|below|above|under|over)\b|[<>≤≥]", re.I)
+_NEGATION = re.compile(r"\b(?:not|don't|do not|never|can't|cannot|mustn't)\b|નહીં|નહિ|नहीं", re.I)
+_CONDITION = re.compile(r"\b(?:if|unless|only if|provided that)\b|જો|अगर", re.I)
+
+
+class UnderstandingValidationError(ValueError):
+    def __init__(self, reason: str, *, repairable: bool = True):
+        super().__init__(reason)
+        self.reason = reason
+        self.repairable = repairable
+
+
+def parse_type(value: Any) -> FollowUpType:
+    if not isinstance(value, str):
+        raise UnderstandingValidationError("MISSING_FOLLOWUP_TYPE")
+    try:
+        return FollowUpType(value.strip().upper())
+    except ValueError as exc:
+        # Explicit backward compatibility for the previous three labels only.
+        legacy = {"NEW": FollowUpType.NEW, "FOLLOW_UP": FollowUpType.CONTINUATION,
+                  "TRANSFORM_PREVIOUS": FollowUpType.TRANSFORMATION}
+        if value.strip().upper() in legacy:
+            return legacy[value.strip().upper()]
+        raise UnderstandingValidationError("UNSUPPORTED_FOLLOWUP_TYPE") from exc
+
+
+def validate_payload(payload: Any, *, clause_ids: set[str], evidence_ids: set[str],
+                     max_questions: int) -> tuple[FollowUpType, list[dict[str, Any]]]:
+    if not isinstance(payload, dict) or set(payload) - _ALLOWED_TOP:
+        raise UnderstandingValidationError("INVALID_TOP_LEVEL_SCHEMA")
+    ftype = parse_type(payload.get("followup_type", payload.get("type")))
+    raw = payload.get("questions")
+    if not isinstance(raw, list) or not raw or len(raw) > max_questions:
+        raise UnderstandingValidationError("INVALID_QUESTION_LIST")
+    clean = []
+    for item in raw:
+        if isinstance(item, str):  # legacy adapter; Node 6 will ground to current clauses
+            item = {"text": item}
+        if not isinstance(item, dict) or set(item) - _ALLOWED_QUESTION:
+            raise UnderstandingValidationError("INVALID_QUESTION_SCHEMA")
+        text = item.get("text", item.get("question"))
+        if not isinstance(text, str) or not text.strip() or len(text) > 600:
+            raise UnderstandingValidationError("INVALID_QUESTION_TEXT")
+        sources = item.get("source_clause_ids", [])
+        evidence = item.get("evidence_ids", [])
+        dependencies = item.get("depends_on", [])
+        unresolved = item.get("unresolved_references", [])
+        for value, allowed, reason in (
+            (sources, clause_ids, "UNKNOWN_SOURCE_CLAUSE"),
+            (evidence, evidence_ids, "UNKNOWN_EVIDENCE_REFERENCE"),
+            (dependencies, clause_ids, "UNKNOWN_DEPENDENCY"),
+        ):
+            if not isinstance(value, list) or any(not isinstance(x, str) or x not in allowed for x in value):
+                raise UnderstandingValidationError(reason)
+        if not isinstance(unresolved, list) or any(not isinstance(x, str) for x in unresolved):
+            raise UnderstandingValidationError("INVALID_UNRESOLVED_REFERENCES")
+        qtype = parse_type(item.get("followup_type", ftype.value))
+        clean.append({"text": text.strip(), "source_clause_ids": tuple(sources),
+                      "evidence_ids": tuple(evidence), "depends_on": tuple(dependencies),
+                      "unresolved_references": tuple(unresolved), "followup_type": qtype})
+    return ftype, clean
+
+
+def validate_preservation(original: str, questions: list[dict[str, Any]], *,
+                          eligible_evidence: str = "") -> None:
+    rewritten = " ".join(q["text"] for q in questions)
+    # Preserve lexical restrictions and identifiers. Inherited values are
+    # permitted only when present in eligible selected-context evidence.
+    for pattern, reason in ((_ENTITY, "ENTITY_DROPPED"), (_NUMBER, "NUMBER_DROPPED"),
+                           (_COMPARATOR, "COMPARATOR_DROPPED"), (_NEGATION, "POLARITY_DROPPED"),
+                           (_CONDITION, "CONDITION_DROPPED")):
+        for match in pattern.finditer(original):
+            token = match.group(0)
+            if token.casefold() not in rewritten.casefold() and token.casefold() not in eligible_evidence.casefold():
+                raise UnderstandingValidationError(reason)
+    original_entities = {x.casefold() for x in _ENTITY.findall(original)}
+    permitted_entities = original_entities | {x.casefold() for x in _ENTITY.findall(eligible_evidence)}
+    for entity in _ENTITY.findall(rewritten):
+        if entity.casefold() not in permitted_entities:
+            raise UnderstandingValidationError("UNSUPPORTED_ENTITY_SUBSTITUTION")
+    original_numbers = set(x.casefold() for x in _NUMBER.findall(original))
+    permitted_numbers = original_numbers | set(x.casefold() for x in _NUMBER.findall(eligible_evidence))
+    if any(x.casefold() not in permitted_numbers for x in _NUMBER.findall(rewritten)):
+        raise UnderstandingValidationError("UNSUPPORTED_NUMBER")

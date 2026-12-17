@@ -561,6 +561,9 @@ class AuraState(TypedDict, total=False):
     calendar_action: Any  # structured UI card decision payload (confirm/cancel/modify/alternatives)
     summary: Optional[str]  # rolling conversation memory (pipeline.memory)
     selected_context: Any  # Node 3 provenance-aware context selection result
+    processed_query: Any  # Node 2 immutable query/evidence contract
+    compound_analysis: Any  # Node 5 deterministic structural analysis
+    understanding_result: Any  # Node 6 validated structured output
     selected_history: list
     selected_summary: Optional[str]
     precheck_result: Any  # Immutable Node 4 PreCheckResult; routing hint only.
@@ -946,6 +949,8 @@ class AuraChatGraph:
 
     def _n_plan_turn(self, state):
         from pipeline.model_call_budget import allow_tool_workflow
+        from pipeline.model_call_budget import calls_used
+        plan_calls_before = calls_used()
         from pipeline.guardrails.wellness_guardrail import WellnessGuardrail
         if WellnessGuardrail._fallback_check(state["query"]):
             state["result"] = {"answer": self.wellness.get_response(), "sources": [],
@@ -1336,9 +1341,25 @@ class AuraChatGraph:
                 state["folder_plan"] = {"intent": plan["intent"]}
             state["safety_verdict"] = Verdict.SAFE
             if plan.get("sub_queries"):
-                state["questions"] = [q["query"] for q in plan["sub_queries"]]
+                from pipeline.understanding import ContextualUnderstandingEngine
+                semantic = ContextualUnderstandingEngine.adapt_unified_plan(
+                    state["query"], plan, compound_analysis=state.get("compound_analysis"),
+                    selected_context=state.get("selected_context"),
+                    llm_calls=max(0, calls_used() - plan_calls_before),
+                )
+                state["understanding_result"] = semantic
+                if semantic.requires_clarification:
+                    state["result"] = {
+                        "answer": semantic.clarification_question or "Please restate the unresolved reference.",
+                        "sources": [], "status": "needs_clarification", "needs_clarification": True,
+                        "failure_stage": "contextual_understanding",
+                        "failure_reason": semantic.reason_codes[0] if semantic.reason_codes else "UNDERSTANDING_INVALID",
+                    }
+                    return state
+                state["questions"] = list(semantic.questions)
+                state["followup_type"] = semantic.legacy_followup_type
                 state["standalone_query"] = " ".join(state["questions"])
-                state["standalone_resolved"] = True
+                state["standalone_resolved"] = semantic.standalone_resolved
             return state
         if parts and len(plan["sub_queries"]) == 1:
             # One side must not consume the other side's retrieval budget.
@@ -1364,9 +1385,25 @@ class AuraChatGraph:
                 }
                 return state
         state["folder_plan"] = plan
-        state["questions"] = state["rag_questions"] = [q["query"] for q in plan["sub_queries"]]
+        from pipeline.understanding import ContextualUnderstandingEngine
+        semantic = ContextualUnderstandingEngine.adapt_unified_plan(
+            state["query"], plan, compound_analysis=state.get("compound_analysis"),
+            selected_context=state.get("selected_context"),
+            llm_calls=max(0, calls_used() - plan_calls_before),
+        )
+        state["understanding_result"] = semantic
+        if semantic.requires_clarification:
+            state["result"] = {
+                "answer": semantic.clarification_question or "Please restate the unresolved reference.",
+                "sources": [], "status": "needs_clarification", "needs_clarification": True,
+                "failure_stage": "contextual_understanding",
+                "failure_reason": semantic.reason_codes[0] if semantic.reason_codes else "UNDERSTANDING_INVALID",
+            }
+            return state
+        state["questions"] = state["rag_questions"] = list(semantic.questions)
+        state["followup_type"] = semantic.legacy_followup_type
         state["standalone_query"] = " ".join(state["questions"])
-        state["standalone_resolved"] = True
+        state["standalone_resolved"] = semantic.standalone_resolved
         state["query_type"] = "PUBLIC"
         return state
 
@@ -1573,6 +1610,14 @@ class AuraChatGraph:
         state.setdefault("prefix_parts", [])
         state.setdefault("result_extras", {})
 
+        # Unified planning already made and validated a semantic response.
+        # Reuse it instead of paying for a second question-rewrite call.
+        if state.get("understanding_result") is not None and state.get("standalone_resolved"):
+            state["questions"] = list(state["understanding_result"].questions)
+            state["standalone_query"] = " ".join(state["questions"]) or query
+            state["followup_type"] = state["understanding_result"].legacy_followup_type
+            return state
+
         understander = getattr(self, "understander", None)
         # Calendar syncs, timetable edits and "yes" confirmations are matched
         # on the user's exact words by deterministic gates, so they are not
@@ -1597,6 +1642,10 @@ class AuraChatGraph:
                         history=state.get("selected_history", history),
                         summary=state.get("selected_summary", state.get("summary")),
                         academic_scope=state.get("academic_scope"),
+                        processed_query=state.get("processed_query"),
+                        selected_context=state.get("selected_context"),
+                        precheck_result=state.get("precheck_result"),
+                        compound_analysis=state.get("compound_analysis"),
                     )
             except Exception as exc:
                 log_soft_failure(
@@ -1606,8 +1655,20 @@ class AuraChatGraph:
 
         if und is not None:
             questions = [q for q in und.questions if q] or [query]
-            state["followup_type"] = und.followup_type
+            state["followup_type"] = getattr(und, "legacy_followup_type", und.followup_type)
             state["standalone_resolved"] = bool(und.resolved)
+            if hasattr(und, "resolved_questions"):
+                state["understanding_result"] = und
+                if getattr(und, "requires_clarification", False):
+                    state["result"] = {
+                        "answer": getattr(und, "clarification_question", None)
+                        or "I couldn't resolve that reference safely. Which item do you mean?",
+                        "sources": [], "status": "needs_clarification",
+                        "needs_clarification": True,
+                        "failure_stage": "contextual_understanding",
+                        "failure_reason": (getattr(und, "reason_codes", ()) or ("UNDERSTANDING_UNRESOLVED",))[0],
+                    }
+                    return state
         else:
             questions = heuristic_split(query) if state.get("scope_recheck") else [query]
 
@@ -3356,6 +3417,16 @@ class AuraChatGraph:
                     "failure_stage": "deterministic_precheck",
                     "failure_reason": "AMBIGUOUS_TARGET",
                 }
+            try:
+                from pipeline.compound_detection import analyze_compound_query
+                compound_analysis = analyze_compound_query(
+                    processed_query, selected_context=selected_context,
+                    precheck_result=precheck_result,
+                )
+            except Exception as compound_error:
+                log_soft_failure("AURA-NODE5-001", "compound_analysis",
+                                 detail=type(compound_error).__name__)
+                compound_analysis = None
             unresolved = selected_context.status.value == "unresolved"
             budget_exceeded = selected_context.status.value == "budget_exceeded"
             degraded_reference = selected_context.degraded and selected_context.demand_type.value != "self_contained"
@@ -3393,6 +3464,8 @@ class AuraChatGraph:
                 "calendar_action": calendar_action,
                 "summary": summary or "",
                 "selected_context": selected_context,
+                "processed_query": processed_query,
+                "compound_analysis": compound_analysis,
                 "selected_history": selected_history,
                 "selected_summary": selected_summary,
                 "precheck_result": precheck_result,
