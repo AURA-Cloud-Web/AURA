@@ -1,0 +1,76 @@
+"""Deterministic validation of explicit calendar dates and times."""
+from __future__ import annotations
+
+import datetime as dt
+import re
+
+_MONTHS = {name.casefold(): number for number, name in enumerate(
+    ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"), 1
+)}
+_DATE_WORDS = re.compile(r"\b(today|tomorrow|tonight|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b", re.I)
+_TIME_PRESENT = re.compile(r"\b(?:at\s+)?(?:[01]?\d|2[0-3]):[0-5]\d\b|\b(?:1[0-2]|0?[1-9])(?::[0-5]\d)?\s*(?:am|pm)\b", re.I)
+_CLOCK = re.compile(r"\b(\d{1,2}):(\d{2})\b")
+_DATE_MONTH = re.compile(r"\b(\d{1,2})\s+(January|February|March|April|May|June|July|August|September|October|November|December)\s+(\d{4})\b", re.I)
+_DATE_ISO = re.compile(r"\b(\d{4})-(\d{2})-(\d{2})\b")
+_DATE_SLASH = re.compile(r"\b(\d{1,2})/(\d{1,2})/(\d{4})\b")
+_TIME_RANGE = re.compile(r"\bfrom\s+(\d{1,2})(?::(\d{2}))?\s*(am|pm)?\s+to\s+(\d{1,2})(?::(\d{2}))?\s*(am|pm)?\b", re.I)
+
+
+def _parse_explicit_date(query: str) -> tuple[bool, bool]:
+    """Return (date_was_present, date_is_invalid)."""
+    for match in _DATE_MONTH.finditer(query):
+        day, month, year = int(match.group(1)), _MONTHS[match.group(2).casefold()], int(match.group(3))
+        try:
+            dt.date(year, month, day)
+        except ValueError:
+            return True, True
+        return True, False
+    for pattern, order in ((_DATE_ISO, "ymd"), (_DATE_SLASH, "dmy")):
+        match = pattern.search(query)
+        if match:
+            parts = [int(value) for value in match.groups()]
+            year, month, day = parts if order == "ymd" else (parts[2], parts[1], parts[0])
+            try:
+                dt.date(year, month, day)
+            except ValueError:
+                return True, True
+            return True, False
+    return bool(_DATE_WORDS.search(query)), False
+
+
+def validate_calendar_arguments(query: str, actions: tuple) -> tuple[tuple[str, ...], tuple[str, ...]]:
+    """Return (missing_fields, reason_codes) for calendar write candidates."""
+    writes = [a for a in actions if a.polarity == "affirmed" and a.action in {
+        "add", "create", "schedule", "book", "move", "shift", "reschedule", "change"
+    }]
+    if not writes:
+        return (), ()
+    date_present, invalid_date = _parse_explicit_date(query)
+    invalid_time = False
+    for hour, minute in _CLOCK.findall(query):
+        if int(hour) > 23 or int(minute) > 59:
+            invalid_time = True
+    reasons: list[str] = []
+    if invalid_date:
+        reasons.append("INVALID_CALENDAR_DATE")
+    if invalid_time:
+        reasons.append("INVALID_CALENDAR_TIME")
+    interval = _TIME_RANGE.search(query)
+    if interval:
+        def minutes(hour, minute, meridiem):
+            h = int(hour)
+            if meridiem:
+                h %= 12
+                if meridiem.casefold() == "pm":
+                    h += 12
+            return h * 60 + int(minute or 0)
+        start = minutes(interval.group(1), interval.group(2), interval.group(3))
+        end = minutes(interval.group(4), interval.group(5), interval.group(6))
+        if end <= start:
+            reasons.append("INVALID_OR_AMBIGUOUS_TIME_INTERVAL")
+    missing: list[str] = []
+    if not date_present and not invalid_date:
+        missing.append("date")
+    if not _TIME_PRESENT.search(query) and not invalid_time:
+        missing.append("time")
+    return tuple(missing), tuple(reasons)

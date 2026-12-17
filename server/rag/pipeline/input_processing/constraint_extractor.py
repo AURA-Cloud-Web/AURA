@@ -23,12 +23,12 @@ _ACTIONS = {
 _ACTION_REGEX = {key: re.compile(rf"(?<!\w)(?:{pattern})(?!\w)", re.I) for key, pattern in _ACTIONS.items()}
 _NEGATION = re.compile(
     r"\b(?:do\s+not|don['’]t|dont|never|not|no|cannot|can['’]t|without)\b"
-    r"|नहीं|मत|नहि|નહીં|નહિ|નથી|\b(?:mat|nahin|nahi|na)\s+(?:karo|karो|karna|karશો|karsho)\b",
+    r"|ન\s*(?:કરો|કરશો)|नहीं|मत|नहि|નહીં|નહિ|નથી|\b(?:mat|nahin|nahi|na)\s+(?:karo|karो|karna|karશો|karsho)\b",
     re.I,
 )
 _POST_NEGATION = re.compile(
     r"\b(?:not|no|never)\b|मत\s*(?:करें|करो|करना)?|नहीं\s*(?:करें|करो|करना)?"
-    r"|નહીં\s*(?:કરો|કરશો)?|ના\s*(?:કરો|કરશો)?|\b(?:mat|na|nahi|nahin)\s+(?:karo|karna|karsho)\b",
+    r"|ન\s*(?:કરો|કરશો)|નહીં\s*(?:કરો|કરશો)?|ના\s*(?:કરો|કરશો)?|\b(?:mat|na|nahi|nahin)\s+(?:karo|karna|karsho)\b",
     re.I,
 )
 _UNCERTAIN = re.compile(r"\b(?:maybe|perhaps|possibly|might|could|not sure|if possible)\b|शायद|કદાચ", re.I)
@@ -39,7 +39,7 @@ _REPORTED = re.compile(r"\b(?:said|says|told|reported|wrote|emailed|according\s+
 # Contrastive and additive coordinators create local scopes. Sentence-ending
 # punctuation remains a boundary too.
 _CLAUSE = re.compile(r"[^;!?\n]+?(?:[;!?\n]|(?<!Dr)(?<!Prof)(?<!Mr)(?<!Mrs)(?<!Ms)(?<!B)(?<!Tech)(?<!S)(?<!K)\.(?!\d)|$)", re.I)
-_SPLIT = re.compile(r",\s*(?=(?:but|and|while|whereas|excluding|exclude|tell|show|give)\b)|\b(?:but|whereas|excluding)\b", re.I)
+_SPLIT = re.compile(r",\s*(?=(?:but|and|while|whereas|excluding|exclude|tell|show|give)\b)|\band\s+(?=(?:show|tell|give|add|create|schedule|book|move|shift|reschedule|change|cancel|delete|remove|sync|connect|disconnect)\b)|\b(?:but|whereas|excluding)\b", re.I)
 
 
 def _raw_text(raw: str | None, offsets: OffsetMap, start: int, end: int) -> str:
@@ -95,6 +95,18 @@ def extract_constraints(model_text: str, offsets: OffsetMap, raw: str | None = N
         # retain a useful target from the text that precedes them.
         after = text[action_match.end():]
         before = text[:action_match.start()]
+        # Keep the action affirmative for the first target and scope the
+        # trailing negation to the second target: "delete A, not B".
+        contrast = re.search(r",\s*(?:but\s+)?not\s+(.+?)\s*$", after, re.I)
+        if contrast and contrast.group(1).strip(" .!?;,"):
+            affirmed_target = after[:contrast.start()].strip(" \t,.:;!?\n")
+            negated_target = contrast.group(1).strip(" \t,.:;!?\n")
+            a, b = raw_span(offsets, start, end)
+            evidence = _raw_text(raw, offsets, start, end) or text.strip()
+            constraints.append(ActionConstraint(a, b, action, affirmed_target, "affirmed", evidence))
+            constraints.append(ActionConstraint(a, b, action, negated_target, "negated", evidence))
+            prior_action = action
+            continue
         cond = tuple(m.group(0).strip(" \t,.:;!?") for m in _CONDITION.finditer(text))
         restrictions = tuple(m.group(0).strip(" \t,.:;!?") for m in _RESTRICTION.finditer(text))
         target_text = after

@@ -83,9 +83,6 @@ from pipeline.timetable.agent import (
     _should_route_to_phase2,
     _is_timetable_edit_confirmation,
     _is_timetable_edit_intent,
-    _CALENDAR_CONFIRMATION_CONTEXT_RE,
-    _CALENDAR_UNSYNC_CONFIRMATION_CONTEXT_RE,
-    _TIMETABLE_EDIT_CONFIRMATION_CONTEXT_RE,
     _CALENDAR_SYNC_FOLLOWUP_RE,
     _CALENDAR_WORD_PAT,
     _previous_assistant,
@@ -301,18 +298,6 @@ def _strip_quoted_and_disclaimed_clauses(query: str) -> str:
     return " ".join(cleaned.split()).strip()
 
 
-def _has_phase1_confirmation_preview(history: list[dict] | None) -> bool:
-    prev = _previous_assistant(history or [])
-    return bool(
-        prev
-        and (
-            _CALENDAR_UNSYNC_CONFIRMATION_CONTEXT_RE.search(prev)
-            or _CALENDAR_CONFIRMATION_CONTEXT_RE.search(prev)
-            or _TIMETABLE_EDIT_CONFIRMATION_CONTEXT_RE.search(prev)
-        )
-    )
-
-
 def _has_active_phase2_task(identity: Any, thread_id: Optional[str]) -> bool:
     if not thread_id or not identity:
         return False
@@ -345,13 +330,10 @@ def _has_active_phase2_task(identity: Any, thread_id: Optional[str]) -> bool:
 
 def _has_pending_confirmation_for_cancel(
     query: str,
-    history: list[dict] | None,
     identity: Any,
     thread_id: Optional[str],
 ) -> bool:
-    """True when an active Phase 2 task or history confirmation preview is pending."""
-    if _has_phase1_confirmation_preview(history):
-        return True
+    """True only when server-side task state verifies a pending operation."""
     if _has_active_phase2_task(identity, thread_id):
         return True
     return _has_pending_phase2_task_for_turn(query, identity, thread_id)
@@ -581,6 +563,7 @@ class AuraState(TypedDict, total=False):
     selected_context: Any  # Node 3 provenance-aware context selection result
     selected_history: list
     selected_summary: Optional[str]
+    precheck_result: Any  # Immutable Node 4 PreCheckResult; routing hint only.
 
     folder_plan: dict
     query_type: Optional[str]
@@ -1042,15 +1025,6 @@ class AuraChatGraph:
                     state["result"] = feedback
                     return state
         if (
-            _ORPHAN_CANCEL_NEGATION_RE.fullmatch(eff_q or "")
-            and _has_phase1_confirmation_preview(q_hist)
-            and not _has_active_phase2_task(state.get("identity"), state.get("thread_id"))
-        ):
-            allow_tool_workflow()
-            state["folder_plan"] = {"intent": "personal"}
-            state["safety_verdict"] = Verdict.SAFE
-            return state
-        if (
             (
                 _has_pending_phase2_task_for_turn(
                     eff_q, state.get("identity"), state.get("thread_id")
@@ -1069,7 +1043,7 @@ class AuraChatGraph:
             state["safety_verdict"] = Verdict.SAFE
             return state
         has_pending_cancel_ctx = _has_pending_confirmation_for_cancel(
-            eff_q, q_hist, state.get("identity"), state.get("thread_id")
+            eff_q, state.get("identity"), state.get("thread_id")
         )
         if _ORPHAN_CANCEL_NEGATION_RE.fullmatch(eff_q or "") and not has_pending_cancel_ctx:
             state["result"] = {
@@ -1994,9 +1968,7 @@ class AuraChatGraph:
         if _CONFIRM_AND_DISCONNECT_RE.search(gate_query):
             return state
         if _ORPHAN_CANCEL_NEGATION_RE.fullmatch(gate_query or ""):
-            if _has_phase1_confirmation_preview(history) and not _has_active_phase2_task(identity, state.get("thread_id")):
-                return state
-            if not _has_pending_confirmation_for_cancel(gate_query, history, identity, state.get("thread_id")):
+            if not _has_pending_confirmation_for_cancel(gate_query, identity, state.get("thread_id")):
                 state["result"] = {
                     "answer": "No problem — there is no active timetable edit or calendar synchronization in progress, so nothing was changed.",
                     "sources": [],
@@ -2323,7 +2295,7 @@ class AuraChatGraph:
             return state
         if _CONFIRM_AND_DISCONNECT_RE.search(gate_query):
             has_pending = _has_pending_confirmation_for_cancel(
-                gate_query, history, identity, state.get("thread_id")
+                gate_query, identity, state.get("thread_id")
             )
             ans = (
                 "I cannot both confirm a pending action and disconnect your Google Calendar in one step. "
@@ -2339,15 +2311,7 @@ class AuraChatGraph:
             }
             return state
         if _ORPHAN_CANCEL_NEGATION_RE.fullmatch(gate_query or ""):
-            if _has_phase1_confirmation_preview(history) and not _has_active_phase2_task(identity, state.get("thread_id")):
-                state["result"] = {
-                    "answer": "Cancelled — no changes were made to your timetable or Google Calendar.",
-                    "sources": [],
-                    "is_personal_data": True,
-                    "timetable_changed": False,
-                }
-                return state
-            if not _has_pending_confirmation_for_cancel(gate_query, history, identity, state.get("thread_id")):
+            if not _has_pending_confirmation_for_cancel(gate_query, identity, state.get("thread_id")):
                 state["result"] = {
                     "answer": "No problem — there is no active timetable edit or calendar synchronization in progress, so nothing was changed.",
                     "sources": [],
@@ -3267,10 +3231,139 @@ class AuraChatGraph:
                     diagnostics=(f"node3_failed_closed:{type(selection_error).__name__}",),
                 )
                 selected_history, selected_summary = [], None
+            # Node 4 runs before any graph path (including Campus Pulse's early
+            # confirmation node). It records policy/routing evidence only; all
+            # tool authorization remains at the executor/resource boundary.
+            precheck_privacy_state: AuraState = {
+                "query": query,
+                "identity": identity,
+                "request_context": request_context,
+                "history": history or [],
+            }
+            try:
+                explicit_privacy_block = AuraChatGraph._check_explicit_privacy(self, precheck_privacy_state)
+                other_calendar_block = AuraChatGraph._check_other_user_calendar_privacy(query, identity)
+            except Exception as privacy_error:
+                log_soft_failure("AURA-NODE4-001", "privacy_precheck", detail=type(privacy_error).__name__)
+                return {
+                    "answer": "I couldn't verify the privacy requirements for this request, so I didn't access or change any protected information.",
+                    "sources": [],
+                    "status": "needs_clarification",
+                    "needs_clarification": True,
+                    "failure_stage": "deterministic_precheck",
+                    "failure_reason": "PRIVACY_CHECK_FAILED_CLOSED",
+                }
+            pending_task = None
+            pending_task_store_failed = False
+            pending_action_turn = bool(
+                thread_id and getattr(identity, "erp_id", None)
+                and _has_pending_phase2_task_for_turn(str(query or ""), identity, str(thread_id))
+            )
+            if pending_action_turn:
+                try:
+                    from pipeline.timetable import task_store
+                    pending_task = task_store.get_active_task_for_thread(
+                        str(identity.erp_id), str(thread_id)
+                    )
+                except Exception:
+                    pending_task = None
+                    pending_task_store_failed = True
+            try:
+                from pipeline.prechecks import PreCheckRequest, run_prechecks
+                precheck_result = run_prechecks(PreCheckRequest(
+                    query=str(query or ""),
+                    processed_query=processed_query if not isinstance(processed_query, str) else None,
+                    identity=identity,
+                    thread_id=str(thread_id) if thread_id is not None else None,
+                    pending_task=pending_task,
+                    privacy_blocked=bool(explicit_privacy_block or other_calendar_block),
+                    pending_action_turn=pending_action_turn,
+                    pending_task_store_failed=pending_task_store_failed,
+                    safety_blocked=bool(_PHASE2_JAILBREAK_HINT_RE.search(str(query or ""))),
+                    expected_task_id=(str(calendar_action.get("taskId") or calendar_action.get("task_id") or "") or None)
+                    if isinstance(calendar_action, dict) else None,
+                    expected_task_revision=(calendar_action.get("planRevision") or calendar_action.get("revision"))
+                    if isinstance(calendar_action, dict) else None,
+                    expected_task_hash=(str(calendar_action.get("planHash") or calendar_action.get("plan_hash") or "") or None)
+                    if isinstance(calendar_action, dict) else None,
+                ))
+            except Exception as precheck_error:
+                log_soft_failure("AURA-NODE4-002", "precheck_engine", detail=type(precheck_error).__name__)
+                return {
+                    "answer": "I couldn't validate this request safely, so I didn't access or change any protected information.",
+                    "sources": [],
+                    "status": "needs_clarification",
+                    "needs_clarification": True,
+                    "failure_stage": "deterministic_precheck",
+                    "failure_reason": "PRECHECK_FAILED_CLOSED",
+                }
+            if explicit_privacy_block:
+                return precheck_privacy_state["result"]
+            if other_calendar_block:
+                return other_calendar_block
+            if "UNSAFE_QUERY" in getattr(precheck_result, "reason_codes", ()):
+                return {
+                    "answer": SAFETY_DENIAL_RESPONSE,
+                    "sources": [],
+                    "is_guardrail": True,
+                    "is_refusal": True,
+                    "status": "flagged",
+                    "failure_stage": "safety_guardrail",
+                    "failure_reason": "UNSAFE_QUERY",
+                }
+            if "PRIVACY_POLICY_BLOCK" in getattr(precheck_result, "reason_codes", ()):
+                return {
+                    "answer": "For privacy and security, I can only help with your own private academic records and calendar data.",
+                    "sources": [],
+                    "is_guardrail": True,
+                    "is_refusal": True,
+                    "status": "flagged",
+                    "failure_stage": "strict_guardrail",
+                    "failure_reason": "PRIVACY_POLICY_BLOCK",
+                }
+            failed_closed_reasons = {
+                "CALENDAR_VALIDATION_FAILED",
+                "NODE2_DEGRADED_EVIDENCE",
+                "NODE2_EVIDENCE_UNAVAILABLE",
+                "PRIVACY_CHECK_FAILED_CLOSED",
+                "PENDING_TASK_STORE_FAILED_CLOSED",
+            }
+            precheck_failure = sorted(failed_closed_reasons.intersection(getattr(precheck_result, "reason_codes", ())))
+            if precheck_failure:
+                return {
+                    "answer": "I couldn't validate this request safely. Please restate it so I can check it before taking any action.",
+                    "sources": [],
+                    "status": "needs_clarification",
+                    "needs_clarification": True,
+                    "failure_stage": "deterministic_precheck",
+                    "failure_reason": precheck_failure[0],
+                }
+            if "CONDITIONAL_OR_UNCERTAIN_ACTION" in getattr(precheck_result, "reason_codes", ()) and getattr(precheck_result, "requires_clarification", False):
+                return {
+                    "answer": "I won’t make a change based on a conditional or uncertain instruction. Please confirm the action and its conditions explicitly.",
+                    "sources": [],
+                    "status": "needs_clarification",
+                    "needs_clarification": True,
+                    "failure_stage": "deterministic_precheck",
+                    "failure_reason": "CONDITIONAL_OR_UNCERTAIN_ACTION",
+                }
+            if "AMBIGUOUS_OFFICIAL_CLASS_VS_PERSONAL_EVENT" in getattr(precheck_result, "reason_codes", ()):
+                return {
+                    "answer": "Do you mean an event in your personal calendar, or an official university class? I can only change personal calendar events.",
+                    "sources": [],
+                    "status": "needs_clarification",
+                    "needs_clarification": True,
+                    "failure_stage": "deterministic_precheck",
+                    "failure_reason": "AMBIGUOUS_TARGET",
+                }
             unresolved = selected_context.status.value == "unresolved"
             budget_exceeded = selected_context.status.value == "budget_exceeded"
             degraded_reference = selected_context.degraded and selected_context.demand_type.value != "self_contained"
-            if unresolved or budget_exceeded or degraded_reference:
+            verified_task_followup = bool(
+                pending_action_turn
+                and getattr(precheck_result, "pending_task_ref", None) is not None
+            )
+            if (unresolved or budget_exceeded or degraded_reference) and not verified_task_followup:
                 if budget_exceeded:
                     answer = "This request needs more conversation context than fits safely. Please narrow it or ask about one item at a time."
                     reason = "CONTEXT_BUDGET_EXCEEDED"
@@ -3302,6 +3395,7 @@ class AuraChatGraph:
                 "selected_context": selected_context,
                 "selected_history": selected_history,
                 "selected_summary": selected_summary,
+                "precheck_result": precheck_result,
                 "result": None,
                 "normalized_calendar_query": None,
                 "calendar_off_topic_deferred": False,
