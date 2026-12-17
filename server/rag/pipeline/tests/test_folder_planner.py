@@ -119,6 +119,25 @@ def test_student_without_verified_scope_cannot_read_restricted_chunks(monkeypatc
     assert seen == []
 
 
+def test_dense_search_uses_local_text_without_downloading_metadata(monkeypatch, pipeline):
+    local = {**chunk('fees', 'admissions')['metadata'], 'chunk_id': 'fees'}
+    pipeline.retriever.bm25 = NS(chunks=[local], retrieve=lambda *a, **kw: [])
+    pipeline.retriever.embed_query = lambda q: [0.1]
+    calls = []
+
+    def query(**kwargs):
+        calls.append(kwargs)
+        return {'matches': [{'id': 'fees', 'score': 0.9, 'metadata': {}}]}
+    pipeline.retriever.index = NS(query=query)
+    monkeypatch.setattr(pr, 'hosted_rerank', lambda q, cs: [{**c, 'relevance_score': .8} for c in cs])
+    result = pr.retrieve_planned(pipeline, {**plan(), 'sub_queries': [
+        {'query': 'verified fees facts', 'folders': ['admissions'], 'entities': {}}]})
+    assert [c['top_k'] for c in calls] == [50, 20]
+    assert all(c['include_metadata'] is False for c in calls)
+    assert [c['id'] for c in result['chunks']] == ['fees']
+    assert result['chunks'][0]['metadata']['text'] == local['text']
+
+
 def test_planner_gets_followup_subject_and_summary_without_other_calls(monkeypatch):
     seen = []
     def create(**kwargs):
