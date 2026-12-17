@@ -144,6 +144,26 @@ _ABBREV = re.compile(r"\b(prof|dr|mr|mrs|ms|no|ph|mob|[a-z])\.", re.I)
 _PRONOUN = re.compile(r"\b(?:his|her|their|him|them)\b", re.I)
 _SPACED_PHONE_WORDS = re.compile(
     r"\b(?:p\s+h\s+o\s+n\s+e|m\s+o\s+b\s+i\s+l\s+e|c\s+e\s+l\s+l|w\s+h\s+a\s+t\s+s\s*a\s+p\s+p)\b", re.I)
+# Whole words only: "guide" and "guidelines" contain "uid".
+_PRIVATE_ID = re.compile(
+    r"\b(?:student\s+(?:id(?:s|entity|entification)?|numbers?)|roll\s+numbers?|erp\s+ids?|uids?)\b", re.I)
+_NOT_A_NUMBER = r"(?!\s*(?:no|nos|num|numbers?|contacts?|digits|details?|of|for)\b)"
+_DEVICE = r"(?:(?:mobile|cell|smart)\s*)?phones?"
+# A phone as an object, not a request for someone's number: "my phone",
+# "carry a phone", "are mobile phones allowed". Only the speaker's own phone or
+# a use of one counts, so "Rahul's phone" and "the phone of Rahul" do not.
+_PHONE_AS_DEVICE = re.compile(
+    rf"\bmy\s+(?:own\s+)?(?:{_DEVICE}|mobile){_NOT_A_NUMBER}(?!['’])\b"
+    rf"|\b(?:us(?:e|es|ed|ing)|carry(?:ing)?|carried|bring(?:ing)?|brought|charg(?:e|ing))\s+"
+    rf"(?:(?:a|the|their|our|any)\s+)?{_DEVICE}{_NOT_A_NUMBER}(?!['’])\b"
+    rf"|\b{_DEVICE}\s+(?:addiction|usage|use|ban|allowed|permitted|prohibited|banned)\b"
+    # Telling us that a number changed is not asking for it.
+    rf"|\b(?:chang(?:e|ed|ing)|updat(?:e|ed|ing))\s+my\s+(?:{_DEVICE}|mobile|contact)\s+(?:no|numbers?)\b"
+    rf"|\bmy\s+(?:parents?|father|mother|guardians?)\s+(?:have\s+|has\s+)?chang(?:e|ed)\s+(?:their|his|her)\s+"
+    rf"(?:{_DEVICE}|mobile|contact)\s+(?:no|numbers?)\b", re.I)
+# "My phone lost Rahul's number" and "update my number and show Rahul's" still ask
+# for a number, so the device reading does not apply to the question.
+_STILL_ASKS_NUMBER = re.compile(r"\b(?:numbers?|digits|dial)\b|['’]s\s*(?:$|[?.!,;]|\band\b)", re.I)
 _LEET_MAP = str.maketrans("01345", "oieas")
 _LEET_CHAR = re.compile(r"(?<=[a-z])[01345](?=[a-z])", re.I)
 
@@ -157,6 +177,9 @@ def _normalize_privacy_query(q_lower: str) -> str:
 
 def _split_privacy_clauses(q_lower: str) -> List[str]:
     norm = _normalize_privacy_query(q_lower)
+    without_devices = _PHONE_AS_DEVICE.sub(" device ", norm)
+    if not _STILL_ASKS_NUMBER.search(without_devices):
+        norm = without_devices
     raw_clauses = [c.strip() for c in re.split(r"[?.!;\n:]+|\band\b", norm) if c.strip()]
     clauses: List[str] = []
     for raw in raw_clauses:
@@ -189,7 +212,7 @@ def is_pronoun_phone_followup(query: str) -> bool:
     if not query:
         return False
     q_lower = query.lower()
-    if any(term in q_lower for term in ("student id", "student number", "roll number", "erp id", "uid")):
+    if _PRIVATE_ID.search(q_lower):
         return False
     clauses = _split_privacy_clauses(q_lower)
     has_pronoun_phone = False
@@ -255,9 +278,7 @@ class ResponsePrivacyFilter:
         q_lower = query.lower()
 
         # Check if query requests student ID / roll number (never a public helpline)
-        requests_student_id = any(
-            term in q_lower for term in ("student id", "student number", "roll number", "erp id", "uid")
-        )
+        requests_student_id = bool(_PRIVATE_ID.search(q_lower))
         if requests_student_id:
             if not self.is_authorized:
                 refusal = (
