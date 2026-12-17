@@ -53,7 +53,11 @@ def _prompt_version() -> str:
 
 def plan_cache_key(query: str) -> str:
     from pipeline.india_time import now_ist
+    from .folder_planner import FOLDERS
     identity = {
+        "schema": "node7-v1",
+        "policy": os.getenv("AURA_POLICY_VERSION", "2.2"),
+        "folders": sorted(FOLDERS.items()),
         "query": _normalise(query),
         "prompt": _prompt_version(),
         "corpus": (os.getenv("AURA_CORPUS_VERSION") or "0").strip(),
@@ -77,30 +81,43 @@ def _cacheable_plan(plan) -> bool:
     )
 
 
-def _read(key: str):
+def _matches_public_query(plan, query):
+    # Cache only literal standalone reads. A context-dependent expansion,
+    # entity hint or private resource can never survive a cache round trip.
+    from pipeline.intent_planning.classification import PRIVATE, WRITE, scope
+    from pipeline.intent_planning.schemas import Scope
+    return (_cacheable_plan(plan) and len(plan["sub_queries"]) == 1
+            and not PRIVATE.search(query) and not WRITE.search(query)
+            and scope(query, "public") == Scope.ACCEPTED
+            and all(_normalise(q["query"]) == _normalise(query)
+                    and not q["entities"] and "internal_policies" not in q["folders"]
+                    for q in plan["sub_queries"]))
+
+
+def _read(key: str, query):
     raw = redis_client.get_value(key)
     if not raw:
         return None
     try:
         from pipeline.retrieval.folder_planner import validate_plan
-        plan = validate_plan(json.loads(raw))
+        plan = validate_plan(json.loads(raw), query=query)
     except Exception:
         return None
-    return plan if _cacheable_plan(plan) else None
+    return plan if _matches_public_query(plan, query) else None
 
 
-def cached_plan_turn(planner, query, history=None, summary=None):
+def cached_plan_turn(planner, query, history=None, summary=None, *, cache_allowed=True):
     """planner.plan_turn() with the plan cache and the planning time limit."""
     ttl = _ttl_seconds()
-    key = plan_cache_key(query) if ttl and _cacheable_question(query, history, summary) else None
+    key = plan_cache_key(query) if cache_allowed and ttl and _cacheable_question(query, history, summary) else None
     if key:
-        cached = _read(key)
+        cached = _read(key, query)
         if cached is not None:
             logger.debug("Reused a cached plan")
             return cached
     with planning_window():
         plan = planner.plan_turn(query, history, summary)
-    if key and _cacheable_plan(plan):
+    if key and _matches_public_query(plan, query):
         try:
             redis_client.set_value(key, json.dumps(plan), ttl)
         except (TypeError, ValueError):

@@ -139,7 +139,7 @@ def _render(rows, field, operation, codes, column):
     return {"answer": "\n".join(lines), "sources": list(sources.values())}
 
 
-def answer(query, chunks, ctx):
+def _parse_calculation(query):
     """Return None for unhandled qualifiers rather than silently dropping them."""
     text = normalize_degrees(" ".join(query.casefold().split()).rstrip("?.!"))
     text = text.replace("≤", "<=").replace("≥", ">=")
@@ -211,6 +211,20 @@ def answer(query, chunks, ctx):
     filters = words - ignored
     if filters.intersection({"or", "only", "non", "veg", "vegetarian", "vegan"}):
         return None
+    return field, semester, column, codes, operation, check, filters
+
+
+def is_simple_calculation(query):
+    """A complete typed request with no free-form subject or extra directives."""
+    parsed = _parse_calculation(query)
+    return bool(parsed and not parsed[-1])
+
+
+def answer(query, chunks, ctx):
+    parsed = _parse_calculation(query)
+    if not parsed:
+        return None
+    field, semester, column, codes, operation, check, filters = parsed
     records = {}
     conflicts = set()
     roots = {word_root(w) for w in filters}

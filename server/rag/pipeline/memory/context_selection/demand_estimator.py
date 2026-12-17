@@ -27,6 +27,10 @@ def estimate_demand(query: str) -> ContextDemand:
         return ContextDemand.ORDINAL_REFERENCE
     if _LONG_RANGE.search(text):
         return ContextDemand.LONG_RANGE_REFERENCE
+    # A date returned by a lookup in this turn is a runtime dependency.
+    if re.fullmatch(r"(?:find|show) my next (?:exam|class|meeting) and (?:add|set) a reminder "
+                    r"(?:one|\d+) (?:day|hour)s? (?:before|after) it[.!?]?", text, re.I):
+        return ContextDemand.SELF_CONTAINED
     if _LOCAL.search(text):
         return ContextDemand.LOCAL_FOLLOW_UP
     if _REFERENCE.search(text):

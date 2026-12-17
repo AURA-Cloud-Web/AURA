@@ -127,6 +127,15 @@ def find_anchors(query: str, demand: ContextDemand, turns: tuple[SelectedTurn, .
                      (last_user >= 0 and t.role == "assistant" and t.turn_index > last_user)]
             if not group:
                 group = candidates[-2:]
+            # A follow-up to another pronoun can require the preceding named
+            # exchange. Never cross a withheld turn or a change of subject.
+            if (re.search(r"\b(?:her|his|him|she|he)\b", query, re.I)
+                    and re.search(r"\b(?:her|his|him|she|he)\b", group[0].content, re.I)
+                    and not any(re.search(r"\b(?:Dr|Prof)\.?\s+[A-Z]", t.content) for t in group)):
+                prior = [t for t in candidates if t.turn_index < last_user and t.role == "user"]
+                if (prior and prior[-1].turn_index > max(withheld_indices, default=-1)
+                        and re.search(r"\b(?:Dr|Prof)\.?\s+[A-Z]", prior[-1].content)):
+                    group.insert(0, prior[-1])
             required_turns.update(t.turn_index for t in group)
             anchors.append(ReferenceAnchor("local_reference", query, tuple(t.turn_index for t in group)))
         elif summaries:

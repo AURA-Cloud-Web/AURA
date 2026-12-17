@@ -213,13 +213,6 @@ class IncompleteClaim(ValueError):
     """The plan is usable, but it dropped part of the user's claim."""
 
 
-def _single_intent(value, valid):
-    """Repair 'public_rag|faculty' when exactly one part is a real intent."""
-    parts = [p.strip() for p in value.lower().split("|")]
-    known = [p for p in parts if p in valid]
-    return known[0] if len(known) == 1 else value
-
-
 def validate_plan(raw, *, has_history=False, query=None):
     if not isinstance(raw, dict):
         raise ValueError('Invalid routing intent')
@@ -230,13 +223,17 @@ def validate_plan(raw, *, has_history=False, query=None):
     raw_intent = raw.get('intent')
     intent = raw_intent.strip().lower() if isinstance(raw_intent, str) else raw_intent
     valid_intents = {'public_rag', 'timetable', 'personal', 'greeting'} | (PULSE_INTENTS if pulse_enabled() else set())
-    if isinstance(intent, str):
-        intent = _single_intent(intent, valid_intents)
     if intent not in valid_intents:
         if safety in {'off_topic', 'unsafe', 'wellness'}:
             intent = 'public_rag'
         else:
             raise ValueError('Invalid routing intent')
+    if safety == 'safe':
+        fields = {'intent', 'safety', 'sub_queries'}
+        if intent in PULSE_INTENTS:
+            fields.update({'pulse_filter', 'rewritten_query'})
+        if set(raw) - fields:
+            raise ValueError('Unsupported planner fields')
     queries = raw.get('sub_queries')
     if queries is None and (intent in {'timetable', 'personal', 'greeting'} or safety != 'safe'):
         queries = []
@@ -245,7 +242,7 @@ def validate_plan(raw, *, has_history=False, query=None):
     normalized = []
     require_folders = intent not in {'timetable', 'personal', 'greeting'} and safety == 'safe'
     for item in queries:
-        if not isinstance(item, dict):
+        if not isinstance(item, dict) or set(item) - {'query', 'folders', 'entities'}:
             raise ValueError('Invalid question')
         q, folders = item.get('query'), item.get('folders')
         if not isinstance(q, str) or not q.strip() or len(q) > 2000:
@@ -254,13 +251,17 @@ def validate_plan(raw, *, has_history=False, query=None):
             if not isinstance(folders, list) or not 1 <= len(folders) <= 2 or any(f not in FOLDERS for f in folders):
                 raise ValueError('Invalid target folders')
         else:
-            folders = [f for f in (folders if isinstance(folders, list) else []) if f in FOLDERS][:2]
+            folders = [] if folders is None else folders
+            if not isinstance(folders, list) or len(folders) > 2 or any(f not in FOLDERS for f in folders):
+                raise ValueError('Invalid target folders')
         entities = item.get('entities')
         if entities is None:
             entities = {}
         if not isinstance(entities, dict):
             raise ValueError('Invalid entities')
-        entities = {k: v for k, v in entities.items() if k in {'faculty_name', 'program_name', 'course_code', 'event_name'} and isinstance(v, str) and len(v) <= 200}
+        if any(k not in {'faculty_name', 'program_name', 'course_code', 'event_name'}
+               or not isinstance(v, str) or not 0 < len(v) <= 200 for k, v in entities.items()):
+            raise ValueError('Invalid entity fields')
         q_clean = q.strip()
         if has_history and safety == 'safe' and intent == 'public_rag' and _UNRESOLVED_FOLLOWUP_RE.match(q_clean):
             raise ValueError("Unresolved follow-up in sub_queries: expand with the topic from history instead of starting with 'what about' or 'and'")

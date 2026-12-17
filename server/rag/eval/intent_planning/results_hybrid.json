@@ -1,0 +1,495 @@
+{
+  "batch_size": 1,
+  "model": "Qwen/Qwen2.5-0.5B-Instruct",
+  "abstentions": 2,
+  "cases": 36,
+  "attempts": 14,
+  "intent_macro_f1": 0.5623,
+  "domain_macro_f1": 0.456,
+  "rows": [
+    {
+      "id": "1",
+      "intent": "public_rag",
+      "domain": "program",
+      "source": "DETERMINISTIC",
+      "predicted_intent": [
+        "public_rag"
+      ],
+      "predicted_domain": [
+        "program",
+        "course"
+      ]
+    },
+    {
+      "id": "2",
+      "intent": "public_rag",
+      "domain": "program",
+      "source": "DETERMINISTIC",
+      "predicted_intent": [
+        "public_rag"
+      ],
+      "predicted_domain": [
+        "program"
+      ]
+    },
+    {
+      "id": "3",
+      "intent": "public_rag",
+      "domain": "placements",
+      "source": "DETERMINISTIC",
+      "predicted_intent": [
+        "public_rag"
+      ],
+      "predicted_domain": [
+        "placements",
+        "campus"
+      ]
+    },
+    {
+      "id": "4",
+      "intent": "public_rag",
+      "domain": "faculty",
+      "source": "DETERMINISTIC",
+      "predicted_intent": [
+        "public_rag"
+      ],
+      "predicted_domain": [
+        "faculty"
+      ]
+    },
+    {
+      "id": "5",
+      "intent": "public_rag",
+      "domain": "faculty",
+      "source": "DETERMINISTIC",
+      "predicted_intent": [
+        "public_rag"
+      ],
+      "predicted_domain": [
+        "faculty",
+        "campus"
+      ]
+    },
+    {
+      "id": "7",
+      "intent": "public_rag",
+      "domain": "faculty",
+      "source": "DETERMINISTIC",
+      "predicted_intent": [
+        "public_rag"
+      ],
+      "predicted_domain": [
+        "faculty",
+        "research"
+      ]
+    },
+    {
+      "id": "8",
+      "intent": "public_rag",
+      "domain": "scholarships",
+      "source": "DETERMINISTIC",
+      "predicted_intent": [
+        "public_rag"
+      ],
+      "predicted_domain": [
+        "scholarships"
+      ]
+    },
+    {
+      "id": "9",
+      "intent": "public_rag",
+      "domain": "alumni",
+      "source": "DETERMINISTIC",
+      "predicted_intent": [
+        "personal"
+      ],
+      "predicted_domain": [
+        "personal",
+        "alumni"
+      ]
+    },
+    {
+      "id": "10",
+      "intent": "public_rag",
+      "domain": "faculty",
+      "source": "DETERMINISTIC",
+      "predicted_intent": [
+        "public_rag"
+      ],
+      "predicted_domain": [
+        "faculty",
+        "campus"
+      ]
+    },
+    {
+      "id": "14",
+      "intent": "public_rag",
+      "domain": "placements",
+      "source": "DETERMINISTIC",
+      "predicted_intent": [
+        "public_rag"
+      ],
+      "predicted_domain": [
+        "program",
+        "placements",
+        "campus"
+      ]
+    },
+    {
+      "id": "17",
+      "intent": "public_rag",
+      "domain": "faculty",
+      "source": "DETERMINISTIC",
+      "predicted_intent": [
+        "public_rag"
+      ],
+      "predicted_domain": [
+        "faculty",
+        "research"
+      ]
+    },
+    {
+      "id": "18",
+      "intent": "public_rag",
+      "domain": "program",
+      "source": "SEMANTIC",
+      "predicted_intent": [
+        "public_rag"
+      ],
+      "predicted_domain": [
+        "fees"
+      ]
+    },
+    {
+      "id": "19",
+      "intent": "public_rag",
+      "domain": "faculty",
+      "source": "DETERMINISTIC",
+      "predicted_intent": [
+        "public_rag"
+      ],
+      "predicted_domain": [
+        "course",
+        "faculty",
+        "campus"
+      ]
+    },
+    {
+      "id": "20",
+      "intent": "public_rag",
+      "domain": "program",
+      "source": "DETERMINISTIC",
+      "predicted_intent": [
+        "public_rag"
+      ],
+      "predicted_domain": [
+        "program"
+      ]
+    },
+    {
+      "id": "21",
+      "intent": "public_rag",
+      "domain": "regulations",
+      "source": "DETERMINISTIC",
+      "predicted_intent": [
+        "timetable"
+      ],
+      "predicted_domain": [
+        "calendar",
+        "campus"
+      ]
+    },
+    {
+      "id": "23",
+      "intent": "public_rag",
+      "domain": "faculty",
+      "source": "DETERMINISTIC",
+      "predicted_intent": [
+        "public_rag"
+      ],
+      "predicted_domain": [
+        "faculty",
+        "research"
+      ]
+    },
+    {
+      "id": "26",
+      "intent": "public_rag",
+      "domain": "faculty",
+      "source": "DETERMINISTIC",
+      "predicted_intent": [
+        "public_rag"
+      ],
+      "predicted_domain": [
+        "faculty",
+        "campus"
+      ]
+    },
+    {
+      "id": "view_typo_calender",
+      "intent": "timetable",
+      "domain": "timetable",
+      "source": "DEGRADED_FALLBACK",
+      "predicted_intent": [
+        "unknown"
+      ],
+      "predicted_domain": []
+    },
+    {
+      "id": "view_typo_tommorow_tt",
+      "intent": "timetable",
+      "domain": "timetable",
+      "source": "DETERMINISTIC",
+      "predicted_intent": [
+        "timetable"
+      ],
+      "predicted_domain": [
+        "timetable"
+      ]
+    },
+    {
+      "id": "view_typo_schedual",
+      "intent": "timetable",
+      "domain": "timetable",
+      "source": "SEMANTIC",
+      "predicted_intent": [
+        "timetable"
+      ],
+      "predicted_domain": [
+        "admissions",
+        "program",
+        "course",
+        "exam",
+        "attendance",
+        "regulations",
+        "faculty",
+        "placements",
+        "scholarships",
+        "fees",
+        "hostel",
+        "library",
+        "infrastructure",
+        "timetable",
+        "personal",
+        "calendar",
+        "campus",
+        "research",
+        "alumni"
+      ]
+    },
+    {
+      "id": "view_synonym_academic_plan",
+      "intent": "timetable",
+      "domain": "timetable",
+      "source": "DEGRADED_FALLBACK",
+      "predicted_intent": [
+        "unknown"
+      ],
+      "predicted_domain": []
+    },
+    {
+      "id": "view_semantic_anything_tomorrow",
+      "intent": "timetable",
+      "domain": "timetable",
+      "source": "SEMANTIC",
+      "predicted_intent": [
+        "public_rag"
+      ],
+      "predicted_domain": [
+        "fees"
+      ]
+    },
+    {
+      "id": "view_semantic_todays_stuff",
+      "intent": "timetable",
+      "domain": "timetable",
+      "source": "SEMANTIC",
+      "predicted_intent": [
+        "public_rag"
+      ],
+      "predicted_domain": [
+        "fees"
+      ]
+    },
+    {
+      "id": "view_semantic_morning_lectures",
+      "intent": "timetable",
+      "domain": "timetable",
+      "source": "DETERMINISTIC",
+      "predicted_intent": [
+        "timetable"
+      ],
+      "predicted_domain": [
+        "timetable"
+      ]
+    },
+    {
+      "id": "view_hinglish_kal",
+      "intent": "timetable",
+      "domain": "timetable",
+      "source": "SEMANTIC",
+      "predicted_intent": [
+        "public_rag"
+      ],
+      "predicted_domain": [
+        "fees"
+      ]
+    },
+    {
+      "id": "view_hinglish_aaj",
+      "intent": "timetable",
+      "domain": "timetable",
+      "source": "DETERMINISTIC",
+      "predicted_intent": [
+        "timetable"
+      ],
+      "predicted_domain": [
+        "timetable"
+      ]
+    },
+    {
+      "id": "view_abbrev_tmrw_cls",
+      "intent": "timetable",
+      "domain": "timetable",
+      "source": "SEMANTIC",
+      "predicted_intent": [
+        "public_rag"
+      ],
+      "predicted_domain": [
+        "fees"
+      ]
+    },
+    {
+      "id": "next_typo_lectur",
+      "intent": "timetable",
+      "domain": "timetable",
+      "source": "SEMANTIC",
+      "predicted_intent": [
+        "timetable"
+      ],
+      "predicted_domain": [
+        "admissions",
+        "program",
+        "course",
+        "exam",
+        "attendance",
+        "regulations",
+        "faculty",
+        "placements",
+        "scholarships",
+        "fees",
+        "hostel",
+        "library",
+        "infrastructure",
+        "timetable",
+        "personal",
+        "calendar",
+        "campus",
+        "research",
+        "alumni"
+      ]
+    },
+    {
+      "id": "next_semantic_whats_next",
+      "intent": "timetable",
+      "domain": "timetable",
+      "source": "SEMANTIC",
+      "predicted_intent": [
+        "public_rag"
+      ],
+      "predicted_domain": [
+        "fees"
+      ]
+    },
+    {
+      "id": "create_session_typo_meetng",
+      "intent": "personal",
+      "domain": "calendar",
+      "source": "SEMANTIC",
+      "predicted_intent": [
+        "timetable"
+      ],
+      "predicted_domain": [
+        "fees"
+      ]
+    },
+    {
+      "id": "create_reminder_typo",
+      "intent": "personal",
+      "domain": "calendar",
+      "source": "DETERMINISTIC",
+      "predicted_intent": [
+        "personal"
+      ],
+      "predicted_domain": []
+    },
+    {
+      "id": "reschedule_explicit_pm",
+      "intent": "personal",
+      "domain": "calendar",
+      "source": "DEGRADED_FALLBACK",
+      "predicted_intent": [],
+      "predicted_domain": []
+    },
+    {
+      "id": "cancel_typo_remnder",
+      "intent": "personal",
+      "domain": "calendar",
+      "source": "DETERMINISTIC",
+      "predicted_intent": [
+        "personal"
+      ],
+      "predicted_domain": []
+    },
+    {
+      "id": "phase1_connect_typo",
+      "intent": "personal",
+      "domain": "calendar",
+      "source": "SEMANTIC",
+      "predicted_intent": [
+        "timetable"
+      ],
+      "predicted_domain": [
+        "admissions",
+        "program",
+        "course",
+        "exam",
+        "attendance",
+        "regulations",
+        "faculty",
+        "placements",
+        "scholarships",
+        "fees",
+        "hostel",
+        "library",
+        "infrastructure",
+        "timetable",
+        "personal",
+        "calendar",
+        "campus",
+        "research",
+        "alumni"
+      ]
+    },
+    {
+      "id": "phase1_sync_synonym",
+      "intent": "personal",
+      "domain": "calendar",
+      "source": "DETERMINISTIC",
+      "predicted_intent": [
+        "timetable"
+      ],
+      "predicted_domain": [
+        "calendar"
+      ]
+    },
+    {
+      "id": "phase1_unsync_exempt",
+      "intent": "personal",
+      "domain": "calendar",
+      "source": "DEGRADED_FALLBACK",
+      "predicted_intent": [],
+      "predicted_domain": []
+    }
+  ]
+}

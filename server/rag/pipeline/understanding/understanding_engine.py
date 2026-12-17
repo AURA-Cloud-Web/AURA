@@ -121,6 +121,14 @@ class ContextualUnderstandingEngine:
         self.model = model or InferenceRouter.model_name()
 
     @staticmethod
+    def exact_questions(query, compound_analysis, precheck_result):
+        """Preserve raw wording on deterministic routes and runtime dependencies."""
+        pending = precheck_result.pending_task_ref is not None
+        return _fallback(query, followup=FollowUpType.CONFIRMATION if pending else _fast_type(query),
+                         clauses=compound_analysis.clauses, prohibited=compound_analysis.prohibited_actions,
+                         reason="EXACT_ACTION_WORDING", confirmation=pending or precheck_result.requires_confirmation)
+
+    @staticmethod
     def adapt_unified_plan(query: str, plan: dict, *, compound_analysis=None,
                            selected_context=None, llm_calls: int = 0) -> UnderstandingResult:
         """Reuse a validated unified-planner response instead of making another call."""
@@ -132,7 +140,7 @@ class ContextualUnderstandingEngine:
             text = item.get("query") if isinstance(item, dict) else None
             if not isinstance(text, str) or not text.strip():
                 continue
-            clause = clauses[i] if i < len(clauses) else None
+            clause = clauses[0] if len(clauses) == 1 else clauses[i] if i < len(clauses) else None
             source_ids = (clause.clause_id,) if clause else ()
             depends = ()
             if clause:
@@ -173,6 +181,9 @@ class ContextualUnderstandingEngine:
                    summary=None, academic_scope=None) -> UnderstandingResult:
         query = str(query or "")
         terminal = _value(_get(precheck_result, "status", ""))
+        if (terminal in {"ok", "clarification"} and
+                any(r.relationship == "DEPENDS_ON" for r in _get(compound_analysis, "relationships", ()))):
+            return self.exact_questions(query, compound_analysis, precheck_result)
         if terminal and terminal not in {"ok", "none", "PreCheckStatus.OK"}:
             return _fallback(query, followup=_fast_type(query), clauses=(),
                              prohibited=_get(compound_analysis, "prohibited_actions", ()),
@@ -206,6 +217,10 @@ class ContextualUnderstandingEngine:
             return _fallback(query, followup=FollowUpType.UNCERTAIN, clauses=clauses,
                              prohibited=prohibited, clarification=True,
                              reason="CONTEXT_UNRESOLVED")
+        if (not contextual and len(clauses) > 1 and precheck_result is not None
+                and _value(_get(precheck_result, "route_hint")) == "mixed"
+                and not _get(compound_analysis, "requires_clarification", False)):
+            return self.exact_questions(query, compound_analysis, precheck_result)
         if unresolved and contextual and not entries:
             return _fallback(query, followup=FollowUpType.UNCERTAIN, clauses=clauses,
                              prohibited=prohibited, clarification=True,

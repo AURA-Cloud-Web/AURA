@@ -23,6 +23,7 @@ class _Budget:
     deadline: float
     cancelled: Event | None = None
     hard_limit: int = 6
+    attempts: int = 0  # Never refunded, even when a provider rejected an attempt.
     used: int = 0
     stopped: str = ""
     stop_kind: str = ""
@@ -57,7 +58,7 @@ def model_call_budget(limit, deadline=None, cancelled=None):
     if _budget.get() is not None:
         yield
         return
-    bounded_limit = min(6, limit) if limit is not None else None
+    bounded_limit = min(6, limit) if limit is not None else 6
     token = _budget.set(_Budget(bounded_limit, deadline if deadline is not None else time.monotonic() + CHAT_DEADLINE_SECONDS, cancelled))
     try:
         yield
@@ -96,9 +97,10 @@ def consume_call():
         return None
     with budget.lock:
         seconds = remaining_seconds()
-        if budget.limit is not None and budget.used >= budget.limit:
+        if budget.attempts >= budget.hard_limit or budget.used >= budget.limit:
             _stop(budget, "calls")
             raise ModelBudgetExceeded(budget.stopped)
+        budget.attempts += 1
         budget.used += 1
         return seconds
 
@@ -173,7 +175,7 @@ def remaining_calls():
     if budget is None or budget.limit is None:
         return None
     with budget.lock:
-        return budget.limit - budget.used
+        return min(budget.limit - budget.used, budget.hard_limit - budget.attempts)
 
 
 def calls_used():
@@ -182,7 +184,7 @@ def calls_used():
     if budget is None:
         return 0
     with budget.lock:
-        return budget.used
+        return budget.attempts
 
 
 def in_chat_request():

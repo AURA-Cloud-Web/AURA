@@ -1,3 +1,4 @@
+from dataclasses import replace
 from types import SimpleNamespace as NS
 
 import pytest
@@ -90,5 +91,7 @@ def test_wb_upstream_and_boundary_cases(case_id):
         c = NS(start=0, end=len(q), action="sync_calendar", target="calendar", polarity="prohibited", evidence=q)
         result = analyze_compound_query(pq(q, constraints=(c,)))
         assert result.constraints and result.clauses[0].polarity == "prohibited"
+        assert result.clauses[0].constraint_ids == (result.constraints[0].constraint_id,)
+        assert not validate_analysis(replace(result, constraints=()))
     elif case_id == "WB80":
         assert analyze_compound_query(pq("Show timetable and explain PCA.")).llm_calls == 0

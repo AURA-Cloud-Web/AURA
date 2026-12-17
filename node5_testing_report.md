@@ -28,4 +28,6 @@ This generated benchmark is a development check, not an independent human-annota
 
 ## Mutation checks and limitations
 
-WB acceptance, boundary fault injection, validator invalid-offset/dangling-edge/cycle cases, terminal-policy cases, constraint preservation, and exception fallback guard the specified mutation areas. A mutation framework was unavailable in the environment, so no claim of 18/18 temporary source mutations detected is made. The 300-query release evaluation still requires independent human annotation.
+The Node 7 integration follow-up ran MUT01–MUT18 against isolated copies of the Node 5 source. All **18/18** were detected. Each focused assertion first passed against unchanged source and then failed against its designated mutation. Import errors and timeouts do not count as detections. WB79 now checks that removing a referenced constraint fails validation. The 300-query release evaluation still requires independent human annotation.
+
+Run from `server/rag` with `../.venv/bin/python -m eval.compound_detection.mutations`.

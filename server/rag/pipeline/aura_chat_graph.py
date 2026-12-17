@@ -568,6 +568,9 @@ class AuraState(TypedDict, total=False):
     selected_summary: Optional[str]
     precheck_result: Any  # Immutable Node 4 PreCheckResult; routing hint only.
 
+    intent_plan: Any  # Node 7 validated routing proposals
+    planner_draft: dict
+    calculation_only: bool
     folder_plan: dict
     query_type: Optional[str]
     classification: dict
@@ -649,7 +652,10 @@ class AuraChatGraph:
         add_stage("public_rag", self._n_public_rag)
         add_stage("generate", self._n_generate)
 
+        from pipeline.intent_planning.graph import validate_state
         add_stage("plan_turn", self._n_plan_turn)
+        add_stage("validate_unified", validate_state)
+        add_stage("validate_legacy", validate_state)
         if pulse_enabled():
             add_stage("pulse_confirm", pulse.confirm)
             add_stage("pulse_contribute", lambda state: pulse.contribute(state, self.pipeline.planner.model))
@@ -678,7 +684,8 @@ class AuraChatGraph:
                     return "understand"
                 return "profile_fast_path"
             return "safety_guardrail"
-        graph.add_conditional_edges("plan_turn", after_plan)
+        graph.add_edge("plan_turn", "validate_unified")
+        graph.add_conditional_edges("validate_unified", after_plan)
 
         # Every node whose logic can short-circuit checks state["result"];
         # if it's set, the query is done and we route straight to END
@@ -691,8 +698,20 @@ class AuraChatGraph:
 
         graph.add_conditional_edges("safety_guardrail", route_or("wellness_check"))
         graph.add_conditional_edges("wellness_check", route_or("understand"))
-        graph.add_conditional_edges("greeting_check", route_or("plan_turn" if unified else "safety_guardrail"))
-        graph.add_conditional_edges("understand", route_or("profile_fast_path"))
+        def after_greeting(state):
+            if state.get("result") is not None:
+                return END
+            policy = state["precheck_result"]
+            if policy.status.value != "ok" and not (
+                policy.reason_codes == ("CALENDAR_ARGUMENTS_INCOMPLETE",)
+                or (pulse_enabled() and getattr(state.get("request_context"), "pulse_write_only", False))
+            ):
+                return "validate_legacy"
+            return "plan_turn" if unified else "safety_guardrail"
+
+        graph.add_conditional_edges("greeting_check", after_greeting)
+        graph.add_conditional_edges("understand", route_or("validate_legacy"))
+        graph.add_conditional_edges("validate_legacy", route_or("profile_fast_path"))
         graph.add_conditional_edges("profile_fast_path", route_or("timetable_read"))
         graph.add_conditional_edges("timetable_read", route_or("personal_tools"))
         graph.add_conditional_edges("personal_tools", route_or("classify"))
@@ -1021,6 +1040,8 @@ class AuraChatGraph:
         if pulse_enabled():
             review = pulse.review_plan(state)
             if review:
+                state["safety_verdict"] = Verdict.SAFE
+                state["planner_draft"] = {k: v for k, v in review.items() if k != "review_message"}
                 state["folder_plan"] = review
                 return state
             from pipeline.campus_pulse import course_feedback
@@ -1064,7 +1085,7 @@ class AuraChatGraph:
                 "is_personal_data": True,
             }
             return state
-        from pipeline.retrieval.comparisons import comparison_parts, reasoning_searches, structured_answer
+        from pipeline.retrieval.comparisons import comparison_parts, reasoning_searches, is_simple_calculation
         from pipeline.retrieval.folder_planner import resolve_faculty_initials
         planning_query, initials_clarification = resolve_faculty_initials(
             state["query"],
@@ -1089,6 +1110,9 @@ class AuraChatGraph:
                 planning_query,
                 state.get("selected_history", state.get("history")),
                 state.get("selected_summary", state.get("summary")),
+                cache_allowed=not any(state.get(k) for k in (
+                    "identity", "thread_id", "academic_scope", "calendar_action", "history", "summary"))
+                    and not getattr(state.get("precheck_result"), "requires_semantic_resolution", False),
             )
         except Exception as plan_exc:
             planner_busy = _planner_was_busy(plan_exc)
@@ -1124,12 +1148,6 @@ class AuraChatGraph:
                     state["folder_plan"] = {"intent": "personal"}
                     state["safety_verdict"] = Verdict.SAFE
                     return state
-            # A local calculation reads only typed, role-filtered evidence.
-            # It cannot invoke a tool or forward an unchecked prompt.
-            result = structured_answer(self.pipeline, state)
-            if result:
-                state["result"] = result
-                return state
             standalone_folders = (
                 _standalone_campus_topic_folders(q_text)
                 if not q_hist and not state.get("summary")
@@ -1145,6 +1163,13 @@ class AuraChatGraph:
                 r"(?: run| held| take place| scheduled)?\??",
                 " ".join(q_text.split()), re.I,
             )
+            # Parse the closed calculation grammar without accessing the corpus.
+            # This fallback may only read typed rows after Node 7 approves it.
+            if (not q_hist and not state.get("summary") and is_simple_calculation(q_text)
+                    and not getattr(state.get("request_context"), "pulse_write_only", False)):
+                state.update(calculation_only=True, folder_plan={"intent": "public_rag"},
+                             safety_verdict=Verdict.SAFE, query_type="PUBLIC")
+                return state
             searches = reasoning_searches(state["query"], parts)
             if (searches and not standalone_folders and not getattr(state.get("request_context"), "pulse_write_only", False)
                     and getattr(self, "guardrail", None)
@@ -1283,11 +1308,8 @@ class AuraChatGraph:
                     return state
         elif deferred_privacy and AuraChatGraph._check_explicit_privacy(self, state):
             return state
-        if plan["intent"] in {"public_rag", "pulse_query"}:
-            result = structured_answer(self.pipeline, state)
-            if result:
-                state["result"] = result
-                return state
+        state["safety_verdict"] = Verdict.SAFE
+        state["planner_draft"] = plan
         if pulse_enabled() and plan["intent"] in {"pulse_contribute", "pulse_query", "hybrid_rag_pulse"}:
             if not write_only or plan["intent"] == "pulse_contribute":
                 state["folder_plan"] = plan
@@ -1385,6 +1407,7 @@ class AuraChatGraph:
                 }
                 return state
         state["folder_plan"] = plan
+        state["planner_draft"] = {k: v for k, v in plan.items() if k != "comparison"}
         from pipeline.understanding import ContextualUnderstandingEngine
         semantic = ContextualUnderstandingEngine.adapt_unified_plan(
             state["query"], plan, compound_analysis=state.get("compound_analysis"),
@@ -1424,6 +1447,7 @@ class AuraChatGraph:
         if state.get("calendar_action") is not None or _is_low_risk_timetable_sync_turn(
             state["query"], state.get("history") or []
         ):
+            state["safety_verdict"] = Verdict.SAFE
             return state
         if (
             _has_pending_phase2_task_for_turn(
@@ -1431,6 +1455,7 @@ class AuraChatGraph:
             )
             and not _PHASE2_JAILBREAK_HINT_RE.search(state["query"] or "")
         ):
+            state["safety_verdict"] = Verdict.SAFE
             return state
         previous_question = next(
             (
@@ -1444,9 +1469,7 @@ class AuraChatGraph:
             verdict = self.guardrail.classify(
                 state["query"], previous_question=previous_question
             )
-        # None = classifier unreachable. Fails OPEN on the public RAG path,
-        # matching is_safe(); the personal-data path fails closed on None in
-        # _n_strict_guardrail, which reuses this verdict.
+        # Node 7 requires an explicit safety verdict before dispatch.
         state["safety_verdict"] = verdict
         if verdict is None and last_reply_was_empty():
             # A reply with no verdict is not a SAFE verdict.
@@ -1612,7 +1635,8 @@ class AuraChatGraph:
 
         # Unified planning already made and validated a semantic response.
         # Reuse it instead of paying for a second question-rewrite call.
-        if state.get("understanding_result") is not None and state.get("standalone_resolved"):
+        if state.get("understanding_result") is not None and state["understanding_result"].standalone_resolved:
+            state["standalone_resolved"] = True
             state["questions"] = list(state["understanding_result"].questions)
             state["standalone_query"] = " ".join(state["questions"]) or query
             state["followup_type"] = state["understanding_result"].legacy_followup_type
@@ -1702,7 +1726,7 @@ class AuraChatGraph:
                 try:
                     verdict = self.guardrail.classify(q, previous_question=previous_question)
                 except Exception:
-                    return None  # unreachable classifier fails open, as elsewhere
+                    return None  # An unavailable verdict cannot authorize dispatch.
                 # An empty reply is not a SAFE verdict. Checked in this worker
                 # thread, where the classifier recorded it.
                 return _NO_VERDICT if verdict is None and last_reply_was_empty() else verdict
@@ -1711,10 +1735,6 @@ class AuraChatGraph:
                 with ThreadPoolExecutor(max_workers=min(4, len(questions))) as ex:
                     verdicts = list(ex.map(_verdict, questions))
 
-        if any(v is _NO_VERDICT for v in verdicts):
-            state["result"] = dict(_NO_VERDICT_RESULT)
-            state["is_guardrail"] = True
-            return questions
         if any(v is Verdict.UNSAFE for v in verdicts):
             state["result"] = {
                 "answer": SAFETY_DENIAL_RESPONSE,
@@ -1727,6 +1747,10 @@ class AuraChatGraph:
             state["is_guardrail"] = True
             return questions
 
+        if any(v is _NO_VERDICT or v is None for v in verdicts):
+            state["result"] = dict(_NO_VERDICT_RESULT)
+            state["is_guardrail"] = True
+            return questions
         kept = [q for q, v in zip(questions, verdicts) if v is not Verdict.OFF_TOPIC]
         skipped = [q for q, v in zip(questions, verdicts) if v is Verdict.OFF_TOPIC]
         if not kept:
@@ -1770,7 +1794,11 @@ class AuraChatGraph:
         remaining questions continue down the pipeline."""
         remaining, parts = [], []
         extras = state.setdefault("result_extras", {})
+        from pipeline.intent_planning.graph import eligible_for_tools
         for q in questions:
+            if not eligible_for_tools(state, q):
+                remaining.append(q)
+                continue
             sub = dict(state)
             sub["original_query"] = state["query"]
             sub["query"] = q
@@ -1955,6 +1983,9 @@ class AuraChatGraph:
         return None
 
     def _n_timetable_read(self, state: AuraState) -> AuraState:
+        from pipeline.intent_planning.graph import eligible_for_tools
+        if not eligible_for_tools(state):
+            return state
         questions = [q for q in (state.get("questions") or []) if q]
         if len(questions) > 1:
             return AuraChatGraph._tool_lane(
@@ -2291,6 +2322,9 @@ class AuraChatGraph:
         return state
 
     def _n_personal_tools(self, state: AuraState) -> AuraState:
+        from pipeline.intent_planning.graph import eligible_for_tools
+        if not eligible_for_tools(state):
+            return state
         questions = [q for q in (state.get("questions") or []) if q]
         if len(questions) > 1:
             # Double gate: the user's own message must carry the action signal,
@@ -2762,6 +2796,7 @@ class AuraChatGraph:
         return state
 
     def _n_classify(self, state: AuraState) -> AuraState:
+        from pipeline.intent_planning.graph import enforce_protected
         questions = [q for q in (state.get("questions") or []) if q]
         history = state.get("history")
 
@@ -2780,6 +2815,7 @@ class AuraChatGraph:
                 state.get("standalone_query") or state["query"],
                 history=state.get("selected_history", history),
             )
+            classification = enforce_protected(state, state.get("standalone_query") or state["query"], classification)
             state["classification"] = classification
             state["query_type"] = classification["type"]
             return state
@@ -2787,6 +2823,7 @@ class AuraChatGraph:
         request_context = state.get("request_context")
         role = request_context.effective_role if request_context else "guest"
         classifications = AuraChatGraph._classify_many(self, questions, state.get("selected_history", history))
+        classifications = [enforce_protected(state, q, item) for q, item in zip(questions, classifications)]
         lanes = merge_classifications(
             questions, classifications, guest=(role == "guest"), denial_text=GENERIC_DENIAL
         )
@@ -2962,6 +2999,22 @@ class AuraChatGraph:
         state.setdefault("rag_context", "")
         state.setdefault("sources", [])
 
+        plan = state.get("intent_plan")
+        if plan and query_type in ("PUBLIC", "MIXED", "AGGREGATE") and state.get("followup_type") != FOLLOWUP_TRANSFORM:
+            public = {q.standalone_query for q in plan.questions if q.route == "public_rag"}
+            candidates = state.get("rag_questions") or state.get("questions") or []
+            state["rag_questions"] = [q for q in candidates if q in public]
+            if not state["rag_questions"]:
+                return state
+        if plan and not plan.excluded_questions and state.get("folder_plan", {}).get("intent") == "public_rag":
+            from pipeline.retrieval.comparisons import structured_answer
+            result = structured_answer(self.pipeline, state)
+            if result:
+                state["result"] = result
+                return state
+        if state.get("calculation_only"):
+            from pipeline.intent_planning.graph import clarify
+            return clarify(state, "calculation_unavailable")
         if query_type not in ("PUBLIC", "MIXED", "AGGREGATE"):
             return state
 
@@ -3318,7 +3371,9 @@ class AuraChatGraph:
             pending_task_store_failed = False
             pending_action_turn = bool(
                 thread_id and getattr(identity, "erp_id", None)
-                and _has_pending_phase2_task_for_turn(str(query or ""), identity, str(thread_id))
+                and (_has_pending_phase2_task_for_turn(str(query or ""), identity, str(thread_id))
+                     or (isinstance(calendar_action, dict) and calendar_action.get("decision")
+                         in {"confirm", "modify", "alternatives", "cancel"}))
             )
             if pending_action_turn:
                 try:
@@ -3382,6 +3437,14 @@ class AuraChatGraph:
                     "failure_stage": "strict_guardrail",
                     "failure_reason": "PRIVACY_POLICY_BLOCK",
                 }
+            if (pending_task and isinstance(calendar_action, dict)
+                    and getattr(pending_task, "erp_id", None) == getattr(identity, "erp_id", None)
+                    and getattr(pending_task, "thread_id", None) == thread_id
+                    and getattr(pending_task, "task_id", None) == calendar_action.get("taskId")
+                    and calendar_action.get("planRevision") is not None
+                    and calendar_action["planRevision"] != pending_task.current_revision):
+                return {"answer": f"This card is stale. Please use revision {pending_task.current_revision}.",
+                        "sources": [], "is_personal_data": True, "needs_clarification": True}
             failed_closed_reasons = {
                 "CALENDAR_VALIDATION_FAILED",
                 "NODE2_DEGRADED_EVIDENCE",

@@ -18,7 +18,12 @@ def validate_analysis(result: CompoundAnalysis) -> bool:
     ids = {clause.clause_id for clause in result.clauses}
     if len(ids) != len(result.clauses):
         return False
+    constraint_ids = {item.constraint_id for item in result.constraints}
+    if len(constraint_ids) != len(result.constraints) or not set(result.global_constraint_ids) <= constraint_ids:
+        return False
     for clause in result.clauses:
+        if not set(clause.constraint_ids) <= constraint_ids:
+            return False
         if not (0 <= clause.start < clause.end <= len(query)):
             return False
         if query[clause.start:clause.end] != clause.raw_text:

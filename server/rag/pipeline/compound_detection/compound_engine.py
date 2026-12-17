@@ -108,7 +108,10 @@ def _analyze_compound_query(processed_query: Any, selected_context: Any = None, 
     if not query:
         return CompoundAnalysis("UNCERTAIN", None, query, requires_semantic_resolution=True, degraded=True, reason_codes=("MISSING_QUERY",))
     terminal = _enum(_get(precheck_result, "status"))
-    if terminal and terminal not in {"ok", "none", ""}:
+    # Missing write arguments can depend on a preceding read. Keep the
+    # clarification mandatory, but retain both clauses for downstream planning.
+    argument_gap = terminal == "clarification" and _get(precheck_result, "reason_codes") == ("CALENDAR_ARGUMENTS_INCOMPLETE",)
+    if terminal and terminal not in {"ok", "none", ""} and not argument_gap:
         return CompoundAnalysis("SINGLE", False, query, terminal_status=terminal, requires_semantic_resolution=False,
                                 requires_clarification=terminal == "clarification", degraded=bool(_get(precheck_result, "degraded", False)),
                                 reason_codes=tuple(_get(precheck_result, "reason_codes", ()) or ()) + ("UPSTREAM_TERMINAL",))
@@ -145,11 +148,13 @@ def _analyze_compound_query(processed_query: Any, selected_context: Any = None, 
                 route_hint=_enum(_get(scoped_actions[0], "action", route)) if scoped_actions else route,
                 target_refs=tuple(dict.fromkeys(targets)),
                 polarity="prohibited" if _is_prohibited_clause(raw) else "affirmed",
-                constraint_ids=tuple(f"N2:{i}" for i,x in enumerate(_get(processed_query,"constraints",()) or ()) if s <= _get(x,"start",-1) < e),
+                constraint_ids=tuple(f"N2:ACTION:{i}" for i,x in enumerate(_get(processed_query,"constraints",()) or ()) if s <= _get(x,"start",-1) < e),
                 requires_resolution=context_unresolved and bool(re.search(r"\b(it|that|there|its)\b", raw, re.I))))
         start = b
     if not clauses: clauses = [ClauseCandidate("C1", 0, len(query), query)]
-    relationships = tuple(ClauseRelationship(f"C{i+1}", f"C{i+2}", rel, (a,b))
+    relationships = tuple(ClauseRelationship(f"C{i+1}", f"C{i+2}",
+                          "DEPENDS_ON" if re.search(r"\b(?:before|after) (?:it|that)\b", clauses[i+1].raw_text, re.I)
+                          else rel, (a,b))
                           for i,(a,b,rel) in enumerate(cuts) if i+1 < len(clauses))
     # Classify structural group using conservative evidence.
     goal_count = sum(1 for c in clauses if _ACTION.search(c.raw_text))

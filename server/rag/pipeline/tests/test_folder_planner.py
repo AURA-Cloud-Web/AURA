@@ -356,7 +356,9 @@ def test_greeting_never_dispatches_and_embedded_question_is_preserved(monkeypatc
     graph._graph = graph._build_graph()
     assert "Hello" in graph.chat("Hi!")["answer"]
     planner.assert_not_called()
-    assert graph.chat("Hi, show my grades")["failure_stage"] == "planning"
+    assert graph.chat("Hi, show my grades")["failure_reason"] == "upstream_terminal"
+    planner.assert_not_called()  # Node 4 rejected the unauthenticated read.
+    assert graph.chat("Hi, what is quantum entanglement?")["failure_stage"] == "planning"
     planner.assert_called_once()
 
 
@@ -532,10 +534,11 @@ def _fake_planner_model(monkeypatch, *plans):
     return calls
 
 
-def test_intent_with_one_real_part_is_repaired(monkeypatch):
+def test_combined_intent_requires_explicit_repair(monkeypatch):
     from pipeline.retrieval import folder_planner
     monkeypatch.setattr(folder_planner, "pulse_enabled", lambda: False)
-    assert validate_plan(_intent_plan("public_rag|faculty"))["intent"] == "public_rag"
+    with pytest.raises(ValueError, match="intent"):
+        validate_plan(_intent_plan("public_rag|faculty"))
 
 
 def test_intent_with_two_real_parts_is_rejected(monkeypatch):
