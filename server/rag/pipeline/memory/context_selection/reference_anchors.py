@@ -8,7 +8,10 @@ from .relevance_ranker import rank_candidates
 _ORDINAL = re.compile(r"\b(first|second|third|fourth|last|former|latter|\d+(?:st|nd|rd|th))\b", re.I)
 _CORRECTION = re.compile(r"\b(?:actually|instead|correction|i meant|change that|no,? make|replace that)\b", re.I)
 _TRANSFORM = re.compile(r"\b(?:make (?:it|that|your answer) (?:shorter|longer|clearer|simpler|more concise)|rewrite|shorten|expand|translate|turn that into|format that|same answer|previous answer)\b", re.I)
-_PRONOUN = re.compile(r"\b(?:it|that|this|they|them|he|she|those|these|same|what about|the other one)\b", re.I)
+_PRONOUN = re.compile(
+    r"(?:(?<![\w-])it(?![\w-])|\b(?:that|this|they|them|he|she|those|these|same|what about|the other one)\b)",
+    re.I,
+)
 _LIST_ITEM = re.compile(r"(?:^|\n|:\s*)\s*(?:[-*•]|\d+[.)])\s+", re.M)
 _ORDINAL_INDEX = {"first": 1, "second": 2, "third": 3, "fourth": 4}
 

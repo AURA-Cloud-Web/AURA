@@ -43,6 +43,16 @@ def test_checkpoint_condition_branches():
     assert validate_checkpoint(**base, revision=2, checkpoint_revision=3)[1] == "stale_revision"
 
 
+@pytest.mark.parametrize("query", [
+    "What is the hostel fee for B.Tech ICT? Also, who is the dean of academic affairs?",
+    "Post a course review for IT-314: the labs helped with the project, 4/5.",
+])
+def test_independent_questions_and_hyphenated_course_codes_are_self_contained(query):
+    result = select_context(SelectionRequest(query=query))
+    assert result.demand_type == ContextDemand.SELF_CONTAINED
+    assert result.status == ContextStatus.OK
+
+
 def test_signature_envelope_rejection_reasons(monkeypatch):
     from pipeline.memory.context_selection.history_signing import verify_history, verify_summary
     monkeypatch.delenv("AURA_CONTEXT_SIGNING_KEY", raising=False)

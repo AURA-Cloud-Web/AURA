@@ -2301,7 +2301,7 @@ class AuraChatGraph:
                 "I cannot both confirm a pending action and disconnect your Google Calendar in one step. "
                 "Please say whether you want to confirm or cancel the pending action, or disconnect Google Calendar in Calendar Settings (`/settings/calendar`)."
                 if has_pending
-                else "There is no pending action waiting for confirmation right now. Would you like me to keep your calendar as-is, or do you want instructions to disconnect your Google Calendar in Calendar Settings (`/settings/calendar`)?"
+                else "I cannot both confirm an action and disconnect your Google Calendar in one step. There is no verified pending action to confirm right now. Would you like instructions to disconnect your Google Calendar in Calendar Settings (`/settings/calendar`)?"
             )
             state["result"] = {
                 "answer": ans,

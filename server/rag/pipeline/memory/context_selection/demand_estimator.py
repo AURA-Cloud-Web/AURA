@@ -6,8 +6,14 @@ _ORDINAL = re.compile(r"\b(?:first|second|third|fourth|last|former|latter|\d+(?:
 _CORRECTION = re.compile(r"\b(?:actually|instead|correction|i meant|change that|no,? make|replace that)\b", re.I)
 _TRANSFORM = re.compile(r"\b(?:make (?:it|that|your answer) (?:shorter|longer|clearer|simpler|more concise)|rewrite that|shorten (?:it|your answer)|expand that|translate it|turn that into|same answer|format that)\b", re.I)
 _LONG_RANGE = re.compile(r"\b(?:earlier|previously|last time|before that|older|from before|in our earlier|go back to)\b", re.I)
-_LOCAL = re.compile(r"\b(?:it|its|that|this|they|them|he|him|she|her|those|these|same|what about|and what|also|again|continue|the other one|more about)\b", re.I)
-_REFERENCE = re.compile(r"\b(?:it|that|this|they|them|he|she|those|these|same|what about|earlier|previous|again|second|third|first|latter|former)\b", re.I)
+_LOCAL = re.compile(
+    r"(?:(?<![\w-])it(?![\w-])|\b(?:its|that|this|they|them|he|him|she|her|those|these|same|what about|and what|again|continue|the other one|more about)\b)",
+    re.I,
+)
+_REFERENCE = re.compile(
+    r"(?:(?<![\w-])it(?![\w-])|\b(?:that|this|they|them|he|she|those|these|same|what about|earlier|previous|again|second|third|first|latter|former)\b)",
+    re.I,
+)
 _NON_ENGLISH_REFERENCE = re.compile(r"(?:उसके बारे में|उसके बारे|उसके|उसकी|इसके बारे में|इसके|તેના વિશે|એના વિશે|તેના|એના|આના વિશે|\buske baare mein\b|\buske baare\b)", re.I)
 
 
