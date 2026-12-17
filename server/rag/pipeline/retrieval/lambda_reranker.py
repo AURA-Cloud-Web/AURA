@@ -150,6 +150,15 @@ def gte_promotion_score():
     return value if 0 < value <= 1.1 else 0.88
 
 
+def gte_loose_score():
+    """Lower score accepted with a loose-match warning. 0 turns the tier off."""
+    try:
+        value = float(os.getenv("AURA_GTE_LOOSE_SCORE", "0"))
+    except ValueError:
+        return 0.0
+    return value if 0 < value <= 1.1 else 0.0
+
+
 def gte_rank_bonus(ranked):
     """Bound GTE influence without treating its sigmoid as evidence confidence.
 

@@ -125,4 +125,6 @@ def test_response_cache_isolates_lambda_cutoff(monkeypatch):
     monkeypatch.setenv("RERANKER_MODE", "lambda")
     default = ResponseCache()._key("hostel rules")
     monkeypatch.setenv("AURA_GTE_PROMOTION_SCORE", "0.9")
-    assert len({pinecone, default, ResponseCache()._key("hostel rules")}) == 3
+    stricter = ResponseCache()._key("hostel rules")
+    monkeypatch.setenv("AURA_GTE_LOOSE_SCORE", "0.84")
+    assert len({pinecone, default, stricter, ResponseCache()._key("hostel rules")}) == 4
