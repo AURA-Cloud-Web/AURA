@@ -167,3 +167,19 @@ def test_saved_baseline_matches_the_questions_and_holds_no_answers():
     baseline = json.loads((EVAL / "answer_audit_baseline_2026_12_15.json").read_text(encoding="utf-8"))
     assert set(baseline["results"]) == set(CASES)
     assert all(set(row) <= {"verdict", "outcome", "reasons", "missing", "review"} for row in baseline["results"].values())
+
+
+def test_unseen_questions_are_complete_and_distinct_from_main_audit():
+    unseen_path = EVAL / "answer_audit_unseen_questions.json"
+    unseen = audit.load_cases(questions_path=unseen_path)
+    _, public = audit.corpus_index()
+    pages = [path for path, visible in public.items() if visible]
+    assert len(unseen) == 20
+    assert sum(1 for case in unseen if case.get("must_deny")) >= 10
+    assert {case["query"] for case in unseen}.isdisjoint({case["query"] for case in CASES.values()})
+    for case in unseen:
+        assert case["outcomes"] and set(case["outcomes"]) <= scoring.OUTCOMES, case["id"]
+        assert case.get("facts") or case.get("must_deny") or "answer" not in case["outcomes"], case["id"]
+        for group in case.get("sources", []):
+            assert any(any(name in path for name in group) for path in pages), (case["id"], group)
+
