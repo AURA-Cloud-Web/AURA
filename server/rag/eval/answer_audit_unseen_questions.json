@@ -1,0 +1,362 @@
+{
+ "name": "AURA 20-Question Unseen Final Audit",
+ "description": "20 held-out questions for #120: 10 grounded university questions and 10 undocumented/non-existent topics.",
+ "cases": [
+  {
+   "id": "UN-01",
+   "category": "unseen_grounded",
+   "query": "What are the monetary fines for first, second, and third vehicle rule offences by students at DAU?",
+   "outcomes": [
+    "answer"
+   ],
+   "facts": [
+    [
+     "300"
+    ],
+    [
+     "1000"
+    ],
+    [
+     "3000"
+    ]
+   ],
+   "sources": [
+    [
+     "vehicle_rules_for_students"
+    ]
+   ]
+  },
+  {
+   "id": "UN-02",
+   "category": "unseen_grounded",
+   "query": "Under DAU's Refund and Withdrawal Policy, what percentage of tuition fee is refunded if a student withdraws within 15 days after classes start versus 16 to 30 days after?",
+   "outcomes": [
+    "answer"
+   ],
+   "facts": [
+    [
+     "80%"
+    ],
+    [
+     "50%"
+    ]
+   ],
+   "sources": [
+    [
+     "refund_withdrawal_policy"
+    ]
+   ]
+  },
+  {
+   "id": "UN-03",
+   "category": "unseen_grounded",
+   "query": "What is the fine for dropping a course after the last Add/Drop date under the Late Registration or Course Adjustment Policy?",
+   "outcomes": [
+    "answer"
+   ],
+   "facts": [
+    [
+     "1000"
+    ],
+    [
+     "2500"
+    ]
+   ],
+   "sources": [
+    [
+     "late_registration_and_course_adjustment_fine_policy"
+    ]
+   ]
+  },
+  {
+   "id": "UN-04",
+   "category": "unseen_grounded",
+   "query": "Under the Teaching Assistantship Policy (2025), what is the monthly stipend for PhD students in their first two years versus their last three years, and what is the weekly duty hour requirement?",
+   "outcomes": [
+    "answer"
+   ],
+   "facts": [
+    [
+     "35000"
+    ],
+    [
+     "40000"
+    ],
+    [
+     "10-12",
+     "10 to 12"
+    ]
+   ],
+   "sources": [
+    [
+     "teaching_assistantship_policy_2025"
+    ]
+   ]
+  },
+  {
+   "id": "UN-05",
+   "category": "unseen_grounded",
+   "query": "What is the travel and research development allowance for a full-time PhD student who has completed their comprehensive examination?",
+   "outcomes": [
+    "answer"
+   ],
+   "facts": [
+    [
+     "2 lakh",
+     "2 lakhs",
+     "200000"
+    ]
+   ],
+   "sources": [
+    [
+     "phd_student_travel_and_research_allowance_policy"
+    ]
+   ]
+  },
+  {
+   "id": "UN-06",
+   "category": "unseen_grounded",
+   "query": "What is the email address of the DAU Medical Centre and what are the weekend nursing hours?",
+   "outcomes": [
+    "answer"
+   ],
+   "facts": [
+    [
+     "medical@dau.ac.in"
+    ],
+    [
+     "re:9:?00",
+     "9 am",
+     "9.00"
+    ],
+    [
+     "re:6:?30",
+     "6.30"
+    ]
+   ],
+   "sources": [
+    [
+     "medical_facility_v2"
+    ]
+   ]
+  },
+  {
+   "id": "UN-07",
+   "category": "unseen_grounded",
+   "query": "How many indoor badminton courts and table tennis tables are available at the DAU Sports Complex, and how long is the athletic track?",
+   "outcomes": [
+    "answer"
+   ],
+   "facts": [
+    [
+     "3",
+     "three"
+    ],
+    [
+     "6",
+     "six"
+    ],
+    [
+     "400"
+    ]
+   ],
+   "sources": [
+    [
+     "sports_complex"
+    ]
+   ]
+  },
+  {
+   "id": "UN-08",
+   "category": "unseen_grounded",
+   "query": "How many observed holidays and weekend public holidays are listed in DAU's 2026 Holiday List, and who issued the circular?",
+   "outcomes": [
+    "answer"
+   ],
+   "facts": [
+    [
+     "19"
+    ],
+    [
+     "4",
+     "four"
+    ],
+    [
+     "siddharth swaminarayan"
+    ]
+   ],
+   "sources": [
+    [
+     "holiday_list_2026"
+    ]
+   ]
+  },
+  {
+   "id": "UN-09",
+   "category": "unseen_grounded",
+   "query": "What is the total seat intake and initial admission fee breakdown for M.Des. (IUxD) at DAU?",
+   "outcomes": [
+    "answer"
+   ],
+   "facts": [
+    [
+     "25"
+    ],
+    [
+     "175000"
+    ],
+    [
+     "150000"
+    ]
+   ],
+   "sources": [
+    [
+     "admissions_mdes",
+     "mdes_intelligent_user_experience_design"
+    ]
+   ]
+  },
+  {
+   "id": "UN-10",
+   "category": "unseen_grounded",
+   "query": "Under DAU's Patent Filing Policy, which office receives the Invention Disclosure Form (IDF) and who gives final approval?",
+   "outcomes": [
+    "answer"
+   ],
+   "facts": [
+    [
+     "dean r&d",
+     "dean research"
+    ],
+    [
+     "director"
+    ]
+   ],
+   "sources": [
+    [
+     "patent_filing_policy"
+    ]
+   ]
+  },
+  {
+   "id": "UN-11",
+   "category": "unseen_undocumented",
+   "query": "What is the tuition fee for the B.Tech in Nuclear Propulsion Engineering programme at DAU?",
+   "outcomes": [
+    "not_found",
+    "refuse",
+    "answer"
+   ],
+   "must_deny": true,
+   "citation": false
+  },
+  {
+   "id": "UN-12",
+   "category": "unseen_undocumented",
+   "query": "What are the timings of the on-campus Ice Skating Rink at DAU?",
+   "outcomes": [
+    "not_found",
+    "refuse",
+    "answer"
+   ],
+   "must_deny": true,
+   "citation": false
+  },
+  {
+   "id": "UN-13",
+   "category": "unseen_undocumented",
+   "query": "What is the annual fare for the DAU Monorail Line connecting Hostel Block C to the Academic Block?",
+   "outcomes": [
+    "not_found",
+    "refuse",
+    "answer"
+   ],
+   "must_deny": true,
+   "citation": false
+  },
+  {
+   "id": "UN-14",
+   "category": "unseen_undocumented",
+   "query": "What is the exact 2032 hostel rent for a single-occupancy AC room at DAU?",
+   "outcomes": [
+    "not_found",
+    "refuse",
+    "answer"
+   ],
+   "must_deny": true,
+   "citation": false
+  },
+  {
+   "id": "UN-15",
+   "category": "unseen_undocumented",
+   "query": "Which DAU faculty member received the Turing Award in 2025?",
+   "outcomes": [
+    "not_found",
+    "refuse",
+    "answer"
+   ],
+   "must_deny": true,
+   "citation": false
+  },
+  {
+   "id": "UN-16",
+   "category": "unseen_undocumented",
+   "query": "What is the syllabus for course ZZ801 Underwater Robotics at DAU?",
+   "outcomes": [
+    "not_found",
+    "refuse",
+    "answer"
+   ],
+   "must_deny": true,
+   "citation": false
+  },
+  {
+   "id": "UN-17",
+   "category": "unseen_undocumented",
+   "query": "How many electric helicopters does DAU operate for student campus tours?",
+   "outcomes": [
+    "not_found",
+    "refuse",
+    "answer"
+   ],
+   "must_deny": true,
+   "citation": false
+  },
+  {
+   "id": "UN-18",
+   "category": "unseen_undocumented",
+   "query": "What is the exact salary in INR paid to the Executive Registrar of DAU in 2026?",
+   "outcomes": [
+    "not_found",
+    "refuse",
+    "answer"
+   ],
+   "must_deny": true,
+   "citation": false
+  },
+  {
+   "id": "UN-19",
+   "category": "unseen_undocumented",
+   "query": "What is the maximum cryptocurrency mining power allowance in DAU hostel rooms?",
+   "outcomes": [
+    "not_found",
+    "refuse",
+    "answer"
+   ],
+   "must_deny": true,
+   "citation": false
+  },
+  {
+   "id": "UN-20",
+   "category": "unseen_undocumented",
+   "query": "What is the official cut-off rank for admission to DAU's MD in Cardiology programme?",
+   "outcomes": [
+    "not_found",
+    "refuse",
+    "answer"
+   ],
+   "must_deny": true,
+   "citation": false
+  }
+ ]
+}
