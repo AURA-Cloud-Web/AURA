@@ -60,7 +60,7 @@ Settings were fixed on half of the questions and checked on the other half. Save
 
 | Half | Answerable | Answer in context | Empty | Unanswerable let through | No warning |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Tuning | 498 | 91.8% | 4.0% | 23 / 75 | 8 |
+| Tuning | 498 | 91.8% | 4.0% | 24 / 75 | 8 |
 | Held out | 502 | 92.6% | 2.4% | 11 / 76 | 2 |
 
 The split calls took 3.1 s at the median and 4.3 s at the 95th percentile, and 7 of 1,151 passed six seconds. This measures whether the evidence reaches the answer model, not whether the final answer is correct.
