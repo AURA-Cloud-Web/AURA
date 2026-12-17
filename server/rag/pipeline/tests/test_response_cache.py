@@ -115,3 +115,14 @@ def test_response_cache_isolates_gte_rescue(monkeypatch):
     assert ResponseCache()._key("hostel rules") != original
     monkeypatch.setenv("AURA_GTE_EVIDENCE_RESCUE", "false")
     assert ResponseCache()._key("hostel rules") == original
+
+
+def test_response_cache_isolates_lambda_cutoff(monkeypatch):
+    monkeypatch.setenv("AURA_RAG_QUALITY_GUARDS", "true")
+    monkeypatch.delenv("AURA_GTE_PROMOTION_SCORE", raising=False)
+    monkeypatch.setenv("RERANKER_MODE", "pinecone")
+    pinecone = ResponseCache()._key("hostel rules")
+    monkeypatch.setenv("RERANKER_MODE", "lambda")
+    default = ResponseCache()._key("hostel rules")
+    monkeypatch.setenv("AURA_GTE_PROMOTION_SCORE", "0.9")
+    assert len({pinecone, default, ResponseCache()._key("hostel rules")}) == 3

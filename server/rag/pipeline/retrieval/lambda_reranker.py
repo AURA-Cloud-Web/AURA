@@ -137,17 +137,30 @@ def _budget(name, default, minimum, maximum):
     return max(minimum, min(value, maximum))
 
 
+def gte_promotion_score():
+    """Score at which a question's GTE order is trusted over word matching.
+
+    0.88 was chosen for 10 passages of 400 characters. At 20 x 255 the same
+    value admitted more unanswerable questions, so retest it with the input size.
+    """
+    try:
+        value = float(os.getenv("AURA_GTE_PROMOTION_SCORE", "0.88"))
+    except ValueError:
+        return 0.88
+    return value if 0 < value <= 1.1 else 0.88
+
+
 def gte_rank_bonus(ranked):
     """Bound GTE influence without treating its sigmoid as evidence confidence.
 
-    Unsupported probes reached 0.886. Use 0.90 as a conservative promotion
-    threshold only. Competition ranks give equal scores the same bonus.
+    Competition ranks give equal scores the same bonus.
     """
+    threshold = gte_promotion_score()
     previous = None
     for rank, hit in enumerate(ranked, 1):
         score = hit["relevance_score"]
         if score != previous:
-            bonus = 0.1 / rank if score >= 0.90 else 0.0
+            bonus = 0.1 / rank if score >= threshold else 0.0
             previous = score
         yield {**hit, "gte_bonus": bonus}
 
@@ -225,8 +238,8 @@ def _score_documents(query, documents, parallel):
 
 
 def lambda_rerank(query, candidates):
-    limit = _budget("BGE_LAMBDA_MAX_PASSAGES", 20, 10, 20)
-    max_chars = _budget("BGE_LAMBDA_MAX_CHARS", 255, 255, 1600)
+    limit = _budget("BGE_LAMBDA_MAX_PASSAGES", 10, 10, 20)
+    max_chars = _budget("BGE_LAMBDA_MAX_CHARS", 400, 255, 1600)
     pool = _shortlist(query, candidates, limit=limit)
     if not pool:
         return []

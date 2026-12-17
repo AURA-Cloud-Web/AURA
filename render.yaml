@@ -52,6 +52,15 @@ services:
         value: "0.02"
       - key: RERANKER_MODE
         value: pinecone
+      # Used only with RERANKER_MODE=lambda. Change these together.
+      - key: BGE_LAMBDA_MAX_PASSAGES
+        value: "10"
+      - key: BGE_LAMBDA_MAX_CHARS
+        value: "400"
+      - key: AURA_GTE_PROMOTION_SCORE
+        value: "0.88"
+      - key: AURA_GTE_EVIDENCE_RESCUE
+        value: "true"
       - key: AURA_MAX_CONTEXT_TOKENS
         value: "4600"
       - key: AURA_RELATIVE_RELEVANCE_RATIO
