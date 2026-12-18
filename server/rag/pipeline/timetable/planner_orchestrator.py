@@ -1537,11 +1537,14 @@ def _handle_calendar_action(
             plan_revision=task.current_revision,
         )
         latest = task_store.get_task(task.task_id, erp_id, include_expired=True) or task
+        action_card = serialize_calendar_plan(latest)
+        if decision in ("confirm", "approve") and action_card.get("phase") in ("completed", "partially_completed"):
+            action_card["phase"] = "failed"
         return {
             "answer": str(exc),
             "sources": [],
             "is_personal_data": True,
-            "action_required": serialize_calendar_plan(latest),
+            "action_required": action_card,
             "timetable_changed": False,
         }
 
