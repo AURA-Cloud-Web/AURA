@@ -573,6 +573,8 @@ class AuraState(TypedDict, total=False):
     node16_handoff: Any  # Node 16 fallback handoff when Node 14/15 cannot recover
     scope_recheck_result: Any  # Node 15 requirement-level context-aware scope revalidation result
     response_directives: list  # Node 15 privacy-safe response directives for Node 17
+    recovery_result: Any  # Node 16 Failure-Aware Adaptive Recovery Engine result
+    cache_eligibility: Any  # Node 18 cache eligibility from Node 16
     selected_history: list
     selected_summary: Optional[str]
     precheck_result: Any  # Immutable Node 4 PreCheckResult; routing hint only.
@@ -631,6 +633,7 @@ class AuraChatGraph:
     def __init__(self):
         from pipeline.ambiguity import AmbiguityResolutionEngine
         from pipeline.correction import PlanCorrectionEngine
+        from pipeline.fallback import AdaptiveRecoveryEngine
         from pipeline.folder_selection import FolderSelectionEngine
         from pipeline.plan_validation import PlanValidationEngine
         from pipeline.scope_recheck import ScopeRecheckEngine
@@ -652,6 +655,9 @@ class AuraChatGraph:
         )
         self.scope_recheck_engine = ScopeRecheckEngine(
             validation_engine=self.plan_validation_engine,
+        )
+        self.recovery_engine = AdaptiveRecoveryEngine(
+            inference_router=getattr(getattr(self.pipeline, "planner", None), "router", None),
         )
 
         self.classifier = PersonalQueryClassifier(self.pipeline.faculty_names)
@@ -2060,6 +2066,53 @@ class AuraChatGraph:
                                     exc=sr_exc,
                                     degraded_to="legacy_scope_recheck",
                                 )
+                        if (
+                            state.get("node16_handoff") is not None
+                            and state.get("result") is None
+                            and getattr(self, "recovery_engine", None) is not None
+                        ):
+                            try:
+                                from pipeline.fallback import build_recovery_input
+                                rec_in = build_recovery_input(
+                                    state=state,
+                                    stage="understand",
+                                    handoff=state.get("node16_handoff"),
+                                )
+                                rec_res = self.recovery_engine.recover(rec_in)
+                                state["recovery_result"] = rec_res
+                                state["cache_eligibility"] = rec_res.cache_eligibility.value
+                                notice = (rec_res.response_directive.user_safe_notice or "").strip()
+                                if rec_res.status.value in {
+                                    "clarification_required",
+                                    "confirmation_required",
+                                    "policy_blocked",
+                                    "reconciliation_pending",
+                                    "terminal_failure",
+                                    "cancelled",
+                                }:
+                                    state["result"] = {
+                                        "answer": notice or "I couldn't safely complete that request. Please try again.",
+                                        "sources": [],
+                                        "is_personal_data": False,
+                                        "status": "flagged" if rec_res.status.value in {"clarification_required", "confirmation_required", "policy_blocked"} else "failed",
+                                        "failure_stage": "node16_recovery",
+                                        "failure_reason": rec_res.status.value.upper(),
+                                        "recovery_status": rec_res.status.value,
+                                        "cache_eligibility": rec_res.cache_eligibility.value,
+                                        "needs_clarification": rec_res.status.value == "clarification_required",
+                                        "is_guardrail": rec_res.status.value == "policy_blocked",
+                                        "is_refusal": rec_res.status.value == "policy_blocked",
+                                    }
+                                    return state
+                                elif notice and notice not in state["prefix_parts"]:
+                                    state["prefix_parts"].append(notice)
+                            except Exception as rec_exc:
+                                log_soft_failure(
+                                    "AURA-NODE16-001",
+                                    "node16_recovery",
+                                    exc=rec_exc,
+                                    degraded_to="legacy_understand_continuation",
+                                )
                         und = QueryUnderstandingEngine.to_legacy_result(sem_result)
                     else:
                         und = understander.understand(
@@ -3218,7 +3271,7 @@ class AuraChatGraph:
                     "answer": (
                         "I'm experiencing temporary high demand processing that calendar request. Please try again in a few seconds."
                         if is_rate_or_net
-                        else f"I couldn't complete that scheduling request ({exc}). Please check the details or try again from your Calendar dashboard."
+                        else "I couldn't complete that scheduling request right now. Please check the details or try again from your Calendar dashboard."
                     ),
                     "sources": [],
                     "is_personal_data": True,
@@ -4142,6 +4195,23 @@ class AuraChatGraph:
                 msg = "Sorry, I encountered an error while generating a response. Please try again."
                 stage = "generation_error"
                 reason = type(e).__name__
+            recovery_meta = {}
+            if getattr(self, "recovery_engine", None) is not None:
+                try:
+                    from pipeline.fallback import build_recovery_input
+                    rec_in = build_recovery_input(
+                        state=locals().get("initial_state") or {"query": query},
+                        exc=e,
+                        stage="graph.invoke",
+                    )
+                    rec_res = self.recovery_engine.recover(rec_in)
+                    recovery_meta = {
+                        "recovery_status": rec_res.status.value,
+                        "cache_eligibility": rec_res.cache_eligibility.value,
+                        "recovery_directive": rec_res.response_directive.mode,
+                    }
+                except Exception:
+                    recovery_meta = {}
             log_soft_failure(
                 "AURA-GRAPH-002",
                 "graph.invoke",
@@ -4155,4 +4225,5 @@ class AuraChatGraph:
                 "status": "failed",
                 "failure_stage": stage,
                 "failure_reason": reason,
+                **recovery_meta,
             }
