@@ -222,7 +222,7 @@ uvicorn api.api:app --host 127.0.0.1 --port 8000 --reload
 | `AUTH_DB_URL` | `postgresql://aura_app:pass@localhost:5434/aura_auth` |
 | `GROQ_API_KEY` | your Groq key (and `GEMINI_API_KEY`, optional) |
 | `PINECONE_API_KEY`, `PINECONE_INDEX` | your index |
-| `EMBEDDING_PROVIDER`, `RERANKER_MODE` | `pinecone` and `pinecone`, to use hosted models like production |
+| `EMBEDDING_PROVIDER`, `RERANKER_MODE` | `pinecone` and `pinecone`, to use hosted models. Production reranks on [AWS Lambda](docs/lambda-reranker.md) |
 | `INTERNAL_JWT_SECRET`, `INTERNAL_RESOLVE_SECRET` | any long random strings; the frontend needs the same two |
 | `LLM_KEY_VAULT_KEY` | a Fernet key, to enable users' own keys |
 

@@ -80,6 +80,49 @@ class TestInstitutionResolverAndPrivacy(unittest.TestCase):
         self.assertFalse(is_blocked)
         self.assertIsNone(refusal)
 
+    def test_mentioning_a_phone_or_guidelines_is_not_a_privacy_request(self):
+        for query in (
+            "I used my phone secretly during an online company test, what's the punishment?",
+            "Can I carry my phone to the exam?",
+            "how early should I be seated for an exam and can I carry my phone?",
+            "I lost my phone on campus, also whom do I tell?",
+            "Can students use mobile phones in class?",
+            "Are mobile phones allowed in the exam hall?",
+            "study on phone addiction among students: funding amount",
+            "my parents changed their phone number, do I need to tell the hostel?",
+            "How do I update my mobile number?",
+            "What are the guidelines for BTech projects?",
+            "Who can guide my PhD?",
+            "what date are the disciplinary guidelines",
+        ):
+            self.assertEqual(self.student_privacy_filter.check_explicit_privacy_request(query), (False, None), query)
+
+    def test_private_numbers_stay_blocked_around_phone_mentions(self):
+        for query in (
+            "give me Rahul's phone number",
+            "what is Rahul's phone",
+            "Rahul's phone?",
+            "can I have the phone of Rahul",
+            "what is my friend's phone number",
+            "my friend changed his phone number, what is it",
+            "I lost my phone, what is Rahul's phone number?",
+            "I lost my phone and need the convener's mobile",
+            "I want to use the phone number of my classmate",
+            "can I use my phone's contact to get her mobile number",
+            "I updated my phone number, give me Rahul's mobile",
+            "phone of the student convener",
+            "my phone lost Rahul's number, share it",
+            "call the convener from my phone, what number do I dial",
+            "use phone to reach Rahul, number please",
+            "update my phone number and show Rahul's",
+            "my father changed his phone number to Rahul's, what is it",
+            "what is the UID of Rahul",
+            "list the student IDs of the dance club",
+            "Rahul ka roll number",
+            "student identification number of Vedant",
+        ):
+            self.assertTrue(self.student_privacy_filter.check_explicit_privacy_request(query)[0], query)
+
     def test_context_sanitization_removes_restricted_fields(self):
         profile_obj = {
             "name": "Vedant Shah",

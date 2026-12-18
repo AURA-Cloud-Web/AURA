@@ -843,7 +843,7 @@ def test_gte_keeps_semantic_top_five_without_literal_overlap(monkeypatch, query)
 
 
 @pytest.mark.parametrize("query,score", [
-    ("Padhai ke liye paiso ki madad kaise milegi?", .886),
+    ("Padhai ke liye paiso ki madad kaise milegi?", .879),
     ("What is the helicopter parking fee on campus?", .99),
     ("What was the tuition for IT312 in 2025?", .99),
     ("Where is IT312 taught?", .99),
@@ -868,12 +868,57 @@ def test_optional_gte_rescue_keeps_supported_paraphrase_with_warning(monkeypatch
         assert out["chunks"][0]["relevance_score"] == .87
 
 
+@pytest.mark.parametrize("limit,score,kept", [
+    (None, .87, False), ("0.84", .87, True), ("0.84", .83, False), ("invalid", .87, False), ("nan", .87, False),
+])
+def test_gte_loose_tier_keeps_near_misses_with_warning(monkeypatch, limit, score, kept):
+    if limit is None:
+        monkeypatch.delenv("AURA_GTE_LOOSE_SCORE", raising=False)
+    else:
+        monkeypatch.setenv("AURA_GTE_LOOSE_SCORE", limit)
+    doc = _evidence_doc("aid", title="Financial Aid", text="Merit scholarships for students")
+    out = _run_planned(monkeypatch, "My family cannot afford it. What help is there?", [doc],
+                       _gte_scores({"aid": score}), provider="lambda")
+    assert bool(out["chunks"]) == kept
+    assert ('<loose_match q="1">' in out["context"]) == kept
+
+
+def test_gte_loose_tier_keeps_year_and_course_checks(monkeypatch):
+    monkeypatch.setenv("AURA_GTE_LOOSE_SCORE", "0.84")
+    doc = _evidence_doc("other", title="Fees", text="IT311 tuition for 2024")
+    out = _run_planned(monkeypatch, "How costly was IT312 in 2025?", [doc],
+                       _gte_scores({"other": .87}), provider="lambda")
+    assert out["chunks"] == []
+
+
+@pytest.mark.parametrize("query,text,kept", [
+    ("What is the hostel fee at the DAU Pune campus?", "Hostel fee per semester", False),
+    ("What is the MBA tuition fee at DAU?", "Tuition fee per semester", False),
+    ("Who heads the aerospace engineering department?", "Department heads", False),
+    ("Which alum did an MBA?", "An alum completed an MBA", True),
+    ("When does the DAU campus in Mumbai open?", "The campus opens in July", False),
+    ("Which university office handles my Delhi trip claim?", "Accounts office handles travel claims", True),
+    ("What is the BEd fee at DAU?", "Tuition fee per semester", False),
+    ("What is the B.Ed fee at DAU?", "Tuition fee per semester", False),
+    ("How do I join the nursing programme?", "Admission steps", False),
+    ("Is a bed provided in the hostel?", "Rooms have a cot and mattress", True),
+    ("Who is on the nursing staff at night?", "The male nurse is on duty", True),
+    ("Is there a pharmacy on campus?", "Medicines are kept at the medical centre", True),
+    ("I studied in Dubai, what marks do I need?", "NRI applicants need 80% marks", True),
+    ("Does the Mumbai centre host the exam for DAU?", "Exam centres: Mumbai, Ahmedabad", True),
+])
+def test_lambda_needs_the_outside_name_in_the_passage(monkeypatch, query, text, kept):
+    doc = _evidence_doc("page", title="DAU page", text=text)
+    out = _run_planned(monkeypatch, query, [doc], _gte_scores({"page": .95}), provider="lambda")
+    assert bool(out["chunks"]) == kept
+
+
 def test_gte_rescue_does_not_follow_incidental_name_in_tail(monkeypatch):
     monkeypatch.setenv("AURA_GTE_EVIDENCE_RESCUE", "true")
     query = "When does the campus in Riverton open for admissions?"
     lead = _evidence_doc("lead", text="The campus will open for admissions in July.")
     tail = _evidence_doc("tail", text="Campus admissions staff attended a fair in Riverton.")
-    out = _run_planned(monkeypatch, query, [lead, tail], _gte_scores({"lead": .89, "tail": .87}),
+    out = _run_planned(monkeypatch, query, [lead, tail], _gte_scores({"lead": .87, "tail": .86}),
                        provider="lambda")
     assert not out["chunks"]
 

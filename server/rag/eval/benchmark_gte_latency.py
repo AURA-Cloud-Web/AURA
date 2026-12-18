@@ -56,7 +56,7 @@ def compare(pairs, limit):
     for name, values in times.items():
         summary[name] = {
             "errors": errors[name], "completed": len(values),
-            "within_6s": sum(t <= 6 for t in values),
+            "within_8s": sum(t <= 8 for t in values),
             "median_s": statistics.median(values) if values else None,
             "p95_s": sorted(values)[math.ceil(.95 * len(values)) - 1] if values else None,
         }

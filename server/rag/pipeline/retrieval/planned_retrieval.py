@@ -10,8 +10,8 @@ from .bm25_retriever import BM25Retriever, heading_rank_factor
 from .graph_lite import graph_lite_enabled
 from .rbac import get_allowed_roles
 from .reranker import canonical_folder, folder_of, rerank_document_text, reranker_mode
-from .lambda_reranker import fuse_selected, lambda_rerank
-from . import programme_match
+from .lambda_reranker import LAMBDA_TIMEOUT_SECONDS, fuse_selected, gte_loose_score, lambda_rerank
+from . import outside_scope, programme_match
 from .topic_query import rank_topic_hits, single_unit_page, topic_query, university_level
 from .relevance import answer_matcher, _lookup_terms, _terms, fallback_relevance, quality_guards_enabled, retrieval_fallback
 from .relevance import gte_rescue_enabled, subject_supported
@@ -123,6 +123,25 @@ def _gte_supported_passages(query, candidates, floor=0.0):
             if not position:
                 anchor_terms = matched
     return supported
+
+
+def _gte_loose_passages(query, candidates, outside, floor=0.0):
+    """GTE order just below the trusted score, for a question left with nothing.
+
+    The caller marks these passages as a loose match, so the answer model is
+    told to decline when they do not state what was asked.
+    """
+    limit = gte_loose_score()
+    if not limit:
+        return []
+    usable = [c for c in candidates
+              if "gte_bonus" in c and not c.get("retrieval_fallback")
+              and c.get("relevance_score", 0.0) >= floor
+              and _strong_rerank_miss(query, c, limit=0.0) is None
+              and outside_scope.supports(outside, c.get("metadata") or {})]
+    if max((c["relevance_score"] for c in usable), default=0.0) < limit:
+        return []
+    return usable
 
 
 def _borderline_evidence(query, candidates):
@@ -267,7 +286,7 @@ def rank_candidates(query, candidates):
     if cooling and mode != "lambda":
         record_degraded('retrieval.reranker_cooldown')
         return _soft_fallback(query, candidates), 'reranker_cooldown'
-    timeout = _rerank_http_timeout()
+    timeout = _rerank_http_timeout(LAMBDA_TIMEOUT_SECONDS) if mode == 'lambda' else _rerank_http_timeout()
     if timeout is None:
         record_degraded('retrieval.reranker_budget_skip')
         return _soft_fallback(query, candidates), 'reranker_budget_skip'
@@ -649,12 +668,12 @@ def _planned_dense(pipeline, query, metadata_filter, folder_filter, include_fold
                 record_degraded('retrieval.dense_unavailable')
                 return dense, folder_dense
             response = pipeline.retriever.index.query(
-                vector=vector, top_k=50, include_metadata=True, filter=metadata_filter)
+                vector=vector, top_k=50, include_metadata=False, filter=metadata_filter)
             dense = [{**hit, 'metadata': local_chunks[hit['id']]}
                      for hit in response.get('matches', []) if hit['id'] in local_chunks]
             if folder_filter is not None and include_folder_dense:
                 response = pipeline.retriever.index.query(
-                    vector=vector, top_k=20, include_metadata=True, filter=folder_filter)
+                    vector=vector, top_k=20, include_metadata=False, filter=folder_filter)
                 folder_dense = [{**hit, 'metadata': local_chunks[hit['id']]}
                                 for hit in response.get('matches', []) if hit['id'] in local_chunks]
         except Exception:
@@ -837,12 +856,14 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None, *,
     for index, item in enumerate(questions, 1):
         question_ranked, reason = outcomes[index - 1]
         threshold = 0.55 if reranker_mode("off") == "voyage" and reason is None else 0.45
-        # GTE only grants a rank bonus at >= 0.90 (negative probes reached
-        # 0.886). Require a compatible anchor before trusting semantic order.
+        # GTE only grants a rank bonus at AURA_GTE_PROMOTION_SCORE or above.
+        # Require a compatible anchor before trusting semantic order.
         # Below that threshold keep the lexical route for the entire question.
+        outside = outside_scope.named_outside(item["query"])
         semantic = any(
             c.get("gte_bonus") and not c.get("retrieval_fallback")
             and _strong_rerank_miss(item["query"], c, limit=floor) is None
+            and outside_scope.supports(outside, c.get("metadata") or {})
             for c in question_ranked
         )
         relevant = []
@@ -851,6 +872,9 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None, *,
         for candidate in question_ranked:
             if semantic or ("gte_bonus" in candidate and candidate.get("cross_score") is not None):
                 miss = _strong_rerank_miss(item["query"], candidate, limit=0.0)
+                if not miss and "gte_bonus" in candidate and not outside_scope.supports(
+                        outside, candidate.get("metadata") or {}):
+                    miss = "outside_scope"
                 if miss:
                     _note_drop(dropped, candidate, miss)
                     continue
@@ -893,7 +917,12 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None, *,
             else:
                 _note_drop(dropped, candidate, 'low_score')
         if not relevant and quality_guards_enabled():
-            relevant = _gte_supported_passages(item['query'], question_ranked, floor)
+            relevant = (_gte_loose_passages(item['query'], question_ranked, outside, floor)
+                        or _gte_supported_passages(
+                            item['query'],
+                            [c for c in question_ranked
+                             if outside_scope.supports(outside, c.get('metadata') or {})],
+                            floor))
             if relevant:
                 semantic = True
             else:

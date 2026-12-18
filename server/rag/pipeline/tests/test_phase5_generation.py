@@ -219,3 +219,32 @@ def test_cache_isolates_quality_candidate_and_rolls_at_ist_midnight(monkeypatch)
     first = cache._key("Next holiday?")
     monkeypatch.setattr(rc, "now_ist", lambda: datetime(2026, 11, 15, 0, 0, tzinfo=india_time.IST))
     assert len({old, first, cache._key("Next holiday?")}) == 3
+
+
+def test_fee_answer_prompt_instructs_fee_types_and_split_parts(monkeypatch):
+    monkeypatch.setenv("AURA_RAG_QUALITY_GUARDS", "true")
+    monkeypatch.setenv("AURA_TOKENIZE_ENABLED", "0")
+    captured = {}
+
+    def create(**kwargs):
+        captured.update(kwargs)
+        return NS(choices=[NS(message=NS(content="The counselling fee is Rs. 1,80,000 [1]."))])
+
+    client = NS(chat=NS(completions=NS(create=create)), base_url="https://provider.invalid")
+    monkeypatch.setattr(ag.InferenceRouter, "call_with_rotation", lambda fn, **kw: fn(client))
+    gen = ag.AnswerGenerator()
+    monkeypatch.setattr(gen, "_budget_max_tokens", lambda *a, **kw: 256)
+    context = (
+        '<context><doc id="1" title="M.Sc. Data Science">'
+        'At the time of counselling an amount of Rs. 1,80,000 '
+        '(Rs. 1,50,000 towards Tuition Fee, Rs. 5,000 Value Added Courses, '
+        'and Rs. 25,000 Caution Deposit).</doc></context>'
+    )
+    gen.generate("What is the counselling fee for M.Sc. (Data Science)?", context, None)
+    prompt = captured["messages"][-1]["content"].lower()
+    for fee_type in ("application", "counselling", "tuition", "deposit"):
+        assert fee_type in prompt
+    assert "each fee type" in prompt
+    assert "splits a total" in prompt
+    assert "focused on the requested fee" in prompt
+

@@ -1,6 +1,6 @@
 # GTE ModernBERT on AWS Lambda
 
-The backend can invoke the private ONNX INT8 function through the AWS SDK. Render keeps its current Pinecone default. No reindexing is required.
+The backend can invoke the private ONNX INT8 function through the AWS SDK. `render.yaml` sets `RERANKER_MODE=lambda` for production, with Pinecone as the fallback. The Docker image default stays `pinecone`. No reindexing is required.
 
 ## Enable in a test environment
 
@@ -9,6 +9,7 @@ The backend can invoke the private ONNX INT8 function through the AWS SDK. Rende
 
 ```sh
 RERANKER_MODE=lambda
+AURA_GTE_EVIDENCE_RESCUE=true
 BGE_LAMBDA_FUNCTION=aura-bge-reranker-v2-m3
 BGE_LAMBDA_REGION=ap-southeast-2
 ```
@@ -17,9 +18,9 @@ BGE_LAMBDA_REGION=ap-southeast-2
 
 ## Behavior
 
-By default each subquestion sends its query and up to twenty excerpts from the existing authorized candidate pool. Each excerpt fits 255 characters. Compact source labels leave room for body text, with a preference for distinctive query terms and evidence such as dates or durations. The function name and BGE-prefixed environment variables are retained for compatibility. Only indices and scores are used from the response. The original passages stay available to answer generation. The function must return a results array with one unique zero-based index and a finite relevance_score between zero and one for every submitted passage.
+By default each subquestion sends its query and up to ten excerpts from the existing authorized candidate pool. Each excerpt fits 400 characters. Compact source labels leave room for body text, with a preference for distinctive query terms and evidence such as dates or durations. The function name and BGE-prefixed environment variables are retained for compatibility. Only indices and scores are used from the response. The original passages stay available to answer generation. The function must return a results array with one unique zero-based index and a finite relevance_score between zero and one for every submitted passage.
 
-Planned retrieval keeps GTE order when a compatible score reaches 0.90. Year, course, subject, access and relevance checks still apply. Weaker groups use lexical selection. The threshold is provisional because unsupported probes reached 0.886.
+Planned retrieval keeps GTE order when a compatible score reaches `AURA_GTE_PROMOTION_SCORE` (default 0.88). Year, course, subject, access and relevance checks still apply. Weaker groups use lexical selection. The cutoff is a compromise: earlier unsupported probes reached 0.886 and some unanswerable questions score above 0.90.
 
 The legacy reranker only compares hits from the scored shortlist on successful inference. If both providers fail, all eligible candidates remain available for retrieval fallback.
 
@@ -27,12 +28,48 @@ The legacy reranker only compares hits from the scored shortlist on successful i
 
 | Backend setting | Default | Accepted range |
 | --- | ---: | ---: |
-| `BGE_LAMBDA_MAX_PASSAGES` | 20 | 10–20 |
-| `BGE_LAMBDA_MAX_CHARS` | 255 | 255–1600 per passage |
+| `BGE_LAMBDA_MAX_PASSAGES` | 10 | 10–20 |
+| `BGE_LAMBDA_MAX_CHARS` | 400 | 255–1600 per passage |
+
+The defaults were chosen on 1,000 answerable and 61 unanswerable questions written for this corpus, with one self-contained question per search. "Let through" counts unanswerable questions that received any passage.
+
+| Passages × characters | Cutoff | Rescue | Answer in context | Empty | Let through |
+| --- | ---: | --- | ---: | ---: | ---: |
+| 20 × 255 | 0.90 | off | 68.5% | 28.9% | 4 |
+| 10 × 400 | 0.90 | off | 68.8% | 28.5% | 4 |
+| 10 × 400 | 0.90 | on | 76.8% | 18.6% | 5 |
+| 10 × 400 | 0.88 | on | 83.3% | 11.9% | 5 |
+| 10 × 400 | 0.87 | on | 85.0% | 9.8% | 8 |
+
+Median Lambda time was 2.6 s at 10 × 400 and 3.7 s at 20 × 255, from a development machine. The cutoff was chosen on these same questions, so expect somewhat lower results on new ones. Retest the cutoff whenever the input size changes. Pinecone reranking was not run on this set.
+
+#### Recommended settings
+
+```sh
+BGE_LAMBDA_MAX_PASSAGES=20
+BGE_LAMBDA_MAX_CHARS=400
+AURA_GTE_PARALLEL=true
+AURA_GTE_PROMOTION_SCORE=0.88
+AURA_GTE_LOOSE_SCORE=0.84
+AURA_GTE_EVIDENCE_RESCUE=true
+```
+
+A question left with no passages keeps the GTE ones when the best scores at least `AURA_GTE_LOOSE_SCORE`, with a note telling the answer model that they only loosely match. In Lambda mode, a question that names an outside degree or branch (MBA, aerospace) or a DAU site in another city only uses passages that name it too.
+
+Settings were fixed on half of the questions and checked on the other half. Saved live Lambda scores were replayed through the real filter. "No warning" counts unanswerable questions that received passages without the loose-match note.
+
+| Half | Answerable | Answer in context | Empty | Unanswerable let through | No warning |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Tuning | 498 | 91.8% | 4.0% | 24 / 75 | 8 |
+| Held out | 502 | 92.6% | 2.4% | 11 / 76 | 2 |
+
+The split calls took 3.1 s at the median and 4.3 s at the 95th percentile, and 7 of 1,151 passed six seconds. This measures whether the evidence reaches the answer model, not whether the final answer is correct.
+
+Keep 10 passages when parallel scoring is off: a single 20 × 400 call passed six seconds on 23 of 166 questions.
 
 Values outside the range are clamped and malformed values use defaults. With a smaller budget the last flexible slot follows the same evidence rule until all 20 candidates fit. The function tokenizes each query and passage together and truncates the passage at the 512-token pair limit. Changing these settings needs a backend restart. Test latency before raising either value. By default the client makes one Lambda request per subquestion.
 
-Each process allows two simultaneous Lambda calls with no SDK retries. A request waits at most 0.25 seconds for a free call before it tries Pinecone, and that wait counts against its deadline. The caller waits up to six seconds, subject to the remaining chat budget. A timeout can still incur Lambda charges. Two consecutive failures start a 60-second Lambda cooldown, and any success resets the count. During cooldown or saturation the backend tries Pinecone directly. A Pinecone cooldown pauses only the backup, so Lambda keeps serving requests. Backup calls have a separate worker pool and must fit within eight seconds total reranking time and the chat budget. If both providers are unavailable, AURA uses its existing retrieval fallback.
+Each process allows two simultaneous Lambda calls with no SDK retries. A request waits at most 0.25 seconds for a free call before it tries Pinecone, and that wait counts against its deadline. The caller waits up to eight seconds, subject to the remaining chat budget. A timeout can still incur Lambda charges. Two consecutive failures start a 60-second Lambda cooldown, and any success resets the count. During cooldown or saturation the backend tries Pinecone directly. A Pinecone cooldown pauses only the backup, so Lambda keeps serving requests. Backup calls have a separate worker pool and must fit within ten seconds total reranking time and the chat budget. If both providers are unavailable, AURA uses its existing retrieval fallback.
 
 ### Optional parallel scoring
 
@@ -46,7 +83,7 @@ For a paired check from the backend, run this in `server/rag` with the retrieval
 PYTHONPATH=..:. python -m eval.benchmark_gte_latency --live --questions 20
 ```
 
-This makes up to 60 billed invocations using public fixtures only. It compares both modes directly, bypassing planner, fallback and generation. It reports errors separately from successful latency percentiles. Count errors as misses against the six-second target. Require identical scores and measure cold starts before any rollout. Backend timing logs include passage count, mode, SDK completion status and elapsed milliseconds. The SDK can finish after the caller has timed out.
+This makes up to 60 billed invocations using public fixtures only. It compares both modes directly, bypassing planner, fallback and generation. It reports errors separately from successful latency percentiles. Count errors as misses against the eight-second limit. Require identical scores and measure cold starts before any rollout. Backend timing logs include passage count, mode, SDK completion status and elapsed milliseconds. The SDK can finish after the caller has timed out.
 
 ## Historical BGE evaluation before the GTE migration
 

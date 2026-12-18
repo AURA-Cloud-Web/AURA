@@ -15,6 +15,8 @@ from contextlib import closing
 from .relevance import _terms, answer_matcher, fallback_relevance
 
 logger = logging.getLogger(__name__)
+# Keep the socket limit and the caller's wait the same.
+LAMBDA_TIMEOUT_SECONDS = 8
 _client = None
 _lock = threading.Lock()
 _STOP = set("what is are how who the in on with for by and from which of to does at".split())
@@ -30,7 +32,7 @@ def _get_client():
             # A retry can duplicate a billed invocation after the caller gives up.
             _client = boto3.session.Session().client(
                 "lambda", region_name=os.getenv("BGE_LAMBDA_REGION", "ap-southeast-2"),
-                config=Config(connect_timeout=1, read_timeout=6, retries={"total_max_attempts": 1}),
+                config=Config(connect_timeout=1, read_timeout=LAMBDA_TIMEOUT_SECONDS, retries={"total_max_attempts": 1}),
             )
         return _client
 
@@ -139,17 +141,39 @@ def _budget(name, default, minimum, maximum):
     return max(minimum, min(value, maximum))
 
 
+def gte_promotion_score():
+    """Score at which a question's GTE order is trusted over word matching.
+
+    0.88 was chosen for 10 passages of 400 characters. At 20 x 255 the same
+    value admitted more unanswerable questions, so retest it with the input size.
+    """
+    try:
+        value = float(os.getenv("AURA_GTE_PROMOTION_SCORE", "0.88"))
+    except ValueError:
+        return 0.88
+    return value if 0 < value <= 1.1 else 0.88
+
+
+def gte_loose_score():
+    """Lower score accepted with a loose-match warning. 0 turns the tier off."""
+    try:
+        value = float(os.getenv("AURA_GTE_LOOSE_SCORE", "0"))
+    except ValueError:
+        return 0.0
+    return value if 0 < value <= 1.1 else 0.0
+
+
 def gte_rank_bonus(ranked):
     """Bound GTE influence without treating its sigmoid as evidence confidence.
 
-    Unsupported probes reached 0.886. Use 0.90 as a conservative promotion
-    threshold only. Competition ranks give equal scores the same bonus.
+    Competition ranks give equal scores the same bonus.
     """
+    threshold = gte_promotion_score()
     previous = None
     for rank, hit in enumerate(ranked, 1):
         score = hit["relevance_score"]
         if score != previous:
-            bonus = 0.1 / rank if score >= 0.90 else 0.0
+            bonus = 0.1 / rank if score >= threshold else 0.0
             previous = score
         yield {**hit, "gte_bonus": bonus}
 
@@ -229,8 +253,8 @@ def _score_documents(query, documents, parallel):
 
 
 def lambda_rerank(query, candidates):
-    limit = _budget("BGE_LAMBDA_MAX_PASSAGES", 20, 10, 20)
-    max_chars = _budget("BGE_LAMBDA_MAX_CHARS", 255, 255, 1600)
+    limit = _budget("BGE_LAMBDA_MAX_PASSAGES", 10, 10, 20)
+    max_chars = _budget("BGE_LAMBDA_MAX_CHARS", 400, 255, 1600)
     pool = _shortlist(query, candidates, limit=limit)
     if not pool:
         return []

@@ -31,8 +31,8 @@ _SETTING = re.compile(r"^(?:AURA_|RERANKER_MODE$|GROQ_\w*MODEL$|GEMINI_\w*MODEL$
 _SECRET = re.compile(r"SECRET|PASSWORD|DSN|_DB$|_URL$|_HOST$|(?:^|_)KEYS?$|JWT")
 
 
-def load_cases(only=None):
-    cases = json.loads(QUESTIONS.read_text(encoding="utf-8"))["cases"]
+def load_cases(only=None, questions_path=QUESTIONS):
+    cases = json.loads(Path(questions_path).read_text(encoding="utf-8"))["cases"]
     wanted = [item.strip().upper() for item in (only or "").split(",") if item.strip()]
     if not wanted:
         return cases
@@ -170,9 +170,11 @@ def main(argv=None):
     judge.add_argument("--output", type=Path)
     for command in (preview, run, judge):
         command.add_argument("--only", help="Comma-separated IDs or groups, such as HG,RF,ADV or SN-09")
+        command.add_argument("--questions", type=Path, default=QUESTIONS,
+                             help="Path to audit questions JSON (defaults to the 110-question audit)")
     args = parser.parse_args(argv)
     try:
-        cases = load_cases(args.only)
+        cases = load_cases(args.only, args.questions)
         if args.command == "preview":
             print(f"{len(cases)} questions, at most {3 * len(cases)} model calls")
             return 0
@@ -185,7 +187,7 @@ def main(argv=None):
                 saved = json.loads(output.read_text(encoding="utf-8"))
                 if saved["setup"] != payload["setup"]:
                     raise ValueError("The code, corpus or settings changed since this file was started. Use a new file")
-                by_id = {case["id"]: case for case in load_cases()}
+                by_id = {case["id"]: case for case in load_cases(questions_path=args.questions)}
                 payload = {**saved, "records": {key: record for key, record in saved["records"].items()
                                                 if score(by_id[key], record)["verdict"] != "infra_error"}}
             run_questions(cases, live_ask(), args.interval, payload["records"],

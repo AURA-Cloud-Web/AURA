@@ -33,6 +33,7 @@ def candidate(i):
 
 def test_rerank_uses_excerpts_and_preserves_sources(client, monkeypatch):
     monkeypatch.setenv("BGE_LAMBDA_FUNCTION", "test-function")
+    monkeypatch.setenv("BGE_LAMBDA_MAX_CHARS", "255")
     items = [candidate(i) for i in range(13)]
     reply = response([{"index": i, "relevance_score": i / 9} for i in range(10)])
     client.invoke.return_value = reply
@@ -84,6 +85,21 @@ def test_timeout_rechecks_chat_budget(client, monkeypatch):
     monkeypatch.setattr(pr, "hosted_rerank", fallback)
     assert pr.rank_candidates("dates", [candidate(0)])[1] == "lambda_unavailable"
     fallback.assert_not_called()
+
+
+def test_lambda_gets_eight_seconds_and_leaves_time_for_pinecone(client, monkeypatch):
+    monkeypatch.setattr(pr.time, "monotonic", Mock(return_value=1000.0))
+    waits = []
+
+    def call(pool, slots, provider, query, candidates, timeout, **kwargs):
+        waits.append(timeout)
+        if len(waits) == 1:
+            pr.time.monotonic.return_value += timeout
+            raise TimeoutError
+        return candidates
+    monkeypatch.setattr(pr, "_bounded_call", call)
+    assert pr.rank_candidates("dates", [candidate(0)])[1] == "lambda_fallback_pinecone"
+    assert waits == [provider.LAMBDA_TIMEOUT_SECONDS, 2] == [8, 2]
 
 
 def test_expired_budget_skips_all_providers(client, monkeypatch):
@@ -233,7 +249,8 @@ def test_legacy_full_fallback_keeps_candidates(client, monkeypatch):
 @pytest.mark.parametrize("limit,chars,count,size", [
     ("20", "512", 20, 512),
     ("500", "9000", 20, 1600),
-    ("invalid", "-1", 20, 255),
+    ("invalid", "-1", 10, 255),
+    ("invalid", "invalid", 10, 400),
 ])
 def test_lambda_inference_budget(client, monkeypatch, limit, chars, count, size):
     monkeypatch.setenv("BGE_LAMBDA_MAX_PASSAGES", limit)
@@ -265,7 +282,7 @@ def test_preserve_subject_and_requested_field(field, separator):
 def test_gte_uses_twenty_and_preserves_weakly_scored_evidence(client, monkeypatch):
     from pipeline.retrieval.reranker import Reranker
 
-    monkeypatch.delenv("BGE_LAMBDA_MAX_PASSAGES")
+    monkeypatch.setenv("BGE_LAMBDA_MAX_PASSAGES", "20")
     items = [candidate(i) for i in range(20)]
     client.invoke.return_value = response([
         {"index": i, "relevance_score": .99 if i == 19 else .001} for i in range(20)
@@ -278,8 +295,21 @@ def test_gte_uses_twenty_and_preserves_weakly_scored_evidence(client, monkeypatc
     assert ranked[-1]["gte_bonus"] == .1
 
 
+@pytest.mark.parametrize("value,expected", [
+    (None, .88), ("0.9", .9), ("1.1", 1.1), ("invalid", .88), ("nan", .88), ("0", .88), ("90", .88),
+])
+def test_gte_promotion_score_setting(monkeypatch, value, expected):
+    if value is None:
+        monkeypatch.delenv("AURA_GTE_PROMOTION_SCORE", raising=False)
+    else:
+        monkeypatch.setenv("AURA_GTE_PROMOTION_SCORE", value)
+    assert provider.gte_promotion_score() == expected
+    below, at = provider.gte_rank_bonus([{"relevance_score": expected - .001}, {"relevance_score": expected}])
+    assert below["gte_bonus"] == 0 and at["gte_bonus"] > 0
+
+
 def test_gte_promotion_threshold_and_ties():
-    hits = [{"relevance_score": v} for v in (.98, .98, .90, .89)]
+    hits = [{"relevance_score": v} for v in (.98, .98, .88, .87)]
     assert [c["gte_bonus"] for c in provider.gte_rank_bonus(hits)] == [.1, .1, .1 / 3, 0]
 
 
