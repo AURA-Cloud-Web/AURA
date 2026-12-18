@@ -574,7 +574,9 @@ class AuraState(TypedDict, total=False):
     scope_recheck_result: Any  # Node 15 requirement-level context-aware scope revalidation result
     response_directives: list  # Node 15 privacy-safe response directives for Node 17
     recovery_result: Any  # Node 16 Failure-Aware Adaptive Recovery Engine result
-    cache_eligibility: Any  # Node 18 cache eligibility from Node 16
+    cache_eligibility: Any  # Node 18 cache eligibility from Node 16/17
+    node17_final_response: Any  # Node 17 Unified Execution Routing & Grounded Response Engine result
+    node17_diagnostics: Any  # Node 19 privacy-safe telemetry from Node 17
     selected_history: list
     selected_summary: Optional[str]
     precheck_result: Any  # Immutable Node 4 PreCheckResult; routing hint only.
@@ -656,9 +658,11 @@ class AuraChatGraph:
         self.scope_recheck_engine = ScopeRecheckEngine(
             validation_engine=self.plan_validation_engine,
         )
+        from pipeline.execution_routing import ExecutionRoutingEngine
         self.recovery_engine = AdaptiveRecoveryEngine(
             inference_router=getattr(getattr(self.pipeline, "planner", None), "router", None),
         )
+        self.execution_routing_engine = ExecutionRoutingEngine()
 
         self.classifier = PersonalQueryClassifier(self.pipeline.faculty_names)
         self.timetable_agent = TimetableAgent()
@@ -3849,10 +3853,20 @@ class AuraChatGraph:
             "Sorry, I encountered an error while generating a response" in cleaned_answer
             or "I'm having trouble reaching" in cleaned_answer
         )
+        # Node 17.9/17.10 final response metadata & Node 18 cache-eligibility handoff
+        node17_cache_elig = {
+            "eligible": (not is_soft_fail) and (not is_personal) and (query_type == "PUBLIC"),
+            "reason_codes": (
+                ["soft_failure"] if is_soft_fail else (["contains_personal_data"] if is_personal else ["eligible_public_verified"])
+            ),
+            "contains_personal_data": bool(is_personal),
+            "contains_side_effect_result": False,
+        }
+        state["cache_eligibility"] = node17_cache_elig
         state["result"] = AuraChatGraph._with_prefix(
             state,
             {
-                # Extract citations from nswer (above) BEFORE stripping the
+                # Extract citations from answer (above) BEFORE stripping the
                 # "[Sources: N, M]" marker - the marker is internal bookkeeping,
                 # never meant to reach the user as literal text. Sources render
                 # as citation pills from the sources field, not raw brackets.
@@ -3862,6 +3876,7 @@ class AuraChatGraph:
                 "status": "failed" if is_soft_fail else "passed",
                 "failure_stage": "generation_error" if is_soft_fail else "none",
                 "failure_reason": "SOFT_FAILURE_ANSWER" if is_soft_fail else None,
+                "cache_eligibility": node17_cache_elig,
             },
         )
         if filters := state.get("folder_plan", {}).get("pulse_filter"):
