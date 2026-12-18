@@ -288,6 +288,9 @@ VALID = json.dumps({"questions": [GOOD]})
         {"questions": [dict(GOOD, domains=["invalid"])]},
         {"questions": [dict(GOOD, intent="mixed")]},
         {"questions": [dict(GOOD, intent="public_rag|faculty")]},
+        {"questions": [dict(GOOD, domains=list(Domain))]},
+        {"questions": [dict(GOOD, domains=["campus", "campus"])]},
+        {"questions": [dict(GOOD, intent="unknown")]},
     ],
 )
 def test_strict_model_schema(data):
@@ -521,3 +524,55 @@ def test_compiled_graph_validates_before_dispatch(monkeypatch, unified):
     assert plan.questions[0].route == "public_rag" and plan.llm_calls == 0
     assert plan.classification_source == (Source.UNIFIED if unified else Source.RULES)
     assert planner.call_count == int(unified)
+
+
+@pytest.mark.parametrize(
+    "text,domain",
+    [
+        ("Show the published examination schedule for DAU.", Domain.EXAM),
+        ("Where can I find the academic calendar for 2027-28?", Domain.CALENDAR),
+        ("Explain the policy on campus events.", Domain.REGULATIONS),
+    ],
+)
+def test_public_calendar_documents_stay_public(text, domain):
+    args = inputs(text)
+    policy = args["precheck_result"]
+    assert policy.route_hint == RouteHint.PUBLIC_CANDIDATE
+    assert not policy.requires_authorization
+    plan = build_plan(**args, draft={"safety": "safe", "intent": "timetable"})
+    (op,) = plan.questions
+    assert op.route == "public_rag" and domain in op.domains and not op.requires_authorization
+
+
+def test_unknown_model_label_is_an_abstention():
+    from eval.intent_planning.benchmark import score_row
+    from pipeline.intent_planning.semantic import Proposal
+
+    row = score_row("case", "public_rag", "fees", Source.MODEL, Proposal(Intent.UNKNOWN, ()))
+    assert row["predicted_intent"] == row["predicted_domain"] == []
+
+
+@pytest.mark.parametrize("unified", [True, False])
+def test_graph_published_academic_calendar_does_not_call_personal_lanes(monkeypatch, unified):
+    monkeypatch.setenv("AURA_UNIFIED_PLANNER", str(unified).lower())
+    monkeypatch.setenv("AURA_PLAN_CACHE_TTL_SECONDS", "0")
+    text = "Show the published academic calendar for 2027-28."
+    graph = AuraChatGraph.__new__(AuraChatGraph)
+    graph.guardrail = NS(classify=Mock(return_value=Verdict.SAFE))
+    graph.wellness = NS(check=Mock(return_value=False))
+    graph.classifier = NS(classify=Mock(side_effect=AssertionError("unexpected reclassification")))
+    graph.pipeline = NS(planner=NS(plan_turn=Mock(return_value={"intent": "timetable", "safety": "safe"})))
+    spy = Mock(side_effect=AssertionError("a personal tool received a public document query"))
+    monkeypatch.setattr(AuraChatGraph, "_timetable_read_single", spy)
+    monkeypatch.setattr(AuraChatGraph, "_personal_tools_single", spy)
+
+    def public_node(state):
+        assert state["query_type"] == "PUBLIC"
+        assert state["intent_plan"].questions[0].route == "public_rag"
+        state["result"] = {"answer": "checked", "sources": []}
+        return state
+
+    graph._n_public_rag = public_node
+    graph._graph = graph._build_graph()
+    assert graph.chat(text)["answer"] == "checked"
+    spy.assert_not_called()

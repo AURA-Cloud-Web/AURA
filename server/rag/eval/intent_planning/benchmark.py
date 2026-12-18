@@ -7,6 +7,7 @@ import subprocess
 from pathlib import Path
 
 from eval.calendar_normalization_eval import EVAL_DATASET
+from pipeline.intent_planning import Intent
 from pipeline.intent_planning.semantic import classify
 from pipeline.model_call_budget import consume_call, model_call_budget
 
@@ -90,6 +91,18 @@ def hybrid(text, complete):
     )
 
 
+def score_row(case, intent, domain, source, prediction):
+    resolved = prediction is not None and prediction.intent != Intent.UNKNOWN
+    return {
+        "id": case,
+        "intent": intent,
+        "domain": domain,
+        "source": source,
+        "predicted_intent": [prediction.intent] if resolved else [],
+        "predicted_domain": prediction.domains if resolved else [],
+    }
+
+
 def run(worker, size, use_rules):
     def complete(messages):
         consume_call()
@@ -110,16 +123,7 @@ def run(worker, size, use_rules):
         if errors and errors[0] == "provider_unavailable":
             raise SystemExit(f"Incomplete evaluation after {attempts} attempts: {errors[0]}")
         for key, (case, _, intent, domain) in zip(questions, batch):
-            rows.append(
-                {
-                    "id": case,
-                    "intent": intent,
-                    "domain": domain,
-                    "source": source,
-                    "predicted_intent": [result[key].intent] if result else [],
-                    "predicted_domain": result[key].domains if result else [],
-                }
-            )
+            rows.append(score_row(case, intent, domain, source, result.get(key)))
     metrics = {
         "batch_size": size,
         "model": "Qwen/Qwen2.5-0.5B-Instruct",
@@ -140,11 +144,12 @@ if __name__ == "__main__":
     parser.add_argument("weights")
     parser.add_argument("--batch-size", type=int, default=1)
     parser.add_argument("--hybrid", action="store_true")
+    parser.add_argument("--worker-python", default="python3", help="Python with PyTorch and Transformers")
     args = parser.parse_args()
     if args.batch_size < 1 or (args.hybrid and args.batch_size != 1):
         parser.error("Use a positive batch size and one turn per hybrid request.")
     with subprocess.Popen(
-        ["python3", str(Path(__file__).with_name("local_model.py")), args.weights],
+        [args.worker_python, str(Path(__file__).with_name("local_model.py")), args.weights],
         stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,
         text=True,

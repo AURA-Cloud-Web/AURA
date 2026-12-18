@@ -7,6 +7,7 @@ from personal_query_classifier import (
     PUBLIC_PROGRAMME_OVERRIDE_PAT,
     is_pure_profile_query,
 )
+from pipeline.prechecks.calendar_precheck import is_public_calendar_document
 from pipeline.prechecks.precheck_engine import (
     _OTHER,
     _SENSITIVE_FIELD,
@@ -27,7 +28,7 @@ RULES = {
     D.COURSE: (r"syllabus|courses?|credits?|[a-z]{2,5}-?\d{3,4}|pca", "academics"),
     D.EXAM: (r"exams?|examinations?|midterms?", "student_services"),
     D.ATTENDANCE: ("attendance", "academics"),
-    D.REGULATIONS: (r"regulations?|polic(?:y|ies)|rules?", "policies"),
+    D.REGULATIONS: (r"regulations?|polic(?:y|ies)|rules?|procedures?", "policies"),
     D.FACULTY: (r"faculty|professors?|prof|dr|dean|directory", "faculty"),
     D.PLACEMENTS: (r"placements?|recruiters?|packages?", "placements"),
     D.SCHOLARSHIPS: (r"scholarships?|financial aid", "admissions"),
@@ -115,6 +116,8 @@ def classify_local(q, tags, pending):
         return Intent.REWORK
     if re.fullmatch(r"(hi|hello|hey)[!. ]*", text, re.IGNORECASE):
         return Intent.GREETING
+    if is_public_calendar_document(q.original_text) and is_public_calendar_document(text):
+        return Intent.PUBLIC
     if D.CALENDAR in tags and INFO.search(text) and WRITE.search(text):
         return Intent.PUBLIC
     if D.CALENDAR in tags and WRITE.search(text):

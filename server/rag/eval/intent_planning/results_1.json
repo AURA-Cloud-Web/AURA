@@ -3,9 +3,9 @@
   "model": "Qwen/Qwen2.5-0.5B-Instruct",
   "abstentions": 3,
   "cases": 36,
-  "attempts": 39,
-  "intent_macro_f1": 0.3695,
-  "domain_macro_f1": 0.0441,
+  "attempts": 40,
+  "intent_macro_f1": 0.2826,
+  "domain_macro_f1": 0.0192,
   "rows": [
     {
       "id": "1",
@@ -235,13 +235,9 @@
       "id": "view_typo_schedual",
       "intent": "timetable",
       "domain": "timetable",
-      "source": "SEMANTIC",
-      "predicted_intent": [
-        "timetable"
-      ],
-      "predicted_domain": [
-        "timetable"
-      ]
+      "source": "DEGRADED_FALLBACK",
+      "predicted_intent": [],
+      "predicted_domain": []
     },
     {
       "id": "view_synonym_academic_plan",
@@ -309,28 +305,10 @@
       "domain": "timetable",
       "source": "SEMANTIC",
       "predicted_intent": [
-        "timetable"
+        "public_rag"
       ],
       "predicted_domain": [
-        "admissions",
-        "program",
-        "course",
-        "exam",
-        "attendance",
-        "regulations",
-        "faculty",
-        "placements",
-        "scholarships",
-        "fees",
-        "hostel",
-        "library",
-        "infrastructure",
-        "timetable",
-        "personal",
-        "calendar",
-        "campus",
-        "research",
-        "alumni"
+        "fees"
       ]
     },
     {
@@ -375,10 +353,10 @@
       "domain": "calendar",
       "source": "SEMANTIC",
       "predicted_intent": [
-        "timetable"
+        "public_rag"
       ],
       "predicted_domain": [
-        "timetable"
+        "fees"
       ]
     },
     {
@@ -387,22 +365,14 @@
       "domain": "calendar",
       "source": "SEMANTIC",
       "predicted_intent": [
-        "timetable"
+        "public_rag"
       ],
       "predicted_domain": [
-        "timetable"
+        "admissions"
       ]
     },
     {
       "id": "reschedule_explicit_pm",
-      "intent": "personal",
-      "domain": "calendar",
-      "source": "DEGRADED_FALLBACK",
-      "predicted_intent": [],
-      "predicted_domain": []
-    },
-    {
-      "id": "cancel_typo_remnder",
       "intent": "personal",
       "domain": "calendar",
       "source": "SEMANTIC",
@@ -410,7 +380,19 @@
         "public_rag"
       ],
       "predicted_domain": [
-        "admissions"
+        "fees"
+      ]
+    },
+    {
+      "id": "cancel_typo_remnder",
+      "intent": "personal",
+      "domain": "calendar",
+      "source": "REPAIRED",
+      "predicted_intent": [
+        "public_rag"
+      ],
+      "predicted_domain": [
+        "fees"
       ]
     },
     {

@@ -16,6 +16,22 @@ _DATE_SLASH = re.compile(r"\b(\d{1,2})/(\d{1,2})/(\d{4})\b")
 _TIME_RANGE = re.compile(r"\bfrom\s+(\d{1,2})(?::(\d{2}))?\s*(am|pm)?\s+to\s+(\d{1,2})(?::(\d{2}))?\s*(am|pm)?\b", re.I)
 
 
+_PUBLIC_CALENDAR_DOCUMENT = re.compile(
+    r"(?:please\s+)?(?:what\s+is|where\s+(?:is|can\s+i\s+find)|explain|"
+    r"show(?:\s+me)?|find|give\s+me)\s+(?:the\s+)?"
+    r"(?:(?:official\s+|published\s+)?(?:academic\s+calendar|exam(?:ination)?\s+schedule)"
+    r"|(?:policy|rules|(?:standard\s+operating\s+)?procedure)\s+(?:for|on)\s+"
+    r"(?:campus\s+events?|event\s+organi[sz]ation))"
+    r"(?:\s+(?:at|of|for)\s+(?:DAU|DA-?IICT|(?:the\s+)?university|20\d\d(?:[-–]\d{2,4})?))*[.!?]*",
+    re.IGNORECASE,
+)
+
+
+def is_public_calendar_document(query: str) -> bool:
+    """Recognize a standalone university document request without a personal target."""
+    return _PUBLIC_CALENDAR_DOCUMENT.fullmatch(query.strip()) is not None
+
+
 def _parse_explicit_date(query: str) -> tuple[bool, bool]:
     """Return (date_was_present, date_is_invalid)."""
     for match in _DATE_MONTH.finditer(query):

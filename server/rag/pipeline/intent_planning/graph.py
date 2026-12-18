@@ -10,6 +10,7 @@ from pipeline.guardrails.query_guardrail import (
 )
 from pipeline.input_processing.schemas import ProcessedQuery
 from pipeline.memory.context_selection.schemas import SelectedContext
+from pipeline.prechecks.calendar_precheck import is_public_calendar_document
 from pipeline.prechecks.schemas import PreCheckResult
 from pipeline.understanding import (
     ContextualUnderstandingEngine,
@@ -138,6 +139,14 @@ def validate_state(state):
     state["questions"] = [q.standalone_query for q in accepted]
     state["standalone_query"] = " ".join(state["questions"])
     state["standalone_resolved"] = True
+    if (
+        len(accepted) == 1
+        and accepted[0].route == "public_rag"
+        and is_public_calendar_document(query)
+        and not plan.excluded_questions
+    ):
+        folder = {"intent": "public_rag"}
+        state["query_type"] = "PUBLIC"
     if plan.excluded_questions:
         # Preserve plan.raw_query for audit. No excluded clause may reach a downstream query.
         state["query"] = state["standalone_query"]

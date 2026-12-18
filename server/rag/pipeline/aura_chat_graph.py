@@ -2797,8 +2797,15 @@ class AuraChatGraph:
 
     def _n_classify(self, state: AuraState) -> AuraState:
         from pipeline.intent_planning.graph import enforce_protected
+        from pipeline.prechecks.calendar_precheck import is_public_calendar_document
         questions = [q for q in (state.get("questions") or []) if q]
         history = state.get("history")
+
+        if (state.get("intent_plan") and state.get("folder_plan", {}).get("intent") == "public_rag"
+                and is_public_calendar_document(state["query"])):
+            state["classification"] = {"type": "PUBLIC", "target": None, "record_fields": [], "intent": "RAG"}
+            state["query_type"] = "PUBLIC"
+            return state
 
         if state.get("followup_type") == FOLLOWUP_TRANSFORM and len(questions) <= 1:
             # Reworking the previous reply: no records lookup, no retrieval.

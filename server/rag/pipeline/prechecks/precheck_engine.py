@@ -9,7 +9,7 @@ from .schemas import (
     PreCheckResult, PreCheckStatus, PrivacyStatus, RouteHint, TargetScope,
 )
 from .result_validator import validate_result
-from .calendar_precheck import validate_calendar_arguments
+from .calendar_precheck import is_public_calendar_document, validate_calendar_arguments
 
 _CALENDAR = re.compile(r"\b(calendar|google calendar|sync|synchroni[sz]e|event|appointment|booking|meeting|session)\b", re.I)
 _TIMETABLE = re.compile(r"\b(timetable|schedule|classes?|lectures?|labs?|availability)\b", re.I)
@@ -139,15 +139,18 @@ def run_prechecks(request: PreCheckRequest) -> PreCheckResult:
     quoted_or_reported = not actions and any(flag in ambiguity_flags for flag in (
         "action_appears_in_quoted_text", "action_appears_in_reported_speech"
     ))
-    if quoted_or_reported:
+    public_calendar_document = is_public_calendar_document(query)
+    if quoted_or_reported or public_calendar_document:
         timetable = False
+    if public_calendar_document:
+        calendar = False
     mixed_academic = bool(timetable and re.search(r"\b(?:explain|machine learning|policy|meaning)\b", query, re.I))
     types = sum(((calendar or timetable) and write_signal, (timetable or calendar) and read_signal, personal, mixed_academic))
     route = RouteHint.UNKNOWN
     prohibition_only = bool(prohibited and not affirmed)
     if request.campus_pulse_candidate:
         route = RouteHint.CAMPUS_PULSE
-    elif educational_sync:
+    elif educational_sync or public_calendar_document:
         route = RouteHint.PUBLIC_CANDIDATE
     elif prohibition_only:
         route = RouteHint.UNKNOWN

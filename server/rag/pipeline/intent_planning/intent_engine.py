@@ -4,7 +4,10 @@ import re
 from dataclasses import replace
 
 from pipeline.compound_detection.schemas import CompoundAnalysis
-from pipeline.prechecks.calendar_precheck import validate_calendar_arguments
+from pipeline.prechecks.calendar_precheck import (
+    is_public_calendar_document,
+    validate_calendar_arguments,
+)
 from pipeline.prechecks.schemas import (
     PendingTaskStatus,
     PreCheckResult,
@@ -240,7 +243,15 @@ def build_plan(
                 if proposed in (Intent.CONTRIBUTE, Intent.PULSE, Intent.HYBRID):
                     check(intent not in PROTECTED, "private_pulse")
                     intent = proposed
-                elif intent == Intent.UNKNOWN or (len(u.questions) == 1 and proposed in PROTECTED):
+                elif intent == Intent.UNKNOWN or (
+                    len(u.questions) == 1
+                    and proposed in PROTECTED
+                    and not (
+                        intent == Intent.PUBLIC
+                        and is_public_calendar_document(q.original_text)
+                        and is_public_calendar_document(text)
+                    )
+                ):
                     intent = proposed
             if (
                 len(u.questions) == 1
