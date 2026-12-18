@@ -564,6 +564,7 @@ class AuraState(TypedDict, total=False):
     processed_query: Any  # Node 2 immutable query/evidence contract
     compound_analysis: Any  # Node 5 deterministic structural analysis
     understanding_result: Any  # Node 6 validated structured output
+    semantic_understanding: Any  # Nodes 7-10 unified semantic understanding result
     selected_history: list
     selected_summary: Optional[str]
     precheck_result: Any  # Immutable Node 4 PreCheckResult; routing hint only.
@@ -620,11 +621,14 @@ class AuraChatGraph:
     return contract, LangGraph state machine underneath."""
 
     def __init__(self):
+        from pipeline.understanding import QueryUnderstandingEngine
+
         self.pipeline = RetrievalPipeline()
         self.generator = AnswerGenerator()
         self.guardrail = QueryGuardrail(self.pipeline)
         self.wellness = WellnessGuardrail()
         self.understander = QueryUnderstanding()
+        self.semantic_engine = QueryUnderstandingEngine()
 
         self.classifier = PersonalQueryClassifier(self.pipeline.faculty_names)
         self.timetable_agent = TimetableAgent()
@@ -1670,12 +1674,16 @@ class AuraChatGraph:
             state["followup_type"] = state["understanding_result"].legacy_followup_type
             return state
 
+        semantic_engine = getattr(self, "semantic_engine", None)
         understander = getattr(self, "understander", None)
+        use_semantic_engine = semantic_engine is not None and (
+            understander is None or type(understander) is QueryUnderstanding
+        )
         # Calendar syncs, timetable edits and "yes" confirmations are matched
         # on the user's exact words by deterministic gates, so they are not
         # rewritten. A compound message is the exception: it is still split so
         # its other questions are answered.
-        skip = understander is None or (
+        skip = (not use_semantic_engine and understander is None) or (
             (
                 AuraChatGraph._is_personal_action_turn(query, history)
                 or state.get("calendar_action") is not None
@@ -1689,16 +1697,39 @@ class AuraChatGraph:
         if not skip:
             try:
                 with track_segment("understand_time"):
-                    und = understander.understand(
-                        query,
-                        history=state.get("selected_history", history),
-                        summary=state.get("selected_summary", state.get("summary")),
-                        academic_scope=state.get("academic_scope"),
-                        processed_query=state.get("processed_query"),
-                        selected_context=state.get("selected_context"),
-                        precheck_result=state.get("precheck_result"),
-                        compound_analysis=state.get("compound_analysis"),
-                    )
+                    if use_semantic_engine:
+                        from pipeline.understanding import (
+                            QueryUnderstandingEngine,
+                            build_understanding_input,
+                        )
+
+                        u_input = build_understanding_input(
+                            query,
+                            processed_query=state.get("processed_query"),
+                            selected_context=state.get("selected_context"),
+                            precheck_result=state.get("precheck_result"),
+                            compound_analysis=state.get("compound_analysis"),
+                            academic_scope=state.get("academic_scope"),
+                            identity=state.get("identity"),
+                            request_context=state.get("request_context"),
+                            thread_id=state.get("thread_id"),
+                            history=state.get("selected_history", history),
+                            summary=state.get("selected_summary", state.get("summary")),
+                        )
+                        sem_result = semantic_engine.understand(u_input)
+                        state["semantic_understanding"] = sem_result
+                        und = QueryUnderstandingEngine.to_legacy_result(sem_result)
+                    else:
+                        und = understander.understand(
+                            query,
+                            history=state.get("selected_history", history),
+                            summary=state.get("selected_summary", state.get("summary")),
+                            academic_scope=state.get("academic_scope"),
+                            processed_query=state.get("processed_query"),
+                            selected_context=state.get("selected_context"),
+                            precheck_result=state.get("precheck_result"),
+                            compound_analysis=state.get("compound_analysis"),
+                        )
             except Exception as exc:
                 log_soft_failure(
                     "AURA-GRAPH-005", "query_understanding", exc=exc,
