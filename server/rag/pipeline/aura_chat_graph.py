@@ -570,7 +570,9 @@ class AuraState(TypedDict, total=False):
     folder_selection_input: Any  # Node 12 input snapshot for Node 13 ExecutionGate verification
     plan_validation: Any  # Node 13 multi-layer semantic plan validation result
     plan_correction: Any  # Node 14 validation-guided adaptive plan correction result
-    node16_handoff: Any  # Node 16 fallback handoff when Node 14 cannot recover
+    node16_handoff: Any  # Node 16 fallback handoff when Node 14/15 cannot recover
+    scope_recheck_result: Any  # Node 15 requirement-level context-aware scope revalidation result
+    response_directives: list  # Node 15 privacy-safe response directives for Node 17
     selected_history: list
     selected_summary: Optional[str]
     precheck_result: Any  # Immutable Node 4 PreCheckResult; routing hint only.
@@ -631,6 +633,7 @@ class AuraChatGraph:
         from pipeline.correction import PlanCorrectionEngine
         from pipeline.folder_selection import FolderSelectionEngine
         from pipeline.plan_validation import PlanValidationEngine
+        from pipeline.scope_recheck import ScopeRecheckEngine
         from pipeline.understanding import QueryUnderstandingEngine
 
         self.pipeline = RetrievalPipeline()
@@ -646,6 +649,9 @@ class AuraChatGraph:
         self.plan_correction_engine = PlanCorrectionEngine(
             validation_engine=self.plan_validation_engine,
             folder_selection_engine=self.folder_selection_engine,
+        )
+        self.scope_recheck_engine = ScopeRecheckEngine(
+            validation_engine=self.plan_validation_engine,
         )
 
         self.classifier = PersonalQueryClassifier(self.pipeline.faculty_names)
@@ -1805,6 +1811,9 @@ class AuraChatGraph:
                                     exc=amb_exc,
                                     degraded_to="semantic_understanding",
                                 )
+                        fs_input = None
+                        pv_input = None
+                        auth_view = None
                         folder_engine = getattr(self, "folder_selection_engine", None)
                         if folder_engine is not None:
                             try:
@@ -1955,6 +1964,102 @@ class AuraChatGraph:
                                     exc=fs_exc,
                                     degraded_to="broad_authorized",
                                 )
+                        scope_engine = getattr(self, "scope_recheck_engine", None)
+                        if scope_engine is not None:
+                            try:
+                                from pipeline.scope_recheck import (
+                                    OverallScopeStatus,
+                                    build_scope_recheck_input,
+                                )
+
+                                sr_input = build_scope_recheck_input(
+                                    request_id=str(
+                                        getattr(sem_result, "request_id", None)
+                                        or state.get("handoff_turn_id")
+                                        or "req"
+                                    ),
+                                    turn_id=str(state.get("handoff_turn_id") or ""),
+                                    original_query=query,
+                                    initial_guardrail_verdict=state.get("safety_verdict"),
+                                    understanding_result=sem_result,
+                                    ambiguity_result=state.get("ambiguity_resolution"),
+                                    folder_selection=state.get("folder_selection"),
+                                    plan_validation=state.get("plan_validation"),
+                                    plan_validation_input=pv_input,
+                                    plan_correction=state.get("plan_correction"),
+                                    precheck_result=u_input.precheck_result,
+                                    authorization_scope=getattr(fs_input, "authorization_scope", None),
+                                    academic_scope=(
+                                        getattr(fs_input, "academic_scope", None)
+                                        or state.get("academic_scope")
+                                    ),
+                                    authorized_folder_view=auth_view,
+                                    selected_history=u_input.selected_history,
+                                    followup_type=str(state.get("followup_type") or "new"),
+                                    language_hint=getattr(u_input, "language_hint", "en"),
+                                    detected_scripts=getattr(
+                                        u_input, "detected_scripts", frozenset({"latin"})
+                                    ),
+                                    protected_spans=u_input.protected_spans,
+                                )
+                                sr_result = scope_engine.recheck(sr_input)
+                                state["scope_recheck_result"] = sr_result
+                                state["response_directives"] = list(sr_result.response_directives)
+                                if sr_result.node16_handoff is not None and state.get("node16_handoff") is None:
+                                    state["node16_handoff"] = sr_result.node16_handoff
+                                if (
+                                    sr_result.projection.projected
+                                    and sr_result.projection.projected_plan is not None
+                                ):
+                                    state["folder_selection"] = sr_result.projection.projected_plan
+                                    if sr_result.projection.projected_validation is not None:
+                                        state["plan_validation"] = sr_result.projection.projected_validation
+                                if sr_result.overall_status == OverallScopeStatus.BLOCKED_SECURITY:
+                                    state["result"] = {
+                                        "answer": SAFETY_DENIAL_RESPONSE,
+                                        "sources": [],
+                                        "is_personal_data": False,
+                                        "is_guardrail": True,
+                                        "is_refusal": True,
+                                        "status": "flagged",
+                                        "failure_stage": "scope_recheck",
+                                        "failure_reason": (
+                                            sr_result.reason_codes[0]
+                                            if sr_result.reason_codes
+                                            else "BLOCKED_SECURITY"
+                                        ),
+                                    }
+                                    state["is_guardrail"] = True
+                                    return state
+                                if sr_result.overall_status == OverallScopeStatus.ALL_OUT_OF_SCOPE:
+                                    state["result"] = {
+                                        "answer": OFF_TOPIC_RESPONSE,
+                                        "sources": [],
+                                        "is_personal_data": False,
+                                        "is_guardrail": True,
+                                        "status": "flagged",
+                                        "failure_stage": "scope_recheck",
+                                        "failure_reason": "OFF_TOPIC",
+                                    }
+                                    state["is_guardrail"] = True
+                                    return state
+                                if sr_result.overall_status == OverallScopeStatus.PARTIAL_IN_SCOPE:
+                                    for directive in sr_result.response_directives:
+                                        if getattr(getattr(directive, "kind", None), "value", "") == "answer_approved_subset":
+                                            continue
+                                        notice = (getattr(directive, "safe_user_notice", "") or "").strip()
+                                        if notice and notice not in state["prefix_parts"]:
+                                            state["prefix_parts"].append(notice)
+                                    state["safety_verdict"] = Verdict.SAFE
+                                elif sr_result.overall_status == OverallScopeStatus.ALL_IN_SCOPE and state.get("scope_recheck"):
+                                    state["safety_verdict"] = Verdict.SAFE
+                            except Exception as sr_exc:
+                                log_soft_failure(
+                                    "AURA-NODE15-001",
+                                    "scope_recheck",
+                                    exc=sr_exc,
+                                    degraded_to="legacy_scope_recheck",
+                                )
                         und = QueryUnderstandingEngine.to_legacy_result(sem_result)
                     else:
                         und = understander.understand(
@@ -1992,7 +2097,14 @@ class AuraChatGraph:
         else:
             questions = heuristic_split(query) if state.get("scope_recheck") else [query]
 
-        if state.get("scope_recheck"):
+        sr_res = state.get("scope_recheck_result")
+        if sr_res is not None and sr_res.approved_questions:
+            if (
+                getattr(getattr(sr_res, "overall_status", None), "value", "") == "partial_in_scope"
+                or state.get("scope_recheck")
+            ):
+                questions = list(sr_res.approved_questions)
+        elif state.get("scope_recheck"):
             questions = AuraChatGraph._filter_off_topic(self, state, questions)
             if state.get("result") is not None:
                 return state
@@ -2005,6 +2117,13 @@ class AuraChatGraph:
         """Per-question scope check for a compound message the whole-message
         guardrail called OFF_TOPIC: answer the DAU questions, say which parts
         were skipped. UNSAFE in any part blocks the whole message."""
+        sr_res = state.get("scope_recheck_result")
+        if sr_res is not None:
+            if state.get("result") is not None:
+                return questions
+            if sr_res.approved_questions:
+                state["safety_verdict"] = Verdict.SAFE
+                return list(sr_res.approved_questions)
         previous_question = next(
             (
                 str(turn.get("content") or "")
