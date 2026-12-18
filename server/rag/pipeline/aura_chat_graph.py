@@ -567,6 +567,8 @@ class AuraState(TypedDict, total=False):
     semantic_understanding: Any  # Nodes 7-10 unified semantic understanding result
     ambiguity_resolution: Any  # Node 11 risk-aware ambiguity resolution result
     folder_selection: Any  # Node 12 adaptive hierarchical retrieval scope plan
+    folder_selection_input: Any  # Node 12 input snapshot for Node 13 ExecutionGate verification
+    plan_validation: Any  # Node 13 multi-layer semantic plan validation result
     selected_history: list
     selected_summary: Optional[str]
     precheck_result: Any  # Immutable Node 4 PreCheckResult; routing hint only.
@@ -625,6 +627,7 @@ class AuraChatGraph:
     def __init__(self):
         from pipeline.ambiguity import AmbiguityResolutionEngine
         from pipeline.folder_selection import FolderSelectionEngine
+        from pipeline.plan_validation import PlanValidationEngine
         from pipeline.understanding import QueryUnderstandingEngine
 
         self.pipeline = RetrievalPipeline()
@@ -636,6 +639,7 @@ class AuraChatGraph:
         shared_entity_index = getattr(getattr(self.semantic_engine, "node10", None), "index", None)
         self.ambiguity_engine = AmbiguityResolutionEngine(entity_index=shared_entity_index)
         self.folder_selection_engine = FolderSelectionEngine(entity_index=shared_entity_index)
+        self.plan_validation_engine = PlanValidationEngine()
 
         self.classifier = PersonalQueryClassifier(self.pipeline.faculty_names)
         self.timetable_agent = TimetableAgent()
@@ -1810,7 +1814,65 @@ class AuraChatGraph:
                                     academic_scope=state.get("academic_scope"),
                                     domain_route_hint=str((state.get("folder_plan") or {}).get("intent") or "public_rag"),
                                 )
+                                state["folder_selection_input"] = fs_input
                                 state["folder_selection"] = folder_engine.plan(fs_input)
+                                plan_validator = getattr(self, "plan_validation_engine", None)
+                                if plan_validator is not None:
+                                    try:
+                                        from pipeline.plan_validation import (
+                                            ValidationStatus,
+                                            build_plan_validation_input,
+                                        )
+
+                                        auth_view = folder_engine.registry.get_authorized_view(
+                                            effective_role=fs_input.authorization_scope.effective_role,
+                                            allowed_roles=fs_input.authorization_scope.allowed_roles,
+                                        )
+                                        pv_input = build_plan_validation_input(
+                                            request_id=fs_input.request_id,
+                                            turn_id=fs_input.turn_id,
+                                            original_query=query,
+                                            folder_selection=state["folder_selection"],
+                                            authorization_scope=fs_input.authorization_scope,
+                                            understanding_result=sem_result,
+                                            ambiguity_result=state.get("ambiguity_resolution"),
+                                            authorized_folder_view=auth_view,
+                                            current_registry_version=folder_engine.registry.version,
+                                            academic_scope=fs_input.academic_scope,
+                                            compound_result=u_input.compound_result,
+                                            intent_result=u_input.intent_result,
+                                            precheck_result=u_input.precheck_result,
+                                            protected_spans=u_input.protected_spans,
+                                            selected_history=u_input.selected_history,
+                                            language_hint=u_input.language_hint,
+                                            detected_scripts=u_input.detected_scripts,
+                                        )
+                                        pv_result = plan_validator.validate(pv_input)
+                                        state["plan_validation"] = pv_result
+                                        if pv_result.status == ValidationStatus.SECURITY_BLOCKED:
+                                            state["result"] = {
+                                                "answer": "I cannot execute that retrieval plan because it violates access or privacy boundaries.",
+                                                "sources": [],
+                                                "is_personal_data": False,
+                                                "is_guardrail": True,
+                                                "is_refusal": True,
+                                                "status": "flagged",
+                                                "failure_stage": "plan_validation",
+                                                "failure_reason": (
+                                                    pv_result.reason_codes[0]
+                                                    if pv_result.reason_codes
+                                                    else "SECURITY_BLOCKED"
+                                                ),
+                                            }
+                                            state["is_guardrail"] = True
+                                            return state
+                                    except Exception as pv_exc:
+                                        log_soft_failure(
+                                            "AURA-NODE13-001",
+                                            "plan_validation",
+                                            exc=pv_exc,
+                                            degraded_to="fallback_retrieval",
+                                        )
                             except Exception as fs_exc:
                                 log_soft_failure(
                                     "AURA-NODE12-001",
@@ -3278,7 +3340,65 @@ class AuraChatGraph:
                 and getattr(state["folder_selection"], "dispatchable_plans", ())
             ):
                 from pipeline.folder_selection import to_planned_retrieval_plan
-                node12_plan = to_planned_retrieval_plan(state["folder_selection"])
+                fs_result = state["folder_selection"]
+                pv_result = state.get("plan_validation")
+                if pv_result is not None:
+                    from pipeline.plan_validation import ExecutionGate, ValidationStatus
+
+                    if pv_result.status == ValidationStatus.SECURITY_BLOCKED:
+                        state["result"] = {
+                            "answer": "I cannot execute that retrieval plan because it violates access or privacy boundaries.",
+                            "sources": [],
+                            "is_personal_data": False,
+                            "is_guardrail": True,
+                            "is_refusal": True,
+                            "status": "flagged",
+                            "failure_stage": "plan_validation",
+                            "failure_reason": (
+                                pv_result.reason_codes[0]
+                                if pv_result.reason_codes
+                                else "SECURITY_BLOCKED"
+                            ),
+                        }
+                        state["is_guardrail"] = True
+                        return state
+                    fs_input_snap = state.get("folder_selection_input")
+                    gate_auth = getattr(fs_input_snap, "authorization_scope", None)
+                    gate_acad = getattr(fs_input_snap, "academic_scope", None)
+                    fs_reg = getattr(getattr(self, "folder_selection_engine", None), "registry", None)
+                    gate_reg_ver = getattr(fs_reg, "version", None) if fs_reg is not None else None
+                    gate_res = ExecutionGate.verify(
+                        plan=fs_result,
+                        validation_result=pv_result,
+                        request_id=fs_result.request_id,
+                        authorization_scope=gate_auth,
+                        academic_scope=gate_acad,
+                        current_registry_version=gate_reg_ver,
+                    )
+                    if gate_res.allowed:
+                        approved_ids = set(gate_res.approved_requirement_ids)
+                        if approved_ids and len(approved_ids) < len(fs_result.requirement_plans):
+                            filtered_fs = fs_result.model_copy(
+                                update={
+                                    "requirement_plans": tuple(
+                                        rp
+                                        for rp in fs_result.requirement_plans
+                                        if rp.requirement_id in approved_ids
+                                    )
+                                }
+                            )
+                            node12_plan = to_planned_retrieval_plan(filtered_fs)
+                        else:
+                            node12_plan = to_planned_retrieval_plan(fs_result)
+                    else:
+                        log_soft_failure(
+                            "AURA-NODE13-GATE",
+                            "plan_validation_gate",
+                            detail=f"{gate_res.rejection_code}:{gate_res.reason}",
+                            degraded_to="fallback_retrieval",
+                        )
+                else:
+                    node12_plan = to_planned_retrieval_plan(fs_result)
             if query_type == "PUBLIC" and (state.get("folder_plan", {}).get("intent") == "public_rag" or node12_plan is not None):
                 from pipeline.retrieval.planned_retrieval import retrieve_planned
                 active_plan = state["folder_plan"] if state.get("folder_plan", {}).get("intent") == "public_rag" else node12_plan
