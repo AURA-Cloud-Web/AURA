@@ -566,6 +566,7 @@ class AuraState(TypedDict, total=False):
     understanding_result: Any  # Node 6 validated structured output
     semantic_understanding: Any  # Nodes 7-10 unified semantic understanding result
     ambiguity_resolution: Any  # Node 11 risk-aware ambiguity resolution result
+    folder_selection: Any  # Node 12 adaptive hierarchical retrieval scope plan
     selected_history: list
     selected_summary: Optional[str]
     precheck_result: Any  # Immutable Node 4 PreCheckResult; routing hint only.
@@ -623,6 +624,7 @@ class AuraChatGraph:
 
     def __init__(self):
         from pipeline.ambiguity import AmbiguityResolutionEngine
+        from pipeline.folder_selection import FolderSelectionEngine
         from pipeline.understanding import QueryUnderstandingEngine
 
         self.pipeline = RetrievalPipeline()
@@ -631,9 +633,9 @@ class AuraChatGraph:
         self.wellness = WellnessGuardrail()
         self.understander = QueryUnderstanding()
         self.semantic_engine = QueryUnderstandingEngine()
-        self.ambiguity_engine = AmbiguityResolutionEngine(
-            entity_index=getattr(getattr(self.semantic_engine, "node10", None), "index", None)
-        )
+        shared_entity_index = getattr(getattr(self.semantic_engine, "node10", None), "index", None)
+        self.ambiguity_engine = AmbiguityResolutionEngine(entity_index=shared_entity_index)
+        self.folder_selection_engine = FolderSelectionEngine(entity_index=shared_entity_index)
 
         self.classifier = PersonalQueryClassifier(self.pipeline.faculty_names)
         self.timetable_agent = TimetableAgent()
@@ -1791,6 +1793,30 @@ class AuraChatGraph:
                                     "ambiguity_resolution",
                                     exc=amb_exc,
                                     degraded_to="semantic_understanding",
+                                )
+                        folder_engine = getattr(self, "folder_selection_engine", None)
+                        if folder_engine is not None:
+                            try:
+                                from pipeline.folder_selection import build_folder_selection_input
+
+                                fs_input = build_folder_selection_input(
+                                    request_id=str(getattr(sem_result, "request_id", None) or state.get("handoff_turn_id") or "req"),
+                                    turn_id=str(state.get("handoff_turn_id") or ""),
+                                    original_query=query,
+                                    ambiguity_result=state.get("ambiguity_resolution"),
+                                    understanding_result=sem_result,
+                                    request_context=state.get("request_context"),
+                                    identity=state.get("identity"),
+                                    academic_scope=state.get("academic_scope"),
+                                    domain_route_hint=str((state.get("folder_plan") or {}).get("intent") or "public_rag"),
+                                )
+                                state["folder_selection"] = folder_engine.plan(fs_input)
+                            except Exception as fs_exc:
+                                log_soft_failure(
+                                    "AURA-NODE12-001",
+                                    "folder_selection",
+                                    exc=fs_exc,
+                                    degraded_to="broad_authorized",
                                 )
                         und = QueryUnderstandingEngine.to_legacy_result(sem_result)
                     else:
@@ -3244,9 +3270,19 @@ class AuraChatGraph:
         # follow-up rewrite, so they never leak into the question the answer
         # model sees.
         with track_segment("retrieval_time"):
-            if query_type == "PUBLIC" and state.get("folder_plan", {}).get("intent") == "public_rag":
+            node12_plan = None
+            if (
+                query_type == "PUBLIC"
+                and state.get("folder_plan", {}).get("intent") != "public_rag"
+                and state.get("folder_selection") is not None
+                and getattr(state["folder_selection"], "dispatchable_plans", ())
+            ):
+                from pipeline.folder_selection import to_planned_retrieval_plan
+                node12_plan = to_planned_retrieval_plan(state["folder_selection"])
+            if query_type == "PUBLIC" and (state.get("folder_plan", {}).get("intent") == "public_rag" or node12_plan is not None):
                 from pipeline.retrieval.planned_retrieval import retrieve_planned
-                retrieval_result = retrieve_planned(self.pipeline, state["folder_plan"], user_role, state.get("academic_scope"))
+                active_plan = state["folder_plan"] if state.get("folder_plan", {}).get("intent") == "public_rag" else node12_plan
+                retrieval_result = retrieve_planned(self.pipeline, active_plan, user_role, state.get("academic_scope"))
             elif len(rag_questions) > 1:
                 retrieval_result = self.pipeline.get_multi_context(
                     rag_questions,

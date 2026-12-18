@@ -346,7 +346,24 @@ def candidate_records(candidates):
             for rank, c in enumerate(candidates, 1)]
 
 
-def fuse(pools, folders, boost=1.35):
+def _chunk_folder_path(metadata):
+    from pipeline.folder_selection.registry import canonicalize_folder_path
+
+    rel_path = str(metadata.get('relative_path') or metadata.get('path') or metadata.get('source_file') or '')
+    return canonicalize_folder_path(rel_path, strip_filename=True) or canonical_folder(folder_of(metadata))
+
+
+def fuse(
+    pools,
+    folders,
+    boost=1.35,
+    *,
+    hierarchical_folders=None,
+    secondary_folders=None,
+    secondary_boost=1.15,
+    excluded_folders=None,
+    hard_restrict=False,
+):
     merged = {}
     for pool in pools:
         seen = set()
@@ -359,11 +376,48 @@ def fuse(pools, folders, boost=1.35):
             item['multi_query_score'] += 1 / (60 + rank)
             if candidate.get('entity_match'):
                 item['entity_match'] = True
-    folders = {canonical_folder(folder) for folder in folders}
+
+    use_hierarchical = bool(hierarchical_folders or secondary_folders or excluded_folders or hard_restrict)
+    if not use_hierarchical:
+        folders = {canonical_folder(folder) for folder in folders}
+        for item in merged.values():
+            if folder_of(item.get('metadata', {})) in folders:
+                item['multi_query_score'] *= boost
+        return sorted(merged.values(), key=lambda c: c['multi_query_score'], reverse=True)
+
+    from pipeline.folder_selection.registry import folder_matches_or_descendant
+
+    primary_targets = tuple(hierarchical_folders or ())
+    secondary_targets = tuple(secondary_folders or ())
+    excluded_targets = tuple(excluded_folders or ())
+    legacy_folders = {canonical_folder(folder) for folder in (folders or ())}
+
+    kept = []
     for item in merged.values():
-        if folder_of(item.get('metadata', {})) in folders:
+        meta = item.get('metadata', {}) or {}
+        chunk_path = _chunk_folder_path(meta)
+        if excluded_targets and chunk_path and any(
+            folder_matches_or_descendant(chunk_path, ex) for ex in excluded_targets
+        ):
+            continue
+        in_primary = bool(
+            (primary_targets and chunk_path and any(folder_matches_or_descendant(chunk_path, t) for t in primary_targets))
+            or (not primary_targets and folder_of(meta) in legacy_folders)
+        )
+        in_secondary = bool(
+            not in_primary
+            and secondary_targets
+            and chunk_path
+            and any(folder_matches_or_descendant(chunk_path, t) for t in secondary_targets)
+        )
+        if hard_restrict and not in_primary:
+            continue
+        if in_primary:
             item['multi_query_score'] *= boost
-    return sorted(merged.values(), key=lambda c: c['multi_query_score'], reverse=True)
+        elif in_secondary:
+            item['multi_query_score'] *= secondary_boost
+        kept.append(item)
+    return sorted(kept, key=lambda c: c['multi_query_score'], reverse=True)
 
 
 def cap_candidates(fused, topical, limit=30):
@@ -689,7 +743,18 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None, *,
         ids = {c['id'] for c in eligible if permitted(c.get('metadata', {}))}
         all_pools = (lexical, dense, entities, topical, folder_lexical, folder_dense, graph_hits)
         pools = [[c for c in pool if c['id'] in ids] for pool in all_pools]
-        fused = fuse(pools, item['folders'], boost)
+        item_primary_boost = max(1.0, float(item.get('primary_boost') or boost))
+        item_secondary_boost = max(1.0, float(item.get('secondary_boost') or 1.15))
+        fused = fuse(
+            pools,
+            item['folders'],
+            item_primary_boost,
+            hierarchical_folders=item.get('hierarchical_folders'),
+            secondary_folders=item.get('secondary_folders'),
+            secondary_boost=item_secondary_boost,
+            excluded_folders=item.get('excluded_folders'),
+            hard_restrict=bool(item.get('hard_restrict_to_folders', False)),
+        )
         topic_pool = pools[3]
         if name_programmes:
             # Before the cap, so the named programme's own pages take the places.
