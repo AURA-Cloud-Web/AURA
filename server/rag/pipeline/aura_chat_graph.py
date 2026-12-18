@@ -565,6 +565,7 @@ class AuraState(TypedDict, total=False):
     compound_analysis: Any  # Node 5 deterministic structural analysis
     understanding_result: Any  # Node 6 validated structured output
     semantic_understanding: Any  # Nodes 7-10 unified semantic understanding result
+    ambiguity_resolution: Any  # Node 11 risk-aware ambiguity resolution result
     selected_history: list
     selected_summary: Optional[str]
     precheck_result: Any  # Immutable Node 4 PreCheckResult; routing hint only.
@@ -621,6 +622,7 @@ class AuraChatGraph:
     return contract, LangGraph state machine underneath."""
 
     def __init__(self):
+        from pipeline.ambiguity import AmbiguityResolutionEngine
         from pipeline.understanding import QueryUnderstandingEngine
 
         self.pipeline = RetrievalPipeline()
@@ -629,6 +631,9 @@ class AuraChatGraph:
         self.wellness = WellnessGuardrail()
         self.understander = QueryUnderstanding()
         self.semantic_engine = QueryUnderstandingEngine()
+        self.ambiguity_engine = AmbiguityResolutionEngine(
+            entity_index=getattr(getattr(self.semantic_engine, "node10", None), "index", None)
+        )
 
         self.classifier = PersonalQueryClassifier(self.pipeline.faculty_names)
         self.timetable_agent = TimetableAgent()
@@ -1718,6 +1723,75 @@ class AuraChatGraph:
                         )
                         sem_result = semantic_engine.understand(u_input)
                         state["semantic_understanding"] = sem_result
+                        ambiguity_engine = getattr(self, "ambiguity_engine", None)
+                        if ambiguity_engine is not None:
+                            try:
+                                from pipeline.ambiguity import (
+                                    ResolutionDecision,
+                                    build_ambiguity_input,
+                                )
+
+                                amb_input = build_ambiguity_input(
+                                    sem_result,
+                                    turn_id=str(state.get("handoff_turn_id") or ""),
+                                    selected_history=state.get("selected_history", history),
+                                    thread_summary=state.get("selected_summary", state.get("summary")),
+                                    academic_scope=state.get("academic_scope"),
+                                    identity=state.get("identity"),
+                                    request_context=state.get("request_context"),
+                                    thread_id=state.get("thread_id"),
+                                    precheck_result=state.get("precheck_result"),
+                                    folder_plan=state.get("folder_plan"),
+                                    faculty_initials_choices=(
+                                        getattr(getattr(self, "pipeline", None), "faculty_initials_choices", None)
+                                        or getattr(getattr(self, "pipeline", None), "faculty_initials_map", None)
+                                    ),
+                                )
+                                amb_result = ambiguity_engine.resolve(amb_input)
+                                state["ambiguity_resolution"] = amb_result
+                                if (
+                                    amb_result.overall_decision == ResolutionDecision.ASK_CLARIFICATION
+                                    and amb_result.clarification is not None
+                                ):
+                                    state["result"] = {
+                                        "answer": amb_result.clarification.question,
+                                        "sources": [],
+                                        "status": "needs_clarification",
+                                        "needs_clarification": True,
+                                        "clarification_options": [
+                                            o.model_dump() for o in amb_result.clarification.options
+                                        ],
+                                        "failure_stage": "ambiguity_resolution",
+                                        "failure_reason": (
+                                            amb_result.reason_codes[0]
+                                            if amb_result.reason_codes
+                                            else "AMBIGUITY_CLARIFICATION"
+                                        ),
+                                    }
+                                    return state
+                                if amb_result.overall_decision == ResolutionDecision.PARTIAL_CONTINUE:
+                                    sem_result = amb_result.reconciled_understanding
+                                    state["semantic_understanding"] = sem_result
+                                    if amb_result.clarification is not None:
+                                        state["prefix_parts"].append(amb_result.clarification.question)
+                                elif amb_result.overall_decision in (
+                                    ResolutionDecision.AUTO_RESOLVE,
+                                    ResolutionDecision.ASSUME_WITH_DISCLOSURE,
+                                    ResolutionDecision.PRESERVE_MULTIPLE,
+                                ):
+                                    sem_result = amb_result.reconciled_understanding
+                                    state["semantic_understanding"] = sem_result
+                                    if amb_result.overall_decision == ResolutionDecision.ASSUME_WITH_DISCLOSURE:
+                                        for assumption in amb_result.assumptions:
+                                            if assumption.disclosure_text:
+                                                state["prefix_parts"].append(assumption.disclosure_text)
+                            except Exception as amb_exc:
+                                log_soft_failure(
+                                    "AURA-NODE11-001",
+                                    "ambiguity_resolution",
+                                    exc=amb_exc,
+                                    degraded_to="semantic_understanding",
+                                )
                         und = QueryUnderstandingEngine.to_legacy_result(sem_result)
                     else:
                         und = understander.understand(
