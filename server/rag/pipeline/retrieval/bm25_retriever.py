@@ -1,5 +1,6 @@
 import gc
 import heapq
+from pipeline.performance.profiling import profiled
 import json
 import logging
 import operator
@@ -558,6 +559,7 @@ class BM25Retriever:
                 exp = 1 if doc_rank <= 4 else min(doc_rank - 3, 6)
                 scores[idx] *= self._SIBLING_SCORE_FACTOR ** exp
 
+    @profiled("bm25_search")
     def retrieve(
         self,
         query,

@@ -36,13 +36,17 @@ import re
 import threading
 import time
 from collections import deque
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from email.utils import parsedate_to_datetime
 
 import httpx
 from openai import OpenAI, APIStatusError, APIConnectionError
 
 from pipeline.exceptions import RAGPipelineError
 from pipeline.llm_context import current_user_keys
+from pipeline.performance.contracts import InferenceTask, TaskType, TokenUsage
+from pipeline.performance.model_profiles import configured_registry
+from pipeline.performance.profiling import current_task, track
 
 logger = logging.getLogger(__name__)
 
@@ -50,6 +54,30 @@ logger = logging.getLogger(__name__)
 class ProvidersRateLimited(RAGPipelineError):
     """Every provider failed and at least one of them rejected the call with
     HTTP 429, so the reply should say AURA is busy rather than broken."""
+
+
+class _CandidateUnavailable(RAGPipelineError):
+    pass
+
+
+class _LocalRateLimit(_CandidateUnavailable):
+    pass
+
+
+@dataclass
+class _TokenWindow:
+    entries: deque = field(default_factory=deque)
+    total: int = 0
+
+    def admits(self, now: float, tokens: int, limit: int) -> bool:
+        while self.entries and now - self.entries[0][0] >= 60:
+            _, expired = self.entries.popleft()
+            self.total -= expired
+        return self.total + tokens <= limit
+
+    def charge(self, now: float, tokens: int):
+        self.entries.append((now, tokens))
+        self.total += tokens
 
 
 def _env_float(name: str, default: float) -> float:
@@ -266,23 +294,101 @@ class _Completions:
         if "messages" in kwargs:
             kwargs["messages"] = _prepare_tool_calls(provider, kwargs["messages"])
 
-        from pipeline.model_call_budget import consume_call, limited_public_request
-        remaining = consume_call()
-        if remaining is not None:
-            kwargs["timeout"] = min(InferenceRouter._read_timeout(utility=is_utility), remaining)
+        from pipeline.model_call_budget import (
+            CostBudgetExceeded, charge_direct_call, in_chat_request, limited_public_request,
+            remaining_seconds,
+        )
+        from pipeline.performance.admission import provider_slot
+        from pipeline.performance.provider_stream import MeteredStream
+        from pipeline.query_diagnostics import record_attempt, record_degraded
+        from pipeline.token_budget import TokenBudget
+
+        charge_direct_call()
+        registry = configured_registry()
+        task = current_task() or InferenceTask(TaskType.UTILITY if is_utility else TaskType.GENERATION)
+        profile = registry.profile(provider.name, model) if registry is not None else None
+        if registry is not None and (profile is None or not profile.accepts_task(task, cand.source)):
+            raise _CandidateUnavailable("No approved model profile for this inference task.")
+        if kwargs.get("stream") and profile is not None and profile.supports_stream_usage:
+            kwargs.setdefault("stream_options", {"include_usage": True})
+        budgeted = in_chat_request()
+        input_tokens = TokenBudget().estimate_completion_input(kwargs) if budgeted or profile else 0
+        pricing = profile.pricing if profile is not None else None
+        if (budgeted or profile) and not (kwargs.get("max_completion_tokens") or kwargs.get("max_tokens")):
+            kwargs["max_tokens"] = max(1, _env_int("AURA_DEFAULT_COMPLETION_TOKENS", 4096))
 
         def wire_create():
-            from pipeline.query_diagnostics import record_attempt, record_degraded
+            output_tokens = (kwargs.get("max_completion_tokens") or kwargs.get("max_tokens") or 0)
+            remaining = remaining_seconds()
+            if profile is not None and not profile.accepts_wire(kwargs, input_tokens, output_tokens, remaining):
+                raise _CandidateUnavailable("The approved model cannot meet the inference requirements.")
+            choices = kwargs.get("n") or 1
+            reserved_output = output_tokens * choices
+            cost = pricing.upper_cost(input_tokens, reserved_output) if pricing is not None else None
+            currency = pricing.currency if pricing is not None else None
+            with track("provider_admission"):
+                slot = provider_slot(provider.name)
+                if slot is None:
+                    record_degraded(f"provider.{provider.name}.saturated")
+                    raise _CandidateUnavailable("Provider concurrency limit reached.")
+                try:
+                    reservation = InferenceRouter._reserve_dispatch(
+                        cand, input_tokens, reserved_output, cost=cost, currency=currency,
+                    )
+                except CostBudgetExceeded as exc:
+                    slot.release()
+                    raise _CandidateUnavailable(str(exc)) from exc
+                except BaseException:
+                    slot.release()
+                    raise
+
+            if reservation is not None:
+                configured = InferenceRouter._read_timeout(utility=is_utility)
+                caller_timeout = kwargs.get("timeout")
+                if isinstance(caller_timeout, (float, int)):
+                    configured = min(configured, caller_timeout)
+                kwargs["timeout"] = min(configured, reservation.seconds)
+
+            def settle(usage, *, rejected=False):
+                actual_cost = pricing.cost(usage) if pricing is not None else None
+                if reservation is not None:
+                    charged = actual_cost
+                    if charged is None and pricing is not None:
+                        charged = pricing.upper_cost(
+                            input_tokens if usage.input_tokens is None else usage.input_tokens,
+                            reserved_output if usage.output_tokens is None else usage.output_tokens,
+                        )
+                    reservation.settle(usage, rejected=rejected, actual_cost=charged)
+                if pricing is not None and not rejected:
+                    logger.debug(
+                        "inference_price provider=%s model=%s version=%s currency=%s usage_cost=%s reservation_cost=%s",
+                        provider.name, model, pricing.version, pricing.currency, actual_cost, cost,
+                    )
+
+            release = True
             try:
-                result = self._raw.chat.completions.create(**kwargs)
-            except Exception as exc:
+                with track("provider_create"):
+                    result = self._raw.chat.completions.create(**kwargs)
+                if kwargs.get("stream"):
+                    stream = MeteredStream(result, slot.release, settle)
+                    release = False
+                    record_attempt(provider.name, model, tier, "stream_opened")
+                    return stream
+                settle(TokenUsage.from_response(result))
+                choices = getattr(result, "choices", ())
+                finish = getattr(choices[0], "finish_reason", None) if choices else None
+                record_attempt(provider.name, model, tier, "truncated" if finish == "length" else "completed")
+                return result
+            except BaseException as exc:
                 status = getattr(exc, "status_code", None)
+                settle(TokenUsage.from_response(exc), rejected=status == 429 and getattr(exc, "usage", None) is None)
                 outcome = f"http_{status}" if isinstance(status, int) else "connection_or_client_error"
                 record_attempt(provider.name, model, tier, outcome)
                 record_degraded(f"provider.{provider.name}.{outcome}")
                 raise
-            record_attempt(provider.name, model, tier, "stream_opened" if kwargs.get("stream") else "completed")
-            return result
+            finally:
+                if release:
+                    slot.release()
 
         if provider.name != "gemini":
             return wire_create()
@@ -314,9 +420,6 @@ class _Completions:
         )
         from pipeline.query_diagnostics import record_degraded
         record_degraded("provider.gemini.empty_output_retry")
-        remaining = consume_call()
-        if remaining is not None:
-            kwargs["timeout"] = min(InferenceRouter._read_timeout(utility=is_utility), remaining)
         return wire_create()
 
 
@@ -356,8 +459,11 @@ class InferenceRouter:
     # person's bad key park a candidate for everyone else.
     _fail_streak: dict[str, int] = {}
     _cooldown_until: dict[str, float] = {}
+    _rate_cooldowns: set[str] = set()
+    _half_open: set[str] = set()
     # Recent request times per platform key, for LLM_<PROVIDER>_CALLS_PER_MINUTE.
     _recent_calls: dict[str, deque] = {}
+    _recent_tokens: dict[str, _TokenWindow] = {}
 
     _RETRYABLE_STATUS = (429, 500, 502, 503, 504)
     _HEALTH_FAIL_STATUS = (500, 502, 503, 504)
@@ -527,13 +633,36 @@ class InferenceRouter:
         return cls._cooldown_until.get(cls._breaker_key(cand), 0.0) > time.monotonic()
 
     @classmethod
-    def _park(cls, cand: _Candidate, seconds: float) -> None:
+    def _claim_probe(cls, cand: _Candidate) -> str | None:
+        if cand.source != "platform":
+            return None
+        with cls._lock:
+            key = cls._breaker_key(cand)
+            if key in cls._half_open:
+                raise _CandidateUnavailable("Provider recovery probe already in progress.")
+            expiry = cls._cooldown_until.get(key)
+            if expiry is None:
+                return None
+            if expiry > time.monotonic():
+                if key in cls._rate_cooldowns:
+                    raise _LocalRateLimit("Provider is cooling down after a rate limit.")
+                raise _CandidateUnavailable("Provider is cooling down after a failure.")
+            cls._half_open.add(key)
+            return key
+
+    @classmethod
+    def _park(cls, cand: _Candidate, seconds: float, *, rate_limited=False) -> None:
         if cand.source != "platform":
             return
         with cls._lock:
             until = time.monotonic() + max(0.0, seconds)
             bkey = cls._breaker_key(cand)
-            cls._cooldown_until[bkey] = max(cls._cooldown_until.get(bkey, 0.0), until)
+            if until >= cls._cooldown_until.get(bkey, 0.0):
+                cls._cooldown_until[bkey] = until
+                if rate_limited:
+                    cls._rate_cooldowns.add(bkey)
+                else:
+                    cls._rate_cooldowns.discard(bkey)
 
     @classmethod
     def _mark_success(cls, cand: _Candidate) -> None:
@@ -542,7 +671,9 @@ class InferenceRouter:
         with cls._lock:
             bkey = cls._breaker_key(cand)
             cls._fail_streak[bkey] = 0
-            cls._cooldown_until[bkey] = 0.0
+            if cls._cooldown_until.get(bkey, 0.0) <= time.monotonic():
+                cls._cooldown_until.pop(bkey, None)
+                cls._rate_cooldowns.discard(bkey)
 
     @classmethod
     def _mark_health_failure(cls, cand: _Candidate) -> None:
@@ -556,10 +687,8 @@ class InferenceRouter:
             streak = cls._fail_streak.get(bkey, 0) + 1
             cls._fail_streak[bkey] = streak
             if streak >= threshold:
-                backoff = min(base * (2 ** (streak - threshold)), cap)
-                cls._cooldown_until[bkey] = max(
-                    cls._cooldown_until.get(bkey, 0.0), time.monotonic() + backoff
-                )
+                backoff = min(base * (2 ** min(streak - threshold, 16)), cap)
+                cls._park(cand, backoff)
 
     # ── Per-minute call count (platform keys) ────────────────────────────────
     # Providers such as Groq allow a fixed number of requests per minute for a
@@ -596,6 +725,33 @@ class InferenceRouter:
             return False
         with cls._lock:
             return len(cls._recent(cand, time.monotonic())) >= limit
+
+    @classmethod
+    def _reserve_dispatch(cls, cand, input_tokens, output_tokens, *, cost, currency):
+        from pipeline.model_call_budget import in_chat_request, reserve_attempt
+
+        kwargs = {"cost": cost, "currency": currency}
+        if cand.source != "platform" or not in_chat_request():
+            return reserve_attempt(input_tokens, output_tokens, **kwargs)
+        rpm = cls._calls_per_minute(cand.provider)
+        tpm = max(0, _env_int(f"LLM_{cand.provider.name.upper()}_TOKENS_PER_MINUTE", 0))
+        if not rpm and not tpm:
+            return reserve_attempt(input_tokens, output_tokens, **kwargs)
+        with cls._lock:
+            now = time.monotonic()
+            calls = cls._recent(cand, now) if rpm else None
+            if calls is not None and len(calls) >= rpm:
+                raise _LocalRateLimit("Provider request rate limit reached.")
+            tokens = max(1, input_tokens + output_tokens)
+            window = cls._recent_tokens.setdefault(cls._breaker_key(cand), _TokenWindow()) if tpm else None
+            if window is not None and not window.admits(now, tokens, tpm):
+                raise _LocalRateLimit("Provider token rate limit reached.")
+            reservation = reserve_attempt(input_tokens, output_tokens, **kwargs)
+            if calls is not None:
+                calls.append(now)
+            if window is not None:
+                window.charge(now, tokens)
+            return reservation
 
     # ── Metrics ──────────────────────────────────────────────────────────────
     @staticmethod
@@ -641,8 +797,16 @@ class InferenceRouter:
     def _retry_after(exc: Exception) -> float | None:
         try:
             raw = exc.response.headers.get("retry-after")  # type: ignore[attr-defined]
-            return min(float(raw), 60.0) if raw else None
-        except Exception:
+            if not raw:
+                return None
+            try:
+                seconds = float(raw)
+            except ValueError:
+                from datetime import datetime, timezone
+                retry_at = parsedate_to_datetime(raw)
+                seconds = (retry_at - datetime.now(timezone.utc)).total_seconds()
+            return max(0.0, min(seconds, 60.0))
+        except (AttributeError, TypeError, ValueError, OverflowError):
             return None
 
     @staticmethod
@@ -668,6 +832,19 @@ class InferenceRouter:
         fn should CREATE the request (return a response or an open stream). A
         failure after the first streamed token cannot be retried elsewhere.
         """
+        from pipeline.model_call_budget import logical_call
+
+        with logical_call(), track("logical_inference"):
+            return cls._rotate(fn, max_retries, initial_retry_delay, utility)
+
+    @classmethod
+    def _rotate(cls, fn, max_retries, initial_retry_delay, utility):
+        from pipeline.model_call_budget import (
+            in_chat_request, note_rate_limited, remaining_calls, wait_within_budget,
+        )
+        from pipeline.performance.provider_stream import MeteredStream
+
+        budgeted = in_chat_request()
         cands = cls._candidates()
         if not cands:
             raise RAGPipelineError(cls._no_provider_message())
@@ -685,6 +862,19 @@ class InferenceRouter:
             cands = [c for c in cands if _user_cand_usable(c)]
             if not cands:
                 raise RAGPipelineError("Saved provider keys unavailable for this request")
+        registry = configured_registry()
+        if registry is not None:
+            task = current_task() or InferenceTask(TaskType.UTILITY if utility else TaskType.GENERATION)
+            ranked = []
+            tier = {"aura_tier": "utility"} if utility else None
+            for cand in cands:
+                model = _Completions(None, cand).model_for(tier)
+                profile = registry.profile(cand.provider.name, model)
+                if profile is not None and profile.accepts_task(task, cand.source):
+                    ranked.append((profile.rank(), cand))
+            cands = [cand for _, cand in sorted(ranked, key=lambda item: item[0])]
+            if not cands:
+                raise RAGPipelineError("No approved provider meets the inference requirements.")
         from pipeline.query_diagnostics import record_degraded
         unavailable = set()
         round_tried: set[int] = set()
@@ -697,7 +887,7 @@ class InferenceRouter:
                 i for i, c in enumerate(cands)
                 if i not in unavailable and i not in round_tried and not cls._is_parked(c)
             ]
-            if len(usable) > 1:
+            if len(usable) > 1 or (usable and budgeted):
                 # Move to the fallback before the main key's per-minute limit
                 # is reached; with no fallback the main key is still tried.
                 open_now = [i for i in usable if not cls._window_full(cands[i])]
@@ -705,8 +895,22 @@ class InferenceRouter:
                     usable = open_now
                 elif usable:
                     record_degraded("provider.per_minute_limit_reached")
+                    if budgeted:
+                        note_rate_limited()
+                        raise ProvidersRateLimited("Provider request rate limit reached.")
             if not usable:
                 if len(unavailable) == len(cands):
+                    break
+                if budgeted and (not remaining_calls() or all(
+                    i in unavailable or cls._is_parked(c) for i, c in enumerate(cands)
+                )):
+                    with cls._lock:
+                        saw_rate_limit |= any(
+                            cls._is_parked(c) and cls._breaker_key(c) in cls._rate_cooldowns
+                            for c in cands
+                        )
+                    if saw_rate_limit:
+                        note_rate_limited()
                     break
                 if round_tried and len(round_tried | unavailable) == len(cands):
                     from pipeline.model_call_budget import remaining_seconds
@@ -716,22 +920,33 @@ class InferenceRouter:
                         if delay > max(0.0, remaining - 6.0):
                             break
                         delay = min(delay, 3.0)
-                    time.sleep(delay)
+                    if budgeted:
+                        wait_within_budget(delay)
+                    else:
+                        time.sleep(delay)
                     remaining_seconds()
                     retry_delay *= 2
                     round_tried.clear()
                 # Everything parked: probe in priority order (the half-open case).
                 usable = [i for i, c in enumerate(cands) if i not in unavailable and i not in round_tried and not cls._is_parked(c)] \
                     or [i for i in range(len(cands)) if i not in round_tried and i not in unavailable]
+            if not usable:
+                break
             idx = usable[0]
             cand = cands[idx]
 
-            cls._note_call(cand)
+            probe = None
             try:
+                probe = cls._claim_probe(cand)
+                if not budgeted:
+                    cls._note_call(cand)
                 from pipeline.langchain_runtime import invoke_provider
                 result = invoke_provider(fn, cls._client_for(cand))
                 usage = getattr(result, "usage", None)
-                if usage and isinstance(getattr(usage, "total_tokens", None), int):
+                if isinstance(result, MeteredStream):
+                    if cand.source == "user" and cand.key_id:
+                        result.on_usage(lambda tokens, key=cand.key_id: cls._save_stream_usage(key, tokens))
+                elif usage and isinstance(getattr(usage, "total_tokens", None), int):
                     log_usage = logger.info if os.getenv("ENV") == "production" else logger.debug
                     log_usage(
                         "llm_usage provider=%s model=%s input=%d output=%d total=%d",
@@ -749,6 +964,13 @@ class InferenceRouter:
                 elif cand.source == "user" and cand.key_id:
                     from pipeline.user_llm_keys import record_key_usage
                     record_key_usage(cand.key_id, 0, 0, 0)
+            except _CandidateUnavailable as exc:
+                last_exc = exc
+                unavailable.add(idx)
+                if isinstance(exc, _LocalRateLimit):
+                    saw_rate_limit = True
+                    note_rate_limited()
+                continue
             except (APIStatusError, APIConnectionError) as e:
                 last_exc = e
                 round_tried.add(idx)
@@ -787,7 +1009,11 @@ class InferenceRouter:
                 if is_conn or status in cls._HEALTH_FAIL_STATUS:
                     cls._mark_health_failure(cand)
                 elif status == 429:
-                    cls._park(cand, cls._retry_after(e) or _env_float("LLM_RATE_LIMIT_COOLDOWN", 10.0))
+                    cooldown = cls._retry_after(e)
+                    cls._park(
+                        cand, _env_float("LLM_RATE_LIMIT_COOLDOWN", 10.0) if cooldown is None else cooldown,
+                        rate_limited=True,
+                    )
                 elif status in (401, 403, 404):
                     cls._park(cand, _env_float("LLM_AUTH_COOLDOWN", 300.0))
                     if cand.source == "user" and status in (401, 403):
@@ -814,11 +1040,21 @@ class InferenceRouter:
                 cls._mark_success(cand)
                 cls._record_dispatch(cand)
                 return result
+            finally:
+                if probe is not None:
+                    with cls._lock:
+                        cls._half_open.discard(probe)
 
         error = ProvidersRateLimited if saw_rate_limit else RAGPipelineError
         raise error(
             cls._redact(f"All LLM providers exhausted after {max_retries} attempts: {last_exc}", cands)
         ) from last_exc
+
+    @staticmethod
+    def _save_stream_usage(key_id, usage):
+        from pipeline.user_llm_keys import record_key_usage
+
+        record_key_usage(key_id, usage.input_tokens or 0, usage.output_tokens or 0)
 
     # ── Key validation (used by the Settings endpoint) ───────────────────────
     @classmethod
@@ -878,4 +1114,7 @@ class InferenceRouter:
             cls._platform_clients = {}
             cls._fail_streak = {}
             cls._cooldown_until = {}
+            cls._rate_cooldowns = set()
+            cls._half_open = set()
             cls._recent_calls = {}
+            cls._recent_tokens = {}

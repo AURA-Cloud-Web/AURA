@@ -57,6 +57,9 @@ from pipeline.guardrails.query_guardrail import (
 )
 from pipeline.guardrails.wellness_guardrail import WellnessGuardrail
 from pipeline.latency_tracker import track_segment
+from pipeline.execution_routing.response_pipeline import finalize_chat_result, seal_graph_response
+from pipeline.performance.contracts import InferenceTask, TaskType
+from pipeline.performance.profiling import current_trace, profile_graph, profiled, track
 
 from personal_query_classifier import PersonalQueryClassifier
 
@@ -679,13 +682,26 @@ class AuraChatGraph:
         graph = StateGraph(AuraState)
 
         def add_stage(name, handler, routes=()):
+            kind = {
+                "safety_guardrail": TaskType.SAFETY, "wellness_check": TaskType.SAFETY,
+                "strict_guardrail": TaskType.SAFETY, "understand": TaskType.UNDERSTANDING,
+                "plan_turn": TaskType.PLANNING, "validate_legacy": TaskType.VALIDATION,
+                "validate_unified": TaskType.VALIDATION, "generate": TaskType.GENERATION,
+            }.get(name)
+
             @wraps(handler)
+            @profiled(name, InferenceTask(kind) if kind else None)
             def run(state):
                 check_client_connected()
                 if state.get("result") is None and not scope_is_current(state):
                     return stop_stale_dispatch(state)
-                if routes and not eligible(state, routes):
-                    return state
+                if routes:
+                    operations = eligible(state, routes)
+                    if not operations:
+                        return state
+                    from pipeline.execution_routing.graph_adapter import verify_graph_dispatch
+                    if not verify_graph_dispatch(state, operations):
+                        return stop_stale_dispatch(state)
                 return handler(state)
             graph.add_node(name, run)
 
@@ -3527,7 +3543,7 @@ class AuraChatGraph:
         state["is_personal"] = True
         return state
 
-    def _n_public_rag(self, state: AuraState) -> AuraState:
+    def _n_public_rag(self, state: AuraState, *, node17_dispatch: bool = True) -> AuraState:
         query_type = state["query_type"]
         state.setdefault("rag_context", "")
         state.setdefault("sources", [])
@@ -3565,6 +3581,13 @@ class AuraChatGraph:
             and AuraChatGraph._load_previous_answer_context(state)
         ):
             return state
+
+        if node17_dispatch:
+            from pipeline.execution_routing.graph_adapter import execute_public_read
+
+            result = execute_public_read(self, state)
+            if result is not None:
+                return result
 
         request_context = state.get("request_context")
         user_role = request_context.effective_role if request_context else "public"
@@ -3772,55 +3795,15 @@ class AuraChatGraph:
             gen_kwargs["followup_type"] = followup_type
 
         on_delta = state.get("on_delta")
-        stream_buffer = []
-        _PII_CANDIDATE_RE = re.compile(r"(?:\b20\d|\+?91|[6-9]\d{4,}|[0-9a-fA-F]{6,}-|\b(?:mobile|phone|student|roll|contact)\b)", re.IGNORECASE)
 
-        def _flush_stream_line(text_segment: str) -> None:
-            if not text_segment or on_delta is None:
-                return
-            redacted = privacy_filter.filter_response_text(
-                text_segment, query=state["query"], own_erp_id=own_erp_id
-            )
-            if redacted:
-                on_delta(redacted)
-
-        def _safe_on_delta(chunk: str) -> None:
-            if not chunk or on_delta is None:
-                return
-            stream_buffer.append(chunk)
-            joined = "".join(stream_buffer)
-            if "\n" in joined:
-                lines = joined.splitlines(keepends=True)
-                stream_buffer.clear()
-                for part in lines[:-1]:
-                    _flush_stream_line(part)
-                tail = lines[-1]
-                if tail.endswith("\n"):
-                    _flush_stream_line(tail)
-                else:
-                    stream_buffer.append(tail)
-                    joined = tail
-            if stream_buffer:
-                current = "".join(stream_buffer)
-                if not _PII_CANDIDATE_RE.search(current) and not re.search(r"[\da-fA-F+]{1,12}$", current):
-                    stream_buffer.clear()
-                    _flush_stream_line(current)
-
-        prefix_parts = state.get("prefix_parts") or []
-        if prefix_parts and on_delta is not None:
-            # Tool answers were produced before generation; filter before emitting.
-            prefix_text = compose_answer(prefix_parts, "")
-            redacted_prefix = privacy_filter.filter_response_text(
-                prefix_text, query=state["query"], own_erp_id=own_erp_id
-            )
-            on_delta(redacted_prefix + "\n\n")
+        def hold_model_delta(_text):
+            # The generator owns the raw stream buffer. Its final result is
+            # the only model output passed to the API.
+            check_client_connected()
 
         with track_segment("generation_time"):
-            # on_delta / summary are stored on state by chat() and must be
-            # forwarded — without them /chat/stream silently buffers, and the
-            # rolling conversation digest never reaches the generator (so the
-            # token budget under-counts what the prompt would include once
-            # memory is wired).
+            # The generator may replace text after its grounding checks.
+            # Deliver only the resulting privacy-filtered answer.
             answer = self.generator.generate(
                 query=gen_query,
                 context=combined_context,
@@ -3829,7 +3812,7 @@ class AuraChatGraph:
                 profile=AuraChatGraph._answer_profile(self, state),
                 system_addendum=(PERSONAL_DATA_SYSTEM_ADDENDUM if is_personal else
                                  pulse.GROUNDING if state.get("folder_plan", {}).get("pulse_filter") else None),
-                on_delta=(_safe_on_delta if on_delta is not None else None),
+                on_delta=hold_model_delta if on_delta is not None else None,
                 on_profile_update=state.get("on_profile_update"),
                 profile_erp_id=state.get("identity").erp_id if state.get("identity") else None,
                 summary=(state.get("selected_summary", state.get("summary")) or None),
@@ -3837,53 +3820,69 @@ class AuraChatGraph:
                 **gen_kwargs,
             )
 
-        if stream_buffer and on_delta is not None:
-            _flush_stream_line("".join(stream_buffer))
-            stream_buffer.clear()
+        with track("response_validation"):
+            # Apply post-generation privacy filter (preserve student's own roll number on personal turns)
+            answer = privacy_filter.filter_response_text(answer, query=state["query"], own_erp_id=own_erp_id)
 
-        # Apply post-generation privacy filter (preserve student's own roll number on personal turns)
-        answer = privacy_filter.filter_response_text(answer, query=state["query"], own_erp_id=own_erp_id)
+            cited_sources = filter_sources_by_citations(
+                state.get("sources", []),
+                retrieval_result.get("citation_map", {}),
+                answer,
+                strict=state.get("folder_plan", {}).get("intent") in {"public_rag", "pulse_query", "hybrid_rag_pulse"},
+            )
 
-        cited_sources = filter_sources_by_citations(
-            state.get("sources", []),
-            retrieval_result.get("citation_map", {}),
-            answer,
-            strict=state.get("folder_plan", {}).get("intent") in {"public_rag", "pulse_query", "hybrid_rag_pulse"},
-        )
-
-        cleaned_answer = strip_sources_marker(answer)
-        is_soft_fail = (
-            "Sorry, I encountered an error while generating a response" in cleaned_answer
-            or "I'm having trouble reaching" in cleaned_answer
-        )
-        # Node 17.9/17.10 final response metadata & Node 18 cache-eligibility handoff
-        node17_cache_elig = {
-            "eligible": (not is_soft_fail) and (not is_personal) and (query_type == "PUBLIC"),
-            "reason_codes": (
-                ["soft_failure"] if is_soft_fail else (["contains_personal_data"] if is_personal else ["eligible_public_verified"])
-            ),
-            "contains_personal_data": bool(is_personal),
-            "contains_side_effect_result": False,
-        }
-        state["cache_eligibility"] = node17_cache_elig
-        state["result"] = AuraChatGraph._with_prefix(
-            state,
-            {
-                # Extract citations from answer (above) BEFORE stripping the
-                # "[Sources: N, M]" marker - the marker is internal bookkeeping,
-                # never meant to reach the user as literal text. Sources render
-                # as citation pills from the sources field, not raw brackets.
-                "answer": cleaned_answer,
-                "sources": cited_sources,
-                "is_personal_data": is_personal,
-                "status": "failed" if is_soft_fail else "passed",
-                "failure_stage": "generation_error" if is_soft_fail else "none",
-                "failure_reason": "SOFT_FAILURE_ANSWER" if is_soft_fail else None,
-                "cache_eligibility": node17_cache_elig,
-            },
-        )
+            cleaned_answer = strip_sources_marker(answer)
+            is_soft_fail = (
+                "Sorry, I encountered an error while generating a response" in cleaned_answer
+                or "I'm having trouble reaching" in cleaned_answer
+            )
+            # Node 17.9/17.10 final response metadata & Node 18 cache-eligibility handoff
+            node17_cache_elig = {
+                "eligible": (not is_soft_fail) and (not is_personal) and (query_type == "PUBLIC"),
+                "reason_codes": (
+                    ["soft_failure"] if is_soft_fail else (["contains_personal_data"] if is_personal else ["eligible_public_verified"])
+                ),
+                "contains_personal_data": bool(is_personal),
+                "contains_side_effect_result": False,
+            }
+            state["cache_eligibility"] = node17_cache_elig
+            state["result"] = AuraChatGraph._with_prefix(
+                state,
+                {
+                    # Extract citations from answer (above) BEFORE stripping the
+                    # "[Sources: N, M]" marker - the marker is internal bookkeeping,
+                    # never meant to reach the user as literal text. Sources render
+                    # as citation pills from the sources field, not raw brackets.
+                    "answer": cleaned_answer,
+                    "sources": cited_sources,
+                    "is_personal_data": is_personal,
+                    "status": "failed" if is_soft_fail else "passed",
+                    "failure_stage": "generation_error" if is_soft_fail else "none",
+                    "failure_reason": "SOFT_FAILURE_ANSWER" if is_soft_fail else None,
+                    "cache_eligibility": node17_cache_elig,
+                },
+            )
         if filters := state.get("folder_plan", {}).get("pulse_filter"):
             state["result"]["pulse_category"] = filters["category"]
+        final_answer = privacy_filter.filter_response_text(
+            state["result"]["answer"], query=state["query"], own_erp_id=own_erp_id
+        )
+        state["result"]["answer"] = final_answer
+        state["result"] = seal_graph_response(state["result"])
+        state["cache_eligibility"] = state["result"]["cache_eligibility"]
+        is_soft_fail = state["result"]["status"] == "failed"
+        if on_delta is not None and not is_soft_fail and final_answer:
+            check_client_connected()
+            prefix = compose_answer(state.get("prefix_parts"), "")
+            safe_prefix = privacy_filter.filter_response_text(
+                prefix, query=state["query"], own_erp_id=own_erp_id,
+            ) if prefix else ""
+            if safe_prefix and final_answer.startswith(safe_prefix + "\n\n"):
+                split = len(safe_prefix) + 2
+                on_delta(final_answer[:split])
+                on_delta(final_answer[split:])
+            else:
+                on_delta(final_answer)
         return state
 
     # ── Public entrypoint (same signature/contract as AuraChat.chat) ────
@@ -3905,6 +3904,8 @@ class AuraChatGraph:
             profile["branch"] = scope.branch_id
         return profile
 
+    @profile_graph
+    @finalize_chat_result
     def chat(
         self,
         query,
@@ -3935,7 +3936,8 @@ class AuraChatGraph:
                 from pipeline.input_processing import InputProcessor
                 # Node 3 consumes Node 2 evidence; guards and tools below keep
                 # receiving the untouched user query.
-                processed_query = InputProcessor().process({"query": query})
+                with track("input_processing"):
+                    processed_query = InputProcessor().process({"query": query})
             except Exception:
                 processed_query = query
             owner_id = getattr(identity, "erp_id", None) if identity is not None else None
@@ -3945,18 +3947,19 @@ class AuraChatGraph:
             except Exception:
                 node3_available = 4096
             try:
-                selected_context = select_context(SelectionRequest(
-                    query=processed_query,
-                    history=tuple(history or ()),
-                    summary=str(summary or ""),
-                    academic_scope=request_context.academic_scope if request_context else None,
-                    academic_scope_server_verified=bool(request_context and request_context.academic_scope),
-                    available_tokens=node3_available,
-                    user_id=str(owner_id) if owner_id is not None else None,
-                    thread_id=str(thread_id) if thread_id is not None else None,
-                    expected_user_id=str(owner_id) if owner_id is not None else None,
-                    expected_thread_id=str(thread_id) if thread_id is not None else None,
-                ))
+                with track("context_selection"):
+                    selected_context = select_context(SelectionRequest(
+                        query=processed_query,
+                        history=tuple(history or ()),
+                        summary=str(summary or ""),
+                        academic_scope=request_context.academic_scope if request_context else None,
+                        academic_scope_server_verified=bool(request_context and request_context.academic_scope),
+                        available_tokens=node3_available,
+                        user_id=str(owner_id) if owner_id is not None else None,
+                        thread_id=str(thread_id) if thread_id is not None else None,
+                        expected_user_id=str(owner_id) if owner_id is not None else None,
+                        expected_thread_id=str(thread_id) if thread_id is not None else None,
+                    ))
                 selected_history = selected_context.history_messages()
                 selected_summary = selected_context.summary_text() or None
             except Exception as selection_error:
@@ -3981,8 +3984,9 @@ class AuraChatGraph:
                 "history": history or [],
             }
             try:
-                explicit_privacy_block = AuraChatGraph._check_explicit_privacy(self, precheck_privacy_state)
-                other_calendar_block = AuraChatGraph._check_other_user_calendar_privacy(query, identity)
+                with track("privacy_precheck"):
+                    explicit_privacy_block = AuraChatGraph._check_explicit_privacy(self, precheck_privacy_state)
+                    other_calendar_block = AuraChatGraph._check_other_user_calendar_privacy(query, identity)
             except Exception as privacy_error:
                 log_soft_failure("AURA-NODE4-001", "privacy_precheck", detail=type(privacy_error).__name__)
                 return {
@@ -4014,23 +4018,24 @@ class AuraChatGraph:
                     pending_task_store_failed = True
             try:
                 from pipeline.prechecks import PreCheckRequest, run_prechecks
-                precheck_result = run_prechecks(PreCheckRequest(
-                    query=str(query or ""),
-                    processed_query=processed_query if not isinstance(processed_query, str) else None,
-                    identity=identity,
-                    thread_id=str(thread_id) if thread_id is not None else None,
-                    pending_task=pending_task,
-                    privacy_blocked=bool(explicit_privacy_block or other_calendar_block),
-                    pending_action_turn=pending_action_turn,
-                    pending_task_store_failed=pending_task_store_failed,
-                    safety_blocked=bool(_PHASE2_JAILBREAK_HINT_RE.search(str(query or ""))),
-                    expected_task_id=(str(calendar_action.get("taskId") or calendar_action.get("task_id") or "") or None)
-                    if isinstance(calendar_action, dict) else None,
-                    expected_task_revision=(calendar_action.get("planRevision") or calendar_action.get("revision"))
-                    if isinstance(calendar_action, dict) else None,
-                    expected_task_hash=(str(calendar_action.get("planHash") or calendar_action.get("plan_hash") or "") or None)
-                    if isinstance(calendar_action, dict) else None,
-                ))
+                with track("deterministic_prechecks"):
+                    precheck_result = run_prechecks(PreCheckRequest(
+                        query=str(query or ""),
+                        processed_query=processed_query if not isinstance(processed_query, str) else None,
+                        identity=identity,
+                        thread_id=str(thread_id) if thread_id is not None else None,
+                        pending_task=pending_task,
+                        privacy_blocked=bool(explicit_privacy_block or other_calendar_block),
+                        pending_action_turn=pending_action_turn,
+                        pending_task_store_failed=pending_task_store_failed,
+                        safety_blocked=bool(_PHASE2_JAILBREAK_HINT_RE.search(str(query or ""))),
+                        expected_task_id=(str(calendar_action.get("taskId") or calendar_action.get("task_id") or "") or None)
+                        if isinstance(calendar_action, dict) else None,
+                        expected_task_revision=(calendar_action.get("planRevision") or calendar_action.get("revision"))
+                        if isinstance(calendar_action, dict) else None,
+                        expected_task_hash=(str(calendar_action.get("planHash") or calendar_action.get("plan_hash") or "") or None)
+                        if isinstance(calendar_action, dict) else None,
+                    ))
             except Exception as precheck_error:
                 log_soft_failure("AURA-NODE4-002", "precheck_engine", detail=type(precheck_error).__name__)
                 return {
@@ -4110,14 +4115,28 @@ class AuraChatGraph:
                 }
             try:
                 from pipeline.compound_detection import analyze_compound_query
-                compound_analysis = analyze_compound_query(
-                    processed_query, selected_context=selected_context,
-                    precheck_result=precheck_result,
-                )
+                with track("compound_detection"):
+                    compound_analysis = analyze_compound_query(
+                        processed_query, selected_context=selected_context,
+                        precheck_result=precheck_result,
+                    )
             except Exception as compound_error:
                 log_soft_failure("AURA-NODE5-001", "compound_analysis",
                                  detail=type(compound_error).__name__)
                 compound_analysis = None
+            trace = current_trace()
+            if trace is not None:
+                requirements = getattr(compound_analysis, "clauses", ()) or ()
+                has_dependency = getattr(compound_analysis, "query_structure", "") in {
+                    "SEQUENTIAL", "CONDITIONAL", "MIXED_RELATIONSHIPS",
+                }
+                contextual = selected_context.demand_type.value != "self_contained"
+                if has_dependency:
+                    trace.complexity = 4
+                elif len(requirements) > 1:
+                    trace.complexity = 3
+                else:
+                    trace.complexity = 2 if contextual else 1
             unresolved = selected_context.status.value == "unresolved"
             budget_exceeded = selected_context.status.value == "budget_exceeded"
             degraded_reference = selected_context.degraded and selected_context.demand_type.value != "self_contained"
@@ -4222,7 +4241,8 @@ class AuraChatGraph:
                         exc=e,
                         stage="graph.invoke",
                     )
-                    rec_res = self.recovery_engine.recover(rec_in)
+                    with track("recovery"):
+                        rec_res = self.recovery_engine.recover(rec_in)
                     recovery_meta = {
                         "recovery_status": rec_res.status.value,
                         "cache_eligibility": rec_res.cache_eligibility.value,

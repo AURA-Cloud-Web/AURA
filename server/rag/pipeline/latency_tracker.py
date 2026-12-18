@@ -8,11 +8,11 @@ _latency_data = contextvars.ContextVar("latency_data", default=None)
 @contextmanager
 def track_segment(segment_name: str):
     data = _latency_data.get()
-    t0 = time.time()
+    t0 = time.monotonic()
     try:
         yield
     finally:
-        duration = time.time() - t0
+        duration = time.monotonic() - t0
         if data is not None:
             data[segment_name] = data.get(segment_name, 0.0) + duration
         try:

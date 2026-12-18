@@ -27,6 +27,8 @@ import re
 
 from pipeline import redis_client
 from pipeline.model_call_budget import planning_window
+from pipeline.performance.profiling import track
+from pipeline.performance.model_profiles import routing_revision
 
 logger = logging.getLogger(__name__)
 
@@ -60,6 +62,7 @@ def plan_cache_key(query: str) -> str:
         "folders": sorted(FOLDERS.items()),
         "query": _normalise(query),
         "prompt": _prompt_version(),
+        "models": routing_revision(),
         "corpus": (os.getenv("AURA_CORPUS_VERSION") or "0").strip(),
         "day": now_ist().date().isoformat(),
     }
@@ -111,7 +114,8 @@ def cached_plan_turn(planner, query, history=None, summary=None, *, cache_allowe
     ttl = _ttl_seconds()
     key = plan_cache_key(query) if cache_allowed and ttl and _cacheable_question(query, history, summary) else None
     if key:
-        cached = _read(key, query)
+        with track("verified_plan_cache_lookup"):
+            cached = _read(key, query)
         if cached is not None:
             logger.debug("Reused a cached plan")
             return cached

@@ -2147,6 +2147,8 @@ class RetrievalPipeline:
             "context": built["context"],
             "sources": built["sources"],
             "citation_map": built.get("citation_map", {}),
+            "evidence_texts": built.get("evidence_texts", {}),
+            "packed_chunks": [final_chunks[index] for index in built.get("included", ())],
             "top_k_before_rerank": s["pool_size"],
             "top_k_after_rerank": len(final_chunks),
         }
@@ -2339,6 +2341,7 @@ class RetrievalPipeline:
             "context": context,
             "sources": built["sources"],
             "citation_map": built.get("citation_map", {}),
+            "evidence_texts": built.get("evidence_texts", {}),
             "top_k_before_rerank": pool_total,
             "top_k_after_rerank": len(included),
             "questions": questions,

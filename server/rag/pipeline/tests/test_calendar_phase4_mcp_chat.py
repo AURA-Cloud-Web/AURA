@@ -422,15 +422,25 @@ def test_conversational_group_slots_privacy_and_slot_pick(isolated_env, monkeypa
     # Inject a private calendar event with sensitive title on Ananya's Google Calendar
     from pipeline.google_calendar import reader as gcal_reader
     token_vault.store_tokens("STU_ANANYA", "tok", "ref", "2099-01-01T00:00:00Z", token_vault.SCOPE_READONLY)
-    monkeypatch.setattr(
-        gcal_reader,
-        "list_events_in_range",
-        lambda erp_id, s_dt, e_dt, **_k: (
-            [{"id": "priv1", "summary": "PRIVATE_THERAPY_SESSION", "start": f"{FUTURE_WED.isoformat()}T14:00:00+05:30", "end": f"{FUTURE_WED.isoformat()}T15:00:00+05:30", "transparency": "opaque"}]
-            if erp_id == "STU_ANANYA"
-            else []
-        ),
-    )
+    from pipeline.google_calendar import client as gcal_client
+
+    # Exercise the fallback without contacting Google.
+    def fail_free_busy(*args, **kwargs):
+        raise TimeoutError("fixture free/busy timeout")
+
+    def list_events(erp_id, start, end, **kwargs):
+        events = []
+        if erp_id == "STU_ANANYA":
+            events.append({
+                "id": "priv1", "summary": "PRIVATE_THERAPY_SESSION",
+                "start": f"{FUTURE_WED.isoformat()}T14:00:00+05:30",
+                "end": f"{FUTURE_WED.isoformat()}T15:00:00+05:30",
+                "transparency": "opaque",
+            })
+        return {"status": "ok", "events": events, "calendars_checked": ["primary"]}
+
+    monkeypatch.setattr(gcal_client, "query_free_busy", fail_free_busy)
+    monkeypatch.setattr(gcal_reader, "list_events_in_range", list_events)
 
     agent = TimetableAgent()
     stu = _student()

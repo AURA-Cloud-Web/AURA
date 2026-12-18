@@ -7,7 +7,9 @@ import re
 import threading
 import time
 from collections import Counter
-from concurrent.futures import ThreadPoolExecutor
+from pipeline.llm_context import ContextThreadPoolExecutor
+from pipeline.model_call_budget import charge_operation
+from pipeline.performance.profiling import profiled
 from contextlib import closing
 
 from .relevance import _terms, answer_matcher, fallback_relevance
@@ -176,7 +178,9 @@ def fuse_selected(selected):
     return result
 
 
+@profiled("lambda_reranking")
 def _invoke(query, documents):
+    charge_operation("reranking")
     response = _get_client().invoke(
         FunctionName=os.getenv("BGE_LAMBDA_FUNCTION", "aura-bge-reranker-v2-m3"),
         InvocationType="RequestResponse",
@@ -214,7 +218,7 @@ def _score_documents(query, documents, parallel):
 
     # The outer bounded call owns the deadline and retains its slot until
     # both workers finish. A failed half must never produce a partial ranking.
-    with ThreadPoolExecutor(max_workers=1, thread_name_prefix="gte-split") as worker:
+    with ContextThreadPoolExecutor(max_workers=1, thread_name_prefix="gte-split") as worker:
         first = worker.submit(score, groups[0])
         second = score(groups[1])
         values = first.result() + second

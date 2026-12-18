@@ -551,6 +551,7 @@ class FinalResponse:
     )
     diagnostics: ResponseDiagnostics = field(default_factory=ResponseDiagnostics)
     schema_version: str = NODE17_SCHEMA_VERSION
+    validation: Optional[ResponseValidationReport] = field(default=None, repr=False)
 
     def accounted_requirement_ids(self) -> Set[str]:
         return {o.requirement_id for o in self.requirement_outcomes}

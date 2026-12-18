@@ -1,6 +1,7 @@
 """Stage 17.6: Evidence Verification, AURA Academic Grounding, Conflict Detection & Claim-Evidence Graph."""
 
 from __future__ import annotations
+from pipeline.performance.profiling import profiled
 
 import re
 import time
@@ -63,6 +64,7 @@ class ClaimEvidenceGraph:
 class EvidenceVerifier:
     """Stage 17.6: Verifies all 15 grounding & AURA academic applicability dimensions."""
 
+    @profiled("evidence_verification")
     def verify(
         self,
         contract: ExecutionContract,

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import time
+from dataclasses import replace
 from typing import Any, AsyncIterator, Callable, Dict, List, Optional, Sequence, Tuple
 
 from .evidence_verifier import ClaimEvidenceGraph, EvidenceVerifier
@@ -232,6 +233,7 @@ class ExecutionRoutingEngine:
                 contract, sections, validation, collected_results, evidence_report
             )
             diag.repair_latency_ms = round(rep_ms, 3)
+            diag.response_repair_calls += 1
             citations = self.citation_manager.build_citations(sections, evidence_report.verified_evidence)
             validation = await self.response_validator.validate(
                 contract, response_plan, sections, citations, collected_results, evidence_report, budget_mgr
@@ -239,6 +241,29 @@ class ExecutionRoutingEngine:
 
         # Stage 17.10: Unified Final Response Assembly
         final_status = self._determine_response_status(collected_results, gate_result, validation)
+        if validation.status not in (ResponseValidationStatus.VALID, ResponseValidationStatus.VALID_WITH_WARNINGS):
+            blocked_ids = {issue.requirement_id for issue in validation.blocking_issues}
+            block_all = (
+                not blocked_ids or None in blocked_ids
+                or validation.status in (ResponseValidationStatus.SECURITY_BLOCKED, ResponseValidationStatus.FAILED)
+            )
+            sections = [
+                replace(
+                    section,
+                    content="I could not verify this part of the response safely.",
+                    status=ExecutionStatus.BLOCKED,
+                    evidence_refs=[], citation_ids=[], claims=[],
+                )
+                if block_all or section.requirement_id in blocked_ids else section
+                for section in sections
+            ]
+            citations = self.citation_manager.build_citations(sections, evidence_report.verified_evidence)
+            if final_status == ResponseStatus.SUCCESS:
+                final_status = (
+                    ResponseStatus.PARTIAL_SUCCESS
+                    if any(section.status == ExecutionStatus.SUCCESS for section in sections)
+                    else ResponseStatus.FAILED
+                )
         answer_text = self._compose_answer_text(sections)
         diag.time_to_first_safe_content_ms = round((time.perf_counter() - t_start) * 1000.0, 3)
 
@@ -247,7 +272,7 @@ class ExecutionRoutingEngine:
             RequirementOutcome(
                 requirement_id=r.requirement_id,
                 parent_question_id=r.parent_question_id,
-                status=r.status,
+                status=(sec_by_id[r.requirement_id].status if r.requirement_id in sec_by_id else r.status),
                 route=r.route,
                 completeness=evidence_report.completeness_by_requirement.get(r.requirement_id, r.completeness),
                 side_effect_status=r.side_effect_status,
@@ -309,6 +334,7 @@ class ExecutionRoutingEngine:
             limitations=limitations,
             cache_eligibility=cache_elig,
             diagnostics=diag,
+            validation=validation,
         )
 
     def execute_sync(self, execution_input: ExecutionInput) -> FinalResponse:
@@ -319,29 +345,10 @@ class ExecutionRoutingEngine:
         """Safe streaming: executes and validates sections before emitting user-visible events."""
         budget_mgr = AtomicBudgetManager(execution_input.request_budget)
         final = await self.execute(execution_input)
-        val_report = await self.response_validator.validate(
-            self.contract_builder.build(execution_input),
-            self.response_planner.build(
-                self.contract_builder.build(execution_input),
-                [],
-                self.evidence_verifier.verify(self.contract_builder.build(execution_input), [])[0],
-            ),
-            final.sections,
-            final.citations,
-            [],
-            self.evidence_verifier.verify(self.contract_builder.build(execution_input), [])[0],
-            budget_mgr,
-        )
-        # Emit validated sections from the already-validated final response
-        async for ev in self.streaming_adapter.stream_validated_sections(
-            final.sections,
-            # Pass clean validation report if final succeeded, or blocking issues if security blocked
-            val_report if final.status == ResponseStatus.ACCESS_DENIED else type(val_report)(
-                status=ResponseValidationStatus.VALID, issues=[]
-            ),
-            budget_mgr,
+        async for event in self.streaming_adapter.stream_validated_sections(
+            final.sections, final.validation, budget_mgr,
         ):
-            yield ev
+            yield event
 
     @staticmethod
     def _determine_response_status(

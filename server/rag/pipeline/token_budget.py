@@ -312,7 +312,12 @@ class TokenBudget:
         if not text:
             return 0
         # (2*len + 6) // 7  ≡  ceil(len / 3.5)
-        return max(1, (len(text) * 2 + 6) // 7)
+        if text.isascii():
+            return (len(text) * 2 + 6) // 7
+        # Byte fallback is common for scripts with limited tokenizer coverage.
+        # Keep the ASCII estimate while budgeting each non-ASCII UTF-8 byte.
+        ascii_chars = sum(char.isascii() for char in text)
+        return (ascii_chars * 2 + 6) // 7 + len(text.encode("utf-8", errors="replace")) - ascii_chars
 
     def count_tokens(self, text: str, *, messages: list[dict] | None = None) -> tuple[int, str]:
         """Return ``(count, "vllm"|"estimate")``.
@@ -330,6 +335,27 @@ class TokenBudget:
             overhead = _CHAT_TEMPLATE_BASE + _CHAT_TEMPLATE_PER_MESSAGE * len(messages)
             return parts + overhead, "estimate"
         return self.estimate_tokens(text), "estimate"
+
+    def estimate_completion_input(self, params: dict) -> int:
+        """Estimate wire inputs, including tool schemas and structured output."""
+        import json
+
+        def count(value):
+            if not isinstance(value, str):
+                value = json.dumps(value, ensure_ascii=False, separators=(",", ":"), default=str)
+            return self.estimate_tokens(value)
+
+        messages = params.get("messages") or ()
+        tokens = self.template_overhead(len(messages))
+        for message in messages:
+            if isinstance(message, dict):
+                tokens += sum(count(value) for key, value in message.items() if key != "role")
+            else:
+                tokens += count(message)
+        for key in ("tools", "functions", "tool_choice", "response_format", "extra_body"):
+            if params.get(key):
+                tokens += count(params[key])
+        return tokens
 
     def _tokenize_remote(
         self,

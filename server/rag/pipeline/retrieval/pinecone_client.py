@@ -36,6 +36,9 @@ import math
 import os
 from typing import Any, Iterable, Optional, Sequence
 
+from pipeline.model_call_budget import charge_operation, remaining_seconds
+from pipeline.performance.profiling import profiled
+
 logger = logging.getLogger(__name__)
 
 # Pinecone allows 40 KB of metadata per vector; stay clear of the edge so JSON
@@ -196,6 +199,7 @@ class PineconeIndexAdapter:
         self._namespace = namespace
         self._timeout = timeout
 
+    @profiled("vector_search")
     def query(
         self,
         vector: Sequence[float],
@@ -220,6 +224,10 @@ class PineconeIndexAdapter:
         if normalized:
             kwargs["filter"] = normalized
         try:
+            charge_operation("retrieval")
+            remaining = remaining_seconds()
+            if remaining is not None:
+                kwargs["timeout"] = min(self._timeout, remaining)
             response = self._index.query(**kwargs)
         except Exception as exc:
             logger.warning("Pinecone query failed: %s", exc)
@@ -358,6 +366,7 @@ def pinecone_embed_model() -> str:
     return _env("PINECONE_EMBED_MODEL", "llama-text-embed-v2")
 
 
+@profiled("pinecone_embeddings")
 def embed_texts(texts: Sequence[str], input_type: str) -> list[list[float]]:
     """Embed up to PINECONE_EMBED_BATCH texts. input_type is "query" or "passage"."""
     global _inference_client
@@ -367,6 +376,7 @@ def embed_texts(texts: Sequence[str], input_type: str) -> list[list[float]]:
     dimension = _env("PINECONE_EMBED_DIMENSION")
     if dimension:
         parameters["dimension"] = int(dimension)
+    charge_operation("embedding")
     result = _inference_client.inference.embed(
         model=pinecone_embed_model(), inputs=list(texts), parameters=parameters
     )

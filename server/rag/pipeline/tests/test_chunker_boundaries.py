@@ -8,10 +8,8 @@ abbreviation classifier itself is pure text logic and is tested directly,
 with no tokenizer involved.
 """
 
-import re
 import sys
 from pathlib import Path
-from unittest.mock import patch
 
 import pytest
 
@@ -19,43 +17,20 @@ CHUNKING_DIR = Path(__file__).resolve().parents[1] / "ingestion" / "chunking"
 if str(CHUNKING_DIR) not in sys.path:
     sys.path.insert(0, str(CHUNKING_DIR))
 
-import transformers  # noqa: E402
-
-with patch.object(transformers.AutoTokenizer, "from_pretrained", return_value=object()):
-    import chunker  # noqa: E402
-
-
-class WhitespaceTokenizer:
-    """Splits on runs of non-whitespace, tracking exact character offsets.
-
-    Stands in for the real fast tokenizer's ``__call__``/``decode`` subset
-    that ``chunker.py`` uses, without needing model files.
-    """
-
-    _TOKEN_RE = re.compile(r"\S+")
-
-    def __call__(self, text, add_special_tokens=False, truncation=False, return_offsets_mapping=False):
-        offsets = [(m.start(), m.end()) for m in self._TOKEN_RE.finditer(text)]
-        result = {"input_ids": list(range(len(offsets)))}
-        if return_offsets_mapping:
-            result["offset_mapping"] = offsets
-        return result
-
-    def decode(self, ids, skip_special_tokens=True):
-        return ""  # unused: snapping now reads raw text, not decoded tokens
+# The tokenizer loads lazily. The fixture supplies a deterministic test double.
+import chunker  # noqa: E402
 
 
 @pytest.fixture(autouse=True)
-def _fake_tokenizer(monkeypatch):
-    monkeypatch.setattr(chunker, "tokenizer", WhitespaceTokenizer())
-    yield
+def _fake_tokenizer(monkeypatch, whitespace_tokenizer):
+    monkeypatch.setattr(chunker, "tokenizer", whitespace_tokenizer)
 
 
 def _table(n_rows, col2="Amount"):
-    header = "| Semester | " + col2 + " |"
-    sep = "|---|---|"
+    header = f"| Semester | {col2} |"
+    separator = "|---|---|"
     rows = [f"| {i} | Row value number {i} here |" for i in range(1, n_rows + 1)]
-    return "\n".join([header, sep, *rows])
+    return "\n".join([header, separator, *rows])
 
 
 # ── _is_abbreviation_period: pure logic, no tokenizer ────────────────────

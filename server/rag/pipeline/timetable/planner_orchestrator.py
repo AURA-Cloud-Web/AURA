@@ -936,7 +936,17 @@ def _handle_confirm(
         o.status == PlanStatus.COMPLETED and o.action_type in _TIMETABLE_MUTATING_ACTIONS
         for o in exec_res.action_outcomes
     )
+    status = exec_res.overall_status.value
+    if expected_thread is not None and any(
+        out.action_type in MUTATING_ACTION_TYPES and out.status == PlanStatus.FAILED
+        and plan_executor.classify_execution_failure(out.error or "", out.result) == "transient"
+        for out in exec_res.action_outcomes
+    ):
+        status = "OUTCOME_UNKNOWN"
     return {
+        **({"_handoff_receipt": {
+            "revision": target_rev, "plan_hash": target_hash, "status": status,
+        }} if expected_thread is not None else {}),
         "answer": _format_plan_answer(latest_task, execution=exec_res),
         "sources": [],
         "is_personal_data": True,
@@ -1789,6 +1799,7 @@ def run_phase2_calendar_turn(
             }
         )
 
+    read_only_study_plan = False
     if handoff_mode in {"read", "proposal"}:
         permitted_intents = {
             CalendarIntentType.GET_MY_SCHEDULE, CalendarIntentType.GET_NEXT_CLASS,
@@ -1798,7 +1809,13 @@ def run_phase2_calendar_turn(
             CalendarIntentType.UNSUPPORTED_REQUEST,
         }
         from pipeline.prechecks.calendar_precheck import study_plan_optout
-        if handoff_mode == "read" and study_plan_optout(auth_query):
+        if (
+            handoff_mode == "read"
+            and extracted.intent == CalendarIntentType.CREATE_STUDY_PLAN
+            and study_plan_optout(auth_query)
+        ):
+            read_only_study_plan = True
+            extracted = extracted.model_copy(update={"save_to_google_calendar": False})
             permitted_intents.add(CalendarIntentType.CREATE_STUDY_PLAN)
         if handoff_mode == "proposal":
             permitted_intents.update({
@@ -1936,6 +1953,24 @@ def run_phase2_calendar_turn(
             "needs_clarification": False,
         }
 
+    if handoff_mode in {"read", "proposal"}:
+        from .planning_schemas import READ_ONLY_INTENTS
+
+        direct_write = extracted.intent in {
+            CalendarIntentType.MANAGE_PREFERENCES, CalendarIntentType.CONFIGURE_AUTOMATION,
+            CalendarIntentType.CREATE_GOAL, CalendarIntentType.MANAGE_GOAL,
+            CalendarIntentType.REPLAN_GOAL, CalendarIntentType.MANAGE_FACULTY_AVAILABILITY,
+        } or extracted.shared_event_action in {"rsvp", "cancel"}
+        read_only = read_only_study_plan or extracted.intent in READ_ONLY_INTENTS or (
+            extracted.intent == CalendarIntentType.MANAGE_APPOINTMENT
+            and extracted.booking_action in {None, "status"}
+        )
+        if direct_write or (handoff_mode == "read" and not read_only):
+            return {
+                "answer": "This calendar request needs a supported read or a confirmable plan.",
+                "sources": [], "is_personal_data": True, "needs_clarification": True,
+            }
+
     if extracted.intent in _PHASE4_INTENTS:
         return _handle_phase4_intent(
             extracted,
@@ -1996,7 +2031,7 @@ def run_phase2_calendar_turn(
     if extracted.intent in (CalendarIntentType.RESCHEDULE_EVENT, CalendarIntentType.CANCEL_EVENT):
         plan = _align_plan_bounds_and_fingerprint(plan, context)
 
-    override_tip = _maybe_record_preference_override(erp_id, extracted)
+    override_tip = _maybe_record_preference_override(erp_id, extracted) if handoff_mode is None else None
     if override_tip and override_tip not in plan.warnings:
         plan = plan.model_copy(update={"warnings": [*plan.warnings, override_tip]})
         plan = plan.model_copy(update={"plan_hash": plan_builder.compute_plan_hash(plan)})

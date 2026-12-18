@@ -12,6 +12,7 @@ Orchestrates Stages 15.1–15.9:
   15.9 Scope Output Contract, Node 17 Directives & Node 16 Handoff
 """
 from __future__ import annotations
+from pipeline.performance.profiling import profiled
 
 import asyncio
 import time
@@ -75,6 +76,7 @@ class ScopeRecheckEngine:
     def registry(self) -> DomainScopeRegistry:
         return self._registry
 
+    @profiled("scope_recheck")
     def recheck(self, inp: ScopeRecheckInput) -> ScopeRecheckResult:
         """Synchronously execute Stages 15.1–15.9 over immutable ScopeRecheckInput."""
         t_start = time.perf_counter()

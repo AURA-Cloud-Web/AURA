@@ -29,6 +29,30 @@ FOLDERS = {
     'student_services': 'Academic calendar, exam/result/registration dates, holidays, hostel, library, rules and student support',
     'time_table': 'Published timetables; personal schedules use timetable tools',
 }
+MAX_SUB_QUERIES = 3
+MAX_FOLDERS_PER_QUERY = 2
+ALLOWED_ENTITY_KEYS = frozenset({"faculty_name", "program_name", "course_code", "event_name"})
+
+_FOLDER_ALIASES = {
+    "academic": "academics",
+    "admission": "admissions",
+    "hostel": "student_services",
+    "library": "student_services",
+    "placement": "placements",
+    "policy": "policies",
+    "student&faculty": "student_faculty",
+}
+
+
+def canonicalize_folder(value: str) -> str | None:
+    """Normalize routing hints for the local planner proposal validator."""
+    if not isinstance(value, str):
+        return None
+    normalized = re.sub(r"[\s-]+", "_", value.strip().lower())
+    normalized = _FOLDER_ALIASES.get(normalized, normalized)
+    return normalized if normalized in FOLDERS else None
+
+
 PROMPT = '''You are AURA's routing and retrieval planner for DAU (formerly DA-IICT).
 Return JSON only, shaped like this example:
 {"intent":"public_rag", "safety":"safe", "sub_queries":[{"query":"What are the eligibility criteria for BTech ICT at DAU?",
@@ -237,7 +261,7 @@ def validate_plan(raw, *, has_history=False, query=None):
     queries = raw.get('sub_queries')
     if queries is None and (intent in {'timetable', 'personal', 'greeting'} or safety != 'safe'):
         queries = []
-    if not isinstance(queries, list) or len(queries) > 3:
+    if not isinstance(queries, list) or len(queries) > MAX_SUB_QUERIES:
         raise ValueError('Expected at most three questions')
     normalized = []
     require_folders = intent not in {'timetable', 'personal', 'greeting'} and safety == 'safe'
@@ -248,18 +272,18 @@ def validate_plan(raw, *, has_history=False, query=None):
         if not isinstance(q, str) or not q.strip() or len(q) > 2000:
             raise ValueError('Invalid question text')
         if require_folders:
-            if not isinstance(folders, list) or not 1 <= len(folders) <= 2 or any(f not in FOLDERS for f in folders):
+            if not isinstance(folders, list) or not 1 <= len(folders) <= MAX_FOLDERS_PER_QUERY or any(f not in FOLDERS for f in folders):
                 raise ValueError('Invalid target folders')
         else:
             folders = [] if folders is None else folders
-            if not isinstance(folders, list) or len(folders) > 2 or any(f not in FOLDERS for f in folders):
+            if not isinstance(folders, list) or len(folders) > MAX_FOLDERS_PER_QUERY or any(f not in FOLDERS for f in folders):
                 raise ValueError('Invalid target folders')
         entities = item.get('entities')
         if entities is None:
             entities = {}
         if not isinstance(entities, dict):
             raise ValueError('Invalid entities')
-        if any(k not in {'faculty_name', 'program_name', 'course_code', 'event_name'}
+        if any(k not in ALLOWED_ENTITY_KEYS
                or not isinstance(v, str) or not 0 < len(v) <= 200 for k, v in entities.items()):
             raise ValueError('Invalid entity fields')
         q_clean = q.strip()

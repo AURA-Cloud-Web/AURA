@@ -580,6 +580,9 @@ class _StreamSanitizer:
         return segment
 
 
+def prompt_layout_version():
+    return "answer-layout-v2" if os.getenv("AURA_COMPACT_PROMPT", "true").lower() == "true" else "answer-layout-v1"
+
 SYSTEM_PROMPT = """
 You are AURA, the AI assistant for Dhirubhai Ambani University (DAU). Answer DAU questions only from the supplied university documents.
 
@@ -759,9 +762,12 @@ class AnswerGenerator:
             # Fetch dates are retained in context for the source note after generation.
             model_context = _DOC_OPEN_TAG_RE.sub(
                 lambda tag: re.sub(r'\s+scraped_date="[^"]*"', "", tag.group()), context)
-            prompt = (
+            summary_block = (
                 "Conversation summary (earlier turns; context only, not a source of facts):\n"
                 f"{summary_text or '(none)'}\n\n"
+            ) if summary_text or prompt_layout_version() == "answer-layout-v1" else ""
+            prompt = (
+                f"{summary_block}"
                 "User profile:\n"
                 f"{profile_text or '(guest)'}\n"
                 "Retrieved university documents:\n"
@@ -1197,16 +1203,19 @@ class AnswerGenerator:
 
         hit_limit = False
         from pipeline.model_call_budget import remaining_seconds
-        for chunk in stream:
-            remaining_seconds()
-            choices = getattr(chunk, "choices", None)
-            if not choices:
-                continue
-            if getattr(choices[0], "finish_reason", None) == "length":
-                hit_limit = True
-            delta = getattr(choices[0].delta, "content", None)
-            if delta:
-                _emit(sanitizer.feed(delta))
+        from contextlib import nullcontext, closing
+        stream_context = closing(stream) if hasattr(stream, "close") else nullcontext(stream)
+        with stream_context:
+            for chunk in stream:
+                remaining_seconds()
+                choices = getattr(chunk, "choices", None)
+                if not choices:
+                    continue
+                if getattr(choices[0], "finish_reason", None) == "length":
+                    hit_limit = True
+                delta = getattr(choices[0].delta, "content", None)
+                if delta:
+                    _emit(sanitizer.feed(delta))
         _emit(sanitizer.flush())
         if profile_update_buffer:
             final_piece = re.sub(

@@ -1,6 +1,7 @@
 """Node 16: Failure-Aware Adaptive Recovery Engine (FAARE) Orchestrator."""
 
 from __future__ import annotations
+from pipeline.performance.profiling import profiled
 
 import asyncio
 import time
@@ -70,6 +71,7 @@ class AdaptiveRecoveryEngine:
         self._node13_validator = node13_validator
         self._node15_scope_checker = node15_scope_checker
 
+    @profiled("fallback_recovery")
     def recover(self, recovery_input: RecoveryInput) -> RecoveryResult:
         """Execute synchronous Failure-Aware Adaptive Recovery (Stages 16.1–16.10)."""
         t0 = time.monotonic()

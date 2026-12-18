@@ -5,6 +5,8 @@ Provides both synchronous `plan()` and asynchronous `aplan()` entrypoints.
 """
 from __future__ import annotations
 
+from pipeline.performance.profiling import profiled
+
 import time
 from typing import Any
 
@@ -46,6 +48,7 @@ class FolderSelectionEngine:
         self.config = config if config is not None else FolderSelectionConfig()
         self.embed_fn = embed_fn
 
+    @profiled("folder_selection")
     def plan(self, fs_input: FolderSelectionInput) -> FolderSelectionResult:
         """Run Stages 12.1 -> 12.7 synchronously and return a validated FolderSelectionResult."""
         t0 = time.perf_counter()

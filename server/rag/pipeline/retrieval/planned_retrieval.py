@@ -17,7 +17,7 @@ from .relevance import answer_matcher, _lookup_terms, _terms, fallback_relevance
 from .relevance import gte_rescue_enabled, subject_supported
 from pipeline.llm_context import ContextThreadPoolExecutor
 from pipeline.query_diagnostics import record_degraded
-from pipeline.model_call_budget import ModelBudgetExceeded
+from pipeline.model_call_budget import ModelBudgetExceeded, charge_operation
 
 logger = logging.getLogger(__name__)
 _rerank_lock = threading.Lock()
@@ -442,6 +442,7 @@ def voyage_rerank(query, candidates):
         raise RuntimeError('VOYAGE_API_KEY is not set')
     model = os.getenv('VOYAGE_RERANK_MODEL', 'rerank-3-lite').strip() or 'rerank-3-lite'
     session = _get_voyage_session()
+    charge_operation("reranking")
     resp = session.post(
         'https://api.voyageai.com/v1/rerank',
         headers={'Authorization': f'Bearer {api_key}', 'Content-Type': 'application/json'},
@@ -483,6 +484,7 @@ def hosted_rerank(query, candidates):
         return []
     candidates = candidates[:100]
     client = _get_pinecone_client()
+    charge_operation("reranking")
     response = client.inference.rerank(
         model='bge-reranker-v2-m3', query=query,
         documents=[{'id': str(i), 'text': rerank_document_text(c)} for i, c in enumerate(candidates)],
@@ -634,6 +636,33 @@ def _note_drop(dropped, candidate, reason):
     dropped.setdefault(reason, []).append(candidate.get('id'))
 
 
+def _planned_dense(pipeline, query, metadata_filter, folder_filter, include_folder_dense, local_chunks):
+    from pipeline.performance.profiling import track
+
+    dense, folder_dense = [], []
+    if pipeline.retriever.index is None:
+        return dense, folder_dense
+    with track("planned_dense_retrieval"):
+        try:
+            vector = pipeline.retriever.embed_query(query)
+            if vector is None:
+                record_degraded('retrieval.dense_unavailable')
+                return dense, folder_dense
+            response = pipeline.retriever.index.query(
+                vector=vector, top_k=50, include_metadata=True, filter=metadata_filter)
+            dense = [{**hit, 'metadata': local_chunks[hit['id']]}
+                     for hit in response.get('matches', []) if hit['id'] in local_chunks]
+            if folder_filter is not None and include_folder_dense:
+                response = pipeline.retriever.index.query(
+                    vector=vector, top_k=20, include_metadata=True, filter=folder_filter)
+                folder_dense = [{**hit, 'metadata': local_chunks[hit['id']]}
+                                for hit in response.get('matches', []) if hit['id'] in local_chunks]
+        except Exception:
+            record_degraded('retrieval.dense_unavailable')
+            logger.exception('Dense retrieval failed; lexical and entity candidates remain available')
+    return dense, folder_dense
+
+
 def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None, *, include_folder_dense=True):
     from .artifacts import require_bundle
     require_bundle()
@@ -685,59 +714,52 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None, *,
             search_query = programme_match.with_page_names(search_query)
         metadata_filter = pipeline._combine_filters(
             {"authorization": {"$in": roles}}, pipeline._academic_scope_filter(academic_scope))
-        lexical = [c for c in pipeline.retriever.bm25.retrieve(
-            search_query, top_k=bm25_top_k, metadata_filter=metadata_filter, allowed_roles=roles)
-            if (c.get('score') or 0) > 0]
-        topic = topic_query(raw_query, pipeline.retriever.bm25)
-        topical = ([c for c in pipeline.retriever.bm25.retrieve(
-            topic, top_k=10, metadata_filter=metadata_filter, allowed_roles=roles)
-            if (c.get('score') or 0) > 0] if topic else [])
-        if topical:
-            rank_topic_hits(topic, topical)
+        from pipeline.performance.admission import overlap_dense
+        from pipeline.performance.profiling import track
+
         target_folders = {canonical_folder(f) for f in (item.get('folders') or [])}
-        folder_lexical = []
-        if target_folders:
-            folder_filter = pipeline._combine_filters(
-                metadata_filter, {"cluster": {"$in": sorted(target_folders)}})
-            folder_lexical = [c for c in pipeline.retriever.bm25.retrieve(
-                search_query, top_k=20, metadata_filter=folder_filter, allowed_roles=roles)
-                if (c.get('score') or 0) > 0]
-        dense = []
-        folder_dense = []
-        if pipeline.retriever.index is not None:
+        folder_filter = pipeline._combine_filters(
+            metadata_filter, {"cluster": {"$in": sorted(target_folders)}}
+        ) if target_folders else None
+        with overlap_dense(
+            _planned_dense, pipeline, search_query, metadata_filter, folder_filter,
+            include_folder_dense, local_chunks, enabled=pipeline.retriever.index is not None,
+        ) as get_dense:
+            with track("planned_lexical_retrieval"):
+                lexical = [c for c in pipeline.retriever.bm25.retrieve(
+                    search_query, top_k=bm25_top_k, metadata_filter=metadata_filter, allowed_roles=roles)
+                    if (c.get('score') or 0) > 0]
+                topic = topic_query(raw_query, pipeline.retriever.bm25)
+                topical = ([c for c in pipeline.retriever.bm25.retrieve(
+                    topic, top_k=10, metadata_filter=metadata_filter, allowed_roles=roles)
+                    if (c.get('score') or 0) > 0] if topic else [])
+                if topical:
+                    rank_topic_hits(topic, topical)
+                folder_lexical = []
+                if folder_filter is not None:
+                    folder_lexical = [c for c in pipeline.retriever.bm25.retrieve(
+                        search_query, top_k=20, metadata_filter=folder_filter, allowed_roles=roles)
+                        if (c.get('score') or 0) > 0]
+            with track("entity_retrieval"):
+                canon_entities = _canonicalize_entities(item.get('entities', {}))
+                entities = [
+                    {**c, 'entity_match': True}
+                    for c in pipeline.entity_retriever.retrieve_by_entities(
+                        canon_entities, allowed_roles=roles, academic_scope=academic_scope)
+                ]
+                graph_hits = []
+                if getattr(pipeline, "graph_retriever", None) is not None and graph_lite_enabled():
+                    try:
+                        graph_hits = pipeline.graph_retriever.retrieve(
+                            search_query, canon_entities, allowed_roles=roles, academic_scope=academic_scope
+                        )
+                    except Exception:
+                        logger.exception("GraphLite retrieval failed; continuing without it")
             try:
-                q_vec = pipeline.retriever.embed_query(search_query)
-                if q_vec is not None:
-                    response = pipeline.retriever.index.query(
-                        vector=q_vec, top_k=50,
-                        include_metadata=True, filter=metadata_filter)
-                    dense = [{**c, 'metadata': local_chunks[c['id']]}
-                             for c in response.get('matches', []) if c['id'] in local_chunks]
-                    if target_folders and include_folder_dense:
-                        f_resp = pipeline.retriever.index.query(
-                            vector=q_vec, top_k=20,
-                            include_metadata=True, filter=folder_filter)
-                        folder_dense = [{**c, 'metadata': local_chunks[c['id']]}
-                                        for c in f_resp.get('matches', []) if c['id'] in local_chunks]
-                else:
-                    record_degraded('retrieval.dense_unavailable')
-            except Exception:
-                record_degraded('retrieval.dense_unavailable')
-                logger.exception('Dense retrieval failed; lexical and entity candidates remain available')
-        canon_entities = _canonicalize_entities(item.get('entities', {}))
-        entities = [
-            {**c, 'entity_match': True}
-            for c in pipeline.entity_retriever.retrieve_by_entities(
-                canon_entities, allowed_roles=roles, academic_scope=academic_scope)
-        ]
-        graph_hits = []
-        if getattr(pipeline, "graph_retriever", None) is not None and graph_lite_enabled():
-            try:
-                graph_hits = pipeline.graph_retriever.retrieve(
-                    search_query, canon_entities, allowed_roles=roles, academic_scope=academic_scope
-                )
-            except Exception:
-                logger.exception("GraphLite retrieval failed; continuing without it")
+                dense, folder_dense = get_dense()
+            except TimeoutError:
+                record_degraded("retrieval.dense_deadline")
+                dense, folder_dense = [], []
         hits = lexical + folder_lexical + dense + folder_dense
         eligible = pipeline._eligible_results(hits + entities + topical + graph_hits, academic_scope)
         ids = {c['id'] for c in eligible if permitted(c.get('metadata', {}))}

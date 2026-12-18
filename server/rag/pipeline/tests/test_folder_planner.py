@@ -575,13 +575,20 @@ def test_invalid_plan_retry_still_answers_in_graph(monkeypatch, pipeline):
     replies = [
         NS(choices=[NS(message=NS(content=json.dumps(_intent_plan("public_rag|timetable"))))]),
         NS(choices=[NS(message=NS(content=json.dumps(plan())))]),
-        "Grounded answer [1] [Sources: 1]",
     ]
     raw_calls = []
 
     def create(**kwargs):
         raw_calls.append(kwargs)
-        return replies.pop(0)
+        if replies:
+            return replies.pop(0)
+        payload = json.loads(kwargs["messages"][-1]["content"])
+        sections = {}
+        for item in payload["evidence"]:
+            sections.setdefault(item["requirement_id"], {"claims": []})["claims"].append({
+                "claim_text": item["content"], "evidence_refs": [item["evidence_id"]],
+            })
+        return NS(choices=[NS(message=NS(content=json.dumps({"sections": sections})))])
 
     completions = _Completions(
         NS(chat=NS(completions=NS(create=create))),
@@ -596,7 +603,8 @@ def test_invalid_plan_retry_still_answers_in_graph(monkeypatch, pipeline):
     graph._graph = graph._build_graph()
     result = graph.chat("What is the M.Tech ICT curriculum and placement package?")
     assert result.get("status") != "failed", result
-    assert "Grounded answer" in result["answer"]
+    assert "verified university facts" in result["answer"]
+    assert result["node17_status"] == "success"
     assert len(raw_calls) == 3  # 2 planner calls + 1 answer call
 
 

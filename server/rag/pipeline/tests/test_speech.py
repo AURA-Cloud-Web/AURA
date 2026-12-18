@@ -48,6 +48,7 @@ def dummy_wav_file(tmp_path):
         f.writeframes(struct.pack("<h", 0) * 16000)
     return wav_path
 
+@pytest.mark.integration
 @pytest.mark.skipif(
     shutil.which("ffmpeg") is None,
     reason="Whisper decodes audio via ffmpeg; not available in the lightweight CI runner.",

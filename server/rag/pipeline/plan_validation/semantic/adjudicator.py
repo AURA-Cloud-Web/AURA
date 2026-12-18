@@ -19,7 +19,14 @@ import asyncio
 import json
 import math
 import time
-from concurrent.futures import ThreadPoolExecutor, TimeoutError as FuturesTimeoutError
+from concurrent.futures import TimeoutError as FuturesTimeoutError
+
+from threading import BoundedSemaphore
+
+from pipeline.llm_context import ContextThreadPoolExecutor
+from pipeline.model_call_budget import planning_window, remaining_seconds
+from pipeline.performance.contracts import InferenceTask, TaskType
+from pipeline.performance.profiling import profiled
 from typing import Any, Callable
 
 from ..issue_codes import IssueCode
@@ -34,6 +41,22 @@ from ..schemas import (
     ValidationIssue,
 )
 from ..validators._helpers import IssueBuilder, lexical_overlap_ratio, make_check
+
+
+_provider_workers = ContextThreadPoolExecutor(max_workers=2, thread_name_prefix="aura-adjudication")
+_provider_capacity = BoundedSemaphore(2)
+
+
+def _submit_provider(fn, payload):
+    if not _provider_capacity.acquire(blocking=False):
+        raise FuturesTimeoutError
+    try:
+        future = _provider_workers.submit(fn, payload)
+    except BaseException:
+        _provider_capacity.release()
+        raise
+    future.add_done_callback(lambda _: _provider_capacity.release())
+    return future
 
 
 LAYER = "13.9_semantic_adjudication"
@@ -131,6 +154,7 @@ class SemanticAdjudicator:
             ],
         }
 
+    @profiled("semantic_adjudication", InferenceTask(TaskType.VALIDATION))
     def adjudicate(
         self,
         *,
@@ -205,9 +229,17 @@ class SemanticAdjudicator:
 
         payload = self._build_payload(val_input, intent_sig)
         try:
-            with ThreadPoolExecutor(max_workers=1) as pool:
-                fut = pool.submit(self._provider_fn, payload)
-                raw_verdict = fut.result(timeout=config.adjudication_timeout_seconds)
+            remaining = remaining_seconds()
+            timeout = (
+                min(remaining, config.adjudication_timeout_seconds)
+                if remaining is not None else config.adjudication_timeout_seconds
+            )
+            with planning_window(timeout):
+                fut = _submit_provider(self._provider_fn, payload)
+                try:
+                    raw_verdict = fut.result(timeout=timeout)
+                finally:
+                    fut.cancel()
         except FuturesTimeoutError:
             iss = builder.make(
                 code=IssueCode.SEMANTIC_ADJUDICATION_TIMEOUT,

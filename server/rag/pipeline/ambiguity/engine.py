@@ -5,6 +5,7 @@ Supports optional disabled-by-default single-call semantic adjudication via
 InferenceRouter + model_call_budget when explicitly enabled in ResolutionBudget.
 """
 from __future__ import annotations
+from pipeline.performance.profiling import profiled
 
 import asyncio
 import logging
@@ -51,6 +52,7 @@ class AmbiguityResolutionEngine:
         self.entity_index = entity_index
         self.clarification_store = clarification_store or PendingClarificationStore()
 
+    @profiled("ambiguity_resolution")
     def resolve(self, inp: AmbiguityResolutionInput) -> AmbiguityResolutionResult:
         """Run full Stages 11.1-11.7 synchronously (0 LLM calls on default path)."""
         t_start = time.perf_counter()

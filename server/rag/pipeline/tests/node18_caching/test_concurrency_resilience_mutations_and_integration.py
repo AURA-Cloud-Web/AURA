@@ -268,10 +268,9 @@ class TestNode17StreamingAndLegacyIntegrationC61ToC70:
     def test_aura_chat_graph_has_node18_cache_engine_wired(self):
         from pipeline.aura_chat_graph import AuraChatGraph
 
-        assert "node18_cache_diagnostics" in AuraChatGraph.__init__.__code__.co_names or hasattr(AuraChatGraph, "__init__")
-        with open("server/rag/pipeline/aura_chat_graph.py") as f:
-            src = f.read()
-        assert "self.cache_engine = CacheEngine()" in src
+        from inspect import getsource
+
+        assert "self.cache_engine = CacheEngine()" in getsource(AuraChatGraph.__init__)
 
 
 class TestMetamorphicAndFaultInjection:

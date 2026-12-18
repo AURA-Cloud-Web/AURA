@@ -13,6 +13,7 @@ Orchestrates Stages 14.1 -> 14.10:
 - Routes unrecoverable failures to Node 16 via structured Node16FallbackHandoff (14.10)
 """
 from __future__ import annotations
+from pipeline.performance.profiling import profiled
 
 import time
 from typing import Any
@@ -153,6 +154,7 @@ class PlanCorrectionEngine:
             ),
         )
 
+    @profiled("plan_correction")
     def correct(self, corr_input: CorrectionInput) -> CorrectionResult:
         """Run Stages 14.1 -> 14.10 synchronously and return an immutable CorrectionResult."""
         t0 = time.perf_counter()

@@ -3,6 +3,8 @@ Node 18 Cache Eligibility, and Node 19 Telemetry."""
 
 from __future__ import annotations
 
+from functools import wraps
+
 import asyncio
 import re
 import time
@@ -284,24 +286,32 @@ class AdaptiveAnswerGenerator:
             if sec.generation_mode == GenerationMode.DETERMINISTIC_RENDERING:
                 self._render_deterministic(sec, res, evidence_report, claim_graph)
             else:
-                gen_entry = llm_outputs.get(sec.requirement_id)
-                if gen_entry and gen_entry.get("text"):
-                    sec.content = str(gen_entry["text"])
-                    raw_claims = gen_entry.get("claims") or []
-                    for cidx, rc in enumerate(raw_claims):
-                        claim = GroundedClaim(
-                            claim_id=str(rc.get("claim_id") or f"cl_{sec.requirement_id}_{cidx}"),
+                entry = llm_outputs.get(sec.requirement_id)
+                model_claims = entry.get("claims") if isinstance(entry, dict) else None
+                if isinstance(model_claims, list):
+                    claims = [
+                        GroundedClaim(
+                            claim_id=f"cl_{sec.requirement_id}_{index}",
                             requirement_id=sec.requirement_id,
-                            claim_text=str(rc.get("claim_text") or ""),
-                            evidence_refs=list(rc.get("evidence_refs") or []),
+                            claim_text=raw["claim_text"],
+                            evidence_refs=raw["evidence_refs"],
                             support_status=ClaimSupportStatus.UNCERTAIN,
-                            derivation_refs=list(rc.get("derivation_refs") or []),
-                            is_factual=bool(rc.get("is_factual", True)),
+                            is_factual=True,
                         )
-                        sec.claims.append(claim)
-                        claim_graph.add_claim(claim)
-                else:
-                    # Safe deterministic grounded fallback when LLM is omitted or budget exhausted
+                        for index, raw in enumerate(model_claims)
+                        if isinstance(raw, dict) and isinstance(raw.get("claim_text"), str)
+                        and raw["claim_text"].strip() and isinstance(raw.get("evidence_refs"), list)
+                        and all(isinstance(ref, str) for ref in raw["evidence_refs"])
+                    ]
+                    grounded = " ".join(" ".join(claim.claim_text.split()) for claim in claims)
+                    if grounded and grounded == " ".join(str(entry.get("text") or "").split()):
+                        wanted = {ref for claim in claims for ref in claim.evidence_refs}
+                        sec.evidence_refs = [ref for ref in sec.evidence_refs if ref in wanted]
+                        sec.content = str(entry["text"])
+                        sec.claims.extend(claims)
+                        for claim in claims:
+                            claim_graph.add_claim(claim)
+                if not sec.content:
                     self._render_grounded_extractive(sec, res, evidence_report, claim_graph)
 
             # Append explicit conflict / completeness limitations if not already in content
@@ -477,6 +487,56 @@ _EXHAUSTIVE_CLAIM_RE = re.compile(r"(?i)\b(complete\s+list|all\s+of\s+them|every
 _SECRET_LEAK_RE = re.compile(r"(Bearer\s+[A-Za-z0-9\-._~+/]+=*|sk-[A-Za-z0-9]{16,}|AIza[A-Za-z0-9\-_]{20,}|postgresql://\S+)")
 
 
+
+def contains_response_credential(text: str) -> bool:
+    return bool(_SECRET_LEAK_RE.search(text))
+
+
+
+def seal_graph_response(result: dict) -> dict:
+    """Apply Node 17's final disclosure and cache veto to graph-owned results."""
+    answer = result.get("answer")
+    if isinstance(answer, str) and contains_response_credential(answer):
+        return {
+            "answer": "I couldn’t verify that this response was safe to share. Please try again.",
+            "sources": [],
+            "is_personal_data": bool(result.get("is_personal_data")),
+            "status": "failed",
+            "failure_stage": "generation_error",
+            "failure_reason": "UNAUTHORIZED_DISCLOSURE",
+            "cache_eligibility": {"eligible": False, "reason_codes": ["response_credential_detected"]},
+        }
+    reasons = []
+    if result.get("is_personal_data"):
+        reasons.append("contains_personal_data")
+    if result.get("action_required") or result.get("timetable_changed") or result.get("pulse_contribution"):
+        reasons.append("contains_action_outcome")
+    if result.get("needs_clarification"):
+        reasons.append("clarification_required")
+    if result.get("status") and result["status"] != "passed":
+        reasons.append("non_success_status")
+    if not reasons:
+        return result
+    previous = result.get("cache_eligibility")
+    if isinstance(previous, str):
+        # Node 16 publishes its existing cache directive as an enum value.
+        return result
+    eligibility = dict(previous) if isinstance(previous, dict) else {}
+    eligibility.update(
+        eligible=False, reason_codes=list(dict.fromkeys([*(eligibility.get("reason_codes") or ()), *reasons])),
+    )
+    return {**result, "cache_eligibility": eligibility}
+
+
+def finalize_chat_result(fn):
+    @wraps(fn)
+    def wrapped(*args, **kwargs):
+        result = fn(*args, **kwargs)
+        return seal_graph_response(result) if isinstance(result, dict) else result
+
+    return wrapped
+
+
 class FinalResponseValidator:
     """Stage 17.9: 8-layer final response validation engine (separate from Node 13 plan validation)."""
 
@@ -557,7 +617,7 @@ class FinalResponseValidator:
             unit = unit_by_id.get(rid)
 
             # Layer F: Privacy & Secret Disclosure Check
-            if _SECRET_LEAK_RE.search(sec.content):
+            if contains_response_credential(sec.content):
                 _add(
                     "UNAUTHORIZED_DISCLOSURE",
                     ValidationSeverity.CRITICAL,
@@ -688,7 +748,11 @@ class FinalResponseValidator:
                     )
                     continue
 
-                invalid_refs = [eid for eid in claim.evidence_refs if eid not in authorized_ev_ids]
+                allowed_refs = set(res.evidence_refs) if res is not None else set()
+                invalid_refs = [
+                    eid for eid in claim.evidence_refs
+                    if eid not in authorized_ev_ids or eid not in allowed_refs
+                ]
                 if invalid_refs:
                     _add(
                         "INVALID_CITATION",
@@ -897,9 +961,8 @@ class SafeStreamingAdapter:
         budget_manager: AtomicBudgetManager,
     ) -> AsyncIterator[Dict[str, Any]]:
         emitted_ids: Set[str] = set()
-        blocked_req_ids = {
-            i.requirement_id for i in validation.blocking_issues if i.requirement_id
-        }
+        blocked_req_ids = {i.requirement_id for i in validation.blocking_issues}
+        block_all = None in blocked_req_ids or validation.status == ResponseValidationStatus.SECURITY_BLOCKED
 
         for sec in sections:
             stop, reason = budget_manager.is_cancelled_or_expired()
@@ -910,7 +973,7 @@ class SafeStreamingAdapter:
             if sec.section_id in emitted_ids:
                 continue
 
-            if sec.requirement_id in blocked_req_ids or _SECRET_LEAK_RE.search(sec.content):
+            if block_all or sec.requirement_id in blocked_req_ids or contains_response_credential(sec.content):
                 # Never stream unvalidated or secret-bearing content
                 yield {
                     "event": "section",
