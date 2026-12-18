@@ -577,6 +577,7 @@ class AuraState(TypedDict, total=False):
     cache_eligibility: Any  # Node 18 cache eligibility from Node 16/17
     node17_final_response: Any  # Node 17 Unified Execution Routing & Grounded Response Engine result
     node17_diagnostics: Any  # Node 19 privacy-safe telemetry from Node 17
+    node18_cache_diagnostics: Any  # Node 18 privacy-safe multi-level cache diagnostics for Node 19
     selected_history: list
     selected_summary: Optional[str]
     precheck_result: Any  # Immutable Node 4 PreCheckResult; routing hint only.
@@ -659,10 +660,12 @@ class AuraChatGraph:
             validation_engine=self.plan_validation_engine,
         )
         from pipeline.execution_routing import ExecutionRoutingEngine
+        from pipeline.caching import CacheEngine
         self.recovery_engine = AdaptiveRecoveryEngine(
             inference_router=getattr(getattr(self.pipeline, "planner", None), "router", None),
         )
         self.execution_routing_engine = ExecutionRoutingEngine()
+        self.cache_engine = CacheEngine()
 
         self.classifier = PersonalQueryClassifier(self.pipeline.faculty_names)
         self.timetable_agent = TimetableAgent()
