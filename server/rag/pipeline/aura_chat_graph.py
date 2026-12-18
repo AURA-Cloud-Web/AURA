@@ -569,6 +569,11 @@ class AuraState(TypedDict, total=False):
     precheck_result: Any  # Immutable Node 4 PreCheckResult; routing hint only.
 
     intent_plan: Any  # Node 7 validated routing proposals
+    execution_handoff: Any
+    handoff_turn_id: str
+    handoff_scope: Any
+    verified_identity: bool
+    pulse_lookup: str
     planner_draft: dict
     calculation_only: bool
     folder_plan: dict
@@ -629,12 +634,17 @@ class AuraChatGraph:
     # ── Graph construction ──────────────────────────────────────────────
 
     def _build_graph(self):
+        from pipeline.execution_handoff.graph import attach_handoff, eligible, scope_is_current, stop_stale_dispatch
         graph = StateGraph(AuraState)
 
-        def add_stage(name, handler):
+        def add_stage(name, handler, routes=()):
             @wraps(handler)
             def run(state):
                 check_client_connected()
+                if state.get("result") is None and not scope_is_current(state):
+                    return stop_stale_dispatch(state)
+                if routes and not eligible(state, routes):
+                    return state
                 return handler(state)
             graph.add_node(name, run)
 
@@ -642,24 +652,27 @@ class AuraChatGraph:
         add_stage("wellness_check", self._n_wellness_check)
         add_stage("greeting_check", self._n_greeting_check)
         add_stage("understand", self._n_understand)
-        add_stage("profile_fast_path", self._n_profile_fast_path)
-        add_stage("timetable_read", self._n_timetable_read)
-        add_stage("personal_tools", self._n_personal_tools)
+        add_stage("profile_fast_path", self._n_profile_fast_path, ("personal_data",))
+        add_stage("timetable_read", self._n_timetable_read, ("timetable_read", "personal_data"))
+        add_stage("personal_tools", self._n_personal_tools, ("personal_tools",))
         add_stage("classify", self._n_classify)
         add_stage("guest_gate", self._n_guest_gate)
         add_stage("strict_guardrail", self._n_strict_guardrail)
-        add_stage("personal_data", self._n_personal_data)
-        add_stage("public_rag", self._n_public_rag)
+        add_stage("personal_data", self._n_personal_data, ("personal_data", "timetable_read"))
+        add_stage("public_rag", self._n_public_rag, ("public_rag", "generate"))
         add_stage("generate", self._n_generate)
 
         from pipeline.intent_planning.graph import validate_state
         add_stage("plan_turn", self._n_plan_turn)
         add_stage("validate_unified", validate_state)
         add_stage("validate_legacy", validate_state)
+        add_stage("handoff_unified", attach_handoff)
+        add_stage("handoff_legacy", attach_handoff)
         if pulse_enabled():
-            add_stage("pulse_confirm", pulse.confirm)
-            add_stage("pulse_contribute", lambda state: pulse.contribute(state, self.pipeline.planner.model))
-            add_stage("pulse_read", lambda state: pulse.read(state, self.pipeline))
+            from pipeline.execution_handoff.graph import allow_pulse_confirmation
+            add_stage("pulse_confirm", lambda state: pulse.confirm(state) if allow_pulse_confirmation(state) else state)
+            add_stage("pulse_contribute", lambda state: pulse.contribute(state, self.pipeline.planner.model), ("pulse_contribute",))
+            add_stage("pulse_read", lambda state: pulse.read(state, self.pipeline), ("pulse_read",))
             graph.set_entry_point("pulse_confirm")
             graph.add_conditional_edges("pulse_confirm", lambda s: END if s.get("result") else "greeting_check")
             graph.add_edge("pulse_contribute", END)
@@ -679,13 +692,10 @@ class AuraChatGraph:
                 return "public_rag"
             # plan_turn already evaluated safety and wellness; avoid re-running
             # redundant safety_guardrail / wellness_check / understand LLM calls.
-            if intent in {"timetable", "personal"}:
-                if looks_compound(state.get("query") or "") and len(state.get("questions") or []) <= 1:
-                    return "understand"
-                return "profile_fast_path"
-            return "safety_guardrail"
+            return "profile_fast_path"
         graph.add_edge("plan_turn", "validate_unified")
-        graph.add_conditional_edges("validate_unified", after_plan)
+        graph.add_edge("validate_unified", "handoff_unified")
+        graph.add_conditional_edges("handoff_unified", after_plan)
 
         # Every node whose logic can short-circuit checks state["result"];
         # if it's set, the query is done and we route straight to END
@@ -711,7 +721,8 @@ class AuraChatGraph:
 
         graph.add_conditional_edges("greeting_check", after_greeting)
         graph.add_conditional_edges("understand", route_or("validate_legacy"))
-        graph.add_conditional_edges("validate_legacy", route_or("profile_fast_path"))
+        graph.add_edge("validate_legacy", "handoff_legacy")
+        graph.add_conditional_edges("handoff_legacy", route_or("profile_fast_path"))
         graph.add_conditional_edges("profile_fast_path", route_or("timetable_read"))
         graph.add_conditional_edges("timetable_read", route_or("personal_tools"))
         graph.add_conditional_edges("personal_tools", route_or("classify"))
@@ -1032,11 +1043,21 @@ class AuraChatGraph:
             state["safety_verdict"] = Verdict.SAFE
             return state
         if pulse_enabled() and not getattr(state.get("request_context"), "pulse_write_only", False):
-            from pipeline.campus_pulse import rankings, professor_feedback
-            feedback = rankings.lookup(state) or professor_feedback.lookup(state)
-            if feedback:
-                state["result"] = feedback
-                return state
+            from pipeline.campus_pulse import rankings, professor_feedback, course_feedback
+            for name, provider in (("rankings", rankings), ("professor", professor_feedback), ("course", course_feedback)):
+                if provider.matches(state):
+                    from pipeline.understanding import ContextualUnderstandingEngine
+                    state["pulse_lookup"] = name
+                    state["safety_verdict"] = Verdict.SAFE
+                    state["understanding_result"] = ContextualUnderstandingEngine.exact_questions(
+                        q_text, state["compound_analysis"], state["precheck_result"]
+                    )
+                    state["folder_plan"] = {"intent": "public_rag"}
+                    state["planner_draft"] = {"intent": "public_rag", "safety": "safe", "sub_queries": [{
+                        "query": q_text.strip(), "folders": ["student_services"], "entities": {},
+                    }]}
+                    state["query_type"] = "PUBLIC"
+                    return state
         if pulse_enabled():
             review = pulse.review_plan(state)
             if review:
@@ -1044,12 +1065,6 @@ class AuraChatGraph:
                 state["planner_draft"] = {k: v for k, v in review.items() if k != "review_message"}
                 state["folder_plan"] = review
                 return state
-            from pipeline.campus_pulse import course_feedback
-            if not getattr(state.get("request_context"), "pulse_write_only", False):
-                feedback = course_feedback.lookup(state)
-                if feedback:
-                    state["result"] = feedback
-                    return state
         if (
             (
                 _has_pending_phase2_task_for_turn(
@@ -1105,14 +1120,27 @@ class AuraChatGraph:
         parts = comparison_parts(planning_query)
         try:
             from pipeline.retrieval.plan_cache import cached_plan_turn
+            from pipeline.prechecks.schemas import PreCheckStatus, PrivacyStatus, TargetScope
+            policy = state.get("precheck_result")
+            # This cache holds literal public proposals. Node 4 intentionally has
+            # no authenticated scope for an anonymous turn, so inspect its policy
+            # fields instead of treating an unresolved route hint as a cache miss.
+            cache_allowed = (
+                not any(state.get(k) for k in (
+                    "identity", "thread_id", "academic_scope", "calendar_action", "history", "summary"))
+                and policy is not None and policy.status is PreCheckStatus.OK
+                and policy.privacy_status is PrivacyStatus.CLEAR
+                and policy.target_scope not in {TargetScope.SELF, TargetScope.OTHER}
+                and not (policy.action_candidates or policy.prohibited_actions or policy.requires_confirmation
+                         or policy.requires_authorization or policy.pending_task_ref or policy.degraded)
+                and not looks_compound(planning_query)
+            )
             plan = cached_plan_turn(
                 self.pipeline.planner,
                 planning_query,
                 state.get("selected_history", state.get("history")),
                 state.get("selected_summary", state.get("summary")),
-                cache_allowed=not any(state.get(k) for k in (
-                    "identity", "thread_id", "academic_scope", "calendar_action", "history", "summary"))
-                    and not getattr(state.get("precheck_result"), "requires_semantic_resolution", False),
+                cache_allowed=cache_allowed,
             )
         except Exception as plan_exc:
             planner_busy = _planner_was_busy(plan_exc)
@@ -1987,9 +2015,29 @@ class AuraChatGraph:
         if not eligible_for_tools(state):
             return state
         questions = [q for q in (state.get("questions") or []) if q]
+        if state.get("execution_handoff"):
+            from pipeline.execution_handoff.graph import eligible
+            operations = eligible(state, ("timetable_read", "personal_data"))
+            if len(questions) == 1 and len(operations) == 1 and _is_phase2_calendar_query(operations[0].query):
+                from pipeline.model_call_budget import allow_tool_workflow
+                from pipeline.timetable.planner_orchestrator import run_phase2_calendar_turn
+                allow_tool_workflow()
+                operation = operations[0]
+                identity = state["identity"]
+                state["result"] = run_phase2_calendar_turn(
+                    operation.query, _build_tool_identity_payload(identity, role=str(identity.role)),
+                    raw_query=operation.query, thread_id=state.get("thread_id"),
+                    status_callback=state.get("on_status"), handoff_mode="read",
+                )
+                state["result"] = AuraChatGraph._with_prefix(state, state["result"])
+                return state
         if len(questions) > 1:
+            from pipeline.execution_handoff.graph import eligible
+            valid = {op.query for op in eligible(state, ("timetable_read",))}
+            handoff = state.get("execution_handoff")
             return AuraChatGraph._tool_lane(
-                state, lambda s: AuraChatGraph._timetable_read_single(self, s), questions
+                state, lambda sub: (AuraChatGraph._timetable_read_single(self, sub)
+                                    if handoff is None or sub["query"] in valid else sub), questions
             )
         state = AuraChatGraph._timetable_read_single(self, state)
         if state.get("result") is not None:
@@ -2256,6 +2304,7 @@ class AuraChatGraph:
                     history=history,
                     request_context=request_context,
                     tool_scope=tool_scope,
+                    **({"handoff_mode": "read"} if state.get("execution_handoff") else {}),
                 )
         except Exception as exc:
             log_soft_failure(
@@ -2323,6 +2372,36 @@ class AuraChatGraph:
 
     def _n_personal_tools(self, state: AuraState) -> AuraState:
         from pipeline.intent_planning.graph import eligible_for_tools
+        if state.get("execution_handoff"):
+            from pipeline.execution_handoff.graph import eligible
+            from pipeline.execution_handoff.schemas import OperationType
+            from pipeline.model_call_budget import allow_tool_workflow
+            from pipeline.timetable.planner_orchestrator import run_phase2_calendar_turn
+
+            operations = eligible(state, ("personal_tools",))
+            if len(operations) != 1:
+                from pipeline.intent_planning.graph import clarify
+                return clarify(state, "multiple_calendar_operations")
+            operation = operations[0]
+            identity = state["identity"]
+            if operation.operation_type is OperationType.PROPOSAL and any(
+                a.action in {"connect", "disconnect", "link"} for a in operation.arguments
+            ):
+                state["result"] = {
+                    "answer": "Manage your Google Calendar connection in [Calendar Settings](/settings/calendar).",
+                    "sources": [], "is_personal_data": True,
+                }
+                return state
+            allow_tool_workflow()
+            state["result"] = run_phase2_calendar_turn(
+                operation.query, _build_tool_identity_payload(identity, role=str(identity.role)), raw_query=operation.query,
+                thread_id=state.get("thread_id"),
+                calendar_action=operation.confirmation.card() if operation.confirmation else None,
+                status_callback=state.get("on_status"),
+                handoff_mode="bound" if operation.confirmation else "proposal",
+            )
+            state["result"] = AuraChatGraph._with_prefix(state, state["result"])
+            return state
         if not eligible_for_tools(state):
             return state
         questions = [q for q in (state.get("questions") or []) if q]
@@ -3013,6 +3092,15 @@ class AuraChatGraph:
             state["rag_questions"] = [q for q in candidates if q in public]
             if not state["rag_questions"]:
                 return state
+        if state.get("pulse_lookup") and state.get("execution_handoff") and pulse_enabled():
+            from pipeline.campus_pulse import rankings, professor_feedback, course_feedback
+            providers = {"rankings": rankings, "professor": professor_feedback, "course": course_feedback}
+            if provider := providers.get(state["pulse_lookup"]):
+                state["result"] = provider.lookup(state) or {
+                    "answer": "Please specify which published Campus Pulse feedback you want to see.",
+                    "sources": [],
+                }
+                return state
         if plan and not plan.excluded_questions and state.get("folder_plan", {}).get("intent") == "public_rag":
             from pipeline.retrieval.comparisons import structured_answer
             result = structured_answer(self.pipeline, state)
@@ -3306,10 +3394,14 @@ class AuraChatGraph:
     ):
         if request_context is not None:
             identity = request_context.identity
+        verified_identity = identity is not None and not isinstance(identity, dict)
         if isinstance(identity, dict):
             identity = SimpleIdentity(identity)
 
         try:
+            from uuid import uuid4
+            from pipeline.execution_handoff.authorization import request_scope
+            handoff_scope = request_scope(identity, request_context, thread_id, authenticated=verified_identity)
             from pipeline.memory.context_selection import SelectionRequest, select_context
             from pipeline.token_budget import TokenBudget
             try:
@@ -3380,13 +3472,15 @@ class AuraChatGraph:
                 thread_id and getattr(identity, "erp_id", None)
                 and (_has_pending_phase2_task_for_turn(str(query or ""), identity, str(thread_id))
                      or (isinstance(calendar_action, dict) and calendar_action.get("decision")
-                         in {"confirm", "modify", "alternatives", "cancel"}))
+                         in {"confirm", "approve", "modify", "alternatives", "cancel", "reject", "reschedule"}))
             )
             if pending_action_turn:
                 try:
                     from pipeline.timetable import task_store
-                    pending_task = task_store.get_active_task_for_thread(
-                        str(identity.erp_id), str(thread_id)
+                    card_task_id = calendar_action.get("taskId") if isinstance(calendar_action, dict) else None
+                    pending_task = (
+                        task_store.get_task(card_task_id, str(identity.erp_id), include_expired=True)
+                        if card_task_id else task_store.get_active_task_for_thread(str(identity.erp_id), str(thread_id))
                     )
                 except Exception:
                     pending_task = None
@@ -3524,6 +3618,9 @@ class AuraChatGraph:
                 "query": query,
                 "history": history or [],
                 "identity": identity,
+                "verified_identity": verified_identity,
+                "handoff_scope": handoff_scope,
+                "handoff_turn_id": uuid4().hex,
                 "request_context": request_context,
                 "academic_scope": request_context.academic_scope if request_context else None,
                 "display_profile": display_profile,

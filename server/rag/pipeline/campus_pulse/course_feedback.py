@@ -15,7 +15,7 @@ _REQUEST = re.compile(
 _CLARIFY = "Please send the full course code for Campus Pulse feedback."
 
 
-def lookup(state):
+def _course_code(state):
     text = " ".join(state["query"].split())
     history = state.get("history") or []
     match = _REQUEST.fullmatch(text)
@@ -26,6 +26,17 @@ def lookup(state):
           and re.fullmatch(_CODE, text, re.I | re.ASCII)):
         code = text
     else:
+        return None
+    return code
+
+
+def matches(state):
+    return _course_code(state) is not None
+
+
+def lookup(state):
+    code = _course_code(state)
+    if not code:
         return None
     code = re.sub(r"[ -]", "", code).upper()
     try:

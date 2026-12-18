@@ -16,6 +16,19 @@ _DATE_SLASH = re.compile(r"\b(\d{1,2})/(\d{1,2})/(\d{4})\b")
 _TIME_RANGE = re.compile(r"\bfrom\s+(\d{1,2})(?::(\d{2}))?\s*(am|pm)?\s+to\s+(\d{1,2})(?::(\d{2}))?\s*(am|pm)?\b", re.I)
 
 
+_STUDY_PLAN_REQUEST = re.compile(
+    r"^(?:please\s+)?(?:make|create|build|prepare|generate)\b.{0,75}\bstudy\s+plan\b", re.I
+)
+_STUDY_PLAN_OPTOUT = re.compile(r"\b(?:don't|do not) add anything to (?:google )?calendar\b", re.I)
+_UNSYNC_REQUEST = re.compile(
+    r"^(?:please\s+)?unsync\s+(?:my\s+)?(?:timetable|class schedule)\s+(?:from|off)\s+"
+    r"(?:my\s+)?(?:google\s+)?calendar[.!?]*$", re.I
+)
+
+def study_plan_optout(text):
+    return bool(_STUDY_PLAN_REQUEST.search(text.strip()) and _STUDY_PLAN_OPTOUT.search(text))
+
+
 _PUBLIC_CALENDAR_DOCUMENT = re.compile(
     r"(?:please\s+)?(?:what\s+is|where\s+(?:is|can\s+i\s+find)|explain|"
     r"show(?:\s+me)?|find|give\s+me)\s+(?:the\s+)?"

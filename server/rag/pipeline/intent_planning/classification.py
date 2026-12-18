@@ -60,7 +60,7 @@ ENTITY_PATTERNS = {
     "resource_id": r"(?i)\b(?:event|task|meeting)\s+(?:id\s*[:#]?\s*|#)([\w-]+)",
 }
 WRITE = re.compile(
-    r"\b(?:add|create|sync|unsync|move|edit|delete|cancel|reschedule|book|connect|disconnect|remind|set|send|share|schedule a)\b",
+    r"\b(?:make\b.{0,75}\bstudy plan|build\b.{0,75}\bstudy plan|prepare\b.{0,75}\bstudy plan|generate\b.{0,75}\bstudy plan|add|create|sync|unsync|move|edit|delete|cancel|reschedule|book|connect|disconnect|remind|set|send|share|schedule a)\b",
     re.IGNORECASE,
 )
 INFO = re.compile(r"^(?:how (?:do|can|does|to)|explain|what (?:is|does)|define|describe)\b", re.IGNORECASE)

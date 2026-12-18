@@ -841,6 +841,7 @@ def _handle_confirm(
     *,
     expected_revision: Optional[int] = None,
     expected_plan_hash: Optional[str] = None,
+    expected_thread: Optional[str] = None,
     status_callback: Optional[Callable[[dict[str, Any]], None]] = None,
 ) -> dict[str, Any]:
     role, erp_id = _identity_role_and_erp(identity)
@@ -904,12 +905,14 @@ def _handle_confirm(
         erp_id,
         expected_revision=target_rev,
         expected_plan_hash=target_hash,
+        **({"expected_thread": expected_thread} if expected_thread is not None else {}),
     )
     exec_res = plan_executor.execute_plan(
         confirmed_task,
         identity,
         expected_revision=target_rev,
         expected_plan_hash=target_hash,
+        **({"expected_thread": expected_thread} if expected_thread is not None else {}),
         status_callback=_wrap_executor_status_callback(status_callback),
         scoped_staleness=bool(plan.goal_id),
     )
@@ -951,7 +954,9 @@ def _handle_cancel(
 ) -> dict[str, Any]:
     if task.status in (PlanStatus.COMPLETED, PlanStatus.RUNNING):
         raise TaskStateError(f"Cannot cancel a plan in status {task.status.value}.")
-    cancelled = task_store.cancel_task(task.task_id, erp_id)
+    cancelled = task_store.cancel_task(
+        task.task_id, erp_id, expected_revision=task.current_revision, expected_plan_hash=task.plan_hash,
+    )
     if cancelled.current_plan.goal_id:
         _sync_goal_after_task_rejection(
             cancelled.current_plan.goal_id,
@@ -1124,6 +1129,7 @@ def _handle_modify_or_clarify(
     force_followup: Optional[str] = None,
     history: Optional[list[dict[str, Any]]] = None,
     normalized_intent: Any = None,
+    revision_only: bool = False,
     now_ist: datetime.datetime,
     status_callback: Optional[Callable[[dict[str, Any]], None]] = None,
 ) -> dict[str, Any]:
@@ -1132,6 +1138,14 @@ def _handle_modify_or_clarify(
     plan = task.current_plan
     mutating_actions = [a for a in plan.planned_actions if a.action_type in MUTATING_ACTION_TYPES]
     tz = ZoneInfo("Asia/Kolkata")
+
+    def cancel_or_clarify():
+        if revision_only:
+            return {"answer": "Use the cancel action on this plan to discard it.",
+                    "sources": [], "is_personal_data": True, "needs_clarification": True,
+                    "action_required": serialize_calendar_plan(task), "timetable_changed": False}
+        return _handle_cancel(task, erp_id, status_callback=status_callback)
+
 
     if force_followup == "alternatives" and not mutating_actions:
         return {
@@ -1152,7 +1166,7 @@ def _handle_modify_or_clarify(
                 "timetable_changed": False,
             }
         if re.fullmatch(r"\s*(?:cancel(?:\s+it|\s+that)?|abort|stop|never\s*mind)\s*[.!?]*\s*", text, re.IGNORECASE):
-            return _handle_cancel(task, erp_id, status_callback=status_callback)
+            return cancel_or_clarify()
         if _EXPLICIT_CONFIRM_PHRASE_RE.fullmatch(text):
             return {
                 "answer": plan.clarification_question or "Please provide the requested detail before confirming.",
@@ -1186,7 +1200,7 @@ def _handle_modify_or_clarify(
             )
         if extracted.followup_action in ("confirm", "cancel"):
             if extracted.followup_action == "cancel":
-                return _handle_cancel(task, erp_id, status_callback=status_callback)
+                return cancel_or_clarify()
             return {
                 "answer": plan.clarification_question or "Please provide the requested detail before confirming.",
                 "sources": [],
@@ -1253,6 +1267,8 @@ def _handle_modify_or_clarify(
                 extracted.intent == CalendarIntentType.MANAGE_GOAL
                 and extracted.goal_action in ("cancel", "reject")
             ):
+                if revision_only:
+                    return cancel_or_clarify()
                 if plan.goal_id:
                     try:
                         goal_res = run_goal_action_for_user(
@@ -1270,11 +1286,11 @@ def _handle_modify_or_clarify(
                         }
                     except Exception:
                         pass
-                return _handle_cancel(task, erp_id, status_callback=status_callback)
+                return cancel_or_clarify()
             if extracted.followup_action in ("new", "clarify_answer", "confirm", None):
                 extracted = extracted.model_copy(update={"followup_action": "modify"})
         if extracted.followup_action == "cancel":
-            return _handle_cancel(task, erp_id, status_callback=status_callback)
+            return cancel_or_clarify()
         if extracted.followup_action == "show_plan":
             return {
                 "answer": _format_plan_answer(task),
@@ -1373,6 +1389,7 @@ def _handle_calendar_action(
     history: Optional[list[dict[str, Any]]],
     *,
     now_ist: datetime.datetime,
+    expected_thread: Optional[str] = None,
     status_callback: Optional[Callable[[dict[str, Any]], None]] = None,
 ) -> dict[str, Any]:
     role, erp_id = _identity_role_and_erp(identity)
@@ -1406,7 +1423,7 @@ def _handle_calendar_action(
         }
 
     task = task_store.get_task(task_id, erp_id, include_expired=True)
-    if task is None:
+    if task is None or (expected_thread is not None and task.thread_id != expected_thread):
         _emit_status(status_callback, CalendarPhaseState.FAILED, "Calendar task not found", task_id=task_id)
         return {
             "answer": "I couldn't find that calendar plan for your account.",
@@ -1459,6 +1476,7 @@ def _handle_calendar_action(
                 identity,
                 expected_revision=expected_rev,
                 expected_plan_hash=expected_hash or task.plan_hash,
+                expected_thread=expected_thread,
                 status_callback=status_callback,
             )
         if decision == "reschedule":
@@ -1485,6 +1503,7 @@ def _handle_calendar_action(
                 identity,
                 str(note or query or "Find another time slot"),
                 force_followup="alternatives",
+                revision_only=expected_thread is not None,
                 history=history,
                 now_ist=now_ist,
                 status_callback=status_callback,
@@ -1494,6 +1513,7 @@ def _handle_calendar_action(
                 task,
                 identity,
                 str(note or query or ""),
+                revision_only=expected_thread is not None,
                 history=history,
                 now_ist=now_ist,
                 status_callback=status_callback,
@@ -1646,6 +1666,7 @@ def run_phase2_calendar_turn(
     now_ist: Optional[datetime.datetime] = None,
     raw_query: Optional[str] = None,
     normalized_intent: Optional[Any] = None,
+    handoff_mode: Optional[str] = None,
 ) -> dict[str, Any]:
     """Run one complete Phase 2 calendar planning / execution / follow-up turn."""
     role, erp_id = _identity_role_and_erp(identity)
@@ -1670,6 +1691,11 @@ def run_phase2_calendar_turn(
             "timetable_changed": False,
         }
 
+    if handoff_mode == "bound" and not (thread_id and isinstance(calendar_action, dict)):
+        return {"answer": "Please review the current calendar plan in this chat.", "sources": [],
+                "is_personal_data": True, "needs_clarification": True}
+    if handoff_mode in {"read", "proposal"}:
+        calendar_action = None
     _emit_status(status_callback, CalendarPhaseState.PLANNING, "Planning calendar workflow")
 
     if isinstance(calendar_action, dict):
@@ -1679,6 +1705,7 @@ def run_phase2_calendar_turn(
             auth_query,
             history,
             now_ist=current_ist,
+            expected_thread=thread_id if handoff_mode == "bound" else None,
             status_callback=status_callback,
         )
 
@@ -1686,7 +1713,10 @@ def run_phase2_calendar_turn(
     if qa_reply is not None:
         return qa_reply
 
-    active_task = task_store.get_active_task_for_thread(erp_id, thread_id) if thread_id else None
+    active_task = (
+        task_store.get_active_task_for_thread(erp_id, thread_id)
+        if thread_id and handoff_mode is None else None
+    )
     pending_task = (
         active_task
         if active_task is not None and active_task.status in _PENDING_TASK_STATUSES
@@ -1696,7 +1726,7 @@ def run_phase2_calendar_turn(
     cancelled_task = (
         active_task
         if (active_task is not None and active_task.status == PlanStatus.CANCELLED)
-        else (task_store.get_latest_task_for_thread(erp_id, thread_id) if (pending_task is None and thread_id) else None)
+        else (task_store.get_latest_task_for_thread(erp_id, thread_id) if (pending_task is None and thread_id and handoff_mode is None) else None)
     )
     if pending_task is None and cancelled_task is not None and cancelled_task.status == PlanStatus.CANCELLED:
         if _EXPLICIT_CONFIRM_PHRASE_RE.fullmatch(auth_query or "") or intent_extractor._CONFIRM_ONLY_RE.fullmatch(auth_query or ""):
@@ -1758,6 +1788,30 @@ def run_phase2_calendar_turn(
                 "followup_action": "new",
             }
         )
+
+    if handoff_mode in {"read", "proposal"}:
+        permitted_intents = {
+            CalendarIntentType.GET_MY_SCHEDULE, CalendarIntentType.GET_NEXT_CLASS,
+            CalendarIntentType.FIND_FREE_TIME, CalendarIntentType.CHECK_CONFLICTS,
+            CalendarIntentType.FIND_FACULTY_AVAILABILITY, CalendarIntentType.FIND_COMMON_SLOTS,
+            CalendarIntentType.LIST_SHARED_EVENTS, CalendarIntentType.CLARIFICATION_REQUIRED,
+            CalendarIntentType.UNSUPPORTED_REQUEST,
+        }
+        from pipeline.prechecks.calendar_precheck import study_plan_optout
+        if handoff_mode == "read" and study_plan_optout(auth_query):
+            permitted_intents.add(CalendarIntentType.CREATE_STUDY_PLAN)
+        if handoff_mode == "proposal":
+            permitted_intents.update({
+                CalendarIntentType.CREATE_STUDY_PLAN, CalendarIntentType.SCHEDULE_STUDY_SESSION,
+                CalendarIntentType.RESCHEDULE_EVENT, CalendarIntentType.CANCEL_EVENT,
+                CalendarIntentType.CREATE_REMINDER, CalendarIntentType.SYNC_TIMETABLE,
+                CalendarIntentType.UNSYNC_TIMETABLE, CalendarIntentType.UPDATE_TIMETABLE,
+                CalendarIntentType.MULTI_STEP_SCHEDULING, CalendarIntentType.BOOK_APPOINTMENT,
+                CalendarIntentType.SCHEDULE_GROUP_MEETING, CalendarIntentType.CREATE_SHARED_EVENT,
+            })
+        if extracted.intent not in permitted_intents:
+            return {"answer": "Please specify the calendar or timetable operation and its target.",
+                    "sources": [], "is_personal_data": True, "needs_clarification": True}
 
     # Handle explicit follow-ups targeting a pending task in this thread.
     if pending_task is not None:
@@ -1947,6 +2001,11 @@ def run_phase2_calendar_turn(
         plan = plan.model_copy(update={"warnings": [*plan.warnings, override_tip]})
         plan = plan.model_copy(update={"plan_hash": plan_builder.compute_plan_hash(plan)})
 
+    if handoff_mode == "read" and any(a.action_type in MUTATING_ACTION_TYPES for a in plan.planned_actions):
+        return {"answer": "The read request could not be processed safely.", "sources": [],
+                "is_personal_data": True, "needs_clarification": True}
+    if handoff_mode == "proposal" and any(a.action_type in MUTATING_ACTION_TYPES for a in plan.planned_actions):
+        plan = plan.model_copy(update={"confirmation_required": True, "status": PlanStatus.WAITING_FOR_CONFIRMATION})
     task = task_store.create_task(plan, thread_id=thread_id)
 
     # Read-only plans execute immediately and report verified results.
@@ -2035,6 +2094,8 @@ def confirm_task_for_user(
     task = task_store.get_task(task_id, erp_id, include_expired=True)
     if task is None:
         raise TaskNotFoundError("Calendar task not found.")
+    if expected_revision is None and expected_plan_hash is None:
+        raise TaskRevisionMismatchError("Review the current plan and confirm its revision.")
     return _handle_confirm(
         task,
         identity,

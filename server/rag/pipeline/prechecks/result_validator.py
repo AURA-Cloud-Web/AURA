@@ -4,7 +4,7 @@ from __future__ import annotations
 from .schemas import PendingTaskStatus, PreCheckResult, PreCheckStatus, PrivacyStatus, RouteHint
 
 _SUPPORTED_ACTIONS = frozenset({
-    "cancel", "delete", "add", "move", "confirm", "reject", "sync", "show", "tell",
+    "cancel", "delete", "add", "move", "confirm", "reject", "sync", "unsync", "plan", "show", "tell",
     "exclude", "restrict", "require", "create", "schedule", "book", "shift", "reschedule",
     "change", "approve", "remove", "connect", "disconnect", "link", "email", "send", "share",
 })

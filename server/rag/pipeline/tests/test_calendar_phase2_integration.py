@@ -764,9 +764,11 @@ def test_security_guest_faculty_bulk_delete_and_reschedule_cancel(phase2_env):
     assert len(phase2_env.cal.calls) == calls_before
 
     r_cancel_done = graph.chat(
-        query="yes, confirm",
+        query="Confirm calendar plan",
         identity=student,
         thread_id="thread-sec-2",
+        calendar_action={"taskId": cancel_card["task_id"], "planRevision": cancel_card["plan_revision"],
+                         "planHash": cancel_card["plan_hash"], "decision": "confirm"},
     )
     assert r_cancel_done["action_required"]["phase"] == "completed"
     assert phase2_env.cal.events[ev["event_id"]]["status"] == "cancelled"
@@ -839,8 +841,8 @@ def test_calendar_task_http_routes_security_and_lifecycle(phase2_env):
 
 # ── 6. Phase 1 coexistence regression check ──────────────────────────────────
 
-def test_phase1_queries_stay_on_phase1_paths(phase2_env, monkeypatch):
-    phase2_spy = Mock(side_effect=AssertionError("Phase 2 orchestrator must not capture Phase 1 query!"))
+def test_phase1_reads_keep_their_route_and_writes_require_bound_confirmation(phase2_env, monkeypatch):
+    phase2_spy = Mock(wraps=planner_orchestrator.run_phase2_calendar_turn)
     monkeypatch.setattr(planner_orchestrator, "run_phase2_calendar_turn", phase2_spy)
 
     # Mock LLM call on TimetableAgent to invoke get_my_timetable cleanly for Phase 1 read.
@@ -866,10 +868,50 @@ def test_phase1_queries_stay_on_phase1_paths(phase2_env, monkeypatch):
     assert "CS204" in r_read["answer"]
     phase2_spy.assert_not_called()
 
+    _seed_calendar(student.erp_id)
     r_unsync = graph.chat(query="Unsync my timetable from Google Calendar", identity=student, thread_id="p1-thread")
-    assert r_unsync["action_required"]["type"] == "confirmation_required"
-    assert r_unsync["action_required"]["action"] == "unsync_timetable"
-    phase2_spy.assert_not_called()
+    phase2_spy.assert_called_once()
+    assert phase2_spy.call_args.kwargs["handoff_mode"] == "proposal"
+    card = r_unsync["action_required"]
+    assert card["type"] == "calendar_plan" and card["phase"] == "waiting_for_confirmation"
+    assert card["plan_items"][0]["action_type"] == "unsync_timetable"
+    persisted = task_store.get_task(card["task_id"], student.erp_id)
+    assert persisted.thread_id == "p1-thread" and persisted.plan_hash == card["plan_hash"]
+    assert phase2_env.cal.calls == []
+
+
+def test_bound_chat_card_allows_only_one_concurrent_execution(phase2_env):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Barrier
+
+    identity = SimpleIdentity({"erp_id": "202401001", "role": "student"})
+    _seed_calendar(identity.erp_id)
+    graph = _build_lightweight_graph()
+    thread = "node8-concurrent"
+    preview = graph.chat("Create a reminder for DBMS quiz tomorrow at 18:00", identity=identity, thread_id=thread)
+    action = preview["action_required"]
+    assert action["phase"] == "waiting_for_confirmation"
+    assert phase2_env.cal.calls == []
+    card = {"taskId": action["task_id"], "planRevision": action["plan_revision"], "planHash": action["plan_hash"],
+            "decision": "confirm"}
+    with pytest.raises(task_store.TaskRevisionMismatchError):
+        planner_orchestrator.confirm_task_for_user(action["task_id"], identity)
+    revision_only = graph.chat("Modify calendar plan", identity=identity, thread_id=thread,
+                               calendar_action={**card, "decision": "modify", "note": "cancel"})
+    assert revision_only["needs_clarification"] is True
+    assert task_store.get_task(action["task_id"], identity.erp_id).status.value == "WAITING_FOR_CONFIRMATION"
+    assert phase2_env.cal.calls == []
+    barrier = Barrier(2)
+
+    def confirm():
+        barrier.wait(timeout=5)
+        return graph.chat("Confirm calendar plan", identity=identity, thread_id=thread, calendar_action=card)
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        one, two = [pool.submit(confirm) for _ in range(2)]
+        responses = (one.result(timeout=15), two.result(timeout=15))
+    assert sum(r.get("action_required", {}).get("phase") == "completed" for r in responses) == 1
+    assert len(phase2_env.cal.calls) == 1
 
 
 def test_reschedule_event_with_llm_and_http_cancel(phase2_env, monkeypatch):

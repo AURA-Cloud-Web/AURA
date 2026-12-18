@@ -9,7 +9,10 @@ from .schemas import (
     PreCheckResult, PreCheckStatus, PrivacyStatus, RouteHint, TargetScope,
 )
 from .result_validator import validate_result
-from .calendar_precheck import is_public_calendar_document, validate_calendar_arguments
+from .calendar_precheck import (
+    _STUDY_PLAN_REQUEST, _UNSYNC_REQUEST, is_public_calendar_document,
+    study_plan_optout, validate_calendar_arguments,
+)
 
 _CALENDAR = re.compile(r"\b(calendar|google calendar|sync|synchroni[sz]e|event|appointment|booking|meeting|session)\b", re.I)
 _TIMETABLE = re.compile(r"\b(timetable|schedule|classes?|lectures?|labs?|availability)\b", re.I)
@@ -18,7 +21,7 @@ _SENSITIVE_FIELD = re.compile(r"\b(cgpa|gpa|grades?|attendance|transcript|enroll
 _ACTION = re.compile(r"\b(confirm|approve|cancel|delete|remove|add|create|schedule|book|move|shift|reschedule|change|sync|synchroni[sz]e|disconnect)\b", re.I)
 _CONNECT = re.compile(r"\b(connect|link|disconnect)\b", re.I)
 _CONNECT_NEGATED = re.compile(r"\b(?:don't|do\s+not|never|not)\s+(?:connect|link|disconnect)\b", re.I)
-_WRITE_ACTIONS = frozenset({"confirm", "approve", "cancel", "delete", "remove", "add", "create", "schedule", "book", "move", "shift", "reschedule", "change", "sync", "disconnect", "connect", "link", "email", "send", "share"})
+_WRITE_ACTIONS = frozenset({"confirm", "approve", "cancel", "delete", "remove", "add", "create", "schedule", "book", "move", "shift", "reschedule", "change", "sync", "unsync", "plan", "disconnect", "connect", "link", "email", "send", "share"})
 _EDUCATIONAL_SYNC = re.compile(r"^\s*(?:what\s+does|what\s+is|explain|define|how\s+does)\b.{0,100}\b(?:calendar\s+)?(?:sync(?:ing)?|synchroni[sz]ation)\b.{0,50}\b(?:mean|work|do)\b", re.I)
 _PENDING_REPLY = re.compile(r"^(?:yes|yeah|yep|confirm|approved?|cancel|cancel it|no|proceed|do it|go ahead)[.! ]*$", re.I)
 _OTHER = re.compile(r"\b(my friend'?s|someone else'?s|another student'?s|their private|his private|her private|another person'?s|all students'?|[A-Z][a-z]+(?:\s+[A-Z][a-z]+)?'s)\b")
@@ -108,6 +111,14 @@ def run_prechecks(request: PreCheckRequest) -> PreCheckResult:
                               reason_codes=("EMPTY_OR_INVALID_INPUT",))
 
     actions = _constraints(request)
+    if _STUDY_PLAN_REQUEST.search(query) and not study_plan_optout(query) and not any(
+        a.action in {"add", "create", "schedule"} and a.polarity == "affirmed" for a in actions
+    ):
+        actions = (*actions, ActionCandidate("plan", "study plan", "affirmed", query,
+                                             start=request.query.index(query), end=request.query.index(query) + len(query)))
+    if _UNSYNC_REQUEST.fullmatch(query):
+        actions = (*actions, ActionCandidate("unsync", "timetable", "affirmed", query,
+                                             start=request.query.index(query), end=request.query.index(query) + len(query)))
     if _CONNECT.search(query):
         polarity = "negated" if _CONNECT_NEGATED.search(query) else "affirmed"
         actions = (*actions, ActionCandidate(
@@ -127,7 +138,7 @@ def run_prechecks(request: PreCheckRequest) -> PreCheckResult:
     uncertain = any(a.polarity == "uncertain" or a.conditions for a in actions)
     pending_ref = _pending_ref(request.pending_task, request)
     pending_reply = bool(_PENDING_REPLY.fullmatch(query))
-    calendar = bool(_CALENDAR.search(query))
+    calendar = bool(_CALENDAR.search(query) or _STUDY_PLAN_REQUEST.search(query))
     timetable = bool(_TIMETABLE.search(query))
     self_target = bool(re.search(r"\b(my|mine|me|our|own)\b", query, re.I))
     personal = bool(_PERSONAL_READ.search(query) and self_target)

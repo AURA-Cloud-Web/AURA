@@ -24,7 +24,7 @@ ROUTES = {
     Intent.HYBRID: "pulse_read",
     Intent.CONTRIBUTE: "pulse_contribute",
 }
-PROTECTED = {Intent.TIMETABLE, Intent.PERSONAL, Intent.CONTRIBUTE, Intent.HYBRID, Intent.PULSE}
+PROTECTED = {Intent.TIMETABLE, Intent.PERSONAL, Intent.CONTRIBUTE}
 
 
 def check(condition, reason):

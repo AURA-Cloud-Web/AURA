@@ -191,6 +191,9 @@ def _execute_single_action(
         return {"status": "ok"}
 
     if action.action_type in (ActionType.CREATE_CALENDAR_EVENT, ActionType.CREATE_REMINDER_EVENT):
+        if type(params.get("reminder_minutes")) is int:
+            # Persisted plans can contain one scalar. The MCP schema takes a list.
+            params["reminder_minutes"] = [params["reminder_minutes"]]
         args = {
             **params,
             "aura_task_id": task_id,
@@ -751,6 +754,7 @@ def execute_plan(
     *,
     expected_revision: Optional[int] = None,
     expected_plan_hash: Optional[str] = None,
+    expected_thread: Optional[str] = None,
     context_refresher: Optional[Callable[[Any, datetime.datetime, datetime.datetime], ContextBundle]] = None,
     status_callback: Optional[Callable[[dict[str, Any]], None]] = None,
     strict_staleness: bool = True,
@@ -772,6 +776,9 @@ def execute_plan(
             raise TaskNotFoundError("Task does not belong to the authenticated user.")
         stored = task_store.get_task(task_or_id.task_id, erp_id, include_expired=True)
         task = stored if stored is not None else task_or_id
+
+    if expected_thread is not None and (stored is None or task.thread_id != expected_thread):
+        raise TaskNotFoundError("Task changed or belongs to a different thread.")
 
     # Expiry check
     exp_dt = task_store._parse_dt(task.expires_at)
@@ -810,7 +817,8 @@ def execute_plan(
             expected_revision=expected_revision,
             expected_plan_hash=expected_plan_hash,
             require_confirmed=bool(require_confirmed and not auto_executed),
-            allow_retry=True,
+            allow_retry=expected_thread is None,
+            **({"expected_thread": expected_thread} if expected_thread is not None else {}),
         )
 
     # Stale plan check before external writes.
@@ -901,6 +909,8 @@ def execute_plan(
                         action_type=action.action_type.value,
                     )
                 except TaskNotFoundError:
+                    if expected_thread is not None:
+                        raise
                     claimed = True
 
             if not claimed and existing_receipt is not None:
