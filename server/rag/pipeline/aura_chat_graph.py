@@ -569,6 +569,8 @@ class AuraState(TypedDict, total=False):
     folder_selection: Any  # Node 12 adaptive hierarchical retrieval scope plan
     folder_selection_input: Any  # Node 12 input snapshot for Node 13 ExecutionGate verification
     plan_validation: Any  # Node 13 multi-layer semantic plan validation result
+    plan_correction: Any  # Node 14 validation-guided adaptive plan correction result
+    node16_handoff: Any  # Node 16 fallback handoff when Node 14 cannot recover
     selected_history: list
     selected_summary: Optional[str]
     precheck_result: Any  # Immutable Node 4 PreCheckResult; routing hint only.
@@ -626,6 +628,7 @@ class AuraChatGraph:
 
     def __init__(self):
         from pipeline.ambiguity import AmbiguityResolutionEngine
+        from pipeline.correction import PlanCorrectionEngine
         from pipeline.folder_selection import FolderSelectionEngine
         from pipeline.plan_validation import PlanValidationEngine
         from pipeline.understanding import QueryUnderstandingEngine
@@ -640,6 +643,10 @@ class AuraChatGraph:
         self.ambiguity_engine = AmbiguityResolutionEngine(entity_index=shared_entity_index)
         self.folder_selection_engine = FolderSelectionEngine(entity_index=shared_entity_index)
         self.plan_validation_engine = PlanValidationEngine()
+        self.plan_correction_engine = PlanCorrectionEngine(
+            validation_engine=self.plan_validation_engine,
+            folder_selection_engine=self.folder_selection_engine,
+        )
 
         self.classifier = PersonalQueryClassifier(self.pipeline.faculty_names)
         self.timetable_agent = TimetableAgent()
@@ -1844,11 +1851,79 @@ class AuraChatGraph:
                                             precheck_result=u_input.precheck_result,
                                             protected_spans=u_input.protected_spans,
                                             selected_history=u_input.selected_history,
-                                            language_hint=u_input.language_hint,
-                                            detected_scripts=u_input.detected_scripts,
+                                            language_hint=getattr(u_input, "language_hint", "en"),
+                                            detected_scripts=getattr(
+                                                u_input, "detected_scripts", frozenset({"latin"})
+                                            ),
                                         )
                                         pv_result = plan_validator.validate(pv_input)
                                         state["plan_validation"] = pv_result
+                                        plan_corrector = getattr(self, "plan_correction_engine", None)
+                                        if (
+                                            plan_corrector is not None
+                                            and pv_result.status
+                                            not in (
+                                                ValidationStatus.VALID,
+                                                ValidationStatus.VALID_WITH_WARNINGS,
+                                            )
+                                        ):
+                                            try:
+                                                from pipeline.correction import (
+                                                    CorrectionStatus,
+                                                    build_correction_input,
+                                                )
+
+                                                corr_input = build_correction_input(
+                                                    request_id=fs_input.request_id,
+                                                    original_query=query,
+                                                    current_plan=state["folder_selection"],
+                                                    validation_result=pv_result,
+                                                    validation_input=pv_input,
+                                                    folder_selection_input=fs_input,
+                                                    authorization_scope=fs_input.authorization_scope,
+                                                    academic_scope=fs_input.academic_scope,
+                                                    current_registry_version=folder_engine.registry.version,
+                                                )
+                                                corr_res = plan_corrector.correct(corr_input)
+                                                state["plan_correction"] = corr_res
+                                                if corr_res.node16_handoff is not None:
+                                                    state["node16_handoff"] = corr_res.node16_handoff
+                                                if (
+                                                    corr_res.status
+                                                    in (
+                                                        CorrectionStatus.CORRECTED,
+                                                        CorrectionStatus.PARTIAL,
+                                                    )
+                                                    and corr_res.corrected_plan is not None
+                                                ):
+                                                    state["folder_selection"] = corr_res.corrected_plan
+                                                    state["plan_validation"] = corr_res.final_validation
+                                                    pv_result = corr_res.final_validation
+                                                elif corr_res.status == CorrectionStatus.CLARIFICATION_REQUIRED:
+                                                    state["result"] = {
+                                                        "answer": (
+                                                            corr_res.clarification_questions[0]
+                                                            if corr_res.clarification_questions
+                                                            else "Could you clarify your question so I can build a valid retrieval plan?"
+                                                        ),
+                                                        "sources": [],
+                                                        "status": "needs_clarification",
+                                                        "needs_clarification": True,
+                                                        "failure_stage": "plan_correction",
+                                                        "failure_reason": (
+                                                            corr_res.reason_codes[0]
+                                                            if corr_res.reason_codes
+                                                            else "PLAN_CORRECTION_CLARIFICATION"
+                                                        ),
+                                                    }
+                                                    return state
+                                            except Exception as corr_exc:
+                                                log_soft_failure(
+                                                    "AURA-NODE14-001",
+                                                    "plan_correction",
+                                                    exc=corr_exc,
+                                                    degraded_to="fallback_retrieval",
+                                                )
                                         if pv_result.status == ValidationStatus.SECURITY_BLOCKED:
                                             state["result"] = {
                                                 "answer": "I cannot execute that retrieval plan because it violates access or privacy boundaries.",
@@ -3374,6 +3449,7 @@ class AuraChatGraph:
                         authorization_scope=gate_auth,
                         academic_scope=gate_acad,
                         current_registry_version=gate_reg_ver,
+                        plan_revision=pv_result.plan_revision,
                     )
                     if gate_res.allowed:
                         approved_ids = set(gate_res.approved_requirement_ids)
