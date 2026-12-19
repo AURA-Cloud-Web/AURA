@@ -3883,9 +3883,21 @@ class AuraChatGraph:
         state["sources"] = retrieval_result.get("sources", [])
 
         if query_type == "PUBLIC" and retrieval_result.get("course_file") and state["sources"]:
+            from pipeline.retrieval.course_codes import slot_assignment, teaching_assignment
+
             source = state["sources"][0]
+            answer = f"Open the citation to view **{source['title']}**."
+            if state["chunks"]:
+                metadata = state["chunks"][0]["metadata"]
+                question = retrieval_result.get("standalone_query") or state["query"]
+                assignment = teaching_assignment(metadata, question)
+                slot = slot_assignment(metadata, question)
+                if slot:
+                    answer = f"{slot}\n\n{source['title']} — see the slot sheet citation."
+                elif assignment:
+                    answer = f"**{source['title']}**\n\n{assignment}\n\nOpen the citation for the course file."
             state["result"] = AuraChatGraph._with_prefix(state, {
-                "answer": f"Open the citation to view **{source['title']}**.",
+                "answer": answer,
                 "sources": [source],
                 "is_personal_data": False,
             })

@@ -16,7 +16,7 @@ EVD_SYLLABUS = "data/academics/programs_of_study/undergraduate_programs/btech_ev
 FOUNDATION_QUESTION = "How many credits are allocated to compulsory foundation courses in B.Tech ICT?"
 COURSE_QUESTION = "What is Embedded Hardware Design in Semester IV about?"
 CREDIT_QUESTION = "How many credits is IE402 Optimization in Autumn 2026–27?"
-CREDIT_POLICY = "data/academics/course policies/autumn/IE402_Optimization_Autumn25.md"
+CREDIT_POLICY = "data/academics/course policies/autumn/2026-27/IE402_Optimization_Autumn25.md"
 COURSE_FILE_QUESTION = "Course file of IE402 Optimization"
 
 
@@ -42,11 +42,12 @@ def curriculum_pipeline(tmp_path, monkeypatch):
                    programme_id="btech-evd", course_code="EL203", h3="Semester IV", applicability_scope="curriculum")
     credits = row("credits", CREDIT_POLICY, "IE402 Optimization Autumn Semester 2026-27",
                   "Field: **Course Code**. Details: IE402.\nField: **Credits**. Details: 3-0-2-4 (L-T-P-Cr).", 24,
-                  h2="Course Overview", course_code="IE402", academic_year="2026-27", applicability_scope="course")
+                  h2="Course Overview", course_code="IE402", academic_year="2026-27",
+                  is_latest=False, applicability_scope="course")
     credits["authorization"] = ["student", "faculty"]
     other_term = {
-        **credits, "chunk_id": "winter", "title": "IE402 Optimization Winter 2026-27",
-        "relative_path": "data/academics/course policies/winter/IE402_Optimization.md",
+        **credits, "chunk_id": "winter", "is_latest": True, "title": "IE402 Optimization Winter 2026-27",
+        "relative_path": "data/academics/course policies/winter/2026-27/IE402_Optimization_Winter2026-27.md",
         "text": "Field: **Credits**. Details: 2-0-2-3 (L-T-P-Cr).",
     }
     restricted_credits = {
@@ -159,8 +160,9 @@ def test_course_credit_lookup_preserves_access_and_term_constraints(curriculum_p
     assert [chunk["id"] for chunk in result["chunks"]] == ["schedule"]
 
 
-def test_course_file_request_returns_latest_available_offering(curriculum_pipeline):
-    result = curriculum_pipeline.get_context(COURSE_FILE_QUESTION, user_role="student")
+@pytest.mark.parametrize("question", [COURSE_FILE_QUESTION, "Show the latest course policy for IE402"])
+def test_course_file_request_returns_latest_available_offering(curriculum_pipeline, question):
+    result = curriculum_pipeline.get_context(question, user_role="student")
     assert result["course_file"] is True
     assert [chunk["id"] for chunk in result["chunks"]] == ["winter"]
     assert result["sources"][0]["title"] == "IE402 Optimization Winter 2026-27"
@@ -194,3 +196,98 @@ def test_course_file_lookup_preserves_access_and_falls_back_on_other_requests(cu
         result = curriculum_pipeline.get_context(question, user_role=role)
     assert not result.get("course_file")
     assert [chunk["id"] for chunk in result["chunks"]] == ["schedule"]
+
+
+@pytest.mark.parametrize(("question", "included", "excluded"), [
+    ("Course file for IE402", "Section A: Ada Rao; Section B: Kim Shah", "Other Teacher"),
+    ("Who teaches IE402 section B?", "Section B: Kim Shah", "Ada Rao"),
+    ("Who is the instructor for IE402 Sec A?", "Section A: Ada Rao", "Kim Shah"),
+    ("Course file for IE402 Section C", "No assignment listed for Section C", "Section C: Ada"),
+])
+def test_course_response_uses_cited_section_assignments(curriculum_pipeline, question, included, excluded):
+    from pipeline.aura_chat_graph import AuraChatGraph
+
+    row = next(c for c in curriculum_pipeline.retriever.bm25.chunks if c["chunk_id"] == "winter")
+    row["faculty_name"] = ["Other Teacher"]
+    row["text"] += ("\nField: **Instructor(s)**. Details: Section A: Ada Rao; Section B: Kim Shah."
+                    "\nField: **Slot**. Details: 8.")
+    graph = AuraChatGraph.__new__(AuraChatGraph)
+    graph.pipeline = curriculum_pipeline
+    result = graph._n_public_rag({
+        "query": question, "query_type": "PUBLIC", "history": [],
+        "request_context": NS(effective_role="student"),
+    })["result"]
+    assert included in result["answer"] and excluded not in result["answer"]
+    assert "**Slot** — 8" in result["answer"]
+    assert result["sources"][0]["path"] == row["relative_path"]
+
+
+def test_planned_assignment_keeps_access_checks(curriculum_pipeline, monkeypatch):
+    from pipeline.retrieval import artifacts
+    from pipeline.retrieval.planned_retrieval import retrieve_planned
+
+    monkeypatch.setattr(artifacts, "require_bundle", lambda: None)
+    curriculum_pipeline.entity_retriever = NS()
+    row = next(c for c in curriculum_pipeline.retriever.bm25.chunks if c["chunk_id"] == "winter")
+    row["text"] += "\nField: **Instructor(s)**. Details: Ada Rao.\nField: **Slot**. Details: 8."
+    question = "Who teaches IE402?"
+    plan = {"sub_queries": [{"query": question}]}
+    result = retrieve_planned(curriculum_pipeline, plan, user_role="faculty")
+    assert result["course_file"] and "Ada Rao" in result["context"]
+    assert curriculum_pipeline._course_file_evidence(question, ["public"], None) is None
+    assert curriculum_pipeline._course_file_evidence(
+        "Who teaches IE402 Autumn 2026-27?", ["student"], None,
+    ) is None
+
+
+def test_slot_only_assignment_uses_matching_row_and_never_offers_a_policy(curriculum_pipeline, tmp_path):
+    from pipeline.aura_chat_graph import AuraChatGraph
+
+    slot = {
+        "chunk_id": "slot", "category": "Academics - Teaching Assignments",
+        "relative_path": "data/academics/timetable/winter/2026-27/Slot_6.md",
+        "title": "Winter 2026-27 Slot 6", "semester": "Winter", "academic_year": "2026-27",
+        "authorization": ["student", "faculty"], "start_line": 15, "end_line": 20,
+        "text": "Course code: IT549. Course: Deep Learning. Category: Elective. Instructor(s): Other Teacher.\n"
+                "Course code: IT568. Course: GenAI for Software Engineering. Category: Elective. Instructor(s): Saurabh Tiwari.",
+    }
+    path = tmp_path / "roster.json"
+    path.write_text(json.dumps([*curriculum_pipeline.retriever.bm25.chunks, slot]))
+    curriculum_pipeline.retriever.bm25 = BM25Retriever(path)
+    graph = AuraChatGraph.__new__(AuraChatGraph)
+    graph.pipeline = curriculum_pipeline
+    result = graph._n_public_rag({
+        "query": "Who teaches IT568?", "query_type": "PUBLIC", "history": [],
+        "request_context": NS(effective_role="student"),
+    })["result"]
+    assert "Saurabh Tiwari" in result["answer"]
+    assert "Other Teacher" not in result["answer"]
+    assert result["sources"][0]["path"] == slot["relative_path"]
+    assert curriculum_pipeline._course_file_evidence("Who teaches IT568?", ["public"], None) is None
+    assert curriculum_pipeline._course_file_evidence("Course file for IT568", ["student"], None) is None
+
+
+@pytest.mark.parametrize(("question", "expected"), [
+    ("Optimizatoin course file", "winter"),
+    ("Show me the course policy for Optimization in Autumn 2026-27", "credits"),
+    ("IE402 syllabus", "winter"),
+    ("Opt course file", None),
+    ("Optimization course file and tell me the credits", None),
+    ("Optimization Winter 2024-25 course file", None),
+])
+def test_title_lookup(curriculum_pipeline, question, expected):
+    lookup = curriculum_pipeline._course_file_evidence
+    hit = lookup(question, ["student"], None)
+    assert (hit and hit["id"]) == expected
+    assert lookup(question, ["public"], None) is None
+
+
+def test_typo_in_course_title_and_ambiguity(curriculum_pipeline):
+    lexical = curriculum_pipeline.retriever.bm25
+    winter = next(row for row in lexical.chunks if row["chunk_id"] == "winter")
+    winter.update(h1="SC426: Measure Theoretic Probability", course_code="SC426")
+    lookup = curriculum_pipeline._course_file_evidence
+    query = "Measure theoritic probability course file"
+    assert lookup(query, ["student"], None)["id"] == "winter"
+    lexical.chunks.append({**winter, "course_code": "SC427", "chunk_id": "other"})
+    assert lookup(query, ["student"], None) is None

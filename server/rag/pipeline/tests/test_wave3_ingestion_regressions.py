@@ -168,3 +168,39 @@ def test_hosted_refresh_rechunks_unverified_source_without_local_vectors(monkeyp
     assert {c["file_hash"] for c in stored} == {source_file_hash(updated_source)}
     assert require_bundle()["source_corpus_sha256"] != old_digest
     assert not vectors_file.exists()
+
+
+def test_nested_course_offerings_reach_chunks(local_tokenizer, tmp_path):
+    from pipeline.ingestion.build_retrieval_bundle import collect_canonical_sources
+    from process_corpus import process_markdown_file
+
+    data = tmp_path / "data"
+    for year, latest in [("2026-27", True), ("2025-26", False), (None, False)]:
+        folder = data / "academics" / "course policies" / "winter" / (year or "undated")
+        folder.mkdir(parents=True)
+        (folder / "DS611.md").write_text(
+            f"""---
+title: Numerical Optimization
+course_code: DS611
+category: Academics - Course Policies
+semester: Winter
+academic_year: {year or 'null'}
+is_latest: {str(latest).lower()}
+scraped_date: "2027-01-02"
+authorization: ["student", "faculty"]
+---
+# DS611
+## Evaluation / Grading Scheme
+The final assessment includes a written exam and a practical assignment.
+""", encoding="utf-8")
+    records, _, errors = collect_canonical_sources(data)
+    assert not errors and len(records) == 3
+    for path, _, _, meta, _ in records:
+        chunks = process_markdown_file(path)
+        assert chunks
+        for chunk in chunks:
+            assert chunk["is_latest"] is meta["is_latest"]
+            assert chunk.get("academic_year") == meta["academic_year"]
+            assert chunk.get("document_year") != 2027
+            assert chunk["subclusters"] == ["course policies", "winter", path.parent.name]
+            assert chunk["authorization"] == ["student", "faculty"]
