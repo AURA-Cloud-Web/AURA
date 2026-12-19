@@ -46,8 +46,13 @@ def run(live=False):
     with ContextThreadPoolExecutor(max_workers=2) as pipeline._multi_pool:
         pipeline.executor = pipeline._multi_pool
         for case in rows:
-            queries = [{"query": q, "folders": [], "entities": {}} for q in case["searches"].split("|")]
-            result = retrieve_planned(pipeline, {"sub_queries": queries, "original_query": case["question"]})
+            # Blank searches exercise the raw wording with no topic or folder hints.
+            searches = case["searches"].split("|") if case["searches"] else [case["question"]]
+            queries = [{"query": q, "folders": [], "entities": {}} for q in searches]
+            plan = {"sub_queries": queries, "original_query": case["question"]}
+            if not case["searches"]:
+                plan["guidance"] = "procedure"
+            result = retrieve_planned(pipeline, plan)
             # Only count evidence that survived context truncation.
             docs = re.findall(r"<doc\b[^>]*>(.*?)</doc>", result["context"], re.S)
             text = normalized(" ".join(

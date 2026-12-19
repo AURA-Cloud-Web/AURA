@@ -73,6 +73,10 @@ physical danger or urgent injury use "guidance":"emergency". This includes infor
 reports and Hindi/Hinglish, even without a question mark. Preserve all safety rules,
 wellness routing, private records and personal tool requests. Asking how to handle
 an incident is not asking to publish a report or collect peer opinions.
+Use public_rag for questions about applying published rules to personal obligations
+or disputes. Keep private record requests separate. Search for the underlying
+event, the reporting procedure and the rule assigning responsibility. Leave narrative
+details (who refused or disagreed) out of searches unless they change the rule.
 Use the sub_queries as separate searches for evidence for ONE decision:
 - Translate the incident into concise English document terminology. Generalize a
   specific example to its policy category without assuming a diagnosis or outcome.
@@ -295,6 +299,11 @@ def validate_plan(raw, *, has_history=False, query=None):
     if (intent == "public_rag" and safety == "safe" and normalized
             and guidance in ("procedure", "emergency")):
         plan["guidance"] = guidance
+    elif (intent == "public_rag" and safety == "safe" and normalized and query
+          and re.search(r"\b(?:am I|are we|who is|who's) (?:also |still )?(?:liable|responsible)\b"
+                        r"|\b(?:do I|do we) have to pay\b", query, re.I)):
+        # An obligation can be implicit even when the planner omits the tag.
+        plan["guidance"] = "procedure"
     if intent in PULSE_INTENTS:
         rewritten = raw.get("rewritten_query")
         if rewritten is not None:

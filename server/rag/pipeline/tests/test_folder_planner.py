@@ -859,3 +859,59 @@ def test_situation_separate_searches_one_cited_answer(monkeypatch, pipeline, que
 def test_guidance_cannot_override_safety(safety):
     parsed = validate_plan({**plan(), "guidance": "emergency", "safety": safety})
     assert "guidance" not in parsed
+
+
+def test_obligation_uses_original_words_without_accepting_uncited_verdict(monkeypatch, pipeline):
+    monkeypatch.setenv("AURA_UNIFIED_PLANNER", "true")
+    monkeypatch.setenv("AURA_CAMPUS_PULSE_ENABLED", "false")
+    monkeypatch.setenv("AURA_RAG_QUALITY_GUARDS", "true")
+    monkeypatch.setenv("RERANKER_MODE", "off")
+    query = "My roommate damaged the furniture but is refusing to pay. Am I responsible?"
+    raw = {"intent": "public_rag", "safety": "safe", "sub_queries": [
+        {"query": "Shared liability for property repairs", "folders": ["policies"]}]}
+    plan_ = validate_plan(raw, query=query)
+    assert plan_["guidance"] == "procedure"
+    monkeypatch.setattr(pipeline.planner, "plan_turn", lambda *a: plan_)
+    policy = chunk("residence", "student_services")
+    policy["metadata"].update(
+        title="Residence rules", relative_path="data/student_services/residence.md",
+        text="- Damage must be reported to the supervisor.\n"
+             "- Occupants are responsible for maintaining furniture.\n"
+             "- Visitors must register on arrival.",
+    )
+    private = chunk("private", role="faculty")
+    private["metadata"].update(title="Internal policy", text=policy["metadata"]["text"] + " Private")
+    pipeline.retriever.bm25.retrieve = lambda q, **kw: [private, policy] if q == query else []
+    graph = AuraChatGraph.__new__(AuraChatGraph)
+    graph.pipeline = pipeline
+    graph.generator = NS(generate=Mock(return_value="You must pay the entire bill."))
+    graph._graph = graph._build_graph()
+    result = graph.chat(query)
+    context = graph.generator.generate.call_args.kwargs["context"]
+    assert "partial_procedure" in context and "Private" not in context
+    assert result["sources"][0]["title"] == "Residence rules"
+    assert "Damage must be reported" in result["answer"]
+    assert "entire bill" not in result["answer"] and "Visitors" not in result["answer"]
+
+
+@pytest.mark.parametrize("extra", ["in 2027", "for SC426", "on the Mumbai campus", ""])
+def test_partial_policy_rejects_mismatches_and_low_scores(extra):
+    from pipeline.retrieval.policy_evidence import partial_procedure
+
+    hit = chunk("residence", "student_services")
+    hit["metadata"].update(title="Residence rules", text="Students must report damaged room furniture.")
+    query = "Must I report damaged room furniture " + extra
+    if not extra:
+        hit.update(cross_score=-10, relevance_score=.001)
+    assert not partial_procedure(query, "room furniture", [hit], .02)
+
+
+def test_partial_policy_refuses_weak_overlap_and_unrelated_documents():
+    from pipeline.retrieval.policy_evidence import partial_procedure
+
+    hit = chunk("news")
+    query = "Who must report lost laboratory equipment?"
+    hit["metadata"].update(title="News", text="Students must report lost laboratory equipment.")
+    assert not partial_procedure(query, query, [hit], .02)
+    hit["metadata"].update(title="Library policy", text="Students must report lost books.")
+    assert not partial_procedure(query, query, [hit], .02)

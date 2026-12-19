@@ -649,6 +649,10 @@ GUIDANCE_ADDENDUM = """
   Only give verified official contacts from the cited passages. Never claim help was dispatched.
 - Separate what is documented from what is unknown. Ask for a missing detail only if
   it changes the next step and never delay an urgent referral for clarification.
+- For disputes, distinguish a duty to report or maintain something from a duty
+  to pay. Do not infer shared liability or an exemption from silence. When the
+  exact outcome is unclear, give the applicable documented steps with citations
+  and say precisely what the rules leave unresolved. Keep unrelated penalties out.
 - Identify the details that change the outcome, such as applicant category, academic
   year, exam type, elapsed time or exception. If one is missing, show the alternatives
   the documents support or ask precisely for that detail. Do not silently choose.
