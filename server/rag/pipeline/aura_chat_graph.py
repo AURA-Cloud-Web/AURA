@@ -3854,7 +3854,12 @@ class AuraChatGraph:
                     node12_plan = to_planned_retrieval_plan(fs_result)
             if query_type == "PUBLIC" and (state.get("folder_plan", {}).get("intent") == "public_rag" or node12_plan is not None):
                 from pipeline.retrieval.planned_retrieval import retrieve_planned
-                active_plan = state["folder_plan"] if state.get("folder_plan", {}).get("intent") == "public_rag" else node12_plan
+                if state.get("folder_plan", {}).get("intent") == "public_rag":
+                    # Preserve the original course title when the legacy planner paraphrases it.
+                    active_plan = {**state["folder_plan"], "original_query": state["query"]}
+                else:
+                    # Use only the requirements admitted by the Node 13 validation gate.
+                    active_plan = node12_plan
                 retrieval_result = retrieve_planned(self.pipeline, active_plan, user_role, state.get("academic_scope"))
             elif len(rag_questions) > 1:
                 retrieval_result = self.pipeline.get_multi_context(
@@ -3905,10 +3910,16 @@ class AuraChatGraph:
 
         if not state["chunks"] and query_type == "PUBLIC":
             reason = retrieval_result.get("abstention_reason")
-            is_scope = (reason == "academic_scope_unavailable")
+            is_scope = reason in {"academic_scope_unavailable", "course_scope_unavailable"}
             from pipeline.guardrails.query_guardrail import matches_directory_person_query
 
             answer = ACADEMIC_SCOPE_UNAVAILABLE_RESPONSE if is_scope else RETRIEVAL_FAILURE_RESPONSE
+            if reason == "course_scope_unavailable":
+                answer = (
+                    "I couldn't verify your student academic profile to open this course file. "
+                    "Please try signing in again. If this continues, ask university support to "
+                    "check your student programme mapping."
+                )
             directory_names = getattr(getattr(self, "guardrail", None), "public_person_names", ())
             if not is_scope and matches_directory_person_query(state["query"], directory_names):
                 answer = (
@@ -4107,6 +4118,11 @@ class AuraChatGraph:
         thread_id=None,
         calendar_action=None,
     ):
+        from pipeline.guardrails.animal_bites import animal_bite_response
+
+        urgent = animal_bite_response(query)
+        if urgent:
+            return urgent
         if request_context is not None:
             identity = request_context.identity
         verified_identity = identity is not None and not isinstance(identity, dict)
