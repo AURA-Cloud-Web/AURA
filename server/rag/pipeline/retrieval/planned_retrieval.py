@@ -7,6 +7,7 @@ import threading
 import time
 
 from .bm25_retriever import BM25Retriever, heading_rank_factor
+from .course_codes import prefer_course_offerings
 from .graph_lite import graph_lite_enabled
 from .rbac import get_allowed_roles
 from .reranker import canonical_folder, folder_of, rerank_document_text, reranker_mode
@@ -643,6 +644,11 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None, *,
             return 'public' in labels
         return bool(labels.intersection(roles))
 
+    if len(questions) == 1 and hasattr(pipeline, "_course_search"):
+        direct = pipeline._course_search(questions[0]["query"], roles, academic_scope)
+        if direct and direct["course_file"] and permitted(direct["relevant"][0]["metadata"]):
+            return pipeline._assemble_context(direct, academic_scope)
+
     def search(item):
         raw_query = item['query']
         search_query = pipeline._expand_semesters(resolver.resolve(raw_query))
@@ -934,6 +940,7 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None, *,
             return (is_primary, concrete, _full_heading_owner(c), combined, c.get('multi_query_score', 0), c.get('fallback_relevance_score', 0))
 
         relevant.sort(key=_rank_key, reverse=True)
+        relevant = prefer_course_offerings(item["query"], relevant)
         if not subject_supported(item["query"], relevant):
             relevant = []
         leader = relevant[0] if relevant else None

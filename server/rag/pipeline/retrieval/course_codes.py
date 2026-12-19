@@ -41,3 +41,104 @@ def referenced_codes(question, known=()):
                 continue
         codes.add(code)
     return codes
+
+
+def offering_term(metadata):
+    """Read the term independently of the course title or source PDF name."""
+    for field in ("semester", "relative_path", "title"):
+        match = re.search(r"\b(autumn|winter)\b", str(metadata.get(field) or ""), re.I)
+        if match:
+            return match[1].lower()
+    return ""
+
+
+def prefer_course_offerings(query, ranked):
+    """Order competing versions of the same policy section, preserving other ranks."""
+    from pipeline.ingestion.chunking.metadata_extractors import normalize_academic_year_label
+
+    if len(ranked) < 2 or re.search(
+        r"\b(previous|older|past|historical|history|last|compare\w*|difference|changes?|vs|versus|all offerings)\b",
+        query, re.I,
+    ):
+        return ranked
+
+    terms = set(re.findall(r"\b(autumn|winter)\b", query.lower()))
+    year = normalize_academic_year_label(query)
+    # Count a full range such as 2026–2027 as one offering.
+    years = re.findall(r"\b(20\d{2})(?:\s*[-–/]\s*(?:20)?\d{2})?\b", query)
+    if len(terms) > 1 or len(years) > 1:
+        return ranked
+
+    requested = referenced_codes(query)
+    groups = {}
+    for index, hit in enumerate(ranked):
+        meta = hit.get("metadata") or {}
+        if not isinstance(meta.get("is_latest"), bool):
+            continue
+        codes = declared_codes(meta)
+        if requested:
+            codes &= requested  # Include earlier cross-listed versions of a named course.
+        if not codes or not meta.get("h2"):
+            continue
+        label = meta.get("academic_year") or ""
+        season = offering_term(meta)
+        matches = (not terms or season in terms) and (not year or year == label)
+        if years and not year:
+            # A bare Winter 2026 is the second half of AY 2025-26.
+            matches = matches and label[:4] == str(int(years[0]) - (season == "winter"))
+        key = (frozenset(codes), meta["h2"])
+        priority = (label, season == "winter", meta["is_latest"]) if matches else None
+        groups.setdefault(key, {})[index] = priority
+
+    result = list(ranked)
+    for entries in groups.values():
+        if len(entries) < 2:
+            continue
+        # Keep a requested offering ahead of the default. Do not promote a
+        # different year when no candidate matches the user's restriction.
+        best = max((rank for rank in entries.values() if rank is not None), default=None)
+        if best is None:
+            continue
+        ordered = sorted(entries, key=lambda idx: entries[idx] == best, reverse=True)
+        for dest, source in zip(entries, ordered):
+            result[dest] = ranked[source]
+    return result
+
+
+def teaching_assignment(metadata, question):
+    """Use the cited overview rows, never the unordered faculty search tags."""
+    text = metadata.get("text") or ""
+
+    def field(name):
+        match = re.search(r"^Field: \*\*" + re.escape(name) + r"\*\*\. Details: (.+)$", text, re.M)
+        return match[1].removesuffix(".") if match else ""
+
+    teachers = field("Instructor(s)")
+    slot = field("Slot")
+    if not teachers or not slot:
+        return ""
+    sections = dict(re.findall(r"Section ([A-Z]): ([^;]+)", teachers))
+    requested = re.findall(r"\bsec(?:tion)?\.?\s*[-:]?\s*([A-Z])\b", question, re.I)
+    if len(requested) == 1:
+        section = requested[0].upper()
+        if section in sections:
+            teachers = f"Section {section}: {sections[section]}"
+        elif sections:
+            teachers = f"No assignment listed for Section {section}. Listed sections: {teachers}"
+    label = "Instructors" if ";" in teachers or "section assignments not specified" in teachers else "Instructor"
+    return f"**{label}** — {teachers}\n\n**Slot** — {slot}"
+
+
+def slot_assignment(metadata, question):
+    """Select only the requested course row from a multi-course timetable."""
+    if metadata.get("category") != "Academics - Teaching Assignments":
+        return ""
+    codes = referenced_codes(question)
+    if len(codes) != 1:
+        return ""
+    code = codes.pop()
+    for line in metadata.get("text", "").splitlines():
+        row = re.fullmatch(r"Course code: (.+?)\. Course: (.+?)\. Category: .+?\. Instructor\(s\): (.+)\.", line)
+        if row and code in row[1].split("/"):
+            return f"**{row[1]} — {row[2]}**\n\n**Instructor(s)** — {row[3]}"
+    return ""
