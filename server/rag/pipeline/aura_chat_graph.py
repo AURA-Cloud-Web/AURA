@@ -618,6 +618,17 @@ class AuraState(TypedDict, total=False):
     calendar_off_topic_deferred: bool
 
 
+def _emergency_fallback():
+    """Escalate if official guidance cannot be verified. Do not invent campus contacts."""
+    return {
+        "answer": "If there is immediate danger, call **112** in India now. "
+                  "Seek urgent medical care for injuries. Do not wait for a campus reply. "
+                  "I could not verify the campus procedure.",
+        "sources": [],
+        "is_personal_data": True,
+    }
+
+
 class AuraChatGraph:
     """Drop-in replacement for AuraChat.chat() — same call signature and
     return contract, LangGraph state machine underneath."""
@@ -643,6 +654,15 @@ class AuraChatGraph:
             @wraps(handler)
             def run(state):
                 check_client_connected()
+                if (name in {"public_rag", "generate"}
+                        and (state.get("folder_plan") or {}).get("guidance") == "emergency"):
+                    try:
+                        return handler(state)
+                    except Exception as exc:
+                        check_client_connected()
+                        log_soft_failure("AURA-GRAPH-EMERGENCY", name, exc=exc,
+                                         degraded_to="emergency_referral")
+                        return {**state, "result": _emergency_fallback()}
                 return handler(state)
             graph.add_node(name, run)
 
@@ -1358,6 +1378,9 @@ class AuraChatGraph:
                 state["standalone_query"] = " ".join(state["questions"])
                 state["standalone_resolved"] = True
             return state
+        if plan.get("guidance"):
+            # Situational searches may already cover separate steps of one decision.
+            parts = None
         if parts and len(plan["sub_queries"]) == 1:
             # One side must not consume the other side's retrieval budget.
             plan = {**plan, "sub_queries": [
@@ -3072,9 +3095,10 @@ class AuraChatGraph:
         is_multi = len(questions) > 1
         followup_type = state.get("followup_type")
         resolved_query = state.get("standalone_query") or state["query"]
-        if state.get("folder_plan", {}).get("comparison"):
-            # Evidence legs belong to a single comparison. Keep the original
-            # operation instead of asking the generator for unrelated answers.
+        plan = state.get("folder_plan") or {}
+        if plan.get("comparison") or plan.get("guidance"):
+            # A comparison or a situation needs one answer to the original
+            # request. The search questions only describe evidence to gather.
             gen_query = state["query"]
             is_multi = False
         elif is_multi:
@@ -3094,7 +3118,9 @@ class AuraChatGraph:
         if followup_type == FOLLOWUP_TRANSFORM:
             gen_kwargs["followup_type"] = followup_type
 
-        on_delta = state.get("on_delta")
+        # Check citations before exposing procedural advice. The streaming API
+        # emits the final answer when generation has not sent partial deltas.
+        on_delta = None if plan.get("guidance") else state.get("on_delta")
         stream_buffer = []
         _PII_CANDIDATE_RE = re.compile(r"(?:\b20\d|\+?91|[6-9]\d{4,}|[0-9a-fA-F]{6,}-|\b(?:mobile|phone|student|roll|contact)\b)", re.IGNORECASE)
 
@@ -3174,6 +3200,17 @@ class AuraChatGraph:
             strict=state.get("folder_plan", {}).get("intent") in {"public_rag", "pulse_query", "hybrid_rag_pulse"},
         )
 
+        if plan.get("guidance") and not cited_sources:
+            state["result"] = {
+                "answer": RETRIEVAL_FAILURE_RESPONSE,
+                "sources": [],
+                "is_personal_data": True,
+                "status": "failed",
+                "failure_stage": "retrieval_empty",
+                "failure_reason": "RETRIEVAL_EMPTY",
+            }
+            return state
+
         cleaned_answer = strip_sources_marker(answer)
         is_soft_fail = (
             "Sorry, I encountered an error while generating a response" in cleaned_answer
@@ -3188,7 +3225,7 @@ class AuraChatGraph:
                 # as citation pills from the sources field, not raw brackets.
                 "answer": cleaned_answer,
                 "sources": cited_sources,
-                "is_personal_data": is_personal,
+                "is_personal_data": is_personal or bool(plan.get("guidance")),
                 "status": "failed" if is_soft_fail else "passed",
                 "failure_stage": "generation_error" if is_soft_fail else "none",
                 "failure_reason": "SOFT_FAILURE_ANSWER" if is_soft_fail else None,
@@ -3231,11 +3268,9 @@ class AuraChatGraph:
         thread_id=None,
         calendar_action=None,
     ):
-        from pipeline.guardrails.animal_bites import animal_bite_response
+        from pipeline.guardrails.animal_bites import reports_animal_bite
 
-        urgent = animal_bite_response(query)
-        if urgent:
-            return urgent
+        exposure = reports_animal_bite(query)
         if request_context is not None:
             identity = request_context.identity
         if isinstance(identity, dict):
@@ -3265,6 +3300,11 @@ class AuraChatGraph:
                 final_state = self._graph.invoke(initial_state)
                 remaining_seconds()
             result = final_state.get("result")
+            guidance = (final_state.get("folder_plan") or {}).get("guidance")
+            if exposure or guidance == "emergency":
+                if not result or (not result.get("sources") and result.get("status") == "failed"):
+                    return _emergency_fallback()
+                result["is_personal_data"] = True
             if result is None:
                 # Should be unreachable — every path sets "result" before
                 # END — but fail safe rather than return None to the API.
@@ -3285,6 +3325,9 @@ class AuraChatGraph:
             return result
 
         except Exception as e:
+            if exposure:
+                check_client_connected()
+                return _emergency_fallback()
             err_str = str(e).lower()
             from pipeline.inference_router import ProvidersRateLimited
             from pipeline.model_call_budget import ModelBudgetExceeded

@@ -1,9 +1,11 @@
 from types import SimpleNamespace
 
+from unittest.mock import Mock
+
 import pytest
 
 from pipeline.aura_chat_graph import AuraChatGraph
-from pipeline.guardrails.animal_bites import animal_bite_response
+from pipeline.guardrails.animal_bites import reports_animal_bite
 from pipeline.memory.cache_scope import shared_cache_scope
 
 
@@ -14,14 +16,17 @@ from pipeline.memory.cache_scope import shared_cache_scope
     "I was bitten by a stray dog",
     "A cat scratched me",
 ])
-def test_bite_guidance_before_graph_and_shared_cache(query):
+def test_bite_uses_graph_but_never_shared_cache(query):
     assert shared_cache_scope(SimpleNamespace(question=query), SimpleNamespace(role="guest")) is None
     graph = AuraChatGraph.__new__(AuraChatGraph)
-    result = graph.chat(query, history=[{"role": "user", "content": "hostel"}])
+    graph._graph = Mock()
+    graph._graph.invoke.return_value = {"result": {"answer": "From the SOP", "sources": [{"title": "SOP"}]}}
+    result = graph.chat(query)
+    graph._graph.invoke.assert_called_once()
+    assert result["answer"] == "From the SOP"
     assert result["is_personal_data"]
-    assert all(word in result["answer"] for word in ("15 minute", "rabies", "112", "079-68261544"))
-    assert result["sources"][0]["path"] == "data/student_services/medical_assistance_sop.md"
-    assert result["sources"][1]["url"].startswith("https://www.who.int/")
+    graph._graph.invoke.side_effect = RuntimeError("provider unavailable")
+    assert "112" in graph.chat(query)["answer"]
 
 
 @pytest.mark.parametrize("query", [
@@ -29,4 +34,4 @@ def test_bite_guidance_before_graph_and_shared_cache(query):
     "Measure theoritic probability course file",
 ])
 def test_other_questions_continue_to_graph(query):
-    assert animal_bite_response(query) is None
+    assert not reports_animal_bite(query)
