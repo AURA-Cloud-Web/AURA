@@ -1,0 +1,10 @@
+{
+  "scope": "isolated reversal and restoration of replay fix; deployed rollback not executed",
+  "baseline_sha256": "5961fbc23eb1ddedde7bcd8f3a3b3f82cd77d12e09eb4b4bb290e26057b98b3f",
+  "reverted_sha256": "5961fbc23eb1ddedde7bcd8f3a3b3f82cd77d12e09eb4b4bb290e26057b98b3f",
+  "candidate_sha256": "b79a6957d3c5aa0e255ab932558e1911483ca05e4a6f7ee339d0953d43f4a28f",
+  "restored_sha256": "b79a6957d3c5aa0e255ab932558e1911483ca05e4a6f7ee339d0953d43f4a28f",
+  "rollback_matches_baseline": true,
+  "forward_matches_candidate": true,
+  "working_file_unchanged": true
+}

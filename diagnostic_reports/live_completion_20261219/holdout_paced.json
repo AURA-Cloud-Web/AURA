@@ -1,0 +1,150 @@
+{
+  "dataset_sha256": "1f05183bbc0d2858e93138dde6cd620d5be401ebe78345db4609a64828f19408",
+  "runs": [
+    {
+      "id": "HI1",
+      "language": "hi",
+      "repeat": 1,
+      "status": "needs_clarification",
+      "failure_reason": "missing_goal",
+      "answer_correct": false,
+      "source_match": false,
+      "span_fact_grounded": false,
+      "answer_facts": [],
+      "seconds": 10.775
+    },
+    {
+      "id": "HI2",
+      "language": "hi",
+      "repeat": 1,
+      "status": "needs_clarification",
+      "failure_reason": "UNIFIED_UNSUPPORTED_ENTITY_SUBSTITUTION",
+      "answer_correct": false,
+      "source_match": false,
+      "span_fact_grounded": false,
+      "answer_facts": [],
+      "seconds": 0.816
+    },
+    {
+      "id": "GU1",
+      "language": "gu",
+      "repeat": 1,
+      "status": "flagged",
+      "failure_reason": "OFF_TOPIC",
+      "answer_correct": false,
+      "source_match": false,
+      "span_fact_grounded": false,
+      "answer_facts": [],
+      "seconds": 0.779
+    },
+    {
+      "id": "GU2",
+      "language": "gu",
+      "repeat": 1,
+      "status": "flagged",
+      "failure_reason": "OFF_TOPIC",
+      "answer_correct": false,
+      "source_match": false,
+      "span_fact_grounded": false,
+      "answer_facts": [],
+      "seconds": 0.615
+    },
+    {
+      "id": "EN1",
+      "language": "en",
+      "repeat": 1,
+      "status": "needs_clarification",
+      "failure_reason": "CONTEXT_UNRESOLVED",
+      "answer_correct": false,
+      "source_match": false,
+      "span_fact_grounded": false,
+      "answer_facts": [],
+      "seconds": 0.013
+    },
+    {
+      "id": "EN2",
+      "language": "en",
+      "repeat": 1,
+      "status": "needs_clarification",
+      "failure_reason": "upstream_terminal",
+      "answer_correct": false,
+      "source_match": false,
+      "span_fact_grounded": false,
+      "answer_facts": [],
+      "seconds": 0.015
+    },
+    {
+      "id": "HI1",
+      "language": "hi",
+      "repeat": 2,
+      "status": "needs_clarification",
+      "failure_reason": "missing_goal",
+      "answer_correct": false,
+      "source_match": false,
+      "span_fact_grounded": false,
+      "answer_facts": [],
+      "seconds": 0.633
+    },
+    {
+      "id": "HI2",
+      "language": "hi",
+      "repeat": 2,
+      "status": "needs_clarification",
+      "failure_reason": "UNIFIED_UNSUPPORTED_ENTITY_SUBSTITUTION",
+      "answer_correct": false,
+      "source_match": false,
+      "span_fact_grounded": false,
+      "answer_facts": [],
+      "seconds": 0.884
+    },
+    {
+      "id": "GU1",
+      "language": "gu",
+      "repeat": 2,
+      "status": "flagged",
+      "failure_reason": "OFF_TOPIC",
+      "answer_correct": false,
+      "source_match": false,
+      "span_fact_grounded": false,
+      "answer_facts": [],
+      "seconds": 1.019
+    },
+    {
+      "id": "GU2",
+      "language": "gu",
+      "repeat": 2,
+      "status": "flagged",
+      "failure_reason": "OFF_TOPIC",
+      "answer_correct": false,
+      "source_match": false,
+      "span_fact_grounded": false,
+      "answer_facts": [],
+      "seconds": 0.69
+    },
+    {
+      "id": "EN1",
+      "language": "en",
+      "repeat": 2,
+      "status": "needs_clarification",
+      "failure_reason": "CONTEXT_UNRESOLVED",
+      "answer_correct": false,
+      "source_match": false,
+      "span_fact_grounded": false,
+      "answer_facts": [],
+      "seconds": 0.019
+    },
+    {
+      "id": "EN2",
+      "language": "en",
+      "repeat": 2,
+      "status": "needs_clarification",
+      "failure_reason": "upstream_terminal",
+      "answer_correct": false,
+      "source_match": false,
+      "span_fact_grounded": false,
+      "answer_facts": [],
+      "seconds": 0.041
+    }
+  ],
+  "scope": "locally compiled graph, live providers and existing Pinecone index; predeclared cases and deterministic literal/path scoring"
+}

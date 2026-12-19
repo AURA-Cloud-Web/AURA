@@ -1,0 +1,149 @@
+{
+  "remote_vector_count": 27952,
+  "live_id_set_sha256": "857f2cca3f6a86211759606a7533550f1154b492349bbf9daca362044631762f",
+  "comparison": [
+    {
+      "ref": "HEAD",
+      "local_ids": 27952,
+      "remote_only": 0,
+      "local_only": 0
+    },
+    {
+      "ref": "14e8ae4",
+      "local_ids": 27952,
+      "remote_only": 0,
+      "local_only": 0
+    },
+    {
+      "ref": "f529d26b",
+      "local_ids": 26864,
+      "remote_only": 5022,
+      "local_only": 3934
+    },
+    {
+      "ref": "0b5ebe0",
+      "local_ids": 26864,
+      "remote_only": 5022,
+      "local_only": 3934
+    },
+    {
+      "ref": "b52c7f5",
+      "local_ids": 26872,
+      "remote_only": 5042,
+      "local_only": 3962
+    },
+    {
+      "ref": "b9afc52",
+      "local_ids": 26658,
+      "remote_only": 5840,
+      "local_only": 4546
+    },
+    {
+      "ref": "23883f8",
+      "local_ids": 27638,
+      "remote_only": 27449,
+      "local_only": 27135
+    }
+  ],
+  "changed_files": [
+    {
+      "path": "data/administration/daiict_ac_in_sites_default_files_other_files_ugc_12b_proforma_for_seeking_inform.md",
+      "same_source": true,
+      "chunk_count": 761,
+      "metadata_matches_source_hash": true,
+      "source_sha256": "ac0ebcc007cfd0de5f459cbfb820d15a76019f39ee1c41241a35354e0561a101",
+      "all_chunk_ids_in_live_index": true
+    },
+    {
+      "path": "data/administration/daiict_ac_in_sites_default_files_other_files_ugc_proforma_for_inspection_with_ap.md",
+      "same_source": true,
+      "chunk_count": 1450,
+      "metadata_matches_source_hash": true,
+      "source_sha256": "dfecfc0b1d425d567d0e78fdd7684a542a56b8e1fcfdee9ea7b9399e299a9581",
+      "all_chunk_ids_in_live_index": true
+    }
+  ],
+  "resolution": "Newer descendant 14e8ae4 already published; old incremental publish superseded.",
+  "sample_metadata_verification": [
+    {
+      "path": "data/administration/daiict_ac_in_sites_default_files_other_files_ugc_12b_proforma_for_seeking_inform.md",
+      "present": true,
+      "file_hash_match": true,
+      "text_match": true,
+      "correct_dimension": true,
+      "finite_nonzero": true
+    },
+    {
+      "path": "data/administration/daiict_ac_in_sites_default_files_other_files_ugc_12b_proforma_for_seeking_inform.md",
+      "present": true,
+      "file_hash_match": true,
+      "text_match": true,
+      "correct_dimension": true,
+      "finite_nonzero": true
+    },
+    {
+      "path": "data/administration/daiict_ac_in_sites_default_files_other_files_ugc_12b_proforma_for_seeking_inform.md",
+      "present": true,
+      "file_hash_match": true,
+      "text_match": true,
+      "correct_dimension": true,
+      "finite_nonzero": true
+    },
+    {
+      "path": "data/administration/daiict_ac_in_sites_default_files_other_files_ugc_12b_proforma_for_seeking_inform.md",
+      "present": true,
+      "file_hash_match": true,
+      "text_match": true,
+      "correct_dimension": true,
+      "finite_nonzero": true
+    },
+    {
+      "path": "data/administration/daiict_ac_in_sites_default_files_other_files_ugc_12b_proforma_for_seeking_inform.md",
+      "present": true,
+      "file_hash_match": true,
+      "text_match": true,
+      "correct_dimension": true,
+      "finite_nonzero": true
+    },
+    {
+      "path": "data/administration/daiict_ac_in_sites_default_files_other_files_ugc_proforma_for_inspection_with_ap.md",
+      "present": true,
+      "file_hash_match": true,
+      "text_match": true,
+      "correct_dimension": true,
+      "finite_nonzero": true
+    },
+    {
+      "path": "data/administration/daiict_ac_in_sites_default_files_other_files_ugc_proforma_for_inspection_with_ap.md",
+      "present": true,
+      "file_hash_match": true,
+      "text_match": true,
+      "correct_dimension": true,
+      "finite_nonzero": true
+    },
+    {
+      "path": "data/administration/daiict_ac_in_sites_default_files_other_files_ugc_proforma_for_inspection_with_ap.md",
+      "present": true,
+      "file_hash_match": true,
+      "text_match": true,
+      "correct_dimension": true,
+      "finite_nonzero": true
+    },
+    {
+      "path": "data/administration/daiict_ac_in_sites_default_files_other_files_ugc_proforma_for_inspection_with_ap.md",
+      "present": true,
+      "file_hash_match": true,
+      "text_match": true,
+      "correct_dimension": true,
+      "finite_nonzero": true
+    },
+    {
+      "path": "data/administration/daiict_ac_in_sites_default_files_other_files_ugc_proforma_for_inspection_with_ap.md",
+      "present": true,
+      "file_hash_match": true,
+      "text_match": true,
+      "correct_dimension": true,
+      "finite_nonzero": true
+    }
+  ]
+}

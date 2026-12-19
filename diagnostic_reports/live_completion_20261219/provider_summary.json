@@ -1,0 +1,76 @@
+{
+  "pricing_source": "https://console.groq.com/docs/model/openai/gpt-oss-120b",
+  "pricing_usd_per_million_input": 0.33,
+  "pricing_usd_per_million_output": 0.71,
+  "soak_duration_seconds": 97.88,
+  "soak_workers": 2,
+  "scenarios": {
+    "gemini": {
+      "requests": 3,
+      "correct": 0,
+      "successful_wire_calls": 0,
+      "p50_seconds": 0.205,
+      "p95_seconds": 0.43,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_groq_usd": null,
+      "wire_statuses": {
+        "400": 3
+      }
+    },
+    "gemini_invalid_to_groq": {
+      "requests": 1,
+      "correct": 0,
+      "successful_wire_calls": 0,
+      "p50_seconds": 0.394,
+      "p95_seconds": 0.394,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_groq_usd": null,
+      "wire_statuses": {
+        "400": 1
+      }
+    },
+    "groq": {
+      "requests": 3,
+      "correct": 3,
+      "successful_wire_calls": 3,
+      "p50_seconds": 0.602,
+      "p95_seconds": 0.909,
+      "input_tokens": 246,
+      "output_tokens": 177,
+      "estimated_groq_usd": 0.00020685,
+      "wire_statuses": {
+        "200": 3
+      }
+    },
+    "groq_invalid_to_gemini": {
+      "requests": 1,
+      "correct": 0,
+      "successful_wire_calls": 0,
+      "p50_seconds": 0.676,
+      "p95_seconds": 0.676,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_groq_usd": null,
+      "wire_statuses": {
+        "400": 1,
+        "401": 1
+      }
+    },
+    "groq_soak": {
+      "requests": 20,
+      "correct": 17,
+      "successful_wire_calls": 17,
+      "p50_seconds": 0.784,
+      "p95_seconds": 7.869,
+      "input_tokens": 1394,
+      "output_tokens": 954,
+      "estimated_groq_usd": 0.00113736,
+      "wire_statuses": {
+        "200": 17,
+        "429": 7
+      }
+    }
+  }
+}

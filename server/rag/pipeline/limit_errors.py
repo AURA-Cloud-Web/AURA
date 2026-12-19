@@ -287,8 +287,19 @@ def classify_provider_error(
             ),
         )
 
-    # 2. Auth rejection (401 / 403).
-    if status in (401, 403):
+    # Gemini's OpenAI-compatible endpoint can reject a key with HTTP 400
+    # INVALID_ARGUMENT instead of the usual HTTP 401 or 403.
+    gemini_key_rejected = False
+    if provider == "gemini" and status == 400:
+        # Some SDK versions expose only the HTTP status in str(exc), while
+        # the provider's authentication reason remains in the response body.
+        auth_text = text_lower + "\n" + "\n".join(
+            str(getattr(item, "body", None) or "").lower() for item in chain
+        )
+        gemini_key_rejected = (
+            "please pass a valid api key" in auth_text or "api_key_invalid" in auth_text
+        )
+    if status in (401, 403) or gemini_key_rejected:
         label = _provider_label(provider)
         return ProviderLimitInfo(
             category="auth_rejected",

@@ -1,0 +1,21 @@
+{
+  "correct": true,
+  "seconds": 0.949,
+  "attempts": [
+    {
+      "provider": "groq",
+      "status": 401,
+      "type": "AuthenticationError"
+    },
+    {
+      "provider": "groq",
+      "status": 200,
+      "input": 78,
+      "output": 47
+    }
+  ],
+  "gemini_status": 400,
+  "gemini_error_codes": [
+    "INVALID_ARGUMENT"
+  ]
+}

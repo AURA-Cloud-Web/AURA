@@ -1014,12 +1014,13 @@ class InferenceRouter:
                 limit_detail = classify_provider_error(
                     e, provider=cand.provider.name, source=cand.source
                 )
+                auth_rejected = limit_detail is not None and limit_detail.category == "auth_rejected"
                 if limit_detail is not None:
                     record_limit(limit_detail)
                     if cand.source == "user" and keys is not None:
                         keys.note_limit(cand.provider.name, limit_detail)
 
-                if cand.source == "user" and status in (401, 403, 429, 413):
+                if cand.source == "user" and (auth_rejected or status in (429, 413)):
                     unavailable.add(idx)
                     if cand.key_id:
                         from pipeline.user_llm_keys import record_key_error
@@ -1036,9 +1037,9 @@ class InferenceRouter:
                         cand, _env_float("LLM_RATE_LIMIT_COOLDOWN", 10.0) if cooldown is None else cooldown,
                         rate_limited=True,
                     )
-                elif status in (401, 403, 404):
+                elif auth_rejected or status == 404:
                     cls._park(cand, _env_float("LLM_AUTH_COOLDOWN", 300.0))
-                    if cand.source == "user" and status in (401, 403):
+                    if cand.source == "user" and auth_rejected:
                         keys = current_user_keys()
                         if keys is not None:
                             keys.note_rejected(cand.provider.name, cand.key_id)
@@ -1047,7 +1048,7 @@ class InferenceRouter:
                         "Check the key / model id (%s).", cand.label, status, cand.model,
                     )
 
-                retryable = is_conn or status in cls._RETRYABLE_STATUS or status in cls._ROTATE_STATUS
+                retryable = is_conn or auth_rejected or status in cls._RETRYABLE_STATUS or status in cls._ROTATE_STATUS
                 if not retryable:
                     raise RAGPipelineError(
                         cls._redact(f"Inference request failed with unretryable status {status}: {e}", cands)

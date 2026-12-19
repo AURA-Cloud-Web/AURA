@@ -1,0 +1,33 @@
+[
+  {
+    "correct": true,
+    "seconds": 1.239,
+    "attempts": [
+      {
+        "provider": "gemini",
+        "status": 400,
+        "type": "BadRequestError"
+      },
+      {
+        "provider": "groq",
+        "status": 200,
+        "model": "openai/gpt-oss-120b",
+        "input": 82,
+        "output": 57
+      }
+    ]
+  },
+  {
+    "correct": true,
+    "seconds": 0.647,
+    "attempts": [
+      {
+        "provider": "groq",
+        "status": 200,
+        "model": "openai/gpt-oss-120b",
+        "input": 82,
+        "output": 61
+      }
+    ]
+  }
+]

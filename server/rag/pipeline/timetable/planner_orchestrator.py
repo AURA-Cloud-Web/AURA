@@ -878,6 +878,27 @@ def _handle_confirm(
     target_rev = expected_revision if expected_revision is not None else task.current_revision
     target_hash = expected_plan_hash if expected_plan_hash is not None else task.plan_hash
 
+    # A legacy client can retry the exact completed revision after losing the
+    # response. Return its durable result without running the executor again.
+    # Bound handoffs retain their stricter one-time confirmation authorization.
+    if (
+        expected_thread is None
+        and expected_revision is not None
+        and task.status == PlanStatus.COMPLETED
+        and task.confirmation_status == "CONFIRMED"
+        and task.confirmed_revision == target_rev
+        and task.confirmed_plan_hash == target_hash
+    ):
+        _emit_status(status_callback, CalendarPhaseState.COMPLETED, "Plan was already completed",
+                     task.task_id, task.current_revision)
+        return {
+            "answer": "This calendar plan was already completed. No additional changes were applied.",
+            "sources": [],
+            "is_personal_data": True,
+            "action_required": serialize_calendar_plan(task),
+            "timetable_changed": False,
+        }
+
     if _action_requires_google_write(plan):
         if not calendar_sync_enabled():
             msg = "Google Calendar sync is disabled in this environment."
