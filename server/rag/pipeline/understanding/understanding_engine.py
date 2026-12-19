@@ -25,7 +25,7 @@ from .schemas import (
 _REFERENCE = re.compile(
     r"\b((?-i:it|It)|that|this|they|them|there|its|their|the other one|the second one|"
     r"what about|and for|same one|the previous one|that answer|also)\b|"
-    r"તે|એનો|એની|उसका|उसकी|उसको|उसमें|और उसके",
+    r"તે|એનો|એની|ત્યાં|એ જ|उसका|उसकी|उसको|उसमें|और उसके|उसी|वहीं|वहाँ",
     re.IGNORECASE,
 )
 _INTRA_ANAPHOR = re.compile(r"\b((?-i:it|It)|its|they|them|their)\b", re.IGNORECASE)

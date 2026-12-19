@@ -196,6 +196,7 @@ _PRIVATE_SCOPE_HINT_RE = re.compile(
 )
 
 _BROAD_CAMPUS_TOPIC_FOLDERS = (
+    (re.compile(r"\b(?:DAU|DA-?IICT)\b.*(?:સ્પોર્ટ્સ|રમતગમત|લાઇબ્રેરી|પુસ્તકાલય|કેમ્પસ|કૅમ્પસ|खेल परिसर|खेलकूद|पुस्तकालय|लाइब्रेरी|कैंपस)", re.I), ["infrastructure", "student_services", "policies"]),
     (re.compile(r"\b(?:seed\s+grant|research\s+grant|patent\s+policy)\b", re.I), ["research", "policies"]),
     (re.compile(r"\b(?:scholarships?|fellowships?|financial\s+aid|fee\s+waiver)\b", re.I), ["admissions"]),
     (re.compile(
@@ -214,6 +215,7 @@ _BROAD_CAMPUS_TOPIC_FOLDERS = (
     (re.compile(r"\b(?:clubs?|committees?|student\s+government|sbg|synapse)\b", re.I), ["student_faculty", "student_services"]),
     (re.compile(r"\b(?:campus\s+facilities?|sports\s+complex|medical\s+facilit(?:y|ies)|food\s+court|canteen)\b", re.I), ["infrastructure", "student_services"]),
     (re.compile(r"\b(?:academic\s+calendar|holidays?|exam(?:ination)?\s+rules?|disciplinary\s+rules?|anti[- ]ragging)\b", re.I), ["student_services", "policies"]),
+    (re.compile(r"\b(?:accreditation|NAAC|accredited)\b", re.I), ["academics", "administration"]),
     (re.compile(r"\b(?:results?\s+(?:date|declar\w*|announc\w*)|(?:when|date)\b.*\bresults?)\b", re.I), ["student_services", "academics"]),
 )
 

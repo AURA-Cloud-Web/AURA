@@ -31,6 +31,11 @@ _SOV_PREDICATE = re.compile(
     r"|कितनी|कितना|कितने|कब|कहाँ|कहां|कैसे|कौन|क्या|है|हैं|होगी|होगा|मिलेगा|मिलेगी|चाहिए|बताओ|दिखाओ|करो",
     re.I,
 )
+_SOV_FINITE_PREDICATE = re.compile(
+    r"\b(?:che|chhe|hai|hain|hoga|hogi|honge|milega|milegi|kare|karo|batao|batavo|dikhao)\b"
+    r"|છે|આવશે|મળશે|કહો|બતાવો|કરો|है|हैं|होगी|होगा|मिलेगा|मिलेगी|बताओ|दिखाओ|करो|सकते|सकती",
+    re.I,
+)
 _COMPARISON_GUARD = re.compile(r"\b(?:compare|comparison|difference(?:s)?\s+between|versus|vs\.?|tulna)\b|સરખામણી|तुलना", re.I)
 _NEGATION = re.compile(r"\b(don't|do not|never|cannot|can't|mustn't|no need to|not|mat karo|mat|मत करो|मत|न करो)\b|નહીં|નહિ|नहीं|ન કરો", re.I)
 _QUOTE = re.compile(r"(['\"]).*?\1|“.*?”|‘.*?’")
@@ -111,6 +116,12 @@ def _boundaries(query: str, protected: list[tuple[int, int]]) -> list[tuple[int,
             # Elliptical list: “show my timetable and attendance” has two targets
             # under one shared verb, while ordinary noun lists stay protected.
             starts_goal |= bool(re.match(r"(?:my |the )?(?:attendance|profile|timetable|hostel fee|exam schedule|library hours|grading policy|attendance policy)\b", right, re.I) and re.search(r"\b(show|find|tell|what|check|list|give)\b", left, re.I))
+            # A multilingual noun alternative can share one clause-final
+            # predicate. Do not split solely on interrogative quantities.
+            if (_CONNECTORS[word] == "ALTERNATIVE" and not starts_goal
+                    and _SOV_PREDICATE.search(left) and _SOV_PREDICATE.search(right)
+                    and not _ACTION.search(left) and not _SOV_FINITE_PREDICATE.search(left)):
+                continue
             # SOV multilingual clauses (Gujarati, Hindi, Hinglish, Romanized Gujarati):
             # the interrogative/predicate appears at the end of each clause rather than the start.
             if not is_comparison_query and _SOV_PREDICATE.search(right):

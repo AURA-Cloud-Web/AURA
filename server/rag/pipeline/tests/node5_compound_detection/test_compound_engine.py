@@ -26,6 +26,12 @@ def test_single_queries_are_not_over_split(query):
     assert result.query_structure in {"SINGLE", "MULTI_FACET"}
 
 
+def test_hindi_noun_alternative_shares_one_clause_final_predicate():
+    result = run("DAU Resource Centre में छात्र कितनी पुस्तकें या आइटम कितने दिनों के लिए उधार ले सकते हैं?")
+    assert len(result.clauses) == 1
+    assert result.clauses[0].raw_text == result.original_query
+
+
 @pytest.mark.parametrize("query,count", [
     ("Show my timetable and explain PCA.", 2),
     ("What is CGPA? What is SGPA?", 2),

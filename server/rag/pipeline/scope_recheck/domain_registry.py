@@ -123,8 +123,8 @@ _SUPPORTED_POLICIES: tuple[DomainPolicy, ...] = (
             "cep", "lt", "lecture theatre", "lab building", "curfew", "guest house", "allotment",
         ),
         multilingual_keywords=(
-            "હોસ્ટેલ", "મેસ", "લાઇબ્રેરી", "કેમ્પસ", "hostel", "pustakalay",
-            "हॉस्टल", "छात्रावास", "पुस्तकालय", "कैंपस",
+            "હોસ્ટેલ", "મેસ", "લાઇબ્રેરી", "પુસ્તકાલય", "કેમ્પસ", "સ્પોર્ટ્સ", "રમતગમત", "hostel", "pustakalay",
+            "हॉस्टल", "छात्रावास", "पुस्तकालय", "लाइब्रेरी", "कैंपस", "खेल परिसर", "खेलकूद",
         ),
     ),
     DomainPolicy(

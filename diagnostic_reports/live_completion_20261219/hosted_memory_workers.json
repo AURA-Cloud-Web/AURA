@@ -1,0 +1,32 @@
+{
+  "writer_exit_codes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "fresh_worker_count": 20,
+  "thread_exclusion": true,
+  "role_isolated": true,
+  "other_account_isolated": true,
+  "delete_idempotent": true,
+  "expiry_enforced": true,
+  "expired_not_resurrected": true,
+  "cleanup_count": 0
+}

@@ -13,6 +13,26 @@ def test_self_contained_query_drops_unrelated_history():
     assert result.status == ContextStatus.OK
 
 
+def test_current_turn_antecedent_does_not_require_previous_chat():
+    result = select_context(SelectionRequest(
+        query="According to DAU's About Us page, what CGPA out of four did its accreditation receive?",
+        history=(), available_tokens=300,
+    ))
+    assert result.demand_type == ContextDemand.SELF_CONTAINED
+    assert result.status == ContextStatus.OK
+    assert not result.unresolved_references
+
+
+def test_hindi_and_gujarati_local_references_pin_the_previous_exchange():
+    history = ({"role": "user", "content": "Tell me about DAU's campus library."},
+               {"role": "assistant", "content": "The Resource Centre has borrowing facilities."})
+    for query in ("और उसी नीति में कर्मचारियों के लिए क्या नियम हैं?", "અને ત્યાં કેટલા પુસ્તકો મળે છે?"):
+        result = select_context(SelectionRequest(query=query, history=history, available_tokens=1800))
+        assert result.demand_type == ContextDemand.LOCAL_FOLLOW_UP
+        assert {t.turn_index for t in result.selected_turns} == {0, 1}
+        assert not result.unresolved_references
+
+
 def test_ordinal_reference_pins_matching_ordered_list_and_marks_client_context():
     history = (
         {"role": "user", "content": "List the nearby hostels."},
