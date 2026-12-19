@@ -2959,7 +2959,10 @@ class AuraChatGraph:
         with track_segment("retrieval_time"):
             if query_type == "PUBLIC" and state.get("folder_plan", {}).get("intent") == "public_rag":
                 from pipeline.retrieval.planned_retrieval import retrieve_planned
-                retrieval_result = retrieve_planned(self.pipeline, state["folder_plan"], user_role, state.get("academic_scope"))
+                # Keep the original course title and offering even when the planner
+                # paraphrases a document request into a general topic search.
+                plan = {**state["folder_plan"], "original_query": state["query"]}
+                retrieval_result = retrieve_planned(self.pipeline, plan, user_role, state.get("academic_scope"))
             elif len(rag_questions) > 1:
                 retrieval_result = self.pipeline.get_multi_context(
                     rag_questions,
@@ -3009,10 +3012,16 @@ class AuraChatGraph:
 
         if not state["chunks"] and query_type == "PUBLIC":
             reason = retrieval_result.get("abstention_reason")
-            is_scope = (reason == "academic_scope_unavailable")
+            is_scope = reason in {"academic_scope_unavailable", "course_scope_unavailable"}
             from pipeline.guardrails.query_guardrail import matches_directory_person_query
 
             answer = ACADEMIC_SCOPE_UNAVAILABLE_RESPONSE if is_scope else RETRIEVAL_FAILURE_RESPONSE
+            if reason == "course_scope_unavailable":
+                answer = (
+                    "I couldn't verify your student academic profile to open this course file. "
+                    "Please try signing in again. If this continues, ask university support to "
+                    "check your student programme mapping."
+                )
             directory_names = getattr(getattr(self, "guardrail", None), "public_person_names", ())
             if not is_scope and matches_directory_person_query(state["query"], directory_names):
                 answer = (

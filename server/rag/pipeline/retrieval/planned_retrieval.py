@@ -645,9 +645,17 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None, *,
         return bool(labels.intersection(roles))
 
     if len(questions) == 1 and hasattr(pipeline, "_course_search"):
-        direct = pipeline._course_search(questions[0]["query"], roles, academic_scope)
-        if direct and direct["course_file"] and permitted(direct["relevant"][0]["metadata"]):
-            return pipeline._assemble_context(direct, academic_scope)
+        planned = questions[0]["query"]
+        original = plan.get("original_query") or planned
+        for query in dict.fromkeys((original, planned)):
+            direct = pipeline._course_search(query, roles, academic_scope)
+            if not direct or not direct["course_file"]:
+                continue
+            if permitted(direct["relevant"][0]["metadata"]):
+                return pipeline._assemble_context(direct, academic_scope)
+            if user_role == "student" and academic_scope is None:
+                return {"chunks": [], "context": "", "sources": [],
+                        "abstention_reason": "course_scope_unavailable"}
 
     def search(item):
         raw_query = item['query']
