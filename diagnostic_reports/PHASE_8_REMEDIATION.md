@@ -17,6 +17,7 @@
 | Check | Result |
 |---|---|
 | Clean full suite before final targeted corrections | 4,447 passed, 22 failed, 88 skipped, 4 xfailed (146.70 seconds). Of these failures, 20 belonged to the pre-existing untracked AUR001 experimental planner suite, one to a Redis mock requiring adaptation to the new atomic script, and one to unavailable Whisper. |
+| Final supported commit-candidate suite (pytest-asyncio disabled) | 4,422 passed, zero failures/errors, 89 skipped, 4 expected failures; 4,515 collected, 155.77 seconds. The 47-case pre-existing untracked experimental AUR001 module was explicitly excluded from this run; its separate results are below. |
 | Legacy planner follow-up | 28/47 passed, 19 failed. Three formerly failing cases now pass. The older experimental contract still expects planner coverage metadata, a repair-plan API and semantic behaviors outside the supported current contract. |
 | Targeted router, Redis, independent suite and retrieval follow-up | 263 passed. |
 | Async execution and cache suites plus speech module, pytest-asyncio disabled | 163 passed, one explicitly skipped. |
