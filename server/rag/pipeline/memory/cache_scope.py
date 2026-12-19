@@ -22,6 +22,10 @@ if TYPE_CHECKING:
 
 def shared_cache_scope(body: ChatRequest, identity: Identity,
                        request_context: RequestContext | None = None) -> dict | None:
+    from pipeline.guardrails.animal_bites import reports_animal_bite
+
+    if reports_animal_bite(getattr(body, "question", "")):
+        return None
     if body.history or (body.summary or "").strip() or body.resolved_profile() is not None:
         return None
     if ((request_context is not None and request_context.tracking_flags)

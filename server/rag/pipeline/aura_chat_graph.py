@@ -3222,6 +3222,11 @@ class AuraChatGraph:
         thread_id=None,
         calendar_action=None,
     ):
+        from pipeline.guardrails.animal_bites import animal_bite_response
+
+        urgent = animal_bite_response(query)
+        if urgent:
+            return urgent
         if request_context is not None:
             identity = request_context.identity
         if isinstance(identity, dict):
