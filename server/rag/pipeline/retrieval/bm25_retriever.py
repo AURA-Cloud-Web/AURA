@@ -558,6 +558,17 @@ class BM25Retriever:
                 exp = 1 if doc_rank <= 4 else min(doc_rank - 3, 6)
                 scores[idx] *= self._SIBLING_SCORE_FACTOR ** exp
 
+    def course_overviews(self, filters):
+        """Enumerate authorized overview rows even when no query token is exact."""
+        self._refresh_if_stale()
+        return [
+            {"id": row["chunk_id"], "score": 1.0, "metadata": row}
+            for row in self.chunks
+            if row.get("h2") == "Course Overview"
+            and (row.get("relative_path") or "").startswith("data/academics/course policies/")
+            and self._matches_filter(row, filters, _check_env=False)
+        ]
+
     def retrieve(
         self,
         query,

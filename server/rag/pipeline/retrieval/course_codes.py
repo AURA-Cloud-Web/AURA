@@ -142,3 +142,39 @@ def slot_assignment(metadata, question):
         if row and code in row[1].split("/"):
             return f"**{row[1]} — {row[2]}**\n\n**Instructor(s)** — {row[3]}"
     return ""
+
+
+def match_course_title(reference, overviews):
+    """Require a unique visible course, allowing one typo in a substantial word."""
+    from rapidfuzz.distance import DamerauLevenshtein
+
+    name = re.sub(r"\b(?:in |for )?(?:winter|autumn|20\d{2}[-–/]\d{2,4}|sec(?:tion)?\.?[ -]?[a-z])\b",
+                  " ", reference.casefold())
+    words = re.findall(r"\w+", name)
+    if not words:
+        return []
+
+    matches = {0: {}, 1: {}}
+    for hit in overviews:
+        meta = hit["metadata"]
+        codes = tuple(sorted(declared_codes(meta)))
+        if not codes:
+            continue
+        title = meta.get("h1") or meta.get("title") or ""
+        title = re.split(r"\s+(?:winter|autumn)\s+(?:semester\s+)?20\d\d", title, flags=re.I)[0]
+        tokens = re.findall(r"\w+", _CODE.sub("", title.casefold()))
+        if len(tokens) != len(words):
+            continue
+        differences = [(a, b) for a, b in zip(words, tokens) if a != b]
+        if differences:
+            if len(differences) != 1:
+                continue
+            a, b = differences[0]
+            if min(len(a), len(b)) < 5 or not (a.isalpha() and b.isalpha()):
+                continue
+            if DamerauLevenshtein.distance(a, b, score_cutoff=1) > 1:
+                continue
+        matches[len(differences)].setdefault(codes, []).append(hit)
+
+    best = matches[0] or matches[1]
+    return next(iter(best.values())) if len(best) == 1 else []

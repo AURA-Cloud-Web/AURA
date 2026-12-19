@@ -1,5 +1,15 @@
 name: Publish merged incremental retrieval bundle
 on:
+  workflow_call:
+    inputs:
+      bundle:
+        required: true
+        type: string
+    secrets:
+      PINECONE_API_KEY:
+        required: true
+      PINECONE_INDEX_HOST:
+        required: true
   push:
     branches: [main]
     paths: ['server/rag/pipeline/vector_store/metadata.json']
@@ -13,6 +23,7 @@ concurrency:
 
 jobs:
   publish:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
@@ -21,15 +32,18 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ inputs.bundle || github.sha }}
           fetch-depth: 0
           persist-credentials: false
+      - name: Require a commit on main
+        run: git merge-base --is-ancestor HEAD origin/main
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
       - run: python -m pip install -r server/requirements-lite.txt pytest
       - name: Validate the merged snapshot and read the previous index
         env:
-          BEFORE: ${{ github.event.before }}
+          BEFORE: ${{ inputs.bundle && 'HEAD^' || github.event.before }}
         run: |
           store=server/rag/pipeline/vector_store
           git show "$BEFORE:$store/metadata.json" > "$RUNNER_TEMP/previous.json"
