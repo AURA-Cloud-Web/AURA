@@ -1752,22 +1752,30 @@ class RetrievalPipeline:
                 "course_file": course_file is not None,
             }
 
-    def _course_overviews(self, question, allowed_roles, academic_scope, academic_year=None, limit=8):
-        from .course_codes import referenced_codes
+    def _course_overviews(
+        self, question, allowed_roles, academic_scope, academic_year=None, limit=8, *, title=None, terms=None,
+    ):
+        from .course_codes import match_course_title, referenced_codes
 
         codes = referenced_codes(question)
         lexical = getattr(getattr(self, "retriever", None), "bm25", None)
-        if lexical is None or len(codes) != 1:
+        if lexical is None or len(codes) > 1 or (not codes and not title):
             return []
         course_filter = {
-            "course_code": codes.pop(),
             "applicability_scope": "course",
             "h2": "Course Overview",
             "authorization": {"$in": allowed_roles},
         }
         if academic_year:
             course_filter["academic_year"] = academic_year
+        if codes:
+            course_filter["course_code"] = next(iter(codes))
         filters = self._combine_filters(course_filter, self._academic_scope_filter(academic_scope))
+        if not codes:
+            visible = self._eligible_results(lexical.course_overviews(filters), academic_scope)
+            if terms:
+                visible = [hit for hit in visible if offering_term(hit["metadata"]) in terms]
+            return match_course_title(title, visible)
         hits = lexical.retrieve(question, top_k=limit, metadata_filter=filters, allowed_roles=allowed_roles)
         return self._eligible_results(hits, academic_scope)
 
@@ -1777,21 +1785,30 @@ class RetrievalPipeline:
             academic_year_start, normalize_academic_year_label,
         )
 
-        request = re.fullmatch(
-            r"\s*(?:please\s+)?(?:(?:show|find|open|get|give)(?:\s+me)?\s+)?(?:the\s+)?"
-            r"(?:(?:latest|current)\s+)?(?:course\s+(?:file|policy)|syllabus)\s+(?:of|for)\s+([^?;!\n]+?)\s*[?.!]?\s*",
-            question, re.I,
+        from .course_codes import referenced_codes
+
+        prefix = (r"\s*(?:please\s+)?(?:(?:show|find|open|get|give)(?:\s+me)?\s+)?(?:the\s+)?"
+                  r"(?:(?:latest|current)\s+)?")
+        document = r"(?:course\s+(?:file|policy)|syllabus)"
+        reference_pattern = r"([^?;!\n]+?)"
+        end = r"\s*[?.!]?\s*"
+        request = re.fullmatch(prefix + document + r"\s+(?:of|for)\s+" + reference_pattern + end,
+                               question, re.I) or re.fullmatch(
+            prefix + reference_pattern + r"\s+" + document + end, question, re.I,
         )
         instructor = re.fullmatch(
             r"\s*(?:who (?:teaches|is teaching|taught)|(?:who is |who's )?(?:the )?"
-            r"(?:instructor|professor|faculty)(?: for| of)?)\s+"
-            r"([a-z]{2,5}[ -]?\d{3,4}(?:\s+(?:(?:in |for )?sec(?:tion)?\.?[ -]?[a-z]|"
-            r"(?:in )?(?:winter|autumn)(?:\s+20\d{2}[-–]\d{2,4})?))*)[?.!]?\s*",
+            r"(?:instructor|professor|faculty)(?: for| of)?)\s+" + reference_pattern + end,
             question, re.I,
         )
         if not request and not instructor:
             return None
         reference = (request or instructor)[1]
+        if instructor and referenced_codes(reference) and not re.fullmatch(
+            r"[a-z]{2,5}[ -]?\d{3,4}(?:\s+(?:(?:in |for )?sec(?:tion)?\.?[ -]?[a-z]|"
+            r"(?:in )?(?:winter|autumn)(?:\s+20\d{2}[-–]\d{2,4})?))*", reference, re.I,
+        ):
+            return None
         if re.search(r"\b(?:and|or)\s+(?:also|what|how|who|when|show|list|give|tell)\b", reference, re.I):
             return None
         terms = set(re.findall(r"\b(autumn|winter)\b", reference.lower()))
@@ -1800,7 +1817,9 @@ class RetrievalPipeline:
             return None
 
         candidates = []
-        for hit in self._course_overviews(question, allowed_roles, academic_scope, academic_year, limit=64):
+        for hit in self._course_overviews(
+            question, allowed_roles, academic_scope, academic_year, limit=64, title=reference, terms=terms,
+        ):
             metadata = hit["metadata"]
             if not (metadata.get("relative_path") or "").startswith("data/academics/course policies/"):
                 continue
@@ -1818,7 +1837,7 @@ class RetrievalPipeline:
             ))
             if request or teaching_assignment(hit["metadata"], question):
                 return hit
-        if not instructor:
+        if not instructor or not referenced_codes(reference):
             return None
 
         # Some electives have only a slot sheet this year. Search the visible

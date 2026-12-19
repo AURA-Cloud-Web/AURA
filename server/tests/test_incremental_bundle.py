@@ -88,10 +88,21 @@ def test_budget_blocks_before_embeddings(publication, monkeypatch):
 def test_only_merged_metadata_can_trigger_remote_writes():
     workflows = ROOT / ".github/workflows"
     prep = (workflows / "prepare-incremental.yml").read_text()
-    assert "secrets." not in prep
+    jobs = yaml.load(prep, Loader=yaml.BaseLoader)["jobs"]
+    assert "secrets." not in str(jobs["prepare"])
+    assert "git push origin HEAD:refs/heads/main" in prep
+    assert jobs["publish"]["needs"] == "prepare"
+    assert jobs["publish"]["if"] == "needs.prepare.outputs.bundle != ''"
+    assert jobs["publish"]["uses"] == "./.github/workflows/publish-incremental.yml"
     publish = yaml.load((workflows / "publish-incremental.yml").read_text(), Loader=yaml.BaseLoader)
-    assert publish["on"] == {"push": {"branches": ["main"], "paths": [
-        "server/rag/pipeline/vector_store/metadata.json"]}}
+    assert publish["on"]["push"] == {"branches": ["main"], "paths": [
+        "server/rag/pipeline/vector_store/metadata.json"]}
+    assert publish["on"]["workflow_call"]["inputs"]["bundle"]["required"] == "true"
+    steps = publish["jobs"]["publish"]["steps"]
+    assert steps[0]["with"]["ref"] == "${{ inputs.bundle || github.sha }}"
+    assert "git merge-base --is-ancestor HEAD origin/main" in str(steps)
+    validate = next(step for step in steps if "BEFORE" in step.get("env", {}))
+    assert validate["env"]["BEFORE"] == "${{ inputs.bundle && 'HEAD^' || github.event.before }}"
     assert publish["permissions"] == {"contents": "read"}
     assert publish["concurrency"]["group"] == "aura-corpus-ingestion"
 

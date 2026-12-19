@@ -265,3 +265,29 @@ def test_slot_only_assignment_uses_matching_row_and_never_offers_a_policy(curric
     assert result["sources"][0]["path"] == slot["relative_path"]
     assert curriculum_pipeline._course_file_evidence("Who teaches IT568?", ["public"], None) is None
     assert curriculum_pipeline._course_file_evidence("Course file for IT568", ["student"], None) is None
+
+
+@pytest.mark.parametrize(("question", "expected"), [
+    ("Optimizatoin course file", "winter"),
+    ("Show me the course policy for Optimization in Autumn 2026-27", "credits"),
+    ("IE402 syllabus", "winter"),
+    ("Opt course file", None),
+    ("Optimization course file and tell me the credits", None),
+    ("Optimization Winter 2024-25 course file", None),
+])
+def test_title_lookup(curriculum_pipeline, question, expected):
+    lookup = curriculum_pipeline._course_file_evidence
+    hit = lookup(question, ["student"], None)
+    assert (hit and hit["id"]) == expected
+    assert lookup(question, ["public"], None) is None
+
+
+def test_typo_in_course_title_and_ambiguity(curriculum_pipeline):
+    lexical = curriculum_pipeline.retriever.bm25
+    winter = next(row for row in lexical.chunks if row["chunk_id"] == "winter")
+    winter.update(h1="SC426: Measure Theoretic Probability", course_code="SC426")
+    lookup = curriculum_pipeline._course_file_evidence
+    query = "Measure theoritic probability course file"
+    assert lookup(query, ["student"], None)["id"] == "winter"
+    lexical.chunks.append({**winter, "course_code": "SC427", "chunk_id": "other"})
+    assert lookup(query, ["student"], None) is None
