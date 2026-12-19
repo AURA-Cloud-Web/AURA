@@ -1,0 +1,413 @@
+{
+  "gate": "Gate 2 (R2)",
+  "deployed_backend": {
+    "base_url": "https://aura-backend-3qag.onrender.com",
+    "health": {
+      "passed": true,
+      "attempts": [
+        {
+          "attempt": 1,
+          "status": 200,
+          "seconds": 0.542,
+          "body": {
+            "status": "online",
+            "service": "AURA API"
+          }
+        }
+      ]
+    },
+    "unauthenticated_endpoints": {
+      "GET /health/detail": {
+        "status": 401,
+        "expected": 401,
+        "passed": true,
+        "seconds": 0.459
+      },
+      "GET /admin/queries/stats": {
+        "status": 401,
+        "expected": 401,
+        "passed": true,
+        "seconds": 0.433
+      },
+      "GET /admin/stats/users": {
+        "status": 401,
+        "expected": 401,
+        "passed": true,
+        "seconds": 8.652
+      },
+      "POST /chat/stream": {
+        "status": 401,
+        "expected": 401,
+        "passed": true,
+        "seconds": 0.52
+      }
+    },
+    "deployed_unbound_admin_jwt_check": {
+      "status": 401,
+      "expected": 403,
+      "jwt_secret_matches_deployed": false,
+      "secret_diverged": true,
+      "seconds": 0.364
+    },
+    "guest_chat_stream": {
+      "http_status": 401,
+      "content_type": "application/json",
+      "non_200_detail_keys": [
+        "detail"
+      ],
+      "seconds": 0.417,
+      "received_bytes": 34,
+      "event_count": 0,
+      "event_type_summary": {},
+      "text_delta_chars": 0,
+      "answer_sha256": null,
+      "citations_count": 0,
+      "citation_sources": [],
+      "saw_done": false,
+      "saw_error_event": false,
+      "internal_leak_markers": [],
+      "passed": false
+    },
+    "deployed_frontend_proxy_guest_chat": {
+      "url": "https://aura-dau-web.vercel.app/api/chat",
+      "question_sha256": "66b6302647bad317e182e8ac4cd56bf4edf003b19654263fdd8f1077e15b338b",
+      "http_status": 200,
+      "content_type": "text/event-stream; charset=utf-8",
+      "seconds": 0.792,
+      "received_bytes": 2721,
+      "event_count": 4,
+      "event_type_summary": {
+        "quota": 1,
+        "text-delta": 1,
+        "citations": 1,
+        "[DONE]": 1
+      },
+      "text_delta_chars": 1788,
+      "answer_sha256": "a6631296ea38d18b6c9b6d58c626c8be9a166cc1ab95358320755c4623a3a29c",
+      "citations_count": 4,
+      "citation_sources": [
+        "data/student_services/programs_of_study.md",
+        "data/student_services/programs_of_study.md",
+        "data/student_services/programs_of_study.md",
+        "data/student_services/programs_of_study.md"
+      ],
+      "error_codes": [],
+      "saw_done": true,
+      "saw_error_event": false,
+      "internal_leak_markers": [],
+      "passed": true
+    },
+    "deployed_frontend_proxy_en01_repro": {
+      "url": "https://aura-dau-web.vercel.app/api/chat",
+      "question_sha256": "1963c0f718e40186d9d188cd04af3300e5d2f90a84d5286c28654554b91beb64",
+      "http_status": 200,
+      "content_type": "text/event-stream; charset=utf-8",
+      "seconds": 1.045,
+      "received_bytes": 313,
+      "event_count": 4,
+      "event_type_summary": {
+        "text-delta": 1,
+        "error": 1,
+        "quota": 1,
+        "[DONE]": 1
+      },
+      "text_delta_chars": 146,
+      "answer_sha256": "6342d93c5538ae712873309f0ff5e6ff4dd6fe9b8af81c34f6c589b45ab9d88e",
+      "citations_count": 0,
+      "citation_sources": [],
+      "error_codes": [
+        "SIGN_IN_REQUIRED"
+      ],
+      "saw_done": true,
+      "saw_error_event": true,
+      "internal_leak_markers": [],
+      "passed": false
+    }
+  },
+  "hosted_authorization": {
+    "synthetic_erp_id": "SYNTH_GATE2_9372dfd9",
+    "unbound_admin_denied": {
+      "local_api_hosted_database": 403,
+      "expected": 403
+    },
+    "bound_admin_allowed": {
+      "local_api_hosted_database": 200,
+      "expected": 200
+    },
+    "same_jwt_after_revocation_denied": {
+      "local_api_hosted_database": 403,
+      "expected": 403
+    },
+    "inactive_identity_denied": {
+      "local_api_hosted_database": 403,
+      "expected": 403
+    },
+    "cleanup_identity_count": 0,
+    "cleanup_binding_count": 0,
+    "passed": true
+  },
+  "hosted_schema_and_memory": {
+    "local_migration_count": 30,
+    "applied_migration_count": 30,
+    "missing_in_db": [],
+    "extra_in_db": [],
+    "migrations_match": true,
+    "tables": {
+      "public.user_memories": {
+        "exists": true,
+        "privileges": {
+          "aura_app": {
+            "role_exists": true,
+            "SELECT": true,
+            "INSERT": true,
+            "UPDATE": true,
+            "DELETE": true
+          },
+          "anon": {
+            "role_exists": true,
+            "SELECT": false,
+            "INSERT": false,
+            "UPDATE": false,
+            "DELETE": false
+          },
+          "authenticated": {
+            "role_exists": true,
+            "SELECT": false,
+            "INSERT": false,
+            "UPDATE": false,
+            "DELETE": false
+          }
+        }
+      },
+      "public.chat_history": {
+        "exists": true,
+        "privileges": {
+          "aura_app": {
+            "role_exists": true,
+            "SELECT": true,
+            "INSERT": true,
+            "UPDATE": true,
+            "DELETE": true
+          },
+          "anon": {
+            "role_exists": true,
+            "SELECT": false,
+            "INSERT": false,
+            "UPDATE": false,
+            "DELETE": false
+          },
+          "authenticated": {
+            "role_exists": true,
+            "SELECT": false,
+            "INSERT": false,
+            "UPDATE": false,
+            "DELETE": false
+          }
+        }
+      }
+    },
+    "aura_app_dml_ok": true,
+    "anon_authenticated_denied": true,
+    "passed": true
+  },
+  "rollback_and_deploy_control": {
+    "deployment_control_available": false,
+    "checks": {
+      "render_cli_installed": false,
+      "vercel_cli_installed": false,
+      "render_env_vars_present": [],
+      "vercel_env_vars_present": [],
+      "home_render_dir_exists": false,
+      "home_vercel_dir_exists": false,
+      "vercel_git_deployment_enabled": false,
+      "github_deploy_workflow_present": true
+    },
+    "deployed_rollback_blocker": "Missing Render deployment-control credentials locally (RENDER_API_KEY / Render deploy hook / ~/.render / render CLI absent; deployed service rollback on aura-backend-3qag.onrender.com requires Render dashboard or API key).",
+    "render_dashboard_metadata": {
+      "service_id": "srv-dca5e7lg1s2s73akg4pg",
+      "service_name": "aura-backend",
+      "runtime": "Docker",
+      "plan": "Free",
+      "blueprint_managed": true,
+      "branch": "main",
+      "live_deploy": {
+        "commit": "f1f7a09",
+        "pr": "#156",
+        "label": "ground-partial-policy-answers"
+      },
+      "rollback_capable_previous_deploy": {
+        "commit": "8949da9",
+        "pr": "#155",
+        "label": "situation-retrieval"
+      },
+      "live_rollback_rehearsal_status": "awaiting_render_api_key_or_manual_trigger (f1f7a09 -> 8949da9 -> f1f7a09)",
+      "notes": "INTERNAL_JWT_SECRET divergence also documented between local server/.env and deployed Render service."
+    },
+    "isolated_git_rollback_rehearsal": {
+      "head_commit": "dfb97a4b61ed92052c10e7128c64a4d1a538da50",
+      "parent_commit": "2b41ee3636970bc4bba85d721158e4175f3840eb",
+      "all_verified": true,
+      "files": [
+        {
+          "scope": "working_tree_vs_HEAD",
+          "path": "server/rag/pipeline/memory/context_selection/demand_estimator.py",
+          "baseline_sha256": "15ebd867b90ca2974c36bdcbc7ab08aaca7088f0799ee423a7eb4ae3252087c9",
+          "candidate_sha256": "f3dfe4640407b217347eb57b579386798b1aa4a56727b0a8640a2738126cb1d7",
+          "reverted_sha256": "15ebd867b90ca2974c36bdcbc7ab08aaca7088f0799ee423a7eb4ae3252087c9",
+          "rollback_matches_baseline": true,
+          "restored_sha256": "f3dfe4640407b217347eb57b579386798b1aa4a56727b0a8640a2738126cb1d7",
+          "forward_matches_candidate": true,
+          "working_file_unchanged": true
+        },
+        {
+          "scope": "dfb97a4_vs_2b41ee3",
+          "change_type": "A",
+          "path": "diagnostic_reports/live_completion_20261219/hosted_memory_repair.json",
+          "baseline_sha256": null,
+          "candidate_sha256": "28291a8cc43532aa47b49510c6127b4acd129f530da6a2c696cb784f0288313a",
+          "reverted_sha256": null,
+          "rollback_matches_baseline": true,
+          "restored_sha256": "28291a8cc43532aa47b49510c6127b4acd129f530da6a2c696cb784f0288313a",
+          "forward_matches_candidate": true
+        },
+        {
+          "scope": "dfb97a4_vs_2b41ee3",
+          "change_type": "A",
+          "path": "diagnostic_reports/live_completion_20261219/hosted_memory_workers.json",
+          "baseline_sha256": null,
+          "candidate_sha256": "e459de977ea88028fb5d7d0a8711d0425a7ba5663749a3de89d493ca3700f3f0",
+          "reverted_sha256": null,
+          "rollback_matches_baseline": true,
+          "restored_sha256": "e459de977ea88028fb5d7d0a8711d0425a7ba5663749a3de89d493ca3700f3f0",
+          "forward_matches_candidate": true
+        },
+        {
+          "scope": "dfb97a4_vs_2b41ee3",
+          "change_type": "A",
+          "path": "diagnostic_reports/live_followup_20261219/holdout_cases.json",
+          "baseline_sha256": null,
+          "candidate_sha256": "2f54edc2d17df386e00814c6237536c18772f83249a2ea25b3c3be148665d218",
+          "reverted_sha256": null,
+          "rollback_matches_baseline": true,
+          "restored_sha256": "2f54edc2d17df386e00814c6237536c18772f83249a2ea25b3c3be148665d218",
+          "forward_matches_candidate": true
+        },
+        {
+          "scope": "dfb97a4_vs_2b41ee3",
+          "change_type": "M",
+          "path": "server/rag/pipeline/aura_chat_graph.py",
+          "baseline_sha256": "4c1bb72f8ff91ae3f3e7db9acb466947432a2191fcbd4d082255a4e392cfeef5",
+          "candidate_sha256": "f61405dd908916cc73f6dc630b2a04f48f8d5672d6655230a54ed19a85f0dbb6",
+          "reverted_sha256": "4c1bb72f8ff91ae3f3e7db9acb466947432a2191fcbd4d082255a4e392cfeef5",
+          "rollback_matches_baseline": true,
+          "restored_sha256": "f61405dd908916cc73f6dc630b2a04f48f8d5672d6655230a54ed19a85f0dbb6",
+          "forward_matches_candidate": true
+        },
+        {
+          "scope": "dfb97a4_vs_2b41ee3",
+          "change_type": "M",
+          "path": "server/rag/pipeline/compound_detection/compound_engine.py",
+          "baseline_sha256": "3f1733027ef76f69098e10108e87e54bc2f2ac59168f408bc2f9073bb84f562c",
+          "candidate_sha256": "8c1ffe23e1a5b48b4699b750056d56ccae1abfab87e0dd72fb7fc254128e7aa0",
+          "reverted_sha256": "3f1733027ef76f69098e10108e87e54bc2f2ac59168f408bc2f9073bb84f562c",
+          "rollback_matches_baseline": true,
+          "restored_sha256": "8c1ffe23e1a5b48b4699b750056d56ccae1abfab87e0dd72fb7fc254128e7aa0",
+          "forward_matches_candidate": true
+        },
+        {
+          "scope": "dfb97a4_vs_2b41ee3",
+          "change_type": "M",
+          "path": "server/rag/pipeline/guardrails/query_guardrail.py",
+          "baseline_sha256": "ea698f80894ecf29d0c99d54fdc496744c4174679f923f9be892d833c3dfeb01",
+          "candidate_sha256": "d6a807a17be0c010cf5cbff707bb8d9a90936e46137a9f908977aa2ed9e369e5",
+          "reverted_sha256": "ea698f80894ecf29d0c99d54fdc496744c4174679f923f9be892d833c3dfeb01",
+          "rollback_matches_baseline": true,
+          "restored_sha256": "d6a807a17be0c010cf5cbff707bb8d9a90936e46137a9f908977aa2ed9e369e5",
+          "forward_matches_candidate": true
+        },
+        {
+          "scope": "dfb97a4_vs_2b41ee3",
+          "change_type": "M",
+          "path": "server/rag/pipeline/memory/context_selection/demand_estimator.py",
+          "baseline_sha256": "6dac6739a8e433e865da412d0c0fa70793b04eaa4235050f9ffd7491b553dc75",
+          "candidate_sha256": "15ebd867b90ca2974c36bdcbc7ab08aaca7088f0799ee423a7eb4ae3252087c9",
+          "reverted_sha256": "6dac6739a8e433e865da412d0c0fa70793b04eaa4235050f9ffd7491b553dc75",
+          "rollback_matches_baseline": true,
+          "restored_sha256": "15ebd867b90ca2974c36bdcbc7ab08aaca7088f0799ee423a7eb4ae3252087c9",
+          "forward_matches_candidate": true
+        },
+        {
+          "scope": "dfb97a4_vs_2b41ee3",
+          "change_type": "M",
+          "path": "server/rag/pipeline/memory/context_selection/reference_anchors.py",
+          "baseline_sha256": "feafdd59514d846e5eb1457f93f76e590cbe3e04d6da4f85d306a96ae8287bd2",
+          "candidate_sha256": "426a5d31625cc37ddd17d8d1ccd2789a4cdaa8b2f66cc5d3f1ee7be5432c7dca",
+          "reverted_sha256": "feafdd59514d846e5eb1457f93f76e590cbe3e04d6da4f85d306a96ae8287bd2",
+          "rollback_matches_baseline": true,
+          "restored_sha256": "426a5d31625cc37ddd17d8d1ccd2789a4cdaa8b2f66cc5d3f1ee7be5432c7dca",
+          "forward_matches_candidate": true
+        },
+        {
+          "scope": "dfb97a4_vs_2b41ee3",
+          "change_type": "M",
+          "path": "server/rag/pipeline/memory/context_selection/tests/test_context_selection.py",
+          "baseline_sha256": "73bcb1929c5f79d2900cc27a09d2858c6f0f57c387bb89f41c969f211246c04b",
+          "candidate_sha256": "697a84aa9f55b18247ee6dd5a88579e7a97bb578814105f5e27f6495935282da",
+          "reverted_sha256": "73bcb1929c5f79d2900cc27a09d2858c6f0f57c387bb89f41c969f211246c04b",
+          "rollback_matches_baseline": true,
+          "restored_sha256": "697a84aa9f55b18247ee6dd5a88579e7a97bb578814105f5e27f6495935282da",
+          "forward_matches_candidate": true
+        },
+        {
+          "scope": "dfb97a4_vs_2b41ee3",
+          "change_type": "M",
+          "path": "server/rag/pipeline/scope_recheck/domain_registry.py",
+          "baseline_sha256": "774ad7f97493a84f189f62f0d32c1ee5c7f1e1f848e2456e17b746b7ecc20399",
+          "candidate_sha256": "4b9ddff9f8a34d5dc9cd43ef652be87de674807adccc8fe172bc0314e246a0be",
+          "reverted_sha256": "774ad7f97493a84f189f62f0d32c1ee5c7f1e1f848e2456e17b746b7ecc20399",
+          "rollback_matches_baseline": true,
+          "restored_sha256": "4b9ddff9f8a34d5dc9cd43ef652be87de674807adccc8fe172bc0314e246a0be",
+          "forward_matches_candidate": true
+        },
+        {
+          "scope": "dfb97a4_vs_2b41ee3",
+          "change_type": "M",
+          "path": "server/rag/pipeline/tests/node5_compound_detection/test_compound_engine.py",
+          "baseline_sha256": "a84bf530bc584b7926485ab8e45d2f1af154dc9433223c95a1f812ae392352e3",
+          "candidate_sha256": "f13d434213540755bcdb3cbfc89f06fc443aee30e79dc97033a4c2db62e2bff4",
+          "reverted_sha256": "a84bf530bc584b7926485ab8e45d2f1af154dc9433223c95a1f812ae392352e3",
+          "rollback_matches_baseline": true,
+          "restored_sha256": "f13d434213540755bcdb3cbfc89f06fc443aee30e79dc97033a4c2db62e2bff4",
+          "forward_matches_candidate": true
+        },
+        {
+          "scope": "dfb97a4_vs_2b41ee3",
+          "change_type": "M",
+          "path": "server/rag/pipeline/understanding/understanding_engine.py",
+          "baseline_sha256": "5fed92ab6ee1237e62d7a955ce6bb9bc4f0da594fafe0c99f4e9629b090c9dc4",
+          "candidate_sha256": "6cb71276c93c7a269a018b04239f9e24dcbb33a56eaedcc518281bf182127266",
+          "reverted_sha256": "5fed92ab6ee1237e62d7a955ce6bb9bc4f0da594fafe0c99f4e9629b090c9dc4",
+          "rollback_matches_baseline": true,
+          "restored_sha256": "6cb71276c93c7a269a018b04239f9e24dcbb33a56eaedcc518281bf182127266",
+          "forward_matches_candidate": true
+        }
+      ]
+    },
+    "deployed_rollback_rehearsal": {
+      "status": "blocked_insufficient_token_scope",
+      "service_id": "srv-dca5e7lg1s2s73akg4pg",
+      "executed_at": "2026-12-19T15:51:56.754772+00:00",
+      "deploys_read_http_status": 200,
+      "live_deploy_id": "dep-dcj62cvlk1mc73b66hn0",
+      "live_commit": "f1f7a092ac281f940fe81502e5d323e740ba2656",
+      "rollback_target_deploy_id": "dep-dcj5gr0ae00c73a398bg",
+      "rollback_target_commit": "8949da9655eaad20f2987c30151763c03118a269",
+      "rollback_http_status": 403,
+      "error_code": "insufficient_token_scope",
+      "required_scope": "deploys.run",
+      "services_read_http_status": 403,
+      "backend_health_after_attempt": 200,
+      "evidence_file": "diagnostic_reports/gate_execution_20261219/gate2/render_rollback_rehearsal.json"
+    }
+  }
+}

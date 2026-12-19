@@ -92,3 +92,18 @@ def test_candidate_limit_fails_closed():
 def test_determinism_and_no_side_effect_contract():
     query = "Show my timetable and explain PCA."
     assert run(query) == run(query)
+
+
+def test_introductory_prepositional_phrase_with_comma_is_not_split():
+    query = (
+        "Under DAU's Placement Policy 2026-27, what minimum CPI is required "
+        "for PG and UG students respectively to participate in the Final Year Placement (Batch of 2026)?"
+    )
+    result = run(query)
+    assert len(result.clauses) == 1
+    assert result.clauses[0].raw_text == query
+    assert result.query_structure == "SINGLE"
+
+    two_requests = run("Show my timetable, what is the hostel fee?")
+    assert len(two_requests.clauses) == 2
+    assert two_requests.query_structure == "PARALLEL"

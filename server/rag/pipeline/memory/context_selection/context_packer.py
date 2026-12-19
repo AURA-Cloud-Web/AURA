@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from dataclasses import replace
+from .config import MIN_EXCERPT_TOKENS
 from .schemas import SelectedTurn, SummaryEntry, ReferenceGap
 from .token_budget import estimate_tokens, truncate_excerpt
 
@@ -49,16 +50,40 @@ def pack_context(turns: tuple[SelectedTurn, ...], entries: tuple[SummaryEntry, .
         if cost > remaining:
             envelope_overhead = (_turn_cost(obj.role, "") if kind == "turn"
                                  else _entry_cost(obj, ""))
-            excerpt = truncate_excerpt(content, max(0, remaining - envelope_overhead))
+            target_budget = max(0, remaining - envelope_overhead)
+            floor_budget = min(MIN_EXCERPT_TOKENS, 14) if target_budget >= 14 else target_budget
+            excerpt = None
+            excerpt_cost = remaining + 1
+            attempted_budgets: set[int] = set()
+            candidate_budget = target_budget
+            while candidate_budget > 0 and candidate_budget >= floor_budget and candidate_budget not in attempted_budgets:
+                attempted_budgets.add(candidate_budget)
+                candidate = truncate_excerpt(content, candidate_budget)
+                if candidate:
+                    candidate_cost = _turn_cost(obj.role, candidate) if kind == "turn" else _entry_cost(obj, candidate)
+                    if candidate_cost <= remaining:
+                        excerpt = candidate
+                        excerpt_cost = candidate_cost
+                        break
+                    overshoot = max(1, candidate_cost - remaining)
+                    next_budget = candidate_budget - overshoot
+                    if candidate_budget > MIN_EXCERPT_TOKENS and next_budget < MIN_EXCERPT_TOKENS:
+                        next_budget = MIN_EXCERPT_TOKENS
+                else:
+                    if candidate_budget <= floor_budget:
+                        break
+                    next_budget = max(floor_budget, candidate_budget // 2)
+                    if candidate_budget > MIN_EXCERPT_TOKENS and next_budget < MIN_EXCERPT_TOKENS:
+                        next_budget = MIN_EXCERPT_TOKENS
+                if next_budget >= candidate_budget:
+                    next_budget = candidate_budget - 1
+                candidate_budget = next_budget
             if not excerpt:
                 if required:
-                    gaps.append(ReferenceGap(content[:120], "meaningful excerpt did not fit the remaining token budget"))
-                    overflow = True
-                continue
-            excerpt_cost = _turn_cost(obj.role, excerpt) if kind == "turn" else _entry_cost(obj, excerpt)
-            if excerpt_cost > remaining:
-                if required:
-                    gaps.append(ReferenceGap(content[:120], "required context could not fit the remaining token budget"))
+                    reason = ("required context could not fit the remaining token budget"
+                              if target_budget > 0
+                              else "meaningful excerpt did not fit the remaining token budget")
+                    gaps.append(ReferenceGap(content[:120], reason))
                     overflow = True
                 continue
             content, cost, excerpted = excerpt, excerpt_cost, True

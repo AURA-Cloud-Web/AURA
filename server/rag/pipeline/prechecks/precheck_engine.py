@@ -150,7 +150,12 @@ def run_prechecks(request: PreCheckRequest) -> PreCheckResult:
     quoted_or_reported = not actions and any(flag in ambiguity_flags for flag in (
         "action_appears_in_quoted_text", "action_appears_in_reported_speech"
     ))
-    public_calendar_document = is_public_calendar_document(query)
+    public_calendar_document = (
+        is_public_calendar_document(query)
+        and not personal
+        and not write_signal
+        and not any(a.action in _WRITE_ACTIONS for a in affirmed)
+    )
     if quoted_or_reported or public_calendar_document:
         timetable = False
     if public_calendar_document:
@@ -241,7 +246,14 @@ def run_prechecks(request: PreCheckRequest) -> PreCheckResult:
         reasons.append("AMBIGUOUS_OFFICIAL_CLASS_VS_PERSONAL_EVENT")
         rules.append("CANCEL_TARGET_MUST_BE_RESOLVED")
     informational_policy = bool(re.search(r"\b(?:policy|rules?|allowed|sharing)\b", query, re.I))
-    public_academic_definition = bool(re.search(r"\bcgpa\b", query, re.I) and not self_target and scope is TargetScope.UNKNOWN)
+    public_academic_definition = bool(
+        (
+            re.search(r"\bcgpa\b", query, re.I)
+            or re.search(r"\b(?:naac|accreditation|university|institutional)\s+grade\b", query, re.I)
+        )
+        and not self_target
+        and scope is TargetScope.UNKNOWN
+    )
     if _SENSITIVE_FIELD.search(query) and scope is TargetScope.UNKNOWN and not informational_policy and not public_academic_definition and status is PreCheckStatus.OK:
         status = PreCheckStatus.CLARIFICATION
         reasons.append("SENSITIVE_TARGET_UNRESOLVED")

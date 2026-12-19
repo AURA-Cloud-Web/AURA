@@ -31,3 +31,14 @@ def test_reported_unquoted_action_is_not_promoted_to_instruction():
     result = InputProcessor().process({"query": "The email said cancel my IT-314 class."})
     assert not result.constraints
     assert "action_appears_in_reported_speech" in result.ambiguity_flags
+    reported = [s for s in result.protected_spans if s.kind == "reported_speech"]
+    assert reported and "said cancel my IT-314 class" in reported[0].text
+
+
+def test_according_to_attribution_span_stops_at_comma():
+    query = "According to DAU's About Us page, what CGPA out of four did its 2023 accreditation receive?"
+    result = InputProcessor().process({"query": query})
+    reported = [s for s in result.protected_spans if s.kind == "reported_speech"]
+    assert len(reported) == 1
+    assert reported[0].text == "According to DAU's About Us page"
+    assert any(s.kind == "number" and s.text == "2023" for s in result.protected_spans)

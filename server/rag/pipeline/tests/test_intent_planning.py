@@ -576,3 +576,265 @@ def test_graph_published_academic_calendar_does_not_call_personal_lanes(monkeypa
     graph._graph = graph._build_graph()
     assert graph.chat(text)["answer"] == "checked"
     spy.assert_not_called()
+
+
+def test_informational_according_to_attribution_allows_clean_rewrite_while_said_stays_protected():
+    from pipeline.intent_planning.validation import validate_inputs
+
+    query = "According to DAU's About Us page, what CGPA out of four did its 2023 accreditation receive?"
+    rewritten = "What CGPA out of four did DAU's 2023 accreditation receive?"
+    args = inputs(query)
+    plan_draft = {
+        "intent": "public_rag",
+        "safety": "safe",
+        "sub_queries": [{"query": rewritten, "folders": ["academics"], "entities": {}}],
+    }
+    u = ContextualUnderstandingEngine.adapt_unified_plan(
+        query, plan_draft, compound_analysis=args["compound_analysis"], selected_context=args["selected_context"]
+    )
+    clauses = args["compound_analysis"].clauses
+    if len(clauses) > 1 and len(u.question_records) == 1:
+        u = replace(
+            u,
+            question_records=(
+                replace(
+                    u.question_records[0],
+                    source_clause_ids=tuple(c.clause_id for c in clauses),
+                    original_text=" ".join(c.raw_text for c in clauses),
+                ),
+            ),
+        )
+    args["understanding"] = u
+    validate_inputs(
+        args["understanding"],
+        args["processed_query"],
+        args["selected_context"],
+        args["precheck_result"],
+        args["compound_analysis"],
+    )
+    built = build_plan(**args, draft=plan_draft)
+    assert not built.degraded
+    assert built.questions[0].standalone_query == rewritten
+
+    # Also verify full _n_plan_turn -> validate_state path succeeds
+    graph = AuraChatGraph.__new__(AuraChatGraph)
+    graph.wellness = NS(get_response=lambda: "support")
+    graph.pipeline = NS(planner=NS(plan_turn=lambda *a: plan_draft))
+    st = {
+        "query": query,
+        "processed_query": args["processed_query"],
+        "selected_context": args["selected_context"],
+        "precheck_result": args["precheck_result"],
+        "compound_analysis": args["compound_analysis"],
+    }
+    planned = graph._n_plan_turn(st)
+    assert "result" not in planned
+    validated = validate_state(planned)
+    assert validated.get("result") is None
+    assert validated["rag_questions"] == [rewritten]
+
+    said_query = "John said DAU's 2023 accreditation received 3.32 CGPA."
+    said_args = inputs(said_query)
+    said_args["understanding"] = ContextualUnderstandingEngine.adapt_unified_plan(
+        said_query,
+        {"sub_queries": [{"query": "What 3.32 CGPA did DAU's 2023 accreditation receive?", "folders": ["academics"], "entities": {}}]},
+        compound_analysis=said_args["compound_analysis"],
+        selected_context=said_args["selected_context"],
+    )
+    with pytest.raises(ValueError, match="lost_protected_span"):
+        validate_inputs(
+            said_args["understanding"],
+            said_args["processed_query"],
+            said_args["selected_context"],
+            said_args["precheck_result"],
+            said_args["compound_analysis"],
+        )
+
+
+def test_public_holiday_list_gujarati_routes_to_public_rag_without_identity():
+    gu_query = "DAU ના Holiday List 2026 મુજબ કેલેન્ડર વર્ષ 2026 માં કુલ કેટલી રજાઓ (holidays observed) છે?"
+    rewritten = "How many holidays are observed in calendar year 2026 according to DAU Holiday List 2026?"
+    args = inputs(gu_query)
+    assert not args["precheck_result"].requires_authorization
+    assert args["precheck_result"].route_hint == RouteHint.PUBLIC_CANDIDATE
+
+    plan_draft = {
+        "intent": "public_rag",
+        "safety": "safe",
+        "sub_queries": [{"query": rewritten, "folders": ["student_services"], "entities": {}}],
+    }
+    args["understanding"] = ContextualUnderstandingEngine.adapt_unified_plan(
+        gu_query,
+        plan_draft,
+        compound_analysis=args["compound_analysis"],
+        selected_context=args["selected_context"],
+    )
+    built = build_plan(**args, draft=plan_draft)
+    assert not built.degraded
+    assert built.terminal_status is None
+    assert "VERIFIED_IDENTITY_REQUIRED" not in built.policy.reason_codes
+    assert built.questions[0].intent == Intent.PUBLIC
+    assert built.questions[0].route == "public_rag"
+    assert not built.questions[0].requires_authorization
+
+    # Even if rewritten without "holidays observed" (only "holidays" + "calendar") or with a timetable draft, stays PUBLIC
+    alt_plan = build_plan(**inputs("What is the 2026 holiday list at DAU?"), draft={"safety": "safe", "intent": "timetable"})
+    assert alt_plan.questions[0].intent == Intent.PUBLIC
+    assert alt_plan.questions[0].route == "public_rag"
+
+
+def test_en2_accreditation_grade_passes_prechecks_while_bare_grade_stays_unresolved():
+    from pipeline.prechecks import PreCheckStatus
+
+    en2 = "What accreditation grade accompanied that score?"
+    en2_inputs = inputs(en2)
+    assert en2_inputs["precheck_result"].status is PreCheckStatus.OK
+    assert "SENSITIVE_TARGET_UNRESOLVED" not in en2_inputs["precheck_result"].reason_codes
+
+    naac_inputs = inputs("What NAAC grade did DAU receive?")
+    assert naac_inputs["precheck_result"].status is PreCheckStatus.OK
+
+    bare_inputs = inputs("Show grade")
+    assert bare_inputs["precheck_result"].status is PreCheckStatus.CLARIFICATION
+    assert "SENSITIVE_TARGET_UNRESOLVED" in bare_inputs["precheck_result"].reason_codes
+
+
+def test_gu02_gujarati_weekday_translation_passes_validate_inputs_while_absent_weekday_fails():
+    from pipeline.intent_planning.validation import validate_inputs
+
+    gu02 = "અને તે જ યાદી મુજબ, શનિવાર કે રવિવાર (weekends) પર આવતી વધારાની જાહેર રજાઓ કેટલી છે?"
+    rewritten = "How many additional public holidays fall on Saturday or Sunday (weekends) according to the 2026 holiday list?"
+    # Provide turn 1 context so selected_context has 2026
+    from pipeline.input_processing import process_input as _proc
+    from pipeline.memory.context_selection import SelectionRequest as _SelReq, select_context as _sel_ctx
+    from pipeline.prechecks import PreCheckRequest as _PreReq, run_prechecks as _run_pre
+    from pipeline.compound_detection import analyze_compound_query as _comp
+
+    hist = [
+        {"role": "user", "content": "DAU ના Holiday List 2026 મુજબ કેલેન્ડર વર્ષ 2026 માં કુલ કેટલી રજાઓ છે?"},
+        {"role": "assistant", "content": "According to DAU's Holiday List 2026, there are 18 holidays observed."},
+    ]
+    proc = _proc({"query": gu02, "history": hist})
+    ctx = _sel_ctx(_SelReq(query=proc, history=tuple(hist)))
+    pre = _run_pre(_PreReq(gu02, proc, identity={"role": "student", "erp_id": "s"}))
+    comp = _comp(proc, ctx, pre)
+    plan_draft = {
+        "intent": "public_rag",
+        "safety": "safe",
+        "sub_queries": [{"query": rewritten, "folders": ["student_services"], "entities": {}}],
+    }
+    u = ContextualUnderstandingEngine.adapt_unified_plan(
+        gu02, plan_draft, compound_analysis=comp, selected_context=ctx
+    )
+    validate_inputs(u, proc, ctx, pre, comp)
+    built = build_plan(
+        u,
+        processed_query=proc,
+        selected_context=ctx,
+        precheck_result=pre,
+        compound_analysis=comp,
+        draft=plan_draft,
+        safety="safe",
+    )
+    assert not built.degraded
+    assert built.questions[0].route == "public_rag"
+
+    # Absent weekday ("Monday" when "સોમવાર" is not in query/context) MUST still fail invented_entity
+    bad_draft = {
+        "intent": "public_rag",
+        "safety": "safe",
+        "sub_queries": [{"query": "How many holidays fall on Monday in 2026?", "folders": ["student_services"], "entities": {}}],
+    }
+    u_bad = ContextualUnderstandingEngine.adapt_unified_plan(
+        gu02, bad_draft, compound_analysis=comp, selected_context=ctx
+    )
+    with pytest.raises(ValueError, match="invented_entity"):
+        validate_inputs(u_bad, proc, ctx, pre, comp)
+
+
+@pytest.mark.parametrize(
+    "query",
+    [
+        "Schedule an event on public holiday tomorrow at 10 AM",
+        "Cancel an event on a public holiday",
+        "What is the holiday list and show my grade?",
+    ],
+)
+def test_holiday_keyword_never_bypasses_auth_for_write_or_personal_read(query):
+    from pipeline.prechecks import PreCheckRequest, PreCheckStatus, run_prechecks
+    from pipeline.prechecks.calendar_precheck import is_public_holiday_or_calendar_document
+
+    assert is_public_holiday_or_calendar_document(query) is False
+    # Unauthenticated: personal/write holiday queries must never take PUBLIC_CANDIDATE
+    processed = process_input({"query": query})
+    ctx = select_context(SelectionRequest(query=processed))
+    anon_policy = run_prechecks(PreCheckRequest(query, processed, identity=None))
+    assert anon_policy.route_hint is not RouteHint.PUBLIC_CANDIDATE
+    if "grade" in query:
+        assert anon_policy.status is PreCheckStatus.CLARIFICATION
+        assert "VERIFIED_IDENTITY_REQUIRED" in anon_policy.reason_codes
+    else:
+        assert anon_policy.route_hint is RouteHint.UNKNOWN
+
+    # Authenticated: must require authorization and route to CALENDAR_ACTION / PERSONAL_READ (never pure PUBLIC)
+    auth_args = inputs(query)
+    plan = build_plan(**auth_args)
+    if "grade" in query:
+        assert auth_args["precheck_result"].route_hint is RouteHint.PERSONAL_READ
+        assert plan.primary_intent == Intent.MIXED
+        assert any(q.intent == Intent.PERSONAL and q.route == "personal_data" for q in plan.questions)
+    else:
+        assert auth_args["precheck_result"].route_hint is RouteHint.CALENDAR_ACTION
+        assert plan.primary_intent == Intent.PERSONAL
+        assert all(q.intent == Intent.PERSONAL and q.route == "personal_tools" for q in plan.questions)
+    assert all(q.requires_authorization for q in plan.questions)
+
+
+def test_acronym_followed_by_year_is_not_classified_as_course_code():
+    from pipeline.intent_planning.classification import entities
+
+    pq = process_input({"query": "How many public holidays fall on weekends in the DAU 2026 holiday list?"})
+    ents = entities("How many public holidays fall on weekends in the DAU 2026 holiday list?", pq)
+    assert ("course_code", "DAU 2026") not in ents
+    assert ("academic_year", "2026") in ents
+
+    # Real course codes remain extracted
+    for code_query, expected in (
+        ("Explain IT-314 syllabus", "IT-314"),
+        ("Explain IT 402 syllabus", "IT 402"),
+        ("Explain CS101 syllabus", "CS101"),
+        ("Explain CS3102 syllabus", "CS3102"),
+    ):
+        pq_code = process_input({"query": code_query})
+        assert ("course_code", expected) in entities(code_query, pq_code)
+
+    # Full GU02 rewrite with "DAU 2026" builds a valid IntentPlan without invented_entity
+    hist = [
+        {"role": "user", "content": "DAU ના Holiday List 2026 મુજબ કેલેન્ડર વર્ષ 2026 માં કુલ કેટલી રજાઓ છે?"},
+        {"role": "assistant", "content": "According to DAU's Holiday List 2026, there are 18 holidays observed."},
+    ]
+    gu02 = "અને તે જ યાદી મુજબ, શનિવાર કે રવિવાર (weekends) પર આવતી વધારાની જાહેર રજાઓ કેટલી છે?"
+    rewritten = "How many public holidays fall on weekends in the DAU 2026 holiday list?"
+    proc = process_input({"query": gu02, "history": hist})
+    ctx = select_context(SelectionRequest(query=proc, history=tuple(hist)))
+    pre = run_prechecks(PreCheckRequest(gu02, proc, identity={"role": "student", "erp_id": "s"}))
+    comp = analyze_compound_query(proc, ctx, pre)
+    plan_draft = {
+        "intent": "public_rag",
+        "safety": "safe",
+        "sub_queries": [{"query": rewritten, "folders": ["student_services"], "entities": {}}],
+    }
+    u = ContextualUnderstandingEngine.adapt_unified_plan(
+        gu02, plan_draft, compound_analysis=comp, selected_context=ctx
+    )
+    built = build_plan(
+        u,
+        processed_query=proc,
+        selected_context=ctx,
+        precheck_result=pre,
+        compound_analysis=comp,
+        draft=plan_draft,
+        safety="safe",
+    )
+    assert not built.degraded
+    assert built.questions[0].route == "public_rag"

@@ -195,8 +195,33 @@ _PRIVATE_SCOPE_HINT_RE = re.compile(
     re.IGNORECASE,
 )
 
+_DAU_TOPIC_ANCHOR = (
+    r"(?:\b(?:DAU|DA-?IICT|Dhirubhai\s+Ambani\s+(?:University|Institute))\b"
+    r"|ધીરુભાઈ\s+અંબાણી\s+(?:યુનિવર્સિટી|સંસ્થા)|धीरूभाई\s+अंबानी\s+(?:विश्वविद्यालय|संस्थान))"
+)
+
 _BROAD_CAMPUS_TOPIC_FOLDERS = (
-    (re.compile(r"\b(?:DAU|DA-?IICT)\b.*(?:સ્પોર્ટ્સ|રમતગમત|લાઇબ્રેરી|પુસ્તકાલય|કેમ્પસ|કૅમ્પસ|खेल परिसर|खेलकूद|पुस्तकालय|लाइब्रेरी|कैंपस)", re.I), ["infrastructure", "student_services", "policies"]),
+    (
+        re.compile(
+            rf"^(?=[\s\S]*{_DAU_TOPIC_ANCHOR})[\s\S]*(?:સ્પોર્ટ્સ|રમતગમત|લાઇબ્રેરી|પુસ્તકાલય|કેમ્પસ|કૅમ્પસ|ક્લસ્ટર|કમ્પ્યુટ|કમ્પ્યુટર|હોસ્ટેલ|છાત્રાલય|ઇન્ફ્રાસ્ટ્રક્ચર|खेल\s*परिसर|खेलकूद|पुस्तकालय|लाइब्रेरी|कैंपस|परिसर|क्लस्टर|कंप्यूट|कंप्यूटर|छात्रावास|हॉस्टल|अवसंरचना)",
+            re.I,
+        ),
+        ["infrastructure", "student_services", "policies"],
+    ),
+    (
+        re.compile(
+            rf"^(?=[\s\S]*{_DAU_TOPIC_ANCHOR})[\s\S]*(?:નીતિ|ઈ-ગવર્નન્સ|ઇ-ગવર્નન્સ|ગવર્નન્સ|પર્યાવરણ|ઊર્જા|ઉર્જા|નિયમ(?:ો)?|સમિતિ|नीति|ई-गवर्नेंस|गवर्नेंस|पर्यावरण|ऊर्जा|नियम(?:ावली)?|समिति)",
+            re.I,
+        ),
+        ["policies", "student_services"],
+    ),
+    (
+        re.compile(
+            rf"^(?=[\s\S]*{_DAU_TOPIC_ANCHOR})[\s\S]*(?:અભ્યાસક્રમ|કોર્સ|શૈક્ષણિક|સેમેસ્ટર|ડિગ્રી|પરીક્ષા|પ્રવેશ|ફી|શિષ્યવૃત્તિ|સંશોધન|પ્રોફેસર|ફેકલ્ટી|પ્લેસમેન્ટ|पाठ्यक्रम|कोर्स|शैक्षणिक|सेमेस्टर|डिग्री|परीक्षा|प्रवेश|फीस|शुल्क|छात्रवृत्ति|शोध|अनुसंधान|प्रोफेसर|फैकल्टी|प्लेसमेंट)",
+            re.I,
+        ),
+        ["academics", "admissions"],
+    ),
     (re.compile(r"\b(?:seed\s+grant|research\s+grant|patent\s+policy)\b", re.I), ["research", "policies"]),
     (re.compile(r"\b(?:scholarships?|fellowships?|financial\s+aid|fee\s+waiver)\b", re.I), ["admissions"]),
     (re.compile(
@@ -1475,6 +1500,7 @@ class AuraChatGraph:
             eff_q, q_hist
         ):
             allow_tool_workflow()
+            state.pop("planner_draft", None)
             state["folder_plan"] = (
                 {"intent": "personal"}
                 if _is_phase2_calendar_query(eff_q, q_hist)
@@ -1490,6 +1516,7 @@ class AuraChatGraph:
             norm = AuraChatGraph._normalize_calendar_turn_if_candidate(self, state)
             if AuraChatGraph._is_confirmed_calendar_norm(norm):
                 allow_tool_workflow()
+                state.pop("planner_draft", None)
                 state["folder_plan"] = {"intent": "personal"}
                 state["safety_verdict"] = Verdict.SAFE
                 return state
@@ -1509,6 +1536,7 @@ class AuraChatGraph:
             )
         ):
             allow_tool_workflow()
+            state.pop("planner_draft", None)
             state["folder_plan"] = {"intent": "timetable"}
             state["safety_verdict"] = Verdict.SAFE
             return state

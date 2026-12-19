@@ -7,7 +7,10 @@ from personal_query_classifier import (
     PUBLIC_PROGRAMME_OVERRIDE_PAT,
     is_pure_profile_query,
 )
-from pipeline.prechecks.calendar_precheck import is_public_calendar_document
+from pipeline.prechecks.calendar_precheck import (
+    is_public_calendar_document,
+    is_public_holiday_or_calendar_document,
+)
 from pipeline.prechecks.precheck_engine import (
     _OTHER,
     _SENSITIVE_FIELD,
@@ -47,7 +50,7 @@ RULES = {
     D.ALUMNI: ("alumni", "alumni"),
 }
 ENTITY_PATTERNS = {
-    "course_code": r"\b[A-Z]{2,5}[- ]?\d{3,4}\b",
+    "course_code": r"\b[A-Z]{2,5}[- ]?(?!(?:19|20)\d{2}\b)\d{3,4}\b",
     "course_name": r"\b(?:course|syllabus of)\s+([A-Z][a-z]+(?: [A-Z][a-z]+){0,4})",
     "program_name": r"\b[BM]\.?(?:Tech|Sc|Des)\.?(?: [A-Z]{2,6})?\b",
     "department": r"\b(?:ICT|CSE|ECE|IT|CS)\b",
@@ -60,7 +63,7 @@ ENTITY_PATTERNS = {
     "resource_id": r"(?i)\b(?:event|task|meeting)\s+(?:id\s*[:#]?\s*|#)([\w-]+)",
 }
 WRITE = re.compile(
-    r"\b(?:make\b.{0,75}\bstudy plan|build\b.{0,75}\bstudy plan|prepare\b.{0,75}\bstudy plan|generate\b.{0,75}\bstudy plan|add|create|sync|unsync|move|edit|delete|cancel|reschedule|book|connect|disconnect|remind|set|send|share|schedule a)\b",
+    r"\b(?:make\b.{0,75}\bstudy plan|build\b.{0,75}\bstudy plan|prepare\b.{0,75}\bstudy plan|generate\b.{0,75}\bstudy plan|add|create|sync|unsync|move|edit|delete|cancel|reschedule|book|connect|disconnect|remind|set|send|share|schedule(?=\s+(?:a|an|my|the|this|that)\b))\b",
     re.IGNORECASE,
 )
 INFO = re.compile(r"^(?:how (?:do|can|does|to)|explain|what (?:is|does)|define|describe)\b", re.IGNORECASE)
@@ -139,7 +142,22 @@ def classify_local(q, tags, pending):
         return Intent.REWORK
     if re.fullmatch(r"(hi|hello|hey)[!. ]*", text, re.IGNORECASE):
         return Intent.GREETING
-    if is_public_calendar_document(q.original_text) and is_public_calendar_document(text):
+    if (
+        is_public_holiday_or_calendar_document(q.original_text)
+        and is_public_holiday_or_calendar_document(text)
+        and not PRIVATE.search(q.original_text)
+        and not WRITE.search(q.original_text)
+        and not PRIVATE.search(text)
+        and not WRITE.search(text)
+    ):
+        return Intent.PUBLIC
+    if (
+        is_public_holiday_or_calendar_document(q.original_text)
+        and not PRIVATE.search(q.original_text)
+        and not WRITE.search(q.original_text)
+        and not PRIVATE.search(text)
+        and not WRITE.search(text)
+    ):
         return Intent.PUBLIC
     if D.CALENDAR in tags and INFO.search(text) and WRITE.search(text):
         return Intent.PUBLIC

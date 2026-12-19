@@ -13,7 +13,17 @@ _ALLOWED_QUESTION = {
 }
 _ENTITY = re.compile(r"\b(?:IT-?\d{3,4}|CSE|ICT|ECE|B\.Tech(?:\s*\([^)]*\))?|M\.Tech|PCA|LDA)\b", re.IGNORECASE)
 _NUMBER = re.compile(r"(?<!\w)(?:\d+(?:\.\d+)?%?|\d{1,2}:\d{2}\s*(?:AM|PM)?)(?!\w)", re.IGNORECASE)
-_COMPARATOR = re.compile(r"\b(?:less than|fewer than|greater than|more than|at least|at most|below|above|under|over)\b|[<>≤≥]", re.IGNORECASE)
+_YEAR_RANGE = re.compile(r"\b(20\d{2})\s*[-–/]\s*(\d{2})\b")
+_NUMBER_WORD_MAP = {
+    "zero": "0", "one": "1", "two": "2", "three": "3", "four": "4",
+    "five": "5", "six": "6", "seven": "7", "eight": "8", "nine": "9", "ten": "10",
+}
+_NUMBER_WORD = re.compile(r"\b(?:zero|one|two|three|four|five|six|seven|eight|nine|ten)\b", re.IGNORECASE)
+_COMPARATOR = re.compile(
+    r"\b(?:less than|fewer than|greater than|more than|at least|at most|below|above|"
+    r"(?:under|over)(?=\s+(?:Rs\.?|INR|₹|\d|a\s+\d|one|two|three|four|five|six|seven|eight|nine|ten)\b))\b|[<>≤≥]",
+    re.IGNORECASE,
+)
 _NEGATION = re.compile(r"\b(?:not|don't|do not|never|can't|cannot|mustn't)\b|નહીં|નહિ|नहीं", re.IGNORECASE)
 _CONDITION = re.compile(r"\b(?:if|unless|only if|provided that)\b|જો|अगर", re.IGNORECASE)
 
@@ -79,6 +89,15 @@ def validate_payload(payload: Any, *, clause_ids: set[str], evidence_ids: set[st
 def validate_preservation(original: str, questions: list[dict[str, Any]], *,
                           eligible_evidence: str = "") -> None:
     rewritten = " ".join(q["text"] for q in questions)
+    rewritten_cf = rewritten.casefold()
+    evidence_cf = eligible_evidence.casefold()
+    year_expansions: dict[str, set[str]] = {}
+    expanded_years: set[str] = set()
+    for match in _YEAR_RANGE.finditer(original):
+        expanded = f"{match.group(1)[:2]}{match.group(2)}".casefold()
+        short = match.group(2).casefold()
+        year_expansions.setdefault(short, set()).add(expanded)
+        expanded_years.add(expanded)
     # Preserve lexical restrictions and identifiers. Inherited values are
     # permitted only when present in eligible selected-context evidence.
     for pattern, reason in ((_ENTITY, "ENTITY_DROPPED"), (_NUMBER, "NUMBER_DROPPED"),
@@ -86,14 +105,27 @@ def validate_preservation(original: str, questions: list[dict[str, Any]], *,
                            (_CONDITION, "CONDITION_DROPPED")):
         for match in pattern.finditer(original):
             token = match.group(0)
-            if token.casefold() not in rewritten.casefold() and token.casefold() not in eligible_evidence.casefold():
-                raise UnderstandingValidationError(reason)
+            token_cf = token.casefold()
+            if token_cf in rewritten_cf or token_cf in evidence_cf:
+                continue
+            if pattern is _NUMBER and any(exp in rewritten_cf for exp in year_expansions.get(token_cf, ())):
+                continue
+            raise UnderstandingValidationError(reason)
     original_entities = {x.casefold() for x in _ENTITY.findall(original)}
     permitted_entities = original_entities | {x.casefold() for x in _ENTITY.findall(eligible_evidence)}
     for entity in _ENTITY.findall(rewritten):
         if entity.casefold() not in permitted_entities:
             raise UnderstandingValidationError("UNSUPPORTED_ENTITY_SUBSTITUTION")
     original_numbers = {x.casefold() for x in _NUMBER.findall(original)}
-    permitted_numbers = original_numbers | {x.casefold() for x in _NUMBER.findall(eligible_evidence)}
+    word_digits = {
+        _NUMBER_WORD_MAP[m.group(0).casefold()]
+        for m in _NUMBER_WORD.finditer(original)
+    }
+    permitted_numbers = (
+        original_numbers
+        | {x.casefold() for x in _NUMBER.findall(eligible_evidence)}
+        | expanded_years
+        | word_digits
+    )
     if any(x.casefold() not in permitted_numbers for x in _NUMBER.findall(rewritten)):
         raise UnderstandingValidationError("UNSUPPORTED_NUMBER")

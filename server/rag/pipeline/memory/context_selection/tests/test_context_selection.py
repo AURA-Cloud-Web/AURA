@@ -138,3 +138,160 @@ def test_thread_owner_mismatch_is_rejected():
     from pipeline.memory.context_selection import ContextSelectionError
     with pytest.raises(ContextSelectionError, match="user scope"):
         select_context(SelectionRequest(query="hello", user_id="attacker", expected_user_id="owner"))
+
+
+def test_explicit_local_vs_non_english_reference_and_anchor_sync():
+    from pipeline.memory.context_selection.demand_estimator import estimate_demand
+    from pipeline.memory.context_selection.reference_anchors import find_anchors
+    from pipeline.memory.context_selection.schemas import SelectedTurn
+
+    turns = (
+        SelectedTurn("user", "DAU ની નીતિ શું છે?", 0, "client_history", "server_verified"),
+        SelectedTurn("assistant", "DAU ની નીતિ પર્યાવરણ અને ઊર્જા વિશે છે.", 1, "client_history", "server_verified"),
+    )
+    explicit_local_queries = (
+        "उसी नीति में क्या नियम हैं?",
+        "वहीं पर क्या सुविधा है?",
+        "वहाँ कितने कमरे हैं?",
+        "ત્યાં કેટલા પુસ્તકો છે?",
+        "એ જ વિભાગમાં શું છે?",
+    )
+    uncertain_queries = (
+        "તેના વિશે જણાવો.",
+        "Uske baare mein batao.",
+        "उसमें कितने नियम हैं?",
+        "उसका नाम क्या है?",
+        "उसकी फीस कितनी है?",
+        "તેમાં કેટલા નિયમો છે?",
+        "તેમની ઓફિસ ક્યાં છે?",
+        "અને તે ક્લસ્ટરમાં કુલ કેટલા compute nodes છે?",
+    )
+    for query in explicit_local_queries:
+        demand = estimate_demand(query)
+        assert demand == ContextDemand.LOCAL_FOLLOW_UP
+        _, gaps, required_turns, _ = find_anchors(query, demand, turns, (), set())
+        assert required_turns == {0, 1}
+        assert not gaps
+    for query in uncertain_queries:
+        demand = estimate_demand(query)
+        assert demand == ContextDemand.UNCERTAIN
+        _, gaps, required_turns, _ = find_anchors(query, demand, turns, (), set())
+        assert required_turns == {0, 1}
+        assert not gaps
+
+
+def test_hi01_to_hi02_long_hindi_assistant_reply_is_not_degraded_or_unresolved():
+    from pipeline.memory.context_selection.context_packer import pack_context
+    from pipeline.memory.context_selection.schemas import SelectedTurn
+    from pipeline.memory.context_selection.token_budget import estimate_tokens, truncate_excerpt
+
+    hi01_query = "DAU की Environment and Energy Usage Policy में बारिश का पानी संचित करने के लिए किस तरह के कुएँ बनाने की बात है?"
+    hi01_reply = (
+        'DAU की Environment and Energy Usage Policy के तहत "वर्षा जल संचयन" के लिए '
+        "परिसर में पुनर्भरण कुएँ (recharge wells) बनाने का प्रावधान है। "
+        + "यह नीति परिसर में जल संरक्षण, भूजल स्तर सुधार और ऊर्जा दक्षता को बढ़ावा देती है। " * 32
+        + 'भविष्य में पुराने बल्ब बदलकर "LED" लाइटिंग लगाने का लक्ष्य भी रखा गया है॥ '
+    )
+    assert estimate_tokens(hi01_reply) >= 420
+    hi02_query = "उसी नीति में पुराने बल्ब किससे बदलने का लक्ष्य है?"
+
+    client_ctx = select_context(SelectionRequest(
+        query=hi02_query,
+        history=(
+            {"role": "user", "content": hi01_query},
+            {"role": "assistant", "content": hi01_reply},
+        ),
+        user_id="u1",
+        thread_id="t1",
+        available_tokens=4096,
+    ))
+    assert client_ctx.demand_type == ContextDemand.LOCAL_FOLLOW_UP
+    assert client_ctx.token_budget == 900
+    assert not client_ctx.degraded
+    assert client_ctx.status == ContextStatus.PARTIAL
+    assert client_ctx.unresolved_references == ()
+    assert {t.turn_index for t in client_ctx.selected_turns} == {0, 1}
+    assert client_ctx.estimated_tokens <= 900
+
+    server_ctx = select_context(SelectionRequest(
+        query=hi02_query,
+        server_history=(
+            {"role": "user", "content": hi01_query},
+            {"role": "assistant", "content": hi01_reply},
+        ),
+        server_history_server_held=True,
+        server_history_user_id="u1",
+        server_history_thread_id="t1",
+        user_id="u1",
+        thread_id="t1",
+        expected_user_id="u1",
+        expected_thread_id="t1",
+        available_tokens=4096,
+    ))
+    assert server_ctx.status == ContextStatus.OK
+    assert not server_ctx.degraded
+    assert server_ctx.unresolved_references == ()
+    assert {t.turn_index for t in server_ctx.selected_turns} == {0, 1}
+
+    # Verify Devanagari boundary truncation and tight-budget (>= 32 tokens) packing.
+    excerpt = truncate_excerpt(hi01_reply, 80)
+    assert excerpt is not None
+    assert estimate_tokens(excerpt) <= 80
+    assert "।" in excerpt
+
+    tight_turns = (
+        SelectedTurn("user", hi01_query, 0, "server_history", "server_verified"),
+        SelectedTurn("assistant", hi01_reply.replace("। ", "।\n\"नियम\" "), 1, "server_history", "server_verified"),
+    )
+    packed, _, gaps, used, overflow = pack_context(
+        tight_turns,
+        (),
+        required_turns={1},
+        required_entries=set(),
+        scores={1: 1.0},
+        budget=36,
+        minimum_tokens=4,
+    )
+    assert len(packed) == 1 and packed[0].turn_index == 1 and packed[0].excerpted
+    assert not gaps and not overflow and used <= 36
+
+
+def test_gu01_to_gu02_and_non_matching_gujarati_substrings():
+    from pipeline.memory.context_selection.demand_estimator import estimate_demand
+
+    gu01 = "DAU ICT Infrastructure મુજબ HPC cluster માં કેટલા GPU-enabled compute nodes છે?"
+    gu02 = "અને તે ક્લસ્ટરમાં કુલ કેટલા compute nodes છે?"
+    assert estimate_demand(gu01) == ContextDemand.SELF_CONTAINED
+    assert estimate_demand("માટે અને તેમજ વિશે જાણવું છે.") == ContextDemand.SELF_CONTAINED
+
+    result = select_context(SelectionRequest(
+        query=gu02,
+        history=(
+            {"role": "user", "content": gu01},
+            {"role": "assistant", "content": "HPC cluster માં 2 GPU-enabled compute nodes અને કુલ 4 compute nodes છે."},
+        ),
+        user_id="u1",
+        thread_id="t1",
+        available_tokens=4096,
+    ))
+    assert result.demand_type == ContextDemand.UNCERTAIN
+    assert result.token_budget == 900
+    assert {t.turn_index for t in result.selected_turns} == {0, 1}
+    assert result.unresolved_references == ()
+
+
+def test_standalone_gujarati_intra_sentence_te_is_self_contained_without_history():
+    for query in (
+        "DAU ની નીતિ શું છે અને તે ક્યારે બની?",
+        "DAU ની IT નીતિમાં શું લખ્યું છે, અને તે ક્યારે અમલમાં આવી?",
+    ):
+        result = select_context(SelectionRequest(
+            query=query,
+            history=(),
+            user_id="u1",
+            thread_id="t1",
+            available_tokens=300,
+        ))
+        assert result.demand_type == ContextDemand.SELF_CONTAINED
+        assert result.status == ContextStatus.OK
+        assert not result.unresolved_references

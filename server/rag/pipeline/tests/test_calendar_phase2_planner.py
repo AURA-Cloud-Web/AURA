@@ -2357,3 +2357,38 @@ def test_remaining_branch_coverage_for_schemas_slots_builder_and_store(isolated_
     assert claimed_dup is False and existing_dup is not None and existing_dup["google_event_id"] == "ev-99"
     task_store.finalize_action_receipt("nonexistent-idem", erp_id="STU2024", status="FAILED")
 
+
+@pytest.mark.parametrize(
+    "non_calendar_query",
+    [
+        "In DAU's e-governance policy, which accounting software maintains financial records and balance sheets?",
+        "What does DAU's energy audit policy say about LED replacements?",
+        "How does DAU analyze faculty research output in the annual report?",
+        "How can I optimize my C++ code for competitive programming?",
+    ],
+)
+def test_non_calendar_balance_audit_analyze_optimize_do_not_trigger_phase2_routing(non_calendar_query):
+    from pipeline.aura_chat_graph import AuraChatGraph
+    from pipeline.timetable import agent as timetable_agent
+
+    assert timetable_agent._is_phase2_calendar_query(non_calendar_query) is False
+    assert AuraChatGraph._has_personal_action_signal(non_calendar_query, []) is False
+
+
+@pytest.mark.parametrize(
+    "calendar_query",
+    [
+        "balance my study schedule",
+        "optimize my weekly timetable",
+        "audit my calendar for overloaded days",
+        "analyze my workload this week",
+        "optimize my study plan before exams",
+    ],
+)
+def test_calendar_target_balance_audit_analyze_optimize_trigger_phase2_routing(calendar_query):
+    from pipeline.aura_chat_graph import AuraChatGraph
+    from pipeline.timetable import agent as timetable_agent
+
+    assert timetable_agent._is_phase2_calendar_query(calendar_query) is True
+    assert AuraChatGraph._has_personal_action_signal(calendar_query, []) is True
+

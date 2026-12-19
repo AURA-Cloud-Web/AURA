@@ -6,7 +6,7 @@ import re
 from pipeline.retrieval.programme_match import programme_spans
 
 from .relevance_ranker import rank_candidates
-from .demand_estimator import NON_ENGLISH_REFERENCE
+from .demand_estimator import NON_ENGLISH_REFERENCE, _EXPLICIT_LOCAL_REFERENCE
 from .schemas import (
     ContextDemand,
     ReferenceAnchor,
@@ -50,8 +50,12 @@ def find_anchors(query: str, demand: ContextDemand, turns: tuple[SelectedTurn, .
     has_correction = bool(_CORRECTION.search(query))
     has_transform = bool(_TRANSFORM.search(query))
     masked_query = _mask_programme_spans(query)
-    has_pronoun = bool(_PRONOUN.search(masked_query) or NON_ENGLISH_REFERENCE.search(masked_query))
-    has_local_cue = bool(_LOCAL_CUE.search(masked_query) or NON_ENGLISH_REFERENCE.search(masked_query))
+    has_non_english_ref = bool(
+        NON_ENGLISH_REFERENCE.search(masked_query)
+        or _EXPLICIT_LOCAL_REFERENCE.search(masked_query)
+    )
+    has_pronoun = bool(_PRONOUN.search(masked_query) or has_non_english_ref)
+    has_local_cue = bool(_LOCAL_CUE.search(masked_query) or has_non_english_ref)
     if demand == ContextDemand.SELF_CONTAINED:
         return (), (), required_turns, required_summaries
     candidates = list(turns)

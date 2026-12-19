@@ -419,3 +419,37 @@ def test_nonrepairable_validation_error_stops_after_first_attempt(monkeypatch):
     result = ContextualUnderstandingEngine().understand(query, processed_query=pq(query),
         selected_context=ctx, compound_analysis=comp)
     assert result.requires_clarification and len(fake.calls) == 1
+
+
+def test_validator_allows_prepositional_under_and_year_range_expansion():
+    from pipeline.understanding.schema_validator import validate_preservation
+    original = "Under DAU's Placement Policy 2026-27, what minimum CPI is required for PG and UG students?"
+    for rewrite in (
+        "What minimum CPI is required for PG and UG students under DAU's Placement Policy 2026-2027?",
+        "What minimum CPI is required for PG and UG students in DAU's Placement Policy 2026-2027?",
+        "According to DAU's Placement Policy 2026-27, what minimum CPI is required for PG and UG students?",
+    ):
+        validate_preservation(original, [{"text": rewrite}])
+
+    for bad_orig, bad_rewrite, expected_reason in (
+        ("Find courses under 4 credits", "Find courses with 4 credits", "COMPARATOR_DROPPED"),
+        ("Find courses over Rs. 500", "Find courses for Rs. 500", "COMPARATOR_DROPPED"),
+        ("Under DAU's Placement Policy 2026-27, what minimum CPI is required?",
+         "In DAU's Placement Policy 2026-2028, what minimum CPI is required?", "NUMBER_DROPPED"),
+        ("Under DAU's Placement Policy 2026-27, what minimum CPI is required?",
+         "In DAU's Placement Policy 2026-2027 (2028), what minimum CPI is required?", "UNSUPPORTED_NUMBER"),
+        ("What costs 4?", "What costs 4 and 5?", "UNSUPPORTED_NUMBER"),
+    ):
+        try:
+            validate_preservation(bad_orig, [{"text": bad_rewrite}])
+        except UnderstandingValidationError as exc:
+            assert exc.reason == expected_reason
+        else:
+            raise AssertionError(f"unsafe rewrite accepted: {bad_rewrite}")
+
+
+def test_validator_allows_english_number_word_to_digit_conversion():
+    from pipeline.understanding.schema_validator import validate_preservation
+    original = "According to DAU's About Us page, what CGPA out of four did its 2023 accreditation receive?"
+    rewrite = "According to DAU's About Us page, what CGPA out of 4 did its 2023 accreditation receive?"
+    validate_preservation(original, [{"text": rewrite}])

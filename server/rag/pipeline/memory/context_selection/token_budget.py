@@ -16,17 +16,31 @@ def effective_budget(demand: ContextDemand, available_tokens: int) -> int:
 
 
 def truncate_excerpt(text: str, budget_tokens: int) -> str | None:
-    max_chars = max(0, budget_tokens * CHARS_PER_TOKEN - 12)
-    if max_chars < 40 or len(text) <= max_chars:
-        return text if estimate_tokens(text) <= budget_tokens else None
+    if estimate_tokens(text) <= budget_tokens:
+        return text
+    suffix = " …[truncated]"
+    max_chars = max(0, budget_tokens * CHARS_PER_TOKEN - (len(suffix) + 3))
+    if max_chars < 40:
+        return None
     cut = text[:max_chars]
-    boundary = max(cut.rfind(". "), cut.rfind("? "), cut.rfind("! "), cut.rfind("\n"))
+    boundary = max(
+        cut.rfind(". "),
+        cut.rfind("? "),
+        cut.rfind("! "),
+        cut.rfind("\n"),
+        cut.rfind("। "),
+        cut.rfind("।"),
+        cut.rfind("॥ "),
+    )
     if boundary >= max_chars // 2:
         cut = cut[:boundary + 1]
     else:
         boundary = cut.rfind(" ")
-        if boundary < max_chars // 2:
-            return None
-        cut = cut[:boundary]
-    excerpt = cut.rstrip() + " …[truncated]"
-    return excerpt if estimate_tokens(excerpt) <= budget_tokens else None
+        if boundary >= max(12, max_chars // 4):
+            cut = cut[:boundary]
+    while cut:
+        excerpt = cut.rstrip() + suffix
+        if estimate_tokens(excerpt) <= budget_tokens:
+            return excerpt
+        cut = cut[:-1]
+    return None

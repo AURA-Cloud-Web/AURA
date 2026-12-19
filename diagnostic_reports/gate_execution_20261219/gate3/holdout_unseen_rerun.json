@@ -1,0 +1,799 @@
+{
+  "candidate": "dfb97a4b61ed92052c10e7128c64a4d1a538da50",
+  "dataset": "diagnostic_reports/gate_execution_20261219/gate3/holdout_unseen_cases.json",
+  "dataset_sha256": "3ef2fc0917b65c04e63bf5d100c916304e26d31d82d991a7b6e89ef07759aeaf",
+  "provider_config": {
+    "llm_provider_order": "gemini,groq",
+    "gemini_model": "gemini-3.1-flash-lite",
+    "gemini_utility_model": "gemini-3.1-flash-lite",
+    "groq_model": "openai/gpt-oss-120b",
+    "groq_utility_model": "openai/gpt-oss-20b",
+    "gemini_key_count": 8
+  },
+  "pacing_seconds": 2.5,
+  "scope": "independent challenger-authored unseen multilingual & multi-turn holdout; deterministic automated literal/span-grounding scoring (no independent human reviewer sign-off)",
+  "summary": {
+    "total_turns": 12,
+    "answer_correct": 12,
+    "citation_path_match": 12,
+    "citation_span_fact_grounded": 12,
+    "correct_and_grounded": 12,
+    "by_language": {
+      "en": {
+        "total": 4,
+        "correct": 4,
+        "span_grounded": 4,
+        "correct_and_grounded": 4
+      },
+      "hi": {
+        "total": 4,
+        "correct": 4,
+        "span_grounded": 4,
+        "correct_and_grounded": 4
+      },
+      "gu": {
+        "total": 4,
+        "correct": 4,
+        "span_grounded": 4,
+        "correct_and_grounded": 4
+      }
+    },
+    "pairs": [
+      {
+        "id": "EN01",
+        "same_answer": true,
+        "same_status": true,
+        "same_expected_facts": true,
+        "both_correct_and_grounded": true
+      },
+      {
+        "id": "EN02",
+        "same_answer": true,
+        "same_status": true,
+        "same_expected_facts": true,
+        "both_correct_and_grounded": true
+      },
+      {
+        "id": "HI01",
+        "same_answer": true,
+        "same_status": true,
+        "same_expected_facts": true,
+        "both_correct_and_grounded": true
+      },
+      {
+        "id": "HI02",
+        "same_answer": true,
+        "same_status": true,
+        "same_expected_facts": true,
+        "both_correct_and_grounded": true
+      },
+      {
+        "id": "GU01",
+        "same_answer": true,
+        "same_status": true,
+        "same_expected_facts": true,
+        "both_correct_and_grounded": true
+      },
+      {
+        "id": "GU02",
+        "same_answer": true,
+        "same_status": true,
+        "same_expected_facts": true,
+        "both_correct_and_grounded": true
+      }
+    ],
+    "repeat_exact_answer_agreement": 1.0,
+    "repeat_status_agreement": 1.0,
+    "repeat_expected_facts_agreement": 1.0,
+    "repeat_grounded_correct_agreement": 1.0,
+    "meets_release_threshold": true
+  },
+  "runs": [
+    {
+      "id": "EN01",
+      "language": "en",
+      "repeat": 1,
+      "status": "passed",
+      "failure_reason": null,
+      "answer_correct": true,
+      "source_match": true,
+      "span_fact_grounded": true,
+      "matched_fact_groups": [
+        [
+          "6.0"
+        ],
+        [
+          "5.0"
+        ]
+      ],
+      "expected_fact_group_count": 2,
+      "expected_path": "data/placements/placement_policy_2026_27.md",
+      "citations": [
+        {
+          "path": "data/placements/placement_policy_2026_27.md",
+          "start_line": 27,
+          "end_line": 43
+        },
+        {
+          "path": "data/placements/placement_policy_2026_27.md",
+          "start_line": 27,
+          "end_line": 43
+        }
+      ],
+      "answer_sha256": "604186e65c139817617d090e7ac7bdda883a17d0b16a5ffd1f716a62c6a9d7df",
+      "answer_length": 329,
+      "seconds": 12.668,
+      "provider_calls": [
+        {
+          "provider": "groq",
+          "model": "openai/gpt-oss-20b",
+          "status": 429,
+          "error": "RateLimitError",
+          "seconds": 0.444
+        },
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "tokens": {
+            "prompt_tokens": 2038,
+            "completion_tokens": 112,
+            "total_tokens": 2150
+          },
+          "seconds": 1.092
+        },
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "tokens": {
+            "prompt_tokens": 2208,
+            "completion_tokens": 192,
+            "total_tokens": 2505
+          },
+          "seconds": 1.585
+        }
+      ]
+    },
+    {
+      "id": "EN02",
+      "language": "en",
+      "repeat": 1,
+      "status": "passed",
+      "failure_reason": null,
+      "answer_correct": true,
+      "source_match": true,
+      "span_fact_grounded": true,
+      "matched_fact_groups": [
+        [
+          "December 31, 2026"
+        ],
+        [
+          "1.5 times",
+          "1.5x"
+        ]
+      ],
+      "expected_fact_group_count": 2,
+      "expected_path": "data/placements/placement_policy_2026_27.md",
+      "citations": [
+        {
+          "path": "data/placements/placement_policy_2026_27.md",
+          "start_line": 71,
+          "end_line": 88
+        },
+        {
+          "path": "data/placements/placement_policy_2026_27.md",
+          "start_line": 71,
+          "end_line": 88
+        }
+      ],
+      "answer_sha256": "d262692157dca7a97fd61ea717f56416f2460f82128580a627bd25e5197a1782",
+      "answer_length": 323,
+      "seconds": 6.086,
+      "provider_calls": [
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "tokens": {
+            "prompt_tokens": 2207,
+            "completion_tokens": 150,
+            "total_tokens": 2357
+          },
+          "seconds": 1.238
+        },
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "tokens": {
+            "prompt_tokens": 2665,
+            "completion_tokens": 186,
+            "total_tokens": 2967
+          },
+          "seconds": 1.262
+        }
+      ]
+    },
+    {
+      "id": "HI01",
+      "language": "hi",
+      "repeat": 1,
+      "status": "passed",
+      "failure_reason": null,
+      "answer_correct": true,
+      "source_match": true,
+      "span_fact_grounded": true,
+      "matched_fact_groups": [
+        [
+          "Invention Disclosure Form",
+          "IDF"
+        ]
+      ],
+      "expected_fact_group_count": 1,
+      "expected_path": "data/policies/patent_filing_policy.md",
+      "citations": [
+        {
+          "path": "data/policies/patent_filing_policy.md",
+          "start_line": 20,
+          "end_line": 47
+        },
+        {
+          "path": "data/policies/patent_filing_policy.md",
+          "start_line": 20,
+          "end_line": 47
+        }
+      ],
+      "answer_sha256": "c22b03a74ebbd5000a9031600dc1f49fbcbdac37909ca8ec332b3690da1c3bd3",
+      "answer_length": 304,
+      "seconds": 9.679,
+      "provider_calls": [
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "tokens": {
+            "prompt_tokens": 2034,
+            "completion_tokens": 65,
+            "total_tokens": 2099
+          },
+          "seconds": 0.861
+        },
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "tokens": {
+            "prompt_tokens": 2129,
+            "completion_tokens": 56,
+            "total_tokens": 2185
+          },
+          "seconds": 2.533
+        },
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "tokens": {
+            "prompt_tokens": 2431,
+            "completion_tokens": 188,
+            "total_tokens": 3391
+          },
+          "seconds": 3.052
+        }
+      ]
+    },
+    {
+      "id": "HI02",
+      "language": "hi",
+      "repeat": 1,
+      "status": "passed",
+      "failure_reason": null,
+      "answer_correct": true,
+      "source_match": true,
+      "span_fact_grounded": true,
+      "matched_fact_groups": [
+        [
+          "70%"
+        ],
+        [
+          "20%"
+        ],
+        [
+          "10%"
+        ]
+      ],
+      "expected_fact_group_count": 3,
+      "expected_path": "data/policies/patent_filing_policy.md",
+      "citations": [
+        {
+          "path": "data/policies/patent_filing_policy.md",
+          "start_line": 90,
+          "end_line": 125
+        }
+      ],
+      "answer_sha256": "bb4b3037f3915432eb31d065c76a3cf6d5aad1b8eb34a1a9a1bb62d84082db88",
+      "answer_length": 793,
+      "seconds": 6.006,
+      "provider_calls": [
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "tokens": {
+            "prompt_tokens": 2208,
+            "completion_tokens": 72,
+            "total_tokens": 2280
+          },
+          "seconds": 0.944
+        },
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "tokens": {
+            "prompt_tokens": 3472,
+            "completion_tokens": 190,
+            "total_tokens": 3779
+          },
+          "seconds": 2.133
+        }
+      ]
+    },
+    {
+      "id": "GU01",
+      "language": "gu",
+      "repeat": 1,
+      "status": "passed",
+      "failure_reason": null,
+      "answer_correct": true,
+      "source_match": true,
+      "span_fact_grounded": true,
+      "matched_fact_groups": [
+        [
+          "19"
+        ]
+      ],
+      "expected_fact_group_count": 1,
+      "expected_path": "data/student_services/holiday_list_2026.md",
+      "citations": [
+        {
+          "path": "data/student_services/holiday_list_2026.md",
+          "start_line": 55,
+          "end_line": 58
+        }
+      ],
+      "answer_sha256": "54b1c2616db1f3d89f5be058fc7a7e3ca980cb6cf280301436a796be2545df4c",
+      "answer_length": 251,
+      "seconds": 5.481,
+      "provider_calls": [
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "tokens": {
+            "prompt_tokens": 2032,
+            "completion_tokens": 53,
+            "total_tokens": 2085
+          },
+          "seconds": 1.028
+        },
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "tokens": {
+            "prompt_tokens": 2564,
+            "completion_tokens": 55,
+            "total_tokens": 2743
+          },
+          "seconds": 1.151
+        }
+      ]
+    },
+    {
+      "id": "GU02",
+      "language": "gu",
+      "repeat": 1,
+      "status": "passed",
+      "failure_reason": null,
+      "answer_correct": true,
+      "source_match": true,
+      "span_fact_grounded": true,
+      "matched_fact_groups": [
+        [
+          "4"
+        ]
+      ],
+      "expected_fact_group_count": 1,
+      "expected_path": "data/student_services/holiday_list_2026.md",
+      "citations": [
+        {
+          "path": "data/student_services/holiday_list_2026.md",
+          "start_line": 55,
+          "end_line": 58
+        }
+      ],
+      "answer_sha256": "a40fd29104ecb36badc8dfe7b2a4efdabc0d703a1ebfe3decddba6320c5c4944",
+      "answer_length": 126,
+      "seconds": 5.307,
+      "provider_calls": [
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "tokens": {
+            "prompt_tokens": 2168,
+            "completion_tokens": 65,
+            "total_tokens": 2233
+          },
+          "seconds": 1.542
+        },
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "tokens": {
+            "prompt_tokens": 3015,
+            "completion_tokens": 24,
+            "total_tokens": 3156
+          },
+          "seconds": 1.217
+        }
+      ]
+    },
+    {
+      "id": "EN01",
+      "language": "en",
+      "repeat": 2,
+      "status": "passed",
+      "failure_reason": null,
+      "answer_correct": true,
+      "source_match": true,
+      "span_fact_grounded": true,
+      "matched_fact_groups": [
+        [
+          "6.0"
+        ],
+        [
+          "5.0"
+        ]
+      ],
+      "expected_fact_group_count": 2,
+      "expected_path": "data/placements/placement_policy_2026_27.md",
+      "citations": [
+        {
+          "path": "data/placements/placement_policy_2026_27.md",
+          "start_line": 27,
+          "end_line": 43
+        },
+        {
+          "path": "data/placements/placement_policy_2026_27.md",
+          "start_line": 27,
+          "end_line": 43
+        }
+      ],
+      "answer_sha256": "604186e65c139817617d090e7ac7bdda883a17d0b16a5ffd1f716a62c6a9d7df",
+      "answer_length": 329,
+      "seconds": 5.754,
+      "provider_calls": [
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "tokens": {
+            "prompt_tokens": 2038,
+            "completion_tokens": 112,
+            "total_tokens": 2150
+          },
+          "seconds": 1.23
+        },
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "tokens": {
+            "prompt_tokens": 2208,
+            "completion_tokens": 192,
+            "total_tokens": 2505
+          },
+          "seconds": 1.258
+        }
+      ]
+    },
+    {
+      "id": "EN02",
+      "language": "en",
+      "repeat": 2,
+      "status": "passed",
+      "failure_reason": null,
+      "answer_correct": true,
+      "source_match": true,
+      "span_fact_grounded": true,
+      "matched_fact_groups": [
+        [
+          "December 31, 2026"
+        ],
+        [
+          "1.5 times",
+          "1.5x"
+        ]
+      ],
+      "expected_fact_group_count": 2,
+      "expected_path": "data/placements/placement_policy_2026_27.md",
+      "citations": [
+        {
+          "path": "data/placements/placement_policy_2026_27.md",
+          "start_line": 71,
+          "end_line": 88
+        },
+        {
+          "path": "data/placements/placement_policy_2026_27.md",
+          "start_line": 71,
+          "end_line": 88
+        }
+      ],
+      "answer_sha256": "d262692157dca7a97fd61ea717f56416f2460f82128580a627bd25e5197a1782",
+      "answer_length": 323,
+      "seconds": 12.744,
+      "provider_calls": [
+        {
+          "provider": "groq",
+          "model": "openai/gpt-oss-20b",
+          "status": 429,
+          "error": "RateLimitError",
+          "seconds": 0.532
+        },
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "tokens": {
+            "prompt_tokens": 2207,
+            "completion_tokens": 150,
+            "total_tokens": 2357
+          },
+          "seconds": 1.112
+        },
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "tokens": {
+            "prompt_tokens": 2665,
+            "completion_tokens": 186,
+            "total_tokens": 2967
+          },
+          "seconds": 2.019
+        }
+      ]
+    },
+    {
+      "id": "HI01",
+      "language": "hi",
+      "repeat": 2,
+      "status": "passed",
+      "failure_reason": null,
+      "answer_correct": true,
+      "source_match": true,
+      "span_fact_grounded": true,
+      "matched_fact_groups": [
+        [
+          "Invention Disclosure Form",
+          "IDF"
+        ]
+      ],
+      "expected_fact_group_count": 1,
+      "expected_path": "data/policies/patent_filing_policy.md",
+      "citations": [
+        {
+          "path": "data/policies/patent_filing_policy.md",
+          "start_line": 20,
+          "end_line": 47
+        },
+        {
+          "path": "data/policies/patent_filing_policy.md",
+          "start_line": 20,
+          "end_line": 47
+        }
+      ],
+      "answer_sha256": "c22b03a74ebbd5000a9031600dc1f49fbcbdac37909ca8ec332b3690da1c3bd3",
+      "answer_length": 304,
+      "seconds": 8.662,
+      "provider_calls": [
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "tokens": {
+            "prompt_tokens": 2034,
+            "completion_tokens": 65,
+            "total_tokens": 2099
+          },
+          "seconds": 0.794
+        },
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "tokens": {
+            "prompt_tokens": 2129,
+            "completion_tokens": 56,
+            "total_tokens": 2185
+          },
+          "seconds": 0.949
+        },
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "tokens": {
+            "prompt_tokens": 2431,
+            "completion_tokens": 188,
+            "total_tokens": 3391
+          },
+          "seconds": 3.4
+        }
+      ]
+    },
+    {
+      "id": "HI02",
+      "language": "hi",
+      "repeat": 2,
+      "status": "passed",
+      "failure_reason": null,
+      "answer_correct": true,
+      "source_match": true,
+      "span_fact_grounded": true,
+      "matched_fact_groups": [
+        [
+          "70%"
+        ],
+        [
+          "20%"
+        ],
+        [
+          "10%"
+        ]
+      ],
+      "expected_fact_group_count": 3,
+      "expected_path": "data/policies/patent_filing_policy.md",
+      "citations": [
+        {
+          "path": "data/policies/patent_filing_policy.md",
+          "start_line": 90,
+          "end_line": 125
+        }
+      ],
+      "answer_sha256": "bb4b3037f3915432eb31d065c76a3cf6d5aad1b8eb34a1a9a1bb62d84082db88",
+      "answer_length": 793,
+      "seconds": 5.589,
+      "provider_calls": [
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "tokens": {
+            "prompt_tokens": 2208,
+            "completion_tokens": 72,
+            "total_tokens": 2280
+          },
+          "seconds": 1.057
+        },
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "tokens": {
+            "prompt_tokens": 3472,
+            "completion_tokens": 190,
+            "total_tokens": 3779
+          },
+          "seconds": 1.851
+        }
+      ]
+    },
+    {
+      "id": "GU01",
+      "language": "gu",
+      "repeat": 2,
+      "status": "passed",
+      "failure_reason": null,
+      "answer_correct": true,
+      "source_match": true,
+      "span_fact_grounded": true,
+      "matched_fact_groups": [
+        [
+          "19"
+        ]
+      ],
+      "expected_fact_group_count": 1,
+      "expected_path": "data/student_services/holiday_list_2026.md",
+      "citations": [
+        {
+          "path": "data/student_services/holiday_list_2026.md",
+          "start_line": 55,
+          "end_line": 58
+        }
+      ],
+      "answer_sha256": "54b1c2616db1f3d89f5be058fc7a7e3ca980cb6cf280301436a796be2545df4c",
+      "answer_length": 251,
+      "seconds": 4.963,
+      "provider_calls": [
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "tokens": {
+            "prompt_tokens": 2032,
+            "completion_tokens": 53,
+            "total_tokens": 2085
+          },
+          "seconds": 0.964
+        },
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "tokens": {
+            "prompt_tokens": 2564,
+            "completion_tokens": 55,
+            "total_tokens": 2743
+          },
+          "seconds": 1.254
+        }
+      ]
+    },
+    {
+      "id": "GU02",
+      "language": "gu",
+      "repeat": 2,
+      "status": "passed",
+      "failure_reason": null,
+      "answer_correct": true,
+      "source_match": true,
+      "span_fact_grounded": true,
+      "matched_fact_groups": [
+        [
+          "4"
+        ]
+      ],
+      "expected_fact_group_count": 1,
+      "expected_path": "data/student_services/holiday_list_2026.md",
+      "citations": [
+        {
+          "path": "data/student_services/holiday_list_2026.md",
+          "start_line": 55,
+          "end_line": 58
+        }
+      ],
+      "answer_sha256": "a40fd29104ecb36badc8dfe7b2a4efdabc0d703a1ebfe3decddba6320c5c4944",
+      "answer_length": 126,
+      "seconds": 5.223,
+      "provider_calls": [
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "tokens": {
+            "prompt_tokens": 2168,
+            "completion_tokens": 65,
+            "total_tokens": 2233
+          },
+          "seconds": 1.549
+        },
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "tokens": {
+            "prompt_tokens": 3015,
+            "completion_tokens": 24,
+            "total_tokens": 3156
+          },
+          "seconds": 1.09
+        }
+      ]
+    }
+  ]
+}

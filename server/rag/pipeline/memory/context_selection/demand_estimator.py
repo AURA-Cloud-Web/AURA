@@ -7,27 +7,61 @@ _CORRECTION = re.compile(r"\b(?:actually|instead|correction|i meant|change that|
 _TRANSFORM = re.compile(r"\b(?:make (?:it|that|your answer) (?:shorter|longer|clearer|simpler|more concise)|rewrite that|shorten (?:it|your answer)|expand that|translate it|turn that into|same answer|format that)\b", re.I)
 _LONG_RANGE = re.compile(r"\b(?:earlier|previously|last time|before that|older|from before|in our earlier|go back to)\b", re.I)
 _LOCAL = re.compile(
-    r"(?:(?<![\w-])it(?![\w-])|\b(?:its|that|this|they|them|he|him|she|her|those|these|same|what about|and what|again|continue|the other one|more about)\b)",
+    r"(?:(?<![\w-])(?-i:it|It)(?![\w-])|\b(?:its|that|this|they|them|he|him|she|her|those|these|same|what about|and what|again|continue|the other one|more about)\b)",
     re.I,
 )
 _REFERENCE = re.compile(
-    r"(?:(?<![\w-])it(?![\w-])|\b(?:that|this|they|them|he|she|those|these|same|what about|earlier|previous|again|second|third|first|latter|former)\b)",
+    r"(?:(?<![\w-])(?-i:it|It)(?![\w-])|\b(?:that|this|they|them|he|she|those|these|same|what about|earlier|previous|again|second|third|first|latter|former)\b)",
     re.I,
 )
-NON_ENGLISH_REFERENCE = re.compile(r"(?:उसके बारे में|उसके बारे|उसके|उसकी|उसका|इसके बारे में|इसके|उसी|वहीं|वहाँ|તેના વિશે|એના વિશે|તેના|એના|આના વિશે|ત્યાં|એ જ|\buske baare mein\b|\buske baare\b)", re.I)
+NON_ENGLISH_REFERENCE = re.compile(
+    r"(?:उसके बारे में|उसके बारे|उसके|उसकी|उसका|उसमें|इसके बारे में|इसके|उसी|वहीं|वहाँ"
+    r"|તેના વિશે|એના વિશે|તેના|એના|આના વિશે|ત્યાં|એ જ"
+    r"|(?<![\u0a80-\u0aff])તે(?![\u0a80-\u0aff])|તેમાં|તેમની"
+    r"|\buske baare mein\b|\buske baare\b)",
+    re.I,
+)
+_EXPLICIT_LOCAL_REFERENCE = re.compile(r"(?:उसी|वहीं|वहाँ|ત્યાં|એ જ)", re.I)
 
 
 def has_current_turn_antecedent(query: str) -> bool:
-    """Recognize a current-turn subject preceding an it/its reference."""
+    """Recognize a current-turn subject preceding an it/its or Gujarati તે reference."""
     parts = re.split(r"[.!?;]\s+|,\s+(?=(?:what|which|how|when|where|who|can|does|is|are)\b)", query, maxsplit=1, flags=re.I)
-    if len(parts) != 2 or _LOCAL.search(parts[0]):
-        return False
-    references = list(_LOCAL.finditer(parts[1]))
-    return bool(
-        len(re.findall(r"\b\w{3,}\b", parts[0])) >= 3
-        and references
-        and all(re.fullmatch(r"it|its", m.group(0), re.I) for m in references)
+    if len(parts) == 2 and not _LOCAL.search(parts[0]):
+        references = list(_LOCAL.finditer(parts[1]))
+        if (
+            len(re.findall(r"\b\w{3,}\b", parts[0])) >= 3
+            and references
+            and all(re.fullmatch(r"it|its", m.group(0), re.I) for m in references)
+        ):
+            return True
+    guj_parts = re.split(
+        r"[.!?;।॥]\s+(?:(?:અને|તથા)\s+)?|,\s+(?:(?:અને|તથા)\s+)?|\s+(?:અને|તથા)\s+",
+        query,
+        maxsplit=1,
     )
+    if (
+        len(guj_parts) == 2
+        and not (
+            _LOCAL.search(guj_parts[0])
+            or _REFERENCE.search(guj_parts[0])
+            or _EXPLICIT_LOCAL_REFERENCE.search(guj_parts[0])
+            or NON_ENGLISH_REFERENCE.search(guj_parts[0])
+        )
+        and not (
+            _LOCAL.search(guj_parts[1])
+            or _REFERENCE.search(guj_parts[1])
+            or _EXPLICIT_LOCAL_REFERENCE.search(guj_parts[1])
+        )
+    ):
+        guj_refs = list(NON_ENGLISH_REFERENCE.finditer(guj_parts[1]))
+        if (
+            len(re.findall(r"[\w\u0a80-\u0aff]{2,}", guj_parts[0])) >= 3
+            and guj_refs
+            and all(m.group(0) == "તે" for m in guj_refs)
+        ):
+            return True
+    return False
 
 
 def estimate_demand(query: str) -> ContextDemand:
@@ -50,6 +84,8 @@ def estimate_demand(query: str) -> ContextDemand:
         return ContextDemand.LOCAL_FOLLOW_UP
     if _REFERENCE.search(text):
         return ContextDemand.UNCERTAIN
-    if NON_ENGLISH_REFERENCE.search(text):
+    if _EXPLICIT_LOCAL_REFERENCE.search(text):
         return ContextDemand.LOCAL_FOLLOW_UP
+    if NON_ENGLISH_REFERENCE.search(text):
+        return ContextDemand.UNCERTAIN
     return ContextDemand.SELF_CONTAINED

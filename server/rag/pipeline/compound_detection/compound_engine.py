@@ -92,13 +92,23 @@ def _boundaries(query: str, protected: list[tuple[int, int]]) -> list[tuple[int,
         tail = query[m.end():]
         if not _inside(m.start(), protected) and (_ACTION.search(tail) or re.search(r"[\u0900-\u097f\u0a80-\u0aff]", tail)):
             found.append((m.start(), m.end(), "PARALLEL"))
-    # Commas are boundaries only when followed by a fresh request marker.
+    # Commas are boundaries only when followed by a fresh request marker
+    # AND preceded by an existing goal/action (avoiding splits after introductory prepositional phrases).
     for m in re.finditer(r",\s*(?=(?:and\s+|then\s+)?(?:show|find|explain|compare|add|tell|what|when|check|list)\b)", query, re.I):
-            if not _inside(m.start(), protected):
+        if not _inside(m.start(), protected):
+            left = query[:m.start()].rstrip()
+            if (
+                _ACTION.search(left)
+                or _SOV_PREDICATE.search(left)
+                or re.search(r"\b(?:before|after)\s+\w+ing\b", left, re.I)
+            ):
                 rel = "SEQUENCE" if re.search(r"\b(?:before|then)\b", query[:m.end() + 6], re.I) else "PARALLEL"
                 found.append((m.start(), m.end(), rel))
     for m in re.finditer(r",\s*(?=(?:bas|ફક્ત)\b)", query, re.I):
-        if not _inside(m.start(), protected): found.append((m.start(), m.end(), "CONTRAST"))
+        if not _inside(m.start(), protected):
+            left = query[:m.start()].rstrip()
+            if _ACTION.search(left) or _SOV_PREDICATE.search(left):
+                found.append((m.start(), m.end(), "CONTRAST"))
     is_comparison_query = bool(_COMPARISON_GUARD.search(query))
     for word in sorted(_CONNECTORS, key=len, reverse=True):
         # Use whitespace/punctuation boundaries for Indic scripts so combining matras do not break \w checks.

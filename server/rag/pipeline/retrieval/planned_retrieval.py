@@ -45,6 +45,18 @@ _YEAR = re.compile(r"\b20\d\d\b")
 _COURSE = re.compile(r"\b[A-Za-z]{2}\d{3}\b")
 
 
+def _year_and_course_miss(query, candidate):
+    meta = candidate.get("metadata") or {}
+    seen = " ".join(str(meta.get(k) or "") for k in (
+        "title", "h1", "h2", "h3", "text", "academic_year", "relative_path")).lower()
+    years = set(_YEAR.findall(query))
+    if years and not any(year in seen for year in years):
+        return "wrong_year"
+    if not all(code.lower() in seen for code in _COURSE.findall(query)):
+        return "missing_course_code"
+    return None
+
+
 def _strong_rerank_miss(query, candidate, limit=None):
     """Return why a hosted score cannot rescue a passage, or None when it can.
 
@@ -58,15 +70,7 @@ def _strong_rerank_miss(query, candidate, limit=None):
         limit = float(os.getenv("AURA_STRONG_RERANK_THRESHOLD", "0.70"))
     if candidate.get("relevance_score", 0.0) < limit:
         return "no_word_match"
-    meta = candidate.get("metadata") or {}
-    seen = " ".join(str(meta.get(k) or "") for k in (
-        "title", "h1", "h2", "h3", "text", "academic_year", "relative_path")).lower()
-    years = set(_YEAR.findall(query))
-    if years and not any(year in seen for year in years):
-        return "wrong_year"
-    if not all(code.lower() in seen for code in _COURSE.findall(query)):
-        return "missing_course_code"
-    return None
+    return _year_and_course_miss(query, candidate)
 
 
 def _strong_rerank(query, candidate):
@@ -395,6 +399,11 @@ def fuse(
             seen.add(key)
             item = merged.setdefault(key, {**candidate, 'multi_query_score': 0.0})
             item['multi_query_score'] += 1 / (60 + rank)
+            if candidate.get('dense_score') is not None:
+                item['dense_score'] = max(
+                    float(item.get('dense_score') or 0.0),
+                    float(candidate.get('dense_score') or 0.0),
+                )
             if candidate.get('entity_match'):
                 item['entity_match'] = True
 
@@ -499,6 +508,16 @@ def voyage_rerank(query, candidates):
     return sorted(output, key=lambda c: c['relevance_score'], reverse=True)
 
 
+def _is_rerank_rate_limit_error(exc: BaseException) -> bool:
+    status = getattr(exc, "status", None)
+    if status is None:
+        status = getattr(exc, "status_code", None)
+    if status == 429:
+        return True
+    msg = str(exc).lower()
+    return "429" in msg or "too many requests" in msg or "rate limit" in msg
+
+
 def hosted_rerank(query, candidates):
     """Pinecone scores are probabilities, not local cross-encoder logits."""
     if not candidates:
@@ -506,12 +525,27 @@ def hosted_rerank(query, candidates):
     candidates = candidates[:100]
     client = _get_pinecone_client()
     charge_operation("reranking")
-    response = client.inference.rerank(
-        model='bge-reranker-v2-m3', query=query,
-        documents=[{'id': str(i), 'text': rerank_document_text(c)} for i, c in enumerate(candidates)],
-        top_n=len(candidates), return_documents=False,
-        parameters={'truncate': 'END'},
-    )
+    documents = [{'id': str(i), 'text': rerank_document_text(c)} for i, c in enumerate(candidates)]
+    for attempt in range(2):
+        try:
+            response = client.inference.rerank(
+                model='bge-reranker-v2-m3', query=query,
+                documents=documents,
+                top_n=len(candidates), return_documents=False,
+                parameters={'truncate': 'END'},
+            )
+            break
+        except Exception as exc:
+            rem_timeout = _rerank_http_timeout() if attempt == 0 else None
+            if (
+                attempt == 0
+                and _is_rerank_rate_limit_error(exc)
+                and rem_timeout is not None
+                and rem_timeout >= 2.0
+            ):
+                time.sleep(min(1.0, max(0.2, rem_timeout * 0.2)))
+                continue
+            raise
     rows = response.data if hasattr(response, 'data') else response['data']
     output, seen = [], set()
     for row in rows:
@@ -671,12 +705,12 @@ def _planned_dense(pipeline, query, metadata_filter, folder_filter, include_fold
                 return dense, folder_dense
             response = pipeline.retriever.index.query(
                 vector=vector, top_k=50, include_metadata=False, filter=metadata_filter)
-            dense = [{**hit, 'metadata': local_chunks[hit['id']]}
+            dense = [{**hit, 'dense_score': float(hit.get('score') or 0.0), 'metadata': local_chunks[hit['id']]}
                      for hit in response.get('matches', []) if hit['id'] in local_chunks]
             if folder_filter is not None and include_folder_dense:
                 response = pipeline.retriever.index.query(
                     vector=vector, top_k=20, include_metadata=False, filter=folder_filter)
-                folder_dense = [{**hit, 'metadata': local_chunks[hit['id']]}
+                folder_dense = [{**hit, 'dense_score': float(hit.get('score') or 0.0), 'metadata': local_chunks[hit['id']]}
                                 for hit in response.get('matches', []) if hit['id'] in local_chunks]
         except Exception:
             record_degraded('retrieval.dense_unavailable')
@@ -993,6 +1027,34 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None, *,
             borderline = bool(relevant)
             if borderline:
                 logger.info('Kept %d borderline passages for sub-question %d', len(relevant), index)
+        if not relevant and reason in {'reranker_unavailable', 'reranker_cooldown', 'reranker_busy'}:
+            dense_candidates = [
+                c for c in question_ranked
+                if float(c.get('dense_score') or 0.0) >= 0.35
+                and outside_scope.supports(outside, c.get('metadata') or {})
+                and _year_and_course_miss(item['query'], c) is None
+                and subject_supported(item['query'], [c])
+            ]
+            if dense_candidates:
+                dense_candidates.sort(
+                    key=lambda c: (
+                        float(c.get('multi_query_score') or 0.0),
+                        float(c.get('dense_score') or 0.0),
+                    ),
+                    reverse=True,
+                )
+                relevant = [
+                    {
+                        **c,
+                        'relevance_score': max(float(c.get('dense_score') or 0.0), floor),
+                        'dense_fallback': True,
+                    }
+                    for c in dense_candidates[:cap]
+                ]
+                logger.info(
+                    'Kept %d dense-backed fallback passages for sub-question %d (%s)',
+                    len(relevant), index, reason,
+                )
         if dropped:
             # Counts and chunk ids only: never the question text.
             logger.info('Evidence filter dropped passages for sub-question %d: %s', index,

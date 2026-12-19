@@ -424,7 +424,7 @@ class QueryPlanner:
 
         payload = {"query": query, "history": recent, "summary": summary_str}
         messages = [{"role": "system", "content": system_prompt},
-                    {"role": "user", "content": json.dumps(payload)}]
+                    {"role": "user", "content": json.dumps(payload, ensure_ascii=False)}]
 
         def ask(max_retries):
             response = InferenceRouter.call_with_rotation(
@@ -517,7 +517,7 @@ class QueryPlanner:
         }
         messages = [
             {"role": "system", "content": system_prompt},
-            {"role": "user", "content": json.dumps(repair_context)},
+            {"role": "user", "content": json.dumps(repair_context, ensure_ascii=False)},
         ]
         try:
             response = InferenceRouter.call_with_rotation(

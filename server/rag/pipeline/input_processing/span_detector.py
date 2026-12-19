@@ -4,7 +4,7 @@ from .offset_mapper import raw_span
 from .schemas import Span, OffsetMap
 
 PATTERNS = (
-    ("course_code", re.compile(r"\b[A-Z]{2,5}[- ]?\d{2,4}[A-Z]?\b")),
+    ("course_code", re.compile(r"\b[A-Z]{2,5}[- ]?(?!(?:19|20)\d{2}\b)\d{2,4}[A-Z]?\b")),
     ("academic_year", re.compile(r"\b(?:19|20)\d{2}\s*[-–/]\s*(?:\d{2}|(?:19|20)\d{2})\b", re.I)),
     ("date", re.compile(r"\b(?:\d{1,2}[/-]\d{1,2}[/-](?:\d{2,4})|(?:19|20)\d{2}-\d{2}-\d{2}|\d{1,2}\s+(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\s+\d{4})\b", re.I)),
     ("time", re.compile(r"\b(?:[01]?\d|2[0-3])(?::[0-5]\d)?\s*(?:a\.?m\.?|p\.?m\.?)\b|\b(?:[01]?\d|2[0-3]):[0-5]\d\b", re.I)),
@@ -13,7 +13,7 @@ PATTERNS = (
     ("numeric_constraint", re.compile(r"(?:≥|≤|>=|<=|>|<)\s*\d+(?:\.\d+)?(?:\s*(?:credits?|%|hours?|CGPA))?|\b(?:fewer\s+than|less\s+than|at\s+least|at\s+most|no\s+more\s+than)\s+\d+(?:\.\d+)?(?:\s+\w+)?", re.I)),
     ("number", re.compile(r"(?<!\w)[+-]?\d+(?:\.\d+)?(?!\w)")),
     ("quoted_text", re.compile(r"(?:(['\"]).*?\1|“.*?”|‘.*?’)", re.S)),
-    ("reported_speech", re.compile(r"\b(?:said|says|told|reported|wrote|emailed|according\s+to)\b[^.!?\n]{0,240}", re.I)),
+    ("reported_speech", re.compile(r"\b(?:said|says|told|reported|wrote|emailed)\b[^.!?\n]{0,240}|\baccording\s+to\b[^,;.!?\n]{0,120}", re.I)),
     ("acronym", re.compile(r"\b[A-Z]{2,10}\b")),
 )
 
@@ -26,7 +26,7 @@ def detect_spans(model_text: str, offsets: OffsetMap, raw: str | None = None, *,
         if kind in {"acronym", "course_code"}:
             scans = [(model_text, "model", pattern)]
             if kind == "course_code" and match_text is not None:
-                scans.append((match_text, "match", re.compile(r"\b[a-z]{2,5}\d{2,4}[a-z]?\b")))
+                scans.append((match_text, "match", re.compile(r"\b[a-z]{2,5}(?!(?:19|20)\d{2}\b)\d{2,4}[a-z]?\b")))
         else:
             scans = [(match_text if match_text is not None else model_text,
                       "match" if match_text is not None else "model", pattern)]

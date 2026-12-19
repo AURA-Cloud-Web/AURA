@@ -1,0 +1,1176 @@
+{
+  "rows": [
+    {
+      "scenario": "groq",
+      "case": 0,
+      "attempts": [
+        {
+          "provider": "groq",
+          "model": "openai/gpt-oss-120b",
+          "status": 200,
+          "input": 103,
+          "output": 34,
+          "seconds": 0.909
+        }
+      ],
+      "correct": true,
+      "seconds": 1.097
+    },
+    {
+      "scenario": "groq",
+      "case": 1,
+      "attempts": [
+        {
+          "provider": "groq",
+          "model": "openai/gpt-oss-120b",
+          "status": 200,
+          "input": 102,
+          "output": 29,
+          "seconds": 0.515
+        }
+      ],
+      "correct": true,
+      "seconds": 0.516
+    },
+    {
+      "scenario": "groq",
+      "case": 2,
+      "attempts": [
+        {
+          "provider": "groq",
+          "model": "openai/gpt-oss-120b",
+          "status": 200,
+          "input": 101,
+          "output": 23,
+          "seconds": 0.515
+        }
+      ],
+      "correct": true,
+      "seconds": 0.516
+    },
+    {
+      "scenario": "gemini_configured_gemini-3.6-flash",
+      "case": 0,
+      "attempts": [
+        {
+          "provider": "gemini",
+          "error": "APITimeoutError",
+          "status": null,
+          "error_code": null,
+          "seconds": 28.112
+        },
+        {
+          "provider": "gemini",
+          "error": "APITimeoutError",
+          "status": null,
+          "error_code": null,
+          "seconds": 28.099
+        }
+      ],
+      "correct": false,
+      "error": "RAGPipelineError",
+      "seconds": 56.237
+    },
+    {
+      "scenario": "gemini_configured_gemini-3.6-flash",
+      "case": 1,
+      "attempts": [
+        {
+          "provider": "gemini",
+          "error": "APITimeoutError",
+          "status": null,
+          "error_code": null,
+          "seconds": 28.209
+        },
+        {
+          "provider": "gemini",
+          "error": "APITimeoutError",
+          "status": null,
+          "error_code": null,
+          "seconds": 28.102
+        }
+      ],
+      "correct": false,
+      "error": "RAGPipelineError",
+      "seconds": 56.318
+    },
+    {
+      "scenario": "gemini_configured_gemini-3.6-flash",
+      "case": 2,
+      "attempts": [
+        {
+          "provider": "gemini",
+          "error": "APITimeoutError",
+          "status": null,
+          "error_code": null,
+          "seconds": 28.109
+        },
+        {
+          "provider": "gemini",
+          "error": "APITimeoutError",
+          "status": null,
+          "error_code": null,
+          "seconds": 28.183
+        }
+      ],
+      "correct": false,
+      "error": "RAGPipelineError",
+      "seconds": 56.304
+    },
+    {
+      "scenario": "gemini",
+      "case": 0,
+      "attempts": [
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "input": 31,
+          "output": 13,
+          "seconds": 0.853
+        }
+      ],
+      "correct": true,
+      "seconds": 0.871
+    },
+    {
+      "scenario": "gemini",
+      "case": 1,
+      "attempts": [
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "input": 31,
+          "output": 12,
+          "seconds": 0.776
+        }
+      ],
+      "correct": true,
+      "seconds": 0.778
+    },
+    {
+      "scenario": "gemini",
+      "case": 2,
+      "attempts": [
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "input": 29,
+          "output": 8,
+          "seconds": 1.107
+        }
+      ],
+      "correct": true,
+      "seconds": 1.108
+    },
+    {
+      "scenario": "gemini_invalid_to_groq",
+      "case": 0,
+      "attempts": [
+        {
+          "provider": "gemini",
+          "error": "BadRequestError",
+          "status": 400,
+          "error_code": "INVALID_ARGUMENT",
+          "seconds": 0.271
+        },
+        {
+          "provider": "groq",
+          "model": "openai/gpt-oss-120b",
+          "status": 200,
+          "input": 103,
+          "output": 34,
+          "seconds": 0.751
+        }
+      ],
+      "correct": true,
+      "seconds": 1.043
+    },
+    {
+      "scenario": "groq_invalid_to_gemini",
+      "case": 0,
+      "attempts": [
+        {
+          "provider": "groq",
+          "error": "AuthenticationError",
+          "status": 401,
+          "error_code": "invalid_api_key",
+          "seconds": 0.413
+        },
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "input": 31,
+          "output": 13,
+          "seconds": 0.785
+        }
+      ],
+      "correct": true,
+      "seconds": 1.219
+    },
+    {
+      "scenario": "gemini_key_rotation",
+      "case": 0,
+      "attempts": [
+        {
+          "provider": "gemini",
+          "error": "BadRequestError",
+          "status": 400,
+          "error_code": "INVALID_ARGUMENT",
+          "seconds": 0.197
+        },
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "input": 31,
+          "output": 13,
+          "seconds": 1.041
+        }
+      ],
+      "correct": true,
+      "seconds": 1.253
+    },
+    {
+      "scenario": "groq_key_rotation",
+      "case": 0,
+      "attempts": [
+        {
+          "provider": "groq",
+          "error": "AuthenticationError",
+          "status": 401,
+          "error_code": "invalid_api_key",
+          "seconds": 0.304
+        },
+        {
+          "provider": "groq",
+          "model": "openai/gpt-oss-120b",
+          "status": 200,
+          "input": 103,
+          "output": 36,
+          "seconds": 0.523
+        }
+      ],
+      "correct": true,
+      "seconds": 0.84
+    },
+    {
+      "scenario": "groq_soak",
+      "case": 0,
+      "attempts": [
+        {
+          "provider": "groq",
+          "model": "openai/gpt-oss-120b",
+          "status": 200,
+          "input": 103,
+          "output": 34,
+          "seconds": 0.509
+        }
+      ],
+      "correct": true,
+      "seconds": 0.522
+    },
+    {
+      "scenario": "groq_soak",
+      "case": 1,
+      "attempts": [
+        {
+          "provider": "groq",
+          "model": "openai/gpt-oss-120b",
+          "status": 200,
+          "input": 102,
+          "output": 25,
+          "seconds": 0.686
+        }
+      ],
+      "correct": true,
+      "seconds": 0.7
+    },
+    {
+      "scenario": "groq_soak",
+      "case": 2,
+      "attempts": [
+        {
+          "provider": "groq",
+          "model": "openai/gpt-oss-120b",
+          "status": 200,
+          "input": 101,
+          "output": 23,
+          "seconds": 0.523
+        }
+      ],
+      "correct": true,
+      "seconds": 0.524
+    },
+    {
+      "scenario": "groq_soak",
+      "case": 3,
+      "attempts": [
+        {
+          "provider": "groq",
+          "model": "openai/gpt-oss-120b",
+          "status": 200,
+          "input": 103,
+          "output": 34,
+          "seconds": 0.554
+        }
+      ],
+      "correct": true,
+      "seconds": 0.555
+    },
+    {
+      "scenario": "groq_soak",
+      "case": 4,
+      "attempts": [
+        {
+          "provider": "groq",
+          "model": "openai/gpt-oss-120b",
+          "status": 200,
+          "input": 102,
+          "output": 28,
+          "seconds": 0.524
+        }
+      ],
+      "correct": true,
+      "seconds": 0.524
+    },
+    {
+      "scenario": "groq_soak",
+      "case": 5,
+      "attempts": [
+        {
+          "provider": "groq",
+          "model": "openai/gpt-oss-120b",
+          "status": 200,
+          "input": 101,
+          "output": 26,
+          "seconds": 0.378
+        }
+      ],
+      "correct": true,
+      "seconds": 0.378
+    },
+    {
+      "scenario": "groq_soak",
+      "case": 6,
+      "attempts": [
+        {
+          "provider": "groq",
+          "model": "openai/gpt-oss-120b",
+          "status": 200,
+          "input": 103,
+          "output": 36,
+          "seconds": 0.534
+        }
+      ],
+      "correct": true,
+      "seconds": 0.535
+    },
+    {
+      "scenario": "groq_soak",
+      "case": 7,
+      "attempts": [
+        {
+          "provider": "groq",
+          "model": "openai/gpt-oss-120b",
+          "status": 200,
+          "input": 102,
+          "output": 25,
+          "seconds": 0.524
+        }
+      ],
+      "correct": true,
+      "seconds": 0.525
+    },
+    {
+      "scenario": "groq_soak",
+      "case": 8,
+      "attempts": [
+        {
+          "provider": "groq",
+          "error": "RateLimitError",
+          "status": 429,
+          "error_code": "rate_limit_exceeded",
+          "seconds": 0.116
+        },
+        {
+          "provider": "groq",
+          "model": "openai/gpt-oss-120b",
+          "status": 200,
+          "input": 101,
+          "output": 23,
+          "seconds": 0.422
+        }
+      ],
+      "correct": true,
+      "seconds": 7.543
+    },
+    {
+      "scenario": "groq_soak",
+      "case": 9,
+      "attempts": [
+        {
+          "provider": "groq",
+          "error": "RateLimitError",
+          "status": 429,
+          "error_code": "rate_limit_exceeded",
+          "seconds": 0.137
+        }
+      ],
+      "correct": false,
+      "error": "ProvidersRateLimited",
+      "seconds": 7.139
+    },
+    {
+      "scenario": "groq_soak",
+      "case": 10,
+      "attempts": [],
+      "correct": false,
+      "error": "RAGPipelineError",
+      "seconds": 0.0
+    },
+    {
+      "scenario": "groq_soak",
+      "case": 11,
+      "attempts": [],
+      "correct": false,
+      "error": "RAGPipelineError",
+      "seconds": 0.0
+    },
+    {
+      "scenario": "groq_soak",
+      "case": 12,
+      "attempts": [],
+      "correct": false,
+      "error": "RAGPipelineError",
+      "seconds": 0.0
+    },
+    {
+      "scenario": "groq_soak",
+      "case": 13,
+      "attempts": [],
+      "correct": false,
+      "error": "RAGPipelineError",
+      "seconds": 0.0
+    },
+    {
+      "scenario": "groq_soak",
+      "case": 14,
+      "attempts": [],
+      "correct": false,
+      "error": "RAGPipelineError",
+      "seconds": 0.001
+    },
+    {
+      "scenario": "groq_soak",
+      "case": 15,
+      "attempts": [],
+      "correct": false,
+      "error": "RAGPipelineError",
+      "seconds": 0.0
+    },
+    {
+      "scenario": "groq_soak",
+      "case": 16,
+      "attempts": [],
+      "correct": false,
+      "error": "RAGPipelineError",
+      "seconds": 0.0
+    },
+    {
+      "scenario": "groq_soak",
+      "case": 17,
+      "attempts": [],
+      "correct": false,
+      "error": "RAGPipelineError",
+      "seconds": 0.0
+    },
+    {
+      "scenario": "groq_soak",
+      "case": 18,
+      "attempts": [],
+      "correct": false,
+      "error": "RAGPipelineError",
+      "seconds": 0.0
+    },
+    {
+      "scenario": "groq_soak",
+      "case": 19,
+      "attempts": [],
+      "correct": false,
+      "error": "RAGPipelineError",
+      "seconds": 0.0
+    },
+    {
+      "scenario": "gemini_soak",
+      "case": 0,
+      "attempts": [
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "input": 31,
+          "output": 13,
+          "seconds": 0.825
+        }
+      ],
+      "correct": true,
+      "seconds": 0.837
+    },
+    {
+      "scenario": "gemini_soak",
+      "case": 1,
+      "attempts": [
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "input": 31,
+          "output": 12,
+          "seconds": 0.822
+        }
+      ],
+      "correct": true,
+      "seconds": 0.834
+    },
+    {
+      "scenario": "gemini_soak",
+      "case": 2,
+      "attempts": [
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "input": 29,
+          "output": 8,
+          "seconds": 1.389
+        }
+      ],
+      "correct": true,
+      "seconds": 1.391
+    },
+    {
+      "scenario": "gemini_soak",
+      "case": 3,
+      "attempts": [
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "input": 31,
+          "output": 13,
+          "seconds": 0.763
+        }
+      ],
+      "correct": true,
+      "seconds": 0.764
+    },
+    {
+      "scenario": "gemini_soak",
+      "case": 4,
+      "attempts": [
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "input": 31,
+          "output": 12,
+          "seconds": 1.041
+        }
+      ],
+      "correct": true,
+      "seconds": 1.041
+    },
+    {
+      "scenario": "gemini_soak",
+      "case": 5,
+      "attempts": [
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "input": 29,
+          "output": 8,
+          "seconds": 0.707
+        }
+      ],
+      "correct": true,
+      "seconds": 0.709
+    },
+    {
+      "scenario": "gemini_soak",
+      "case": 6,
+      "attempts": [
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "input": 31,
+          "output": 10,
+          "seconds": 0.915
+        }
+      ],
+      "correct": true,
+      "seconds": 0.915
+    },
+    {
+      "scenario": "gemini_soak",
+      "case": 7,
+      "attempts": [
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "input": 31,
+          "output": 12,
+          "seconds": 1.043
+        }
+      ],
+      "correct": true,
+      "seconds": 1.044
+    },
+    {
+      "scenario": "gemini_soak",
+      "case": 8,
+      "attempts": [
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "input": 29,
+          "output": 8,
+          "seconds": 1.059
+        }
+      ],
+      "correct": true,
+      "seconds": 1.06
+    },
+    {
+      "scenario": "gemini_soak",
+      "case": 9,
+      "attempts": [
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "input": 31,
+          "output": 10,
+          "seconds": 0.725
+        }
+      ],
+      "correct": true,
+      "seconds": 0.725
+    },
+    {
+      "scenario": "gemini_soak",
+      "case": 10,
+      "attempts": [
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "input": 31,
+          "output": 12,
+          "seconds": 0.933
+        }
+      ],
+      "correct": true,
+      "seconds": 0.933
+    },
+    {
+      "scenario": "gemini_soak",
+      "case": 11,
+      "attempts": [
+        {
+          "provider": "gemini",
+          "error": "RateLimitError",
+          "status": 429,
+          "error_code": "RESOURCE_EXHAUSTED",
+          "seconds": 0.317
+        },
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "input": 29,
+          "output": 8,
+          "seconds": 0.688
+        }
+      ],
+      "correct": true,
+      "seconds": 1.014
+    },
+    {
+      "scenario": "gemini_soak",
+      "case": 12,
+      "attempts": [
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "input": 31,
+          "output": 13,
+          "seconds": 0.619
+        }
+      ],
+      "correct": true,
+      "seconds": 0.619
+    },
+    {
+      "scenario": "gemini_soak",
+      "case": 13,
+      "attempts": [
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "input": 31,
+          "output": 12,
+          "seconds": 0.742
+        }
+      ],
+      "correct": true,
+      "seconds": 0.742
+    },
+    {
+      "scenario": "gemini_soak",
+      "case": 14,
+      "attempts": [
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "input": 29,
+          "output": 8,
+          "seconds": 0.651
+        }
+      ],
+      "correct": true,
+      "seconds": 0.652
+    },
+    {
+      "scenario": "gemini_soak",
+      "case": 15,
+      "attempts": [
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "input": 31,
+          "output": 13,
+          "seconds": 0.709
+        }
+      ],
+      "correct": true,
+      "seconds": 0.71
+    },
+    {
+      "scenario": "gemini_soak",
+      "case": 16,
+      "attempts": [
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "input": 31,
+          "output": 12,
+          "seconds": 1.512
+        }
+      ],
+      "correct": true,
+      "seconds": 1.513
+    },
+    {
+      "scenario": "gemini_soak",
+      "case": 17,
+      "attempts": [
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "input": 29,
+          "output": 8,
+          "seconds": 1.307
+        }
+      ],
+      "correct": true,
+      "seconds": 1.308
+    },
+    {
+      "scenario": "gemini_soak",
+      "case": 18,
+      "attempts": [
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "input": 31,
+          "output": 10,
+          "seconds": 1.001
+        }
+      ],
+      "correct": true,
+      "seconds": 1.002
+    },
+    {
+      "scenario": "gemini_soak",
+      "case": 19,
+      "attempts": [
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "input": 31,
+          "output": 12,
+          "seconds": 0.921
+        }
+      ],
+      "correct": true,
+      "seconds": 0.922
+    },
+    {
+      "scenario": "combined_failover_soak",
+      "case": 0,
+      "attempts": [
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "input": 31,
+          "output": 13,
+          "seconds": 1.213
+        }
+      ],
+      "correct": true,
+      "seconds": 1.223
+    },
+    {
+      "scenario": "combined_failover_soak",
+      "case": 1,
+      "attempts": [
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "input": 31,
+          "output": 12,
+          "seconds": 1.088
+        }
+      ],
+      "correct": true,
+      "seconds": 1.099
+    },
+    {
+      "scenario": "combined_failover_soak",
+      "case": 2,
+      "attempts": [
+        {
+          "provider": "gemini",
+          "error": "RateLimitError",
+          "status": 429,
+          "error_code": "RESOURCE_EXHAUSTED",
+          "seconds": 0.144
+        },
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "input": 29,
+          "output": 8,
+          "seconds": 0.672
+        }
+      ],
+      "correct": true,
+      "seconds": 0.816
+    },
+    {
+      "scenario": "combined_failover_soak",
+      "case": 3,
+      "attempts": [
+        {
+          "provider": "gemini",
+          "error": "RateLimitError",
+          "status": 429,
+          "error_code": "RESOURCE_EXHAUSTED",
+          "seconds": 0.172
+        },
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "input": 31,
+          "output": 13,
+          "seconds": 0.678
+        }
+      ],
+      "correct": true,
+      "seconds": 0.852
+    },
+    {
+      "scenario": "combined_failover_soak",
+      "case": 4,
+      "attempts": [
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "input": 31,
+          "output": 12,
+          "seconds": 0.881
+        }
+      ],
+      "correct": true,
+      "seconds": 0.882
+    },
+    {
+      "scenario": "combined_failover_soak",
+      "case": 5,
+      "attempts": [
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "input": 29,
+          "output": 8,
+          "seconds": 0.762
+        }
+      ],
+      "correct": true,
+      "seconds": 0.763
+    },
+    {
+      "scenario": "combined_failover_soak",
+      "case": 6,
+      "attempts": [
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "input": 31,
+          "output": 13,
+          "seconds": 0.689
+        }
+      ],
+      "correct": true,
+      "seconds": 0.69
+    },
+    {
+      "scenario": "combined_failover_soak",
+      "case": 7,
+      "attempts": [
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "input": 31,
+          "output": 12,
+          "seconds": 0.703
+        }
+      ],
+      "correct": true,
+      "seconds": 0.703
+    },
+    {
+      "scenario": "combined_failover_soak",
+      "case": 8,
+      "attempts": [
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "input": 29,
+          "output": 8,
+          "seconds": 1.05
+        }
+      ],
+      "correct": true,
+      "seconds": 1.051
+    },
+    {
+      "scenario": "combined_failover_soak",
+      "case": 9,
+      "attempts": [
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "input": 31,
+          "output": 13,
+          "seconds": 0.696
+        }
+      ],
+      "correct": true,
+      "seconds": 0.697
+    },
+    {
+      "scenario": "combined_failover_soak",
+      "case": 10,
+      "attempts": [
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "input": 31,
+          "output": 12,
+          "seconds": 0.669
+        }
+      ],
+      "correct": true,
+      "seconds": 0.669
+    },
+    {
+      "scenario": "combined_failover_soak",
+      "case": 11,
+      "attempts": [
+        {
+          "provider": "gemini",
+          "error": "RateLimitError",
+          "status": 429,
+          "error_code": "RESOURCE_EXHAUSTED",
+          "seconds": 0.177
+        },
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "input": 29,
+          "output": 8,
+          "seconds": 0.638
+        }
+      ],
+      "correct": true,
+      "seconds": 0.817
+    },
+    {
+      "scenario": "combined_failover_soak",
+      "case": 12,
+      "attempts": [
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "input": 31,
+          "output": 13,
+          "seconds": 0.681
+        }
+      ],
+      "correct": true,
+      "seconds": 0.681
+    },
+    {
+      "scenario": "combined_failover_soak",
+      "case": 13,
+      "attempts": [
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "input": 31,
+          "output": 12,
+          "seconds": 0.755
+        }
+      ],
+      "correct": true,
+      "seconds": 0.755
+    },
+    {
+      "scenario": "combined_failover_soak",
+      "case": 14,
+      "attempts": [
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "input": 29,
+          "output": 8,
+          "seconds": 0.712
+        }
+      ],
+      "correct": true,
+      "seconds": 0.713
+    },
+    {
+      "scenario": "combined_failover_soak",
+      "case": 15,
+      "attempts": [
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "input": 31,
+          "output": 12,
+          "seconds": 0.716
+        }
+      ],
+      "correct": true,
+      "seconds": 0.717
+    },
+    {
+      "scenario": "combined_failover_soak",
+      "case": 16,
+      "attempts": [
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "input": 31,
+          "output": 12,
+          "seconds": 1.084
+        }
+      ],
+      "correct": true,
+      "seconds": 1.084
+    },
+    {
+      "scenario": "combined_failover_soak",
+      "case": 17,
+      "attempts": [
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "input": 29,
+          "output": 8,
+          "seconds": 0.662
+        }
+      ],
+      "correct": true,
+      "seconds": 0.663
+    },
+    {
+      "scenario": "combined_failover_soak",
+      "case": 18,
+      "attempts": [
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "input": 31,
+          "output": 13,
+          "seconds": 0.65
+        }
+      ],
+      "correct": true,
+      "seconds": 0.651
+    },
+    {
+      "scenario": "combined_failover_soak",
+      "case": 19,
+      "attempts": [
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "input": 31,
+          "output": 12,
+          "seconds": 0.978
+        }
+      ],
+      "correct": true,
+      "seconds": 0.978
+    }
+  ]
+}

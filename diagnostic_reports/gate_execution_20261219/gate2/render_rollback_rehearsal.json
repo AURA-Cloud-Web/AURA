@@ -1,0 +1,51 @@
+{
+  "service_id": "srv-dca5e7lg1s2s73akg4pg",
+  "base_url": "https://aura-backend-3qag.onrender.com",
+  "executed_at": "2026-12-19T15:51:56.754772+00:00",
+  "status": "blocked_insufficient_token_scope",
+  "blocker": "Render API key lacks required 'deploys.run' scope for POST /v1/services/srv-dca5e7lg1s2s73akg4pg/rollback (HTTP 403 insufficient_token_scope); GET /v1/services/srv-dca5e7lg1s2s73akg4pg also returned HTTP 403 (missing 'services.read').",
+  "inspected_deploys": {
+    "http_status": 200,
+    "live_deploy": {
+      "id": "dep-dcj62cvlk1mc73b66hn0",
+      "status": "live",
+      "trigger": "new_commit",
+      "commit_id": "f1f7a092ac281f940fe81502e5d323e740ba2656",
+      "commit_message": "Merge pull request #156 from AURA-Cloud-Web/codex/ground-partial-policy-answers",
+      "createdAt": "2026-12-19T10:49:23.195649Z",
+      "finishedAt": "2026-12-19T10:51:42.826133Z"
+    },
+    "rollback_target_deploy": {
+      "id": "dep-dcj5gr0ae00c73a398bg",
+      "status": "deactivated",
+      "trigger": "new_commit",
+      "commit_id": "8949da9655eaad20f2987c30151763c03118a269",
+      "commit_message": "Merge pull request #155 from AURA-Cloud-Web/codex/situation-retrieval",
+      "createdAt": "2026-12-19T10:11:56.059804Z",
+      "finishedAt": "2026-12-19T10:14:07.543004Z"
+    },
+    "recent_deploy_count": 10
+  },
+  "rollback_attempt": {
+    "endpoint": "POST https://api.render.com/v1/services/srv-dca5e7lg1s2s73akg4pg/rollback",
+    "target_deploy_id": "dep-dcj5gr0ae00c73a398bg",
+    "target_commit": "8949da9655eaad20f2987c30151763c03118a269",
+    "http_status": 403,
+    "error_code": "insufficient_token_scope",
+    "required_scope": "deploys.run"
+  },
+  "roll_forward_attempt": {
+    "executed": false,
+    "reason": "Skipped because rollback did not execute; live deploy remained dep-dcj62cvlk1mc73b66hn0 (f1f7a092ac281f940fe81502e5d323e740ba2656)."
+  },
+  "post_check": {
+    "live_deploy_id": "dep-dcj62cvlk1mc73b66hn0",
+    "live_deploy_status": "live",
+    "live_commit_id": "f1f7a092ac281f940fe81502e5d323e740ba2656",
+    "backend_health_status": 200,
+    "backend_health_body": {
+      "status": "online",
+      "service": "AURA API"
+    }
+  }
+}

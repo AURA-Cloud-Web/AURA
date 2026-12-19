@@ -1,0 +1,299 @@
+{
+  "gate": "Gate 3 (R3)",
+  "candidate_head": "dfb97a4b61ed92052c10e7128c64a4d1a538da50",
+  "working_tree_modified_files": [
+    "server/rag/pipeline/aura_chat_graph.py",
+    "server/rag/pipeline/compound_detection/compound_engine.py",
+    "server/rag/pipeline/generation/answer_generator.py",
+    "server/rag/pipeline/input_processing/span_detector.py",
+    "server/rag/pipeline/intent_planning/classification.py",
+    "server/rag/pipeline/intent_planning/validation.py",
+    "server/rag/pipeline/memory/context_selection/context_packer.py",
+    "server/rag/pipeline/memory/context_selection/demand_estimator.py",
+    "server/rag/pipeline/memory/context_selection/reference_anchors.py",
+    "server/rag/pipeline/memory/context_selection/tests/test_context_selection.py",
+    "server/rag/pipeline/memory/context_selection/token_budget.py",
+    "server/rag/pipeline/prechecks/calendar_precheck.py",
+    "server/rag/pipeline/prechecks/precheck_engine.py",
+    "server/rag/pipeline/retrieval/folder_planner.py",
+    "server/rag/pipeline/retrieval/planned_retrieval.py",
+    "server/rag/pipeline/retrieval/query_planner.py",
+    "server/rag/pipeline/tests/node4_prechecks/test_boundary_values.py",
+    "server/rag/pipeline/tests/node5_compound_detection/test_compound_engine.py",
+    "server/rag/pipeline/tests/test_calendar_phase2_planner.py",
+    "server/rag/pipeline/tests/test_contextual_understanding_node6.py",
+    "server/rag/pipeline/tests/test_folder_planner.py",
+    "server/rag/pipeline/tests/test_intent_planning.py",
+    "server/rag/pipeline/tests/test_negation_detection.py",
+    "server/rag/pipeline/tests/test_phase5_retrieval.py",
+    "server/rag/pipeline/timetable/agent.py",
+    "server/rag/pipeline/understanding/schema_validator.py",
+    "server/tests/test_answer_quality.py"
+  ],
+  "offline_suites": {
+    "command_a_pipeline_privacy_quality": {
+      "passed": 4624,
+      "skipped": 89,
+      "xfailed": 4,
+      "failed": 0,
+      "duration_seconds": 178.88,
+      "exit_code": 0
+    },
+    "command_b_server_launch_and_auth": {
+      "passed": 135,
+      "skipped": 0,
+      "xfailed": 0,
+      "failed": 0,
+      "duration_seconds": 3.34,
+      "exit_code": 0
+    }
+  },
+  "provider_config": {
+    "llm_provider_order": "gemini,groq",
+    "gemini_model": "gemini-3.1-flash-lite",
+    "gemini_utility_model": "gemini-3.1-flash-lite",
+    "groq_model": "openai/gpt-oss-120b",
+    "groq_utility_model": "openai/gpt-oss-20b",
+    "gemini_key_count": 8
+  },
+  "independent_review_disclosure": "Dataset C (holdout_unseen_cases.json) was authored by an independent challenger agent prior to execution from distinct corpus documents not present in Datasets A/B. End-to-end correctness, source-span grounding, and repeat agreement were scored by deterministic automated literal/span verification; no independent human reviewer signed off.",
+  "release_thresholds": {
+    "answer_correct_min": "10/12",
+    "span_fact_grounded_min": "10/12",
+    "repeat_grounded_correct_min": "5/6"
+  },
+  "datasets": {
+    "dataset_a_live_completion": {
+      "dataset_sha256": "1f05183bbc0d2858e93138dde6cd620d5be401ebe78345db4609a64828f19408",
+      "total_turns": 12,
+      "answer_correct": 12,
+      "citation_path_match": 12,
+      "citation_span_fact_grounded": 12,
+      "correct_and_grounded": 12,
+      "by_language": {
+        "hi": {
+          "total": 4,
+          "correct": 4,
+          "span_grounded": 4,
+          "correct_and_grounded": 4
+        },
+        "gu": {
+          "total": 4,
+          "correct": 4,
+          "span_grounded": 4,
+          "correct_and_grounded": 4
+        },
+        "en": {
+          "total": 4,
+          "correct": 4,
+          "span_grounded": 4,
+          "correct_and_grounded": 4
+        }
+      },
+      "pairs": [
+        {
+          "id": "HI1",
+          "same_answer": true,
+          "same_status": true,
+          "same_expected_facts": true,
+          "both_correct_and_grounded": true
+        },
+        {
+          "id": "HI2",
+          "same_answer": true,
+          "same_status": true,
+          "same_expected_facts": true,
+          "both_correct_and_grounded": true
+        },
+        {
+          "id": "GU1",
+          "same_answer": true,
+          "same_status": true,
+          "same_expected_facts": true,
+          "both_correct_and_grounded": true
+        },
+        {
+          "id": "GU2",
+          "same_answer": true,
+          "same_status": true,
+          "same_expected_facts": true,
+          "both_correct_and_grounded": true
+        },
+        {
+          "id": "EN1",
+          "same_answer": true,
+          "same_status": true,
+          "same_expected_facts": true,
+          "both_correct_and_grounded": true
+        },
+        {
+          "id": "EN2",
+          "same_answer": true,
+          "same_status": true,
+          "same_expected_facts": true,
+          "both_correct_and_grounded": true
+        }
+      ],
+      "repeat_exact_answer_agreement": 1.0,
+      "repeat_status_agreement": 1.0,
+      "repeat_expected_facts_agreement": 1.0,
+      "repeat_grounded_correct_agreement": 1.0,
+      "meets_release_threshold": true
+    },
+    "dataset_b_live_followup": {
+      "dataset_sha256": "2f54edc2d17df386e00814c6237536c18772f83249a2ea25b3c3be148665d218",
+      "total_turns": 12,
+      "answer_correct": 12,
+      "citation_path_match": 12,
+      "citation_span_fact_grounded": 12,
+      "correct_and_grounded": 12,
+      "by_language": {
+        "en": {
+          "total": 4,
+          "correct": 4,
+          "span_grounded": 4,
+          "correct_and_grounded": 4
+        },
+        "hi": {
+          "total": 4,
+          "correct": 4,
+          "span_grounded": 4,
+          "correct_and_grounded": 4
+        },
+        "gu": {
+          "total": 4,
+          "correct": 4,
+          "span_grounded": 4,
+          "correct_and_grounded": 4
+        }
+      },
+      "pairs": [
+        {
+          "id": "EN01",
+          "same_answer": true,
+          "same_status": true,
+          "same_expected_facts": true,
+          "both_correct_and_grounded": true
+        },
+        {
+          "id": "EN02",
+          "same_answer": true,
+          "same_status": true,
+          "same_expected_facts": true,
+          "both_correct_and_grounded": true
+        },
+        {
+          "id": "HI01",
+          "same_answer": true,
+          "same_status": true,
+          "same_expected_facts": true,
+          "both_correct_and_grounded": true
+        },
+        {
+          "id": "HI02",
+          "same_answer": true,
+          "same_status": true,
+          "same_expected_facts": true,
+          "both_correct_and_grounded": true
+        },
+        {
+          "id": "GU01",
+          "same_answer": true,
+          "same_status": true,
+          "same_expected_facts": true,
+          "both_correct_and_grounded": true
+        },
+        {
+          "id": "GU02",
+          "same_answer": true,
+          "same_status": true,
+          "same_expected_facts": true,
+          "both_correct_and_grounded": true
+        }
+      ],
+      "repeat_exact_answer_agreement": 1.0,
+      "repeat_status_agreement": 1.0,
+      "repeat_expected_facts_agreement": 1.0,
+      "repeat_grounded_correct_agreement": 1.0,
+      "meets_release_threshold": true
+    },
+    "dataset_c_unseen_sealed": {
+      "dataset_sha256": "3ef2fc0917b65c04e63bf5d100c916304e26d31d82d991a7b6e89ef07759aeaf",
+      "total_turns": 12,
+      "answer_correct": 12,
+      "citation_path_match": 12,
+      "citation_span_fact_grounded": 12,
+      "correct_and_grounded": 12,
+      "by_language": {
+        "en": {
+          "total": 4,
+          "correct": 4,
+          "span_grounded": 4,
+          "correct_and_grounded": 4
+        },
+        "hi": {
+          "total": 4,
+          "correct": 4,
+          "span_grounded": 4,
+          "correct_and_grounded": 4
+        },
+        "gu": {
+          "total": 4,
+          "correct": 4,
+          "span_grounded": 4,
+          "correct_and_grounded": 4
+        }
+      },
+      "pairs": [
+        {
+          "id": "EN01",
+          "same_answer": true,
+          "same_status": true,
+          "same_expected_facts": true,
+          "both_correct_and_grounded": true
+        },
+        {
+          "id": "EN02",
+          "same_answer": true,
+          "same_status": true,
+          "same_expected_facts": true,
+          "both_correct_and_grounded": true
+        },
+        {
+          "id": "HI01",
+          "same_answer": true,
+          "same_status": true,
+          "same_expected_facts": true,
+          "both_correct_and_grounded": true
+        },
+        {
+          "id": "HI02",
+          "same_answer": true,
+          "same_status": true,
+          "same_expected_facts": true,
+          "both_correct_and_grounded": true
+        },
+        {
+          "id": "GU01",
+          "same_answer": true,
+          "same_status": true,
+          "same_expected_facts": true,
+          "both_correct_and_grounded": true
+        },
+        {
+          "id": "GU02",
+          "same_answer": true,
+          "same_status": true,
+          "same_expected_facts": true,
+          "both_correct_and_grounded": true
+        }
+      ],
+      "repeat_exact_answer_agreement": 1.0,
+      "repeat_status_agreement": 1.0,
+      "repeat_expected_facts_agreement": 1.0,
+      "repeat_grounded_correct_agreement": 1.0,
+      "meets_release_threshold": true
+    }
+  },
+  "all_datasets_meet_threshold": true
+}

@@ -1,0 +1,229 @@
+{
+  "pricing_source": "https://console.groq.com/docs/model/openai/gpt-oss-120b",
+  "pricing_usd_per_million_input": 0.33,
+  "pricing_usd_per_million_output": 0.71,
+  "configured_gemini_model": "gemini-3.6-flash",
+  "working_gemini_model": "gemini-3.1-flash-lite",
+  "groq_model_tested": "openai/gpt-oss-120b",
+  "valid_gemini_key_count": 8,
+  "valid_gemini_key_indices": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    8,
+    9
+  ],
+  "soak_workers": 2,
+  "groq_soak_duration_seconds": 9.65,
+  "gemini_soak_duration_seconds": 9.4,
+  "combined_failover_soak_duration_seconds": 8.47,
+  "scenarios": {
+    "groq": {
+      "requests": 3,
+      "correct": 3,
+      "successful_wire_calls": 3,
+      "p50_seconds": 0.516,
+      "p95_seconds": 1.097,
+      "input_tokens": 306,
+      "output_tokens": 86,
+      "estimated_groq_usd": 0.00016204,
+      "wire_statuses": {
+        "200": 3
+      },
+      "provider_wire_statuses": {
+        "groq": {
+          "200": 3
+        }
+      }
+    },
+    "gemini_configured_gemini-3.6-flash": {
+      "requests": 3,
+      "correct": 0,
+      "successful_wire_calls": 0,
+      "p50_seconds": 56.304,
+      "p95_seconds": 56.318,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_groq_usd": null,
+      "wire_statuses": {
+        "APITimeoutError": 6
+      },
+      "provider_wire_statuses": {
+        "gemini": {
+          "APITimeoutError": 6
+        }
+      }
+    },
+    "gemini": {
+      "requests": 3,
+      "correct": 3,
+      "successful_wire_calls": 3,
+      "p50_seconds": 0.871,
+      "p95_seconds": 1.108,
+      "input_tokens": 91,
+      "output_tokens": 33,
+      "estimated_groq_usd": null,
+      "wire_statuses": {
+        "200": 3
+      },
+      "provider_wire_statuses": {
+        "gemini": {
+          "200": 3
+        }
+      },
+      "model": "gemini-3.1-flash-lite"
+    },
+    "gemini_invalid_to_groq": {
+      "requests": 1,
+      "correct": 1,
+      "successful_wire_calls": 1,
+      "p50_seconds": 1.043,
+      "p95_seconds": 1.043,
+      "input_tokens": 103,
+      "output_tokens": 34,
+      "estimated_groq_usd": 5.813e-05,
+      "wire_statuses": {
+        "200": 1,
+        "400": 1
+      },
+      "provider_wire_statuses": {
+        "gemini": {
+          "400": 1
+        },
+        "groq": {
+          "200": 1
+        }
+      }
+    },
+    "groq_invalid_to_gemini": {
+      "requests": 1,
+      "correct": 1,
+      "successful_wire_calls": 1,
+      "p50_seconds": 1.219,
+      "p95_seconds": 1.219,
+      "input_tokens": 31,
+      "output_tokens": 13,
+      "estimated_groq_usd": null,
+      "wire_statuses": {
+        "200": 1,
+        "401": 1
+      },
+      "provider_wire_statuses": {
+        "gemini": {
+          "200": 1
+        },
+        "groq": {
+          "401": 1
+        }
+      }
+    },
+    "gemini_key_rotation": {
+      "requests": 1,
+      "correct": 1,
+      "successful_wire_calls": 1,
+      "p50_seconds": 1.253,
+      "p95_seconds": 1.253,
+      "input_tokens": 31,
+      "output_tokens": 13,
+      "estimated_groq_usd": null,
+      "wire_statuses": {
+        "200": 1,
+        "400": 1
+      },
+      "provider_wire_statuses": {
+        "gemini": {
+          "200": 1,
+          "400": 1
+        }
+      }
+    },
+    "groq_key_rotation": {
+      "requests": 1,
+      "correct": 1,
+      "successful_wire_calls": 1,
+      "p50_seconds": 0.84,
+      "p95_seconds": 0.84,
+      "input_tokens": 103,
+      "output_tokens": 36,
+      "estimated_groq_usd": 5.955e-05,
+      "wire_statuses": {
+        "200": 1,
+        "401": 1
+      },
+      "provider_wire_statuses": {
+        "groq": {
+          "200": 1,
+          "401": 1
+        }
+      }
+    },
+    "groq_soak": {
+      "requests": 20,
+      "correct": 9,
+      "successful_wire_calls": 9,
+      "p50_seconds": 0.378,
+      "p95_seconds": 7.139,
+      "input_tokens": 918,
+      "output_tokens": 254,
+      "estimated_groq_usd": 0.00048328,
+      "wire_statuses": {
+        "200": 9,
+        "429": 2
+      },
+      "provider_wire_statuses": {
+        "groq": {
+          "200": 9,
+          "429": 2
+        }
+      },
+      "duration_seconds": 9.65
+    },
+    "gemini_soak": {
+      "requests": 20,
+      "correct": 20,
+      "successful_wire_calls": 20,
+      "p50_seconds": 0.922,
+      "p95_seconds": 1.391,
+      "input_tokens": 608,
+      "output_tokens": 214,
+      "estimated_groq_usd": null,
+      "wire_statuses": {
+        "200": 20,
+        "429": 1
+      },
+      "provider_wire_statuses": {
+        "gemini": {
+          "200": 20,
+          "429": 1
+        }
+      },
+      "duration_seconds": 9.4,
+      "model": "gemini-3.1-flash-lite"
+    },
+    "combined_failover_soak": {
+      "requests": 20,
+      "correct": 20,
+      "successful_wire_calls": 20,
+      "p50_seconds": 0.763,
+      "p95_seconds": 1.099,
+      "input_tokens": 608,
+      "output_tokens": 222,
+      "estimated_groq_usd": null,
+      "wire_statuses": {
+        "200": 20,
+        "429": 3
+      },
+      "provider_wire_statuses": {
+        "gemini": {
+          "200": 20,
+          "429": 3
+        }
+      },
+      "duration_seconds": 8.47,
+      "gemini_model": "gemini-3.1-flash-lite"
+    }
+  }
+}

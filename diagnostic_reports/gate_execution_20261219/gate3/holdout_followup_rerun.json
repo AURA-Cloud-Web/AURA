@@ -1,0 +1,777 @@
+{
+  "candidate": "dfb97a4b61ed92052c10e7128c64a4d1a538da50",
+  "dataset": "diagnostic_reports/live_followup_20261219/holdout_cases.json",
+  "dataset_sha256": "2f54edc2d17df386e00814c6237536c18772f83249a2ea25b3c3be148665d218",
+  "provider_config": {
+    "llm_provider_order": "gemini,groq",
+    "gemini_model": "gemini-3.1-flash-lite",
+    "gemini_utility_model": "gemini-3.1-flash-lite",
+    "groq_model": "openai/gpt-oss-120b",
+    "groq_utility_model": "openai/gpt-oss-20b",
+    "gemini_key_count": 8
+  },
+  "pacing_seconds": 2.5,
+  "scope": "locally compiled graph after final Gate 3 repairs, 8 validated Gemini keys + Groq failover, live Pinecone; deterministic literal/span scoring",
+  "summary": {
+    "total_turns": 12,
+    "answer_correct": 12,
+    "citation_path_match": 12,
+    "citation_span_fact_grounded": 12,
+    "correct_and_grounded": 12,
+    "by_language": {
+      "en": {
+        "total": 4,
+        "correct": 4,
+        "span_grounded": 4,
+        "correct_and_grounded": 4
+      },
+      "hi": {
+        "total": 4,
+        "correct": 4,
+        "span_grounded": 4,
+        "correct_and_grounded": 4
+      },
+      "gu": {
+        "total": 4,
+        "correct": 4,
+        "span_grounded": 4,
+        "correct_and_grounded": 4
+      }
+    },
+    "pairs": [
+      {
+        "id": "EN01",
+        "same_answer": true,
+        "same_status": true,
+        "same_expected_facts": true,
+        "both_correct_and_grounded": true
+      },
+      {
+        "id": "EN02",
+        "same_answer": true,
+        "same_status": true,
+        "same_expected_facts": true,
+        "both_correct_and_grounded": true
+      },
+      {
+        "id": "HI01",
+        "same_answer": true,
+        "same_status": true,
+        "same_expected_facts": true,
+        "both_correct_and_grounded": true
+      },
+      {
+        "id": "HI02",
+        "same_answer": true,
+        "same_status": true,
+        "same_expected_facts": true,
+        "both_correct_and_grounded": true
+      },
+      {
+        "id": "GU01",
+        "same_answer": true,
+        "same_status": true,
+        "same_expected_facts": true,
+        "both_correct_and_grounded": true
+      },
+      {
+        "id": "GU02",
+        "same_answer": true,
+        "same_status": true,
+        "same_expected_facts": true,
+        "both_correct_and_grounded": true
+      }
+    ],
+    "repeat_exact_answer_agreement": 1.0,
+    "repeat_status_agreement": 1.0,
+    "repeat_expected_facts_agreement": 1.0,
+    "repeat_grounded_correct_agreement": 1.0,
+    "meets_release_threshold": true
+  },
+  "runs": [
+    {
+      "id": "EN01",
+      "language": "en",
+      "repeat": 1,
+      "status": "passed",
+      "failure_reason": null,
+      "answer_correct": true,
+      "source_match": true,
+      "span_fact_grounded": true,
+      "matched_fact_groups": [
+        [
+          "Tally"
+        ]
+      ],
+      "expected_fact_group_count": 1,
+      "expected_path": "data/policies/e_governance_policy.md",
+      "citations": [
+        {
+          "path": "data/policies/e_governance_policy.md",
+          "start_line": 36,
+          "end_line": 39
+        },
+        {
+          "path": "data/administration/daiict_ac_in_sites_default_files_other_files_e_governance_policy_pdf.md",
+          "start_line": 65,
+          "end_line": 86
+        }
+      ],
+      "answer_sha256": "b68346cdb0290ae5ef4c2e56bf29df751c743b4adc8c4dfa8778fe3d74685541",
+      "answer_length": 301,
+      "seconds": 5.337,
+      "provider_calls": [
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "tokens": {
+            "prompt_tokens": 2015,
+            "completion_tokens": 55,
+            "total_tokens": 2070
+          },
+          "seconds": 1.412
+        },
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "tokens": {
+            "prompt_tokens": 2819,
+            "completion_tokens": 53,
+            "total_tokens": 2973
+          },
+          "seconds": 1.335
+        }
+      ]
+    },
+    {
+      "id": "EN02",
+      "language": "en",
+      "repeat": 1,
+      "status": "passed",
+      "failure_reason": null,
+      "answer_correct": true,
+      "source_match": true,
+      "span_fact_grounded": true,
+      "matched_fact_groups": [
+        [
+          "Website Committee"
+        ]
+      ],
+      "expected_fact_group_count": 1,
+      "expected_path": "data/policies/e_governance_policy.md",
+      "citations": [
+        {
+          "path": "data/policies/e_governance_policy.md",
+          "start_line": 23,
+          "end_line": 33
+        },
+        {
+          "path": "data/policies/alumni_data_privacy_policy.md",
+          "start_line": 85,
+          "end_line": 98
+        }
+      ],
+      "answer_sha256": "b8eb720f76bc2d9d1fb967a9940503ca06a5166a1acc1f04865d45c3c8790919",
+      "answer_length": 2643,
+      "seconds": 4.953,
+      "provider_calls": [
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "tokens": {
+            "prompt_tokens": 2122,
+            "completion_tokens": 44,
+            "total_tokens": 2166
+          },
+          "seconds": 0.834
+        },
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "tokens": {
+            "prompt_tokens": 1338,
+            "completion_tokens": 157,
+            "total_tokens": 1605
+          },
+          "seconds": 1.283
+        }
+      ]
+    },
+    {
+      "id": "HI01",
+      "language": "hi",
+      "repeat": 1,
+      "status": "passed",
+      "failure_reason": null,
+      "answer_correct": true,
+      "source_match": true,
+      "span_fact_grounded": true,
+      "matched_fact_groups": [
+        [
+          "recharge wells",
+          "\u0930\u093f\u091a\u093e\u0930\u094d\u091c \u0915\u0941\u090f\u0901",
+          "\u0930\u093f\u091a\u093e\u0930\u094d\u091c \u0915\u0941\u0913\u0902",
+          "\u092a\u0941\u0928\u0930\u094d\u092d\u0930\u0923 \u0915\u0941\u090f\u0901",
+          "\u092a\u0941\u0928\u0930\u094d\u092d\u0930\u0923 \u0915\u0941\u0913\u0902"
+        ]
+      ],
+      "expected_fact_group_count": 1,
+      "expected_path": "data/policies/environment_and_energy_usage_policy.md",
+      "citations": [
+        {
+          "path": "data/policies/environment_and_energy_usage_policy.md",
+          "start_line": 20,
+          "end_line": 34
+        },
+        {
+          "path": "data/administration/daiict_ac_in_sites_default_files_other_files_environment_and_energy_usage_policy.md",
+          "start_line": 43,
+          "end_line": 65
+        }
+      ],
+      "answer_sha256": "6d1e939fc9528e71abf4115b4ff5fd375aef194edfc1451e4795b52d916c3e5a",
+      "answer_length": 266,
+      "seconds": 4.918,
+      "provider_calls": [
+        {
+          "provider": "groq",
+          "model": "openai/gpt-oss-20b",
+          "status": 429,
+          "error": "RateLimitError",
+          "seconds": 0.287
+        },
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "tokens": {
+            "prompt_tokens": 2021,
+            "completion_tokens": 44,
+            "total_tokens": 2065
+          },
+          "seconds": 0.765
+        },
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "tokens": {
+            "prompt_tokens": 5091,
+            "completion_tokens": 41,
+            "total_tokens": 5242
+          },
+          "seconds": 1.292
+        }
+      ]
+    },
+    {
+      "id": "HI02",
+      "language": "hi",
+      "repeat": 1,
+      "status": "passed",
+      "failure_reason": null,
+      "answer_correct": true,
+      "source_match": true,
+      "span_fact_grounded": true,
+      "matched_fact_groups": [
+        [
+          "LED",
+          "\u090f\u0932\u0908\u0921\u0940"
+        ]
+      ],
+      "expected_fact_group_count": 1,
+      "expected_path": "data/policies/environment_and_energy_usage_policy.md",
+      "citations": [
+        {
+          "path": "data/policies/environment_and_energy_usage_policy.md",
+          "start_line": 20,
+          "end_line": 34
+        },
+        {
+          "path": "data/administration/daiict_ac_in_sites_default_files_other_files_environment_and_energy_usage_policy.md",
+          "start_line": 43,
+          "end_line": 65
+        }
+      ],
+      "answer_sha256": "915360db68a88a986400621d4c08bba5225eba3c61c93b6abddfccda65c163cc",
+      "answer_length": 258,
+      "seconds": 5.262,
+      "provider_calls": [
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "tokens": {
+            "prompt_tokens": 2122,
+            "completion_tokens": 43,
+            "total_tokens": 2165
+          },
+          "seconds": 1.456
+        },
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "tokens": {
+            "prompt_tokens": 2491,
+            "completion_tokens": 42,
+            "total_tokens": 2642
+          },
+          "seconds": 1.192
+        }
+      ]
+    },
+    {
+      "id": "GU01",
+      "language": "gu",
+      "repeat": 1,
+      "status": "passed",
+      "failure_reason": null,
+      "answer_correct": true,
+      "source_match": true,
+      "span_fact_grounded": true,
+      "matched_fact_groups": [
+        [
+          "2",
+          "two",
+          "\u0aac\u0ac7"
+        ]
+      ],
+      "expected_fact_group_count": 1,
+      "expected_path": "data/infrastructure/ict_infrastructure.md",
+      "citations": [
+        {
+          "path": "data/infrastructure/ict_infrastructure.md",
+          "start_line": 27,
+          "end_line": 27
+        }
+      ],
+      "answer_sha256": "0f45837d7f7affcbd2405b9e968e159a375dde2be52f74aa54819f89019b2c8d",
+      "answer_length": 114,
+      "seconds": 11.479,
+      "provider_calls": [
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "tokens": {
+            "prompt_tokens": 2011,
+            "completion_tokens": 53,
+            "total_tokens": 2064
+          },
+          "seconds": 0.871
+        },
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "tokens": {
+            "prompt_tokens": 2711,
+            "completion_tokens": 20,
+            "total_tokens": 2833
+          },
+          "seconds": 1.702
+        }
+      ]
+    },
+    {
+      "id": "GU02",
+      "language": "gu",
+      "repeat": 1,
+      "status": "passed",
+      "failure_reason": null,
+      "answer_correct": true,
+      "source_match": true,
+      "span_fact_grounded": true,
+      "matched_fact_groups": [
+        [
+          "4",
+          "four",
+          "\u0a9a\u0abe\u0ab0"
+        ]
+      ],
+      "expected_fact_group_count": 1,
+      "expected_path": "data/infrastructure/ict_infrastructure.md",
+      "citations": [
+        {
+          "path": "data/infrastructure/ict_infrastructure.md",
+          "start_line": 27,
+          "end_line": 27
+        }
+      ],
+      "answer_sha256": "6226f61e9264310eefefae44eb28827bd32f95cbe12f9025825e7bb5f981d9fe",
+      "answer_length": 108,
+      "seconds": 5.669,
+      "provider_calls": [
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "tokens": {
+            "prompt_tokens": 2095,
+            "completion_tokens": 52,
+            "total_tokens": 2147
+          },
+          "seconds": 0.92
+        },
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "tokens": {
+            "prompt_tokens": 1791,
+            "completion_tokens": 15,
+            "total_tokens": 2147
+          },
+          "seconds": 1.913
+        }
+      ]
+    },
+    {
+      "id": "EN01",
+      "language": "en",
+      "repeat": 2,
+      "status": "passed",
+      "failure_reason": null,
+      "answer_correct": true,
+      "source_match": true,
+      "span_fact_grounded": true,
+      "matched_fact_groups": [
+        [
+          "Tally"
+        ]
+      ],
+      "expected_fact_group_count": 1,
+      "expected_path": "data/policies/e_governance_policy.md",
+      "citations": [
+        {
+          "path": "data/policies/e_governance_policy.md",
+          "start_line": 36,
+          "end_line": 39
+        },
+        {
+          "path": "data/administration/daiict_ac_in_sites_default_files_other_files_e_governance_policy_pdf.md",
+          "start_line": 65,
+          "end_line": 86
+        }
+      ],
+      "answer_sha256": "b68346cdb0290ae5ef4c2e56bf29df751c743b4adc8c4dfa8778fe3d74685541",
+      "answer_length": 301,
+      "seconds": 5.114,
+      "provider_calls": [
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "tokens": {
+            "prompt_tokens": 2015,
+            "completion_tokens": 55,
+            "total_tokens": 2070
+          },
+          "seconds": 0.94
+        },
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "tokens": {
+            "prompt_tokens": 2819,
+            "completion_tokens": 53,
+            "total_tokens": 2973
+          },
+          "seconds": 1.486
+        }
+      ]
+    },
+    {
+      "id": "EN02",
+      "language": "en",
+      "repeat": 2,
+      "status": "passed",
+      "failure_reason": null,
+      "answer_correct": true,
+      "source_match": true,
+      "span_fact_grounded": true,
+      "matched_fact_groups": [
+        [
+          "Website Committee"
+        ]
+      ],
+      "expected_fact_group_count": 1,
+      "expected_path": "data/policies/e_governance_policy.md",
+      "citations": [
+        {
+          "path": "data/policies/e_governance_policy.md",
+          "start_line": 23,
+          "end_line": 33
+        },
+        {
+          "path": "data/policies/alumni_data_privacy_policy.md",
+          "start_line": 85,
+          "end_line": 98
+        }
+      ],
+      "answer_sha256": "b8eb720f76bc2d9d1fb967a9940503ca06a5166a1acc1f04865d45c3c8790919",
+      "answer_length": 2643,
+      "seconds": 6.657,
+      "provider_calls": [
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "tokens": {
+            "prompt_tokens": 2122,
+            "completion_tokens": 44,
+            "total_tokens": 2166
+          },
+          "seconds": 0.817
+        },
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "tokens": {
+            "prompt_tokens": 1338,
+            "completion_tokens": 157,
+            "total_tokens": 1605
+          },
+          "seconds": 1.861
+        }
+      ]
+    },
+    {
+      "id": "HI01",
+      "language": "hi",
+      "repeat": 2,
+      "status": "passed",
+      "failure_reason": null,
+      "answer_correct": true,
+      "source_match": true,
+      "span_fact_grounded": true,
+      "matched_fact_groups": [
+        [
+          "recharge wells",
+          "\u0930\u093f\u091a\u093e\u0930\u094d\u091c \u0915\u0941\u090f\u0901",
+          "\u0930\u093f\u091a\u093e\u0930\u094d\u091c \u0915\u0941\u0913\u0902",
+          "\u092a\u0941\u0928\u0930\u094d\u092d\u0930\u0923 \u0915\u0941\u090f\u0901",
+          "\u092a\u0941\u0928\u0930\u094d\u092d\u0930\u0923 \u0915\u0941\u0913\u0902"
+        ]
+      ],
+      "expected_fact_group_count": 1,
+      "expected_path": "data/policies/environment_and_energy_usage_policy.md",
+      "citations": [
+        {
+          "path": "data/policies/environment_and_energy_usage_policy.md",
+          "start_line": 20,
+          "end_line": 34
+        },
+        {
+          "path": "data/administration/daiict_ac_in_sites_default_files_other_files_environment_and_energy_usage_policy.md",
+          "start_line": 43,
+          "end_line": 65
+        }
+      ],
+      "answer_sha256": "6d1e939fc9528e71abf4115b4ff5fd375aef194edfc1451e4795b52d916c3e5a",
+      "answer_length": 266,
+      "seconds": 16.122,
+      "provider_calls": [
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "tokens": {
+            "prompt_tokens": 2021,
+            "completion_tokens": 44,
+            "total_tokens": 2065
+          },
+          "seconds": 1.159
+        },
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "tokens": {
+            "prompt_tokens": 5091,
+            "completion_tokens": 41,
+            "total_tokens": 5242
+          },
+          "seconds": 2.183
+        }
+      ]
+    },
+    {
+      "id": "HI02",
+      "language": "hi",
+      "repeat": 2,
+      "status": "passed",
+      "failure_reason": null,
+      "answer_correct": true,
+      "source_match": true,
+      "span_fact_grounded": true,
+      "matched_fact_groups": [
+        [
+          "LED",
+          "\u090f\u0932\u0908\u0921\u0940"
+        ]
+      ],
+      "expected_fact_group_count": 1,
+      "expected_path": "data/policies/environment_and_energy_usage_policy.md",
+      "citations": [
+        {
+          "path": "data/policies/environment_and_energy_usage_policy.md",
+          "start_line": 20,
+          "end_line": 34
+        },
+        {
+          "path": "data/administration/daiict_ac_in_sites_default_files_other_files_environment_and_energy_usage_policy.md",
+          "start_line": 43,
+          "end_line": 65
+        }
+      ],
+      "answer_sha256": "915360db68a88a986400621d4c08bba5225eba3c61c93b6abddfccda65c163cc",
+      "answer_length": 258,
+      "seconds": 5.475,
+      "provider_calls": [
+        {
+          "provider": "groq",
+          "model": "openai/gpt-oss-20b",
+          "status": 429,
+          "error": "RateLimitError",
+          "seconds": 0.37
+        },
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "tokens": {
+            "prompt_tokens": 2122,
+            "completion_tokens": 43,
+            "total_tokens": 2165
+          },
+          "seconds": 0.882
+        },
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "tokens": {
+            "prompt_tokens": 2491,
+            "completion_tokens": 42,
+            "total_tokens": 2642
+          },
+          "seconds": 1.73
+        }
+      ]
+    },
+    {
+      "id": "GU01",
+      "language": "gu",
+      "repeat": 2,
+      "status": "passed",
+      "failure_reason": null,
+      "answer_correct": true,
+      "source_match": true,
+      "span_fact_grounded": true,
+      "matched_fact_groups": [
+        [
+          "2",
+          "two",
+          "\u0aac\u0ac7"
+        ]
+      ],
+      "expected_fact_group_count": 1,
+      "expected_path": "data/infrastructure/ict_infrastructure.md",
+      "citations": [
+        {
+          "path": "data/infrastructure/ict_infrastructure.md",
+          "start_line": 27,
+          "end_line": 27
+        }
+      ],
+      "answer_sha256": "0f45837d7f7affcbd2405b9e968e159a375dde2be52f74aa54819f89019b2c8d",
+      "answer_length": 114,
+      "seconds": 4.713,
+      "provider_calls": [
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "tokens": {
+            "prompt_tokens": 2011,
+            "completion_tokens": 53,
+            "total_tokens": 2064
+          },
+          "seconds": 1.157
+        },
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "tokens": {
+            "prompt_tokens": 2711,
+            "completion_tokens": 20,
+            "total_tokens": 2833
+          },
+          "seconds": 0.967
+        }
+      ]
+    },
+    {
+      "id": "GU02",
+      "language": "gu",
+      "repeat": 2,
+      "status": "passed",
+      "failure_reason": null,
+      "answer_correct": true,
+      "source_match": true,
+      "span_fact_grounded": true,
+      "matched_fact_groups": [
+        [
+          "4",
+          "four",
+          "\u0a9a\u0abe\u0ab0"
+        ]
+      ],
+      "expected_fact_group_count": 1,
+      "expected_path": "data/infrastructure/ict_infrastructure.md",
+      "citations": [
+        {
+          "path": "data/infrastructure/ict_infrastructure.md",
+          "start_line": 27,
+          "end_line": 27
+        }
+      ],
+      "answer_sha256": "6226f61e9264310eefefae44eb28827bd32f95cbe12f9025825e7bb5f981d9fe",
+      "answer_length": 108,
+      "seconds": 11.558,
+      "provider_calls": [
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "tokens": {
+            "prompt_tokens": 2095,
+            "completion_tokens": 52,
+            "total_tokens": 2147
+          },
+          "seconds": 1.225
+        },
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "tokens": {
+            "prompt_tokens": 1791,
+            "completion_tokens": 15,
+            "total_tokens": 2147
+          },
+          "seconds": 1.612
+        }
+      ]
+    }
+  ]
+}

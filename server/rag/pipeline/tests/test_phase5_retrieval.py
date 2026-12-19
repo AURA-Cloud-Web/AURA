@@ -1024,3 +1024,175 @@ def test_a_named_programme_is_reranked_by_its_page_name_without_other_programmes
     monkeypatch.setenv("AURA_RAG_PROGRAMME_NAMES", "true")
     assert [c["id"] for c in _run_planned(monkeypatch, query, docs, rerank)["chunks"]] == ["mnc"]
     assert "(MnC)" in asked[-1][0] and asked[-1][1] == {"mnc"}
+
+
+def test_hosted_rerank_retries_once_on_transient_429(monkeypatch):
+    class RateLimitError(RuntimeError):
+        status = 429
+
+    attempts = []
+    sleeps = []
+
+    def rerank(**_kwargs):
+        attempts.append(1)
+        if len(attempts) == 1:
+            raise RateLimitError("Too Many Requests")
+        return {"data": [{"index": 0, "score": 0.91}]}
+
+    monkeypatch.setattr(pr, "_get_pinecone_client", lambda: NS(inference=NS(rerank=rerank)))
+    monkeypatch.setattr(pr, "_rerank_http_timeout", lambda default_seconds=6.0: 5.0)
+    monkeypatch.setattr(pr.time, "sleep", lambda s: sleeps.append(s))
+
+    ranked = pr.hosted_rerank("hostel fees", [candidate("hostel", "Hostel fees: 50000")])
+    assert len(attempts) == 2
+    assert len(sleeps) == 1 and 0.2 <= sleeps[0] <= 1.0
+    assert ranked[0]["relevance_score"] == pytest.approx(0.91)
+
+    # Insufficient remaining budget -> does not retry on 429
+    attempts.clear()
+    sleeps.clear()
+    monkeypatch.setattr(pr, "_rerank_http_timeout", lambda default_seconds=6.0: 1.5)
+    with pytest.raises(RateLimitError):
+        pr.hosted_rerank("hostel fees", [candidate("hostel", "Hostel fees: 50000")])
+    assert len(attempts) == 1 and sleeps == []
+
+
+def test_dense_backed_fallback_rescues_during_reranker_cooldown_and_rejects_mismatches(monkeypatch):
+    from pipeline.retrieval.bm25_retriever import BM25Retriever
+    from pipeline.retrieval.context_builder import ContextBuilder
+    from pipeline.llm_context import ContextThreadPoolExecutor
+
+    chunks_meta = [
+        {
+            "chunk_id": "good",
+            "title": "Environment and Energy Policy",
+            "relative_path": "data/policies/env.md",
+            "text": "The institute targets solar rooftop panels and LED conversion across campus.",
+            "authorization": ["public"],
+            "document_id": "doc-env",
+            "chunk_index": 0,
+        },
+        {
+            "chunk_id": "wrong_year",
+            "title": "Holiday List 2025",
+            "relative_path": "data/student_services/holiday_2025.md",
+            "text": "Holidays observed in 2025.",
+            "authorization": ["public"],
+            "document_id": "doc-h25",
+            "chunk_index": 0,
+        },
+        {
+            "chunk_id": "good_year",
+            "title": "Holiday List 2026",
+            "relative_path": "data/student_services/holiday_2026.md",
+            "text": "Holidays observed in calendar year 2026 at DAU.",
+            "authorization": ["public"],
+            "document_id": "doc-h26",
+            "chunk_index": 0,
+        },
+        {
+            "chunk_id": "wrong_course",
+            "title": "IT301 Syllabus",
+            "relative_path": "data/academics/it301.md",
+            "text": "Syllabus for IT301.",
+            "authorization": ["public"],
+            "document_id": "doc-it301",
+            "chunk_index": 0,
+        },
+        {
+            "chunk_id": "outside_campus",
+            "title": "Mumbai Campus",
+            "relative_path": "data/other/mumbai.md",
+            "text": "Details about the Mumbai campus.",
+            "authorization": ["public"],
+            "document_id": "doc-mum",
+            "chunk_index": 0,
+        },
+    ]
+    local_map = {c["chunk_id"]: c for c in chunks_meta}
+
+    p = RetrievalPipeline.__new__(RetrievalPipeline)
+    p.bm25 = NS(chunks=chunks_meta, retrieve=lambda *a, **kw: [])
+    p.retriever = NS(
+        bm25=p.bm25,
+        embed_query=lambda q: [0.1, 0.2],
+        index=NS(
+            query=lambda **kw: {
+                "matches": [
+                    {"id": "good", "score": 0.42},
+                    {"id": "wrong_year", "score": 0.85},
+                    {"id": "good_year", "score": 0.40},
+                    {"id": "wrong_course", "score": 0.90},
+                    {"id": "outside_campus", "score": 0.88},
+                ]
+            }
+        ),
+    )
+    p.entity_retriever = NS(_chunk_map=local_map, retrieve_by_entities=lambda *a, **kw: [])
+    p.builder = ContextBuilder()
+    p._multi_pool = ContextThreadPoolExecutor(max_workers=2)
+
+    monkeypatch.setattr("pipeline.retrieval.artifacts.require_bundle", lambda: {})
+    monkeypatch.setenv("AURA_RAG_QUALITY_GUARDS", "true")
+    monkeypatch.setenv("RERANKER_MODE", "pinecone")
+    monkeypatch.setattr(pr, "_rerank_retry_at", 0.0)
+    monkeypatch.setattr(pr, "hosted_rerank", Mock(side_effect=RuntimeError("429 RESOURCE_EXHAUSTED")))
+
+    try:
+        # 1. Cross-lingual / no-word-match query with reranker_unavailable -> rescued via dense_score >= 0.35
+        res = pr.retrieve_planned(
+            p,
+            {"sub_queries": [{"query": "xyzunmatched energygoal", "folders": ["policies"], "entities": {}}]},
+            include_folder_dense=False,
+        )
+        assert res["degraded"] == ["reranker_unavailable"]
+        assert "good" in [c["id"] for c in res["chunks"]]
+        assert all(c.get("dense_fallback") is True for c in res["chunks"])
+
+        # 2. Now during reranker_cooldown, test year/course/outside_scope filtering with zero lexical word match
+        res_year = pr.retrieve_planned(
+            p,
+            {"sub_queries": [{"query": "2026 DAU xyzunmatched", "folders": ["student_services"], "entities": {}}]},
+            include_folder_dense=False,
+        )
+        assert res_year["degraded"] == ["reranker_cooldown"]
+        assert [c["id"] for c in res_year["chunks"]] == ["good_year"]
+        assert res_year["chunks"][0]["dense_fallback"] is True
+
+        # 3. Missing course code IT999 rejects wrong_course
+        res_course = pr.retrieve_planned(
+            p,
+            {"sub_queries": [{"query": "IT999 xyzunmatched", "folders": ["academics"], "entities": {}}]},
+            include_folder_dense=False,
+        )
+        assert res_course["chunks"] == []
+
+        # 4. Outside-scope query (Delhi campus) rejects Mumbai campus
+        res_outside = pr.retrieve_planned(
+            p,
+            {"sub_queries": [{"query": "Delhi campus xyzunmatched", "folders": ["infrastructure"], "entities": {}}]},
+            include_folder_dense=False,
+        )
+        assert "outside_campus" not in [c["id"] for c in res_outside["chunks"]]
+
+        # 5. RERANKER_MODE=off must STILL abstain even with high dense_score
+        monkeypatch.setenv("RERANKER_MODE", "off")
+        res_off = pr.retrieve_planned(
+            p,
+            {"sub_queries": [{"query": "2026 DAU xyzunmatched", "folders": ["student_services"], "entities": {}}]},
+            include_folder_dense=False,
+        )
+        assert res_off["chunks"] == []
+        assert res_off["abstention_reason"] == "reranker_disabled"
+
+        # 6. Dense score < 0.35 must NOT rescue
+        monkeypatch.setenv("RERANKER_MODE", "pinecone")
+        p.retriever.index = NS(query=lambda **kw: {"matches": [{"id": "good_year", "score": 0.34}]})
+        res_low = pr.retrieve_planned(
+            p,
+            {"sub_queries": [{"query": "2026 DAU xyzunmatched", "folders": ["student_services"], "entities": {}}]},
+            include_folder_dense=False,
+        )
+        assert res_low["chunks"] == []
+    finally:
+        p._multi_pool.shutdown()

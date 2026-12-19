@@ -33,6 +33,27 @@ def check(condition, reason):
         raise ValueError(reason)
 
 
+_WEEKDAY_TRANSLATIONS = {
+    "monday": ("સોમવાર", "सोमवार"),
+    "tuesday": ("મંગળવાર", "मंगलवार"),
+    "wednesday": ("બુધવાર", "बुधवार"),
+    "thursday": ("ગુરુવાર", "गुरुवार"),
+    "friday": ("શુક્રવાર", "शुक्रवार"),
+    "saturday": ("શનિવાર", "शनिवार"),
+    "sunday": ("રવિવાર", "रविवार"),
+}
+
+
+def _entity_present(kind: str, value: str, source_blob: str) -> bool:
+    cf_val = value.casefold()
+    cf_blob = source_blob.casefold()
+    if cf_val in cf_blob:
+        return True
+    if kind == "date" and cf_val in _WEEKDAY_TRANSLATIONS:
+        return any(trans in cf_blob for trans in _WEEKDAY_TRANSLATIONS[cf_val])
+    return False
+
+
 def verified_policy(policy):
     return (
         isinstance(policy.target_scope, TargetScope)
@@ -115,6 +136,15 @@ def validate_inputs(u, processed, context, policy, compound):
         if unified_reused:
             selected = " ".join(evidence.values())
         text = q.standalone_query
+
+        def _is_informational_attribution(span) -> bool:
+            return (
+                span.kind == "reported_speech"
+                and bool(re.match(r"^\s*according\s+to\b", span.text, re.I))
+                and not processed.constraints
+                and not policy.prohibited_actions
+            )
+
         group = grouped_records.get(q.source_clause_ids, [q])
         if unified_reused and len(group) > 1:
             if q.source_clause_ids not in checked_groups:
@@ -123,7 +153,7 @@ def validate_inputs(u, processed, context, policy, compound):
                 validate_preservation(original, group_questions, eligible_evidence=selected)
                 combined_group_text = " ".join(gq.standalone_query for gq in group)
                 for span in processed.protected_spans:
-                    if span.text in original:
+                    if span.text in original and not _is_informational_attribution(span):
                         check(span.text.casefold() in combined_group_text.casefold(), "lost_protected_span")
                 if re.search(r"\b(if|unless|not|never|don't|only if)\b", original + " " + combined_group_text, re.IGNORECASE):
                     check(
@@ -133,7 +163,7 @@ def validate_inputs(u, processed, context, policy, compound):
         else:
             validate_preservation(original, [{"text": text}], eligible_evidence=selected)
             for span in processed.protected_spans:
-                if span.text in original:
+                if span.text in original and not _is_informational_attribution(span):
                     check(span.text.casefold() in text.casefold(), "lost_protected_span")
             # The same words in selected history cannot replace a present restriction.
             if re.search(r"\b(if|unless|not|never|don't|only if)\b", original + " " + text, re.IGNORECASE):
@@ -144,7 +174,7 @@ def validate_inputs(u, processed, context, policy, compound):
             check(WRITE.search(original) and text.strip() == original.strip(), "changed_action")
         for kind, value in entities(text, processed):
             if kind in {"resource_id", "time", "date", "course_code", "faculty_name", "academic_year"}:
-                check(value.casefold() in (original + " " + selected).casefold(), "invented_entity")
+                check(_entity_present(kind, value, original + " " + selected), "invented_entity")
     return clauses
 
 

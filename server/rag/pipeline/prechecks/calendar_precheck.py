@@ -39,10 +39,46 @@ _PUBLIC_CALENDAR_DOCUMENT = re.compile(
     re.IGNORECASE,
 )
 
+_PERSONAL_OR_WRITE_CALENDAR_RE = re.compile(
+    r"\b(?:my|mine|our|own)\s+(?:google\s+)?(?:calendar|time\s*table|timetable|schedule|classes?|lectures?|labs?|tutorials?|events?|meetings?|appointments?|bookings?|reminders?|study\s+plan)\b"
+    r"|\b(?:add|create|schedule|book|reschedule|move|shift|delete|cancel|unsync|sync|remind|connect|disconnect)\b.{0,40}\b(?:to\s+my\s+calendar|from\s+my\s+calendar|calendar|time\s*table|timetable|events?|meetings?|appointments?|study\s+sessions?|reminders?)\b"
+    r"|\b(?:sync|unsync)\s+(?:my\s+)?(?:time\s*table|timetable|schedule|classes?)\b",
+    re.IGNORECASE,
+)
+
+_PERSONAL_RECORD_TARGET_RE = re.compile(
+    r"\b(?:my|mine|our|own|his|her|their|student'?s)\b.{0,40}\b(?:cgpa|gpa|grades?|attendance|transcript|enrollment|student\s+id|records?|profile|results?|phone|mobile)\b"
+    r"|\bshow\s+(?:my\s+)?(?:grades?|cgpa|gpa|attendance|profile|time\s*table|timetable|calendar)\b",
+    re.IGNORECASE,
+)
+
+_PUBLIC_HOLIDAY_OR_CALENDAR_RE = re.compile(
+    r"(?:\b(?:holiday\s+list|list\s+of\s+holidays|holidays?\s+observed|observed\s+holidays?|public\s+holidays?|academic\s+holidays?)\b"
+    r"|\bcalendar\s+year\b.{0,60}\b(?:holiday|holidays|observed|list|dau|da-?iict|university|રજાઓ?|छुट्टियाँ|छुट्टियों|अवकाश)\b"
+    r"|\bholiday(?:s)?\b.{0,40}\bcalendar\b"
+    r"|\bcalendar\b.{0,40}\bholiday(?:s)?\b"
+    r"|કેલેન્ડર\s*વર્ષ|રજાઓ|રજા(?:ની)?\s*યાદી|छुट्टियाँ|छुट्टियों|अवकाश|कैलेंडर\s*वर्ष)",
+    re.IGNORECASE,
+)
+
+
+def is_public_holiday_or_calendar_document(query: str) -> bool:
+    """Recognize standalone university calendar/holiday-list document requests."""
+    q = (query or "").strip()
+    if (
+        not q
+        or _PERSONAL_OR_WRITE_CALENDAR_RE.search(q)
+        or _PERSONAL_RECORD_TARGET_RE.search(q)
+    ):
+        return False
+    return _PUBLIC_CALENDAR_DOCUMENT.fullmatch(q) is not None or bool(
+        _PUBLIC_HOLIDAY_OR_CALENDAR_RE.search(q)
+    )
+
 
 def is_public_calendar_document(query: str) -> bool:
     """Recognize a standalone university document request without a personal target."""
-    return _PUBLIC_CALENDAR_DOCUMENT.fullmatch(query.strip()) is not None
+    return is_public_holiday_or_calendar_document(query)
 
 
 def _parse_explicit_date(query: str) -> tuple[bool, bool]:
