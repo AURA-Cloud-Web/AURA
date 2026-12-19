@@ -1,4 +1,4 @@
-from pipeline.retrieval.course_codes import offering_term, prefer_course_offerings
+from pipeline.retrieval.course_codes import offering_term, prefer_course_offerings, slot_assignment, teaching_assignment
 from pipeline.retrieval.query_planner import QueryPlanner
 from pipeline.retrieval.retriever import Retriever
 from pipeline.retrieval.reranker import Reranker
@@ -1123,23 +1123,9 @@ class RetrievalPipeline:
         # retrieval only.
         standalone_query = query
 
-        course_file = self._course_file_evidence(standalone_query, allowed_roles, academic_scope)
-        course_evidence = course_file or self._course_credit_evidence(
-            standalone_query, allowed_roles, academic_scope,
-        )
-        if course_evidence is not None:
-            return {"search": {
-                "original_query": original_query,
-                "corrected_query": standalone_query,
-                "standalone_query": standalone_query,
-                "plan": {"top_k": 1},
-                "relevant": [course_evidence],
-                "pool_size": 1,
-                "requires_complete_list": False,
-                "retrieval_intent": "general",
-                "title_hint": None,
-                "course_file": course_file is not None,
-            }}
+        course = self._course_search(standalone_query, allowed_roles, academic_scope)
+        if course:
+            return {"search": {**course, "original_query": original_query}}
 
         query = get_institution_resolver().resolve(query)
 
@@ -1746,6 +1732,26 @@ class RetrievalPipeline:
             "title_hint": title_hint,
         }}
 
+    def _course_search(self, standalone_query, allowed_roles, academic_scope):
+        """Shared direct lookup for ordinary and folder-planned questions."""
+        course_file = self._course_file_evidence(standalone_query, allowed_roles, academic_scope)
+        course_evidence = course_file or self._course_credit_evidence(
+            standalone_query, allowed_roles, academic_scope,
+        )
+        if course_evidence is not None:
+            return {
+                "original_query": standalone_query,
+                "corrected_query": standalone_query,
+                "standalone_query": standalone_query,
+                "plan": {"top_k": 1},
+                "relevant": [course_evidence],
+                "pool_size": 1,
+                "requires_complete_list": False,
+                "retrieval_intent": "general",
+                "title_hint": None,
+                "course_file": course_file is not None,
+            }
+
     def _course_overviews(self, question, allowed_roles, academic_scope, academic_year=None, limit=8):
         from .course_codes import referenced_codes
 
@@ -1766,7 +1772,7 @@ class RetrievalPipeline:
         return self._eligible_results(hits, academic_scope)
 
     def _course_file_evidence(self, question, allowed_roles, academic_scope) -> dict | None:
-        """Open an available course policy when the user asks for the document itself."""
+        """Resolve a course document or teaching assignment from a visible overview."""
         from pipeline.ingestion.chunking.metadata_extractors import (
             academic_year_start, normalize_academic_year_label,
         )
@@ -1776,9 +1782,16 @@ class RetrievalPipeline:
             r"(?:(?:latest|current)\s+)?(?:course\s+(?:file|policy)|syllabus)\s+(?:of|for)\s+([^?;!\n]+?)\s*[?.!]?\s*",
             question, re.I,
         )
-        if request is None:
+        instructor = re.fullmatch(
+            r"\s*(?:who (?:teaches|is teaching|taught)|(?:who is |who's )?(?:the )?"
+            r"(?:instructor|professor|faculty)(?: for| of)?)\s+"
+            r"([a-z]{2,5}[ -]?\d{3,4}(?:\s+(?:(?:in |for )?sec(?:tion)?\.?[ -]?[a-z]|"
+            r"(?:in )?(?:winter|autumn)(?:\s+20\d{2}[-–]\d{2,4})?))*)[?.!]?\s*",
+            question, re.I,
+        )
+        if not request and not instructor:
             return None
-        reference = request[1]
+        reference = (request or instructor)[1]
         if re.search(r"\b(?:and|or)\s+(?:also|what|how|who|when|show|list|give|tell)\b", reference, re.I):
             return None
         terms = set(re.findall(r"\b(autumn|winter)\b", reference.lower()))
@@ -1797,8 +1810,38 @@ class RetrievalPipeline:
             year = academic_year_start(metadata.get("academic_year")) or 0
             candidates.append(((year, season == "winter", metadata.get("is_latest") is True), hit))
 
-        # Within an academic year, the winter offering follows autumn.
-        return max(candidates, key=lambda candidate: candidate[0])[1] if candidates else None
+        # Long overviews can be split. Prefer the assignment within the
+        # selected offering, without falling back to older staff.
+        if candidates:
+            best, hit = max(candidates, key=lambda pair: (
+                pair[0], bool(teaching_assignment(pair[1]["metadata"], question)),
+            ))
+            if request or teaching_assignment(hit["metadata"], question):
+                return hit
+        if not instructor:
+            return None
+
+        # Some electives have only a slot sheet this year. Search the visible
+        # timetable rows by code and never cite a timetable as a course file.
+        lexical = getattr(getattr(self, "retriever", None), "bm25", None)
+        if lexical is None:
+            return None
+        filters = {"category": "Academics - Teaching Assignments", "authorization": {"$in": allowed_roles}}
+        if academic_year:
+            filters["academic_year"] = academic_year
+        hits = lexical.retrieve(question, top_k=32, allowed_roles=allowed_roles, metadata_filter=(
+            self._combine_filters(filters, self._academic_scope_filter(academic_scope))
+        ))
+        slots = []
+        for entry in self._eligible_results(hits, academic_scope):
+            meta = entry["metadata"]
+            season = offering_term(meta)
+            if (terms and season not in terms) or not slot_assignment(meta, question):
+                continue
+            rank = (academic_year_start(meta.get("academic_year")) or 0, season == "winter")
+            if not candidates or rank >= best[:2]:
+                slots.append((rank, entry))
+        return max(slots, key=lambda pair: pair[0])[1] if slots else None
 
     def _course_credit_evidence(self, question, allowed_roles, academic_scope) -> dict | None:
         """Resolve a credit lookup for one explicitly named course and offering."""

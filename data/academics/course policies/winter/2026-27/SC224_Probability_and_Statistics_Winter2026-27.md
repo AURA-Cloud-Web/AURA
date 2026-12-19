@@ -8,6 +8,7 @@ team: "Squad D"
 source_type: "PDF"
 pdf_name: "SC224_Probability&Statistics_Winter2027 - Gopinath Panda.pdf"
 course_code: "SC224"
+faculty_name: ["Sudip Bera", "Gopinath Panda"]
 semester: "Winter 2026-27"
 academic_year: "2026-27"
 is_latest: true
@@ -21,7 +22,8 @@ authorization: ["faculty", "student"]
 |---|---|
 | **Course Code** | SC224 |
 | **Course Name** | Probability and Statistics |
-| **Instructor(s)** | Gopinath Panda (per filename) |
+| **Instructor(s)** | Section A: Sudip Bera; Section B: Gopinath Panda |
+| **Slot** | 5 |
 | **Credits** | 3-0-1-4 |
 | **Semester Offered** | Winter 2026-27 |
 | **Type** | Core |
@@ -116,6 +118,7 @@ Credit Structure: 3-0-1-4 (L-T-P-C)
 | Field | Value |
 |---|---|
 | **Source PDF** | SC224_Probability&Statistics_Winter2027 - Gopinath Panda.pdf |
+| **Teaching assignment sources** | Slots_Win_2026-27_v4 (1).xlsx and Shortname of faculties.xlsx |
 | **Scraped Date** | 2026-12-19 |
 | **Intranet Portal** | [DA-IICT Intranet](https://ecampus.daiict.ac.in/webapp/intranet/index.jsp) |
 | **Academic Guidelines** | [DAU Academics](https://daiict.ac.in/academics) |

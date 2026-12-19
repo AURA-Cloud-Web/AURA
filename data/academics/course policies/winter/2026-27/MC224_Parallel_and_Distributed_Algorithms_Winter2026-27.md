@@ -8,6 +8,7 @@ team: "Squad D"
 source_type: "PDF"
 pdf_name: "MC224_Parallel_and_Distributed_Algorithms_Winter26 - Supantha Pandit.pdf"
 course_code: "MC224"
+faculty_name: ["Supantha Pandit"]
 semester: "Winter 2026-27"
 academic_year: "2026-27"
 is_latest: true
@@ -21,7 +22,8 @@ authorization: ["faculty", "student"]
 |---|---|
 | **Course Code** | MC224 |
 | **Course Name** | Parallel and Distributed Algorithms |
-| **Instructor(s)** | Supantha Pandit (per filename) |
+| **Instructor(s)** | Supantha Pandit |
+| **Slot** | 5 |
 | **Credits** | 3-1-0-4 |
 | **Semester Offered** | Winter 2026-27 |
 | **Type** | Core |
@@ -114,6 +116,7 @@ Core for B.Tech Mathematics and Computing (III).
 | Field | Value |
 |---|---|
 | **Source PDF** | MC224_Parallel_and_Distributed_Algorithms_Winter26 - Supantha Pandit.pdf |
+| **Teaching assignment sources** | Slots_Win_2026-27_v4 (1).xlsx and Shortname of faculties.xlsx |
 | **Scraped Date** | 2026-12-19 |
 | **Intranet Portal** | [DA-IICT Intranet](https://ecampus.daiict.ac.in/webapp/intranet/index.jsp) |
 | **Academic Guidelines** | [DAU Academics](https://daiict.ac.in/academics) |

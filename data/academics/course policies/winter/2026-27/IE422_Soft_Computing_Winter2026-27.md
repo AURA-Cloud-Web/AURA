@@ -8,6 +8,7 @@ team: "Squad D"
 source_type: "PDF"
 pdf_name: "IE422_SoftComputing_Winter27 - Pushpendra Kumar.pdf"
 course_code: "IE422"
+faculty_name: ["Pushpendra Kumar"]
 semester: "Winter 2026-27"
 academic_year: "2026-27"
 is_latest: true
@@ -22,6 +23,7 @@ authorization: ["faculty", "student"]
 | **Course Code** | IE422 |
 | **Course Name** | Soft Computing |
 | **Instructor(s)** | Pushpendra Kumar |
+| **Slot** | 8 |
 | **Credits** | 4 (3 lecture and 2 lab hours/week) |
 | **Semester Offered** | Winter 2026-27 |
 | **Type** | ICT & Technical / MnC Elective |
@@ -146,6 +148,7 @@ Course Prerequisites: Basic knowledge of mathematics fundamentals (including dis
 | Field | Value |
 |---|---|
 | **Source PDF** | IE422_SoftComputing_Winter27 - Pushpendra Kumar.pdf |
+| **Teaching assignment sources** | Slots_Win_2026-27_v4 (1).xlsx and Shortname of faculties.xlsx |
 | **Scraped Date** | 2026-12-19 |
 | **Intranet Portal** | [DA-IICT Intranet](https://ecampus.daiict.ac.in/webapp/intranet/index.jsp) |
 | **Academic Guidelines** | [DAU Academics](https://daiict.ac.in/academics) |

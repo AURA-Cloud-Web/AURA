@@ -8,6 +8,7 @@ team: "Squad D"
 source_type: "PDF"
 pdf_name: "SC401_Introduction-to-Nonlinear-dynamics_Winter26 - Arnab Barua.pdf"
 course_code: "SC401"
+faculty_name: ["Arnab Barua"]
 semester: "Winter 2026-27"
 academic_year: "2026-27"
 is_latest: true
@@ -21,7 +22,8 @@ authorization: ["faculty", "student"]
 |---|---|
 | **Course Code** | SC401 |
 | **Course Name** | Introduction to Non-linear Dynamics |
-| **Instructor(s)** | Arnab Barua (per filename) |
+| **Instructor(s)** | Arnab Barua |
+| **Slot** | 3 |
 | **Credits** | 3 |
 | **Semester Offered** | Winter 2026-27 |
 | **Type** | Science Elective |
@@ -108,6 +110,7 @@ Science Elective for B.Tech, BS-MS, M.Tech, PhD. 3 hours of lectures every week 
 | Field | Value |
 |---|---|
 | **Source PDF** | SC401_Introduction-to-Nonlinear-dynamics_Winter26 - Arnab Barua.pdf |
+| **Teaching assignment sources** | Slots_Win_2026-27_v4 (1).xlsx and Shortname of faculties.xlsx |
 | **Scraped Date** | 2026-12-19 |
 | **Intranet Portal** | [DA-IICT Intranet](https://ecampus.daiict.ac.in/webapp/intranet/index.jsp) |
 | **Academic Guidelines** | [DAU Academics](https://daiict.ac.in/academics) |

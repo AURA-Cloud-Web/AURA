@@ -8,6 +8,7 @@ team: "Squad D"
 source_type: "PDF"
 pdf_name: "ED102_ElectromagneticTheory_Winter27 - Pratim Roy.pdf"
 course_code: "ED102"
+faculty_name: ["Pratim Roy"]
 semester: "Winter 2026-27"
 academic_year: "2026-27"
 is_latest: true
@@ -21,7 +22,8 @@ authorization: ["faculty", "student"]
 |---|---|
 | **Course Code** | ED102 |
 | **Course Name** | Electromagnetic Theory |
-| **Instructor(s)** | Pratim Roy (per filename) |
+| **Instructor(s)** | Pratim Roy |
+| **Slot** | 7 |
 | **Credits** | 3-1-0-4 |
 | **Semester Offered** | Winter 2026-27 |
 | **Type** | Compulsory |
@@ -178,6 +180,7 @@ The course will consist of 3 hours of lectures each week, and one tutorial of du
 | Field | Value |
 |---|---|
 | **Source PDF** | ED102_ElectromagneticTheory_Winter27 - Pratim Roy.pdf |
+| **Teaching assignment sources** | Slots_Win_2026-27_v4 (1).xlsx and Shortname of faculties.xlsx |
 | **Scraped Date** | 2026-12-19 |
 | **Intranet Portal** | [DA-IICT Intranet](https://ecampus.daiict.ac.in/webapp/intranet/index.jsp) |
 | **Academic Guidelines** | [DAU Academics](https://daiict.ac.in/academics) |

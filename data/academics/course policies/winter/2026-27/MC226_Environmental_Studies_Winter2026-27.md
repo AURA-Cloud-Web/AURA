@@ -1,5 +1,5 @@
 ---
-title: "MC222 Environmental Studies Winter 2026-27"
+title: "MC226 Environmental Studies Winter 2026-27"
 url: "https://ecampus.daiict.ac.in/webapp/intranet/index.jsp"
 category: "Academics - Course Policies"
 scraped_by: "Codex"
@@ -7,21 +7,23 @@ scraped_date: "2026-12-19"
 team: "Squad D"
 source_type: "PDF"
 pdf_name: "MC 222_Environmental Studies_Winter 27 - Bharani Kollipara.pdf"
-course_code: "MC222"
+course_code: "MC226"
+faculty_name: ["Bharani Kollipara"]
 semester: "Winter 2026-27"
 academic_year: "2026-27"
 is_latest: true
 authorization: ["faculty", "student"]
 ---
 
-# MC222: Environmental Studies
+# MC226: Environmental Studies
 
 ## Course Overview
 | Field | Details |
 |---|---|
-| **Course Code** | MC222 |
+| **Course Code** | MC226 |
 | **Course Name** | Environmental Studies |
-| **Instructor(s)** | Bharani Kollipara (per filename) |
+| **Instructor(s)** | Bharani Kollipara |
+| **Slot** | 1 |
 | **Credits** | Not stated in source document. |
 | **Semester Offered** | Winter 2026-27 |
 | **Type** | Not stated in source document. |
@@ -125,7 +127,7 @@ Not stated in source document.
 
 ## Additional Notes
 - **Policy status:** Latest course policy in the Winter 2026-27 collection.
-- **Source note:** The filename and document both say MC222. The earlier Winter collection uses MC226 for Environmental Studies. Real and Complex Analysis also uses MC222 in this collection.
+- **Source note:** The PDF says MC222. The Winter slot sheet and prior policy identify Environmental Studies as MC226. MC222 is Real and Complex Analysis.
 
 ## Downloads and Resources
 | Resource | Type | Link |
@@ -136,6 +138,7 @@ Not stated in source document.
 | Field | Value |
 |---|---|
 | **Source PDF** | MC 222_Environmental Studies_Winter 27 - Bharani Kollipara.pdf |
+| **Teaching assignment sources** | Slots_Win_2026-27_v4 (1).xlsx and Shortname of faculties.xlsx |
 | **Scraped Date** | 2026-12-19 |
 | **Intranet Portal** | [DA-IICT Intranet](https://ecampus.daiict.ac.in/webapp/intranet/index.jsp) |
 | **Academic Guidelines** | [DAU Academics](https://daiict.ac.in/academics) |

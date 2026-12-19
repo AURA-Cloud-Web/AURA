@@ -1,5 +1,5 @@
 ---
-title: "HM413 / HM415 Indian Economic Issues and Public Policy Winter 2026-27"
+title: "HM415 Indian Economic Issues and Public Policy Winter 2026-27"
 url: "https://ecampus.daiict.ac.in/webapp/intranet/index.jsp"
 category: "Academics - Course Policies"
 scraped_by: "Codex"
@@ -7,21 +7,23 @@ scraped_date: "2026-12-19"
 team: "Squad D"
 source_type: "PDF"
 pdf_name: "HM413-415_Indian Economic issues and Public Policy - Shahid Majeed Dar.pdf"
-course_code: "HM413 / HM415"
+course_code: "HM415"
+faculty_name: ["Shahid Majeed Dar"]
 semester: "Winter 2026-27"
 academic_year: "2026-27"
 is_latest: true
 authorization: ["faculty", "student"]
 ---
 
-# HM413 / HM415: Indian Economic Issues and Public Policy
+# HM415: Indian Economic Issues and Public Policy
 
 ## Course Overview
 | Field | Details |
 |---|---|
-| **Course Code** | HM413 / HM415 |
+| **Course Code** | HM415 |
 | **Course Name** | Indian Economic Issues and Public Policy |
-| **Instructor(s)** | Shahid Majeed Dar (per filename) |
+| **Instructor(s)** | Shahid Majeed Dar |
+| **Slot** | 7 |
 | **Credits** | 3-0-0-3 |
 | **Semester Offered** | Winter 2026-27 |
 | **Type** | Elective |
@@ -109,7 +111,7 @@ Elective (VII onwards).
 
 ## Additional Notes
 - **Policy status:** Latest course policy in the Winter 2026-27 collection.
-- **Source note:** The PDF is an elective proposal and lists the course code as HM413/415.
+- **Source note:** The PDF is an elective proposal and lists the course code as HM413/415. The Winter slot sheet assigns this subject to HM415 and reserves HM413 for Knowledge and Identity in Three Modern Indian Novels.
 
 Explanatory Notes Please indicate the program and desired semester (IV, V, VI, VII etc) in which it is to be offered.
 
@@ -126,6 +128,7 @@ Appropriate categories: Program Elective, ICT & technical elective, MnC elective
 | Field | Value |
 |---|---|
 | **Source PDF** | HM413-415_Indian Economic issues and Public Policy - Shahid Majeed Dar.pdf |
+| **Teaching assignment sources** | Slots_Win_2026-27_v4 (1).xlsx and Shortname of faculties.xlsx |
 | **Scraped Date** | 2026-12-19 |
 | **Intranet Portal** | [DA-IICT Intranet](https://ecampus.daiict.ac.in/webapp/intranet/index.jsp) |
 | **Academic Guidelines** | [DAU Academics](https://daiict.ac.in/academics) |

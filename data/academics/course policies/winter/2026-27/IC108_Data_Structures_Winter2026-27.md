@@ -8,6 +8,7 @@ team: "Squad D"
 source_type: "PDF"
 pdf_name: "IC108_DataStructures_Winter27 - Sourish Dasgupta.pdf"
 course_code: "IC108"
+faculty_name: ["Arunava Chakravarty", "Puneet Bhateja", "Sourish Dasgupta", "Supantha Pandit"]
 semester: "Winter 2026-27"
 academic_year: "2026-27"
 is_latest: true
@@ -21,7 +22,8 @@ authorization: ["faculty", "student"]
 |---|---|
 | **Course Code** | IC108 |
 | **Course Name** | Data Structures |
-| **Instructor(s)** | Sourish Dasgupta (per filename) |
+| **Instructor(s)** | Arunava Chakravarty, Puneet Bhateja, Sourish Dasgupta, Supantha Pandit (section assignments not specified) |
+| **Slot** | 2 |
 | **Credits** | 3-0-2-4 |
 | **Semester Offered** | Winter 2026-27 |
 | **Type** | Core |
@@ -110,6 +112,7 @@ Core for UG (II). In-person lectures and practicals run across four parallel sec
 | Field | Value |
 |---|---|
 | **Source PDF** | IC108_DataStructures_Winter27 - Sourish Dasgupta.pdf |
+| **Teaching assignment sources** | Slots_Win_2026-27_v4 (1).xlsx and Shortname of faculties.xlsx |
 | **Scraped Date** | 2026-12-19 |
 | **Intranet Portal** | [DA-IICT Intranet](https://ecampus.daiict.ac.in/webapp/intranet/index.jsp) |
 | **Academic Guidelines** | [DAU Academics](https://daiict.ac.in/academics) |

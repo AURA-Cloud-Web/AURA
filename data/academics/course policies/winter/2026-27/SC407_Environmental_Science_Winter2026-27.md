@@ -8,6 +8,7 @@ team: "Squad D"
 source_type: "PDF"
 pdf_name: "SC407_Environmental Science and Engineering_Semester_6 - Prince Vijay.pdf"
 course_code: "SC407"
+faculty_name: ["Prince Vijay"]
 semester: "Winter 2026-27"
 academic_year: "2026-27"
 is_latest: true
@@ -21,7 +22,8 @@ authorization: ["faculty", "student"]
 |---|---|
 | **Course Code** | SC407 |
 | **Course Name** | Environmental Science |
-| **Instructor(s)** | Prince Vijay (per filename) |
+| **Instructor(s)** | Prince Vijay |
+| **Slot** | 1 |
 | **Credits** | 3-0-0-3 |
 | **Semester Offered** | Winter 2026-27 |
 | **Type** | Core |
@@ -165,6 +167,7 @@ Core for UG and PG. Lectures and fieldwork.
 | Field | Value |
 |---|---|
 | **Source PDF** | SC407_Environmental Science and Engineering_Semester_6 - Prince Vijay.pdf |
+| **Teaching assignment sources** | Slots_Win_2026-27_v4 (1).xlsx and Shortname of faculties.xlsx |
 | **Scraped Date** | 2026-12-19 |
 | **Intranet Portal** | [DA-IICT Intranet](https://ecampus.daiict.ac.in/webapp/intranet/index.jsp) |
 | **Academic Guidelines** | [DAU Academics](https://daiict.ac.in/academics) |

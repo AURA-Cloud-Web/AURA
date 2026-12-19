@@ -21,7 +21,8 @@ authorization: ["faculty", "student"]
 |---|---|
 | **Course Code** | IT595 |
 | **Course Name** | Applied Agentic AI |
-| **Instructor(s)** | Parth Mehta (per filename) |
+| **Instructor(s)** | To be announced (TBD) |
+| **Slot** | 6 |
 | **Credits** | 3-0-2-4 |
 | **Semester Offered** | Winter 2026-27 |
 | **Type** | Technical Elective |
@@ -97,6 +98,7 @@ Agentic Design Patterns: A Hands-on Guide to Building Intelligent Systems — An
 Technical Elective for M.Tech AI, MSc Data Science and B.Tech (B.Tech VII with CPI above 8.0 or instructor approval). Lectures (3 hours/week) and practicals (2 hours/week). Practical hours are spent on three to four projects, with weekly progress evaluation, in place of separate lab assignments.
 
 ## Additional Notes
+- **Teaching assignment:** The slot sheet marks the instructor TBD. Parth Mehta appears in the PDF filename only.
 - **Policy status:** Latest course policy in the Winter 2026-27 collection.
 
 ## Downloads and Resources
@@ -108,6 +110,7 @@ Technical Elective for M.Tech AI, MSc Data Science and B.Tech (B.Tech VII with C
 | Field | Value |
 |---|---|
 | **Source PDF** | IT595_applied_agentic_ai - Parth Mehta.pdf |
+| **Teaching assignment sources** | Slots_Win_2026-27_v4 (1).xlsx and Shortname of faculties.xlsx |
 | **Scraped Date** | 2026-12-19 |
 | **Intranet Portal** | [DA-IICT Intranet](https://ecampus.daiict.ac.in/webapp/intranet/index.jsp) |
 | **Academic Guidelines** | [DAU Academics](https://daiict.ac.in/academics) |

@@ -8,6 +8,7 @@ team: "Squad D"
 source_type: "PDF"
 pdf_name: "IT549_ Deep_Learning_Winter_27_Course_Policy - Arpit Rana.pdf"
 course_code: "IT549"
+faculty_name: ["Arpit Rana"]
 semester: "Winter 2026-27"
 academic_year: "2026-27"
 is_latest: true
@@ -22,6 +23,7 @@ authorization: ["faculty", "student"]
 | **Course Code** | IT549 |
 | **Course Name** | Deep Learning |
 | **Instructor(s)** | Arpit Rana |
+| **Slot** | 6 |
 | **Credits** | 3-0-2-4 |
 | **Semester Offered** | Winter 2026-27 |
 | **Type** | ICT / Technical Elective |
@@ -152,6 +154,7 @@ ICT / Technical Elective for B.Tech ICT, ICT-CS, MnC, M.Tech and PhD (B.Tech VI,
 | Field | Value |
 |---|---|
 | **Source PDF** | IT549_ Deep_Learning_Winter_27_Course_Policy - Arpit Rana.pdf |
+| **Teaching assignment sources** | Slots_Win_2026-27_v4 (1).xlsx and Shortname of faculties.xlsx |
 | **Scraped Date** | 2026-12-19 |
 | **Intranet Portal** | [DA-IICT Intranet](https://ecampus.daiict.ac.in/webapp/intranet/index.jsp) |
 | **Academic Guidelines** | [DAU Academics](https://daiict.ac.in/academics) |

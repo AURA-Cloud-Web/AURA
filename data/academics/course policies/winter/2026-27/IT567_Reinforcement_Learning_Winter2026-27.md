@@ -8,6 +8,7 @@ team: "Squad D"
 source_type: "PDF"
 pdf_name: "IT565_Reinforcement_Learning_Winter_26 - Abhishek Jindal.pdf"
 course_code: "IT567"
+faculty_name: ["Abhishek Jindal"]
 semester: "Winter 2026-27"
 academic_year: "2026-27"
 is_latest: true
@@ -21,7 +22,8 @@ authorization: ["faculty", "student"]
 |---|---|
 | **Course Code** | IT567 |
 | **Course Name** | Reinforcement Learning |
-| **Instructor(s)** | Abhishek Jindal (per filename) |
+| **Instructor(s)** | Abhishek Jindal |
+| **Slot** | 7 |
 | **Credits** | 3-0-2-4 |
 | **Semester Offered** | Winter 2026-27 |
 | **Type** | Technical / Specialization Elective |
@@ -115,6 +117,7 @@ Technical / Specialization Elective for B.Tech MnC, ICT, ICT-CS and M.Tech ICT-M
 | Field | Value |
 |---|---|
 | **Source PDF** | IT565_Reinforcement_Learning_Winter_26 - Abhishek Jindal.pdf |
+| **Teaching assignment sources** | Slots_Win_2026-27_v4 (1).xlsx and Shortname of faculties.xlsx |
 | **Scraped Date** | 2026-12-19 |
 | **Intranet Portal** | [DA-IICT Intranet](https://ecampus.daiict.ac.in/webapp/intranet/index.jsp) |
 | **Academic Guidelines** | [DAU Academics](https://daiict.ac.in/academics) |

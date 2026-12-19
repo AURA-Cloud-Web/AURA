@@ -8,6 +8,7 @@ team: "Squad D"
 source_type: "PDF"
 pdf_name: "IT214_Database_Management_Systems_Winter27 - PM Jat.pdf"
 course_code: "IT214"
+faculty_name: ["Pokhar M Jat", "Jayesh Malaviya"]
 semester: "Winter 2026-27"
 academic_year: "2026-27"
 is_latest: true
@@ -21,7 +22,8 @@ authorization: ["faculty", "student"]
 |---|---|
 | **Course Code** | IT214 |
 | **Course Name** | Database Management Systems |
-| **Instructor(s)** | PM Jat (per filename) |
+| **Instructor(s)** | Section A: Pokhar M Jat; Section B: Jayesh Malaviya |
+| **Slot** | 2 |
 | **Credits** | 3 lecture and 3 lab hours/week |
 | **Semester Offered** | Winter 2026-27 |
 | **Type** | Not stated in source document. |
@@ -134,6 +136,7 @@ B.Tech. (ICT), Semester-IV Course format: 3 Lecture hours and 3 Lab hours.
 | Field | Value |
 |---|---|
 | **Source PDF** | IT214_Database_Management_Systems_Winter27 - PM Jat.pdf |
+| **Teaching assignment sources** | Slots_Win_2026-27_v4 (1).xlsx and Shortname of faculties.xlsx |
 | **Scraped Date** | 2026-12-19 |
 | **Intranet Portal** | [DA-IICT Intranet](https://ecampus.daiict.ac.in/webapp/intranet/index.jsp) |
 | **Academic Guidelines** | [DAU Academics](https://daiict.ac.in/academics) |

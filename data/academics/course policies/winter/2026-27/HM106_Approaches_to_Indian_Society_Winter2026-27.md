@@ -7,7 +7,8 @@ scraped_date: "2026-12-19"
 team: "Squad D"
 source_type: "PDF"
 pdf_name: "HM106_ApproachestoIndianSociety_WinterSemester26-27.docx - Ratna Bharati Bhamidipati.pdf"
-course_code: "HM106"
+course_code: "HM106 / IC107"
+faculty_name: ["Ratna Bharti", "Rushabh Dhongde"]
 semester: "Winter 2026-27"
 academic_year: "2026-27"
 is_latest: true
@@ -19,9 +20,10 @@ authorization: ["faculty", "student"]
 ## Course Overview
 | Field | Details |
 |---|---|
-| **Course Code** | HM106 |
+| **Course Code** | HM106 (PDF) / IC107 (slot sheet) |
 | **Course Name** | Approaches to Indian Society |
-| **Instructor(s)** | Ratna Bharati Bhamidipati and Rushabh Dhongde |
+| **Instructor(s)** | Ratna Bharti, Rushabh Dhongde (section assignments not specified) |
+| **Slot** | 1 |
 | **Credits** | 3-0-0-3 |
 | **Semester Offered** | Winter 2026-27 |
 | **Type** | Core |
@@ -87,6 +89,7 @@ Anandhi S Women's Question in the Dravidian Movement c. 1925-1948 Anti-Arrack Ag
 Core for UG and PG.
 
 ## Additional Notes
+- **Teaching assignment:** The slot sheet lists Approaches to Indian Society as IC107. The PDF uses HM106 and names Ratna Bharati Bhamidipati and Rushabh Dhongde.
 - **Policy status:** Latest course policy in the Winter 2026-27 collection.
 
 ## Downloads and Resources
@@ -98,6 +101,7 @@ Core for UG and PG.
 | Field | Value |
 |---|---|
 | **Source PDF** | HM106_ApproachestoIndianSociety_WinterSemester26-27.docx - Ratna Bharati Bhamidipati.pdf |
+| **Teaching assignment sources** | Slots_Win_2026-27_v4 (1).xlsx and Shortname of faculties.xlsx |
 | **Scraped Date** | 2026-12-19 |
 | **Intranet Portal** | [DA-IICT Intranet](https://ecampus.daiict.ac.in/webapp/intranet/index.jsp) |
 | **Academic Guidelines** | [DAU Academics](https://daiict.ac.in/academics) |

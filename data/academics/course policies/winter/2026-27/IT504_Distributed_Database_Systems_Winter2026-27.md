@@ -8,6 +8,7 @@ team: "Squad D"
 source_type: "PDF"
 pdf_name: "IT504_Distributed Database Systems MTech SS Elective Course - Minal Bhise.pdf"
 course_code: "IT504"
+faculty_name: ["Minal Bhise"]
 semester: "Winter 2026-27"
 academic_year: "2026-27"
 is_latest: true
@@ -22,6 +23,7 @@ authorization: ["faculty", "student"]
 | **Course Code** | IT504 |
 | **Course Name** | Distributed Database Systems |
 | **Instructor(s)** | Minal Bhise |
+| **Slot** | 7 |
 | **Credits** | 3-0-2-4 |
 | **Semester Offered** | Winter 2026-27 |
 | **Type** | Core Elective |
@@ -106,6 +108,7 @@ Core Elective for M.Tech ICT-SS.
 | Field | Value |
 |---|---|
 | **Source PDF** | IT504_Distributed Database Systems MTech SS Elective Course - Minal Bhise.pdf |
+| **Teaching assignment sources** | Slots_Win_2026-27_v4 (1).xlsx and Shortname of faculties.xlsx |
 | **Scraped Date** | 2026-12-19 |
 | **Intranet Portal** | [DA-IICT Intranet](https://ecampus.daiict.ac.in/webapp/intranet/index.jsp) |
 | **Academic Guidelines** | [DAU Academics](https://daiict.ac.in/academics) |

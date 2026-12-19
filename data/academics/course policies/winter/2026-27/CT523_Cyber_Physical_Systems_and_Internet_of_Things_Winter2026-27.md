@@ -8,6 +8,7 @@ team: "Squad D"
 source_type: "PDF"
 pdf_name: "CT523_Cyber-Physical Systems and Internet Things_Winter2026-27 - Manish Kumar.pdf"
 course_code: "CT523"
+faculty_name: ["Manish Kumar"]
 semester: "Winter 2026-27"
 academic_year: "2026-27"
 is_latest: true
@@ -22,6 +23,7 @@ authorization: ["faculty", "student"]
 | **Course Code** | CT523 |
 | **Course Name** | Cyber-Physical Systems and Internet of Things |
 | **Instructor(s)** | Manish Kumar |
+| **Slot** | 7 |
 | **Credits** | 3 lecture and 2 lab hours/week |
 | **Semester Offered** | Winter 2026-27 |
 | **Type** | Elective |
@@ -99,6 +101,7 @@ Prerequisite: Knowledge of Calculus, Basic Probability Theory is desirable. For 
 | Field | Value |
 |---|---|
 | **Source PDF** | CT523_Cyber-Physical Systems and Internet Things_Winter2026-27 - Manish Kumar.pdf |
+| **Teaching assignment sources** | Slots_Win_2026-27_v4 (1).xlsx and Shortname of faculties.xlsx |
 | **Scraped Date** | 2026-12-19 |
 | **Intranet Portal** | [DA-IICT Intranet](https://ecampus.daiict.ac.in/webapp/intranet/index.jsp) |
 | **Academic Guidelines** | [DAU Academics](https://daiict.ac.in/academics) |

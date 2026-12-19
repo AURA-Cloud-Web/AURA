@@ -8,6 +8,7 @@ team: "Squad D"
 source_type: "PDF"
 pdf_name: "IC113_Design_Thinking_for_Engineers_Winter27 - Brajesh Dhiman.pdf"
 course_code: "IC113"
+faculty_name: ["Brajesh Dhiman"]
 semester: "Winter 2026-27"
 academic_year: "2026-27"
 is_latest: true
@@ -21,7 +22,8 @@ authorization: ["faculty", "student"]
 |---|---|
 | **Course Code** | IC113 |
 | **Course Name** | Design Thinking for Engineers |
-| **Instructor(s)** | Brajesh Dhiman (per filename) |
+| **Instructor(s)** | Brajesh Dhiman |
+| **Slot** | 6 |
 | **Credits** | 2 (27 contact hours) |
 | **Semester Offered** | Winter 2026-27 |
 | **Type** | Institute Core |
@@ -138,6 +140,7 @@ Course Coordination & Mentoring Governance: IC113 is delivered through a coordin
 | Field | Value |
 |---|---|
 | **Source PDF** | IC113_Design_Thinking_for_Engineers_Winter27 - Brajesh Dhiman.pdf |
+| **Teaching assignment sources** | Slots_Win_2026-27_v4 (1).xlsx and Shortname of faculties.xlsx |
 | **Scraped Date** | 2026-12-19 |
 | **Intranet Portal** | [DA-IICT Intranet](https://ecampus.daiict.ac.in/webapp/intranet/index.jsp) |
 | **Academic Guidelines** | [DAU Academics](https://daiict.ac.in/academics) |

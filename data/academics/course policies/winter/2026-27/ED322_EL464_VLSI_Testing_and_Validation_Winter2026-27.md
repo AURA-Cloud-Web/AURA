@@ -8,6 +8,7 @@ team: "Squad D"
 source_type: "PDF"
 pdf_name: "ED322_EL464_Course file_2026 - Sreeja Rajendran(1).pdf"
 course_code: "ED322 / EL464"
+faculty_name: ["Sreeja Rajendran"]
 semester: "Winter 2026-27"
 academic_year: "2026-27"
 is_latest: true
@@ -21,7 +22,8 @@ authorization: ["faculty", "student"]
 |---|---|
 | **Course Code** | ED322 / EL464 |
 | **Course Name** | VLSI Testing and Validation |
-| **Instructor(s)** | Sreeja Rajendran (per filename) |
+| **Instructor(s)** | Sreeja Rajendran |
+| **Slot** | 4 |
 | **Credits** | 3-0-2-4 |
 | **Semester Offered** | Winter 2026-27 |
 | **Type** | Core / Technical Elective |
@@ -105,6 +107,7 @@ Core / Technical Elective for B.Tech and M.Tech.
 | Field | Value |
 |---|---|
 | **Source PDF** | ED322_EL464_Course file_2026 - Sreeja Rajendran(1).pdf |
+| **Teaching assignment sources** | Slots_Win_2026-27_v4 (1).xlsx and Shortname of faculties.xlsx |
 | **Scraped Date** | 2026-12-19 |
 | **Intranet Portal** | [DA-IICT Intranet](https://ecampus.daiict.ac.in/webapp/intranet/index.jsp) |
 | **Academic Guidelines** | [DAU Academics](https://daiict.ac.in/academics) |

@@ -8,6 +8,7 @@ team: "Squad D"
 source_type: "PDF"
 pdf_name: "MC222_Real and Complex Analysis_winter26 - Arpita Mal.pdf"
 course_code: "MC222"
+faculty_name: ["Arpita Mal"]
 semester: "Winter 2026-27"
 academic_year: "2026-27"
 is_latest: true
@@ -21,7 +22,8 @@ authorization: ["faculty", "student"]
 |---|---|
 | **Course Code** | MC222 |
 | **Course Name** | Real and Complex Analysis |
-| **Instructor(s)** | Arpita Mal (per filename) |
+| **Instructor(s)** | Arpita Mal |
+| **Slot** | 2 |
 | **Credits** | 3-1-0-4 |
 | **Semester Offered** | Winter 2026-27 |
 | **Type** | Not stated in source document. |
@@ -95,7 +97,7 @@ Offered for UG.
 
 ## Additional Notes
 - **Policy status:** Latest course policy in the Winter 2026-27 collection.
-- **Source note:** The source identifies this course as MC222. Environmental Studies also uses MC222 in this collection.
+- **Source note:** The Winter slot sheet confirms MC222 for Real and Complex Analysis and MC226 for Environmental Studies.
 
 ## Downloads and Resources
 | Resource | Type | Link |
@@ -106,6 +108,7 @@ Offered for UG.
 | Field | Value |
 |---|---|
 | **Source PDF** | MC222_Real and Complex Analysis_winter26 - Arpita Mal.pdf |
+| **Teaching assignment sources** | Slots_Win_2026-27_v4 (1).xlsx and Shortname of faculties.xlsx |
 | **Scraped Date** | 2026-12-19 |
 | **Intranet Portal** | [DA-IICT Intranet](https://ecampus.daiict.ac.in/webapp/intranet/index.jsp) |
 | **Academic Guidelines** | [DAU Academics](https://daiict.ac.in/academics) |

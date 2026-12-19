@@ -8,6 +8,7 @@ team: "Squad D"
 source_type: "PDF"
 pdf_name: "CP1003_Data_Structures_using_Python_Winter27 - Arpit Rana.pdf"
 course_code: "CP1003"
+faculty_name: ["Arpit Rana"]
 semester: "Winter 2026-27"
 academic_year: "2026-27"
 is_latest: true
@@ -22,6 +23,7 @@ authorization: ["faculty", "student"]
 | **Course Code** | CP1003 |
 | **Course Name** | Data Structures using Python |
 | **Instructor(s)** | Arpit Rana |
+| **Slot** | 3 |
 | **Credits** | 3-0-2-4 |
 | **Semester Offered** | Winter 2026-27 |
 | **Type** | Core |
@@ -115,6 +117,7 @@ Core for BS-MS DS & AI (II).
 | Field | Value |
 |---|---|
 | **Source PDF** | CP1003_Data_Structures_using_Python_Winter27 - Arpit Rana.pdf |
+| **Teaching assignment sources** | Slots_Win_2026-27_v4 (1).xlsx and Shortname of faculties.xlsx |
 | **Scraped Date** | 2026-12-19 |
 | **Intranet Portal** | [DA-IICT Intranet](https://ecampus.daiict.ac.in/webapp/intranet/index.jsp) |
 | **Academic Guidelines** | [DAU Academics](https://daiict.ac.in/academics) |

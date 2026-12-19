@@ -8,6 +8,7 @@ team: "Squad D"
 source_type: "PDF"
 pdf_name: "CS302_Modeling_and_Simulation_Winter_27 - Mukesh Tiwari.pdf"
 course_code: "CS302"
+faculty_name: ["Mukesh Tiwari"]
 semester: "Winter 2026-27"
 academic_year: "2026-27"
 is_latest: true
@@ -21,7 +22,8 @@ authorization: ["faculty", "student"]
 |---|---|
 | **Course Code** | CS302 |
 | **Course Name** | Modeling and Simulation |
-| **Instructor(s)** | Mukesh Tiwari (per filename) |
+| **Instructor(s)** | Mukesh Tiwari |
+| **Slot** | 2 |
 | **Credits** | 3-0-3-4.5 |
 | **Semester Offered** | Winter 2026-27 |
 | **Type** | Core |
@@ -101,6 +103,7 @@ Core for B.Tech (Hons) ICT with Minor in CS (VI).
 | Field | Value |
 |---|---|
 | **Source PDF** | CS302_Modeling_and_Simulation_Winter_27 - Mukesh Tiwari.pdf |
+| **Teaching assignment sources** | Slots_Win_2026-27_v4 (1).xlsx and Shortname of faculties.xlsx |
 | **Scraped Date** | 2026-12-19 |
 | **Intranet Portal** | [DA-IICT Intranet](https://ecampus.daiict.ac.in/webapp/intranet/index.jsp) |
 | **Academic Guidelines** | [DAU Academics](https://daiict.ac.in/academics) |

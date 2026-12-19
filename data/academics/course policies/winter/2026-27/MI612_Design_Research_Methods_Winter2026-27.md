@@ -21,7 +21,8 @@ authorization: ["faculty", "student"]
 |---|---|
 | **Course Code** | MI612 |
 | **Course Name** | Design Research Methods |
-| **Instructor(s)** | Brajesh Dhiman (per filename) |
+| **Instructor(s)** | Unconfirmed (Brajesh Dhiman appears only in the PDF filename) |
+| **Slot** | Not listed |
 | **Credits** | 2-0-2-3 |
 | **Semester Offered** | Winter 2026-27 |
 | **Type** | Not stated in source document. |
@@ -115,6 +116,7 @@ Qualitative Research in Psychology, 3(2), 77–101.
 Offered for MDes Intelligent Design (II). Intensive 10-Day Studio & Field Immersion Module (20.0 hrs Lecture/Check-In + 40.0 hrs Practical/Studio/Field/Jury; 21 Students in 7 Teams of 3)
 
 ## Additional Notes
+- **Teaching assignment:** Design Research Methods is absent from the supplied Winter slot sheet.
 - **Policy status:** Latest course policy in the Winter 2026-27 collection.
 
 ## Downloads and Resources

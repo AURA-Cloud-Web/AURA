@@ -8,6 +8,7 @@ team: "Squad D"
 source_type: "PDF"
 pdf_name: "IE426_Uncertainity_Quantification_for_Trustworthy_AI - Pritam Anand.pdf"
 course_code: "IE426"
+faculty_name: ["Pritam Anand"]
 semester: "Winter 2026-27"
 academic_year: "2026-27"
 is_latest: true
@@ -21,7 +22,8 @@ authorization: ["faculty", "student"]
 |---|---|
 | **Course Code** | IE426 |
 | **Course Name** | Uncertainty Quantification for Trustworthy AI |
-| **Instructor(s)** | Pritam Anand (per filename) |
+| **Instructor(s)** | Pritam Anand |
+| **Slot** | 8 |
 | **Credits** | 3-0-2-4 |
 | **Semester Offered** | Winter 2026-27 |
 | **Type** | Technical Elective |
@@ -151,6 +153,7 @@ Technical Elective for B.Tech ICT and MSc Data Science.
 | Field | Value |
 |---|---|
 | **Source PDF** | IE426_Uncertainity_Quantification_for_Trustworthy_AI - Pritam Anand.pdf |
+| **Teaching assignment sources** | Slots_Win_2026-27_v4 (1).xlsx and Shortname of faculties.xlsx |
 | **Scraped Date** | 2026-12-19 |
 | **Intranet Portal** | [DA-IICT Intranet](https://ecampus.daiict.ac.in/webapp/intranet/index.jsp) |
 | **Academic Guidelines** | [DAU Academics](https://daiict.ac.in/academics) |

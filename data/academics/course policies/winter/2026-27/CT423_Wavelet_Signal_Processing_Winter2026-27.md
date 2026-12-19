@@ -8,6 +8,7 @@ team: "Squad D"
 source_type: "PDF"
 pdf_name: "CT423_WaveletSignalProcess_Winter2027 - hemant patil.pdf"
 course_code: "CT423"
+faculty_name: ["Heman Patil"]
 semester: "Winter 2026-27"
 academic_year: "2026-27"
 is_latest: true
@@ -21,7 +22,8 @@ authorization: ["faculty", "student"]
 |---|---|
 | **Course Code** | CT423 |
 | **Course Name** | Wavelet Signal Processing |
-| **Instructor(s)** | Hemant Patil (per filename) |
+| **Instructor(s)** | Heman Patil |
+| **Slot** | 4 (BTech and MTech ICT-ML), 5 (MTech ICT-WCSP) |
 | **Credits** | 3-0-0-3 |
 | **Semester Offered** | Winter 2026-27 |
 | **Type** | Technical Elective / M.Tech Core |
@@ -116,6 +118,7 @@ Technical Elective / M.Tech Core for B.Tech, M.Tech, PhD and postdocs (B.Tech VI
 | Field | Value |
 |---|---|
 | **Source PDF** | CT423_WaveletSignalProcess_Winter2027 - hemant patil.pdf |
+| **Teaching assignment sources** | Slots_Win_2026-27_v4 (1).xlsx and Shortname of faculties.xlsx |
 | **Scraped Date** | 2026-12-19 |
 | **Intranet Portal** | [DA-IICT Intranet](https://ecampus.daiict.ac.in/webapp/intranet/index.jsp) |
 | **Academic Guidelines** | [DAU Academics](https://daiict.ac.in/academics) |

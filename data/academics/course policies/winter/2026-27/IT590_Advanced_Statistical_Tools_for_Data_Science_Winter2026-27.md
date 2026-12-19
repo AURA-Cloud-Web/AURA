@@ -8,6 +8,7 @@ team: "Squad D"
 source_type: "PDF"
 pdf_name: "IT590_AdvancedStatisticalToolsForDataScience_Winter27 - Ved Piyush.pdf"
 course_code: "IT590"
+faculty_name: ["Ved Piyush"]
 semester: "Winter 2026-27"
 academic_year: "2026-27"
 is_latest: true
@@ -22,6 +23,7 @@ authorization: ["faculty", "student"]
 | **Course Code** | IT590 |
 | **Course Name** | Advanced Statistical Tools for Data Science |
 | **Instructor(s)** | Ved Piyush |
+| **Slot** | 6 |
 | **Credits** | 3-1-0-4 |
 | **Semester Offered** | Winter 2026-27 |
 | **Type** | Elective |
@@ -283,6 +285,7 @@ Instructor Ved Piyush, ved_piyush@dau.ac.in Office hours Tuesday 10:00 to 11:00 
 | Field | Value |
 |---|---|
 | **Source PDF** | IT590_AdvancedStatisticalToolsForDataScience_Winter27 - Ved Piyush.pdf |
+| **Teaching assignment sources** | Slots_Win_2026-27_v4 (1).xlsx and Shortname of faculties.xlsx |
 | **Scraped Date** | 2026-12-19 |
 | **Intranet Portal** | [DA-IICT Intranet](https://ecampus.daiict.ac.in/webapp/intranet/index.jsp) |
 | **Academic Guidelines** | [DAU Academics](https://daiict.ac.in/academics) |

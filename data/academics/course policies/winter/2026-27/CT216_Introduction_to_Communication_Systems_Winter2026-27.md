@@ -8,6 +8,7 @@ team: "Squad D"
 source_type: "PDF"
 pdf_name: "CT216_IntroductionToCommunicationSystems_Winter2027 - Yash Vasavada.pdf"
 course_code: "CT216"
+faculty_name: ["Yash Vasavada"]
 semester: "Winter 2026-27"
 academic_year: "2026-27"
 is_latest: true
@@ -21,7 +22,8 @@ authorization: ["faculty", "student"]
 |---|---|
 | **Course Code** | CT216 |
 | **Course Name** | Introduction to Communication Systems |
-| **Instructor(s)** | Yash Vasavada (per filename) |
+| **Instructor(s)** | Section A: Yash Vasavada; Section B: Yash Vasavada |
+| **Slot** | 3 |
 | **Credits** | 3 lecture and 2 lab hours/week |
 | **Semester Offered** | Winter 2026-27 |
 | **Type** | Core |
@@ -93,6 +95,7 @@ Students will be tested throughout the semester to ensure that the project, the 
 | Field | Value |
 |---|---|
 | **Source PDF** | CT216_IntroductionToCommunicationSystems_Winter2027 - Yash Vasavada.pdf |
+| **Teaching assignment sources** | Slots_Win_2026-27_v4 (1).xlsx and Shortname of faculties.xlsx |
 | **Scraped Date** | 2026-12-19 |
 | **Intranet Portal** | [DA-IICT Intranet](https://ecampus.daiict.ac.in/webapp/intranet/index.jsp) |
 | **Academic Guidelines** | [DAU Academics](https://daiict.ac.in/academics) |

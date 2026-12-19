@@ -21,7 +21,8 @@ authorization: ["faculty", "student"]
 |---|---|
 | **Course Code** | HS1002 |
 | **Course Name** | The Art of Telling |
-| **Instructor(s)** | Atul Nair (per filename) |
+| **Instructor(s)** | Unconfirmed (AVN in slot sheet, Atul Nair in PDF filename) |
+| **Slot** | 5 |
 | **Credits** | 3-0-0-3 |
 | **Semester Offered** | Winter 2026-27 |
 | **Type** | Core |
@@ -93,6 +94,7 @@ Oxford UP, 2006.
 Core for BS-MS DS-AI (II).
 
 ## Additional Notes
+- **Teaching assignment:** The faculty directory lists Atul V Nair as AN. It does not identify AVN.
 - **Policy status:** Latest course policy in the Winter 2026-27 collection.
 
 ## Downloads and Resources
@@ -104,6 +106,7 @@ Core for BS-MS DS-AI (II).
 | Field | Value |
 |---|---|
 | **Source PDF** | HS1002_TheArtofTelling_Winter27 - Atul Nair.pdf |
+| **Teaching assignment sources** | Slots_Win_2026-27_v4 (1).xlsx and Shortname of faculties.xlsx |
 | **Scraped Date** | 2026-12-19 |
 | **Intranet Portal** | [DA-IICT Intranet](https://ecampus.daiict.ac.in/webapp/intranet/index.jsp) |
 | **Academic Guidelines** | [DAU Academics](https://daiict.ac.in/academics) |

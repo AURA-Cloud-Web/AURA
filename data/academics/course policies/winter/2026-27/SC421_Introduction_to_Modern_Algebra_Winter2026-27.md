@@ -8,6 +8,7 @@ team: "Squad D"
 source_type: "PDF"
 pdf_name: "SC421_Introduction to Modern Algebra_winter26 - Arpita Mal.pdf"
 course_code: "SC421"
+faculty_name: ["Arpita Mal"]
 semester: "Winter 2026-27"
 academic_year: "2026-27"
 is_latest: true
@@ -21,7 +22,8 @@ authorization: ["faculty", "student"]
 |---|---|
 | **Course Code** | SC421 |
 | **Course Name** | Introduction to Modern Algebra |
-| **Instructor(s)** | Arpita Mal (per filename) |
+| **Instructor(s)** | Arpita Mal |
+| **Slot** | 3 |
 | **Credits** | 3-0-0-3 |
 | **Semester Offered** | Winter 2026-27 |
 | **Type** | Not stated in source document. |
@@ -100,6 +102,7 @@ Offered for UG and PG.
 | Field | Value |
 |---|---|
 | **Source PDF** | SC421_Introduction to Modern Algebra_winter26 - Arpita Mal.pdf |
+| **Teaching assignment sources** | Slots_Win_2026-27_v4 (1).xlsx and Shortname of faculties.xlsx |
 | **Scraped Date** | 2026-12-19 |
 | **Intranet Portal** | [DA-IICT Intranet](https://ecampus.daiict.ac.in/webapp/intranet/index.jsp) |
 | **Academic Guidelines** | [DAU Academics](https://daiict.ac.in/academics) |

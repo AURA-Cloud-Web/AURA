@@ -103,3 +103,42 @@ def prefer_course_offerings(query, ranked):
         for dest, source in zip(entries, ordered):
             result[dest] = ranked[source]
     return result
+
+
+def teaching_assignment(metadata, question):
+    """Use the cited overview rows, never the unordered faculty search tags."""
+    text = metadata.get("text") or ""
+
+    def field(name):
+        match = re.search(r"^Field: \*\*" + re.escape(name) + r"\*\*\. Details: (.+)$", text, re.M)
+        return match[1].removesuffix(".") if match else ""
+
+    teachers = field("Instructor(s)")
+    slot = field("Slot")
+    if not teachers or not slot:
+        return ""
+    sections = dict(re.findall(r"Section ([A-Z]): ([^;]+)", teachers))
+    requested = re.findall(r"\bsec(?:tion)?\.?\s*[-:]?\s*([A-Z])\b", question, re.I)
+    if len(requested) == 1:
+        section = requested[0].upper()
+        if section in sections:
+            teachers = f"Section {section}: {sections[section]}"
+        elif sections:
+            teachers = f"No assignment listed for Section {section}. Listed sections: {teachers}"
+    label = "Instructors" if ";" in teachers or "section assignments not specified" in teachers else "Instructor"
+    return f"**{label}** — {teachers}\n\n**Slot** — {slot}"
+
+
+def slot_assignment(metadata, question):
+    """Select only the requested course row from a multi-course timetable."""
+    if metadata.get("category") != "Academics - Teaching Assignments":
+        return ""
+    codes = referenced_codes(question)
+    if len(codes) != 1:
+        return ""
+    code = codes.pop()
+    for line in metadata.get("text", "").splitlines():
+        row = re.fullmatch(r"Course code: (.+?)\. Course: (.+?)\. Category: .+?\. Instructor\(s\): (.+)\.", line)
+        if row and code in row[1].split("/"):
+            return f"**{row[1]} — {row[2]}**\n\n**Instructor(s)** — {row[3]}"
+    return ""

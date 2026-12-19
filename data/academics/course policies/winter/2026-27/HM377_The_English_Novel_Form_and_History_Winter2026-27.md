@@ -8,6 +8,7 @@ team: "Squad D"
 source_type: "PDF"
 pdf_name: "HM377_TheEnglishNovel_winter2027 - Amishal Modi.pdf"
 course_code: "HM377"
+faculty_name: ["Amishal Modi"]
 semester: "Winter 2026-27"
 academic_year: "2026-27"
 is_latest: true
@@ -21,7 +22,8 @@ authorization: ["faculty", "student"]
 |---|---|
 | **Course Code** | HM377 |
 | **Course Name** | The English Novel: Form and History |
-| **Instructor(s)** | Amishal Modi (per filename) |
+| **Instructor(s)** | Amishal Modi |
+| **Slot** | 2 |
 | **Credits** | 3 lectures/week |
 | **Semester Offered** | Winter 2026-27 |
 | **Type** | Open Elective (HSS) |
@@ -83,6 +85,7 @@ The English Novel is an Open Elective (HSS) for VI & VIII Semester BTech Student
 | Field | Value |
 |---|---|
 | **Source PDF** | HM377_TheEnglishNovel_winter2027 - Amishal Modi.pdf |
+| **Teaching assignment sources** | Slots_Win_2026-27_v4 (1).xlsx and Shortname of faculties.xlsx |
 | **Scraped Date** | 2026-12-19 |
 | **Intranet Portal** | [DA-IICT Intranet](https://ecampus.daiict.ac.in/webapp/intranet/index.jsp) |
 | **Academic Guidelines** | [DAU Academics](https://daiict.ac.in/academics) |

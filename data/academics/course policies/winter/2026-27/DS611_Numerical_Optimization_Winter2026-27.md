@@ -8,6 +8,7 @@ team: "Squad D"
 source_type: "PDF"
 pdf_name: "DS611_Numerical Optimization_Winter26 - Manoj Raut(1).pdf"
 course_code: "DS611"
+faculty_name: ["Manoj K Raut"]
 semester: "Winter 2026-27"
 academic_year: "2026-27"
 is_latest: true
@@ -21,7 +22,8 @@ authorization: ["faculty", "student"]
 |---|---|
 | **Course Code** | DS611 |
 | **Course Name** | Numerical Optimization |
-| **Instructor(s)** | Manoj Raut (per filename) |
+| **Instructor(s)** | Manoj K Raut |
+| **Slot** | 1 |
 | **Credits** | 2-0-2-3 |
 | **Semester Offered** | Winter 2026-27 |
 | **Type** | Core |
@@ -96,6 +98,7 @@ Core for MSc DS.
 | Field | Value |
 |---|---|
 | **Source PDF** | DS611_Numerical Optimization_Winter26 - Manoj Raut(1).pdf |
+| **Teaching assignment sources** | Slots_Win_2026-27_v4 (1).xlsx and Shortname of faculties.xlsx |
 | **Scraped Date** | 2026-12-19 |
 | **Intranet Portal** | [DA-IICT Intranet](https://ecampus.daiict.ac.in/webapp/intranet/index.jsp) |
 | **Academic Guidelines** | [DAU Academics](https://daiict.ac.in/academics) |

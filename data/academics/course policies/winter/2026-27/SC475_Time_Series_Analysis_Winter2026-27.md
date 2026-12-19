@@ -8,6 +8,7 @@ team: "Squad D"
 source_type: "PDF"
 pdf_name: "SC475_Time_Series_Analysis_Winter27 - Mukesh Tiwari.pdf"
 course_code: "SC475"
+faculty_name: ["Mukesh Tiwari"]
 semester: "Winter 2026-27"
 academic_year: "2026-27"
 is_latest: true
@@ -21,7 +22,8 @@ authorization: ["faculty", "student"]
 |---|---|
 | **Course Code** | SC475 |
 | **Course Name** | Time Series Analysis |
-| **Instructor(s)** | Mukesh Tiwari (per filename) |
+| **Instructor(s)** | Mukesh Tiwari |
+| **Slot** | 3 |
 | **Credits** | 3-0-0-3 |
 | **Semester Offered** | Winter 2026-27 |
 | **Type** | Elective |
@@ -118,6 +120,7 @@ Elective for B.Tech (VI and VIII).
 | Field | Value |
 |---|---|
 | **Source PDF** | SC475_Time_Series_Analysis_Winter27 - Mukesh Tiwari.pdf |
+| **Teaching assignment sources** | Slots_Win_2026-27_v4 (1).xlsx and Shortname of faculties.xlsx |
 | **Scraped Date** | 2026-12-19 |
 | **Intranet Portal** | [DA-IICT Intranet](https://ecampus.daiict.ac.in/webapp/intranet/index.jsp) |
 | **Academic Guidelines** | [DAU Academics](https://daiict.ac.in/academics) |

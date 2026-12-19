@@ -8,6 +8,7 @@ team: "Squad D"
 source_type: "PDF"
 pdf_name: "IE407_InternetOfThings_Winter27 - manish chaturvedi.pdf"
 course_code: "IE407"
+faculty_name: ["Manish Chaturvedi"]
 semester: "Winter 2026-27"
 academic_year: "2026-27"
 is_latest: true
@@ -22,6 +23,7 @@ authorization: ["faculty", "student"]
 | **Course Code** | IE407 |
 | **Course Name** | Internet of Things |
 | **Instructor(s)** | Manish Chaturvedi |
+| **Slot** | 5 |
 | **Credits** | 3-0-2-4 |
 | **Semester Offered** | Winter 2026-27 |
 | **Type** | ICT Elective |
@@ -147,6 +149,7 @@ ICT Elective for B.Tech (VI).
 | Field | Value |
 |---|---|
 | **Source PDF** | IE407_InternetOfThings_Winter27 - manish chaturvedi.pdf |
+| **Teaching assignment sources** | Slots_Win_2026-27_v4 (1).xlsx and Shortname of faculties.xlsx |
 | **Scraped Date** | 2026-12-19 |
 | **Intranet Portal** | [DA-IICT Intranet](https://ecampus.daiict.ac.in/webapp/intranet/index.jsp) |
 | **Academic Guidelines** | [DAU Academics](https://daiict.ac.in/academics) |

@@ -8,6 +8,7 @@ team: "Squad D"
 source_type: "PDF"
 pdf_name: "MC321_MachineLearning_Winter27 - Arunava Chakravarty.pdf"
 course_code: "MC321"
+faculty_name: ["Arunava Chakravarty"]
 semester: "Winter 2026-27"
 academic_year: "2026-27"
 is_latest: true
@@ -21,7 +22,8 @@ authorization: ["faculty", "student"]
 |---|---|
 | **Course Code** | MC321 |
 | **Course Name** | Machine Learning |
-| **Instructor(s)** | Arunava Chakravarty (per filename) |
+| **Instructor(s)** | Arunava Chakravarty |
+| **Slot** | 1 |
 | **Credits** | 3-0-2-4 |
 | **Semester Offered** | Winter 2026-27 |
 | **Type** | Core |
@@ -103,6 +105,7 @@ Core for B.Tech MnC (VI).
 | Field | Value |
 |---|---|
 | **Source PDF** | MC321_MachineLearning_Winter27 - Arunava Chakravarty.pdf |
+| **Teaching assignment sources** | Slots_Win_2026-27_v4 (1).xlsx and Shortname of faculties.xlsx |
 | **Scraped Date** | 2026-12-19 |
 | **Intranet Portal** | [DA-IICT Intranet](https://ecampus.daiict.ac.in/webapp/intranet/index.jsp) |
 | **Academic Guidelines** | [DAU Academics](https://daiict.ac.in/academics) |

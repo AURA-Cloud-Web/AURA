@@ -644,6 +644,11 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None, *,
             return 'public' in labels
         return bool(labels.intersection(roles))
 
+    if len(questions) == 1 and hasattr(pipeline, "_course_search"):
+        direct = pipeline._course_search(questions[0]["query"], roles, academic_scope)
+        if direct and direct["course_file"] and permitted(direct["relevant"][0]["metadata"]):
+            return pipeline._assemble_context(direct, academic_scope)
+
     def search(item):
         raw_query = item['query']
         search_query = pipeline._expand_semesters(resolver.resolve(raw_query))

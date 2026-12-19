@@ -8,6 +8,7 @@ team: "Squad D"
 source_type: "PDF"
 pdf_name: "CT548_ AdvancedWirelessCommunication - Manish Kumar.pdf"
 course_code: "CT548"
+faculty_name: ["Manish Kumar"]
 semester: "Winter 2026-27"
 academic_year: "2026-27"
 is_latest: true
@@ -22,6 +23,7 @@ authorization: ["faculty", "student"]
 | **Course Code** | CT548 |
 | **Course Name** | Advanced Wireless Communication |
 | **Instructor(s)** | Manish Kumar |
+| **Slot** | 5 |
 | **Credits** | 3-0-2-4 |
 | **Semester Offered** | Winter 2026-27 |
 | **Type** | Technical Elective |
@@ -103,6 +105,7 @@ Course format: It would be 150 minutes’ lecture and 2-hour lab session (coding
 | Field | Value |
 |---|---|
 | **Source PDF** | CT548_ AdvancedWirelessCommunication - Manish Kumar.pdf |
+| **Teaching assignment sources** | Slots_Win_2026-27_v4 (1).xlsx and Shortname of faculties.xlsx |
 | **Scraped Date** | 2026-12-19 |
 | **Intranet Portal** | [DA-IICT Intranet](https://ecampus.daiict.ac.in/webapp/intranet/index.jsp) |
 | **Academic Guidelines** | [DAU Academics](https://daiict.ac.in/academics) |

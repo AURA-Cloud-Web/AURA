@@ -8,6 +8,7 @@ team: "Squad D"
 source_type: "PDF"
 pdf_name: "ED224_AnalogElectronics_Winter27 - Rutu Parekh.pdf"
 course_code: "ED224"
+faculty_name: ["Rutu Parekh"]
 semester: "Winter 2026-27"
 academic_year: "2026-27"
 is_latest: true
@@ -21,7 +22,8 @@ authorization: ["faculty", "student"]
 |---|---|
 | **Course Code** | ED224 |
 | **Course Name** | Analog Electronics |
-| **Instructor(s)** | Rutu Parekh (per filename) |
+| **Instructor(s)** | Rutu Parekh |
+| **Slot** | 4 |
 | **Credits** | 3 lecture and 3 lab hours/week |
 | **Semester Offered** | Winter 2026-27 |
 | **Type** | Core |
@@ -122,6 +124,7 @@ Course format: It is 3 hours lecture and 3 hour laboratory every week.
 | Field | Value |
 |---|---|
 | **Source PDF** | ED224_AnalogElectronics_Winter27 - Rutu Parekh.pdf |
+| **Teaching assignment sources** | Slots_Win_2026-27_v4 (1).xlsx and Shortname of faculties.xlsx |
 | **Scraped Date** | 2026-12-19 |
 | **Intranet Portal** | [DA-IICT Intranet](https://ecampus.daiict.ac.in/webapp/intranet/index.jsp) |
 | **Academic Guidelines** | [DAU Academics](https://daiict.ac.in/academics) |

@@ -8,6 +8,7 @@ team: "Squad D"
 source_type: "PDF"
 pdf_name: "MC102_MathematicalFoundationsofComputerScience_Winter26 - Sandeep Sharma.pdf"
 course_code: "MC102"
+faculty_name: ["Sandeep Sharma"]
 semester: "Winter 2026-27"
 academic_year: "2026-27"
 is_latest: true
@@ -21,7 +22,8 @@ authorization: ["faculty", "student"]
 |---|---|
 | **Course Code** | MC102 |
 | **Course Name** | Mathematical Foundations of Computer Science |
-| **Instructor(s)** | Sandeep Sharma (per filename) |
+| **Instructor(s)** | Sandeep Sharma |
+| **Slot** | 7 |
 | **Credits** | 3-1-0-4 |
 | **Semester Offered** | Winter 2026-27 |
 | **Type** | Core |
@@ -129,6 +131,7 @@ Core.
 | Field | Value |
 |---|---|
 | **Source PDF** | MC102_MathematicalFoundationsofComputerScience_Winter26 - Sandeep Sharma.pdf |
+| **Teaching assignment sources** | Slots_Win_2026-27_v4 (1).xlsx and Shortname of faculties.xlsx |
 | **Scraped Date** | 2026-12-19 |
 | **Intranet Portal** | [DA-IICT Intranet](https://ecampus.daiict.ac.in/webapp/intranet/index.jsp) |
 | **Academic Guidelines** | [DAU Academics](https://daiict.ac.in/academics) |

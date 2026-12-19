@@ -8,6 +8,7 @@ team: "Squad D"
 source_type: "PDF"
 pdf_name: "IE425_Advanced Metasurface Design and Optimization_Winter26 - Pankaj Kumar.pdf"
 course_code: "IE425"
+faculty_name: ["Pankaj Kumar"]
 semester: "Winter 2026-27"
 academic_year: "2026-27"
 is_latest: true
@@ -21,7 +22,8 @@ authorization: ["faculty", "student"]
 |---|---|
 | **Course Code** | IE425 |
 | **Course Name** | Advanced Metasurface Design and Optimization |
-| **Instructor(s)** | Pankaj Kumar (per filename) |
+| **Instructor(s)** | Pankaj Kumar |
+| **Slot** | 5 |
 | **Credits** | 4 (3 lecture and 2 lab hours/week) |
 | **Semester Offered** | Winter 2026-27 |
 | **Type** | Technical / Open Elective |
@@ -100,6 +102,7 @@ Technical / Open Elective for UG ECE, ICT, EVD. Lectures and CST-based laborator
 | Field | Value |
 |---|---|
 | **Source PDF** | IE425_Advanced Metasurface Design and Optimization_Winter26 - Pankaj Kumar.pdf |
+| **Teaching assignment sources** | Slots_Win_2026-27_v4 (1).xlsx and Shortname of faculties.xlsx |
 | **Scraped Date** | 2026-12-19 |
 | **Intranet Portal** | [DA-IICT Intranet](https://ecampus.daiict.ac.in/webapp/intranet/index.jsp) |
 | **Academic Guidelines** | [DAU Academics](https://daiict.ac.in/academics) |

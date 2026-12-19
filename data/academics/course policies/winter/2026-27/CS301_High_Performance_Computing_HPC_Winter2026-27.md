@@ -8,6 +8,7 @@ team: "Squad D"
 source_type: "PDF"
 pdf_name: "CS301-High-Performance-Computing-winter-26-27 - Bhaskar Chaudhury.pdf"
 course_code: "CS301"
+faculty_name: ["Bhaskar Chaudhury"]
 semester: "Winter 2026-27"
 academic_year: "2026-27"
 is_latest: true
@@ -22,6 +23,7 @@ authorization: ["faculty", "student"]
 | **Course Code** | CS301 |
 | **Course Name** | High Performance Computing (HPC) |
 | **Instructor(s)** | Bhaskar Chaudhury |
+| **Slot** | 4 |
 | **Credits** | 3-0-3-4.5 |
 | **Semester Offered** | Winter 2026-27 |
 | **Type** | Core |
@@ -126,6 +128,7 @@ Core for B.Tech (Hons) ICT with minor in CS (VI).
 | Field | Value |
 |---|---|
 | **Source PDF** | CS301-High-Performance-Computing-winter-26-27 - Bhaskar Chaudhury.pdf |
+| **Teaching assignment sources** | Slots_Win_2026-27_v4 (1).xlsx and Shortname of faculties.xlsx |
 | **Scraped Date** | 2026-12-19 |
 | **Intranet Portal** | [DA-IICT Intranet](https://ecampus.daiict.ac.in/webapp/intranet/index.jsp) |
 | **Academic Guidelines** | [DAU Academics](https://daiict.ac.in/academics) |

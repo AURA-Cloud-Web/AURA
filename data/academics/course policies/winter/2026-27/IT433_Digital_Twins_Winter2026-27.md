@@ -8,6 +8,7 @@ team: "Squad D"
 source_type: "PDF"
 pdf_name: "IT433_DigitalTwins_Winter26 - Vinay Kulkarni.pdf"
 course_code: "IT433"
+faculty_name: ["Vinay Kulkarni"]
 semester: "Winter 2026-27"
 academic_year: "2026-27"
 is_latest: true
@@ -21,7 +22,8 @@ authorization: ["faculty", "student"]
 |---|---|
 | **Course Code** | IT433 |
 | **Course Name** | Digital Twins |
-| **Instructor(s)** | Vinay Kulkarni (per filename) |
+| **Instructor(s)** | Vinay Kulkarni |
+| **Slot** | 5 |
 | **Credits** | 3-0-0-3 |
 | **Semester Offered** | Winter 2026-27 |
 | **Type** | Elective |
@@ -112,6 +114,7 @@ Elective for UG and PG.
 | Field | Value |
 |---|---|
 | **Source PDF** | IT433_DigitalTwins_Winter26 - Vinay Kulkarni.pdf |
+| **Teaching assignment sources** | Slots_Win_2026-27_v4 (1).xlsx and Shortname of faculties.xlsx |
 | **Scraped Date** | 2026-12-19 |
 | **Intranet Portal** | [DA-IICT Intranet](https://ecampus.daiict.ac.in/webapp/intranet/index.jsp) |
 | **Academic Guidelines** | [DAU Academics](https://daiict.ac.in/academics) |

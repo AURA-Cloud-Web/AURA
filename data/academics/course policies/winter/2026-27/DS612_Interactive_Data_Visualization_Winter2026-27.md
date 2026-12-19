@@ -8,6 +8,7 @@ team: "Squad D"
 source_type: "PDF"
 pdf_name: "DS612_Interactive_Data_Visualization - Pritam Anand.pdf"
 course_code: "DS612"
+faculty_name: ["Pritam Anand"]
 semester: "Winter 2026-27"
 academic_year: "2026-27"
 is_latest: true
@@ -21,7 +22,8 @@ authorization: ["faculty", "student"]
 |---|---|
 | **Course Code** | DS612 |
 | **Course Name** | Interactive Data Visualization |
-| **Instructor(s)** | Pritam Anand (per filename) |
+| **Instructor(s)** | Pritam Anand |
+| **Slot** | 3 |
 | **Credits** | 3-0-2-4 |
 | **Semester Offered** | Winter 2026-27 |
 | **Type** | Core |
@@ -122,6 +124,7 @@ Core for MSc Data Science.
 | Field | Value |
 |---|---|
 | **Source PDF** | DS612_Interactive_Data_Visualization - Pritam Anand.pdf |
+| **Teaching assignment sources** | Slots_Win_2026-27_v4 (1).xlsx and Shortname of faculties.xlsx |
 | **Scraped Date** | 2026-12-19 |
 | **Intranet Portal** | [DA-IICT Intranet](https://ecampus.daiict.ac.in/webapp/intranet/index.jsp) |
 | **Academic Guidelines** | [DAU Academics](https://daiict.ac.in/academics) |

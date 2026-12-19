@@ -196,3 +196,72 @@ def test_course_file_lookup_preserves_access_and_falls_back_on_other_requests(cu
         result = curriculum_pipeline.get_context(question, user_role=role)
     assert not result.get("course_file")
     assert [chunk["id"] for chunk in result["chunks"]] == ["schedule"]
+
+
+@pytest.mark.parametrize(("question", "included", "excluded"), [
+    ("Course file for IE402", "Section A: Ada Rao; Section B: Kim Shah", "Other Teacher"),
+    ("Who teaches IE402 section B?", "Section B: Kim Shah", "Ada Rao"),
+    ("Who is the instructor for IE402 Sec A?", "Section A: Ada Rao", "Kim Shah"),
+    ("Course file for IE402 Section C", "No assignment listed for Section C", "Section C: Ada"),
+])
+def test_course_response_uses_cited_section_assignments(curriculum_pipeline, question, included, excluded):
+    from pipeline.aura_chat_graph import AuraChatGraph
+
+    row = next(c for c in curriculum_pipeline.retriever.bm25.chunks if c["chunk_id"] == "winter")
+    row["faculty_name"] = ["Other Teacher"]
+    row["text"] += ("\nField: **Instructor(s)**. Details: Section A: Ada Rao; Section B: Kim Shah."
+                    "\nField: **Slot**. Details: 8.")
+    graph = AuraChatGraph.__new__(AuraChatGraph)
+    graph.pipeline = curriculum_pipeline
+    result = graph._n_public_rag({
+        "query": question, "query_type": "PUBLIC", "history": [],
+        "request_context": NS(effective_role="student"),
+    })["result"]
+    assert included in result["answer"] and excluded not in result["answer"]
+    assert "**Slot** — 8" in result["answer"]
+    assert result["sources"][0]["path"] == row["relative_path"]
+
+
+def test_planned_assignment_keeps_access_checks(curriculum_pipeline, monkeypatch):
+    from pipeline.retrieval import artifacts
+    from pipeline.retrieval.planned_retrieval import retrieve_planned
+
+    monkeypatch.setattr(artifacts, "require_bundle", lambda: None)
+    curriculum_pipeline.entity_retriever = NS()
+    row = next(c for c in curriculum_pipeline.retriever.bm25.chunks if c["chunk_id"] == "winter")
+    row["text"] += "\nField: **Instructor(s)**. Details: Ada Rao.\nField: **Slot**. Details: 8."
+    question = "Who teaches IE402?"
+    plan = {"sub_queries": [{"query": question}]}
+    result = retrieve_planned(curriculum_pipeline, plan, user_role="faculty")
+    assert result["course_file"] and "Ada Rao" in result["context"]
+    assert curriculum_pipeline._course_file_evidence(question, ["public"], None) is None
+    assert curriculum_pipeline._course_file_evidence(
+        "Who teaches IE402 Autumn 2026-27?", ["student"], None,
+    ) is None
+
+
+def test_slot_only_assignment_uses_matching_row_and_never_offers_a_policy(curriculum_pipeline, tmp_path):
+    from pipeline.aura_chat_graph import AuraChatGraph
+
+    slot = {
+        "chunk_id": "slot", "category": "Academics - Teaching Assignments",
+        "relative_path": "data/academics/timetable/winter/2026-27/Slot_6.md",
+        "title": "Winter 2026-27 Slot 6", "semester": "Winter", "academic_year": "2026-27",
+        "authorization": ["student", "faculty"], "start_line": 15, "end_line": 20,
+        "text": "Course code: IT549. Course: Deep Learning. Category: Elective. Instructor(s): Other Teacher.\n"
+                "Course code: IT568. Course: GenAI for Software Engineering. Category: Elective. Instructor(s): Saurabh Tiwari.",
+    }
+    path = tmp_path / "roster.json"
+    path.write_text(json.dumps([*curriculum_pipeline.retriever.bm25.chunks, slot]))
+    curriculum_pipeline.retriever.bm25 = BM25Retriever(path)
+    graph = AuraChatGraph.__new__(AuraChatGraph)
+    graph.pipeline = curriculum_pipeline
+    result = graph._n_public_rag({
+        "query": "Who teaches IT568?", "query_type": "PUBLIC", "history": [],
+        "request_context": NS(effective_role="student"),
+    })["result"]
+    assert "Saurabh Tiwari" in result["answer"]
+    assert "Other Teacher" not in result["answer"]
+    assert result["sources"][0]["path"] == slot["relative_path"]
+    assert curriculum_pipeline._course_file_evidence("Who teaches IT568?", ["public"], None) is None
+    assert curriculum_pipeline._course_file_evidence("Course file for IT568", ["student"], None) is None

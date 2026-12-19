@@ -8,6 +8,7 @@ team: "Squad D"
 source_type: "PDF"
 pdf_name: "IC111_MathsII(LinearAlgebra)_Winter26 - Sayantan Paul.pdf"
 course_code: "IC111"
+faculty_name: ["Arnab Bhabak", "Madhukant Sharma", "Prosenjit Kundu", "Sayantan Paul"]
 semester: "Winter 2026-27"
 academic_year: "2026-27"
 is_latest: true
@@ -21,7 +22,8 @@ authorization: ["faculty", "student"]
 |---|---|
 | **Course Code** | IC111 |
 | **Course Name** | Maths II (Linear Algebra) |
-| **Instructor(s)** | Sayantan Paul (per filename) |
+| **Instructor(s)** | Arnab Bhabak, Madhukant Sharma, Prosenjit Kundu, Sayantan Paul (section assignments not specified) |
+| **Slot** | 4 |
 | **Credits** | 3-1-0-4 |
 | **Semester Offered** | Winter 2026-27 |
 | **Type** | Core |
@@ -94,6 +96,7 @@ Core for B.Tech.
 | Field | Value |
 |---|---|
 | **Source PDF** | IC111_MathsII(LinearAlgebra)_Winter26 - Sayantan Paul.pdf |
+| **Teaching assignment sources** | Slots_Win_2026-27_v4 (1).xlsx and Shortname of faculties.xlsx |
 | **Scraped Date** | 2026-12-19 |
 | **Intranet Portal** | [DA-IICT Intranet](https://ecampus.daiict.ac.in/webapp/intranet/index.jsp) |
 | **Academic Guidelines** | [DAU Academics](https://daiict.ac.in/academics) |

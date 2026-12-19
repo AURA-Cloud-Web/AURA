@@ -8,6 +8,7 @@ team: "Squad D"
 source_type: "PDF"
 pdf_name: "IE406_MachineLearning_Winter26-27 - Shruti Bhilare.pdf"
 course_code: "IE406"
+faculty_name: ["Shruti Bhilare"]
 semester: "Winter 2026-27"
 academic_year: "2026-27"
 is_latest: true
@@ -22,6 +23,7 @@ authorization: ["faculty", "student"]
 | **Course Code** | IE406 |
 | **Course Name** | Machine Learning |
 | **Instructor(s)** | Shruti Bhilare |
+| **Slot** | 5 |
 | **Credits** | 3-0-2-4 |
 | **Semester Offered** | Winter 2026-27 |
 | **Type** | ICT and Technical Elective |
@@ -143,6 +145,7 @@ Pre-requisites
 | Field | Value |
 |---|---|
 | **Source PDF** | IE406_MachineLearning_Winter26-27 - Shruti Bhilare.pdf |
+| **Teaching assignment sources** | Slots_Win_2026-27_v4 (1).xlsx and Shortname of faculties.xlsx |
 | **Scraped Date** | 2026-12-19 |
 | **Intranet Portal** | [DA-IICT Intranet](https://ecampus.daiict.ac.in/webapp/intranet/index.jsp) |
 | **Academic Guidelines** | [DAU Academics](https://daiict.ac.in/academics) |

@@ -10,7 +10,7 @@ pdf_name: "HM413_Knowledge and Identity in Three Modern Indian Novels_Winter_202
 course_code: "HM413"
 semester: "Winter 2025-26"
 academic_year: "2025-26"
-is_latest: false
+is_latest: true
 authorization: ["faculty", "student"]
 ---
 

@@ -8,6 +8,7 @@ team: "Squad D"
 source_type: "PDF"
 pdf_name: "DS1001-Interactive_Data_Visualization-winter27 - Bhaskar Chaudhury.pdf"
 course_code: "DS1001"
+faculty_name: ["Bhaskar Chaudhury"]
 semester: "Winter 2026-27"
 academic_year: "2026-27"
 is_latest: true
@@ -22,6 +23,7 @@ authorization: ["faculty", "student"]
 | **Course Code** | DS1001 |
 | **Course Name** | Interactive Data Visualization |
 | **Instructor(s)** | Bhaskar Chaudhury |
+| **Slot** | 4 |
 | **Credits** | 3-0-2-4 |
 | **Semester Offered** | Winter 2026-27 |
 | **Type** | Core |
@@ -134,6 +136,7 @@ Core for BS-MS DS & AI.
 | Field | Value |
 |---|---|
 | **Source PDF** | DS1001-Interactive_Data_Visualization-winter27 - Bhaskar Chaudhury.pdf |
+| **Teaching assignment sources** | Slots_Win_2026-27_v4 (1).xlsx and Shortname of faculties.xlsx |
 | **Scraped Date** | 2026-12-19 |
 | **Intranet Portal** | [DA-IICT Intranet](https://ecampus.daiict.ac.in/webapp/intranet/index.jsp) |
 | **Academic Guidelines** | [DAU Academics](https://daiict.ac.in/academics) |

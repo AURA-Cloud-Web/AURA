@@ -8,6 +8,7 @@ team: "Squad D"
 source_type: "PDF"
 pdf_name: "IE411_OperatingSystems_Winter27 - Abhishek Gupta.pdf"
 course_code: "IE411"
+faculty_name: ["Abhishek Gupta"]
 semester: "Winter 2026-27"
 academic_year: "2026-27"
 is_latest: true
@@ -21,7 +22,8 @@ authorization: ["faculty", "student"]
 |---|---|
 | **Course Code** | IE411 |
 | **Course Name** | Operating Systems |
-| **Instructor(s)** | Abhishek Gupta (per filename) |
+| **Instructor(s)** | Abhishek Gupta |
+| **Slot** | 8 |
 | **Credits** | 3-0-2-4 |
 | **Semester Offered** | Winter 2026-27 |
 | **Type** | Elective |
@@ -107,6 +109,7 @@ Elective for B.Tech (VI and VIII).
 | Field | Value |
 |---|---|
 | **Source PDF** | IE411_OperatingSystems_Winter27 - Abhishek Gupta.pdf |
+| **Teaching assignment sources** | Slots_Win_2026-27_v4 (1).xlsx and Shortname of faculties.xlsx |
 | **Scraped Date** | 2026-12-19 |
 | **Intranet Portal** | [DA-IICT Intranet](https://ecampus.daiict.ac.in/webapp/intranet/index.jsp) |
 | **Academic Guidelines** | [DAU Academics](https://daiict.ac.in/academics) |

@@ -8,6 +8,7 @@ team: "Squad D"
 source_type: "PDF"
 pdf_name: "CS415_ComputationalFinanceMonteCarloAndPDEMethods - Jayanth Varma.pdf"
 course_code: "CS415"
+faculty_name: ["Jayant Verma"]
 semester: "Winter 2026-27"
 academic_year: "2026-27"
 is_latest: true
@@ -21,7 +22,8 @@ authorization: ["faculty", "student"]
 |---|---|
 | **Course Code** | CS415 |
 | **Course Name** | Computational Finance: Monte Carlo and PDE Methods |
-| **Instructor(s)** | Jayanth Varma (per filename) |
+| **Instructor(s)** | Jayant Verma |
+| **Slot** | 6 |
 | **Credits** | 3-0-2-4 |
 | **Semester Offered** | Winter 2026-27 |
 | **Type** | CS Elective |
@@ -96,6 +98,7 @@ CS Elective for B.Tech.
 | Field | Value |
 |---|---|
 | **Source PDF** | CS415_ComputationalFinanceMonteCarloAndPDEMethods - Jayanth Varma.pdf |
+| **Teaching assignment sources** | Slots_Win_2026-27_v4 (1).xlsx and Shortname of faculties.xlsx |
 | **Scraped Date** | 2026-12-19 |
 | **Intranet Portal** | [DA-IICT Intranet](https://ecampus.daiict.ac.in/webapp/intranet/index.jsp) |
 | **Academic Guidelines** | [DAU Academics](https://daiict.ac.in/academics) |

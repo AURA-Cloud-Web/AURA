@@ -8,6 +8,7 @@ team: "Squad D"
 source_type: "PDF"
 pdf_name: "IT585_AdvancedMachineLearning_Winter2027 - Rachit Chhaya.pdf"
 course_code: "IT585"
+faculty_name: ["Rachit Chhaya"]
 semester: "Winter 2026-27"
 academic_year: "2026-27"
 is_latest: true
@@ -21,7 +22,8 @@ authorization: ["faculty", "student"]
 |---|---|
 | **Course Code** | IT585 |
 | **Course Name** | Advanced Machine Learning |
-| **Instructor(s)** | Rachit Chhaya (per filename) |
+| **Instructor(s)** | Rachit Chhaya |
+| **Slot** | 1 |
 | **Credits** | 3-0-2-4 |
 | **Semester Offered** | Winter 2026-27 |
 | **Type** | Core |
@@ -105,6 +107,7 @@ Prerequisite: IT582 or similar Machine Learning course. Student should have basi
 | Field | Value |
 |---|---|
 | **Source PDF** | IT585_AdvancedMachineLearning_Winter2027 - Rachit Chhaya.pdf |
+| **Teaching assignment sources** | Slots_Win_2026-27_v4 (1).xlsx and Shortname of faculties.xlsx |
 | **Scraped Date** | 2026-12-19 |
 | **Intranet Portal** | [DA-IICT Intranet](https://ecampus.daiict.ac.in/webapp/intranet/index.jsp) |
 | **Academic Guidelines** | [DAU Academics](https://daiict.ac.in/academics) |

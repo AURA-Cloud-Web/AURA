@@ -8,6 +8,7 @@ team: "Squad D"
 source_type: "PDF"
 pdf_name: "SC402 Introduction to Cryptography_Winter 2026-27 - Maniklal Das.pdf"
 course_code: "SC402"
+faculty_name: ["Manik Lal Das"]
 semester: "Winter 2026-27"
 academic_year: "2026-27"
 is_latest: true
@@ -22,6 +23,7 @@ authorization: ["faculty", "student"]
 | **Course Code** | SC402 |
 | **Course Name** | Introduction to Cryptography |
 | **Instructor(s)** | Manik Lal Das |
+| **Slot** | 3 |
 | **Credits** | 3-0-0-3 |
 | **Semester Offered** | Winter 2026-27 |
 | **Type** | Not stated in source document. |
@@ -112,6 +114,7 @@ Not stated in source document.
 | Field | Value |
 |---|---|
 | **Source PDF** | SC402 Introduction to Cryptography_Winter 2026-27 - Maniklal Das.pdf |
+| **Teaching assignment sources** | Slots_Win_2026-27_v4 (1).xlsx and Shortname of faculties.xlsx |
 | **Scraped Date** | 2026-12-19 |
 | **Intranet Portal** | [DA-IICT Intranet](https://ecampus.daiict.ac.in/webapp/intranet/index.jsp) |
 | **Academic Guidelines** | [DAU Academics](https://daiict.ac.in/academics) |

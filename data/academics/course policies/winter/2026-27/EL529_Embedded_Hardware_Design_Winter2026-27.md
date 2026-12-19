@@ -8,6 +8,7 @@ team: "Squad D"
 source_type: "PDF"
 pdf_name: "EL529_Embedded Hardware Desing - Vinay Palaparthy.pdf"
 course_code: "EL529"
+faculty_name: ["Vinay S Palaparthy"]
 semester: "Winter 2026-27"
 academic_year: "2026-27"
 is_latest: true
@@ -21,7 +22,8 @@ authorization: ["faculty", "student"]
 |---|---|
 | **Course Code** | EL529 |
 | **Course Name** | Embedded Hardware Design |
-| **Instructor(s)** | Vinay Palaparthy (per filename) |
+| **Instructor(s)** | Vinay S Palaparthy |
+| **Slot** | 1 |
 | **Credits** | 3-0-2-4 |
 | **Semester Offered** | Winter 2026-27 |
 | **Type** | Not stated in source document. |
@@ -86,6 +88,7 @@ Not stated in source document.
 | Field | Value |
 |---|---|
 | **Source PDF** | EL529_Embedded Hardware Desing - Vinay Palaparthy.pdf |
+| **Teaching assignment sources** | Slots_Win_2026-27_v4 (1).xlsx and Shortname of faculties.xlsx |
 | **Scraped Date** | 2026-12-19 |
 | **Intranet Portal** | [DA-IICT Intranet](https://ecampus.daiict.ac.in/webapp/intranet/index.jsp) |
 | **Academic Guidelines** | [DAU Academics](https://daiict.ac.in/academics) |

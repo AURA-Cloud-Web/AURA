@@ -8,6 +8,7 @@ team: "Squad D"
 source_type: "PDF"
 pdf_name: "HM414_BeginnersIntroToPsyche_Winter27 - Jenson Joseph.pdf"
 course_code: "HM414"
+faculty_name: ["Jenson Joseph"]
 semester: "Winter 2026-27"
 academic_year: "2026-27"
 is_latest: true
@@ -22,6 +23,7 @@ authorization: ["faculty", "student"]
 | **Course Code** | HM414 |
 | **Course Name** | A Beginner’s Introduction to the Psyche |
 | **Instructor(s)** | Jenson Joseph |
+| **Slot** | 2 |
 | **Credits** | 3-0-0-3 |
 | **Semester Offered** | Winter 2026-27 |
 | **Type** | Open Elective |
@@ -106,6 +108,7 @@ Course format: 3 hours of lectures (3-0-0-3) Pre-requisites: HSS core courses
 | Field | Value |
 |---|---|
 | **Source PDF** | HM414_BeginnersIntroToPsyche_Winter27 - Jenson Joseph.pdf |
+| **Teaching assignment sources** | Slots_Win_2026-27_v4 (1).xlsx and Shortname of faculties.xlsx |
 | **Scraped Date** | 2026-12-19 |
 | **Intranet Portal** | [DA-IICT Intranet](https://ecampus.daiict.ac.in/webapp/intranet/index.jsp) |
 | **Academic Guidelines** | [DAU Academics](https://daiict.ac.in/academics) |

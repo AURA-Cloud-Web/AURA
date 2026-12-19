@@ -8,6 +8,7 @@ team: "Squad D"
 source_type: "PDF"
 pdf_name: "DS615_NeuralNetworksAndDeepLearning_Winter27 - Sourish Dasgupta.pdf"
 course_code: "DS615"
+faculty_name: ["Sourish Dasgupta"]
 semester: "Winter 2026-27"
 academic_year: "2026-27"
 is_latest: true
@@ -21,7 +22,8 @@ authorization: ["faculty", "student"]
 |---|---|
 | **Course Code** | DS615 |
 | **Course Name** | Neural Networks and Deep Learning |
-| **Instructor(s)** | Sourish Dasgupta (per filename) |
+| **Instructor(s)** | Sourish Dasgupta |
+| **Slot** | 4 |
 | **Credits** | 3-0-2-4 |
 | **Semester Offered** | Winter 2026-27 |
 | **Type** | Core |
@@ -100,6 +102,7 @@ Core for MSc Data Science (II).
 | Field | Value |
 |---|---|
 | **Source PDF** | DS615_NeuralNetworksAndDeepLearning_Winter27 - Sourish Dasgupta.pdf |
+| **Teaching assignment sources** | Slots_Win_2026-27_v4 (1).xlsx and Shortname of faculties.xlsx |
 | **Scraped Date** | 2026-12-19 |
 | **Intranet Portal** | [DA-IICT Intranet](https://ecampus.daiict.ac.in/webapp/intranet/index.jsp) |
 | **Academic Guidelines** | [DAU Academics](https://daiict.ac.in/academics) |

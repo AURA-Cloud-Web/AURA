@@ -8,6 +8,7 @@ team: "Squad D"
 source_type: "PDF"
 pdf_name: "IP102_EngineeringPhysicsI_Winter27 - Arnab Kumar Ray.pdf"
 course_code: "IP102"
+faculty_name: ["Arnab Ray"]
 semester: "Winter 2026-27"
 academic_year: "2026-27"
 is_latest: true
@@ -21,7 +22,8 @@ authorization: ["faculty", "student"]
 |---|---|
 | **Course Code** | IP102 |
 | **Course Name** | Engineering Physics I |
-| **Instructor(s)** | Arnab Kumar Ray (per filename) |
+| **Instructor(s)** | Arnab Ray |
+| **Slot** | 7 |
 | **Credits** | Not stated in source document. |
 | **Semester Offered** | Winter 2026-27 |
 | **Type** | Not stated in source document. |
@@ -165,6 +167,7 @@ Not stated in source document.
 | Field | Value |
 |---|---|
 | **Source PDF** | IP102_EngineeringPhysicsI_Winter27 - Arnab Kumar Ray.pdf |
+| **Teaching assignment sources** | Slots_Win_2026-27_v4 (1).xlsx and Shortname of faculties.xlsx |
 | **Scraped Date** | 2026-12-19 |
 | **Intranet Portal** | [DA-IICT Intranet](https://ecampus.daiict.ac.in/webapp/intranet/index.jsp) |
 | **Academic Guidelines** | [DAU Academics](https://daiict.ac.in/academics) |
