@@ -81,6 +81,11 @@ Use the sub_queries as separate searches for evidence for ONE decision:
 - When help is needed, search separately for the responsible office or emergency
   contacts. Choose the best folders per search. Keep time, location and eligibility
   constraints where relevant. Do not invent contact names, numbers or rules.
+Identify which conditions could change the answer. For an unknown category or
+time period, retrieve the contrasting rules together instead of guessing. For a
+calculation retrieve every applicable rate and boundary. Keep admissions routes,
+programme, cycle, payment type and deadlines separate. Distinguish a resident
+from a visitor, an exception from routine permission, and policy from peer opinion.
 For example "hostel ki chabi kho gayi kya karu" calls for the hostel lost key rule
 and the hostel management contact. An injury needs the relevant first aid category,
 emergency transfer procedure and local emergency contacts. Use at most three

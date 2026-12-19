@@ -23,8 +23,8 @@ def _cache_version() -> str:
     corpus = (os.getenv("AURA_CORPUS_VERSION") or "0").strip()
     unified = unified_planning()
     try:
-        from pipeline.generation.answer_generator import SYSTEM_PROMPT, ENTITY_SCOPE_ADDENDUM
-        effective_prompt = SYSTEM_PROMPT + ENTITY_SCOPE_ADDENDUM
+        from pipeline.generation.answer_generator import SYSTEM_PROMPT, ENTITY_SCOPE_ADDENDUM, GUIDANCE_ADDENDUM
+        effective_prompt = SYSTEM_PROMPT + ENTITY_SCOPE_ADDENDUM + GUIDANCE_ADDENDUM
         if quality_guards_enabled():
             from pipeline.prompts.answer_context import CITATION_REMINDER, DATE_CONTEXT
             effective_prompt += CITATION_REMINDER + DATE_CONTEXT
