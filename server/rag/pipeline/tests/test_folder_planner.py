@@ -804,3 +804,58 @@ def test_shared_initials_ask_instead_of_guessing():
     # Page titles and role headings are not people.
     assert resolve_faculty_initials("PP sir", choices) == ("PP sir", None)
     assert "TF" not in choices
+
+
+@pytest.mark.parametrize(("question", "mode", "searches"), [
+    ("mereko Hostel mein bandar ne kaat liya. kya karu?", "emergency",
+     ["Animal bites first aid", "Emergency transfer", "Hostel supervisor emergency contacts"]),
+    ("Hostel ki chaabi kho gayi, kya karna hai?", "procedure",
+     ["Lost room key fine", "Hostel management contacts"]),
+    ("I paid the hospital myself. Can I claim it back?", "procedure",
+     ["Medical insurance reimbursement", "Claim documents and deadlines"]),
+])
+def test_situation_separate_searches_one_cited_answer(monkeypatch, pipeline, question, mode, searches):
+    from pipeline.retrieval.plan_cache import _cacheable_plan
+
+    monkeypatch.setenv("AURA_UNIFIED_PLANNER", "true")
+    monkeypatch.setenv("AURA_CAMPUS_PULSE_ENABLED", "false")
+    monkeypatch.setenv("AURA_RAG_QUALITY_GUARDS", "false")
+    raw = {"intent": "public_rag", "safety": "safe", "guidance": mode,
+           "sub_queries": [{"query": q, "folders": ["student_services"]} for q in searches]}
+    parsed = validate_plan(raw)
+    assert not _cacheable_plan(parsed)
+    monkeypatch.setattr(pipeline.planner, "plan_turn", lambda *a, **kw: parsed)
+    seen = set()
+
+    def retrieve(q, **kw):
+        seen.add(q)
+        return [chunk(q, "student_services"), chunk("restricted", role="faculty")]
+
+    pipeline.retriever.bm25.retrieve = retrieve
+    monkeypatch.setattr(pr, "hosted_rerank", lambda q, cs: [
+        {**c, "relevance_score": .85, "reranked_score": .85} for c in cs])
+    graph = AuraChatGraph.__new__(AuraChatGraph)
+    graph.pipeline = pipeline
+    graph.generator = NS(generate=Mock(return_value="Based on the rule [1] [Sources: 1]"))
+    graph._graph = graph._build_graph()
+    result = graph.chat(question, on_delta=Mock())
+    assert set(searches) <= seen, result
+    args = graph.generator.generate.call_args.kwargs
+    assert args["query"] == question and "questions" not in args
+    assert args["on_delta"] is None
+    assert all(q in args["context"] for q in searches)
+    assert "restricted" not in args["context"]
+    assert result["sources"] and result["is_personal_data"]
+    graph.generator.generate.return_value = "Unsupported instructions"
+    retry = graph.chat(question)
+    assert "Unsupported" not in retry["answer"]
+    assert ("112" in retry["answer"]) == (mode == "emergency")
+    if mode == "emergency":
+        graph.generator.generate.side_effect = RuntimeError("provider unavailable")
+        assert "112" in graph.chat(question)["answer"]
+
+
+@pytest.mark.parametrize("safety", ["unsafe", "off_topic", "wellness"])
+def test_guidance_cannot_override_safety(safety):
+    parsed = validate_plan({**plan(), "guidance": "emergency", "safety": safety})
+    assert "guidance" not in parsed

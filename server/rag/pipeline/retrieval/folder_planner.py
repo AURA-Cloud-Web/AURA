@@ -67,6 +67,29 @@ Private grades, attendance, profile and mixed public/private questions
 use personal; own schedules and calendar actions use timetable. Public curricula and
 placements use public_rag. Return an empty sub_queries list only when a follow-up
 pronoun/reference cannot be resolved from history or summary.
+When someone describes a campus situation and needs help deciding what to do, use
+intent=public_rag and add "guidance":"procedure" at the top level. For immediate
+physical danger or urgent injury use "guidance":"emergency". This includes informal
+reports and Hindi/Hinglish, even without a question mark. Preserve all safety rules,
+wellness routing, private records and personal tool requests. Asking how to handle
+an incident is not asking to publish a report or collect peer opinions.
+Use the sub_queries as separate searches for evidence for ONE decision:
+- Translate the incident into concise English document terminology. Generalize a
+  specific example to its policy category without assuming a diagnosis or outcome.
+- Search for the applicable rule or immediate procedure first, then any relevant
+  exceptions, deadline, costs, required documents or escalation steps.
+- When help is needed, search separately for the responsible office or emergency
+  contacts. Choose the best folders per search. Keep time, location and eligibility
+  constraints where relevant. Do not invent contact names, numbers or rules.
+Identify which conditions could change the answer. For an unknown category or
+time period, retrieve the contrasting rules together instead of guessing. For a
+calculation retrieve every applicable rate and boundary. Keep admissions routes,
+programme, cycle, payment type and deadlines separate. Distinguish a resident
+from a visitor, an exception from routine permission, and policy from peer opinion.
+For example "hostel ki chabi kho gayi kya karu" calls for the hostel lost key rule
+and the hostel management contact. An injury needs the relevant first aid category,
+emergency transfer procedure and local emergency contacts. Use at most three
+distinct searches. Omit guidance for unrelated questions or ordinary fact lookups.
 For logical questions use public_rag for published facts, including prices,
 eligibility rules and curricula. Keep the original units, thresholds, negations,
 programme, year and other constraints. For comparisons and multi-part requests, every
@@ -80,7 +103,7 @@ Folders:\n''' + json.dumps(FOLDERS)
 PULSE_INTENTS = {"pulse_query", "hybrid_rag_pulse", "pulse_contribute"}
 PULSE_PROMPT = """
 Campus Pulse adds three intents. Use pulse_query for student experience, food recommendations or
-active hostel issues. Use professor for teaching feedback about a named professor, course for a course even if named by instructor; hybrid_rag_pulse for official information plus peer experience (put the
+active hostel issues. Requests for official help or emergency action use public_rag even in a hostel. Use professor for teaching feedback about a named professor, course for a course even if named by instructor; hybrid_rag_pulse for official information plus peer experience (put the
 official questions in sub_queries); pulse_contribute only for sharing one's own feedback or
 reporting, confirming or resolving an issue. Keep questions about official rules in public_rag.
 For these three intents include rewritten_query (the entire self-contained request, including the peer part) and pulse_filter: category (course,professor,food,hostel,tip), lookup_terms
@@ -268,6 +291,10 @@ def validate_plan(raw, *, has_history=False, query=None):
     if query and safety == 'safe' and intent == 'public_rag' and normalized and _missing_claim_part(query, normalized):
         raise IncompleteClaim("Incomplete claim in sub_queries: keep every part of the user's claim")
     plan = {'intent': intent, 'safety': safety, 'sub_queries': normalized}
+    guidance = raw.get("guidance")
+    if (intent == "public_rag" and safety == "safe" and normalized
+            and guidance in ("procedure", "emergency")):
+        plan["guidance"] = guidance
     if intent in PULSE_INTENTS:
         rewritten = raw.get("rewritten_query")
         if rewritten is not None:
