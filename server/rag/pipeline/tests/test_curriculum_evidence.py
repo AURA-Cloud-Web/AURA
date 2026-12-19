@@ -291,3 +291,33 @@ def test_typo_in_course_title_and_ambiguity(curriculum_pipeline):
     assert lookup(query, ["student"], None)["id"] == "winter"
     lexical.chunks.append({**winter, "course_code": "SC427", "chunk_id": "other"})
     assert lookup(query, ["student"], None) is None
+
+
+@pytest.mark.parametrize("verified", [True, False])
+def test_planned_student_course_file_preserves_original_title(curriculum_pipeline, monkeypatch, verified):
+    from pipeline.aura_chat_graph import AuraChatGraph
+    from pipeline.retrieval import artifacts
+
+    monkeypatch.setattr(artifacts, "require_bundle", lambda: None)
+    curriculum_pipeline.entity_retriever = NS()
+    row = next(c for c in curriculum_pipeline.retriever.bm25.chunks if c["chunk_id"] == "winter")
+    row.update(h1="SC426: Measure Theoretic Probability", course_code="SC426",
+               title="SC426 Measure Theoretic Probability Winter 2026-27")
+    row["text"] += "\nField: **Instructor(s)**. Details: Arnab Bhabak.\nField: **Slot**. Details: 3."
+    graph = AuraChatGraph.__new__(AuraChatGraph)
+    graph.pipeline = curriculum_pipeline
+    scope = NS(programme_id="btech-ict", degree_level="ug", admission_year=2024,
+               document_is_eligible=lambda meta: meta["applicability_scope"] == "course")
+    plan = {"intent": "public_rag", "sub_queries": [{"query": "Probability and measure theory"}]}
+    result = graph._n_public_rag({
+        "query": "Measure theoritic probability course file", "query_type": "PUBLIC",
+        "folder_plan": plan, "history": [], "request_context": NS(effective_role="student"),
+        "academic_scope": scope if verified else None,
+    })["result"]
+    assert "original_query" not in plan
+    if verified:
+        assert "Arnab Bhabak" in result["answer"] and "SC426" in result["answer"]
+        assert result["sources"][0]["path"] == row["relative_path"]
+    else:
+        assert result["failure_reason"] == "ACADEMIC_SCOPE_UNAVAILABLE"
+        assert "Arnab" not in result["answer"] and result["sources"] == []
