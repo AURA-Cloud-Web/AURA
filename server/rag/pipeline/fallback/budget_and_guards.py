@@ -78,6 +78,8 @@ class RecoveryBudgetTracker:
 
             elapsed = time.monotonic() - self._start_monotonic
             rem_sec = max(0.0, self._initial_remaining_seconds - elapsed)
+            if rem_sec <= 0.0:
+                return False, "deadline_exceeded"
             if model_calls > 0 and rem_sec < self._config.min_remaining_seconds_for_retry:
                 return False, "deadline_insufficient"
 

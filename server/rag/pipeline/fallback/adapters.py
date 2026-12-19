@@ -371,11 +371,17 @@ def is_deterministic_lookup_eligible(
     """
     eligible_ids: List[str] = []
 
+    _PERSONAL_INTENTS = frozenset(
+        {"personal", "personal_data", "personal_read", "timetable", "calendar", "personal_tools"}
+    )
+
     if requirements:
         for req in requirements:
             if not req.authorized or not req.in_scope:
                 continue
             if req.operation_kind.value != "read_only":
+                continue
+            if (req.intent_type or "").strip().lower() in _PERSONAL_INTENTS:
                 continue
             if req.has_unresolved_pronoun:
                 continue

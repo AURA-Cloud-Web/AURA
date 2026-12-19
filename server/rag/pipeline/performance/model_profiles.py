@@ -126,6 +126,109 @@ def configured_registry():
         raise RAGPipelineError("The configured model capability registry is invalid.") from None
 
 
+def effective_registry() -> ModelRegistry:
+    """Return configured_registry() when AURA_MODEL_PROFILES is set, otherwise
+    synthesize a validated ModelRegistry reflecting actual configured env models
+    without inventing credentials or unsupported capabilities."""
+    explicit = configured_registry()
+    if explicit is not None:
+        return explicit
+
+    groq_model = (os.getenv("GROQ_MODEL") or "").strip() or "openai/gpt-oss-120b"
+    groq_util = (os.getenv("GROQ_UTILITY_MODEL") or "").strip() or "openai/gpt-oss-20b"
+    gemini_model = (os.getenv("GEMINI_MODEL") or "").strip() or "gemini-3.6-flash"
+    gemini_util = (os.getenv("GEMINI_UTILITY_MODEL") or "").strip() or gemini_model
+
+    all_tasks = frozenset({
+        TaskType.UTILITY, TaskType.GENERATION, TaskType.SAFETY,
+        TaskType.UNDERSTANDING, TaskType.PLANNING, TaskType.VALIDATION,
+        TaskType.CORRECTION, TaskType.RECOVERY,
+    })
+    util_tasks = frozenset({
+        TaskType.UTILITY, TaskType.SAFETY, TaskType.UNDERSTANDING,
+        TaskType.PLANNING, TaskType.VALIDATION, TaskType.CORRECTION,
+    })
+    both_classes = frozenset({DataClass.PUBLIC, DataClass.RESTRICTED})
+    both_sources = frozenset({"platform", "user"})
+    langs = frozenset({"en", "hi", "gu"})
+
+    specs: list[ModelProfile] = [
+        ModelProfile(
+            provider="groq",
+            model=groq_model,
+            revision="env-default-v1",
+            context_window=131072,
+            max_output_tokens=16384,
+            tasks=all_tasks,
+            data_classes=both_classes,
+            key_sources=both_sources,
+            evaluated_languages=langs,
+            evaluated_complexity=5,
+            supports_structured=True,
+            supports_streaming=True,
+            supports_stream_usage=True,
+            supports_tools=True,
+        ),
+    ]
+    if groq_util != groq_model:
+        specs.append(
+            ModelProfile(
+                provider="groq",
+                model=groq_util,
+                revision="env-default-v1",
+                context_window=131072,
+                max_output_tokens=8192,
+                tasks=util_tasks,
+                data_classes=both_classes,
+                key_sources=both_sources,
+                evaluated_languages=langs,
+                evaluated_complexity=3,
+                supports_structured=True,
+                supports_streaming=True,
+                supports_stream_usage=True,
+                supports_tools=True,
+            )
+        )
+    specs.append(
+        ModelProfile(
+            provider="gemini",
+            model=gemini_model,
+            revision="env-default-v1",
+            context_window=1048576,
+            max_output_tokens=65536,
+            tasks=all_tasks,
+            data_classes=both_classes,
+            key_sources=both_sources,
+            evaluated_languages=langs,
+            evaluated_complexity=5,
+            supports_structured=True,
+            supports_streaming=True,
+            supports_stream_usage=True,
+            supports_tools=True,
+        )
+    )
+    if gemini_util != gemini_model:
+        specs.append(
+            ModelProfile(
+                provider="gemini",
+                model=gemini_util,
+                revision="env-default-v1",
+                context_window=1048576,
+                max_output_tokens=32768,
+                tasks=util_tasks,
+                data_classes=both_classes,
+                key_sources=both_sources,
+                evaluated_languages=langs,
+                evaluated_complexity=3,
+                supports_structured=True,
+                supports_streaming=True,
+                supports_stream_usage=True,
+                supports_tools=True,
+            )
+        )
+    return ModelRegistry(version=f"env-synthesized-{routing_revision()}", models=tuple(specs))
+
+
 def routing_revision():
     """Fingerprint model compatibility without serializing credentials."""
     import json

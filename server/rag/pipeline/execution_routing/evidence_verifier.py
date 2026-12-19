@@ -282,8 +282,8 @@ class EvidenceVerifier:
                     continue
                 attr_label = sorted(shared_attrs)[0] if shared_attrs else "numeric_policy_value"
                 if nums_a and nums_b and nums_a != nums_b:
-                    # Check explicit supersession or strict authority rank dominance
-                    if a.provenance.supersedes_id == b.provenance.document_id or (
+                    # Check explicit supersession (non-null) or strict authority rank dominance
+                    if (a.provenance.supersedes_id and a.provenance.supersedes_id == b.provenance.document_id) or (
                         a.provenance.authority_rank > b.provenance.authority_rank
                     ):
                         conflicts.append(
@@ -297,7 +297,7 @@ class EvidenceVerifier:
                                 winning_evidence_id=a.evidence_id,
                             )
                         )
-                    elif b.provenance.supersedes_id == a.provenance.document_id or (
+                    elif (b.provenance.supersedes_id and b.provenance.supersedes_id == a.provenance.document_id) or (
                         b.provenance.authority_rank > a.provenance.authority_rank
                     ):
                         conflicts.append(

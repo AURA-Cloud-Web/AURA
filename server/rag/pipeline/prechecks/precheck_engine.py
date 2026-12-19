@@ -206,7 +206,7 @@ def run_prechecks(request: PreCheckRequest) -> PreCheckResult:
         reasons.append("PRIVACY_CHECK_FAILED_CLOSED")
     identity_role = str(_identity_value(request.identity, "role") or "").casefold()
     identity_available = bool(_identity_value(request.identity, "erp_id") and identity_role in {"student", "faculty", "admin"})
-    if not identity_available and route in (RouteHint.PERSONAL_READ, RouteHint.TIMETABLE_READ):
+    if not identity_available and route in (RouteHint.PERSONAL_READ, RouteHint.TIMETABLE_READ) and status is not PreCheckStatus.BLOCKED:
         route = RouteHint.UNKNOWN
         status = PreCheckStatus.CLARIFICATION
         reasons.append("VERIFIED_IDENTITY_REQUIRED")
@@ -263,7 +263,8 @@ def run_prechecks(request: PreCheckRequest) -> PreCheckResult:
         missing_fields, calendar_reasons = validate_calendar_arguments(query, actions)
     except Exception:
         missing_fields, calendar_reasons = (), ("CALENDAR_VALIDATION_FAILED",)
-        status = PreCheckStatus.DEGRADED
+        if status is not PreCheckStatus.BLOCKED:
+            status = PreCheckStatus.DEGRADED
         route = RouteHint.UNKNOWN
     reasons.extend(calendar_reasons)
     if calendar_reasons and status is PreCheckStatus.OK:
@@ -271,8 +272,10 @@ def run_prechecks(request: PreCheckRequest) -> PreCheckResult:
     if missing_fields and status is PreCheckStatus.OK:
         reasons.append("CALENDAR_ARGUMENTS_INCOMPLETE")
         status = PreCheckStatus.CLARIFICATION
+    if privacy is PrivacyStatus.RESTRICTED:
+        status = PreCheckStatus.BLOCKED
     calendar_validation_failed = "CALENDAR_VALIDATION_FAILED" in calendar_reasons
-    restrictive = status is PreCheckStatus.BLOCKED or node2_degraded or request.privacy_check_failed or request.pending_task_store_failed or calendar_validation_failed or not identity_available
+    restrictive = status is PreCheckStatus.BLOCKED or privacy is PrivacyStatus.RESTRICTED or node2_degraded or request.privacy_check_failed or request.pending_task_store_failed or calendar_validation_failed or not identity_available
     pending_confirmation_unverified = (pending_reply or request.pending_action_turn) and pending_ref is None
     restrictive = restrictive or pending_confirmation_unverified
     if restrictive or (request.privacy_check_failed and status is not PreCheckStatus.BLOCKED):

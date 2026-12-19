@@ -87,7 +87,7 @@ ATTRIBUTE_FOLDER_RULES: tuple[AttributeFolderRule, ...] = (
             _p(r"\b(?:b\.?\s*tech|undergraduate\s+program(?:me)?s?|ug\s+program(?:me)?s?|bachelor'?s?|ict\s+with\s+cs|mnc|evd)\b"),
         ),
         primary_folder_hints=("academics/programs_of_study/undergraduate_programs", "academics/programs_of_study"),
-        secondary_folder_hints=("academics/academic_requirements", "admissions/undergraduate", "academics"),
+        secondary_folder_hints=("academics/academic_requirements", "admissions/ug_admissions", "academics"),
         weight=0.95,
     ),
     AttributeFolderRule(
@@ -97,7 +97,7 @@ ATTRIBUTE_FOLDER_RULES: tuple[AttributeFolderRule, ...] = (
             _p(r"\b(?:m\.?\s*tech|m\.?\s*sc|m\.?\s*des|ph\.?\s*d|postgraduate\s+program(?:me)?s?|pg\s+program(?:me)?s?|doctoral\s+program(?:me)?s?)\b"),
         ),
         primary_folder_hints=("academics/programs_of_study/postgraduate_programs", "academics/programs_of_study/doctoral_programs", "academics/programs_of_study"),
-        secondary_folder_hints=("admissions/postgraduate", "academics/academic_requirements", "research"),
+        secondary_folder_hints=("admissions/pg_admissions", "admissions/phd_admissions", "academics/academic_requirements", "research"),
         weight=0.95,
     ),
     AttributeFolderRule(
@@ -144,7 +144,7 @@ ATTRIBUTE_FOLDER_RULES: tuple[AttributeFolderRule, ...] = (
             "research_interests", "specialization", "education", "biography", "courses_taught",
         ),
         patterns=(
-            _p(r"\b(?:faculty|professor|prof\.?|dr\.?|instructor|teacher|research\s+interests?|office\s+(?:location|number|room|hours?)|faculty\s+(?:directory|email|profile|members?)|who\s+teaches)\b"),
+            _p(r"\b(?:faculty|professors?|prof\.?|dr\.?|instructors?|teachers?|research\s+interests?|office\s+(?:locations?|numbers?|rooms?|hours?)|faculty\s+(?:directory|email|profile|members?)|who\s+teach(?:es)?)\b"),
             _p(r"(?:પ્રોફેસર|ફેકલ્ટી|प्रोफेसर|शिक्षक)"),
         ),
         primary_folder_hints=("faculty/regular", "faculty"),
@@ -157,9 +157,9 @@ ATTRIBUTE_FOLDER_RULES: tuple[AttributeFolderRule, ...] = (
         attribute_names=("admissions", "eligibility", "cutoff", "intake", "application_process", "fees", "tuition", "scholarship"),
         patterns=(
             _p(r"\b(?:admissions?|apply|application\s+(?:process|deadline|form|fee)|eligibility|cut-?off|jee|gujcet|gate|intake|seat\s+matrix|tuition\s+fees?|fee\s+structure|scholarships?|financial\s+aid|fee\s+waiver|fellowships?)\b"),
-            _p(r"(?:પ્રવેશ|ફી|સ્કોલરશિપ|प्रवेश|शुल्क|छात्रवृत्ति)"),
+            _p(r"(?:પ્રવેશ|ફી|સ્કોલરશિપ|प्रवेश|शुल्क|फीस|पात्रता|छात्रवृत्ति)"),
         ),
-        primary_folder_hints=("admissions", "admissions/undergraduate", "admissions/postgraduate"),
+        primary_folder_hints=("admissions", "admissions/ug_admissions", "admissions/pg_admissions", "admissions/phd_admissions", "admissions/dual_degree_admissions", "admissions/scholarships"),
         secondary_folder_hints=("student_services", "academics/programs_of_study", "policies"),
         weight=1.0,
     ),

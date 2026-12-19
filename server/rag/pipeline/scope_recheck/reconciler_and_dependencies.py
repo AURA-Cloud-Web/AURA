@@ -192,7 +192,13 @@ def reconcile_and_propagate(
             )
             continue
 
-        if req.upstream_needs_clarification:
+        pv = inp.plan_validation
+        approved_by_node13 = bool(
+            pv is not None
+            and getattr(pv.status, "value", str(pv.status)) in ("valid", "valid_with_warnings")
+            and rid in (pv.approved_execution_requirement_ids or ())
+        )
+        if req.upstream_needs_clarification and not approved_by_node13:
             codes.append("NEEDS_CLARIFICATION")
             prelim[rid] = RequirementScopeDecision(
                 requirement_id=rid,

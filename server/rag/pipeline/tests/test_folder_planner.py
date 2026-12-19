@@ -153,7 +153,7 @@ def test_planner_gets_followup_subject_and_summary_without_other_calls(monkeypat
 
 
 def test_completion_budget_stops_a_third_wire_attempt(monkeypatch):
-    raw = NS(chat=NS(completions=NS(create=Mock(return_value='answer'))))
+    raw = NS(chat=NS(completions=NS(create=Mock(return_value=NS(choices=[NS(message=NS(content='answer'))])))))
     client = _Completions(raw, _Candidate(_PROVIDERS['groq'], 'test', 'user'))
     monkeypatch.setenv('GROQ_UTILITY_MODEL', 'utility-test')
     with model_call_budget(2):
@@ -170,13 +170,13 @@ def test_compiled_public_graph_skips_legacy_nodes_and_uses_two_calls(monkeypatch
     raw_calls = []
     def create(**kwargs):
         raw_calls.append(kwargs)
-        return NS(choices=[NS(message=NS(content=json.dumps(plan())))]) if len(raw_calls) == 1 else 'Grounded answer [1] [Sources: 1]'
+        return NS(choices=[NS(message=NS(content=json.dumps(plan())))]) if len(raw_calls) == 1 else NS(choices=[NS(message=NS(content='Grounded answer [1] [Sources: 1]'))])
     completions = _Completions(NS(chat=NS(completions=NS(create=create))), _Candidate(_PROVIDERS['groq'], 'test', 'user'))
     monkeypatch.setattr(InferenceRouter, 'call_with_rotation', lambda fn, **kw: fn(NS(chat=NS(completions=completions))))
     graph = AuraChatGraph.__new__(AuraChatGraph)
     graph.pipeline = pipeline
     graph.wellness = NS(get_response=lambda: 'support')
-    graph.generator = NS(generate=lambda **kwargs: completions.create(messages=[], temperature=0))
+    graph.generator = NS(generate=lambda **kwargs: completions.create(messages=[], temperature=0).choices[0].message.content)
     monkeypatch.setattr(pr, 'hosted_rerank', lambda q, cs: [{**c, 'relevance_score': .8, 'reranked_score': .8} for c in cs])
     for name in ('_n_safety_guardrail', '_n_wellness_check', '_n_understand', '_n_classify', '_n_personal_tools'):
         monkeypatch.setattr(graph, name, lambda s: pytest.fail('Legacy LLM node ran for public RAG'))
@@ -617,7 +617,7 @@ def test_invalid_plan_retry_still_answers_in_graph(monkeypatch, pipeline):
     graph = AuraChatGraph.__new__(AuraChatGraph)
     graph.pipeline = pipeline
     graph.wellness = NS(get_response=lambda: "support")
-    graph.generator = NS(generate=lambda **kwargs: completions.create(messages=[], temperature=0))
+    graph.generator = NS(generate=lambda **kwargs: completions.create(messages=[], temperature=0).choices[0].message.content)
     monkeypatch.setattr(pr, "hosted_rerank", lambda q, cs: [{**c, "relevance_score": 0.8, "reranked_score": 0.8} for c in cs])
     graph._graph = graph._build_graph()
     result = graph.chat("What is the M.Tech ICT curriculum and placement package?")

@@ -77,6 +77,7 @@ class CacheConfig:
     connect_timeout_ms: int = 200
     operation_timeout_ms: int = 150
     max_retries: int = 1
+    max_connections: int = 32
     circuit_breaker_failure_threshold: int = 3
     circuit_breaker_cooldown_seconds: float = 15.0
 

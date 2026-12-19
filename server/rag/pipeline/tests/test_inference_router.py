@@ -309,7 +309,7 @@ class _FakeRaw:
 
     def _create(self, **kwargs):
         self.kwargs = kwargs
-        return "response"
+        return SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content="response"))])
 
 
 def _client_for(provider_name: str):

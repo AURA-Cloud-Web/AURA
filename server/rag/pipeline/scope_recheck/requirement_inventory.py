@@ -15,14 +15,101 @@ from pipeline.ambiguity.schemas import AmbiguityResolutionResult, ResolutionDeci
 from pipeline.correction.schemas import CorrectionResult
 from pipeline.folder_selection.schemas import FolderSelectionResult, PlanningCoverageStatus
 from pipeline.plan_validation.schemas import PlanValidationResult, RequirementCoverageStatus
-from pipeline.understanding.semantic_schemas import SemanticUnderstandingResult
+from pipeline.understanding.semantic_schemas import (
+    InformationRequirement,
+    InheritanceOperation,
+    SCHEMA_VERSION as UNDERSTANDING_SCHEMA_VERSION,
+    SemanticUnderstandingResult,
+)
 
 from .schemas import (
     DependencyEdgeType,
     DependencyLink,
+    NODE15_SCHEMA_VERSION,
     ScopeRecheckInput,
     ScopeRequirement,
 )
+
+
+SUPPORTED_UNDERSTANDING_SCHEMA_VERSIONS: frozenset[str] = frozenset({"2.0", "2.1", "2.2"})
+
+
+class ScopeContractError(ValueError):
+    """Typed contract violation raised at the Node 15 requirement-inventory boundary."""
+
+    def __init__(
+        self,
+        message: str,
+        *,
+        contract_name: str = "InformationRequirement->ScopeRequirement",
+        schema_version: str = NODE15_SCHEMA_VERSION,
+        producer: str = "pipeline.understanding",
+        consumer: str = "pipeline.scope_recheck.requirement_inventory",
+        invalid_field: str = "",
+        expected_type: str = "",
+        actual_type: str = "",
+        failure_code: str = "CONTRACT_VIOLATION",
+        recoverable: bool = False,
+        trace_id: str = "",
+    ) -> None:
+        super().__init__(message)
+        self.contract_name = contract_name
+        self.schema_version = schema_version
+        self.producer = producer
+        self.consumer = consumer
+        self.invalid_field = invalid_field
+        self.expected_type = expected_type
+        self.actual_type = actual_type
+        self.failure_code = failure_code
+        self.recoverable = recoverable
+        self.trace_id = trace_id
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "contract_name": self.contract_name,
+            "schema_version": self.schema_version,
+            "producer": self.producer,
+            "consumer": self.consumer,
+            "invalid_field": self.invalid_field,
+            "expected_type": self.expected_type,
+            "actual_type": self.actual_type,
+            "failure_code": self.failure_code,
+            "recoverable": self.recoverable,
+            "trace_id": self.trace_id,
+            "message": str(self),
+        }
+
+
+def _extract_requirement_id(req: Any, trace_id: str) -> str:
+    """Extract and validate canonical requirement identity without silent fallback."""
+    if isinstance(req, InformationRequirement):
+        raw = req.id
+        field_name = "id"
+    elif hasattr(req, "id"):
+        raw = getattr(req, "id")
+        field_name = "id"
+    elif hasattr(req, "requirement_id"):
+        raw = getattr(req, "requirement_id")
+        field_name = "requirement_id"
+    else:
+        raise ScopeContractError(
+            f"Missing required requirement identity field ('id' or 'requirement_id') on {type(req).__name__}.",
+            invalid_field="id",
+            expected_type="non-empty str",
+            actual_type=type(req).__name__,
+            failure_code="MISSING_REQUIREMENT_IDENTITY",
+            trace_id=trace_id,
+        )
+    if not isinstance(raw, str) or not raw.strip():
+        raise ScopeContractError(
+            f"Invalid requirement identity on {type(req).__name__}.{field_name}: expected non-empty str.",
+            invalid_field=field_name,
+            expected_type="non-empty str",
+            actual_type=type(raw).__name__,
+            failure_code="INVALID_REQUIREMENT_IDENTITY",
+            trace_id=trace_id,
+        )
+    return raw.strip()
 
 
 _TRANSFORM_HINT_RE = re.compile(
@@ -66,18 +153,43 @@ def _extract_entity_fields(
     resolved_types: list[str] = []
     inherited: list[str] = []
 
-    entities_out = getattr(understanding, "entities", None)
+    # Canonical SemanticUnderstandingResult uses `extraction` (EntityExtractionResult);
+    # fall back to legacy duck-typed `entities` only when `extraction` is absent.
+    entities_out = getattr(understanding, "extraction", None) or getattr(understanding, "entities", None)
     if entities_out is not None:
+        subq_entity_map = getattr(entities_out, "subquery_entity_map", None) or {}
+        mapped_mention_ids = set(subq_entity_map.get(req_id, ()) or ())
+        candidates_by_id = {
+            c.candidate_id: c
+            for c in (getattr(entities_out, "candidates", ()) or ())
+            if getattr(c, "candidate_id", None)
+        }
         for m in getattr(entities_out, "mentions", ()) or ():
             m_req = getattr(m, "requirement_id", None)
+            m_subq_refs = tuple(getattr(m, "subquery_refs", ()) or ())
+            m_id = getattr(m, "id", None)
             if m_req is not None and m_req != req_id:
                 continue
+            if m_subq_refs and req_id not in m_subq_refs and (m_id not in mapped_mention_ids):
+                continue
+            resolved_id = getattr(m, "canonical_id", None) or getattr(m, "resolved_id", None)
+            cand = candidates_by_id.get(resolved_id) if resolved_id else None
+            canonical_name = (
+                getattr(cand, "canonical_name", None)
+                if cand is not None
+                else getattr(m, "canonical_name", None)
+            )
+            surface = getattr(m, "surface_form", None) or getattr(m, "surface", "") or ""
+            from_ctx = bool(
+                getattr(m, "from_context", False)
+                or str(getattr(m, "source", "")).lower() in ("context", "history", "inherited")
+            )
             m_dict = {
-                "surface": getattr(m, "surface", ""),
+                "surface": surface,
                 "entity_type": str(getattr(getattr(m, "entity_type", None), "value", getattr(m, "entity_type", ""))),
-                "resolved_id": getattr(m, "resolved_id", None),
-                "canonical_name": getattr(m, "canonical_name", None),
-                "from_context": bool(getattr(m, "from_context", False)),
+                "resolved_id": resolved_id,
+                "canonical_name": canonical_name,
+                "from_context": from_ctx,
             }
             mentions.append(m_dict)
             if m_dict["resolved_id"]:
@@ -87,9 +199,15 @@ def _extract_entity_fields(
             if m_dict["from_context"] and (m_dict["canonical_name"] or m_dict["surface"]):
                 inherited.append(str(m_dict["canonical_name"] or m_dict["surface"]))
 
-    # Also inspect Node 7 inheritance patch for grounded context entities
+    # Also inspect Node 7 inheritance patches (canonical `inheritance_patches` + legacy `inheritance_patch.kept`)
     followup = getattr(understanding, "followup", None)
     if followup is not None:
+        for p in getattr(followup, "inheritance_patches", ()) or ():
+            op = getattr(p, "operation", None)
+            if op in (InheritanceOperation.KEEP, "keep", InheritanceOperation.ADD, "add"):
+                val = str(getattr(p, "proposed_value", None) or getattr(p, "previous_value", None) or "").strip()
+                if val and val not in inherited:
+                    inherited.append(val)
         patch = getattr(followup, "inheritance_patch", None)
         if patch is not None:
             for item in getattr(patch, "kept", ()) or ():
@@ -172,6 +290,20 @@ def build_requirement_inventory(inp: ScopeRecheckInput) -> tuple[ScopeRequiremen
     from Node 12/13/14 plans and recovers them into the inventory.
     """
     understanding = inp.understanding_result
+    if isinstance(understanding, SemanticUnderstandingResult):
+        if understanding.schema_version not in SUPPORTED_UNDERSTANDING_SCHEMA_VERSIONS:
+            raise ScopeContractError(
+                f"Unsupported SemanticUnderstandingResult schema_version '{understanding.schema_version}'; "
+                f"supported versions: {sorted(SUPPORTED_UNDERSTANDING_SCHEMA_VERSIONS)}.",
+                contract_name="SemanticUnderstandingResult->ScopeRecheckInput",
+                schema_version=str(understanding.schema_version),
+                invalid_field="schema_version",
+                expected_type=f"one of {sorted(SUPPORTED_UNDERSTANDING_SCHEMA_VERSIONS)}",
+                actual_type=str(understanding.schema_version),
+                failure_code="UNSUPPORTED_SCHEMA_VERSION",
+                trace_id=inp.request_id,
+            )
+
     folder_plan: FolderSelectionResult | None = (
         inp.plan_correction.corrected_plan
         if inp.plan_correction is not None and inp.plan_correction.corrected_plan is not None
@@ -203,20 +335,37 @@ def build_requirement_inventory(inp: ScopeRecheckInput) -> tuple[ScopeRequiremen
 
     requirements: list[ScopeRequirement] = []
     seen_ids: set[str] = set()
+    seen_decomp_ids: set[str] = set()
 
     # 1. Primary source: Node 9 DecompositionResult from SemanticUnderstandingResult
     decomp = getattr(understanding, "decomposition", None) if understanding is not None else None
     decomp_reqs = tuple(getattr(decomp, "requirements", ()) or ()) if decomp is not None else ()
-    decomp_edges = tuple(getattr(decomp, "dependencies", ()) or ()) if decomp is not None else ()
+    decomp_edges = tuple(
+        (getattr(decomp, "dependency_edges", None) or getattr(decomp, "dependencies", None) or ())
+    ) if decomp is not None else ()
 
     # Build dependency link lookup by target (consumer) requirement_id
     links_by_target: dict[str, list[DependencyLink]] = {}
     for edge in decomp_edges:
-        src = str(getattr(edge, "source_requirement_id", None) or getattr(edge, "producer_id", "") or "")
-        tgt = str(getattr(edge, "target_requirement_id", None) or getattr(edge, "consumer_id", "") or "")
+        src = str(
+            getattr(edge, "source_id", None)
+            or getattr(edge, "source_requirement_id", None)
+            or getattr(edge, "producer_id", "")
+            or ""
+        )
+        tgt = str(
+            getattr(edge, "target_id", None)
+            or getattr(edge, "target_requirement_id", None)
+            or getattr(edge, "consumer_id", "")
+            or ""
+        )
         if not src or not tgt:
             continue
-        etype = _map_dep_type(getattr(edge, "dependency_type", None) or getattr(edge, "edge_type", "mandatory"))
+        etype = _map_dep_type(
+            getattr(edge, "kind", None)
+            or getattr(edge, "dependency_type", None)
+            or getattr(edge, "edge_type", "mandatory")
+        )
         link = DependencyLink(
             source_requirement_id=src,
             target_requirement_id=tgt,
@@ -226,8 +375,15 @@ def build_requirement_inventory(inp: ScopeRecheckInput) -> tuple[ScopeRequiremen
         )
         links_by_target.setdefault(tgt, []).append(link)
 
-    # Build rewritten text lookup from Node 8
+    # Build rewritten text lookup from Node 8 (canonical `rewrite.semantic_frames` + legacy `rewriting`)
     rewritten_by_parent: dict[str, str] = {}
+    rewrite_obj = getattr(understanding, "rewrite", None) if understanding is not None else None
+    if rewrite_obj is not None:
+        for frame in getattr(rewrite_obj, "semantic_frames", ()) or ():
+            pid = str(getattr(frame, "parent_question_id", None) or "")
+            text = str(getattr(frame, "standalone_query", None) or "").strip()
+            if pid and text:
+                rewritten_by_parent[pid] = text
     rewriting = getattr(understanding, "rewriting", None) if understanding is not None else None
     if rewriting is not None:
         for rq in getattr(rewriting, "rewritten_questions", ()) or ():
@@ -237,17 +393,33 @@ def build_requirement_inventory(inp: ScopeRecheckInput) -> tuple[ScopeRequiremen
                 rewritten_by_parent[pid] = text
 
     for req in decomp_reqs:
-        rid = str(req.requirement_id)
-        if rid in seen_ids:
-            continue
+        rid = _extract_requirement_id(req, inp.request_id)
+        if rid in seen_decomp_ids:
+            raise ScopeContractError(
+                f"Duplicate requirement identity '{rid}' detected within DecompositionResult.",
+                contract_name="DecompositionResult.requirements",
+                schema_version=str(getattr(understanding, "schema_version", UNDERSTANDING_SCHEMA_VERSION)),
+                invalid_field="id",
+                expected_type="unique str",
+                actual_type=f"duplicate '{rid}'",
+                failure_code="DUPLICATE_REQUIREMENT_IDENTITY",
+                trace_id=inp.request_id,
+            )
+        seen_decomp_ids.add(rid)
         seen_ids.add(rid)
         pid = str(getattr(req, "parent_question_id", None) or "Q1")
         rp = plan_by_id.get(rid)
-        orig_text = str(getattr(req, "original_text", None) or getattr(req, "text", None) or inp.original_query).strip()
+        orig_text = str(
+            getattr(req, "query", None)
+            or getattr(req, "original_text", None)
+            or getattr(req, "text", None)
+            or inp.original_query
+        ).strip()
         resolved_text = str(
             (rp.resolved_query if rp is not None and rp.resolved_query else None)
             or getattr(req, "resolved_query", None)
             or getattr(req, "standalone_query", None)
+            or (getattr(req, "query", None) if isinstance(req, InformationRequirement) else None)
             or rewritten_by_parent.get(pid)
             or orig_text
         ).strip()
@@ -301,6 +473,11 @@ def build_requirement_inventory(inp: ScopeRecheckInput) -> tuple[ScopeRequiremen
         route_hint = delegated_domain or ("transform_previous" if is_transform else "public_rag")
         recovered = folder_plan is not None and rp is None and not is_transform
 
+        raw_produces = tuple(getattr(req, "produces", ()) or ())
+        normalized_produces = tuple(
+            str(getattr(p, "name", p)) for p in raw_produces if str(getattr(p, "name", p)).strip()
+        )
+
         requirements.append(
             ScopeRequirement(
                 requirement_id=rid,
@@ -323,7 +500,7 @@ def build_requirement_inventory(inp: ScopeRecheckInput) -> tuple[ScopeRequiremen
                 protected_spans=inp.protected_spans,
                 depends_on=tuple(dep_ids),
                 dependency_links=tuple(links),
-                produces=tuple(getattr(req, "produces", ()) or ()),
+                produces=normalized_produces,
                 upstream_safety_blocked=global_safety_blocked,
                 upstream_safety_reason=global_safety_reason,
                 upstream_auth_blocked=req_auth_blocked,

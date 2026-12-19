@@ -242,12 +242,14 @@ class CacheEngine:
         *,
         now_utc: Optional[datetime] = None,
         count_as_useful: bool = True,
+        record_metrics: bool = True,
     ) -> CacheLookupResult:
         t0 = time.perf_counter()
         eligibility = self.eligibility_engine.evaluate(request)
         if not eligibility.read_allowed:
             lat = round((time.perf_counter() - t0) * 1000.0, 3)
-            self.metrics.record_lookup_status(request.cache_layer, CacheLookupStatus.BYPASSED, latency_ms=lat)
+            if record_metrics:
+                self.metrics.record_lookup_status(request.cache_layer, CacheLookupStatus.BYPASSED, latency_ms=lat)
             return CacheLookupResult(
                 status=CacheLookupStatus.BYPASSED,
                 payload=None,
@@ -256,9 +258,12 @@ class CacheEngine:
                 lookup_latency_ms=lat,
             )
 
-        if self.circuit_breaker.is_open:
+        key, key_fp, ctx_fp, auth_fp, dep_versions = self.build_key_context(request, eligibility)
+
+        if not self.circuit_breaker.allow_request():
             lat = round((time.perf_counter() - t0) * 1000.0, 3)
-            self.metrics.record_lookup_status(request.cache_layer, CacheLookupStatus.REDIS_UNAVAILABLE, latency_ms=lat)
+            if record_metrics:
+                self.metrics.record_lookup_status(request.cache_layer, CacheLookupStatus.REDIS_UNAVAILABLE, latency_ms=lat)
             return CacheLookupResult(
                 status=CacheLookupStatus.REDIS_UNAVAILABLE,
                 payload=None,
@@ -267,7 +272,6 @@ class CacheEngine:
                 lookup_latency_ms=lat,
             )
 
-        key, key_fp, ctx_fp, auth_fp, dep_versions = self.build_key_context(request, eligibility)
 
         # Bounded Redis get (respects max_retries and operation_timeout_ms)
         blob: Optional[bytes] = None
@@ -286,10 +290,16 @@ class CacheEngine:
                 self.circuit_breaker.record_failure()
                 if self.circuit_breaker.is_open:
                     break
+            except BaseException:
+                # Cancellation and unexpected backend errors must settle the
+                # half-open probe before the original exception propagates.
+                self.circuit_breaker.record_failure()
+                raise
 
         if last_err is not None:
             lat = round((time.perf_counter() - t0) * 1000.0, 3)
-            self.metrics.record_lookup_status(request.cache_layer, CacheLookupStatus.REDIS_UNAVAILABLE, latency_ms=lat)
+            if record_metrics:
+                self.metrics.record_lookup_status(request.cache_layer, CacheLookupStatus.REDIS_UNAVAILABLE, latency_ms=lat)
             return CacheLookupResult(
                 status=CacheLookupStatus.REDIS_UNAVAILABLE,
                 payload=None,
@@ -300,7 +310,8 @@ class CacheEngine:
 
         if blob is None:
             lat = round((time.perf_counter() - t0) * 1000.0, 3)
-            self.metrics.record_lookup_status(request.cache_layer, CacheLookupStatus.MISS, latency_ms=lat)
+            if record_metrics:
+                self.metrics.record_lookup_status(request.cache_layer, CacheLookupStatus.MISS, latency_ms=lat)
             return CacheLookupResult(
                 status=CacheLookupStatus.MISS,
                 payload=None,
@@ -314,9 +325,10 @@ class CacheEngine:
             entry = self.serializer.deserialize(blob)
         except CacheCorruptedPayloadError as exc:
             lat = round((time.perf_counter() - t0) * 1000.0, 3)
-            self.metrics.record_lookup_status(
-                request.cache_layer, CacheLookupStatus.CORRUPTED_ENTRY, raw_hit=True, latency_ms=lat
-            )
+            if record_metrics:
+                self.metrics.record_lookup_status(
+                    request.cache_layer, CacheLookupStatus.CORRUPTED_ENTRY, raw_hit=True, latency_ms=lat
+                )
             # Safely evict corrupted entry
             try:
                 await self.backend.delete(key)
@@ -341,16 +353,17 @@ class CacheEngine:
             now_utc=now_utc,
         )
         lat = round((time.perf_counter() - t0) * 1000.0, 3)
-        self.metrics.record_lookup_status(
-            request.cache_layer,
-            verified.status,
-            raw_hit=True,
-            useful=(verified.reusable and count_as_useful),
-            latency_ms=lat,
-            avoided_llm_calls=request.estimated_llm_calls_saved if verified.reusable else 0,
-            avoided_retrievals=request.estimated_retrievals_saved if verified.reusable else 0,
-            avoided_tokens=request.estimated_tokens_saved if verified.reusable else 0,
-        )
+        if record_metrics:
+            self.metrics.record_lookup_status(
+                request.cache_layer,
+                verified.status,
+                raw_hit=True,
+                useful=(verified.reusable and count_as_useful),
+                latency_ms=lat,
+                avoided_llm_calls=request.estimated_llm_calls_saved if verified.reusable else 0,
+                avoided_retrievals=request.estimated_retrievals_saved if verified.reusable else 0,
+                avoided_tokens=request.estimated_tokens_saved if verified.reusable else 0,
+            )
         return CacheLookupResult(
             status=verified.status,
             payload=verified.payload,
@@ -474,7 +487,7 @@ class CacheEngine:
             self.metrics.record_write(request.cache_layer, res)
             return res
 
-        if self.circuit_breaker.is_open:
+        if not self.circuit_breaker.allow_request():
             res = CacheWriteResult(
                 admission_status=CacheAdmissionStatus.REJECTED_UNSTABLE,
                 stored=False,
@@ -497,6 +510,9 @@ class CacheEngine:
         except (CacheBackendError, asyncio.TimeoutError):
             self.circuit_breaker.record_failure()
             stored = False
+        except BaseException:
+            self.circuit_breaker.record_failure()
+            raise
 
         res = CacheWriteResult(
             admission_status=CacheAdmissionStatus.ADMITTED if stored else CacheAdmissionStatus.REJECTED_UNSTABLE,
@@ -544,9 +560,15 @@ class CacheEngine:
 
         key, _, _, _, dep_snapshot = self.build_key_context(request, eligibility)
 
+        async def _poll_cache() -> Optional[Tuple[Dict[str, Any], Optional[CacheWriteResult]]]:
+            polled = await self.lookup(request, count_as_useful=False, record_metrics=False)
+            if polled.reusable and polled.payload is not None:
+                return polled.payload, None
+            return None
+
         async def _leader_work() -> Tuple[Dict[str, Any], Optional[CacheWriteResult]]:
-            # Second lookup inside single-flight leader
-            second = await self.lookup(request, count_as_useful=False)
+            # Second lookup inside single-flight leader (do not double-count miss metrics)
+            second = await self.lookup(request, count_as_useful=False, record_metrics=False)
             if second.reusable and second.payload is not None:
                 return second.payload, None
 
@@ -565,6 +587,7 @@ class CacheEngine:
             _leader_work,
             allow_coalesce=not request.eligibility_context.is_side_effecting_action,
             use_distributed_lock=use_distributed_lock,
+            poll_fn=_poll_cache if use_distributed_lock else None,
         )
         if was_coalesced:
             self.metrics.record_concurrent_duplicate(coalesced=True, cache_layer=request.cache_layer)

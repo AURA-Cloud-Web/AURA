@@ -56,9 +56,19 @@ def normalize_semantic_input(text: str) -> str:
     def _norm_ay(m: re.Match[str]) -> str:
         y1 = m.group(1)
         y2 = m.group(2)
+        end = m.end()
+        # Do not mutate ISO/slash dates such as 2025/05/12 or 2025-05-12
+        if end < len(s) and s[end] in ("-", "/"):
+            return m.group(0)
+        y1_int = int(y1)
         if len(y2) == 4:
-            y2 = y2[2:]
-        return f"{y1}-{y2}"
+            # Only collapse consecutive academic years (e.g. 2025-2026 -> 2025-26)
+            if y2.startswith("20") and int(y2) == y1_int + 1:
+                return f"{y1}-{y2[2:]}"
+            return m.group(0)
+        if len(y2) == 2 and int(y2) == (y1_int + 1) % 100:
+            return f"{y1}-{y2}"
+        return m.group(0)
 
     s = _ACADEMIC_YEAR_NORM_RE.sub(_norm_ay, s)
     return s

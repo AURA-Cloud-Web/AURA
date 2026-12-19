@@ -43,6 +43,12 @@ _RESTRICTED_FOLDER_PREFIXES = (
     "private_admin",
 )
 
+_STUDENT_ONLY_FOLDER_PREFIXES = (
+    "academics/course policies",
+    "student_faculty",
+    "alumni",
+)
+
 _RESTRICTED_FOLDER_TOKENS = (
     "internal",
     "restricted",
@@ -154,7 +160,10 @@ def validate_security_and_privacy(
                     continue
                 if canon not in authorized_set:
                     top = canon.split("/")[0]
-                    if top in _RESTRICTED_FOLDER_PREFIXES or any(p in canon for p in _RESTRICTED_FOLDER_TOKENS):
+                    is_student_only_violation = is_public_only and any(
+                        canon == sp or canon.startswith(f"{sp}/") for sp in _STUDENT_ONLY_FOLDER_PREFIXES
+                    )
+                    if top in _RESTRICTED_FOLDER_PREFIXES or is_student_only_violation or any(p in canon for p in _RESTRICTED_FOLDER_TOKENS):
                         folder_auth_issues.append(
                             builder.make(
                                 code=IssueCode.UNAUTHORIZED_FOLDER,
@@ -172,7 +181,10 @@ def validate_security_and_privacy(
                     continue
                 for raw_f in (*rp.primary_folders, *rp.secondary_folders):
                     canon = canonicalize_folder_path(raw_f) or ""
-                    if canon.split("/")[0] in _RESTRICTED_FOLDER_PREFIXES:
+                    is_student_only_violation = any(
+                        canon == sp or canon.startswith(f"{sp}/") for sp in _STUDENT_ONLY_FOLDER_PREFIXES
+                    )
+                    if canon.split("/")[0] in _RESTRICTED_FOLDER_PREFIXES or is_student_only_violation:
                         folder_auth_issues.append(
                             builder.make(
                                 code=IssueCode.UNAUTHORIZED_FOLDER,

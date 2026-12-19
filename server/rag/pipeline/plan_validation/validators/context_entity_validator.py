@@ -17,6 +17,7 @@ import re
 import time
 
 from pipeline.ambiguity.schemas import RequirementStatus, ResolutionDecision
+from pipeline.folder_selection.upstream_adapter import is_false_alias_or_generic_block
 from pipeline.understanding.semantic_schemas import InheritanceOperation, ResolutionStatus
 
 from ..issue_codes import IssueCode
@@ -106,7 +107,7 @@ def validate_context_and_entities(
             if (
                 rr.status == RequirementStatus.BLOCKED_BY_AMBIGUITY
                 or rr.decision == ResolutionDecision.ASK_CLARIFICATION
-            ) and rp.dispatchable_to_rag:
+            ) and rp.dispatchable_to_rag and not is_false_alias_or_generic_block(rr, amb, rp.resolved_query):
                 amb_issues.append(
                     builder.make(
                         code=IssueCode.UNRESOLVED_AMBIGUITY_EXECUTED,

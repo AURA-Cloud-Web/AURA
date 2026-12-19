@@ -49,7 +49,7 @@ _SCOPED_COURSE_COMPARE_RE = re.compile(
 )
 
 _WHO_TEACHES_HYBRID_RE = re.compile(
-    r"who\s+teaches?\s+(?P<course>[A-Z]{2,4}[- ]?\d{3,4})\s*,?\s*and\s+what\s+(?:are|is)\s+(?:their|his|her)\s+(?P<attrs>.+?)(?:\?|$)",
+    r"who\s+teaches?\s+(?P<course>[A-Z]{2,4}[- ]?\d{3,4})\s*,?\s*and\s+(?:then\s+)?(?:what\s+(?:are|is)|tell\s+me|give\s+me|show\s+me)\s+(?:their|his|her)\s+(?P<attrs>.+?)(?:\?|$)",
     re.I,
 )
 
@@ -98,8 +98,8 @@ def _norm_attr(raw: str) -> str:
         return "email"
     if "qualification" in low:
         return "qualifications"
-    if "office" in low:
-        return "office_hours"
+    if "office" in low or "room number" in low:
+        return "office_hours" if "hours" in low else "office_room_number"
     if "syllabus" in low:
         return "syllabus"
     if "credit" in low:

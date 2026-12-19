@@ -96,8 +96,12 @@ class ExecutionIntegrityGate:
         capabilities_lookup: Optional[Callable[[ExecutionRoute], Optional[ExecutorCapabilities]]] = None,
         live_authorizer: Optional[LiveAuthorizerFn] = None,
     ) -> None:
+        import threading
+
         self._capabilities_lookup = capabilities_lookup
         self._live_authorizer = live_authorizer
+        self._token_lock = threading.Lock()
+        self._consumed_confirmation_tokens: Dict[str, Tuple[str, str]] = {}
 
     def verify(self, contract: ExecutionContract) -> GateCheckResult:
         t0 = time.perf_counter()
@@ -270,19 +274,46 @@ class ExecutionIntegrityGate:
             if is_write and not caps.supports_writes:
                 return "read_only_executor_cannot_mutate", ExecutionStatus.BLOCKED, True
 
-        # Confirmation enforcement & parameter binding verification
+        # Confirmation enforcement, expiry, replay & parameter binding verification
         if unit.requires_confirmation or (is_write and unit.route in (ExecutionRoute.CALENDAR, ExecutionRoute.CAMPUS_PULSE)):
             if not unit.confirmed_by_user:
                 return "confirmation_required", ExecutionStatus.DEFERRED, False
+            params = unit.action_parameters or {}
+            expires_at = params.get("confirmation_expires_at")
+            if expires_at is not None:
+                from datetime import datetime, timezone
+
+                now_ts = time.time()
+                exp_ts: Optional[float] = None
+                if isinstance(expires_at, (int, float)):
+                    exp_ts = float(expires_at)
+                elif isinstance(expires_at, str):
+                    try:
+                        dt = datetime.fromisoformat(expires_at.replace("Z", "+00:00"))
+                        if dt.tzinfo is None:
+                            dt = dt.replace(tzinfo=timezone.utc)
+                        exp_ts = dt.timestamp()
+                    except ValueError:
+                        return "confirmation_expiry_malformed", ExecutionStatus.DEFERRED, True
+                if exp_ts is not None and exp_ts <= now_ts:
+                    return "confirmation_expired", ExecutionStatus.DEFERRED, True
+            expected_digest = compute_confirmation_digest(
+                route=unit.route,
+                operation=unit.operation,
+                target_user_id=unit.target_user_id,
+                action_parameters=params,
+            )
             if unit.confirmation_digest:
-                expected_digest = compute_confirmation_digest(
-                    route=unit.route,
-                    operation=unit.operation,
-                    target_user_id=unit.target_user_id,
-                    action_parameters=unit.action_parameters,
-                )
                 if unit.confirmation_digest != expected_digest:
                     return "confirmation_invalidated_by_parameter_change", ExecutionStatus.DEFERRED, True
+            conf_token = params.get("confirmation_token")
+            if isinstance(conf_token, str) and conf_token.strip():
+                token_binding = (auth.user_id, expected_digest)
+                with self._token_lock:
+                    prior_binding = self._consumed_confirmation_tokens.get(conf_token)
+                    if prior_binding is not None and prior_binding != token_binding:
+                        return "confirmation_token_replay_mismatch", ExecutionStatus.DEFERRED, True
+                    self._consumed_confirmation_tokens[conf_token] = token_binding
 
         # Dependency binding must never reintroduce a blocked/non-executable requirement
         for binding in unit.input_bindings:

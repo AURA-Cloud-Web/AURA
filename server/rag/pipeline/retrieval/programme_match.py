@@ -84,6 +84,15 @@ def programmes_in(text):
     return {key for key, _, _ in _named(text)[0]}
 
 
+def single_programme_mention(text):
+    """Return the explicit spelling of one recognized programme, if unambiguous."""
+    matches = _named(text)[0]
+    if len(matches) != 1:
+        return None
+    _, (start, end), _ = matches[0]
+    return text[start:end]
+
+
 def with_page_names(query):
     """Add the name a programme's pages use when the question uses another one.
 

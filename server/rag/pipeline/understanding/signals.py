@@ -18,7 +18,10 @@ DEMONSTRATIVE_RE = re.compile(
     r"\b(this|that|these|those)\s+(?:course|professor|prof\.?|faculty|program(?:me)?|answer|point|one|two|three|list|policy|document|exam|event|syllabus|fee|department|club|scholarship)\b"
     r"|\b(those\s+two|these\s+two|both\s+of\s+them|all\s+of\s+them|each\s+of\s+them|which\s+of\s+them|none\s+of\s+them)\b"
     r"|\b(that\s+one|this\s+one|the\s+other\s+one|the\s+same\s+one|the\s+previous\s+one)\b"
-    r"|(?:આ|પેલા|તે\s+જવાબ|યે|वह\s+कोर्स|उन\s+दोनों)",
+    r"|(?:(?<=\bfor\s)|(?<=\babout\s)|(?<=\bof\s)|(?<=\bin\s)|(?<=\bon\s)|(?<=\bfrom\s)|(?<=\bwith\s)|(?<=\bafter\s)|(?<=\bbefore\s)|(?<=\bregarding\s)|(?<=\bexplain\s)|(?<=\bis\s)|(?<=\bare\s)|(?<=\bwas\s)|(?<=\bwere\s)|(?<=\bdoes\s)|(?<=\bdo\s)|(?<=\bcan\s)|(?<=\bwill\s)|(?<=\bcheck\s)|(?<=\bsee\s))(?:that|this|these|those)\b(?=\s*(?:[?.!,;:]|$|\b(?:for|in|on|at|too|also|as\s+well|mandatory|required|available|open|closed|true|valid|offered|applicable|allowed|eligible)\b))"
+    r"|(?<!\bprovided\s)(?<!\bso\s)(?<=\s)(?:that|this|these|those)\b(?=\s*[?.!]?\s*$)"
+    r"|\b(?:uske\s+liye|iske\s+liye|usme|isme|tena\s+mate|ena\s+mate)\b"
+    r"|(?:આ|પેલા|તે\s+જવાબ|તેના\s+માટે|એના\s+માટે|યે|वह\s+कोर्स|उन\s+दोनों|उसके\s+लिए|इसके\s+लिए)",
     re.I,
 )
 ORDINAL_RE = re.compile(
@@ -45,7 +48,9 @@ ELLIPTICAL_RE = re.compile(
     re.I,
 )
 CORRECTION_RE = re.compile(
-    r"\b(?:no,?\s+(?:i\s+meant|for\s+)|i\s+meant|actually,?\s+(?:i\s+meant|not|for|it'?s|20\d{2})|instead\s+of|rather\s+than|not\s+\w+,?\s*(?:i\s+meant|but)?|"
+    r"^\s*(?:no|nope|nah),?\s+(?!(?:thank|thanks|worries|problem)\b)\S+"
+    r"|^\s*actually,\s+\S+"
+    r"|\b(?:no,?\s+(?:i\s+meant|for\s+)|i\s+meant|actually,?\s+(?:i\s+meant|not|for|it'?s|20\d{2})|instead\s+of|rather\s+than|not\s+\w+,?\s*(?:i\s+meant|but)?|"
     r"for\s+20\d{2}(?:-\d{2,4})?\s+instead|\binstead\b|ignore\s+the\s+(?:year|semester|batch))\b"
     r"|(?:ના,?\s*મારો\s*અર્થ|નહીં,?\s*મને|नहीं,?\s*मेरा\s*मतलब|इसके\s*बजाय)",
     re.I,
@@ -74,7 +79,7 @@ COMPARE_RE = re.compile(
 )
 MULTI_HOP_RE = re.compile(
     r"\b(?:research\s+interests?|publications?|emails?|qualifications?|office\s+hours?|profiles?)\s+of\s+(?:the\s+)?(?:professors?|faculty|instructors?|teachers?)\s+(?:who\s+teach|teaching)\b"
-    r"|\bwho\s+teaches?\s+.+?\s+and\s+what\s+(?:are|is)\s+(?:their|his|her)\b"
+    r"|\bwho\s+teaches?\s+.+?\s+and\s+(?:then\s+)?(?:what\s+(?:are|is)|tell\s+me|give\s+me|show\s+me)\s+(?:their|his|her)\b"
     r"|\b(?:courses?|subjects?)\s+taught\s+by\s+(?:professors?|faculty)\s+(?:working|researching)\s+in\b",
     re.I,
 )

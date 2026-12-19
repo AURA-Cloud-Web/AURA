@@ -58,9 +58,38 @@ class PlanValidationEngine:
         self.config = config if config is not None else PlanValidationConfig()
         self.adjudicator = SemanticAdjudicator(provider_fn=adjudicator_fn)
 
+    def _resolve_live_authorized_view(self, val_input: PlanValidationInput) -> PlanValidationInput:
+        """Lazily bind live AuthorizedFolderView when omitted for a plan built against the live KB."""
+        if (
+            val_input.authorized_folder_view is not None
+            or val_input.authorization_scope is None
+            or val_input.folder_selection is None
+        ):
+            return val_input
+        plan_reg_ver = (val_input.folder_selection.registry_version or "").strip()
+        if not plan_reg_ver:
+            return val_input
+        try:
+            from pipeline.folder_selection.registry import AuthorizedFolderRegistry
+
+            live_reg = getattr(self, "_cached_live_registry", None)
+            if live_reg is None:
+                live_reg = AuthorizedFolderRegistry.from_vector_store()
+                self._cached_live_registry = live_reg
+            if plan_reg_ver == live_reg.version:
+                view = live_reg.get_authorized_view(
+                    effective_role=val_input.authorization_scope.effective_role,
+                    allowed_roles=val_input.authorization_scope.allowed_roles,
+                )
+                return val_input.model_copy(update={"authorized_folder_view": view})
+        except Exception:
+            pass
+        return val_input
+
     def validate(self, val_input: PlanValidationInput) -> PlanValidationResult:
         """Run all verification layers synchronously without mutating `val_input`."""
         t0 = time.perf_counter()
+        val_input = self._resolve_live_authorized_view(val_input)
         stage_timings: dict[str, float] = {}
         builder = IssueBuilder()
         all_issues: list[ValidationIssue] = []

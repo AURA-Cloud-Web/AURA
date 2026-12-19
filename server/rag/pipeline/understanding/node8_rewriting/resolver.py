@@ -166,6 +166,10 @@ def _expected_type_for_mention(mention: str, kind: str) -> str | None:
             return "ANSWER"
         if any(w in low for w in ("two", "both", "all", "them")):
             return "PERSON_GROUP"
+        if low in {"that", "this"}:
+            return "COURSE_OR_PROGRAMME"
+        if low in {"those", "these"}:
+            return "PERSON_GROUP"
     if kind == "ordinal":
         if any(w in low for w in ("professor", "prof", "faculty")):
             return "PERSON"

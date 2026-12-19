@@ -83,9 +83,13 @@ class VersionManager:
                 f: getattr(self._versions, f)
                 for f in self._versions.__dataclass_fields__
             }
+            unknown = set(updates) - set(data)
+            if unknown:
+                raise ValueError(
+                    f"Unknown cache dependency version field(s): {sorted(unknown)}"
+                )
             for k, v in updates.items():
-                if k in data:
-                    data[k] = v
+                data[k] = v
             self._versions = CacheDependencyVersions(**data)
             return self._versions
 

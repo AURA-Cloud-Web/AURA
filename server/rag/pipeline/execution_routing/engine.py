@@ -160,9 +160,11 @@ class ExecutionRoutingEngine:
                     diag.executor_latency_by_route_ms.get(key, 0.0) + r.latency_ms, 3
                 )
 
-        cal_exec = self.registry.get(ExecutionRoute.CALENDAR)
-        if isinstance(cal_exec, CalendarExecutor):
-            diag.duplicate_actions_prevented = cal_exec.duplicate_actions_prevented
+        dup_count = 0
+        for route_key in self.registry.registered_routes():
+            ex = self.registry.get(route_key)
+            dup_count += int(getattr(ex, "duplicate_actions_prevented", 0) or 0)
+        diag.duplicate_actions_prevented = dup_count
 
         # Stage 17.6: Evidence Verification & Claim-Evidence Graph
         evidence_report, claim_graph = self.evidence_verifier.verify(contract, collected_results)

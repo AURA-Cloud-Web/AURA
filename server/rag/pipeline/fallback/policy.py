@@ -270,6 +270,29 @@ def select_recovery_action(
             rationale="Optional cache backend failed; continuing without cache.",
         )
 
+    # 4b. Hard deadline, transition-cap, or non-recoverable gate: never schedule further recovery
+    if (
+        ftype == FailureType.REQUEST_DEADLINE_EXCEEDED
+        or budget.remaining_seconds <= 0.0
+        or budget.recovery_transitions_used >= config.max_recovery_transitions_per_request
+        or recoverability == Recoverability.NON_RECOVERABLE
+    ):
+        if preserved:
+            return RecoveryAction(
+                strategy=RecoveryStrategy.PARTIAL_RESULT_PRESERVATION,
+                target_stage="node17_generation",
+                target_requirement_ids=affected,
+                preserve_requirement_ids=preserved,
+                rationale="Deadline/budget/recoverability exhausted; preserving validated completed results.",
+            )
+        return RecoveryAction(
+            strategy=RecoveryStrategy.CONTROLLED_TERMINAL_FAILURE,
+            target_stage=fe.stage,
+            target_requirement_ids=affected,
+            preserve_requirement_ids=[],
+            rationale=f"No further recovery permitted ({ftype.value}, recoverability={recoverability.value}).",
+        )
+
     # 5. Structured output failures
     if ftype in (FailureType.MALFORMED_JSON, FailureType.TRUNCATED_OUTPUT):
         if recovery_input.raw_model_output:

@@ -277,23 +277,35 @@ class DependencyScheduler:
                     user_notice=bind_reason,
                 )
 
-            # 4. Shared read-only dependency deduplication (only when auth & dedup_key match)
+            # 4. Shared read-only dependency deduplication (scoped to auth, route, folders & dedup_key)
             is_read_only = unit.execution_semantics in (
                 ExecutionSemantics.READ_ONLY,
                 ExecutionSemantics.PURE_TRANSFORMATION,
             )
-            if is_read_only and unit.dedup_key:
+            auth = contract.execution_input.authorization_scope
+            scoped_dedup_key = (
+                f"{auth.user_id}:{auth.auth_fingerprint}:{unit.route.value}:{','.join(sorted(unit.selected_folders))}:{unit.dedup_key}"
+                if (is_read_only and unit.dedup_key)
+                else None
+            )
+            if scoped_dedup_key:
                 async with dedup_lock:
-                    cached = dedup_cache.get(unit.dedup_key)
+                    cached = dedup_cache.get(scoped_dedup_key)
                 if cached is not None:
+                    from dataclasses import replace as _dc_replace
+
+                    cloned_records = [
+                        _dc_replace(ev, requirement_id=unit.requirement_id)
+                        for ev in cached.evidence_records
+                    ]
                     return ExecutionResult(
                         requirement_id=unit.requirement_id,
                         parent_question_id=unit.parent_question_id,
                         route=cached.route,
                         status=cached.status,
                         structured_data=cached.structured_data,
-                        evidence_records=list(cached.evidence_records),
-                        evidence_refs=list(cached.evidence_refs),
+                        evidence_records=cloned_records,
+                        evidence_refs=[e.evidence_id for e in cloned_records],
                         produced_bindings=dict(cached.produced_bindings),
                         completeness=cached.completeness,
                         side_effect_status=cached.side_effect_status,
@@ -364,9 +376,9 @@ class DependencyScheduler:
                         failure_refs=[f"executor_exception:{type(exc).__name__}"],
                     )
 
-            if is_read_only and unit.dedup_key and exec_res.status == ExecutionStatus.SUCCESS:
+            if scoped_dedup_key and exec_res.status == ExecutionStatus.SUCCESS:
                 async with dedup_lock:
-                    dedup_cache[unit.dedup_key] = exec_res
+                    dedup_cache[scoped_dedup_key] = exec_res
             return exec_res
 
         # Wave-by-wave execution: independent ready read-only units run concurrently via asyncio.gather;
@@ -414,7 +426,9 @@ class DependencyScheduler:
 
 
 class ResultCollector:
-    """Stage 17.5: Enforces 100% requirement accounting, stable ordering, and zero unauthorized refs."""
+    """Stage 17.5: Enforces 100% requirement accounting, result integrity, cross-user isolation, and zero unauthorized refs."""
+
+    _OWNER_KEYS = ("owner_id", "user_id", "target_user_id", "student_id", "erp_id")
 
     def collect(
         self,
@@ -422,7 +436,8 @@ class ResultCollector:
         raw_results: Dict[str, ExecutionResult],
     ) -> List[ExecutionResult]:
         ordered: List[ExecutionResult] = []
-        auth_folders = contract.execution_input.authorization_scope.authorized_folders
+        auth = contract.execution_input.authorization_scope
+        auth_folders = auth.authorized_folders
         disp_by_id = {d.requirement_id: d for d in contract.execution_input.dispositions}
 
         for rid in contract.all_requirement_ids:
@@ -436,20 +451,52 @@ class ResultCollector:
                     status=ExecutionStatus.FAILED,
                     failure_refs=["missing_execution_result"],
                 )
+            elif res.requirement_id != rid:
+                disp = disp_by_id[rid]
+                res = ExecutionResult(
+                    requirement_id=rid,
+                    parent_question_id=disp.parent_question_id,
+                    route=res.route,
+                    status=ExecutionStatus.FAILED,
+                    failure_refs=["execution_result_requirement_id_mismatch"],
+                    user_notice="Discarded mismatched execution result.",
+                )
             else:
-                # Strip any unauthorized evidence records as defense-in-depth
-                safe_ev = [
-                    ev
-                    for ev in res.evidence_records
-                    if ev.authorized_at_runtime
-                    and (
-                        not auth_folders
-                        or ev.provenance.folder is None
-                        or ev.provenance.folder in auth_folders
+                # Reject cross-user contaminated structured payloads for non-admin users
+                contaminated = False
+                if auth.role != "admin" and isinstance(res.structured_data, dict):
+                    for key in self._OWNER_KEYS:
+                        val = res.structured_data.get(key)
+                        if isinstance(val, str) and val.strip() and val.strip() != auth.user_id:
+                            contaminated = True
+                            break
+                if contaminated:
+                    res = ExecutionResult(
+                        requirement_id=rid,
+                        parent_question_id=res.parent_question_id,
+                        route=res.route,
+                        status=ExecutionStatus.BLOCKED,
+                        structured_data=None,
+                        evidence_records=[],
+                        evidence_refs=[],
+                        side_effect_status=SideEffectState.NOT_APPLICABLE,
+                        failure_refs=["cross_user_result_contamination"],
+                        user_notice="Blocked result due to cross-user ownership mismatch.",
                     )
-                ]
-                if len(safe_ev) != len(res.evidence_records):
-                    res.evidence_records = safe_ev
-                    res.evidence_refs = [e.evidence_id for e in safe_ev]
+                else:
+                    # Strip any unauthorized evidence records as defense-in-depth
+                    safe_ev = [
+                        ev
+                        for ev in res.evidence_records
+                        if ev.authorized_at_runtime
+                        and (
+                            not auth_folders
+                            or ev.provenance.folder is None
+                            or ev.provenance.folder in auth_folders
+                        )
+                    ]
+                    if len(safe_ev) != len(res.evidence_records):
+                        res.evidence_records = safe_ev
+                        res.evidence_refs = [e.evidence_id for e in safe_ev]
             ordered.append(res)
         return ordered

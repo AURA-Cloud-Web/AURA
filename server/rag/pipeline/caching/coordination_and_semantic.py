@@ -36,6 +36,8 @@ class SingleFlightCoordinator:
         *,
         allow_coalesce: bool = True,
         use_distributed_lock: bool = False,
+        max_wait_ms: Optional[float] = None,
+        poll_fn: Optional[Callable[[], Awaitable[Optional[Any]]]] = None,
     ) -> Tuple[Any, bool]:
         """Run compute_fn with single-flight coalescing.
 
@@ -44,6 +46,10 @@ class SingleFlightCoordinator:
         if not allow_coalesce or not self._config.singleflight_enabled:
             return await compute_fn(), False
 
+        wait_ms = float(self._config.singleflight_wait_ms)
+        if max_wait_ms is not None:
+            wait_ms = max(1.0, min(wait_ms, float(max_wait_ms)))
+
         # Process-local coalescing
         existing = self._inflight.get(key)
         if existing is not None:
@@ -51,7 +57,7 @@ class SingleFlightCoordinator:
             try:
                 res = await asyncio.wait_for(
                     asyncio.shield(existing),
-                    timeout=self._config.singleflight_wait_ms / 1000.0,
+                    timeout=wait_ms / 1000.0,
                 )
                 self.coalesced_count += 1
                 return res, True
@@ -65,6 +71,8 @@ class SingleFlightCoordinator:
 
         loop = asyncio.get_running_loop()
         fut: asyncio.Future[Any] = loop.create_future()
+        # Prevent "Future exception was never retrieved" warnings if leader fails with no followers
+        fut.add_done_callback(lambda f: f.exception() if not f.cancelled() else None)
         self._inflight[key] = fut
 
         lock_key = f"{key}:sf_lock"
@@ -81,6 +89,20 @@ class SingleFlightCoordinator:
                     )
                 except CacheBackendError:
                     acquired_dist = False
+
+                if not acquired_dist and poll_fn is not None:
+                    # Another worker holds the distributed lock; poll cache within bounded wait_ms
+                    self.lock_contention_count += 1
+                    deadline = loop.time() + (wait_ms / 1000.0)
+                    while loop.time() < deadline:
+                        await asyncio.sleep(min(0.02, max(0.001, deadline - loop.time())))
+                        polled = await poll_fn()
+                        if polled is not None:
+                            self.coalesced_count += 1
+                            if not fut.done():
+                                fut.set_result(polled)
+                            return polled, True
+                    self.lock_timeout_count += 1
 
             result = await compute_fn()
             if not fut.done():

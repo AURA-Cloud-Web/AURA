@@ -130,7 +130,7 @@ def _apply_bindings_to_text(
             r"^\s*(?:and\s+)?(?:what|how)\s+about\b"
             r"|^\s*for\s+20\d{2}\b"
             r"|^\s*not\s+\w+,?\s*i\s+meant\b"
-            r"|^\s*no,?\s+(?:i\s+meant|for)\b"
+            r"|^\s*(?:no|nope|nah),?\s+(?!(?:thank|thanks|worries|problem)\b)\S+"
             r"|^\s*actually,?\s+"
             r"|^\s*only\s+(?:for|in)\b"
             r"|^\s*and\s+(?:the\s+)?\w+",

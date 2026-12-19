@@ -276,6 +276,33 @@ class CacheEntryValidator:
         )
 
 
+_PROHIBITED_SHARED_KEYS = frozenset({
+    "api_key",
+    "password",
+    "access_token",
+    "refresh_token",
+    "secret_key",
+    "private_key",
+})
+_SECRET_VALUE_PREFIXES = ("gsk_", "AIza", "sk-", "Bearer ")
+
+
+def _payload_contains_prohibited_secrets(obj: Any) -> bool:
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            if str(k).lower() in _PROHIBITED_SHARED_KEYS and v:
+                return True
+            if _payload_contains_prohibited_secrets(v):
+                return True
+    elif isinstance(obj, (list, tuple)):
+        return any(_payload_contains_prohibited_secrets(x) for x in obj)
+    elif isinstance(obj, str):
+        for marker in _SECRET_VALUE_PREFIXES:
+            if marker in obj:
+                return True
+    return False
+
+
 class CacheAdmissionPolicy:
     """Stage 18.10: Selective admission controlling what enters Redis."""
 
@@ -307,6 +334,12 @@ class CacheAdmissionPolicy:
 
         if memory_pressure:
             return CacheAdmissionStatus.REJECTED_MEMORY_PRESSURE, ("backend_memory_pressure",)
+
+        if eligibility.isolation_scope in (
+            CacheIsolationScope.PUBLIC_SHARED,
+            CacheIsolationScope.AUTHORIZATION_COHORT,
+        ) and _payload_contains_prohibited_secrets(payload):
+            return CacheAdmissionStatus.REJECTED_INELIGIBLE, ("prohibited_secret_or_token_in_payload",)
 
         if request.cache_layer == CacheLayer.L6_FINAL_RESPONSE:
             if not request.eligibility_context.response_validated and not self._config.allow_unvalidated_response_cache:

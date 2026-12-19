@@ -274,6 +274,9 @@ _UNSUPPORTED_POLICIES: tuple[DomainPolicy, ...] = (
             "solve this integral", "solve my homework", "world war", "french revolution",
             "solar system", "black hole", "periodic table", "translate to french",
             "write an essay on climate", "general trivia",
+            "quantum chromodynamics", "string theory", "general relativity", "special relativity",
+            "dark matter", "dark energy", "quantum mechanics", "quantum physics", "big bang",
+            "roman empire", "emperor of", "ancient rome", "ancient greece", "einstein's",
         ),
         multilingual_keywords=(
             "રાજધાની", "ઇતિહાસ", "રાષ્ટ્રપતિ", "राजधानी", "इतिहास", "राष्ट्रपति",

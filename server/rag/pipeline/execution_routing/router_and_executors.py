@@ -413,6 +413,17 @@ class TimetableExecutor:
 
     async def execute(self, unit: ExecutionUnit, context: ExecutionContext) -> ExecutionResult:
         t0 = time.perf_counter()
+        auth = context.authorization_scope
+        target_uid = unit.target_user_id or auth.user_id
+        if target_uid != auth.user_id and auth.role != "admin":
+            return ExecutionResult(
+                requirement_id=unit.requirement_id,
+                parent_question_id=unit.parent_question_id,
+                route=ExecutionRoute.TIMETABLE,
+                status=ExecutionStatus.BLOCKED,
+                failure_refs=["timetable_ownership_violation"],
+                latency_ms=(time.perf_counter() - t0) * 1000.0,
+            )
         if self._timetable_fn is None:
             return ExecutionResult(
                 requirement_id=unit.requirement_id,
@@ -482,6 +493,7 @@ class CalendarExecutor:
         self._idempotency_store: Dict[str, ExecutionResult] = (
             idempotency_store if idempotency_store is not None else {}
         )
+        self._in_flight_keys: Set[str] = set()
         self._lock = threading.Lock()
         self.duplicate_actions_prevented = 0
 
@@ -502,6 +514,18 @@ class CalendarExecutor:
 
     async def execute(self, unit: ExecutionUnit, context: ExecutionContext) -> ExecutionResult:
         t0 = time.perf_counter()
+        auth = context.authorization_scope
+        target_uid = unit.target_user_id or auth.user_id
+        if target_uid != auth.user_id and auth.role != "admin":
+            return ExecutionResult(
+                requirement_id=unit.requirement_id,
+                parent_question_id=unit.parent_question_id,
+                route=ExecutionRoute.CALENDAR,
+                status=ExecutionStatus.BLOCKED,
+                side_effect_status=SideEffectState.NOT_STARTED,
+                failure_refs=["calendar_ownership_violation"],
+                latency_ms=(time.perf_counter() - t0) * 1000.0,
+            )
         is_write = unit.operation in ("create_event", "update_event", "delete_event") or (
             unit.execution_semantics != ExecutionSemantics.READ_ONLY
         )
@@ -517,7 +541,9 @@ class CalendarExecutor:
                 latency_ms=(time.perf_counter() - t0) * 1000.0,
             )
 
-        idem_key = unit.idempotency_key
+        raw_idem_key = unit.idempotency_key
+        idem_key = f"{auth.user_id}:{ExecutionRoute.CALENDAR.value}:{unit.operation}:{raw_idem_key}" if raw_idem_key else None
+        reserved_in_flight = False
         if is_write and idem_key:
             with self._lock:
                 existing = self._idempotency_store.get(idem_key)
@@ -536,106 +562,135 @@ class CalendarExecutor:
                         user_notice="Action already processed for this idempotency key; duplicate write prevented.",
                         latency_ms=(time.perf_counter() - t0) * 1000.0,
                     )
-
-        if self._calendar_fn is None:
-            return ExecutionResult(
-                requirement_id=unit.requirement_id,
-                parent_question_id=unit.parent_question_id,
-                route=ExecutionRoute.CALENDAR,
-                status=ExecutionStatus.FAILED,
-                side_effect_status=SideEffectState.CONFIRMED_FAILURE if is_write else SideEffectState.NOT_APPLICABLE,
-                failure_refs=["calendar_service_unavailable"],
-                latency_ms=(time.perf_counter() - t0) * 1000.0,
-            )
+                if idem_key in self._in_flight_keys:
+                    self.duplicate_actions_prevented += 1
+                    return ExecutionResult(
+                        requirement_id=unit.requirement_id,
+                        parent_question_id=unit.parent_question_id,
+                        route=ExecutionRoute.CALENDAR,
+                        status=ExecutionStatus.EXECUTION_UNCERTAIN,
+                        side_effect_status=SideEffectState.IN_PROGRESS,
+                        failure_refs=["duplicate_concurrent_write_in_flight"],
+                        user_notice="Action is already in progress for this idempotency key; duplicate concurrent write prevented.",
+                        latency_ms=(time.perf_counter() - t0) * 1000.0,
+                    )
+                self._in_flight_keys.add(idem_key)
+                reserved_in_flight = True
 
         try:
-            res = await asyncio.to_thread(
-                self._calendar_fn,
-                user_id=context.authorization_scope.user_id,
-                unit=unit,
-                bindings=context.resolved_bindings,
-            )
-        except TimeoutError:
-            # Never claim success or failure on post-dispatch write timeout
-            return ExecutionResult(
-                requirement_id=unit.requirement_id,
-                parent_question_id=unit.parent_question_id,
-                route=ExecutionRoute.CALENDAR,
-                status=ExecutionStatus.EXECUTION_UNCERTAIN if is_write else ExecutionStatus.FAILED,
-                side_effect_status=SideEffectState.UNKNOWN_OUTCOME if is_write else SideEffectState.NOT_APPLICABLE,
-                failure_refs=["calendar_timeout_uncertain" if is_write else "calendar_read_timeout"],
-                user_notice=(
-                    "The calendar request timed out and its outcome could not be confirmed; no automatic retry was performed."
-                    if is_write
-                    else "The calendar service timed out."
-                ),
-                latency_ms=(time.perf_counter() - t0) * 1000.0,
-            )
-        except Exception as exc:
-            return ExecutionResult(
-                requirement_id=unit.requirement_id,
-                parent_question_id=unit.parent_question_id,
-                route=ExecutionRoute.CALENDAR,
-                status=ExecutionStatus.FAILED,
-                side_effect_status=SideEffectState.CONFIRMED_FAILURE if is_write else SideEffectState.NOT_APPLICABLE,
-                failure_refs=[f"calendar_error:{type(exc).__name__}"],
-                latency_ms=(time.perf_counter() - t0) * 1000.0,
-            )
+            if self._calendar_fn is None:
+                return ExecutionResult(
+                    requirement_id=unit.requirement_id,
+                    parent_question_id=unit.parent_question_id,
+                    route=ExecutionRoute.CALENDAR,
+                    status=ExecutionStatus.FAILED,
+                    side_effect_status=SideEffectState.CONFIRMED_FAILURE if is_write else SideEffectState.NOT_APPLICABLE,
+                    failure_refs=["calendar_service_unavailable"],
+                    latency_ms=(time.perf_counter() - t0) * 1000.0,
+                )
 
-        if res.get("uncertain"):
-            return ExecutionResult(
-                requirement_id=unit.requirement_id,
-                parent_question_id=unit.parent_question_id,
-                route=ExecutionRoute.CALENDAR,
-                status=ExecutionStatus.EXECUTION_UNCERTAIN,
-                side_effect_status=SideEffectState.UNKNOWN_OUTCOME,
-                failure_refs=["calendar_uncertain_outcome"],
-                user_notice="The calendar update outcome could not be confirmed.",
-                latency_ms=(time.perf_counter() - t0) * 1000.0,
-            )
+            try:
+                res = await asyncio.to_thread(
+                    self._calendar_fn,
+                    user_id=context.authorization_scope.user_id,
+                    unit=unit,
+                    bindings=context.resolved_bindings,
+                )
+            except TimeoutError:
+                # Never claim success or failure on post-dispatch write timeout
+                return ExecutionResult(
+                    requirement_id=unit.requirement_id,
+                    parent_question_id=unit.parent_question_id,
+                    route=ExecutionRoute.CALENDAR,
+                    status=ExecutionStatus.EXECUTION_UNCERTAIN if is_write else ExecutionStatus.FAILED,
+                    side_effect_status=SideEffectState.UNKNOWN_OUTCOME if is_write else SideEffectState.NOT_APPLICABLE,
+                    failure_refs=["calendar_timeout_uncertain" if is_write else "calendar_read_timeout"],
+                    user_notice=(
+                        "The calendar request timed out and its outcome could not be confirmed; no automatic retry was performed."
+                        if is_write
+                        else "The calendar service timed out."
+                    ),
+                    latency_ms=(time.perf_counter() - t0) * 1000.0,
+                )
+            except Exception as exc:
+                return ExecutionResult(
+                    requirement_id=unit.requirement_id,
+                    parent_question_id=unit.parent_question_id,
+                    route=ExecutionRoute.CALENDAR,
+                    status=ExecutionStatus.FAILED,
+                    side_effect_status=SideEffectState.CONFIRMED_FAILURE if is_write else SideEffectState.NOT_APPLICABLE,
+                    failure_refs=[f"calendar_error:{type(exc).__name__}"],
+                    latency_ms=(time.perf_counter() - t0) * 1000.0,
+                )
 
-        se_state = SideEffectState.CONFIRMED_SUCCESS if is_write else SideEffectState.NOT_APPLICABLE
-        ext_id = res.get("event_id") or res.get("external_reference_id")
-        ev = EvidenceRecord(
-            evidence_id=f"ev_calendar_{unit.requirement_id}",
-            requirement_id=unit.requirement_id,
-            content=str(res.get("summary") or res),
-            source_type="tool_result",
-            provenance=EvidenceProvenance(
+            if res.get("uncertain"):
+                return ExecutionResult(
+                    requirement_id=unit.requirement_id,
+                    parent_question_id=unit.parent_question_id,
+                    route=ExecutionRoute.CALENDAR,
+                    status=ExecutionStatus.EXECUTION_UNCERTAIN,
+                    side_effect_status=SideEffectState.UNKNOWN_OUTCOME,
+                    failure_refs=["calendar_uncertain_outcome"],
+                    user_notice="The calendar update outcome could not be confirmed.",
+                    latency_ms=(time.perf_counter() - t0) * 1000.0,
+                )
+
+            se_state = SideEffectState.CONFIRMED_SUCCESS if is_write else SideEffectState.NOT_APPLICABLE
+            ext_id = res.get("event_id") or res.get("external_reference_id")
+            ev = EvidenceRecord(
+                evidence_id=f"ev_calendar_{unit.requirement_id}",
+                requirement_id=unit.requirement_id,
+                content=str(res.get("summary") or res),
                 source_type="tool_result",
-                title="Google Calendar Authoritative Result",
-                authority_rank=5,
-            ),
-            entity_refs=list(unit.entity_refs),
-            supported_attributes=["calendar", unit.operation],
-            applicability_status=ApplicabilityStatus.APPLICABLE,
-            support_status=EvidenceSupportStatus.SUPPORTED,
-            authorized_at_runtime=True,
-        )
-        out = ExecutionResult(
-            requirement_id=unit.requirement_id,
-            parent_question_id=unit.parent_question_id,
-            route=ExecutionRoute.CALENDAR,
-            status=ExecutionStatus.SUCCESS,
-            structured_data=dict(res),
-            evidence_records=[ev],
-            evidence_refs=[ev.evidence_id],
-            side_effect_status=se_state,
-            external_reference_id=ext_id,
-            completeness=CompletenessStatus.VERIFIED_COMPLETE,
-            latency_ms=(time.perf_counter() - t0) * 1000.0,
-        )
-        if is_write and idem_key:
-            with self._lock:
-                self._idempotency_store[idem_key] = out
-        return out
+                provenance=EvidenceProvenance(
+                    source_type="tool_result",
+                    title="Google Calendar Authoritative Result",
+                    authority_rank=5,
+                ),
+                entity_refs=list(unit.entity_refs),
+                supported_attributes=["calendar", unit.operation],
+                applicability_status=ApplicabilityStatus.APPLICABLE,
+                support_status=EvidenceSupportStatus.SUPPORTED,
+                authorized_at_runtime=True,
+            )
+            out = ExecutionResult(
+                requirement_id=unit.requirement_id,
+                parent_question_id=unit.parent_question_id,
+                route=ExecutionRoute.CALENDAR,
+                status=ExecutionStatus.SUCCESS,
+                structured_data=dict(res),
+                evidence_records=[ev],
+                evidence_refs=[ev.evidence_id],
+                side_effect_status=se_state,
+                external_reference_id=ext_id,
+                completeness=CompletenessStatus.VERIFIED_COMPLETE,
+                latency_ms=(time.perf_counter() - t0) * 1000.0,
+            )
+            if is_write and idem_key:
+                with self._lock:
+                    self._idempotency_store[idem_key] = out
+            return out
+        finally:
+            if reserved_in_flight and idem_key:
+                with self._lock:
+                    self._in_flight_keys.discard(idem_key)
 
 
 class CampusPulseExecutor:
-    """Adapter around existing AURA Campus Pulse feedback & ranking services."""
+    """Adapter around existing AURA Campus Pulse feedback & ranking services with idempotency safety."""
 
-    def __init__(self, pulse_fn: Optional[Callable[..., Dict[str, Any]]] = None) -> None:
+    def __init__(
+        self,
+        pulse_fn: Optional[Callable[..., Dict[str, Any]]] = None,
+        idempotency_store: Optional[Dict[str, ExecutionResult]] = None,
+    ) -> None:
         self._pulse_fn = pulse_fn
+        self._idempotency_store: Dict[str, ExecutionResult] = (
+            idempotency_store if idempotency_store is not None else {}
+        )
+        self._in_flight_keys: Set[str] = set()
+        self._lock = threading.Lock()
+        self.duplicate_actions_prevented = 0
 
     @property
     def capabilities(self) -> ExecutorCapabilities:
@@ -654,6 +709,18 @@ class CampusPulseExecutor:
 
     async def execute(self, unit: ExecutionUnit, context: ExecutionContext) -> ExecutionResult:
         t0 = time.perf_counter()
+        auth = context.authorization_scope
+        target_uid = unit.target_user_id or auth.user_id
+        if target_uid != auth.user_id and auth.role != "admin":
+            return ExecutionResult(
+                requirement_id=unit.requirement_id,
+                parent_question_id=unit.parent_question_id,
+                route=ExecutionRoute.CAMPUS_PULSE,
+                status=ExecutionStatus.BLOCKED,
+                side_effect_status=SideEffectState.NOT_STARTED,
+                failure_refs=["campus_pulse_ownership_violation"],
+                latency_ms=(time.perf_counter() - t0) * 1000.0,
+            )
         is_write = unit.operation == "submit_feedback" or unit.execution_semantics != ExecutionSemantics.READ_ONLY
         if is_write and not unit.confirmed_by_user:
             return ExecutionResult(
@@ -665,51 +732,136 @@ class CampusPulseExecutor:
                 user_notice="Explicit confirmation is required before submitting Campus Pulse feedback.",
                 latency_ms=(time.perf_counter() - t0) * 1000.0,
             )
-        if self._pulse_fn is None:
-            return ExecutionResult(
+
+        raw_idem_key = unit.idempotency_key
+        idem_key = f"{auth.user_id}:{ExecutionRoute.CAMPUS_PULSE.value}:{unit.operation}:{raw_idem_key}" if raw_idem_key else None
+        reserved_in_flight = False
+        if is_write and idem_key:
+            with self._lock:
+                existing = self._idempotency_store.get(idem_key)
+                if existing is not None:
+                    self.duplicate_actions_prevented += 1
+                    return ExecutionResult(
+                        requirement_id=unit.requirement_id,
+                        parent_question_id=unit.parent_question_id,
+                        route=ExecutionRoute.CAMPUS_PULSE,
+                        status=existing.status,
+                        structured_data=existing.structured_data,
+                        evidence_records=existing.evidence_records,
+                        evidence_refs=existing.evidence_refs,
+                        side_effect_status=existing.side_effect_status,
+                        external_reference_id=existing.external_reference_id,
+                        user_notice="Feedback already processed for this idempotency key; duplicate submission prevented.",
+                        latency_ms=(time.perf_counter() - t0) * 1000.0,
+                    )
+                if idem_key in self._in_flight_keys:
+                    self.duplicate_actions_prevented += 1
+                    return ExecutionResult(
+                        requirement_id=unit.requirement_id,
+                        parent_question_id=unit.parent_question_id,
+                        route=ExecutionRoute.CAMPUS_PULSE,
+                        status=ExecutionStatus.EXECUTION_UNCERTAIN,
+                        side_effect_status=SideEffectState.IN_PROGRESS,
+                        failure_refs=["duplicate_concurrent_write_in_flight"],
+                        user_notice="Feedback submission is already in progress; duplicate concurrent write prevented.",
+                        latency_ms=(time.perf_counter() - t0) * 1000.0,
+                    )
+                self._in_flight_keys.add(idem_key)
+                reserved_in_flight = True
+
+        try:
+            if self._pulse_fn is None:
+                return ExecutionResult(
+                    requirement_id=unit.requirement_id,
+                    parent_question_id=unit.parent_question_id,
+                    route=ExecutionRoute.CAMPUS_PULSE,
+                    status=ExecutionStatus.FAILED,
+                    side_effect_status=SideEffectState.CONFIRMED_FAILURE if is_write else SideEffectState.NOT_APPLICABLE,
+                    failure_refs=["campus_pulse_service_unavailable"],
+                    latency_ms=(time.perf_counter() - t0) * 1000.0,
+                )
+            try:
+                res = await asyncio.to_thread(
+                    self._pulse_fn,
+                    user_id=auth.user_id,
+                    unit=unit,
+                    bindings=context.resolved_bindings,
+                )
+            except TimeoutError:
+                return ExecutionResult(
+                    requirement_id=unit.requirement_id,
+                    parent_question_id=unit.parent_question_id,
+                    route=ExecutionRoute.CAMPUS_PULSE,
+                    status=ExecutionStatus.EXECUTION_UNCERTAIN if is_write else ExecutionStatus.FAILED,
+                    side_effect_status=SideEffectState.UNKNOWN_OUTCOME if is_write else SideEffectState.NOT_APPLICABLE,
+                    failure_refs=["campus_pulse_timeout_uncertain" if is_write else "campus_pulse_read_timeout"],
+                    user_notice=(
+                        "The Campus Pulse submission timed out and its outcome could not be confirmed; no automatic retry was performed."
+                        if is_write
+                        else "The Campus Pulse service timed out."
+                    ),
+                    latency_ms=(time.perf_counter() - t0) * 1000.0,
+                )
+            except Exception as exc:
+                return ExecutionResult(
+                    requirement_id=unit.requirement_id,
+                    parent_question_id=unit.parent_question_id,
+                    route=ExecutionRoute.CAMPUS_PULSE,
+                    status=ExecutionStatus.FAILED,
+                    side_effect_status=SideEffectState.CONFIRMED_FAILURE if is_write else SideEffectState.NOT_APPLICABLE,
+                    failure_refs=[f"campus_pulse_error:{type(exc).__name__}"],
+                    latency_ms=(time.perf_counter() - t0) * 1000.0,
+                )
+
+            if res.get("uncertain"):
+                return ExecutionResult(
+                    requirement_id=unit.requirement_id,
+                    parent_question_id=unit.parent_question_id,
+                    route=ExecutionRoute.CAMPUS_PULSE,
+                    status=ExecutionStatus.EXECUTION_UNCERTAIN,
+                    side_effect_status=SideEffectState.UNKNOWN_OUTCOME,
+                    failure_refs=["campus_pulse_uncertain_outcome"],
+                    user_notice="The Campus Pulse submission outcome could not be confirmed.",
+                    latency_ms=(time.perf_counter() - t0) * 1000.0,
+                )
+
+            ev = EvidenceRecord(
+                evidence_id=f"ev_pulse_{unit.requirement_id}",
+                requirement_id=unit.requirement_id,
+                content=str(res.get("summary") or res),
+                source_type="tool_result",
+                provenance=EvidenceProvenance(
+                    source_type="tool_result",
+                    title="Campus Pulse Authoritative Service",
+                    authority_rank=4,
+                ),
+                entity_refs=list(unit.entity_refs),
+                supported_attributes=["campus_pulse", unit.operation],
+                applicability_status=ApplicabilityStatus.APPLICABLE,
+                support_status=EvidenceSupportStatus.SUPPORTED,
+                authorized_at_runtime=True,
+            )
+            out = ExecutionResult(
                 requirement_id=unit.requirement_id,
                 parent_question_id=unit.parent_question_id,
                 route=ExecutionRoute.CAMPUS_PULSE,
-                status=ExecutionStatus.FAILED,
-                side_effect_status=SideEffectState.CONFIRMED_FAILURE if is_write else SideEffectState.NOT_APPLICABLE,
-                failure_refs=["campus_pulse_service_unavailable"],
+                status=ExecutionStatus.SUCCESS,
+                structured_data=dict(res),
+                evidence_records=[ev],
+                evidence_refs=[ev.evidence_id],
+                side_effect_status=SideEffectState.CONFIRMED_SUCCESS if is_write else SideEffectState.NOT_APPLICABLE,
+                external_reference_id=res.get("feedback_id"),
+                completeness=CompletenessStatus.VERIFIED_COMPLETE,
                 latency_ms=(time.perf_counter() - t0) * 1000.0,
             )
-        res = await asyncio.to_thread(
-            self._pulse_fn,
-            user_id=context.authorization_scope.user_id,
-            unit=unit,
-            bindings=context.resolved_bindings,
-        )
-        ev = EvidenceRecord(
-            evidence_id=f"ev_pulse_{unit.requirement_id}",
-            requirement_id=unit.requirement_id,
-            content=str(res.get("summary") or res),
-            source_type="tool_result",
-            provenance=EvidenceProvenance(
-                source_type="tool_result",
-                title="Campus Pulse Authoritative Service",
-                authority_rank=4,
-            ),
-            entity_refs=list(unit.entity_refs),
-            supported_attributes=["campus_pulse", unit.operation],
-            applicability_status=ApplicabilityStatus.APPLICABLE,
-            support_status=EvidenceSupportStatus.SUPPORTED,
-            authorized_at_runtime=True,
-        )
-        return ExecutionResult(
-            requirement_id=unit.requirement_id,
-            parent_question_id=unit.parent_question_id,
-            route=ExecutionRoute.CAMPUS_PULSE,
-            status=ExecutionStatus.SUCCESS,
-            structured_data=dict(res),
-            evidence_records=[ev],
-            evidence_refs=[ev.evidence_id],
-            side_effect_status=SideEffectState.CONFIRMED_SUCCESS if is_write else SideEffectState.NOT_APPLICABLE,
-            external_reference_id=res.get("feedback_id"),
-            completeness=CompletenessStatus.VERIFIED_COMPLETE,
-            latency_ms=(time.perf_counter() - t0) * 1000.0,
-        )
+            if is_write and idem_key:
+                with self._lock:
+                    self._idempotency_store[idem_key] = out
+            return out
+        finally:
+            if reserved_in_flight and idem_key:
+                with self._lock:
+                    self._in_flight_keys.discard(idem_key)
 
 
 class TransformationExecutor:

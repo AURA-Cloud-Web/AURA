@@ -217,6 +217,63 @@ def build_folder_selection_input(
     )
 
 
+_ENTITY_PREFIX_RE = re.compile(
+    r"^(?:prog|programme|program|course|dept|department|fac|faculty|prof|club|hostel|entity|org|loc):",
+    re.IGNORECASE,
+)
+_GENUINE_UNRESOLVED_REF_RE = re.compile(
+    r"\b(?:he|she|his|her|him|"
+    r"that\s+(?:course|prof(?:essor)?|one|subject|policy)|"
+    r"this\s+(?:course|prof(?:essor)?|one|subject|policy)|"
+    r"prof\.?\s+[A-Z](?:\.|$|\s))\b",
+    re.IGNORECASE,
+)
+_PLURAL_PRONOUN_RE = re.compile(r"\b(?:they|them|their)\b", re.IGNORECASE)
+_PLURAL_ANTECEDENT_RE = re.compile(
+    r"\b(?:professors|faculty|instructors|teachers|courses|electives|programs|programmes|"
+    r"students|hostels|clubs|committees|departments|scholarships|events|workshops|labs|centers|centres)\b",
+    re.IGNORECASE,
+)
+
+
+def _canonical_entity_key(candidate_id: str) -> str:
+    """Normalize namespace-prefixed candidate IDs to detect duplicate aliases of the same entity."""
+    cleaned = _ENTITY_PREFIX_RE.sub("", (candidate_id or "").strip().lower())
+    return re.sub(r"[\s_\-./]+", "", cleaned)
+
+
+def is_false_alias_or_generic_block(
+    rr: RequirementResolution | None,
+    amb: AmbiguityResolutionResult | None,
+    resolved_query: str,
+) -> bool:
+    """Return True only when Node 11 blocked due to duplicate entity-alias ties or a generic
+    standalone institutional query with no unresolved deictic/person-initial reference."""
+    if rr is None or rr.status != RequirementStatus.BLOCKED_BY_AMBIGUITY:
+        return False
+    # Case 1: All preserved candidates collapse to a single canonical entity (e.g. btech-ict vs prog:b_tech_ict)
+    if len(rr.preserved_candidate_ids) >= 2:
+        canonical_keys = {_canonical_entity_key(c) for c in rr.preserved_candidate_ids if _canonical_entity_key(c)}
+        if len(canonical_keys) == 1:
+            return True
+    # Case 2: No candidates and blocked solely by UNRESOLVED_REFERENCE_NO_CANDIDATES on a standalone query
+    if not rr.preserved_candidate_ids:
+        all_reasons = set(rr.reason_codes)
+        if amb is not None:
+            all_reasons.update(amb.reason_codes)
+        if "UNRESOLVED_REFERENCE_NO_CANDIDATES" in all_reasons or "UNRESOLVED_ENTITY_NO_CANDIDATES" in all_reasons:
+            q = resolved_query or ""
+            if _GENUINE_UNRESOLVED_REF_RE.search(q):
+                return False
+            if _PLURAL_PRONOUN_RE.search(q) and not _PLURAL_ANTECEDENT_RE.search(q):
+                return False
+            return True
+    return False
+
+
+_is_false_alias_or_generic_block = is_false_alias_or_generic_block
+
+
 def adapt_requirements(fs_input: FolderSelectionInput) -> tuple[NormalizedRequirementInput, ...]:
     """Stage 12.1: Adapt Node 11 / Nodes 7-10 outputs into per-requirement planning inputs."""
     amb = fs_input.ambiguity_result
@@ -284,11 +341,12 @@ def adapt_requirements(fs_input: FolderSelectionInput) -> tuple[NormalizedRequir
         dispatchable = True
         non_dispatch_reason: str | None = None
         delegated_domain: str | None = top_delegated_domain
+        false_alias_block = _is_false_alias_or_generic_block(rr, amb, resolved_query)
 
         if top_delegated_domain is not None:
             dispatchable = False
             non_dispatch_reason = f"delegated_domain:{top_delegated_domain}"
-        elif overall_blocked:
+        elif overall_blocked and not false_alias_block:
             dispatchable = False
             non_dispatch_reason = "blocked_by_node11_clarification"
         elif rr is not None:
@@ -296,7 +354,7 @@ def adapt_requirements(fs_input: FolderSelectionInput) -> tuple[NormalizedRequir
                 dispatchable = False
                 delegated_domain = rr.delegated_domain
                 non_dispatch_reason = f"delegated_domain:{rr.delegated_domain}"
-            elif rr.status in _NON_DISPATCH_STATUSES:
+            elif rr.status in _NON_DISPATCH_STATUSES and not false_alias_block:
                 dispatchable = False
                 non_dispatch_reason = f"node11_status:{rr.status.value}"
         elif req.operation == "TRANSFORM":

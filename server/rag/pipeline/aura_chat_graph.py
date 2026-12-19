@@ -1468,13 +1468,20 @@ class AuraChatGraph:
                 state["standalone_query"] = " ".join(state["questions"])
                 state["standalone_resolved"] = semantic.standalone_resolved
             return state
-        if parts and len(plan["sub_queries"]) == 1:
+        if parts and 0 < len(plan["sub_queries"]) < len(parts):
             # One side must not consume the other side's retrieval budget.
-            plan = {**plan, "sub_queries": [
-                {"query": part, "folders": plan["sub_queries"][0]["folders"], "entities": {}}
-                for part in parts]}
-        if parts and len(plan["sub_queries"]) == 2:
-            plan = {**plan, "comparison": True}
+            from pipeline.retrieval.programme_match import single_programme_mention
+            searches = []
+            for part in parts:
+                programme = single_programme_mention(part)
+                searches.append({
+                    "query": part,
+                    "folders": list(plan["sub_queries"][0]["folders"]),
+                    "entities": {"program_name": programme} if programme else {},
+                })
+            plan = {**plan, "sub_queries": searches}
+        if parts and len(plan["sub_queries"]) == len(parts):
+            plan = {**plan, "comparison": True, "original_query": state["query"]}
         if not plan["sub_queries"]:
             if standalone_folders and not write_only:
                 plan["sub_queries"] = [{
@@ -1492,7 +1499,7 @@ class AuraChatGraph:
                 }
                 return state
         state["folder_plan"] = plan
-        state["planner_draft"] = {k: v for k, v in plan.items() if k != "comparison"}
+        state["planner_draft"] = {k: v for k, v in plan.items() if k not in {"comparison", "original_query"}}
         from pipeline.understanding import ContextualUnderstandingEngine
         semantic = ContextualUnderstandingEngine.adapt_unified_plan(
             state["query"], plan, compound_analysis=state.get("compound_analysis"),

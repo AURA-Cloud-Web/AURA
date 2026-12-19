@@ -88,6 +88,13 @@ class _MockRedisClient:
 
         def _run(keys: List[str], args: List[str]) -> int:
             k = keys[0]
+            if "sismember" in lua:
+                member, limit, ttl = args
+                if member.encode("utf-8") not in self.smembers(k) and self.scard(k) >= int(limit):
+                    return 0
+                self.sadd(k, member)
+                self.expire(k, int(ttl))
+                return 1
             expected = args[0]
             cur = self.kv.get(k)
             if cur is not None and (cur == expected or (isinstance(cur, bytes) and cur.decode() == expected)):
@@ -117,13 +124,14 @@ class TestRedisCacheBackendWithMockClient:
         assert asyncio.run(backend.sadd_bounded("idx:d1", "k2", 2, 60)) is True
         assert asyncio.run(backend.sadd_bounded("idx:d1", "k3", 2, 60)) is False
         assert asyncio.run(backend.smembers("idx:d1")) == {"k1", "k2"}
+        assert asyncio.run(backend.sadd_bounded("idx:d1", "k1", 2, 120)) is True
 
         # Distributed lock + atomic Lua compare_and_delete
         assert asyncio.run(backend.set_nx_px("lock:x", "tok_1", 5000)) is True
         assert asyncio.run(backend.set_nx_px("lock:x", "tok_2", 5000)) is False
         assert asyncio.run(backend.compare_and_delete("lock:x", "tok_wrong")) is False
         assert asyncio.run(backend.compare_and_delete("lock:x", "tok_1")) is True
-        assert len(client.scripts) == 1
+        assert len(client.scripts) == 2
 
 
 class TestSerializerAndCircuitBreakerEdgeCases:

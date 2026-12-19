@@ -268,21 +268,50 @@ def answer(query, chunks, ctx):
 def comparison_parts(query):
     """Split a single comparison into evidence searches, not separate user questions."""
     text = " ".join(query.split()).rstrip("?.!")
-    match = re.fullmatch(
-        r"(?:please )?(?:compare|(?:what(?:'s| is| are) the )?differences? between) "
-        r"(?:(.{2,60}?) (?:of|for|between) )?(.{2,120}?) (?:and|with|vs\.?|versus) (.{2,120})", text, re.I)
-    if match:
-        attribute, left, right = match.groups()
+    natural = re.fullmatch(
+        r"(?:how (?:do|does) )?(.{2,120}?) compare (?:to|with|against) (.{2,120})",
+        text, re.I,
+    )
+    directional = re.fullmatch(
+        r"which (?:has|offers) (.{2,60}?),\s*(.{2,120}?) (?:or|and) (.{2,120})",
+        text, re.I,
+    )
+    if natural:
+        attribute, terms = None, list(natural.groups())
+    elif directional:
+        attribute, left, right = directional.groups()
+        attribute = re.sub(r"^(?:lower|higher|more|less)\s+", "", attribute, flags=re.I)
+        terms = [left, right]
     else:
-        match = re.fullmatch(r"(.{2,120}?) (?:vs\.?|versus) (.{2,120})", text, re.I)
-        if not match:
-            return []
-        left, right = match.groups()
-        attribute = None
-    if re.search(r"\b(?:and|versus|vs|or)\b|[?;]", right, re.I):
+        match = re.fullmatch(
+            r"(?:please )?(?:compare|(?:what(?:'s| is| are) the )?differences? between) "
+            r"(?:(.{2,60}?) (?:of|for|between) )?(.{2,240})", text, re.I,
+        )
+        if match:
+            attribute, subjects = match.groups()
+            terms = re.split(r"\s*(?:,\s*(?:and\s+)?|\s+(?:and|with|vs\.?|versus)\s+)\s*", subjects, flags=re.I)
+        else:
+            match = re.fullmatch(r"(.{2,120}?) (?:vs\.?|versus) (.{2,120})", text, re.I)
+            if not match:
+                return []
+            attribute, terms = None, list(match.groups())
+    if not 2 <= len(terms) <= 3 or any(
+        not 2 <= len(term) <= 120 or re.search(r"\b(?:and|versus|vs|or)\b|[?;]", term, re.I)
+        for term in terms
+    ):
         return []
-    return [f"{attribute} {term}" if attribute else term for term in (left, right)]
-
+    # A shared trailing attribute (e.g. fees) belongs to every evidence search.
+    if not attribute:
+        shared = re.search(r"\b(fees?|tuition|eligibility|curriculum|placements?|hostel policies)$", terms[-1], re.I)
+        if shared:
+            attribute = shared.group()
+            terms[-1] = terms[-1][:shared.start()].strip()
+            if not terms[-1]:
+                return []
+    return [
+        f"{attribute} {term}" if attribute and not re.search(rf"\b{re.escape(attribute)}\b", term, re.I) else term
+        for term in terms
+    ]
 
 def structured_answer(pipeline, state):
     ctx = state.get("request_context")

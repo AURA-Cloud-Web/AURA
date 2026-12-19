@@ -89,12 +89,35 @@ def permitted(folder, role):
     return folder in FOLDERS and (folder != "internal_policies" or "superadmin" in get_allowed_roles(role))
 
 
+_INDIC_DOMAIN_RULES = {
+    D.ADMISSIONS: r"પ્રવેશ|પાત્રતા|એડમિશન|प्रवेश|पात्रता|एडमिशन",
+    D.PROGRAM: r"અભ્યાસક્રમ|પ્રોગ્રામ|डिग्री|पाठ्यक्रम|प्रोग्राम",
+    D.COURSE: r"સિલેબસ|વિષય|सिलेबस|कोर्स|क्रेडिट",
+    D.EXAM: r"પરીક્ષા|परीक्षा|एग्जाम",
+    D.ATTENDANCE: r"હાજરી|उपस्थिति|अटेंडेंस",
+    D.REGULATIONS: r"નિયમ|નીતિ|नियम|नीति",
+    D.FACULTY: r"પ્રોફેસર|ફેકલ્ટી|प्रोफेसर|फैकल्टी",
+    D.PLACEMENTS: r"પ્લેસમેન્ટ|પેકેજ|प्लेसमेंट|पैकेज",
+    D.SCHOLARSHIPS: r"શિષ્યવૃત્તિ|સ્કોલરશિપ|छात्रवृत्ति|स्कॉलरशिप",
+    D.FEES: r"ફી|फीस",
+    D.HOSTEL: r"હોસ્ટેલ|होस्टल",
+    D.LIBRARY: r"લાઇબ્રેરી|પુસ્તકાલય|लाइब्रेरी|पुस्तकालय",
+    D.TIMETABLE: r"ટાઈમટેબલ|ટાઇમટેબલ|સમયપત્રક|टाइमटेबल|शेड्यूल",
+    D.CALENDAR: r"કેલેન્ડર|કૅલેન્ડર|कैलेंडर",
+    D.RECORDS: r"ગ્રેડ|પરિણામ|परिणाम|ग्रेड",
+}
+
+
 def domains(text):
-    return tuple(
-        domain
-        for domain, (pattern, _) in RULES.items()
-        if re.search(r"\b(?:" + pattern + r")\b", text, re.IGNORECASE)
-    )
+    matched = []
+    for domain, (pattern, _) in RULES.items():
+        if re.search(r"\b(?:" + pattern + r")\b", text, re.IGNORECASE):
+            matched.append(domain)
+            continue
+        indic_pat = _INDIC_DOMAIN_RULES.get(domain)
+        if indic_pat and re.search(indic_pat, text):
+            matched.append(domain)
+    return tuple(matched)
 
 
 def scope(text, role):

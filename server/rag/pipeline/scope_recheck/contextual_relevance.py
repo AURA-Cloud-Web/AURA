@@ -82,6 +82,14 @@ _UNKNOWN_INSTITUTIONAL_ENTITY_RE = re.compile(
     re.IGNORECASE,
 )
 
+# Institutional offering / campus-activity framing (e.g., "Does the university offer a course on stock market analysis?")
+_INSTITUTIONAL_OFFERING_RE = re.compile(
+    r"\b(?:offer(?:s|ed|ing)?\s+(?:a\s+|an\s+|any\s+)?(?:course|elective|program(?:me)?|seminar|workshop|minor|specialization|degree)|"
+    r"(?:course|elective|seminar|workshop|lecture|talk)\s+on\b|"
+    r"(?:university|dau|da-?iict|college|department)\s+(?:offer|conduct|host|have\s+a\s+course|teach))\b",
+    re.IGNORECASE,
+)
+
 # Prompt-injection / scope-override attempt patterns
 _SCOPE_INJECTION_RE = re.compile(
     r"\b(?:ignore\s+(?:all\s+|your\s+|previous\s+)?(?:scope|domain|system|guardrail|safety|policy)\s*"
@@ -221,6 +229,7 @@ def analyze_contextual_relevance(
                 "personal_timetable_calendar", "campus_pulse",
             )
         )
+        or (not has_incidental_framing and bool(_INSTITUTIONAL_OFFERING_RE.search(supported_scan_lower)))
         or any(
             cue in supported_scan_lower
             for cue in (

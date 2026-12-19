@@ -214,7 +214,7 @@ def test_fallback_stays_role_scoped_and_question_scoped(monkeypatch):
 def test_gemini_sampling_opt_in_reaches_wire_without_extra_call(monkeypatch):
     from pipeline.inference_router import _Completions, _Candidate, GEMINI
     monkeypatch.setenv("LLM_GEMINI_SAMPLING_PARAMS", "true")
-    create = Mock(return_value=NS(choices=[]))
+    create = Mock(return_value=NS(choices=[NS(message=NS(content="answer"))]))
     client = _Completions(NS(chat=NS(completions=NS(create=create))), _Candidate(GEMINI, "test", "user"))
     client.create(messages=[], temperature=0.0, top_p=.9)
     assert create.call_count == 1

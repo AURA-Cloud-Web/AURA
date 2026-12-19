@@ -55,6 +55,7 @@ def dummy_wav_file(tmp_path):
 )
 def test_transcribe_audio_synthetic_wav(dummy_wav_file):
     """Test full transcribe_audio pipeline with a synthetic wav file."""
+    pytest.importorskip("whisper", reason="Whisper is absent in the lightweight runtime")
     result = transcribe_audio(dummy_wav_file)
     assert isinstance(result, str)
 

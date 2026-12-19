@@ -27,6 +27,21 @@ else
 end
 """
 
+# Enforce the reverse-index capacity atomically across Redis clients.
+_LUA_SADD_BOUNDED = """
+if redis.call("sismember", KEYS[1], ARGV[1]) == 0
+   and redis.call("scard", KEYS[1]) >= tonumber(ARGV[2]) then
+    return 0
+end
+redis.call("sadd", KEYS[1], ARGV[1])
+local remaining = redis.call("ttl", KEYS[1])
+local ttl = tonumber(ARGV[3])
+if remaining < ttl then
+    redis.call("expire", KEYS[1], ttl)
+end
+return 1
+"""
+
 
 class CacheBackendError(RuntimeError):
     """Raised internally by backends on Redis / transport failures."""
@@ -53,37 +68,87 @@ class CacheBackend(Protocol):
 
 
 class CircuitBreaker:
-    """Bounded circuit breaker so Redis outages degrade cleanly without repeated retries."""
+    """Bounded circuit breaker so Redis outages degrade cleanly without repeated retries.
 
-    def __init__(self, failure_threshold: int = 3, cooldown_seconds: float = 15.0) -> None:
+    Supports explicit CLOSED -> OPEN -> HALF_OPEN state transitions with bounded
+    half-open probe concurrency and optional deterministic clock injection.
+    """
+
+    def __init__(
+        self,
+        failure_threshold: int = 3,
+        cooldown_seconds: float = 15.0,
+        *,
+        half_open_max_probes: int = 1,
+        clock: Any = None,
+    ) -> None:
         self._threshold = max(1, failure_threshold)
-        self._cooldown = max(0.1, cooldown_seconds)
+        self._cooldown = max(0.01, cooldown_seconds)
+        self._half_open_max_probes = max(1, half_open_max_probes)
+        self._clock = clock or time.monotonic
         self._failures = 0
         self._opened_at: Optional[float] = None
+        self._state: str = "CLOSED"
+        self._half_open_inflight: int = 0
         self._lock = threading.Lock()
+
+    @property
+    def state(self) -> str:
+        with self._lock:
+            if self._state == "OPEN" and self._opened_at is not None:
+                if self._clock() - self._opened_at >= self._cooldown:
+                    self._state = "HALF_OPEN"
+                    self._half_open_inflight = 0
+            return self._state
 
     @property
     def is_open(self) -> bool:
         with self._lock:
-            if self._opened_at is None:
-                return False
-            if time.monotonic() - self._opened_at >= self._cooldown:
-                # Half-open: allow one probe
-                self._opened_at = None
-                self._failures = 0
-                return False
+            if self._state == "OPEN" and self._opened_at is not None:
+                if self._clock() - self._opened_at >= self._cooldown:
+                    self._state = "HALF_OPEN"
+                    self._half_open_inflight = 0
+                    return False
+                return True
+            if self._state == "HALF_OPEN":
+                return self._half_open_inflight >= self._half_open_max_probes
+            return False
+
+    def allow_request(self) -> bool:
+        """Atomically check whether a request (or bounded half-open probe) is permitted."""
+        with self._lock:
+            if self._state == "OPEN" and self._opened_at is not None:
+                if self._clock() - self._opened_at >= self._cooldown:
+                    self._state = "HALF_OPEN"
+                    self._half_open_inflight = 0
+                else:
+                    return False
+            if self._state == "HALF_OPEN":
+                if self._half_open_inflight >= self._half_open_max_probes:
+                    return False
+                self._half_open_inflight += 1
+                return True
             return True
 
     def record_success(self) -> None:
         with self._lock:
             self._failures = 0
             self._opened_at = None
+            self._state = "CLOSED"
+            self._half_open_inflight = 0
 
     def record_failure(self) -> None:
         with self._lock:
+            if self._state == "HALF_OPEN":
+                self._half_open_inflight = max(0, self._half_open_inflight - 1)
+                self._state = "OPEN"
+                self._opened_at = self._clock()
+                self._failures = self._threshold
+                return
             self._failures += 1
             if self._failures >= self._threshold:
-                self._opened_at = time.monotonic()
+                self._state = "OPEN"
+                self._opened_at = self._clock()
 
 
 class SafeSerializer:
@@ -287,7 +352,7 @@ class InMemoryCacheBackend:
 
 
 class RedisCacheBackend:
-    """Production Redis backend reusing AURA's redis-py library with bounded timeouts.
+    """Production Redis backend reusing AURA's redis-py library with bounded timeouts and pool.
 
     Never uses KEYS *, FLUSHALL, or FLUSHDB.
     """
@@ -301,9 +366,12 @@ class RedisCacheBackend:
             decode_responses=False,
             socket_connect_timeout=config.connect_timeout_ms / 1000.0,
             socket_timeout=config.operation_timeout_ms / 1000.0,
+            max_connections=max(1, config.max_connections),
+            health_check_interval=30,
             retry_on_timeout=False,
         )
         self._cad_script = self._client.register_script(_LUA_COMPARE_AND_DELETE)
+        self._sadd_script = self._client.register_script(_LUA_SADD_BOUNDED)
 
     async def get(self, key: str) -> Optional[bytes]:
         try:
@@ -338,12 +406,11 @@ class RedisCacheBackend:
 
     async def sadd_bounded(self, set_key: str, member: str, max_members: int, ttl_seconds: int) -> bool:
         try:
-            card = await asyncio.to_thread(self._client.scard, set_key)
-            if card >= max_members:
-                return False
-            await asyncio.to_thread(self._client.sadd, set_key, member)
-            await asyncio.to_thread(self._client.expire, set_key, ttl_seconds)
-            return True
+            return bool(await asyncio.to_thread(
+                self._sadd_script,
+                keys=[set_key],
+                args=[member, max_members, ttl_seconds],
+            ))
         except Exception as exc:
             raise CacheBackendError(f"redis_sadd_failed:{type(exc).__name__}") from exc
 

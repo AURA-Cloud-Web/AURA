@@ -5,7 +5,15 @@ from .config import MAX_CLIENT_TURNS, MAX_INTERNAL_TURNS, MAX_TURN_CHARS
 from .schemas import SelectedTurn, WithheldTurn
 
 _BAD_ROLES = {"system", "developer", "tool", "function"}
-_ERROR_PREFIXES = ("sorry, i encountered an error", "something went wrong while processing", "i'm having trouble retrieving")
+_ERROR_PREFIXES = (
+    "sorry, i encountered an error",
+    "i'm sorry, i encountered an error",
+    "i am sorry, i encountered an error",
+    "an error occurred while processing",
+    "unable to process your request",
+    "something went wrong while processing",
+    "i'm having trouble retrieving",
+)
 _UNVERIFIED = ("[personal data", "missing citations", "unverified answer")
 
 

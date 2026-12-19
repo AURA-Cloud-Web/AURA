@@ -14,11 +14,24 @@ _CONNECTORS = {
     "bas": "CONTRAST", "ફક્ત": "CONTRAST",
     "if": "CONDITION", "unless": "CONDITION", "only if": "CONDITION",
     "or": "ALTERNATIVE", "either": "ALTERNATIVE",
-    "और": "PARALLEL", "फिर": "SEQUENCE", "लेकिन": "CONTRAST", "अगर": "CONDITION",
-    "અને": "PARALLEL", "પછી": "SEQUENCE", "પરંતુ": "CONTRAST", "જો": "CONDITION",
-    "aur": "PARALLEL", "phir": "SEQUENCE", "ane": "PARALLEL", "pan": "CONTRAST", "pachhi": "SEQUENCE",
+    "और": "PARALLEL", "तथा": "PARALLEL", "एवं": "PARALLEL", "फिर": "SEQUENCE",
+    "लेकिन": "CONTRAST", "पर": "CONTRAST", "किंतु": "CONTRAST", "मगर": "CONTRAST",
+    "अगर": "CONDITION", "या": "ALTERNATIVE",
+    "અને": "PARALLEL", "તેમજ": "PARALLEL", "તથા": "PARALLEL", "પછી": "SEQUENCE",
+    "પરંતુ": "CONTRAST", "પણ": "CONTRAST", "જો": "CONDITION", "અથવા": "ALTERNATIVE",
+    "aur": "PARALLEL", "phir": "SEQUENCE", "lekin": "CONTRAST", "magar": "CONTRAST",
+    "agar": "CONDITION", "ya": "ALTERNATIVE",
+    "ane": "PARALLEL", "pan": "CONTRAST", "pachhi": "SEQUENCE",
 }
-_ACTION = re.compile(r"\b(show|find|tell|explain|compare|list|check|get|give|add|set|create|send|sync|delete|move|book|remind|read|calculate|identify|draft|summarize|propose|suggest|email|cancel|view|display|what|when|where|who|how|is|are|do|does|can|કહો|બતાવો|શું|बताओ|क्या|दिखाओ|કરો|dikhao|dikha|batavo|batao|samjavo)\b", re.I)
+_ACTION = re.compile(r"\b(show|find|tell|explain|compare|list|check|get|give|add|set|create|send|sync|delete|move|book|remind|read|calculate|identify|draft|summarize|propose|suggest|email|cancel|view|display|what|when|where|who|how|is|are|do|does|can|dikhao|dikha|batavo|batao|samjavo)\b|કહો|બતાવો|શું|बताओ|क्या|दिखाओ|કરો", re.I)
+# SOV clause-final interrogatives and predicates in Gujarati, Hindi, Hinglish, and Romanized Gujarati.
+_SOV_PREDICATE = re.compile(
+    r"\b(?:ketli|ketlo|ketlu|ketla|kyare|kya|kyaa|kitni|kitna|kitne|kab|kahan|kaha|kaise|kaun|shu|che|chhe|hai|hain|hoga|hogi|honge|milega|milegi|chahiye|kare|karo|batao|batavo|dikhao|samjavo)\b"
+    r"|કેટલી|કેટલો|કેટલું|કેટલા|ક્યારે|ક્યાં|કેવી|કેવું|શું|છે|આવશે|મળશે|કહો|બતાવો|કરો"
+    r"|कितनी|कितना|कितने|कब|कहाँ|कहां|कैसे|कौन|क्या|है|हैं|होगी|होगा|मिलेगा|मिलेगी|चाहिए|बताओ|दिखाओ|करो",
+    re.I,
+)
+_COMPARISON_GUARD = re.compile(r"\b(?:compare|comparison|difference(?:s)?\s+between|versus|vs\.?|tulna)\b|સરખામણી|तुलना", re.I)
 _NEGATION = re.compile(r"\b(don't|do not|never|cannot|can't|mustn't|no need to|not|mat karo|mat|मत करो|मत|न करो)\b|નહીં|નહિ|नहीं|ન કરો", re.I)
 _QUOTE = re.compile(r"(['\"]).*?\1|“.*?”|‘.*?’")
 _RANGE = re.compile(r"\bbetween\b[^,;?\n]*?\band\b[^,;?\n]*?(?:am|pm|\d)\b|\bgreater than\b[^,;?\n]*?\band\b[^,;?\n]*?\bless than\b[^,;?\n]*", re.I)
@@ -75,14 +88,20 @@ def _boundaries(query: str, protected: list[tuple[int, int]]) -> list[tuple[int,
         if not _inside(m.start(), protected) and (_ACTION.search(tail) or re.search(r"[\u0900-\u097f\u0a80-\u0aff]", tail)):
             found.append((m.start(), m.end(), "PARALLEL"))
     # Commas are boundaries only when followed by a fresh request marker.
-    for m in re.finditer(r",\s*(?=(?:and\s+)?(?:show|find|explain|compare|add|tell|what|when|check|list)\b)", query, re.I):
+    for m in re.finditer(r",\s*(?=(?:and\s+|then\s+)?(?:show|find|explain|compare|add|tell|what|when|check|list)\b)", query, re.I):
             if not _inside(m.start(), protected):
-                rel = "SEQUENCE" if re.search(r"\bbefore\b", query[:m.start()], re.I) else "PARALLEL"
+                rel = "SEQUENCE" if re.search(r"\b(?:before|then)\b", query[:m.end() + 6], re.I) else "PARALLEL"
                 found.append((m.start(), m.end(), rel))
     for m in re.finditer(r",\s*(?=(?:bas|ફક્ત)\b)", query, re.I):
         if not _inside(m.start(), protected): found.append((m.start(), m.end(), "CONTRAST"))
+    is_comparison_query = bool(_COMPARISON_GUARD.search(query))
     for word in sorted(_CONNECTORS, key=len, reverse=True):
-        for m in re.finditer(r"(?<!\w)" + re.escape(word) + r"(?!\w)", query, re.I):
+        # Use whitespace/punctuation boundaries for Indic scripts so combining matras do not break \w checks.
+        if re.search(r"[\u0900-\u097f\u0a80-\u0aff]", word):
+            pat = r"(?<!\S)" + re.escape(word) + r"(?!\S)"
+        else:
+            pat = r"(?<!\w)" + re.escape(word) + r"(?!\w)"
+        for m in re.finditer(pat, query, re.I):
             if _inside(m.start(), protected): continue
             left, right = query[:m.start()].rstrip(), query[m.end():].lstrip()
             if word.lower() == "and" and re.match(r"then\b", right, re.I):
@@ -91,8 +110,12 @@ def _boundaries(query: str, protected: list[tuple[int, int]]) -> list[tuple[int,
             starts_goal = bool(_ACTION.match(right)) or bool(re.match(r"(?:then\s+)?(?:add|set|create|send|sync|delete|move|book|remind|show|find|explain|compare|check|read|calculate|identify|draft|summarize|propose|suggest|email|view)\b", right, re.I))
             # Elliptical list: “show my timetable and attendance” has two targets
             # under one shared verb, while ordinary noun lists stay protected.
-            starts_goal |= bool(re.match(r"(?:my |the )?(?:attendance|profile|timetable|hostel fee|exam schedule|library hours)\b", right, re.I) and re.search(r"\b(show|find|tell|what|check|list)\b", left, re.I))
-            has_prior_goal = bool(_ACTION.search(left))
+            starts_goal |= bool(re.match(r"(?:my |the )?(?:attendance|profile|timetable|hostel fee|exam schedule|library hours|grading policy|attendance policy)\b", right, re.I) and re.search(r"\b(show|find|tell|what|check|list|give)\b", left, re.I))
+            # SOV multilingual clauses (Gujarati, Hindi, Hinglish, Romanized Gujarati):
+            # the interrogative/predicate appears at the end of each clause rather than the start.
+            if not is_comparison_query and _SOV_PREDICATE.search(right):
+                starts_goal = True
+            has_prior_goal = bool(_ACTION.search(left) or (not is_comparison_query and _SOV_PREDICATE.search(left)))
             if accept_boundary(connector_detected=True, outside_protected_span=True,
                                left_goal_supported=has_prior_goal, right_goal_supported=starts_goal,
                                scope_resolved=True):
@@ -156,14 +179,19 @@ def _analyze_compound_query(processed_query: Any, selected_context: Any = None, 
                           "DEPENDS_ON" if re.search(r"\b(?:before|after) (?:it|that)\b", clauses[i+1].raw_text, re.I)
                           else rel, (a,b))
                           for i,(a,b,rel) in enumerate(cuts) if i+1 < len(clauses))
+    # A multi-attribute comparison is one comparison group with multiple
+    # information needs. Keep the original clause so targets stay together.
+    comparison_facets = bool(
+        _COMPARISON_GUARD.search(query)
+        and re.search(r"\bin terms of\s+[^?]+?\band\s+[^?]+", query, re.I)
+    )
     # Classify structural group using conservative evidence.
-    goal_count = sum(1 for c in clauses if _ACTION.search(c.raw_text))
     if re.search(r"\b(or|either)\b", query, re.I):
         structure = "ALTERNATIVE"
     elif re.search(r"\b(if|unless|only if|whichever|provided that)\b|अगर|જો", query, re.I):
         structure = "CONDITIONAL"
     elif len(clauses) == 1:
-        structure = "SINGLE"
+        structure = "MULTI_FACET" if comparison_facets else "SINGLE"
         if re.search(r"\b(advantages and disadvantages|pros and cons|with .* and|\w+ and \w+ in Gujarati)\b", query, re.I): structure = "MULTI_FACET"
         if re.search(r"\b(or|either)\b", query, re.I): structure = "ALTERNATIVE"
     elif any(r.relationship == "CONDITION" for r in relationships): structure = "CONDITIONAL"
@@ -172,8 +200,19 @@ def _analyze_compound_query(processed_query: Any, selected_context: Any = None, 
     elif len({r.relationship for r in relationships}) > 1: structure = "MIXED_RELATIONSHIPS"
     else: structure = "PARALLEL"
     constraints = []
+    global_ids = []
+    introductory_scope = re.match(r"^\s*For\s+[^,]+,", query, re.I)
     for i, span in enumerate(_get(processed_query, "protected_spans", ()) or ()):
-        constraints.append(ConstraintReference(f"N2:SPAN:{i}", span.start, span.end, span.text, span.kind, "unresolved", "node2"))
+        cid = f"N2:SPAN:{i}"
+        shared = bool(introductory_scope and len(clauses) > 1 and span.end <= introductory_scope.end()
+                      and re.search(r"20\d{2}[-–/]\d{2,4}", span.text))
+        targets = tuple(clause.clause_id for clause in clauses) if shared else ()
+        constraints.append(ConstraintReference(
+            cid, span.start, span.end, span.text, span.kind,
+            "shared" if shared else "unresolved", "node2", targets,
+        ))
+        if shared:
+            global_ids.append(cid)
     for i, c in enumerate(_get(processed_query, "constraints", ()) or ()):
         constraints.append(ConstraintReference(f"N2:ACTION:{i}", c.start, c.end, c.evidence, "action", "local", "node2"))
     seen_constraint_spans = {(item.start, item.end) for item in constraints}
@@ -192,8 +231,8 @@ def _analyze_compound_query(processed_query: Any, selected_context: Any = None, 
     ambiguous = (bool(_get(processed_query, "ambiguity_flags", ())) or
                  bool(_get(precheck_result,"requires_semantic_resolution",False)) or
                  (context_unresolved and bool(re.search(r"\b(it|that|there|its)\b", query, re.I))))
-    result = CompoundAnalysis(structure, len(clauses)>1 if not ambiguous else None, query, tuple(clauses), relationships,
-        constraints=tuple(constraints), prohibited_actions=prohibited_actions,
+    result = CompoundAnalysis(structure, (len(clauses) > 1 or comparison_facets) if not ambiguous else None, query, tuple(clauses), relationships,
+        global_constraint_ids=tuple(global_ids), constraints=tuple(constraints), prohibited_actions=prohibited_actions,
         requires_semantic_resolution=ambiguous or any(c.requires_resolution for c in clauses),
         requires_clarification=bool(_get(precheck_result,"requires_clarification",False)),
         reason_codes=("CONNECTOR_BOUNDARY" if boundaries else "NO_COMPOUND_BOUNDARY",),

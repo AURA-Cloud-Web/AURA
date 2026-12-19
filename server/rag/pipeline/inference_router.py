@@ -281,6 +281,7 @@ class _Completions:
         is_utility = ((kwargs.get("extra_body") or {}).get("aura_tier") == "utility")
         cand = self._cand
         provider = cand.provider
+        requested_model = kwargs.get("model")
         model = self.model_for(kwargs.get("extra_body"))
         tier = "utility" if (kwargs.get("extra_body") or {}).get("aura_tier") == "utility" else "answer"
         extra = dict(kwargs.pop("extra_body", None) or {})
@@ -370,13 +371,33 @@ class _Completions:
                 with track("provider_create"):
                     result = self._raw.chat.completions.create(**kwargs)
                 if kwargs.get("stream"):
+                    InferenceRouter._record_model_identity(
+                        provider=provider.name,
+                        requested_model=requested_model,
+                        selected_model=model,
+                        dispatched_model=kwargs["model"],
+                        reported_model=None,
+                    )
                     stream = MeteredStream(result, slot.release, settle)
                     release = False
                     record_attempt(provider.name, model, tier, "stream_opened")
                     return stream
+                choices = getattr(result, "choices", None)
+                if not isinstance(choices, (list, tuple)) or not choices:
+                    raise RAGPipelineError("Malformed non-streaming LLM response: missing or empty choices sequence.")
+                for choice in choices:
+                    message = getattr(choice, "message", None)
+                    if message is None or not (hasattr(message, "content") or hasattr(message, "tool_calls")):
+                        raise RAGPipelineError("Malformed non-streaming LLM response: missing choice message.")
+                InferenceRouter._record_model_identity(
+                    provider=provider.name,
+                    requested_model=requested_model,
+                    selected_model=model,
+                    dispatched_model=kwargs["model"],
+                    reported_model=getattr(result, "model", None),
+                )
                 settle(TokenUsage.from_response(result))
-                choices = getattr(result, "choices", ())
-                finish = getattr(choices[0], "finish_reason", None) if choices else None
+                finish = getattr(choices[0], "finish_reason", None)
                 record_attempt(provider.name, model, tier, "truncated" if finish == "length" else "completed")
                 return result
             except BaseException as exc:
@@ -461,6 +482,7 @@ class InferenceRouter:
     _cooldown_until: dict[str, float] = {}
     _rate_cooldowns: set[str] = set()
     _half_open: set[str] = set()
+    _last_model_identity: dict[str, str | None] | None = None
     # Recent request times per platform key, for LLM_<PROVIDER>_CALLS_PER_MINUTE.
     _recent_calls: dict[str, deque] = {}
     _recent_tokens: dict[str, _TokenWindow] = {}
@@ -676,7 +698,7 @@ class InferenceRouter:
                 cls._rate_cooldowns.discard(bkey)
 
     @classmethod
-    def _mark_health_failure(cls, cand: _Candidate) -> None:
+    def _mark_health_failure(cls, cand: _Candidate, *, in_half_open: bool = False) -> None:
         if cand.source != "platform":
             return
         threshold = _env_int("LLM_BREAKER_THRESHOLD", 2)
@@ -686,8 +708,8 @@ class InferenceRouter:
             bkey = cls._breaker_key(cand)
             streak = cls._fail_streak.get(bkey, 0) + 1
             cls._fail_streak[bkey] = streak
-            if streak >= threshold:
-                backoff = min(base * (2 ** min(streak - threshold, 16)), cap)
+            if in_half_open or streak >= threshold:
+                backoff = min(base * (2 ** min(max(0, streak - threshold), 16)), cap)
                 cls._park(cand, backoff)
 
     # ── Per-minute call count (platform keys) ────────────────────────────────
@@ -1007,7 +1029,7 @@ class InferenceRouter:
                         keys.note_rate_limited(cand.provider.name, cand.key_id)
 
                 if is_conn or status in cls._HEALTH_FAIL_STATUS:
-                    cls._mark_health_failure(cand)
+                    cls._mark_health_failure(cand, in_half_open=(probe is not None))
                 elif status == 429:
                     cooldown = cls._retry_after(e)
                     cls._park(
@@ -1080,6 +1102,30 @@ class InferenceRouter:
 
     # ── Introspection ────────────────────────────────────────────────────────
     @classmethod
+    def _record_model_identity(
+        cls,
+        *,
+        provider: str,
+        requested_model: str | None,
+        selected_model: str,
+        dispatched_model: str,
+        reported_model: str | None,
+    ) -> None:
+        with cls._lock:
+            cls._last_model_identity = {
+                "provider": provider,
+                "requested_model": requested_model,
+                "selected_model": selected_model,
+                "dispatched_model": dispatched_model,
+                "reported_model": reported_model,
+            }
+
+    @classmethod
+    def last_model_identity(cls) -> dict[str, str | None] | None:
+        with cls._lock:
+            return dict(cls._last_model_identity) if cls._last_model_identity is not None else None
+
+    @classmethod
     def stats(cls) -> dict[str, dict]:
         now = time.monotonic()
         with cls._lock:
@@ -1087,18 +1133,27 @@ class InferenceRouter:
             for p in _provider_order():
                 pkeys = cls._platform_keys(p)
                 if len(pkeys) <= 1:
+                    bkeys = [p.name]
                     fail_streak = cls._fail_streak.get(p.name, 0)
                     cooling = cls._cooldown_until.get(p.name, 0.0) > now
                 else:
                     bkeys = [f"{p.name}:{hashlib.sha256(k.encode()).hexdigest()[:12]}" for k in pkeys]
                     fail_streak = max((cls._fail_streak.get(bk, 0) for bk in bkeys), default=0)
                     cooling = all(cls._cooldown_until.get(bk, 0.0) > now for bk in bkeys)
+                in_half_open = any(bk in cls._half_open for bk in bkeys)
+                rate_limited_cd = any(
+                    bk in cls._rate_cooldowns and cls._cooldown_until.get(bk, 0.0) > now
+                    for bk in bkeys
+                )
+                state = "HALF_OPEN" if in_half_open else ("OPEN" if cooling else "CLOSED")
                 out[p.name] = {
                     "configured": bool(pkeys),
                     "key_count": len(pkeys),
                     "model": _model_for(p),
                     "fail_streak": fail_streak,
                     "cooling_down": cooling,
+                    "rate_limited_cooldown": rate_limited_cd,
+                    "state": state,
                 }
             return out
 
@@ -1116,5 +1171,6 @@ class InferenceRouter:
             cls._cooldown_until = {}
             cls._rate_cooldowns = set()
             cls._half_open = set()
+            cls._last_model_identity = None
             cls._recent_calls = {}
             cls._recent_tokens = {}
