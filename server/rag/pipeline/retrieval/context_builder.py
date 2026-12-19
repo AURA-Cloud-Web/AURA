@@ -1,5 +1,6 @@
 import html
 import logging
+from pipeline.performance.profiling import profiled
 import os
 import re
 
@@ -206,6 +207,7 @@ class ContextBuilder:
         attr_text = " ".join(f'{k}="{self._attr(v)}"' for k, v in attrs if v not in (None, ""))
         return f"<doc {attr_text}>\n{text}\n</doc>"
 
+    @profiled("evidence_packing")
     def build(
         self,
         chunks,
@@ -259,11 +261,18 @@ class ContextBuilder:
             effective_max_tokens // max(2, int(n_questions or 1)), _MIN_USEFUL_CHUNK_TOKENS
         )
         included = []
+        evidence_texts = {}
+        seen_chunks = {}
+        deduplicate = os.getenv("AURA_DEDUP_EVIDENCE", "true").lower() == "true"
 
         for chunk_index, chunk in enumerate(chunks):
             metadata = chunk["metadata"]
             doc_id = len(documents) + 1
             chunk_questions = chunk.get("questions")
+            chunk_id = chunk.get("id") or metadata.get("chunk_id")
+            previous = seen_chunks.get(chunk_id) if deduplicate and isinstance(chunk_id, str) else None
+            if previous is not None and previous == (metadata, chunk_questions):
+                continue
 
             remaining = effective_max_tokens - context_tokens_used
             # +2 covers the separator and the estimate's rounding.
@@ -298,6 +307,9 @@ class ContextBuilder:
             context_tokens_used += self._estimate_tokens(document)
             documents.append(document)
             included.append(chunk_index)
+            evidence_texts[doc_id] = chunk_text
+            if deduplicate and isinstance(chunk_id, str):
+                seen_chunks.setdefault(chunk_id, (metadata, chunk_questions))
 
 
             # Line numbers are local to a Markdown file. One web page can
@@ -338,6 +350,7 @@ class ContextBuilder:
             "context": context,
             "sources": sources,
             "citation_map": citation_map,
+            "evidence_texts": evidence_texts,
             # indices into `chunks` that actually made it into the context
             "included": included,
         }

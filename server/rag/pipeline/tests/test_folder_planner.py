@@ -153,7 +153,7 @@ def test_planner_gets_followup_subject_and_summary_without_other_calls(monkeypat
 
 
 def test_completion_budget_stops_a_third_wire_attempt(monkeypatch):
-    raw = NS(chat=NS(completions=NS(create=Mock(return_value='answer'))))
+    raw = NS(chat=NS(completions=NS(create=Mock(return_value=NS(choices=[NS(message=NS(content='answer'))])))))
     client = _Completions(raw, _Candidate(_PROVIDERS['groq'], 'test', 'user'))
     monkeypatch.setenv('GROQ_UTILITY_MODEL', 'utility-test')
     with model_call_budget(2):
@@ -170,13 +170,13 @@ def test_compiled_public_graph_skips_legacy_nodes_and_uses_two_calls(monkeypatch
     raw_calls = []
     def create(**kwargs):
         raw_calls.append(kwargs)
-        return NS(choices=[NS(message=NS(content=json.dumps(plan())))]) if len(raw_calls) == 1 else 'Grounded answer [1] [Sources: 1]'
+        return NS(choices=[NS(message=NS(content=json.dumps(plan())))]) if len(raw_calls) == 1 else NS(choices=[NS(message=NS(content='Grounded answer [1] [Sources: 1]'))])
     completions = _Completions(NS(chat=NS(completions=NS(create=create))), _Candidate(_PROVIDERS['groq'], 'test', 'user'))
     monkeypatch.setattr(InferenceRouter, 'call_with_rotation', lambda fn, **kw: fn(NS(chat=NS(completions=completions))))
     graph = AuraChatGraph.__new__(AuraChatGraph)
     graph.pipeline = pipeline
     graph.wellness = NS(get_response=lambda: 'support')
-    graph.generator = NS(generate=lambda **kwargs: completions.create(messages=[], temperature=0))
+    graph.generator = NS(generate=lambda **kwargs: completions.create(messages=[], temperature=0).choices[0].message.content)
     monkeypatch.setattr(pr, 'hosted_rerank', lambda q, cs: [{**c, 'relevance_score': .8, 'reranked_score': .8} for c in cs])
     for name in ('_n_safety_guardrail', '_n_wellness_check', '_n_understand', '_n_classify', '_n_personal_tools'):
         monkeypatch.setattr(graph, name, lambda s: pytest.fail('Legacy LLM node ran for public RAG'))
@@ -362,7 +362,8 @@ def test_shared_request_budget_bounds_all_workers_and_tool_calls():
         consume_call()
         allow_tool_workflow()
         futures = [pool.submit(consume_call) for _ in range(20)]
-        assert sum(f.exception() is None for f in futures) == 9
+        # One call was already consumed; the shared request is capped at six.
+        assert sum(f.exception() is None for f in futures) == 5
         assert all(isinstance(f.exception(), ModelBudgetExceeded) for f in futures if f.exception())
 
 
@@ -374,7 +375,9 @@ def test_greeting_never_dispatches_and_embedded_question_is_preserved(monkeypatc
     graph._graph = graph._build_graph()
     assert "Hello" in graph.chat("Hi!")["answer"]
     planner.assert_not_called()
-    assert graph.chat("Hi, show my grades")["failure_stage"] == "planning"
+    assert graph.chat("Hi, show my grades")["failure_reason"] == "upstream_terminal"
+    planner.assert_not_called()  # Node 4 rejected the unauthenticated read.
+    assert graph.chat("Hi, what is quantum entanglement?")["failure_stage"] == "planning"
     planner.assert_called_once()
 
 
@@ -550,10 +553,11 @@ def _fake_planner_model(monkeypatch, *plans):
     return calls
 
 
-def test_intent_with_one_real_part_is_repaired(monkeypatch):
+def test_combined_intent_requires_explicit_repair(monkeypatch):
     from pipeline.retrieval import folder_planner
     monkeypatch.setattr(folder_planner, "pulse_enabled", lambda: False)
-    assert validate_plan(_intent_plan("public_rag|faculty"))["intent"] == "public_rag"
+    with pytest.raises(ValueError, match="intent"):
+        validate_plan(_intent_plan("public_rag|faculty"))
 
 
 def test_intent_with_two_real_parts_is_rejected(monkeypatch):
@@ -590,13 +594,20 @@ def test_invalid_plan_retry_still_answers_in_graph(monkeypatch, pipeline):
     replies = [
         NS(choices=[NS(message=NS(content=json.dumps(_intent_plan("public_rag|timetable"))))]),
         NS(choices=[NS(message=NS(content=json.dumps(plan())))]),
-        "Grounded answer [1] [Sources: 1]",
     ]
     raw_calls = []
 
     def create(**kwargs):
         raw_calls.append(kwargs)
-        return replies.pop(0)
+        if replies:
+            return replies.pop(0)
+        payload = json.loads(kwargs["messages"][-1]["content"])
+        sections = {}
+        for item in payload["evidence"]:
+            sections.setdefault(item["requirement_id"], {"claims": []})["claims"].append({
+                "claim_text": item["content"], "evidence_refs": [item["evidence_id"]],
+            })
+        return NS(choices=[NS(message=NS(content=json.dumps({"sections": sections})))])
 
     completions = _Completions(
         NS(chat=NS(completions=NS(create=create))),
@@ -606,12 +617,13 @@ def test_invalid_plan_retry_still_answers_in_graph(monkeypatch, pipeline):
     graph = AuraChatGraph.__new__(AuraChatGraph)
     graph.pipeline = pipeline
     graph.wellness = NS(get_response=lambda: "support")
-    graph.generator = NS(generate=lambda **kwargs: completions.create(messages=[], temperature=0))
+    graph.generator = NS(generate=lambda **kwargs: completions.create(messages=[], temperature=0).choices[0].message.content)
     monkeypatch.setattr(pr, "hosted_rerank", lambda q, cs: [{**c, "relevance_score": 0.8, "reranked_score": 0.8} for c in cs])
     graph._graph = graph._build_graph()
     result = graph.chat("What is the M.Tech ICT curriculum and placement package?")
     assert result.get("status") != "failed", result
-    assert "Grounded answer" in result["answer"]
+    assert "verified university facts" in result["answer"]
+    assert result["node17_status"] == "success"
     assert len(raw_calls) == 3  # 2 planner calls + 1 answer call
 
 

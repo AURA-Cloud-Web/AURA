@@ -1,0 +1,474 @@
+{
+  "rows": [
+    {
+      "scenario": "groq",
+      "case": 0,
+      "attempts": [
+        {
+          "provider": "groq",
+          "model": "openai/gpt-oss-120b",
+          "status": 200,
+          "input": 82,
+          "output": 57,
+          "seconds": 0.751
+        }
+      ],
+      "correct": true,
+      "seconds": 0.909
+    },
+    {
+      "scenario": "groq",
+      "case": 1,
+      "attempts": [
+        {
+          "provider": "groq",
+          "model": "openai/gpt-oss-120b",
+          "status": 200,
+          "input": 82,
+          "output": 61,
+          "seconds": 0.601
+        }
+      ],
+      "correct": true,
+      "seconds": 0.602
+    },
+    {
+      "scenario": "groq",
+      "case": 2,
+      "attempts": [
+        {
+          "provider": "groq",
+          "model": "openai/gpt-oss-120b",
+          "status": 200,
+          "input": 82,
+          "output": 59,
+          "seconds": 0.513
+        }
+      ],
+      "correct": true,
+      "seconds": 0.513
+    },
+    {
+      "scenario": "gemini",
+      "case": 0,
+      "attempts": [
+        {
+          "provider": "gemini",
+          "error": "BadRequestError",
+          "status": 400,
+          "seconds": 0.411
+        }
+      ],
+      "correct": false,
+      "error": "RAGPipelineError",
+      "seconds": 0.43
+    },
+    {
+      "scenario": "gemini",
+      "case": 1,
+      "attempts": [
+        {
+          "provider": "gemini",
+          "error": "BadRequestError",
+          "status": 400,
+          "seconds": 0.204
+        }
+      ],
+      "correct": false,
+      "error": "RAGPipelineError",
+      "seconds": 0.205
+    },
+    {
+      "scenario": "gemini",
+      "case": 2,
+      "attempts": [
+        {
+          "provider": "gemini",
+          "error": "BadRequestError",
+          "status": 400,
+          "seconds": 0.159
+        }
+      ],
+      "correct": false,
+      "error": "RAGPipelineError",
+      "seconds": 0.159
+    },
+    {
+      "scenario": "gemini_invalid_to_groq",
+      "case": 0,
+      "attempts": [
+        {
+          "provider": "gemini",
+          "error": "BadRequestError",
+          "status": 400,
+          "seconds": 0.383
+        }
+      ],
+      "correct": false,
+      "error": "RAGPipelineError",
+      "seconds": 0.394
+    },
+    {
+      "scenario": "groq_invalid_to_gemini",
+      "case": 0,
+      "attempts": [
+        {
+          "provider": "groq",
+          "error": "AuthenticationError",
+          "status": 401,
+          "seconds": 0.41
+        },
+        {
+          "provider": "gemini",
+          "error": "BadRequestError",
+          "status": 400,
+          "seconds": 0.246
+        }
+      ],
+      "correct": false,
+      "error": "RAGPipelineError",
+      "seconds": 0.676
+    },
+    {
+      "scenario": "groq_soak",
+      "case": 0,
+      "attempts": [
+        {
+          "provider": "groq",
+          "model": "openai/gpt-oss-120b",
+          "status": 200,
+          "input": 82,
+          "output": 57,
+          "seconds": 0.761
+        }
+      ],
+      "correct": true,
+      "seconds": 0.774
+    },
+    {
+      "scenario": "groq_soak",
+      "case": 1,
+      "attempts": [
+        {
+          "provider": "groq",
+          "model": "openai/gpt-oss-120b",
+          "status": 200,
+          "input": 82,
+          "output": 61,
+          "seconds": 0.788
+        }
+      ],
+      "correct": true,
+      "seconds": 0.801
+    },
+    {
+      "scenario": "groq_soak",
+      "case": 2,
+      "attempts": [
+        {
+          "provider": "groq",
+          "model": "openai/gpt-oss-120b",
+          "status": 200,
+          "input": 82,
+          "output": 59,
+          "seconds": 0.774
+        }
+      ],
+      "correct": true,
+      "seconds": 0.78
+    },
+    {
+      "scenario": "groq_soak",
+      "case": 3,
+      "attempts": [
+        {
+          "provider": "groq",
+          "model": "openai/gpt-oss-120b",
+          "status": 200,
+          "input": 82,
+          "output": 47,
+          "seconds": 0.678
+        }
+      ],
+      "correct": true,
+      "seconds": 0.679
+    },
+    {
+      "scenario": "groq_soak",
+      "case": 4,
+      "attempts": [
+        {
+          "provider": "groq",
+          "model": "openai/gpt-oss-120b",
+          "status": 200,
+          "input": 82,
+          "output": 57,
+          "seconds": 0.811
+        }
+      ],
+      "correct": true,
+      "seconds": 0.812
+    },
+    {
+      "scenario": "groq_soak",
+      "case": 5,
+      "attempts": [
+        {
+          "provider": "groq",
+          "model": "openai/gpt-oss-120b",
+          "status": 200,
+          "input": 82,
+          "output": 47,
+          "seconds": 0.738
+        }
+      ],
+      "correct": true,
+      "seconds": 0.738
+    },
+    {
+      "scenario": "groq_soak",
+      "case": 6,
+      "attempts": [
+        {
+          "provider": "groq",
+          "model": "openai/gpt-oss-120b",
+          "status": 200,
+          "input": 82,
+          "output": 57,
+          "seconds": 0.665
+        }
+      ],
+      "correct": true,
+      "seconds": 0.667
+    },
+    {
+      "scenario": "groq_soak",
+      "case": 7,
+      "attempts": [
+        {
+          "provider": "groq",
+          "model": "openai/gpt-oss-120b",
+          "status": 200,
+          "input": 82,
+          "output": 46,
+          "seconds": 0.691
+        }
+      ],
+      "correct": true,
+      "seconds": 0.691
+    },
+    {
+      "scenario": "groq_soak",
+      "case": 8,
+      "attempts": [
+        {
+          "provider": "groq",
+          "model": "openai/gpt-oss-120b",
+          "status": 200,
+          "input": 82,
+          "output": 59,
+          "seconds": 0.749
+        }
+      ],
+      "correct": true,
+      "seconds": 0.75
+    },
+    {
+      "scenario": "groq_soak",
+      "case": 9,
+      "attempts": [
+        {
+          "provider": "groq",
+          "model": "openai/gpt-oss-120b",
+          "status": 200,
+          "input": 82,
+          "output": 57,
+          "seconds": 0.727
+        }
+      ],
+      "correct": true,
+      "seconds": 0.728
+    },
+    {
+      "scenario": "groq_soak",
+      "case": 10,
+      "attempts": [
+        {
+          "provider": "groq",
+          "model": "openai/gpt-oss-120b",
+          "status": 200,
+          "input": 82,
+          "output": 57,
+          "seconds": 0.476
+        }
+      ],
+      "correct": true,
+      "seconds": 0.478
+    },
+    {
+      "scenario": "groq_soak",
+      "case": 11,
+      "attempts": [
+        {
+          "provider": "groq",
+          "model": "openai/gpt-oss-120b",
+          "status": 200,
+          "input": 82,
+          "output": 57,
+          "seconds": 0.589
+        }
+      ],
+      "correct": true,
+      "seconds": 0.59
+    },
+    {
+      "scenario": "groq_soak",
+      "case": 12,
+      "attempts": [
+        {
+          "provider": "groq",
+          "error": "RateLimitError",
+          "status": 429,
+          "seconds": 0.405
+        },
+        {
+          "provider": "groq",
+          "model": "openai/gpt-oss-120b",
+          "status": 200,
+          "input": 82,
+          "output": 57,
+          "seconds": 0.669
+        }
+      ],
+      "correct": true,
+      "seconds": 8.079
+    },
+    {
+      "scenario": "groq_soak",
+      "case": 13,
+      "attempts": [
+        {
+          "provider": "groq",
+          "model": "openai/gpt-oss-120b",
+          "status": 200,
+          "input": 82,
+          "output": 61,
+          "seconds": 0.787
+        }
+      ],
+      "correct": true,
+      "seconds": 0.788
+    },
+    {
+      "scenario": "groq_soak",
+      "case": 14,
+      "attempts": [
+        {
+          "provider": "groq",
+          "error": "RateLimitError",
+          "status": 429,
+          "seconds": 0.369
+        }
+      ],
+      "correct": false,
+      "error": "ProvidersRateLimited",
+      "seconds": 7.377
+    },
+    {
+      "scenario": "groq_soak",
+      "case": 15,
+      "attempts": [
+        {
+          "provider": "groq",
+          "error": "RateLimitError",
+          "status": 429,
+          "seconds": 0.111
+        },
+        {
+          "provider": "groq",
+          "model": "openai/gpt-oss-120b",
+          "status": 200,
+          "input": 82,
+          "output": 59,
+          "seconds": 0.59
+        }
+      ],
+      "correct": true,
+      "seconds": 7.708
+    },
+    {
+      "scenario": "groq_soak",
+      "case": 16,
+      "attempts": [
+        {
+          "provider": "groq",
+          "error": "RateLimitError",
+          "status": 429,
+          "seconds": 0.328
+        }
+      ],
+      "correct": false,
+      "error": "ProvidersRateLimited",
+      "seconds": 7.335
+    },
+    {
+      "scenario": "groq_soak",
+      "case": 17,
+      "attempts": [
+        {
+          "provider": "groq",
+          "error": "RateLimitError",
+          "status": 429,
+          "seconds": 0.124
+        },
+        {
+          "provider": "groq",
+          "model": "openai/gpt-oss-120b",
+          "status": 200,
+          "input": 82,
+          "output": 57,
+          "seconds": 0.732
+        }
+      ],
+      "correct": true,
+      "seconds": 7.864
+    },
+    {
+      "scenario": "groq_soak",
+      "case": 18,
+      "attempts": [
+        {
+          "provider": "groq",
+          "error": "RateLimitError",
+          "status": 429,
+          "seconds": 0.292
+        }
+      ],
+      "correct": false,
+      "error": "ProvidersRateLimited",
+      "seconds": 7.297
+    },
+    {
+      "scenario": "groq_soak",
+      "case": 19,
+      "attempts": [
+        {
+          "provider": "groq",
+          "error": "RateLimitError",
+          "status": 429,
+          "seconds": 0.123
+        },
+        {
+          "provider": "groq",
+          "model": "openai/gpt-oss-120b",
+          "status": 200,
+          "input": 82,
+          "output": 59,
+          "seconds": 0.743
+        }
+      ],
+      "correct": true,
+      "seconds": 7.869
+    }
+  ]
+}

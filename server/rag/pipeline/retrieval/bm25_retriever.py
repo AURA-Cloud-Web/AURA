@@ -1,5 +1,6 @@
 import gc
 import heapq
+from pipeline.performance.profiling import profiled
 import json
 import logging
 import operator
@@ -569,6 +570,7 @@ class BM25Retriever:
             and self._matches_filter(row, filters, _check_env=False)
         ]
 
+    @profiled("bm25_search")
     def retrieve(
         self,
         query,

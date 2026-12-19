@@ -8,11 +8,11 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "rag/eval"))
 from launch_evidence import capture_turn, source_records
+from launch_pacing import EvaluationBudgetExceeded, ProviderPacer
 from pipeline.generation.answer_generator import AnswerGenerator
-from pipeline.inference_router import GROQ, GEMINI, _Candidate, _Completions
+from pipeline.inference_router import GEMINI, GROQ, _Candidate, _Completions
 from pipeline.llm_context import ContextThreadPoolExecutor
 from pipeline.retrieval.context_builder import ContextBuilder
-from launch_pacing import EvaluationBudgetExceeded, ProviderPacer
 
 
 def test_capture_keeps_context_sources_and_usage_but_not_request_or_reasoning(monkeypatch):
@@ -24,7 +24,11 @@ def test_capture_keeps_context_sources_and_usage_but_not_request_or_reasoning(mo
     monkeypatch.setattr(ContextBuilder, "build", build)
     monkeypatch.setattr(AnswerGenerator, "generate", generate)
     usage = SimpleNamespace(prompt_tokens=10, completion_tokens=2, total_tokens=12)
-    raw = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=lambda **kwargs: SimpleNamespace(usage=usage, reasoning="private reasoning"))))
+    raw = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=lambda **kwargs: SimpleNamespace(
+        choices=[SimpleNamespace(message=SimpleNamespace(content="Answer", tool_calls=None))],
+        usage=usage,
+        reasoning="private reasoning",
+    ))))
     client = _Completions(raw, _Candidate(GROQ, "synthetic-secret", "platform"))
     builder, generator = ContextBuilder.__new__(ContextBuilder), AnswerGenerator.__new__(AnswerGenerator)
     with capture_turn() as evidence:
@@ -84,7 +88,10 @@ def test_evidence_matches_selected_wire_model(monkeypatch, provider, tier):
     requests = []
     def create(**kwargs):
         requests.append(kwargs)
-        return SimpleNamespace(usage=None, choices=[])
+        return SimpleNamespace(
+            usage=None,
+            choices=[SimpleNamespace(message=SimpleNamespace(content="ok", tool_calls=None))],
+        )
     raw = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=create)))
     client = _Completions(raw, _Candidate(provider, "synthetic-test-key", "user"))
     with capture_turn() as evidence:

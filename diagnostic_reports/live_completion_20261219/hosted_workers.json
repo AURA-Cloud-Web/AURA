@@ -1,0 +1,16 @@
+{
+  "worker_exit_codes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "fresh_worker_read": true,
+  "stale_write_rejected": true,
+  "other_subject_isolated": true,
+  "cleanup_count": 0
+}

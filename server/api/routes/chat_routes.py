@@ -6,7 +6,7 @@ import json
 import logging
 import os
 import time
-from threading import Event
+from threading import BoundedSemaphore, Event
 
 import anyio
 from contextlib import asynccontextmanager
@@ -29,12 +29,17 @@ from pipeline.memory.conversation_memory import get_conversation_memory, _trunca
 from pipeline.memory.user_memory import get_user_memory_store
 from pipeline.memory.history_hygiene import is_failed_reply, is_unverified_reply, session_tool_history
 from pipeline.memory.response_cache import get_response_cache
+from pipeline.caching.public_response import PublicCacheUnavailable, PublicResponseTurn
 from pipeline.campus_pulse import nodes as pulse
 from pipeline.campus_pulse.retriever import ttl as pulse_cache_ttl
 from pipeline.memory.cache_scope import shared_cache_scope
 from pipeline.query_diagnostics import QueryDiagnostics, collect_diagnostics
 from pipeline.llm_context import UserLLMKeys, bind_user_keys, reset_user_keys
-from pipeline.model_call_budget import CHAT_DEADLINE_SECONDS, chat_call_limit, check_client_connected, model_call_budget
+from pipeline.model_call_budget import (
+    CHAT_DEADLINE_SECONDS, budget_snapshot, chat_call_limit, check_client_connected,
+    model_call_budget, remaining_seconds,
+)
+from pipeline.performance.profiling import current_trace, profile_http, track
 from pipeline.rate_limiter import QuotaExceeded, daily_limit, peek_remaining, question_reservation, _day_start
 from pipeline.user_llm_keys import load_keys
 from pipeline.limit_errors import ProviderLimitInfo, classify_provider_error
@@ -112,18 +117,33 @@ def _pipeline_error_response(
     )
 
 
-async def _acquire_chat_slot() -> None:
-    # Bounded backpressure: wait briefly for a concurrency slot, then shed load
-    # with a retryable 503 rather than queueing unbounded under a traffic spike.
-    # Caller owns the release (see _chat_slot / the streaming finally).
+_chat_waiters = 0
+
+
+async def _acquire_chat_slot(deadline=None) -> None:
+    global _chat_waiters
+    timeout = CHAT_QUEUE_WAIT_TIMEOUT
+    if deadline is not None:
+        timeout = min(timeout, deadline - time.monotonic())
+        if timeout <= 0:
+            raise HTTPException(504, "AURA reached its time limit. Please try again.")
     try:
-        await asyncio.wait_for(chat_queue_lock.acquire(), timeout=CHAT_QUEUE_WAIT_TIMEOUT)
+        if _chat_waiters >= max(1, _env_int("AURA_CHAT_MAX_WAITERS", 32)):
+            raise asyncio.TimeoutError
+        _chat_waiters += 1
+        try:
+            with track("chat_admission_queue"):
+                await asyncio.wait_for(chat_queue_lock.acquire(), timeout=timeout)
+        finally:
+            _chat_waiters -= 1
     except asyncio.TimeoutError:
+        if deadline is not None and time.monotonic() >= deadline:
+            raise HTTPException(504, "AURA reached its time limit. Please try again.") from None
         raise HTTPException(
             status_code=503,
             detail="AURA is at peak load right now — please retry in a few seconds.",
             headers={"Retry-After": "5"},
-        )
+        ) from None
 
 
 @asynccontextmanager
@@ -165,11 +185,20 @@ def _finish_quota(reservation, successful, free_contribution=False):
 
 async def _start_worker(fn, reservation, quota_lock, identity, user_keys, deadline, *args,
                         diagnostics=None, cancelled=None):
-    await _acquire_chat_slot()
+    await _acquire_chat_slot(deadline)
     try:
         remaining = await _quota_io(quota_lock, _reserve_question, reservation, identity, bool(user_keys))
+        trace = current_trace()
+
+        def run_worker():
+            try:
+                return fn(*args)
+            finally:
+                if trace is not None:
+                    trace.resources = budget_snapshot()
+
         with model_call_budget(chat_call_limit(), deadline, cancelled), collect_diagnostics(diagnostics):
-            task = asyncio.create_task(asyncio.to_thread(fn, *args))
+            task = asyncio.create_task(asyncio.to_thread(run_worker))
         task.add_done_callback(_worker_done)
         return task, remaining
     except BaseException:
@@ -231,6 +260,47 @@ async def _prepare_request(body, identity, req, deadline):
         return await asyncio.wait_for(run_in_threadpool(resolve), max(0, deadline - time.monotonic()))
     except asyncio.TimeoutError as exc:
         raise HTTPException(504, "AURA reached its time limit. Please try again.") from exc
+
+
+async def _lookup_response_cache(body, identity, scope, deadline):
+    if scope is None:
+        return None, None, None
+
+    async def lookup():
+        node18 = await run_in_threadpool(
+            PublicResponseTurn.prepare, body.question, role=identity.role, scope=scope,
+        )
+        if node18 is not None:
+            return None, node18, await node18.lookup()
+        cache = get_response_cache()
+        options = {"scope": scope} if scope else {}
+        return cache, None, await run_in_threadpool(cache.get, body.question, **options)
+
+    try:
+        with track("response_cache_lookup"):
+            return await asyncio.wait_for(lookup(), timeout=max(0, deadline - time.monotonic()))
+    except (TimeoutError, PublicCacheUnavailable):
+        return None, None, None
+
+
+async def _store_response_cache(cache, node18, question, scope, result, payload, deadline):
+    eligibility = result.get("cache_eligibility")
+    if eligibility == "do_not_cache" or (isinstance(eligibility, dict) and eligibility.get("eligible") is False):
+        return
+
+    async def store():
+        if node18 is not None:
+            await node18.store(result, payload)
+        elif cache is not None:
+            options = {"scope": scope} if scope else {}
+            await run_in_threadpool(cache.set, question, payload, **_cache_write_options(options, result))
+
+    if cache is not None or node18 is not None:
+        try:
+            with track("response_cache_store"):
+                await asyncio.wait_for(store(), timeout=max(0, deadline - time.monotonic()))
+        except TimeoutError:
+            pass
 
 
 def _cache_write_options(options, result):
@@ -466,6 +536,7 @@ def _capture_success(store, identity: dict, request, memory, result) -> None:
 
 
 @router.post("/chat")
+@profile_http("chat")
 async def chat(
     req: Request,
     body: ChatRequest,
@@ -473,35 +544,32 @@ async def chat(
 ):
     deadline = time.monotonic() + CHAT_DEADLINE_SECONDS
     t0 = time.time()
-    resolved, cache_scope = await _prepare_request(body, identity, req, deadline)
+    with track("request_context_and_cache_eligibility"):
+        resolved, cache_scope = await _prepare_request(body, identity, req, deadline)
     history, display_profile, request_context, quota_key, quota_limit, user_keys = resolved
 
     diagnostics = QueryDiagnostics()
-    cache_options = {"scope": cache_scope} if cache_scope else {}
-    is_shared_public = cache_scope is not None
-    if is_shared_public:
-        cache = get_response_cache()
-        cached = await run_in_threadpool(cache.get, body.question, **cache_options)
-        if cached:
-            remaining = await run_in_threadpool(peek_remaining, quota_key, identity.role, bool(user_keys))
-            cached["quota_remaining"] = remaining
-            cached["quota_limit"] = quota_limit
-            record_query_trace_async(
-                query_text=body.question,
-                user_role=identity.role,
-                erp_id=identity.erp_id,
-                user_dept=getattr(identity, "dept", None),
-                query_type="PUBLIC",
-                status="passed",
-                failure_stage="none",
-                failure_reason=None,
-                sources_fetched=cached.get("sources") or [],
-                answer_preview=cached.get("answer"),
-                latency_total_ms=int((time.time() - t0) * 1000),
-                is_personal_data=False,
-                diagnostics={"cache_hit": True},
-            )
-            return cached
+    cache, node18, cached = await _lookup_response_cache(body, identity, cache_scope, deadline)
+    if cached:
+        remaining = await run_in_threadpool(peek_remaining, quota_key, identity.role, bool(user_keys))
+        cached["quota_remaining"] = remaining
+        cached["quota_limit"] = quota_limit
+        record_query_trace_async(
+            query_text=body.question,
+            user_role=identity.role,
+            erp_id=identity.erp_id,
+            user_dept=getattr(identity, "dept", None),
+            query_type="PUBLIC",
+            status="passed",
+            failure_stage="none",
+            failure_reason=None,
+            sources_fetched=cached.get("sources") or [],
+            answer_preview=cached.get("answer"),
+            latency_total_ms=int((time.time() - t0) * 1000),
+            is_personal_data=False,
+            diagnostics={"cache_hit": True},
+        )
+        return cached
 
     reservation = _chat_reservation(quota_key, identity, user_keys, request_context)
     quota_lock = asyncio.Lock()
@@ -589,13 +657,13 @@ async def chat(
         )
         if disconnected:
             return JSONResponse({"code": "CLIENT_DISCONNECTED"}, status_code=499)
-        if is_shared_public and _successful_answer(result, identity.role) and not result.get("is_personal_data"):
+        if cache_scope is not None and _successful_answer(result, identity.role) and not result.get("is_personal_data"):
             ans = result["answer"]
             if not result.get("pulse_cache_skip") and not _is_cacheable_error_answer(ans):
-                await run_in_threadpool(cache.set, body.question, {
-                    "answer": ans,
-                    "sources": result.get("sources") or []
-                }, **_cache_write_options(cache_options, result))
+                await _store_response_cache(
+                    cache, node18, body.question, cache_scope, result,
+                    {"answer": ans, "sources": result.get("sources") or []}, deadline,
+                )
         limit_info = _resolve_limit_info(None, user_keys, diagnostics)
         if result.get("status") == "failed" and limit_info and limit_info.reason:
             result["answer"] = limit_info.reason
@@ -732,6 +800,7 @@ def _sse(payload: dict) -> str:
 
 
 @router.post("/chat/stream")
+@profile_http("chat_stream")
 async def chat_stream(
     req: Request,
     body: ChatRequest,
@@ -744,70 +813,80 @@ async def chat_stream(
     # proxy route can pipe the body through untouched. Quota and auth errors
     # are raised before streaming starts and reach the client as real HTTP
     # status codes.
-    resolved, cache_scope = await _prepare_request(body, identity, req, deadline)
+    with track("request_context_and_cache_eligibility"):
+        resolved, cache_scope = await _prepare_request(body, identity, req, deadline)
     history, display_profile, request_context, quota_key, quota_limit, user_keys = resolved
 
     diagnostics = QueryDiagnostics()
-    cache_options = {"scope": cache_scope} if cache_scope else {}
-    is_shared_public = cache_scope is not None
-    if is_shared_public:
-        cache = get_response_cache()
-        cached = await run_in_threadpool(cache.get, body.question, **cache_options)
-        if cached:
-            remaining = await run_in_threadpool(peek_remaining, quota_key, identity.role, bool(user_keys))
-            record_query_trace_async(
-                query_text=body.question,
-                user_role=identity.role,
-                erp_id=identity.erp_id,
-                user_dept=getattr(identity, "dept", None),
-                query_type="PUBLIC",
-                status="passed",
-                failure_stage="none",
-                failure_reason=None,
-                sources_fetched=cached.get("sources") or [],
-                answer_preview=cached.get("answer"),
-                latency_total_ms=int((time.time() - t0) * 1000),
-                is_personal_data=False,
-                diagnostics={"cache_hit": True},
-            )
-            async def cached_stream():
-                yield _sse({"type": "quota", "remaining": remaining, "limit": quota_limit, "ownKey": bool(user_keys)})
-                yield _sse({"type": "text-delta", "delta": cached["answer"]})
-                if cached.get("sources"):
-                    yield _sse({"type": "citations", "citations": cached["sources"]})
-                yield "data: [DONE]\n\n"
+    cache, node18, cached = await _lookup_response_cache(body, identity, cache_scope, deadline)
+    if cached:
+        remaining = await run_in_threadpool(peek_remaining, quota_key, identity.role, bool(user_keys))
+        record_query_trace_async(
+            query_text=body.question,
+            user_role=identity.role,
+            erp_id=identity.erp_id,
+            user_dept=getattr(identity, "dept", None),
+            query_type="PUBLIC",
+            status="passed",
+            failure_stage="none",
+            failure_reason=None,
+            sources_fetched=cached.get("sources") or [],
+            answer_preview=cached.get("answer"),
+            latency_total_ms=int((time.time() - t0) * 1000),
+            is_personal_data=False,
+            diagnostics={"cache_hit": True},
+        )
+        async def cached_stream():
+            yield _sse({"type": "quota", "remaining": remaining, "limit": quota_limit, "ownKey": bool(user_keys)})
+            yield _sse({"type": "text-delta", "delta": cached["answer"]})
+            if cached.get("sources"):
+                yield _sse({"type": "citations", "citations": cached["sources"]})
+            yield "data: [DONE]\n\n"
 
-            headers = {
-                "Cache-Control": "no-cache, no-transform",
-                "X-Accel-Buffering": "no",
-            }
-            if remaining is not None:
-                headers["X-Quota-Remaining"] = str(remaining)
-            if quota_limit is not None:
-                headers["X-Quota-Limit"] = str(quota_limit)
-            return StreamingResponse(
-                cached_stream(),
-                media_type="text/event-stream",
-                headers=headers,
-            )
+        headers = {
+            "Cache-Control": "no-cache, no-transform",
+            "X-Accel-Buffering": "no",
+        }
+        if remaining is not None:
+            headers["X-Quota-Remaining"] = str(remaining)
+        if quota_limit is not None:
+            headers["X-Quota-Limit"] = str(quota_limit)
+        return StreamingResponse(
+            cached_stream(),
+            media_type="text/event-stream",
+            headers=headers,
+        )
 
     reservation = _chat_reservation(quota_key, identity, user_keys, request_context)
     quota_lock = asyncio.Lock()
     loop = asyncio.get_running_loop()
-    events: asyncio.Queue = asyncio.Queue()
+    capacity = max(1, _env_int("AURA_STREAM_PENDING_EVENTS", 64))
+    events: asyncio.Queue = asyncio.Queue(maxsize=capacity)
+    event_slots = BoundedSemaphore(capacity)
     cancelled = Event()
     outcome: dict = {}
 
+    def publish(kind, payload):
+        # Bound queued callbacks as well as the asyncio.Queue itself.
+        while not event_slots.acquire(timeout=0.05):
+            remaining_seconds()
+        try:
+            check_client_connected()
+            loop.call_soon_threadsafe(events.put_nowait, (kind, payload))
+        except BaseException:
+            event_slots.release()
+            raise
+
     def on_delta(text: str) -> None:
         check_client_connected()
-        loop.call_soon_threadsafe(events.put_nowait, ("delta", text))
+        publish("delta", text)
 
     def on_profile_update(name: str) -> None:
-        loop.call_soon_threadsafe(events.put_nowait, ("profile_update", name))
+        publish("profile_update", name)
 
     def on_status(status_event: dict) -> None:
         check_client_connected()
-        loop.call_soon_threadsafe(events.put_nowait, ("calendar_status", status_event))
+        publish("calendar_status", status_event)
 
     calendar_action = (
         body.calendarAction.model_dump(exclude_none=True)
@@ -820,7 +899,7 @@ async def chat_stream(
         try:
             check_client_connected()
             mem_result = get_conversation_memory().prepare(body.summary, history)
-            loop.call_soon_threadsafe(events.put_nowait, ("summary", mem_result))
+            publish("summary", mem_result)
             user_memory_store = get_user_memory_store()
             identity_dict = identity.as_dict()
             effective_ctx = (
@@ -859,9 +938,9 @@ async def chat_stream(
             # to attribute a context overflow, whose marker often lives on the
             # wrapped __cause__ rather than in the message.
             if not cancelled.is_set():
-                loop.call_soon_threadsafe(events.put_nowait, ("error", exc))
+                publish("error", exc)
         else:
-            loop.call_soon_threadsafe(events.put_nowait, ("done", (result, mem_result)))
+            publish("done", (result, mem_result))
         finally:
             reset_user_keys(token)
 
@@ -871,6 +950,7 @@ async def chat_stream(
             while True:
                 try:
                     kind, payload = await asyncio.wait_for(events.get(), max(0, deadline - time.monotonic()))
+                    event_slots.release()
                     if kind in ("done", "error"):
                         await asyncio.wait_for(asyncio.shield(worker), max(2.0, deadline - time.monotonic()))
                 except asyncio.TimeoutError:
@@ -1053,12 +1133,12 @@ async def chat_stream(
                         })
                 yield _sse({"type": "quota", "remaining": final_remaining, "limit": quota_limit, "ownKey": bool(user_keys)})
 
-                if is_shared_public and successful and not result.get("is_personal_data"):
+                if cache_scope is not None and successful and not result.get("is_personal_data"):
                     if not result.get("pulse_cache_skip") and not _is_cacheable_error_answer(answer):
-                        await run_in_threadpool(cache.set, body.question, {
-                            "answer": answer,
-                            "sources": citations
-                        }, **_cache_write_options(cache_options, result))
+                        await _store_response_cache(
+                            cache, node18, body.question, cache_scope, result,
+                            {"answer": answer, "sources": citations}, deadline,
+                        )
 
                 # Record query trace telemetry for streaming success/early-exit
                 status, stage, reason = classify_query_outcome(result=result, user_role=identity.role)

@@ -26,6 +26,11 @@ class AURA:
         thread_id=None,
         calendar_action=None,
     ):
+        if request_context is None and isinstance(identity, dict):
+            # The Python facade accepts trusted identity records from server callers.
+            # HTTP handlers instead pass the authenticated RequestContext.
+            from pipeline.aura_chat_graph import SimpleIdentity
+            identity = SimpleIdentity(identity)
         return self.chatbot.chat(
             query=question,
             history=history,

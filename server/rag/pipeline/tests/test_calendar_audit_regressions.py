@@ -594,9 +594,8 @@ def test_graph_no_tool_fallthrough_and_history_gated_cancel_and_contradictions(m
         else:
             assert out["result"]["answer"] == agent_ret["answer"]
 
-    # 2. History-gated _ORPHAN_CANCEL_NEGATION_RE:
-    #    - With active confirmation preview in history, "Cancel that" is NOT rejected as orphan
-    #    - Without pending confirmation, mixed/contradictory cancel/negation turns short-circuit safely
+    # 2. A client-visible confirmation preview is not authoritative pending-task state.
+    #    Without a server-side task, "Cancel that" safely short-circuits without action.
     fake_plan = SimpleNamespace(
         pipeline=SimpleNamespace(planner=SimpleNamespace(plan_turn=lambda *a, **kw: {"intent": "personal", "safety": "safe", "sub_queries": []})),
         wellness=SimpleNamespace(get_response=lambda: "support"),
@@ -611,12 +610,12 @@ def test_graph_no_tool_fallthrough_and_history_gated_cancel_and_contradictions(m
         fake_plan,
         {"query": "Cancel that", "identity": stu_id, "history": confirm_hist},
     )
-    assert st_cancel_active.get("result") is None
+    assert "no active timetable edit" in st_cancel_active["result"]["answer"].lower()
     st_tt_active = AuraChatGraph._n_timetable_read(
         SimpleNamespace(timetable_agent=SimpleNamespace(run=lambda **kw: {"used_tools": False, "answer": ""}), _tool_role=AuraChatGraph._tool_role),
         {"query": "Cancel that", "identity": stu_id, "history": confirm_hist},
     )
-    assert st_tt_active.get("result") is None
+    assert "no active timetable edit" in st_tt_active["result"]["answer"].lower()
 
     fake_orphan_plan = SimpleNamespace(
         pipeline=SimpleNamespace(planner=SimpleNamespace(plan_turn=lambda *a, **kw: pytest.fail("LLM planner should not run"))),

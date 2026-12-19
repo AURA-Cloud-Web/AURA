@@ -1,0 +1,338 @@
+flowchart TD
+    IN[["Input:
+    ProcessedQuery
+    Conversation history
+    Thread summary
+    Verified request context
+    Available token budget"]]
+
+    subgraph NODE3["Node 3 — Context Selection"]
+
+        subgraph S1["3.1 Input Validation and Trust Boundary"]
+
+            VALIDATE["Validate input schema,
+            size limits and source envelopes"]
+
+            OWNER{"Valid user ownership
+            and thread scope?"}
+
+            SOURCE["Classify source provenance:
+            Server-held
+            HMAC-signed
+            Unsigned client"]
+
+            SIGNATURE{"Signed source?"}
+
+            CHECK_SIG["Verify signature,
+            key ID and signed metadata"]
+
+            SIG_VALID{"Signature valid?"}
+
+            CHECKPOINT["Check sequence, revision
+            and server checkpoint if available"]
+
+            CLIENT["Mark as unverified
+            contextual hints"]
+
+            TRUST["Attach provenance and
+            completeness status"]
+
+        end
+
+        subgraph S2["3.2 Context Hygiene and Isolation"]
+
+            SEPARATE["Separate context channels:
+            Thread history
+            Thread summary
+            Persistent preferences
+            Academic scope
+            Pending action state"]
+
+            POLICY["Apply consumer-specific
+            visibility policy"]
+
+            HYGIENE["Filter failed, unverified,
+            malformed and restricted content"]
+
+            WITHHELD["Preserve non-content markers
+            for withheld turns"]
+
+            GROUP["Group eligible turns into
+            chronological exchanges"]
+
+        end
+
+        subgraph S3["3.3 Context Requirement Estimation"]
+
+            CUES["Analyze deterministic cues:
+            Pronouns, ellipsis, topic switches,
+            corrections, ordinals, transformations"]
+
+            DEMAND{"Context requirement?"}
+
+            SELF["Self-contained query"]
+
+            LOCAL["Local follow-up"]
+
+            EARLIER["Long-range reference"]
+
+            ORDINAL["Ordered-list reference"]
+
+            CORRECT["Explicit correction"]
+
+            TRANSFORM["Previous-answer transformation"]
+
+            UNCERTAIN["Unknown context requirement"]
+
+        end
+
+        subgraph S4["3.4 Structural Reference Anchoring"]
+
+            ANCHOR["Identify required reference anchors"]
+
+            AVAILABLE{"Required antecedent
+            available and permitted?"}
+
+            PIN["Pin relevant exchange,
+            ordered list, correction chain
+            or summary entry"]
+
+            MISSING["Record missing or
+            withheld antecedent"]
+
+            BARRIER["Prevent substitution
+            with an unrelated older turn"]
+
+        end
+
+        subgraph S5["3.5 Candidate Discovery"]
+
+            RECENT["Eligible recent exchanges"]
+
+            OLD["Relevant older same-thread exchanges
+            if available"]
+
+            SUMMARY["Relevant thread-summary entries"]
+
+            ACADEMIC["Minimal verified academic scope"]
+
+            PREF["Explicitly relevant
+            persistent preferences"]
+
+            CANDIDATES["Construct bounded
+            candidate pool"]
+
+        end
+
+        subgraph S6["3.6 Context Ranking and Admission"]
+
+            REQUIRED["Required anchors:
+            highest priority"]
+
+            OPTIONAL["Optional context candidates"]
+
+            IDF["Compute IDF-weighted
+            lexical and entity overlap"]
+
+            FLOOR{"Relevance score
+            above admission threshold?"}
+
+            RANK["Rank eligible candidates
+            by relevance"]
+
+            TIE["Use recency and stable ID
+            for tie-breaking"]
+
+            DROP["Exclude irrelevant optional context"]
+
+            MERGE["Combine required and
+            relevant optional evidence"]
+
+        end
+
+        subgraph S7["3.7 Conflict and Summary Management"]
+
+            CONFLICT{"Contradictions or
+            corrections detected?"}
+
+            RESOLVE["Prefer explicit newer user
+            corrections for intended references"]
+
+            SUPERSEDE["Mark conflicting older
+            summary entries as superseded"]
+
+            UNKNOWN["Record unresolved conflicts
+            without guessing"]
+
+            DEDUP["Remove redundant evidence
+            while preserving distinct constraints"]
+
+        end
+
+        subgraph S8["3.8 Adaptive Token Budget Management"]
+
+            CAP["Calculate context allowance:
+            demand cap and available model tokens"]
+
+            ENVELOPE{"Minimum serialized
+            envelope fits?"}
+
+            P1["Priority 1:
+            Required turns and summary entries"]
+
+            P2["Priority 2:
+            Supporting exchanges and constraints"]
+
+            P3["Priority 3:
+            Optional relevance-ranked context"]
+
+            PACK["Pack candidates in a bounded
+            single pass"]
+
+            FIT{"Candidate fits
+            remaining budget?"}
+
+            ADD["Include candidate"]
+
+            EXCERPT["Attempt one meaningful excerpt
+            with explicit truncation marker"]
+
+            EXCERPT_FIT{"Valid excerpt fits?"}
+
+            OMIT["Omit candidate and record a gap
+            if required"]
+
+            MORE{"More candidates?"}
+
+            ORDER["Restore chronological order
+            and source identifiers"]
+
+        end
+
+        subgraph S9["3.9 Final Validation and Output"]
+
+            BUILD["Construct SelectedContext"]
+
+            VERIFY["Validate:
+            Provenance integrity
+            Thread isolation
+            Consumer visibility
+            Reference completeness
+            Serialized token count"]
+
+            VALID_OUTPUT{"Output valid?"}
+
+            STATUS["Assign selection status:
+            OK, PARTIAL, UNRESOLVED,
+            BUDGET_EXCEEDED or DEGRADED"]
+
+            FALLBACK["Use only independently validated
+            eligible context or empty context"]
+
+            METRICS["Record aggregate diagnostics:
+            selected turns, gaps, conflicts,
+            latency, estimated and actual tokens"]
+
+        end
+
+    end
+
+    OUT[["Output: SelectedContext"]]
+    STOP[["Invalid request or context rejection"]]
+
+    IN --> VALIDATE --> OWNER
+
+    OWNER -->|No| STOP
+    OWNER -->|Yes| SOURCE
+
+    SOURCE --> SIGNATURE
+
+    SIGNATURE -->|Yes| CHECK_SIG --> SIG_VALID
+    SIG_VALID -->|No| STOP
+    SIG_VALID -->|Yes| CHECKPOINT --> TRUST
+
+    SIGNATURE -->|No: Server-held| TRUST
+    SIGNATURE -->|No: Client| CLIENT --> TRUST
+
+    TRUST --> SEPARATE --> POLICY
+    POLICY --> HYGIENE --> WITHHELD --> GROUP
+
+    GROUP --> CUES --> DEMAND
+
+    DEMAND -->|Self-contained| SELF
+    DEMAND -->|Local| LOCAL
+    DEMAND -->|Earlier| EARLIER
+    DEMAND -->|Ordinal| ORDINAL
+    DEMAND -->|Correction| CORRECT
+    DEMAND -->|Transformation| TRANSFORM
+    DEMAND -->|Uncertain| UNCERTAIN
+
+    SELF --> CANDIDATES
+
+    LOCAL --> ANCHOR
+    EARLIER --> ANCHOR
+    ORDINAL --> ANCHOR
+    CORRECT --> ANCHOR
+    TRANSFORM --> ANCHOR
+    UNCERTAIN --> ANCHOR
+
+    ANCHOR --> AVAILABLE
+
+    AVAILABLE -->|Yes| PIN
+    AVAILABLE -->|No| MISSING --> BARRIER
+
+    PIN --> REQUIRED
+    PIN --> RECENT
+    PIN --> OLD
+    PIN --> SUMMARY
+
+    BARRIER --> CANDIDATES
+
+    GROUP -->|When relevant| ACADEMIC
+    GROUP -->|Explicit preference request| PREF
+
+    RECENT --> CANDIDATES
+    OLD --> CANDIDATES
+    SUMMARY --> CANDIDATES
+    ACADEMIC --> CANDIDATES
+    PREF --> CANDIDATES
+
+    CANDIDATES --> OPTIONAL
+    OPTIONAL --> IDF --> FLOOR
+
+    FLOOR -->|Yes| RANK --> TIE --> MERGE
+    FLOOR -->|No| DROP
+
+    REQUIRED --> MERGE
+    DROP --> MERGE
+
+    MERGE --> CONFLICT
+
+    CONFLICT -->|Explicit correction| RESOLVE
+    RESOLVE --> SUPERSEDE --> DEDUP
+
+    CONFLICT -->|Unresolved conflict| UNKNOWN --> DEDUP
+    CONFLICT -->|No| DEDUP
+
+    DEDUP --> CAP --> ENVELOPE
+
+    ENVELOPE -->|No| STATUS
+    ENVELOPE -->|Yes| P1 --> P2 --> P3 --> PACK
+
+    PACK --> FIT
+
+    FIT -->|Yes| ADD --> MORE
+    FIT -->|No| EXCERPT --> EXCERPT_FIT
+
+    EXCERPT_FIT -->|Yes| ADD
+    EXCERPT_FIT -->|No| OMIT --> MORE
+
+    MORE -->|Yes: Advance to next candidate| PACK
+    MORE -->|No| ORDER --> BUILD
+
+    BUILD --> VERIFY --> VALID_OUTPUT
+
+    VALID_OUTPUT -->|Yes| STATUS
+    VALID_OUTPUT -->|No| FALLBACK --> STATUS
+
+    STATUS --> METRICS --> OUT

@@ -43,10 +43,19 @@ def _result(message):
     return {"answer": message, "sources": [], "pulse_cache_skip": True}
 
 
-def lookup(state):
+def _match(state):
     text = entities.normalize(state["query"])
     text = re.sub(r" (?:by (?:student )?ratings?|rating wise|based on ratings?)$", "", text)
-    match = _REQUEST.fullmatch(text)
+    return _REQUEST.fullmatch(text)
+
+
+def matches(state):
+    match = _match(state)
+    return bool(match and (not match[3].startswith(("course", "prof")) or (not match[2] and not match[4])))
+
+
+def lookup(state):
+    match = _match(state)
     if not match:
         return None
     count, cuisine, kind, tail = match.groups()

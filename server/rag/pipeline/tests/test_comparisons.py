@@ -3,7 +3,6 @@ from types import SimpleNamespace as NS
 from unittest.mock import Mock
 
 import pytest
-
 from pipeline.aura_chat_graph import AuraChatGraph
 from pipeline.guardrails.query_guardrail import Verdict
 from pipeline.retrieval.comparisons import answer, comparison_parts
@@ -160,3 +159,46 @@ def test_event_fallback_rejects_followups_and_extra_instructions():
     for state in ({"query": text, "summary": "Earlier subject"}, {"query": "When was it held?"},
                   {"query": text + " Show private records."}):
         assert graph._n_plan_turn(state)["result"]["failure_stage"] == "planning"
+
+
+@pytest.mark.parametrize("query,subjects", [
+    ("How do BS-MS fees compare to M.Sc. fees?", ("BS-MS", "M.Sc")),
+    ("Which has lower fees, BS-MS or M.Sc.?", ("BS-MS", "M.Sc")),
+    ("Compare BS-MS, M.Sc. and B.Tech. fees.", ("BS-MS", "M.Sc", "B.Tech")),
+])
+def test_comparison_shared_attribute_preserved(query, subjects):
+    parts = comparison_parts(query)
+    assert len(parts) == len(subjects)
+    assert all(subject in part and "fees" in part.lower() for subject, part in zip(subjects, parts))
+
+
+def test_comparison_planner_retains_explicit_programme_entities():
+    graph = graph_with([])
+    graph.pipeline.planner.plan_turn = lambda *args: {
+        "safety": "safe", "intent": "public_rag", "sub_queries": [
+            {"query": "Compare programme fees", "folders": ["admissions"], "entities": {}}
+        ],
+    }
+    query = "Compare BS-MS Data Science and M.Sc. Data Science fees."
+    plan = graph._n_plan_turn({"query": query})["folder_plan"]
+    assert plan["original_query"] == query
+    assert [part["entities"]["program_name"] for part in plan["sub_queries"]] == [
+        "BS-MS Data Science", "M.Sc. Data Science"
+    ]
+
+
+def test_comparison_does_not_split_programme_name_or_shared_facets():
+    assert comparison_parts(
+        "Compare B.Tech Mathematics and Computing vs B.Tech ICT fees."
+    ) == ["fees B.Tech Mathematics and Computing", "fees B.Tech ICT"]
+    assert comparison_parts(
+        "Compare B.Tech ICT vs B.Tech MnC vs B.Tech EVD in terms of seats and fees."
+    ) == [
+        "seats and fees B.Tech ICT", "seats and fees B.Tech MnC", "seats and fees B.Tech EVD",
+    ]
+    assert comparison_parts(
+        "Compare B.Tech ICT vs B.Tech MnC seats and fees for Autumn 2026-27."
+    ) == [
+        "seats and fees for Autumn 2026-27 B.Tech ICT",
+        "seats and fees for Autumn 2026-27 B.Tech MnC",
+    ]

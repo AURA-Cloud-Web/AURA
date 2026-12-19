@@ -1,0 +1,23 @@
+{
+  "workers": [
+    {
+      "confirmation": false,
+      "claim": "acquired"
+    },
+    {
+      "confirmation": true,
+      "claim": "in_progress"
+    }
+  ],
+  "synthetic_committed_reconciliation": {
+    "status": "recovered",
+    "side_effect": "reconciled_committed",
+    "reconciler_calls": 1
+  },
+  "unavailable_reconciliation": {
+    "status": "reconciliation_pending",
+    "disclose": true,
+    "cache": "do_not_cache"
+  },
+  "redis_cleanup_count": 0
+}

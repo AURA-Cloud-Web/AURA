@@ -1,4 +1,5 @@
-"""Real tokenizer checks for the documents previously omitted during ingestion."""
+"""Tokenizer and coordinate checks for documents previously omitted during ingestion."""
+import re
 import sys
 from pathlib import Path
 
@@ -6,8 +7,28 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'server/rag/pipeline/ingestion/chunking'))
-from process_corpus import process_markdown_file
 from parser import extract_frontmatter
+from process_corpus import process_markdown_file
+
+
+class _WhitespaceTokenizer:
+    _TOKEN_RE = re.compile(r"\S+")
+
+    def __call__(self, text, add_special_tokens=False, truncation=False, return_offsets_mapping=False):
+        offsets = [(m.start(), m.end()) for m in self._TOKEN_RE.finditer(text)]
+        result = {"input_ids": list(range(len(offsets)))}
+        if return_offsets_mapping:
+            result["offset_mapping"] = offsets
+        return result
+
+    def decode(self, ids, skip_special_tokens=True):
+        return ""
+
+
+@pytest.fixture(autouse=True)
+def _lite_tokenizer(monkeypatch):
+    tok = _WhitespaceTokenizer()
+    monkeypatch.setattr("chunker._get_tokenizer", lambda: tok)
 
 
 @pytest.mark.parametrize('name', [

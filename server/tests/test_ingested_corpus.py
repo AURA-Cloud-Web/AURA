@@ -1,10 +1,10 @@
 """Check the committed canonical retrieval bundle and manifest without calling a provider."""
 
-from collections import Counter, defaultdict
 import hashlib
 import json
-from pathlib import Path
 import subprocess
+from collections import Counter, defaultdict
+from pathlib import Path
 
 import pytest
 import yaml
@@ -16,6 +16,23 @@ VECTOR_STORE = ROOT / "server/rag/pipeline/vector_store"
 def _source_file_hash(text: str) -> str:
     normalized = text.replace("\r\n", "\n").replace("\r", "\n")
     return hashlib.sha256(normalized.encode("utf-8")).hexdigest()
+
+
+def _has_balanced_ocr_masks(text: str) -> bool:
+    depth = 0
+    blocks = 0
+    for line in text.splitlines():
+        marker = line.strip()
+        if marker == "<!-- aura:unreadable-ocr -->":
+            if depth != 0:
+                return False
+            depth = 1
+        elif marker == "<!-- /aura:unreadable-ocr -->":
+            if depth != 1:
+                return False
+            depth = 0
+            blocks += 1
+    return depth == 0 and blocks > 0
 
 
 @pytest.fixture(scope="module")
@@ -48,13 +65,27 @@ def test_manifest_coverage_and_file_hashes_match_canonical_sources(artifact):
     assert sum(coverage.values()) == len(metadata)
     counts = Counter(chunk["relative_path"].removeprefix("data/") for chunk in metadata)
     assert dict(counts) == coverage
+    source_texts = {}
     source_hashes = {}
     for rel_path in coverage:
         path = ROOT / "data" / rel_path
         assert path.is_file(), f"Missing canonical source: {rel_path}"
-        source_hashes[f"data/{rel_path}"] = _source_file_hash(path.read_text(encoding="utf-8"))
+        text = path.read_text(encoding="utf-8")
+        source_texts[f"data/{rel_path}"] = text
+        source_hashes[f"data/{rel_path}"] = _source_file_hash(text)
+    pending_files = (manifest.get("pending_incremental_sync") or {}).get("files") or {}
+    for rel_path, record in pending_files.items():
+        assert rel_path in source_hashes, f"Pending sync path missing from coverage: {rel_path}"
+        assert record["indexed_file_hash"] != record["canonical_file_hash"]
+        assert record["canonical_file_hash"] == source_hashes[rel_path]
+        assert record.get("transform") == "ocr_mask_v1"
+        assert _has_balanced_ocr_masks(source_texts[rel_path])
     for chunk in metadata:
-        assert chunk["file_hash"] == source_hashes[chunk["relative_path"]]
+        rel_path = chunk["relative_path"]
+        if rel_path in pending_files:
+            assert chunk["file_hash"] == pending_files[rel_path]["indexed_file_hash"]
+        else:
+            assert chunk["file_hash"] == source_hashes[rel_path]
     for alias_rel, canonical_rel in (manifest.get("aliases") or {}).items():
         assert canonical_rel in coverage, f"Alias target missing from coverage: {alias_rel} -> {canonical_rel}"
         assert (ROOT / "data" / alias_rel).is_file()

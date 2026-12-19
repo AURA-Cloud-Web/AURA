@@ -287,8 +287,19 @@ def classify_provider_error(
             ),
         )
 
-    # 2. Auth rejection (401 / 403).
-    if status in (401, 403):
+    # Gemini's OpenAI-compatible endpoint can reject a key with HTTP 400
+    # INVALID_ARGUMENT instead of the usual HTTP 401 or 403.
+    gemini_key_rejected = False
+    if provider == "gemini" and status == 400:
+        # Some SDK versions expose only the HTTP status in str(exc), while
+        # the provider's authentication reason remains in the response body.
+        auth_text = text_lower + "\n" + "\n".join(
+            str(getattr(item, "body", None) or "").lower() for item in chain
+        )
+        gemini_key_rejected = (
+            "please pass a valid api key" in auth_text or "api_key_invalid" in auth_text
+        )
+    if status in (401, 403) or gemini_key_rejected:
         label = _provider_label(provider)
         return ProviderLimitInfo(
             category="auth_rejected",
@@ -420,3 +431,71 @@ def classify_provider_error(
         retry_after=retry_after,
         reason=reason,
     )
+
+
+def classify_provider_failure_category(
+    exc: BaseException | None,
+    *,
+    provider: str = "",
+    source: str = "",
+) -> str:
+    """Classify any provider or inference exception into a granular operational taxonomy.
+
+    Distinguishes:
+      - authentication_failure (401/403)
+      - rate_limit (429 / RPM / TPM / RPD / TPD / quota)
+      - context_window_overflow (413 / context length exceeded)
+      - token_budget_exhaustion (local token/cost budget)
+      - unsupported_model (404 / model not found / decommissioned)
+      - provider_timeout (timeout exceptions)
+      - provider_unavailable (500/502/503/504 / connection errors)
+      - malformed_response (JSONDecodeError / malformed provider payload)
+      - invalid_request (400 / invalid parameters)
+      - local_configuration_failure (missing API keys / invalid local registry)
+    """
+    if exc is None:
+        return "provider_unavailable"
+
+    import json as _json
+
+    chain = list(reversed(_walk_exception_chain(exc)))
+    combined = "\n".join(str(item or "") for item in chain)
+    lower = combined.lower()
+
+    for item in chain:
+        cls_name = type(item).__name__
+        if isinstance(item, TimeoutError) or "timeout" in cls_name.lower():
+            return "provider_timeout"
+        if isinstance(item, _json.JSONDecodeError) or "malformed" in str(item).lower():
+            return "malformed_response"
+
+    if "token budget" in lower or "cost budget" in lower:
+        return "token_budget_exhaustion"
+
+    if "no llm providers configured" in lower or "model capability registry is invalid" in lower:
+        return "local_configuration_failure"
+
+    info = classify_provider_error(exc, provider=provider, source=source)
+    if info is not None:
+        if info.category == "auth_rejected":
+            return "authentication_failure"
+        if info.category == "token_limit":
+            return "context_window_overflow"
+        if info.category == "key_limit":
+            return "rate_limit"
+
+    status: int | None = None
+    for item in chain:
+        status = _extract_status(item, str(item or ""))
+        if status is not None:
+            break
+
+    if status == 404 or "model_not_found" in lower or "model does not exist" in lower or "decommissioned" in lower:
+        return "unsupported_model"
+    if status == 400 or "invalid_request" in lower:
+        return "invalid_request"
+    if status in (500, 502, 503, 504):
+        return "provider_unavailable"
+    if "timed out" in lower or "timeout" in lower:
+        return "provider_timeout"
+    return "provider_unavailable"

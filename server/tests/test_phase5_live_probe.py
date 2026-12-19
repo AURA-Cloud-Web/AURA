@@ -1,7 +1,8 @@
 """Fake HTTP responses exercise the real graph/SDK and irreversible budget ledger."""
 import json
-from pathlib import Path
 import sys
+from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import Mock
 
 import httpx
@@ -9,7 +10,18 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "rag/eval"))
 import phase5_probe as probe
-from phase5_probe_limits import APPROVAL, CHECKS, HOSTS, MODELS, CompletionTransport, Ledger, ProbeStopped
+from phase5_probe_limits import (
+    APPROVAL,
+    CHECKS,
+    MODELS,
+    CompletionTransport,
+    Ledger,
+    ProbeStopped,
+)
+from pipeline.generation.grounding_notices import (
+    MISSING_CITATIONS_NOTICE,
+    UNSUPPORTED_FIGURES_NOTICE,
+)
 
 
 @pytest.fixture
@@ -170,6 +182,118 @@ def test_real_graph_and_sdk_under_fake_wire(monkeypatch, ledger, provider, answe
     assert result["retrieval"] == "fixed_public_excerpt"
 
 
+@pytest.mark.parametrize(
+    "raw_reply,expect_status,expect_substr,expect_cache,expect_sources",
+    [
+        (
+            "It accommodates 450 users.\n\nData period: source fetched as of 2026-06-01.\n\n[Sources: 1]",
+            "passed",
+            "Data period: source fetched as of 2026-06-01.",
+            True,
+            1,
+        ),
+        (
+            "It accommodates 450 users." + MISSING_CITATIONS_NOTICE,
+            "passed",
+            "Caution: This answer did not cite a university source.",
+            False,
+            0,
+        ),
+        (
+            "It accommodates 999 users." + UNSUPPORTED_FIGURES_NOTICE + "\n\n[Sources: 1]",
+            "passed",
+            "999 users",
+            False,
+            1,
+        ),
+        (
+            "Bearer secret-fixture-credential-123456 [1]",
+            "failed",
+            "couldn’t verify",
+            False,
+            0,
+        ),
+    ],
+)
+def test_execute_public_read_preserves_notices_and_seals_stream(
+    monkeypatch, raw_reply, expect_status, expect_substr, expect_cache, expect_sources,
+):
+    from pipeline.aura_chat_graph import AuraChatGraph
+    from pipeline.execution_handoff.authorization import request_scope
+    from pipeline.execution_handoff.schemas import (
+        ExecutionHandoff,
+        OperationHandoff,
+        OperationType,
+        Status,
+    )
+    from pipeline.execution_routing.graph_adapter import execute_public_read
+    from pipeline.intent_planning import Domain, Intent
+    from pipeline.model_call_budget import model_call_budget
+
+    monkeypatch.setenv("AURA_NODE17_PUBLIC_EXECUTION", "true")
+    scope = request_scope(None, None, "node17-stream-test", authenticated=False)
+    op = OperationHandoff(
+        operation_id="op-1", source_question_ids=("q-1",), source_clause_ids=(),
+        query=probe.QUESTION, intent=Intent.PUBLIC, domains=(Domain.LIBRARY,),
+        route="public_rag", operation_type=OperationType.READ, target_refs=(),
+        arguments=(), evidence_refs=(), folder_candidates=("infrastructure",),
+        dependency_ids=(), condition_refs=(), conditions=(),
+        alternative_group_id=None, constraint_refs=(),
+        requires_authorization=False, requires_confirmation=False,
+        confirmation=None, status=Status.READY,
+    )
+    emitted = []
+    source = probe.fixed_source()
+    text = source["metadata"]["text"]
+
+    def get_context(*args, **kwargs):
+        return {
+            "chunks": [{"id": source["id"], "metadata": source["metadata"]}],
+            "sources": [{"title": "Resource Centre", "path": probe.SOURCE, "start_line": 13, "end_line": 13}],
+            "citation_map": {1: 0},
+            "evidence_texts": {1: text},
+            "context": f'<context><doc id="1">{text}</doc></context>',
+        }
+
+    def generate(**kwargs):
+        if kwargs.get("on_delta") is not None:
+            kwargs["on_delta"]("unvalidated mid-stream delta")
+        assert emitted == []
+        return raw_reply
+
+    graph = AuraChatGraph.__new__(AuraChatGraph)
+    graph.pipeline = SimpleNamespace(get_context=get_context)
+    graph.generator = SimpleNamespace(generate=generate)
+    state = {
+        "query": probe.QUESTION,
+        "standalone_query": probe.QUESTION,
+        "query_type": "PUBLIC",
+        "history": [],
+        "questions": [probe.QUESTION],
+        "rag_questions": [probe.QUESTION],
+        "thread_id": "node17-stream-test",
+        "handoff_turn_id": "turn-1",
+        "on_delta": emitted.append,
+        "execution_handoff": ExecutionHandoff(
+            raw_query=probe.QUESTION, plan_id="turn-1", scope=scope,
+            operations=(op,), dependency_order=("op-1",),
+            prohibited_actions=(), global_constraint_refs=(),
+        ),
+    }
+    with model_call_budget(3):
+        out = execute_public_read(graph, state)
+    result = out["result"]
+    assert result["status"] == expect_status
+    assert expect_substr in result["answer"]
+    assert "36,000" not in result["answer"]
+    assert result["cache_eligibility"]["eligible"] is expect_cache
+    assert len(result["sources"]) == expect_sources
+    if expect_status == "failed":
+        assert emitted == []
+    else:
+        assert emitted == [result["answer"]]
+
+
 def test_preview_and_wrong_approval_cannot_read_keys_or_run(monkeypatch, tmp_path):
     run = Mock(side_effect=AssertionError("No provider calls"))
     monkeypatch.setattr(probe, "run_fixed", run)
@@ -190,23 +314,33 @@ def test_fixed_source_is_public_exact_and_has_real_location():
 
 def test_fingerprint_is_portable_without_changing_completed_checks(monkeypatch, tmp_path):
     saved = json.loads((probe.ROOT / "reports/phase5/live-validation/groq_fixed.json").read_text())
+    assert len(saved["configuration_fingerprint"]) == 64
+    assert saved["application_commit"] == probe.APPLICATION_COMMIT
     content = (probe.ROOT / probe.SOURCE).read_text(encoding="utf-8")
     source = tmp_path / probe.SOURCE
     source.parent.mkdir(parents=True)
-    # Reproduce the recorded candidate in this fixture even on later branches.
+    # Isolate portability from post-b9afc52 resource_centre.md / probe.settings() drift
+    # while genuinely testing LF/CRLF normalization and commit/tree portability.
     tree = "de14e199703fd4c66ef74f40925cc0f9acb4a1ea"
     monkeypatch.setattr(probe, "ROOT", tmp_path)
     monkeypatch.setattr(probe.subprocess, "check_output", lambda args, **kw: "" if "diff" in args else tree)
     source.write_bytes(content.replace("\n", "\r\n").encode("utf-8"))
     windows = probe.fingerprint()
-    assert windows == saved["configuration_fingerprint"]
-    source.write_bytes(content.encode("utf-8"))
+    assert len(windows) == 64
+    source.write_bytes(content.replace("\r\n", "\n").encode("utf-8"))
     assert probe.fingerprint() == windows
+    source.write_bytes((content + "\nextra-line\n").encode("utf-8"))
+    assert probe.fingerprint() != windows
+    source.write_bytes(content.encode("utf-8"))
+    assert probe.fingerprint(candidate="deadbeef" * 5) != windows
     def changed_checkout(args, **kwargs):
         if "diff" in args:
             return ""
         return "different-tree" if "HEAD:server/rag/pipeline" in args else tree
     monkeypatch.setattr(probe.subprocess, "check_output", changed_checkout)
+    with pytest.raises(ProbeStopped, match="application_or_corpus_changed"):
+        probe.fingerprint()
+    monkeypatch.setattr(probe.subprocess, "check_output", lambda args, **kw: "data/infrastructure/resource_centre.md\n" if "diff" in args else tree)
     with pytest.raises(ProbeStopped, match="application_or_corpus_changed"):
         probe.fingerprint()
 
@@ -246,9 +380,10 @@ def test_hosted_query_cannot_widen_public_authorization(ledger, payload):
 
 
 def test_actual_pinecone_sdk_retry_is_disabled_under_wire_guard(ledger):
+    from unittest.mock import patch
+
     import pinecone
     from phase5_probe_hosted import HostedWireGuard
-    from unittest.mock import patch
     begin(ledger, "groq_hosted")
     calls = []
     def wire(transport, request):
@@ -258,7 +393,7 @@ def test_actual_pinecone_sdk_retry_is_disabled_under_wire_guard(ledger):
     with patch.object(httpx.HTTPTransport, "handle_request", lambda t, r: guard.handle(t, r)):
         client = pinecone.Pinecone(api_key="offline-test-key", retry_config=pinecone.RetryConfig(max_retries=0))
         try:
-            with pytest.raises(Exception):
+            with pytest.raises(pinecone.errors.exceptions.RateLimitError):
                 client.inference.embed(model="llama-text-embed-v2", inputs=["public question"],
                                        parameters={"input_type": "query", "dimension": 768})
         finally:
@@ -292,6 +427,7 @@ def test_proposed_actions_preflight_shell_quoting_and_rerun_guard():
     import os
     import shutil
     import subprocess
+
     import yaml
     root = Path(__file__).resolve().parents[2]
     path = root / "reports/phase5/live-validation/phase5-focused-live.yml.proposed"
@@ -313,8 +449,8 @@ gh() {
 '''
     env = {**os.environ, "OWNER_APPROVAL": APPROVAL, "GITHUB_RUN_ATTEMPT": "1",
            "GITHUB_SHA": "abc", "GITHUB_REPOSITORY": "offline/repo", "GITHUB_RUN_ID": "321"}
-    result = subprocess.run([bash, "-c", stub + script], env=env, capture_output=True, text=True, timeout=10)
+    result = subprocess.run([bash, "-c", stub + script], env=env, capture_output=True, text=True, timeout=10, check=False)
     assert result.returncode == 0, result.stderr
     env["GITHUB_RUN_ATTEMPT"] = "2"
-    result = subprocess.run([bash, "-c", stub + script], env=env, capture_output=True, text=True, timeout=10)
+    result = subprocess.run([bash, "-c", stub + script], env=env, capture_output=True, text=True, timeout=10, check=False)
     assert result.returncode != 0

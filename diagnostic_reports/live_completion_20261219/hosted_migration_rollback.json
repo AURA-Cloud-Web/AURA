@@ -1,0 +1,11 @@
+{
+  "before": false,
+  "transaction": {
+    "table_exists": true,
+    "app_grant": true,
+    "anon_read": false,
+    "authenticated_read": false
+  },
+  "after_rollback": false,
+  "rollback_reproduced_before": true
+}

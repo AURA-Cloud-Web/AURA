@@ -29,6 +29,30 @@ FOLDERS = {
     'student_services': 'Academic calendar, exam/result/registration dates, holidays, hostel, library, rules and student support',
     'time_table': 'Published timetables; personal schedules use timetable tools',
 }
+MAX_SUB_QUERIES = 3
+MAX_FOLDERS_PER_QUERY = 2
+ALLOWED_ENTITY_KEYS = frozenset({"faculty_name", "program_name", "course_code", "event_name"})
+
+_FOLDER_ALIASES = {
+    "academic": "academics",
+    "admission": "admissions",
+    "hostel": "student_services",
+    "library": "student_services",
+    "placement": "placements",
+    "policy": "policies",
+    "student&faculty": "student_faculty",
+}
+
+
+def canonicalize_folder(value: str) -> str | None:
+    """Normalize routing hints for the local planner proposal validator."""
+    if not isinstance(value, str):
+        return None
+    normalized = re.sub(r"[\s-]+", "_", value.strip().lower())
+    normalized = _FOLDER_ALIASES.get(normalized, normalized)
+    return normalized if normalized in FOLDERS else None
+
+
 PROMPT = '''You are AURA's routing and retrieval planner for DAU (formerly DA-IICT).
 Return JSON only, shaped like this example:
 {"intent":"public_rag", "safety":"safe", "sub_queries":[{"query":"What are the eligibility criteria for BTech ICT at DAU?",
@@ -240,13 +264,6 @@ class IncompleteClaim(ValueError):
     """The plan is usable, but it dropped part of the user's claim."""
 
 
-def _single_intent(value, valid):
-    """Repair 'public_rag|faculty' when exactly one part is a real intent."""
-    parts = [p.strip() for p in value.lower().split("|")]
-    known = [p for p in parts if p in valid]
-    return known[0] if len(known) == 1 else value
-
-
 def validate_plan(raw, *, has_history=False, query=None):
     if not isinstance(raw, dict):
         raise ValueError('Invalid routing intent')
@@ -257,37 +274,47 @@ def validate_plan(raw, *, has_history=False, query=None):
     raw_intent = raw.get('intent')
     intent = raw_intent.strip().lower() if isinstance(raw_intent, str) else raw_intent
     valid_intents = {'public_rag', 'timetable', 'personal', 'greeting'} | (PULSE_INTENTS if pulse_enabled() else set())
-    if isinstance(intent, str):
-        intent = _single_intent(intent, valid_intents)
     if intent not in valid_intents:
         if safety in {'off_topic', 'unsafe', 'wellness'}:
             intent = 'public_rag'
         else:
             raise ValueError('Invalid routing intent')
+    if safety == 'safe':
+        fields = {'intent', 'safety', 'sub_queries'}
+        if intent == 'public_rag':
+            fields.add('guidance')
+        if intent in PULSE_INTENTS:
+            fields.update({'pulse_filter', 'rewritten_query'})
+        if set(raw) - fields:
+            raise ValueError('Unsupported planner fields')
     queries = raw.get('sub_queries')
     if queries is None and (intent in {'timetable', 'personal', 'greeting'} or safety != 'safe'):
         queries = []
-    if not isinstance(queries, list) or len(queries) > 3:
+    if not isinstance(queries, list) or len(queries) > MAX_SUB_QUERIES:
         raise ValueError('Expected at most three questions')
     normalized = []
     require_folders = intent not in {'timetable', 'personal', 'greeting'} and safety == 'safe'
     for item in queries:
-        if not isinstance(item, dict):
+        if not isinstance(item, dict) or set(item) - {'query', 'folders', 'entities'}:
             raise ValueError('Invalid question')
         q, folders = item.get('query'), item.get('folders')
         if not isinstance(q, str) or not q.strip() or len(q) > 2000:
             raise ValueError('Invalid question text')
         if require_folders:
-            if not isinstance(folders, list) or not 1 <= len(folders) <= 2 or any(f not in FOLDERS for f in folders):
+            if not isinstance(folders, list) or not 1 <= len(folders) <= MAX_FOLDERS_PER_QUERY or any(f not in FOLDERS for f in folders):
                 raise ValueError('Invalid target folders')
         else:
-            folders = [f for f in (folders if isinstance(folders, list) else []) if f in FOLDERS][:2]
+            folders = [] if folders is None else folders
+            if not isinstance(folders, list) or len(folders) > MAX_FOLDERS_PER_QUERY or any(f not in FOLDERS for f in folders):
+                raise ValueError('Invalid target folders')
         entities = item.get('entities')
         if entities is None:
             entities = {}
         if not isinstance(entities, dict):
             raise ValueError('Invalid entities')
-        entities = {k: v for k, v in entities.items() if k in {'faculty_name', 'program_name', 'course_code', 'event_name'} and isinstance(v, str) and len(v) <= 200}
+        if any(k not in ALLOWED_ENTITY_KEYS
+               or not isinstance(v, str) or not 0 < len(v) <= 200 for k, v in entities.items()):
+            raise ValueError('Invalid entity fields')
         q_clean = q.strip()
         if has_history and safety == 'safe' and intent == 'public_rag' and _UNRESOLVED_FOLLOWUP_RE.match(q_clean):
             raise ValueError("Unresolved follow-up in sub_queries: expand with the topic from history instead of starting with 'what about' or 'and'")

@@ -1,0 +1,185 @@
+"""Connect the deterministic boundary to the existing LangGraph lanes."""
+
+from pipeline.guardrails.query_guardrail import SAFETY_DENIAL_RESPONSE
+from pipeline.intent_planning.graph import clarify
+
+from .authorization import HandoffError, request_scope, route_available
+from .engine import build_handoff
+from .schemas import OperationType, Status
+
+
+def scope_is_current(state):
+    handoff = state.get("execution_handoff")
+    if handoff is None:
+        return True
+    try:
+        current = request_scope(
+            state.get("identity"),
+            state.get("request_context"),
+            state.get("thread_id"),
+            authenticated=state.get("verified_identity", False),
+        )
+    except HandoffError:
+        return False
+    return current == handoff.scope
+
+
+def eligible(state, routes):
+    handoff = state.get("execution_handoff")
+    if handoff is None or not scope_is_current(state):
+        return ()
+    questions = state.get("questions") or ()
+    return tuple(
+        op
+        for op in handoff.operations
+        if op.route in routes
+        and op.query in questions
+        and op.status in {Status.READY, Status.CONFIRMATION}
+        and route_available(op.route, state.get("identity"))
+    )
+
+
+def _restricted(state, reason, answer=None):
+    out = clarify(state, reason, answer) if answer else clarify(state, reason)
+    out["result"]["failure_stage"] = "execution_handoff"
+    out["result"].setdefault("is_personal_data", False)
+    return out
+
+
+def stop_stale_dispatch(state):
+    return _restricted(state, "stale_dispatch_scope")
+
+
+def attach_handoff(state):
+    plan = state.get("intent_plan")
+    if plan is None:
+        return state if state.get("result") is not None else _restricted(state, "missing_validated_plan")
+    try:
+        raw_query = state["processed_query"].raw_query
+        plan_id, expected = state["handoff_turn_id"], state["handoff_scope"]
+        current = request_scope(
+            state.get("identity"),
+            state.get("request_context"),
+            state.get("thread_id"),
+            authenticated=state["verified_identity"],
+            refresh_role=True,
+        )
+    except (HandoffError, KeyError, AttributeError):
+        return state if state.get("result") is not None else _restricted(state, "invalid_request_scope")
+    handoff = build_handoff(
+        plan,
+        plan_id=plan_id,
+        expected_scope=expected,
+        current_scope=current,
+        identity=state.get("identity"),
+        compound=state.get("compound_analysis"),
+        policy=state.get("precheck_result"),
+        raw_query=raw_query,
+        card=state.get("calendar_action"),
+    )
+    state["execution_handoff"] = handoff
+    if handoff.terminal_status == "blocked" and state.get("result") is None:
+        state["result"] = {
+            "answer": SAFETY_DENIAL_RESPONSE,
+            "sources": [],
+            "is_guardrail": True,
+            "status": "flagged",
+        }
+        return state
+    if handoff.terminal_status:
+        return (
+            state
+            if state.get("result") is not None
+            else _restricted(
+                state,
+                next(iter(handoff.reason_codes), handoff.terminal_status),
+            )
+        )
+    active = [op for op in handoff.operations if op.route]
+    if not active:
+        if handoff.denied_operation_ids:
+            if not handoff.scope.owner:
+                return _restricted(state, "verified_identity_required", "Sign in to use this feature.")
+            return _restricted(
+                state,
+                "protected_route_unavailable",
+                "I couldn't verify access to the requested information or action.",
+            )
+        return (
+            state
+            if state.get("result") is not None
+            else _restricted(
+                state,
+                next(
+                    (op.reason_codes[-1] for op in handoff.operations if op.reason_codes), "route_unavailable"
+                ),
+            )
+        )
+    # Independent safe reads may continue when a prerequisite still needs to run.
+    if state.get("result") is not None:
+        if not (
+            state["result"].get("failure_stage") == "intent_planning"
+            and (
+                handoff.deferred_operation_ids
+                and all(op.operation_type is OperationType.READ for op in active)
+                or any("argument_clarification_only" in op.reason_codes for op in active)
+            )
+        ):
+            return state
+        state["result"] = None
+    if handoff.deferred_operation_ids and any(op.route is None for op in handoff.operations):
+        state.setdefault("prefix_parts", []).append(
+            "The dependent or conditional part still needs more information. No changes were made."
+        )
+    state["questions"] = list(dict.fromkeys(op.query for op in active))
+    state["standalone_query"] = " ".join(state["questions"])
+    state["rag_questions"] = [op.query for op in active if op.route == "public_rag"]
+    folder = state.get("folder_plan") or {}
+    if folder.get("intent") == "public_rag":
+        state["folder_plan"] = {
+            **folder,
+            "sub_queries": [
+                {
+                    "query": op.query,
+                    "folders": list(op.folder_candidates),
+                    "entities": {
+                        k: v
+                        for k, v in op.target_refs
+                        if k in {"faculty_name", "program_name", "course_code", "event_name"}
+                    },
+                }
+                for op in active
+                if op.route == "public_rag"
+            ],
+        }
+    if all(op.operation_type is OperationType.READ for op in active) and any(
+        op.route is None for op in handoff.operations
+    ):
+        state["query"] = state["standalone_query"]
+    return state
+
+
+def allow_pulse_confirmation(state):
+    """Campus Pulse uses the authenticated actor and atomic draft-store workflow."""
+    from pipeline.campus_pulse import author, moderator
+    from pipeline.prechecks.schemas import PreCheckStatus, PrivacyStatus
+
+    context = state.get("request_context")
+    if not getattr(context, "pulse_draft_id", None):
+        # The contribution front door also returns moderation-only responses.
+        return True
+    scope = state.get("handoff_scope")
+    policy = state.get("precheck_result")
+    if (
+        scope
+        and scope.owner
+        and getattr(context, "pulse_thread", None) == scope.thread
+        and author(context.identity)
+        and moderator.command(state["query"])
+        and policy.status is not PreCheckStatus.BLOCKED
+        and policy.privacy_status is PrivacyStatus.CLEAR
+        and not policy.degraded
+    ):
+        return True
+    _restricted(state, "pulse_authorization", "Please confirm the draft in its original signed-in chat.")
+    return False

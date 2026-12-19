@@ -7,6 +7,10 @@ import logging
 import threading
 from pathlib import PurePosixPath
 from pipeline.india_time import now_ist
+from pipeline.model_call_budget import (
+    ModelBudgetExceeded, charge_operation, remaining_seconds, wait_within_budget,
+)
+from pipeline.performance.profiling import profiled
 from .bm25_retriever import BM25Retriever, heading_rank_factor
 from .relevance import _terms, answer_matcher, fallback_relevance
 from typing import Optional
@@ -324,6 +328,7 @@ class Reranker:
             scores[i] = 1.0 - rank / len(results)
         return scores
 
+    @profiled("reranking")
     def rerank(
 
         self,
@@ -375,10 +380,11 @@ class Reranker:
             session = _get_rerank_session()
             for attempt in range(1, RERANKER_REMOTE_ATTEMPTS + 1):
                 try:
+                    charge_operation("reranking")
                     resp = session.post(
                         f"{reranker_service_url.rstrip('/')}/rerank",
                         json={"pairs": pairs},
-                        timeout=10
+                        timeout=min(10, remaining_seconds() or 10)
                     )
                     if resp.status_code == 200:
                         data = resp.json()
@@ -401,6 +407,8 @@ class Reranker:
                         "Remote reranker service busy (503), attempt %d/%d.",
                         attempt, RERANKER_REMOTE_ATTEMPTS,
                     )
+                except ModelBudgetExceeded:
+                    break
                 except Exception as e:
                     from pipeline.query_diagnostics import record_degraded
                     record_degraded('retrieval.remote_reranker_failed')
@@ -409,11 +417,24 @@ class Reranker:
                         attempt, RERANKER_REMOTE_ATTEMPTS, e,
                     )
                 if attempt < RERANKER_REMOTE_ATTEMPTS:
-                    time.sleep(RERANKER_REMOTE_BACKOFF_S)
+                    try:
+                        remaining = remaining_seconds()
+                        if remaining is not None and RERANKER_REMOTE_BACKOFF_S >= remaining:
+                            break
+                        wait_within_budget(RERANKER_REMOTE_BACKOFF_S)
+                    except ModelBudgetExceeded:
+                        break
             if cross_scores is None:
                 from pipeline.query_diagnostics import record_degraded
                 record_degraded('retrieval.local_reranker_fallback')
                 logger.warning("Remote reranker service unavailable after %d attempt(s). Falling back to local model.", RERANKER_REMOTE_ATTEMPTS)
+
+        if cross_scores is None:
+            try:
+                charge_operation("reranking")
+            except ModelBudgetExceeded:
+                cross_scores = [None] * len(results)
+                retrieval_strength = self._retrieval_rank_scores(results)
 
         if cross_scores is None:
             try:

@@ -163,13 +163,17 @@ def test_connection_error_fails_over():
     assert InferenceRouter.call_with_rotation(fn) == "from-groq"
 
 
-def test_rejected_platform_key_is_parked_so_the_next_call_skips_it():
+@pytest.mark.parametrize("status,message", [
+    (401, "API key not valid"),
+    (400, "Please pass a valid API key."),
+])
+def test_rejected_platform_key_is_parked_so_the_next_call_skips_it(status, message):
     calls = []
 
     def fn(client):
         calls.append(client.provider)
         if client.provider == "gemini":
-            raise _status_err(401, "API key not valid")
+            raise _status_err(status, message)
         return "ok"
 
     InferenceRouter.call_with_rotation(fn)
@@ -188,6 +192,21 @@ def test_unretryable_status_raises_immediately_without_failover():
     with pytest.raises(RAGPipelineError, match="unretryable status 400"):
         InferenceRouter.call_with_rotation(fn)
     assert calls == ["gemini"]
+
+
+def test_gemini_400_auth_reason_in_response_body_rotates_to_groq():
+    calls = []
+
+    def fn(client):
+        calls.append(client.provider)
+        if client.provider == "gemini":
+            exc = _status_err(400, "Error code: 400")
+            exc.body = {"status": "INVALID_ARGUMENT", "message": "Please pass a valid API key."}
+            raise exc
+        return "ok"
+
+    assert InferenceRouter.call_with_rotation(fn) == "ok"
+    assert calls == ["gemini", "groq"]
 
 
 def test_non_sdk_errors_propagate_untouched():
@@ -238,12 +257,16 @@ def test_user_key_failures_never_park_the_platform_providers():
     assert stats["gemini"]["fail_streak"] == 0 and stats["gemini"]["cooling_down"] is False
 
 
-def test_rejected_user_key_is_recorded_for_the_chat_route_to_report():
+@pytest.mark.parametrize("status,message", [
+    (403, "permission denied"),
+    (400, "Please pass a valid API key."),
+])
+def test_rejected_user_key_is_recorded_for_the_chat_route_to_report(status, message):
     keys = UserLLMKeys(gemini="user-gemini-key-0123456789")
     token = bind_user_keys(keys)
     try:
         def fn(client):
-            raise _status_err(403, "permission denied")
+            raise _status_err(status, message)
 
         with pytest.raises(RAGPipelineError):
             InferenceRouter.call_with_rotation(fn, max_retries=2)
@@ -309,7 +332,7 @@ class _FakeRaw:
 
     def _create(self, **kwargs):
         self.kwargs = kwargs
-        return "response"
+        return SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content="response"))])
 
 
 def _client_for(provider_name: str):

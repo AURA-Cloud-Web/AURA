@@ -4,13 +4,22 @@ from types import SimpleNamespace as NS
 from unittest.mock import Mock
 
 import httpx
-from openai import APIStatusError
 import pytest
-
+from openai import APIStatusError
 from pipeline.inference_router import InferenceRouter
-from pipeline.llm_context import ContextThreadPoolExecutor, UserLLMKeys, bind_user_keys, reset_user_keys
+from pipeline.llm_context import (
+    ContextThreadPoolExecutor,
+    UserLLMKeys,
+    bind_user_keys,
+    reset_user_keys,
+)
 from pipeline.model_call_budget import model_call_budget
-from pipeline.query_diagnostics import QueryDiagnostics, collect_diagnostics, record_degraded, safe_diagnostics
+from pipeline.query_diagnostics import (
+    QueryDiagnostics,
+    collect_diagnostics,
+    record_degraded,
+    safe_diagnostics,
+)
 
 
 def test_trace_records_actual_utility_model_and_failed_provider_then_answer(monkeypatch):
@@ -23,7 +32,7 @@ def test_trace_records_actual_utility_model_and_failed_provider_then_answer(monk
             if candidate.provider.name == "gemini":
                 raise APIStatusError("sentinel-private-error", response=httpx.Response(503,
                     request=httpx.Request("POST", "https://provider.invalid")), body=None)
-            return NS(choices=[])
+            return NS(choices=[NS(message=NS(content="ok", tool_calls=None))])
         return NS(chat=NS(completions=NS(create=create)))
     monkeypatch.setattr(InferenceRouter, "_raw_client", classmethod(raw_client))
     token = bind_user_keys(UserLLMKeys(gemini="private-key-one", groq="private-key-two"))
@@ -58,8 +67,8 @@ def test_worker_diagnostics_are_shared_within_request_and_isolated_between_reque
 
 
 def test_async_trace_freezes_diagnostics_before_dispatch(monkeypatch):
-    from pipeline import query_logger
     import db.connection as db_conn
+    from pipeline import query_logger
     queued = []
     monkeypatch.setattr(query_logger.asyncio, "get_running_loop", lambda: NS(
         run_in_executor=lambda executor, fn: queued.append(fn)))
@@ -93,8 +102,8 @@ def test_diagnostics_are_bounded_and_accept_absent_or_malformed_rows():
 
 @pytest.mark.parametrize("flag,kind", [(True, "PUBLIC"), (False, "PERSONAL"), (False, "MIXED")])
 def test_private_trace_excludes_content_at_database_boundary(monkeypatch, flag, kind):
-    from pipeline import query_logger
     import db.connection as db_conn
+    from pipeline import query_logger
     execute = Mock()
     monkeypatch.setattr(db_conn, "execute", execute)
     query_logger.record_query_trace_sync("private-fixture question", "student", query_type=kind,
@@ -108,11 +117,12 @@ def test_private_trace_excludes_content_at_database_boundary(monkeypatch, flag, 
 @pytest.mark.parametrize("streaming", [False, True])
 def test_chat_routes_persist_worker_diagnostics_without_changing_answer(monkeypatch, streaming):
     import asyncio
+
     from api.auth import Identity
-    from api.schemas import ChatRequest
     from api.routes import chat_routes
-    from pipeline.rate_limiter import reset_store_for_tests
+    from api.schemas import ChatRequest
     from pipeline.query_diagnostics import record_attempt
+    from pipeline.rate_limiter import reset_store_for_tests
     reset_store_for_tests()
     body = ChatRequest(question="Resource Centre capacity?")
     identity = Identity("guest-diagnostics", "guest")
