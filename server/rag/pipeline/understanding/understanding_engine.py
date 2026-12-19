@@ -57,6 +57,10 @@ def _has_concrete_subject(clause: str) -> bool:
 
 def _has_intra_sentence_antecedent(query: str, clauses: tuple[Any, ...]) -> bool:
     """Return True when anaphoric pronouns only appear after a self-contained subject clause."""
+    from pipeline.memory.context_selection.demand_estimator import has_current_turn_antecedent
+
+    if has_current_turn_antecedent(query):
+        return True
     parts = [str(_get(c, "raw_text", "") or "").strip() for c in clauses if str(_get(c, "raw_text", "") or "").strip()]
     if len(parts) < 2:
         parts = [p.strip() for p in _CLAUSE_SPLIT.split(query) if p.strip()]

@@ -17,6 +17,19 @@ _REFERENCE = re.compile(
 _NON_ENGLISH_REFERENCE = re.compile(r"(?:उसके बारे में|उसके बारे|उसके|उसकी|इसके बारे में|इसके|તેના વિશે|એના વિશે|તેના|એના|આના વિશે|\buske baare mein\b|\buske baare\b)", re.I)
 
 
+def has_current_turn_antecedent(query: str) -> bool:
+    """Recognize a current-turn subject preceding an it/its reference."""
+    parts = re.split(r"[.!?;]\s+|,\s+(?=(?:what|which|how|when|where|who|can|does|is|are)\b)", query, maxsplit=1, flags=re.I)
+    if len(parts) != 2 or _LOCAL.search(parts[0]):
+        return False
+    references = list(_LOCAL.finditer(parts[1]))
+    return bool(
+        len(re.findall(r"\b\w{3,}\b", parts[0])) >= 3
+        and references
+        and all(re.fullmatch(r"it|its", m.group(0), re.I) for m in references)
+    )
+
+
 def estimate_demand(query: str) -> ContextDemand:
     text = query.strip()
     if _CORRECTION.search(text):
@@ -30,6 +43,8 @@ def estimate_demand(query: str) -> ContextDemand:
     # A date returned by a lookup in this turn is a runtime dependency.
     if re.fullmatch(r"(?:find|show) my next (?:exam|class|meeting) and (?:add|set) a reminder "
                     r"(?:one|\d+) (?:day|hour)s? (?:before|after) it[.!?]?", text, re.I):
+        return ContextDemand.SELF_CONTAINED
+    if has_current_turn_antecedent(text):
         return ContextDemand.SELF_CONTAINED
     if _LOCAL.search(text):
         return ContextDemand.LOCAL_FOLLOW_UP

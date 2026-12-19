@@ -80,6 +80,7 @@ def _cacheable_plan(plan) -> bool:
         isinstance(plan, dict)
         and plan.get("intent") == "public_rag"
         and plan.get("safety") == "safe"
+        and not plan.get("guidance")
         and bool(plan.get("sub_queries"))
     )
 

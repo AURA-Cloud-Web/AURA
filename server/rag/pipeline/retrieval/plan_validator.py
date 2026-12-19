@@ -224,6 +224,10 @@ def normalize_and_validate_plan(
     }
     if raw.get("comparison"):
         plan["comparison"] = True
+    if intent == "public_rag" and safety == "safe" and normalized_items:
+        guidance = raw.get("guidance")
+        if guidance in ("procedure", "emergency"):
+            plan["guidance"] = guidance
 
     if intent in PULSE_INTENTS:
         rewritten = raw.get("rewritten_query")

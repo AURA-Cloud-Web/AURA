@@ -816,3 +816,114 @@ def test_shared_initials_ask_instead_of_guessing():
     # Page titles and role headings are not people.
     assert resolve_faculty_initials("PP sir", choices) == ("PP sir", None)
     assert "TF" not in choices
+
+
+@pytest.mark.parametrize(("question", "mode", "searches"), [
+    ("mereko Hostel mein bandar ne kaat liya. kya karu?", "emergency",
+     ["Animal bites first aid", "Emergency transfer", "Hostel supervisor emergency contacts"]),
+    ("Hostel ki chaabi kho gayi, kya karna hai?", "procedure",
+     ["Lost room key fine", "Hostel management contacts"]),
+    ("I paid the hospital myself. Can I claim it back?", "procedure",
+     ["Medical insurance reimbursement", "Claim documents and deadlines"]),
+])
+def test_situation_separate_searches_one_cited_answer(monkeypatch, pipeline, question, mode, searches):
+    from pipeline.retrieval.plan_cache import _cacheable_plan
+
+    monkeypatch.setenv("AURA_UNIFIED_PLANNER", "true")
+    monkeypatch.setenv("AURA_CAMPUS_PULSE_ENABLED", "false")
+    monkeypatch.setenv("AURA_RAG_QUALITY_GUARDS", "false")
+    raw = {"intent": "public_rag", "safety": "safe", "guidance": mode,
+           "sub_queries": [{"query": q, "folders": ["student_services"]} for q in searches]}
+    parsed = validate_plan(raw)
+    assert not _cacheable_plan(parsed)
+    monkeypatch.setattr(pipeline.planner, "plan_turn", lambda *a, **kw: parsed)
+    seen = set()
+
+    def retrieve(q, **kw):
+        seen.add(q)
+        return [chunk(q, "student_services"), chunk("restricted", role="faculty")]
+
+    pipeline.retriever.bm25.retrieve = retrieve
+    monkeypatch.setattr(pr, "hosted_rerank", lambda q, cs: [
+        {**c, "relevance_score": .85, "reranked_score": .85} for c in cs])
+    graph = AuraChatGraph.__new__(AuraChatGraph)
+    graph.pipeline = pipeline
+    graph.generator = NS(generate=Mock(return_value="Based on the rule [1] [Sources: 1]"))
+    graph._graph = graph._build_graph()
+    result = graph.chat(question, on_delta=Mock())
+    assert set(searches) <= seen, result
+    args = graph.generator.generate.call_args.kwargs
+    assert args["query"] == question and "questions" not in args
+    assert args["on_delta"] is None
+    assert all(q in args["context"] for q in searches)
+    assert "restricted" not in args["context"]
+    assert result["sources"] and result["is_personal_data"]
+    graph.generator.generate.return_value = "Unsupported instructions"
+    retry = graph.chat(question)
+    assert "Unsupported" not in retry["answer"]
+    assert ("112" in retry["answer"]) == (mode == "emergency")
+    if mode == "emergency":
+        graph.generator.generate.side_effect = RuntimeError("provider unavailable")
+        assert "112" in graph.chat(question)["answer"]
+
+
+@pytest.mark.parametrize("safety", ["unsafe", "off_topic", "wellness"])
+def test_guidance_cannot_override_safety(safety):
+    parsed = validate_plan({**plan(), "guidance": "emergency", "safety": safety})
+    assert "guidance" not in parsed
+
+
+def test_obligation_uses_original_words_without_accepting_uncited_verdict(monkeypatch, pipeline):
+    monkeypatch.setenv("AURA_UNIFIED_PLANNER", "true")
+    monkeypatch.setenv("AURA_CAMPUS_PULSE_ENABLED", "false")
+    monkeypatch.setenv("AURA_RAG_QUALITY_GUARDS", "true")
+    monkeypatch.setenv("RERANKER_MODE", "off")
+    query = "My roommate damaged the furniture but is refusing to pay. Am I responsible?"
+    raw = {"intent": "public_rag", "safety": "safe", "sub_queries": [
+        {"query": "Shared liability for property repairs", "folders": ["policies"]}]}
+    plan_ = validate_plan(raw, query=query)
+    assert plan_["guidance"] == "procedure"
+    monkeypatch.setattr(pipeline.planner, "plan_turn", lambda *a: plan_)
+    policy = chunk("residence", "student_services")
+    policy["metadata"].update(
+        title="Residence rules", relative_path="data/student_services/residence.md",
+        text="- Damage must be reported to the supervisor.\n"
+             "- Occupants are responsible for maintaining furniture.\n"
+             "- Visitors must register on arrival.",
+    )
+    private = chunk("private", role="faculty")
+    private["metadata"].update(title="Internal policy", text=policy["metadata"]["text"] + " Private")
+    pipeline.retriever.bm25.retrieve = lambda q, **kw: [private, policy] if q == query else []
+    graph = AuraChatGraph.__new__(AuraChatGraph)
+    graph.pipeline = pipeline
+    graph.generator = NS(generate=Mock(return_value="You must pay the entire bill."))
+    graph._graph = graph._build_graph()
+    result = graph.chat(query)
+    context = graph.generator.generate.call_args.kwargs["context"]
+    assert "partial_procedure" in context and "Private" not in context
+    assert result["sources"][0]["title"] == "Residence rules"
+    assert "Damage must be reported" in result["answer"]
+    assert "entire bill" not in result["answer"] and "Visitors" not in result["answer"]
+
+
+@pytest.mark.parametrize("extra", ["in 2027", "for SC426", "on the Mumbai campus", ""])
+def test_partial_policy_rejects_mismatches_and_low_scores(extra):
+    from pipeline.retrieval.policy_evidence import partial_procedure
+
+    hit = chunk("residence", "student_services")
+    hit["metadata"].update(title="Residence rules", text="Students must report damaged room furniture.")
+    query = "Must I report damaged room furniture " + extra
+    if not extra:
+        hit.update(cross_score=-10, relevance_score=.001)
+    assert not partial_procedure(query, "room furniture", [hit], .02)
+
+
+def test_partial_policy_refuses_weak_overlap_and_unrelated_documents():
+    from pipeline.retrieval.policy_evidence import partial_procedure
+
+    hit = chunk("news")
+    query = "Who must report lost laboratory equipment?"
+    hit["metadata"].update(title="News", text="Students must report lost laboratory equipment.")
+    assert not partial_procedure(query, query, [hit], .02)
+    hit["metadata"].update(title="Library policy", text="Students must report lost books.")
+    assert not partial_procedure(query, query, [hit], .02)

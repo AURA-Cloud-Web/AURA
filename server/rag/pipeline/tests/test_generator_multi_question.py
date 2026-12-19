@@ -163,3 +163,16 @@ def test_assistant_turn_char_budget_was_raised_from_400():
 
 def test_rewrite_max_tokens_was_raised_from_120():
     assert qr._REWRITE_MAX_TOKENS >= 300
+
+
+def test_guidance_preserves_the_situation_and_links_evidence_topics():
+    client, captured = _capturing_client("See the exam rules. [1]")
+    _generate(AnswerGenerator(), client, query="I arrived 20 minutes late. Can I enter?",
+              plan={"guidance": "procedure", "sub_queries": [
+                  {"query": "In-semester entry cutoff"}, {"query": "End-semester entry cutoff"}]})
+    system = captured["messages"][0]["content"]
+    prompt = captured["messages"][-1]["content"]
+    assert ag.GUIDANCE_ADDENDUM.strip() in system
+    assert '"2": "End-semester entry cutoff"' in prompt
+    assert "QUESTION: I arrived 20 minutes late. Can I enter?" in prompt
+    assert ag.MULTI_QUESTION_ADDENDUM.strip() not in system
