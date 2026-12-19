@@ -3,7 +3,6 @@ from types import SimpleNamespace as NS
 from unittest.mock import Mock
 
 import pytest
-
 from pipeline.aura_chat_graph import AuraChatGraph
 from pipeline.guardrails.query_guardrail import Verdict
 from pipeline.retrieval.comparisons import answer, comparison_parts
@@ -185,4 +184,21 @@ def test_comparison_planner_retains_explicit_programme_entities():
     assert plan["original_query"] == query
     assert [part["entities"]["program_name"] for part in plan["sub_queries"]] == [
         "BS-MS Data Science", "M.Sc. Data Science"
+    ]
+
+
+def test_comparison_does_not_split_programme_name_or_shared_facets():
+    assert comparison_parts(
+        "Compare B.Tech Mathematics and Computing vs B.Tech ICT fees."
+    ) == ["fees B.Tech Mathematics and Computing", "fees B.Tech ICT"]
+    assert comparison_parts(
+        "Compare B.Tech ICT vs B.Tech MnC vs B.Tech EVD in terms of seats and fees."
+    ) == [
+        "seats and fees B.Tech ICT", "seats and fees B.Tech MnC", "seats and fees B.Tech EVD",
+    ]
+    assert comparison_parts(
+        "Compare B.Tech ICT vs B.Tech MnC seats and fees for Autumn 2026-27."
+    ) == [
+        "seats and fees for Autumn 2026-27 B.Tech ICT",
+        "seats and fees for Autumn 2026-27 B.Tech MnC",
     ]

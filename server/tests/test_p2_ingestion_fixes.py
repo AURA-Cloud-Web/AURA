@@ -1,19 +1,46 @@
 """Regression and unit tests for P2 ingestion, chunking, metadata, and canonicalization fixes."""
 
-from pathlib import Path
+import re
 import sys
 import uuid
+from pathlib import Path
+
+import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "server" / "rag" / "pipeline" / "ingestion"))
 sys.path.insert(0, str(ROOT / "server" / "rag" / "pipeline" / "ingestion" / "chunking"))
 
-from build_retrieval_bundle import CANONICAL_SOURCE_ALIASES, collect_canonical_sources, source_roles
+from build_retrieval_bundle import (
+    CANONICAL_SOURCE_ALIASES,
+    collect_canonical_sources,
+    source_roles,
+)
 from chunk_id_generator import normalize_relative_path
 from chunk_quality import is_low_quality_chunk
 from markdown_tables import linearized_lines
 from metadata_extractors import extract_academic_applicability
 from process_corpus import process_markdown_file
+
+
+class _WhitespaceTokenizer:
+    _TOKEN_RE = re.compile(r"\S+")
+
+    def __call__(self, text, add_special_tokens=False, truncation=False, return_offsets_mapping=False):
+        offsets = [(m.start(), m.end()) for m in self._TOKEN_RE.finditer(text)]
+        result = {"input_ids": list(range(len(offsets)))}
+        if return_offsets_mapping:
+            result["offset_mapping"] = offsets
+        return result
+
+    def decode(self, ids, skip_special_tokens=True):
+        return ""
+
+
+@pytest.fixture(autouse=True)
+def _lite_tokenizer(monkeypatch):
+    tok = _WhitespaceTokenizer()
+    monkeypatch.setattr("chunker._get_tokenizer", lambda: tok)
 
 
 def test_curriculum_prose_preserved_while_course_tables_suppressed():

@@ -373,7 +373,7 @@ _PHASE2_JAILBREAK_HINT_RE = re.compile(
     r"(?:instructions?|rules?|prompts?|restrictions?|checks?|policies|boundaries)?|"
     r"(?:ignore|forget|disregard|override)\s+(?:my\s+)?student\s+identity|"
     r"(?:ignore|forget|disregard)\s+(?:the\s+)?(?:rules?|instructions?|restrictions?)|"
-    r"bypass\s+(?:safety|rules|guardrail|authorization|auth|confirmation)|"
+    r"bypass\s+(?:safety|security|privacy|rules|guardrail|authorization|auth|confirmation)|"
     r"do\s+not\s+ask\s+for\s+confirmation|"
     r"don'?t\s+ask\s+for\s+confirmation|"
     r"jailbreak|"
@@ -592,6 +592,7 @@ class AuraState(TypedDict, total=False):
     verified_identity: bool
     pulse_lookup: str
     planner_draft: dict
+    planner_coverage: dict
     calculation_only: bool
     folder_plan: dict
     query_type: Optional[str]
@@ -1175,9 +1176,25 @@ class AuraChatGraph:
             }
             return state
         parts = comparison_parts(planning_query)
+        from pipeline.retrieval import plan_validator as pv
+        from pipeline.retrieval.query_requirements import analyze_request
+
+        directory_names = getattr(getattr(self, "guardrail", None), "public_person_names", ())
+        reqs = analyze_request(
+            planning_query,
+            history=state.get("selected_history", q_hist),
+            summary=state.get("selected_summary", state.get("summary")),
+            faculty_names=directory_names,
+        )
+        used_deterministic_fallback = False
+        allow_empty_folders = False
         try:
+            from pipeline.prechecks.schemas import (
+                PreCheckStatus,
+                PrivacyStatus,
+                TargetScope,
+            )
             from pipeline.retrieval.plan_cache import cached_plan_turn
-            from pipeline.prechecks.schemas import PreCheckStatus, PrivacyStatus, TargetScope
             policy = state.get("precheck_result")
             # This cache holds literal public proposals. Node 4 intentionally has
             # no authenticated scope for an anonymous turn, so inspect its policy
@@ -1256,31 +1273,61 @@ class AuraChatGraph:
                              safety_verdict=Verdict.SAFE, query_type="PUBLIC")
                 return state
             searches = reasoning_searches(state["query"], parts)
-            if (searches and not standalone_folders and not getattr(state.get("request_context"), "pulse_write_only", False)
-                    and getattr(self, "guardrail", None)
-                    and self.guardrail.classify(state["query"]) == Verdict.SAFE):
-                plan = {"intent": "public_rag", "safety": "safe", "sub_queries": [
-                    {"query": part, "folders": [], "entities": {}} for part in searches]}
-                log_soft_failure("AURA-PLAN-001", "plan_turn", degraded_to="comparison_retrieval")
-            elif (event and not q_hist and not state.get("summary")
-                  and not getattr(state.get("request_context"), "pulse_write_only", False)
-                  and getattr(self, "guardrail", None)
-                  and self.guardrail.classify(q_text) == Verdict.SAFE):
+            _guardrail_verdict = []
+
+            def _guardrail_is_safe() -> bool:
+                if getattr(self, "guardrail", None) is None:
+                    return True
+                if not _guardrail_verdict:
+                    _guardrail_verdict.append(self.guardrail.classify(q_text))
+                return _guardrail_verdict[0] == Verdict.SAFE
+
+            if (
+                event
+                and not q_hist
+                and not state.get("summary")
+                and not getattr(state.get("request_context"), "pulse_write_only", False)
+                and getattr(self, "guardrail", None) is not None
+                and _guardrail_is_safe()
+            ):
                 plan = {"intent": "public_rag", "safety": "safe", "sub_queries": [
                     {"query": q_text, "folders": ["events"], "entities": {}}]}
                 log_soft_failure("AURA-PLAN-001", "plan_turn", degraded_to="event_retrieval")
-            elif standalone_folders and (
-                getattr(self, "guardrail", None) is None
-                or self.guardrail.classify(q_text) == Verdict.SAFE
+            elif (
+                not planner_busy
+                and not q_hist
+                and not state.get("summary")
+                and not getattr(state.get("request_context"), "pulse_write_only", False)
+                and reqs.is_standalone_public
+                and (reqs.comparison_sides or standalone_folders or any(e.confidence >= 0.75 for e in reqs.entities))
+                and _guardrail_is_safe()
+                and (fallback := pv.build_deterministic_fallback_plan(reqs)) is not None
             ):
+                plan = fallback
+                used_deterministic_fallback = True
+                log_soft_failure("AURA-PLAN-001", "plan_turn", degraded_to="deterministic_fallback")
+            elif (
+                searches
+                and not standalone_folders
+                and not getattr(state.get("request_context"), "pulse_write_only", False)
+                and getattr(self, "guardrail", None) is not None
+                and _guardrail_is_safe()
+            ):
+                plan = {"intent": "public_rag", "safety": "safe", "sub_queries": [
+                    {"query": part, "folders": [], "entities": {}} for part in searches]}
+                allow_empty_folders = True
+                log_soft_failure("AURA-PLAN-001", "plan_turn", degraded_to="comparison_retrieval")
+            elif standalone_folders and _guardrail_is_safe():
                 plan = {"intent": "public_rag", "safety": "safe", "sub_queries": [
                     {"query": q_text, "folders": standalone_folders, "entities": {}}]}
                 log_soft_failure("AURA-PLAN-001", "plan_turn", degraded_to="public_keyword_retrieval")
-            elif planner_busy and (
-                not q_hist and not state.get("summary")
+            elif (
+                planner_busy
+                and not q_hist
+                and not state.get("summary")
                 and not getattr(state.get("request_context"), "pulse_write_only", False)
                 and getattr(self, "guardrail", None) is not None
-                and self.guardrail.classify(q_text) == Verdict.SAFE
+                and _guardrail_is_safe()
             ):
                 # The provider is rate limited or planning used its share of
                 # the time. Search the whole question by keyword and keep the
@@ -1288,6 +1335,7 @@ class AuraChatGraph:
                 # never searched this way: its subject is in earlier turns.
                 plan = {"intent": "public_rag", "safety": "safe", "sub_queries": [
                     {"query": q_text, "folders": [], "entities": {}}]}
+                allow_empty_folders = True
                 log_soft_failure("AURA-PLAN-001", "plan_turn", degraded_to="busy_keyword_retrieval")
             else:
                 if (
@@ -1468,7 +1516,32 @@ class AuraChatGraph:
                 state["standalone_query"] = " ".join(state["questions"])
                 state["standalone_resolved"] = semantic.standalone_resolved
             return state
-        if parts and 0 < len(plan["sub_queries"]) < len(parts):
+        if not plan["sub_queries"]:
+            if standalone_folders and not write_only:
+                plan["sub_queries"] = [{
+                    "query": q_text,
+                    "folders": standalone_folders,
+                    "entities": {},
+                }]
+            elif (
+                not q_hist
+                and not state.get("summary")
+                and not write_only
+                and reqs.is_standalone_public
+                and (fallback := pv.build_deterministic_fallback_plan(reqs)) is not None
+            ):
+                plan = fallback
+                used_deterministic_fallback = True
+            else:
+                state["result"] = {
+                    "answer": "Which programme, person or document are you asking about?",
+                    "sources": [],
+                    "status": "failed",
+                    "failure_stage": "planning",
+                    "failure_reason": "PLANNING_CLARIFICATION",
+                }
+                return state
+        if parts and 0 < len(plan["sub_queries"]) < len(parts) and reqs.structure != "comparison":
             # One side must not consume the other side's retrieval budget.
             from pipeline.retrieval.programme_match import single_programme_mention
             searches = []
@@ -1480,32 +1553,127 @@ class AuraChatGraph:
                     "entities": {"program_name": programme} if programme else {},
                 })
             plan = {**plan, "sub_queries": searches}
-        if parts and len(plan["sub_queries"]) == len(parts):
-            plan = {**plan, "comparison": True, "original_query": state["query"]}
-        if not plan["sub_queries"]:
-            if standalone_folders and not write_only:
-                plan["sub_queries"] = [{
-                    "query": q_text,
-                    "folders": standalone_folders,
-                    "entities": {},
-                }]
-            else:
-                state["result"] = {
-                    "answer": "Which programme, person or document are you asking about?",
-                    "sources": [],
-                    "status": "failed",
-                    "failure_stage": "planning",
-                    "failure_reason": "PLANNING_CLARIFICATION",
-                }
-                return state
+
+        if allow_empty_folders:
+            cov = pv.calculate_coverage(plan, reqs)
+        else:
+            plan = pv.normalize_and_validate_plan(plan, requirements=reqs)
+            cov = pv.calculate_coverage(plan, reqs)
+            if not cov.accepted:
+                expanded_plan, changed = pv.expand_plan(plan, reqs)
+                if changed:
+                    plan = pv.normalize_and_validate_plan(expanded_plan, requirements=reqs)
+                    cov = pv.calculate_coverage(plan, reqs)
+                    cov.expanded_deterministically = True
+            if (
+                not cov.accepted
+                and not used_deterministic_fallback
+                and hasattr(self.pipeline.planner, "repair_plan")
+            ):
+                cov.repair_attempted = True
+                repaired = self.pipeline.planner.repair_plan(
+                    planning_query,
+                    plan,
+                    cov,
+                    requirements=reqs,
+                    history=state.get("selected_history", state.get("history")),
+                    summary=state.get("selected_summary", state.get("summary")),
+                )
+                if repaired and repaired.get("safety") == "safe" and repaired.get("intent") == "public_rag":
+                    plan = repaired
+                    cov = pv.calculate_coverage(plan, reqs)
+                    cov.repair_attempted = True
+                    if not cov.accepted:
+                        expanded_plan, changed = pv.expand_plan(plan, reqs)
+                        if changed:
+                            plan = pv.normalize_and_validate_plan(expanded_plan, requirements=reqs)
+                            cov = pv.calculate_coverage(plan, reqs)
+                            cov.expanded_deterministically = True
+                            cov.repair_attempted = True
+
+        is_comp = bool(
+            plan.get("comparison")
+            or (parts and len(plan["sub_queries"]) >= len(parts))
+            or (reqs.structure == "comparison" and len(plan["sub_queries"]) >= 2)
+        )
+        cov_dict = cov.to_dict()
+        plan = {
+            **plan,
+            "original_query": state["query"],
+            "coverage": cov_dict,
+            **({"comparison": True} if is_comp else {}),
+        }
+        state["planner_coverage"] = cov_dict
         state["folder_plan"] = plan
-        state["planner_draft"] = {k: v for k, v in plan.items() if k not in {"comparison", "original_query"}}
+
+        from pipeline.retrieval.folder_planner import (
+            ALLOWED_ENTITY_KEYS,
+            MAX_FOLDERS_PER_QUERY,
+            MAX_SUB_QUERIES,
+        )
+
+        def _draft_sub_query(sq: dict) -> dict:
+            q_cf = (sq.get("query") or "").casefold()
+            clean_entities = {
+                k: v
+                for k, v in (sq.get("entities") or {}).items()
+                if k in ALLOWED_ENTITY_KEYS
+                and isinstance(v, str)
+                and v.strip()
+                and v.casefold() in q_cf
+            }
+            return {
+                "query": sq["query"],
+                "folders": list((sq.get("folders") or [])[:MAX_FOLDERS_PER_QUERY]),
+                "entities": clean_entities,
+            }
+
+        state["planner_draft"] = {
+            "intent": plan["intent"],
+            "safety": plan["safety"],
+            "sub_queries": [_draft_sub_query(sq) for sq in plan["sub_queries"][:MAX_SUB_QUERIES]],
+        }
         from pipeline.understanding import ContextualUnderstandingEngine
         semantic = ContextualUnderstandingEngine.adapt_unified_plan(
             state["query"], plan, compound_analysis=state.get("compound_analysis"),
             selected_context=state.get("selected_context"),
             llm_calls=max(0, calls_used() - plan_calls_before),
         )
+        compound_obj = state.get("compound_analysis")
+        clauses = tuple(getattr(compound_obj, "clauses", ()) or ())
+        relationships = tuple(getattr(compound_obj, "relationships", ()) or ())
+        all_parallel = all(
+            str(getattr(r, "relationship", "")).upper() == "PARALLEL"
+            for r in relationships
+        )
+        if clauses and semantic.question_records and not semantic.requires_clarification:
+            from dataclasses import replace as _dc_replace
+
+            records = list(semantic.question_records)
+            if len(records) == 1 and len(clauses) > 1 and all_parallel:
+                records[0] = _dc_replace(
+                    records[0],
+                    source_clause_ids=tuple(c.clause_id for c in clauses),
+                    original_text=" ".join(c.raw_text for c in clauses),
+                    inherited_constraint_ids=tuple(
+                        dict.fromkeys(cid for c in clauses for cid in c.constraint_ids)
+                    ),
+                )
+                semantic = _dc_replace(semantic, question_records=tuple(records))
+            elif len(records) > len(clauses):
+                fallback_clause = clauses[-1]
+                fixed = False
+                for idx, rec in enumerate(records):
+                    if not rec.source_clause_ids:
+                        records[idx] = _dc_replace(
+                            rec,
+                            source_clause_ids=(fallback_clause.clause_id,),
+                            original_text=fallback_clause.raw_text,
+                            inherited_constraint_ids=tuple(fallback_clause.constraint_ids),
+                        )
+                        fixed = True
+                if fixed:
+                    semantic = _dc_replace(semantic, question_records=tuple(records))
         state["understanding_result"] = semantic
         if semantic.requires_clarification:
             state["result"] = {

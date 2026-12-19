@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import List, Tuple
+from typing import ClassVar
 
 from .schemas import (
     CacheConfig,
@@ -16,7 +16,7 @@ from .schemas import (
 class CacheLayerSelector:
     """Stage 18.3: Selects layer policy metadata and required dependency versions per layer."""
 
-    _LAYER_REQUIRED_VERSIONS = {
+    _LAYER_REQUIRED_VERSIONS: ClassVar[dict[CacheLayer, tuple[str, ...]]] = {
         CacheLayer.L1_EMBEDDING: ("cache_schema", "embedding_model"),
         CacheLayer.L2_UNDERSTANDING: ("cache_schema", "understanding"),
         CacheLayer.L3_PLANNING: ("cache_schema", "planner", "folder_registry", "authorization_policy"),
@@ -26,7 +26,7 @@ class CacheLayerSelector:
         CacheLayer.L7_NEGATIVE_RETRIEVAL: ("cache_schema", "knowledge_base", "vector_index", "authorization_policy"),
     }
 
-    _LAYER_REQUIRES_REVALIDATION = {
+    _LAYER_REQUIRES_REVALIDATION: ClassVar[dict[CacheLayer, bool]] = {
         CacheLayer.L1_EMBEDDING: False,
         CacheLayer.L2_UNDERSTANDING: False,
         CacheLayer.L3_PLANNING: True,  # Cached plans MUST pass current Node 13 validation
@@ -36,7 +36,7 @@ class CacheLayerSelector:
         CacheLayer.L7_NEGATIVE_RETRIEVAL: True,
     }
 
-    def required_versions_for(self, layer: CacheLayer) -> Tuple[str, ...]:
+    def required_versions_for(self, layer: CacheLayer) -> tuple[str, ...]:
         return self._LAYER_REQUIRED_VERSIONS.get(layer, ("cache_schema",))
 
     def requires_revalidation(self, layer: CacheLayer) -> bool:
@@ -76,7 +76,7 @@ class CacheEligibilityEngine:
         layer = request.cache_layer
         ctx = request.eligibility_context
         auth = request.authorization
-        reasons: List[str] = []
+        reasons: list[str] = []
 
         # 1. Global / layer enablement
         if not self._config.enabled:
@@ -93,7 +93,7 @@ class CacheEligibilityEngine:
             return self._deny_both(layer, ("unreliable_context_fingerprint",))
 
         # 4. Hard security & workflow-state exclusions (never eligible for shared caching)
-        hard_blocks: List[str] = []
+        hard_blocks: list[str] = []
         if ctx.is_unsafe_request:
             hard_blocks.append("unsafe_request")
         if ctx.contains_secrets:
@@ -143,16 +143,14 @@ class CacheEligibilityEngine:
         if ctx.is_incomplete_stream:
             write_allowed = False
             reasons.append("incomplete_stream_not_cacheable")
-        if layer == CacheLayer.L6_FINAL_RESPONSE and not ctx.response_validated:
-            if not self._config.allow_unvalidated_response_cache:
-                write_allowed = False
-                reasons.append("unvalidated_response_not_cacheable")
+        if layer == CacheLayer.L6_FINAL_RESPONSE and not ctx.response_validated and not self._config.allow_unvalidated_response_cache:
+            write_allowed = False
+            reasons.append("unvalidated_response_not_cacheable")
 
         # L7 Negative retrieval: only confirmed absence (never infrastructure/auth failures)
-        if layer == CacheLayer.L7_NEGATIVE_RETRIEVAL:
-            if not ctx.is_negative_confirmed_absence:
-                write_allowed = False
-                reasons.append("unconfirmed_negative_outcome")
+        if layer == CacheLayer.L7_NEGATIVE_RETRIEVAL and not ctx.is_negative_confirmed_absence:
+            write_allowed = False
+            reasons.append("unconfirmed_negative_outcome")
 
         # L1 Embedding: never cache sensitive private content in shared namespaces
         if layer == CacheLayer.L1_EMBEDDING and scope != CacheIsolationScope.PUBLIC_SHARED:
@@ -178,7 +176,7 @@ class CacheEligibilityEngine:
         )
 
     @staticmethod
-    def _deny_both(layer: CacheLayer, reasons: Tuple[str, ...]) -> CacheEligibilityDecision:
+    def _deny_both(layer: CacheLayer, reasons: tuple[str, ...]) -> CacheEligibilityDecision:
         return CacheEligibilityDecision(
             read_allowed=False,
             write_allowed=False,

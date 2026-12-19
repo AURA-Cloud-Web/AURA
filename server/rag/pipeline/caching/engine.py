@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 import time
+from collections.abc import Awaitable, Callable, Sequence
 from datetime import datetime, timezone
-from typing import Any, Awaitable, Callable, Dict, List, Optional, Sequence, Tuple
+from typing import Any
 
 from .backend import (
     CacheBackend,
@@ -16,9 +18,17 @@ from .backend import (
     InMemoryCacheBackend,
     SafeSerializer,
 )
-from .coordination_and_semantic import OptionalSemanticCache, SemanticEquivalenceGuard, SingleFlightCoordinator
+from .coordination_and_semantic import (
+    OptionalSemanticCache,
+    SemanticEquivalenceGuard,
+    SingleFlightCoordinator,
+)
 from .eligibility import CacheEligibilityEngine, CacheLayerSelector
-from .fingerprinting import AuthorizationScopeBuilder, CanonicalKeyBuilder, ContextFingerprintBuilder
+from .fingerprinting import (
+    AuthorizationScopeBuilder,
+    CanonicalKeyBuilder,
+    ContextFingerprintBuilder,
+)
 from .schemas import (
     NODE18_SCHEMA_VERSION,
     CacheAdmissionStatus,
@@ -26,7 +36,6 @@ from .schemas import (
     CacheDiagnostics,
     CacheEligibilityDecision,
     CacheEntry,
-    CacheIsolationScope,
     CacheLayer,
     CacheLookupResult,
     CacheLookupStatus,
@@ -44,12 +53,14 @@ from .verification_and_policies import (
 )
 from .versioning_and_invalidation import InvalidationManager, VersionManager
 
+logger = logging.getLogger(__name__)
+
 
 class CacheMetricsCollector:
     """Stage 18.12: Privacy-safe per-layer telemetry (no raw queries, keys, or PII)."""
 
     def __init__(self) -> None:
-        self._by_layer: Dict[CacheLayer, LayerMetrics] = {layer: LayerMetrics() for layer in CacheLayer}
+        self._by_layer: dict[CacheLayer, LayerMetrics] = {layer: LayerMetrics() for layer in CacheLayer}
         self._total_requests: int = 0
         self._requests_with_useful_reuse: int = 0
         self._eligible_concurrent_duplicates: int = 0
@@ -142,7 +153,7 @@ class CacheMetricsCollector:
             if self._eligible_concurrent_duplicates > 0
             else 0.0
         )
-        by_layer_dict: Dict[str, Dict[str, Any]] = {}
+        by_layer_dict: dict[str, dict[str, Any]] = {}
         for layer, m in self._by_layer.items():
             by_layer_dict[layer.value] = {
                 "lookups": m.lookups,
@@ -184,12 +195,12 @@ class CacheEngine:
     def __init__(
         self,
         *,
-        config: Optional[CacheConfig] = None,
-        backend: Optional[CacheBackend] = None,
-        version_manager: Optional[VersionManager] = None,
-        live_auth_check: Optional[LiveAuthCheckFn] = None,
-        plan_revalidator: Optional[PlanRevalidatorFn] = None,
-        ttl_policy: Optional[AdaptiveTTLPolicy] = None,
+        config: CacheConfig | None = None,
+        backend: CacheBackend | None = None,
+        version_manager: VersionManager | None = None,
+        live_auth_check: LiveAuthCheckFn | None = None,
+        plan_revalidator: PlanRevalidatorFn | None = None,
+        ttl_policy: AdaptiveTTLPolicy | None = None,
     ) -> None:
         self.config = config or CacheConfig()
         self.backend: CacheBackend = backend if backend is not None else InMemoryCacheBackend()
@@ -221,7 +232,7 @@ class CacheEngine:
         self,
         request: CacheRequest,
         eligibility: CacheEligibilityDecision,
-    ) -> Tuple[str, str, Any, str, Dict[str, str]]:
+    ) -> tuple[str, str, Any, str, dict[str, str]]:
         include_fmt = request.cache_layer == CacheLayer.L6_FINAL_RESPONSE
         ctx_fp = self.context_builder.build(request.context_input, include_format=include_fmt)
         auth_fp = self.auth_builder.build_fingerprint(request.authorization, eligibility.isolation_scope)
@@ -240,7 +251,7 @@ class CacheEngine:
         self,
         request: CacheRequest,
         *,
-        now_utc: Optional[datetime] = None,
+        now_utc: datetime | None = None,
         count_as_useful: bool = True,
         record_metrics: bool = True,
     ) -> CacheLookupResult:
@@ -274,8 +285,8 @@ class CacheEngine:
 
 
         # Bounded Redis get (respects max_retries and operation_timeout_ms)
-        blob: Optional[bytes] = None
-        last_err: Optional[Exception] = None
+        blob: bytes | None = None
+        last_err: Exception | None = None
         for attempt in range(self.config.max_retries + 1):
             try:
                 blob = await asyncio.wait_for(
@@ -333,7 +344,7 @@ class CacheEngine:
             try:
                 await self.backend.delete(key)
             except Exception:
-                pass
+                logger.debug("Corrupted cache entry eviction failed", exc_info=True)
             return CacheLookupResult(
                 status=CacheLookupStatus.CORRUPTED_ENTRY,
                 payload=None,
@@ -352,6 +363,12 @@ class CacheEngine:
             current_versions=dep_versions,
             now_utc=now_utc,
         )
+        if verified.reusable and not await self.invalidation_manager.documents_available(entry.document_ids):
+            verified = CacheLookupResult(
+                status=CacheLookupStatus.INVALIDATED,
+                payload=None, cache_layer=request.cache_layer,
+                reason_codes=("shared_document_revoked_or_unavailable",),
+            )
         lat = round((time.perf_counter() - t0) * 1000.0, 3)
         if record_metrics:
             self.metrics.record_lookup_status(
@@ -379,13 +396,14 @@ class CacheEngine:
     async def store(
         self,
         request: CacheRequest,
-        payload: Dict[str, Any],
+        payload: dict[str, Any],
         *,
-        dependency_snapshot: Optional[Dict[str, str]] = None,
+        dependency_snapshot: dict[str, str] | None = None,
+        invalidation_revision: bytes | None = None,
         document_ids: Sequence[str] = (),
         provenance_refs: Sequence[str] = (),
         validation_status: str = "valid",
-        now_utc: Optional[datetime] = None,
+        now_utc: datetime | None = None,
     ) -> CacheWriteResult:
         t0 = time.perf_counter()
         eligibility = self.eligibility_engine.evaluate(request)
@@ -501,12 +519,10 @@ class CacheEngine:
         stored = False
         try:
             stored = await asyncio.wait_for(
-                self.backend.set(key, blob, ttl_s),
+                self.invalidation_manager.publish(key, blob, ttl_s, document_ids, invalidation_revision),
                 timeout=self.config.operation_timeout_ms / 1000.0,
             )
             self.circuit_breaker.record_success()
-            if stored and document_ids:
-                await self.invalidation_manager.register_dependencies(key, document_ids, ttl_s)
         except (CacheBackendError, asyncio.TimeoutError):
             self.circuit_breaker.record_failure()
             stored = False
@@ -530,11 +546,11 @@ class CacheEngine:
     async def get_or_compute(
         self,
         request: CacheRequest,
-        compute_fn: Callable[[], Awaitable[Dict[str, Any]]],
+        compute_fn: Callable[[], Awaitable[dict[str, Any]]],
         *,
-        document_ids_extractor: Optional[Callable[[Dict[str, Any]], Sequence[str]]] = None,
+        document_ids_extractor: Callable[[dict[str, Any]], Sequence[str]] | None = None,
         use_distributed_lock: bool = False,
-    ) -> Tuple[Dict[str, Any], CacheLookupResult, Optional[CacheWriteResult]]:
+    ) -> tuple[dict[str, Any], CacheLookupResult, CacheWriteResult | None]:
         """Cache-aside get_or_compute with single-flight coalescing and stale-write race guard."""
         eligibility = self.eligibility_engine.evaluate(request)
         if not eligibility.read_allowed:
@@ -560,24 +576,28 @@ class CacheEngine:
 
         key, _, _, _, dep_snapshot = self.build_key_context(request, eligibility)
 
-        async def _poll_cache() -> Optional[Tuple[Dict[str, Any], Optional[CacheWriteResult]]]:
+        async def _poll_cache() -> tuple[dict[str, Any], CacheWriteResult | None] | None:
             polled = await self.lookup(request, count_as_useful=False, record_metrics=False)
             if polled.reusable and polled.payload is not None:
                 return polled.payload, None
             return None
 
-        async def _leader_work() -> Tuple[Dict[str, Any], Optional[CacheWriteResult]]:
+        async def _leader_work() -> tuple[dict[str, Any], CacheWriteResult | None]:
             # Second lookup inside single-flight leader (do not double-count miss metrics)
             second = await self.lookup(request, count_as_useful=False, record_metrics=False)
             if second.reusable and second.payload is not None:
                 return second.payload, None
 
+            revision = await self.invalidation_manager.current_revision() if document_ids_extractor else None
             computed = await compute_fn()
             doc_ids = tuple(document_ids_extractor(computed)) if document_ids_extractor else ()
+            if doc_ids and revision is None:
+                return computed, None
             write_res = await self.store(
                 request,
                 computed,
                 dependency_snapshot=dep_snapshot,
+                invalidation_revision=revision,
                 document_ids=doc_ids,
             )
             return computed, write_res
@@ -598,15 +618,15 @@ class CacheEngine:
 
     async def execute_compound_requirements(
         self,
-        requirements: Sequence[Tuple[CacheRequest, Callable[[], Awaitable[Dict[str, Any]]]]],
-    ) -> List[Tuple[str, Dict[str, Any], CacheLookupStatus]]:
+        requirements: Sequence[tuple[CacheRequest, Callable[[], Awaitable[dict[str, Any]]]]],
+    ) -> list[tuple[str, dict[str, Any], CacheLookupStatus]]:
         """Section 21: Requirement-level caching for mixed public/private compound queries.
 
         Preserves original requirement order and executes non-cacheable requirements normally.
         """
         async def _run_one(
-            req: CacheRequest, fn: Callable[[], Awaitable[Dict[str, Any]]]
-        ) -> Tuple[str, Dict[str, Any], CacheLookupStatus]:
+            req: CacheRequest, fn: Callable[[], Awaitable[dict[str, Any]]]
+        ) -> tuple[str, dict[str, Any], CacheLookupStatus]:
             payload, lookup_res, _ = await self.get_or_compute(req, fn)
             return req.requirement_id or req.request_id, payload, lookup_res.status
 
@@ -614,7 +634,7 @@ class CacheEngine:
         return list(await asyncio.gather(*tasks))
 
     async def invalidate_document(
-        self, document_id: str, *, bump_kb_version: Optional[str] = None, revoke: bool = False
+        self, document_id: str, *, bump_kb_version: str | None = None, revoke: bool = False
     ) -> InvalidationEvent:
         return await self.invalidation_manager.invalidate_document(
             document_id, bump_kb_version=bump_kb_version, revoke=revoke

@@ -2,7 +2,12 @@ from types import SimpleNamespace
 
 from pipeline.aura_chat_graph import AuraChatGraph
 from pipeline.execution_handoff.authorization import request_scope
-from pipeline.execution_handoff.schemas import ExecutionHandoff, OperationHandoff, OperationType, Status
+from pipeline.execution_handoff.schemas import (
+    ExecutionHandoff,
+    OperationHandoff,
+    OperationType,
+    Status,
+)
 from pipeline.intent_planning import Domain, Intent
 from pipeline.model_call_budget import model_call_budget
 
@@ -119,6 +124,7 @@ def test_public_batch_keeps_per_requirement_attribution(monkeypatch):
 
 def test_blocked_handoff_is_not_an_execution_approval():
     from dataclasses import replace
+
     from pipeline.execution_routing.graph_adapter import _approved_public_operations
 
     state = handoff_state(("When does the library open?",))
@@ -169,7 +175,11 @@ def test_persistent_validation_failure_withholds_body_and_sse(monkeypatch):
         ResponseValidationStatus,
         ValidationSeverity,
     )
-    from pipeline.tests.node17_execution_routing.conftest import make_exec_input, make_unit, make_wired_engine
+    from pipeline.tests.node17_execution_routing.conftest import (
+        make_exec_input,
+        make_unit,
+        make_wired_engine,
+    )
 
     engine = make_wired_engine()
     issue = ResponseValidationIssue(

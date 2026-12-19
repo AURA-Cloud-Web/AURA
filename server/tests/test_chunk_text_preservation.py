@@ -1,20 +1,44 @@
+import re
 import sys
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 INGESTION_DIR = Path(__file__).resolve().parent.parent / "rag" / "pipeline" / "ingestion" / "chunking"
 sys.path.insert(0, str(INGESTION_DIR))
 
-from chunker import split_section  # noqa: E402
-from process_corpus import (  # noqa: E402
-    _embed_token_limit,
+from chunker import split_section
+from process_corpus import (
     _adaptive_split_entity,
     _embed_token_len,
+    _embed_token_limit,
     extract_faculty_from_text,
 )
 
 
+class _SubwordTokenizer:
+    """Punctuation- and word-aware offline tokenizer with exact char offsets."""
+
+    _TOKEN_RE = re.compile(r"[A-Za-z0-9]+|[^\sA-Za-z0-9]")
+
+    def __call__(self, text, add_special_tokens=False, truncation=False, return_offsets_mapping=False):
+        offsets = [(m.start(), m.end()) for m in self._TOKEN_RE.finditer(text)]
+        result = {"input_ids": list(range(len(offsets)))}
+        if return_offsets_mapping:
+            result["offset_mapping"] = offsets
+        return result
+
+    def decode(self, ids, skip_special_tokens=True):
+        return ""
+
+
 class TestChunkTextPreservation(unittest.TestCase):
+
+    def setUp(self):
+        tok = _SubwordTokenizer()
+        patcher = patch("chunker._get_tokenizer", return_value=tok)
+        patcher.start()
+        self.addCleanup(patcher.stop)
 
     def test_token_split_keeps_original_case_and_numbers(self):
         text = "Tuition Fee for B.Tech. (ICT) is Rs. 1,85,000 per semester. " * 40
@@ -26,7 +50,9 @@ class TestChunkTextPreservation(unittest.TestCase):
 
     def test_adaptive_split_respects_embedding_limit(self):
         row = "| " + " | ".join(f"https://daiict.ac.in/page/{i}/x" for i in range(60)) + " |"
+        self.assertGreater(_embed_token_len(row), _embed_token_limit())
         chunks = _adaptive_split_entity(row, max_tokens=256)
+        self.assertGreater(len(chunks), 1)
         self.assertTrue(all(_embed_token_len(c) <= _embed_token_limit() for c in chunks))
 
     def test_short_entity_over_line_limit_stays_one_chunk(self):

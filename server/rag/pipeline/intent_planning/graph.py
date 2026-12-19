@@ -18,6 +18,7 @@ from pipeline.understanding import (
     UnderstandingResult,
 )
 
+from .classification import permitted
 from .intent_engine import build_plan
 from .schemas import Intent, Scope
 
@@ -157,18 +158,50 @@ def validate_state(state):
             state["query_type"] = "PERSONAL"
             state["rag_questions"] = []
         else:
+            existing_by_query = {
+                sq.get("query"): sq
+                for sq in (folder.get("sub_queries") or ())
+                if isinstance(sq, dict) and isinstance(sq.get("query"), str)
+            }
+            allowed_keys = {"faculty_name", "program_name", "course_code", "event_name", "semester"}
+
+            def _build_entities(refs, orig_sq):
+                grouped: dict[str, list[str]] = {}
+                for k, v in refs:
+                    if k not in allowed_keys:
+                        continue
+                    vals = list(v) if isinstance(v, (list, tuple)) else [v]
+                    bucket = grouped.setdefault(k, [])
+                    for item in vals:
+                        if isinstance(item, str) and item.strip() and item not in bucket:
+                            bucket.append(item)
+                if isinstance(orig_sq, dict):
+                    for k, v in (orig_sq.get("entities") or {}).items():
+                        if k not in allowed_keys:
+                            continue
+                        vals = list(v) if isinstance(v, (list, tuple)) else [v]
+                        bucket = grouped.setdefault(k, [])
+                        for item in vals:
+                            if isinstance(item, str) and item.strip() and item not in bucket:
+                                bucket.append(item)
+                return {k: (v[0] if len(v) == 1 else v) for k, v in grouped.items()}
+
+            def _build_folders(q, orig_sq):
+                folders = list(q.folder_candidates)
+                if isinstance(orig_sq, dict):
+                    for f in orig_sq.get("folders") or ():
+                        if isinstance(f, str) and permitted(f, role) and f not in folders:
+                            folders.append(f)
+                return folders
+
             state["rag_questions"] = state["questions"]
             state["folder_plan"] = {
                 **folder,
                 "sub_queries": [
                     {
                         "query": q.standalone_query,
-                        "folders": list(q.folder_candidates),
-                        "entities": {
-                            k: v
-                            for k, v in q.entity_refs
-                            if k in {"faculty_name", "program_name", "course_code", "event_name"}
-                        },
+                        "folders": _build_folders(q, existing_by_query.get(q.standalone_query)),
+                        "entities": _build_entities(q.entity_refs, existing_by_query.get(q.standalone_query)),
                     }
                     for q in accepted
                 ],

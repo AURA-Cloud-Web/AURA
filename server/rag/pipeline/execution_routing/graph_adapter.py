@@ -5,18 +5,33 @@ import asyncio
 import json
 import os
 import re
+import threading
 from typing import TYPE_CHECKING
 
 from pipeline.execution_handoff.graph import eligible, scope_is_current
 from pipeline.execution_handoff.schemas import OperationType, Status
 from pipeline.generation.answer_generator import extract_cited_ids, strip_sources_marker
+from pipeline.generation.grounding_notices import (
+    MISSING_CITATIONS_NOTICE,
+    UNSUPPORTED_FIGURES_NOTICE,
+)
 from pipeline.memory.history_hygiene import is_failed_reply, is_unverified_reply
-from pipeline.model_call_budget import check_client_connected, remaining_calls, remaining_seconds
+from pipeline.model_call_budget import (
+    check_client_connected,
+    remaining_calls,
+    remaining_seconds,
+)
 from pipeline.performance.profiling import track
 from pipeline.retrieval.context_builder import ContextBuilder
 
 from .engine import ExecutionRoutingEngine
-from .execution_contract import ExecutionContractBuilder, ExecutionIntegrityGate, compute_confirmation_digest
+from .execution_contract import (
+    ExecutionContractBuilder,
+    ExecutionIntegrityGate,
+    compute_confirmation_digest,
+)
+from .idempotency_store import ConfirmationReplayStore
+from .response_pipeline import seal_graph_response
 from .router_and_executors import ExecutorRegistry, PublicRAGExecutor
 from .schemas import (
     AuthorizationScope,
@@ -27,6 +42,8 @@ from .schemas import (
     ExecutionUnit,
     RequestBudget,
     RequirementDisposition,
+    ResponseStatus,
+    ResponseValidationStatus,
     TrustedPlanApproval,
 )
 from .upstream_adapter import to_legacy_chat_result
@@ -35,7 +52,8 @@ if TYPE_CHECKING:
     from pipeline.aura_chat_graph import AuraChatGraph, AuraState
 
 
-_COMPLETE_REQUEST = re.compile(r"\b(all|every|complete|exhaustive)\b", re.I)
+_COMPLETE_REQUEST = re.compile(r"\b(all|every|complete|exhaustive)\b", re.IGNORECASE)
+_DATA_PERIOD_TAIL_RE = re.compile(r"\n\n(Data period:[^\n]+)\s*$")
 
 
 def _approved_public_operations(state):
@@ -142,7 +160,53 @@ def _execution_input(state, operations):
     )
 
 
-def verify_graph_dispatch(state, operations):
+_DISPATCH_GATE_LOCK = threading.Lock()
+_DISPATCH_GATES: dict[str, ExecutionIntegrityGate] = {}
+
+
+def get_dispatch_gate(
+    scope_key: str = "default",
+    *,
+    confirmation_store: ConfirmationReplayStore | None = None,
+) -> ExecutionIntegrityGate:
+    """Return the persistent ExecutionIntegrityGate for the given dispatch scope."""
+    with _DISPATCH_GATE_LOCK:
+        gate = _DISPATCH_GATES.get(scope_key)
+        if gate is None or confirmation_store is not None:
+            gate = ExecutionIntegrityGate(confirmation_store=confirmation_store)
+            _DISPATCH_GATES[scope_key] = gate
+        return gate
+
+
+def configure_dispatch_gate(
+    scope_key: str = "default",
+    *,
+    gate: ExecutionIntegrityGate | None = None,
+    confirmation_store: ConfirmationReplayStore | None = None,
+) -> ExecutionIntegrityGate:
+    """Configure or replace the persistent dispatch gate for a scope (e.g. Redis-backed)."""
+    with _DISPATCH_GATE_LOCK:
+        active = gate if gate is not None else ExecutionIntegrityGate(confirmation_store=confirmation_store)
+        _DISPATCH_GATES[scope_key] = active
+        return active
+
+
+def reset_dispatch_gates(scope_key: str | None = None) -> None:
+    """Clear cached dispatch gates (primarily for test isolation)."""
+    with _DISPATCH_GATE_LOCK:
+        if scope_key is None:
+            _DISPATCH_GATES.clear()
+        else:
+            _DISPATCH_GATES.pop(scope_key, None)
+
+
+def verify_graph_dispatch(
+    state,
+    operations,
+    *,
+    gate: ExecutionIntegrityGate | None = None,
+    gate_scope: str | None = None,
+):
     """Check delegated lanes before their existing authenticated executors run."""
     handoff = state.get("execution_handoff")
     if (
@@ -165,8 +229,11 @@ def verify_graph_dispatch(state, operations):
         allowed = auth.auth_fingerprint == state["handoff_turn_id"] and unit.requirement_id in current
         return allowed, "" if allowed else "stale_execution_handoff"
 
+    active_gate = gate if gate is not None else get_dispatch_gate(
+        gate_scope or state.get("dispatch_gate_scope") or "default"
+    )
     with track("node17_dispatch_gate"):
-        verdict = ExecutionIntegrityGate(live_authorizer=live_authorizer).verify(contract)
+        verdict = active_gate.verify(contract, live_authorizer=live_authorizer)
     return verdict.approved and not verdict.rejected_units
 
 
@@ -233,6 +300,8 @@ def execute_public_read(graph: AuraChatGraph, state: AuraState):
     retrieval_failure = None
     builder = ContextBuilder()
     retrieval_task = None
+    legacy_override = None
+    data_period_note = None
 
     def authorize(auth, unit):
         approved = (
@@ -305,6 +374,7 @@ def execute_public_read(graph: AuraChatGraph, state: AuraState):
         return {"documents": docs}
 
     def synthesize(payload):
+        nonlocal legacy_override, data_period_note
         # Reuse AURA's prompt, grounding checks, and production provider
         # router. Only Node 17-verified evidence enters the model context.
         evidence = payload.get("evidence") or ()
@@ -326,12 +396,47 @@ def execute_public_read(graph: AuraChatGraph, state: AuraState):
             profile=graph._answer_profile(state),
             on_delta=(lambda _: check_client_connected()) if state.get("on_delta") is not None else None,
         )
-        if is_failed_reply(answer) or is_unverified_reply(answer):
-            return {}
         indexes = extract_cited_ids(answer)
         refs = [item["evidence_id"] for index, item in enumerate(evidence, 1) if index in indexes]
-        text = privacy.filter_response_text(strip_sources_marker(answer), query=state["query"])
-        if not refs or not text.strip():
+        stripped = strip_sources_marker(answer)
+        has_notice = (
+            is_unverified_reply(answer)
+            or MISSING_CITATIONS_NOTICE in answer
+            or UNSUPPORTED_FIGURES_NOTICE in answer
+        )
+        if is_failed_reply(answer):
+            legacy_override = {
+                "status": "failed",
+                "answer": stripped,
+                "evidence_ids": set(),
+                "reason_codes": ["soft_failure"],
+                "failure_stage": "generation_error",
+                "failure_reason": "SOFT_FAILURE_ANSWER",
+            }
+            return {}
+        if has_notice or not refs:
+            if not stripped.strip():
+                return {}
+            reason = (
+                "missing_citations"
+                if (is_unverified_reply(answer) or MISSING_CITATIONS_NOTICE in answer)
+                else ("unsupported_figures" if UNSUPPORTED_FIGURES_NOTICE in answer else "no_citations")
+            )
+            legacy_override = {
+                "status": "passed",
+                "answer": stripped,
+                "evidence_ids": set(refs),
+                "reason_codes": [reason],
+            }
+            return {}
+        claim_body = stripped
+        if match := _DATA_PERIOD_TAIL_RE.search(stripped):
+            candidate_body = stripped[:match.start()].rstrip()
+            if candidate_body:
+                claim_body = candidate_body
+                data_period_note = match.group(1)
+        text = privacy.filter_response_text(claim_body, query=state["query"])
+        if not text.strip():
             return {}
         return {"sections": {op.operation_id: {
             "text": text, "claims": [{"claim_text": text, "evidence_refs": refs, "is_factual": True}],
@@ -358,10 +463,51 @@ def execute_public_read(graph: AuraChatGraph, state: AuraState):
         state["result"] = terminal
         return state
     result = to_legacy_chat_result(final)
-    for citation, rendered in zip(final.citations, result["sources"], strict=True):
-        if source := material.get(citation.evidence_id):
-            rendered.update(source[1])
-    result["answer"] = privacy.filter_response_text(result["answer"], query=state["query"])
+    security_blocked = (
+        final.status in (ResponseStatus.ACCESS_DENIED, ResponseStatus.OUT_OF_SCOPE)
+        or (final.validation is not None and final.validation.status == ResponseValidationStatus.SECURITY_BLOCKED)
+    )
+    if legacy_override is not None and not security_blocked:
+        allowed_ev_ids = legacy_override["evidence_ids"]
+        filtered_sources = []
+        for citation, rendered in zip(final.citations, result["sources"], strict=True):
+            if citation.evidence_id in allowed_ev_ids:
+                if source := material.get(citation.evidence_id):
+                    rendered.update(source[1])
+                filtered_sources.append(rendered)
+        result["sources"] = filtered_sources
+        result["answer"] = privacy.filter_response_text(legacy_override["answer"], query=state["query"])
+        result["status"] = legacy_override["status"]
+        if legacy_override["status"] == "failed":
+            result["failure_stage"] = legacy_override["failure_stage"]
+            result["failure_reason"] = legacy_override["failure_reason"]
+        result["cache_eligibility"] = {
+            "eligible": False,
+            "reason_codes": list(legacy_override["reason_codes"]),
+            "contains_personal_data": False,
+            "contains_side_effect_result": False,
+            "time_sensitive": False,
+        }
+    else:
+        for citation, rendered in zip(final.citations, result["sources"], strict=True):
+            if source := material.get(citation.evidence_id):
+                rendered.update(source[1])
+        if (
+            data_period_note
+            and final.status in (ResponseStatus.SUCCESS, ResponseStatus.PARTIAL_SUCCESS)
+            and (
+                final.validation is None
+                or final.validation.status in (ResponseValidationStatus.VALID, ResponseValidationStatus.VALID_WITH_WARNINGS)
+            )
+            and data_period_note not in result["answer"]
+        ):
+            result["answer"] = f"{result['answer'].rstrip()}\n\n{data_period_note}" if result["answer"] else data_period_note
+        result["answer"] = privacy.filter_response_text(result["answer"], query=state["query"])
+    result = seal_graph_response(result)
     state["result"] = result
     state["cache_eligibility"] = result["cache_eligibility"]
+    on_delta = state.get("on_delta")
+    if on_delta is not None and result.get("status") != "failed" and result.get("answer"):
+        check_client_connected()
+        on_delta(result["answer"])
     return state

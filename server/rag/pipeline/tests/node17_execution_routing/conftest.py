@@ -2,15 +2,13 @@
 
 from __future__ import annotations
 
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from collections.abc import Sequence
+from typing import Any
 
 from pipeline.execution_routing import (
     AuthorizationScope,
     CalendarExecutor,
     CampusPulseExecutor,
-    CompletenessStatus,
-    EvidenceProvenance,
-    EvidenceRecord,
     ExecutionInput,
     ExecutionRoute,
     ExecutionRoutingEngine,
@@ -38,7 +36,7 @@ def make_auth(
     allow_personal_data: bool = True,
     allow_calendar_write: bool = True,
     allow_campus_pulse_write: bool = True,
-    target_user_id: Optional[str] = None,
+    target_user_id: str | None = None,
     verified_by_server: bool = True,
 ) -> AuthorizationScope:
     return AuthorizationScope(
@@ -58,7 +56,7 @@ def make_unit(
     req_id: str = "r1",
     text: str = "Explain IE406 grading policy",
     *,
-    parent_question_id: Optional[str] = None,
+    parent_question_id: str | None = None,
     route: ExecutionRoute = ExecutionRoute.PUBLIC_RAG,
     operation: str = "query",
     entity_refs: Sequence[str] = (),
@@ -71,19 +69,19 @@ def make_unit(
     confirmation_digest: str = "",
     completeness_required: bool = False,
     execution_semantics: ExecutionSemantics = ExecutionSemantics.READ_ONLY,
-    target_user_id: Optional[str] = None,
+    target_user_id: str | None = None,
     selected_folders: Sequence[str] = ("academics",),
-    academic_year: Optional[str] = None,
-    semester: Optional[str] = None,
-    admission_batch: Optional[str] = None,
-    programme: Optional[str] = None,
+    academic_year: str | None = None,
+    semester: str | None = None,
+    admission_batch: str | None = None,
+    programme: str | None = None,
     required_attributes: Sequence[str] = (),
     negations: Sequence[str] = (),
     exclusions: Sequence[str] = (),
     comparison_targets: Sequence[str] = (),
-    idempotency_key: Optional[str] = None,
-    action_parameters: Optional[Dict[str, Any]] = None,
-    dedup_key: Optional[str] = None,
+    idempotency_key: str | None = None,
+    action_parameters: dict[str, Any] | None = None,
+    dedup_key: str | None = None,
 ) -> ExecutionUnit:
     params = action_parameters or {}
     cdig = confirmation_digest
@@ -133,9 +131,9 @@ def make_exec_input(
     request_id: str = "req_17",
     thread_id: str = "thr_17",
     original_query: str = "Explain IE406 grading policy",
-    auth: Optional[AuthorizationScope] = None,
-    budget: Optional[RequestBudget] = None,
-    approval: Optional[TrustedPlanApproval] = None,
+    auth: AuthorizationScope | None = None,
+    budget: RequestBudget | None = None,
+    approval: TrustedPlanApproval | None = None,
     omit_approval: bool = False,
     response_language: str = "en",
     output_format: str = "prose",
@@ -143,7 +141,7 @@ def make_exec_input(
     prior_grounded_authorized: bool = True,
 ) -> ExecutionInput:
     a = auth or make_auth()
-    disps: List[RequirementDisposition] = [
+    disps: list[RequirementDisposition] = [
         RequirementDisposition(
             requirement_id=u.requirement_id,
             parent_question_id=u.parent_question_id,

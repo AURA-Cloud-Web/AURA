@@ -2,13 +2,11 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
-from typing import Any, Dict, Optional, Sequence, Tuple
+from collections.abc import Sequence
 
 from pipeline.caching import (
     AuthorizationContext,
     CacheConfig,
-    CacheDependencyVersions,
     CacheEligibilityContext,
     CacheEngine,
     CacheLayer,
@@ -49,13 +47,13 @@ def make_ctx(
     *,
     resolved_entities: Sequence[str] = ("IE406",),
     referenced_turn_digests: Sequence[str] = (),
-    inherited_constraints: Sequence[Tuple[str, str]] = (),
-    academic_year: Optional[str] = "2026-27",
-    semester: Optional[str] = "Autumn",
-    admission_batch: Optional[str] = None,
-    programme: Optional[str] = "B.Tech",
-    course_offering: Optional[str] = None,
-    section: Optional[str] = None,
+    inherited_constraints: Sequence[tuple[str, str]] = (),
+    academic_year: str | None = "2026-27",
+    semester: str | None = "Autumn",
+    admission_batch: str | None = None,
+    programme: str | None = "B.Tech",
+    course_offering: str | None = None,
+    section: str | None = None,
     requested_attributes: Sequence[str] = ("grading",),
     exclusions: Sequence[str] = (),
     negations: Sequence[str] = (),
@@ -64,10 +62,10 @@ def make_ctx(
     output_language: str = "en",
     output_format: str = "prose",
     completeness_required: bool = False,
-    profile_scope_digest: Optional[str] = None,
-    resolved_date: Optional[str] = None,
+    profile_scope_digest: str | None = None,
+    resolved_date: str | None = None,
     timezone_name: str = "Asia/Kolkata",
-    producer_bindings: Sequence[Tuple[str, str]] = (),
+    producer_bindings: Sequence[tuple[str, str]] = (),
     producer_evidence_versions: Sequence[str] = (),
     context_reliable: bool = True,
 ) -> ContextFingerprintInput:
@@ -105,10 +103,10 @@ def make_req(
     request_id: str = "req_18",
     cache_layer: CacheLayer = CacheLayer.L6_FINAL_RESPONSE,
     operation: str = "answer",
-    auth: Optional[AuthorizationContext] = None,
-    ctx: Optional[ContextFingerprintInput] = None,
-    elig: Optional[CacheEligibilityContext] = None,
-    requirement_id: Optional[str] = None,
+    auth: AuthorizationContext | None = None,
+    ctx: ContextFingerprintInput | None = None,
+    elig: CacheEligibilityContext | None = None,
+    requirement_id: str | None = None,
     allow_stale_fallback: bool = False,
     estimated_llm_calls_saved: int = 1,
     estimated_retrievals_saved: int = 1,
@@ -132,12 +130,12 @@ def make_req(
 
 def make_engine(
     *,
-    config: Optional[CacheConfig] = None,
-    backend: Optional[InMemoryCacheBackend] = None,
-    version_manager: Optional[VersionManager] = None,
+    config: CacheConfig | None = None,
+    backend: InMemoryCacheBackend | None = None,
+    version_manager: VersionManager | None = None,
     live_auth_check=None,
     plan_revalidator=None,
-) -> Tuple[CacheEngine, InMemoryCacheBackend, VersionManager]:
+) -> tuple[CacheEngine, InMemoryCacheBackend, VersionManager]:
     be = backend or InMemoryCacheBackend()
     vm = version_manager or VersionManager()
     eng = CacheEngine(

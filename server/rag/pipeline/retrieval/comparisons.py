@@ -1,8 +1,10 @@
 """Evaluate explicit constraints over authorized, typed rows before top-k truncation."""
+import re
 from dataclasses import dataclass
 from decimal import Decimal
-import re
+from itertools import pairwise
 
+from .programme_match import programme_spans
 from .rbac import get_allowed_roles
 from .word_forms import normalize_degrees, word_root
 
@@ -15,15 +17,15 @@ _BOUND = re.compile(
 )
 _RANGE = re.compile(rf"(?:between|from)\s+{_MONEY}({_NUM})\s*(?:and|to|-)\s*{_MONEY}({_NUM})(?![\d.])")
 _CODE = re.compile(r"\b([a-z]{2,4})[- ]?(\d{3,4}[a-z]?)\b")
-_PRICE = re.compile(r"\bItem: (.+?)\. Price \(₹\): ₹([\d.]+?)(?:\. |$)", re.M)
-_COURSE = re.compile(r"^Course Name: (.+)\nCourse Code: ([A-Z]{2,4}\d{3,4}[A-Z]?)\nSemester: (.+)\nCredits: (\d+(?:\.\d+)?)\s*$", re.M)
+_PRICE = re.compile(r"\bItem: (.+?)\. Price \(₹\): ₹([\d.]+?)(?:\. |$)", re.MULTILINE)
+_COURSE = re.compile(r"^Course Name: (.+)\nCourse Code: ([A-Z]{2,4}\d{3,4}[A-Z]?)\nSemester: (.+)\nCredits: (\d+(?:\.\d+)?)\s*$", re.MULTILINE)
 _POLICY = re.compile(
     r"Field: Course Code\. Details: ([A-Z]{2,4}\d{3,4}[A-Z]?)\.\s+"
     r"Field: Course Name\. Details: ([^\n]+?)\.\s+"
     r"(?:Field: [^\n]+\n)*?Field: Credits\. Details: (?:\d+(?:\.\d+)?-){0,3}(\d+(?:\.\d+)?)(?=[ .\n]|$)"
 )
-_SEATS = re.compile(r"^Program: (B\.Tech .+?)\. All-India: (\d+)\. Gujarat \(ACPC\): (\d+)\. NRI / Foreign National \(DAFS\): (\d+)\.", re.M)
-_GRADE = re.compile(r"^Letter Grade: ([A-Z][A-Z+-]?)\. (?:Grade )?Points: (\d+(?:\.\d+)?)(?:\. |\.?$)", re.M)
+_SEATS = re.compile(r"^Program: (B\.Tech .+?)\. All-India: (\d+)\. Gujarat \(ACPC\): (\d+)\. NRI / Foreign National \(DAFS\): (\d+)\.", re.MULTILINE)
+_GRADE = re.compile(r"^Letter Grade: ([A-Z][A-Z+-]?)\. (?:Grade )?Points: (\d+(?:\.\d+)?)(?:\. |\.?$)", re.MULTILINE)
 _ROMAN = ("i", "ii", "iii", "iv", "v", "vi", "vii", "viii", "ix", "x")
 
 
@@ -101,9 +103,8 @@ def _render(rows, field, operation, codes, column):
     if operation in ("max", "min") and rows:
         target = rows[-1 if operation == "max" else 0].value
         rows = [r for r in rows if r.value == target]
-    if codes and operation in ("sum", "difference", "compare"):
-        if {r.label.split()[0] for r in rows} != codes:
-            return None
+    if codes and operation in ("sum", "difference", "compare") and {r.label.split()[0] for r in rows} != codes:
+        return None
     if not rows:
         return None
     lines = []
@@ -200,10 +201,14 @@ def _parse_calculation(query):
     # Keep substantive modifiers as source filters. Do not strip negation,
     # dietary restrictions, years or other conditions we cannot verify.
     words = set(re.findall(r"\w+", remaining))
-    ignored = set("""what is are which options available to eat at campus on in the a an of for with
-        do does have has carry carries how many can i get find list give show me there and between
-        that cost costs priced price prices rupees rupee inr rs dau all from than more
-        compare versus vs difference sum total combined cheapest lowest fewest least costliest highest most""".split())
+    ignored = {
+        "what", "is", "are", "which", "options", "available", "to", "eat", "at", "campus", "on", "in",
+        "the", "a", "an", "of", "for", "with", "do", "does", "have", "has", "carry", "carries", "how",
+        "many", "can", "i", "get", "find", "list", "give", "show", "me", "there", "and", "between",
+        "that", "cost", "costs", "priced", "price", "prices", "rupees", "rupee", "inr", "rs", "dau",
+        "all", "from", "than", "more", "compare", "versus", "vs", "difference", "sum", "total",
+        "combined", "cheapest", "lowest", "fewest", "least", "costliest", "highest", "most",
+    }
     ignored.update({"price": "food foods canteen cafeteria menu items item dishes dish",
                     "credits": "courses course subjects subject credits credit fewer",
                     "points": "grades grade points point letter letters worth",
@@ -266,52 +271,98 @@ def answer(query, chunks, ctx):
 
 
 def comparison_parts(query):
-    """Split a single comparison into evidence searches, not separate user questions."""
+    """Split comparisons into evidence searches, keeping named subjects intact."""
     text = " ".join(query.split()).rstrip("?.!")
+    # Explicit shared facets may contain conjunctions; they are not subjects.
+    shared_facets = None
+    facet_match = re.search(r"\s+(?:in terms of|with respect to)\s+([^?;]+)$", text, re.IGNORECASE)
+    if facet_match:
+        shared_facets = facet_match.group(1).strip()
+        text = text[:facet_match.start()]
+    elif re.search(r"\b(?:compare|vs\.?|versus|difference(?:s)? between)\b", text, re.IGNORECASE):
+        spans = programme_spans(text)
+        if len(spans) >= 2 and all(
+            re.fullmatch(r"\s*(?:,\s*)?(?:and|with|vs\.?|versus)?\s*", text[left[1]:right[0]], re.IGNORECASE)
+            for left, right in pairwise(spans)
+        ):
+            trailing = text[spans[-1][1]:].strip()
+            if re.fullmatch(
+                r"(?:fees?|tuition|seats?|intake|eligibility|admission requirements|curriculum|placements?|hostel policies)"
+                r"(?:\s+and\s+(?:fees?|tuition|seats?|intake|eligibility|curriculum|placements?))*"
+                r"(?:\s+(?:in|for|during)\s+(?:(?:Autumn|Winter)\s+)?20\d{2}[-–/]\d{2,4})?",
+                trailing, re.IGNORECASE,
+            ):
+                shared_facets = trailing
+                text = text[:spans[-1][1]]
+
+    def separators_outside_programmes(subjects):
+        spans = programme_spans(subjects)
+        separators = re.finditer(
+            r"\s*(?:,\s*(?:and\s+)?|\s+(?:and|with|vs\.?|versus)\s+)\s*",
+            subjects, re.IGNORECASE,
+        )
+        parts, cursor = [], 0
+        for separator in separators:
+            if any(separator.start() < end and separator.end() > start for start, end in spans):
+                continue
+            parts.append(subjects[cursor:separator.start()].strip())
+            cursor = separator.end()
+        parts.append(subjects[cursor:].strip())
+        return parts
+
     natural = re.fullmatch(
         r"(?:how (?:do|does) )?(.{2,120}?) compare (?:to|with|against) (.{2,120})",
-        text, re.I,
+        text, re.IGNORECASE,
     )
     directional = re.fullmatch(
         r"which (?:has|offers) (.{2,60}?),\s*(.{2,120}?) (?:or|and) (.{2,120})",
-        text, re.I,
+        text, re.IGNORECASE,
     )
     if natural:
         attribute, terms = None, list(natural.groups())
     elif directional:
         attribute, left, right = directional.groups()
-        attribute = re.sub(r"^(?:lower|higher|more|less)\s+", "", attribute, flags=re.I)
+        attribute = re.sub(r"^(?:lower|higher|more|less)\s+", "", attribute, flags=re.IGNORECASE)
         terms = [left, right]
     else:
         match = re.fullmatch(
             r"(?:please )?(?:compare|(?:what(?:'s| is| are) the )?differences? between) "
-            r"(?:(.{2,60}?) (?:of|for|between) )?(.{2,240})", text, re.I,
+            r"(?:(.{2,60}?) (?:of|for|between) )?(.{2,240})", text, re.IGNORECASE,
         )
         if match:
             attribute, subjects = match.groups()
-            terms = re.split(r"\s*(?:,\s*(?:and\s+)?|\s+(?:and|with|vs\.?|versus)\s+)\s*", subjects, flags=re.I)
+            terms = separators_outside_programmes(subjects)
         else:
-            match = re.fullmatch(r"(.{2,120}?) (?:vs\.?|versus) (.{2,120})", text, re.I)
+            match = re.fullmatch(r"(.{2,120}?) (?:vs\.?|versus) (.{2,120})", text, re.IGNORECASE)
             if not match:
                 return []
-            attribute, terms = None, list(match.groups())
-    if not 2 <= len(terms) <= 3 or any(
-        not 2 <= len(term) <= 120 or re.search(r"\b(?:and|versus|vs|or)\b|[?;]", term, re.I)
-        for term in terms
-    ):
+            attribute, terms = None, separators_outside_programmes(text)
+    if not 2 <= len(terms) <= 3 or any(not 2 <= len(term) <= 120 for term in terms):
         return []
-    # A shared trailing attribute (e.g. fees) belongs to every evidence search.
-    if not attribute:
-        shared = re.search(r"\b(fees?|tuition|eligibility|curriculum|placements?|hostel policies)$", terms[-1], re.I)
+    for term in terms:
+        # An internal conjunction of a recognized programme is part of the name.
+        residual = list(term)
+        for start, end in programme_spans(term):
+            residual[start:end] = " " * (end - start)
+        if re.search(r"\b(?:and|versus|vs|or|but|except|not)\b|[?;]", "".join(residual), re.IGNORECASE):
+            return []
+    if shared_facets:
+        attribute = " ".join(part for part in (attribute, shared_facets) if part)
+    elif not attribute:
+        shared = re.search(
+            r"\b(fees?|tuition|eligibility|admission requirements|curriculum|placements?|hostel policies|seats?|intake)$",
+            terms[-1], re.IGNORECASE,
+        )
         if shared:
             attribute = shared.group()
             terms[-1] = terms[-1][:shared.start()].strip()
             if not terms[-1]:
                 return []
     return [
-        f"{attribute} {term}" if attribute and not re.search(rf"\b{re.escape(attribute)}\b", term, re.I) else term
+        f"{attribute} {term}" if attribute and not re.search(rf"\b{re.escape(attribute)}\b", term, re.IGNORECASE) else term
         for term in terms
     ]
+
 
 def structured_answer(pipeline, state):
     ctx = state.get("request_context")
@@ -326,11 +377,11 @@ def structured_answer(pipeline, state):
 
 def reasoning_searches(query, parts):
     """Only standalone public reasoning requests may use a safety-checked retry."""
-    if re.search(r"\b(my|me|mine|their|his|her|these|those|them|it|this|that|previous|above mentioned)\b", query, re.I):
+    if re.search(r"\b(my|me|mine|their|his|her|these|those|them|it|this|that|previous|above mentioned)\b", query, re.IGNORECASE):
         return []
     if parts:
         return parts
     if re.search(r"\b(eligible|eligibility|qualify|prerequisites?|requirements?|unless|difference|"
-                 r"higher|lower|minimum|maximum|before|after|at least|at most|between)\b", query, re.I):
+                 r"higher|lower|minimum|maximum|before|after|at least|at most|between)\b", query, re.IGNORECASE):
         return [query]
     return []

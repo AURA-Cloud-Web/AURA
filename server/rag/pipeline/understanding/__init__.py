@@ -1,10 +1,10 @@
 """AURA Query Understanding package (Node 6 legacy contract + Nodes 7-10 Unified Semantic Engine)."""
 
 from .engine import QueryUnderstandingEngine
-from .node10_entities import AuthorizedEntityIndex, EntityExtractor, EntityRecord
 from .node7_followup import FollowupDetector
 from .node8_rewriting import StandaloneRewriter
 from .node9_decomposition import QueryDecomposer, validate_decomposition_structure
+from .node10_entities import AuthorizedEntityIndex, EntityExtractor, EntityRecord
 from .schemas import (
     EvidenceRef,
     FollowUpType,
@@ -51,19 +51,12 @@ from .understanding_engine import ContextualUnderstandingEngine
 from .upstream_adapter import build_understanding_input
 
 __all__ = [
-    # Existing Node 6 API (preserved for backward compatibility)
-    "ContextualUnderstandingEngine",
-    "EvidenceRef",
-    "FollowUpType",
-    "ResolvedQuestion",
-    "UnderstandingResult",
-    "UnderstandingStatus",
-    # Nodes 7-10 Unified Semantic Query Understanding Engine
     "AmbiguityRecord",
     "AuthorizationScope",
     "AuthorizedEntityIndex",
     "ContextDependency",
     "ContextRelation",
+    "ContextualUnderstandingEngine",
     "ConversationOperation",
     "DecompositionLimits",
     "DecompositionResult",
@@ -73,8 +66,10 @@ __all__ = [
     "EntityExtractor",
     "EntityMention",
     "EntityRecord",
+    "EvidenceRef",
     "FailureCode",
     "FailureRecord",
+    "FollowUpType",
     "FollowupDetector",
     "FollowupResult",
     "InformationRequirement",
@@ -86,6 +81,7 @@ __all__ = [
     "ReferenceBinding",
     "RequestedAttribute",
     "ResolutionStatus",
+    "ResolvedQuestion",
     "RewriteResult",
     "RewriteStatus",
     "ScopedConstraint",
@@ -99,6 +95,8 @@ __all__ = [
     "TemporalScope",
     "UnderstandingDiagnostics",
     "UnderstandingInput",
+    "UnderstandingResult",
+    "UnderstandingStatus",
     "build_understanding_input",
     "validate_decomposition_structure",
 ]

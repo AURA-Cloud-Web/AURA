@@ -76,11 +76,11 @@ class AuthorizedEntityIndex:
         return self.load_error is None and len(self._records) > 0
 
     @classmethod
-    def from_records(cls, records: list[EntityRecord] | tuple[EntityRecord, ...]) -> "AuthorizedEntityIndex":
+    def from_records(cls, records: list[EntityRecord] | tuple[EntityRecord, ...]) -> AuthorizedEntityIndex:
         return cls(records)
 
     @classmethod
-    def from_vector_store(cls, vector_store_dir: Path | str | None = None) -> "AuthorizedEntityIndex":
+    def from_vector_store(cls, vector_store_dir: Path | str | None = None) -> AuthorizedEntityIndex:
         """Load authorized entity index from AURA's actual entity_index.json & metadata.json."""
         vdir = Path(vector_store_dir) if vector_store_dir else _DEFAULT_VECTOR_STORE_DIR
         entity_path = vdir / "entity_index.json"
@@ -93,7 +93,7 @@ class AuthorizedEntityIndex:
             entity_data = json.loads(entity_path.read_text(encoding="utf-8"))
             if not isinstance(entity_data, dict):
                 return cls((), load_error="entity_index_corrupted")
-        except Exception as exc:
+        except (OSError, json.JSONDecodeError, ValueError, TypeError) as exc:
             logger.warning("Failed to load entity_index.json: %s", exc)
             return cls((), load_error=f"entity_index_corrupted:{type(exc).__name__}")
 
@@ -107,7 +107,7 @@ class AuthorizedEntityIndex:
                         cid = ch.get("chunk_id")
                         if cid:
                             chunk_meta[cid] = ch
-            except Exception as exc:
+            except (OSError, json.JSONDecodeError, ValueError, TypeError) as exc:
                 logger.warning("Failed to load metadata.json for authorization scoping: %s", exc)
                 # Fail-closed: if metadata is corrupted we cannot verify chunk auth roles
                 return cls((), load_error=f"metadata_corrupted:{type(exc).__name__}")
@@ -231,7 +231,7 @@ class AuthorizedEntityIndex:
                     authorization_scope=_roles_for_chunks(chunk_ids),
                 )
             )
-        for alias, (prog_id, canonical) in PROGRAMME_ALIASES.items():
+        for prog_id, canonical in PROGRAMME_ALIASES.values():
             if prog_id not in seen_prog_ids:
                 seen_prog_ids.add(prog_id)
                 all_aliases = tuple(k for k, (pid2, _) in PROGRAMME_ALIASES.items() if pid2 == prog_id)

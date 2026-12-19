@@ -3,14 +3,14 @@
 from __future__ import annotations
 
 import asyncio
+import builtins
 import time
 import zlib
 from datetime import datetime, timedelta, timezone
-from typing import Any, Dict, List, Optional, Set
+from typing import Any
 from unittest.mock import patch
 
 import pytest
-
 from pipeline.caching import (
     NODE18_SCHEMA_VERSION,
     AdaptiveTTLPolicy,
@@ -31,7 +31,10 @@ from pipeline.caching import (
     SemanticEquivalenceGuard,
     SemanticFrame,
 )
-from pipeline.caching.backend import CacheCorruptedPayloadError, CachePayloadTooLargeError
+from pipeline.caching.backend import (
+    CacheCorruptedPayloadError,
+    CachePayloadTooLargeError,
+)
 
 from .conftest import make_auth, make_ctx, make_engine, make_req
 
@@ -40,17 +43,17 @@ class _MockRedisClient:
     """Minimal synchronous Redis client double for exercising RedisCacheBackend without redis-server."""
 
     def __init__(self) -> None:
-        self.kv: Dict[str, Any] = {}
-        self.sets: Dict[str, Set[bytes]] = {}
-        self.scripts: List[str] = []
+        self.kv: dict[str, Any] = {}
+        self.sets: dict[str, set[bytes]] = {}
+        self.scripts: list[str] = []
 
-    def get(self, key: str) -> Optional[bytes]:
+    def get(self, key: str) -> bytes | None:
         val = self.kv.get(key)
         if isinstance(val, str):
             return val.encode("utf-8")
         return val
 
-    def set(self, key: str, value: Any, ex: Optional[int] = None, nx: bool = False, px: Optional[int] = None):
+    def set(self, key: str, value: Any, ex: int | None = None, nx: bool = False, px: int | None = None):
         if nx and key in self.kv:
             return None
         self.kv[key] = value
@@ -80,13 +83,13 @@ class _MockRedisClient:
     def expire(self, key: str, ttl: int) -> bool:
         return True
 
-    def smembers(self, key: str) -> Set[bytes]:
+    def smembers(self, key: str) -> builtins.set[bytes]:
         return set(self.sets.get(key, set()))
 
     def register_script(self, lua: str):
         self.scripts.append(lua)
 
-        def _run(keys: List[str], args: List[str]) -> int:
+        def _run(keys: list[str], args: list[str]) -> int:
             k = keys[0]
             if "sismember" in lua:
                 member, limit, ttl = args
@@ -131,7 +134,7 @@ class TestRedisCacheBackendWithMockClient:
         assert asyncio.run(backend.set_nx_px("lock:x", "tok_2", 5000)) is False
         assert asyncio.run(backend.compare_and_delete("lock:x", "tok_wrong")) is False
         assert asyncio.run(backend.compare_and_delete("lock:x", "tok_1")) is True
-        assert len(client.scripts) == 2
+        assert len(client.scripts) == 4
 
 
 class TestSerializerAndCircuitBreakerEdgeCases:
@@ -233,7 +236,7 @@ class TestSemanticEquivalenceGuardAll17Dimensions:
         ],
     )
     def test_each_semantic_guard_field_blocks_false_reuse(self, field, val_a, val_b):
-        base: Dict[str, Any] = {
+        base: dict[str, Any] = {
             "query_text": "IE406 grading policy",
             "embedding": (1.0, 0.0),
             "course_codes": ("IE406",),
@@ -309,7 +312,7 @@ class TestValidatorAdmissionAndTTLBoundaries:
         eng, _, _ = make_engine(config=cfg)
         req = make_req("IE406 grading", allow_stale_fallback=True)
         elig = eng.eligibility_engine.evaluate(req)
-        key, key_fp, ctx_fp, auth_fp, layer_vers = eng.build_key_context(req, elig)
+        _key, key_fp, ctx_fp, auth_fp, layer_vers = eng.build_key_context(req, elig)
         now = datetime.now(timezone.utc)
         payload = {"answer": "ok", "sources": ["d1"]}
         digest = eng.serializer.compute_payload_digest(payload)

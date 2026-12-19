@@ -5,12 +5,10 @@ from __future__ import annotations
 import asyncio
 
 import pytest
-
 from pipeline.caching import (
     CacheConfig,
     CacheEligibilityContext,
     CacheIsolationScope,
-    CacheLayer,
     CacheLookupStatus,
     normalize_semantic_input,
 )
@@ -225,3 +223,58 @@ class TestAuthorizationAndPrivacyC21ToC30:
         res = asyncio.run(eng_crash.lookup(req))
         assert res.status == CacheLookupStatus.AUTHORIZATION_MISMATCH
         assert res.payload is None
+
+
+def test_document_index_capacity_and_revocation_are_shared_across_engines():
+    from pipeline.caching import CacheEngine, InMemoryCacheBackend
+
+    async def scenario():
+        backend = InMemoryCacheBackend()
+        cfg = CacheConfig(hmac_secret="synthetic", max_reverse_index_members=1)
+        first = CacheEngine(config=cfg, backend=backend)
+        second = CacheEngine(config=cfg, backend=backend)
+        req_a, req_b, other = (make_req(query) for query in ("first", "second", "other"))
+        payload = {"answer": "Verified", "sources": []}
+        assert (await first.store(req_a, payload, document_ids=["doc"])).stored
+        assert not (await second.store(req_b, payload, document_ids=["doc"])).stored
+        assert (await second.store(other, payload, document_ids=["unrelated"])).stored
+        # Simulate a pre-fix entry with a missing reverse-index registration.
+        key_a = first.build_key_context(req_a, first.eligibility_engine.evaluate(req_a))[0]
+        raw = await backend.get(key_a)
+        await backend.delete(first.invalidation_manager._doc_index_key("doc"))
+        await first.invalidate_document("doc", revoke=True)
+        backend.raw_put(key_a, raw)
+        assert (await second.lookup(req_a)).status == CacheLookupStatus.INVALIDATED
+        assert not (await second.store(req_b, payload, document_ids=["doc"])).stored
+        assert (await second.lookup(other)).status == CacheLookupStatus.HIT
+
+    asyncio.run(scenario())
+
+
+def test_document_invalidation_fences_inflight_computation_across_engines():
+    from pipeline.caching import CacheEngine, InMemoryCacheBackend
+
+    async def scenario():
+        backend = InMemoryCacheBackend()
+        first, second = CacheEngine(backend=backend), CacheEngine(backend=backend)
+        request = make_req("Fresh evidence")
+        started, release = asyncio.Event(), asyncio.Event()
+
+        async def compute():
+            started.set()
+            await release.wait()
+            return {"answer": "Stale evidence"}
+
+        task = asyncio.create_task(second.get_or_compute(
+            request, compute, document_ids_extractor=lambda _: ["document"],
+        ))
+        await asyncio.wait_for(started.wait(), timeout=2)
+        await first.invalidate_document("document")
+        release.set()
+        _, _, write = await task
+        assert write is not None and not write.stored
+        assert (await second.lookup(request)).status == CacheLookupStatus.MISS
+        assert (await second.store(request, {"answer": "Current evidence"}, document_ids=["document"])).stored
+        assert (await second.lookup(request)).payload == {"answer": "Current evidence"}
+
+    asyncio.run(scenario())

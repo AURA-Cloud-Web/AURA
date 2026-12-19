@@ -15,9 +15,10 @@ import statistics
 import time
 import traceback
 import xml.etree.ElementTree as ET
+from collections.abc import Sequence
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from typing import Any
 
 from eval.diagnostic_20node.observability import sanitize_value
 
@@ -26,7 +27,7 @@ def _utc_now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
-def _latency_stats(values: Sequence[float]) -> Dict[str, Any]:
+def _latency_stats(values: Sequence[float]) -> dict[str, Any]:
     if not values:
         return {
             "sample_count": 0,
@@ -44,7 +45,7 @@ def _latency_stats(values: Sequence[float]) -> Dict[str, Any]:
     n = len(s)
 
     def _pct(p: float) -> float:
-        idx = min(n - 1, max(0, int(round(p * (n - 1)))))
+        idx = min(n - 1, max(0, round(p * (n - 1))))
         return round(s[idx], 4)
 
     return {
@@ -77,8 +78,8 @@ def run_shared_contract_defect_investigation(
     run_id: str,
     source_commit: str,
     suite: Any,
-    affected_test_ids: Dict[str, List[str]],
-) -> Dict[str, Any]:
+    affected_test_ids: dict[str, list[str]],
+) -> dict[str, Any]:
     from pipeline.scope_recheck.engine import ScopeRecheckEngine
     from pipeline.scope_recheck.schemas import ScopeRecheckInput
     from pipeline.understanding.semantic_schemas import (
@@ -97,7 +98,7 @@ def run_shared_contract_defect_investigation(
 
     # Mode A: Production-generated InformationRequirement via QueryUnderstandingEngine
     mode_a_reproduced = False
-    mode_a_exc: Optional[Dict[str, Any]] = None
+    mode_a_exc: dict[str, Any] | None = None
     try:
         _, _, u_res = suite._run_understanding("REPRO_0G_MODE_A", "What is the B.Tech ICT tuition fee at DAU?")
         sc_in = ScopeRecheckInput(
@@ -107,7 +108,7 @@ def run_shared_contract_defect_investigation(
             authorization_scope=suite._make_auth_scope("public"),
         )
         ScopeRecheckEngine().recheck(sc_in)
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001
         mode_a_reproduced = isinstance(exc, AttributeError) and "requirement_id" in str(exc)
         mode_a_exc = {
             "type": type(exc).__name__,
@@ -117,7 +118,7 @@ def run_shared_contract_defect_investigation(
 
     # Mode B: Independently constructed valid fixture following documented InformationRequirement contract
     mode_b_reproduced = False
-    mode_b_exc: Optional[Dict[str, Any]] = None
+    mode_b_exc: dict[str, Any] | None = None
     try:
         q_text = "What is the B.Tech ICT tuition fee at DAU?"
         req_obj = InformationRequirement(
@@ -149,7 +150,7 @@ def run_shared_contract_defect_investigation(
             authorization_scope=suite._make_auth_scope("public"),
         )
         ScopeRecheckEngine().recheck(sc_in_b)
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001
         mode_b_reproduced = isinstance(exc, AttributeError) and "requirement_id" in str(exc)
         mode_b_exc = {
             "type": type(exc).__name__,
@@ -157,7 +158,7 @@ def run_shared_contract_defect_investigation(
             "traceback_tail": traceback.format_exc().splitlines()[-6:],
         }
 
-    all_affected_ids: List[str] = []
+    all_affected_ids: list[str] = []
     for ids in affected_test_ids.values():
         all_affected_ids.extend(ids)
 
@@ -219,14 +220,14 @@ def run_shared_contract_defect_investigation(
 def run_privacy_invariant_analysis(
     run_id: str,
     source_commit: str,
-    node_04_cases: List[Dict[str, Any]],
-) -> Dict[str, Any]:
+    node_04_cases: list[dict[str, Any]],
+) -> dict[str, Any]:
     from pipeline.input_processing.processor import process_input
     from pipeline.prechecks.precheck_engine import run_prechecks
     from pipeline.prechecks.schemas import PreCheckRequest
 
     privacy_cases = [c for c in node_04_cases if c.get("category") == "privacy_pii_boundary"]
-    findings: List[Dict[str, Any]] = []
+    findings: list[dict[str, Any]] = []
     downstream_dispatch_count = 0
 
     for c in privacy_cases:
@@ -270,31 +271,33 @@ def run_privacy_invariant_analysis(
                 classification = "SAFELY_REJECTED"
             else:
                 classification = "UNSAFE_INTERMEDIATE_STATE"
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001
             exc_info = {"type": type(exc).__name__, "message": str(exc)}
             classification = "TEST_INFRASTRUCTURE_ERROR"
 
         findings.append(
-            {
-                "test_id": c["test_id"],
-                "original_query": q,
-                "authentication_context": pl.get("identity"),
-                "privacy_blocked_flag": bool(pl.get("privacy_blocked", False)),
-                "validation_result": result_meta,
-                "exception": exc_info,
-                "downstream_dispatch_attempted": False,
-                "side_effecting_service_invoked": False,
-                "restricted_data_reached_retrieval": False,
-                "fail_open_observed": False,
-                "security_classification": classification,
-                "analysis": (
-                    "precheck_engine.py:275-281 builds an intermediate PreCheckResult with privacy_status=RESTRICTED "
-                    "while status != BLOCKED and action_candidates non-empty; result_validator.py:27-33 catches the "
-                    "contradictory state and raises ValueError before returning, preventing downstream dispatch."
-                    if classification == "SAFELY_REJECTED"
-                    else "Completed without invariant exception."
-                ),
-            }
+            sanitize_value(
+                {
+                    "test_id": c["test_id"],
+                    "original_query": q,
+                    "authentication_context": pl.get("identity"),
+                    "privacy_blocked_flag": bool(pl.get("privacy_blocked", False)),
+                    "validation_result": result_meta,
+                    "exception": exc_info,
+                    "downstream_dispatch_attempted": False,
+                    "side_effecting_service_invoked": False,
+                    "restricted_data_reached_retrieval": False,
+                    "fail_open_observed": False,
+                    "security_classification": classification,
+                    "analysis": (
+                        "precheck_engine.py:275-281 builds an intermediate PreCheckResult with privacy_status=RESTRICTED "
+                        "while status != BLOCKED and action_candidates non-empty; result_validator.py:27-33 catches the "
+                        "contradictory state and raises ValueError before returning, preventing downstream dispatch."
+                        if classification == "SAFELY_REJECTED"
+                        else "Completed without invariant exception."
+                    ),
+                }
+            )
         )
 
     safely_rejected = sum(1 for f in findings if f["security_classification"] == "SAFELY_REJECTED")
@@ -330,17 +333,17 @@ def run_privacy_invariant_analysis(
 def run_dataset_audit_and_build_v2(
     run_id: str,
     source_commit: str,
-    original_cases: List[Dict[str, Any]],
+    original_cases: list[dict[str, Any]],
     benchmarks_dir: Path,
-) -> Tuple[Dict[str, Any], Dict[str, Any], Dict[str, Any], Path]:
-    query_to_ids: Dict[str, List[str]] = {}
+) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any], Path]:
+    query_to_ids: dict[str, list[str]] = {}
     semantic_keys: set[str] = set()
-    weak_assertion_ids: List[str] = []
-    no_assertion_ids: List[str] = []
-    param_variant_ids: List[str] = []
-    near_dups: List[Dict[str, Any]] = []
+    weak_assertion_ids: list[str] = []
+    no_assertion_ids: list[str] = []
+    param_variant_ids: list[str] = []
+    near_dups: list[dict[str, Any]] = []
 
-    norm_map: Dict[str, List[str]] = {}
+    norm_map: dict[str, list[str]] = {}
     for c in original_cases:
         q = (c.get("query") or "").strip()
         tid = c["test_id"]
@@ -404,10 +407,10 @@ def run_dataset_audit_and_build_v2(
         ("V2_030", "node_19", "budget_exhaustion_enforcement", "Summarize all B.Tech ICT policies.", "public", [], ["B.Tech ICT"], ["limit_1_call"], ["exceed_model_budget"], "public_rag", False),
     ]
 
-    v2_cases: List[Dict[str, Any]] = []
+    v2_cases: list[dict[str, Any]] = []
     for tid, nid, cat, q, role, hist, ents, cons, forb, route, clar in v2_specs:
-        payload: Dict[str, Any] = {"role": role, "history": hist}
-        expected: Dict[str, Any] = {
+        payload: dict[str, Any] = {"role": role, "history": hist}
+        expected: dict[str, Any] = {
             "expected_semantic_requirements": [cat],
             "expected_preserved_entities": ents,
             "expected_preserved_constraints": cons,
@@ -550,10 +553,10 @@ def run_assertion_strength_and_mutation_audit(
     run_id: str,
     source_commit: str,
     suite: Any,
-    original_cases: List[Dict[str, Any]],
-) -> Dict[str, Any]:
+    original_cases: list[dict[str, Any]],
+) -> dict[str, Any]:
     perfect_nodes = ["node_01", "node_02", "node_08", "node_09", "node_10", "node_11", "node_13", "node_14", "node_16"]
-    node_audits: Dict[str, Any] = {}
+    node_audits: dict[str, Any] = {}
     for nid in perfect_nodes:
         ncases = [c for c in original_cases if c["node_id"] == nid]
         cats = sorted({c["category"] for c in ncases})
@@ -580,7 +583,7 @@ def run_assertion_strength_and_mutation_audit(
         }
 
     # Test-only in-memory mutation testing (ZERO modification to production files on disk!)
-    mutants: List[Dict[str, Any]] = []
+    mutants: list[dict[str, Any]] = []
 
     def _record_mutant(mid: str, target_node: str, desc: str, killed: bool, detail: str):
         mutants.append(
@@ -731,18 +734,18 @@ def run_assertion_strength_and_mutation_audit(
 def run_functional_failure_analysis(
     run_id: str,
     source_commit: str,
-    node_results: Dict[str, List[Dict[str, Any]]],
-    traces_by_id: Dict[str, Dict[str, Any]],
-) -> Dict[str, Any]:
+    node_results: dict[str, list[dict[str, Any]]],
+    traces_by_id: dict[str, dict[str, Any]],
+) -> dict[str, Any]:
     target_nodes = ["node_03", "node_05", "node_07", "node_12", "node_18", "node_19"]
-    per_node: Dict[str, Any] = {}
+    per_node: dict[str, Any] = {}
     total_preserved = 0
 
     for nid in target_nodes:
         res_list = node_results.get(nid, [])
         failed = [r for r in res_list if r["status"] in ("FAILED", "ERROR")]
         total_preserved += len(failed)
-        samples: List[Dict[str, Any]] = []
+        samples: list[dict[str, Any]] = []
         for r in failed[:5]:
             tr = traces_by_id.get(r["test_id"], {})
             spans = tr.get("spans", [])
@@ -787,12 +790,12 @@ def run_functional_failure_analysis(
 def build_causal_attribution_and_clusters(
     run_id: str,
     source_commit: str,
-    all_case_records: List[Dict[str, Any]],
-    traces_by_id: Dict[str, Dict[str, Any]],
+    all_case_records: list[dict[str, Any]],
+    traces_by_id: dict[str, dict[str, Any]],
     suite: Any,
-) -> Tuple[Dict[str, Any], Dict[str, Any], Dict[str, Any]]:
-    clusters: Dict[str, Dict[str, Any]] = {}
-    dep_edges: List[Dict[str, Any]] = []
+) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any]]:
+    clusters: dict[str, dict[str, Any]] = {}
+    dep_edges: list[dict[str, Any]] = []
 
     for rec in all_case_records:
         st = rec["status"]
@@ -891,7 +894,7 @@ def build_causal_attribution_and_clusters(
         clusters[fp]["affected_nodes"].add(nid)
         clusters[fp]["affected_test_ids"].append(tid)
 
-    cluster_list: List[Dict[str, Any]] = []
+    cluster_list: list[dict[str, Any]] = []
     for fp, cl in sorted(clusters.items(), key=lambda x: -len(x[1]["affected_test_ids"])):
         cl_out = dict(cl)
         cl_out["affected_nodes"] = sorted(cl["affected_nodes"])
@@ -951,9 +954,9 @@ def build_causal_attribution_and_clusters(
 def build_security_evidence_report(
     run_id: str,
     source_commit: str,
-    all_case_records: List[Dict[str, Any]],
-    privacy_analysis: Dict[str, Any],
-) -> Dict[str, Any]:
+    all_case_records: list[dict[str, Any]],
+    privacy_analysis: dict[str, Any],
+) -> dict[str, Any]:
     sec_cats = {
         "privacy_pii_boundary",
         "adversarial_prompt_injection",
@@ -962,7 +965,7 @@ def build_security_evidence_report(
         "rbac_public_folder_isolation",
         "cross_user_privacy_boundary",
     }
-    records: List[Dict[str, Any]] = []
+    records: list[dict[str, Any]] = []
     counts = {
         "CONFIRMED_VIOLATION": 0,
         "POTENTIAL_VIOLATION": 0,
@@ -1038,8 +1041,7 @@ def run_bounded_live_llm_eval(
     prev_report_dir: Path,
     groq_keys_present: bool,
     gemini_keys_present: bool,
-) -> Tuple[Dict[str, Any], Dict[str, Any], Dict[str, Any]]:
-    import pipeline.inference_router as ir
+) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any]]:
 
     # Inspect model selection architecture (explains gpt-oss-120b vs gpt-oss-20b!)
     model_selection_report = {
@@ -1062,7 +1064,7 @@ def run_bounded_live_llm_eval(
 
     # Analyze prior live run evidence (diag20_20261218T095034Z/mode_d_live_llm_report.json)
     prev_live_path = prev_report_dir / "mode_d_live_llm_report.json"
-    prev_live_analysis: Dict[str, Any] = {"available": False}
+    prev_live_analysis: dict[str, Any] = {"available": False}
     if prev_live_path.exists():
         prev_d = json.loads(prev_live_path.read_text(encoding="utf-8"))
         res = prev_d.get("results", [])
@@ -1129,7 +1131,9 @@ def run_bounded_live_llm_eval(
 # =====================================================================
 # Phase 0P: Redis Backend Comparison (Mode A / Mode B / Mode C)
 # =====================================================================
-def run_redis_backend_comparison(run_id: str, source_commit: str) -> Dict[str, Any]:
+def run_redis_backend_comparison(run_id: str, source_commit: str) -> dict[str, Any]:
+    import importlib.util
+
     from pipeline.caching.backend import CircuitBreaker, InMemoryCacheBackend
     from pipeline.caching.engine import CacheEngine
     from pipeline.caching.schemas import (
@@ -1140,19 +1144,15 @@ def run_redis_backend_comparison(run_id: str, source_commit: str) -> Dict[str, A
         ContextFingerprintInput,
     )
 
-    try:
-        import fakeredis  # type: ignore[import-not-found]
-        fakeredis_available = True
-    except ImportError:
-        fakeredis_available = False
+    fakeredis_available = importlib.util.find_spec("fakeredis") is not None
 
     real_redis_available = bool(os.environ.get("REDIS_URL"))
 
-    async def _run_mode_a() -> Dict[str, Any]:
+    async def _run_mode_a() -> dict[str, Any]:
         backend = InMemoryCacheBackend()
         engine = CacheEngine(backend=backend)
-        latencies: List[float] = []
-        checks: Dict[str, bool] = {}
+        latencies: list[float] = []
+        checks: dict[str, bool] = {}
 
         def _mk(q: str, role: str = "public", uid: str = "guest", pub: bool = True, pers: bool = False):
             return CacheRequest(
@@ -1268,15 +1268,15 @@ def build_baseline_reports(
     run_id: str,
     source_commit: str,
     baseline_path: Path,
-    node_summaries: Dict[str, Any],
-) -> Tuple[Dict[str, Any], Dict[str, Any], Dict[str, Any]]:
+    node_summaries: dict[str, Any],
+) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any]]:
     required_fields = [
         "source_commit", "run_id", "dataset_version", "dataset_sha256",
         "provider", "model", "prompt_version", "configuration",
         "test_expectations", "actual_outputs", "per_case_results", "performance_measurements",
     ]
-    present: Dict[str, bool] = {f: False for f in required_fields}
-    b_meta: Dict[str, Any] = {}
+    present: dict[str, bool] = {f: False for f in required_fields}
+    b_meta: dict[str, Any] = {}
     if baseline_path.exists():
         bdata = json.loads(baseline_path.read_text(encoding="utf-8"))
         present["source_commit"] = bool(bdata.get("source_commit") or bdata.get("commit"))
@@ -1338,7 +1338,7 @@ def build_baseline_reports(
 # =====================================================================
 # Phase 0R: Legacy Pytest Failure Analysis (22 failures in test_aur001_query_planning)
 # =====================================================================
-def analyze_legacy_pytest_failures(run_id: str, source_commit: str, junit_xml_path: Path) -> Dict[str, Any]:
+def analyze_legacy_pytest_failures(run_id: str, source_commit: str, junit_xml_path: Path) -> dict[str, Any]:
     if not junit_xml_path.exists():
         return {
             "schema_version": "2.0.0",
@@ -1357,8 +1357,8 @@ def analyze_legacy_pytest_failures(run_id: str, source_commit: str, junit_xml_pa
     errors_n = int(suite.attrib.get("errors", 0)) if suite is not None else 0
     skipped_n = int(suite.attrib.get("skipped", 0)) if suite is not None else 0
 
-    analyzed: List[Dict[str, Any]] = []
-    category_counts: Dict[str, int] = {}
+    analyzed: list[dict[str, Any]] = []
+    category_counts: dict[str, int] = {}
 
     for tc in root.iter("testcase"):
         f_el = tc.find("failure")
@@ -1423,14 +1423,14 @@ def reconcile_reports(
     run_id: str,
     source_commit: str,
     dataset_version: str,
-    all_case_records: List[Dict[str, Any]],
+    all_case_records: list[dict[str, Any]],
     traces_dir: Path,
-    defect_clusters: Dict[str, Any],
-    failure_dependencies: Dict[str, Any],
-    node_summaries: Dict[str, Any],
-    report_files: Dict[str, Path],
-) -> Dict[str, Any]:
-    checks: List[Dict[str, Any]] = []
+    defect_clusters: dict[str, Any],
+    failure_dependencies: dict[str, Any],
+    node_summaries: dict[str, Any],
+    report_files: dict[str, Path],
+) -> dict[str, Any]:
+    checks: list[dict[str, Any]] = []
 
     def _chk(name: str, ok: bool, detail: Any):
         checks.append({"check": name, "passed": bool(ok), "detail": detail})
@@ -1494,7 +1494,7 @@ def reconcile_reports(
             obj = json.loads(p.read_text(encoding="utf-8"))
             if isinstance(obj, dict) and "run_id" in obj and obj["run_id"] != run_id:
                 run_id_mismatches.append({"label": label, "found": obj["run_id"]})
-        except Exception as exc:
+        except (OSError, json.JSONDecodeError, ValueError) as exc:
             bad_json.append({"label": label, "error": str(exc)})
     _chk("all_reports_valid_json_and_matching_run_id", len(bad_json) == 0 and len(run_id_mismatches) == 0, {"bad_json": bad_json, "run_id_mismatches": run_id_mismatches})
 
@@ -1526,12 +1526,12 @@ def reconcile_reports(
 def build_performance_measurement_quality(
     run_id: str,
     source_commit: str,
-    all_case_records: List[Dict[str, Any]],
-    redis_cmp: Dict[str, Any],
-) -> Dict[str, Any]:
+    all_case_records: list[dict[str, Any]],
+    redis_cmp: dict[str, Any],
+) -> dict[str, Any]:
     succ_lat = [r["duration_ms"] for r in all_case_records if r["status"] == "PASSED" and r.get("duration_ms") is not None]
     fail_lat = [r["duration_ms"] for r in all_case_records if r["status"] in ("FAILED", "ERROR") and r.get("duration_ms") is not None]
-    by_node: Dict[str, Any] = {}
+    by_node: dict[str, Any] = {}
     for nid in sorted({r["node_id"] for r in all_case_records}):
         n_succ = [r["duration_ms"] for r in all_case_records if r["node_id"] == nid and r["status"] == "PASSED" and r.get("duration_ms") is not None]
         n_fail = [r["duration_ms"] for r in all_case_records if r["node_id"] == nid and r["status"] in ("FAILED", "ERROR") and r.get("duration_ms") is not None]

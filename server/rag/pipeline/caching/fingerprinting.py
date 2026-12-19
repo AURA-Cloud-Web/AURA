@@ -7,13 +7,12 @@ import hmac
 import json
 import re
 import unicodedata
-from typing import Any, Dict, Optional
+from typing import Any
 
 from .schemas import (
     AuthorizationContext,
     CacheConfig,
     CacheIsolationScope,
-    CacheLayer,
     CacheRequest,
     ContextFingerprint,
     ContextFingerprintInput,
@@ -29,7 +28,7 @@ def canonical_json(obj: Any) -> str:
     return json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=True)
 
 
-def safe_hash(material: str, *, hmac_secret: Optional[str] = None) -> str:
+def safe_hash(material: str, *, hmac_secret: str | None = None) -> str:
     data = material.encode("utf-8")
     if hmac_secret:
         return hmac.new(hmac_secret.encode("utf-8"), data, hashlib.sha256).hexdigest()
@@ -83,11 +82,11 @@ class ContextFingerprintBuilder:
     relative dates, and multi-hop bindings ALWAYS produce distinct fingerprints.
     """
 
-    def __init__(self, hmac_secret: Optional[str] = None) -> None:
+    def __init__(self, hmac_secret: str | None = None) -> None:
         self._hmac_secret = hmac_secret
 
     def build(self, ctx: ContextFingerprintInput, *, include_format: bool = True) -> ContextFingerprint:
-        material: Dict[str, Any] = {
+        material: dict[str, Any] = {
             "v": _CONTEXT_FP_VERSION,
             "standalone_query": normalize_semantic_input(ctx.standalone_query),
             "resolved_entities": list(ctx.resolved_entities),  # preserve order if semantically meaningful
@@ -138,7 +137,7 @@ class AuthorizationScopeBuilder:
     Raw user_id / email never appears in shared keys.
     """
 
-    def __init__(self, hmac_secret: Optional[str] = None) -> None:
+    def __init__(self, hmac_secret: str | None = None) -> None:
         self._hmac_secret = hmac_secret
 
     def build_fingerprint(
@@ -191,8 +190,8 @@ class CanonicalKeyBuilder:
         request: CacheRequest,
         context_fp: ContextFingerprint,
         auth_fp: str,
-        dependency_versions: Dict[str, str],
-        namespace_override: Optional[str] = None,
+        dependency_versions: dict[str, str],
+        namespace_override: str | None = None,
     ) -> tuple[str, str]:
         """Return (full_redis_key, key_fingerprint)."""
         # Intermediate retrieval/evidence layers can ignore output_format; L6 includes it.

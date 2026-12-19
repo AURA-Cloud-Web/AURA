@@ -2,12 +2,13 @@
 
 import re
 from graphlib import TopologicalSorter
+from typing import Any
 
 from pipeline.compound_detection import validate_analysis
 from pipeline.memory.context_selection import ContextStatus
 from pipeline.prechecks.result_validator import validate_result
 from pipeline.prechecks.schemas import PrivacyStatus, RouteHint, TargetScope
-from pipeline.retrieval.folder_planner import validate_plan
+from pipeline.retrieval.folder_planner import ALLOWED_ENTITY_KEYS, validate_plan
 from pipeline.understanding import FollowUpType, UnderstandingStatus
 from pipeline.understanding.schema_validator import validate_preservation
 
@@ -87,6 +88,12 @@ def validate_inputs(u, processed, context, policy, compound):
     )
     evidence = {f"T{t.turn_index}": t.content for t in context.selected_turns}
     evidence.update({f"S{e.entry_index}": e.text for e in context.summary_entries if not e.superseded})
+    grouped_records: dict[tuple[str, ...], list] = {}
+    for q in u.question_records:
+        grouped_records.setdefault(q.source_clause_ids, []).append(q)
+
+    unified_reused = "UNIFIED_PLAN_REUSED" in u.reason_codes
+    checked_groups: set[tuple[str, ...]] = set()
     for q in u.question_records:
         check(
             q.source_clause_ids and isinstance(q.followup_type, FollowUpType) and q.standalone_query.strip(),
@@ -105,16 +112,32 @@ def validate_inputs(u, processed, context, policy, compound):
             "invalid_source",
         )
         selected = " ".join(evidence[r.source_id] for r in q.evidence_refs)
-        if "UNIFIED_PLAN_REUSED" in u.reason_codes:
+        if unified_reused:
             selected = " ".join(evidence.values())
         text = q.standalone_query
-        validate_preservation(original, [{"text": text}], eligible_evidence=selected)
-        for span in processed.protected_spans:
-            if span.text in original:
-                check(span.text.casefold() in text.casefold(), "lost_protected_span")
-        # The same words in selected history cannot replace a present restriction.
-        if re.search(r"\b(if|unless|not|never|don't|only if)\b", original + " " + text, re.IGNORECASE):
-            check(original.casefold() == text.casefold(), "changed_restriction")
+        group = grouped_records.get(q.source_clause_ids, [q])
+        if unified_reused and len(group) > 1:
+            if q.source_clause_ids not in checked_groups:
+                checked_groups.add(q.source_clause_ids)
+                group_questions = [{"text": gq.standalone_query} for gq in group]
+                validate_preservation(original, group_questions, eligible_evidence=selected)
+                combined_group_text = " ".join(gq.standalone_query for gq in group)
+                for span in processed.protected_spans:
+                    if span.text in original:
+                        check(span.text.casefold() in combined_group_text.casefold(), "lost_protected_span")
+                if re.search(r"\b(if|unless|not|never|don't|only if)\b", original + " " + combined_group_text, re.IGNORECASE):
+                    check(
+                        original.casefold() == combined_group_text.casefold(),
+                        "changed_restriction",
+                    )
+        else:
+            validate_preservation(original, [{"text": text}], eligible_evidence=selected)
+            for span in processed.protected_spans:
+                if span.text in original:
+                    check(span.text.casefold() in text.casefold(), "lost_protected_span")
+            # The same words in selected history cannot replace a present restriction.
+            if re.search(r"\b(if|unless|not|never|don't|only if)\b", original + " " + text, re.IGNORECASE):
+                check(original.casefold() == text.casefold(), "changed_restriction")
         if PRIVATE.search(original):
             check(PRIVATE.search(text), "lost_private_target")
         if any(WRITE.search(t) and not INFO.search(t) for t in (original, text)):
@@ -128,7 +151,56 @@ def validate_inputs(u, processed, context, policy, compound):
 def validate_draft(draft, u, role):
     if draft is None:
         return None
-    clean = validate_plan(draft, query=u.raw_query)
+    normalized_draft = draft
+    extra_entities: list[dict[str, Any]] = []
+    if isinstance(draft, dict) and draft.get("safety") == "safe":
+        draft_copy = dict(draft)
+        if "comparison" in draft_copy and isinstance(draft_copy["comparison"], bool):
+            draft_copy.pop("comparison")
+        raw_sub_queries = draft_copy.get("sub_queries")
+        if isinstance(raw_sub_queries, list):
+            clean_sub_queries = []
+            for item in raw_sub_queries:
+                if not isinstance(item, dict):
+                    clean_sub_queries.append(item)
+                    extra_entities.append({})
+                    continue
+                ents = item.get("entities")
+                if isinstance(ents, dict):
+                    scalar_ents: dict[str, str] = {}
+                    full_ents: dict[str, Any] = {}
+                    for ek, ev in ents.items():
+                        if ek not in (ALLOWED_ENTITY_KEYS | {"semester"}):
+                            raise ValueError("Invalid entity fields")
+                        if isinstance(ev, (list, tuple)):
+                            vals = [v.strip() for v in ev if isinstance(v, str) and 0 < len(v.strip()) <= 200]
+                            if not vals or len(vals) != len(ev):
+                                raise ValueError("Invalid entity fields")
+                            if ek in ALLOWED_ENTITY_KEYS:
+                                scalar_ents[ek] = vals[0]
+                            full_ents[ek] = vals[0] if len(vals) == 1 else tuple(vals)
+                        elif isinstance(ev, str) and 0 < len(ev.strip()) <= 200:
+                            s_val = ev.strip()
+                            if ek in ALLOWED_ENTITY_KEYS:
+                                scalar_ents[ek] = s_val
+                            full_ents[ek] = s_val
+                        else:
+                            raise ValueError("Invalid entity fields")
+                    item_copy = {**item, "entities": scalar_ents}
+                    clean_sub_queries.append(item_copy)
+                    extra_entities.append(full_ents)
+                else:
+                    clean_sub_queries.append(item)
+                    extra_entities.append({})
+            draft_copy["sub_queries"] = clean_sub_queries
+        normalized_draft = draft_copy
+
+    clean = validate_plan(normalized_draft, query=u.raw_query)
+    if extra_entities and len(extra_entities) == len(clean["sub_queries"]):
+        for item, full_ents in zip(clean["sub_queries"], extra_entities):
+            if full_ents:
+                item["entities"] = full_ents
+
     check(clean["safety"] == "safe", "unverified_safety")
     items = clean["sub_queries"]
     if clean["intent"] == Intent.HYBRID:
@@ -137,8 +209,21 @@ def validate_draft(draft, u, role):
         check(not items or tuple(item["query"] for item in items) == u.questions, "draft_mismatch")
     for item in items:
         check(all(permitted(f, role) for f in item["folders"]), "restricted_folder")
-        for value in item["entities"].values():
-            check(value.strip() and value.casefold() in item["query"].casefold(), "invented_entity")
+        for key, value in item["entities"].items():
+            vals = value if isinstance(value, (list, tuple)) else (value,)
+            for v in vals:
+                if key == "semester":
+                    check(
+                        isinstance(v, str)
+                        and v.strip()
+                        and (v.casefold() in item["query"].casefold() or "sem" in item["query"].casefold()),
+                        "invented_entity",
+                    )
+                else:
+                    check(
+                        isinstance(v, str) and v.strip() and v.casefold() in item["query"].casefold(),
+                        "invented_entity",
+                    )
     return clean
 
 
@@ -199,12 +284,22 @@ def validate_output(plan, policy, compound, role):
             and set(original.inherited_constraint_ids) <= set(q.constraint_refs),
             "changed_relationship",
         )
+        def _entity_ref_in_query(k: str, v: Any, text_val: str) -> bool:
+            vals = v if isinstance(v, (tuple, list)) else (v,)
+            if k == "semester":
+                return all(
+                    isinstance(item, str)
+                    and (item in text_val or "sem" in text_val.casefold())
+                    for item in vals
+                )
+            return all(isinstance(item, str) and item in text_val for item in vals)
+
         check(
             isinstance(q.scope_status, Scope)
             and isinstance(q.intent, Intent)
             and all(isinstance(d, Domain) for d in q.domains)
             and all(permitted(f, role) for f in q.folder_candidates)
-            and all(v in q.standalone_query for _, v in q.entity_refs),
+            and all(_entity_ref_in_query(k, v, q.standalone_query) for k, v in q.entity_refs),
             "invalid_hints",
         )
         if q.scope_status != Scope.ACCEPTED or q.requires_clarification:

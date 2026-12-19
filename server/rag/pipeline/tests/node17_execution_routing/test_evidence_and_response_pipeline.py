@@ -3,9 +3,7 @@
 from __future__ import annotations
 
 import asyncio
-from typing import Any, Dict, List
-
-import pytest
+from typing import Any
 
 from pipeline.execution_routing import (
     ApplicabilityStatus,
@@ -46,8 +44,8 @@ def _make_ev(
     academic_year: str | None = None,
     semester: str | None = None,
     admission_batch: str | None = None,
-    applicable_programmes: List[str] | None = None,
-    entity_refs: List[str] | None = None,
+    applicable_programmes: list[str] | None = None,
+    entity_refs: list[str] | None = None,
 ) -> EvidenceRecord:
     return EvidenceRecord(
         evidence_id=evidence_id,
@@ -250,7 +248,7 @@ class TestAdaptiveGenerationCitationsAndPromptInjection:
         assert "IE406" in resp.answer
 
     def test_e30_mode_c_hybrid_never_sends_private_timetable_to_llm(self):
-        prompts_seen: List[str] = []
+        prompts_seen: list[str] = []
 
         def llm_fn(payload):
             prompts_seen.append(str(payload))
@@ -398,7 +396,7 @@ class TestFinalResponseValidationRepairStreamingCacheAndTelemetry:
         assert resp_hi.requirement_outcomes[0].status == ExecutionStatus.SUCCESS
 
 
-async def _collect_stream(engine, exec_input) -> List[Dict[str, Any]]:
+async def _collect_stream(engine, exec_input) -> list[dict[str, Any]]:
     out = []
     async for chunk in engine.stream(exec_input):
         out.append(chunk)

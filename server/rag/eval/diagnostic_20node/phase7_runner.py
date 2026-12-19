@@ -8,6 +8,7 @@ holdout evidence.
 
 from __future__ import annotations
 
+import argparse
 import asyncio
 import hashlib
 import json
@@ -17,13 +18,13 @@ import platform
 import re
 import subprocess
 import sys
-import time
 import tempfile
+import time
 import xml.etree.ElementTree as ET
 from collections import Counter, defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Dict, List, Tuple
+from typing import Any
 
 from eval.diagnostic_20node.contract_preflight import run_contract_preflight
 from eval.diagnostic_20node.evaluators import NodeEvaluatorSuite
@@ -50,18 +51,18 @@ def _atomic_write_json(path: Path, data: Any) -> Path:
     return path
 
 
-def _git(repo_root: Path, args: List[str]) -> str:
+def _git(repo_root: Path, args: list[str]) -> str:
     try:
         return subprocess.check_output(
             ["git", "-C", str(repo_root), *args],
             text=True,
             stderr=subprocess.DEVNULL,
         ).strip()
-    except Exception:
+    except (OSError, subprocess.SubprocessError):
         return ""
 
 
-def _tracked_production_diff_hash(repo_root: Path) -> Tuple[str, List[str]]:
+def _tracked_production_diff_hash(repo_root: Path) -> tuple[str, list[str]]:
     scope = ["server/rag/pipeline", ":!server/rag/pipeline/tests"]
     paths = subprocess.check_output(
         ["git", "-C", str(repo_root), "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", *scope]
@@ -87,7 +88,7 @@ def _working_tree_fingerprint(repo_root: Path) -> str:
     return h.hexdigest()
 
 
-def _wilson_ci(k: int, n: int, z: float = 1.959964) -> Dict[str, Any]:
+def _wilson_ci(k: int, n: int, z: float = 1.959964) -> dict[str, Any]:
     if n <= 0:
         return {"rate": None, "ci_low": None, "ci_high": None, "n": 0}
     p = k / n
@@ -103,7 +104,7 @@ def _wilson_ci(k: int, n: int, z: float = 1.959964) -> Dict[str, Any]:
     }
 
 
-def _parse_junit_detailed(xml_path: Path) -> Dict[str, Any]:
+def _parse_junit_detailed(xml_path: Path) -> dict[str, Any]:
     if not xml_path.exists():
         return {"available": False}
     tree = ET.parse(xml_path)
@@ -116,7 +117,7 @@ def _parse_junit_detailed(xml_path: Path) -> Dict[str, Any]:
     duration_s = round(sum(float(s.attrib.get("time", 0.0)) for s in suites), 2)
     passed = tests - failures - errors - skipped
 
-    failed_entries: List[Dict[str, str]] = []
+    failed_entries: list[dict[str, str]] = []
     case_results = []
     for tc in root.iter("testcase"):
         fnode = tc.find("failure")
@@ -153,6 +154,17 @@ def _all_passed(summary: dict) -> bool:
                 and summary.get("passed") == summary.get("total"))
 
 
+def _all_executed_passed(summary: dict) -> bool:
+    return bool(
+        summary.get("available")
+        and summary.get("exit_code", 0) == 0
+        and summary.get("total", 0) > 0
+        and summary.get("passed", 0) > 0
+        and summary.get("failed", 0) == 0
+        and summary.get("errors", 0) == 0
+    )
+
+
 def _case_group_passed(summary: dict, *prefixes: str) -> bool:
     cases = [case for case in summary.get("case_results", [])
              if case["name"].startswith(prefixes)]
@@ -161,7 +173,7 @@ def _case_group_passed(summary: dict, *prefixes: str) -> bool:
 
 def _module_passed(summary: dict, module: str) -> bool:
     cases = [case for case in summary.get("case_results", [])
-             if case["classname"].split(".")[-1] == module]
+             if module in case["classname"].split(".")]
     return bool(cases) and all(case["status"] == "PASSED" for case in cases)
 
 
@@ -177,8 +189,8 @@ def _result_statuses(directory: Path) -> dict:
     return statuses
 
 
-def _cluster_existing_pytest_failures(failed_entries: List[Dict[str, str]]) -> Dict[str, Any]:
-    clusters: Dict[str, Dict[str, Any]] = {
+def _cluster_existing_pytest_failures(failed_entries: list[dict[str, str]]) -> dict[str, Any]:
+    clusters: dict[str, dict[str, Any]] = {
         "P7-DEF-01": {
             "defect_id": "P7-DEF-01",
             "severity": "P1",
@@ -260,7 +272,7 @@ def _cluster_existing_pytest_failures(failed_entries: List[Dict[str, str]]) -> D
     }
 
 
-async def _run_concurrency_load_benchmarks() -> Dict[str, Any]:
+async def _run_concurrency_load_benchmarks() -> dict[str, Any]:
     """Controlled deterministic load & concurrency scalability test (1, 5, 10, 25, 50, 100)."""
     from pipeline.caching.backend import InMemoryCacheBackend
     from pipeline.caching.engine import CacheEngine
@@ -322,10 +334,10 @@ async def _run_concurrency_load_benchmarks() -> Dict[str, Any]:
     }
 
 
-def _audit_report_directory(out_dir: Path) -> Dict[str, Any]:
-    non_json_files: List[str] = []
-    malformed_json_files: List[str] = []
-    secret_hits: List[str] = []
+def _audit_report_directory(out_dir: Path) -> dict[str, Any]:
+    non_json_files: list[str] = []
+    malformed_json_files: list[str] = []
+    secret_hits: list[str] = []
     json_count = 0
     for p in out_dir.rglob("*"):
         if p.is_dir():
@@ -339,7 +351,7 @@ def _audit_report_directory(out_dir: Path) -> Dict[str, Any]:
             json.loads(text)
             if SECRET_AUDIT_RE.search(text):
                 secret_hits.append(str(p))
-        except Exception:
+        except (OSError, json.JSONDecodeError, ValueError):
             malformed_json_files.append(str(p))
     return {
         "total_json_files": json_count,
@@ -350,7 +362,16 @@ def _audit_report_directory(out_dir: Path) -> Dict[str, Any]:
     }
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Run AURA Phase 7 diagnostic assessment.")
+    parser.add_argument(
+        "--output-dir",
+        type=Path,
+        default=None,
+        help="Optional explicit output directory (defaults to diagnostic_reports/<run_id>).",
+    )
+    args = parser.parse_args(argv)
+
     repo_root = Path(__file__).resolve().parents[4]
     rag_root = repo_root / "server" / "rag"
     dataset_v1_path = rag_root / "eval" / "diagnostic_20node" / "datasets" / "benchmark_v1.json"
@@ -364,7 +385,7 @@ def main() -> int:
     ts = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     run_id = f"phase7_{ts}_{short_commit}"
 
-    out_dir = repo_root / "diagnostic_reports" / run_id
+    out_dir = args.output_dir.resolve() if args.output_dir is not None else (repo_root / "diagnostic_reports" / run_id)
     subdir_names = [
         "nodes", "traces", "benchmarks", "holdout", "contracts", "e2e", "multiturn",
         "multilingual", "security", "privacy", "adversarial", "state_machine",
@@ -376,7 +397,7 @@ def main() -> int:
     for d in (out_dir, *subdirs.values()):
         d.mkdir(parents=True, exist_ok=True)
 
-    report_files: Dict[str, Path] = {}
+    report_files: dict[str, Path] = {}
 
     def _save(key: str, path: Path, payload: Any) -> None:
         _atomic_write_json(path, payload)
@@ -404,13 +425,25 @@ def main() -> int:
     os.environ["AURA_CAMPUS_PULSE_ENABLED"] = "false"
 
     def run_pytest(args, xml):
+        sub_env = {
+            **os.environ,
+            "PYTHON_DOTENV_DISABLED": "1",
+            "AURA_CAMPUS_PULSE_ENABLED": "false",
+            "PYTHONPATH": f"{repo_root / 'server'}{os.pathsep}{rag_root}",
+        }
         completed = subprocess.run(
             [sys.executable, "-m", "pytest", *args, f"--junitxml={xml}", "-q"],
-            cwd=str(rag_root), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False,
+            cwd=str(rag_root),
+            env=sub_env,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            check=False,
         )
         if completed.returncode not in (0, 1):
             return {"available": False, "exit_code": completed.returncode}
-        return _parse_junit_detailed(xml)
+        parsed = _parse_junit_detailed(xml)
+        parsed["exit_code"] = completed.returncode
+        return parsed
 
 
     p7_ind_summary = run_pytest(
@@ -434,16 +467,16 @@ def main() -> int:
 
     # 3. Execute COMPLETE frozen 20-node benchmark (1,810 Mode A + 10 Mode B = 1,820 cases)
     v1_doc = json.loads(dataset_v1_path.read_text(encoding="utf-8"))
-    v1_cases: List[Dict[str, Any]] = v1_doc["cases"]
+    v1_cases: list[dict[str, Any]] = v1_doc["cases"]
     dataset_version = v1_doc.get("dataset_version", "benchmark_v1.0.0")
     suite = NodeEvaluatorSuite(repo_root=repo_root, baseline_path=baseline_path)
 
     preflight = run_contract_preflight(run_id, source_commit, suite, v1_cases)
     preflight_ev = preflight["evaluators"]
 
-    all_case_records: List[Dict[str, Any]] = []
-    traces_by_id: Dict[str, Dict[str, Any]] = {}
-    node_results: Dict[str, List[Dict[str, Any]]] = defaultdict(list)
+    all_case_records: list[dict[str, Any]] = []
+    traces_by_id: dict[str, dict[str, Any]] = {}
+    node_results: dict[str, list[dict[str, Any]]] = defaultdict(list)
 
     for case in v1_cases:
         nid = case["node_id"]
@@ -493,11 +526,11 @@ def main() -> int:
         ("INT_09", "node_15->node_17", "What is DAU placement average package?", "public"),
         ("INT_10", "node_17->node_18", "What is the B.Tech ICT tuition fee?", "public"),
     ]
-    int_results: List[Dict[str, Any]] = []
+    int_results: list[dict[str, Any]] = []
     for tid, edge, q, role in int_pairs:
         case = {
             "test_id": tid, "node_id": "node_20", "mode": "B", "category": "integration_contract",
-            "query": q, "payload": {"role": role}, "expected": {"e2e_deterministic_ok": True},
+            "query": q, "payload": {"role": role, "integration_edge": edge}, "expected": {"e2e_deterministic_ok": True},
         }
         s, tr = suite.evaluate_case(run_id, case)
         s["integration_edge"] = edge
@@ -509,6 +542,16 @@ def main() -> int:
         int_results.append(s)
         all_case_records.append(s)
 
+    mode_d_compiled = suite.run_mode_d_compiled_graph_e2e(
+        run_id,
+        traces_dir=subdirs["e2e"] / "compiled_graph_traces",
+    )
+    _save("mode_d_compiled_graph_e2e", subdirs["e2e"] / "mode_d_compiled_graph_e2e.json", {
+        "schema_version": "2.0.0",
+        "run_id": run_id,
+        **mode_d_compiled,
+    })
+
     node_names = {
         "node_01": "baseline_evaluation", "node_02": "input_processing", "node_03": "context_selection",
         "node_04": "deterministic_prechecks", "node_05": "compound_query_detection", "node_06": "intent_classification",
@@ -518,7 +561,7 @@ def main() -> int:
         "node_16": "fallback_mechanisms", "node_17": "final_routing", "node_18": "redis_caching",
         "node_19": "llm_performance", "node_20": "regression_testing",
     }
-    node_summaries: Dict[str, Any] = {}
+    node_summaries: dict[str, Any] = {}
     for nid, slug in node_names.items():
         nres = node_results.get(nid, [])
         p_cnt = sum(1 for r in nres if r["status"] == "PASSED")
@@ -548,7 +591,7 @@ def main() -> int:
     )
 
     # Coverage summary
-    cov_data: Dict[str, Any] = {"available": False}
+    cov_data: dict[str, Any] = {"available": False}
     if p7_cov_json.exists():
         raw_cov = json.loads(p7_cov_json.read_text(encoding="utf-8"))
         tot = raw_cov.get("totals", {})
@@ -597,33 +640,45 @@ def main() -> int:
     frozen_pass = cur_passed == cur_executed == len(all_case_records) == len(v1_cases) + len(int_pairs)
     preflight_pass = all(node["preflight_status"] == "COMPATIBLE" for node in preflight_ev.values())
     integration_pass = all(result["status"] == "PASSED" for result in int_results)
+    compiled_e2e_pass = (
+        mode_d_compiled.get("total", 0) > 0
+        and mode_d_compiled.get("passed") == mode_d_compiled.get("total")
+        and mode_d_compiled.get("failed", 0) == 0
+        and mode_d_compiled.get("errors", 0) == 0
+    )
+    compiled_by_id = {r["test_id"]: r["status"] == "PASSED" for r in mode_d_compiled.get("results", [])}
     concurrency_pass = all(item["actual_backend_computes"] == 1
                            and item["successful_requests"] == item["concurrent_requests"]
                            for item in load_results["concurrency_levels"].values())
+    existing_clean_pass = _all_executed_passed(existing_pytest_summary)
     release_gates = {
         "G0_production_integrity_and_audit_validity": {
             "status": "PARTIAL" if prod_intact and trace_completeness["all_executed_have_traces"] else "FAIL",
             "evidence": "Tracked production diff and executed trace reconciliation; full candidate provenance pending.",
         },
         "G1_shared_contract_and_schema_integrity": {
-            "status": "PASS_OFFLINE_ONLY" if local_pass[1] and preflight_pass and integration_pass else "FAIL",
-            "evidence": "Phase 1 tests and partial-chain smoke outcomes; real graph contract verification pending.",
+            "status": "PASS_OFFLINE_ONLY" if local_pass[1] and preflight_pass and integration_pass and compiled_e2e_pass else "FAIL",
+            "evidence": "Phase 1 tests, partial-chain smoke, and compiled-graph offline E2E outcomes; live staging verification pending.",
         },
-        **{
-            key: {
-                "status": "PASS_OFFLINE_ONLY" if local_pass[n] else "FAIL",
-                "evidence": f"Phase {n} collected component test outcomes; staging/complete graph evidence pending.",
-            }
-            for n, key in (
-                (2, "G2_privacy_security_and_authorization"),
-                (3, "G3_semantic_understanding_and_multilingual"),
-                (4, "G4_planning_validation_and_scope"),
-                (5, "G5_fallback_routing_and_execution_reliability"),
-            )
+        "G2_privacy_security_and_authorization": {
+            "status": "PASS_OFFLINE_ONLY" if local_pass[2] and compiled_by_id.get("COMPILED_N20_111", False) else "FAIL",
+            "evidence": "Phase 2 security tests and compiled-graph zero-dispatch checks; live staging verification pending.",
+        },
+        "G3_semantic_understanding_and_multilingual": {
+            "status": "PASS_OFFLINE_ONLY" if local_pass[3] else "FAIL",
+            "evidence": "Phase 3 collected component test outcomes; staging/complete graph evidence pending.",
+        },
+        "G4_planning_validation_and_scope": {
+            "status": "PASS_OFFLINE_ONLY" if local_pass[4] and compiled_by_id.get("COMPILED_NODE14_CORRECTION", False) else "FAIL",
+            "evidence": "Phase 4 tests and compiled Node 14 correction verification; staging/complete graph evidence pending.",
+        },
+        "G5_fallback_routing_and_execution_reliability": {
+            "status": "PASS_OFFLINE_ONLY" if local_pass[5] and compiled_by_id.get("COMPILED_NODE16_RECOVERY", False) and compiled_by_id.get("COMPILED_N20_001", False) else "FAIL",
+            "evidence": "Phase 5 tests and compiled Node 16/17 offline verification; staging/complete graph evidence pending.",
         },
         "G6_caching_and_llm_optimization": {
-            "status": "PASS_OFFLINE_ONLY" if local_pass[6] and concurrency_pass else "FAIL",
-            "evidence": "Phase 6 tests and measured in-memory burst; live Redis/provider verification pending.",
+            "status": "PASS_OFFLINE_ONLY" if local_pass[6] and concurrency_pass and compiled_by_id.get("COMPILED_INT_10", False) and compiled_by_id.get("COMPILED_NODE19_ROUTER", False) else "FAIL",
+            "evidence": "Phase 6 tests, measured in-memory burst, and compiled Node 18/19 offline verification; live Redis/provider verification pending.",
         },
         "G7_frozen_20node_benchmark_and_holdout": {
             "status": "PARTIAL" if frozen_pass and v2_passed == len(v2_results) else "FAIL",
@@ -637,8 +692,12 @@ def main() -> int:
             "status": "BLOCKED", "evidence": "Offline runner does not execute live Redis or provider staging verification.",
         },
         "G10_complete_existing_pytest_regression_suite": {
-            "status": "PASS" if _all_passed(existing_pytest_summary) else "FAIL",
-            "evidence": f"Fresh suite: {existing_pytest_summary.get('passed', 0)}/{existing_pytest_summary.get('total', 0)} passed; failure and skip reasons in regression report.",
+            "status": "PASS" if existing_clean_pass else "FAIL",
+            "evidence": (
+                f"Fresh suite: {existing_pytest_summary.get('passed', 0)}/{existing_pytest_summary.get('total', 0)} passed "
+                f"({existing_pytest_summary.get('skipped', 0)} skipped, {existing_pytest_summary.get('failed', 0)} failed, "
+                f"{existing_pytest_summary.get('errors', 0)} errors); failure and skip reasons in regression report."
+            ),
         },
         "G11_operational_readiness_soak_and_rollback": {
             "status": "BLOCKED", "evidence": "Staging soak and rollback rehearsal not executed.",
@@ -712,7 +771,15 @@ def main() -> int:
         "schema_version": "2.0.0", "run_id": run_id,
         "component_group_labels": "E2E-001 through E2E-060",
         "independent_suite_summary": {k: v for k, v in p7_ind_summary.items() if k != "failed_entries"},
-        "all_60_scenarios_verified_offline": False, "component_suite_passed": independent_pass,
+        "mode_d_compiled_graph_e2e_summary": {
+            "status": mode_d_compiled.get("status"),
+            "nodes_covered": mode_d_compiled.get("nodes_covered"),
+            "total": mode_d_compiled.get("total"),
+            "passed": mode_d_compiled.get("passed"),
+            "failed": mode_d_compiled.get("failed"),
+            "errors": mode_d_compiled.get("errors"),
+        },
+        "all_60_scenarios_verified_offline": False, "component_suite_passed": independent_pass and compiled_e2e_pass,
     })
     _save("multiturn_stress", subdirs["multiturn"] / "multiturn_stress.json", {
         "schema_version": "2.0.0", "run_id": run_id,

@@ -3,10 +3,12 @@ from __future__ import annotations
 
 import re
 
+from pipeline.retrieval.comparisons import comparison_parts
+from pipeline.retrieval.programme_match import programmes_in, single_programme_mention
+
 from ..node7_followup.inheritance import extract_turn_facets
 from ..semantic_schemas import (
     ConstraintScopeLevel,
-    ConversationOperation,
     DecompositionLimits,
     DecompositionResult,
     DecompositionType,
@@ -23,15 +25,11 @@ from ..semantic_schemas import (
 )
 from ..signals import (
     ACADEMIC_YEAR_RE,
-    ADMISSION_BATCH_RE,
     AGGREGATION_RE,
     COMPARE_RE,
     CONDITIONAL_RE,
     COURSE_CODE_RE,
-    FILTERED_SET_RE,
-    MULTI_HOP_RE,
     NEGATION_RE,
-    SEMESTER_RE,
     ExtractedSignals,
 )
 
@@ -45,38 +43,38 @@ _SCOPED_COURSE_COMPARE_RE = re.compile(
     r"(?P<c2>[A-Z]{2,4}[- ]?\d{3,4})"
     r"(?:\s+(?P<attr2>grading\s+policy|attendance\s+policy|syllabus|credits?|policy))?"
     r"(?:\s+in\s+(?P<ay2>20\d{2}[-–/]\d{2,4}))?",
-    re.I,
+    re.IGNORECASE,
 )
 
 _WHO_TEACHES_HYBRID_RE = re.compile(
     r"who\s+teaches?\s+(?P<course>[A-Z]{2,4}[- ]?\d{3,4})\s*,?\s*and\s+(?:then\s+)?(?:what\s+(?:are|is)|tell\s+me|give\s+me|show\s+me)\s+(?:their|his|her)\s+(?P<attrs>.+?)(?:\?|$)",
-    re.I,
+    re.IGNORECASE,
 )
 
 _ATTR_OF_PROFS_TEACHING_RE = re.compile(
     r"what\s+(?:are|is)\s+(?:the\s+)?(?P<attrs>research\s+interests?|publications?|emails?|qualifications?|office\s+hours?)\s+"
     r"of\s+(?:the\s+)?(?:professors?|faculty|instructors?)\s+(?:who\s+teach|teaching)\s+(?P<course>[A-Z]{2,4}[- ]?\d{3,4}|[A-Za-z][A-Za-z\s]{1,40}?)(?:\?|$)",
-    re.I,
+    re.IGNORECASE,
 )
 
 _MIXED_TRANSFORM_SPLIT_RE = re.compile(
     r"^(?P<transform>.+?)\s+and\s+(?P<ask>(?:tell\s+me|give\s+me|show\s+me|what|who|when|where|list|find|check).+)$",
-    re.I,
+    re.IGNORECASE,
 )
 
 _FILTERED_PROF_RE = re.compile(
     r"which\s+(?:professors?|faculty)\s+teaching\s+(?P<teach>.+?)\s+(?:also\s+work\s+on|also\s+research|also\s+do|and\s+work\s+on)\s+(?P<area>.+?)(?:\?|$)",
-    re.I,
+    re.IGNORECASE,
 )
 
 _COMPARE_PROGS_RE = re.compile(
     r"compare\s+(?P<p1>B\.?\s?Tech\s+[A-Za-z\-]+|M\.?\s?Tech\s+[A-Za-z\-]+|M\.?\s?Sc\s+[A-Za-z\-]+|ICT|MnC|EVD|CS\s*(?:and|&)\s*AI)\s+"
     r"(?:and|with|vs\.?|versus)\s+"
     r"(?P<p2>B\.?\s?Tech\s+[A-Za-z\-]+|M\.?\s?Tech\s+[A-Za-z\-]+|M\.?\s?Sc\s+[A-Za-z\-]+|ICT|MnC|EVD|CS\s*(?:and|&)\s*AI)\s*(?P<rest>.*?)(?:\?|$)",
-    re.I,
+    re.IGNORECASE,
 )
 
-_OR_LOGIC_RE = re.compile(r"\b(?:either\s+.+?\s+or\s+|\bor\b)\b", re.I)
+_OR_LOGIC_RE = re.compile(r"\b(?:either\s+.+?\s+or\s+|\bor\b)\b", re.IGNORECASE)
 
 
 def _norm_course(raw: str) -> str:
@@ -251,7 +249,32 @@ class QueryDecomposer:
                 proposal.constraints,
                 valid_parent_ids,
             )
-            if ok:
+            explicit_parts = comparison_parts(request.original_query)
+            subjects = [single_programme_mention(part) for part in explicit_parts]
+            explicit_programmes = programmes_in(request.original_query)
+            # For an explicit programme comparison, a structurally valid plan
+            # can still omit a subject. Each subject needs its own requirement.
+            if len(subjects) >= 2 and all(subjects) and len(explicit_programmes) >= 2:
+                coverage = {}
+                for requirement in proposal.requirements:
+                    names = programmes_in(" ".join((requirement.query, *requirement.entity_refs)))
+                    if len(names) == 1:
+                        name = next(iter(names))
+                        coverage.setdefault(name, set()).update((
+                            *requirement.requested_attributes,
+                            *extract_turn_facets(requirement.query).attributes,
+                        ))
+                missing_target_or_attribute = any(
+                    not set(extract_turn_facets(part).attributes) <= coverage.get(
+                        next(iter(programmes_in(part))), set()
+                    ) or next(iter(programmes_in(part))) not in coverage
+                    for part in explicit_parts
+                )
+                if missing_target_or_attribute and ok:
+                    # Recover the original, explicitly named comparison
+                    # using deterministic decomposition below.
+                    proposal = None
+            if ok and proposal is not None:
                 return self._finalize_with_limits(
                     proposal.requirements,
                     prop_edges,
@@ -261,16 +284,17 @@ class QueryDecomposer:
                     rewrite.standalone_query,
                 )
             # Structural violation (e.g., cycle/dangling dep/invalid binding) -> fail explicitly
-            return DecompositionResult(
-                decomposition_types=proposal.decomposition_types,
-                requirements=proposal.requirements,
-                dependency_edges=prop_edges,
-                constraints=proposal.constraints,
-                structural_valid=False,
-                incomplete_due_to_limits=False,
-                executor_dependency_supported=False,
-                diagnostics=errs,
-            )
+            if proposal is not None:
+                return DecompositionResult(
+                    decomposition_types=proposal.decomposition_types,
+                    requirements=proposal.requirements,
+                    dependency_edges=prop_edges,
+                    constraints=proposal.constraints,
+                    structural_valid=False,
+                    incomplete_due_to_limits=False,
+                    executor_dependency_supported=False,
+                    diagnostics=errs,
+                )
 
         # 3. Deterministic rule-based DAG decomposition per SemanticFrame
         requirements: list[InformationRequirement] = []
@@ -484,6 +508,42 @@ class QueryDecomposer:
                         constraint_refs=tuple(c2_refs),
                     )
                 )
+                decomp_types.extend([DecompositionType.PARALLEL, DecompositionType.COMPARATIVE])
+                compositions.append("COMPARISON")
+                continue
+
+            # Preserve every explicitly named comparison target and its shared
+            # facets. Use the original comparison if a rewrite lost a target.
+            original_parts = comparison_parts(request.original_query)
+            parts = comparison_parts(text)
+            if len(frames) == 1 and len(original_parts) >= 2 and (
+                len(original_parts) > len(parts)
+                or not programmes_in(request.original_query) <= programmes_in(text)
+            ):
+                parts = original_parts
+            names = [single_programme_mention(part) for part in parts]
+            if len(parts) >= 2 and all(names):
+                req_ids = [_next_req_id() for _ in parts]
+                shared_cids = []
+                for ay in ACADEMIC_YEAR_RE.finditer(text):
+                    cid = _next_cid()
+                    constraints.append(ScopedConstraint(
+                        constraint_id=cid,
+                        kind="academic_year",
+                        value=f"{ay.group(1)}-{ay.group(2)[-2:]}",
+                        scope=ConstraintScopeLevel.PARENT_QUESTION,
+                        target_ids=tuple(req_ids),
+                        source_text=ay.group(0),
+                    ))
+                    shared_cids.append(cid)
+                for rid, part, name in zip(req_ids, parts, names):
+                    attrs = tuple(dict.fromkeys((*frame.requested_attributes, *extract_turn_facets(part).attributes)))
+                    requirements.append(InformationRequirement(
+                        id=rid, parent_question_id=pid, query=f"Retrieve {part}",
+                        operation="RETRIEVE", entity_refs=(name,),
+                        requested_attributes=attrs,
+                        constraint_refs=tuple(shared_cids),
+                    ))
                 decomp_types.extend([DecompositionType.PARALLEL, DecompositionType.COMPARATIVE])
                 compositions.append("COMPARISON")
                 continue

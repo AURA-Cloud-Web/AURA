@@ -4,24 +4,23 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
+from ..node7_followup.inheritance import extract_turn_facets
 from ..semantic_schemas import (
-    HistoryMessage,
     ReferenceBinding,
     ResolutionStatus,
     SharedSemanticProposal,
     UnderstandingInput,
 )
 from ..signals import (
-    ACADEMIC_YEAR_RE,
     COURSE_CODE_RE,
     DEMONSTRATIVE_RE,
     GROUP_REF_RE,
     ORDINAL_RE,
     PREV_ANSWER_REF_RE,
     PROFESSOR_MENTION_RE,
-    PRONOUN_RE,
     RELATIVE_DATE_RE,
     SELF_PROFILE_RE,
+    pronoun_references,
 )
 
 _ORDINAL_MAP = {
@@ -44,10 +43,10 @@ _PROGRAMME_CAND_RE = re.compile(
     r"|M\.?\s?Sc(?:\.?\s*\([^)]+\)|\s+(?:IT|Data\s+Science|DS|AA))?"
     r"|M\.?\s?Des(?:\.?\s*\([^)]+\)|\s+(?:CD|IUXD))?"
     r"|Ph\.?\s?D\.?)\b",
-    re.I,
+    re.IGNORECASE,
 )
 
-_LIST_ITEM_RE = re.compile(r"^\s*(?:\d+[.)]|[-*•])\s+(.+)$", re.M)
+_LIST_ITEM_RE = re.compile(r"^\s*(?:\d+[.)]|[-*•])\s+(.+)$", re.MULTILINE)
 
 
 @dataclass(frozen=True)
@@ -108,6 +107,17 @@ def _extract_candidates_from_text(
         if key not in seen:
             seen.add(key)
             cands.append(ContextCandidate(prog, "PROGRAMME", source_turn_id, source_kind, turn_order, idx, False, prog))
+
+    # Facility mentions are local referents, not person or course identities.
+    for idx, match in enumerate(re.finditer(
+        r"\b(?:(?:DAU|university)\s+)?(?:central\s+library|resource\s+centre|library|hostel|canteen|sports\s+complex)\b",
+        text, re.IGNORECASE,
+    )):
+        value = match.group(0)
+        key = ("FACILITY", value.casefold())
+        if key not in seen:
+            seen.add(key)
+            cands.append(ContextCandidate(value, "FACILITY", source_turn_id, source_kind, turn_order, idx, False, value))
 
     # 4. Numbered/bulleted list items (for ordinal resolution like "explain the second point")
     for idx, m in enumerate(_LIST_ITEM_RE.finditer(text)):
@@ -220,6 +230,8 @@ def _select_compatible(
         return [c for c in candidates if c.entity_type == "COURSE_GROUP"]
     if expected_type == "PROGRAMME":
         return [c for c in candidates if c.entity_type == "PROGRAMME"]
+    if expected_type == "FACILITY":
+        return [c for c in candidates if c.entity_type == "FACILITY"]
     if expected_type == "COURSE_OR_PROGRAMME":
         objs = [c for c in candidates if c.entity_type in {"COURSE", "PROGRAMME"}]
         return objs if objs else [c for c in candidates if c.entity_type == "PERSON"]
@@ -243,9 +255,11 @@ def _resolve_relative_date(mention: str, reference_date: str | None) -> str | No
         return str(year)
     if low == "next year":
         return str(year + 1)
-    if low == "current academic year":
+    if low in {"current academic year", "next academic year"}:
         month = int(m.group(2))
         start_y = year if month >= 7 else year - 1
+        if low == "next academic year":
+            start_y += 1
         return f"{start_y}-{str(start_y + 1)[-2:]}"
     return None
 
@@ -401,7 +415,7 @@ def resolve_references(
         if mention.casefold() in seen_mentions:
             continue
         # Defer intra-sentence "their" when referring to an unknown multi-hop instructor subject
-        if mention.casefold() == "their" and re.search(r"\bwho\s+teaches?\b", query_text, re.I):
+        if mention.casefold() == "their" and re.search(r"\bwho\s+teaches?\b", query_text, re.IGNORECASE):
             continue
         seen_mentions.add(mention.casefold())
         exp_type = _expected_type_for_mention(mention, "group_ref")
@@ -439,18 +453,19 @@ def resolve_references(
         )
 
     # 5. Demonstratives & Pronouns
-    for kind, pattern in (("demonstrative", DEMONSTRATIVE_RE), ("pronoun", PRONOUN_RE)):
-        for m in pattern.finditer(query_text):
+    for kind, matches in (("demonstrative", DEMONSTRATIVE_RE.finditer(query_text)),
+                          ("pronoun", pronoun_references(query_text))):
+        for m in matches:
             mention = m.group(0).strip()
             low = mention.casefold()
             if low in seen_mentions or any(low in s for s in seen_mentions if len(s) > len(low)):
                 continue
             # Skip "it" in idiomatic "make it shorter" when handled as transformation
-            if low == "it" and re.search(r"\b(?:make|convert|put|turn)\s+it\b", query_text, re.I):
+            if low == "it" and re.search(r"\b(?:make|convert|put|turn)\s+it\b", query_text, re.IGNORECASE):
                 continue
             # Skip multi-hop intra-sentence "their" when referring to deferred retrieval subject
             # e.g. "Who teaches IE406, and what are their research interests?"
-            if low in {"their", "his", "her"} and re.search(r"\bwho\s+teaches?\b", query_text, re.I):
+            if low in {"their", "his", "her"} and re.search(r"\bwho\s+teaches?\b", query_text, re.IGNORECASE):
                 seen_mentions.add(low)
                 bindings.append(
                     ReferenceBinding(
@@ -470,6 +485,10 @@ def resolve_references(
 
             seen_mentions.add(low)
             exp_type = _expected_type_for_mention(mention, kind)
+            if (exp_type == "COURSE_OR_PROGRAMME"
+                    and re.search(r"\bwhere\b.+\b(?:located|situated)\b", query_text, re.IGNORECASE)
+                    and any(c.entity_type == "FACILITY" for c in candidates)):
+                exp_type = "FACILITY"
             compat = _select_compatible(candidates, exp_type)
             if not compat:
                 bindings.append(
@@ -531,6 +550,15 @@ def resolve_references(
             continue
         seen_mentions.add(mention.casefold())
         resolved_date = _resolve_relative_date(mention, request.reference_date)
+        temporal_turn, temporal_source = None, "trusted_reference_date"
+        if mention.casefold() == "next academic year":
+            latest = next((turn for turn in reversed(request.selected_history) if turn.role == "user"), None)
+            years = extract_turn_facets(latest.content).academic_years if latest else ()
+            if len(years) == 1:
+                prior = years[0]
+                start = int(prior[:4]) + 1
+                resolved_date = f"{start}-{str(start + 1)[-2:]}" if "-" in prior else str(start)
+                temporal_turn, temporal_source = latest.turn_id, latest.source
         bindings.append(
             ReferenceBinding(
                 reference_id=_next_id(),
@@ -540,8 +568,8 @@ def resolve_references(
                 status=ResolutionStatus.RESOLVED if resolved_date else ResolutionStatus.UNRESOLVED,
                 resolved_value=resolved_date,
                 candidate_ids=(resolved_date,) if resolved_date else (),
-                source_turn_id="runtime_clock" if resolved_date else None,
-                source_kind="trusted_reference_date" if resolved_date else None,
+                source_turn_id=(temporal_turn or "runtime_clock") if resolved_date else None,
+                source_kind=temporal_source if resolved_date else None,
                 evidence_span=mention,
                 parent_question_id=parent_question_id,
             )

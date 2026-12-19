@@ -10,7 +10,7 @@ from __future__ import annotations
 import datetime
 import logging
 import uuid
-from typing import Any, Literal, Optional
+from typing import Any, Literal
 from zoneinfo import ZoneInfo
 
 from pydantic import BaseModel, Field
@@ -25,6 +25,7 @@ from . import (
     task_store,
 )
 from .goal_schemas import (
+    AutomationPolicy,
     CreateGoalRequest,
     ExplanationMetadata,
     GoalProgressSummary,
@@ -33,6 +34,7 @@ from .goal_schemas import (
     OptimizationFinding,
     OptimizationReport,
     SchedulingGoal,
+    SchedulingPreferences,
 )
 from .goal_store import GoalNotFoundError, GoalStateError
 from .planning_schemas import (
@@ -41,8 +43,8 @@ from .planning_schemas import (
     ActionType,
     ConflictItem,
     ContextBundle,
-    PlanStatus,
     PlannedAction,
+    PlanStatus,
 )
 from .preference_service import AutomationPolicyError
 
@@ -65,14 +67,14 @@ class ReplanResult(BaseModel):
     replanned: bool
     status: Literal["replanned", "no_change", "cooldown_blocked", "infeasible"]
     goal: SchedulingGoal
-    revision_record: Optional[GoalRevisionRecord] = None
-    plan: Optional[ActionPlan] = None
+    revision_record: GoalRevisionRecord | None = None
+    plan: ActionPlan | None = None
     explanation: ExplanationMetadata
     preserved_event_refs: list[dict[str, Any]] = Field(default_factory=list)
     affected_existing_events: list[dict[str, Any]] = Field(default_factory=list)
 
 
-def _now_utc(now_ist: Optional[datetime.datetime] = None) -> datetime.datetime:
+def _now_utc(now_ist: datetime.datetime | None = None) -> datetime.datetime:
     if now_ist is None:
         return datetime.datetime.now(datetime.timezone.utc)
     if now_ist.tzinfo is None:
@@ -80,7 +82,7 @@ def _now_utc(now_ist: Optional[datetime.datetime] = None) -> datetime.datetime:
     return now_ist.astimezone(datetime.timezone.utc)
 
 
-def _parse_iso(value: Any, tz: ZoneInfo) -> Optional[datetime.datetime]:
+def _parse_iso(value: Any, tz: ZoneInfo) -> datetime.datetime | None:
     if not value or not isinstance(value, str):
         return None
     try:
@@ -102,8 +104,8 @@ def _require_student_identity(identity: Any) -> tuple[str, str]:
 
 def _goal_window_bounds(
     *,
-    start_date: Optional[str],
-    deadline_at: Optional[str],
+    start_date: str | None,
+    deadline_at: str | None,
     now_local: datetime.datetime,
     tz: ZoneInfo,
 ) -> tuple[datetime.datetime, datetime.datetime]:
@@ -139,8 +141,8 @@ def validate_and_create_goal(
     identity: Any,
     request: CreateGoalRequest | dict[str, Any],
     *,
-    context: Optional[ContextBundle] = None,
-    now_ist: Optional[datetime.datetime] = None,
+    context: ContextBundle | None = None,
+    now_ist: datetime.datetime | None = None,
 ) -> tuple[SchedulingGoal, GoalRevisionRecord, ActionPlan]:
     """Validate goal, retrieve context, generate initial plan, and persist PENDING approval (never writes GCal)."""
     erp_id, _ = _require_student_identity(identity)
@@ -211,7 +213,7 @@ def validate_and_create_goal(
         if a.action_type == ActionType.CREATE_CALENDAR_EVENT
     )
 
-    task_id_to_link: Optional[str] = None
+    task_id_to_link: str | None = None
     if plan.planned_actions and plan.status == PlanStatus.WAITING_FOR_CONFIRMATION:
         created_task = task_store.create_task(plan)
         task_id_to_link = created_task.task_id
@@ -335,8 +337,8 @@ def evaluate_goal_progress(
     goal_or_id: SchedulingGoal | str,
     identity: Any,
     *,
-    context: Optional[ContextBundle] = None,
-    now_ist: Optional[datetime.datetime] = None,
+    context: ContextBundle | None = None,
+    now_ist: datetime.datetime | None = None,
 ) -> tuple[SchedulingGoal, GoalProgressSummary, dict[str, Any]]:
     """Deterministically evaluate goal progress, event drift, deadline feasibility, and status."""
     erp_id = str(service.field(identity, "erp_id") or "").strip()
@@ -358,29 +360,29 @@ def evaluate_goal_progress(
     # Check expiry / deadline pass first.
     exp_dt = _parse_iso(goal.expires_at, tz)
     dl_dt = _parse_iso(goal.deadline_at, tz)
-    if goal.status in (GoalStatus.ACTIVE, GoalStatus.PAUSED, GoalStatus.BLOCKED):
-        if (exp_dt is not None and exp_dt <= now_local) or (
-            dl_dt is not None and dl_dt <= now_local and goal.completed_minutes < goal.target_minutes
-        ):
-            goal = goal_store.transition_goal_status(
-                goal.goal_id,
-                erp_id,
-                GoalStatus.EXPIRED,
-                reason="Goal deadline or expiration time passed.",
-            )
-            summary = goal.to_progress_summary()
-            return goal, summary, {
-                "feasible": False,
-                "needs_replan": False,
-                "missing_events": [],
-                "conflicted_events": [],
-                "available_free_minutes": 0,
-                "explanation": ExplanationMetadata(
-                    summary=f"Goal '{goal.title}' expired before reaching target duration.",
-                    reason_codes=["goal_expired"],
-                    unmet_constraints=["deadline_passed"],
-                ).model_dump(),
-            }
+    if goal.status in (GoalStatus.ACTIVE, GoalStatus.PAUSED, GoalStatus.BLOCKED) and (
+        (exp_dt is not None and exp_dt <= now_local)
+        or (dl_dt is not None and dl_dt <= now_local and goal.completed_minutes < goal.target_minutes)
+    ):
+        goal = goal_store.transition_goal_status(
+            goal.goal_id,
+            erp_id,
+            GoalStatus.EXPIRED,
+            reason="Goal deadline or expiration time passed.",
+        )
+        summary = goal.to_progress_summary()
+        return goal, summary, {
+            "feasible": False,
+            "needs_replan": False,
+            "missing_events": [],
+            "conflicted_events": [],
+            "available_free_minutes": 0,
+            "explanation": ExplanationMetadata(
+                summary=f"Goal '{goal.title}' expired before reaching target duration.",
+                reason_codes=["goal_expired"],
+                unmet_constraints=["deadline_passed"],
+            ).model_dump(),
+        }
 
     if goal.status in (GoalStatus.CANCELLED, GoalStatus.COMPLETED, GoalStatus.EXPIRED, GoalStatus.PAUSED):
         summary = goal.to_progress_summary()
@@ -548,14 +550,14 @@ def evaluate_goal_progress(
 def analyze_schedule_optimization(
     identity: Any,
     *,
-    context: Optional[ContextBundle] = None,
-    goals: Optional[list[SchedulingGoal]] = None,
+    context: ContextBundle | None = None,
+    goals: list[SchedulingGoal] | None = None,
     range_days: int = 7,
-    now_ist: Optional[datetime.datetime] = None,
+    now_ist: datetime.datetime | None = None,
     include_calendar: bool = True,
-    preferences: Optional[SchedulingPreferences] = None,
-    automation_policy: Optional[AutomationPolicy] = None,
-    include_calendar_metadata: Optional[bool] = None,
+    preferences: SchedulingPreferences | None = None,
+    automation_policy: AutomationPolicy | None = None,
+    include_calendar_metadata: bool | None = None,
 ) -> OptimizationReport:
     """Deterministically inspect schedule health and generate grounded optimization findings (Feature C)."""
     erp_id = str(service.field(identity, "erp_id") or "").strip()
@@ -803,8 +805,8 @@ def replan_goal(
     identity: Any,
     *,
     trigger_type: str = "manual_replan",
-    context: Optional[ContextBundle] = None,
-    now_ist: Optional[datetime.datetime] = None,
+    context: ContextBundle | None = None,
+    now_ist: datetime.datetime | None = None,
     bypass_cooldown: bool = False,
 ) -> ReplanResult:
     """Perform scoped adaptive replanning for `goal_or_id` while preserving completed work (Feature D)."""

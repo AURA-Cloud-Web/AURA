@@ -6,8 +6,6 @@ import asyncio
 import random
 from datetime import datetime, timedelta, timezone
 
-import pytest
-
 from pipeline.caching import (
     AdaptiveTTLPolicy,
     CacheAdmissionStatus,
@@ -20,14 +18,14 @@ from pipeline.caching import (
     SemanticFrame,
 )
 
-from .conftest import make_auth, make_ctx, make_engine, make_req
+from .conftest import make_ctx, make_engine, make_req
 
 
 class TestVersioningFreshnessAndInvalidationC31ToC40:
     """C31–C40: Multi-level version isolation, schema mismatch, expiration, jitter bounds, stale-write races."""
 
     def test_c31_kb_update_invalidates_l4_l6_but_preserves_l1_embedding(self):
-        eng, _, vm = make_engine()
+        eng, _, _vm = make_engine()
         r_emb = make_req("IE406 grading", cache_layer=CacheLayer.L1_EMBEDDING, operation="embed")
         r_ans = make_req("IE406 grading", cache_layer=CacheLayer.L6_FINAL_RESPONSE, operation="answer")
         asyncio.run(eng.store(r_emb, {"vector": [0.1, 0.2, 0.3]}))
@@ -86,7 +84,7 @@ class TestVersioningFreshnessAndInvalidationC31ToC40:
 
         # Jitter MUST NEVER exceed hard_deadline across 50 samples
         for _ in range(50):
-            ttl_s, exp_dt, hard_dt = ttl_pol.compute_ttl_and_expiry(
+            ttl_s, exp_dt, _hard_dt = ttl_pol.compute_ttl_and_expiry(
                 policy_name="admission_deadline",
                 now_utc=now,
                 hard_expiry_utc=hard_deadline,

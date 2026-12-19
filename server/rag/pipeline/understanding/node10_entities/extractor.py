@@ -12,7 +12,6 @@ from ..semantic_schemas import (
     RequestedAttribute,
     ResolutionStatus,
     RewriteResult,
-    ScopedConstraint,
     SemanticRelationship,
     SharedSemanticProposal,
     TemporalKind,
@@ -44,22 +43,22 @@ _PROGRAMME_MENTION_RE = re.compile(
     r"|M\.?\s?Des(?:\.?\s*\([^)]+\)|\s+(?:CD|IUXD))?"
     r"|Ph\.?\s?D\.?"
     r"|(?-i:\bMnC\b)|\bICT-CS\b|\bEVD\b)\b",
-    re.I,
+    re.IGNORECASE,
 )
 
 _POLICY_VERSION_RE = re.compile(
     r"\b((?:20\d{2}(?:-\d{2,4})?\s+)?(?:grading|attendance|academic|hostel|anti[- ]ragging|consultancy|patent)\s+policy(?:\s+v\d+(?:\.\d+)?)?)\b",
-    re.I,
+    re.IGNORECASE,
 )
 
 _EVENT_MENTION_RE = re.compile(
     r"\b((?:Synapse|Concours|i\.Fest|FIRE|ACM\s+India\s+(?:Summer|Winter)\s+School)(?:\s+20\d{2})?)\b",
-    re.I,
+    re.IGNORECASE,
 )
 
-_TEACHES_REL_RE = re.compile(r"\b(?:teach(?:es|ing)?|instructor(?:s)?\s+(?:of|for))\b", re.I)
-_RESEARCHES_REL_RE = re.compile(r"\b(?:work(?:s|ing)?\s+on|research(?:es|ing)?\s+(?:in|on)|research\s+interests?)\b", re.I)
-_APPLIES_TO_REL_RE = re.compile(r"\b(?:applies?\s+to|for\s+.*?\s+admitted\s+in|admitted\s+in)\b", re.I)
+_TEACHES_REL_RE = re.compile(r"\b(?:teach(?:es|ing)?|instructor(?:s)?\s+(?:of|for))\b", re.IGNORECASE)
+_RESEARCHES_REL_RE = re.compile(r"\b(?:work(?:s|ing)?\s+on|research(?:es|ing)?\s+(?:in|on)|research\s+interests?)\b", re.IGNORECASE)
+_APPLIES_TO_REL_RE = re.compile(r"\b(?:applies?\s+to|for\s+.*?\s+admitted\s+in|admitted\s+in)\b", re.IGNORECASE)
 
 
 def _norm_programme(surface: str) -> str:
@@ -385,11 +384,11 @@ class EntityExtractor:
 
             for m in _POLICY_VERSION_RE.finditer(qtext):
                 # Only treat as POLICY entity if a version or specific institutional policy is named
-                if re.search(r"(?:20\d{2}|v\d+|anti[- ]ragging|consultancy|patent)", m.group(0), re.I):
+                if re.search(r"(?:20\d{2}|v\d+|anti[- ]ragging|consultancy|patent)", m.group(0), re.IGNORECASE):
                     ent = _add_or_update_mention(
                         surface=m.group(0).strip(),
                         normalized=m.group(0).strip(),
-                        entity_type="POLICY_VERSION" if re.search(r"(?:20\d{2}|v\d+)", m.group(0), re.I) else "POLICY",
+                        entity_type="POLICY_VERSION" if re.search(r"(?:20\d{2}|v\d+)", m.group(0), re.IGNORECASE) else "POLICY",
                         span_start=m.start(),
                         span_end=m.end(),
                         coord_sys="normalized",

@@ -65,7 +65,6 @@ from pipeline.understanding.semantic_schemas import (
 )
 from pipeline.understanding.signals import analyze_signals
 
-
 # ---------------------------------------------------------------------------
 # Helpers & Fixtures
 # ---------------------------------------------------------------------------
@@ -560,3 +559,46 @@ class TestPhase3Node11AndCrossNode:
         decomp = QueryDecomposer().process(req, signals, rewrite, proposal)
         assert decomp.structural_valid is False
         assert "dependency_cycle_detected" in decomp.diagnostics
+
+
+def test_named_three_way_comparison_preserves_each_subject_and_attribute():
+    from pipeline.retrieval.programme_match import programmes_in
+
+    query = "Compare B.Tech ICT vs B.Tech MnC vs B.Tech EVD in terms of seats and fees."
+    result = _run_nodes_7_to_10(query).decomposition
+    assert result.structural_valid
+    assert len(result.requirements) == 3
+    assert {
+        tuple(programmes_in(requirement.query)) for requirement in result.requirements
+    } == {("btech-ict",), ("btech-mnc",), ("btech-evd",)}
+    assert all({"intake", "fees"} <= set(requirement.requested_attributes)
+               for requirement in result.requirements)
+
+
+def test_valid_but_incomplete_model_comparison_is_recovered():
+    from pipeline.retrieval.programme_match import programmes_in
+    from pipeline.understanding.semantic_schemas import InformationRequirement
+
+    query = "Compare B.Tech ICT vs B.Tech MnC vs B.Tech EVD in terms of seats and fees."
+    request = _make_understanding_input(query)
+    signals = analyze_signals(request)
+    proposal = SharedSemanticProposal(
+        source=ProcessingMode.DETERMINISTIC,
+        standalone_query=query,
+        requirements=(
+            InformationRequirement(id="q1", parent_question_id="Q1", query="B.Tech ICT fees",
+                                   operation="RETRIEVE"),
+            InformationRequirement(id="q2", parent_question_id="Q1", query="B.Tech MnC fees",
+                                   operation="RETRIEVE"),
+        ),
+    )
+    followup = FollowupDetector().process(request, signals, proposal)
+    rewrite = StandaloneRewriter().process(request, signals, followup, proposal)
+    result = QueryDecomposer().process(request, signals, rewrite, proposal)
+    assert result.structural_valid
+    assert len(result.requirements) == 3
+    assert {
+        tuple(programmes_in(requirement.query)) for requirement in result.requirements
+    } == {("btech-ict",), ("btech-mnc",), ("btech-evd",)}
+    assert all({"intake", "fees"} <= set(requirement.requested_attributes)
+               for requirement in result.requirements)

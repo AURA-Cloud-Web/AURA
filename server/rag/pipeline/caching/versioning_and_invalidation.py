@@ -2,10 +2,15 @@
 
 from __future__ import annotations
 
+import asyncio
+import hashlib
 import threading
 import time
-from typing import Any, Callable, Dict, List, Optional, Sequence, Set, Tuple
+import uuid
+from collections.abc import Callable, Sequence
+from typing import Any
 
+from .backend import CacheBackendError
 from .schemas import (
     NODE18_SCHEMA_VERSION,
     CacheConfig,
@@ -25,8 +30,8 @@ class VersionManager:
 
     def __init__(
         self,
-        initial_versions: Optional[CacheDependencyVersions] = None,
-        version_provider: Optional[Callable[[], CacheDependencyVersions]] = None,
+        initial_versions: CacheDependencyVersions | None = None,
+        version_provider: Callable[[], CacheDependencyVersions] | None = None,
     ) -> None:
         self._lock = threading.RLock()
         self._versions = initial_versions or CacheDependencyVersions(
@@ -50,8 +55,8 @@ class VersionManager:
             response_validator="val-v1",
         )
         self._version_provider = version_provider
-        self._revoked_documents: Set[str] = set()
-        self._document_versions: Dict[str, str] = {}
+        self._revoked_documents: set[str] = set()
+        self._document_versions: dict[str, str] = {}
 
     def current(self) -> CacheDependencyVersions:
         if self._version_provider is not None:
@@ -62,16 +67,16 @@ class VersionManager:
     def snapshot_for_layer(
         self,
         layer: CacheLayer,
-        override: Optional[CacheDependencyVersions] = None,
-    ) -> Dict[str, str]:
+        override: CacheDependencyVersions | None = None,
+    ) -> dict[str, str]:
         ver = override if override is not None else self.current()
         return ver.select_for_layer(layer)
 
     def has_drifted(
         self,
         layer: CacheLayer,
-        snapshot: Dict[str, str],
-        override: Optional[CacheDependencyVersions] = None,
+        snapshot: dict[str, str],
+        override: CacheDependencyVersions | None = None,
     ) -> bool:
         """Detect if any layer-relevant version changed between computation start and cache write."""
         current = self.snapshot_for_layer(layer, override=override)
@@ -106,7 +111,7 @@ class VersionManager:
         with self._lock:
             return document_id in self._revoked_documents
 
-    def get_document_version(self, document_id: str) -> Optional[str]:
+    def get_document_version(self, document_id: str) -> str | None:
         with self._lock:
             return self._document_versions.get(document_id)
 
@@ -115,7 +120,7 @@ class InvalidationManager:
     """Stage 18.11: Version-based + bounded reverse-index targeted invalidation.
 
     Never scans the entire Redis keyspace (`KEYS *`) and never calls `FLUSHALL`/`FLUSHDB`.
-    Version-based correctness holds even if reverse-index maintenance fails.
+    Document-dependent publication and invalidation are serialized by the shared backend.
     """
 
     def __init__(
@@ -127,10 +132,56 @@ class InvalidationManager:
         self._config = config
         self._backend = backend
         self._versions = version_manager
-        self._events: List[InvalidationEvent] = []
+        self._events: list[InvalidationEvent] = []
 
     def _doc_index_key(self, document_id: str) -> str:
         return f"aura:cache:{self._config.environment}:deps:document:{document_id}"
+
+    def _revocation_key(self, document_id: str) -> str:
+        digest = hashlib.sha256(document_id.encode()).hexdigest()
+        return f"aura:cache:{self._config.environment}:revoked:{digest}"
+
+    @property
+    def revision_key(self) -> str:
+        return f"aura:cache:{self._config.environment}:document_revision"
+
+    async def current_revision(self) -> bytes | None:
+        """The empty token is the initial revision; None means unavailable."""
+        try:
+            (revision,) = await asyncio.wait_for(
+                self._backend.get_many([self.revision_key]),
+                timeout=self._config.operation_timeout_ms / 1000.0,
+            )
+            return revision or b""
+        except (CacheBackendError, asyncio.TimeoutError, OSError, RuntimeError, ValueError):
+            return None
+
+    async def documents_available(self, document_ids: Sequence[str]) -> bool:
+        if not document_ids:
+            return True
+        if any(self._versions.is_document_revoked(doc) for doc in document_ids):
+            return False
+        try:
+            values = await asyncio.wait_for(
+                self._backend.get_many([self._revocation_key(doc) for doc in document_ids]),
+                timeout=self._config.operation_timeout_ms / 1000.0,
+            )
+            return len(values) == len(document_ids) and all(value is None for value in values)
+        except (CacheBackendError, asyncio.TimeoutError, OSError, RuntimeError, ValueError):
+            return False
+
+    async def publish(self, key: str, blob: bytes, ttl_seconds: int,
+                      document_ids: Sequence[str], expected_revision: bytes | None) -> bool:
+        docs = tuple(dict.fromkeys(doc for doc in document_ids if doc))
+        if not docs:
+            return await self._backend.set(key, blob, ttl_seconds)
+        if any(self._versions.is_document_revoked(doc) for doc in docs):
+            return False
+        return await self._backend.publish_indexed(
+            key, blob, ttl_seconds, [self._doc_index_key(doc) for doc in docs],
+            [self._revocation_key(doc) for doc in docs], self._config.max_reverse_index_members,
+            self.revision_key, expected_revision,
+        )
 
     async def register_dependencies(
         self,
@@ -155,7 +206,7 @@ class InvalidationManager:
                 )
                 if not added:
                     ok = False
-            except Exception:
+            except (CacheBackendError, asyncio.TimeoutError, OSError, RuntimeError, ValueError):
                 # Reverse index failure must NOT break caching or version-based correctness
                 ok = False
         return ok
@@ -164,7 +215,7 @@ class InvalidationManager:
         self,
         document_id: str,
         *,
-        bump_kb_version: Optional[str] = None,
+        bump_kb_version: str | None = None,
         revoke: bool = False,
     ) -> InvalidationEvent:
         """Invalidate all cache entries referencing document_id and optionally bump KB version."""
@@ -174,16 +225,13 @@ class InvalidationManager:
         if bump_kb_version:
             self._versions.update_versions(knowledge_base=bump_kb_version)
 
-        idx_key = self._doc_index_key(document_id)
-        deleted = 0
-        try:
-            members = await self._backend.smembers(idx_key)
-            for k in list(members)[: self._config.max_reverse_index_members]:
-                if await self._backend.delete(k):
-                    deleted += 1
-            await self._backend.delete(idx_key)
-        except Exception:
-            pass
+        deleted = await asyncio.wait_for(
+            self._backend.invalidate_index(
+                self._doc_index_key(document_id), self.revision_key,
+                self._revocation_key(document_id), uuid.uuid4().hex.encode(), revoke,
+            ),
+            timeout=self._config.operation_timeout_ms / 1000.0,
+        )
 
         ev = InvalidationEvent(
             invalidation_type="document",
@@ -229,5 +277,5 @@ class InvalidationManager:
         return ev
 
     @property
-    def recent_events(self) -> List[InvalidationEvent]:
+    def recent_events(self) -> list[InvalidationEvent]:
         return list(self._events[-50:])

@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from enum import Enum
-from typing import Any, Dict, FrozenSet, List, Optional, Tuple
+from typing import Any
 
 NODE18_SCHEMA_VERSION = "18.0.0"
 
@@ -59,7 +59,7 @@ class CacheConfig:
 
     enabled: bool = True
     environment: str = "prod"
-    namespace_version: str = "v1"
+    namespace_version: str = "v2"
 
     # Security & conservative defaults
     semantic_answer_cache_enabled: bool = False
@@ -69,7 +69,7 @@ class CacheConfig:
     singleflight_enabled: bool = True
 
     # Layer toggles
-    enabled_layers: FrozenSet[CacheLayer] = field(
+    enabled_layers: frozenset[CacheLayer] = field(
         default_factory=lambda: frozenset(CacheLayer)
     )
 
@@ -109,7 +109,7 @@ class CacheConfig:
     require_authorization_recheck: bool = True
     require_version_verification: bool = True
     allow_unvalidated_response_cache: bool = False
-    hmac_secret: Optional[str] = None
+    hmac_secret: str | None = None
 
 
 @dataclass(frozen=True)
@@ -117,27 +117,27 @@ class CacheDependencyVersions:
     """Material dependency version vector (only layer-relevant fields are hashed per layer)."""
 
     cache_schema: str = NODE18_SCHEMA_VERSION
-    knowledge_base: Optional[str] = None
-    vector_index: Optional[str] = None
-    lexical_index: Optional[str] = None
-    entity_index: Optional[str] = None
-    folder_registry: Optional[str] = None
-    normalization: Optional[str] = None
-    understanding: Optional[str] = None
-    planner: Optional[str] = None
-    retrieval: Optional[str] = None
-    reranker: Optional[str] = None
-    embedding_model: Optional[str] = None
-    embedding_dimensions: Optional[int] = None
-    generation_model: Optional[str] = None
-    generation_prompt: Optional[str] = None
-    authorization_policy: Optional[str] = None
-    scope_policy: Optional[str] = None
-    response_validator: Optional[str] = None
+    knowledge_base: str | None = None
+    vector_index: str | None = None
+    lexical_index: str | None = None
+    entity_index: str | None = None
+    folder_registry: str | None = None
+    normalization: str | None = None
+    understanding: str | None = None
+    planner: str | None = None
+    retrieval: str | None = None
+    reranker: str | None = None
+    embedding_model: str | None = None
+    embedding_dimensions: int | None = None
+    generation_model: str | None = None
+    generation_prompt: str | None = None
+    authorization_policy: str | None = None
+    scope_policy: str | None = None
+    response_validator: str | None = None
 
-    def select_for_layer(self, layer: CacheLayer) -> Dict[str, str]:
+    def select_for_layer(self, layer: CacheLayer) -> dict[str, str]:
         """Return only dependency versions that materially affect the target cache layer."""
-        mapping: Dict[CacheLayer, Tuple[str, ...]] = {
+        mapping: dict[CacheLayer, tuple[str, ...]] = {
             CacheLayer.L1_EMBEDDING: (
                 "cache_schema",
                 "normalization",
@@ -194,7 +194,7 @@ class CacheDependencyVersions:
                 "authorization_policy",
             ),
         }
-        out: Dict[str, str] = {}
+        out: dict[str, str] = {}
         for field_name in mapping.get(layer, ("cache_schema",)):
             val = getattr(self, field_name, None)
             if val is not None:
@@ -209,9 +209,9 @@ class AuthorizationContext:
     user_id: str = "guest"
     tenant_id: str = "dau"
     role: str = "guest"
-    effective_permissions: FrozenSet[str] = field(default_factory=frozenset)
-    authorized_folders: FrozenSet[str] = field(default_factory=frozenset)
-    programme_restrictions: FrozenSet[str] = field(default_factory=frozenset)
+    effective_permissions: frozenset[str] = field(default_factory=frozenset)
+    authorized_folders: frozenset[str] = field(default_factory=frozenset)
+    programme_restrictions: frozenset[str] = field(default_factory=frozenset)
     entitlement_version: str = "v1"
     server_verified: bool = True
     is_public_only: bool = True
@@ -222,28 +222,28 @@ class ContextFingerprintInput:
     """Material context dependencies from Nodes 7–10 (never hashes irrelevant chat history)."""
 
     standalone_query: str = ""
-    resolved_entities: Tuple[str, ...] = ()
-    referenced_turn_digests: Tuple[str, ...] = ()
-    inherited_constraints: Tuple[Tuple[str, str], ...] = ()
-    academic_year: Optional[str] = None
-    semester: Optional[str] = None
-    admission_batch: Optional[str] = None
-    programme: Optional[str] = None
-    course_offering: Optional[str] = None
-    section: Optional[str] = None
-    requested_attributes: Tuple[str, ...] = ()
-    exclusions: Tuple[str, ...] = ()
-    negations: Tuple[str, ...] = ()
-    quantifiers: Tuple[str, ...] = ()
-    comparison_targets: Tuple[str, ...] = ()
+    resolved_entities: tuple[str, ...] = ()
+    referenced_turn_digests: tuple[str, ...] = ()
+    inherited_constraints: tuple[tuple[str, str], ...] = ()
+    academic_year: str | None = None
+    semester: str | None = None
+    admission_batch: str | None = None
+    programme: str | None = None
+    course_offering: str | None = None
+    section: str | None = None
+    requested_attributes: tuple[str, ...] = ()
+    exclusions: tuple[str, ...] = ()
+    negations: tuple[str, ...] = ()
+    quantifiers: tuple[str, ...] = ()
+    comparison_targets: tuple[str, ...] = ()
     output_language: str = "en"
     output_format: str = "prose"
     completeness_required: bool = False
-    profile_scope_digest: Optional[str] = None
-    resolved_date: Optional[str] = None  # ISO YYYY-MM-DD for relative dates
+    profile_scope_digest: str | None = None
+    resolved_date: str | None = None  # ISO YYYY-MM-DD for relative dates
     timezone_name: str = "Asia/Kolkata"
-    producer_bindings: Tuple[Tuple[str, str], ...] = ()  # Multi-hop verified bindings
-    producer_evidence_versions: Tuple[str, ...] = ()
+    producer_bindings: tuple[tuple[str, str], ...] = ()  # Multi-hop verified bindings
+    producer_evidence_versions: tuple[str, ...] = ()
     context_reliable: bool = True
 
 
@@ -252,7 +252,7 @@ class ContextFingerprint:
     version: str
     digest: str
     is_context_dependent: bool
-    material_fields: Dict[str, Any] = field(default_factory=dict)
+    material_fields: dict[str, Any] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -277,12 +277,12 @@ class CacheEligibilityContext:
     is_public_information: bool = True
     is_negative_confirmed_absence: bool = False
     information_category: str = "public_academic"  # e.g. admission_deadline, upcoming_event, academic_calendar, faculty_profile
-    hard_expiry_utc: Optional[datetime] = None
-    source_validity_utc: Optional[datetime] = None
-    auth_validity_utc: Optional[datetime] = None
+    hard_expiry_utc: datetime | None = None
+    source_validity_utc: datetime | None = None
+    auth_validity_utc: datetime | None = None
     completeness_status: str = "not_applicable"
-    node17_eligible: Optional[bool] = None
-    node17_reason_codes: Tuple[str, ...] = ()
+    node17_eligible: bool | None = None
+    node17_reason_codes: tuple[str, ...] = ()
     client_supplied_auth_fingerprint: bool = False
 
 
@@ -292,9 +292,9 @@ class CacheEligibilityDecision:
     write_allowed: bool
     cache_layer: CacheLayer
     isolation_scope: CacheIsolationScope
-    reason_codes: Tuple[str, ...] = ()
-    ttl_policy: Optional[str] = None
-    required_versions: Tuple[str, ...] = ()
+    reason_codes: tuple[str, ...] = ()
+    ttl_policy: str | None = None
+    required_versions: tuple[str, ...] = ()
     requires_revalidation: bool = False
 
 
@@ -307,9 +307,9 @@ class CacheRequest:
     authorization: AuthorizationContext = field(default_factory=AuthorizationContext)
     context_input: ContextFingerprintInput = field(default_factory=ContextFingerprintInput)
     eligibility_context: CacheEligibilityContext = field(default_factory=CacheEligibilityContext)
-    dependency_versions: Optional[CacheDependencyVersions] = None
+    dependency_versions: CacheDependencyVersions | None = None
     configuration_fingerprint: str = "default"
-    requirement_id: Optional[str] = None
+    requirement_id: str | None = None
     schema_version: str = NODE18_SCHEMA_VERSION
     allow_stale_fallback: bool = False
     expected_cost_ms: float = 100.0
@@ -324,24 +324,24 @@ class CacheEntry:
     cache_layer: CacheLayer
     isolation_scope: CacheIsolationScope
     key_fingerprint: str
-    payload: Dict[str, Any]
+    payload: dict[str, Any]
     payload_digest: str
     created_at: str  # ISO UTC
     expires_at: str  # ISO UTC
-    dependency_versions: Dict[str, str]
+    dependency_versions: dict[str, str]
     context_fingerprint: str
     authorization_fingerprint: str
-    provenance_refs: List[str] = field(default_factory=list)
-    document_ids: List[str] = field(default_factory=list)
+    provenance_refs: list[str] = field(default_factory=list)
+    document_ids: list[str] = field(default_factory=list)
     completeness_status: str = "not_applicable"
     validation_status: str = "valid"
-    academic_year: Optional[str] = None
-    admission_batch: Optional[str] = None
-    programme: Optional[str] = None
-    hard_expiry_utc: Optional[str] = None
-    hmac_tag: Optional[str] = None
+    academic_year: str | None = None
+    admission_batch: str | None = None
+    programme: str | None = None
+    hard_expiry_utc: str | None = None
+    hmac_tag: str | None = None
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         return {
             "schema_version": self.schema_version,
             "cache_layer": self.cache_layer.value,
@@ -366,7 +366,7 @@ class CacheEntry:
         }
 
     @classmethod
-    def from_dict(cls, raw: Dict[str, Any]) -> "CacheEntry":
+    def from_dict(cls, raw: dict[str, Any]) -> CacheEntry:
         return cls(
             schema_version=str(raw["schema_version"]),
             cache_layer=CacheLayer(raw["cache_layer"]),
@@ -394,12 +394,12 @@ class CacheEntry:
 @dataclass(frozen=True)
 class CacheLookupResult:
     status: CacheLookupStatus
-    payload: Optional[Dict[str, Any]]
+    payload: dict[str, Any] | None
     cache_layer: CacheLayer
-    reason_codes: Tuple[str, ...] = ()
+    reason_codes: tuple[str, ...] = ()
     requires_revalidation: bool = False
-    age_seconds: Optional[float] = None
-    entry: Optional[CacheEntry] = None
+    age_seconds: float | None = None
+    entry: CacheEntry | None = None
     is_stale: bool = False
     lookup_latency_ms: float = 0.0
 
@@ -413,10 +413,10 @@ class CacheWriteResult:
     admission_status: CacheAdmissionStatus
     stored: bool
     cache_layer: CacheLayer
-    key: Optional[str] = None
+    key: str | None = None
     ttl_seconds: int = 0
     payload_bytes: int = 0
-    reason_codes: Tuple[str, ...] = ()
+    reason_codes: tuple[str, ...] = ()
     write_latency_ms: float = 0.0
 
 
@@ -425,7 +425,7 @@ class InvalidationEvent:
     invalidation_type: str  # version | document | index | authorization | config | admin
     target_id: str
     keys_invalidated: int = 0
-    version_bumped: Optional[str] = None
+    version_bumped: str | None = None
     timestamp_utc: str = field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
     latency_ms: float = 0.0
 
@@ -493,4 +493,4 @@ class CacheDiagnostics:
     total_avoided_retrievals: int
     total_avoided_tokens: int
     circuit_breaker_open: bool
-    by_layer: Dict[str, Dict[str, Any]]
+    by_layer: dict[str, dict[str, Any]]

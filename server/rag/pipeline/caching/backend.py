@@ -3,14 +3,19 @@
 from __future__ import annotations
 
 import asyncio
-import base64
+import builtins
 import hashlib
 import hmac
 import json
 import threading
 import time
 import zlib
-from typing import Any, Dict, Optional, Protocol, Set, Tuple, runtime_checkable
+from collections.abc import Sequence
+from typing import (
+    Any,
+    Protocol,
+    runtime_checkable,
+)
 
 from .fingerprinting import canonical_json
 from .schemas import CacheConfig, CacheEntry
@@ -43,6 +48,57 @@ return 1
 """
 
 
+# Publish a dependent entry only after all reverse-index registrations can
+# succeed, and only while its compute-time invalidation token is current.
+_LUA_PUBLISH_INDEXED = """
+local count = (#KEYS - 2) / 2
+if ARGV[5] == '1' and (redis.call('GET', KEYS[2]) or '') ~= ARGV[6] then
+    return 0
+end
+for i = 1, count do
+    local idx = KEYS[2 + i]
+    if redis.call('EXISTS', KEYS[2 + count + i]) == 1 then
+        return 0
+    end
+    if redis.call('SISMEMBER', idx, KEYS[1]) == 0
+       and redis.call('SCARD', idx) >= tonumber(ARGV[4]) then
+        for _, member in ipairs(redis.call('SMEMBERS', idx)) do
+            if redis.call('EXISTS', member) == 0 then
+                redis.call('SREM', idx, member)
+            end
+        end
+        if redis.call('SCARD', idx) >= tonumber(ARGV[4]) then
+            return 0
+        end
+    end
+end
+for i = 1, count do
+    local idx = KEYS[2 + i]
+    redis.call('SADD', idx, KEYS[1])
+    if redis.call('TTL', idx) < tonumber(ARGV[3]) then
+        redis.call('EXPIRE', idx, ARGV[3])
+    end
+end
+redis.call('SET', KEYS[1], ARGV[1], 'EX', ARGV[2])
+return 1
+"""
+
+# Serialize invalidation against publication. Revocation is a shared
+# tombstone and survives process restarts and reverse-index expiry.
+_LUA_INVALIDATE_INDEX = """
+redis.call('SET', KEYS[2], ARGV[1])
+if ARGV[2] == '1' then
+    redis.call('SET', KEYS[3], 'revoked')
+end
+local deleted = 0
+for _, member in ipairs(redis.call('SMEMBERS', KEYS[1])) do
+    deleted = deleted + redis.call('DEL', member)
+end
+redis.call('DEL', KEYS[1])
+return deleted
+"""
+
+
 class CacheBackendError(RuntimeError):
     """Raised internally by backends on Redis / transport failures."""
 
@@ -57,13 +113,21 @@ class CacheCorruptedPayloadError(ValueError):
 
 @runtime_checkable
 class CacheBackend(Protocol):
-    async def get(self, key: str) -> Optional[bytes]: ...
+    async def get(self, key: str) -> bytes | None: ...
+    async def get_many(self, keys: Sequence[str]) -> list[bytes | None]: ...
+    async def publish_indexed(
+        self, key: str, value: bytes, ttl_seconds: int, index_keys: Sequence[str],
+        revocation_keys: Sequence[str], capacity: int, revision_key: str,
+        expected_revision: bytes | None,
+    ) -> bool: ...
+    async def invalidate_index(self, index_key: str, revision_key: str,
+                               revocation_key: str, revision: bytes, revoke: bool) -> int: ...
     async def set(self, key: str, value: bytes, ttl_seconds: int) -> bool: ...
     async def delete(self, key: str) -> bool: ...
     async def set_nx_px(self, key: str, value: str, lease_ms: int) -> bool: ...
     async def compare_and_delete(self, key: str, expected_value: str) -> bool: ...
     async def sadd_bounded(self, set_key: str, member: str, max_members: int, ttl_seconds: int) -> bool: ...
-    async def smembers(self, set_key: str) -> Set[str]: ...
+    async def smembers(self, set_key: str) -> builtins.set[str]: ...
     def memory_pressure(self) -> bool: ...
 
 
@@ -87,18 +151,19 @@ class CircuitBreaker:
         self._half_open_max_probes = max(1, half_open_max_probes)
         self._clock = clock or time.monotonic
         self._failures = 0
-        self._opened_at: Optional[float] = None
+        self._opened_at: float | None = None
         self._state: str = "CLOSED"
         self._half_open_inflight: int = 0
+        self._epoch: int = 0
         self._lock = threading.Lock()
 
     @property
     def state(self) -> str:
         with self._lock:
-            if self._state == "OPEN" and self._opened_at is not None:
-                if self._clock() - self._opened_at >= self._cooldown:
-                    self._state = "HALF_OPEN"
-                    self._half_open_inflight = 0
+            if self._state == "OPEN" and self._opened_at is not None and self._clock() - self._opened_at >= self._cooldown:
+                self._state = "HALF_OPEN"
+                self._half_open_inflight = 0
+                self._epoch += 1
             return self._state
 
     @property
@@ -108,45 +173,61 @@ class CircuitBreaker:
                 if self._clock() - self._opened_at >= self._cooldown:
                     self._state = "HALF_OPEN"
                     self._half_open_inflight = 0
+                    self._epoch += 1
                     return False
                 return True
             if self._state == "HALF_OPEN":
                 return self._half_open_inflight >= self._half_open_max_probes
             return False
 
-    def allow_request(self) -> bool:
-        """Atomically check whether a request (or bounded half-open probe) is permitted."""
+    def acquire_probe(self) -> tuple[bool, int]:
+        """Atomically check admission and return `(allowed, epoch)` for epoch-fenced settlement."""
         with self._lock:
             if self._state == "OPEN" and self._opened_at is not None:
                 if self._clock() - self._opened_at >= self._cooldown:
                     self._state = "HALF_OPEN"
                     self._half_open_inflight = 0
+                    self._epoch += 1
                 else:
-                    return False
+                    return False, self._epoch
             if self._state == "HALF_OPEN":
                 if self._half_open_inflight >= self._half_open_max_probes:
-                    return False
+                    return False, self._epoch
                 self._half_open_inflight += 1
-                return True
-            return True
+                return True, self._epoch
+            return True, self._epoch
 
-    def record_success(self) -> None:
+    def allow_request(self) -> bool:
+        """Atomically check whether a request (or bounded half-open probe) is permitted."""
+        allowed, _ = self.acquire_probe()
+        return allowed
+
+    def record_success(self, probe_epoch: int | None = None) -> None:
         with self._lock:
+            if probe_epoch is not None and probe_epoch != self._epoch:
+                return
             self._failures = 0
             self._opened_at = None
+            if self._state != "CLOSED":
+                self._epoch += 1
             self._state = "CLOSED"
             self._half_open_inflight = 0
 
-    def record_failure(self) -> None:
+    def record_failure(self, probe_epoch: int | None = None) -> None:
         with self._lock:
+            if probe_epoch is not None and probe_epoch != self._epoch:
+                return
             if self._state == "HALF_OPEN":
                 self._half_open_inflight = max(0, self._half_open_inflight - 1)
                 self._state = "OPEN"
                 self._opened_at = self._clock()
                 self._failures = self._threshold
+                self._epoch += 1
                 return
             self._failures += 1
             if self._failures >= self._threshold:
+                if self._state != "OPEN":
+                    self._epoch += 1
                 self._state = "OPEN"
                 self._opened_at = self._clock()
 
@@ -161,10 +242,10 @@ class SafeSerializer:
         self._config = config
 
     @staticmethod
-    def compute_payload_digest(payload: Dict[str, Any]) -> str:
+    def compute_payload_digest(payload: dict[str, Any]) -> str:
         return hashlib.sha256(canonical_json(payload).encode("utf-8")).hexdigest()
 
-    def compute_hmac(self, entry_dict_no_hmac: Dict[str, Any]) -> Optional[str]:
+    def compute_hmac(self, entry_dict_no_hmac: dict[str, Any]) -> str | None:
         if not self._config.hmac_secret:
             return None
         msg = canonical_json(entry_dict_no_hmac).encode("utf-8")
@@ -242,15 +323,16 @@ class InMemoryCacheBackend:
     """Deterministic TTL-aware in-memory backend with atomic locks & fault-injection switches."""
 
     def __init__(self, *, max_entries: int = 5000) -> None:
-        self._store: Dict[str, Tuple[bytes, float]] = {}
-        self._locks: Dict[str, Tuple[str, float]] = {}
-        self._sets: Dict[str, Tuple[Set[str], float]] = {}
+        self._store: dict[str, tuple[bytes, float]] = {}
+        self._metadata: dict[str, bytes] = {}
+        self._locks: dict[str, tuple[str, float]] = {}
+        self._sets: dict[str, tuple[set[str], float]] = {}
         self._lock = threading.RLock()
         self._max_entries = max_entries
         # Fault injection hooks for tests
-        self.fail_reads: Optional[Exception] = None
-        self.fail_writes: Optional[Exception] = None
-        self.fail_locks: Optional[Exception] = None
+        self.fail_reads: Exception | None = None
+        self.fail_writes: Exception | None = None
+        self.fail_locks: Exception | None = None
         self.fail_reverse_index: bool = False
         self.read_delay_s: float = 0.0
         self.simulated_memory_pressure: bool = False
@@ -258,7 +340,7 @@ class InMemoryCacheBackend:
     def _now(self) -> float:
         return time.monotonic()
 
-    async def get(self, key: str) -> Optional[bytes]:
+    async def get(self, key: str) -> bytes | None:
         if self.read_delay_s > 0:
             await asyncio.sleep(self.read_delay_s)
         if self.fail_reads is not None:
@@ -272,6 +354,60 @@ class InMemoryCacheBackend:
                 self._store.pop(key, None)
                 return None
             return val
+
+    async def get_many(self, keys: Sequence[str]) -> list[bytes | None]:
+        if self.fail_reads is not None:
+            raise CacheBackendError(str(self.fail_reads))
+        with self._lock:
+            now = self._now()
+            return [
+                self._metadata[key] if key in self._metadata else
+                self._store[key][0] if key in self._store and self._store[key][1] > now else None
+                for key in keys
+            ]
+
+    async def publish_indexed(
+        self, key: str, value: bytes, ttl_seconds: int, index_keys: Sequence[str],
+        revocation_keys: Sequence[str], capacity: int, revision_key: str,
+        expected_revision: bytes | None,
+    ) -> bool:
+        if self.fail_writes is not None or self.fail_reverse_index:
+            raise CacheBackendError("Indexed cache publication failed")
+        if ttl_seconds <= 0:
+            return False
+        with self._lock:
+            if expected_revision is not None and self._metadata.get(revision_key, b"") != expected_revision:
+                return False
+            if any(marker in self._metadata for marker in revocation_keys):
+                return False
+            now = self._now()
+            updates = []
+            for index in index_keys:
+                current, expiry = self._sets.get(index, (set(), 0.0))
+                members = set(current) if expiry > now else set()
+                if key not in members and len(members) >= capacity:
+                    members = {member for member in members
+                               if member in self._store and self._store[member][1] > now}
+                    if len(members) >= capacity:
+                        return False
+                members.add(key)
+                updates.append((index, (members, max(expiry, now + max(ttl_seconds, 300)))))
+            self._sets.update(updates)
+            if len(self._store) >= self._max_entries:
+                self._store = {k: v for k, v in self._store.items() if v[1] > now}
+            self._store[key] = (value, now + ttl_seconds)
+            return True
+
+    async def invalidate_index(self, index_key: str, revision_key: str,
+                               revocation_key: str, revision: bytes, revoke: bool) -> int:
+        if self.fail_writes is not None:
+            raise CacheBackendError(str(self.fail_writes))
+        with self._lock:
+            self._metadata[revision_key] = revision
+            if revoke:
+                self._metadata[revocation_key] = b"revoked"
+            members, _ = self._sets.pop(index_key, (set(), 0.0))
+            return sum(self._store.pop(member, None) is not None for member in members)
 
     async def set(self, key: str, value: bytes, ttl_seconds: int) -> bool:
         if self.fail_writes is not None:
@@ -320,7 +456,7 @@ class InMemoryCacheBackend:
         with self._lock:
             entry = self._sets.get(set_key)
             if entry is None or now >= entry[1]:
-                members: Set[str] = set()
+                members: set[str] = set()
             else:
                 members = entry[0]
             if len(members) >= max_members and member not in members:
@@ -329,7 +465,7 @@ class InMemoryCacheBackend:
             self._sets[set_key] = (members, now + ttl_seconds)
             return True
 
-    async def smembers(self, set_key: str) -> Set[str]:
+    async def smembers(self, set_key: str) -> builtins.set[str]:
         now = self._now()
         with self._lock:
             entry = self._sets.get(set_key)
@@ -372,13 +508,48 @@ class RedisCacheBackend:
         )
         self._cad_script = self._client.register_script(_LUA_COMPARE_AND_DELETE)
         self._sadd_script = self._client.register_script(_LUA_SADD_BOUNDED)
+        self._publish_script = self._client.register_script(_LUA_PUBLISH_INDEXED)
+        self._invalidate_script = self._client.register_script(_LUA_INVALIDATE_INDEX)
 
-    async def get(self, key: str) -> Optional[bytes]:
+    async def get(self, key: str) -> bytes | None:
         try:
             res = await asyncio.to_thread(self._client.get, key)
             return bytes(res) if res is not None else None
         except Exception as exc:
             raise CacheBackendError(f"redis_get_failed:{type(exc).__name__}") from exc
+
+    async def get_many(self, keys: Sequence[str]) -> list[bytes | None]:
+        if not keys:
+            return []
+        try:
+            return await asyncio.to_thread(self._client.mget, list(keys))
+        except Exception as exc:
+            raise CacheBackendError(f"redis_mget_failed:{type(exc).__name__}") from exc
+
+    async def publish_indexed(
+        self, key: str, value: bytes, ttl_seconds: int, index_keys: Sequence[str],
+        revocation_keys: Sequence[str], capacity: int, revision_key: str,
+        expected_revision: bytes | None,
+    ) -> bool:
+        try:
+            return bool(await asyncio.to_thread(
+                self._publish_script,
+                keys=[key, revision_key, *index_keys, *revocation_keys],
+                args=[value, ttl_seconds, max(ttl_seconds, 300), capacity,
+                      int(expected_revision is not None), expected_revision or b""],
+            ))
+        except Exception as exc:
+            raise CacheBackendError(f"redis_indexed_publish_failed:{type(exc).__name__}") from exc
+
+    async def invalidate_index(self, index_key: str, revision_key: str,
+                               revocation_key: str, revision: bytes, revoke: bool) -> int:
+        try:
+            return int(await asyncio.to_thread(
+                self._invalidate_script, keys=[index_key, revision_key, revocation_key],
+                args=[revision, int(revoke)],
+            ))
+        except Exception as exc:
+            raise CacheBackendError(f"redis_invalidation_failed:{type(exc).__name__}") from exc
 
     async def set(self, key: str, value: bytes, ttl_seconds: int) -> bool:
         try:
@@ -414,7 +585,7 @@ class RedisCacheBackend:
         except Exception as exc:
             raise CacheBackendError(f"redis_sadd_failed:{type(exc).__name__}") from exc
 
-    async def smembers(self, set_key: str) -> Set[str]:
+    async def smembers(self, set_key: str) -> builtins.set[str]:
         try:
             raw = await asyncio.to_thread(self._client.smembers, set_key)
             return {m.decode("utf-8", errors="ignore") if isinstance(m, bytes) else str(m) for m in (raw or ())}

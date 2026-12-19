@@ -11,11 +11,11 @@ _ALLOWED_QUESTION = {
     "text", "question", "followup_type", "source_clause_ids", "evidence_ids",
     "depends_on", "unresolved_references",
 }
-_ENTITY = re.compile(r"\b(?:IT-?\d{3,4}|CSE|ICT|ECE|B\.Tech(?:\s*\([^)]*\))?|M\.Tech|PCA|LDA)\b", re.I)
-_NUMBER = re.compile(r"(?<!\w)(?:\d+(?:\.\d+)?%?|\d{1,2}:\d{2}\s*(?:AM|PM)?)(?!\w)", re.I)
-_COMPARATOR = re.compile(r"\b(?:less than|fewer than|greater than|more than|at least|at most|below|above|under|over)\b|[<>≤≥]", re.I)
-_NEGATION = re.compile(r"\b(?:not|don't|do not|never|can't|cannot|mustn't)\b|નહીં|નહિ|नहीं", re.I)
-_CONDITION = re.compile(r"\b(?:if|unless|only if|provided that)\b|જો|अगर", re.I)
+_ENTITY = re.compile(r"\b(?:IT-?\d{3,4}|CSE|ICT|ECE|B\.Tech(?:\s*\([^)]*\))?|M\.Tech|PCA|LDA)\b", re.IGNORECASE)
+_NUMBER = re.compile(r"(?<!\w)(?:\d+(?:\.\d+)?%?|\d{1,2}:\d{2}\s*(?:AM|PM)?)(?!\w)", re.IGNORECASE)
+_COMPARATOR = re.compile(r"\b(?:less than|fewer than|greater than|more than|at least|at most|below|above|under|over)\b|[<>≤≥]", re.IGNORECASE)
+_NEGATION = re.compile(r"\b(?:not|don't|do not|never|can't|cannot|mustn't)\b|નહીં|નહિ|नहीं", re.IGNORECASE)
+_CONDITION = re.compile(r"\b(?:if|unless|only if|provided that)\b|જો|अगर", re.IGNORECASE)
 
 
 class UnderstandingValidationError(ValueError):
@@ -93,7 +93,7 @@ def validate_preservation(original: str, questions: list[dict[str, Any]], *,
     for entity in _ENTITY.findall(rewritten):
         if entity.casefold() not in permitted_entities:
             raise UnderstandingValidationError("UNSUPPORTED_ENTITY_SUBSTITUTION")
-    original_numbers = set(x.casefold() for x in _NUMBER.findall(original))
-    permitted_numbers = original_numbers | set(x.casefold() for x in _NUMBER.findall(eligible_evidence))
+    original_numbers = {x.casefold() for x in _NUMBER.findall(original)}
+    permitted_numbers = original_numbers | {x.casefold() for x in _NUMBER.findall(eligible_evidence)}
     if any(x.casefold() not in permitted_numbers for x in _NUMBER.findall(rewritten)):
         raise UnderstandingValidationError("UNSUPPORTED_NUMBER")

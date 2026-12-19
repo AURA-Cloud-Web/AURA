@@ -3,10 +3,8 @@
 from __future__ import annotations
 
 import asyncio
-from datetime import datetime, timedelta, timezone
 
 import pytest
-
 from pipeline.caching import (
     CacheAdmissionStatus,
     CacheConfig,
@@ -21,15 +19,18 @@ from pipeline.caching import (
 from pipeline.execution_routing import (
     ExecutionRoute,
     ExecutionSemantics,
-    ExecutionStatus,
 )
 from pipeline.tests.node17_execution_routing.conftest import (
     make_exec_input as make_n17_input,
+)
+from pipeline.tests.node17_execution_routing.conftest import (
     make_unit as make_n17_unit,
+)
+from pipeline.tests.node17_execution_routing.conftest import (
     make_wired_engine as make_n17_engine,
 )
 
-from .conftest import make_auth, make_ctx, make_engine, make_req
+from .conftest import make_auth, make_engine, make_req
 
 
 class TestRedisReliabilityAndConcurrencyC51ToC60:
@@ -266,9 +267,9 @@ class TestNode17StreamingAndLegacyIntegrationC61ToC70:
         assert got is not None and got["answer"] == "Curfew 11pm"
 
     def test_aura_chat_graph_has_node18_cache_engine_wired(self):
-        from pipeline.aura_chat_graph import AuraChatGraph
-
         from inspect import getsource
+
+        from pipeline.aura_chat_graph import AuraChatGraph
 
         assert "self.cache_engine = CacheEngine()" in getsource(AuraChatGraph.__init__)
 
@@ -276,13 +277,16 @@ class TestNode17StreamingAndLegacyIntegrationC61ToC70:
 class TestMetamorphicAndFaultInjection:
     """Metamorphic invariants + fault-injection resilience (reverse-index failure, memory pressure, HMAC tampering)."""
 
-    def test_fault_reverse_index_failure_still_preserves_version_invalidation(self):
+    def test_fault_reverse_index_failure_rejects_unindexed_publication(self):
         eng, be, _ = make_engine()
         be.fail_reverse_index = True
         req = make_req("IE406 grading")
         wr = asyncio.run(eng.store(req, {"answer": "40/40/20", "sources": ["d1"]}, document_ids=["d1"]))
-        assert wr.stored is True
-        # Version bump still invalidates even though reverse index failed!
+        assert wr.stored is False
+        assert asyncio.run(eng.lookup(req)).status == CacheLookupStatus.MISS
+        be.fail_reverse_index = False
+        eng.circuit_breaker.record_success()
+        assert asyncio.run(eng.store(req, {"answer": "40/40/20", "sources": ["d1"]}, document_ids=["d1"])).stored
         asyncio.run(eng.invalidate_version("knowledge_base", "kb-v99"))
         assert asyncio.run(eng.lookup(req)).status == CacheLookupStatus.MISS
 
@@ -316,3 +320,75 @@ class TestMetamorphicAndFaultInjection:
             asyncio.run(eng.invalidation_manager.invalidate_key("aura:cache:prod:l6:18.0.0:v1:abc", admin_authorized=False))
         ev = asyncio.run(eng.invalidation_manager.invalidate_key("aura:cache:prod:l6:18.0.0:v1:abc", admin_authorized=True))
         assert ev.invalidation_type == "admin"
+
+    def test_half_open_probe_cancellation_settles_lookup_and_store(self):
+        from pipeline.caching.backend import CircuitBreaker
+
+        now_t = [100.0]
+        eng, be, _ = make_engine()
+        eng.circuit_breaker = CircuitBreaker(
+            failure_threshold=1, cooldown_seconds=1.0, half_open_max_probes=1, clock=lambda: now_t[0]
+        )
+        req = make_req("IE406 grading")
+        payload = {"answer": "40/40/20", "sources": ["d1"]}
+        assert asyncio.run(eng.store(req, payload)).stored is True
+
+        async def scenario():
+            # 1. Half-open probe cancelled on lookup settles breaker back to OPEN
+            eng.circuit_breaker.record_failure()
+            assert eng.circuit_breaker.state == "OPEN"
+            now_t[0] = 102.0
+            assert eng.circuit_breaker.state == "HALF_OPEN"
+
+            orig_get = be.get
+            started = asyncio.Event()
+
+            async def slow_get(key: str):
+                started.set()
+                await asyncio.sleep(5.0)
+                return await orig_get(key)
+
+            be.get = slow_get  # type: ignore[method-assign]
+            t_lookup = asyncio.create_task(eng.lookup(req))
+            await asyncio.wait_for(started.wait(), timeout=2.0)
+            t_lookup.cancel()
+            with pytest.raises(asyncio.CancelledError):
+                await t_lookup
+            be.get = orig_get  # type: ignore[method-assign]
+            assert eng.circuit_breaker.state == "OPEN"
+            assert eng.circuit_breaker._half_open_inflight == 0
+
+            # Recovery after cooldown closes breaker
+            now_t[0] = 104.0
+            assert (await eng.lookup(req)).status == CacheLookupStatus.HIT
+            assert eng.circuit_breaker.state == "CLOSED"
+
+            # 2. Half-open probe cancelled on store settles breaker back to OPEN
+            eng.circuit_breaker.record_failure()
+            assert eng.circuit_breaker.state == "OPEN"
+            now_t[0] = 106.0
+            assert eng.circuit_breaker.state == "HALF_OPEN"
+
+            orig_set = be.set
+            store_started = asyncio.Event()
+
+            async def slow_set(key: str, value: bytes, ttl_seconds: int):
+                store_started.set()
+                await asyncio.sleep(5.0)
+                return await orig_set(key, value, ttl_seconds)
+
+            be.set = slow_set  # type: ignore[method-assign]
+            t_store = asyncio.create_task(eng.store(make_req("CS201"), payload))
+            await asyncio.wait_for(store_started.wait(), timeout=2.0)
+            t_store.cancel()
+            with pytest.raises(asyncio.CancelledError):
+                await t_store
+            be.set = orig_set  # type: ignore[method-assign]
+            assert eng.circuit_breaker.state == "OPEN"
+            assert eng.circuit_breaker._half_open_inflight == 0
+
+            now_t[0] = 108.0
+            assert (await eng.store(make_req("CS201"), payload)).stored is True
+            assert eng.circuit_breaker.state == "CLOSED"
+
+        asyncio.run(scenario())

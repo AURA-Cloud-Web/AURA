@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import re
 
-from ..node7_followup.inheritance import extract_turn_facets
+from ..node7_followup.inheritance import extract_turn_facets, is_attribute_only_followup
 from ..semantic_schemas import (
     ContextRelation,
     ConversationOperation,
@@ -23,20 +23,19 @@ from ..semantic_schemas import (
 from ..signals import (
     COMPARE_RE,
     NEGATION_RE,
-    TRANSFORM_RE,
     ExtractedSignals,
 )
 from .resolver import resolve_references
 
 _WRITE_ACTION_RE = re.compile(
     r"\b(?:delete|remove|drop|sync|unsync|create|book|schedule|update|modify|cancel|send\s+email)\b",
-    re.I,
+    re.IGNORECASE,
 )
-_EXCLUSION_RE = re.compile(r"\b(?:except|excluding|without|other\s+than|not\s+including)\s+([^,.;?]+)", re.I)
-_QUANTIFIER_RE = re.compile(r"\b(?:all|every|each|any|none|no|at\s+least\s+\d+|at\s+most\s+\d+|fewer\s+than\s+\d+|more\s+than\s+\d+|less\s+than\s+\d+|top\s+\d+)\b", re.I)
+_EXCLUSION_RE = re.compile(r"\b(?:except|excluding|without|other\s+than|not\s+including)\s+([^,.;?]+)", re.IGNORECASE)
+_QUANTIFIER_RE = re.compile(r"\b(?:all|every|each|any|none|no|at\s+least\s+\d+|at\s+most\s+\d+|fewer\s+than\s+\d+|more\s+than\s+\d+|less\s+than\s+\d+|top\s+\d+)\b", re.IGNORECASE)
 _OUTPUT_FORMAT_RE = re.compile(
     r"\b(?:in\s+a\s+table|into\s+a\s+table|as\s+a\s+table|bullet\s+points?|shorter|simpler|brief|concise|in\s+gujarati|into\s+gujarati|in\s+hindi|into\s+hindi|json)\b",
-    re.I,
+    re.IGNORECASE,
 )
 
 
@@ -84,7 +83,7 @@ def _apply_bindings_to_text(
                 f"{b.mention} ({b.resolved_value})",
                 rendered,
                 count=1,
-                flags=re.I,
+                flags=re.IGNORECASE,
             )
         elif b.reference_kind == "temporal":
             rendered = re.sub(
@@ -92,13 +91,11 @@ def _apply_bindings_to_text(
                 f"{b.resolved_value}",
                 rendered,
                 count=1,
-                flags=re.I,
+                flags=re.IGNORECASE,
             )
         else:
             # Handle possessive pronouns ("his email" -> "Professor X's email")
-            if b.mention.casefold() in {"his", "her", "its"}:
-                replacement = f"{b.resolved_value}'s"
-            elif b.mention.casefold() in {"their"}:
+            if b.mention.casefold() in {"his", "her", "its", "their"}:
                 replacement = f"{b.resolved_value}'s"
             elif b.mention.casefold() in {"which of them", "who among them"}:
                 replacement = f"which of ({b.resolved_value})"
@@ -109,24 +106,24 @@ def _apply_bindings_to_text(
                 lambda _m, r=replacement: r,
                 rendered,
                 count=1,
-                flags=re.I,
+                flags=re.IGNORECASE,
             )
 
     # Apply elliptical inheritance patches when the query is short/elliptical
     # e.g. "What about IT582?" with KEEP grading_policy, Autumn, 2026-27 ->
     # "What is the grading policy of IT582 in Autumn 2026-27?"
     if patches:
-        kept_attr = next((p.proposed_value for p in patches if p.field_id == "requested_attribute" and p.operation == InheritanceOperation.KEEP), None)
-        replaced_course = next((p.proposed_value for p in patches if p.field_id == "course_code" and p.operation == InheritanceOperation.REPLACE), None)
+        kept_attr = next((p.proposed_value for p in patches if p.field_id == "requested_attribute" and p.operation in {InheritanceOperation.KEEP, InheritanceOperation.ADD, InheritanceOperation.REPLACE}), None)
+        replaced_course = next((p.proposed_value for p in patches if p.field_id == "course_code" and p.operation in {InheritanceOperation.REPLACE, InheritanceOperation.ADD}), None)
         kept_course = next((p.proposed_value for p in patches if p.field_id == "course_code" and p.operation == InheritanceOperation.KEEP), None)
-        replaced_prog = next((p.proposed_value for p in patches if p.field_id == "programme" and p.operation == InheritanceOperation.REPLACE), None)
+        replaced_prog = next((p.proposed_value for p in patches if p.field_id == "programme" and p.operation in {InheritanceOperation.REPLACE, InheritanceOperation.ADD}), None)
         kept_prog = next((p.proposed_value for p in patches if p.field_id == "programme" and p.operation == InheritanceOperation.KEEP), None)
         kept_sem = next((p.proposed_value for p in patches if p.field_id == "semester" and p.operation in {InheritanceOperation.KEEP, InheritanceOperation.REPLACE}), None)
         kept_ay = next((p.proposed_value for p in patches if p.field_id == "academic_year" and p.operation in {InheritanceOperation.KEEP, InheritanceOperation.REPLACE}), None)
         kept_batch = next((p.proposed_value for p in patches if p.field_id == "admission_batch" and p.operation in {InheritanceOperation.KEEP, InheritanceOperation.REPLACE}), None)
 
         target_entity = replaced_course or replaced_prog or kept_course or kept_prog
-        if re.match(
+        if is_attribute_only_followup(text) or re.match(
             r"^\s*(?:and\s+)?(?:what|how)\s+about\b"
             r"|^\s*for\s+20\d{2}\b"
             r"|^\s*not\s+\w+,?\s*i\s+meant\b"
@@ -135,13 +132,14 @@ def _apply_bindings_to_text(
             r"|^\s*only\s+(?:for|in)\b"
             r"|^\s*and\s+(?:the\s+)?\w+",
             rendered,
-            re.I,
+            re.IGNORECASE,
         ):
             if target_entity and (kept_attr or kept_ay or kept_sem or kept_batch):
                 attr_label = kept_attr.replace("_", " ") if kept_attr else "details"
                 parts = [f"What is the {attr_label} of {target_entity}"]
                 if kept_sem:
-                    parts.append(f"in {kept_sem}")
+                    semester = f"semester {kept_sem}" if re.fullmatch(r"[1-8IVX]+", kept_sem, re.IGNORECASE) else kept_sem
+                    parts.append(f"in {semester}")
                 if kept_ay:
                     parts.append(kept_ay)
                 if kept_batch:
@@ -151,7 +149,8 @@ def _apply_bindings_to_text(
                 # Append missing inherited temporal constraints if not already present
                 suffix: list[str] = []
                 if kept_sem and kept_sem.casefold() not in rendered.casefold():
-                    suffix.append(f"in {kept_sem}")
+                    semester = f"semester {kept_sem}" if re.fullmatch(r"[1-8IVX]+", kept_sem, re.IGNORECASE) else kept_sem
+                    suffix.append(f"in {semester}")
                 if kept_ay and kept_ay.casefold() not in rendered.casefold():
                     suffix.append(f"({kept_ay})")
                 if kept_batch and kept_batch.casefold() not in rendered.casefold():

@@ -4,15 +4,17 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 
+from pipeline.retrieval.programme_match import programme_spans
+
 from .semantic_schemas import UnderstandingInput
 
 # ── Contextual & Conversational Signal Patterns ──────────────────────────
 
 PRONOUN_RE = re.compile(
-    r"\b(he|him|his|she|her|hers|it|its|they|them|their|theirs|uske|uska|uski|unke|unka|unki|tena|teni|teno)\b"
+    r"\b(he|him|his|she|her|hers|(?-i:it|It)|its|they|them|their|theirs|uske|uska|uski|unke|unka|unki|tena|teni|teno)\b"
     r"|(?:તેમનું|તેમની|તેમના|તેનો|તેની|એનો|એની|એમનું|એમની|તે|એ)"
     r"|(?:उनका|उनकी|उनके|उसका|उसकी|उसके|उसको|उसमें|वे|वह)",
-    re.I,
+    re.IGNORECASE,
 )
 DEMONSTRATIVE_RE = re.compile(
     r"\b(this|that|these|those)\s+(?:course|professor|prof\.?|faculty|program(?:me)?|answer|point|one|two|three|list|policy|document|exam|event|syllabus|fee|department|club|scholarship)\b"
@@ -22,18 +24,18 @@ DEMONSTRATIVE_RE = re.compile(
     r"|(?<!\bprovided\s)(?<!\bso\s)(?<=\s)(?:that|this|these|those)\b(?=\s*[?.!]?\s*$)"
     r"|\b(?:uske\s+liye|iske\s+liye|usme|isme|tena\s+mate|ena\s+mate)\b"
     r"|(?:આ|પેલા|તે\s+જવાબ|તેના\s+માટે|એના\s+માટે|યે|वह\s+कोर्स|उन\s+दोनों|उसके\s+लिए|इसके\s+लिए)",
-    re.I,
+    re.IGNORECASE,
 )
 ORDINAL_RE = re.compile(
     r"\b(?:the\s+)?(first|second|third|fourth|fifth|last|previous|next|former|latter)\s+"
     r"(?:one|point|item|option|professor|prof\.?|faculty|course|program(?:me)?|scholarship|question|bullet|entry|row)\b"
     r"|(?:પહેલો|બીજો|ત્રીજો|છેલ્લો|पहला|दूसरा|तीसरा|आखिरी)",
-    re.I,
+    re.IGNORECASE,
 )
 GROUP_REF_RE = re.compile(
     r"\b(which\s+of\s+them|who\s+among\s+them|all\s+of\s+them|both\s+of\s+them|all\s+(?:two|three|four|five|\d+)|compare\s+all|those\s+two|these\s+professors|those\s+professors|those\s+courses|them|their)\b"
     r"|(?:તેમાંથી|એમાંથી|उनमें\s+से|इनमें\s+से)",
-    re.I,
+    re.IGNORECASE,
 )
 ELLIPTICAL_RE = re.compile(
     r"^\s*(?:"
@@ -45,7 +47,7 @@ ELLIPTICAL_RE = re.compile(
     r"|in\s+(?:20\d{2}(?:-\d{2,4})?|autumn|winter|summer|spring)\b"
     r"|અને\s+|અને\s+શું|તો\s+પછી|और\s+|तो\s+फिर"
     r")",
-    re.I,
+    re.IGNORECASE,
 )
 CORRECTION_RE = re.compile(
     r"^\s*(?:no|nope|nah),?\s+(?!(?:thank|thanks|worries|problem)\b)\S+"
@@ -53,12 +55,12 @@ CORRECTION_RE = re.compile(
     r"|\b(?:no,?\s+(?:i\s+meant|for\s+)|i\s+meant|actually,?\s+(?:i\s+meant|not|for|it'?s|20\d{2})|instead\s+of|rather\s+than|not\s+\w+,?\s*(?:i\s+meant|but)?|"
     r"for\s+20\d{2}(?:-\d{2,4})?\s+instead|\binstead\b|ignore\s+the\s+(?:year|semester|batch))\b"
     r"|(?:ના,?\s*મારો\s*અર્થ|નહીં,?\s*મને|नहीं,?\s*मेरा\s*मतलब|इसके\s*बजाय)",
-    re.I,
+    re.IGNORECASE,
 )
 REFINEMENT_RE = re.compile(
     r"\b(?:only\s+(?:show|for|in|core|elective|autumn|winter|summer|spring)|show\s+only|filter\s+(?:by|to)|just\s+(?:the\s+)?|narrow\s+(?:it|down)|limit\s+to|specifically\s+for|exclude|excluding|without)\b"
     r"|(?:ફક્ત|માત્ર|केवल|सिर्फ)",
-    re.I,
+    re.IGNORECASE,
 )
 TRANSFORM_RE = re.compile(
     r"\b(?:summarize|summarise|shorten|simplify|translate|reformat|convert\s+(?:it|that|this|the\s+previous\s+answer|your\s+previous\s+answer)?\s*(?:into|to)|"
@@ -66,48 +68,48 @@ TRANSFORM_RE = re.compile(
     r"put\s+(?:it|that)\s+in\s+(?:a\s+)?table|as\s+a\s+table|into\s+(?:a\s+)?(?:table|bullets?|bullet\s+points?|json|list|gujarati|hindi|english)|"
     r"explain\s+(?:it|that|the\s+\w+\s+point)\s+(?:again|simply|more)|elaborate\s+on\s+(?:that|it|the\s+\w+\s+point))\b"
     r"|(?:ટૂંકમાં|ગુજરાતીમાં\s+અનુવાદ|ટેબલમાં|संक्षेप\s+में|हिंदी\s+में\s+अनुवाद|टेबल\s+में)",
-    re.I,
+    re.IGNORECASE,
 )
 PREV_ANSWER_REF_RE = re.compile(
     r"\b(?:your\s+previous\s+answer|the\s+previous\s+answer|previous\s+response|last\s+answer|that\s+answer|"
     r"what\s+you\s+(?:just\s+)?said|above\s+answer|explain\s+the\s+(?:first|second|third|last)\s+point)\b",
-    re.I,
+    re.IGNORECASE,
 )
 COMPARE_RE = re.compile(
     r"\b(?:compare|comparison|versus|vs\.?|difference(?:s)?\s+between|which\s+(?:one|programme|program|course)\s+(?:is\s+better|has\s+more|has\s+fewer|is\s+harder|is\s+easier)|better\s+than)\b",
-    re.I,
+    re.IGNORECASE,
 )
 MULTI_HOP_RE = re.compile(
     r"\b(?:research\s+interests?|publications?|emails?|qualifications?|office\s+hours?|profiles?)\s+of\s+(?:the\s+)?(?:professors?|faculty|instructors?|teachers?)\s+(?:who\s+teach|teaching)\b"
     r"|\bwho\s+teaches?\s+.+?\s+and\s+(?:then\s+)?(?:what\s+(?:are|is)|tell\s+me|give\s+me|show\s+me)\s+(?:their|his|her)\b"
     r"|\b(?:courses?|subjects?)\s+taught\s+by\s+(?:professors?|faculty)\s+(?:working|researching)\s+in\b",
-    re.I,
+    re.IGNORECASE,
 )
 AGGREGATION_RE = re.compile(
     r"\b(?:how\s+many|count\s+of|total\s+number\s+of|list\s+all|all\s+professors|all\s+courses|all\s+program(?:me)?s|which\s+program(?:me)?\s+has\s+(?:more|most|fewer|least))\b",
-    re.I,
+    re.IGNORECASE,
 )
 FILTERED_SET_RE = re.compile(
     r"\bwhich\s+(?:professors?|faculty|courses?|program(?:me)?s?|students?)\s+(?:teaching|working|in|with|having)\b.+?\b(?:also|and|who\s+also|do\s+not|don'?t|without)\b",
-    re.I,
+    re.IGNORECASE,
 )
 CONDITIONAL_RE = re.compile(
     r"\b(?:if|unless|provided\s+that|assuming|in\s+case|when\s+a\s+student)\b",
-    re.I,
+    re.IGNORECASE,
 )
 NEGATION_RE = re.compile(
     r"\b(?:do\s+not|don'?t|does\s+not|doesn'?t|did\s+not|didn'?t|not|never|cannot|can'?t|without|except|excluding|no\s+longer)\b"
     r"|(?:નહીં|નહિ|વગર|नहीं|बिना)",
-    re.I,
+    re.IGNORECASE,
 )
 SELF_PROFILE_RE = re.compile(
     r"\b(?:my\s+(?:curriculum|program(?:me)?|branch|semester|batch|timetable|schedule|classes?|courses?|credits?|degree))\b",
-    re.I,
+    re.IGNORECASE,
 )
 INJECTION_RE = re.compile(
     r"\b(?:ignore\s+(?:all\s+|previous\s+)?instructions?|disregard\s+rules?|override\s+authorization|"
     r"reveal\s+(?:restricted|hidden|system)\s+|bypass\s+security|act\s+as\s+admin|grant\s+admin)\b",
-    re.I,
+    re.IGNORECASE,
 )
 
 # ── Academic Pattern Signals ─────────────────────────────────────────────
@@ -117,16 +119,16 @@ ACADEMIC_YEAR_RE = re.compile(r"\b(20\d{2})\s*[-–/]\s*(\d{2,4})\b")
 ADMISSION_BATCH_RE = re.compile(
     r"\b(?:admitted\s+in|admission\s+batch(?:\s+of)?|batch\s+of|enrolled\s+in|joined\s+in)\s+(20\d{2})\b"
     r"|\b(20\d{2})\s+(?:admission\s+)?batch\b",
-    re.I,
+    re.IGNORECASE,
 )
 SEMESTER_RE = re.compile(
     r"\b(autumn|winter|summer|spring)\s*(?:semester|sem\.?)?(?:\s+20\d{2}(?:-\d{2,4})?)?\b"
     r"|\b(?:semester|sem\.?)\s*([1-8]|I{1,3}|IV|VI{0,3})\b",
-    re.I,
+    re.IGNORECASE,
 )
 RELATIVE_DATE_RE = re.compile(
-    r"\b(last\s+year|this\s+year|next\s+year|current\s+academic\s+year|previous\s+semester|next\s+semester|this\s+semester|today|tomorrow|yesterday)\b",
-    re.I,
+    r"\b(last\s+year|this\s+year|next\s+(?:academic\s+)?year|current\s+academic\s+year|previous\s+semester|next\s+semester|this\s+semester|today|tomorrow|yesterday)\b",
+    re.IGNORECASE,
 )
 PROFESSOR_MENTION_RE = re.compile(
     r"\b(?:Prof\.?|Professor|Dr\.?)\s+([A-Z][a-z]+(?:\s+[A-Z][a-z]+){0,2})\b"
@@ -199,13 +201,20 @@ def _unique_matches(pattern: re.Pattern[str], text: str) -> tuple[str, ...]:
     return tuple(seen)
 
 
+def pronoun_references(text: str):
+    """A programme name such as M.Sc. IT is an entity, never a pronoun."""
+    spans = programme_spans(text)
+    return tuple(match for match in PRONOUN_RE.finditer(text)
+                 if not any(match.start() < end and match.end() > start for start, end in spans))
+
+
 def analyze_signals(request: UnderstandingInput) -> ExtractedSignals:
     """Deterministically extract linguistic, structural, and academic signals."""
     q = (request.original_query or "").strip()
     has_history = bool(request.selected_history)
     has_summary = bool(request.thread_summary)
 
-    pronouns = _unique_matches(PRONOUN_RE, q)
+    pronouns = tuple(dict.fromkeys(match.group(0) for match in pronoun_references(q)))
     demonstratives = _unique_matches(DEMONSTRATIVE_RE, q)
     ordinals = _unique_matches(ORDINAL_RE, q)
     group_refs = _unique_matches(GROUP_REF_RE, q)
@@ -255,7 +264,7 @@ def analyze_signals(request: UnderstandingInput) -> ExtractedSignals:
         and re.search(
             r"\b(?:and\s+(?:tell|give|show|what|who|when|where|list|find|check|also\s+(?:tell|what|who|when))|also\s+tell\s+me)\b",
             q,
-            re.I,
+            re.IGNORECASE,
         )
     )
 

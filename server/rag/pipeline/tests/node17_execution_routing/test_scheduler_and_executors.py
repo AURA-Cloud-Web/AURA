@@ -4,9 +4,6 @@ from __future__ import annotations
 
 import asyncio
 import time
-from typing import Any, Dict, List
-
-import pytest
 
 from pipeline.execution_routing import (
     AtomicBudgetManager,
@@ -76,7 +73,7 @@ class TestDependencySchedulerAndConcurrency:
         assert all(o.status == ExecutionStatus.SUCCESS for o in resp.requirement_outcomes)
 
     def test_e13_shared_read_only_dependency_deduplication(self):
-        calls: List[str] = []
+        calls: list[str] = []
 
         def rag_fn(unit, folders, bindings):
             calls.append(unit.requirement_id)
@@ -205,7 +202,7 @@ class TestDependencySchedulerAndConcurrency:
             )
         }
         u_amb = make_unit("r2", "Need scalar", depends_on=("r1",), input_bindings=(VariableBinding("x", "r1", "items", True, "scalar"),))
-        ok, vals, fail_status, _ = validator.resolve_and_validate(u_amb, completed)
+        ok, _vals, fail_status, _ = validator.resolve_and_validate(u_amb, completed)
         assert not ok
         assert fail_status == ExecutionStatus.CLARIFICATION_REQUIRED
 
@@ -214,7 +211,7 @@ class TestDependencySchedulerAndConcurrency:
         assert ok2 and vals2 == {} and fail_status2 is None
 
         u_list = make_unit("r4", "List", depends_on=("r1",), input_bindings=(VariableBinding("courses", "r1", "items", True, "list"),))
-        ok3, vals3, fail_status3, _ = validator.resolve_and_validate(u_list, completed)
+        ok3, vals3, _fail_status3, _ = validator.resolve_and_validate(u_list, completed)
         assert ok3 and vals3["courses"] == ["a", "b"]
 
 
@@ -234,7 +231,7 @@ class TestBudgetCancellationAndDeadline:
         assert ok3 is False
 
     def test_e18_cancellation_and_deadline_stop_unstarted_work(self):
-        executed: List[str] = []
+        executed: list[str] = []
 
         def rag_fn(unit, folders, bindings):
             executed.append(unit.requirement_id)

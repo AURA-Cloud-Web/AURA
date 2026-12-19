@@ -137,7 +137,7 @@ class SemanticAnalyzer:
                 llm_calls=max(1, calls_used() - calls_before),
                 latency_ms=(time.perf_counter() - t0) * 1000.0,
             )
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 -- map provider failure to bounded FailureCode
             msg = str(exc)
             code = FailureCode.PROVIDER_TIMEOUT if "timeout" in msg.lower() else FailureCode.PROVIDER_UNAVAILABLE
             return self._failure_proposal(
@@ -152,7 +152,7 @@ class SemanticAnalyzer:
 
         try:
             content = response.choices[0].message.content or ""
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 -- malformed response shape maps to INVALID_SCHEMA
             return self._failure_proposal(
                 FailureCode.INVALID_SCHEMA,
                 f"Unexpected provider response structure: {type(exc).__name__}",
@@ -197,17 +197,17 @@ class SemanticAnalyzer:
         try:
             rel_val = raw.get("context_relation")
             if not isinstance(rel_val, str):
-                raise ValueError("missing context_relation")
+                raise TypeError("missing context_relation")
             relation = ContextRelation(rel_val.strip().lower())
 
             ops_raw = raw.get("operations")
             if not isinstance(ops_raw, list) or not ops_raw:
-                raise ValueError("missing operations")
+                raise TypeError("missing operations")
             ops = tuple(ConversationOperation(str(o).strip().lower()) for o in ops_raw)
 
             deps_raw = raw.get("dependencies", [])
             if not isinstance(deps_raw, list):
-                raise ValueError("invalid dependencies")
+                raise TypeError("invalid dependencies")
             deps = tuple(ContextDependency(str(d).strip().lower()) for d in deps_raw)
 
             standalone = str(raw.get("standalone_query") or "").strip()
@@ -217,7 +217,7 @@ class SemanticAnalyzer:
             patches: list[InheritancePatch] = []
             for p in raw.get("inheritance_patches") or []:
                 if not isinstance(p, dict):
-                    raise ValueError("invalid inheritance_patch")
+                    raise TypeError("invalid inheritance_patch")
                 patches.append(
                     InheritancePatch(
                         field_id=str(p["field_id"]),
@@ -233,7 +233,7 @@ class SemanticAnalyzer:
             bindings: list[ReferenceBinding] = []
             for b in raw.get("reference_bindings") or []:
                 if not isinstance(b, dict):
-                    raise ValueError("invalid reference_binding")
+                    raise TypeError("invalid reference_binding")
                 bindings.append(
                     ReferenceBinding(
                         reference_id=str(b.get("reference_id") or f"ref_{len(bindings)+1}"),
@@ -354,7 +354,7 @@ class SemanticAnalyzer:
                 llm_calls=llm_calls,
                 latency_ms=latency_ms,
             )
-        except Exception as exc:
+        except (ValueError, TypeError, KeyError, AttributeError, IndexError) as exc:
             return self._failure_proposal(
                 FailureCode.INVALID_SCHEMA,
                 f"Invalid semantic proposal schema: {exc}",

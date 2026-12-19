@@ -2,17 +2,40 @@
 from __future__ import annotations
 
 import re
-from .schemas import ContextDemand, ReferenceAnchor, ReferenceGap, SelectedTurn, SummaryEntry
-from .relevance_ranker import rank_candidates
 
-_ORDINAL = re.compile(r"\b(first|second|third|fourth|last|former|latter|\d+(?:st|nd|rd|th))\b", re.I)
-_CORRECTION = re.compile(r"\b(?:actually|instead|correction|i meant|change that|no,? make|replace that)\b", re.I)
-_TRANSFORM = re.compile(r"\b(?:make (?:it|that|your answer) (?:shorter|longer|clearer|simpler|more concise)|rewrite|shorten|expand|translate|turn that into|format that|same answer|previous answer)\b", re.I)
-_PRONOUN = re.compile(
-    r"(?:(?<![\w-])it(?![\w-])|\b(?:that|this|they|them|he|she|those|these|same|what about|the other one)\b)",
-    re.I,
+from pipeline.retrieval.programme_match import programme_spans
+
+from .relevance_ranker import rank_candidates
+from .schemas import (
+    ContextDemand,
+    ReferenceAnchor,
+    ReferenceGap,
+    SelectedTurn,
+    SummaryEntry,
 )
-_LIST_ITEM = re.compile(r"(?:^|\n|:\s*)\s*(?:[-*•]|\d+[.)])\s+", re.M)
+
+_ORDINAL = re.compile(r"\b(first|second|third|fourth|last|former|latter|\d+(?:st|nd|rd|th))\b", re.IGNORECASE)
+_CORRECTION = re.compile(r"\b(?:actually|instead|correction|i meant|change that|no,? make|replace that)\b", re.IGNORECASE)
+_TRANSFORM = re.compile(r"\b(?:make (?:it|that|your answer) (?:shorter|longer|clearer|simpler|more concise)|rewrite|shorten|expand|translate|turn that into|format that|same answer|previous answer)\b", re.IGNORECASE)
+_PRONOUN = re.compile(
+    r"(?:(?<![\w-])(?-i:it|It)(?![\w-])|\b(?:that|this|they|them|he|she|those|these|same|what about|the other one)\b)",
+    re.IGNORECASE,
+)
+_LOCAL_CUE = re.compile(
+    r"(?:(?<![\w-])(?-i:it|It)(?![\w-])|\b(?:its|that|this|they|them|he|him|she|her|those|these|same|what about|and what|again|continue|the other one|more about)\b)",
+    re.IGNORECASE,
+)
+
+
+def _mask_programme_spans(text: str) -> str:
+    spans = programme_spans(text)
+    if not spans:
+        return text
+    chars = list(text)
+    for start, end in spans:
+        chars[start:end] = " " * (end - start)
+    return "".join(chars)
+_LIST_ITEM = re.compile(r"(?:^|\n|:\s*)\s*(?:[-*•]|\d+[.)])\s+", re.MULTILINE)
 _ORDINAL_INDEX = {"first": 1, "second": 2, "third": 3, "fourth": 4}
 
 
@@ -25,7 +48,9 @@ def find_anchors(query: str, demand: ContextDemand, turns: tuple[SelectedTurn, .
     ordinal = _ORDINAL.search(query)
     has_correction = bool(_CORRECTION.search(query))
     has_transform = bool(_TRANSFORM.search(query))
-    has_pronoun = bool(_PRONOUN.search(query))
+    masked_query = _mask_programme_spans(query)
+    has_pronoun = bool(_PRONOUN.search(masked_query))
+    has_local_cue = bool(_LOCAL_CUE.search(masked_query))
     if demand == ContextDemand.SELF_CONTAINED:
         return (), (), required_turns, required_summaries
     candidates = list(turns)
@@ -113,7 +138,7 @@ def find_anchors(query: str, demand: ContextDemand, turns: tuple[SelectedTurn, .
             else:
                 gaps.append(ReferenceGap(query, "no relevant older same-thread antecedent found"))
                 anchors.append(ReferenceAnchor("long_range_reference", query, status="missing"))
-    elif has_pronoun or demand == ContextDemand.LOCAL_FOLLOW_UP:
+    elif has_pronoun or (demand == ContextDemand.LOCAL_FOLLOW_UP and has_local_cue):
         latest_eligible = max((t.turn_index for t in candidates), default=-1)
         if withheld_indices and max(withheld_indices) > latest_eligible:
             gaps.append(ReferenceGap(query, "immediate antecedent is in withheld history"))
@@ -129,8 +154,8 @@ def find_anchors(query: str, demand: ContextDemand, turns: tuple[SelectedTurn, .
                 group = candidates[-2:]
             # A follow-up to another pronoun can require the preceding named
             # exchange. Never cross a withheld turn or a change of subject.
-            if (re.search(r"\b(?:her|his|him|she|he)\b", query, re.I)
-                    and re.search(r"\b(?:her|his|him|she|he)\b", group[0].content, re.I)
+            if (re.search(r"\b(?:her|his|him|she|he)\b", query, re.IGNORECASE)
+                    and re.search(r"\b(?:her|his|him|she|he)\b", group[0].content, re.IGNORECASE)
                     and not any(re.search(r"\b(?:Dr|Prof)\.?\s+[A-Z]", t.content) for t in group)):
                 prior = [t for t in candidates if t.turn_index < last_user and t.role == "user"]
                 if (prior and prior[-1].turn_index > max(withheld_indices, default=-1)

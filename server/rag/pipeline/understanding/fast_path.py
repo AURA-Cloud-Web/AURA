@@ -13,17 +13,17 @@ from .signals import ExtractedSignals
 # Explicit patterns fully handled by deterministic Nodes 7-10 rules without needing an LLM call.
 _SIMPLE_ATOMIC_RE = re.compile(
     r"^\s*(?:what\s+(?:is|are)|who\s+(?:is|are|teaches?)|when\s+(?:is|was|did)|where\s+(?:is|was)|list\s+all|how\s+many)\b",
-    re.I,
+    re.IGNORECASE,
 )
 _SUPPORTED_COMPARE_RE = re.compile(
     r"^\s*(?:compare|difference(?:s)?\s+between)\s+.+?\s+(?:and|with|vs\.?|versus)\s+.+$",
-    re.I,
+    re.IGNORECASE,
 )
 _SUPPORTED_ELLIPTICAL_SUB_RE = re.compile(
     r"^\s*(?:(?:and\s+)?(?:what|how)\s+about\s+(?:[A-Z]{2,4}[- ]?\d{3,4}|B\.?\s?Tech|M\.?\s?Tech|M\.?\s?Sc|Ph\.?\s?D|MnC|ICT|EVD)[^?]*\??"
     r"|for\s+20\d{2}(?:-\d{2,4})?\s+instead[.?!]*"
     r"|not\s+[A-Z]{2,4}[- ]?\d{3,4},?\s*i\s+meant\s+[A-Z]{2,4}[- ]?\d{3,4}[.?!]*)\s*$",
-    re.I,
+    re.IGNORECASE,
 )
 
 
@@ -86,9 +86,8 @@ class DeterministicFastPath:
                 return True
             if _SUPPORTED_COMPARE_RE.match(q):
                 return True
-            if _SIMPLE_ATOMIC_RE.match(q) or signals.course_codes or signals.professor_mentions:
-                if len(q.split()) <= 24:
-                    return True
+            if (_SIMPLE_ATOMIC_RE.match(q) or signals.course_codes or signals.professor_mentions) and len(q.split()) <= 24:
+                return True
             # Simple short standalone academic question
             if len(q.split()) <= 16 and not signals.has_negation:
                 return True

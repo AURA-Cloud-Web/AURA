@@ -3,8 +3,6 @@ Covers E01-E10, E41-E46, and all 9 mandatory security scenarios."""
 
 from __future__ import annotations
 
-import pytest
-
 from pipeline.execution_routing import (
     DeterministicRequirementRouter,
     ExecutionContractBuilder,
@@ -14,7 +12,6 @@ from pipeline.execution_routing import (
     ExecutionStatus,
     ExecutorRegistry,
     PublicRAGExecutor,
-    RequestBudget,
     RequirementDisposition,
     ResponseStatus,
     SideEffectState,
@@ -22,6 +19,7 @@ from pipeline.execution_routing import (
     VariableBinding,
     compute_confirmation_digest,
 )
+
 from .conftest import make_auth, make_exec_input, make_unit, make_wired_engine
 
 

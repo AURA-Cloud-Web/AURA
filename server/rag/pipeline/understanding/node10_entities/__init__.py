@@ -6,9 +6,9 @@ from .ontology import ACADEMIC_ATTRIBUTES, ENTITY_TYPES, RELATIONSHIP_PREDICATES
 
 __all__ = [
     "ACADEMIC_ATTRIBUTES",
-    "AuthorizedEntityIndex",
     "ENTITY_TYPES",
+    "RELATIONSHIP_PREDICATES",
+    "AuthorizedEntityIndex",
     "EntityExtractor",
     "EntityRecord",
-    "RELATIONSHIP_PREDICATES",
 ]

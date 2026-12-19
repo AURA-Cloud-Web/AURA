@@ -708,14 +708,56 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None, *,
 
     def _canonicalize_entities(raw_entities):
         norm = dict(raw_entities or {})
+
+        def _dedup_list(items):
+            out = []
+            seen = set()
+            for val in items:
+                if not isinstance(val, str):
+                    continue
+                cleaned = val.strip()
+                if cleaned and cleaned.casefold() not in seen:
+                    seen.add(cleaned.casefold())
+                    out.append(cleaned)
+            return out
+
+        def _canonicalize_field(field_name, resolver_fn):
+            raw_val = norm.get(field_name)
+            if not raw_val:
+                return
+            if isinstance(raw_val, (list, tuple)):
+                resolved_items = []
+                for elem in raw_val:
+                    if not isinstance(elem, str) or not elem.strip():
+                        continue
+                    resolved = resolver_fn(elem.strip())
+                    if resolved:
+                        resolved_items.append(resolved)
+                deduped = _dedup_list(resolved_items)
+                if len(deduped) == 1:
+                    norm[field_name] = deduped[0]
+                elif len(deduped) > 1:
+                    norm[field_name] = deduped
+                else:
+                    norm.pop(field_name, None)
+            elif isinstance(raw_val, str) and raw_val.strip():
+                resolved = resolver_fn(raw_val.strip())
+                if resolved:
+                    norm[field_name] = resolved
+
         if norm.get('faculty_name') and hasattr(pipeline, '_resolve_person_name'):
-            res = pipeline._resolve_person_name(norm['faculty_name'])
-            if res.get('confidence', 0.0) >= 85.0 and res.get('matches'):
-                norm['faculty_name'] = res['matches'][0]['name']
+            def _resolve_person(name: str) -> str:
+                res = pipeline._resolve_person_name(name)
+                if res.get('confidence', 0.0) >= 85.0 and res.get('matches'):
+                    return res['matches'][0]['name']
+                return name
+
+            _canonicalize_field('faculty_name', _resolve_person)
         if norm.get('program_name') and hasattr(pipeline, '_canonical_program_name'):
-            canonical = pipeline._canonical_program_name(norm['program_name'])
-            if canonical:
-                norm['program_name'] = canonical
+            _canonicalize_field(
+                'program_name',
+                lambda name: pipeline._canonical_program_name(name) or name,
+            )
         return norm
 
     def permitted(metadata):

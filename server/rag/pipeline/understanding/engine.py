@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import logging
 import time
-from typing import Any
 
 from .fast_path import DeterministicFastPath
 from .node7_followup import FollowupDetector
@@ -14,7 +13,11 @@ from .schemas import (
     EvidenceRef,
     FollowUpType,
     ResolvedQuestion,
+)
+from .schemas import (
     UnderstandingResult as LegacyUnderstandingResult,
+)
+from .schemas import (
     UnderstandingStatus as LegacyUnderstandingStatus,
 )
 from .semantic_analyzer import SemanticAnalyzer

@@ -7,25 +7,87 @@ from typing import Any
 
 from pipeline.inference_router import InferenceRouter
 from pipeline.model_call_budget import calls_used, remaining_calls
+from pipeline.retrieval.programme_match import programme_spans
 
 from .schema_validator import (
-    UnderstandingValidationError, validate_payload, validate_preservation,
+    UnderstandingValidationError,
+    validate_payload,
+    validate_preservation,
 )
 from .schemas import (
-    EvidenceRef, FollowUpType, ResolvedQuestion, UnderstandingResult,
+    EvidenceRef,
+    FollowUpType,
+    ResolvedQuestion,
+    UnderstandingResult,
     UnderstandingStatus,
 )
 
 _REFERENCE = re.compile(
-    r"\b(it|that|this|they|them|there|its|their|the other one|the second one|"
+    r"\b((?-i:it|It)|that|this|they|them|there|its|their|the other one|the second one|"
     r"what about|and for|same one|the previous one|that answer|also)\b|"
     r"તે|એનો|એની|उसका|उसकी|उसको|उसमें|और उसके",
-    re.I,
+    re.IGNORECASE,
 )
-_TRANSFORM = re.compile(r"\b(shorten|simplify|translate|reformat|elaborate|explain again|make it shorter)\b", re.I)
-_CORRECTION = re.compile(r"\b(no,? i meant|actually|i meant|not .* but|correction)\b|ના,? મારો અર્થ|नहीं,? मेरा मतलब", re.I)
-_REPEAT = re.compile(r"\b(repeat|restate|resend|again)\b", re.I)
-_CONFIRM = re.compile(r"^\s*(?:yes|confirm|proceed|go ahead|do it)\b", re.I)
+_INTRA_ANAPHOR = re.compile(r"\b((?-i:it|It)|its|they|them|their)\b", re.IGNORECASE)
+_CLAUSE_SPLIT = re.compile(r"\s*(?:,\s*(?:and|then)\s+|\s+(?:and|then)\s+|;\s*|\?\s+)", re.IGNORECASE)
+_FOLLOWUP_OPENER = re.compile(r"^\s*(?:and\s+)?(?:what|how)\s+about\b", re.IGNORECASE)
+_NON_SUBJECT_WORDS = frozenset({
+    "a", "an", "the", "in", "on", "at", "of", "for", "to", "from", "with", "by", "about",
+    "find", "tell", "me", "give", "show", "check", "list", "get", "explain", "describe",
+    "please", "can", "could", "would", "do", "does", "did", "is", "are", "was", "were",
+    "more", "again", "also", "yes", "no", "ok", "okay", "hi", "hello", "continue",
+})
+
+
+def _mask_programme_spans(text: str) -> str:
+    spans = programme_spans(text)
+    if not spans:
+        return text
+    chars = list(text)
+    for start, end in spans:
+        chars[start:end] = " " * (end - start)
+    return "".join(chars)
+
+
+def _has_concrete_subject(clause: str) -> bool:
+    tokens = re.findall(r"[A-Za-z0-9]+", clause)
+    content = [tok.casefold() for tok in tokens if tok.casefold() not in _NON_SUBJECT_WORDS]
+    return len(content) >= 2 or bool(re.search(r"\b(?:[A-Z]{2,4}\d{3,4}|Dr\.?|Prof\.?|Professor)\b", clause))
+
+
+def _has_intra_sentence_antecedent(query: str, clauses: tuple[Any, ...]) -> bool:
+    """Return True when anaphoric pronouns only appear after a self-contained subject clause."""
+    parts = [str(_get(c, "raw_text", "") or "").strip() for c in clauses if str(_get(c, "raw_text", "") or "").strip()]
+    if len(parts) < 2:
+        parts = [p.strip() for p in _CLAUSE_SPLIT.split(query) if p.strip()]
+    if len(parts) < 2:
+        return False
+    first_masked = _mask_programme_spans(parts[0])
+    if (
+        _REFERENCE.search(first_masked)
+        or _CORRECTION.search(parts[0])
+        or _TRANSFORM.search(parts[0])
+        or _REPEAT.search(parts[0])
+        or _FOLLOWUP_OPENER.search(parts[0])
+        or not _has_concrete_subject(parts[0])
+    ):
+        return False
+    saw_anaphor = False
+    for part in parts[1:]:
+        if _FOLLOWUP_OPENER.search(part):
+            return False
+        part_masked = _mask_programme_spans(part)
+        refs = [m.group(0) for m in _REFERENCE.finditer(part_masked)]
+        if not refs:
+            continue
+        if any(not _INTRA_ANAPHOR.fullmatch(ref) for ref in refs):
+            return False
+        saw_anaphor = True
+    return saw_anaphor
+_TRANSFORM = re.compile(r"\b(shorten|simplify|translate|reformat|elaborate|explain again|make it shorter)\b", re.IGNORECASE)
+_CORRECTION = re.compile(r"\b(no,? i meant|actually|i meant|not .* but|correction)\b|ના,? મારો અર્થ|नहीं,? मेरा मतलब", re.IGNORECASE)
+_REPEAT = re.compile(r"\b(repeat|restate|resend|again)\b", re.IGNORECASE)
+_CONFIRM = re.compile(r"^\s*(?:yes|confirm|proceed|go ahead|do it)\b", re.IGNORECASE)
 _SYSTEM_PROMPT = """You are AURA's contextual query-understanding component.
 Resolve the current user query into standalone question records. Do not answer,
 execute actions, grant authorization, or use any information outside the supplied
@@ -59,7 +121,7 @@ def _fast_type(query: str) -> FollowUpType:
     if _TRANSFORM.search(query): return FollowUpType.TRANSFORMATION
     if _REPEAT.search(query): return FollowUpType.REPEAT
     if _CONFIRM.match(query): return FollowUpType.CONFIRMATION
-    if re.search(r"\b(compare|versus|vs\.?|choose between)\b", query, re.I): return FollowUpType.COMPARISON
+    if re.search(r"\b(compare|versus|vs\.?|choose between)\b", query, re.IGNORECASE): return FollowUpType.COMPARISON
     return FollowUpType.NEW
 
 
@@ -159,7 +221,7 @@ class ContextualUnderstandingEngine:
             return _fallback(query, followup=FollowUpType.UNCERTAIN, clauses=clauses,
                              prohibited=_get(compound_analysis, "prohibited_actions", ()),
                              clarification=True, reason="UNIFIED_PLAN_EMPTY", llm_calls=llm_calls)
-        eligible, evidence_text = _evidence(selected_context)
+        _eligible, evidence_text = _evidence(selected_context)
         try:
             validate_preservation(query, [{"text": q.standalone_query} for q in result_questions],
                                   eligible_evidence=evidence_text)
@@ -190,7 +252,6 @@ class ContextualUnderstandingEngine:
                              terminal=terminal, reason="UPSTREAM_TERMINAL")
         clauses = tuple(_get(compound_analysis, "clauses", ()) or ())
         prohibited = tuple(_get(compound_analysis, "prohibited_actions", ()) or ())
-        reason_codes = []
         if not query.strip():
             return _fallback(query, followup=FollowUpType.UNCERTAIN, clarification=True,
                              reason="EMPTY_QUERY")
@@ -207,7 +268,11 @@ class ContextualUnderstandingEngine:
                              prohibited=prohibited, reason="EXACT_ACTION_WORDING",
                              confirmation=True)
         entries, evidence_text = _evidence(selected_context)
-        contextual = bool(_REFERENCE.search(query) or _CORRECTION.search(query) or
+        masked_query = _mask_programme_spans(query)
+        has_ref = bool(_REFERENCE.search(masked_query))
+        if has_ref and _has_intra_sentence_antecedent(query, clauses):
+            has_ref = False
+        contextual = bool(has_ref or _CORRECTION.search(query) or
                           _TRANSFORM.search(query) or _REPEAT.search(query))
         context_status = _value(_get(selected_context, "status", ""))
         unresolved = bool(_get(selected_context, "unresolved_references", ()) or
@@ -274,9 +339,9 @@ class ContextualUnderstandingEngine:
         max_questions = max(1, min(8, len(clauses) + 2))
         for repair in (False, True):
             if repair and (not validation_failures or
-                           any(x in validation_failures for x in {"UNKNOWN_EVIDENCE_REFERENCE",
+                           any(x in validation_failures for x in ("UNKNOWN_EVIDENCE_REFERENCE",
                                "UNSUPPORTED_ENTITY_SUBSTITUTION", "POLARITY_DROPPED",
-                               "CONDITION_DROPPED", "MISSING_ANTECEDENT"})):
+                               "CONDITION_DROPPED", "MISSING_ANTECEDENT"))):
                 break
             remaining = remaining_calls()
             if remaining is not None and remaining < 2:
@@ -291,9 +356,9 @@ class ContextualUnderstandingEngine:
             try:
                 attempts += 1
                 response = InferenceRouter.call_with_rotation(
-                    lambda client: client.chat.completions.create(
+                    lambda client, msgs=messages: client.chat.completions.create(
                         model=self.model, temperature=0, max_tokens=900,
-                        response_format={"type": "json_object"}, messages=messages,
+                        response_format={"type": "json_object"}, messages=msgs,
                         extra_body={**InferenceRouter.minimal_reasoning(), "aura_single_attempt": True},
                     ), max_retries=1, utility=True)
                 content = response.choices[0].message.content or ""
@@ -338,7 +403,7 @@ class ContextualUnderstandingEngine:
                 validation_failures = [exc.reason]
                 if not exc.repairable:
                     break
-            except Exception:
+            except Exception:  # noqa: BLE001 -- router/JSON failure degrades safely to fallback
                 break
         return _fallback(query, followup=FollowUpType.UNCERTAIN, clauses=clauses,
                          prohibited=prohibited, clarification=True,

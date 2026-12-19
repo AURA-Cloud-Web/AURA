@@ -20,12 +20,12 @@ _AND = r"\s*(?:and|&)\s*"
 
 # (programme, names, the name its pages use). Narrower names come first, because
 # a matched name is not read again: "ICT-CS" must not also count as "ICT".
-_PROGRAMMES = tuple((key, re.compile(pattern, re.I), page_name) for key, pattern, page_name in (
-    ("btech-ict-cs", rf"(?:{_BT}{_JOIN})?\bict[\s\-–]*cs\b"
+_PROGRAMMES = tuple((key, re.compile(pattern, re.IGNORECASE), page_name) for key, pattern, page_name in (
+    ("btech-ict-cs", (rf"(?:{_BT}{_JOIN})?\bict[\s\-–]*cs\b"
                      rf"|(?:{_BT}{_JOIN})?\bict\)?\s+with\s+(?:a\s+)?minor\s+in\s+computational\s+science\b"
-                     r"|\bminor\s+in\s+computational\s+science\b", "minor in Computational Science"),
-    ("btech-ict-ras", rf"(?:{_BT}{_JOIN})?\bict\)?\s+with\s+(?:a\s+)?minor\s+in\s+(?:robotics\b(?:{_AND}autonomous\s+systems\b)?|ras\b)"
-                      rf"|\brobotics{_AND}autonomous\s+systems\b|\bras\s+minor\b|\bminor\s+in\s+(?:ras|robotics)\b",
+                     r"|\bminor\s+in\s+computational\s+science\b"), "minor in Computational Science"),
+    ("btech-ict-ras", (rf"(?:{_BT}{_JOIN})?\bict\)?\s+with\s+(?:a\s+)?minor\s+in\s+(?:robotics\b(?:{_AND}autonomous\s+systems\b)?|ras\b)"
+                      rf"|\brobotics{_AND}autonomous\s+systems\b|\bras\s+minor\b|\bminor\s+in\s+(?:ras|robotics)\b"),
      "Robotics and Autonomous Systems"),
     ("bsms-ds", rf"{_BSMS}{_JOIN}(?:ds\b|data\s+science\b)(?:\s*(?:and|&|-)?\s*(?:ai\b|artificial\s+intelligence\b))?",
      "Data Science & Artificial Intelligence"),
@@ -40,13 +40,13 @@ _PROGRAMMES = tuple((key, re.compile(pattern, re.I), page_name) for key, pattern
      "Intelligent User Experience Design"),
     ("mdes-cd", rf"{_MDES}{_JOIN}(?:cd\b|communication\s+design\b)", "Communication Design"),
     # "MNC" on its own is usually a multinational company.
-    ("btech-mnc", rf"(?:{_BT}{_JOIN})?\bmath(?:ematic)?s{_AND}computing\b|{_BT}{_JOIN}mnc\b|(?-i:\bMnC\b)"
-                  r"|\bmnc\b(?=\s+(?:branch|program|student|curriculum|course|syllabus))", "MnC"),
+    ("btech-mnc", (rf"(?:{_BT}{_JOIN})?\bmath(?:ematic)?s{_AND}computing\b|{_BT}{_JOIN}mnc\b|(?-i:\bMnC\b)"
+                  r"|\bmnc\b(?=\s+(?:branch|program|student|curriculum|course|syllabus))"), "MnC"),
     ("btech-evd", rf"(?:{_BT}{_JOIN})?(?:\bevd\b|\belectronics{_AND}vlsi(?:\s+design)?\b)", "EVD"),
     ("btech-csai", rf"(?:{_BT}{_JOIN})?(?:\bcs\s*(?:and|&|-)?\s*ai\b|\bcomputer\s+science{_AND}artificial\s+intelligence\b)",
      "CS and AI"),
-    ("btech-ece-ai", rf"(?:{_BT}{_JOIN})?(?:\bece\b(?:[\s-]*(?:and|with|&)?\s*ai\b)?"
-                     rf"|\belectronics{_AND}communication\s+engineering\b)", "ECE-AI"),
+    ("btech-ece-ai", (rf"(?:{_BT}{_JOIN})?(?:\bece\b(?:[\s-]*(?:and|with|&)?\s*ai\b)?"
+                     rf"|\belectronics{_AND}communication\s+engineering\b)"), "ECE-AI"),
     ("btech-ict", rf"{_BT}{_JOIN}(?:ict\b|information{_AND}communication\s+technology\b)", "ICT"),
 ))
 
@@ -62,7 +62,7 @@ _SUBJECTS = tuple((re.compile(pattern), keys) for pattern, keys in (
 ))
 _OPEN = re.compile(
     r"\b(?:other|another|different|all|any|every|each)\s+(?:[\w.]+\s+)?(?:program(?:me)?|branch|degree|stream|course|b\.?tech|m\.?tech)",
-    re.I)
+    re.IGNORECASE)
 
 
 def enabled():
@@ -82,6 +82,11 @@ def _named(text):
 
 def programmes_in(text):
     return {key for key, _, _ in _named(text)[0]}
+
+
+def programme_spans(text):
+    """Return source offsets for explicit programme mentions."""
+    return tuple(sorted(span for _, span, _ in _named(text)[0]))
 
 
 def single_programme_mention(text):
@@ -125,7 +130,7 @@ def without_other_programmes(query, candidates):
         return candidates
     named = {key for key, _, _ in found}
     allowed = named.union(*(keys for pattern, keys in _SUBJECTS if pattern.search(rest)))
-    if re.search(r"\b(?:hono?u?rs|minors?)\b", query, re.I):
+    if re.search(r"\b(?:hono?u?rs|minors?)\b", query, re.IGNORECASE):
         allowed |= {"btech-ict", "btech-ict-cs", "btech-ict-ras"}
     about = [programmes_in(str((c.get("metadata") or {}).get("title") or "")) for c in candidates]
     if not any(page & named for page in about):

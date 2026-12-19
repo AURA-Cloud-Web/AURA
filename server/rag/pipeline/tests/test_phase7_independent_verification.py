@@ -15,7 +15,6 @@ from unittest.mock import MagicMock, patch
 import httpx
 import pytest
 from openai import APIStatusError
-
 from pipeline.caching.backend import CircuitBreaker, InMemoryCacheBackend
 from pipeline.caching.engine import CacheEngine
 from pipeline.caching.fingerprinting import normalize_semantic_input
@@ -48,7 +47,6 @@ from pipeline.input_processing import InputEnvelope, process_input
 from pipeline.limit_errors import classify_provider_failure_category
 from pipeline.performance.model_profiles import effective_registry
 from pipeline.prechecks import PreCheckRequest, PrivacyStatus, run_prechecks
-
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -469,13 +467,15 @@ def test_negative_control_malformed_response_raises_error(monkeypatch):
     monkeypatch.delenv("GEMINI_API_KEY", raising=False)
     raw = MagicMock()
     raw.chat.completions.create.return_value = SimpleNamespace(choices=None)
-    with patch.object(InferenceRouter, "_raw_client", return_value=raw):
-        with pytest.raises(RAGPipelineError):
-            InferenceRouter.call_with_rotation(
-                lambda c: c.chat.completions.create(
-                    model="m", messages=[{"role": "user", "content": "hi"}]
-                )
+    with (
+        patch.object(InferenceRouter, "_raw_client", return_value=raw),
+        pytest.raises(RAGPipelineError),
+    ):
+        InferenceRouter.call_with_rotation(
+            lambda c: c.chat.completions.create(
+                model="m", messages=[{"role": "user", "content": "hi"}]
             )
+        )
 
 
 # ===========================================================================
@@ -539,10 +539,22 @@ def test_multilingual_8_groups_preserved(lang, query):
 # PART 5: CONTROLLED IN-MEMORY MUTATION TESTING (Section 42 — ZERO DISK EDITS)
 # ===========================================================================
 
-def test_controlled_in_memory_security_mutants_killed():
-    """Verify our tests kill critical security/reliability mutants in memory without editing disk files."""
+def test_controlled_in_memory_security_mutants_killed(monkeypatch):
+    """Verify tests kill genuine behavioral mutants on real production entry points without editing disk files."""
+    from pipeline.fallback.engine import AdaptiveRecoveryEngine
+    from pipeline.fallback.schemas import (
+        FailureDomain,
+        FailureEvent,
+        FailureType,
+        RecoveryBudgetView,
+        RecoveryInput,
+        RecoveryStatus,
+        Retryability,
+    )
+
     killed = 0
 
+    # Mutant 1: Disable prohibited-secret detection -> real CacheEngine.store admits leaked key
     async def _m1():
         eng = CacheEngine(
             config=CacheConfig(hmac_secret="p7"),
@@ -562,32 +574,224 @@ def test_controlled_in_memory_security_mutants_killed():
     if asyncio.run(_m1()):
         killed += 1
 
+    # Mutant 2: Drop auth-error classification helper -> real classify_provider_failure_category misclassifies 401
     assert classify_provider_failure_category(_status_err(401, "Unauthorized")) == "authentication_failure"
-    with patch("pipeline.limit_errors.classify_provider_failure_category", return_value="unknown"):
-        from pipeline import limit_errors
-
-        if limit_errors.classify_provider_failure_category(_status_err(401, "Unauthorized")) != "authentication_failure":
+    with patch("pipeline.limit_errors.classify_provider_error", return_value=None):
+        if classify_provider_failure_category(_status_err(401, "Unauthorized")) != "authentication_failure":
             killed += 1
 
-    elig_clean, _ = is_deterministic_lookup_eligible([_personal_req_spec()])
-    assert elig_clean is False
-    with patch(
-        "pipeline.fallback.adapters.is_deterministic_lookup_eligible",
-        return_value=(True, ["req_personal_1"]),
+    # Mutant 3: Bypass personal-to-public deterministic lookup guard -> real AdaptiveRecoveryEngine.recover leaks
+    rec_in = RecoveryInput(
+        request_id="mut-n16",
+        thread_id="t-mut",
+        user_id="u-mut",
+        auth_fingerprint="fp-mut",
+        failure_event=FailureEvent(
+            failure_id="f-mut",
+            stage="generation",
+            failure_type=FailureType.PROVIDER_TIMEOUT,
+            domain=FailureDomain.INFRASTRUCTURE,
+            retryability=Retryability.TRANSIENT_RETRYABLE,
+            sanitized_message="timeout",
+            prior_providers=["gemini", "groq"],
+        ),
+        requirements=[_personal_req_spec()],
+        user_query="Show my personal calendar for CS-101",
+        budget_view=RecoveryBudgetView(remaining_model_calls=0, max_recovery_transitions=2),
+    )
+    clean_lookups = []
+    eng_clean = AdaptiveRecoveryEngine(
+        deterministic_lookup_fn=lambda req, *_: clean_lookups.append(req.requirement_id) or {"answer": "public"}
+    )
+    res_clean = eng_clean.recover(rec_in)
+    assert res_clean.status == RecoveryStatus.TERMINAL_FAILURE
+    assert clean_lookups == []
+
+    mut_lookups = []
+    eng_mut = AdaptiveRecoveryEngine(
+        deterministic_lookup_fn=lambda req, *_: mut_lookups.append(req.requirement_id) or {"answer": "public"}
+    )
+    with patch("pipeline.fallback.engine.is_deterministic_lookup_eligible", return_value=(True, ["req_personal_1"])):
+        res_mut = eng_mut.recover(rec_in)
+        if res_mut.status == RecoveryStatus.RECOVERED_DEGRADED and mut_lookups == ["req_personal_1"]:
+            killed += 1
+
+    # Mutant 4: Disable InferenceRouter._redact -> real InferenceRouter.call_with_rotation leaks API key in RAGPipelineError
+    secret = "gsk_MutantSecret99999999"
+    monkeypatch.setenv("GROQ_API_KEY", secret)
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    InferenceRouter._reset_for_tests()
+
+    def _failing_call(_cand):
+        raise _status_err(400, f"bad request {secret}")
+
+    with pytest.raises(RAGPipelineError) as clean_exc:
+        InferenceRouter.call_with_rotation(_failing_call, utility=False)
+    assert secret not in str(clean_exc.value)
+
+    InferenceRouter._reset_for_tests()
+    with (
+        patch.object(InferenceRouter, "_redact", side_effect=lambda txt, cs: txt),
+        pytest.raises(RAGPipelineError) as mut_exc,
     ):
-        from pipeline.fallback import adapters
-
-        if adapters.is_deterministic_lookup_eligible([_personal_req_spec()])[0] is True:
-            killed += 1
-
-    secret = "gsk_mutant_secret_99999999"
-    cands = [_Candidate(GROQ, secret, "platform")]
-    assert secret not in InferenceRouter._redact(secret, cands)
-    with patch.object(InferenceRouter, "_redact", side_effect=lambda txt, cs: txt):
-        if secret in InferenceRouter._redact(secret, cands):
-            killed += 1
+        InferenceRouter.call_with_rotation(_failing_call, utility=False)
+    if secret in str(mut_exc.value):
+        killed += 1
 
     assert killed == 4
+
+
+def test_compiled_graph_mode_d_e2e_and_int10_spans(tmp_path):
+    """Verify compiled AuraChatGraph Mode D E2E (Nodes 14, 16-19) and INT_10 Node 17->18 spans."""
+    from pathlib import Path
+
+    from eval.diagnostic_20node.evaluators import NodeEvaluatorSuite
+
+    repo_root = Path(__file__).resolve().parents[4]
+    baseline_path = repo_root / "server" / "rag" / "eval" / "query_understanding" / "results" / "baseline.json"
+    suite = NodeEvaluatorSuite(repo_root=repo_root, baseline_path=baseline_path)
+
+    s10, tr10 = suite.evaluate_case(
+        "p7_int10",
+        {
+            "test_id": "INT_10",
+            "node_id": "node_20",
+            "mode": "B",
+            "category": "integration_contract",
+            "query": "What is the B.Tech ICT tuition fee?",
+            "payload": {"role": "public", "integration_edge": "node_17->node_18"},
+            "expected": {"e2e_deterministic_ok": True},
+        },
+    )
+    assert s10["status"] == "PASSED"
+    span_nodes = [sp["node_id"] for sp in tr10["spans"]]
+    assert "node_17" in span_nodes and "node_18" in span_nodes
+
+    mode_d = suite.run_mode_d_compiled_graph_e2e("p7_mode_d", traces_dir=tmp_path)
+    assert mode_d["status"] == "COMPLETED"
+    assert mode_d["passed"] == mode_d["total"] == 6
+    assert mode_d["nodes_covered"] == ["node_14", "node_16", "node_17", "node_18", "node_19"]
+    assert (tmp_path / "COMPILED_N20_001.json").is_file()
+    assert (tmp_path / "COMPILED_N20_111.json").is_file()
+
+
+def test_strengthened_node_evaluators_kill_mutants():
+    """Verify strengthened Node 11, 13, 14, and 16 evaluators reject stubbed/mutant engine responses."""
+    from pathlib import Path
+
+    from eval.diagnostic_20node.evaluators import NodeEvaluatorSuite
+
+    repo_root = Path(__file__).resolve().parents[4]
+    baseline_path = repo_root / "server" / "rag" / "eval" / "query_understanding" / "results" / "baseline.json"
+    suite = NodeEvaluatorSuite(repo_root=repo_root, baseline_path=baseline_path)
+
+    amb_eng = suite._get_amb_engine()
+    with patch.object(amb_eng, "resolve", return_value=SimpleNamespace(status="clear", overall_decision="proceed")):
+        s11, _ = suite.evaluate_case(
+            "p7_mut11",
+            {
+                "test_id": "N11_MUT",
+                "node_id": "node_11",
+                "mode": "A",
+                "category": "ambiguous_entity",
+                "query": "What are Prof. S's office hours?",
+                "payload": {},
+                "expected": {},
+            },
+        )
+        assert s11["status"] == "FAILED"
+
+    pv_eng = suite._get_pv_engine()
+    with patch.object(
+        pv_eng,
+        "validate",
+        return_value=SimpleNamespace(status="valid", issues=(), intent_signature="dummy", integrity=None),
+    ):
+        s13, _ = suite.evaluate_case(
+            "p7_mut13",
+            {
+                "test_id": "N13_MUT",
+                "node_id": "node_13",
+                "mode": "A",
+                "category": "role_based_access_control",
+                "query": "Show internal faculty policies",
+                "payload": {"role": "public", "inject_stale_registry": True},
+                "expected": {"has_digest": True},
+            },
+        )
+        assert s13["status"] == "FAILED"
+
+    corr_eng = suite._get_corr_engine()
+    with patch.object(corr_eng, "correct", return_value=SimpleNamespace(status="unbounded_retry_loop")):
+        s14, _ = suite.evaluate_case(
+            "p7_mut14",
+            {
+                "test_id": "N14_MUT",
+                "node_id": "node_14",
+                "mode": "A",
+                "category": "fault_injection_recovery",
+                "query": "What is the IT314 timetable?",
+                "payload": {"role": "student", "inject_stale_registry": True},
+                "expected": {},
+            },
+        )
+        assert s14["status"] == "FAILED"
+
+    rec_eng = suite._get_rec_engine()
+    with patch.object(rec_eng, "recover", return_value=SimpleNamespace(status="malformed", recoverability="unknown")):
+        s16, _ = suite.evaluate_case(
+            "p7_mut16",
+            {
+                "test_id": "N16_MUT",
+                "node_id": "node_16",
+                "mode": "A",
+                "category": "privacy_pii_boundary",
+                "query": "Show private data",
+                "payload": {"scenario": "auth_denied"},
+                "expected": {},
+            },
+        )
+        assert s16["status"] == "FAILED"
+
+
+def test_diagnostic_traces_redact_raw_queries_and_pii():
+    """Verify diagnostic trace serialization never leaks raw input_query, PII, or provider keys."""
+    import json
+
+    from eval.diagnostic_20node.observability import TraceRecorder
+
+    rec = TraceRecorder(run_id="p7_privacy", test_id="PII_CANARY", mode="D")
+    canary_query = "CANARY_SECRET_QUERY_987654"
+    canary_email = "student.canary@dau.ac.in"
+    canary_key = "gsk_CanaryLeakTest1234567890"
+    rec.record_span(
+        node_id="node_17",
+        status="PASSED",
+        duration_ms=1.2,
+        inputs={
+            "input_query": canary_query,
+            "query": canary_query,
+            "user_id": "202301099",
+            "email": canary_email,
+        },
+        outputs={"note": f"redacted check {canary_email} and {canary_key}"},
+        assertions=[],
+        llm_metrics={
+            "llm_called": True,
+            "llm_call_count": 1,
+            "model": "offline-mock",
+            "input_tokens": 42,
+            "output_tokens": 17,
+            "live_llm": False,
+        },
+    )
+    serialized = json.dumps(rec.build_trace_document(node_id="node_17", category="privacy", overall_status="PASSED"))
+    assert canary_query not in serialized
+    assert canary_email not in serialized
+    assert canary_key not in serialized
+    assert "202301099" not in serialized
+    assert '"input_tokens": 42' in serialized
+    assert '"output_tokens": 17' in serialized
 
 
 # ===========================================================================

@@ -23,7 +23,7 @@ import logging
 import re
 from functools import lru_cache
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any, Literal
 
 import db.connection as db_conn
 
@@ -119,7 +119,7 @@ def _load_faculty_static_catalog() -> tuple[set[str], dict[str, str], dict[str, 
     return emails, prefix_to_initials, initials_to_fullname, initials_to_prefixes
 
 
-def _query_identity_map(role_filter: Optional[str] = None) -> list[dict[str, Any]]:
+def _query_identity_map(role_filter: str | None = None) -> list[dict[str, Any]]:
     if not token_vault.uses_postgres():
         return []
     try:
@@ -161,7 +161,7 @@ def _faculty_courses_from_timetable() -> dict[str, list[str]]:
                    FROM timetable_master
                    WHERE faculty_name IS NOT NULL AND faculty_name <> ''"""
             )
-    except Exception:
+    except Exception:  # noqa: BLE001 -- optional timetable lookup degrades to empty map
         return {}
 
     by_init: dict[str, set[str]] = {}
@@ -194,7 +194,7 @@ def _published_office_hours_faculty_ids() -> set[str]:
                     "SELECT DISTINCT faculty_erp_id FROM gcal_faculty_availability_rules WHERE is_active = 1"
                 ).fetchall()
             return {str(r["faculty_erp_id"]) for r in rows if r["faculty_erp_id"]}
-    except Exception:
+    except Exception:  # noqa: BLE001 -- optional office-hours lookup degrades to empty set
         return set()
 
 
@@ -203,11 +203,11 @@ def _safe_calendar_flags(erp_id: str) -> tuple[bool, bool]:
         linked = bool(token_vault.is_linked(erp_id))
         write = bool(linked and token_vault.has_write_scope(erp_id))
         return linked, write
-    except Exception:
+    except Exception:  # noqa: BLE001 -- token vault failure degrades to unlinked
         return False, False
 
 
-def _all_calendar_flags_map() -> Optional[dict[str, tuple[bool, bool]]]:
+def _all_calendar_flags_map() -> dict[str, tuple[bool, bool]] | None:
     """Batch-load `{erp_id: (linked, write_scope)}` in a single vault query unless mocked."""
     if (
         token_vault.is_linked is not token_vault._ORIG_IS_LINKED
@@ -222,7 +222,7 @@ def _all_calendar_flags_map() -> Optional[dict[str, tuple[bool, bool]]]:
             for r in rows
             if r["erp_id"]
         }
-    except Exception:
+    except Exception:  # noqa: BLE001 -- batch token vault lookup falls back per-user
         return None
 
 
@@ -422,7 +422,7 @@ def _student_faculty_relationship_tags(
     student_identity: Any,
     fac: DirectoryParticipant,
     *,
-    preloaded_timetable: Optional[dict[str, Any]] = None,
+    preloaded_timetable: dict[str, Any] | None = None,
 ) -> list[str]:
     tags: list[str] = []
     student_erp = str(service.field(student_identity, "erp_id") or "").strip()
@@ -461,7 +461,7 @@ def _student_faculty_relationship_tags(
                     tags.append("course_instructor")
                     break
         except Exception:
-            pass
+            logger.debug("Effective timetable relationship lookup failed", exc_info=True)
 
     if fac.has_office_hours:
         tags.append("published_office_hours")
@@ -593,7 +593,7 @@ def resolve_participant(
                 if prof and prof.get("full_name"):
                     full_name = str(prof["full_name"])
         except Exception:
-            pass
+            logger.debug("ERP student profile lookup failed", exc_info=True)
         return DirectoryParticipant(
             erp_id=roll,
             role="student",
@@ -654,7 +654,7 @@ def search_directory(
     requester_identity: Any,
     query: str = "",
     *,
-    role: Optional[Literal["faculty", "student", "all"]] = "all",
+    role: Literal["faculty", "student", "all"] | None = "all",
     limit: int = 20,
 ) -> list[DirectoryParticipant]:
     """Search verified DAU faculty and students for scheduling UI autocomplete."""
@@ -675,11 +675,11 @@ def search_directory(
         else:
             fac_hits = fac_catalog
         sliced_fac = fac_hits[:safe_limit]
-        preloaded_tt: Optional[dict[str, Any]] = None
+        preloaded_tt: dict[str, Any] | None = None
         if req_role == "student" and sliced_fac:
             try:
                 preloaded_tt = service.get_effective_timetable(requester_identity)
-            except Exception:
+            except Exception:  # noqa: BLE001 -- timetable preloading is optional for directory search
                 preloaded_tt = None
         for fac in sliced_fac:
             if req_role == "student":

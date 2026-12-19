@@ -3,10 +3,9 @@
 from __future__ import annotations
 
 from dataclasses import replace
-from typing import Any, Dict
+from typing import Any
 
 import pytest
-
 from pipeline.execution_routing import (
     EvidenceProvenance,
     EvidenceRecord,
@@ -486,7 +485,7 @@ class TestCompoundRealWorldAndLiveGraphIntegration:
         assert resp.cache_eligibility.eligible is False
 
     def test_upstream_adapter_and_legacy_chat_result_bridge(self):
-        state: Dict[str, Any] = {
+        state: dict[str, Any] = {
             "request_id": "req_bridge",
             "thread_id": "thr_bridge",
             "query": "Explain IE406 grading",

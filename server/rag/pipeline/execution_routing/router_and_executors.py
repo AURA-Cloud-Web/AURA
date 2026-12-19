@@ -4,18 +4,26 @@ from __future__ import annotations
 
 import asyncio
 import inspect
-import threading
 import time
-from typing import Any, Callable, Dict, List, Optional, Protocol, Sequence, Set, Tuple, runtime_checkable
+from collections.abc import Callable
+from dataclasses import replace
+from typing import Any, Protocol, runtime_checkable
 
+from .idempotency_store import (
+    IdempotencyAcquireResult,
+    IdempotencyStatus,
+    IdempotencyStore,
+    IdempotencyStoreError,
+    InMemoryIdempotencyStore,
+)
 from .schemas import (
     ApplicabilityStatus,
     CompletenessStatus,
     EvidenceProvenance,
     EvidenceRecord,
     EvidenceSupportStatus,
-    ExecutionContract,
     ExecutionContext,
+    ExecutionContract,
     ExecutionResult,
     ExecutionRoute,
     ExecutionSemantics,
@@ -45,19 +53,19 @@ class ExecutorRegistry:
     """Typed registry mapping ExecutionRoute -> RequirementExecutor with capability lookup."""
 
     def __init__(self) -> None:
-        self._executors: Dict[ExecutionRoute, RequirementExecutor] = {}
+        self._executors: dict[ExecutionRoute, RequirementExecutor] = {}
 
     def register(self, executor: RequirementExecutor) -> None:
         self._executors[executor.capabilities.route] = executor
 
-    def get(self, route: ExecutionRoute) -> Optional[RequirementExecutor]:
+    def get(self, route: ExecutionRoute) -> RequirementExecutor | None:
         return self._executors.get(route)
 
-    def get_capabilities(self, route: ExecutionRoute) -> Optional[ExecutorCapabilities]:
+    def get_capabilities(self, route: ExecutionRoute) -> ExecutorCapabilities | None:
         ex = self._executors.get(route)
         return ex.capabilities if ex is not None else None
 
-    def registered_routes(self) -> Set[ExecutionRoute]:
+    def registered_routes(self) -> set[ExecutionRoute]:
         return set(self._executors.keys())
 
 
@@ -75,10 +83,10 @@ class DeterministicRequirementRouter:
         self,
         contract: ExecutionContract,
         gate_result: GateCheckResult,
-    ) -> Tuple[List[ExecutionUnit], Dict[str, ExecutionResult], float]:
+    ) -> tuple[list[ExecutionUnit], dict[str, ExecutionResult], float]:
         t0 = time.perf_counter()
-        routed_units: List[ExecutionUnit] = []
-        immediate_results: Dict[str, ExecutionResult] = {}
+        routed_units: list[ExecutionUnit] = []
+        immediate_results: dict[str, ExecutionResult] = {}
 
         # Non-executable dispositions receive immediate explicit outcomes
         for disp in contract.non_executable_dispositions:
@@ -156,7 +164,7 @@ class DeterministicRequirementRouter:
 # ---------------------------------------------------------------------------
 
 def _normalize_doc_to_evidence(
-    doc: Dict[str, Any],
+    doc: dict[str, Any],
     *,
     requirement_id: str,
     idx: int,
@@ -197,12 +205,154 @@ def _normalize_doc_to_evidence(
     )
 
 
+def _coerce_idempotency_store(
+    store: IdempotencyStore | dict[str, ExecutionResult] | None,
+) -> IdempotencyStore:
+    if store is None:
+        return InMemoryIdempotencyStore()
+    if isinstance(store, dict):
+        return InMemoryIdempotencyStore(legacy_records=store)
+    if isinstance(store, IdempotencyStore):
+        return store
+    raise TypeError(f"Unsupported idempotency_store type: {type(store).__name__}")
+
+
+async def _store_acquire(
+    store: IdempotencyStore,
+    *,
+    user_id: str,
+    route: ExecutionRoute,
+    operation: str,
+    idempotency_key: str,
+) -> IdempotencyAcquireResult:
+    if isinstance(store, InMemoryIdempotencyStore):
+        return store.acquire_or_get(
+            user_id=user_id,
+            route=route,
+            operation=operation,
+            idempotency_key=idempotency_key,
+        )
+    return await asyncio.to_thread(
+        store.acquire_or_get,
+        user_id=user_id,
+        route=route,
+        operation=operation,
+        idempotency_key=idempotency_key,
+    )
+
+
+async def _store_complete(
+    store: IdempotencyStore,
+    *,
+    user_id: str,
+    route: ExecutionRoute,
+    operation: str,
+    idempotency_key: str,
+    owner_token: str,
+    result: ExecutionResult,
+) -> bool:
+    if isinstance(store, InMemoryIdempotencyStore):
+        return store.complete(
+            user_id=user_id,
+            route=route,
+            operation=operation,
+            idempotency_key=idempotency_key,
+            owner_token=owner_token,
+            result=result,
+        )
+    return await asyncio.to_thread(
+        store.complete,
+        user_id=user_id,
+        route=route,
+        operation=operation,
+        idempotency_key=idempotency_key,
+        owner_token=owner_token,
+        result=result,
+    )
+
+
+async def _store_release(
+    store: IdempotencyStore,
+    *,
+    user_id: str,
+    route: ExecutionRoute,
+    operation: str,
+    idempotency_key: str,
+    owner_token: str,
+) -> bool:
+    if isinstance(store, InMemoryIdempotencyStore):
+        return store.release(
+            user_id=user_id,
+            route=route,
+            operation=operation,
+            idempotency_key=idempotency_key,
+            owner_token=owner_token,
+        )
+    return await asyncio.to_thread(
+        store.release,
+        user_id=user_id,
+        route=route,
+        operation=operation,
+        idempotency_key=idempotency_key,
+        owner_token=owner_token,
+    )
+
+
+def _build_replayed_result(
+    existing: ExecutionResult,
+    *,
+    unit: ExecutionUnit,
+    route: ExecutionRoute,
+    latency_ms: float,
+    success_notice: str,
+    uncertain_notice: str,
+) -> ExecutionResult:
+    cloned_records = [replace(ev, requirement_id=unit.requirement_id) for ev in existing.evidence_records]
+    if existing.status == ExecutionStatus.EXECUTION_UNCERTAIN:
+        se_state = (
+            existing.side_effect_status
+            if existing.side_effect_status != SideEffectState.NOT_APPLICABLE
+            else SideEffectState.UNKNOWN_OUTCOME
+        )
+        return ExecutionResult(
+            requirement_id=unit.requirement_id,
+            parent_question_id=unit.parent_question_id,
+            route=route,
+            status=ExecutionStatus.EXECUTION_UNCERTAIN,
+            structured_data=existing.structured_data,
+            evidence_records=cloned_records,
+            evidence_refs=[e.evidence_id for e in cloned_records],
+            produced_bindings=dict(existing.produced_bindings),
+            completeness=existing.completeness,
+            side_effect_status=se_state,
+            failure_refs=list(existing.failure_refs) or ["duplicate_uncertain_write_blocked"],
+            external_reference_id=existing.external_reference_id,
+            user_notice=existing.user_notice or uncertain_notice,
+            latency_ms=latency_ms,
+        )
+    return ExecutionResult(
+        requirement_id=unit.requirement_id,
+        parent_question_id=unit.parent_question_id,
+        route=route,
+        status=existing.status,
+        structured_data=existing.structured_data,
+        evidence_records=cloned_records,
+        evidence_refs=[e.evidence_id for e in cloned_records],
+        produced_bindings=dict(existing.produced_bindings),
+        completeness=existing.completeness,
+        side_effect_status=existing.side_effect_status,
+        external_reference_id=existing.external_reference_id,
+        user_notice=success_notice,
+        latency_ms=latency_ms,
+    )
+
+
 class PublicRAGExecutor:
     """Adapter around existing AURA RetrievalPipeline / planned retrieval."""
 
     def __init__(
         self,
-        retriever_fn: Optional[Callable[..., Dict[str, Any]]] = None,
+        retriever_fn: Callable[..., dict[str, Any]] | None = None,
     ) -> None:
         self._retriever_fn = retriever_fn
 
@@ -256,7 +406,7 @@ class PublicRAGExecutor:
         produced = dict((raw or {}).get("produced_bindings") or {})
         authoritative_enum = bool((raw or {}).get("authoritative_enumeration", False))
 
-        evidence_records: List[EvidenceRecord] = []
+        evidence_records: list[EvidenceRecord] = []
         for idx, d in enumerate(docs):
             doc_folder = d.get("folder")
             is_auth = (not auth_folders) or (doc_folder is None) or (doc_folder in auth_folders)
@@ -300,7 +450,7 @@ class PublicRAGExecutor:
 class PersonalDataExecutor:
     """Adapter around authenticated personal-data services (minimum-field projection)."""
 
-    def __init__(self, fetch_fn: Optional[Callable[..., Dict[str, Any]]] = None) -> None:
+    def __init__(self, fetch_fn: Callable[..., dict[str, Any]] | None = None) -> None:
         self._fetch_fn = fetch_fn
 
     @property
@@ -393,10 +543,16 @@ class PersonalDataExecutor:
 
 
 class TimetableExecutor:
-    """Adapter around existing AURA TimetableAgent / timetable service."""
+    """Adapter around existing AURA TimetableAgent / timetable service with injectable idempotency store."""
 
-    def __init__(self, timetable_fn: Optional[Callable[..., Dict[str, Any]]] = None) -> None:
+    def __init__(
+        self,
+        timetable_fn: Callable[..., dict[str, Any]] | None = None,
+        idempotency_store: IdempotencyStore | dict[str, ExecutionResult] | None = None,
+    ) -> None:
         self._timetable_fn = timetable_fn
+        self._idempotency_store = _coerce_idempotency_store(idempotency_store)
+        self.duplicate_actions_prevented = 0
 
     @property
     def capabilities(self) -> ExecutorCapabilities:
@@ -406,6 +562,7 @@ class TimetableExecutor:
             supports_writes=False,
             requires_auth=True,
             supports_dependency_bindings=True,
+            supports_idempotency=True,
             supports_cancellation=True,
             retry_safe_reads=True,
             supports_structured_output=True,
@@ -424,61 +581,220 @@ class TimetableExecutor:
                 failure_refs=["timetable_ownership_violation"],
                 latency_ms=(time.perf_counter() - t0) * 1000.0,
             )
-        if self._timetable_fn is None:
+
+        is_write = unit.execution_semantics != ExecutionSemantics.READ_ONLY
+        if is_write and not unit.confirmed_by_user:
             return ExecutionResult(
                 requirement_id=unit.requirement_id,
                 parent_question_id=unit.parent_question_id,
                 route=ExecutionRoute.TIMETABLE,
-                status=ExecutionStatus.FAILED,
-                failure_refs=["timetable_service_unavailable"],
+                status=ExecutionStatus.DEFERRED,
+                side_effect_status=SideEffectState.AWAITING_CONFIRMATION,
+                user_notice="Explicit confirmation is required before modifying your timetable.",
                 latency_ms=(time.perf_counter() - t0) * 1000.0,
             )
 
-        res = await asyncio.to_thread(
-            self._timetable_fn,
-            user_id=context.authorization_scope.user_id,
-            unit=unit,
-            bindings=context.resolved_bindings,
-        )
-        if not res:
-            return ExecutionResult(
+        idem_key = unit.idempotency_key
+        owner_token: str | None = None
+        lease_settled = False
+        if idem_key:
+            try:
+                acquired = await _store_acquire(
+                    self._idempotency_store,
+                    user_id=auth.user_id,
+                    route=ExecutionRoute.TIMETABLE,
+                    operation=unit.operation,
+                    idempotency_key=idem_key,
+                )
+            except IdempotencyStoreError:
+                return ExecutionResult(
+                    requirement_id=unit.requirement_id,
+                    parent_question_id=unit.parent_question_id,
+                    route=ExecutionRoute.TIMETABLE,
+                    status=ExecutionStatus.FAILED,
+                    side_effect_status=SideEffectState.NOT_STARTED if is_write else SideEffectState.NOT_APPLICABLE,
+                    failure_refs=["idempotency_store_unavailable"],
+                    latency_ms=(time.perf_counter() - t0) * 1000.0,
+                )
+            if acquired.status == IdempotencyStatus.COMPLETED and acquired.result is not None:
+                self.duplicate_actions_prevented += 1
+                return _build_replayed_result(
+                    acquired.result,
+                    unit=unit,
+                    route=ExecutionRoute.TIMETABLE,
+                    latency_ms=(time.perf_counter() - t0) * 1000.0,
+                    success_notice="Timetable action already processed for this idempotency key; duplicate execution prevented.",
+                    uncertain_notice="Timetable action outcome could not be confirmed previously; duplicate retry prevented.",
+                )
+            if acquired.status == IdempotencyStatus.IN_PROGRESS:
+                self.duplicate_actions_prevented += 1
+                return ExecutionResult(
+                    requirement_id=unit.requirement_id,
+                    parent_question_id=unit.parent_question_id,
+                    route=ExecutionRoute.TIMETABLE,
+                    status=ExecutionStatus.EXECUTION_UNCERTAIN,
+                    side_effect_status=SideEffectState.IN_PROGRESS,
+                    failure_refs=["duplicate_concurrent_write_in_flight"],
+                    user_notice="Timetable operation is already in progress for this idempotency key.",
+                    latency_ms=(time.perf_counter() - t0) * 1000.0,
+                )
+            owner_token = acquired.owner_token
+
+        try:
+            if self._timetable_fn is None:
+                return ExecutionResult(
+                    requirement_id=unit.requirement_id,
+                    parent_question_id=unit.parent_question_id,
+                    route=ExecutionRoute.TIMETABLE,
+                    status=ExecutionStatus.FAILED,
+                    side_effect_status=SideEffectState.CONFIRMED_FAILURE if is_write else SideEffectState.NOT_APPLICABLE,
+                    failure_refs=["timetable_service_unavailable"],
+                    latency_ms=(time.perf_counter() - t0) * 1000.0,
+                )
+
+            try:
+                res = await asyncio.to_thread(
+                    self._timetable_fn,
+                    user_id=context.authorization_scope.user_id,
+                    unit=unit,
+                    bindings=context.resolved_bindings,
+                )
+            except TimeoutError:
+                uncertain_out = ExecutionResult(
+                    requirement_id=unit.requirement_id,
+                    parent_question_id=unit.parent_question_id,
+                    route=ExecutionRoute.TIMETABLE,
+                    status=ExecutionStatus.EXECUTION_UNCERTAIN if is_write else ExecutionStatus.FAILED,
+                    side_effect_status=SideEffectState.UNKNOWN_OUTCOME if is_write else SideEffectState.NOT_APPLICABLE,
+                    failure_refs=["timetable_timeout_uncertain" if is_write else "timetable_read_timeout"],
+                    user_notice=(
+                        "The timetable request timed out and its outcome could not be confirmed; no automatic retry was performed."
+                        if is_write
+                        else "The timetable service timed out."
+                    ),
+                    latency_ms=(time.perf_counter() - t0) * 1000.0,
+                )
+                if is_write and idem_key and owner_token is not None:
+                    try:
+                        await _store_complete(
+                            self._idempotency_store,
+                            user_id=auth.user_id,
+                            route=ExecutionRoute.TIMETABLE,
+                            operation=unit.operation,
+                            idempotency_key=idem_key,
+                            owner_token=owner_token,
+                            result=uncertain_out,
+                        )
+                        lease_settled = True
+                    except IdempotencyStoreError:
+                        lease_settled = True
+                return uncertain_out
+
+            if not res:
+                return ExecutionResult(
+                    requirement_id=unit.requirement_id,
+                    parent_question_id=unit.parent_question_id,
+                    route=ExecutionRoute.TIMETABLE,
+                    status=ExecutionStatus.NO_EVIDENCE,
+                    latency_ms=(time.perf_counter() - t0) * 1000.0,
+                )
+
+            if res.get("uncertain"):
+                uncertain_out = ExecutionResult(
+                    requirement_id=unit.requirement_id,
+                    parent_question_id=unit.parent_question_id,
+                    route=ExecutionRoute.TIMETABLE,
+                    status=ExecutionStatus.EXECUTION_UNCERTAIN,
+                    side_effect_status=SideEffectState.UNKNOWN_OUTCOME,
+                    failure_refs=["timetable_uncertain_outcome"],
+                    user_notice="The timetable operation outcome could not be confirmed.",
+                    latency_ms=(time.perf_counter() - t0) * 1000.0,
+                )
+                if idem_key and owner_token is not None:
+                    try:
+                        await _store_complete(
+                            self._idempotency_store,
+                            user_id=auth.user_id,
+                            route=ExecutionRoute.TIMETABLE,
+                            operation=unit.operation,
+                            idempotency_key=idem_key,
+                            owner_token=owner_token,
+                            result=uncertain_out,
+                        )
+                        lease_settled = True
+                    except IdempotencyStoreError:
+                        lease_settled = True
+                return uncertain_out
+
+            ev = EvidenceRecord(
+                evidence_id=f"ev_timetable_{unit.requirement_id}",
                 requirement_id=unit.requirement_id,
-                parent_question_id=unit.parent_question_id,
-                route=ExecutionRoute.TIMETABLE,
-                status=ExecutionStatus.NO_EVIDENCE,
-                latency_ms=(time.perf_counter() - t0) * 1000.0,
-            )
-
-        ev = EvidenceRecord(
-            evidence_id=f"ev_timetable_{unit.requirement_id}",
-            requirement_id=unit.requirement_id,
-            content=str(res.get("rendered_table") or res.get("slots") or res),
-            source_type="tool_result",
-            provenance=EvidenceProvenance(
+                content=str(res.get("rendered_table") or res.get("slots") or res),
                 source_type="tool_result",
-                title="Verified Student Timetable",
-                authority_rank=5,
-            ),
-            entity_refs=list(unit.entity_refs) or [context.authorization_scope.user_id],
-            supported_attributes=["timetable", "schedule", "slots"],
-            academic_year=unit.academic_year,
-            semester=unit.semester,
-            applicability_status=ApplicabilityStatus.APPLICABLE,
-            support_status=EvidenceSupportStatus.SUPPORTED,
-            authorized_at_runtime=True,
-        )
-        return ExecutionResult(
-            requirement_id=unit.requirement_id,
-            parent_question_id=unit.parent_question_id,
-            route=ExecutionRoute.TIMETABLE,
-            status=ExecutionStatus.SUCCESS,
-            structured_data=dict(res),
-            evidence_records=[ev],
-            evidence_refs=[ev.evidence_id],
-            completeness=CompletenessStatus.VERIFIED_COMPLETE,
-            side_effect_status=SideEffectState.NOT_APPLICABLE,
-            latency_ms=(time.perf_counter() - t0) * 1000.0,
-        )
+                provenance=EvidenceProvenance(
+                    source_type="tool_result",
+                    title="Verified Student Timetable",
+                    authority_rank=5,
+                ),
+                entity_refs=list(unit.entity_refs) or [context.authorization_scope.user_id],
+                supported_attributes=["timetable", "schedule", "slots"],
+                academic_year=unit.academic_year,
+                semester=unit.semester,
+                applicability_status=ApplicabilityStatus.APPLICABLE,
+                support_status=EvidenceSupportStatus.SUPPORTED,
+                authorized_at_runtime=True,
+            )
+            out = ExecutionResult(
+                requirement_id=unit.requirement_id,
+                parent_question_id=unit.parent_question_id,
+                route=ExecutionRoute.TIMETABLE,
+                status=ExecutionStatus.SUCCESS,
+                structured_data=dict(res),
+                evidence_records=[ev],
+                evidence_refs=[ev.evidence_id],
+                completeness=CompletenessStatus.VERIFIED_COMPLETE,
+                side_effect_status=SideEffectState.CONFIRMED_SUCCESS if is_write else SideEffectState.NOT_APPLICABLE,
+                latency_ms=(time.perf_counter() - t0) * 1000.0,
+            )
+            if idem_key and owner_token is not None:
+                try:
+                    await _store_complete(
+                        self._idempotency_store,
+                        user_id=auth.user_id,
+                        route=ExecutionRoute.TIMETABLE,
+                        operation=unit.operation,
+                        idempotency_key=idem_key,
+                        owner_token=owner_token,
+                        result=out,
+                    )
+                    lease_settled = True
+                except IdempotencyStoreError:
+                    lease_settled = True
+                    if is_write:
+                        return ExecutionResult(
+                            requirement_id=unit.requirement_id,
+                            parent_question_id=unit.parent_question_id,
+                            route=ExecutionRoute.TIMETABLE,
+                            status=ExecutionStatus.EXECUTION_UNCERTAIN,
+                            side_effect_status=SideEffectState.UNKNOWN_OUTCOME,
+                            failure_refs=["idempotency_store_commit_failed"],
+                            user_notice="The timetable action outcome could not be durably recorded.",
+                            latency_ms=(time.perf_counter() - t0) * 1000.0,
+                        )
+            return out
+        finally:
+            if idem_key and owner_token is not None and not lease_settled:
+                try:
+                    await _store_release(
+                        self._idempotency_store,
+                        user_id=auth.user_id,
+                        route=ExecutionRoute.TIMETABLE,
+                        operation=unit.operation,
+                        idempotency_key=idem_key,
+                        owner_token=owner_token,
+                    )
+                except IdempotencyStoreError:
+                    pass
 
 
 class CalendarExecutor:
@@ -486,15 +802,11 @@ class CalendarExecutor:
 
     def __init__(
         self,
-        calendar_fn: Optional[Callable[..., Dict[str, Any]]] = None,
-        idempotency_store: Optional[Dict[str, ExecutionResult]] = None,
+        calendar_fn: Callable[..., dict[str, Any]] | None = None,
+        idempotency_store: IdempotencyStore | dict[str, ExecutionResult] | None = None,
     ) -> None:
         self._calendar_fn = calendar_fn
-        self._idempotency_store: Dict[str, ExecutionResult] = (
-            idempotency_store if idempotency_store is not None else {}
-        )
-        self._in_flight_keys: Set[str] = set()
-        self._lock = threading.Lock()
+        self._idempotency_store = _coerce_idempotency_store(idempotency_store)
         self.duplicate_actions_prevented = 0
 
     @property
@@ -542,40 +854,50 @@ class CalendarExecutor:
             )
 
         raw_idem_key = unit.idempotency_key
-        idem_key = f"{auth.user_id}:{ExecutionRoute.CALENDAR.value}:{unit.operation}:{raw_idem_key}" if raw_idem_key else None
-        reserved_in_flight = False
-        if is_write and idem_key:
-            with self._lock:
-                existing = self._idempotency_store.get(idem_key)
-                if existing is not None:
-                    self.duplicate_actions_prevented += 1
-                    return ExecutionResult(
-                        requirement_id=unit.requirement_id,
-                        parent_question_id=unit.parent_question_id,
-                        route=ExecutionRoute.CALENDAR,
-                        status=existing.status,
-                        structured_data=existing.structured_data,
-                        evidence_records=existing.evidence_records,
-                        evidence_refs=existing.evidence_refs,
-                        side_effect_status=existing.side_effect_status,
-                        external_reference_id=existing.external_reference_id,
-                        user_notice="Action already processed for this idempotency key; duplicate write prevented.",
-                        latency_ms=(time.perf_counter() - t0) * 1000.0,
-                    )
-                if idem_key in self._in_flight_keys:
-                    self.duplicate_actions_prevented += 1
-                    return ExecutionResult(
-                        requirement_id=unit.requirement_id,
-                        parent_question_id=unit.parent_question_id,
-                        route=ExecutionRoute.CALENDAR,
-                        status=ExecutionStatus.EXECUTION_UNCERTAIN,
-                        side_effect_status=SideEffectState.IN_PROGRESS,
-                        failure_refs=["duplicate_concurrent_write_in_flight"],
-                        user_notice="Action is already in progress for this idempotency key; duplicate concurrent write prevented.",
-                        latency_ms=(time.perf_counter() - t0) * 1000.0,
-                    )
-                self._in_flight_keys.add(idem_key)
-                reserved_in_flight = True
+        owner_token: str | None = None
+        lease_settled = False
+        if is_write and raw_idem_key:
+            try:
+                acquired = await _store_acquire(
+                    self._idempotency_store,
+                    user_id=auth.user_id,
+                    route=ExecutionRoute.CALENDAR,
+                    operation=unit.operation,
+                    idempotency_key=raw_idem_key,
+                )
+            except IdempotencyStoreError:
+                return ExecutionResult(
+                    requirement_id=unit.requirement_id,
+                    parent_question_id=unit.parent_question_id,
+                    route=ExecutionRoute.CALENDAR,
+                    status=ExecutionStatus.FAILED,
+                    side_effect_status=SideEffectState.NOT_STARTED,
+                    failure_refs=["idempotency_store_unavailable"],
+                    latency_ms=(time.perf_counter() - t0) * 1000.0,
+                )
+            if acquired.status == IdempotencyStatus.COMPLETED and acquired.result is not None:
+                self.duplicate_actions_prevented += 1
+                return _build_replayed_result(
+                    acquired.result,
+                    unit=unit,
+                    route=ExecutionRoute.CALENDAR,
+                    latency_ms=(time.perf_counter() - t0) * 1000.0,
+                    success_notice="Action already processed for this idempotency key; duplicate write prevented.",
+                    uncertain_notice="The previous calendar request timed out with uncertain outcome; duplicate retry prevented.",
+                )
+            if acquired.status == IdempotencyStatus.IN_PROGRESS:
+                self.duplicate_actions_prevented += 1
+                return ExecutionResult(
+                    requirement_id=unit.requirement_id,
+                    parent_question_id=unit.parent_question_id,
+                    route=ExecutionRoute.CALENDAR,
+                    status=ExecutionStatus.EXECUTION_UNCERTAIN,
+                    side_effect_status=SideEffectState.IN_PROGRESS,
+                    failure_refs=["duplicate_concurrent_write_in_flight"],
+                    user_notice="Action is already in progress for this idempotency key; duplicate concurrent write prevented.",
+                    latency_ms=(time.perf_counter() - t0) * 1000.0,
+                )
+            owner_token = acquired.owner_token
 
         try:
             if self._calendar_fn is None:
@@ -598,7 +920,7 @@ class CalendarExecutor:
                 )
             except TimeoutError:
                 # Never claim success or failure on post-dispatch write timeout
-                return ExecutionResult(
+                uncertain_out = ExecutionResult(
                     requirement_id=unit.requirement_id,
                     parent_question_id=unit.parent_question_id,
                     route=ExecutionRoute.CALENDAR,
@@ -612,7 +934,22 @@ class CalendarExecutor:
                     ),
                     latency_ms=(time.perf_counter() - t0) * 1000.0,
                 )
-            except Exception as exc:
+                if is_write and raw_idem_key and owner_token is not None:
+                    try:
+                        await _store_complete(
+                            self._idempotency_store,
+                            user_id=auth.user_id,
+                            route=ExecutionRoute.CALENDAR,
+                            operation=unit.operation,
+                            idempotency_key=raw_idem_key,
+                            owner_token=owner_token,
+                            result=uncertain_out,
+                        )
+                        lease_settled = True
+                    except IdempotencyStoreError:
+                        lease_settled = True
+                return uncertain_out
+            except Exception as exc:  # noqa: BLE001
                 return ExecutionResult(
                     requirement_id=unit.requirement_id,
                     parent_question_id=unit.parent_question_id,
@@ -624,7 +961,7 @@ class CalendarExecutor:
                 )
 
             if res.get("uncertain"):
-                return ExecutionResult(
+                uncertain_out = ExecutionResult(
                     requirement_id=unit.requirement_id,
                     parent_question_id=unit.parent_question_id,
                     route=ExecutionRoute.CALENDAR,
@@ -634,6 +971,21 @@ class CalendarExecutor:
                     user_notice="The calendar update outcome could not be confirmed.",
                     latency_ms=(time.perf_counter() - t0) * 1000.0,
                 )
+                if is_write and raw_idem_key and owner_token is not None:
+                    try:
+                        await _store_complete(
+                            self._idempotency_store,
+                            user_id=auth.user_id,
+                            route=ExecutionRoute.CALENDAR,
+                            operation=unit.operation,
+                            idempotency_key=raw_idem_key,
+                            owner_token=owner_token,
+                            result=uncertain_out,
+                        )
+                        lease_settled = True
+                    except IdempotencyStoreError:
+                        lease_settled = True
+                return uncertain_out
 
             se_state = SideEffectState.CONFIRMED_SUCCESS if is_write else SideEffectState.NOT_APPLICABLE
             ext_id = res.get("event_id") or res.get("external_reference_id")
@@ -666,14 +1018,45 @@ class CalendarExecutor:
                 completeness=CompletenessStatus.VERIFIED_COMPLETE,
                 latency_ms=(time.perf_counter() - t0) * 1000.0,
             )
-            if is_write and idem_key:
-                with self._lock:
-                    self._idempotency_store[idem_key] = out
+            if is_write and raw_idem_key and owner_token is not None:
+                try:
+                    await _store_complete(
+                        self._idempotency_store,
+                        user_id=auth.user_id,
+                        route=ExecutionRoute.CALENDAR,
+                        operation=unit.operation,
+                        idempotency_key=raw_idem_key,
+                        owner_token=owner_token,
+                        result=out,
+                    )
+                    lease_settled = True
+                except IdempotencyStoreError:
+                    lease_settled = True
+                    return ExecutionResult(
+                        requirement_id=unit.requirement_id,
+                        parent_question_id=unit.parent_question_id,
+                        route=ExecutionRoute.CALENDAR,
+                        status=ExecutionStatus.EXECUTION_UNCERTAIN,
+                        side_effect_status=SideEffectState.UNKNOWN_OUTCOME,
+                        external_reference_id=ext_id,
+                        failure_refs=["idempotency_store_commit_failed"],
+                        user_notice="The calendar update outcome could not be durably recorded.",
+                        latency_ms=(time.perf_counter() - t0) * 1000.0,
+                    )
             return out
         finally:
-            if reserved_in_flight and idem_key:
-                with self._lock:
-                    self._in_flight_keys.discard(idem_key)
+            if is_write and raw_idem_key and owner_token is not None and not lease_settled:
+                try:
+                    await _store_release(
+                        self._idempotency_store,
+                        user_id=auth.user_id,
+                        route=ExecutionRoute.CALENDAR,
+                        operation=unit.operation,
+                        idempotency_key=raw_idem_key,
+                        owner_token=owner_token,
+                    )
+                except IdempotencyStoreError:
+                    pass
 
 
 class CampusPulseExecutor:
@@ -681,15 +1064,11 @@ class CampusPulseExecutor:
 
     def __init__(
         self,
-        pulse_fn: Optional[Callable[..., Dict[str, Any]]] = None,
-        idempotency_store: Optional[Dict[str, ExecutionResult]] = None,
+        pulse_fn: Callable[..., dict[str, Any]] | None = None,
+        idempotency_store: IdempotencyStore | dict[str, ExecutionResult] | None = None,
     ) -> None:
         self._pulse_fn = pulse_fn
-        self._idempotency_store: Dict[str, ExecutionResult] = (
-            idempotency_store if idempotency_store is not None else {}
-        )
-        self._in_flight_keys: Set[str] = set()
-        self._lock = threading.Lock()
+        self._idempotency_store = _coerce_idempotency_store(idempotency_store)
         self.duplicate_actions_prevented = 0
 
     @property
@@ -734,40 +1113,50 @@ class CampusPulseExecutor:
             )
 
         raw_idem_key = unit.idempotency_key
-        idem_key = f"{auth.user_id}:{ExecutionRoute.CAMPUS_PULSE.value}:{unit.operation}:{raw_idem_key}" if raw_idem_key else None
-        reserved_in_flight = False
-        if is_write and idem_key:
-            with self._lock:
-                existing = self._idempotency_store.get(idem_key)
-                if existing is not None:
-                    self.duplicate_actions_prevented += 1
-                    return ExecutionResult(
-                        requirement_id=unit.requirement_id,
-                        parent_question_id=unit.parent_question_id,
-                        route=ExecutionRoute.CAMPUS_PULSE,
-                        status=existing.status,
-                        structured_data=existing.structured_data,
-                        evidence_records=existing.evidence_records,
-                        evidence_refs=existing.evidence_refs,
-                        side_effect_status=existing.side_effect_status,
-                        external_reference_id=existing.external_reference_id,
-                        user_notice="Feedback already processed for this idempotency key; duplicate submission prevented.",
-                        latency_ms=(time.perf_counter() - t0) * 1000.0,
-                    )
-                if idem_key in self._in_flight_keys:
-                    self.duplicate_actions_prevented += 1
-                    return ExecutionResult(
-                        requirement_id=unit.requirement_id,
-                        parent_question_id=unit.parent_question_id,
-                        route=ExecutionRoute.CAMPUS_PULSE,
-                        status=ExecutionStatus.EXECUTION_UNCERTAIN,
-                        side_effect_status=SideEffectState.IN_PROGRESS,
-                        failure_refs=["duplicate_concurrent_write_in_flight"],
-                        user_notice="Feedback submission is already in progress; duplicate concurrent write prevented.",
-                        latency_ms=(time.perf_counter() - t0) * 1000.0,
-                    )
-                self._in_flight_keys.add(idem_key)
-                reserved_in_flight = True
+        owner_token: str | None = None
+        lease_settled = False
+        if is_write and raw_idem_key:
+            try:
+                acquired = await _store_acquire(
+                    self._idempotency_store,
+                    user_id=auth.user_id,
+                    route=ExecutionRoute.CAMPUS_PULSE,
+                    operation=unit.operation,
+                    idempotency_key=raw_idem_key,
+                )
+            except IdempotencyStoreError:
+                return ExecutionResult(
+                    requirement_id=unit.requirement_id,
+                    parent_question_id=unit.parent_question_id,
+                    route=ExecutionRoute.CAMPUS_PULSE,
+                    status=ExecutionStatus.FAILED,
+                    side_effect_status=SideEffectState.NOT_STARTED,
+                    failure_refs=["idempotency_store_unavailable"],
+                    latency_ms=(time.perf_counter() - t0) * 1000.0,
+                )
+            if acquired.status == IdempotencyStatus.COMPLETED and acquired.result is not None:
+                self.duplicate_actions_prevented += 1
+                return _build_replayed_result(
+                    acquired.result,
+                    unit=unit,
+                    route=ExecutionRoute.CAMPUS_PULSE,
+                    latency_ms=(time.perf_counter() - t0) * 1000.0,
+                    success_notice="Feedback already processed for this idempotency key; duplicate submission prevented.",
+                    uncertain_notice="The previous Campus Pulse submission timed out with uncertain outcome; duplicate retry prevented.",
+                )
+            if acquired.status == IdempotencyStatus.IN_PROGRESS:
+                self.duplicate_actions_prevented += 1
+                return ExecutionResult(
+                    requirement_id=unit.requirement_id,
+                    parent_question_id=unit.parent_question_id,
+                    route=ExecutionRoute.CAMPUS_PULSE,
+                    status=ExecutionStatus.EXECUTION_UNCERTAIN,
+                    side_effect_status=SideEffectState.IN_PROGRESS,
+                    failure_refs=["duplicate_concurrent_write_in_flight"],
+                    user_notice="Feedback submission is already in progress; duplicate concurrent write prevented.",
+                    latency_ms=(time.perf_counter() - t0) * 1000.0,
+                )
+            owner_token = acquired.owner_token
 
         try:
             if self._pulse_fn is None:
@@ -788,7 +1177,7 @@ class CampusPulseExecutor:
                     bindings=context.resolved_bindings,
                 )
             except TimeoutError:
-                return ExecutionResult(
+                uncertain_out = ExecutionResult(
                     requirement_id=unit.requirement_id,
                     parent_question_id=unit.parent_question_id,
                     route=ExecutionRoute.CAMPUS_PULSE,
@@ -802,7 +1191,22 @@ class CampusPulseExecutor:
                     ),
                     latency_ms=(time.perf_counter() - t0) * 1000.0,
                 )
-            except Exception as exc:
+                if is_write and raw_idem_key and owner_token is not None:
+                    try:
+                        await _store_complete(
+                            self._idempotency_store,
+                            user_id=auth.user_id,
+                            route=ExecutionRoute.CAMPUS_PULSE,
+                            operation=unit.operation,
+                            idempotency_key=raw_idem_key,
+                            owner_token=owner_token,
+                            result=uncertain_out,
+                        )
+                        lease_settled = True
+                    except IdempotencyStoreError:
+                        lease_settled = True
+                return uncertain_out
+            except Exception as exc:  # noqa: BLE001
                 return ExecutionResult(
                     requirement_id=unit.requirement_id,
                     parent_question_id=unit.parent_question_id,
@@ -814,7 +1218,7 @@ class CampusPulseExecutor:
                 )
 
             if res.get("uncertain"):
-                return ExecutionResult(
+                uncertain_out = ExecutionResult(
                     requirement_id=unit.requirement_id,
                     parent_question_id=unit.parent_question_id,
                     route=ExecutionRoute.CAMPUS_PULSE,
@@ -824,6 +1228,21 @@ class CampusPulseExecutor:
                     user_notice="The Campus Pulse submission outcome could not be confirmed.",
                     latency_ms=(time.perf_counter() - t0) * 1000.0,
                 )
+                if is_write and raw_idem_key and owner_token is not None:
+                    try:
+                        await _store_complete(
+                            self._idempotency_store,
+                            user_id=auth.user_id,
+                            route=ExecutionRoute.CAMPUS_PULSE,
+                            operation=unit.operation,
+                            idempotency_key=raw_idem_key,
+                            owner_token=owner_token,
+                            result=uncertain_out,
+                        )
+                        lease_settled = True
+                    except IdempotencyStoreError:
+                        lease_settled = True
+                return uncertain_out
 
             ev = EvidenceRecord(
                 evidence_id=f"ev_pulse_{unit.requirement_id}",
@@ -854,20 +1273,51 @@ class CampusPulseExecutor:
                 completeness=CompletenessStatus.VERIFIED_COMPLETE,
                 latency_ms=(time.perf_counter() - t0) * 1000.0,
             )
-            if is_write and idem_key:
-                with self._lock:
-                    self._idempotency_store[idem_key] = out
+            if is_write and raw_idem_key and owner_token is not None:
+                try:
+                    await _store_complete(
+                        self._idempotency_store,
+                        user_id=auth.user_id,
+                        route=ExecutionRoute.CAMPUS_PULSE,
+                        operation=unit.operation,
+                        idempotency_key=raw_idem_key,
+                        owner_token=owner_token,
+                        result=out,
+                    )
+                    lease_settled = True
+                except IdempotencyStoreError:
+                    lease_settled = True
+                    return ExecutionResult(
+                        requirement_id=unit.requirement_id,
+                        parent_question_id=unit.parent_question_id,
+                        route=ExecutionRoute.CAMPUS_PULSE,
+                        status=ExecutionStatus.EXECUTION_UNCERTAIN,
+                        side_effect_status=SideEffectState.UNKNOWN_OUTCOME,
+                        external_reference_id=res.get("feedback_id"),
+                        failure_refs=["idempotency_store_commit_failed"],
+                        user_notice="The Campus Pulse submission outcome could not be durably recorded.",
+                        latency_ms=(time.perf_counter() - t0) * 1000.0,
+                    )
             return out
         finally:
-            if reserved_in_flight and idem_key:
-                with self._lock:
-                    self._in_flight_keys.discard(idem_key)
+            if is_write and raw_idem_key and owner_token is not None and not lease_settled:
+                try:
+                    await _store_release(
+                        self._idempotency_store,
+                        user_id=auth.user_id,
+                        route=ExecutionRoute.CAMPUS_PULSE,
+                        operation=unit.operation,
+                        idempotency_key=raw_idem_key,
+                        owner_token=owner_token,
+                    )
+                except IdempotencyStoreError:
+                    pass
 
 
 class TransformationExecutor:
     """Pure transformation executor operating on authorized prior grounded content (0 retrieval)."""
 
-    def __init__(self, transform_fn: Optional[Callable[..., str]] = None) -> None:
+    def __init__(self, transform_fn: Callable[..., str] | None = None) -> None:
         self._transform_fn = transform_fn
 
     @property

@@ -4,15 +4,14 @@ from __future__ import annotations
 
 import asyncio
 import uuid
-from typing import Any, AsyncIterator, Dict, List, Optional, Sequence, Tuple
+from collections.abc import AsyncIterator, Sequence
+from typing import Any
 
 from .engine import CacheEngine
 from .schemas import (
     AuthorizationContext,
     CacheEligibilityContext,
     CacheLayer,
-    CacheLookupResult,
-    CacheLookupStatus,
     CacheRequest,
     ContextFingerprintInput,
 )
@@ -76,13 +75,13 @@ def node17_to_cache_eligibility(
 
 
 def reconstruct_cached_response(
-    cached_payload: Dict[str, Any],
+    cached_payload: dict[str, Any],
     *,
-    new_request_id: Optional[str] = None,
-    new_thread_id: Optional[str] = None,
-    cache_age_seconds: Optional[float] = None,
+    new_request_id: str | None = None,
+    new_thread_id: str | None = None,
+    cache_age_seconds: float | None = None,
     is_stale: bool = False,
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """Section 31: Reconstruct API response envelope with fresh request-specific metadata.
 
     NEVER reuses another request's request_id, thread_id, user_id, confirmation token,
@@ -117,11 +116,11 @@ class StreamingCacheAdapter:
 
     async def stream_cached_hit(
         self,
-        cached_payload: Dict[str, Any],
+        cached_payload: dict[str, Any],
         *,
         new_request_id: str,
-        cache_age_seconds: Optional[float] = None,
-    ) -> AsyncIterator[Dict[str, Any]]:
+        cache_age_seconds: float | None = None,
+    ) -> AsyncIterator[dict[str, Any]]:
         envelope = reconstruct_cached_response(
             cached_payload,
             new_request_id=new_request_id,
@@ -153,11 +152,11 @@ class LegacyResponseCacheAdapter:
         self,
         query: str,
         *,
-        scope: Optional[Dict[str, Any]] = None,
-        academic_year: Optional[str] = None,
-        admission_batch: Optional[str] = None,
-        programme: Optional[str] = None,
-    ) -> Optional[Dict[str, Any]]:
+        scope: dict[str, Any] | None = None,
+        academic_year: str | None = None,
+        admission_batch: str | None = None,
+        programme: str | None = None,
+    ) -> dict[str, Any] | None:
         req = self._build_request(
             query,
             scope=scope,
@@ -173,12 +172,12 @@ class LegacyResponseCacheAdapter:
     def set(
         self,
         query: str,
-        payload: Dict[str, Any],
+        payload: dict[str, Any],
         *,
-        scope: Optional[Dict[str, Any]] = None,
-        academic_year: Optional[str] = None,
-        admission_batch: Optional[str] = None,
-        programme: Optional[str] = None,
+        scope: dict[str, Any] | None = None,
+        academic_year: str | None = None,
+        admission_batch: str | None = None,
+        programme: str | None = None,
         response_validated: bool = True,
         document_ids: Sequence[str] = (),
     ) -> bool:
@@ -197,10 +196,10 @@ class LegacyResponseCacheAdapter:
     def _build_request(
         query: str,
         *,
-        scope: Optional[Dict[str, Any]] = None,
-        academic_year: Optional[str] = None,
-        admission_batch: Optional[str] = None,
-        programme: Optional[str] = None,
+        scope: dict[str, Any] | None = None,
+        academic_year: str | None = None,
+        admission_batch: str | None = None,
+        programme: str | None = None,
         response_validated: bool = True,
     ) -> CacheRequest:
         roles = tuple((scope or {}).get("roles") or ("public",))

@@ -5,8 +5,14 @@ from __future__ import annotations
 import hashlib
 import json
 import time
-from typing import Any, Callable, Dict, List, Optional, Set, Tuple
+from collections.abc import Callable
+from typing import Any
 
+from .idempotency_store import (
+    ConfirmationReplayStore,
+    IdempotencyStoreError,
+    InMemoryIdempotencyStore,
+)
 from .schemas import (
     AuthorizationScope,
     ExecutionContract,
@@ -25,8 +31,8 @@ def compute_confirmation_digest(
     *,
     route: ExecutionRoute,
     operation: str,
-    target_user_id: Optional[str],
-    action_parameters: Dict[str, Any],
+    target_user_id: str | None,
+    action_parameters: dict[str, Any],
 ) -> str:
     """Deterministic digest binding user confirmation to exact action, target, and parameters."""
     payload = {
@@ -43,10 +49,10 @@ class ExecutionContractBuilder:
     """Stage 17.1: Builds an immutable ExecutionContract preserving 100% of original requirements."""
 
     def build(self, execution_input: ExecutionInput) -> ExecutionContract:
-        executable: List[ExecutionUnit] = []
-        non_executable: List[RequirementDisposition] = []
-        all_ids: List[str] = []
-        seen_ids: Set[str] = set()
+        executable: list[ExecutionUnit] = []
+        non_executable: list[RequirementDisposition] = []
+        all_ids: list[str] = []
+        seen_ids: set[str] = set()
 
         for disp in execution_input.dispositions:
             if disp.requirement_id in seen_ids:
@@ -79,8 +85,8 @@ class ExecutionContractBuilder:
         )
 
 
-# Authorizer callback signature: (AuthorizationScope, ExecutionUnit) -> Tuple[bool, str]
-LiveAuthorizerFn = Callable[[AuthorizationScope, ExecutionUnit], Tuple[bool, str]]
+# Authorizer callback signature: (AuthorizationScope, ExecutionUnit) -> tuple[bool, str]
+LiveAuthorizerFn = Callable[[AuthorizationScope, ExecutionUnit], tuple[bool, str]]
 
 
 class ExecutionIntegrityGate:
@@ -93,27 +99,33 @@ class ExecutionIntegrityGate:
     def __init__(
         self,
         *,
-        capabilities_lookup: Optional[Callable[[ExecutionRoute], Optional[ExecutorCapabilities]]] = None,
-        live_authorizer: Optional[LiveAuthorizerFn] = None,
+        capabilities_lookup: Callable[[ExecutionRoute], ExecutorCapabilities | None] | None = None,
+        live_authorizer: LiveAuthorizerFn | None = None,
+        confirmation_store: ConfirmationReplayStore | None = None,
     ) -> None:
-        import threading
-
         self._capabilities_lookup = capabilities_lookup
         self._live_authorizer = live_authorizer
-        self._token_lock = threading.Lock()
-        self._consumed_confirmation_tokens: Dict[str, Tuple[str, str]] = {}
+        self._confirmation_store: ConfirmationReplayStore = (
+            confirmation_store if confirmation_store is not None else InMemoryIdempotencyStore()
+        )
 
-    def verify(self, contract: ExecutionContract) -> GateCheckResult:
+    def verify(
+        self,
+        contract: ExecutionContract,
+        *,
+        live_authorizer: LiveAuthorizerFn | None = None,
+    ) -> GateCheckResult:
         t0 = time.perf_counter()
         inp = contract.execution_input
         auth = inp.authorization_scope
         budget = inp.request_budget
         approval = inp.trusted_approval
 
-        blocking_reasons: List[str] = []
-        rejected: Dict[str, Tuple[ExecutionStatus, str]] = {}
-        approved_ids: Set[str] = set()
+        blocking_reasons: list[str] = []
+        rejected: dict[str, tuple[ExecutionStatus, str]] = {}
+        approved_ids: set[str] = set()
         security_violation = False
+        effective_authorizer = live_authorizer if live_authorizer is not None else self._live_authorizer
 
         # 1. Cancellation & deadline checks
         if budget.cancelled or not budget.client_connected:
@@ -192,6 +204,7 @@ class ExecutionIntegrityGate:
                 unit=unit,
                 contract=contract,
                 blocked_or_non_exec_ids=blocked_or_non_exec_ids,
+                live_authorizer=effective_authorizer,
             )
             if reason is not None:
                 rejected[unit.requirement_id] = (status, reason)
@@ -218,8 +231,9 @@ class ExecutionIntegrityGate:
         *,
         unit: ExecutionUnit,
         contract: ExecutionContract,
-        blocked_or_non_exec_ids: Set[str],
-    ) -> Tuple[Optional[str], ExecutionStatus, bool]:
+        blocked_or_non_exec_ids: set[str],
+        live_authorizer: LiveAuthorizerFn | None = None,
+    ) -> tuple[str | None, ExecutionStatus, bool]:
         inp = contract.execution_input
         auth = inp.authorization_scope
         approval = inp.trusted_approval
@@ -280,11 +294,11 @@ class ExecutionIntegrityGate:
                 return "confirmation_required", ExecutionStatus.DEFERRED, False
             params = unit.action_parameters or {}
             expires_at = params.get("confirmation_expires_at")
+            exp_ts: float | None = None
             if expires_at is not None:
                 from datetime import datetime, timezone
 
                 now_ts = time.time()
-                exp_ts: Optional[float] = None
                 if isinstance(expires_at, (int, float)):
                     exp_ts = float(expires_at)
                 elif isinstance(expires_at, str):
@@ -303,17 +317,23 @@ class ExecutionIntegrityGate:
                 target_user_id=unit.target_user_id,
                 action_parameters=params,
             )
-            if unit.confirmation_digest:
-                if unit.confirmation_digest != expected_digest:
-                    return "confirmation_invalidated_by_parameter_change", ExecutionStatus.DEFERRED, True
+            if unit.confirmation_digest and unit.confirmation_digest != expected_digest:
+                return "confirmation_invalidated_by_parameter_change", ExecutionStatus.DEFERRED, True
             conf_token = params.get("confirmation_token")
             if isinstance(conf_token, str) and conf_token.strip():
-                token_binding = (auth.user_id, expected_digest)
-                with self._token_lock:
-                    prior_binding = self._consumed_confirmation_tokens.get(conf_token)
-                    if prior_binding is not None and prior_binding != token_binding:
-                        return "confirmation_token_replay_mismatch", ExecutionStatus.DEFERRED, True
-                    self._consumed_confirmation_tokens[conf_token] = token_binding
+                ttl_seconds = max(1.0, exp_ts - time.time()) if exp_ts is not None else 3600.0
+                try:
+                    accepted = self._confirmation_store.check_and_consume(
+                        token=conf_token,
+                        user_id=auth.user_id,
+                        confirmation_digest=expected_digest,
+                        request_id=inp.request_id,
+                        ttl_seconds=ttl_seconds,
+                    )
+                except (IdempotencyStoreError, RuntimeError, ValueError, OSError):
+                    return "confirmation_store_unavailable", ExecutionStatus.DEFERRED, True
+                if not accepted:
+                    return "confirmation_token_replay_mismatch", ExecutionStatus.DEFERRED, True
 
         # Dependency binding must never reintroduce a blocked/non-executable requirement
         for binding in unit.input_bindings:
@@ -321,10 +341,11 @@ class ExecutionIntegrityGate:
                 return f"blocked_dependency_binding:{binding.source_requirement_id}", ExecutionStatus.BLOCKED_BY_DEPENDENCY, True
 
         # Live runtime authorization recheck (fail closed if authorization infrastructure fails)
-        if self._live_authorizer is not None:
+        authorizer = live_authorizer if live_authorizer is not None else self._live_authorizer
+        if authorizer is not None:
             try:
-                ok_auth, auth_reason = self._live_authorizer(auth, unit)
-            except Exception:
+                ok_auth, auth_reason = authorizer(auth, unit)
+            except Exception:  # noqa: BLE001
                 return "authorization_service_unavailable_fail_closed", ExecutionStatus.BLOCKED, True
             if not ok_auth:
                 return auth_reason or "live_authorization_denied", ExecutionStatus.BLOCKED, True

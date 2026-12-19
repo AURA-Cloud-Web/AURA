@@ -23,23 +23,27 @@ from ..signals import (
     GROUP_REF_RE,
     ORDINAL_RE,
     PREV_ANSWER_REF_RE,
-    PRONOUN_RE,
     REFINEMENT_RE,
     TRANSFORM_RE,
     ExtractedSignals,
+    pronoun_references,
 )
-from .inheritance import build_inheritance_patches
+from .inheritance import (
+    build_inheritance_patches,
+    extract_turn_facets,
+    is_attribute_only_followup,
+)
 
 _EXTEND_RE = re.compile(
     r"^\s*(?:and\s+|also\s+|plus\s+|what\s+else\b|tell\s+me\s+more\b|what\s+about\b|how\s+about\b|અને\s+|और\s+)",
-    re.I,
+    re.IGNORECASE,
 )
 
 
 def _question_signals(text: str) -> dict[str, bool]:
     t = text or ""
     return {
-        "pronoun": bool(PRONOUN_RE.search(t)),
+        "pronoun": bool(pronoun_references(t)),
         "demonstrative": bool(DEMONSTRATIVE_RE.search(t)),
         "ordinal": bool(ORDINAL_RE.search(t)),
         "group_ref": bool(GROUP_REF_RE.search(t)),
@@ -80,9 +84,15 @@ class FollowupDetector:
 
         for pq in parent_questions:
             qs = _question_signals(pq.raw_text)
+            if has_context and is_attribute_only_followup(pq.raw_text):
+                latest_user = next((turn.content for turn in reversed(request.selected_history)
+                                    if turn.role == "user"), request.thread_summary or "")
+                facets = extract_turn_facets(latest_user)
+                if facets.programmes or facets.course_codes:
+                    qs["elliptical"] = True
             # Intra-sentence multi-hop ("Who teaches X and what are their office hours?") uses
             # "their/his/her" as an intra-query deferred dependency, NOT a cross-turn follow-up cue.
-            if re.search(r"\bwho\s+teaches?\b", pq.raw_text, re.I) and not has_context:
+            if re.search(r"\bwho\s+teaches?\b", pq.raw_text, re.IGNORECASE) and not has_context:
                 qs["pronoun"] = False
                 qs["group_ref"] = False
             q_has_ctx_cue = any((
@@ -94,7 +104,7 @@ class FollowupDetector:
                 and re.search(
                     r"\b(?:and\s+(?:tell|give|show|what|who|when|where|list|find|check)|also\s+(?:tell|what|who|when))\b",
                     pq.raw_text,
-                    re.I,
+                    re.IGNORECASE,
                 )
             )
 
@@ -132,10 +142,12 @@ class FollowupDetector:
                 ops.append(ConversationOperation.COMPARE)
             if qs["extend"] and relation != ContextRelation.NEW and ConversationOperation.CORRECT not in ops:
                 ops.append(ConversationOperation.EXTEND)
-            if is_mixed_q or not ops or (relation == ContextRelation.NEW and ConversationOperation.ASK not in ops):
-                if ConversationOperation.ASK not in ops:
-                    if not (qs["transform"] and not is_mixed_q and len(ops) == 1):
-                        ops.append(ConversationOperation.ASK)
+            if (
+                (is_mixed_q or not ops or (relation == ContextRelation.NEW and ConversationOperation.ASK not in ops))
+                and ConversationOperation.ASK not in ops
+                and not (qs["transform"] and not is_mixed_q and len(ops) == 1)
+            ):
+                ops.append(ConversationOperation.ASK)
             if not ops:
                 ops.append(ConversationOperation.ASK)
 
@@ -152,9 +164,11 @@ class FollowupDetector:
                     deps.append(ContextDependency.ANSWER)
                 if qs["group_ref"] or qs["ordinal"] or (qs["refinement"] and not qs["transform"]):
                     deps.append(ContextDependency.RESULT_SET)
-                if signals.relative_dates or re.search(r"\b(?:20\d{2}|instead|semester|autumn|winter)\b", pq.raw_text, re.I):
-                    if qs["elliptical"] or qs["correction"]:
-                        deps.append(ContextDependency.TEMPORAL_SCOPE)
+                if (
+                    signals.relative_dates
+                    or re.search(r"\b(?:20\d{2}|instead|semester|autumn|winter)\b", pq.raw_text, re.IGNORECASE)
+                ) and (qs["elliptical"] or qs["correction"]):
+                    deps.append(ContextDependency.TEMPORAL_SCOPE)
 
             # Deduplicate while preserving order
             deps = list(dict.fromkeys(deps))
@@ -174,9 +188,10 @@ class FollowupDetector:
             if proposal is not None and relation != ContextRelation.NEW:
                 patch_by_field = {p.field_id: p for p in patches}
                 for pp in proposal.inheritance_patches:
-                    if pp.parent_question_id == pq.question_id:
-                        if pp.source_turn_id is None or pp.source_turn_id in valid_turn_ids or pp.source_turn_id == "current":
-                            patch_by_field[pp.field_id] = pp
+                    if pp.parent_question_id == pq.question_id and (
+                        pp.source_turn_id is None or pp.source_turn_id in valid_turn_ids or pp.source_turn_id == "current"
+                    ):
+                        patch_by_field[pp.field_id] = pp
                 patches = tuple(patch_by_field.values())
 
             ref_turns = tuple(

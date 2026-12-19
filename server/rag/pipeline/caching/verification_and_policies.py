@@ -4,11 +4,11 @@ from __future__ import annotations
 
 import random
 import time
+from collections.abc import Callable
 from datetime import datetime, timedelta, timezone
-from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
+from typing import Any
 
 from .schemas import (
-    NODE18_SCHEMA_VERSION,
     AuthorizationContext,
     CacheAdmissionStatus,
     CacheConfig,
@@ -24,10 +24,10 @@ from .schemas import (
 from .versioning_and_invalidation import VersionManager
 
 LiveAuthCheckFn = Callable[[AuthorizationContext, CacheEntry], bool]
-PlanRevalidatorFn = Callable[[Dict[str, Any], CacheRequest], bool]
+PlanRevalidatorFn = Callable[[dict[str, Any], CacheRequest], bool]
 
 
-def _parse_iso_utc(value: Optional[str]) -> Optional[datetime]:
+def _parse_iso_utc(value: str | None) -> datetime | None:
     if not value:
         return None
     dt = datetime.fromisoformat(value)
@@ -43,11 +43,11 @@ class AdaptiveTTLPolicy:
     Jitter NEVER extends expiration beyond a hard validity boundary.
     """
 
-    def __init__(self, config: CacheConfig, *, rng: Optional[random.Random] = None) -> None:
+    def __init__(self, config: CacheConfig, *, rng: random.Random | None = None) -> None:
         self._config = config
         self._rng = rng or random.Random()
 
-    def base_ttl_seconds(self, policy_name: Optional[str]) -> int:
+    def base_ttl_seconds(self, policy_name: str | None) -> int:
         c = self._config
         table = {
             "embedding": c.ttl_embedding_seconds,
@@ -68,13 +68,13 @@ class AdaptiveTTLPolicy:
     def compute_ttl_and_expiry(
         self,
         *,
-        policy_name: Optional[str],
-        now_utc: Optional[datetime] = None,
-        hard_expiry_utc: Optional[datetime] = None,
-        source_validity_utc: Optional[datetime] = None,
-        auth_validity_utc: Optional[datetime] = None,
+        policy_name: str | None,
+        now_utc: datetime | None = None,
+        hard_expiry_utc: datetime | None = None,
+        source_validity_utc: datetime | None = None,
+        auth_validity_utc: datetime | None = None,
         apply_jitter: bool = True,
-    ) -> Tuple[int, datetime, Optional[datetime]]:
+    ) -> tuple[int, datetime, datetime | None]:
         now = (now_utc or datetime.now(timezone.utc)).astimezone(timezone.utc)
         base_ttl = max(1, self.base_ttl_seconds(policy_name))
 
@@ -82,7 +82,7 @@ class AdaptiveTTLPolicy:
         if apply_jitter and self._config.ttl_jitter_ratio > 0:
             r = self._config.ttl_jitter_ratio
             factor = self._rng.uniform(1.0 - r, 1.0 + r)
-            jittered_ttl = max(1, int(round(base_ttl * factor)))
+            jittered_ttl = max(1, round(base_ttl * factor))
         else:
             jittered_ttl = base_ttl
 
@@ -115,8 +115,8 @@ class CacheEntryValidator:
         config: CacheConfig,
         version_manager: VersionManager,
         *,
-        live_auth_check: Optional[LiveAuthCheckFn] = None,
-        plan_revalidator: Optional[PlanRevalidatorFn] = None,
+        live_auth_check: LiveAuthCheckFn | None = None,
+        plan_revalidator: PlanRevalidatorFn | None = None,
     ) -> None:
         self._config = config
         self._versions = version_manager
@@ -132,8 +132,8 @@ class CacheEntryValidator:
         expected_key_fp: str,
         expected_context_fp: ContextFingerprint,
         expected_auth_fp: str,
-        current_versions: Dict[str, str],
-        now_utc: Optional[datetime] = None,
+        current_versions: dict[str, str],
+        now_utc: datetime | None = None,
     ) -> CacheLookupResult:
         t0 = time.perf_counter()
         now = (now_utc or datetime.now(timezone.utc)).astimezone(timezone.utc)
@@ -163,7 +163,7 @@ class CacheEntryValidator:
         if self._config.require_authorization_recheck and self._live_auth_check is not None:
             try:
                 allowed = bool(self._live_auth_check(request.authorization, entry))
-            except Exception:
+            except Exception:  # noqa: BLE001 -- fail closed on live authorization callback error
                 # Fail closed on authorization service failure!
                 allowed = False
             if not allowed:
@@ -225,9 +225,12 @@ class CacheEntryValidator:
             is_stale = True
 
         # 12. Validation status check (L6 final responses must be validated)
-        if layer == CacheLayer.L6_FINAL_RESPONSE and entry.validation_status not in ("valid", "repaired"):
-            if not self._config.allow_unvalidated_response_cache:
-                return self._reject(layer, CacheLookupStatus.VALIDATION_FAILED, ("unvalidated_cached_response",), t0)
+        if (
+            layer == CacheLayer.L6_FINAL_RESPONSE
+            and entry.validation_status not in ("valid", "repaired")
+            and not self._config.allow_unvalidated_response_cache
+        ):
+            return self._reject(layer, CacheLookupStatus.VALIDATION_FAILED, ("unvalidated_cached_response",), t0)
 
         # 13. Citation integrity check for L6 responses
         if layer == CacheLayer.L6_FINAL_RESPONSE:
@@ -243,7 +246,7 @@ class CacheEntryValidator:
         if layer == CacheLayer.L3_PLANNING and self._plan_revalidator is not None:
             try:
                 plan_ok = bool(self._plan_revalidator(entry.payload, request))
-            except Exception:
+            except Exception:  # noqa: BLE001 -- fail closed on plan revalidator error
                 plan_ok = False
             if not plan_ok:
                 return self._reject(layer, CacheLookupStatus.VALIDATION_FAILED, ("cached_plan_failed_current_validation",), t0)
@@ -264,7 +267,7 @@ class CacheEntryValidator:
     def _reject(
         layer: CacheLayer,
         status: CacheLookupStatus,
-        reasons: Tuple[str, ...],
+        reasons: tuple[str, ...],
         t0: float,
     ) -> CacheLookupResult:
         return CacheLookupResult(
@@ -314,12 +317,12 @@ class CacheAdmissionPolicy:
         *,
         request: CacheRequest,
         eligibility: CacheEligibilityDecision,
-        payload: Dict[str, Any],
+        payload: dict[str, Any],
         serialized_bytes: int,
         ttl_seconds: int,
         memory_pressure: bool = False,
         version_drifted: bool = False,
-    ) -> Tuple[CacheAdmissionStatus, Tuple[str, ...]]:
+    ) -> tuple[CacheAdmissionStatus, tuple[str, ...]]:
         if not eligibility.write_allowed:
             return CacheAdmissionStatus.REJECTED_INELIGIBLE, eligibility.reason_codes
 
