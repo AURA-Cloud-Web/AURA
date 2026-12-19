@@ -3201,6 +3201,15 @@ class AuraChatGraph:
         )
 
         if plan.get("guidance") and not cited_sources:
+            if plan["guidance"] == "procedure":
+                from pipeline.retrieval.policy_evidence import cited_policy_excerpt
+                excerpt = cited_policy_excerpt(state["query"], retrieval_result, combined_context)
+                if excerpt:
+                    excerpt["answer"] = privacy_filter.filter_response_text(
+                        excerpt["answer"], query=state["query"], own_erp_id=own_erp_id
+                    )
+                    state["result"] = AuraChatGraph._with_prefix(state, excerpt)
+                    return state
             state["result"] = {
                 "answer": RETRIEVAL_FAILURE_RESPONSE,
                 "sources": [],

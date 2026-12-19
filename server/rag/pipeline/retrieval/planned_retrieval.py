@@ -13,6 +13,7 @@ from .rbac import get_allowed_roles
 from .reranker import canonical_folder, folder_of, rerank_document_text, reranker_mode
 from .lambda_reranker import LAMBDA_TIMEOUT_SECONDS, fuse_selected, gte_loose_score, lambda_rerank
 from . import outside_scope, programme_match
+from .policy_evidence import partial_procedure
 from .topic_query import rank_topic_hits, single_unit_page, topic_query, university_level
 from .relevance import answer_matcher, _lookup_terms, _terms, fallback_relevance, quality_guards_enabled, retrieval_fallback
 from .relevance import gte_rescue_enabled, subject_supported
@@ -612,6 +613,8 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None, *,
     from institution_resolver import get_institution_resolver
 
     questions = plan['sub_queries']
+    procedure = plan.get("guidance") == "procedure"
+    original_query = plan.get("original_query") or ""
     roles = get_allowed_roles(user_role)
     floor = float(os.getenv('AURA_MIN_RELEVANCE_SCORE', '0.02'))
     rel_ratio = float(os.getenv('AURA_RELATIVE_RELEVANCE_RATIO', '0.20'))
@@ -667,6 +670,12 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None, *,
         lexical = [c for c in pipeline.retriever.bm25.retrieve(
             search_query, top_k=bm25_top_k, metadata_filter=metadata_filter, allowed_roles=roles)
             if (c.get('score') or 0) > 0]
+        # A planner may replace the student's concrete wording with legal
+        # terminology. Include the original wording once in the same ACL path.
+        original_hits = []
+        if procedure and item is questions[0] and original_query and original_query != raw_query:
+            original_hits = pipeline.retriever.bm25.retrieve(
+                original_query, top_k=10, metadata_filter=metadata_filter, allowed_roles=roles)
         topic = topic_query(raw_query, pipeline.retriever.bm25)
         topical = ([c for c in pipeline.retriever.bm25.retrieve(
             topic, top_k=10, metadata_filter=metadata_filter, allowed_roles=roles)
@@ -717,10 +726,10 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None, *,
                 )
             except Exception:
                 logger.exception("GraphLite retrieval failed; continuing without it")
-        hits = lexical + folder_lexical + dense + folder_dense
+        hits = lexical + folder_lexical + dense + folder_dense + original_hits
         eligible = pipeline._eligible_results(hits + entities + topical + graph_hits, academic_scope)
         ids = {c['id'] for c in eligible if permitted(c.get('metadata', {}))}
-        all_pools = (lexical, dense, entities, topical, folder_lexical, folder_dense, graph_hits)
+        all_pools = (lexical, dense, entities, topical, folder_lexical, folder_dense, graph_hits, original_hits)
         pools = [[c for c in pool if c['id'] in ids] for pool in all_pools]
         fused = fuse(pools, item['folders'], boost)
         topic_pool = pools[3]
@@ -730,7 +739,7 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None, *,
             kept = {c['id'] for c in fused}
             topic_pool = [c for c in topic_pool if c['id'] in kept]
         fused = cap_candidates(fused, topic_pool, pool_size)
-        names = ('lexical', 'dense', 'entity', 'topic', 'folder_lexical', 'folder_dense', 'graph')
+        names = ('lexical', 'dense', 'entity', 'topic', 'folder_lexical', 'folder_dense', 'graph', 'original')
         stages = {name: candidate_records(pool) for name, pool in zip(names, pools)}
         logger.debug('Planned retrieval lanes: %s', {name: len(rows) for name, rows in stages.items()})
         return fused, {**stages, 'fused': candidate_records(fused)}
@@ -986,6 +995,14 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None, *,
         selected.append(relevant)
         per_question.append({'index': index, 'question': item['query'], 'chunks': len(relevant), 'in_context': False,
                              'borderline': borderline})
+    # Use only the existing authorized, ranked candidates, and never replace
+    # a direct answer with a weaker match.
+    if procedure and original_query and not any(selected) and ranked_by_question:
+        recovered = partial_procedure(original_query, questions[0]["query"], ranked_by_question[0], floor)
+        if recovered:
+            selected[0] = recovered[:cap]
+            per_question[0]["chunks"] = len(selected[0])
+            per_question[0]["partial_procedure"] = True
     merged = pipeline._merge_question_chunks(selected)
     is_neighbor_eligible = lambda meta: permitted(meta) and (
         academic_scope is None or academic_scope.document_is_eligible(meta)
@@ -1003,6 +1020,9 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None, *,
         item['in_context'] = any(item['index'] in c['questions'] for c in included)
     context = built['context']
     notes = pipeline._no_evidence_notes(per_question)
+    if any(hit.get("partial_procedure") for hit in included):
+        notes.append("<partial_procedure>Related rules only. Cite the steps that apply. "
+                     "Do not infer an unstated outcome or penalty.</partial_procedure>")
     notes += [f'<loose_match q="{item["index"]}">{_LOOSE_MATCH}</loose_match>'
               for item in per_question if item['borderline'] and item['in_context']]
     if notes:
