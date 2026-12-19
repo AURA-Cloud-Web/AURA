@@ -1,3 +1,4 @@
+from pipeline.retrieval.course_codes import offering_term, prefer_course_offerings
 from pipeline.retrieval.query_planner import QueryPlanner
 from pipeline.retrieval.retriever import Retriever
 from pipeline.retrieval.reranker import Reranker
@@ -1772,7 +1773,7 @@ class RetrievalPipeline:
 
         request = re.fullmatch(
             r"\s*(?:please\s+)?(?:(?:show|find|open|get|give)(?:\s+me)?\s+)?(?:the\s+)?"
-            r"(?:course\s+(?:file|policy)|syllabus)\s+(?:of|for)\s+([^?;!\n]+?)\s*[?.!]?\s*",
+            r"(?:(?:latest|current)\s+)?(?:course\s+(?:file|policy)|syllabus)\s+(?:of|for)\s+([^?;!\n]+?)\s*[?.!]?\s*",
             question, re.I,
         )
         if request is None:
@@ -1790,11 +1791,11 @@ class RetrievalPipeline:
             metadata = hit["metadata"]
             if not (metadata.get("relative_path") or "").startswith("data/academics/course policies/"):
                 continue
-            offering_terms = set(re.findall(r"\b(autumn|winter)\b", (metadata.get("title") or "").lower()))
-            if terms and not terms.issubset(offering_terms):
+            season = offering_term(metadata)
+            if terms and season not in terms:
                 continue
             year = academic_year_start(metadata.get("academic_year")) or 0
-            candidates.append(((year, "winter" in offering_terms), hit))
+            candidates.append(((year, season == "winter", metadata.get("is_latest") is True), hit))
 
         # Within an academic year, the winter offering follows autumn.
         return max(candidates, key=lambda candidate: candidate[0])[1] if candidates else None
@@ -1824,7 +1825,7 @@ class RetrievalPipeline:
         matches = []
         for hit in self._course_overviews(question, allowed_roles, academic_scope, academic_year):
             metadata = hit["metadata"]
-            if term.lower() not in str(metadata.get("title") or "").lower().split():
+            if term.lower() != offering_term(metadata):
                 continue
             credit = credit_row.search(metadata["text"])
             if credit:
@@ -2116,6 +2117,8 @@ class RetrievalPipeline:
                 reranked = _title_match + _rest
 
         from .context_evidence import select_context
+        if not title_hint and not requires_complete_list:
+            reranked = prefer_course_offerings(s["standalone_query"], reranked)
         if title_hint or requires_complete_list or plan.get("multi_entity_query"):
             final_chunks = reranked[:final_top_k]
         else:

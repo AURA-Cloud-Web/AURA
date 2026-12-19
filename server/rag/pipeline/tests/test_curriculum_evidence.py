@@ -16,7 +16,7 @@ EVD_SYLLABUS = "data/academics/programs_of_study/undergraduate_programs/btech_ev
 FOUNDATION_QUESTION = "How many credits are allocated to compulsory foundation courses in B.Tech ICT?"
 COURSE_QUESTION = "What is Embedded Hardware Design in Semester IV about?"
 CREDIT_QUESTION = "How many credits is IE402 Optimization in Autumn 2026–27?"
-CREDIT_POLICY = "data/academics/course policies/autumn/IE402_Optimization_Autumn25.md"
+CREDIT_POLICY = "data/academics/course policies/autumn/2026-27/IE402_Optimization_Autumn25.md"
 COURSE_FILE_QUESTION = "Course file of IE402 Optimization"
 
 
@@ -42,11 +42,12 @@ def curriculum_pipeline(tmp_path, monkeypatch):
                    programme_id="btech-evd", course_code="EL203", h3="Semester IV", applicability_scope="curriculum")
     credits = row("credits", CREDIT_POLICY, "IE402 Optimization Autumn Semester 2026-27",
                   "Field: **Course Code**. Details: IE402.\nField: **Credits**. Details: 3-0-2-4 (L-T-P-Cr).", 24,
-                  h2="Course Overview", course_code="IE402", academic_year="2026-27", applicability_scope="course")
+                  h2="Course Overview", course_code="IE402", academic_year="2026-27",
+                  is_latest=False, applicability_scope="course")
     credits["authorization"] = ["student", "faculty"]
     other_term = {
-        **credits, "chunk_id": "winter", "title": "IE402 Optimization Winter 2026-27",
-        "relative_path": "data/academics/course policies/winter/IE402_Optimization.md",
+        **credits, "chunk_id": "winter", "is_latest": True, "title": "IE402 Optimization Winter 2026-27",
+        "relative_path": "data/academics/course policies/winter/2026-27/IE402_Optimization_Winter2026-27.md",
         "text": "Field: **Credits**. Details: 2-0-2-3 (L-T-P-Cr).",
     }
     restricted_credits = {
@@ -159,8 +160,9 @@ def test_course_credit_lookup_preserves_access_and_term_constraints(curriculum_p
     assert [chunk["id"] for chunk in result["chunks"]] == ["schedule"]
 
 
-def test_course_file_request_returns_latest_available_offering(curriculum_pipeline):
-    result = curriculum_pipeline.get_context(COURSE_FILE_QUESTION, user_role="student")
+@pytest.mark.parametrize("question", [COURSE_FILE_QUESTION, "Show the latest course policy for IE402"])
+def test_course_file_request_returns_latest_available_offering(curriculum_pipeline, question):
+    result = curriculum_pipeline.get_context(question, user_role="student")
     assert result["course_file"] is True
     assert [chunk["id"] for chunk in result["chunks"]] == ["winter"]
     assert result["sources"][0]["title"] == "IE402 Optimization Winter 2026-27"

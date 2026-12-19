@@ -1118,6 +1118,12 @@ def process_markdown_file(file_path):
     document_id = str(uuid.uuid5(uuid.NAMESPACE_DNS, normalize_relative_path(relative_path)))
     total_chunks = len(chunks)
     for idx, chunk in enumerate(chunks):
+        if isinstance(metadata.get("is_latest"), bool):
+            chunk["is_latest"] = metadata["is_latest"]
+            # An explicitly undated policy must not inherit the scrape year.
+            if "academic_year" in metadata and metadata["academic_year"] is None:
+                chunk.pop("document_year", None)
+                chunk.pop("academic_year", None)
         chunk["document_id"] = document_id
         chunk["chunk_index"] = idx
         chunk["total_chunks"] = total_chunks

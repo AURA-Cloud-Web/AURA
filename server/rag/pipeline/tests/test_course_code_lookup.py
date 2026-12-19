@@ -55,3 +55,57 @@ def test_course_codes_preserve_years_and_comparisons():
     assert referenced_codes(q) == {"IT1001", "MA1002"}
     assert normalize_codes(q, {"IT1001", "MA1002"}) == "Compare IT1001 and MA1002 in 2026"
     assert normalize_codes("IT10010", {"IT1001"}) == "IT10010"
+
+
+@pytest.mark.parametrize(("question", "expected"), [
+    ("DS611 grading scheme", "current"),
+    ("Latest grading scheme for DS611", "current"),
+    ("DS611 grading scheme Autumn 2026-27", "autumn"),
+    ("DS611 grading scheme Winter 2025-26", "previous"),
+    ("DS611 grading scheme Winter 2026", "previous"),
+])
+def test_offering_preference_before_top_k(tmp_path, question, expected):
+    rows = []
+    for key, term, year in [
+        ("previous", "Winter", "2025-26"),
+        ("autumn", "Autumn", "2026-27"),
+        ("current", "Winter", "2026-27"),
+        ("restricted", "Winter", "2027-28"),
+    ]:
+        rows.append({
+            "chunk_id": key, "title": "DS611 Numerical Optimization",
+            "course_code": "DS611", "h2": "Evaluation / Grading Scheme",
+            "text": "DS611 grading scheme for numerical optimization",
+            "semester": term, "academic_year": year, "is_latest": key == "current",
+            "authorization": ["faculty" if key == "restricted" else "student"],
+        })
+    rows.extend({"chunk_id": str(i), "text": "Other course", "authorization": ["student"]}
+                for i in range(15))
+    path = tmp_path / "metadata.json"
+    path.write_text(json.dumps(rows))
+    hits = BM25Retriever(path).retrieve(
+        question, top_k=1, metadata_filter={"authorization": {"$in": ["student"]}})
+    assert [hit["id"] for hit in hits] == [expected]
+
+
+def test_offering_preference_preserves_comparisons_and_unrelated_ranks():
+    from pipeline.retrieval.course_codes import prefer_course_offerings
+
+    old = {"course_code": "DS611", "academic_year": "2025-26", "is_latest": False,
+           "semester": "Winter", "h2": "Course Overview"}
+    current = {**old, "academic_year": "2026-27", "is_latest": True}
+    ranked = [{"metadata": m} for m in (old, {**old, "course_code": "IT214"},
+                                         {**old, "h2": "Course Description"}, current)]
+    assert prefer_course_offerings("Compare DS611 policies", ranked) == ranked
+    assert prefer_course_offerings("DS611 policy", ranked) == [ranked[3], *ranked[1:3], ranked[0]]
+
+
+def test_new_single_course_offering_supersedes_joint_filing_for_named_code():
+    from pipeline.retrieval.course_codes import prefer_course_offerings
+
+    old = {"course_code": "MC321/IE406", "academic_year": "2025-26", "is_latest": False,
+           "semester": "Winter", "h2": "Course Overview"}
+    new = {**old, "course_code": "IE406", "academic_year": "2026-27", "is_latest": True}
+    ranked = [{"metadata": old}, {"metadata": new}]
+    assert prefer_course_offerings("IE406 policy", ranked) == ranked[::-1]
+    assert prefer_course_offerings("MC321 policy", ranked) == ranked

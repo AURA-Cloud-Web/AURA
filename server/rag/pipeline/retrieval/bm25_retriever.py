@@ -15,7 +15,7 @@ from rank_bm25 import BM25Okapi
 from .section_intent import requested_sections, section_names, section_preference, title_aliases
 from .abbreviations import definitions, requested_abbreviation
 from .word_forms import normalize_degrees, word_root
-from .course_codes import declared_codes, normalize_codes
+from .course_codes import declared_codes, normalize_codes, prefer_course_offerings, referenced_codes
 
 logger = logging.getLogger(__name__)
 
@@ -690,8 +690,10 @@ class BM25Retriever:
 
         # nlargest is O(n log k) vs O(n log n) for a full sort, and matches
         # sorted(..., reverse=True)[:k] exactly (including tie order).
+        # Leave room for another offering even when only one hit is requested.
+        pool_size = max(top_k, 32) if referenced_codes(query, self._known_codes) else top_k
         ranked_indices = heapq.nlargest(
-            top_k,
+            pool_size,
             (idx for idx in candidate_indices if scores[idx] > 0.0),
             key=scores.__getitem__
         )
@@ -718,7 +720,7 @@ class BM25Retriever:
                     self.chunks[idx]
             })
 
-        return results
+        return prefer_course_offerings(query, results)[:top_k]
 
 
 def heading_rank_factor(query_terms, metadata):
