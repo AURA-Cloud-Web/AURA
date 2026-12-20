@@ -25,6 +25,11 @@ def quality_guards_enabled() -> bool:
     return os.getenv("AURA_RAG_QUALITY_GUARDS", "false").strip().lower() == "true"
 
 
+def rescue_ranked_enabled() -> bool:
+    """Let the last-chance rescue follow the reranker's order more closely."""
+    return os.getenv("AURA_RAG_RESCUE_RANKED_EVIDENCE", "false").strip().lower() == "true"
+
+
 def gte_rescue_enabled() -> bool:
     return os.getenv("AURA_GTE_EVIDENCE_RESCUE", "false").strip().lower() == "true"
 
