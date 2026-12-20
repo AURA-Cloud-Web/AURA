@@ -142,6 +142,7 @@ export default function SettingsHubPage() {
   return (
     <WorkspaceShell
       section="settings"
+      showAdminLink={session?.user?.isAdmin === true && session.user.role !== "admin"}
       activeHref="/settings"
       title="Settings"
       subtitle="Account status, calendar sync, API keys, and privacy permissions."

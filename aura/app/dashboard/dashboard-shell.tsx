@@ -9,6 +9,7 @@ import AdminBindingsClient from "./admin-client"
 interface DashboardShellProps {
   user: {
     role: "student" | "faculty" | "admin" | "guest"
+    isAdmin?: boolean
     name?: string | null
     email?: string | null
     department?: string
@@ -37,6 +38,7 @@ export default function DashboardShell({ user }: DashboardShellProps) {
       <FacultyCalendarDashboard
         userName={userName}
         departmentName={departmentName}
+        isAdmin={user.isAdmin}
         onSelectPrompt={handleSelectPrompt}
       />
     )

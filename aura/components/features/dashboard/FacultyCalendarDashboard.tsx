@@ -27,6 +27,7 @@ import { FacultyAvailabilityPanel } from "@/components/features/settings/Faculty
 interface FacultyCalendarDashboardProps {
   userName: string
   departmentName?: string
+  isAdmin?: boolean
   onSelectPrompt: (text: string) => void
 }
 
@@ -70,6 +71,7 @@ function groupSlotsByDay(slots: TimetableSlot[]) {
 export function FacultyCalendarDashboard({
   userName,
   departmentName,
+  isAdmin = false,
   onSelectPrompt,
 }: FacultyCalendarDashboardProps) {
   const [activeTab, setActiveTab] = useState<FacultyTab>("schedule")
@@ -108,6 +110,7 @@ export function FacultyCalendarDashboard({
     <WorkspaceShell
       section="dashboard"
       title={`Welcome back, Prof. ${userName}!`}
+      showAdminLink={isAdmin}
       subtitle={`Faculty${departmentName ? ` · ${departmentName}` : ""}`}
       headerActions={
         <div className="flex items-center gap-2">

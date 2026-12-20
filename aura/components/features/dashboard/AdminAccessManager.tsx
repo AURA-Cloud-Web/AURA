@@ -7,6 +7,7 @@ import { getErrorMessage, toastError, toastSuccess } from "@/lib/toast"
 interface AdminUser {
   email: string
   erp_id: string
+  role?: string
   dept: string | null
   created_at: string | null
   has_admin_staff_binding: boolean
@@ -71,7 +72,7 @@ export function AdminAccessManager() {
         throw new Error(data.error || "Failed to grant admin access")
       }
 
-      toastSuccess(`Admin access granted to ${body.email}. They must sign out and sign back in.`)
+      toastSuccess(`Admin access granted to ${body.email}. It shows up for them within a couple of minutes.`)
       setEmail("")
       setErpId("")
       await fetchAdmins()
@@ -160,7 +161,7 @@ export function AdminAccessManager() {
                 className="w-full rounded-lg border border-aura-border-strong bg-aura-surface-muted px-3 py-2 text-xs text-foreground placeholder:text-quiet outline-none focus:border-aura-cobalt"
               />
               <span className="text-[9px] text-aura-slate leading-normal font-sans">
-                Auto-inferred from student emails like 202401401@dau.ac.in.
+                Auto-inferred from student emails like 202401401@dau.ac.in. Students stay students and get admin access too.
               </span>
             </div>
 
@@ -202,6 +203,7 @@ export function AdminAccessManager() {
                     </span>
                     <div className="flex flex-wrap items-center gap-3 text-[10px] text-aura-slate font-sans">
                       <span className="font-mono">ERP: {admin.erp_id}</span>
+                      {admin.role === "student" && <span>Student + Admin</span>}
                       {admin.dept && <span>Dept: {admin.dept}</span>}
                       {admin.has_admin_staff_binding && (
                         <span className="text-aura-cobalt">admin_staff binding</span>

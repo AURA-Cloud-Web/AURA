@@ -7,6 +7,7 @@ export interface MockUserOverrides {
   email?: string | null
   erpId?: string | null
   role?: TestUserRole
+  isAdmin?: boolean
   department?: string | null
   fullName?: string | null
   name?: string | null

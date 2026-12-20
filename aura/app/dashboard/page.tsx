@@ -30,6 +30,7 @@ export default async function DashboardPage() {
         userName={user.name || "Student"}
         departmentName={user.department}
         storageScope={chatStorageScope(user)}
+        isAdmin={user.isAdmin}
       />
     )
   }

@@ -2,6 +2,7 @@ import { NextAuthOptions, DefaultSession } from "next-auth"
 import GoogleProvider from "next-auth/providers/google"
 import CredentialsProvider from "next-auth/providers/credentials"
 import { backendUrl } from "@/lib/api/backend"
+import { isAdminUser } from "@/lib/auth/admin"
 import { shouldUseSecureAuthCookies } from "@/lib/auth/guest-identity"
 import {
   getGoogleOAuthCredentials,
@@ -15,6 +16,8 @@ declare module "next-auth" {
   interface Session {
     user: {
       role: Role
+      /** Admin access on top of `role`, e.g. a student who is also an admin. */
+      isAdmin?: boolean
       erpId: string
       department?: string
       // Timetable-cohort fields, populated from user_identity_map at login.
@@ -30,6 +33,7 @@ declare module "next-auth" {
 
   interface User {
     role?: Role
+    isAdmin?: boolean
     erpId?: string
     department?: string
     fullName?: string
@@ -44,6 +48,7 @@ declare module "next-auth" {
 declare module "next-auth/jwt" {
   interface JWT {
     role?: Role
+    isAdmin?: boolean
     erpId?: string
     department?: string
     fullName?: string
@@ -57,6 +62,7 @@ declare module "next-auth/jwt" {
 
 interface ErpIdentity {
   role: Role
+  isAdmin: boolean
   erpId: string
   department: string
   fullName?: string
@@ -70,6 +76,7 @@ interface ErpIdentity {
 /** Raw /internal/resolve-identity body: snake_case from the API, camelCase tolerated. */
 interface ResolveIdentityBody {
   role?: Role
+  is_admin?: boolean
   erp_id?: string
   erpId?: string
   department?: string
@@ -107,6 +114,7 @@ function toErpIdentity(raw: unknown): ErpIdentity {
   }
   return {
     role: data.role as Role,
+    isAdmin: data.is_admin === true,
     erpId,
     department: data.department || data.dept || "",
     fullName: data.full_name || data.fullName || undefined,
@@ -446,6 +454,7 @@ export const authOptions: NextAuthOptions = {
             return "/login?error=ProgrammeUnmapped"
           }
           user.role = data.role
+          user.isAdmin = data.is_admin === true
           user.erpId = data.erp_id || data.erpId
           user.department = data.department || data.dept || ""
           user.fullName = data.full_name || data.fullName || undefined
@@ -491,6 +500,7 @@ export const authOptions: NextAuthOptions = {
           token.fullName = "Demo Admin"
         } else if (user.erpId) {
           token.role = user.role
+          token.isAdmin = user.isAdmin
           token.erpId = user.erpId
           token.department = user.department
           token.fullName = user.fullName
@@ -503,6 +513,7 @@ export const authOptions: NextAuthOptions = {
           const erpData = await lookupErpIdentity(user.email)
           if (erpData) {
             token.role = erpData.role
+            token.isAdmin = erpData.isAdmin
             token.erpId = erpData.erpId
             token.department = erpData.department
             token.fullName = erpData.fullName
@@ -540,6 +551,7 @@ export const authOptions: NextAuthOptions = {
           if (result.kind === "ok") {
             const fresh = result.identity
             token.role = fresh.role
+            token.isAdmin = fresh.isAdmin
             token.erpId = fresh.erpId
             token.department = fresh.department
             token.fullName = fresh.fullName
@@ -559,6 +571,7 @@ export const authOptions: NextAuthOptions = {
     async session({ session, token }) {
       if (session.user) {
         session.user.role = token.role as Role
+        session.user.isAdmin = isAdminUser(token)
         session.user.erpId = token.erpId as string
         session.user.department = token.department as string | undefined
         session.user.fullName = token.fullName as string | undefined

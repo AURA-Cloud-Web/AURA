@@ -31,12 +31,16 @@ def mock_db(monkeypatch):
         if "FROM user_identity_map uim" in sql_norm and "role = 'admin'" in sql_norm:
             admins = [
                 u for u in store["users"].values()
-                if u["role"] == "admin" and u["is_active"]
+                if u["is_active"] and (u["role"] == "admin" or any(
+                    b["erp_id"] == u["erp_id"] and b["binding"] in params[1] and not b["revoked"]
+                    for b in store["bindings"]
+                ))
             ]
             return [
                 {
                     "email": u["email"],
                     "erp_id": u["erp_id"],
+                    "role": u["role"],
                     "dept": u.get("dept"),
                     "created_at": u.get("created_at"),
                     "has_admin_staff_binding": any(
@@ -63,10 +67,10 @@ def mock_db(monkeypatch):
 
         if "FROM role_bindings" in sql_norm and "SELECT id FROM" in sql_norm:
             erp_id = params[0]
-            binding = params[1] if len(params) > 1 else "admin_staff"
+            wanted = params[1] if isinstance(params[1], list) else [params[1]]
             return [
                 b for b in store["bindings"]
-                if b["erp_id"] == erp_id and b["binding"] == binding and not b["revoked"]
+                if b["erp_id"] == erp_id and b["binding"] in wanted and not b["revoked"]
             ]
 
         raise AssertionError(f"Unexpected query: {sql_norm} params={params}")
@@ -114,9 +118,9 @@ def mock_db(monkeypatch):
             return
 
         if "UPDATE role_bindings SET revoked = TRUE" in sql_norm:
-            erp_id, binding = params
+            erp_id, wanted = params
             for b in store["bindings"]:
-                if b["erp_id"] == erp_id and b["binding"] == binding and not b["revoked"]:
+                if b["erp_id"] == erp_id and b["binding"] in wanted and not b["revoked"]:
                     b["revoked"] = True
             return
 
@@ -143,7 +147,22 @@ def test_grant_dashboard_access_infers_student_erp_id(mock_db):
     assert data["status"] == "granted"
     assert data["erp_id"] == "202401401"
     assert data["admin_staff_binding_added"] is True
-    assert mock_db["users"]["202401401@dau.ac.in"]["role"] == "admin"
+    # A student keeps the student role; admin access is the binding on top.
+    assert data["role"] == "student"
+    assert mock_db["users"]["202401401@dau.ac.in"]["role"] == "student"
+    assert [b["binding"] for b in mock_db["bindings"]] == ["admin_staff"]
+
+
+def test_granting_an_admin_only_student_gives_the_student_role_back(mock_db):
+    email = "202401402@dau.ac.in"
+    mock_db["users"][email] = {
+        "email": email, "erp_id": "202401402", "role": "admin", "dept": "ICT", "is_active": True,
+    }
+    mock_db["bindings"].append({"id": "b", "erp_id": "202401402", "binding": "admin_staff", "revoked": False})
+    res = client.post("/admin/users/access", headers=auth_headers("202401402"), json={"email": email})
+    assert res.status_code == 200
+    assert res.json()["admin_staff_binding_added"] is False
+    assert mock_db["users"][email]["role"] == "student"
 
 
 def test_grant_dashboard_access_requires_erp_id_for_faculty_email(mock_db):
@@ -164,6 +183,7 @@ def test_grant_dashboard_access_with_explicit_erp_id(mock_db):
     )
     assert res.status_code == 200
     assert res.json()["erp_id"] == "FAC001"
+    assert mock_db["users"]["prof.sharma@dau.ac.in"]["role"] == "admin"
 
 
 def test_grant_rejects_non_dau_domain(mock_db):
@@ -186,6 +206,7 @@ def test_list_dashboard_access(mock_db):
     admins = res.json()["admins"]
     assert len(admins) == 1
     assert admins[0]["email"] == "202401475@dau.ac.in"
+    assert admins[0]["role"] == "student"
 
 
 def test_revoke_dashboard_access(mock_db):
@@ -215,6 +236,29 @@ def test_revoke_dashboard_access(mock_db):
         for b in mock_db["bindings"]
         if b["erp_id"] == "202401475" and b["binding"] == "admin_staff"
     )
+
+
+def test_revoke_removes_every_admin_level_binding(mock_db):
+    email = "202401476@dau.ac.in"
+    client.post("/admin/users/access", headers=auth_headers(), json={"email": email})
+    mock_db["bindings"] += [
+        {"id": "s", "erp_id": "202401476", "binding": "superadmin", "revoked": False},
+        {"id": "c", "erp_id": "202401476", "binding": "class_advisor:ICT:2024", "revoked": False},
+    ]
+    res = client.request("DELETE", "/admin/users/access", headers=auth_headers(), json={"email": email})
+    assert res.status_code == 200
+    assert res.json()["bindings_revoked"] == 2
+    assert [b["binding"] for b in mock_db["bindings"] if not b["revoked"]] == ["class_advisor:ICT:2024"]
+
+
+def test_revoke_plain_student_is_refused(mock_db):
+    email = "202401477@dau.ac.in"
+    mock_db["users"][email] = {
+        "email": email, "erp_id": "202401477", "role": "student", "dept": None, "is_active": True,
+    }
+    res = client.request("DELETE", "/admin/users/access", headers=auth_headers(), json={"email": email})
+    assert res.status_code == 400
+    assert mock_db["users"][email]["role"] == "student"
 
 
 def test_revoke_faculty_admin_restores_faculty_role(mock_db):

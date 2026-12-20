@@ -7,11 +7,15 @@ import { jsonRequest, jsonResponse, makeUserSession } from './helpers/test-utils
 const session = vi.hoisted(() => ({ current: null as unknown }))
 vi.mock('next-auth', () => ({ getServerSession: vi.fn(async () => session.current) }))
 vi.mock('@/lib/auth/options', () => ({ authOptions: {} }))
-vi.mock('@/lib/auth/internal-jwt', () => ({ signInternalJwt: () => 'signed-jwt' }))
+const signJwt = vi.hoisted(() => vi.fn<(claims: { role: string }) => string>(() => 'signed-jwt'))
+vi.mock('@/lib/auth/internal-jwt', () => ({ signInternalJwt: signJwt }))
 
 import { GET } from '../app/api/admin/llm-keys/route'
 import { POST } from '../app/api/admin/llm-keys/[provider]/route'
 import { DELETE, PATCH } from '../app/api/admin/llm-keys/[provider]/[keyId]/route'
+import { GET as getAccess } from '../app/api/admin/users/access/route'
+import { GET as getOwnKeys } from '../app/api/settings/llm-keys/route'
+import { WorkspaceShell } from '../components/ui/workspace-shell'
 import { PlatformKeysManager } from '../components/features/dashboard/PlatformKeysManager'
 
 const KEY = 'gsk_fake-shared-key-0123456789wxyz'
@@ -80,6 +84,35 @@ describe('/api/admin/llm-keys proxy', () => {
     expect(String(add[0])).toMatch(/\/admin\/llm-keys\/groq\/entries$/)
     expect(JSON.parse(String(add[1]?.body))).toEqual({ apiKey: KEY, label: 'Lab' })
     expect(String(remove[0])).toMatch(/\/admin\/llm-keys\/groq\/entries\/key_1$/)
+  })
+})
+
+describe('a student who is also an admin', () => {
+  beforeEach(() => {
+    signJwt.mockClear()
+    global.fetch = vi.fn(async () => jsonResponse({ keys: {} })) as typeof fetch
+    session.current = makeUserSession('student', { isAdmin: true })
+  })
+
+  it('manages shared keys as admin, and their own keys as a student', async () => {
+    expect((await GET()).status).toBe(200)
+    expect((await getOwnKeys()).status).toBe(200)
+    expect(signJwt.mock.calls.map(([claims]) => claims.role)).toEqual(['admin', 'student'])
+  })
+
+  it('opens the other admin routes', async () => {
+    expect((await getAccess()).status).toBe(200)
+    session.current = makeUserSession('student')
+    expect((await getAccess()).status).toBe(403)
+  })
+
+  it('sees an Admin link beside their own dashboard, others do not', () => {
+    const { rerender } = render(<WorkspaceShell title="t" section="dashboard" showAdminLink>x</WorkspaceShell>)
+    const links = screen.getAllByRole('link', { name: 'Admin' })
+    expect(links.length).toBeGreaterThan(0)
+    for (const link of links) expect(link).toHaveAttribute('href', '/dashboard/admin')
+    rerender(<WorkspaceShell title="t" section="dashboard">x</WorkspaceShell>)
+    expect(screen.queryByRole('link', { name: 'Admin' })).toBeNull()
   })
 })
 

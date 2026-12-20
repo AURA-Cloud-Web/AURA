@@ -30,6 +30,7 @@ interface StudentAcademicDashboardProps {
   userName: string
   departmentName?: string
   storageScope: string
+  isAdmin?: boolean
 }
 
 const QUICK_PROMPTS = [
@@ -43,6 +44,7 @@ export function StudentAcademicDashboard({
   userName,
   departmentName,
   storageScope,
+  isAdmin = false,
 }: StudentAcademicDashboardProps) {
   const router = useRouter()
   const [activeTab, setActiveTab] = useState<"timetable" | "goals" | "appointments" | "events">("timetable")
@@ -104,7 +106,8 @@ export function StudentAcademicDashboard({
         section="dashboard"
         title={`Welcome back, ${preferredName}!`}
         subtitle={departmentName || "Student dashboard"}
-        badge="Student"
+        badge={isAdmin ? "Student + Admin" : "Student"}
+        showAdminLink={isAdmin}
         headerActions={
           <div className="flex items-center gap-2">
             {isMounted && activeTab === "timetable" ? (
