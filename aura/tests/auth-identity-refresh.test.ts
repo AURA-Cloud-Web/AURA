@@ -113,6 +113,21 @@ describe('revocation reaches an already-signed-in user', () => {
     expect([out.currentYear, out.currentSem, out.currentSec]).toEqual([3, 5, 'B'])
   })
 
+  it('carries "student and admin" and drops only the admin half on revoke', async () => {
+    vi.useFakeTimers()
+    const sessionCb = authOptions.callbacks!.session!
+    const read = async (token: JWT) =>
+      ((await sessionCb({ session: { user: {}, expires: '' }, token } as never)) as { user: { role: string; isAdmin: boolean } }).user
+    const email = freshEmail()
+    fetchMock.mockImplementation(() => json(body({ role: 'student', erp_id: 'S1', is_admin: true })))
+    expect(await read(await callJwt(signedInToken(email, { role: 'student' })))).toMatchObject({ role: 'student', isAdmin: true })
+
+    const revoked = freshEmail()
+    fetchMock.mockImplementation(() => json(body({ role: 'student', erp_id: 'S1', is_admin: false })))
+    const token = await callJwt(signedInToken(revoked, { role: 'student', isAdmin: true }))
+    expect(await read(token)).toMatchObject({ role: 'student', isAdmin: false })
+  })
+
   it('leaves an unchanged identity as it was', async () => {
     const email = freshEmail()
     fetchMock.mockImplementation(() => json(body()))

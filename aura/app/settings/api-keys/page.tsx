@@ -232,6 +232,7 @@ export default function ApiKeysSettingsPage() {
   return (
     <WorkspaceShell
       section="settings"
+      showAdminLink={session?.user?.isAdmin === true && session.user.role !== "admin"}
       activeHref="/settings/api-keys"
       title="API Keys & Token Usage"
       subtitle="Add multiple Groq and Gemini keys with automatic failover, daily token budgets, and live usage tracking."

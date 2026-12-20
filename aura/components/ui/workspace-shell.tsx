@@ -10,6 +10,7 @@ import {
   CalendarCheck2,
   KeyRound,
   ShieldAlert,
+  ShieldCheck,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { BrandMark } from "@/components/ui/brand-mark"
@@ -31,6 +32,8 @@ interface WorkspaceShellProps {
   activeHref?: string
   /** Show calendar settings link when user is student or faculty. */
   showCalendarSettings?: boolean
+  /** Link to /dashboard/admin, for people whose own dashboard is not the admin one. */
+  showAdminLink?: boolean
   children: ReactNode
 }
 
@@ -44,13 +47,17 @@ export function WorkspaceShell({
   section,
   activeHref,
   showCalendarSettings = true,
+  showAdminLink = false,
   children,
 }: WorkspaceShellProps) {
   const pathname = activeHref ?? (section === "dashboard" ? "/dashboard" : "/settings")
 
   const navItems = [
     { href: "/", label: "AI Assistant", icon: MessageSquare, active: pathname === "/" },
-    { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard, active: pathname.startsWith("/dashboard") },
+    { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard, active: pathname === "/dashboard" },
+    ...(showAdminLink
+      ? [{ href: "/dashboard/admin", label: "Admin", icon: ShieldCheck, active: pathname === "/dashboard/admin" }]
+      : []),
     { href: "/settings", label: "Settings", icon: Settings, active: pathname.startsWith("/settings") },
   ]
 

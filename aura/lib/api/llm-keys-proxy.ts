@@ -2,6 +2,7 @@ import { getServerSession } from "next-auth"
 import { NextResponse } from "next/server"
 
 import { backendUrl } from "@/lib/api/backend"
+import { isAdminUser } from "@/lib/auth/admin"
 import { signInternalJwt } from "@/lib/auth/internal-jwt"
 import { authOptions } from "@/lib/auth/options"
 
@@ -46,14 +47,15 @@ export async function proxyLlmKeys(
   if (!session?.user?.erpId || !session.user.role) {
     return NextResponse.json({ error: "Sign in to manage your API keys." }, { status: 401 })
   }
-  if (scope === "platform" && session.user.role !== "admin") {
+  if (scope === "platform" && !isAdminUser(session.user)) {
     return NextResponse.json({ error: "Forbidden: Admin access required" }, { status: 403 })
   }
 
   let token: string
   try {
     token = signInternalJwt({
-      role: session.user.role,
+      // Shared keys are an admin action, also when the admin is a student.
+      role: scope === "platform" ? "admin" : session.user.role,
       erpId: session.user.erpId,
       department: session.user.department,
       email: session.user.email ?? undefined,

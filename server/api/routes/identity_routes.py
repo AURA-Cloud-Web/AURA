@@ -17,7 +17,7 @@ Security:
     doing any DB lookup.
 
 Returns:
-  { "erp_id": "202301234", "role": "student", "department": "ICT",
+  { "erp_id": "202301234", "role": "student", "is_admin": false, "department": "ICT",
     "full_name": "Parth Agrawal", "current_year": 3, "current_sem": 5,
     "current_sec": null, "faculty_initials": null }
 
@@ -42,6 +42,7 @@ from pathlib import Path
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
 
 import db.connection as db_conn
+from access_control import bindings_grant_admin
 from api.academic_scope_persist import programme_duration, upsert_student_academic_scope
 from pipeline.india_time import now_ist
 
@@ -238,7 +239,13 @@ def _resolve_identity(email: str, allow_provision: bool = True, refresh: bool = 
 
     rows = db_conn.query(
         """SELECT erp_id, role, dept, full_name, current_year, current_sem, current_sec,
-                  current_lab_group, faculty_initials, is_active
+                  current_lab_group, faculty_initials, is_active,
+                  ARRAY(
+                    SELECT rb.binding FROM role_bindings rb
+                    WHERE rb.erp_id = user_identity_map.erp_id
+                      AND rb.revoked = FALSE
+                      AND (rb.expires_at IS NULL OR rb.expires_at > NOW())
+                  ) AS live_bindings
            FROM user_identity_map
            WHERE email = %s""",
         (email.lower().strip(),),
@@ -277,6 +284,8 @@ def _resolve_identity(email: str, allow_provision: bool = True, refresh: bool = 
         return {
             "erp_id": row["erp_id"],
             "role": row["role"],
+            # Separate from role so one person can be a student and an admin.
+            "is_admin": bindings_grant_admin(row.get("live_bindings")),
             "department": dept,
             "full_name": row.get("full_name"),
             "current_year": yr,
@@ -327,6 +336,7 @@ def _resolve_identity(email: str, allow_provision: bool = True, refresh: bool = 
         "erp_id": erp_id,
         "programme_unmapped": dept is None and re.fullmatch(r"[0-9]{9}@dau\.ac\.in", email.lower()) is not None,
         "role": role,
+        "is_admin": False,
         "department": dept,
         "full_name": None,
         "current_year": current_year,

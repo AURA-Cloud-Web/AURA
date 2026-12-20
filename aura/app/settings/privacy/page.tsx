@@ -31,6 +31,7 @@ export default function PrivacySettingsPage() {
   return (
     <WorkspaceShell
       section="settings"
+      showAdminLink={session?.user?.isAdmin === true && session.user.role !== "admin"}
       activeHref="/settings/privacy"
       title="Privacy & Data Sharing"
       subtitle="Faculty sharing options and availability."

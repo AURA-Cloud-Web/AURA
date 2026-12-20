@@ -35,6 +35,10 @@ _LEGACY_MAP = {
     "exam_committee":   "registrar",
 }
 
+# Bindings that open the admin dashboard, and the legacy spelling of one of them.
+ADMIN_LEVEL_ROLES = {"admin_staff", "superadmin"}
+ADMIN_LEVEL_BINDINGS = ("admin_staff", "superadmin", "admin_full")
+
 # ── resolve_effective_role ─────────────────────────────────────────────────
 def resolve_effective_role(identity, db_module=None) -> str:
     # Resolves the JWT's broad role → most elevated fine-grained effective role.
@@ -50,8 +54,20 @@ def resolve_effective_role(identity, db_module=None) -> str:
     if db_module is None:
         import db.connection as db_module  # noqa: PLC0415
 
-    bindings = _fetch_bindings(identity.erp_id, db_module)
+    return _elevate(identity.role, _fetch_bindings(identity.erp_id, db_module))
 
+
+def bindings_grant_admin(bindings) -> bool:
+    """True when these live bindings pass the admin checks on /admin routes.
+
+    Independent of the broad role, so a student can also be an admin: their
+    session keeps role="student" for everything academic, and only the admin
+    routes are called with an admin token.
+    """
+    return _elevate("admin", bindings or ()) in ADMIN_LEVEL_ROLES
+
+
+def _elevate(role: str, bindings) -> str:
     # Resolve legacy strings
     bindings = {_LEGACY_MAP.get(b, b) for b in bindings}
 
@@ -65,12 +81,12 @@ def resolve_effective_role(identity, db_module=None) -> str:
     if "faculty_convenor_ug" in bindings:                 return "faculty_convenor_ug"
     if "faculty_convenor_pg" in bindings:                 return "faculty_convenor_pg"
     if any(b.startswith("faculty_coord:") for b in bindings): return "faculty_coord"
-    if identity.role == "faculty":                        return "faculty_general"
+    if role == "faculty":                                 return "faculty_general"
     # The session's broad role can outlive a dashboard revocation. Only live
     # bindings may grant administrative access; never elevate a stale claim.
-    if identity.role == "admin":                          return "public"
+    if role == "admin":                                   return "public"
 
-    return identity.role
+    return role
 
 
 def _fetch_bindings(erp_id: str, db) -> set[str]:

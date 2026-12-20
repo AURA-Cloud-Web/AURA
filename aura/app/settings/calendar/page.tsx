@@ -84,6 +84,7 @@ export default function CalendarSettingsPage() {
   return (
     <WorkspaceShell
       section="settings"
+      showAdminLink={session?.user?.isAdmin === true && session.user.role !== "admin"}
       activeHref="/settings/calendar"
       title={isFaculty ? "Faculty Calendar & Office Hours" : "Google Calendar & Scheduling"}
       subtitle={

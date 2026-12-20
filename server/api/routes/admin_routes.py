@@ -39,7 +39,7 @@ from typing import Literal, Optional
 
 import db.connection as db_conn
 from api.auth import require_identity, Identity
-from access_control import resolve_effective_role
+from access_control import ADMIN_LEVEL_BINDINGS, ADMIN_LEVEL_ROLES, resolve_effective_role
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 
@@ -93,9 +93,6 @@ def _validate_binding(binding: str) -> None:
             + " | ".join(ex for _, ex in _PARAM_PATTERNS)
         ),
     )
-
-
-ADMIN_LEVEL_ROLES = {"admin_staff", "superadmin"}
 
 
 def _require_admin(identity: Identity = Depends(require_identity)) -> Identity:
@@ -207,28 +204,30 @@ def _ensure_admin_staff_binding(erp_id: str, granted_by: str) -> bool:
     return True
 
 
-def _revoke_admin_staff_bindings(erp_id: str) -> int:
+def _revoke_admin_bindings(erp_id: str) -> int:
+    # Every admin-level binding, not just admin_staff: a leftover superadmin
+    # binding would keep the person an admin after "revoke".
     rows = db_conn.query(
         """SELECT id FROM role_bindings
-           WHERE erp_id = %s AND binding = %s AND revoked = FALSE""",
-        (erp_id, _ADMIN_STAFF_BINDING),
+           WHERE erp_id = %s AND binding = ANY(%s) AND revoked = FALSE""",
+        (erp_id, list(ADMIN_LEVEL_BINDINGS)),
     )
     if not rows:
         return 0
 
     db_conn.execute(
         """UPDATE role_bindings SET revoked = TRUE
-           WHERE erp_id = %s AND binding = %s AND revoked = FALSE""",
-        (erp_id, _ADMIN_STAFF_BINDING),
+           WHERE erp_id = %s AND binding = ANY(%s) AND revoked = FALSE""",
+        (erp_id, list(ADMIN_LEVEL_BINDINGS)),
     )
     return len(rows)
 
 
 @router.get("/users/access")
 def list_dashboard_access(admin: Identity = Depends(_require_admin)):
-    """List active dashboard admin users (user_identity_map.role = admin)."""
+    """List active dashboard admins: role = admin, or any role with a live admin binding."""
     rows = db_conn.query(
-        """SELECT uim.email, uim.erp_id, uim.dept, uim.created_at,
+        """SELECT uim.email, uim.erp_id, uim.role, uim.dept, uim.created_at,
                   EXISTS (
                     SELECT 1 FROM role_bindings rb
                     WHERE rb.erp_id = uim.erp_id
@@ -237,15 +236,23 @@ def list_dashboard_access(admin: Identity = Depends(_require_admin)):
                       AND (rb.expires_at IS NULL OR rb.expires_at > NOW())
                   ) AS has_admin_staff_binding
            FROM user_identity_map uim
-           WHERE uim.role = 'admin' AND uim.is_active = TRUE
+           WHERE uim.is_active = TRUE
+             AND (uim.role = 'admin' OR EXISTS (
+                    SELECT 1 FROM role_bindings rb
+                    WHERE rb.erp_id = uim.erp_id
+                      AND rb.binding = ANY(%s)
+                      AND rb.revoked = FALSE
+                      AND (rb.expires_at IS NULL OR rb.expires_at > NOW())
+                  ))
            ORDER BY uim.email""",
-        (_ADMIN_STAFF_BINDING,),
+        (_ADMIN_STAFF_BINDING, list(ADMIN_LEVEL_BINDINGS)),
     )
     return {
         "admins": [
             {
                 "email": r["email"],
                 "erp_id": r["erp_id"],
+                "role": r["role"],
                 "dept": r.get("dept"),
                 "created_at": r.get("created_at"),
                 "has_admin_staff_binding": bool(r["has_admin_staff_binding"]),
@@ -260,7 +267,11 @@ def grant_dashboard_access(
     body: GrantDashboardAccessRequest,
     admin: Identity = Depends(_require_admin),
 ):
-    """Grant admin dashboard access by email (upserts user_identity_map + admin_staff binding)."""
+    """Grant admin dashboard access by email (upserts user_identity_map + admin_staff binding).
+
+    A student stays a student and gains the binding on top, so they keep their
+    timetable, goals and student answers. Other accounts become role "admin".
+    """
     _validate_dau_email(body.email)
     erp_id = _resolve_erp_id(body.email, body.erp_id)
 
@@ -281,6 +292,7 @@ def grant_dashboard_access(
                 detail=f"Email '{body.email}' is already mapped to erp_id '{row['erp_id']}'.",
             )
 
+    role = "student" if _infer_base_role(erp_id) == "student" else body.role
     db_conn.execute(
         """INSERT INTO user_identity_map (email, erp_id, role, dept, is_active)
            VALUES (%s, %s, %s, %s, TRUE)
@@ -289,7 +301,7 @@ def grant_dashboard_access(
                role = EXCLUDED.role,
                dept = COALESCE(EXCLUDED.dept, user_identity_map.dept),
                is_active = TRUE""",
-        (body.email, erp_id, body.role, body.dept),
+        (body.email, erp_id, role, body.dept),
     )
 
     binding_added = _ensure_admin_staff_binding(erp_id, admin.erp_id)
@@ -298,7 +310,7 @@ def grant_dashboard_access(
         "status": "granted",
         "email": body.email,
         "erp_id": erp_id,
-        "role": body.role,
+        "role": role,
         "admin_staff_binding_added": binding_added,
         "granted_by": admin.erp_id,
     }
@@ -309,7 +321,7 @@ def revoke_dashboard_access(
     body: RevokeDashboardAccessRequest,
     admin: Identity = Depends(_require_admin),
 ):
-    """Revoke dashboard admin access: demote role to student/faculty, revoke admin_staff bindings.
+    """Revoke dashboard admin access: role back to student/faculty, admin bindings revoked.
 
     Keeps the account active so SSO login continues to work.
     """
@@ -326,29 +338,29 @@ def revoke_dashboard_access(
         )
 
     target = rows[0]
-    if target["role"] != "admin":
-        raise HTTPException(
-            status_code=400,
-            detail=f"User '{body.email}' does not have admin dashboard access.",
-        )
-
     if target["erp_id"] == admin.erp_id:
         raise HTTPException(
             status_code=400,
             detail="You cannot revoke your own admin dashboard access.",
         )
 
+    bindings_revoked = _revoke_admin_bindings(target["erp_id"])
+    if target["role"] != "admin" and not bindings_revoked:
+        raise HTTPException(
+            status_code=400,
+            detail=f"User '{body.email}' does not have admin dashboard access.",
+        )
+
     # Demote to student/faculty and keep the account active. Setting is_active=FALSE
     # would ban the user from SSO entirely (/internal/resolve-identity requires
     # is_active=TRUE) — revoke must only remove dashboard admin access.
-    restored_role = _infer_base_role(target["erp_id"])
+    restored_role = _infer_base_role(target["erp_id"]) if target["role"] == "admin" else target["role"]
     db_conn.execute(
         """UPDATE user_identity_map
            SET role = %s, is_active = TRUE
            WHERE email = %s""",
         (restored_role, body.email),
     )
-    bindings_revoked = _revoke_admin_staff_bindings(target["erp_id"])
 
     return {
         "status": "revoked",

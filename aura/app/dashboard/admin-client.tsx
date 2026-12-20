@@ -88,7 +88,12 @@ const BoxShape = (props: BoxShapeProps) => {
   )
 }
 
-export default function AdminBindingsClient() {
+interface AdminBindingsClientProps {
+  /** Shown at /dashboard/admin, beside the person's own student or faculty dashboard. */
+  secondary?: boolean
+}
+
+export default function AdminBindingsClient({ secondary = false }: AdminBindingsClientProps) {
   const [activeTab, setActiveTab] = useState<"traces" | "access" | "keys" | "bugs" | "latency">("traces")
   const [erpId, setErpId] = useState("")
   const [searchQuery, setSearchQuery] = useState("")
@@ -246,6 +251,8 @@ export default function AdminBindingsClient() {
       subtitle="Operational telemetry, role bindings, shared API keys, bug triage, and system latency."
       badge="Admin"
       showCalendarSettings={false}
+      activeHref={secondary ? "/dashboard/admin" : undefined}
+      showAdminLink={secondary}
       subNav={
         <DashboardTabs
           label="Admin sections"
