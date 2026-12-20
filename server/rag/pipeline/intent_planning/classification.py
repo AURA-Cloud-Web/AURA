@@ -67,6 +67,15 @@ WRITE = re.compile(
     re.IGNORECASE,
 )
 INFO = re.compile(r"^(?:how (?:do|can|does|to)|explain|what (?:is|does)|define|describe)\b", re.IGNORECASE)
+_OWN_SCHEDULE = re.compile(
+    r"\b(?:my|our)\b|\b(?:calendar|time\s?table|reminders?|study\s+(?:plan|session)s?)\b", re.IGNORECASE)
+
+
+def asks_how(text):
+    """"How do I add a course?" asks for a procedure. It does not request the change."""
+    return bool(INFO.search((text or "").strip()) and not _OWN_SCHEDULE.search(text))
+
+
 CONDITION = re.compile(r"\b(?:if|unless|provided that|only when)\b|अगर|જો", re.IGNORECASE)
 PRIVATE = re.compile(
     r"\b(?:my|our|his|her|their|someone else.s|another student.s|\w+['’]s)\s+(?:next\s+)?(?:exam|attendance|cgpa|gpa|grades?|calendar|schedule|timetable|fees?|dues|records?|profile|results?|transcript|student id|phone)\b",

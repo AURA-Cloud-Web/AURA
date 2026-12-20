@@ -733,3 +733,17 @@ def test_compiled_graph_rechecks_cached_plan_and_dispatch_scope(monkeypatch):
     assert graph.chat(text)["failure_reason"] == "stale_dispatch_scope"
     assert len(seen) == 2
     planner.assert_called_once()
+
+
+def test_calendar_refusals_say_what_to_do(monkeypatch):
+    from pipeline.execution_handoff import graph
+    from pipeline.google_calendar import CALENDAR_UNAVAILABLE
+
+    monkeypatch.setenv("AURA_CALENDAR_SYNC_ENABLED", "false")
+    state = graph.attach_handoff(graph_state(prepare("Sync my timetable to Google Calendar")))
+    assert state["result"]["answer"] == CALENDAR_UNAVAILABLE
+
+    changed = SimpleNamespace(terminal_status="clarification", reason_codes=("revised_card_required",))
+    monkeypatch.setattr(graph, "build_handoff", lambda *_, **__: changed)
+    state = graph.attach_handoff(graph_state(prepare("Show library hours")))
+    assert "Confirm button" in state["result"]["answer"]

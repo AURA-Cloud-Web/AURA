@@ -44,7 +44,7 @@ def _cache_version() -> str:
     if quality_guards_enabled() and reranker_mode() == "lambda":
         quality += f"-gte-{gte_promotion_score():g}-{gte_loose_score():g}"
     packing = os.getenv("AURA_DEDUP_EVIDENCE", "true").lower() == "true"
-    node17 = os.getenv("AURA_NODE17_PUBLIC_EXECUTION", "true").lower() == "true"
+    node17 = os.getenv("AURA_NODE17_PUBLIC_EXECUTION", "false").lower() == "true"
     return (
         f"context-free-v9-{route}-{quality}-{corpus}-{prompt}"
         f"-dedup{int(packing)}-node17{int(node17)}-{routing_revision()}"

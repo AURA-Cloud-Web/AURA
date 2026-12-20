@@ -46,6 +46,9 @@ _YEAR = re.compile(r"\b20\d\d\b")
 _COURSE = re.compile(r"\b[A-Za-z]{2}\d{3}\b")
 
 
+_IDENTITY_QUESTION = re.compile(r"\s*(?:who\s+is|who['’]s|tell\s+me\s+about)\b", re.I)
+
+
 def _year_and_course_miss(query, candidate):
     meta = candidate.get("metadata") or {}
     seen = " ".join(str(meta.get(k) or "") for k in (
@@ -821,8 +824,11 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None, *,
         # for a simple directory question than a broad 20-document rerank.
         # The profile matcher itself requires one unambiguous full name and a
         # supported question form; all other requests use the normal lanes.
-        direct = pipeline._faculty_profile_evidence(
-            original_query or questions[0]["query"], roles, academic_scope,
+        asked = original_query or questions[0]["query"]
+        # "Who is X" needs the whole profile: one biography passage would leave
+        # out the email, education and research areas.
+        direct = None if _IDENTITY_QUESTION.match(asked) else pipeline._faculty_profile_evidence(
+            asked, roles, academic_scope,
         )
         if direct and permitted(direct.get("metadata") or {}):
             with track("planned_direct_profile"):

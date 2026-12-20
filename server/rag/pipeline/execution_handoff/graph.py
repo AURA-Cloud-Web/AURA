@@ -1,6 +1,8 @@
 """Connect the deterministic boundary to the existing LangGraph lanes."""
 
+from pipeline.google_calendar import CALENDAR_UNAVAILABLE
 from pipeline.guardrails.query_guardrail import SAFETY_DENIAL_RESPONSE
+from pipeline.intent_planning import public_search
 from pipeline.intent_planning.graph import clarify
 
 from .authorization import HandoffError, request_scope, route_available
@@ -51,6 +53,30 @@ def stop_stale_dispatch(state):
 
 
 def attach_handoff(state):
+    if state.get("public_search"):
+        # The validated plan was set aside; the session must still be current.
+        try:
+            current = request_scope(
+                state.get("identity"), state.get("request_context"), state.get("thread_id"),
+                authenticated=state["verified_identity"], refresh_role=True,
+            )
+        except (HandoffError, KeyError, AttributeError):
+            return _restricted(state, "invalid_request_scope")
+        return state if current == state.get("handoff_scope") else stop_stale_dispatch(state)
+    state = _attach_validated(state)
+    if not state.get("public_candidate"):
+        return state
+    result, handoff = state.get("result") or {}, state.get("execution_handoff")
+    stopped = result.get("failure_stage") == "execution_handoff"
+    incomplete = not result and handoff is not None and any(
+        op.route not in {"public_rag", "pulse_read"} for op in handoff.operations
+    )
+    if handoff is not None and (stopped or incomplete):
+        public_search.search_instead(state, result.get("failure_reason") or "incomplete_public_plan")
+    return state
+
+
+def _attach_validated(state):
     plan = state.get("intent_plan")
     if plan is None:
         return state if state.get("result") is not None else _restricted(state, "missing_validated_plan")
@@ -92,7 +118,10 @@ def attach_handoff(state):
             if state.get("result") is not None
             else _restricted(
                 state,
-                next(iter(handoff.reason_codes), handoff.terminal_status),
+                reason := next(iter(handoff.reason_codes), handoff.terminal_status),
+                # A typed "yes" cannot show which version of a changed plan it approves.
+                "This plan was changed. Please use the Confirm button on the latest version."
+                if reason == "revised_card_required" else None,
             )
         )
     active = [op for op in handoff.operations if op.route]
@@ -100,6 +129,10 @@ def attach_handoff(state):
         if handoff.denied_operation_ids:
             if not handoff.scope.owner:
                 return _restricted(state, "verified_identity_required", "Sign in to use this feature.")
+            if not handoff.scope.calendar_enabled and any(
+                a.action in {"sync", "unsync"} for op in handoff.operations for a in op.arguments
+            ):
+                return _restricted(state, "calendar_sync_disabled", CALENDAR_UNAVAILABLE)
             return _restricted(
                 state,
                 "protected_route_unavailable",
@@ -136,21 +169,24 @@ def attach_handoff(state):
     state["rag_questions"] = [op.query for op in active if op.route == "public_rag"]
     folder = state.get("folder_plan") or {}
     if folder.get("intent") == "public_rag":
+        # The planner's own entity is the full name ("B.Tech Aerospace
+        # Engineering"). A pattern match may hold only its first word.
+        planned = {
+            item["query"]: item
+            for item in (state.get("public_candidate") or {}).get("folder_plan", {}).get("sub_queries") or ()
+        }
+
+        def search_item(op):
+            entities = {
+                k: v for k, v in op.target_refs
+                if k in {"faculty_name", "program_name", "course_code", "event_name"}
+            }
+            item = planned.get(op.query) or {}
+            return {"query": op.query, "folders": list(op.folder_candidates),
+                    "entities": {**entities, **(item.get("entities") or {})}}
+
         state["folder_plan"] = {
-            **folder,
-            "sub_queries": [
-                {
-                    "query": op.query,
-                    "folders": list(op.folder_candidates),
-                    "entities": {
-                        k: v
-                        for k, v in op.target_refs
-                        if k in {"faculty_name", "program_name", "course_code", "event_name"}
-                    },
-                }
-                for op in active
-                if op.route == "public_rag"
-            ],
+            **folder, "sub_queries": [search_item(op) for op in active if op.route == "public_rag"],
         }
     if all(op.operation_type is OperationType.READ for op in active) and any(
         op.route is None for op in handoff.operations

@@ -375,10 +375,11 @@ def test_greeting_never_dispatches_and_embedded_question_is_preserved(monkeypatc
     graph._graph = graph._build_graph()
     assert "Hello" in graph.chat("Hi!")["answer"]
     planner.assert_not_called()
-    assert graph.chat("Hi, show my grades")["failure_reason"] == "upstream_terminal"
-    planner.assert_not_called()  # Node 4 rejected the unauthenticated read.
+    # A guest is told to sign in even when the planner is offline.
+    private = graph.chat("Hi, show my grades")
+    assert private["failure_reason"] == "VERIFIED_IDENTITY_REQUIRED" and "sign in" in private["answer"]
     assert graph.chat("Hi, what is quantum entanglement?")["failure_stage"] == "planning"
-    planner.assert_called_once()
+    assert planner.call_count == 2
 
 
 def test_known_public_question_degrades_on_unavailable_planner():
@@ -553,11 +554,10 @@ def _fake_planner_model(monkeypatch, *plans):
     return calls
 
 
-def test_combined_intent_requires_explicit_repair(monkeypatch):
+def test_intent_with_one_real_part_is_repaired(monkeypatch):
     from pipeline.retrieval import folder_planner
     monkeypatch.setattr(folder_planner, "pulse_enabled", lambda: False)
-    with pytest.raises(ValueError, match="intent"):
-        validate_plan(_intent_plan("public_rag|faculty"))
+    assert validate_plan(_intent_plan("public_rag|faculty"))["intent"] == "public_rag"
 
 
 def test_intent_with_two_real_parts_is_rejected(monkeypatch):
@@ -589,6 +589,7 @@ def test_invalid_plan_is_retried_once(monkeypatch):
 def test_invalid_plan_retry_still_answers_in_graph(monkeypatch, pipeline):
     from pipeline.retrieval import folder_planner
     monkeypatch.setenv("AURA_UNIFIED_PLANNER", "true")
+    monkeypatch.setenv("AURA_NODE17_PUBLIC_EXECUTION", "true")
     monkeypatch.setenv("AURA_RAG_QUALITY_GUARDS", "false")
     monkeypatch.setattr(folder_planner, "pulse_enabled", lambda: False)
     replies = [

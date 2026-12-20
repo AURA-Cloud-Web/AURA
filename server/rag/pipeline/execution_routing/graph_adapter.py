@@ -59,7 +59,7 @@ _DATA_PERIOD_TAIL_RE = re.compile(r"\n\n(Data period:[^\n]+)\s*$")
 def _approved_public_operations(state):
     handoff = state.get("execution_handoff")
     if (
-        os.getenv("AURA_NODE17_PUBLIC_EXECUTION", "true").lower() != "true"
+        os.getenv("AURA_NODE17_PUBLIC_EXECUTION", "false").lower() != "true"
         or handoff is None or handoff.plan_id != state.get("handoff_turn_id")
         or state.get("query_type") != "PUBLIC" or not handoff.operations
         or state.get("prefix_parts") or state.get("calendar_action")

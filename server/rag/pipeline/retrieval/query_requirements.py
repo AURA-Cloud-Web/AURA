@@ -9,7 +9,6 @@ under-decomposed plans before retrieval begins.
 
 from __future__ import annotations
 
-import logging
 import re
 from collections.abc import Iterable
 from dataclasses import dataclass, field
@@ -17,7 +16,6 @@ from dataclasses import dataclass, field
 from .folder_planner import FOLDERS, canonicalize_folder
 from .programme_match import programme_spans
 
-logger = logging.getLogger(__name__)
 
 
 # ── Data contracts ──────────────────────────────────────────────────────────
@@ -404,22 +402,6 @@ def _extract_course_codes(query: str) -> list[DetectedEntity]:
         if code not in seen:
             seen.add(code)
             found.append(DetectedEntity("course_code", code, 0.95, "regex_course_code"))
-    if not found:
-        try:
-            from .query_planner import resolve_course_name_to_code
-
-            resolved = resolve_course_name_to_code(query, {"course_name": query})
-            codes = resolved.get("course_code")
-            if isinstance(codes, str):
-                codes = [codes]
-            for c in codes or ():
-                if c and c not in seen:
-                    seen.add(c)
-                    # Inferred course-name matches stay soft hints (< 0.75) so they do not
-                    # rewrite user queries that did not explicitly name a course code.
-                    found.append(DetectedEntity("course_code", c, 0.60, "course_name_index"))
-        except (ImportError, OSError, RuntimeError, ValueError, TypeError) as exc:
-            logger.debug("Course name resolution skipped: %s", exc)
     return found
 
 
@@ -454,11 +436,18 @@ def _extract_faculty(query: str, faculty_names: Iterable[str] = ()) -> list[Dete
         return []
     found: list[DetectedEntity] = []
     seen: set[str] = set()
+    asked = " ".join(query.casefold().split())
     for name in faculty_names:
         if not isinstance(name, str):
             continue
         clean = " ".join(name.split()).strip()
-        if len(clean) < 4:
+        # Cheap first: compiling a pattern for every directory entry costs
+        # more than the rest of planning together.
+        if clean.casefold() not in asked:
+            continue
+        # Directories also hold single words such as "Faculty". Only a full
+        # name identifies one person.
+        if len(clean) < 4 or len(clean.split()) < 2:
             continue
         name_pattern = r"\s+".join(re.escape(part) for part in clean.split())
         match = re.search(rf"\b{name_pattern}\b", query, re.IGNORECASE)
@@ -629,7 +618,11 @@ def analyze_request(
     entities.extend(_extract_course_codes(raw))
     entities.extend(_extract_semesters(raw))
     entities.extend(_extract_events(raw))
-    entities.extend(_extract_faculty(raw, faculty_names))
+    people = _extract_faculty(raw, faculty_names)
+    if people:
+        # A named person's PhD is their degree, not a programme to search for.
+        entities = [e for e in entities if (e.field, e.value) != ("program_name", "Ph.D.")]
+    entities.extend(people)
 
     unresolved: list[str] = []
     if not history and not summary and _has_unresolved_pronoun(raw, entities):

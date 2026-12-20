@@ -668,16 +668,17 @@ def expand_plan(
                 matching_labels.append(spec[4] if spec else facet)
             uncovered_facets.clear()
         label_text = " ".join(matching_labels).strip()
+        if not label_text:
+            # The planned searches already name every part of the question. A
+            # folder only adjusts ranking, so the same words sent again would
+            # spend a second search and rerank on the same passages.
+            break
         ent_prefix = " ".join(
             e.value
             for e in requirements.high_confidence_entities()
             if e.field in {"program_name", "course_code"}
         )
-        q_text = (
-            f"{ent_prefix} {label_text} DAU".strip()
-            if label_text
-            else f"DAU {requirements.original_query[:180]}".strip()
-        )
+        q_text = f"{ent_prefix} {label_text} DAU".strip()
         sub_queries.append(
             {
                 "query": q_text,

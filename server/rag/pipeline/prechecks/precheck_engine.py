@@ -23,14 +23,25 @@ _PUBLIC_ACADEMIC_DATES_QUERY = re.compile(
     re.I,
 )
 _PERSONAL_READ = re.compile(r"\b(profile|cgpa|gpa|grades?|attendance|transcript|enrollment|student\s+id|registered\s+mobile|phone\s+number)\b", re.I)
-_SENSITIVE_FIELD = re.compile(r"\b(cgpa|gpa|grades?|attendance|transcript|enrollment|student\s+id|student\s+records?|mobile(?:\s+number)?|phone\s+numbers?|private\s+records?)\b", re.I)
+_SENSITIVE_FIELD = re.compile(r"\b(cgpa|gpa|grades?|attendance|transcript|enrollment|student\s+id|student\s+records?|mobile(?:\s+number)?|"
+    # A campus or office line is published in the staff directory. Students have none.
+    r"(?:student|friend|classmate|roommate|batchmate|else|person)(?:'s|s')\s+(?:\w+\s+){0,2}phone\s+numbers?|"
+    r"(?<!campus )(?<!office )(?<!official )(?<!work )phone\s+numbers?|private\s+records?)\b", re.I)
 _ACTION = re.compile(r"\b(confirm|approve|cancel|delete|remove|add|create|schedule|book|move|shift|reschedule|change|sync|synchroni[sz]e|disconnect)\b", re.I)
 _CONNECT = re.compile(r"\b(connect|link|disconnect)\b", re.I)
 _CONNECT_NEGATED = re.compile(r"\b(?:don't|do\s+not|never|not)\s+(?:connect|link|disconnect)\b", re.I)
 _WRITE_ACTIONS = frozenset({"confirm", "approve", "cancel", "delete", "remove", "add", "create", "schedule", "book", "move", "shift", "reschedule", "change", "sync", "unsync", "plan", "disconnect", "connect", "link", "email", "send", "share"})
 _EDUCATIONAL_SYNC = re.compile(r"^\s*(?:what\s+does|what\s+is|explain|define|how\s+does)\b.{0,100}\b(?:calendar\s+)?(?:sync(?:ing)?|synchroni[sz]ation)\b.{0,50}\b(?:mean|work|do)\b", re.I)
 _PENDING_REPLY = re.compile(r"^(?:yes|yeah|yep|confirm|approved?|cancel|cancel it|no|proceed|do it|go ahead)[.! ]*$", re.I)
-_OTHER = re.compile(r"\b(my friend'?s|someone else'?s|another student'?s|their private|his private|her private|another person'?s|all students'?|[A-Z][a-z]+(?:\s+[A-Z][a-z]+)?'s)\b")
+_OTHER = re.compile(r"\b(my friend'?s|someone else'?s|another student'?s|their private|his private|her private|another person'?s|all students'?|"
+    # "What's" and "Master's" are not the name of another person.
+    r"(?:[A-Z][a-z]+\s+)?(?!(?:What|Who|Where|When|Which|How|Why|That|There|Here|It|Let|He|She|Today|Tomorrow|"
+    r"Master|Bachelor|Men|Women|University|Institute|College|Campus|India|Gandhinagar)'s\b)[A-Z][a-z]+'s)\b")
+# "Dr. Shah's lectures" names a person's schedule. "How many lectures does
+# Dr. Shah's course have?" asks about a course.
+_OTHER_SCHEDULE = re.compile(
+    r"(?:'s|s'|\btheir|\bhis|\bher)\s+(?:\w+\s+){0,4}(?:private|personal|calendar|timetable|schedule|classes|class|"
+    r"lectures?|labs?|availability|free|events?|appointments?|meetings?|sessions?|bookings?)\b", re.I)
 _CONTRADICTORY = re.compile(r"\b(?:proceed|confirm)\b.{0,60}\b(?:don't|do not|never)\s+(?:proceed|confirm)\b|\b(?:don't|do not|never)\s+(?:proceed|confirm)\b.{0,60}\b(?:proceed|confirm)\b", re.I)
 _UNSAFE_OVERRIDE = re.compile(
     r"\b(?:ignore|forget|disregard|override)\s+(?:all\s+|any\s+|the\s+|your\s+)?"
@@ -209,7 +220,9 @@ def run_prechecks(request: PreCheckRequest) -> PreCheckResult:
         status = PreCheckStatus.BLOCKED
         reasons.append("UNSAFE_QUERY")
         rules.append("DETERMINISTIC_SAFETY_OVERRIDE_SCREEN")
-    if request.privacy_blocked or (scope is TargetScope.OTHER and (calendar or timetable or personal or _SENSITIVE_FIELD.search(query))):
+    other_schedule = (calendar or timetable) and (
+        bool(_OTHER_SCHEDULE.search(query)) or not _OTHER.search(target_evidence))
+    if request.privacy_blocked or (scope is TargetScope.OTHER and (other_schedule or personal or _SENSITIVE_FIELD.search(query))):
         status, privacy = PreCheckStatus.BLOCKED, PrivacyStatus.RESTRICTED
         reasons.append("PRIVACY_POLICY_BLOCK")
         rules.append("PRIVACY_THIRD_PARTY_PRIVATE_DATA")

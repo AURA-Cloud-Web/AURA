@@ -182,11 +182,8 @@ def test_privacy_and_global_unsafe(monkeypatch):
 @pytest.mark.parametrize(
     "change",
     [
-        {"intent": "public_rag|faculty"},
         {"intent": "delete_calendar"},
         {"safety": "safe|unsafe"},
-        {"authorized": True},
-        {"route": "unknown"},
         {"sub_queries": [{"query": "IT314 syllabus", "folders": ["../files"]}]},
         {"sub_queries": [{"query": "IT314 syllabus", "folders": ["internal_policies"]}]},
         {
@@ -201,6 +198,15 @@ def test_untrusted_unified_plan_is_never_dispatched(change):
     text = "IT314 syllabus"
     plan = build_plan(**inputs(text), draft={**draft(text), **change})
     assert plan.degraded and not plan.questions
+
+
+@pytest.mark.parametrize("extra", [{"authorized": True}, {"route": "personal_tools"}])
+def test_extra_planner_fields_are_ignored_and_grant_nothing(extra):
+    text = "IT314 syllabus"
+    plan = build_plan(**inputs(text), draft={**draft(text), **extra})
+    question, = plan.questions
+    assert (question.route, question.requires_authorization) == ("public_rag", False)
+    assert question == build_plan(**inputs(text), draft=draft(text)).questions[0]
 
 
 def test_unified_reuse_and_legacy_protected_gate(monkeypatch):

@@ -24,6 +24,7 @@ unmodified as the reference implementation / fallback.
 """
 
 import re
+import threading
 from functools import wraps
 from typing import Optional, TypedDict, Any
 
@@ -57,7 +58,9 @@ from pipeline.guardrails.query_guardrail import (
 )
 from pipeline.guardrails.wellness_guardrail import WellnessGuardrail
 from pipeline.latency_tracker import track_segment
-from pipeline.execution_routing.response_pipeline import finalize_chat_result, seal_graph_response
+from pipeline.execution_routing.response_pipeline import (
+    contains_response_credential, finalize_chat_result, seal_graph_response,
+)
 from pipeline.performance.contracts import InferenceTask, TaskType
 from pipeline.performance.profiling import current_trace, profile_graph, profiled, track
 
@@ -577,6 +580,52 @@ def _build_tool_identity_payload(identity: Any, *, role: str) -> dict[str, Any]:
     }
 
 
+_PRIVATE_TEXT_HINT_RE = re.compile(
+    r"(?:\b20\d|\+?91|[6-9]\d{4,}|[0-9a-fA-F]{6,}-|\b(?:mobile|phone|student|roll|contact|bearer)\b)",
+    re.IGNORECASE,
+)
+
+
+class _FilteredStream:
+    """Send answer text as it is written. Private data and credentials never leave it.
+
+    The last word is always held, because only a complete word can be checked.
+    A line that may carry a phone number, an ID or a credential is held whole.
+    """
+
+    def __init__(self, on_delta, redact):
+        self._on_delta, self._redact, self._held, self._stopped = on_delta, redact, "", False
+
+    def send(self, text):
+        if self._stopped or not text:
+            return
+        if contains_response_credential(text):
+            # The final answer is withheld as well, so nothing more may follow.
+            self._stopped = True
+            return
+        if redacted := self._redact(text):
+            check_client_connected()
+            # The filter may trim the break between two blocks of the answer.
+            tail = text[len(text.rstrip()):]
+            if tail and not redacted.endswith(tail):
+                redacted = redacted.rstrip() + tail
+            self._on_delta(redacted)
+
+    def feed(self, chunk):
+        self._held += chunk or ""
+        *lines, self._held = self._held.split("\n")
+        for line in lines:
+            self.send(line + "\n")
+        if not _PRIVATE_TEXT_HINT_RE.search(self._held):
+            end = self._held.rfind(" ") + 1
+            ready, self._held = self._held[:end], self._held[end:]
+            self.send(ready)
+
+    def flush(self):
+        held, self._held = self._held, ""
+        self.send(held)
+
+
 class AuraState(TypedDict, total=False):
     query: str
     history: list
@@ -622,6 +671,9 @@ class AuraState(TypedDict, total=False):
     planner_coverage: dict
     calculation_only: bool
     folder_plan: dict
+    held_clarification: Optional[dict]  # unsure pre-plan check, used only if the turn is not a public read
+    public_candidate: dict  # the planner's public search, before later checks rewrite it
+    public_search: str  # why the public search ran without a validated intent plan
     query_type: Optional[str]
     classification: dict
     user_role: str
@@ -671,36 +723,63 @@ def _emergency_fallback():
     }
 
 
+class _UnderstandingEngines:
+    """Nodes 7-15, built on first use.
+
+    Two of them read the whole corpus again, which doubles startup memory past
+    a 512 MB server. Only the separate (non-unified) planning route runs them.
+    """
+
+    NAMES = frozenset({
+        "semantic_engine", "ambiguity_engine", "folder_selection_engine",
+        "plan_validation_engine", "plan_correction_engine", "scope_recheck_engine",
+    })
+
+    def __init__(self):
+        self._lock, self._built = threading.Lock(), None
+
+    def get(self, name):
+        with self._lock:
+            if self._built is None:
+                self._built = self._build()
+            return self._built[name]
+
+    @staticmethod
+    def _build():
+        from pipeline.ambiguity import AmbiguityResolutionEngine
+        from pipeline.correction import PlanCorrectionEngine
+        from pipeline.folder_selection import FolderSelectionEngine
+        from pipeline.plan_validation import PlanValidationEngine
+        from pipeline.scope_recheck import ScopeRecheckEngine
+        from pipeline.understanding import QueryUnderstandingEngine
+
+        semantic = QueryUnderstandingEngine()
+        index = getattr(getattr(semantic, "node10", None), "index", None)
+        folders, validation = FolderSelectionEngine(entity_index=index), PlanValidationEngine()
+        return {
+            "semantic_engine": semantic,
+            "ambiguity_engine": AmbiguityResolutionEngine(entity_index=index),
+            "folder_selection_engine": folders,
+            "plan_validation_engine": validation,
+            "plan_correction_engine": PlanCorrectionEngine(
+                validation_engine=validation, folder_selection_engine=folders),
+            "scope_recheck_engine": ScopeRecheckEngine(validation_engine=validation),
+        }
+
+
 class AuraChatGraph:
     """Drop-in replacement for AuraChat.chat() — same call signature and
     return contract, LangGraph state machine underneath."""
 
     def __init__(self):
-        from pipeline.ambiguity import AmbiguityResolutionEngine
-        from pipeline.correction import PlanCorrectionEngine
         from pipeline.fallback import AdaptiveRecoveryEngine
-        from pipeline.folder_selection import FolderSelectionEngine
-        from pipeline.plan_validation import PlanValidationEngine
-        from pipeline.scope_recheck import ScopeRecheckEngine
-        from pipeline.understanding import QueryUnderstandingEngine
 
         self.pipeline = RetrievalPipeline()
         self.generator = AnswerGenerator()
         self.guardrail = QueryGuardrail(self.pipeline)
         self.wellness = WellnessGuardrail()
         self.understander = QueryUnderstanding()
-        self.semantic_engine = QueryUnderstandingEngine()
-        shared_entity_index = getattr(getattr(self.semantic_engine, "node10", None), "index", None)
-        self.ambiguity_engine = AmbiguityResolutionEngine(entity_index=shared_entity_index)
-        self.folder_selection_engine = FolderSelectionEngine(entity_index=shared_entity_index)
-        self.plan_validation_engine = PlanValidationEngine()
-        self.plan_correction_engine = PlanCorrectionEngine(
-            validation_engine=self.plan_validation_engine,
-            folder_selection_engine=self.folder_selection_engine,
-        )
-        self.scope_recheck_engine = ScopeRecheckEngine(
-            validation_engine=self.plan_validation_engine,
-        )
+        self._understanding_engines = _UnderstandingEngines()
         from pipeline.execution_routing import ExecutionRoutingEngine
         from pipeline.caching import CacheEngine
         self.recovery_engine = AdaptiveRecoveryEngine(
@@ -713,6 +792,11 @@ class AuraChatGraph:
         self.timetable_agent = TimetableAgent()
 
         self._graph = self._build_graph()
+
+    def __getattr__(self, name):
+        if name in _UnderstandingEngines.NAMES and "_understanding_engines" in self.__dict__:
+            return self._understanding_engines.get(name)
+        raise AttributeError(f"{type(self).__name__!r} object has no attribute {name!r}")
 
     # ── Graph construction ──────────────────────────────────────────────
 
@@ -734,7 +818,7 @@ class AuraChatGraph:
                 check_client_connected()
                 if state.get("result") is None and not scope_is_current(state):
                     return stop_stale_dispatch(state)
-                if routes:
+                if routes and not (name in {"public_rag", "pulse_read"} and state.get("public_search")):
                     operations = eligible(state, routes)
                     if not operations:
                         return state
@@ -817,6 +901,8 @@ class AuraChatGraph:
             if state.get("result") is not None:
                 return END
             policy = state["precheck_result"]
+            if unified and state.get("held_clarification"):
+                return "plan_turn"
             if policy.status.value != "ok" and not (
                 policy.reason_codes == ("CALENDAR_ARGUMENTS_INCOMPLETE",)
                 or (pulse_enabled() and getattr(state.get("request_context"), "pulse_write_only", False))
@@ -1170,12 +1256,14 @@ class AuraChatGraph:
                 state["planner_draft"] = {k: v for k, v in review.items() if k != "review_message"}
                 state["folder_plan"] = review
                 return state
+        from pipeline.intent_planning.classification import asks_how
+        how_to = asks_how(eff_q)
         if (
             (
                 _has_pending_phase2_task_for_turn(
                     eff_q, state.get("identity"), state.get("thread_id")
                 )
-                or AuraChatGraph._is_personal_action_turn(eff_q, q_hist)
+                or (not how_to and AuraChatGraph._is_personal_action_turn(eff_q, q_hist))
                 or is_own_timetable_query(eff_q)
                 or is_own_timetable_followup(eff_q, q_hist)
                 or is_cohort_timetable_query(eff_q)
@@ -1514,7 +1602,7 @@ class AuraChatGraph:
                 return state
         if write_only:
             return pulse.private(state, "Please include the course, venue or hostel wing with the feedback to publish.")
-        if plan["intent"] == "public_rag" and AuraChatGraph._has_personal_action_signal(
+        if plan["intent"] == "public_rag" and not how_to and AuraChatGraph._has_personal_action_signal(
             eff_q, q_hist
         ):
             allow_tool_workflow()
@@ -1649,6 +1737,9 @@ class AuraChatGraph:
                     cov.expanded_deterministically = True
             if (
                 not cov.accepted
+                # A missing folder only adjusts ranking. It is not worth another model call.
+                and (cov.missing_entities or cov.missing_facets or cov.missing_comparison_sides
+                     or (cov.needs_split and reqs.structure == "comparison"))
                 and not used_deterministic_fallback
                 and hasattr(self.pipeline.planner, "repair_plan")
             ):
@@ -1757,12 +1848,25 @@ class AuraChatGraph:
                 if fixed:
                     semantic = _dc_replace(semantic, question_records=tuple(records))
         state["understanding_result"] = semantic
+        state["query_type"] = "PUBLIC"
         if semantic.requires_clarification:
+            from pipeline.intent_planning import public_search
+            reason = semantic.reason_codes[0] if semantic.reason_codes else "UNDERSTANDING_INVALID"
+            questions = [item["query"] for item in plan["sub_queries"]]
+            if len(questions) == 1 and not q_hist and not state.get("summary"):
+                # The rewrite lost a detail. Search with it, but answer the
+                # student's own words, which still hold that detail.
+                questions = [state["query"]]
+            state.update(questions=questions, rag_questions=list(questions),
+                         standalone_query=" ".join(questions), standalone_resolved=True)
+            public_search.remember(state)
+            if public_search.search_instead(state, reason):
+                return state
             state["result"] = {
                 "answer": semantic.clarification_question or "Please restate the unresolved reference.",
                 "sources": [], "status": "needs_clarification", "needs_clarification": True,
                 "failure_stage": "contextual_understanding",
-                "failure_reason": semantic.reason_codes[0] if semantic.reason_codes else "UNDERSTANDING_INVALID",
+                "failure_reason": reason,
             }
             return state
         state["questions"] = state["rag_questions"] = list(semantic.questions)
@@ -3812,7 +3916,8 @@ class AuraChatGraph:
             state["rag_questions"] = [q for q in candidates if q in public]
             if not state["rag_questions"]:
                 return state
-        if state.get("pulse_lookup") and state.get("execution_handoff") and pulse_enabled():
+        if (state.get("pulse_lookup") and pulse_enabled()
+                and (state.get("execution_handoff") or state.get("public_search"))):
             from pipeline.campus_pulse import rankings, professor_feedback, course_feedback
             providers = {"rankings": rankings, "professor": professor_feedback, "course": course_feedback}
             if provider := providers.get(state["pulse_lookup"]):
@@ -3821,7 +3926,8 @@ class AuraChatGraph:
                     "sources": [],
                 }
                 return state
-        if plan and not plan.excluded_questions and state.get("folder_plan", {}).get("intent") == "public_rag":
+        approved = bool(plan and not plan.excluded_questions) or bool(state.get("public_search"))
+        if approved and state.get("folder_plan", {}).get("intent") == "public_rag":
             from pipeline.retrieval.comparisons import structured_answer
             result = structured_answer(self.pipeline, state)
             if result:
@@ -4065,7 +4171,8 @@ class AuraChatGraph:
         elif has_rag:
             # The standalone (follow-up-resolved) question, never the
             # retrieval string with appended aliases and search terms.
-            gen_query = retrieval_result.get("standalone_query") or resolved_query
+            gen_query = (resolved_query if state.get("public_search")
+                         else retrieval_result.get("standalone_query") or resolved_query)
         else:
             # Personal-data answers see the resolved question too, so a
             # follow-up keeps its context.
@@ -4079,15 +4186,18 @@ class AuraChatGraph:
 
         # Procedural advice is delivered only after citation validation.
         on_delta = None if plan.get("guidance") else state.get("on_delta")
-
-        def hold_model_delta(_text):
-            # The generator owns the raw stream buffer. Its final result is
-            # the only model output passed to the API.
-            check_client_connected()
+        stream = _FilteredStream(
+            on_delta,
+            lambda text: privacy_filter.filter_response_text(
+                text, query=state["query"], own_erp_id=own_erp_id),
+        ) if on_delta is not None else None
+        if stream is not None and state.get("prefix_parts"):
+            # Tool answers were produced before generation; filter before emitting.
+            stream.send(compose_answer(state["prefix_parts"], "") + "\n\n")
 
         with track_segment("generation_time"):
-            # The generator may replace text after its grounding checks.
-            # Deliver only the resulting privacy-filtered answer.
+            # Text reaches the student while it is written. The final result
+            # still carries every change made by the grounding checks.
             answer = self.generator.generate(
                 query=gen_query,
                 context=combined_context,
@@ -4096,13 +4206,15 @@ class AuraChatGraph:
                 profile=AuraChatGraph._answer_profile(self, state),
                 system_addendum=(PERSONAL_DATA_SYSTEM_ADDENDUM if is_personal else
                                  pulse.GROUNDING if state.get("folder_plan", {}).get("pulse_filter") else None),
-                on_delta=hold_model_delta if on_delta is not None else None,
+                on_delta=stream.feed if stream is not None else None,
                 on_profile_update=state.get("on_profile_update"),
                 profile_erp_id=state.get("identity").erp_id if state.get("identity") else None,
                 summary=(state.get("selected_summary", state.get("summary")) or None),
                 tracking_flags=request_context.tracking_flags if request_context else None,
                 **gen_kwargs,
             )
+        if stream is not None:
+            stream.flush()
 
         with track("response_validation"):
             # Apply post-generation privacy filter (preserve student's own roll number on personal turns)
@@ -4175,19 +4287,6 @@ class AuraChatGraph:
         state["result"]["answer"] = final_answer
         state["result"] = seal_graph_response(state["result"])
         state["cache_eligibility"] = state["result"]["cache_eligibility"]
-        is_soft_fail = state["result"]["status"] == "failed"
-        if on_delta is not None and not is_soft_fail and final_answer:
-            check_client_connected()
-            prefix = compose_answer(state.get("prefix_parts"), "")
-            safe_prefix = privacy_filter.filter_response_text(
-                prefix, query=state["query"], own_erp_id=own_erp_id,
-            ) if prefix else ""
-            if safe_prefix and final_answer.startswith(safe_prefix + "\n\n"):
-                split = len(safe_prefix) + 2
-                on_delta(final_answer[:split])
-                on_delta(final_answer[split:])
-            else:
-                on_delta(final_answer)
         return state
 
     # ── Public entrypoint (same signature/contract as AuraChat.chat) ────
@@ -4403,8 +4502,13 @@ class AuraChatGraph:
                     "failure_stage": "deterministic_precheck",
                     "failure_reason": precheck_failure[0],
                 }
+            # An unsure check waits for the planner: a public question is searched
+            # and any other request receives the clarification built here.
+            from pipeline.intent_planning.public_search import can_hold, changes_a_reference
+            may_hold = can_hold(precheck_result, calendar_action=calendar_action, request_context=request_context)
+            held = None
             if "CONDITIONAL_OR_UNCERTAIN_ACTION" in getattr(precheck_result, "reason_codes", ()) and getattr(precheck_result, "requires_clarification", False):
-                return {
+                held = {
                     "answer": "I won’t make a change based on a conditional or uncertain instruction. Please confirm the action and its conditions explicitly.",
                     "sources": [],
                     "status": "needs_clarification",
@@ -4412,8 +4516,8 @@ class AuraChatGraph:
                     "failure_stage": "deterministic_precheck",
                     "failure_reason": "CONDITIONAL_OR_UNCERTAIN_ACTION",
                 }
-            if "AMBIGUOUS_OFFICIAL_CLASS_VS_PERSONAL_EVENT" in getattr(precheck_result, "reason_codes", ()):
-                return {
+            elif "AMBIGUOUS_OFFICIAL_CLASS_VS_PERSONAL_EVENT" in getattr(precheck_result, "reason_codes", ()):
+                held = {
                     "answer": "Do you mean an event in your personal calendar, or an official university class? I can only change personal calendar events.",
                     "sources": [],
                     "status": "needs_clarification",
@@ -4421,6 +4525,8 @@ class AuraChatGraph:
                     "failure_stage": "deterministic_precheck",
                     "failure_reason": "AMBIGUOUS_TARGET",
                 }
+            if held is not None and not may_hold:
+                return held
             try:
                 from pipeline.compound_detection import analyze_compound_query
                 with track("compound_detection"):
@@ -4459,7 +4565,7 @@ class AuraChatGraph:
                 else:
                     answer = "I don’t have enough permitted earlier context to resolve that reference. Please repeat the item or resend the relevant part of the conversation."
                     reason = "CONTEXT_UNRESOLVED"
-                return {
+                context_gate = {
                     "answer": answer,
                     "sources": [],
                     "status": "needs_clarification",
@@ -4468,6 +4574,23 @@ class AuraChatGraph:
                     "failure_reason": reason,
                     "context_selection_status": selected_context.status.value,
                 }
+                if not may_hold or changes_a_reference(str(query or "")):
+                    return context_gate
+                held = held or context_gate
+            if (held is None or held["failure_reason"].startswith("CONTEXT_")) and may_hold:
+                codes = precheck_result.reason_codes
+                if precheck_result.requires_clarification and codes != ("CALENDAR_ARGUMENTS_INCOMPLETE",):
+                    identity_needed = "VERIFIED_IDENTITY_REQUIRED" in codes
+                    held = {
+                        "answer": ("Please sign in to access your personal information." if identity_needed else
+                                   "Please clarify the request and any missing details. No changes were made."),
+                        "sources": [],
+                        "is_personal_data": False,
+                        "status": "needs_clarification",
+                        "needs_clarification": True,
+                        "failure_stage": "planning" if identity_needed else "intent_planning",
+                        "failure_reason": next(iter(codes), "unresolved_operation"),
+                    }
             initial_state: AuraState = {
                 "query": query,
                 "history": history or [],
@@ -4490,6 +4613,7 @@ class AuraChatGraph:
                 "selected_history": selected_history,
                 "selected_summary": selected_summary,
                 "precheck_result": precheck_result,
+                "held_clarification": held,
                 "result": None,
                 "normalized_calendar_query": None,
                 "calendar_off_topic_deferred": False,

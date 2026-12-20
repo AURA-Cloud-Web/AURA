@@ -243,20 +243,21 @@ class TestIntegration:
             assert first.result(timeout=2) == second.result(timeout=2) == [1.0]
         assert calls == [1]
 
-    def test_graph_emits_the_final_answer_and_discards_unvalidated_deltas(self):
+    def test_graph_streams_the_answer_without_private_data(self):
         emitted = []
 
         def generate(**kwargs):
-            kwargs["on_delta"]("Student 202401002 [99]")
-            assert emitted == []
-            return "Verified coursework [1]"
+            for piece in ("Verified ", "coursework. ", "Student 2024", "01002"):
+                kwargs["on_delta"](piece)
+            assert emitted == ["Verified ", "coursework. "]  # visible before generation ends
+            return "Verified coursework. Student 202401002"
 
         result = AuraChatGraph._n_generate(
             SimpleNamespace(generator=SimpleNamespace(generate=generate)),
             {"query": "What coursework is required?", "query_type": "PUBLIC", "on_delta": emitted.append},
         )
-        assert emitted == [result["result"]["answer"]]
-        assert "202401002" not in emitted[0]
+        assert "".join(emitted) == result["result"]["answer"]
+        assert "202401002" not in "".join(emitted)
 
     def test_sse_timer_ignores_non_content_events(self):
         async def run():
@@ -293,7 +294,8 @@ class TestIntegration:
         emitted = []
 
         def generate(**kwargs):
-            kwargs["on_delta"]("Bearer fixture-credential-for-validation")
+            for piece in ("Bea", "rer fixture-", "credential-for-validation", " and more"):
+                kwargs["on_delta"](piece)
             return "Bearer fixture-credential-for-validation"
 
         out = AuraChatGraph._n_generate(

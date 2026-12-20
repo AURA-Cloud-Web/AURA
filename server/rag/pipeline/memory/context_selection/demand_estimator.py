@@ -88,8 +88,19 @@ def has_current_turn_antecedent(query: str) -> bool:
     return False
 
 
+# "this week" and "last semester" name a date, not something said earlier.
+_CALENDAR_PERIOD = re.compile(
+    r"\b(?:this|that|last|first|second|third|fourth|same|these|those|\d+(?:st|nd|rd|th))\s+"
+    r"(?:(?:academic|calendar|coming|whole|entire|few|two|three)\s+)?"
+    r"(?:days?|weeks?|weekend|months?|years?|semesters?|sem|terms?|morning|afternoon|evening|night|"
+    r"(?:mon|tues|wednes|thurs|fri|satur|sun)day|january|february|march|april|may|june|july|august|"
+    r"september|october|november|december)\b",
+    re.I,
+)
+
+
 def estimate_demand(query: str) -> ContextDemand:
-    text = query.strip()
+    text = _CALENDAR_PERIOD.sub("then", query.strip())
     if _CORRECTION.search(text):
         return ContextDemand.CORRECTION
     if _TRANSFORM.search(text):

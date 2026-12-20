@@ -18,6 +18,7 @@ from pipeline.understanding import (
     UnderstandingResult,
 )
 
+from . import public_search
 from .classification import permitted
 from .intent_engine import build_plan
 from .schemas import Intent, Scope
@@ -38,8 +39,28 @@ def clarify(
 
 
 def validate_state(state):
-    if state.get("result") is not None:
+    result, held = state.get("result"), state.get("held_clarification")
+    if (result and held and held["failure_stage"] == "planning"
+            and result.get("status") == "failed" and result.get("failure_stage") == "planning"):
+        # Planning failed, but the student can still be told to sign in.
+        state["result"] = held
+    if state.get("result") is not None or state.get("public_search"):
         return state
+    public_search.remember(state)
+    if public_search.settle_held(state):
+        return state
+    state = _validate_plan(state)
+    result = state.get("result") or {}
+    unsure = result.get("needs_clarification") and result.get("failure_stage") in ("intent_planning", "planning")
+    # The planner read the whole question. A keyword match on one word of it
+    # ("lab", "schedule") cannot turn a public search into a private request.
+    rerouted = not result and (state.get("folder_plan") or {}).get("intent") not in public_search.READ_INTENTS
+    if unsure or rerouted:
+        public_search.search_instead(state, result.get("failure_reason") or "private_keyword")
+    return state
+
+
+def _validate_plan(state):
     query = state["query"]
     compound, policy = state.get("compound_analysis"), state.get("precheck_result")
     if (
@@ -89,6 +110,7 @@ def validate_state(state):
         role=role,
         safety=verdict.value.lower() if isinstance(verdict, Verdict) else None,
         excluded=excluded,
+        lane=folder.get("intent") if folder.get("intent") in ("personal", "timetable") else None,
     )
     state["intent_plan"] = plan
     if plan.terminal_status == "blocked":

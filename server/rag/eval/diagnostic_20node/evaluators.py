@@ -15,6 +15,7 @@ from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
+from unittest.mock import patch
 
 from eval.diagnostic_20node.attribution import attribute_failure
 from eval.diagnostic_20node.observability import TraceRecorder, sanitize_value
@@ -1996,6 +1997,7 @@ class NodeEvaluatorSuite:
         return status, asserts, None
 
     # ---------------- Mode D: Compiled-Graph Offline E2E (Nodes 14, 16, 17, 18, 19) ----------------
+    @patch.dict(os.environ, {"AURA_NODE17_PUBLIC_EXECUTION": "true"})  # off by default, and Mode D tests it
     def run_mode_d_compiled_graph_e2e(
         self,
         run_id: str,
@@ -2003,7 +2005,6 @@ class NodeEvaluatorSuite:
     ) -> dict[str, Any]:
         """Execute offline compiled AuraChatGraph E2E scenarios covering Nodes 14, 16, 17, 18, and 19."""
         from types import SimpleNamespace
-        from unittest.mock import patch
 
         import httpx
         from openai import APIStatusError
@@ -2509,7 +2510,7 @@ class NodeEvaluatorSuite:
         # 6. COMPILED_NODE19_ROUTER: InferenceRouter failover, malformed response rejection, and model budget via compiled AuraChatGraph.chat()
         rec6 = TraceRecorder(run_id=run_id, test_id="COMPILED_NODE19_ROUTER", mode="D")
         t0 = time.perf_counter()
-        saved_router_env = {k: os.environ.pop(k, None) for k in ("GEMINI_API_KEY", "GEMINI_API_KEYS", "GROQ_API_KEY", "GROQ_API_KEYS", "LLM_PROVIDER_ORDER", "AURA_MODEL_PROFILES", "AURA_NODE17_PUBLIC_EXECUTION")}
+        saved_router_env = {k: os.environ.pop(k, None) for k in ("GEMINI_API_KEY", "GEMINI_API_KEYS", "GROQ_API_KEY", "GROQ_API_KEYS", "LLM_PROVIDER_ORDER", "AURA_MODEL_PROFILES")}
         try:
             InferenceRouter._reset_for_tests()
             os.environ["GEMINI_API_KEY"] = "AIzaSyModeDTestKey1234567890"
@@ -2580,7 +2581,7 @@ class NodeEvaluatorSuite:
                 res6_budget = g6_budget.chat("What is the B.Tech ICT tuition fee at DAU?")
         finally:
             InferenceRouter._reset_for_tests()
-            for k in ("GEMINI_API_KEY", "GEMINI_API_KEYS", "GROQ_API_KEY", "GROQ_API_KEYS", "LLM_PROVIDER_ORDER", "AURA_MODEL_PROFILES", "AURA_NODE17_PUBLIC_EXECUTION"):
+            for k in ("GEMINI_API_KEY", "GEMINI_API_KEYS", "GROQ_API_KEY", "GROQ_API_KEYS", "LLM_PROVIDER_ORDER", "AURA_MODEL_PROFILES"):
                 os.environ.pop(k, None)
             for k, v in saved_router_env.items():
                 if v is not None:

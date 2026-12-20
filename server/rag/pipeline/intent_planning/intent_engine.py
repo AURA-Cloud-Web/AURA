@@ -173,6 +173,7 @@ def build_plan(
     safety=None,
     excluded=(),
     complete=None,
+    lane=None,
 ):
     """Accept only server-built upstream records. User input never supplies policy fields."""
     u, p, c = understanding, precheck_result, compound_analysis
@@ -253,6 +254,10 @@ def build_plan(
                     )
                 ):
                     intent = proposed
+            elif lane and intent == Intent.UNKNOWN and len(u.questions) == 1:
+                # Planning already chose a tool lane. Asking a model again
+                # would add a call and can only lose that decision.
+                intent = Intent(lane)
             if (
                 len(u.questions) == 1
                 and p.requires_authorization
