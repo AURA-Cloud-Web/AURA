@@ -273,6 +273,8 @@ class ContextSelector:
             conflicts=conflicts, unresolved_references=tuple(all_gaps),
             estimated_tokens=estimated, actual_tokens=None, token_budget=budget,
             degraded=False, diagnostics=tuple(sorted(set(diagnostic_items))),
+            conversation=turns,
+            conversation_summary=tuple(e for e in summary_entries if e.text not in superseded_text),
         )
         allowed_indices = {t.turn_index for t in turns}
         allowed_summary_indices = {s.entry_index for s in all_summary_candidates}

@@ -4367,8 +4367,9 @@ class AuraChatGraph:
                         expected_user_id=str(owner_id) if owner_id is not None else None,
                         expected_thread_id=str(thread_id) if thread_id is not None else None,
                     ))
-                selected_history = selected_context.history_messages()
-                selected_summary = selected_context.summary_text() or None
+                for_models = selected_context.for_models()
+                selected_history = for_models.history_messages()
+                selected_summary = for_models.summary_text() or None
             except Exception as selection_error:
                 # Fail closed for prompt context, while preserving the original
                 # transcript for deterministic guardrails and tool routing.

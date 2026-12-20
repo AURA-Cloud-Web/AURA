@@ -131,7 +131,8 @@ def _fast_type(query: str) -> FollowUpType:
 
 def _evidence(selected_context: Any) -> tuple[list[dict[str, Any]], str]:
     entries = []
-    for turn in (_get(selected_context, "selected_turns", ()) or ()):
+    # The planner reads the whole permitted conversation, so its rewrite may use any of it.
+    for turn in (_get(selected_context, "conversation", ()) or _get(selected_context, "selected_turns", ()) or ()):
         idx = _get(turn, "turn_index", None)
         text = str(_get(turn, "content", "") or "")
         trust = _get(turn, "trust", "untrusted_client_hint")
@@ -139,7 +140,7 @@ def _evidence(selected_context: Any) -> tuple[list[dict[str, Any]], str]:
             entries.append({"id": f"T{idx}", "source": _get(turn, "source", "selected_turn"),
                             "text": text, "trust": trust,
                             "role": _get(turn, "role", "")})
-    for entry in (_get(selected_context, "summary_entries", ()) or ()):
+    for entry in (_get(selected_context, "conversation_summary", ()) or _get(selected_context, "summary_entries", ()) or ()):
         idx = _get(entry, "entry_index", None)
         text = str(_get(entry, "text", "") or "")
         if text and not _get(entry, "superseded", False):

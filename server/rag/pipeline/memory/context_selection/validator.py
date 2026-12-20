@@ -29,5 +29,6 @@ def validate_output(context: SelectedContext, *, allowed_indices: set[int], allo
 
 def fail_closed(context: SelectedContext, errors: tuple[str, ...]) -> SelectedContext:
     return replace(context, status=ContextStatus.DEGRADED, selected_turns=(), summary_entries=(),
+                   conversation=(), conversation_summary=(),
                    academic_scope=(), preference_hints=(), estimated_tokens=0,
                    degraded=True, diagnostics=tuple(sorted(set((*context.diagnostics, *errors, "validated_empty_fallback")))))

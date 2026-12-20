@@ -1,7 +1,7 @@
 """Immutable contracts for Node 3 context selection."""
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from enum import Enum
 from typing import Any
 
@@ -147,6 +147,16 @@ class SelectedContext:
     degraded: bool = False
     diagnostics: tuple[str, ...] = ()
     version: str = "2.2"
+    # Every turn and summary entry the safety filter allows, in order. "Which is
+    # cheaper?" holds no reference word, so a model must see the conversation to
+    # know whether a question continues it. Its readers trim this to size.
+    conversation: tuple[SelectedTurn, ...] = ()
+    conversation_summary: tuple[SummaryEntry, ...] = ()
+
+    def for_models(self) -> "SelectedContext":
+        """The same context with the whole permitted conversation selected."""
+        return replace(self, selected_turns=self.conversation or self.selected_turns,
+                       summary_entries=self.conversation_summary or self.summary_entries)
 
     def history_messages(self) -> list[dict[str, str]]:
         return [{"role": turn.role,
