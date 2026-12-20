@@ -2,16 +2,20 @@
 import re
 from .schemas import ContextDemand
 
-_ORDINAL = re.compile(r"\b(?:first|second|third|fourth|last|former|latter|\d+(?:st|nd|rd|th))\b", re.I)
+_ORDINAL = re.compile(
+    r"\b(?:first|second|third|fourth|last|former|latter|\d+(?:st|nd|rd|th))"
+    r"(?!-(?:year|semester|term|time|hand|class|round|place|minute|week|month|day|draft|step|part)\b)\b",
+    re.I,
+)
 _CORRECTION = re.compile(r"\b(?:actually|instead|correction|i meant|change that|no,? make|replace that)\b", re.I)
 _TRANSFORM = re.compile(r"\b(?:make (?:it|that|your answer) (?:shorter|longer|clearer|simpler|more concise)|rewrite that|shorten (?:it|your answer)|expand that|translate it|turn that into|same answer|format that)\b", re.I)
 _LONG_RANGE = re.compile(r"\b(?:earlier|previously|last time|before that|older|from before|in our earlier|go back to)\b", re.I)
 _LOCAL = re.compile(
-    r"(?:(?<![\w-])(?-i:it|It)(?![\w-])|\b(?:its|that|this|they|them|he|him|she|her|those|these|same|what about|and what|again|continue|the other one|more about)\b)",
+    r"(?:(?<![\w-])(?-i:it|It)(?![\w-])|\b(?:its|that|this|they|them|he|him|she|her|his|those|these|same|what about|and what|again|continue|the other one|more about)\b)",
     re.I,
 )
 _REFERENCE = re.compile(
-    r"(?:(?<![\w-])(?-i:it|It)(?![\w-])|\b(?:that|this|they|them|he|she|those|these|same|what about|earlier|previous|again|second|third|first|latter|former)\b)",
+    r"(?:(?<![\w-])(?-i:it|It)(?![\w-])|\b(?:that|this|they|them|he|she|his|her|those|these|same|what about|earlier|previous|again|latter|former|(?:second|third|first)(?!-(?:year|semester|term|time|hand|class|round|place|minute|week|month|day|draft|step|part)\b))\b)",
     re.I,
 )
 NON_ENGLISH_REFERENCE = re.compile(
@@ -22,17 +26,37 @@ NON_ENGLISH_REFERENCE = re.compile(
     re.I,
 )
 _EXPLICIT_LOCAL_REFERENCE = re.compile(r"(?:उसी|वहीं|वहाँ|ત્યાં|એ જ)", re.I)
+_PROPER_NAME_RE = re.compile(r"\b[A-Z][a-z]+(?:\s+[A-Z][a-z]+)+\b")
 
 
 def has_current_turn_antecedent(query: str) -> bool:
-    """Recognize a current-turn subject preceding an it/its or Gujarati તે reference."""
-    parts = re.split(r"[.!?;]\s+|,\s+(?=(?:what|which|how|when|where|who|can|does|is|are)\b)", query, maxsplit=1, flags=re.I)
+    """Recognize a current-turn subject preceding an it/its, his/her, or Gujarati તે reference."""
+    parts = re.split(
+        r"[.!?;]\s+|,\s+(?:and\s+)?(?=(?:what|which|how|when|where|who|can|does|is|are)\b)",
+        query, maxsplit=1, flags=re.I,
+    )
     if len(parts) == 2 and not _LOCAL.search(parts[0]):
-        references = list(_LOCAL.finditer(parts[1]))
+        references = [
+            m for m in _LOCAL.finditer(parts[1])
+            if not (
+                m.group(0).casefold() == "and what"
+                and re.match(r"\s+(?:is|are|was|were|do|does|did|can|will|should|would)\b", parts[1][m.end():], re.I)
+            )
+        ]
+        has_named_subject = bool(re.search(r"\b(?:[A-Z]{2,}|[A-Z][a-z]+)\b", parts[0][1:]))
+        enough_words = len(re.findall(r"\b\w{3,}\b", parts[0])) >= 3 or (
+            has_named_subject and len(re.findall(r"\b\w{3,}\b", parts[0])) >= 2
+        )
         if (
-            len(re.findall(r"\b\w{3,}\b", parts[0])) >= 3
+            enough_words
             and references
-            and all(re.fullmatch(r"it|its", m.group(0), re.I) for m in references)
+            and (
+                all(re.fullmatch(r"it|its", m.group(0), re.I) for m in references)
+                or (
+                    bool(_PROPER_NAME_RE.search(parts[0]))
+                    and all(re.fullmatch(r"he|him|his|she|her|its|it", m.group(0), re.I) for m in references)
+                )
+            )
         ):
             return True
     guj_parts = re.split(

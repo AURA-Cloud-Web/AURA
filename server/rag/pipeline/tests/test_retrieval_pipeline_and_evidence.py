@@ -333,13 +333,15 @@ def faculty_pipeline(tmp_path, monkeypatch):
               "data/faculty/regular/faculty_purbasha_das.md")
     anand = row("anand", "Pritam Anand", "Specialization", "Support Vector Machines, Quantile Regression",
                 "data/faculty/regular/faculty_pritam_anand.md")
+    biography = row("biography", "Nikita Desai", "Biography", "Dr. Nikita Desai is a faculty member at DAU.",
+                    desai_path)
     unrelated = row("project", "Pritam Anand", "Specialization", "Satellite observations and wave heights",
                     "data/research/sponsored_research_projects.md", document_type="research")
     restricted = {**desai, "chunk_id": "private", "authorization": ["superadmin"]}
 
     pipeline = RetrievalPipeline.__new__(RetrievalPipeline)
     pipeline.faculty_names = ["Nikita Desai", "Pritam Anand", "Purbasha Das"]
-    pipeline.retriever = NS(bm25=build_bm25_corpus(tmp_path, [restricted, unrelated, education, desai, das, anand]))
+    pipeline.retriever = NS(bm25=build_bm25_corpus(tmp_path, [restricted, unrelated, education, desai, das, anand, biography]))
     pipeline.entity_retriever = None
     pipeline.chunk_by_coordinate = {}
     pipeline.builder = ContextBuilder()
@@ -348,6 +350,15 @@ def faculty_pipeline(tmp_path, monkeypatch):
     pipeline._should_speculate = lambda question: False
     pipeline._retrieve_dual_path = lambda *args, **kwargs: [{"id": "project", "metadata": unrelated}]
     return pipeline
+
+
+def test_exact_faculty_identity_uses_authorized_biography(faculty_pipeline):
+    hit = faculty_pipeline._faculty_profile_evidence("Who is Nikita Desai?", {"public"}, None)
+    assert hit is not None
+    assert hit["metadata"]["h2"] == "Biography"
+    assert faculty_pipeline._faculty_profile_evidence(
+        "Who is Nikita Desai and what are her publications?", {"public"}, None,
+    ) is None
 
 
 @pytest.mark.parametrize(("query", "phrase", "suffix"), [
@@ -757,6 +768,7 @@ def test_semester_numbers(value, expected):
 
 
 def test_wrong_semester_curriculum_chunk_now_ranks_below_the_right_one(monkeypatch):
+    monkeypatch.setenv("RERANKER_MODE", "local")
     monkeypatch.setenv("RERANKER_SERVICE_URL", "http://reranker.test")
     monkeypatch.setattr(
         "requests.Session.post",
@@ -943,3 +955,13 @@ def test_complete_retrieval_path_with_all_features_enabled(monkeypatch):
     assert len(seen) == 2 and backend.bm25.retrieve.call_count == 3
     for call in backend.bm25.retrieve.call_args_list:
         assert call.kwargs["metadata_filter"] == {"authorization": {"$in": ["public"]}}
+
+
+def test_faculty_profile_fast_path_skips_compound_identity_plus_facet():
+    pipe = RetrievalPipeline.__new__(RetrievalPipeline)
+    pipe.faculty_names = ["Arpit Rana"]
+    pipe.retriever = NS(bm25=NS(retrieve=Mock(return_value=[])))
+    assert pipe._faculty_profile_evidence(
+        "Who is Arpit Rana and what is his email?", ["public"], None
+    ) is None
+    assert pipe.retriever.bm25.retrieve.call_count == 0

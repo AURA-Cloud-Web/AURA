@@ -1226,7 +1226,10 @@ class AuraChatGraph:
         from pipeline.retrieval import plan_validator as pv
         from pipeline.retrieval.query_requirements import analyze_request
 
-        directory_names = getattr(getattr(self, "guardrail", None), "public_person_names", ())
+        directory_names = (
+            *getattr(getattr(self, "pipeline", None), "faculty_names", ()),
+            *getattr(getattr(self, "guardrail", None), "public_person_names", ()),
+        )
         reqs = analyze_request(
             planning_query,
             history=state.get("selected_history", q_hist),
@@ -1418,7 +1421,10 @@ class AuraChatGraph:
         write_only = bool(ctx and getattr(ctx, "pulse_write_only", False))
         from pipeline.guardrails.query_guardrail import matches_campus_directory_query
         safety = plan["safety"]
-        directory_names = getattr(getattr(self, "guardrail", None), "public_person_names", ())
+        directory_names = (
+            *getattr(getattr(self, "pipeline", None), "faculty_names", ()),
+            *getattr(getattr(self, "guardrail", None), "public_person_names", ()),
+        )
         standalone_folders = (
             _standalone_campus_topic_folders(q_text)
             if not q_hist and not state.get("summary")
@@ -1482,6 +1488,18 @@ class AuraChatGraph:
             }
             return state
         sub_queries = plan.get("sub_queries") or []
+        if not q_hist and not state.get("summary") and len(sub_queries) == 1:
+            # The corpus is scoped to DAU, but a self-contained question does
+            # not assert that a named subject belongs to DAU. Preserve the
+            # user's wording when the planner only appended that assumption.
+            proposed = sub_queries[0].get("query") or ""
+            without_institution = re.sub(
+                r"\s+(?:at|of|from)\s+(?:DAU|DA-IICT|Dhirubhai Ambani University)(?=[?.!]|$)",
+                "", proposed, flags=re.IGNORECASE,
+            )
+            normalize_question = lambda value: re.sub(r"[?.!]+$", "", " ".join(value.casefold().split())).strip()
+            if without_institution != proposed and normalize_question(without_institution) == normalize_question(q_text):
+                sub_queries[0]["query"] = q_text
         if sub_queries:
             for sq in sub_queries:
                 if AuraChatGraph._check_explicit_privacy(self, state, query_override=sq.get("query") or ""):
@@ -1611,7 +1629,18 @@ class AuraChatGraph:
             cov = pv.calculate_coverage(plan, reqs)
         else:
             plan = pv.normalize_and_validate_plan(plan, requirements=reqs)
+            # Coverage measures whether an entity is mentioned in text. It does
+            # not guarantee the structured binding needed by entity retrieval.
+            # Backfill verified high-confidence entities even when lexical
+            # coverage already passes; this costs no model call.
+            if any(ent.source == "directory_match" for ent in reqs.high_confidence_entities()):
+                enriched_plan, enriched = pv.expand_plan(plan, reqs)
+            else:
+                enriched_plan, enriched = plan, False
+            if enriched:
+                plan = pv.normalize_and_validate_plan(enriched_plan, requirements=reqs)
             cov = pv.calculate_coverage(plan, reqs)
+            cov.expanded_deterministically = enriched
             if not cov.accepted:
                 expanded_plan, changed = pv.expand_plan(plan, reqs)
                 if changed:

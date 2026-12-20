@@ -14,8 +14,14 @@ from .calendar_precheck import (
     study_plan_optout, validate_calendar_arguments,
 )
 
-_CALENDAR = re.compile(r"\b(calendar|google calendar|sync|synchroni[sz]e|event|appointment|booking|meeting|session)\b", re.I)
+_CALENDAR = re.compile(r"\b(calendar(?!\s+(?:days?|months?|years?)\b)|google calendar|sync|synchroni[sz]e|event|appointment|booking|meeting|session)\b", re.I)
 _TIMETABLE = re.compile(r"\b(timetable|schedule|classes?|lectures?|labs?|availability)\b", re.I)
+_RESEARCH_LAB_QUERY = re.compile(r"\b(?:research|speech|information\s+retrieval|ai|ml|nlp|vision|robotics|signal|wireless|security|data|systems?|embedded|vlsi|image|computing)\s+lab(?:oratory|oratories|s)?\b", re.I)
+_PUBLIC_ACADEMIC_DATES_QUERY = re.compile(
+    r"\b(?:classes?|semester|term|classes?\s+for)\b.{0,40}\b(?:commence|begin|start|end|resum\w*|conclud\w*)\b"
+    r"|\b(?:commencement|start\s+date|end\s+date)\b.{0,30}\b(?:classes?|semester|batch)\b",
+    re.I,
+)
 _PERSONAL_READ = re.compile(r"\b(profile|cgpa|gpa|grades?|attendance|transcript|enrollment|student\s+id|registered\s+mobile|phone\s+number)\b", re.I)
 _SENSITIVE_FIELD = re.compile(r"\b(cgpa|gpa|grades?|attendance|transcript|enrollment|student\s+id|student\s+records?|mobile(?:\s+number)?|phone\s+numbers?|private\s+records?)\b", re.I)
 _ACTION = re.compile(r"\b(confirm|approve|cancel|delete|remove|add|create|schedule|book|move|shift|reschedule|change|sync|synchroni[sz]e|disconnect)\b", re.I)
@@ -156,9 +162,13 @@ def run_prechecks(request: PreCheckRequest) -> PreCheckResult:
         and not write_signal
         and not any(a.action in _WRITE_ACTIONS for a in affirmed)
     )
-    if quoted_or_reported or public_calendar_document:
+    if (
+        quoted_or_reported
+        or public_calendar_document
+        or (not self_target and not write_signal and (_RESEARCH_LAB_QUERY.search(query) or _PUBLIC_ACADEMIC_DATES_QUERY.search(query)))
+    ):
         timetable = False
-    if public_calendar_document:
+    if public_calendar_document or (not self_target and not write_signal and _PUBLIC_ACADEMIC_DATES_QUERY.search(query)):
         calendar = False
     mixed_academic = bool(timetable and re.search(r"\b(?:explain|machine learning|policy|meaning)\b", query, re.I))
     types = sum(((calendar or timetable) and write_signal, (timetable or calendar) and read_signal, personal, mixed_academic))

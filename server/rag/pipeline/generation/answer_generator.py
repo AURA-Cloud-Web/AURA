@@ -4,6 +4,7 @@ import logging
 import os
 from pipeline.campus_pulse import unified_planning
 import re
+from contextvars import ContextVar
 # pyrefly: ignore [missing-import]
 from dotenv import load_dotenv
 from pipeline.inference_router import InferenceRouter
@@ -20,6 +21,31 @@ from .grounding_notices import (
 )
 
 logger = logging.getLogger(__name__)
+_last_inline_claims: ContextVar[tuple[tuple[str, tuple[int, ...]], ...]] = ContextVar(
+    "aura_last_inline_claims", default=()
+)
+
+
+def last_inline_claims() -> tuple[tuple[str, tuple[int, ...]], ...]:
+    """Citation-bearing paragraphs from the most recent buffered generation in this context."""
+    return _last_inline_claims.get()
+
+
+def clear_inline_claims() -> None:
+    _last_inline_claims.set(())
+
+
+def _capture_inline_claims(raw_answer: str, allowed_ids: set[int]) -> None:
+    pattern = _UNICODE_CITATION_RE if _unicode_citations_enabled() else _CITATION_RE
+    claims = []
+    for paragraph in re.split(r"\n\s*\n", raw_answer):
+        body = re.sub(r"\s*(?:" + pattern.pattern + ")", "", paragraph).strip()
+        if not body:
+            continue
+        refs = tuple(sorted({doc_id for marker in pattern.finditer(paragraph)
+                             for doc_id in _inline_citation_ids(marker)} & allowed_ids))
+        claims.append((body, refs))
+    _last_inline_claims.set(tuple(claims))
 
 # ── Prompt caching (CLAUDE.md mandate) ──────────────────────────────────────
 # CLAUDE.md's cache_control(> 1024 tokens) instruction is written for
@@ -726,6 +752,7 @@ class AnswerGenerator:
         # Declared outside the try so the catch-all below can still name the
         # node when the failure happened during or after dispatch.
         dispatch = {"node": None}
+        clear_inline_claims()
         try:
             profile_text = ""
             role = "student"  # fail-closed default: RBAC block reads role even when profile is absent
@@ -998,6 +1025,7 @@ class AnswerGenerator:
             if quality_guards:
                 cited_ids &= available_ids
             effective_cited = set(cited_ids)
+            _capture_inline_claims(answer, available_ids)
             if (
                 hit_limit
                 and not effective_cited

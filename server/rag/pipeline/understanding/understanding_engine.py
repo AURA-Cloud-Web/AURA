@@ -227,8 +227,12 @@ class ContextualUnderstandingEngine:
                              clarification=True, reason="UNIFIED_PLAN_EMPTY", llm_calls=llm_calls)
         _eligible, evidence_text = _evidence(selected_context)
         try:
-            validate_preservation(query, [{"text": q.standalone_query} for q in result_questions],
-                                  eligible_evidence=evidence_text)
+            validate_preservation(
+                query,
+                [{"text": q.standalone_query} for q in result_questions],
+                eligible_evidence=evidence_text,
+                strip_presentation_constraints=True,
+            )
         except UnderstandingValidationError as exc:
             return _fallback(query, followup=FollowUpType.UNCERTAIN, clauses=clauses,
                              prohibited=_get(compound_analysis, "prohibited_actions", ()),

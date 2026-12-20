@@ -41,7 +41,7 @@ RULES = {
     D.FACILITIES: (r"facilities|buildings?|laborator(?:y|ies)", "infrastructure"),
     D.TIMETABLE: (r"time\s?tables?|schedule|classes|lectures?", "time_table"),
     D.CALENDAR: (
-        r"calendar|reminders?|events?|appointments?|meetings?|study session|study plan|free (?:window|slot|time)|conflicts?|sync",
+        r"calendar(?!\s+(?:days?|months?|years?)\b)|reminders?|events?|appointments?|meetings?|study session|study plan|free (?:window|slot|time)|conflicts?|sync",
         None,
     ),
     D.RECORDS: (r"cgpa|gpa|grades?|transcript|profile|enrollment|student id", None),
@@ -63,7 +63,7 @@ ENTITY_PATTERNS = {
     "resource_id": r"(?i)\b(?:event|task|meeting)\s+(?:id\s*[:#]?\s*|#)([\w-]+)",
 }
 WRITE = re.compile(
-    r"\b(?:make\b.{0,75}\bstudy plan|build\b.{0,75}\bstudy plan|prepare\b.{0,75}\bstudy plan|generate\b.{0,75}\bstudy plan|add|create|sync|unsync|move|edit|delete|cancel|reschedule|book|connect|disconnect|remind|set|send|share|schedule(?=\s+(?:a|an|my|the|this|that)\b))\b",
+    r"\b(?:make\b.{0,75}\bstudy plan|build\b.{0,75}\bstudy plan|prepare\b.{0,75}\bstudy plan|generate\b.{0,75}\bstudy plan|add(?!\s*[-–/]\s*drop\b)|create|sync|unsync|move|edit|delete|cancel|reschedule|book|connect|disconnect|remind|set|send|share|schedule(?=\s+(?:a|an|my|the|this|that)\b))\b",
     re.IGNORECASE,
 )
 INFO = re.compile(r"^(?:how (?:do|can|does|to)|explain|what (?:is|does)|define|describe)\b", re.IGNORECASE)
@@ -163,7 +163,17 @@ def classify_local(q, tags, pending):
         return Intent.PUBLIC
     if D.CALENDAR in tags and WRITE.search(text):
         return Intent.PERSONAL
-    if D.TIMETABLE in tags or (D.CALENDAR in tags and "academic calendar" not in text.lower()):
+    public_academic_dates = bool(re.search(
+        r"\b(?:classes?|semester|term)\b.{0,30}\b(?:commence|begin|start|end|resum\w*|conclud\w*)\b",
+        text, re.IGNORECASE,
+    ))
+    personal_calendar_signal = bool(re.search(
+        r"\b(?:my|our|me|i\s+(?:have|am|'m)|calendar|google\s+calendar|reminders?|appointments?|meetings?|study\s+sessions?|study\s+plans?|free\s+(?:window|slot|time)|conflicts?|sync|unsync|timetable|schedule|time\s*table)\b",
+        text, re.IGNORECASE,
+    ))
+    if (D.TIMETABLE in tags and not (public_academic_dates and not personal_calendar_signal)) or (
+        D.CALENDAR in tags and personal_calendar_signal and "academic calendar" not in text.lower()
+    ):
         return Intent.TIMETABLE
     if (
         PRIVATE.search(text)

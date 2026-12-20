@@ -1,5 +1,6 @@
 """Evidence and plan invariants. Lexical preservation is a necessary check only."""
 
+import difflib
 import re
 from graphlib import TopologicalSorter
 from typing import Any
@@ -44,13 +45,45 @@ _WEEKDAY_TRANSLATIONS = {
 }
 
 
+_GENERIC_FACULTY_NOUNS = frozenset({
+    "faculty", "faculty member", "faculty members", "professor", "professors",
+    "prof", "dr", "dean", "teacher", "teachers", "staff", "members", "member",
+})
+
+
+_INSTITUTION_ALIASES = frozenset({"dau", "daiict", "da-iict"})
+
+
+def _span_present(span_text: str, target_text: str) -> bool:
+    s = _norm_dashes(span_text.casefold())
+    t = _norm_dashes(target_text.casefold())
+    if s in t:
+        return True
+    if s in _INSTITUTION_ALIASES:
+        return any(re.search(rf"(?<!\w){re.escape(alias)}(?!\w)", t) for alias in _INSTITUTION_ALIASES)
+    return False
+
+
+def _norm_dashes(text: str) -> str:
+    return text.translate({0x2013: ord("-"), 0x2014: ord("-"), 0x2212: ord("-")})
+
+
 def _entity_present(kind: str, value: str, source_blob: str) -> bool:
-    cf_val = value.casefold()
-    cf_blob = source_blob.casefold()
+    cf_val = _norm_dashes(value.casefold())
+    cf_blob = _norm_dashes(source_blob.casefold())
     if cf_val in cf_blob:
         return True
     if kind == "date" and cf_val in _WEEKDAY_TRANSLATIONS:
         return any(trans in cf_blob for trans in _WEEKDAY_TRANSLATIONS[cf_val])
+    if kind == "faculty_name":
+        val_tokens = re.findall(r"[a-z]+", cf_val)
+        blob_tokens = re.findall(r"[a-z]+", cf_blob)
+        if 2 <= len(val_tokens) <= 4 and len(blob_tokens) >= len(val_tokens):
+            n = len(val_tokens)
+            for i in range(len(blob_tokens) - n + 1):
+                window = " ".join(blob_tokens[i:i + n])
+                if difflib.SequenceMatcher(None, " ".join(val_tokens), window).ratio() >= 0.85:
+                    return True
     return False
 
 
@@ -150,21 +183,29 @@ def validate_inputs(u, processed, context, policy, compound):
             if q.source_clause_ids not in checked_groups:
                 checked_groups.add(q.source_clause_ids)
                 group_questions = [{"text": gq.standalone_query} for gq in group]
-                validate_preservation(original, group_questions, eligible_evidence=selected)
+                validate_preservation(
+                    original, group_questions,
+                    eligible_evidence=selected,
+                    strip_presentation_constraints=bool(unified_reused),
+                )
                 combined_group_text = " ".join(gq.standalone_query for gq in group)
                 for span in processed.protected_spans:
                     if span.text in original and not _is_informational_attribution(span):
-                        check(span.text.casefold() in combined_group_text.casefold(), "lost_protected_span")
+                        check(_span_present(span.text, combined_group_text), "lost_protected_span")
                 if re.search(r"\b(if|unless|not|never|don't|only if)\b", original + " " + combined_group_text, re.IGNORECASE):
                     check(
                         original.casefold() == combined_group_text.casefold(),
                         "changed_restriction",
                     )
         else:
-            validate_preservation(original, [{"text": text}], eligible_evidence=selected)
+            validate_preservation(
+                original, [{"text": text}],
+                eligible_evidence=selected,
+                strip_presentation_constraints=bool(unified_reused),
+            )
             for span in processed.protected_spans:
                 if span.text in original and not _is_informational_attribution(span):
-                    check(span.text.casefold() in text.casefold(), "lost_protected_span")
+                    check(_span_present(span.text, text), "lost_protected_span")
             # The same words in selected history cannot replace a present restriction.
             if re.search(r"\b(if|unless|not|never|don't|only if)\b", original + " " + text, re.IGNORECASE):
                 check(original.casefold() == text.casefold(), "changed_restriction")
@@ -202,8 +243,14 @@ def validate_draft(draft, u, role):
                     for ek, ev in ents.items():
                         if ek not in (ALLOWED_ENTITY_KEYS | {"semester"}):
                             raise ValueError("Invalid entity fields")
+                        if ek == "faculty_name" and isinstance(ev, str) and ev.strip().casefold() in _GENERIC_FACULTY_NOUNS:
+                            continue
                         if isinstance(ev, (list, tuple)):
                             vals = [v.strip() for v in ev if isinstance(v, str) and 0 < len(v.strip()) <= 200]
+                            if ek == "faculty_name":
+                                vals = [v for v in vals if v.casefold() not in _GENERIC_FACULTY_NOUNS]
+                                if not vals:
+                                    continue
                             if not vals or len(vals) != len(ev):
                                 raise ValueError("Invalid entity fields")
                             if ek in ALLOWED_ENTITY_KEYS:
@@ -316,13 +363,14 @@ def validate_output(plan, policy, compound, role):
         )
         def _entity_ref_in_query(k: str, v: Any, text_val: str) -> bool:
             vals = v if isinstance(v, (tuple, list)) else (v,)
+            cf_text = _norm_dashes(text_val.casefold())
             if k == "semester":
                 return all(
                     isinstance(item, str)
-                    and (item in text_val or "sem" in text_val.casefold())
+                    and (_norm_dashes(item.casefold()) in cf_text or "sem" in cf_text)
                     for item in vals
                 )
-            return all(isinstance(item, str) and item in text_val for item in vals)
+            return all(isinstance(item, str) and _norm_dashes(item.casefold()) in cf_text for item in vals)
 
         check(
             isinstance(q.scope_status, Scope)

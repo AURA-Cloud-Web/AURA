@@ -117,3 +117,19 @@ def test_connect_calendar_is_only_a_proposal():
     assert result.route_hint is RouteHint.CALENDAR_ACTION
     assert result.action_candidates[0].action == "connect"
     assert result.requires_authorization and result.requires_confirmation
+
+
+def test_ace100_public_lab_academic_dates_and_calendar_days_stay_public():
+    from pipeline.input_processing import InputProcessor
+    from pipeline.prechecks import PreCheckRequest, PreCheckStatus, run_prechecks
+
+    for q in (
+        "What research activities are conducted in the Speech Lab at DAU?",
+        "What is the purpose of the Information Retrieval Lab?",
+        "When did classes commence for the B.Tech 2026 batch?",
+        "How many calendar days were allocated to the in-semester break in November 2026?",
+    ):
+        pq = InputProcessor().process({"query": q})
+        res = run_prechecks(PreCheckRequest(query=q, processed_query=pq, identity={"role": "guest"}))
+        assert res.status is PreCheckStatus.OK, (q, res.status, res.reason_codes)
+        assert "VERIFIED_IDENTITY_REQUIRED" not in res.reason_codes

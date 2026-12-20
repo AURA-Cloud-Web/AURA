@@ -838,3 +838,22 @@ def test_acronym_followed_by_year_is_not_classified_as_course_code():
     )
     assert not built.degraded
     assert built.questions[0].route == "public_rag"
+
+
+def test_ace100_dash_norm_generic_faculty_fuzzy_name_and_public_events():
+    from pipeline.intent_planning.validation import _entity_present, _norm_dashes
+    from pipeline.intent_planning.classification import classify_local, domains
+    from pipeline.intent_planning.schemas import Intent
+    from types import SimpleNamespace
+
+    assert _norm_dashes("2026–27") == _norm_dashes("2026-27")
+    assert _entity_present("faculty_name", "Arpit Rana", "arpt rana sir phd frm where")
+    assert not _entity_present("faculty_name", "Alexander Quantum Patel", "who is prof patel")
+
+    q = SimpleNamespace(
+        original_text="What activities does the Research Club organize?",
+        standalone_query="What activities and events are organized by the Research Club at DAU?",
+        followup_type=None,
+    )
+    tags = domains(q.standalone_query)
+    assert classify_local(q, tags, pending=False) == Intent.PUBLIC

@@ -24,6 +24,7 @@ _CONNECTORS = {
     "ane": "PARALLEL", "pan": "CONTRAST", "pachhi": "SEQUENCE",
 }
 _ACTION = re.compile(r"\b(show|find|tell|explain|compare|list|check|get|give|add|set|create|send|sync|delete|move|book|remind|read|calculate|identify|draft|summarize|propose|suggest|email|cancel|view|display|what|when|where|who|how|is|are|do|does|can|dikhao|dikha|batavo|batao|samjavo)\b|કહો|બતાવો|શું|बताओ|क्या|दिखाओ|કરો", re.I)
+_INFORMATION_GOAL = re.compile(r"^\s*(?:who|what|where|when|why|how|which|is|are|do|does|can)\b", re.I)
 # SOV clause-final interrogatives and predicates in Gujarati, Hindi, Hinglish, and Romanized Gujarati.
 _SOV_PREDICATE = re.compile(
     r"\b(?:ketli|ketlo|ketlu|ketla|kyare|kya|kyaa|kitni|kitna|kitne|kab|kahan|kaha|kaise|kaun|shu|che|chhe|hai|hain|hoga|hogi|honge|milega|milegi|chahiye|kare|karo|batao|batavo|dikhao|samjavo)\b"
@@ -188,7 +189,7 @@ def _analyze_compound_query(processed_query: Any, selected_context: Any = None, 
                 targets.extend(str(_get(scope, "value", "")) for scope in context_scope if _get(scope, "value", ""))
             targets.extend(str(_get(x, "target", "")) for x in scoped_actions if _get(x, "target", ""))
             clauses.append(ClauseCandidate(f"C{len(clauses)+1}", s, e, raw,
-                "action" if scoped_actions or _ACTION.search(raw) else "information",
+                "action" if scoped_actions or (_ACTION.search(raw) and not _INFORMATION_GOAL.search(raw)) else "information",
                 route_hint=_enum(_get(scoped_actions[0], "action", route)) if scoped_actions else route,
                 target_refs=tuple(dict.fromkeys(targets)),
                 polarity="prohibited" if _is_prohibited_clause(raw) else "affirmed",
@@ -252,7 +253,10 @@ def _analyze_compound_query(processed_query: Any, selected_context: Any = None, 
     ambiguous = (bool(_get(processed_query, "ambiguity_flags", ())) or
                  bool(_get(precheck_result,"requires_semantic_resolution",False)) or
                  (context_unresolved and bool(re.search(r"\b(it|that|there|its)\b", query, re.I))))
-    result = CompoundAnalysis(structure, (len(clauses) > 1 or comparison_facets) if not ambiguous else None, query, tuple(clauses), relationships,
+    # Unresolved routing does not make the *structure* of an otherwise single
+    # clause unknown. Reserve None for genuinely ambiguous compound boundaries.
+    structurally_uncertain = bool(_get(processed_query, "ambiguity_flags", ()))
+    result = CompoundAnalysis(structure, (len(clauses) > 1 or comparison_facets) if not structurally_uncertain else None, query, tuple(clauses), relationships,
         global_constraint_ids=tuple(global_ids), constraints=tuple(constraints), prohibited_actions=prohibited_actions,
         requires_semantic_resolution=ambiguous or any(c.requires_resolution for c in clauses),
         requires_clarification=bool(_get(precheck_result,"requires_clarification",False)),

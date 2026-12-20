@@ -314,7 +314,8 @@ def execute_public_read(graph: AuraChatGraph, state: AuraState):
         nonlocal retrieval_failure
         check_client_connected()
         try:
-            return graph._n_public_rag(dict(state), node17_dispatch=False)
+            with track("node17_public_retrieval"):
+                return graph._n_public_rag(dict(state), node17_dispatch=False)
         except Exception as exc:
             # The outer graph classifies real service failures and invokes the
             # existing Node 16 recovery path. The scheduled read is never replayed.
@@ -388,14 +389,17 @@ def execute_public_read(graph: AuraChatGraph, state: AuraState):
             for index, item in enumerate(evidence, 1)
         ]
         context = "<context>\n" + "\n\n".join(documents) + "\n</context>"
-        answer = graph.generator.generate(
-            query=retrieved.get("standalone_query") or op.query,
-            context=context, plan=retrieved.get("plan"),
-            history=state.get("selected_history", state.get("history")) or [],
-            summary=state.get("selected_summary", state.get("summary")) or None,
-            profile=graph._answer_profile(state),
-            on_delta=(lambda _: check_client_connected()) if state.get("on_delta") is not None else None,
-        )
+        from pipeline.generation.answer_generator import clear_inline_claims, last_inline_claims
+        clear_inline_claims()
+        with track("node17_public_generation"):
+            answer = graph.generator.generate(
+                query=retrieved.get("standalone_query") or op.query,
+                context=context, plan=retrieved.get("plan"),
+                history=state.get("selected_history", state.get("history")) or [],
+                summary=state.get("selected_summary", state.get("summary")) or None,
+                profile=graph._answer_profile(state),
+                on_delta=(lambda _: check_client_connected()) if state.get("on_delta") is not None else None,
+            )
         indexes = extract_cited_ids(answer)
         refs = [item["evidence_id"] for index, item in enumerate(evidence, 1) if index in indexes]
         stripped = strip_sources_marker(answer)
@@ -438,9 +442,56 @@ def execute_public_read(graph: AuraChatGraph, state: AuraState):
         text = privacy.filter_response_text(claim_body, query=state["query"])
         if not text.strip():
             return {}
-        return {"sections": {op.operation_id: {
-            "text": text, "claims": [{"claim_text": text, "evidence_refs": refs, "is_factual": True}],
-        }}}
+        if len(refs) == 1 and not last_inline_claims():
+            return {"sections": {op.operation_id: {"text": text, "claims": [
+                {"claim_text": text, "evidence_refs": refs, "is_factual": True}
+            ]}}}
+        claims = []
+        has_cited_claim = False
+        mapping_broken = False
+        for claim_text, cited_numbers in last_inline_claims():
+            refs_for_claim = [
+                evidence[index - 1]["evidence_id"]
+                for index in cited_numbers if 1 <= index <= len(evidence)
+            ]
+            filtered = privacy.filter_response_text(claim_text, query=state["query"]).strip()
+            if not filtered:
+                continue
+            if refs_for_claim:
+                has_cited_claim = True
+                claims.append({"claim_text": filtered, "evidence_refs": refs_for_claim,
+                               "is_factual": True})
+            else:
+                # Preserve non-factual structural lead-ins (headings, colon-terminated
+                # list intros) without discarding citation mappings for real claims.
+                stripped_para = filtered.lstrip()
+                is_structural = (
+                    stripped_para.endswith(":")
+                    or stripped_para.startswith("#")
+                    or (stripped_para.startswith("**") and stripped_para.endswith("**") and "\n" not in stripped_para)
+                    or (len(stripped_para) <= 140 and not re.search(r"\d", stripped_para)
+                        and stripped_para.endswith((".", ":")))
+                )
+                if not is_structural:
+                    mapping_broken = True
+                    break
+                claims.append({"claim_text": filtered, "evidence_refs": [],
+                               "is_factual": False})
+        if (
+            not mapping_broken
+            and has_cited_claim
+            and claims
+            and " ".join(" ".join(c["claim_text"].split()) for c in claims) == " ".join(text.split())
+        ):
+            return {"sections": {op.operation_id: {"text": text, "claims": claims}}}
+        # The generator's consolidated Sources marker does not encode which
+        # sentence used which source. Do not claim every source supports the
+        # entire answer when that mapping was lost (e.g. streaming or a mock).
+        legacy_override = {
+            "status": "degraded", "answer": stripped, "evidence_ids": set(refs),
+            "reason_codes": ["citation_mapping_unavailable"],
+        }
+        return {}
 
     request = _execution_input(state, operations)
     registry = ExecutorRegistry()
@@ -478,6 +529,12 @@ def execute_public_read(graph: AuraChatGraph, state: AuraState):
         result["sources"] = filtered_sources
         result["answer"] = privacy.filter_response_text(legacy_override["answer"], query=state["query"])
         result["status"] = legacy_override["status"]
+        if legacy_override["status"] == "degraded":
+            result["node17_status"] = "partial_success"
+            result["failure_stage"] = "citation_mapping"
+            result["failure_reason"] = "CITATION_MAPPING_UNAVAILABLE"
+            for rendered in result["sources"]:
+                rendered["claim_ids"] = []
         if legacy_override["status"] == "failed":
             result["failure_stage"] = legacy_override["failure_stage"]
             result["failure_reason"] = legacy_override["failure_reason"]
@@ -503,6 +560,20 @@ def execute_public_read(graph: AuraChatGraph, state: AuraState):
         ):
             result["answer"] = f"{result['answer'].rstrip()}\n\n{data_period_note}" if result["answer"] else data_period_note
         result["answer"] = privacy.filter_response_text(result["answer"], query=state["query"])
+    degraded = [reason for reason in (retrieved.get("degraded") or ())
+                if reason != "reranker_disabled"]
+    if degraded and result.get("status") == "passed":
+        result.update(
+            status="degraded", node17_status="partial_success",
+            degraded_components=degraded,
+            failure_stage="retrieval", failure_reason=degraded[0].upper(),
+        )
+        previous = result.get("cache_eligibility") or {}
+        result["cache_eligibility"] = {
+            **previous, "eligible": False,
+            "reason_codes": list(dict.fromkeys([*(previous.get("reason_codes") or ()),
+                                                "degraded_retrieval"])),
+        }
     result = seal_graph_response(result)
     state["result"] = result
     state["cache_eligibility"] = result["cache_eligibility"]

@@ -20,7 +20,7 @@ from types import SimpleNamespace
 from starlette.responses import StreamingResponse
 from pipeline.aura_chat_graph import AuraChatGraph
 from pipeline.model_call_budget import model_call_budget, reuse_query_embedding
-from pipeline.performance.profiling import current_trace, profile_http
+from pipeline.performance.profiling import PerformanceTrace, current_trace, profile_graph, profile_http
 from pipeline.retrieval.context_builder import ContextBuilder
 from pipeline.retrieval.retriever import Retriever
 
@@ -33,6 +33,24 @@ def result(**kwargs):
     return {"cache_eligibility": {"eligible": True}, **kwargs}
 
 PAYLOAD = {"answer": "Library hours", "sources": [{"path": "data/library.md"}]}
+
+
+def test_graph_trace_records_degraded_outcome(monkeypatch):
+    observed = []
+    original = PerformanceTrace.finish
+
+    def capture(self, status="completed"):
+        observed.append(status)
+        return original(self, status)
+
+    monkeypatch.setattr(PerformanceTrace, "finish", capture)
+
+    @profile_graph
+    def run():
+        return {"answer": "Limited evidence", "status": "degraded"}
+
+    assert run()["status"] == "degraded"
+    assert observed == ["degraded"]
 
 @pytest.fixture
 def cache(monkeypatch):

@@ -39,6 +39,8 @@ class CoverageReport:
     facet_coverage: float
     folder_coverage: float
     comparison_side_coverage: float
+    entity_binding_coverage: float = 1.0
+    evaluated_dimensions: list[str] = field(default_factory=list)
     missing_entities: list[dict[str, str]] = field(default_factory=list)
     missing_facets: list[str] = field(default_factory=list)
     missing_folders: list[str] = field(default_factory=list)
@@ -55,6 +57,8 @@ class CoverageReport:
             "facet_coverage": round(self.facet_coverage, 4),
             "folder_coverage": round(self.folder_coverage, 4),
             "comparison_side_coverage": round(self.comparison_side_coverage, 4),
+            "entity_binding_coverage": round(self.entity_binding_coverage, 4),
+            "evaluated_dimensions": list(self.evaluated_dimensions),
             "missing_entities": list(self.missing_entities),
             "missing_facets": list(self.missing_facets),
             "missing_folders": list(self.missing_folders),
@@ -346,14 +350,24 @@ def calculate_coverage(
     missing_entities: list[dict[str, str]] = []
     if hi_entities:
         covered_e = 0
+        bound_e = 0
         for ent in hi_entities:
             if any(_sub_query_covers_entity(sq, ent) for sq in sub_queries):
                 covered_e += 1
             else:
                 missing_entities.append({"field": ent.field, "value": ent.value})
+            def bound(sq):
+                value = (sq.get("entities") or {}).get(ent.field)
+                values = value if isinstance(value, list) else [value]
+                return any(value is not None and _norm_token(str(value)) == _norm_token(ent.value)
+                           for value in values)
+            if any(bound(sq) for sq in sub_queries):
+                bound_e += 1
         entity_cov = covered_e / len(hi_entities)
+        binding_cov = bound_e / len(hi_entities)
     else:
         entity_cov = 1.0
+        binding_cov = 1.0
 
     # 2. Facet coverage (F)
     missing_facets: list[str] = []
@@ -469,6 +483,15 @@ def calculate_coverage(
         facet_coverage=facet_cov,
         folder_coverage=folder_cov,
         comparison_side_coverage=side_cov,
+        entity_binding_coverage=binding_cov,
+        evaluated_dimensions=[
+            name for name, applicable in (
+                ("entities", bool(hi_entities)),
+                ("facets", bool(requirements.required_facets)),
+                ("folders", bool(expected_primary_folders)),
+                ("comparison_sides", requirements.structure == "comparison" and len(requirements.comparison_sides) >= 2),
+            ) if applicable
+        ],
         missing_entities=missing_entities,
         missing_facets=missing_facets,
         missing_folders=missing_folders,

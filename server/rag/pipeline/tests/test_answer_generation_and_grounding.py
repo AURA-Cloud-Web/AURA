@@ -15,6 +15,18 @@ from unittest.mock import MagicMock, Mock, patch
 import httpx
 import pytest
 
+from pipeline.generation.answer_generator import _capture_inline_claims, clear_inline_claims, last_inline_claims
+
+
+def test_inline_citations_preserve_paragraph_attribution():
+    _capture_inline_claims("Biography is documented. [1]\n\nResearch is documented. [3]", {1, 3})
+    assert last_inline_claims() == (
+        ("Biography is documented.", (1,)),
+        ("Research is documented.", (3,)),
+    )
+    clear_inline_claims()
+    assert last_inline_claims() == ()
+
 EVAL = Path(__file__).resolve().parents[2] / "eval"
 if str(EVAL) not in sys.path:
     sys.path.insert(0, str(EVAL))

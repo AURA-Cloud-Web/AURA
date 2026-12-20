@@ -170,14 +170,16 @@ def profile_graph(fn):
         from pipeline.model_call_budget import chat_call_limit, model_call_budget
 
         with request_trace("graph") as (trace, owner), model_call_budget(chat_call_limit()):
+            status = "interrupted"
             try:
                 result = fn(*args, **kwargs)
                 if owner and isinstance(result, dict) and result.get("answer"):
                     trace.mark_safe()
+                status = result.get("status", "completed") if isinstance(result, dict) else "completed"
                 return result
             finally:
                 if owner:
-                    trace.finish()
+                    trace.finish(status)
     return wrapper
 
 
@@ -199,10 +201,9 @@ def profile_http(surface):
                 if iterator is None:
                     if isinstance(result, dict) and result.get("answer"):
                         trace.mark_safe()
-                    failed = getattr(result, "status_code", 200) >= 400 or (
-                        isinstance(result, dict) and result.get("status") == "failed"
-                    )
-                    trace.finish("failed" if failed else "completed")
+                    failed = getattr(result, "status_code", 200) >= 400
+                    status = result.get("status", "completed") if isinstance(result, dict) else "completed"
+                    trace.finish("failed" if failed else status)
                     return result
 
                 async def advance(iterator):

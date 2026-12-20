@@ -452,7 +452,6 @@ def _extract_events(query: str) -> list[DetectedEntity]:
 def _extract_faculty(query: str, faculty_names: Iterable[str] = ()) -> list[DetectedEntity]:
     if not faculty_names:
         return []
-    q_lower = " ".join(query.casefold().split())
     found: list[DetectedEntity] = []
     seen: set[str] = set()
     for name in faculty_names:
@@ -461,9 +460,16 @@ def _extract_faculty(query: str, faculty_names: Iterable[str] = ()) -> list[Dete
         clean = " ".join(name.split()).strip()
         if len(clean) < 4:
             continue
-        if re.search(rf"\b{re.escape(clean.casefold())}\b", q_lower) and clean.casefold() not in seen:
+        name_pattern = r"\s+".join(re.escape(part) for part in clean.split())
+        match = re.search(rf"\b{name_pattern}\b", query, re.IGNORECASE)
+        if match and clean.casefold() not in seen:
             seen.add(clean.casefold())
-            found.append(DetectedEntity("faculty_name", clean, 0.95, "directory_match"))
+            # Directory guardrail entries may be casefolded. Keep the user's
+            # exact surface when that is the only available name so downstream
+            # hint validation can bind it to the standalone question.
+            surface = query[match.start():match.end()]
+            found.append(DetectedEntity("faculty_name", clean if clean != clean.casefold() else surface,
+                                        0.95, "directory_match"))
     return found
 
 

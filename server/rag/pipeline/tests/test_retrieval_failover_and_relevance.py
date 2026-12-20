@@ -815,28 +815,20 @@ def test_a_named_programme_is_reranked_by_its_page_name_without_other_programmes
     assert "(MnC)" in asked[-1][0] and asked[-1][1] == {"mnc"}
 
 
-def test_hosted_rerank_retries_once_on_transient_429(monkeypatch):
+def test_hosted_rerank_does_not_retry_same_request_on_429(monkeypatch):
     class RateLimitError(RuntimeError):
         status = 429
 
     attempts, sleeps = [], []
+
     def rerank(**_kwargs):
         attempts.append(1)
-        if len(attempts) == 1:
-            raise RateLimitError("Too Many Requests")
-        return {"data": [{"index": 0, "score": 0.91}]}
+        raise RateLimitError("Too Many Requests")
 
     monkeypatch.setattr(pr, "_get_pinecone_client", lambda: NS(inference=NS(rerank=rerank)))
     monkeypatch.setattr(pr, "_rerank_http_timeout", lambda default_seconds=6.0: 5.0)
     monkeypatch.setattr(pr.time, "sleep", lambda s: sleeps.append(s))
 
-    ranked = pr.hosted_rerank("hostel fees", [_candidate("hostel", "Hostel fees: 50000")])
-    assert len(attempts) == 2 and len(sleeps) == 1 and 0.2 <= sleeps[0] <= 1.0
-    assert ranked[0]["relevance_score"] == pytest.approx(0.91)
-
-    attempts.clear()
-    sleeps.clear()
-    monkeypatch.setattr(pr, "_rerank_http_timeout", lambda default_seconds=6.0: 1.5)
     with pytest.raises(RateLimitError):
         pr.hosted_rerank("hostel fees", [_candidate("hostel", "Hostel fees: 50000")])
     assert len(attempts) == 1 and sleeps == []

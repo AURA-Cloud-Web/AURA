@@ -20,6 +20,7 @@ from .relevance import gte_rescue_enabled, subject_supported
 from pipeline.llm_context import ContextThreadPoolExecutor
 from pipeline.query_diagnostics import record_degraded
 from pipeline.model_call_budget import ModelBudgetExceeded, charge_operation
+from pipeline.performance.profiling import track
 
 logger = logging.getLogger(__name__)
 _rerank_lock = threading.Lock()
@@ -218,8 +219,14 @@ def _get_pinecone_client():
     if _pinecone_client is None:
         with _pinecone_client_lock:
             if _pinecone_client is None:
-                from pinecone import Pinecone
-                _pinecone_client = Pinecone(api_key=os.environ['PINECONE_API_KEY'], timeout=10)
+                from pinecone import Pinecone, RetryConfig
+                # Disable SDK retries on the rerank client so 429/5xx opens the
+                # shared cooldown immediately instead of burning ~6s in backoff.
+                _pinecone_client = Pinecone(
+                    api_key=os.environ['PINECONE_API_KEY'],
+                    timeout=10,
+                    retry_config=RetryConfig(max_retries=0),
+                )
     return _pinecone_client
 
 
@@ -526,26 +533,16 @@ def hosted_rerank(query, candidates):
     client = _get_pinecone_client()
     charge_operation("reranking")
     documents = [{'id': str(i), 'text': rerank_document_text(c)} for i, c in enumerate(candidates)]
-    for attempt in range(2):
-        try:
-            response = client.inference.rerank(
-                model='bge-reranker-v2-m3', query=query,
-                documents=documents,
-                top_n=len(candidates), return_documents=False,
-                parameters={'truncate': 'END'},
-            )
-            break
-        except Exception as exc:
-            rem_timeout = _rerank_http_timeout() if attempt == 0 else None
-            if (
-                attempt == 0
-                and _is_rerank_rate_limit_error(exc)
-                and rem_timeout is not None
-                and rem_timeout >= 2.0
-            ):
-                time.sleep(min(1.0, max(0.2, rem_timeout * 0.2)))
-                continue
-            raise
+    # A 429 is a provider admission decision. Retrying the identical batch in
+    # the same request consumes the answer's remaining latency budget and
+    # normally receives the same decision. Let rank_candidates open its shared
+    # cooldown and use the guarded lexical fallback immediately.
+    response = client.inference.rerank(
+        model='bge-reranker-v2-m3', query=query,
+        documents=documents,
+        top_n=len(candidates), return_documents=False,
+        parameters={'truncate': 'END'},
+    )
     rows = response.data if hasattr(response, 'data') else response['data']
     output, seen = [], set()
     for row in rows:
@@ -735,7 +732,7 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None, *,
     roles = get_allowed_roles(user_role)
     floor = float(os.getenv('AURA_MIN_RELEVANCE_SCORE', '0.02'))
     rel_ratio = float(os.getenv('AURA_RELATIVE_RELEVANCE_RATIO', '0.20'))
-    pool_size = min(100, max(1, int(os.getenv('AURA_CANDIDATE_TOP_K', '30'))))
+    pool_size = min(100, max(1, int(os.getenv('AURA_CANDIDATE_TOP_K', '20'))))
     bm25_top_k = max(60, pool_size)
     single_cap = max(1, int(os.getenv('AURA_FINAL_TOP_K', '5')))
     multi_cap = max(1, int(os.getenv('AURA_MULTI_PER_QUESTION_TOP_K', '4')))
@@ -818,6 +815,30 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None, *,
             if user_role == "student" and academic_scope is None:
                 return {"chunks": [], "context": "", "sources": [],
                         "abstention_reason": "course_scope_unavailable"}
+
+    if len(questions) == 1 and hasattr(pipeline, "_faculty_profile_evidence"):
+        # An exact, authorized faculty profile section is stronger evidence
+        # for a simple directory question than a broad 20-document rerank.
+        # The profile matcher itself requires one unambiguous full name and a
+        # supported question form; all other requests use the normal lanes.
+        direct = pipeline._faculty_profile_evidence(
+            original_query or questions[0]["query"], roles, academic_scope,
+        )
+        if direct and permitted(direct.get("metadata") or {}):
+            with track("planned_direct_profile"):
+                built = pipeline.builder.build([direct])
+            if built.get("included"):
+                return {
+                    **built, "chunks": [direct], "packed_chunks": [direct],
+                    "plan": plan, "standalone_query": questions[0]["query"],
+                    "per_question": [{"index": 1, "chunks": 1, "in_context": True,
+                                      "borderline": False}],
+                    "top_k_before_rerank": 1, "top_k_after_rerank": 1,
+                    "retrieval_stages": {"direct_profile": candidate_records([direct])},
+                    "retrieval_queries": [{"query": questions[0]["query"],
+                                           "folders": questions[0].get("folders") or []}],
+                    "degraded": [], "abstention_reason": None,
+                }
 
     def search(item):
         raw_query = item['query']
@@ -938,7 +959,9 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None, *,
     def rerank(index_item):
         index, item = index_item
         query = programme_match.with_page_names(item['query']) if name_programmes else item['query']
-        return rank_candidates(query, [c for c in dedup if index in c['questions']])
+        from pipeline.performance.profiling import track
+        with track("planned_rerank"):
+            return rank_candidates(query, [c for c in dedup if index in c['questions']])
     outcomes = list(pipeline._multi_executor().map(rerank, enumerate(questions, 1)))
     ranked_by_question = [ranked for ranked, _ in outcomes]
     degraded_reason = next((reason for _, reason in outcomes if reason), None)

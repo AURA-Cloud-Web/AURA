@@ -9,7 +9,7 @@ from .schemas import ActionConstraint, OffsetMap
 _ACTIONS = {
     "cancel": r"cancel|cancell?ed|કૅન્સલ|कैंसल|取消|रद्द|રદ",
     "delete": r"delete|remove|હટાવ|हटाओ",
-    "add": r"add|create|schedule|book|જોડ|ઉમેર",
+    "add": r"add(?!\s*[-–/]\s*drop\b)|create|schedule|book|જોડ|ઉમેર",
     "move": r"move|shift|reschedule|change|બદલો|बदल",
     "confirm": r"confirm|approve|yes|हाँ|હા",
     "reject": r"reject|deny|no|नकार|अस्वीकार",
@@ -34,7 +34,7 @@ _POST_NEGATION = re.compile(
 _UNCERTAIN = re.compile(r"\b(?:maybe|perhaps|possibly|might|could|not sure|if possible)\b|शायद|કદાચ", re.I)
 _CONDITION = re.compile(r"\b(?:only\s+if|if|unless|provided\s+that)\b[^,;.!?]*", re.I)
 _RESTRICTION = re.compile(r"\b(?:only(?!\s+if)|just|excluding|exclude|except|without|fewer\s+than|less\s+than|at\s+least|at\s+most|no\s+more\s+than)\b[^,;!?]*", re.I)
-_QUOTED = re.compile(r"(?:(['\"]).*?\1|“.*?”|‘.*?’)", re.S)
+_QUOTED = re.compile(r"(?:(\").*?\1|(?<![A-Za-z0-9])'(?!s\b).*?(?<![A-Za-z0-9])'(?![A-Za-z0-9])|“.*?”|‘.*?’)", re.S)
 _REPORTED = re.compile(r"\b(?:said|says|told|reported|wrote|emailed|according\s+to)\b", re.I)
 # Contrastive and additive coordinators create local scopes. Sentence-ending
 # punctuation remains a boundary too.

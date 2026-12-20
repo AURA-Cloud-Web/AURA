@@ -34,6 +34,18 @@ def _candidate(i):
                                       "title": "Calendar", "private_field": "unused"}}
 
 
+def test_pinecone_rate_limit_does_not_retry_same_batch(monkeypatch):
+    class RateLimited(Exception):
+        status = 429
+
+    client = Mock()
+    client.inference.rerank.side_effect = RateLimited("Too many requests")
+    monkeypatch.setattr(pr, "_get_pinecone_client", lambda: client)
+    with pytest.raises(RateLimited):
+        pr.hosted_rerank("academic dates", [_candidate(0)])
+    assert client.inference.rerank.call_count == 1
+
+
 # ── Lambda GTE reranker, fallback & circuit-breaker ──────────────────────────
 
 

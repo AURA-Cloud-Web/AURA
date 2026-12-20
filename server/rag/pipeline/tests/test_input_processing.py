@@ -37,6 +37,20 @@ def test_protected_spans_have_original_query_offsets():
     assert query[spans["number_unit"].start:spans["number_unit"].end] == "18 credits"
 
 
+def test_explicit_person_name_is_protected_without_claiming_identity():
+    query = "Who is Arpit Rana?"
+    result = InputProcessor().process({"query": query})
+    names = [span for span in result.protected_spans if span.kind == "person_name"]
+    assert [(span.text, query[span.start:span.end]) for span in names] == [
+        ("Arpit Rana", "Arpit Rana")
+    ]
+
+
+def test_capitalized_document_title_is_not_misclassified_as_a_person():
+    result = InputProcessor().process({"query": "According to DAU's About Us page, what changed?"})
+    assert not any(span.kind == "person_name" for span in result.protected_spans)
+
+
 def test_blank_and_oversized_query_rejected_and_counted():
     metrics = ProcessingMetrics()
     processor = InputProcessor(metrics=metrics)
@@ -205,3 +219,16 @@ def test_aliases_canonicalize_known_names_and_preserve_ambiguity():
     assert len(ambiguous) == 1
     assert ambiguous[0].confidence == "ambiguous"
     assert set(ambiguous[0].alternatives) == {"Entity One", "Entity Two"}
+
+
+def test_ace100_possessive_apostrophe_year_unit_and_add_drop():
+    proc = InputProcessor().process({
+        "query": "Explain DAU's B.Tech admission procedure and tomorrow's stock market closing price."
+    })
+    assert all(s.kind != "quoted_text" for s in proc.protected_spans)
+
+    cal = InputProcessor().process({
+        "query": "What was the course add-drop period for the Autumn 2026–27 semester?"
+    })
+    assert all(s.kind != "number_unit" or "27 semester" not in s.text for s in cal.protected_spans)
+    assert all(c.action != "add" for c in cal.constraints)

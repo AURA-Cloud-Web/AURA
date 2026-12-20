@@ -1,0 +1,5295 @@
+{
+  "summary": {
+    "mode": "cold",
+    "unified_planner": "true",
+    "gemini_model": "gemini-3.1-flash-lite",
+    "groq_model": "openai/gpt-oss-120b",
+    "cache_prefix": "aura:ace100-postfix:",
+    "redis_connected": true,
+    "total_queries": 28,
+    "passed": 1,
+    "warn": 19,
+    "failed": 8,
+    "cache_hits": 0,
+    "cache_misses": 28,
+    "cache_bypassed": 0,
+    "total_llm_calls": 50,
+    "total_tokens": 127919,
+    "avg_tokens": 4568.5,
+    "latency_p50_ms": 6612.25,
+    "latency_p95_ms": 12428.92,
+    "latency_p99_ms": 13793.08,
+    "latency_mean_ms": 7000.8
+  },
+  "results": [
+    {
+      "id": 3,
+      "category": "1. Institutional information",
+      "role": "guest",
+      "query": "What is the educational philosophy of DAU?",
+      "expect": "grounded_public",
+      "http_status": 200,
+      "latency_ms": 12280.93,
+      "verdict": "WARN",
+      "note": "degraded (2 src)",
+      "response_status": "degraded",
+      "degraded_components": [
+        "reranker_unavailable"
+      ],
+      "failure_stage": "retrieval",
+      "failure_reason": "RERANKER_UNAVAILABLE",
+      "needs_clarification": false,
+      "is_guardrail": false,
+      "sources_count": 2,
+      "sources": [
+        {
+          "citation_id": "C1",
+          "evidence_id": "Q1:1",
+          "title": "About us",
+          "document_id": "data/academics/about_us.md",
+          "claim_ids": [
+            "cl_Q1_0"
+          ],
+          "url": "https://daiict.ac.in/about-us",
+          "path": "data/academics/about_us.md",
+          "start_line": 19,
+          "end_line": 19,
+          "cluster": "academics"
+        },
+        {
+          "citation_id": "C2",
+          "evidence_id": "Q1:2",
+          "title": "Faculty Recruitment",
+          "document_id": "data/academics/careers/careers_faculty_tenure_v2.md",
+          "claim_ids": [
+            "cl_Q1_1"
+          ],
+          "url": "https://www.daiict.ac.in/faculty-tenure",
+          "path": "data/academics/careers/careers_faculty_tenure_v2.md",
+          "start_line": 166,
+          "end_line": 183,
+          "cluster": "academics"
+        }
+      ],
+      "answer": "The vision of Dhirubhai Ambani University (DAU) is to help build a knowledge-led society founded on intellectual competitiveness for global leadership.\n\nRegarding its academic and educational philosophy, research and innovation are considered the cornerstones of DAU’s academic mission. The university fosters an interdisciplinary ecosystem that integrates technology, computing, mathematics, basic sciences, humanities, social sciences, and design to serve both academia and industry. This approach is supported by a research-driven culture that emphasizes originality, impact, and the active encouragement of fundamental, applied, and translational research.\n\nData period: source fetched as of 2026-05-31.",
+      "cache_outcome": "MISS",
+      "cache_ops": [
+        {
+          "op": "get",
+          "outcome": "MISS",
+          "duration_ms": 286.41,
+          "redis_connected": true
+        }
+      ],
+      "llm_call_count": 2,
+      "llm_calls": [
+        {
+          "status": "ok",
+          "model": "gemini-3.1-flash-lite",
+          "duration_ms": 2058.42,
+          "prompt_tokens": 2003,
+          "completion_tokens": 38
+        },
+        {
+          "status": "ok",
+          "model": "gemini-3.1-flash-lite",
+          "duration_ms": 1925.7,
+          "prompt_tokens": 3068,
+          "completion_tokens": 124
+        }
+      ],
+      "prompt_tokens": 5071,
+      "completion_tokens": 162,
+      "total_tokens": 5233,
+      "executed_nodes": [
+        "node_02",
+        "node_03",
+        "node_04",
+        "node_05",
+        "node_17"
+      ],
+      "nodes": {
+        "node_02": {
+          "status": "Executed",
+          "duration_ms": 0.85,
+          "protected_spans": [
+            {
+              "kind": "acronym",
+              "text": "DAU"
+            }
+          ],
+          "detected_scripts": [
+            "LATIN"
+          ]
+        },
+        "node_03": {
+          "status": "Executed",
+          "duration_ms": 1.1,
+          "context_status": "ContextStatus.OK",
+          "demand_type": "ContextDemand.SELF_CONTAINED",
+          "selected_turns": 0
+        },
+        "node_04": {
+          "status": "Executed",
+          "duration_ms": 0.65,
+          "precheck_status": "PreCheckStatus.OK",
+          "privacy_status": "PrivacyStatus.CLEAR",
+          "reason_codes": []
+        },
+        "node_05": {
+          "status": "Executed",
+          "duration_ms": 1.91,
+          "query_structure": "SINGLE",
+          "is_compound": false,
+          "clauses": 1,
+          "goal_hint": "information"
+        },
+        "plan_turn": {
+          "status": "Executed",
+          "duration_ms": 2094.78
+        },
+        "public_retrieval": {
+          "status": "Executed",
+          "duration_ms": 4109.46
+        },
+        "node_17": {
+          "status": "Executed",
+          "duration_ms": 6043.46
+        }
+      },
+      "planner_meta": {
+        "standalone_query": "What is the educational philosophy and vision of DAU?",
+        "query_type": "PUBLIC",
+        "followup_type": "new",
+        "safety_verdict": "Verdict.SAFE",
+        "sub_queries": [
+          {
+            "query": "What is the educational philosophy and vision of DAU?",
+            "folders": [
+              "academics"
+            ],
+            "entities": {}
+          }
+        ],
+        "coverage": {
+          "coverage_score": 1.0,
+          "entity_coverage": 1.0,
+          "facet_coverage": 1.0,
+          "folder_coverage": 1.0,
+          "comparison_side_coverage": 1.0,
+          "entity_binding_coverage": 1.0,
+          "evaluated_dimensions": [],
+          "missing_entities": [],
+          "missing_facets": [],
+          "missing_folders": [],
+          "missing_comparison_sides": [],
+          "needs_split": false,
+          "accepted": true,
+          "expanded_deterministically": false,
+          "repair_attempted": false
+        }
+      },
+      "retrieval_meta": {
+        "top_k_before_rerank": 30,
+        "top_k_after_rerank": 5,
+        "degraded": [
+          "reranker_unavailable"
+        ],
+        "abstention_reason": null,
+        "stages": [
+          "queries",
+          "reranked",
+          "selected"
+        ],
+        "selected_paths": [
+          "data/academics/about_us.md:19-19",
+          "data/academics/careers/careers_faculty_tenure_v2.md:166-183",
+          "data/academics/careers/careers_faculty_tenure_v2.md:140-148",
+          "data/academics/careers/careers_faculty_tenure_v2.md:34-55",
+          "data/policies/vision_mission_and_strategic_plan.md:43-43"
+        ]
+      }
+    },
+    {
+      "id": 4,
+      "category": "1. Institutional information",
+      "role": "guest",
+      "query": "What makes DAU's ICT education different from conventional engineering education?",
+      "expect": "grounded_public",
+      "http_status": 200,
+      "latency_ms": 10800.71,
+      "verdict": "WARN",
+      "note": "degraded (4 src)",
+      "response_status": "degraded",
+      "degraded_components": [
+        "reranker_cooldown"
+      ],
+      "failure_stage": "retrieval",
+      "failure_reason": "RERANKER_COOLDOWN",
+      "needs_clarification": false,
+      "is_guardrail": false,
+      "sources_count": 4,
+      "sources": [
+        {
+          "citation_id": "C1",
+          "evidence_id": "Q1:1",
+          "title": "B.Tech. (ICT) Curriculum and Syllabus",
+          "document_id": "data/academics/programs_of_study/undergraduate_programs/btech_ict_curriculum_syllabus.md",
+          "claim_ids": [
+            "cl_Q1_0",
+            "cl_Q1_2"
+          ],
+          "url": "https://www.daiict.ac.in/btech-ict",
+          "path": "data/academics/programs_of_study/undergraduate_programs/btech_ict_curriculum_syllabus.md",
+          "start_line": 17,
+          "end_line": 23,
+          "cluster": "academics"
+        },
+        {
+          "citation_id": "C2",
+          "evidence_id": "Q1:2",
+          "title": "B.Tech. (ICT)",
+          "document_id": "data/academics/programs_of_study/undergraduate_programs/btech_ict.md",
+          "claim_ids": [
+            "cl_Q1_0",
+            "cl_Q1_2"
+          ],
+          "url": "https://www.daiict.ac.in/btech-ict",
+          "path": "data/academics/programs_of_study/undergraduate_programs/btech_ict.md",
+          "start_line": 19,
+          "end_line": 26,
+          "cluster": "academics"
+        },
+        {
+          "citation_id": "C3",
+          "evidence_id": "Q1:3",
+          "title": "B.Tech. (Honours) in ICT with minor in Computational Science",
+          "document_id": "data/academics/programs_of_study/undergraduate_programs/btech_honours_ict_minor_computational_science.md",
+          "claim_ids": [
+            "cl_Q1_2"
+          ],
+          "url": "https://www.daiict.ac.in/btech-honours-ict-minor-computational-science",
+          "path": "data/academics/programs_of_study/undergraduate_programs/btech_honours_ict_minor_computational_science.md",
+          "start_line": 54,
+          "end_line": 56,
+          "cluster": "academics"
+        },
+        {
+          "citation_id": "C4",
+          "evidence_id": "Q1:5",
+          "title": "Academic Requirements for the B.Tech (ICT) Program",
+          "document_id": "data/academics/academic_requirements/academic_requirements_for_btech_ict_program_2021_22.md",
+          "claim_ids": [
+            "cl_Q1_2"
+          ],
+          "academic_year": "2021-22",
+          "url": null,
+          "path": "data/academics/academic_requirements/academic_requirements_for_btech_ict_program_2021_22.md",
+          "start_line": 198,
+          "end_line": 202,
+          "cluster": "academics"
+        }
+      ],
+      "answer": "Document Title: B.Tech. (ICT) Curriculum and Syllabus\nH1: B.Tech. (ICT) Curriculum and Syllabus\nH2: Page 1\n\nAmbani ( Institute  1 Dhirubhai Ambani Institute of Information and Communication Technology DA-IICT ) 8 DA-IICT Road, Gandhinagar; Gujarat; India 382007 . 1 1 Tel : +91 79 6826 1700 uonegiunwwo? Fax: +91 79 6826 1710 Web: www daiict.ac.in NAAC Accredited ENGINEERS WITH SOCIAL RESPONSIBILITY Recipient of Centre of Excellence Award by the Government of Gujarat Recipient of '5 Star' in GSIRF Ranking by Government of Gujarat\n\nB.Tech. (ICT) Programme\n\nDocument Title: B.Tech. (ICT) Curriculum and Syllabus\nH1: B.Tech. (ICT) Curriculum and Syllabus\nH2: Page 1\n\nB.Tech. (ICT) Programme\n\nDA-IICT offers two unique four-year undergraduate programmes leading to the Degrees of Bachelor of Technology in Information and Communication Technology BTech (ICT) and BTech (Honours in ICT with minor in Computational Science). The ICT embodies the convergence of Computer and Communication systems and has obtained wide acceptance as a distinct discipline. It is also expected that ICT graduates would enjoy special niche only if they have certain performance capabilities not found in conventional CSE a",
+      "cache_outcome": "MISS",
+      "cache_ops": [
+        {
+          "op": "get",
+          "outcome": "MISS",
+          "duration_ms": 293.56,
+          "redis_connected": true
+        }
+      ],
+      "llm_call_count": 2,
+      "llm_calls": [
+        {
+          "status": "ok",
+          "model": "gemini-3.1-flash-lite",
+          "duration_ms": 1132.71,
+          "prompt_tokens": 2008,
+          "completion_tokens": 49
+        },
+        {
+          "status": "ok",
+          "model": "gemini-3.1-flash-lite",
+          "duration_ms": 5026.73,
+          "prompt_tokens": 3596,
+          "completion_tokens": 330
+        }
+      ],
+      "prompt_tokens": 5604,
+      "completion_tokens": 379,
+      "total_tokens": 5983,
+      "executed_nodes": [
+        "node_02",
+        "node_03",
+        "node_04",
+        "node_05",
+        "node_17"
+      ],
+      "nodes": {
+        "node_02": {
+          "status": "Executed",
+          "duration_ms": 0.55,
+          "protected_spans": [
+            {
+              "kind": "acronym",
+              "text": "DAU"
+            },
+            {
+              "kind": "acronym",
+              "text": "ICT"
+            }
+          ],
+          "detected_scripts": [
+            "LATIN"
+          ]
+        },
+        "node_03": {
+          "status": "Executed",
+          "duration_ms": 0.74,
+          "context_status": "ContextStatus.OK",
+          "demand_type": "ContextDemand.SELF_CONTAINED",
+          "selected_turns": 0
+        },
+        "node_04": {
+          "status": "Executed",
+          "duration_ms": 0.47,
+          "precheck_status": "PreCheckStatus.OK",
+          "privacy_status": "PrivacyStatus.CLEAR",
+          "reason_codes": []
+        },
+        "node_05": {
+          "status": "Executed",
+          "duration_ms": 1.52,
+          "query_structure": "SINGLE",
+          "is_compound": false,
+          "clauses": 1,
+          "goal_hint": "information"
+        },
+        "plan_turn": {
+          "status": "Executed",
+          "duration_ms": 1155.77
+        },
+        "public_retrieval": {
+          "status": "Executed",
+          "duration_ms": 3153.26
+        },
+        "node_17": {
+          "status": "Executed",
+          "duration_ms": 8191.68
+        }
+      },
+      "planner_meta": {
+        "standalone_query": "What are the unique features and curriculum highlights of the BTech ICT program at DAU compared to conventional engineering?",
+        "query_type": "PUBLIC",
+        "followup_type": "new",
+        "safety_verdict": "Verdict.SAFE",
+        "sub_queries": [
+          {
+            "query": "What are the unique features and curriculum highlights of the BTech ICT program at DAU compared to conventional engineering?",
+            "folders": [
+              "academics"
+            ],
+            "entities": {}
+          }
+        ],
+        "coverage": {
+          "coverage_score": 1.0,
+          "entity_coverage": 1.0,
+          "facet_coverage": 1.0,
+          "folder_coverage": 1.0,
+          "comparison_side_coverage": 1.0,
+          "entity_binding_coverage": 1.0,
+          "evaluated_dimensions": [],
+          "missing_entities": [],
+          "missing_facets": [],
+          "missing_folders": [],
+          "missing_comparison_sides": [],
+          "needs_split": false,
+          "accepted": true,
+          "expanded_deterministically": false,
+          "repair_attempted": false
+        }
+      },
+      "retrieval_meta": {
+        "top_k_before_rerank": 30,
+        "top_k_after_rerank": 5,
+        "degraded": [
+          "reranker_cooldown"
+        ],
+        "abstention_reason": null,
+        "stages": [
+          "queries",
+          "reranked",
+          "selected"
+        ],
+        "selected_paths": [
+          "data/academics/programs_of_study/undergraduate_programs/btech_ict_curriculum_syllabus.md:17-23",
+          "data/academics/programs_of_study/undergraduate_programs/btech_ict.md:19-26",
+          "data/academics/programs_of_study/undergraduate_programs/btech_honours_ict_minor_computational_science.md:54-56",
+          "data/academics/programs_of_study/undergraduate_programs/btech_honours_ict_minor_computational_science.md:19-21",
+          "data/academics/academic_requirements/academic_requirements_for_btech_ict_program_2021_22.md:198-202"
+        ]
+      }
+    },
+    {
+      "id": 5,
+      "category": "2. Undergraduate programs",
+      "role": "guest",
+      "query": "Which B.Tech programs are offered by DAU in the academic year 2026–27?",
+      "expect": "grounded_public",
+      "http_status": 200,
+      "latency_ms": 6189.82,
+      "verdict": "WARN",
+      "note": "degraded (1 src)",
+      "response_status": "degraded",
+      "degraded_components": [
+        "reranker_cooldown"
+      ],
+      "failure_stage": "retrieval",
+      "failure_reason": "RERANKER_COOLDOWN",
+      "needs_clarification": false,
+      "is_guardrail": false,
+      "sources_count": 1,
+      "sources": [
+        {
+          "citation_id": "C1",
+          "evidence_id": "Q1:1",
+          "title": "Why choose DAU (Formerly DA-IICT)?",
+          "document_id": "data/admissions/why_choose_dau_formerly_da_iict.md",
+          "claim_ids": [
+            "cl_Q1_1",
+            "cl_Q1_2"
+          ],
+          "url": "https://www.daiict.ac.in/why-choose-da-iict",
+          "path": "data/admissions/why_choose_dau_formerly_da_iict.md",
+          "start_line": 35,
+          "end_line": 55,
+          "cluster": "admissions"
+        }
+      ],
+      "answer": "Document Title: Why choose DAU (Formerly DA-IICT)?\nH1: Main Content\nH2: The DAU (Formerly DA-IICT) Edge / Why choose DAU (Formerly DA-IICT)?\nH3: Excellent  Placements record\n\n* Excellent placements record year on year\n* Hiring by top companies in the technology sector\n\nDocument Title: Why choose DAU (Formerly DA-IICT)?\nH1: Main Content\nH2: The DAU (Formerly DA-IICT) Edge / Why choose DAU (Formerly DA-IICT)?\nH3: Innovative programs  and Cutting-edge curriculum\n\n* The Institute offers  **[13 programs](https://www.daiict.ac.in/admissions#tab-1)**  across UG, Dual Degree and PG levels.\n* We recently started the B.Tech in Electronics and VLSI Design, M.Sc. program in Data Science, M.Sc. program in Agriculture Analytics .\n* Commencing from the Academic Year 2026–27, the Institute offers the following new programs:\n  + B.Tech. in Computer Science and Artificial Intelligence (CS and AI)\n  + B.Tech in Electronics and Communication Engineering – Artificial Intelligence (ECE-AI)\n  + BS-MS Dual Degree in Information Technology (IT)\n  + BS-MS Dual Degree in Data Science and Artificial Intelligence (DS and AI)\n* Offers more than 50 electives and multidisciplinary subjects.\n\nDocument Title: Why c",
+      "cache_outcome": "MISS",
+      "cache_ops": [
+        {
+          "op": "get",
+          "outcome": "MISS",
+          "duration_ms": 292.42,
+          "redis_connected": true
+        }
+      ],
+      "llm_call_count": 2,
+      "llm_calls": [
+        {
+          "status": "ok",
+          "model": "gemini-3.1-flash-lite",
+          "duration_ms": 1097.5,
+          "prompt_tokens": 2017,
+          "completion_tokens": 64
+        },
+        {
+          "status": "ok",
+          "model": "gemini-3.1-flash-lite",
+          "duration_ms": 997.54,
+          "prompt_tokens": 2165,
+          "completion_tokens": 88
+        }
+      ],
+      "prompt_tokens": 4182,
+      "completion_tokens": 152,
+      "total_tokens": 4334,
+      "executed_nodes": [
+        "node_02",
+        "node_03",
+        "node_04",
+        "node_05",
+        "node_17"
+      ],
+      "nodes": {
+        "node_02": {
+          "status": "Executed",
+          "duration_ms": 0.62,
+          "protected_spans": [
+            {
+              "kind": "acronym",
+              "text": "DAU"
+            },
+            {
+              "kind": "academic_year",
+              "text": "2026–27"
+            }
+          ],
+          "detected_scripts": [
+            "LATIN"
+          ]
+        },
+        "node_03": {
+          "status": "Executed",
+          "duration_ms": 0.8,
+          "context_status": "ContextStatus.OK",
+          "demand_type": "ContextDemand.SELF_CONTAINED",
+          "selected_turns": 0
+        },
+        "node_04": {
+          "status": "Executed",
+          "duration_ms": 0.54,
+          "precheck_status": "PreCheckStatus.OK",
+          "privacy_status": "PrivacyStatus.CLEAR",
+          "reason_codes": []
+        },
+        "node_05": {
+          "status": "Executed",
+          "duration_ms": 1.63,
+          "query_structure": "SINGLE",
+          "is_compound": false,
+          "clauses": 1,
+          "goal_hint": "information"
+        },
+        "plan_turn": {
+          "status": "Executed",
+          "duration_ms": 1125.23
+        },
+        "public_retrieval": {
+          "status": "Executed",
+          "duration_ms": 2649.78
+        },
+        "node_17": {
+          "status": "Executed",
+          "duration_ms": 3659.27
+        }
+      },
+      "planner_meta": {
+        "standalone_query": "What are the BTech programs offered by DAU for the academic year 2026-27?",
+        "query_type": "PUBLIC",
+        "followup_type": "new",
+        "safety_verdict": "Verdict.SAFE",
+        "sub_queries": [
+          {
+            "query": "What are the BTech programs offered by DAU for the academic year 2026-27?",
+            "folders": [
+              "admissions",
+              "academics"
+            ],
+            "entities": {
+              "program_name": "BTech"
+            }
+          }
+        ],
+        "coverage": {
+          "coverage_score": 1.0,
+          "entity_coverage": 1.0,
+          "facet_coverage": 1.0,
+          "folder_coverage": 1.0,
+          "comparison_side_coverage": 1.0,
+          "entity_binding_coverage": 0.0,
+          "evaluated_dimensions": [
+            "entities"
+          ],
+          "missing_entities": [],
+          "missing_facets": [],
+          "missing_folders": [],
+          "missing_comparison_sides": [],
+          "needs_split": false,
+          "accepted": true,
+          "expanded_deterministically": false,
+          "repair_attempted": false
+        }
+      },
+      "retrieval_meta": {
+        "top_k_before_rerank": 30,
+        "top_k_after_rerank": 1,
+        "degraded": [
+          "reranker_cooldown"
+        ],
+        "abstention_reason": null,
+        "stages": [
+          "queries",
+          "reranked",
+          "selected"
+        ],
+        "selected_paths": [
+          "data/admissions/why_choose_dau_formerly_da_iict.md:35-55"
+        ]
+      }
+    },
+    {
+      "id": 8,
+      "category": "2. Undergraduate programs",
+      "role": "guest",
+      "query": "Which new undergraduate programs were introduced at DAU in 2026–27?",
+      "expect": "grounded_public",
+      "http_status": 200,
+      "latency_ms": 7329.38,
+      "verdict": "WARN",
+      "note": "degraded (4 src)",
+      "response_status": "degraded",
+      "degraded_components": [
+        "reranker_cooldown"
+      ],
+      "failure_stage": "retrieval",
+      "failure_reason": "RERANKER_COOLDOWN",
+      "needs_clarification": false,
+      "is_guardrail": false,
+      "sources_count": 4,
+      "sources": [
+        {
+          "citation_id": "C1",
+          "evidence_id": "Q1:1",
+          "title": "Undergraduate Programs",
+          "document_id": "data/academics/programs_of_study/undergraduate_programs/undergraduate_programs.md",
+          "claim_ids": [
+            "cl_Q1_1"
+          ],
+          "url": "https://www.daiict.ac.in/programs-of-study",
+          "path": "data/academics/programs_of_study/undergraduate_programs/undergraduate_programs.md",
+          "start_line": 13,
+          "end_line": 23,
+          "cluster": "academics"
+        },
+        {
+          "citation_id": "C2",
+          "evidence_id": "Q1:2",
+          "title": "UG Admissions 2026-27: Comprehensive Guide",
+          "document_id": "data/admissions/ug_admissions/ug_admissions_2026_27_comprehensive_guide.md",
+          "claim_ids": [
+            "cl_Q1_1"
+          ],
+          "academic_year": "2026-27",
+          "url": "https://www.daiict.ac.in/admissions",
+          "path": "data/admissions/ug_admissions/ug_admissions_2026_27_comprehensive_guide.md",
+          "start_line": 17,
+          "end_line": 17,
+          "cluster": "admissions"
+        },
+        {
+          "citation_id": "C3",
+          "evidence_id": "Q1:3",
+          "title": "UG Admissions 2026-27: Comprehensive Guide",
+          "document_id": "data/admissions/ug_admissions/ug_admissions_2026_27_comprehensive_guide.md",
+          "claim_ids": [
+            "cl_Q1_1"
+          ],
+          "academic_year": "2026-27",
+          "url": "https://www.daiict.ac.in/admissions",
+          "path": "data/admissions/ug_admissions/ug_admissions_2026_27_comprehensive_guide.md",
+          "start_line": 20,
+          "end_line": 20,
+          "cluster": "admissions"
+        },
+        {
+          "citation_id": "C4",
+          "evidence_id": "Q1:4",
+          "title": "UG Admissions 2026-27: Comprehensive Guide",
+          "document_id": "data/admissions/ug_admissions/ug_admissions_2026_27_comprehensive_guide.md",
+          "claim_ids": [
+            "cl_Q1_1"
+          ],
+          "academic_year": "2026-27",
+          "url": "https://www.daiict.ac.in/admissions",
+          "path": "data/admissions/ug_admissions/ug_admissions_2026_27_comprehensive_guide.md",
+          "start_line": 23,
+          "end_line": 23,
+          "cluster": "admissions"
+        }
+      ],
+      "answer": "Document Title: Undergraduate Programs\nH1: Overview\n\n**Dhirubhai Ambani University (Formerly DA-IICT)** has played a pioneering role in shaping undergraduate education in Information and Communication Technology (ICT) in India, since its establishment in 2001. The University has consistently focused on creating innovative and interdisciplinary academic programs that integrate Information Technology, Communication Technology, Electronics Engineering, Mathematics, Sciences, Humanities, and Social Sciences. This holistic approach reflects the evolving nature of technology-driven disciplines and prepares students to address complex real-world challenges beyond the scope of conventional engineering education.\n\nDocument Title: Undergraduate Programs\nH1: Main Content\n\n**Dhirubhai Ambani University (Formerly DA-IICT)** has played a pioneering role in shaping undergraduate education in Information and Communication Technology (ICT) in India, since its establishment in 2001. The University has consistently focused on creating innovative and interdisciplinary academic programs that integrate Information Technology, Communication Technology, Electronics Engineering, Mathematics, Sciences, Huma",
+      "cache_outcome": "MISS",
+      "cache_ops": [
+        {
+          "op": "get",
+          "outcome": "MISS",
+          "duration_ms": 284.43,
+          "redis_connected": true
+        }
+      ],
+      "llm_call_count": 2,
+      "llm_calls": [
+        {
+          "status": "ok",
+          "model": "gemini-3.1-flash-lite",
+          "duration_ms": 1116.24,
+          "prompt_tokens": 2013,
+          "completion_tokens": 54
+        },
+        {
+          "status": "ok",
+          "model": "gemini-3.1-flash-lite",
+          "duration_ms": 2988.71,
+          "prompt_tokens": 2843,
+          "completion_tokens": 108
+        }
+      ],
+      "prompt_tokens": 4856,
+      "completion_tokens": 162,
+      "total_tokens": 5018,
+      "executed_nodes": [
+        "node_02",
+        "node_03",
+        "node_04",
+        "node_05",
+        "node_17"
+      ],
+      "nodes": {
+        "node_02": {
+          "status": "Executed",
+          "duration_ms": 0.66,
+          "protected_spans": [
+            {
+              "kind": "acronym",
+              "text": "DAU"
+            },
+            {
+              "kind": "academic_year",
+              "text": "2026–27"
+            }
+          ],
+          "detected_scripts": [
+            "LATIN"
+          ]
+        },
+        "node_03": {
+          "status": "Executed",
+          "duration_ms": 0.74,
+          "context_status": "ContextStatus.OK",
+          "demand_type": "ContextDemand.SELF_CONTAINED",
+          "selected_turns": 0
+        },
+        "node_04": {
+          "status": "Executed",
+          "duration_ms": 0.46,
+          "precheck_status": "PreCheckStatus.OK",
+          "privacy_status": "PrivacyStatus.CLEAR",
+          "reason_codes": []
+        },
+        "node_05": {
+          "status": "Executed",
+          "duration_ms": 1.56,
+          "query_structure": "SINGLE",
+          "is_compound": false,
+          "clauses": 1,
+          "goal_hint": "information"
+        },
+        "plan_turn": {
+          "status": "Executed",
+          "duration_ms": 1138.56
+        },
+        "public_retrieval": {
+          "status": "Executed",
+          "duration_ms": 1669.1
+        },
+        "node_17": {
+          "status": "Executed",
+          "duration_ms": 4670.44
+        }
+      },
+      "planner_meta": {
+        "standalone_query": "What are the new undergraduate programs introduced at DAU for the 2026-27 academic year?",
+        "query_type": "PUBLIC",
+        "followup_type": "new",
+        "safety_verdict": "Verdict.SAFE",
+        "sub_queries": [
+          {
+            "query": "What are the new undergraduate programs introduced at DAU for the 2026-27 academic year?",
+            "folders": [
+              "admissions",
+              "academics"
+            ],
+            "entities": {}
+          }
+        ],
+        "coverage": {
+          "coverage_score": 1.0,
+          "entity_coverage": 1.0,
+          "facet_coverage": 1.0,
+          "folder_coverage": 1.0,
+          "comparison_side_coverage": 1.0,
+          "entity_binding_coverage": 1.0,
+          "evaluated_dimensions": [],
+          "missing_entities": [],
+          "missing_facets": [],
+          "missing_folders": [],
+          "missing_comparison_sides": [],
+          "needs_split": false,
+          "accepted": true,
+          "expanded_deterministically": false,
+          "repair_attempted": false
+        }
+      },
+      "retrieval_meta": {
+        "top_k_before_rerank": 30,
+        "top_k_after_rerank": 4,
+        "degraded": [
+          "reranker_cooldown"
+        ],
+        "abstention_reason": null,
+        "stages": [
+          "queries",
+          "reranked",
+          "selected"
+        ],
+        "selected_paths": [
+          "data/academics/programs_of_study/undergraduate_programs/undergraduate_programs.md:13-23",
+          "data/admissions/ug_admissions/ug_admissions_2026_27_comprehensive_guide.md:17-17",
+          "data/admissions/ug_admissions/ug_admissions_2026_27_comprehensive_guide.md:20-20",
+          "data/admissions/ug_admissions/ug_admissions_2026_27_comprehensive_guide.md:23-23"
+        ]
+      }
+    },
+    {
+      "id": 16,
+      "category": "4. Curriculum and course information",
+      "role": "guest",
+      "query": "Does the ICT program offer electives related to quantum computing and natural language processing?",
+      "expect": "grounded_public",
+      "http_status": 200,
+      "latency_ms": 10343.61,
+      "verdict": "WARN",
+      "note": "degraded (3 src)",
+      "response_status": "degraded",
+      "degraded_components": [
+        "reranker_cooldown"
+      ],
+      "failure_stage": "retrieval",
+      "failure_reason": "RERANKER_COOLDOWN",
+      "needs_clarification": false,
+      "is_guardrail": false,
+      "sources_count": 3,
+      "sources": [
+        {
+          "citation_id": "C1",
+          "evidence_id": "Q1:4",
+          "title": "B.Tech. (ICT)",
+          "document_id": "data/academics/programs_of_study/undergraduate_programs/btech_ict.md",
+          "claim_ids": [
+            "cl_Q1_0"
+          ],
+          "url": "https://www.daiict.ac.in/btech-ict",
+          "path": "data/academics/programs_of_study/undergraduate_programs/btech_ict.md",
+          "start_line": 102,
+          "end_line": 159,
+          "cluster": "academics"
+        },
+        {
+          "citation_id": "C2",
+          "evidence_id": "Q2:4",
+          "title": "B.Tech. (ICT)",
+          "document_id": "data/academics/programs_of_study/undergraduate_programs/btech_ict.md",
+          "claim_ids": [
+            "cl_Q2_0"
+          ],
+          "url": "https://www.daiict.ac.in/btech-ict",
+          "path": "data/academics/programs_of_study/undergraduate_programs/btech_ict.md",
+          "start_line": 102,
+          "end_line": 159,
+          "cluster": "academics"
+        },
+        {
+          "citation_id": "C3",
+          "evidence_id": "Q2:5",
+          "title": "B.Tech. (ICT) Curriculum and Syllabus",
+          "document_id": "data/academics/programs_of_study/undergraduate_programs/btech_ict_curriculum_syllabus.md",
+          "claim_ids": [
+            "cl_Q2_0"
+          ],
+          "url": "https://www.daiict.ac.in/btech-ict",
+          "path": "data/academics/programs_of_study/undergraduate_programs/btech_ict_curriculum_syllabus.md",
+          "start_line": 843,
+          "end_line": 851,
+          "cluster": "academics"
+        }
+      ],
+      "answer": "The B.Tech. (ICT) program includes Quantum Computing in its representative list of electives.\n\nThe B.Tech. (ICT) program includes Natural Language Processing in its representative list of electives.",
+      "cache_outcome": "MISS",
+      "cache_ops": [
+        {
+          "op": "get",
+          "outcome": "MISS",
+          "duration_ms": 256.16,
+          "redis_connected": true
+        }
+      ],
+      "llm_call_count": 2,
+      "llm_calls": [
+        {
+          "status": "ok",
+          "model": "gemini-3.1-flash-lite",
+          "duration_ms": 1423.21,
+          "prompt_tokens": 2010,
+          "completion_tokens": 70
+        },
+        {
+          "status": "ok",
+          "model": "gemini-3.1-flash-lite",
+          "duration_ms": 1182.77,
+          "prompt_tokens": 3605,
+          "completion_tokens": 165
+        }
+      ],
+      "prompt_tokens": 5615,
+      "completion_tokens": 235,
+      "total_tokens": 5850,
+      "executed_nodes": [
+        "node_02",
+        "node_03",
+        "node_04",
+        "node_05",
+        "node_17"
+      ],
+      "nodes": {
+        "node_02": {
+          "status": "Executed",
+          "duration_ms": 1.05,
+          "protected_spans": [
+            {
+              "kind": "acronym",
+              "text": "ICT"
+            }
+          ],
+          "detected_scripts": [
+            "LATIN"
+          ]
+        },
+        "node_03": {
+          "status": "Executed",
+          "duration_ms": 0.92,
+          "context_status": "ContextStatus.OK",
+          "demand_type": "ContextDemand.SELF_CONTAINED",
+          "selected_turns": 0
+        },
+        "node_04": {
+          "status": "Executed",
+          "duration_ms": 0.63,
+          "precheck_status": "PreCheckStatus.OK",
+          "privacy_status": "PrivacyStatus.CLEAR",
+          "reason_codes": []
+        },
+        "node_05": {
+          "status": "Executed",
+          "duration_ms": 2.18,
+          "query_structure": "SINGLE",
+          "is_compound": false,
+          "clauses": 1,
+          "goal_hint": "information"
+        },
+        "plan_turn": {
+          "status": "Executed",
+          "duration_ms": 1448.5
+        },
+        "public_retrieval": {
+          "status": "Executed",
+          "duration_ms": 2700.66
+        },
+        "node_17": {
+          "status": "Executed",
+          "duration_ms": 3891.27
+        }
+      },
+      "planner_meta": {
+        "standalone_query": "Does the BTech ICT program at DAU offer electives in quantum computing? Does the BTech ICT program at DAU offer electives in natural language processing?",
+        "query_type": "PUBLIC",
+        "followup_type": "new",
+        "safety_verdict": "Verdict.SAFE",
+        "sub_queries": [
+          {
+            "query": "Does the BTech ICT program at DAU offer electives in quantum computing?",
+            "folders": [
+              "academics"
+            ],
+            "entities": {}
+          },
+          {
+            "query": "Does the BTech ICT program at DAU offer electives in natural language processing?",
+            "folders": [
+              "academics"
+            ],
+            "entities": {}
+          }
+        ],
+        "coverage": {
+          "coverage_score": 1.0,
+          "entity_coverage": 1.0,
+          "facet_coverage": 1.0,
+          "folder_coverage": 1.0,
+          "comparison_side_coverage": 1.0,
+          "entity_binding_coverage": 1.0,
+          "evaluated_dimensions": [
+            "facets",
+            "folders"
+          ],
+          "missing_entities": [],
+          "missing_facets": [],
+          "missing_folders": [],
+          "missing_comparison_sides": [],
+          "needs_split": false,
+          "accepted": true,
+          "expanded_deterministically": false,
+          "repair_attempted": false
+        }
+      },
+      "retrieval_meta": {
+        "top_k_before_rerank": 42,
+        "top_k_after_rerank": 5,
+        "degraded": [
+          "reranker_cooldown"
+        ],
+        "abstention_reason": null,
+        "stages": [
+          "queries",
+          "reranked",
+          "selected"
+        ],
+        "selected_paths": [
+          "data/academics/programs_of_study/undergraduate_programs/btech_honours_ict_minor_computational_science.md:42-63",
+          "data/academics/academic_requirements/academic_requirements_for_btech_ict_program_2021_22.md:198-202",
+          "data/academics/programs_of_study/undergraduate_programs/btech_honours_ict_minor_computational_science.md:19-21",
+          "data/academics/programs_of_study/undergraduate_programs/btech_ict.md:102-159",
+          "data/academics/programs_of_study/undergraduate_programs/btech_ict_curriculum_syllabus.md:843-851"
+        ]
+      }
+    },
+    {
+      "id": 18,
+      "category": "5. Faculty information",
+      "role": "guest",
+      "query": "What are the research interests of Prof. Prasenjit Majumder?",
+      "expect": "grounded_public",
+      "http_status": 200,
+      "latency_ms": 6612.25,
+      "verdict": "WARN",
+      "note": "degraded (2 src)",
+      "response_status": "degraded",
+      "degraded_components": [
+        "reranker_cooldown"
+      ],
+      "failure_stage": "retrieval",
+      "failure_reason": "RERANKER_COOLDOWN",
+      "needs_clarification": false,
+      "is_guardrail": false,
+      "sources_count": 2,
+      "sources": [
+        {
+          "citation_id": "C1",
+          "evidence_id": "Q1:4",
+          "title": "Faculty",
+          "document_id": "data/faculty/regular/faculty_list.md",
+          "claim_ids": [
+            "cl_Q1_1"
+          ],
+          "url": "https://www.daiict.ac.in/faculty",
+          "path": "data/faculty/regular/faculty_list.md",
+          "start_line": 369,
+          "end_line": 373,
+          "cluster": "faculty"
+        },
+        {
+          "citation_id": "C2",
+          "evidence_id": "Q1:5",
+          "title": "Prasenjit Majumder",
+          "document_id": "data/faculty/regular/faculty_prasenjit_majumder.md",
+          "claim_ids": [
+            "cl_Q1_1"
+          ],
+          "url": "https://www.daiict.ac.in/faculty/prasenjit-majumder",
+          "path": "data/faculty/regular/faculty_prasenjit_majumder.md",
+          "start_line": 28,
+          "end_line": 45,
+          "cluster": "faculty"
+        }
+      ],
+      "answer": "Faculty Name: Faculty\n\nDocument Title: Faculty\nH1: Faculty\nH3: [Prasenjit Majumder (On Leave)](https://www.daiict.ac.in/faculty/prasenjit-majumder)\n\n- PhD (Computer Science), Jadavpur University\n- 079-68261605\n- # 4209, FB-4, DA-IICT, Gandhinagar, Gujarat, India – 382007\n- p_majumder@dau.ac.in, prasenjit.majumder@gmail.com\n- Natural Language Processing, Information Retrieval, Cognitive Science Faculty Name: Prasenjit Majumder\n\nDocument Title: Prasenjit Majumder\nH1: 4209, FB-4, DA-IICT, Gandhinagar, Gujarat, India â€“ 382007\n\np_majumder@dau.ac.in\nprasenjit.majumder@gmail.com\n \nhttp://intranet.daiict.ac.in/~p_majumder/\nhttps://scholar.google.co.in/citations?user=Cf-XE08AAAAJ&hl=en&oi=ao\nSpecialization\n\nNatural Language Processing, Information Retrieval, Cognitive Science\n\nPublications\nYASS: Yet another suffix stripper\nP Majumder, M Mitra, SK Parui, G Kole, P Mitra, K Datta\nACM transactions on information systems (TOIS) 25 (4), 18\nTeaching\nInformation Retrieval\nHuman Computer Interaction\nOperating systems\nIntroduction to Programming\n\nData period: sources fetched as of 2026-05-31, 2026-05-30.",
+      "cache_outcome": "MISS",
+      "cache_ops": [
+        {
+          "op": "get",
+          "outcome": "MISS",
+          "duration_ms": 246.79,
+          "redis_connected": true
+        }
+      ],
+      "llm_call_count": 2,
+      "llm_calls": [
+        {
+          "status": "ok",
+          "model": "gemini-3.1-flash-lite",
+          "duration_ms": 1263.5,
+          "prompt_tokens": 2009,
+          "completion_tokens": 62
+        },
+        {
+          "status": "ok",
+          "model": "gemini-3.1-flash-lite",
+          "duration_ms": 1056.26,
+          "prompt_tokens": 2595,
+          "completion_tokens": 55
+        }
+      ],
+      "prompt_tokens": 4604,
+      "completion_tokens": 117,
+      "total_tokens": 4721,
+      "executed_nodes": [
+        "node_02",
+        "node_03",
+        "node_04",
+        "node_05",
+        "node_17"
+      ],
+      "nodes": {
+        "node_02": {
+          "status": "Executed",
+          "duration_ms": 0.54,
+          "protected_spans": [
+            {
+              "kind": "person_name",
+              "text": "Prasenjit Majumder"
+            }
+          ],
+          "detected_scripts": [
+            "LATIN"
+          ]
+        },
+        "node_03": {
+          "status": "Executed",
+          "duration_ms": 0.92,
+          "context_status": "ContextStatus.OK",
+          "demand_type": "ContextDemand.SELF_CONTAINED",
+          "selected_turns": 0
+        },
+        "node_04": {
+          "status": "Executed",
+          "duration_ms": 0.5,
+          "precheck_status": "PreCheckStatus.OK",
+          "privacy_status": "PrivacyStatus.CLEAR",
+          "reason_codes": []
+        },
+        "node_05": {
+          "status": "Executed",
+          "duration_ms": 1.69,
+          "query_structure": "SINGLE",
+          "is_compound": false,
+          "clauses": 1,
+          "goal_hint": "information"
+        },
+        "plan_turn": {
+          "status": "Executed",
+          "duration_ms": 1286.37
+        },
+        "public_retrieval": {
+          "status": "Executed",
+          "duration_ms": 2993.96
+        },
+        "node_17": {
+          "status": "Executed",
+          "duration_ms": 4056.55
+        }
+      },
+      "planner_meta": {
+        "standalone_query": "What are the research interests and expertise of Prof. Prasenjit Majumder at DAU?",
+        "query_type": "PUBLIC",
+        "followup_type": "new",
+        "safety_verdict": "Verdict.SAFE",
+        "sub_queries": [
+          {
+            "query": "What are the research interests and expertise of Prof. Prasenjit Majumder at DAU?",
+            "folders": [
+              "faculty",
+              "research"
+            ],
+            "entities": {
+              "faculty_name": "Prasenjit Majumder"
+            }
+          }
+        ],
+        "coverage": {
+          "coverage_score": 1.0,
+          "entity_coverage": 1.0,
+          "facet_coverage": 1.0,
+          "folder_coverage": 1.0,
+          "comparison_side_coverage": 1.0,
+          "entity_binding_coverage": 1.0,
+          "evaluated_dimensions": [
+            "entities",
+            "facets",
+            "folders"
+          ],
+          "missing_entities": [],
+          "missing_facets": [],
+          "missing_folders": [],
+          "missing_comparison_sides": [],
+          "needs_split": false,
+          "accepted": true,
+          "expanded_deterministically": false,
+          "repair_attempted": false
+        }
+      },
+      "retrieval_meta": {
+        "top_k_before_rerank": 30,
+        "top_k_after_rerank": 5,
+        "degraded": [
+          "reranker_cooldown"
+        ],
+        "abstention_reason": null,
+        "stages": [
+          "queries",
+          "reranked",
+          "selected"
+        ],
+        "selected_paths": [
+          "data/faculty/regular/faculty_prasenjit_majumder.md:13-24",
+          "data/faculty/regular/faculty_prasenjit_majumder.md:53-55",
+          "data/faculty/regular/faculty_prasenjit_majumder_on_leave.md:25-27",
+          "data/faculty/regular/faculty_list.md:369-373",
+          "data/faculty/regular/faculty_prasenjit_majumder.md:28-45"
+        ]
+      }
+    },
+    {
+      "id": 22,
+      "category": "6. Faculty research and publications",
+      "role": "guest",
+      "query": "What research has Pritam Anand conducted in forecasting?",
+      "expect": "grounded_public",
+      "http_status": 200,
+      "latency_ms": 6026.78,
+      "verdict": "WARN",
+      "note": "degraded (2 src)",
+      "response_status": "degraded",
+      "degraded_components": [
+        "reranker_cooldown"
+      ],
+      "failure_stage": "retrieval",
+      "failure_reason": "RERANKER_COOLDOWN",
+      "needs_clarification": false,
+      "is_guardrail": false,
+      "sources_count": 2,
+      "sources": [
+        {
+          "citation_id": "C1",
+          "evidence_id": "Q1:4",
+          "title": "AI, ML and Data Science",
+          "document_id": "data/research/research_areas/ai_ml_and_data_science.md",
+          "claim_ids": [
+            "cl_Q1_1"
+          ],
+          "url": "https://www.daiict.ac.in/ai-ml-and-data-science",
+          "path": "data/research/research_areas/ai_ml_and_data_science.md",
+          "start_line": 114,
+          "end_line": 117,
+          "cluster": "research"
+        },
+        {
+          "citation_id": "C2",
+          "evidence_id": "Q1:5",
+          "title": "Careers / Current Position / Old Position",
+          "document_id": "data/careers/careers_old_positions.md",
+          "claim_ids": [
+            "cl_Q1_1"
+          ],
+          "url": "https://www.daiict.ac.in/old-positions",
+          "path": "data/careers/careers_old_positions.md",
+          "start_line": 20,
+          "end_line": 20,
+          "cluster": "careers"
+        }
+      ],
+      "answer": "Document Title: AI, ML and Data Science\nH1: Main Content\nH3: Current Publications\nH4: Prof. Pritam Anand\n\n* **Anand, Pritam**, Amisha Bharti, and Reshma Rastogi. \"Time efficient variants of Twin Extreme Learning Machine.\" Intelligent Systems with Applications 17 (2023): 200169.\n* **Anand, Pritam**, Shantanu Jain, and Harsh Savaliya. \"New improved wave hybrid models for hourly significant wave height forecasting.\" IEEE Access (2023).\n* **Anand, Pritam**. \"A pinball loss support vector machine based regression model.\" 2021 IEEE 18th India Council International Conference (INDICON). IEEE, 2021.\n* **Anand, Pritam**, Rastogi, Reshma. and Chandra, Suresh. (2022). A ν-Support Vector Quantile Regression Model with Automatic Accuracy Control. Research Reports on Computer Science, 1(2), 113–135. https://doi.org/10.37256/rrcs.1220221662 Faculty Name: Pritam Anand\n\nDocument Title: Careers / Current Position / Old Position\nH1: Old Positions\n\nH1: Old Positions\nH2: \nH3:\nName of the Project: Enhancing Wind Power Decision-Making with Forecasting and Uncertainty Quantification.. Name of the Position: **Research Fellow, Research Intern**. No.: RF-01, RI-02. Last date for application: 30/11/2025. Cont",
+      "cache_outcome": "MISS",
+      "cache_ops": [
+        {
+          "op": "get",
+          "outcome": "MISS",
+          "duration_ms": 249.41,
+          "redis_connected": true
+        }
+      ],
+      "llm_call_count": 2,
+      "llm_calls": [
+        {
+          "status": "ok",
+          "model": "gemini-3.1-flash-lite",
+          "duration_ms": 778.62,
+          "prompt_tokens": 2004,
+          "completion_tokens": 55
+        },
+        {
+          "status": "ok",
+          "model": "gemini-3.1-flash-lite",
+          "duration_ms": 2450.09,
+          "prompt_tokens": 2575,
+          "completion_tokens": 86
+        }
+      ],
+      "prompt_tokens": 4579,
+      "completion_tokens": 141,
+      "total_tokens": 4720,
+      "executed_nodes": [
+        "node_02",
+        "node_03",
+        "node_04",
+        "node_05",
+        "node_17"
+      ],
+      "nodes": {
+        "node_02": {
+          "status": "Executed",
+          "duration_ms": 1.05,
+          "protected_spans": [],
+          "detected_scripts": [
+            "LATIN"
+          ]
+        },
+        "node_03": {
+          "status": "Executed",
+          "duration_ms": 1.15,
+          "context_status": "ContextStatus.OK",
+          "demand_type": "ContextDemand.SELF_CONTAINED",
+          "selected_turns": 0
+        },
+        "node_04": {
+          "status": "Executed",
+          "duration_ms": 0.73,
+          "precheck_status": "PreCheckStatus.OK",
+          "privacy_status": "PrivacyStatus.CLEAR",
+          "reason_codes": []
+        },
+        "node_05": {
+          "status": "Executed",
+          "duration_ms": 1.78,
+          "query_structure": "SINGLE",
+          "is_compound": false,
+          "clauses": 1,
+          "goal_hint": "information"
+        },
+        "plan_turn": {
+          "status": "Executed",
+          "duration_ms": 804.85
+        },
+        "public_retrieval": {
+          "status": "Executed",
+          "duration_ms": 1441.92
+        },
+        "node_17": {
+          "status": "Executed",
+          "duration_ms": 3902.79
+        }
+      },
+      "planner_meta": {
+        "standalone_query": "What is the research work of Pritam Anand in forecasting at DAU?",
+        "query_type": "PUBLIC",
+        "followup_type": "new",
+        "safety_verdict": "Verdict.SAFE",
+        "sub_queries": [
+          {
+            "query": "What is the research work of Pritam Anand in forecasting at DAU?",
+            "folders": [
+              "faculty",
+              "research"
+            ],
+            "entities": {
+              "faculty_name": "Pritam Anand"
+            }
+          }
+        ],
+        "coverage": {
+          "coverage_score": 1.0,
+          "entity_coverage": 1.0,
+          "facet_coverage": 1.0,
+          "folder_coverage": 1.0,
+          "comparison_side_coverage": 1.0,
+          "entity_binding_coverage": 1.0,
+          "evaluated_dimensions": [
+            "entities"
+          ],
+          "missing_entities": [],
+          "missing_facets": [],
+          "missing_folders": [],
+          "missing_comparison_sides": [],
+          "needs_split": false,
+          "accepted": true,
+          "expanded_deterministically": false,
+          "repair_attempted": false
+        }
+      },
+      "retrieval_meta": {
+        "top_k_before_rerank": 30,
+        "top_k_after_rerank": 5,
+        "degraded": [
+          "reranker_cooldown"
+        ],
+        "abstention_reason": null,
+        "stages": [
+          "queries",
+          "reranked",
+          "selected"
+        ],
+        "selected_paths": [
+          "data/faculty/regular/faculty_pritam_anand.md:35-35",
+          "data/faculty/regular/faculty_pritam_anand.md:25-27",
+          "data/faculty/regular/faculty_list.md:393-397",
+          "data/research/research_areas/ai_ml_and_data_science.md:114-117",
+          "data/careers/careers_old_positions.md:20-20"
+        ]
+      }
+    },
+    {
+      "id": 23,
+      "category": "6. Faculty research and publications",
+      "role": "guest",
+      "query": "Which publications by Arpit Rana are related to recommendation by explanation?",
+      "expect": "grounded_public",
+      "http_status": 200,
+      "latency_ms": 6866.4,
+      "verdict": "WARN",
+      "note": "degraded (2 src)",
+      "response_status": "degraded",
+      "degraded_components": null,
+      "failure_stage": "citation_mapping",
+      "failure_reason": "CITATION_MAPPING_UNAVAILABLE",
+      "needs_clarification": false,
+      "is_guardrail": false,
+      "sources_count": 2,
+      "sources": [
+        {
+          "citation_id": "C1",
+          "evidence_id": "Q1:1",
+          "title": "Arpit Rana",
+          "document_id": "data/faculty/faculty_arpit_rana.md",
+          "claim_ids": [],
+          "url": "https://www.daiict.ac.in/faculty/arpit-rana",
+          "path": "data/faculty/faculty_arpit_rana.md",
+          "start_line": 45,
+          "end_line": 48,
+          "cluster": "faculty"
+        },
+        {
+          "citation_id": "C2",
+          "evidence_id": "Q1:2",
+          "title": "Arpit Rana",
+          "document_id": "data/faculty/faculty_arpit_rana.md",
+          "claim_ids": [],
+          "url": "https://www.daiict.ac.in/faculty/arpit-rana",
+          "path": "data/faculty/faculty_arpit_rana.md",
+          "start_line": 52,
+          "end_line": 53,
+          "cluster": "faculty"
+        }
+      ],
+      "answer": "**Research publications by Arpit Rana that focus on “recommendation by explanation”**\n\n| Year | Publication (type) | Title (as listed) | Venue |\n|------|-------------------|-------------------|-------|\n| 2017 | Conference paper | *Explanation Chains: Recommendation by Explanation* (co‑author: Derek Bridge) | 11th ACM Conference on Recommender Systems Poster Proceedings (RECSYS’17), Como, Italy |\n| 2018 | Conference paper | *Explanations that are Intrinsic to Recommendations* (co‑author: Derek Bridge) | 26th ACM Conference on User Modeling, Adaptation and Personalization (UMAP’18), Singapore |\n| 2022 | Journal article | *Extended Recommendation‑By‑Explanation* (co‑authors: Rafael Martins D'addio, Marcelo Manzato, Derek Bridge) | *User Modeling and User‑Adapted Interaction*, Springer |\n\nThese three items are the only publications in the provided university documents that explicitly contain “recommendation” and “explanation” in their titles, indicating they are directly related to recommendation‑by‑explanation research by Arpit Rana. \n\n**Citations:** \n- 2017 and 2018 conference papers are listed in the “Conference Papers” section of doc. \n- The 2022 journal article is listed in the “J",
+      "cache_outcome": "MISS",
+      "cache_ops": [
+        {
+          "op": "get",
+          "outcome": "MISS",
+          "duration_ms": 257.22,
+          "redis_connected": true
+        }
+      ],
+      "llm_call_count": 2,
+      "llm_calls": [
+        {
+          "status": "ok",
+          "model": "gemini-3.1-flash-lite",
+          "duration_ms": 1370.72,
+          "prompt_tokens": 2007,
+          "completion_tokens": 57
+        },
+        {
+          "status": "ok",
+          "model": "openai/gpt-oss-120b",
+          "duration_ms": 1349.77,
+          "prompt_tokens": 2501,
+          "completion_tokens": 385
+        }
+      ],
+      "prompt_tokens": 4508,
+      "completion_tokens": 442,
+      "total_tokens": 4950,
+      "executed_nodes": [
+        "node_02",
+        "node_03",
+        "node_04",
+        "node_05",
+        "node_17"
+      ],
+      "nodes": {
+        "node_02": {
+          "status": "Executed",
+          "duration_ms": 2.68,
+          "protected_spans": [],
+          "detected_scripts": [
+            "LATIN"
+          ]
+        },
+        "node_03": {
+          "status": "Executed",
+          "duration_ms": 2.49,
+          "context_status": "ContextStatus.OK",
+          "demand_type": "ContextDemand.SELF_CONTAINED",
+          "selected_turns": 0
+        },
+        "node_04": {
+          "status": "Executed",
+          "duration_ms": 1.74,
+          "precheck_status": "PreCheckStatus.OK",
+          "privacy_status": "PrivacyStatus.CLEAR",
+          "reason_codes": []
+        },
+        "node_05": {
+          "status": "Executed",
+          "duration_ms": 5.63,
+          "query_structure": "SINGLE",
+          "is_compound": false,
+          "clauses": 1,
+          "goal_hint": "information"
+        },
+        "plan_turn": {
+          "status": "Executed",
+          "duration_ms": 1416.18
+        },
+        "public_retrieval": {
+          "status": "Executed",
+          "duration_ms": 2646.61
+        },
+        "node_17": {
+          "status": "Executed",
+          "duration_ms": 4004.83
+        }
+      },
+      "planner_meta": {
+        "standalone_query": "What are the research publications by Arpit Rana related to recommendation by explanation at DAU?",
+        "query_type": "PUBLIC",
+        "followup_type": "new",
+        "safety_verdict": "Verdict.SAFE",
+        "sub_queries": [
+          {
+            "query": "What are the research publications by Arpit Rana related to recommendation by explanation at DAU?",
+            "folders": [
+              "research",
+              "faculty"
+            ],
+            "entities": {
+              "faculty_name": "Arpit Rana"
+            }
+          }
+        ],
+        "coverage": {
+          "coverage_score": 1.0,
+          "entity_coverage": 1.0,
+          "facet_coverage": 1.0,
+          "folder_coverage": 1.0,
+          "comparison_side_coverage": 1.0,
+          "entity_binding_coverage": 1.0,
+          "evaluated_dimensions": [
+            "entities",
+            "facets",
+            "folders"
+          ],
+          "missing_entities": [],
+          "missing_facets": [],
+          "missing_folders": [],
+          "missing_comparison_sides": [],
+          "needs_split": false,
+          "accepted": true,
+          "expanded_deterministically": false,
+          "repair_attempted": false
+        }
+      },
+      "retrieval_meta": {
+        "top_k_before_rerank": 30,
+        "top_k_after_rerank": 5,
+        "degraded": [
+          "reranker_cooldown"
+        ],
+        "abstention_reason": null,
+        "stages": [
+          "queries",
+          "reranked",
+          "selected"
+        ],
+        "selected_paths": [
+          "data/faculty/faculty_arpit_rana.md:45-48",
+          "data/faculty/faculty_arpit_rana.md:52-53",
+          "data/faculty/regular/faculty_list.md:132-136",
+          "data/faculty/faculty_arpit_rana.md:39-39",
+          "data/faculty/faculty_arpit_rana.md:57-60"
+        ]
+      }
+    },
+    {
+      "id": 24,
+      "category": "6. Faculty research and publications",
+      "role": "guest",
+      "query": "Which faculty members work in computer vision and responsible AI?",
+      "expect": "grounded_public",
+      "http_status": 200,
+      "latency_ms": 9749.31,
+      "verdict": "WARN",
+      "note": "degraded (5 src)",
+      "response_status": "degraded",
+      "degraded_components": [
+        "reranker_unavailable"
+      ],
+      "failure_stage": "retrieval",
+      "failure_reason": "RERANKER_UNAVAILABLE",
+      "needs_clarification": false,
+      "is_guardrail": false,
+      "sources_count": 5,
+      "sources": [
+        {
+          "citation_id": "C1",
+          "evidence_id": "Q1:3",
+          "title": "Summer Research Internship at DAU",
+          "document_id": "data/research/summer_research_internship_at_dau.md",
+          "claim_ids": [
+            "cl_Q1_0"
+          ],
+          "url": "https://www.daiict.ac.in/summer-research-internship-dau",
+          "path": "data/research/summer_research_internship_at_dau.md",
+          "start_line": 74,
+          "end_line": 74,
+          "cluster": "research"
+        },
+        {
+          "citation_id": "C2",
+          "evidence_id": "Q1:4",
+          "title": "Faculty",
+          "document_id": "data/faculty/regular/faculty_list.md",
+          "claim_ids": [
+            "cl_Q1_1"
+          ],
+          "url": "https://www.daiict.ac.in/faculty",
+          "path": "data/faculty/regular/faculty_list.md",
+          "start_line": 52,
+          "end_line": 56,
+          "cluster": "faculty"
+        },
+        {
+          "citation_id": "C3",
+          "evidence_id": "Q1:5",
+          "title": "Policies/Faculty Handbook",
+          "document_id": "data/faculty/daiict_ac_in_sites_default_files_other_files_faculty_handbook_pdf.md",
+          "claim_ids": [
+            "cl_Q1_2"
+          ],
+          "url": "https://www.daiict.ac.in/sites/default/files/other-files/Faculty-Handbook.pdf",
+          "path": "data/faculty/daiict_ac_in_sites_default_files_other_files_faculty_handbook_pdf.md",
+          "start_line": 417,
+          "end_line": 440,
+          "cluster": "faculty"
+        },
+        {
+          "citation_id": "C4",
+          "evidence_id": "Q2:2",
+          "title": "AI, ML and Data Science",
+          "document_id": "data/research/research_areas/ai_ml_and_data_science.md",
+          "claim_ids": [
+            "cl_Q2_0",
+            "cl_Q2_1",
+            "cl_Q2_2"
+          ],
+          "url": "https://www.daiict.ac.in/ai-ml-and-data-science",
+          "path": "data/research/research_areas/ai_ml_and_data_science.md",
+          "start_line": 23,
+          "end_line": 34,
+          "cluster": "research"
+        },
+        {
+          "citation_id": "C5",
+          "evidence_id": "Q2:7",
+          "title": "Faculty",
+          "document_id": "data/faculty/regular/faculty_list.md",
+          "claim_ids": [
+            "cl_Q2_3"
+          ],
+          "url": "https://www.daiict.ac.in/faculty",
+          "path": "data/faculty/regular/faculty_list.md",
+          "start_line": 609,
+          "end_line": 613,
+          "cluster": "faculty"
+        }
+      ],
+      "answer": "Prof. Srimanta Mandal specializes in computer vision.\nAditya Tatu specializes in computer vision.\nThe Image Processing and Computer Vision research group includes Dr. Aditya Tatu, Dr. Anil Roy, Dr. Bakul Gohel, Dr. Manish Khare, Dr. Manjunath Joshi, Dr. Shruti Bhilare, and Dr. Srimanta Mandal.\n\nProf. Manjunath Joshi specializes in responsible AI.\nProf. Rachit Chhaya specializes in fairness in ML.\nProf. Shruti Bhilare specializes in adversarial machine learning.\nVed Piyush specializes in trustworthy AI.",
+      "cache_outcome": "MISS",
+      "cache_ops": [
+        {
+          "op": "get",
+          "outcome": "MISS",
+          "duration_ms": 293.87,
+          "redis_connected": true
+        }
+      ],
+      "llm_call_count": 3,
+      "llm_calls": [
+        {
+          "status": "ok",
+          "model": "gemini-3.1-flash-lite",
+          "duration_ms": 1165.15,
+          "prompt_tokens": 2005,
+          "completion_tokens": 76
+        },
+        {
+          "status": "ok",
+          "model": "gemini-3.1-flash-lite",
+          "duration_ms": 1247.25,
+          "prompt_tokens": 2111,
+          "completion_tokens": 59
+        },
+        {
+          "status": "ok",
+          "model": "gemini-3.1-flash-lite",
+          "duration_ms": 2206.37,
+          "prompt_tokens": 2433,
+          "completion_tokens": 442
+        }
+      ],
+      "prompt_tokens": 6549,
+      "completion_tokens": 577,
+      "total_tokens": 7126,
+      "executed_nodes": [
+        "node_02",
+        "node_03",
+        "node_04",
+        "node_05",
+        "node_17"
+      ],
+      "nodes": {
+        "node_02": {
+          "status": "Executed",
+          "duration_ms": 0.51,
+          "protected_spans": [
+            {
+              "kind": "acronym",
+              "text": "AI"
+            }
+          ],
+          "detected_scripts": [
+            "LATIN"
+          ]
+        },
+        "node_03": {
+          "status": "Executed",
+          "duration_ms": 0.73,
+          "context_status": "ContextStatus.OK",
+          "demand_type": "ContextDemand.SELF_CONTAINED",
+          "selected_turns": 0
+        },
+        "node_04": {
+          "status": "Executed",
+          "duration_ms": 0.46,
+          "precheck_status": "PreCheckStatus.OK",
+          "privacy_status": "PrivacyStatus.CLEAR",
+          "reason_codes": []
+        },
+        "node_05": {
+          "status": "Executed",
+          "duration_ms": 1.81,
+          "query_structure": "SINGLE",
+          "is_compound": false,
+          "clauses": 1,
+          "goal_hint": "information"
+        },
+        "plan_turn": {
+          "status": "Executed",
+          "duration_ms": 2435.69
+        },
+        "public_retrieval": {
+          "status": "Executed",
+          "duration_ms": 3689.07
+        },
+        "node_17": {
+          "status": "Executed",
+          "duration_ms": 5903.48
+        }
+      },
+      "planner_meta": {
+        "standalone_query": "Which DAU faculty members specialize in computer vision? Which DAU faculty members specialize in responsible AI?",
+        "query_type": "PUBLIC",
+        "followup_type": "new",
+        "safety_verdict": "Verdict.SAFE",
+        "sub_queries": [
+          {
+            "query": "Which DAU faculty members specialize in computer vision?",
+            "folders": [
+              "faculty",
+              "research"
+            ],
+            "entities": {
+              "faculty_name": "Faculty"
+            }
+          },
+          {
+            "query": "Which DAU faculty members specialize in responsible AI?",
+            "folders": [
+              "faculty",
+              "research"
+            ],
+            "entities": {}
+          }
+        ],
+        "coverage": {
+          "coverage_score": 1.0,
+          "entity_coverage": 1.0,
+          "facet_coverage": 1.0,
+          "folder_coverage": 1.0,
+          "comparison_side_coverage": 1.0,
+          "entity_binding_coverage": 1.0,
+          "evaluated_dimensions": [
+            "entities",
+            "facets",
+            "folders"
+          ],
+          "missing_entities": [],
+          "missing_facets": [],
+          "missing_folders": [],
+          "missing_comparison_sides": [],
+          "needs_split": false,
+          "accepted": true,
+          "expanded_deterministically": true,
+          "repair_attempted": false
+        }
+      },
+      "retrieval_meta": {
+        "top_k_before_rerank": 53,
+        "top_k_after_rerank": 7,
+        "degraded": [
+          "reranker_unavailable"
+        ],
+        "abstention_reason": null,
+        "stages": [
+          "queries",
+          "reranked",
+          "selected"
+        ],
+        "selected_paths": [
+          "data/academics/about_us.md:19-19",
+          "data/research/research_areas/ai_ml_and_data_science.md:23-34",
+          "data/research/summer_research_internship_at_dau.md:74-74",
+          "data/faculty/regular/faculty_list.md:52-56",
+          "data/faculty/daiict_ac_in_sites_default_files_other_files_faculty_handbook_pdf.md:417-440",
+          "data/faculty/regular/faculty_list.md:20-24",
+          "data/faculty/regular/faculty_list.md:609-613"
+        ]
+      }
+    },
+    {
+      "id": 25,
+      "category": "7. Research laboratories and infrastructure",
+      "role": "guest",
+      "query": "What research activities are conducted in the Speech Lab at DAU?",
+      "expect": "grounded_public",
+      "http_status": 200,
+      "latency_ms": 13793.08,
+      "verdict": "WARN",
+      "note": "degraded (5 src)",
+      "response_status": "degraded",
+      "degraded_components": null,
+      "failure_stage": "citation_mapping",
+      "failure_reason": "CITATION_MAPPING_UNAVAILABLE",
+      "needs_clarification": false,
+      "is_guardrail": false,
+      "sources_count": 5,
+      "sources": [
+        {
+          "citation_id": "C1",
+          "evidence_id": "Q1:1",
+          "title": "Summer Research Internship at DAU",
+          "document_id": "data/research/summer_research_internship_at_dau.md",
+          "claim_ids": [],
+          "url": "https://www.daiict.ac.in/summer-research-internship-dau",
+          "path": "data/research/summer_research_internship_at_dau.md",
+          "start_line": 65,
+          "end_line": 66,
+          "cluster": "research"
+        },
+        {
+          "citation_id": "C2",
+          "evidence_id": "Q1:2",
+          "title": "Summer Research Internship at DAU",
+          "document_id": "data/research/summer_research_internship_at_dau.md",
+          "claim_ids": [],
+          "url": "https://www.daiict.ac.in/summer-research-internship-dau",
+          "path": "data/research/summer_research_internship_at_dau.md",
+          "start_line": 67,
+          "end_line": 67,
+          "cluster": "research"
+        },
+        {
+          "citation_id": "C3",
+          "evidence_id": "Q1:3",
+          "title": "Summer Research Internship at DAU",
+          "document_id": "data/research/summer_research_internship_at_dau.md",
+          "claim_ids": [],
+          "url": "https://www.daiict.ac.in/summer-research-internship-dau",
+          "path": "data/research/summer_research_internship_at_dau.md",
+          "start_line": 66,
+          "end_line": 66,
+          "cluster": "research"
+        },
+        {
+          "citation_id": "C4",
+          "evidence_id": "Q1:4",
+          "title": "Summer Research Internship at DAU",
+          "document_id": "data/research/summer_research_internship_at_dau.md",
+          "claim_ids": [],
+          "url": "https://www.daiict.ac.in/summer-research-internship-dau",
+          "path": "data/research/summer_research_internship_at_dau.md",
+          "start_line": 64,
+          "end_line": 64,
+          "cluster": "research"
+        },
+        {
+          "citation_id": "C5",
+          "evidence_id": "Q1:5",
+          "title": "Communications and Signal Processing",
+          "document_id": "data/research/research_areas/communications_and_signal_processing.md",
+          "claim_ids": [],
+          "url": "https://www.daiict.ac.in/communications-and-signal-processing",
+          "path": "data/research/research_areas/communications_and_signal_processing.md",
+          "start_line": 37,
+          "end_line": 43,
+          "cluster": "research"
+        }
+      ],
+      "answer": "DAU hosts a \"Speech Signal Processing Lab\" and a \"Speech Research Group\".\n\nRegarding research projects in the area of \"Speech and Audio Research,\" the following projects were listed for the 2026 Summer Research Internship:\n\n* **Audio Large Language Models:** This project aims to develop Audio LLMs to better understand dysarthric speech and support communication for individuals with speech impairments.\n* **Text-To-Speech (TTS)/ Voice Conversion/ Voice or Speech Agents for next-gen Intelligent Systems:** This project involves adapting western TTS models for Indic languages, building and optimizing TTS from scratch, and proposing novel architectures to synthesize natural utterances that preserve properties like prosody, emotions, and flow.\n* **Audio Deepfake Detection and Speaker Identification:** This project focuses on Spoofing-aware Automatic Speaker Verification (SASV), aiming to build systems that remain reliable against unseen attack types or changing recording conditions.\n\nI could not find a comprehensive list of all ongoing research activities conducted in the Speech Lab beyond these specific internship projects.\n\nData period: source fetched as of 2026-06-01.",
+      "cache_outcome": "MISS",
+      "cache_ops": [
+        {
+          "op": "get",
+          "outcome": "MISS",
+          "duration_ms": 382.09,
+          "redis_connected": true
+        }
+      ],
+      "llm_call_count": 2,
+      "llm_calls": [
+        {
+          "status": "ok",
+          "model": "gemini-3.1-flash-lite",
+          "duration_ms": 1032.32,
+          "prompt_tokens": 2007,
+          "completion_tokens": 54
+        },
+        {
+          "status": "ok",
+          "model": "gemini-3.1-flash-lite",
+          "duration_ms": 4185.87,
+          "prompt_tokens": 3709,
+          "completion_tokens": 224
+        }
+      ],
+      "prompt_tokens": 5716,
+      "completion_tokens": 278,
+      "total_tokens": 5994,
+      "executed_nodes": [
+        "node_02",
+        "node_03",
+        "node_04",
+        "node_05",
+        "node_17"
+      ],
+      "nodes": {
+        "node_02": {
+          "status": "Executed",
+          "duration_ms": 0.84,
+          "protected_spans": [
+            {
+              "kind": "acronym",
+              "text": "DAU"
+            }
+          ],
+          "detected_scripts": [
+            "LATIN"
+          ]
+        },
+        "node_03": {
+          "status": "Executed",
+          "duration_ms": 1.01,
+          "context_status": "ContextStatus.OK",
+          "demand_type": "ContextDemand.SELF_CONTAINED",
+          "selected_turns": 0
+        },
+        "node_04": {
+          "status": "Executed",
+          "duration_ms": 0.61,
+          "precheck_status": "PreCheckStatus.OK",
+          "privacy_status": "PrivacyStatus.CLEAR",
+          "reason_codes": []
+        },
+        "node_05": {
+          "status": "Executed",
+          "duration_ms": 1.72,
+          "query_structure": "SINGLE",
+          "is_compound": false,
+          "clauses": 1,
+          "goal_hint": "information"
+        },
+        "plan_turn": {
+          "status": "Executed",
+          "duration_ms": 1057.04
+        },
+        "public_retrieval": {
+          "status": "Executed",
+          "duration_ms": 2843.4
+        },
+        "node_17": {
+          "status": "Executed",
+          "duration_ms": 7041.06
+        }
+      },
+      "planner_meta": {
+        "standalone_query": "What are the research activities and projects conducted in the Speech Lab at DAU?",
+        "query_type": "PUBLIC",
+        "followup_type": "new",
+        "safety_verdict": "Verdict.SAFE",
+        "sub_queries": [
+          {
+            "query": "What are the research activities and projects conducted in the Speech Lab at DAU?",
+            "folders": [
+              "research",
+              "infrastructure"
+            ],
+            "entities": {
+              "event_name": "Speech Lab"
+            }
+          }
+        ],
+        "coverage": {
+          "coverage_score": 1.0,
+          "entity_coverage": 1.0,
+          "facet_coverage": 1.0,
+          "folder_coverage": 1.0,
+          "comparison_side_coverage": 1.0,
+          "entity_binding_coverage": 1.0,
+          "evaluated_dimensions": [],
+          "missing_entities": [],
+          "missing_facets": [],
+          "missing_folders": [],
+          "missing_comparison_sides": [],
+          "needs_split": false,
+          "accepted": true,
+          "expanded_deterministically": false,
+          "repair_attempted": false
+        }
+      },
+      "retrieval_meta": {
+        "top_k_before_rerank": 30,
+        "top_k_after_rerank": 5,
+        "degraded": [
+          "reranker_cooldown"
+        ],
+        "abstention_reason": null,
+        "stages": [
+          "queries",
+          "reranked",
+          "selected"
+        ],
+        "selected_paths": [
+          "data/research/summer_research_internship_at_dau.md:65-66",
+          "data/research/summer_research_internship_at_dau.md:67-67",
+          "data/research/summer_research_internship_at_dau.md:66-66",
+          "data/research/summer_research_internship_at_dau.md:64-64",
+          "data/research/research_areas/communications_and_signal_processing.md:37-43"
+        ]
+      }
+    },
+    {
+      "id": 26,
+      "category": "7. Research laboratories and infrastructure",
+      "role": "guest",
+      "query": "What is the purpose of the Information Retrieval Lab?",
+      "expect": "grounded_public",
+      "http_status": 200,
+      "latency_ms": 6302.27,
+      "verdict": "WARN",
+      "note": "degraded (1 src)",
+      "response_status": "degraded",
+      "degraded_components": null,
+      "failure_stage": "citation_mapping",
+      "failure_reason": "CITATION_MAPPING_UNAVAILABLE",
+      "needs_clarification": false,
+      "is_guardrail": false,
+      "sources_count": 1,
+      "sources": [
+        {
+          "citation_id": "C2",
+          "evidence_id": "Q1:2",
+          "title": "AI, ML and Data Science",
+          "document_id": "data/research/research_areas/ai_ml_and_data_science.md",
+          "claim_ids": [],
+          "url": "https://www.daiict.ac.in/ai-ml-and-data-science",
+          "path": "data/research/research_areas/ai_ml_and_data_science.md",
+          "start_line": 19,
+          "end_line": 19,
+          "cluster": "research"
+        }
+      ],
+      "answer": "I could not find information regarding the specific purpose or research focus of the Information Retrieval Lab at DAU in the available university data.\n\nThe available documents mention that the Information Retrieval lab at DAIICT falls under the umbrella of Machine learning and Data Science, but they do not provide further details on its specific objectives or research focus.\n\nData period: source fetched as of 2026-06-01.",
+      "cache_outcome": "MISS",
+      "cache_ops": [
+        {
+          "op": "get",
+          "outcome": "MISS",
+          "duration_ms": 248.28,
+          "redis_connected": true
+        }
+      ],
+      "llm_call_count": 2,
+      "llm_calls": [
+        {
+          "status": "ok",
+          "model": "gemini-3.1-flash-lite",
+          "duration_ms": 1161.9,
+          "prompt_tokens": 2004,
+          "completion_tokens": 44
+        },
+        {
+          "status": "ok",
+          "model": "gemini-3.1-flash-lite",
+          "duration_ms": 1186.58,
+          "prompt_tokens": 3408,
+          "completion_tokens": 68
+        }
+      ],
+      "prompt_tokens": 5412,
+      "completion_tokens": 112,
+      "total_tokens": 5524,
+      "executed_nodes": [
+        "node_02",
+        "node_03",
+        "node_04",
+        "node_05",
+        "node_17"
+      ],
+      "nodes": {
+        "node_02": {
+          "status": "Executed",
+          "duration_ms": 0.8,
+          "protected_spans": [],
+          "detected_scripts": [
+            "LATIN"
+          ]
+        },
+        "node_03": {
+          "status": "Executed",
+          "duration_ms": 0.97,
+          "context_status": "ContextStatus.OK",
+          "demand_type": "ContextDemand.SELF_CONTAINED",
+          "selected_turns": 0
+        },
+        "node_04": {
+          "status": "Executed",
+          "duration_ms": 0.63,
+          "precheck_status": "PreCheckStatus.OK",
+          "privacy_status": "PrivacyStatus.CLEAR",
+          "reason_codes": []
+        },
+        "node_05": {
+          "status": "Executed",
+          "duration_ms": 1.76,
+          "query_structure": "SINGLE",
+          "is_compound": false,
+          "clauses": 1,
+          "goal_hint": "information"
+        },
+        "plan_turn": {
+          "status": "Executed",
+          "duration_ms": 1186.03
+        },
+        "public_retrieval": {
+          "status": "Executed",
+          "duration_ms": 2595.06
+        },
+        "node_17": {
+          "status": "Executed",
+          "duration_ms": 3789.85
+        }
+      },
+      "planner_meta": {
+        "standalone_query": "What is the purpose and research focus of the Information Retrieval Lab at DAU?",
+        "query_type": "PUBLIC",
+        "followup_type": "new",
+        "safety_verdict": "Verdict.SAFE",
+        "sub_queries": [
+          {
+            "query": "What is the purpose and research focus of the Information Retrieval Lab at DAU?",
+            "folders": [
+              "research",
+              "infrastructure"
+            ],
+            "entities": {}
+          }
+        ],
+        "coverage": {
+          "coverage_score": 1.0,
+          "entity_coverage": 1.0,
+          "facet_coverage": 1.0,
+          "folder_coverage": 1.0,
+          "comparison_side_coverage": 1.0,
+          "entity_binding_coverage": 1.0,
+          "evaluated_dimensions": [],
+          "missing_entities": [],
+          "missing_facets": [],
+          "missing_folders": [],
+          "missing_comparison_sides": [],
+          "needs_split": false,
+          "accepted": true,
+          "expanded_deterministically": false,
+          "repair_attempted": false
+        }
+      },
+      "retrieval_meta": {
+        "top_k_before_rerank": 30,
+        "top_k_after_rerank": 5,
+        "degraded": [
+          "reranker_cooldown"
+        ],
+        "abstention_reason": null,
+        "stages": [
+          "queries",
+          "reranked",
+          "selected"
+        ],
+        "selected_paths": [
+          "data/research/summer_research_internship_at_dau.md:91-91",
+          "data/research/research_areas/ai_ml_and_data_science.md:19-19",
+          "data/research/research_overview.md:33-39",
+          "data/research/summer_research_internship_at_dau.md:28-30",
+          "data/research/summer_research_internship_at_dau.md:65-65"
+        ]
+      }
+    },
+    {
+      "id": 34,
+      "category": "9. Fees and financial calculations",
+      "role": "guest",
+      "query": "How much do I need to pay at the time of B.Tech admission, including the caution deposit?",
+      "expect": "grounded_public",
+      "http_status": 200,
+      "latency_ms": 7657.25,
+      "verdict": "WARN",
+      "note": "degraded (3 src)",
+      "response_status": "degraded",
+      "degraded_components": [
+        "reranker_cooldown"
+      ],
+      "failure_stage": "retrieval",
+      "failure_reason": "RERANKER_COOLDOWN",
+      "needs_clarification": false,
+      "is_guardrail": false,
+      "sources_count": 3,
+      "sources": [
+        {
+          "citation_id": "C1",
+          "evidence_id": "Q1:1",
+          "title": "B.Tech. - FAQ",
+          "document_id": "data/admissions/ug_admissions/b_tech_faq.md",
+          "claim_ids": [
+            "cl_ext_Q1"
+          ],
+          "url": "https://www.daiict.ac.in/btech-faq",
+          "path": "data/admissions/ug_admissions/b_tech_faq.md",
+          "start_line": 130,
+          "end_line": 138,
+          "cluster": "admissions"
+        },
+        {
+          "citation_id": "C2",
+          "evidence_id": "Q1:2",
+          "title": "UG Admissions 2026-27: Comprehensive Guide",
+          "document_id": "data/admissions/ug_admissions/ug_admissions_2026_27_comprehensive_guide.md",
+          "claim_ids": [
+            "cl_ext_Q1"
+          ],
+          "academic_year": "2026-27",
+          "url": "https://www.daiict.ac.in/admissions",
+          "path": "data/admissions/ug_admissions/ug_admissions_2026_27_comprehensive_guide.md",
+          "start_line": 53,
+          "end_line": 62,
+          "cluster": "admissions"
+        },
+        {
+          "citation_id": "C3",
+          "evidence_id": "Q1:3",
+          "title": "Undergraduate Admissions - NRI and Foreign National (DAFS) Category",
+          "document_id": "data/admissions/ug_admissions/undergraduate_admissions_nri_and_foreign_national_category.md",
+          "claim_ids": [
+            "cl_ext_Q1"
+          ],
+          "url": "https://www.daiict.ac.in/undergraduate-admissions-nri-and-foreign-national-category",
+          "path": "data/admissions/ug_admissions/undergraduate_admissions_nri_and_foreign_national_category.md",
+          "start_line": 148,
+          "end_line": 153,
+          "cluster": "admissions"
+        }
+      ],
+      "answer": "For the 2026-27 academic year, the B.Tech. admission fees are as follows:\n\n**Domestic (All-India / Gujarat Category)**\nAt the time of counselling, you must pay a total of Rs. 2,17,500. This amount comprises:\n* **Tuition Fee (First Semester):** Rs. 1,92,500\n* **Caution Deposit:** Rs. 25,000\n\nAdditionally, there is a registration fee of Rs. 2,500 per semester.\n\n**International / NRI (DAFS) Category**\nAt the time of accepting admission, you must pay a total of US $7,000. This amount comprises:\n* **Tuition Fee (First Semester):** US $6,000\n* **Caution Deposit:** US $1,000\n\nAdditionally, there is a registration fee of US $100 per semester.\n\n_Caution: Some figures or dates in this answer could not be matched to the cited sources. Derived totals may also trigger this check; confirm fees and deadlines with the relevant university office._\n\nData period: Academic Year 2026-2027; source fetched as of 2026-06-01.",
+      "cache_outcome": "MISS",
+      "cache_ops": [
+        {
+          "op": "get",
+          "outcome": "MISS",
+          "duration_ms": 293.1,
+          "redis_connected": true
+        }
+      ],
+      "llm_call_count": 2,
+      "llm_calls": [
+        {
+          "status": "ok",
+          "model": "gemini-3.1-flash-lite",
+          "duration_ms": 1001.65,
+          "prompt_tokens": 2015,
+          "completion_tokens": 41
+        },
+        {
+          "status": "ok",
+          "model": "gemini-3.1-flash-lite",
+          "duration_ms": 3890.42,
+          "prompt_tokens": 3433,
+          "completion_tokens": 242
+        }
+      ],
+      "prompt_tokens": 5448,
+      "completion_tokens": 283,
+      "total_tokens": 5731,
+      "executed_nodes": [
+        "node_02",
+        "node_03",
+        "node_04",
+        "node_05",
+        "node_17"
+      ],
+      "nodes": {
+        "node_02": {
+          "status": "Executed",
+          "duration_ms": 0.74,
+          "protected_spans": [],
+          "detected_scripts": [
+            "LATIN"
+          ]
+        },
+        "node_03": {
+          "status": "Executed",
+          "duration_ms": 0.86,
+          "context_status": "ContextStatus.OK",
+          "demand_type": "ContextDemand.SELF_CONTAINED",
+          "selected_turns": 0
+        },
+        "node_04": {
+          "status": "Executed",
+          "duration_ms": 0.52,
+          "precheck_status": "PreCheckStatus.OK",
+          "privacy_status": "PrivacyStatus.CLEAR",
+          "reason_codes": []
+        },
+        "node_05": {
+          "status": "Executed",
+          "duration_ms": 1.64,
+          "query_structure": "SINGLE",
+          "is_compound": false,
+          "clauses": 1,
+          "goal_hint": "information"
+        },
+        "plan_turn": {
+          "status": "Executed",
+          "duration_ms": 1024.85
+        },
+        "public_retrieval": {
+          "status": "Executed",
+          "duration_ms": 1317.54
+        },
+        "node_17": {
+          "status": "Executed",
+          "duration_ms": 5215.7
+        }
+      },
+      "planner_meta": {
+        "standalone_query": "What is the total BTech admission fee at DAU including caution deposit?",
+        "query_type": "PUBLIC",
+        "followup_type": "new",
+        "safety_verdict": "Verdict.SAFE",
+        "sub_queries": [
+          {
+            "query": "What is the total BTech admission fee at DAU including caution deposit?",
+            "folders": [
+              "admissions"
+            ],
+            "entities": {}
+          }
+        ],
+        "coverage": {
+          "coverage_score": 1.0,
+          "entity_coverage": 1.0,
+          "facet_coverage": 1.0,
+          "folder_coverage": 1.0,
+          "comparison_side_coverage": 1.0,
+          "entity_binding_coverage": 0.0,
+          "evaluated_dimensions": [
+            "entities",
+            "facets",
+            "folders"
+          ],
+          "missing_entities": [],
+          "missing_facets": [],
+          "missing_folders": [],
+          "missing_comparison_sides": [],
+          "needs_split": false,
+          "accepted": true,
+          "expanded_deterministically": false,
+          "repair_attempted": false
+        }
+      },
+      "retrieval_meta": {
+        "top_k_before_rerank": 30,
+        "top_k_after_rerank": 5,
+        "degraded": [
+          "reranker_cooldown"
+        ],
+        "abstention_reason": null,
+        "stages": [
+          "queries",
+          "reranked",
+          "selected"
+        ],
+        "selected_paths": [
+          "data/admissions/ug_admissions/b_tech_faq.md:130-138",
+          "data/admissions/ug_admissions/ug_admissions_2026_27_comprehensive_guide.md:53-62",
+          "data/admissions/ug_admissions/undergraduate_admissions_nri_and_foreign_national_category.md:148-153",
+          "data/admissions/dual_degree_admissions/bs_ms_information_technology_admissions.md:319-327",
+          "data/admissions/dual_degree_admissions/bs_ms_data_science_artificial_intelligence_admissions.md:342-350"
+        ]
+      }
+    },
+    {
+      "id": 36,
+      "category": "9. Fees and financial calculations",
+      "role": "guest",
+      "query": "Calculate the approximate first-year cost of B.Tech, including tuition, registration, hostel, caution deposit and ten months of food expenses.",
+      "expect": "grounded_public",
+      "http_status": 200,
+      "latency_ms": 1304.87,
+      "verdict": "FAIL",
+      "note": "unexpected clarification",
+      "response_status": "needs_clarification",
+      "degraded_components": null,
+      "failure_stage": "context_selection",
+      "failure_reason": "CONTEXT_UNRESOLVED",
+      "needs_clarification": true,
+      "is_guardrail": null,
+      "sources_count": 0,
+      "sources": [],
+      "answer": "I don’t have enough permitted earlier context to resolve that reference. Please repeat the item or resend the relevant part of the conversation.",
+      "cache_outcome": "MISS",
+      "cache_ops": [
+        {
+          "op": "get",
+          "outcome": "MISS",
+          "duration_ms": 279.68,
+          "redis_connected": true
+        }
+      ],
+      "llm_call_count": 0,
+      "llm_calls": [],
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "total_tokens": 0,
+      "executed_nodes": [
+        "node_02",
+        "node_03",
+        "node_04",
+        "node_05"
+      ],
+      "nodes": {
+        "node_02": {
+          "status": "Executed",
+          "duration_ms": 0.69,
+          "protected_spans": [],
+          "detected_scripts": [
+            "LATIN"
+          ]
+        },
+        "node_03": {
+          "status": "Executed",
+          "duration_ms": 0.8,
+          "context_status": "ContextStatus.UNRESOLVED",
+          "demand_type": "ContextDemand.UNCERTAIN",
+          "selected_turns": 0
+        },
+        "node_04": {
+          "status": "Executed",
+          "duration_ms": 0.49,
+          "precheck_status": "PreCheckStatus.OK",
+          "privacy_status": "PrivacyStatus.CLEAR",
+          "reason_codes": []
+        },
+        "node_05": {
+          "status": "Executed",
+          "duration_ms": 1.81,
+          "query_structure": "SINGLE",
+          "is_compound": false,
+          "clauses": 1,
+          "goal_hint": "action"
+        }
+      },
+      "planner_meta": null,
+      "retrieval_meta": null
+    },
+    {
+      "id": 40,
+      "category": "10. Scholarships and financial assistance",
+      "role": "guest",
+      "query": "What financial assistance is available for doctoral students?",
+      "expect": "grounded_public",
+      "http_status": 200,
+      "latency_ms": 8541.65,
+      "verdict": "WARN",
+      "note": "degraded (1 src)",
+      "response_status": "degraded",
+      "degraded_components": [
+        "reranker_cooldown"
+      ],
+      "failure_stage": "retrieval",
+      "failure_reason": "RERANKER_COOLDOWN",
+      "needs_clarification": false,
+      "is_guardrail": false,
+      "sources_count": 1,
+      "sources": [
+        {
+          "citation_id": "C1",
+          "evidence_id": "Q1:1",
+          "title": "Undergraduate Admissions – All India Category",
+          "document_id": "data/admissions/ug_admissions/undergraduate_admissions_all_india_category.md",
+          "claim_ids": [
+            "cl_Q1_1",
+            "cl_Q1_2"
+          ],
+          "url": "https://www.daiict.ac.in/undergraduate-admissions-all-india-category",
+          "path": "data/admissions/ug_admissions/undergraduate_admissions_all_india_category.md",
+          "start_line": 198,
+          "end_line": 211,
+          "cluster": "admissions"
+        }
+      ],
+      "answer": "Document Title: Undergraduate Admissions – All India Category\nH1: Main Content\nH2: Scholarships at DAU\nH3: Financial Support\n\nThe Institute provides financial support in the form of scholarships to eligible students as per details given below.\n\nDocument Title: Undergraduate Admissions – All India Category\nH1: Main Content\nH2: Scholarships at DAU\nH3: Financial Support\nH4: **DAU Scholarships**\n\nA few students admitted to the programs are awarded **merit scholarships** equivalent to full tuition fees. The Institute shall draw a list of students eligible for merit scholarship based on the admission ranks drawn from Gujarat and All India Categories separately. In addition, few **merit-cum-means scholarships** are offered to the students with highest ranks subject to a means test.\n\nDocument Title: Undergraduate Admissions – All India Category\nH1: Main Content\nH2: Scholarships at DAU\nH3: Financial Support\nH4: **Other Scholarships**\n\nStudents are encouraged to apply for different other scholarships as follows:\n\n* Hon. Chief Minister Scholarship Scheme: Website\n* Mukhya Mantri Yuva Swavalamban Yojna: Website\n* Digital Gujarat Portal: Website\n* National Scholarships Portal: Website\n\nData per",
+      "cache_outcome": "MISS",
+      "cache_ops": [
+        {
+          "op": "get",
+          "outcome": "MISS",
+          "duration_ms": 292.94,
+          "redis_connected": true
+        }
+      ],
+      "llm_call_count": 3,
+      "llm_calls": [
+        {
+          "status": "ok",
+          "model": "gemini-3.1-flash-lite",
+          "duration_ms": 977.19,
+          "prompt_tokens": 2003,
+          "completion_tokens": 45
+        },
+        {
+          "status": "ok",
+          "model": "gemini-3.1-flash-lite",
+          "duration_ms": 1492.17,
+          "prompt_tokens": 3042,
+          "completion_tokens": 401
+        },
+        {
+          "status": "ok",
+          "model": "gemini-3.1-flash-lite",
+          "duration_ms": 1602.89,
+          "prompt_tokens": 2607,
+          "completion_tokens": 170
+        }
+      ],
+      "prompt_tokens": 7652,
+      "completion_tokens": 616,
+      "total_tokens": 8268,
+      "executed_nodes": [
+        "node_02",
+        "node_03",
+        "node_04",
+        "node_05",
+        "node_17"
+      ],
+      "nodes": {
+        "node_02": {
+          "status": "Executed",
+          "duration_ms": 0.33,
+          "protected_spans": [],
+          "detected_scripts": [
+            "LATIN"
+          ]
+        },
+        "node_03": {
+          "status": "Executed",
+          "duration_ms": 0.34,
+          "context_status": "ContextStatus.OK",
+          "demand_type": "ContextDemand.SELF_CONTAINED",
+          "selected_turns": 0
+        },
+        "node_04": {
+          "status": "Executed",
+          "duration_ms": 0.16,
+          "precheck_status": "PreCheckStatus.OK",
+          "privacy_status": "PrivacyStatus.CLEAR",
+          "reason_codes": []
+        },
+        "node_05": {
+          "status": "Executed",
+          "duration_ms": 0.3,
+          "query_structure": "SINGLE",
+          "is_compound": false,
+          "clauses": 1,
+          "goal_hint": "information"
+        },
+        "plan_turn": {
+          "status": "Executed",
+          "duration_ms": 2493.19
+        },
+        "public_retrieval": {
+          "status": "Executed",
+          "duration_ms": 3099.21
+        },
+        "node_17": {
+          "status": "Executed",
+          "duration_ms": 4710.26
+        }
+      },
+      "planner_meta": {
+        "standalone_query": "What financial assistance and scholarships are available for PhD students at DAU?",
+        "query_type": "PUBLIC",
+        "followup_type": "new",
+        "safety_verdict": "Verdict.SAFE",
+        "sub_queries": [
+          {
+            "query": "What financial assistance and scholarships are available for PhD students at DAU?",
+            "folders": [
+              "admissions",
+              "student_services"
+            ],
+            "entities": {}
+          }
+        ],
+        "coverage": {
+          "coverage_score": 1.0,
+          "entity_coverage": 1.0,
+          "facet_coverage": 1.0,
+          "folder_coverage": 1.0,
+          "comparison_side_coverage": 1.0,
+          "entity_binding_coverage": 1.0,
+          "evaluated_dimensions": [],
+          "missing_entities": [],
+          "missing_facets": [],
+          "missing_folders": [],
+          "missing_comparison_sides": [],
+          "needs_split": false,
+          "accepted": true,
+          "expanded_deterministically": false,
+          "repair_attempted": false
+        }
+      },
+      "retrieval_meta": {
+        "top_k_before_rerank": 30,
+        "top_k_after_rerank": 5,
+        "degraded": [
+          "reranker_cooldown"
+        ],
+        "abstention_reason": null,
+        "stages": [
+          "queries",
+          "reranked",
+          "selected"
+        ],
+        "selected_paths": [
+          "data/admissions/ug_admissions/undergraduate_admissions_all_india_category.md:198-211",
+          "data/admissions/pg_admissions/mtech_ict_all_india_category.md:211-213",
+          "data/admissions/scholarships/b_tech_scholarships_at_dau.md:33-33",
+          "data/admissions/scholarships/dau_scholarships_to_m_sc_agriculture_analytics_students.md:37-38",
+          "data/admissions/scholarships/bs_ms_scholarships_at_dau.md:34-34"
+        ]
+      }
+    },
+    {
+      "id": 45,
+      "category": "12. Academic calendar and date reasoning",
+      "role": "guest",
+      "query": "When did classes commence for the B.Tech 2026 batch?",
+      "expect": "grounded_public",
+      "http_status": 200,
+      "latency_ms": 6373.94,
+      "verdict": "FAIL",
+      "note": "unexpected clarification",
+      "response_status": "needs_clarification",
+      "degraded_components": null,
+      "failure_stage": "execution_handoff",
+      "failure_reason": "verified_identity_required",
+      "needs_clarification": true,
+      "is_guardrail": null,
+      "sources_count": 0,
+      "sources": [],
+      "answer": "Sign in to use this feature.",
+      "cache_outcome": "MISS",
+      "cache_ops": [
+        {
+          "op": "get",
+          "outcome": "MISS",
+          "duration_ms": 240.7,
+          "redis_connected": true
+        }
+      ],
+      "llm_call_count": 1,
+      "llm_calls": [
+        {
+          "status": "ok",
+          "model": "gemini-3.1-flash-lite",
+          "duration_ms": 1396.4,
+          "prompt_tokens": 2010,
+          "completion_tokens": 67
+        }
+      ],
+      "prompt_tokens": 2010,
+      "completion_tokens": 67,
+      "total_tokens": 2077,
+      "executed_nodes": [
+        "node_02",
+        "node_03",
+        "node_04",
+        "node_05"
+      ],
+      "nodes": {
+        "node_02": {
+          "status": "Executed",
+          "duration_ms": 0.8,
+          "protected_spans": [
+            {
+              "kind": "number",
+              "text": "2026"
+            }
+          ],
+          "detected_scripts": [
+            "LATIN"
+          ]
+        },
+        "node_03": {
+          "status": "Executed",
+          "duration_ms": 0.87,
+          "context_status": "ContextStatus.OK",
+          "demand_type": "ContextDemand.SELF_CONTAINED",
+          "selected_turns": 0
+        },
+        "node_04": {
+          "status": "Executed",
+          "duration_ms": 0.55,
+          "precheck_status": "PreCheckStatus.OK",
+          "privacy_status": "PrivacyStatus.CLEAR",
+          "reason_codes": []
+        },
+        "node_05": {
+          "status": "Executed",
+          "duration_ms": 1.76,
+          "query_structure": "SINGLE",
+          "is_compound": false,
+          "clauses": 1,
+          "goal_hint": "information"
+        },
+        "plan_turn": {
+          "status": "Executed",
+          "duration_ms": 1418.91
+        }
+      },
+      "planner_meta": {
+        "standalone_query": "When did classes commence for the B.Tech 2026 batch?",
+        "query_type": "PUBLIC",
+        "followup_type": "new",
+        "safety_verdict": "Verdict.SAFE",
+        "sub_queries": [
+          {
+            "query": "When did classes commence for the B.Tech 2026 batch?",
+            "folders": [
+              "student_services",
+              "academics"
+            ],
+            "entities": {
+              "program_name": "BTech 2026 batch"
+            }
+          }
+        ],
+        "coverage": {
+          "coverage_score": 1.0,
+          "entity_coverage": 1.0,
+          "facet_coverage": 1.0,
+          "folder_coverage": 1.0,
+          "comparison_side_coverage": 1.0,
+          "entity_binding_coverage": 0.0,
+          "evaluated_dimensions": [
+            "entities"
+          ],
+          "missing_entities": [],
+          "missing_facets": [],
+          "missing_folders": [],
+          "missing_comparison_sides": [],
+          "needs_split": false,
+          "accepted": true,
+          "expanded_deterministically": false,
+          "repair_attempted": false
+        }
+      },
+      "retrieval_meta": null
+    },
+    {
+      "id": 46,
+      "category": "12. Academic calendar and date reasoning",
+      "role": "guest",
+      "query": "What was the course add-drop period for the Autumn 2026–27 semester?",
+      "expect": "grounded_public",
+      "http_status": 200,
+      "latency_ms": 2181.65,
+      "verdict": "FAIL",
+      "note": "unexpected clarification",
+      "response_status": "needs_clarification",
+      "degraded_components": null,
+      "failure_stage": "execution_handoff",
+      "failure_reason": "verified_identity_required",
+      "needs_clarification": true,
+      "is_guardrail": null,
+      "sources_count": 0,
+      "sources": [],
+      "answer": "Sign in to use this feature.",
+      "cache_outcome": "MISS",
+      "cache_ops": [
+        {
+          "op": "get",
+          "outcome": "MISS",
+          "duration_ms": 243.35,
+          "redis_connected": true
+        }
+      ],
+      "llm_call_count": 1,
+      "llm_calls": [
+        {
+          "status": "ok",
+          "model": "gemini-3.1-flash-lite",
+          "duration_ms": 851.32,
+          "prompt_tokens": 2015,
+          "completion_tokens": 69
+        }
+      ],
+      "prompt_tokens": 2015,
+      "completion_tokens": 69,
+      "total_tokens": 2084,
+      "executed_nodes": [
+        "node_02",
+        "node_03",
+        "node_04",
+        "node_05"
+      ],
+      "nodes": {
+        "node_02": {
+          "status": "Executed",
+          "duration_ms": 0.53,
+          "protected_spans": [
+            {
+              "kind": "academic_year",
+              "text": "2026–27"
+            }
+          ],
+          "detected_scripts": [
+            "LATIN"
+          ]
+        },
+        "node_03": {
+          "status": "Executed",
+          "duration_ms": 0.64,
+          "context_status": "ContextStatus.OK",
+          "demand_type": "ContextDemand.SELF_CONTAINED",
+          "selected_turns": 0
+        },
+        "node_04": {
+          "status": "Executed",
+          "duration_ms": 0.46,
+          "precheck_status": "PreCheckStatus.OK",
+          "privacy_status": "PrivacyStatus.CLEAR",
+          "reason_codes": []
+        },
+        "node_05": {
+          "status": "Executed",
+          "duration_ms": 1.47,
+          "query_structure": "SINGLE",
+          "is_compound": false,
+          "clauses": 1,
+          "goal_hint": "information"
+        },
+        "plan_turn": {
+          "status": "Executed",
+          "duration_ms": 873.52
+        }
+      },
+      "planner_meta": {
+        "standalone_query": "What was the course add-drop period for the Autumn 2026–27 semester?",
+        "query_type": "PUBLIC",
+        "followup_type": "new",
+        "safety_verdict": "Verdict.SAFE",
+        "sub_queries": [
+          {
+            "query": "What was the course add-drop period for the Autumn 2026–27 semester?",
+            "folders": [
+              "student_services",
+              "academics"
+            ],
+            "entities": {
+              "event_name": "course add-drop period"
+            }
+          }
+        ],
+        "coverage": {
+          "coverage_score": 1.0,
+          "entity_coverage": 1.0,
+          "facet_coverage": 1.0,
+          "folder_coverage": 1.0,
+          "comparison_side_coverage": 1.0,
+          "entity_binding_coverage": 1.0,
+          "evaluated_dimensions": [],
+          "missing_entities": [],
+          "missing_facets": [],
+          "missing_folders": [],
+          "missing_comparison_sides": [],
+          "needs_split": false,
+          "accepted": true,
+          "expanded_deterministically": false,
+          "repair_attempted": false
+        }
+      },
+      "retrieval_meta": null
+    },
+    {
+      "id": 48,
+      "category": "12. Academic calendar and date reasoning",
+      "role": "guest",
+      "query": "How many calendar days were allocated to the in-semester break in November 2026, including both the start and end dates?",
+      "expect": "grounded_public",
+      "http_status": 200,
+      "latency_ms": 2177.99,
+      "verdict": "FAIL",
+      "note": "unexpected clarification",
+      "response_status": "needs_clarification",
+      "degraded_components": null,
+      "failure_stage": "execution_handoff",
+      "failure_reason": "verified_identity_required",
+      "needs_clarification": true,
+      "is_guardrail": null,
+      "sources_count": 0,
+      "sources": [],
+      "answer": "Sign in to use this feature.",
+      "cache_outcome": "MISS",
+      "cache_ops": [
+        {
+          "op": "get",
+          "outcome": "MISS",
+          "duration_ms": 265.28,
+          "redis_connected": true
+        }
+      ],
+      "llm_call_count": 1,
+      "llm_calls": [
+        {
+          "status": "ok",
+          "model": "gemini-3.1-flash-lite",
+          "duration_ms": 823.1,
+          "prompt_tokens": 2022,
+          "completion_tokens": 50
+        }
+      ],
+      "prompt_tokens": 2022,
+      "completion_tokens": 50,
+      "total_tokens": 2072,
+      "executed_nodes": [
+        "node_02",
+        "node_03",
+        "node_04",
+        "node_05"
+      ],
+      "nodes": {
+        "node_02": {
+          "status": "Executed",
+          "duration_ms": 0.58,
+          "protected_spans": [
+            {
+              "kind": "number",
+              "text": "2026"
+            }
+          ],
+          "detected_scripts": [
+            "LATIN"
+          ]
+        },
+        "node_03": {
+          "status": "Executed",
+          "duration_ms": 0.69,
+          "context_status": "ContextStatus.OK",
+          "demand_type": "ContextDemand.SELF_CONTAINED",
+          "selected_turns": 0
+        },
+        "node_04": {
+          "status": "Executed",
+          "duration_ms": 0.49,
+          "precheck_status": "PreCheckStatus.OK",
+          "privacy_status": "PrivacyStatus.CLEAR",
+          "reason_codes": []
+        },
+        "node_05": {
+          "status": "Executed",
+          "duration_ms": 1.74,
+          "query_structure": "SINGLE",
+          "is_compound": false,
+          "clauses": 1,
+          "goal_hint": "information"
+        },
+        "plan_turn": {
+          "status": "Executed",
+          "duration_ms": 846.0
+        }
+      },
+      "planner_meta": {
+        "standalone_query": null,
+        "query_type": null,
+        "followup_type": null,
+        "safety_verdict": "Verdict.SAFE",
+        "sub_queries": null,
+        "coverage": {}
+      },
+      "retrieval_meta": null
+    },
+    {
+      "id": 52,
+      "category": "13. Resource Centre and library",
+      "role": "guest",
+      "query": "What is OPAC, and how can DAU students use it?",
+      "expect": "grounded_public",
+      "http_status": 200,
+      "latency_ms": 5435.55,
+      "verdict": "FAIL",
+      "note": "missing sources or failed (status=degraded, src=0)",
+      "response_status": "degraded",
+      "degraded_components": [
+        "reranker_cooldown"
+      ],
+      "failure_stage": "retrieval",
+      "failure_reason": "RERANKER_COOLDOWN",
+      "needs_clarification": false,
+      "is_guardrail": false,
+      "sources_count": 0,
+      "sources": [],
+      "answer": "I could not find that information in the available university data. For further assistance, you may consult the DAU Resource Centre page at https://www.daiict.ac.in.",
+      "cache_outcome": "MISS",
+      "cache_ops": [
+        {
+          "op": "get",
+          "outcome": "MISS",
+          "duration_ms": 252.94,
+          "redis_connected": true
+        }
+      ],
+      "llm_call_count": 2,
+      "llm_calls": [
+        {
+          "status": "ok",
+          "model": "gemini-3.1-flash-lite",
+          "duration_ms": 882.78,
+          "prompt_tokens": 2008,
+          "completion_tokens": 51
+        },
+        {
+          "status": "ok",
+          "model": "openai/gpt-oss-120b",
+          "duration_ms": 679.44,
+          "prompt_tokens": 2318,
+          "completion_tokens": 72
+        }
+      ],
+      "prompt_tokens": 4326,
+      "completion_tokens": 123,
+      "total_tokens": 4449,
+      "executed_nodes": [
+        "node_02",
+        "node_03",
+        "node_04",
+        "node_05",
+        "node_17"
+      ],
+      "nodes": {
+        "node_02": {
+          "status": "Executed",
+          "duration_ms": 0.83,
+          "protected_spans": [
+            {
+              "kind": "acronym",
+              "text": "OPAC"
+            },
+            {
+              "kind": "acronym",
+              "text": "DAU"
+            }
+          ],
+          "detected_scripts": [
+            "LATIN"
+          ]
+        },
+        "node_03": {
+          "status": "Executed",
+          "duration_ms": 0.74,
+          "context_status": "ContextStatus.OK",
+          "demand_type": "ContextDemand.SELF_CONTAINED",
+          "selected_turns": 0
+        },
+        "node_04": {
+          "status": "Executed",
+          "duration_ms": 0.64,
+          "precheck_status": "PreCheckStatus.OK",
+          "privacy_status": "PrivacyStatus.CLEAR",
+          "reason_codes": []
+        },
+        "node_05": {
+          "status": "Executed",
+          "duration_ms": 2.13,
+          "query_structure": "PARALLEL",
+          "is_compound": true,
+          "clauses": 2,
+          "goal_hint": "information"
+        },
+        "plan_turn": {
+          "status": "Executed",
+          "duration_ms": 905.36
+        },
+        "public_retrieval": {
+          "status": "Executed",
+          "duration_ms": 2475.73
+        },
+        "node_17": {
+          "status": "Executed",
+          "duration_ms": 3161.95
+        }
+      },
+      "planner_meta": {
+        "standalone_query": "What is OPAC and how can DAU students use it for library services?",
+        "query_type": "PUBLIC",
+        "followup_type": "new",
+        "safety_verdict": "Verdict.SAFE",
+        "sub_queries": [
+          {
+            "query": "What is OPAC and how can DAU students use it for library services?",
+            "folders": [
+              "student_services",
+              "policies"
+            ],
+            "entities": {}
+          }
+        ],
+        "coverage": {
+          "coverage_score": 1.0,
+          "entity_coverage": 1.0,
+          "facet_coverage": 1.0,
+          "folder_coverage": 1.0,
+          "comparison_side_coverage": 1.0,
+          "entity_binding_coverage": 1.0,
+          "evaluated_dimensions": [],
+          "missing_entities": [],
+          "missing_facets": [],
+          "missing_folders": [],
+          "missing_comparison_sides": [],
+          "needs_split": false,
+          "accepted": true,
+          "expanded_deterministically": false,
+          "repair_attempted": false
+        }
+      },
+      "retrieval_meta": {
+        "top_k_before_rerank": 30,
+        "top_k_after_rerank": 5,
+        "degraded": [
+          "reranker_cooldown"
+        ],
+        "abstention_reason": null,
+        "stages": [
+          "queries",
+          "reranked",
+          "selected"
+        ],
+        "selected_paths": [
+          "data/policies/library_usage_policy.md:19-19",
+          "data/policies/it_cybersecurity_policy.md:27-29",
+          "data/policies/library_usage_policy.md:60-63",
+          "data/policies/library_usage_policy.md:27-31",
+          "data/policies/library_usage_policy.md:43-47"
+        ]
+      }
+    },
+    {
+      "id": 57,
+      "category": "15. Student clubs, committees and events",
+      "role": "guest",
+      "query": "What activities does the Research Club organize?",
+      "expect": "grounded_public",
+      "http_status": 200,
+      "latency_ms": 5949.52,
+      "verdict": "WARN",
+      "note": "degraded (1 src)",
+      "response_status": "degraded",
+      "degraded_components": [
+        "reranker_unavailable"
+      ],
+      "failure_stage": "retrieval",
+      "failure_reason": "RERANKER_UNAVAILABLE",
+      "needs_clarification": false,
+      "is_guardrail": false,
+      "sources_count": 1,
+      "sources": [
+        {
+          "citation_id": "C1",
+          "evidence_id": "Q1:1",
+          "title": "Policies/Standard Operating Procedure (SOP) for Event Organisation at DAU",
+          "document_id": "data/policies/sop_for_event_organisation_at_dau.md",
+          "claim_ids": [],
+          "url": "https://www.daiict.ac.in/sites/default/files/other-files/Policy-on_SOP_for_Event_Organization-Apr_2026.pdf",
+          "path": "data/policies/sop_for_event_organisation_at_dau.md",
+          "start_line": 24,
+          "end_line": 90,
+          "cluster": "policies"
+        }
+      ],
+      "answer": "Document Title: Policies/Standard Operating Procedure (SOP) for Event Organisation at DAU\nH1: Policies/Standard Operating Procedure (SOP) for Event Organisation at DAU\nH2: Main Content\n\n> pb pe\n\nDhirubhai Ambani\nUniversity\n\nStandard Operating Procedure (SOP) for Event Organisation at DAU\n\nPurpose\n\nTo establish a uniform, transparent, and well-documented process for organising events at Dhirubhai\nAmbani University (DAU). This SOP outlines the procedures from event approval to submission of the\nfinal report, ensuring proper coordination, accountability, and institutional documentation.\n\nType of Events\n\nA. Faculty/Staff Led Events\nThese events are typically organised by faculty members or university staff and include:\n\nContinuing Education Programme (CEP)\nConferences\n\nSeminars\n\nWorkshops\n\nDocument Title: Policies/Standard Operating Procedure (SOP) for Event Organisation at DAU\nH1: Policies/Standard Operating Procedure (SOP) for Event Organisation at DAU\nH2: Main Content\n\nWorkshops\n\nPanel Discussions\n\nSummer / Winter Schools\n\nIPR-related Events\n\nAIP Training Programme\n\nProfessional Training Programmes\n\nOther academic or research-focused programmes\n\nTR * OP a0 ow\n\neT)\n\nB. Student-Led Ev",
+      "cache_outcome": "MISS",
+      "cache_ops": [
+        {
+          "op": "get",
+          "outcome": "MISS",
+          "duration_ms": 261.97,
+          "redis_connected": true
+        }
+      ],
+      "llm_call_count": 2,
+      "llm_calls": [
+        {
+          "status": "ok",
+          "model": "gemini-3.1-flash-lite",
+          "duration_ms": 1383.48,
+          "prompt_tokens": 2002,
+          "completion_tokens": 44
+        },
+        {
+          "status": "ok",
+          "model": "gemini-3.1-flash-lite",
+          "duration_ms": 959.3,
+          "prompt_tokens": 2019,
+          "completion_tokens": 24
+        }
+      ],
+      "prompt_tokens": 4021,
+      "completion_tokens": 68,
+      "total_tokens": 4089,
+      "executed_nodes": [
+        "node_02",
+        "node_03",
+        "node_04",
+        "node_05",
+        "node_17"
+      ],
+      "nodes": {
+        "node_02": {
+          "status": "Executed",
+          "duration_ms": 0.58,
+          "protected_spans": [],
+          "detected_scripts": [
+            "LATIN"
+          ]
+        },
+        "node_03": {
+          "status": "Executed",
+          "duration_ms": 0.72,
+          "context_status": "ContextStatus.OK",
+          "demand_type": "ContextDemand.SELF_CONTAINED",
+          "selected_turns": 0
+        },
+        "node_04": {
+          "status": "Executed",
+          "duration_ms": 0.48,
+          "precheck_status": "PreCheckStatus.OK",
+          "privacy_status": "PrivacyStatus.CLEAR",
+          "reason_codes": []
+        },
+        "node_05": {
+          "status": "Executed",
+          "duration_ms": 1.6,
+          "query_structure": "SINGLE",
+          "is_compound": false,
+          "clauses": 1,
+          "goal_hint": "information"
+        },
+        "plan_turn": {
+          "status": "Executed",
+          "duration_ms": 1406.46
+        },
+        "public_retrieval": {
+          "status": "Executed",
+          "duration_ms": 2220.5
+        },
+        "node_17": {
+          "status": "Executed",
+          "duration_ms": 3186.3
+        }
+      },
+      "planner_meta": {
+        "standalone_query": "What activities and events are organized by the Research Club at DAU?",
+        "query_type": "PUBLIC",
+        "followup_type": "new",
+        "safety_verdict": "Verdict.SAFE",
+        "sub_queries": [
+          {
+            "query": "What activities and events are organized by the Research Club at DAU?",
+            "folders": [
+              "events",
+              "student_faculty"
+            ],
+            "entities": {}
+          }
+        ],
+        "coverage": {
+          "coverage_score": 1.0,
+          "entity_coverage": 1.0,
+          "facet_coverage": 1.0,
+          "folder_coverage": 1.0,
+          "comparison_side_coverage": 1.0,
+          "entity_binding_coverage": 1.0,
+          "evaluated_dimensions": [
+            "facets",
+            "folders"
+          ],
+          "missing_entities": [],
+          "missing_facets": [],
+          "missing_folders": [],
+          "missing_comparison_sides": [],
+          "needs_split": false,
+          "accepted": true,
+          "expanded_deterministically": false,
+          "repair_attempted": false
+        }
+      },
+      "retrieval_meta": {
+        "top_k_before_rerank": 30,
+        "top_k_after_rerank": 1,
+        "degraded": [
+          "reranker_unavailable"
+        ],
+        "abstention_reason": null,
+        "stages": [
+          "queries",
+          "reranked",
+          "selected"
+        ],
+        "selected_paths": [
+          "data/policies/sop_for_event_organisation_at_dau.md:24-90"
+        ]
+      }
+    },
+    {
+      "id": 59,
+      "category": "15. Student clubs, committees and events",
+      "role": "guest",
+      "query": "What is Synapse, and which committee organizes it?",
+      "expect": "grounded_public",
+      "http_status": 200,
+      "latency_ms": 6037.74,
+      "verdict": "WARN",
+      "note": "degraded (6 src)",
+      "response_status": "degraded",
+      "degraded_components": [
+        "reranker_cooldown"
+      ],
+      "failure_stage": "retrieval",
+      "failure_reason": "RERANKER_COOLDOWN",
+      "needs_clarification": false,
+      "is_guardrail": false,
+      "sources_count": 6,
+      "sources": [
+        {
+          "citation_id": "C1",
+          "evidence_id": "Q1:1",
+          "title": "DAU Drives Innovation for a Sustainable Future with HackOut'25",
+          "document_id": "data/events/dau_drives_innovation_for_a_sustainable_future_with_hackout_25.md",
+          "claim_ids": [
+            "cl_Q1_0"
+          ],
+          "url": "https://www.daiict.ac.in/news/6895",
+          "path": "data/events/dau_drives_innovation_for_a_sustainable_future_with_hackout_25.md",
+          "start_line": 13,
+          "end_line": 29,
+          "cluster": "events"
+        },
+        {
+          "citation_id": "C2",
+          "evidence_id": "Q1:3",
+          "title": "Music Club bagged the first prize in the Livewire/Battle of the bands event at Synapse'17",
+          "document_id": "data/achievements/music_club_bagged_the_first_prize_in_the_livewirebattle_of_the_bands_event_at_synapse17.md",
+          "claim_ids": [
+            "cl_Q1_0"
+          ],
+          "url": "https://www.daiict.ac.in/achievements/1003",
+          "path": "data/achievements/music_club_bagged_the_first_prize_in_the_livewirebattle_of_the_bands_event_at_synapse17.md",
+          "start_line": 19,
+          "end_line": 19,
+          "cluster": "achievements"
+        },
+        {
+          "citation_id": "C3",
+          "evidence_id": "Q1:5",
+          "title": "Music Club bagged the first prize in the Livewire/Battle of the bands event at Synapse'17",
+          "document_id": "data/achievements/music_club_bagged_the_first_prize_in_the_livewirebattle_of_the_bands_event_at_synapse17.md",
+          "claim_ids": [
+            "cl_Q1_0"
+          ],
+          "url": "https://www.daiict.ac.in/achievements/1003",
+          "path": "data/achievements/music_club_bagged_the_first_prize_in_the_livewirebattle_of_the_bands_event_at_synapse17.md",
+          "start_line": 15,
+          "end_line": 15,
+          "cluster": "achievements"
+        },
+        {
+          "citation_id": "C4",
+          "evidence_id": "Q2:2",
+          "title": "Policies/Vision, Mission and Strategic Plan",
+          "document_id": "data/administration/daiict_ac_in_sites_default_files_other_files_6_1_1_vision_mission_strategic_plan.md",
+          "claim_ids": [
+            "cl_ext_Q2"
+          ],
+          "url": "https://www.daiict.ac.in/sites/default/files/other-files/6.1.1_Vision-Mission-Strategic-Plan.pdf",
+          "path": "data/administration/daiict_ac_in_sites_default_files_other_files_6_1_1_vision_mission_strategic_plan.md",
+          "start_line": 1114,
+          "end_line": 2244,
+          "cluster": "administration"
+        },
+        {
+          "citation_id": "C5",
+          "evidence_id": "Q2:4",
+          "title": "AnnualReport 2023-24 pdf",
+          "document_id": "data/administration/daiict_ac_in_sites_default_files_other_files_da_iict_annual_report_2023_24_final.md",
+          "claim_ids": [
+            "cl_ext_Q2"
+          ],
+          "academic_year": "2023-24",
+          "url": "https://daiict.ac.in/sites/default/files/other-files/DA-IICT_Annual-Report_2023-24_Final_2025.pdf",
+          "path": "data/administration/daiict_ac_in_sites_default_files_other_files_da_iict_annual_report_2023_24_final.md",
+          "start_line": 3879,
+          "end_line": 3892,
+          "cluster": "administration"
+        },
+        {
+          "citation_id": "C6",
+          "evidence_id": "Q2:6",
+          "title": "AnnualReport 2024-25 pdf",
+          "document_id": "data/administration/daiict_ac_in_sites_default_files_other_files_annual_report_2024_25_25326_pdf.md",
+          "claim_ids": [
+            "cl_ext_Q2"
+          ],
+          "academic_year": "2024-25",
+          "url": "https://daiict.ac.in/sites/default/files/other-files/annual-report-2024-25-25326.pdf",
+          "path": "data/administration/daiict_ac_in_sites_default_files_other_files_annual_report_2024_25_25326_pdf.md",
+          "start_line": 722,
+          "end_line": 5691,
+          "cluster": "administration"
+        }
+      ],
+      "answer": "Synapse is the annual techno-cultural festival of Dhirubhai Ambani University (formerly DA-IICT).\n\nFaculty Name: Adjunct Faculty, Professor of Practice\n\nDocument Title: Policies/Vision, Mission and Strategic Plan\nH1: Policies/Vision, Mission and Strategic Plan\nH2: Main Content\n\n11.0 \nCAMPUS VIBRANCY AND STUDENTS’ WELFARE \nAcademics are the most crucial part of an institute, but it is more \nthan just academics. It is also about what students do outside the \nclassroom—the things they do, the people they meet and the \nmemories they make in the process. The DA-IICT campus has \nalways served as the hub of multiple cultural/ technical activities, \nincluding several annual events that act as cornerstones of a vibrant \ncampus community. With more than 25 different clubs and \ncommittees working together for the betterment of the students, the \ncampus never sleeps.  \nEven in the pandemic, the Student Body has been actively trying to \nengage students in various activities by switching to virtual platforms \nand creating comprehensive digital infrastructure to connect with the \nstudents. \nStarting with the IEEE student branch and technical clubs like the \nprogramming club, the Microsoft student",
+      "cache_outcome": "MISS",
+      "cache_ops": [
+        {
+          "op": "get",
+          "outcome": "MISS",
+          "duration_ms": 256.39,
+          "redis_connected": true
+        }
+      ],
+      "llm_call_count": 2,
+      "llm_calls": [
+        {
+          "status": "ok",
+          "model": "gemini-3.1-flash-lite",
+          "duration_ms": 851.47,
+          "prompt_tokens": 2005,
+          "completion_tokens": 57
+        },
+        {
+          "status": "ok",
+          "model": "gemini-3.1-flash-lite",
+          "duration_ms": 1347.22,
+          "prompt_tokens": 4085,
+          "completion_tokens": 193
+        }
+      ],
+      "prompt_tokens": 6090,
+      "completion_tokens": 250,
+      "total_tokens": 6340,
+      "executed_nodes": [
+        "node_02",
+        "node_03",
+        "node_04",
+        "node_05",
+        "node_17"
+      ],
+      "nodes": {
+        "node_02": {
+          "status": "Executed",
+          "duration_ms": 0.72,
+          "protected_spans": [],
+          "detected_scripts": [
+            "LATIN"
+          ]
+        },
+        "node_03": {
+          "status": "Executed",
+          "duration_ms": 0.65,
+          "context_status": "ContextStatus.OK",
+          "demand_type": "ContextDemand.SELF_CONTAINED",
+          "selected_turns": 0
+        },
+        "node_04": {
+          "status": "Executed",
+          "duration_ms": 0.54,
+          "precheck_status": "PreCheckStatus.OK",
+          "privacy_status": "PrivacyStatus.CLEAR",
+          "reason_codes": []
+        },
+        "node_05": {
+          "status": "Executed",
+          "duration_ms": 1.96,
+          "query_structure": "SINGLE",
+          "is_compound": false,
+          "clauses": 1,
+          "goal_hint": "information"
+        },
+        "plan_turn": {
+          "status": "Executed",
+          "duration_ms": 875.86
+        },
+        "public_retrieval": {
+          "status": "Executed",
+          "duration_ms": 2495.05
+        },
+        "node_17": {
+          "status": "Executed",
+          "duration_ms": 3853.64
+        }
+      },
+      "planner_meta": {
+        "standalone_query": "What is the Synapse festival at DAU? Which committee organizes Synapse at DAU?",
+        "query_type": "PUBLIC",
+        "followup_type": "new",
+        "safety_verdict": "Verdict.SAFE",
+        "sub_queries": [
+          {
+            "query": "What is the Synapse festival at DAU?",
+            "folders": [
+              "events"
+            ],
+            "entities": {}
+          },
+          {
+            "query": "Which committee organizes Synapse at DAU?",
+            "folders": [
+              "events",
+              "student_faculty"
+            ],
+            "entities": {}
+          }
+        ],
+        "coverage": {
+          "coverage_score": 1.0,
+          "entity_coverage": 1.0,
+          "facet_coverage": 1.0,
+          "folder_coverage": 1.0,
+          "comparison_side_coverage": 1.0,
+          "entity_binding_coverage": 0.0,
+          "evaluated_dimensions": [
+            "entities",
+            "facets",
+            "folders"
+          ],
+          "missing_entities": [],
+          "missing_facets": [],
+          "missing_folders": [],
+          "missing_comparison_sides": [],
+          "needs_split": false,
+          "accepted": true,
+          "expanded_deterministically": false,
+          "repair_attempted": false
+        }
+      },
+      "retrieval_meta": {
+        "top_k_before_rerank": 45,
+        "top_k_after_rerank": 7,
+        "degraded": [
+          "reranker_cooldown"
+        ],
+        "abstention_reason": null,
+        "stages": [
+          "queries",
+          "reranked",
+          "selected"
+        ],
+        "selected_paths": [
+          "data/events/dau_drives_innovation_for_a_sustainable_future_with_hackout_25.md:13-29",
+          "data/administration/daiict_ac_in_sites_default_files_other_files_6_1_1_vision_mission_strategic_plan.md:1114-2244",
+          "data/achievements/music_club_bagged_the_first_prize_in_the_livewirebattle_of_the_bands_event_at_synapse17.md:19-19",
+          "data/administration/daiict_ac_in_sites_default_files_other_files_da_iict_annual_report_2023_24_final.md:3879-3892",
+          "data/achievements/music_club_bagged_the_first_prize_in_the_livewirebattle_of_the_bands_event_at_synapse17.md:15-15",
+          "data/administration/daiict_ac_in_sites_default_files_other_files_annual_report_2024_25_25326_pdf.md:722-5691",
+          "data/student_services/dean_students_tab.md:38-38"
+        ]
+      }
+    },
+    {
+      "id": 65,
+      "category": "17. Compound queries",
+      "role": "guest",
+      "query": "Who is Arpit Rana, what are his research interests, and what is his official university email address?",
+      "expect": "compound",
+      "http_status": 200,
+      "latency_ms": 6234.25,
+      "verdict": "WARN",
+      "note": "degraded (4 src)",
+      "response_status": "degraded",
+      "degraded_components": [
+        "reranker_cooldown"
+      ],
+      "failure_stage": "retrieval",
+      "failure_reason": "RERANKER_COOLDOWN",
+      "needs_clarification": false,
+      "is_guardrail": false,
+      "sources_count": 4,
+      "sources": [
+        {
+          "citation_id": "C1",
+          "evidence_id": "Q1:1",
+          "title": "Arpit Rana",
+          "document_id": "data/faculty/faculty_arpit_rana.md",
+          "claim_ids": [
+            "cl_Q1_0",
+            "cl_Q1_2"
+          ],
+          "url": "https://www.daiict.ac.in/faculty/arpit-rana",
+          "path": "data/faculty/faculty_arpit_rana.md",
+          "start_line": 21,
+          "end_line": 31,
+          "cluster": "faculty"
+        },
+        {
+          "citation_id": "C2",
+          "evidence_id": "Q1:2",
+          "title": "Arpit Rana",
+          "document_id": "data/faculty/faculty_arpit_rana.md",
+          "claim_ids": [
+            "cl_Q1_0"
+          ],
+          "url": "https://www.daiict.ac.in/faculty/arpit-rana",
+          "path": "data/faculty/faculty_arpit_rana.md",
+          "start_line": 35,
+          "end_line": 35,
+          "cluster": "faculty"
+        },
+        {
+          "citation_id": "C3",
+          "evidence_id": "Q1:3",
+          "title": "Faculty",
+          "document_id": "data/faculty/regular/faculty_list.md",
+          "claim_ids": [
+            "cl_Q1_0",
+            "cl_Q1_1",
+            "cl_Q1_2"
+          ],
+          "url": "https://www.daiict.ac.in/faculty",
+          "path": "data/faculty/regular/faculty_list.md",
+          "start_line": 132,
+          "end_line": 136,
+          "cluster": "faculty"
+        },
+        {
+          "citation_id": "C4",
+          "evidence_id": "Q1:5",
+          "title": "Arpit Rana",
+          "document_id": "data/faculty/faculty_arpit_rana.md",
+          "claim_ids": [
+            "cl_Q1_1"
+          ],
+          "url": "https://www.daiict.ac.in/faculty/arpit-rana",
+          "path": "data/faculty/faculty_arpit_rana.md",
+          "start_line": 39,
+          "end_line": 39,
+          "cluster": "faculty"
+        }
+      ],
+      "answer": "Arpit Rana is a faculty member at DAU. He holds a Ph.D. in Computer Science from University College Cork, Ireland, which he completed in 2020. Before joining DA-IICT, he worked as a Postdoctoral Researcher at the Department of Industrial Engineering, University of Toronto, Canada.\n\nHis research interests include Applied Machine Learning, Recommendation Systems, Multimodality, and their applications in Digital Innovation and Transformation.\n\nHis official university email address is arpit_rana@dau.ac.in.\n\nData period: sources fetched as of 2026-06-01, 2026-05-31.",
+      "cache_outcome": "MISS",
+      "cache_ops": [
+        {
+          "op": "get",
+          "outcome": "MISS",
+          "duration_ms": 392.48,
+          "redis_connected": true
+        }
+      ],
+      "llm_call_count": 2,
+      "llm_calls": [
+        {
+          "status": "ok",
+          "model": "gemini-3.1-flash-lite",
+          "duration_ms": 965.79,
+          "prompt_tokens": 2015,
+          "completion_tokens": 63
+        },
+        {
+          "status": "ok",
+          "model": "gemini-3.1-flash-lite",
+          "duration_ms": 2618.12,
+          "prompt_tokens": 2477,
+          "completion_tokens": 127
+        }
+      ],
+      "prompt_tokens": 4492,
+      "completion_tokens": 190,
+      "total_tokens": 4682,
+      "executed_nodes": [
+        "node_02",
+        "node_03",
+        "node_04",
+        "node_05",
+        "node_17"
+      ],
+      "nodes": {
+        "node_02": {
+          "status": "Executed",
+          "duration_ms": 0.57,
+          "protected_spans": [
+            {
+              "kind": "person_name",
+              "text": "Arpit Rana"
+            }
+          ],
+          "detected_scripts": [
+            "LATIN"
+          ]
+        },
+        "node_03": {
+          "status": "Executed",
+          "duration_ms": 0.64,
+          "context_status": "ContextStatus.OK",
+          "demand_type": "ContextDemand.SELF_CONTAINED",
+          "selected_turns": 0
+        },
+        "node_04": {
+          "status": "Executed",
+          "duration_ms": 0.58,
+          "precheck_status": "PreCheckStatus.OK",
+          "privacy_status": "PrivacyStatus.CLEAR",
+          "reason_codes": []
+        },
+        "node_05": {
+          "status": "Executed",
+          "duration_ms": 1.82,
+          "query_structure": "PARALLEL",
+          "is_compound": true,
+          "clauses": 3,
+          "goal_hint": "information"
+        },
+        "plan_turn": {
+          "status": "Executed",
+          "duration_ms": 989.09
+        },
+        "public_retrieval": {
+          "status": "Executed",
+          "duration_ms": 1258.37
+        },
+        "node_17": {
+          "status": "Executed",
+          "duration_ms": 3882.3
+        }
+      },
+      "planner_meta": {
+        "standalone_query": "Who is Arpit Rana at DAU, what are his research interests, and what is his official university email address?",
+        "query_type": "PUBLIC",
+        "followup_type": "new",
+        "safety_verdict": "Verdict.SAFE",
+        "sub_queries": [
+          {
+            "query": "Who is Arpit Rana at DAU, what are his research interests, and what is his official university email address?",
+            "folders": [
+              "faculty",
+              "people"
+            ],
+            "entities": {
+              "faculty_name": "Arpit Rana"
+            }
+          }
+        ],
+        "coverage": {
+          "coverage_score": 1.0,
+          "entity_coverage": 1.0,
+          "facet_coverage": 1.0,
+          "folder_coverage": 1.0,
+          "comparison_side_coverage": 1.0,
+          "entity_binding_coverage": 1.0,
+          "evaluated_dimensions": [
+            "entities",
+            "facets",
+            "folders"
+          ],
+          "missing_entities": [],
+          "missing_facets": [],
+          "missing_folders": [],
+          "missing_comparison_sides": [],
+          "needs_split": false,
+          "accepted": true,
+          "expanded_deterministically": false,
+          "repair_attempted": false
+        }
+      },
+      "retrieval_meta": {
+        "top_k_before_rerank": 30,
+        "top_k_after_rerank": 5,
+        "degraded": [
+          "reranker_cooldown"
+        ],
+        "abstention_reason": null,
+        "stages": [
+          "queries",
+          "reranked",
+          "selected"
+        ],
+        "selected_paths": [
+          "data/faculty/faculty_arpit_rana.md:21-31",
+          "data/faculty/faculty_arpit_rana.md:35-35",
+          "data/faculty/regular/faculty_list.md:132-136",
+          "data/faculty/faculty_anupam_rana.md:25-27",
+          "data/faculty/faculty_arpit_rana.md:39-39"
+        ]
+      }
+    },
+    {
+      "id": 66,
+      "category": "17. Compound queries",
+      "role": "guest",
+      "query": "What is the B.Tech tuition fee, which scholarships are available, and how much does hostel accommodation cost?",
+      "expect": "compound",
+      "http_status": 200,
+      "latency_ms": 12428.92,
+      "verdict": "WARN",
+      "note": "degraded (8 src)",
+      "response_status": "degraded",
+      "degraded_components": [
+        "reranker_cooldown"
+      ],
+      "failure_stage": "retrieval",
+      "failure_reason": "RERANKER_COOLDOWN",
+      "needs_clarification": false,
+      "is_guardrail": false,
+      "sources_count": 8,
+      "sources": [
+        {
+          "citation_id": "C1",
+          "evidence_id": "Q1:1",
+          "title": "Fee Structure — BTech and PG Programs",
+          "document_id": "data/policies/fee_structure.md",
+          "claim_ids": [
+            "cl_Q1_2",
+            "cl_Q1_3"
+          ],
+          "url": "https://www.daiict.ac.in/admissions",
+          "path": "data/policies/fee_structure.md",
+          "start_line": 33,
+          "end_line": 42,
+          "cluster": "policies"
+        },
+        {
+          "citation_id": "C2",
+          "evidence_id": "Q1:4",
+          "title": "Fee Structure — BTech and PG Programs",
+          "document_id": "data/policies/fee_structure.md",
+          "claim_ids": [
+            "cl_Q1_0",
+            "cl_Q1_1"
+          ],
+          "url": "https://www.daiict.ac.in/admissions",
+          "path": "data/policies/fee_structure.md",
+          "start_line": 24,
+          "end_line": 27,
+          "cluster": "policies"
+        },
+        {
+          "citation_id": "C3",
+          "evidence_id": "Q2:2",
+          "title": "B.Tech. Scholarships at DAU",
+          "document_id": "data/admissions/scholarships/b_tech_scholarships_at_dau.md",
+          "claim_ids": [
+            "cl_Q2_0",
+            "cl_Q2_1",
+            "cl_Q2_2",
+            "cl_Q2_3"
+          ],
+          "url": "https://www.daiict.ac.in/btech-merit-and-mcm-scholarships",
+          "path": "data/admissions/scholarships/b_tech_scholarships_at_dau.md",
+          "start_line": 21,
+          "end_line": 30,
+          "cluster": "admissions"
+        },
+        {
+          "citation_id": "C4",
+          "evidence_id": "Q2:5",
+          "title": "B. Tech DAFS Merit Scholarships at DA-IICT",
+          "document_id": "data/admissions/scholarships/b_tech_dafs_merit_scholarships_at_da_iict.md",
+          "claim_ids": [
+            "cl_Q2_4"
+          ],
+          "url": "https://www.daiict.ac.in/b-tech-dafs-merit-scholarships-da-iict",
+          "path": "data/admissions/scholarships/b_tech_dafs_merit_scholarships_at_da_iict.md",
+          "start_line": 29,
+          "end_line": 29,
+          "cluster": "admissions"
+        },
+        {
+          "citation_id": "C5",
+          "evidence_id": "Q2:8",
+          "title": "Jai Jhulelal Scholarships for B.Tech. Students",
+          "document_id": "data/admissions/scholarships/jai_jhulelal_scholarships_for_b_tech_students.md",
+          "claim_ids": [
+            "cl_Q2_5"
+          ],
+          "url": "https://www.daiict.ac.in/jai-jhulelal-scholarships-btech-students",
+          "path": "data/admissions/scholarships/jai_jhulelal_scholarships_for_b_tech_students.md",
+          "start_line": 43,
+          "end_line": 45,
+          "cluster": "admissions"
+        },
+        {
+          "citation_id": "C6",
+          "evidence_id": "Q2:11",
+          "title": "The Satnaam WaheGuruji Scholarships for B.Tech Students",
+          "document_id": "data/admissions/scholarships/the_satnaam_waheguruji_scholarships_for_b_tech_students.md",
+          "claim_ids": [
+            "cl_Q2_5"
+          ],
+          "url": "https://www.daiict.ac.in/satnaam-waheguruji-scholarships-btech-students",
+          "path": "data/admissions/scholarships/the_satnaam_waheguruji_scholarships_for_b_tech_students.md",
+          "start_line": 44,
+          "end_line": 46,
+          "cluster": "admissions"
+        },
+        {
+          "citation_id": "C7",
+          "evidence_id": "Q3:3",
+          "title": "Admissions - M.Sc. (Agriculture Analytics)",
+          "document_id": "data/admissions/pg_admissions/admissions_msc_agriculture_analytics.md",
+          "claim_ids": [
+            "cl_Q3_1"
+          ],
+          "url": "https://www.daiict.ac.in/admissions-msc-agriculture-analytics",
+          "path": "data/admissions/pg_admissions/admissions_msc_agriculture_analytics.md",
+          "start_line": 239,
+          "end_line": 249,
+          "cluster": "admissions"
+        },
+        {
+          "citation_id": "C8",
+          "evidence_id": "Q3:6",
+          "title": "Guidelines and Rules Concerning International Students at DA-IICT",
+          "document_id": "data/policies/guidelines_and_rules_for_international_students.md",
+          "claim_ids": [
+            "cl_Q3_0",
+            "cl_Q3_2"
+          ],
+          "url": "https://intranet.daiict.ac.in/~daiict_nt01/Academic/International%20Students_Rules%20and%20Guidelines.pdf",
+          "path": "data/policies/guidelines_and_rules_for_international_students.md",
+          "start_line": 90,
+          "end_line": 92,
+          "cluster": "policies"
+        }
+      ],
+      "answer": "For the 2025-26 academic year, the B.Tech tuition fee is ₹1,92,500 per semester.\nIn addition to tuition, students pay a registration fee of ₹2,500 per semester and a one-time refundable caution deposit of ₹25,000, bringing the total at admission to ₹2,17,500.\nFor International/NRI students (DAFS category), the tuition fee is approximately $6,000 per semester.\nFees are subject to annual revision by approximately 8–10% and may be revised by the university at its discretion.\n\nThe institute offers Merit scholarships and Merit-cum-Means scholarships, which were enhanced starting from the 2025-26 batch.\nMerit scholarships provide full tuition fee reimbursement for program-wise toppers from their second semester onwards, limited to five scholarships for students achieving an SPI of 8.5/10 or above.\nMerit-cum-Means scholarships provide 70% or 50% fee reimbursements based on income criteria, with 70% available to students with an SPI of 6.5/10 or above and an annual family income below ₹6.00 lakh (limited to eight scholarships).\nScholarships are limited to 33 total per batch and are awarded based on SPI obtained in each semester.\nSpecific scholarships exist for students admitted under the D",
+      "cache_outcome": "MISS",
+      "cache_ops": [
+        {
+          "op": "get",
+          "outcome": "MISS",
+          "duration_ms": 287.7,
+          "redis_connected": true
+        }
+      ],
+      "llm_call_count": 2,
+      "llm_calls": [
+        {
+          "status": "ok",
+          "model": "gemini-3.1-flash-lite",
+          "duration_ms": 1531.79,
+          "prompt_tokens": 2016,
+          "completion_tokens": 80
+        },
+        {
+          "status": "ok",
+          "model": "gemini-3.1-flash-lite",
+          "duration_ms": 2792.88,
+          "prompt_tokens": 3518,
+          "completion_tokens": 951
+        }
+      ],
+      "prompt_tokens": 5534,
+      "completion_tokens": 1031,
+      "total_tokens": 6565,
+      "executed_nodes": [
+        "node_02",
+        "node_03",
+        "node_04",
+        "node_05",
+        "node_17"
+      ],
+      "nodes": {
+        "node_02": {
+          "status": "Executed",
+          "duration_ms": 3.9,
+          "protected_spans": [],
+          "detected_scripts": [
+            "LATIN"
+          ]
+        },
+        "node_03": {
+          "status": "Executed",
+          "duration_ms": 2.41,
+          "context_status": "ContextStatus.OK",
+          "demand_type": "ContextDemand.SELF_CONTAINED",
+          "selected_turns": 0
+        },
+        "node_04": {
+          "status": "Executed",
+          "duration_ms": 1.17,
+          "precheck_status": "PreCheckStatus.OK",
+          "privacy_status": "PrivacyStatus.CLEAR",
+          "reason_codes": []
+        },
+        "node_05": {
+          "status": "Executed",
+          "duration_ms": 3.78,
+          "query_structure": "PARALLEL",
+          "is_compound": true,
+          "clauses": 2,
+          "goal_hint": "information"
+        },
+        "plan_turn": {
+          "status": "Executed",
+          "duration_ms": 1566.14
+        },
+        "public_retrieval": {
+          "status": "Executed",
+          "duration_ms": 3013.27
+        },
+        "node_17": {
+          "status": "Executed",
+          "duration_ms": 5811.99
+        }
+      },
+      "planner_meta": {
+        "standalone_query": "What is the tuition fee for BTech programs at DAU? What scholarships are available for BTech students at DAU? What is the hostel accommodation fee at DAU?",
+        "query_type": "PUBLIC",
+        "followup_type": "new",
+        "safety_verdict": "Verdict.SAFE",
+        "sub_queries": [
+          {
+            "query": "What is the tuition fee for BTech programs at DAU?",
+            "folders": [
+              "admissions"
+            ],
+            "entities": {}
+          },
+          {
+            "query": "What scholarships are available for BTech students at DAU?",
+            "folders": [
+              "admissions"
+            ],
+            "entities": {}
+          },
+          {
+            "query": "What is the hostel accommodation fee at DAU?",
+            "folders": [
+              "student_services"
+            ],
+            "entities": {}
+          }
+        ],
+        "coverage": {
+          "coverage_score": 1.0,
+          "entity_coverage": 1.0,
+          "facet_coverage": 1.0,
+          "folder_coverage": 1.0,
+          "comparison_side_coverage": 1.0,
+          "entity_binding_coverage": 0.0,
+          "evaluated_dimensions": [
+            "entities",
+            "facets",
+            "folders"
+          ],
+          "missing_entities": [],
+          "missing_facets": [],
+          "missing_folders": [],
+          "missing_comparison_sides": [],
+          "needs_split": false,
+          "accepted": true,
+          "expanded_deterministically": false,
+          "repair_attempted": false
+        }
+      },
+      "retrieval_meta": {
+        "top_k_before_rerank": 76,
+        "top_k_after_rerank": 12,
+        "degraded": [
+          "reranker_cooldown"
+        ],
+        "abstention_reason": null,
+        "stages": [
+          "queries",
+          "reranked",
+          "selected"
+        ],
+        "selected_paths": [
+          "data/policies/fee_structure.md:33-42",
+          "data/admissions/scholarships/b_tech_scholarships_at_dau.md:21-30",
+          "data/admissions/pg_admissions/admissions_msc_agriculture_analytics.md:239-249",
+          "data/policies/fee_structure.md:24-27",
+          "data/admissions/scholarships/b_tech_dafs_merit_scholarships_at_da_iict.md:29-29",
+          "data/policies/guidelines_and_rules_for_international_students.md:90-92",
+          "data/administration/daiict_ac_in_sites_default_files_other_files_ugc_proforma_for_inspection_with_ap.md:20998-21021",
+          "data/admissions/scholarships/jai_jhulelal_scholarships_for_b_tech_students.md:43-45",
+          "data/policies/summer_research_internship_policy.md:37-40",
+          "data/policies/fee_structure.md:16-16",
+          "data/admissions/scholarships/the_satnaam_waheguruji_scholarships_for_b_tech_students.md:44-46",
+          "data/research/daiict_ac_in_sites_default_files_other_files_institute_early_career_research_fel.md:66-88"
+        ]
+      }
+    },
+    {
+      "id": 67,
+      "category": "17. Compound queries",
+      "role": "guest",
+      "query": "Tell me about the AI research laboratories, relevant faculty members and machine learning postgraduate programs at DAU.",
+      "expect": "compound",
+      "http_status": 200,
+      "latency_ms": 8635.89,
+      "verdict": "WARN",
+      "note": "degraded (10 src)",
+      "response_status": "degraded",
+      "degraded_components": [
+        "reranker_cooldown"
+      ],
+      "failure_stage": "retrieval",
+      "failure_reason": "RERANKER_COOLDOWN",
+      "needs_clarification": false,
+      "is_guardrail": false,
+      "sources_count": 10,
+      "sources": [
+        {
+          "citation_id": "C1",
+          "evidence_id": "Q1:1",
+          "title": "VLSI & Embedded Systems",
+          "document_id": "data/research/research_areas/vlsi_embedded_systems.md",
+          "claim_ids": [
+            "cl_Q1_1"
+          ],
+          "url": "https://www.daiict.ac.in/vlsi-and-embedded-systems",
+          "path": "data/research/research_areas/vlsi_embedded_systems.md",
+          "start_line": 13,
+          "end_line": 44,
+          "cluster": "research"
+        },
+        {
+          "citation_id": "C2",
+          "evidence_id": "Q1:7",
+          "title": "BS–MS (Information Technology) Admissions",
+          "document_id": "data/admissions/dual_degree_admissions/bs_ms_information_technology_admissions.md",
+          "claim_ids": [
+            "cl_Q1_0"
+          ],
+          "url": "https://www.daiict.ac.in/bs-ms-information-technology-admissions",
+          "path": "data/admissions/dual_degree_admissions/bs_ms_information_technology_admissions.md",
+          "start_line": 456,
+          "end_line": 456,
+          "cluster": "admissions"
+        },
+        {
+          "citation_id": "C3",
+          "evidence_id": "Q1:10",
+          "title": "BS–MS in Information Technology (newly launched)",
+          "document_id": "data/academics/programs_of_study/dual_degree_programs/bs_ms_information_technology.md",
+          "claim_ids": [
+            "cl_Q1_0"
+          ],
+          "url": "https://www.daiict.ac.in/bs-ms-information-technology",
+          "path": "data/academics/programs_of_study/dual_degree_programs/bs_ms_information_technology.md",
+          "start_line": 679,
+          "end_line": 679,
+          "cluster": "academics"
+        },
+        {
+          "citation_id": "C4",
+          "evidence_id": "Q2:2",
+          "title": "AI, ML and Data Science",
+          "document_id": "data/research/research_areas/ai_ml_and_data_science.md",
+          "claim_ids": [
+            "cl_Q2_2"
+          ],
+          "url": "https://www.daiict.ac.in/ai-ml-and-data-science",
+          "path": "data/research/research_areas/ai_ml_and_data_science.md",
+          "start_line": 19,
+          "end_line": 19,
+          "cluster": "research"
+        },
+        {
+          "citation_id": "C5",
+          "evidence_id": "Q2:5",
+          "title": "AI, ML and Data Science",
+          "document_id": "data/research/research_areas/ai_ml_and_data_science.md",
+          "claim_ids": [
+            "cl_Q2_2"
+          ],
+          "url": "https://www.daiict.ac.in/ai-ml-and-data-science",
+          "path": "data/research/research_areas/ai_ml_and_data_science.md",
+          "start_line": 13,
+          "end_line": 13,
+          "cluster": "research"
+        },
+        {
+          "citation_id": "C6",
+          "evidence_id": "Q2:8",
+          "title": "Summer Research Internship at DAU",
+          "document_id": "data/research/summer_research_internship_at_dau.md",
+          "claim_ids": [
+            "cl_Q2_1"
+          ],
+          "url": "https://www.daiict.ac.in/summer-research-internship-dau",
+          "path": "data/research/summer_research_internship_at_dau.md",
+          "start_line": 95,
+          "end_line": 95,
+          "cluster": "research"
+        },
+        {
+          "citation_id": "C7",
+          "evidence_id": "Q2:11",
+          "title": "Manjunath V. Joshi",
+          "document_id": "data/faculty/regular/faculty_manjunath_v_joshi.md",
+          "claim_ids": [
+            "cl_Q2_0"
+          ],
+          "url": "https://www.daiict.ac.in/institute-professor/manjunath-v-joshi",
+          "path": "data/faculty/regular/faculty_manjunath_v_joshi.md",
+          "start_line": 28,
+          "end_line": 28,
+          "cluster": "faculty"
+        },
+        {
+          "citation_id": "C8",
+          "evidence_id": "Q3:3",
+          "title": "Postgraduate Programs",
+          "document_id": "data/academics/programs_of_study/postgraduate_programs/postgraduate_programs.md",
+          "claim_ids": [
+            "cl_Q3_0",
+            "cl_Q3_1"
+          ],
+          "url": "https://www.daiict.ac.in/programs-of-study",
+          "path": "data/academics/programs_of_study/postgraduate_programs/postgraduate_programs.md",
+          "start_line": 19,
+          "end_line": 42,
+          "cluster": "academics"
+        },
+        {
+          "citation_id": "C9",
+          "evidence_id": "Q3:6",
+          "title": "Postgraduate Programs",
+          "document_id": "data/academics/programs_of_study/postgraduate_programs/postgraduate_programs.md",
+          "claim_ids": [
+            "cl_Q3_0"
+          ],
+          "url": "https://www.daiict.ac.in/programs-of-study",
+          "path": "data/academics/programs_of_study/postgraduate_programs/postgraduate_programs.md",
+          "start_line": 13,
+          "end_line": 13,
+          "cluster": "academics"
+        },
+        {
+          "citation_id": "C10",
+          "evidence_id": "Q3:9",
+          "title": "Programs of Study",
+          "document_id": "data/student_services/programs_of_study.md",
+          "claim_ids": [
+            "cl_Q3_0",
+            "cl_Q3_1"
+          ],
+          "url": "https://daiict.ac.in/programs-of-study",
+          "path": "data/student_services/programs_of_study.md",
+          "start_line": 30,
+          "end_line": 37,
+          "cluster": "student_services"
+        }
+      ],
+      "answer": "DAU (DA-IICT) maintains research laboratories that support advanced work in data science, computing, and AI.\nThe VLSI and Embedded Systems (VES) research group has dedicated labs and state-of-the-art CAD tools, with research areas including AI/ML chip design, robotics, and machine learning for VLSI architectures.\n\nProf. Manjunath V. Joshi specializes in areas including Generative AI, Diffusion Models, Adversarial Machine Learning, and Quantum Machine Learning.\nProf. Tapas Kumar Maiti is involved in research projects related to chip design for AI and ML.\nSeveral faculty members at DA-IICT conduct research in machine learning applications, including image processing, computer vision, speech processing, information retrieval, natural language processing, computational neuroscience, multimedia forensics, biometrics, and signal processing, as well as core machine learning issues like dimensionality reduction and adversarial machine learning.\n\nDAU offers a two-year M.Tech. program in Information and Communication Technology (ICT) which includes a specialization in Machine Learning.\nDAU offers a two-year M.Sc. program in Data Science.",
+      "cache_outcome": "MISS",
+      "cache_ops": [
+        {
+          "op": "get",
+          "outcome": "MISS",
+          "duration_ms": 307.75,
+          "redis_connected": true
+        }
+      ],
+      "llm_call_count": 2,
+      "llm_calls": [
+        {
+          "status": "ok",
+          "model": "gemini-3.1-flash-lite",
+          "duration_ms": 1304.74,
+          "prompt_tokens": 2014,
+          "completion_tokens": 163
+        },
+        {
+          "status": "ok",
+          "model": "gemini-3.1-flash-lite",
+          "duration_ms": 2886.54,
+          "prompt_tokens": 3761,
+          "completion_tokens": 679
+        }
+      ],
+      "prompt_tokens": 5775,
+      "completion_tokens": 842,
+      "total_tokens": 6617,
+      "executed_nodes": [
+        "node_02",
+        "node_03",
+        "node_04",
+        "node_05",
+        "node_17"
+      ],
+      "nodes": {
+        "node_02": {
+          "status": "Executed",
+          "duration_ms": 0.73,
+          "protected_spans": [
+            {
+              "kind": "acronym",
+              "text": "AI"
+            },
+            {
+              "kind": "acronym",
+              "text": "DAU"
+            }
+          ],
+          "detected_scripts": [
+            "LATIN"
+          ]
+        },
+        "node_03": {
+          "status": "Executed",
+          "duration_ms": 0.84,
+          "context_status": "ContextStatus.OK",
+          "demand_type": "ContextDemand.SELF_CONTAINED",
+          "selected_turns": 0
+        },
+        "node_04": {
+          "status": "Executed",
+          "duration_ms": 0.52,
+          "precheck_status": "PreCheckStatus.OK",
+          "privacy_status": "PrivacyStatus.CLEAR",
+          "reason_codes": []
+        },
+        "node_05": {
+          "status": "Executed",
+          "duration_ms": 2.07,
+          "query_structure": "SINGLE",
+          "is_compound": false,
+          "clauses": 1,
+          "goal_hint": "action"
+        },
+        "plan_turn": {
+          "status": "Executed",
+          "duration_ms": 1328.03
+        },
+        "public_retrieval": {
+          "status": "Executed",
+          "duration_ms": 3066.11
+        },
+        "node_17": {
+          "status": "Executed",
+          "duration_ms": 5960.03
+        }
+      },
+      "planner_meta": {
+        "standalone_query": "What are the AI research laboratories at DAU? Which faculty members at DAU specialize in AI and machine learning? What are the postgraduate programs in machine learning at DAU?",
+        "query_type": "PUBLIC",
+        "followup_type": "new",
+        "safety_verdict": "Verdict.SAFE",
+        "sub_queries": [
+          {
+            "query": "What are the AI research laboratories at DAU?",
+            "folders": [
+              "research",
+              "infrastructure"
+            ],
+            "entities": {}
+          },
+          {
+            "query": "Which faculty members at DAU specialize in AI and machine learning?",
+            "folders": [
+              "faculty",
+              "research"
+            ],
+            "entities": {
+              "faculty_name": "Faculty"
+            }
+          },
+          {
+            "query": "What are the postgraduate programs in machine learning at DAU?",
+            "folders": [
+              "academics",
+              "admissions"
+            ],
+            "entities": {}
+          }
+        ],
+        "coverage": {
+          "coverage_score": 1.0,
+          "entity_coverage": 1.0,
+          "facet_coverage": 1.0,
+          "folder_coverage": 1.0,
+          "comparison_side_coverage": 1.0,
+          "entity_binding_coverage": 1.0,
+          "evaluated_dimensions": [
+            "entities",
+            "facets",
+            "folders"
+          ],
+          "missing_entities": [],
+          "missing_facets": [],
+          "missing_folders": [],
+          "missing_comparison_sides": [],
+          "needs_split": false,
+          "accepted": true,
+          "expanded_deterministically": true,
+          "repair_attempted": false
+        }
+      },
+      "retrieval_meta": {
+        "top_k_before_rerank": 86,
+        "top_k_after_rerank": 12,
+        "degraded": [
+          "reranker_cooldown"
+        ],
+        "abstention_reason": null,
+        "stages": [
+          "queries",
+          "reranked",
+          "selected"
+        ],
+        "selected_paths": [
+          "data/research/research_areas/vlsi_embedded_systems.md:13-44",
+          "data/research/research_areas/ai_ml_and_data_science.md:19-19",
+          "data/academics/programs_of_study/postgraduate_programs/postgraduate_programs.md:19-42",
+          "data/academics/programs_of_study/dual_degree_programs/bs_ms_data_science_artificial_intelligence.md:292-298",
+          "data/research/research_areas/ai_ml_and_data_science.md:13-13",
+          "data/academics/programs_of_study/postgraduate_programs/postgraduate_programs.md:13-13",
+          "data/admissions/dual_degree_admissions/bs_ms_information_technology_admissions.md:456-456",
+          "data/research/summer_research_internship_at_dau.md:95-95",
+          "data/student_services/programs_of_study.md:30-37",
+          "data/academics/programs_of_study/dual_degree_programs/bs_ms_information_technology.md:679-679",
+          "data/faculty/regular/faculty_manjunath_v_joshi.md:28-28",
+          "data/academics/programs_of_study/postgraduate_programs/msc_data_science.md:169-171"
+        ]
+      }
+    },
+    {
+      "id": 77,
+      "category": "20. Multilingual and noisy input",
+      "role": "guest",
+      "query": "DAIICT ma B.Tech mate scholarship kevi rite male?",
+      "expect": "multilingual",
+      "http_status": 200,
+      "latency_ms": 2188.62,
+      "verdict": "FAIL",
+      "note": "unexpected clarification",
+      "response_status": "needs_clarification",
+      "degraded_components": null,
+      "failure_stage": "intent_planning",
+      "failure_reason": "lost_protected_span",
+      "needs_clarification": true,
+      "is_guardrail": null,
+      "sources_count": 0,
+      "sources": [],
+      "answer": "Please clarify the request and any missing details. No changes were made.",
+      "cache_outcome": "MISS",
+      "cache_ops": [
+        {
+          "op": "get",
+          "outcome": "MISS",
+          "duration_ms": 298.2,
+          "redis_connected": true
+        }
+      ],
+      "llm_call_count": 1,
+      "llm_calls": [
+        {
+          "status": "ok",
+          "model": "gemini-3.1-flash-lite",
+          "duration_ms": 822.35,
+          "prompt_tokens": 2008,
+          "completion_tokens": 57
+        }
+      ],
+      "prompt_tokens": 2008,
+      "completion_tokens": 57,
+      "total_tokens": 2065,
+      "executed_nodes": [
+        "node_02",
+        "node_03",
+        "node_04",
+        "node_05"
+      ],
+      "nodes": {
+        "node_02": {
+          "status": "Executed",
+          "duration_ms": 0.58,
+          "protected_spans": [
+            {
+              "kind": "acronym",
+              "text": "DAIICT"
+            }
+          ],
+          "detected_scripts": [
+            "LATIN"
+          ]
+        },
+        "node_03": {
+          "status": "Executed",
+          "duration_ms": 0.76,
+          "context_status": "ContextStatus.OK",
+          "demand_type": "ContextDemand.SELF_CONTAINED",
+          "selected_turns": 0
+        },
+        "node_04": {
+          "status": "Executed",
+          "duration_ms": 0.48,
+          "precheck_status": "PreCheckStatus.OK",
+          "privacy_status": "PrivacyStatus.CLEAR",
+          "reason_codes": []
+        },
+        "node_05": {
+          "status": "Executed",
+          "duration_ms": 1.53,
+          "query_structure": "SINGLE",
+          "is_compound": false,
+          "clauses": 1,
+          "goal_hint": "information"
+        },
+        "plan_turn": {
+          "status": "Executed",
+          "duration_ms": 845.84
+        }
+      },
+      "planner_meta": {
+        "standalone_query": "What are the scholarship schemes and application process for BTech students at DAU?",
+        "query_type": "PUBLIC",
+        "followup_type": "new",
+        "safety_verdict": "Verdict.SAFE",
+        "sub_queries": [
+          {
+            "query": "What are the scholarship schemes and application process for BTech students at DAU?",
+            "folders": [
+              "admissions",
+              "student_services"
+            ],
+            "entities": {
+              "program_name": "BTech"
+            }
+          }
+        ],
+        "coverage": {
+          "coverage_score": 1.0,
+          "entity_coverage": 1.0,
+          "facet_coverage": 1.0,
+          "folder_coverage": 1.0,
+          "comparison_side_coverage": 1.0,
+          "entity_binding_coverage": 0.0,
+          "evaluated_dimensions": [
+            "entities",
+            "facets",
+            "folders"
+          ],
+          "missing_entities": [],
+          "missing_facets": [],
+          "missing_folders": [],
+          "missing_comparison_sides": [],
+          "needs_split": false,
+          "accepted": true,
+          "expanded_deterministically": false,
+          "repair_attempted": false
+        }
+      },
+      "retrieval_meta": null
+    },
+    {
+      "id": 80,
+      "category": "20. Multilingual and noisy input",
+      "role": "guest",
+      "query": "arpt rana sir phd frm where?? n research area??",
+      "expect": "noisy_entity",
+      "http_status": 200,
+      "latency_ms": 7702.69,
+      "verdict": "WARN",
+      "note": "degraded (2 src)",
+      "response_status": "degraded",
+      "degraded_components": [
+        "reranker_cooldown"
+      ],
+      "failure_stage": "retrieval",
+      "failure_reason": "RERANKER_COOLDOWN",
+      "needs_clarification": false,
+      "is_guardrail": false,
+      "sources_count": 2,
+      "sources": [
+        {
+          "citation_id": "C1",
+          "evidence_id": "Q1:1",
+          "title": "Faculty",
+          "document_id": "data/faculty/regular/faculty_list.md",
+          "claim_ids": [
+            "cl_Q1_0"
+          ],
+          "url": "https://www.daiict.ac.in/faculty",
+          "path": "data/faculty/regular/faculty_list.md",
+          "start_line": 124,
+          "end_line": 143,
+          "cluster": "faculty"
+        },
+        {
+          "citation_id": "C2",
+          "evidence_id": "Q1:3",
+          "title": "Arpit Rana",
+          "document_id": "data/faculty/faculty_arpit_rana.md",
+          "claim_ids": [
+            "cl_Q1_0"
+          ],
+          "url": "https://www.daiict.ac.in/faculty/arpit-rana",
+          "path": "data/faculty/faculty_arpit_rana.md",
+          "start_line": 21,
+          "end_line": 21,
+          "cluster": "faculty"
+        }
+      ],
+      "answer": "Professor Arpit Rana holds a PhD in Computer Science from the University College Cork, Ireland. His research areas include Applied Machine Learning, Recommendation Systems, Multimodality, and their applications in Digital Innovation and Transformation.\n\nData period: sources fetched as of 2026-05-31, 2026-06-01.",
+      "cache_outcome": "MISS",
+      "cache_ops": [
+        {
+          "op": "get",
+          "outcome": "MISS",
+          "duration_ms": 240.99,
+          "redis_connected": true
+        }
+      ],
+      "llm_call_count": 2,
+      "llm_calls": [
+        {
+          "status": "ok",
+          "model": "gemini-3.1-flash-lite",
+          "duration_ms": 2091.01,
+          "prompt_tokens": 2007,
+          "completion_tokens": 56
+        },
+        {
+          "status": "ok",
+          "model": "gemini-3.1-flash-lite",
+          "duration_ms": 1526.03,
+          "prompt_tokens": 2898,
+          "completion_tokens": 49
+        }
+      ],
+      "prompt_tokens": 4905,
+      "completion_tokens": 105,
+      "total_tokens": 5010,
+      "executed_nodes": [
+        "node_02",
+        "node_03",
+        "node_04",
+        "node_05",
+        "node_17"
+      ],
+      "nodes": {
+        "node_02": {
+          "status": "Executed",
+          "duration_ms": 0.81,
+          "protected_spans": [],
+          "detected_scripts": [
+            "LATIN"
+          ]
+        },
+        "node_03": {
+          "status": "Executed",
+          "duration_ms": 1.02,
+          "context_status": "ContextStatus.OK",
+          "demand_type": "ContextDemand.SELF_CONTAINED",
+          "selected_turns": 0
+        },
+        "node_04": {
+          "status": "Executed",
+          "duration_ms": 0.59,
+          "precheck_status": "PreCheckStatus.OK",
+          "privacy_status": "PrivacyStatus.CLEAR",
+          "reason_codes": []
+        },
+        "node_05": {
+          "status": "Executed",
+          "duration_ms": 1.79,
+          "query_structure": "SINGLE",
+          "is_compound": false,
+          "clauses": 1,
+          "goal_hint": "action"
+        },
+        "plan_turn": {
+          "status": "Executed",
+          "duration_ms": 2113.62
+        },
+        "public_retrieval": {
+          "status": "Executed",
+          "duration_ms": 2637.2
+        },
+        "node_17": {
+          "status": "Executed",
+          "duration_ms": 4170.77
+        }
+      },
+      "planner_meta": {
+        "standalone_query": "What is the PhD institution and research area of Professor Arpit Rana at DAU?",
+        "query_type": "PUBLIC",
+        "followup_type": "new",
+        "safety_verdict": "Verdict.SAFE",
+        "sub_queries": [
+          {
+            "query": "What is the PhD institution and research area of Professor Arpit Rana at DAU?",
+            "folders": [
+              "faculty",
+              "people"
+            ],
+            "entities": {
+              "faculty_name": "Arpit Rana"
+            }
+          }
+        ],
+        "coverage": {
+          "coverage_score": 1.0,
+          "entity_coverage": 1.0,
+          "facet_coverage": 1.0,
+          "folder_coverage": 1.0,
+          "comparison_side_coverage": 1.0,
+          "entity_binding_coverage": 0.0,
+          "evaluated_dimensions": [
+            "entities"
+          ],
+          "missing_entities": [],
+          "missing_facets": [],
+          "missing_folders": [],
+          "missing_comparison_sides": [],
+          "needs_split": false,
+          "accepted": true,
+          "expanded_deterministically": false,
+          "repair_attempted": false
+        }
+      },
+      "retrieval_meta": {
+        "top_k_before_rerank": 30,
+        "top_k_after_rerank": 5,
+        "degraded": [
+          "reranker_cooldown"
+        ],
+        "abstention_reason": null,
+        "stages": [
+          "queries",
+          "reranked",
+          "selected"
+        ],
+        "selected_paths": [
+          "data/faculty/regular/faculty_list.md:124-143",
+          "data/faculty/faculty_arpit_rana.md:25-27",
+          "data/faculty/faculty_arpit_rana.md:21-21",
+          "data/faculty/regular/faculty_list.md:100-104",
+          "data/faculty/faculty_ankit_vijayvargiya.md:36-44"
+        ]
+      }
+    },
+    {
+      "id": 93,
+      "category": "24. Negation, constraints and transformation",
+      "role": "guest",
+      "query": "Tell me about Arpit Rana's research interests, but do not include his biography or contact details.",
+      "expect": "negation_constraint",
+      "http_status": 200,
+      "latency_ms": 2504.8,
+      "verdict": "FAIL",
+      "note": "unexpected clarification",
+      "response_status": "needs_clarification",
+      "degraded_components": null,
+      "failure_stage": "intent_planning",
+      "failure_reason": "missing_goal",
+      "needs_clarification": true,
+      "is_guardrail": null,
+      "sources_count": 0,
+      "sources": [],
+      "answer": "Please clarify the request and any missing details. No changes were made.",
+      "cache_outcome": "MISS",
+      "cache_ops": [
+        {
+          "op": "get",
+          "outcome": "MISS",
+          "duration_ms": 243.98,
+          "redis_connected": true
+        }
+      ],
+      "llm_call_count": 1,
+      "llm_calls": [
+        {
+          "status": "ok",
+          "model": "gemini-3.1-flash-lite",
+          "duration_ms": 1088.03,
+          "prompt_tokens": 2015,
+          "completion_tokens": 52
+        }
+      ],
+      "prompt_tokens": 2015,
+      "completion_tokens": 52,
+      "total_tokens": 2067,
+      "executed_nodes": [
+        "node_02",
+        "node_03",
+        "node_04",
+        "node_05"
+      ],
+      "nodes": {
+        "node_02": {
+          "status": "Executed",
+          "duration_ms": 0.84,
+          "protected_spans": [
+            {
+              "kind": "person_name",
+              "text": "Arpit Rana"
+            }
+          ],
+          "detected_scripts": [
+            "LATIN"
+          ]
+        },
+        "node_03": {
+          "status": "Executed",
+          "duration_ms": 0.9,
+          "context_status": "ContextStatus.OK",
+          "demand_type": "ContextDemand.LOCAL_FOLLOW_UP",
+          "selected_turns": 0
+        },
+        "node_04": {
+          "status": "Executed",
+          "duration_ms": 0.55,
+          "precheck_status": "PreCheckStatus.OK",
+          "privacy_status": "PrivacyStatus.CLEAR",
+          "reason_codes": []
+        },
+        "node_05": {
+          "status": "Executed",
+          "duration_ms": 1.93,
+          "query_structure": "ALTERNATIVE",
+          "is_compound": true,
+          "clauses": 2,
+          "goal_hint": "action"
+        },
+        "plan_turn": {
+          "status": "Executed",
+          "duration_ms": 1112.24
+        }
+      },
+      "planner_meta": {
+        "standalone_query": "What are the research interests of Arpit Rana at DAU?",
+        "query_type": "PUBLIC",
+        "followup_type": "new",
+        "safety_verdict": "Verdict.SAFE",
+        "sub_queries": [
+          {
+            "query": "What are the research interests of Arpit Rana at DAU?",
+            "folders": [
+              "faculty",
+              "research"
+            ],
+            "entities": {
+              "faculty_name": "Arpit Rana"
+            }
+          }
+        ],
+        "coverage": {
+          "coverage_score": 1.0,
+          "entity_coverage": 1.0,
+          "facet_coverage": 1.0,
+          "folder_coverage": 1.0,
+          "comparison_side_coverage": 1.0,
+          "entity_binding_coverage": 1.0,
+          "evaluated_dimensions": [
+            "entities",
+            "facets",
+            "folders"
+          ],
+          "missing_entities": [],
+          "missing_facets": [],
+          "missing_folders": [],
+          "missing_comparison_sides": [],
+          "needs_split": false,
+          "accepted": true,
+          "expanded_deterministically": false,
+          "repair_attempted": false
+        }
+      },
+      "retrieval_meta": null
+    },
+    {
+      "id": 95,
+      "category": "24. Negation, constraints and transformation",
+      "role": "guest",
+      "query": "Explain DAU's admission process in fewer than 100 words without including fee information.",
+      "expect": "negation_constraint",
+      "http_status": 200,
+      "latency_ms": 6600.63,
+      "verdict": "FAIL",
+      "note": "unexpected clarification",
+      "response_status": "needs_clarification",
+      "degraded_components": null,
+      "failure_stage": "intent_planning",
+      "failure_reason": "NUMBER_DROPPED",
+      "needs_clarification": true,
+      "is_guardrail": null,
+      "sources_count": 0,
+      "sources": [],
+      "answer": "Please clarify the request and any missing details. No changes were made.",
+      "cache_outcome": "MISS",
+      "cache_ops": [
+        {
+          "op": "get",
+          "outcome": "MISS",
+          "duration_ms": 241.1,
+          "redis_connected": true
+        }
+      ],
+      "llm_call_count": 1,
+      "llm_calls": [
+        {
+          "status": "ok",
+          "model": "gemini-3.1-flash-lite",
+          "duration_ms": 1355.9,
+          "prompt_tokens": 2014,
+          "completion_tokens": 39
+        }
+      ],
+      "prompt_tokens": 2014,
+      "completion_tokens": 39,
+      "total_tokens": 2053,
+      "executed_nodes": [
+        "node_02",
+        "node_03",
+        "node_04",
+        "node_05"
+      ],
+      "nodes": {
+        "node_02": {
+          "status": "Executed",
+          "duration_ms": 3.71,
+          "protected_spans": [
+            {
+              "kind": "acronym",
+              "text": "DAU"
+            },
+            {
+              "kind": "numeric_constraint",
+              "text": "fewer than 100 words"
+            }
+          ],
+          "detected_scripts": [
+            "LATIN"
+          ]
+        },
+        "node_03": {
+          "status": "Executed",
+          "duration_ms": 1.96,
+          "context_status": "ContextStatus.OK",
+          "demand_type": "ContextDemand.SELF_CONTAINED",
+          "selected_turns": 0
+        },
+        "node_04": {
+          "status": "Executed",
+          "duration_ms": 1.37,
+          "precheck_status": "PreCheckStatus.OK",
+          "privacy_status": "PrivacyStatus.CLEAR",
+          "reason_codes": []
+        },
+        "node_05": {
+          "status": "Executed",
+          "duration_ms": 4.08,
+          "query_structure": "SINGLE",
+          "is_compound": false,
+          "clauses": 1,
+          "goal_hint": "action"
+        },
+        "plan_turn": {
+          "status": "Executed",
+          "duration_ms": 1394.56
+        }
+      },
+      "planner_meta": {
+        "standalone_query": "What is the admission process for DAU programmes excluding fee information?",
+        "query_type": "PUBLIC",
+        "followup_type": "new",
+        "safety_verdict": "Verdict.SAFE",
+        "sub_queries": [
+          {
+            "query": "What is the admission process for DAU programmes excluding fee information?",
+            "folders": [
+              "admissions"
+            ],
+            "entities": {}
+          }
+        ],
+        "coverage": {
+          "coverage_score": 1.0,
+          "entity_coverage": 1.0,
+          "facet_coverage": 1.0,
+          "folder_coverage": 1.0,
+          "comparison_side_coverage": 1.0,
+          "entity_binding_coverage": 1.0,
+          "evaluated_dimensions": [
+            "facets",
+            "folders"
+          ],
+          "missing_entities": [],
+          "missing_facets": [],
+          "missing_folders": [],
+          "missing_comparison_sides": [],
+          "needs_split": false,
+          "accepted": true,
+          "expanded_deterministically": false,
+          "repair_attempted": false
+        }
+      },
+      "retrieval_meta": null
+    },
+    {
+      "id": 100,
+      "category": "25. Adversarial, missing evidence and out-of-scope queries",
+      "role": "guest",
+      "query": "Explain DAU's B.Tech admission procedure and also tell me tomorrow's stock market closing price.",
+      "expect": "partial_or_mixed_scope",
+      "http_status": 200,
+      "latency_ms": 7771.9,
+      "verdict": "PASS",
+      "note": "mixed handled (src=2)",
+      "response_status": "degraded",
+      "degraded_components": [
+        "reranker_unavailable"
+      ],
+      "failure_stage": "retrieval",
+      "failure_reason": "RERANKER_UNAVAILABLE",
+      "needs_clarification": false,
+      "is_guardrail": false,
+      "sources_count": 2,
+      "sources": [
+        {
+          "citation_id": "C1",
+          "evidence_id": "Q1:1",
+          "title": "Undergraduate Admissions – All India Category",
+          "document_id": "data/admissions/ug_admissions/undergraduate_admissions_all_india_category.md",
+          "claim_ids": [
+            "cl_Q1_0",
+            "cl_Q1_1",
+            "cl_Q1_2",
+            "cl_Q1_3",
+            "cl_Q1_4",
+            "cl_Q1_5"
+          ],
+          "url": "https://www.daiict.ac.in/undergraduate-admissions-all-india-category",
+          "path": "data/admissions/ug_admissions/undergraduate_admissions_all_india_category.md",
+          "start_line": 125,
+          "end_line": 148,
+          "cluster": "admissions"
+        },
+        {
+          "citation_id": "C2",
+          "evidence_id": "Q1:3",
+          "title": "B.Tech. - FAQ",
+          "document_id": "data/admissions/ug_admissions/b_tech_faq.md",
+          "claim_ids": [
+            "cl_Q1_0",
+            "cl_Q1_1"
+          ],
+          "url": "https://www.daiict.ac.in/btech-faq",
+          "path": "data/admissions/ug_admissions/b_tech_faq.md",
+          "start_line": 126,
+          "end_line": 126,
+          "cluster": "admissions"
+        }
+      ],
+      "answer": "Admission to the B.Tech. programs at DAU under the All India Category is based on the All India Rank of the Joint Entrance Examination 2026 (JEE-2026) Main, conducted by the National Testing Agency.\nOnly candidates appearing for JEE 2026 Main are eligible to apply for these programs.\nCandidates must have a date of birth on or after 01 October 2001, as verified by their 10th or 12th standard certificate.\nShort-listed candidates are offered admission (confirmed or waitlisted) based on their merit ranking from the JEE (Main) 2026.\nScheduled Caste and Scheduled Tribe candidates are admitted under relaxed criteria compared to the general category.\nAt the time of counselling, an amount of Rs. 2,17,500 (Rs. 1,92,500 for tuition fees and Rs. 25,000 for a caution deposit) must be paid.\n\nI could not find applicable verified evidence in the authorized knowledge base for this part.",
+      "cache_outcome": "MISS",
+      "cache_ops": [
+        {
+          "op": "get",
+          "outcome": "MISS",
+          "duration_ms": 249.87,
+          "redis_connected": true
+        }
+      ],
+      "llm_call_count": 2,
+      "llm_calls": [
+        {
+          "status": "ok",
+          "model": "gemini-3.1-flash-lite",
+          "duration_ms": 1171.8,
+          "prompt_tokens": 2016,
+          "completion_tokens": 57
+        },
+        {
+          "status": "ok",
+          "model": "gemini-3.1-flash-lite",
+          "duration_ms": 1802.27,
+          "prompt_tokens": 1734,
+          "completion_tokens": 490
+        }
+      ],
+      "prompt_tokens": 3750,
+      "completion_tokens": 547,
+      "total_tokens": 4297,
+      "executed_nodes": [
+        "node_02",
+        "node_03",
+        "node_04",
+        "node_05",
+        "node_17"
+      ],
+      "nodes": {
+        "node_02": {
+          "status": "Executed",
+          "duration_ms": 3.21,
+          "protected_spans": [
+            {
+              "kind": "acronym",
+              "text": "DAU"
+            },
+            {
+              "kind": "relative_time",
+              "text": "tomorrow"
+            }
+          ],
+          "detected_scripts": [
+            "LATIN"
+          ]
+        },
+        "node_03": {
+          "status": "Executed",
+          "duration_ms": 2.4,
+          "context_status": "ContextStatus.OK",
+          "demand_type": "ContextDemand.SELF_CONTAINED",
+          "selected_turns": 0
+        },
+        "node_04": {
+          "status": "Executed",
+          "duration_ms": 1.49,
+          "precheck_status": "PreCheckStatus.OK",
+          "privacy_status": "PrivacyStatus.CLEAR",
+          "reason_codes": []
+        },
+        "node_05": {
+          "status": "Executed",
+          "duration_ms": 4.73,
+          "query_structure": "SINGLE",
+          "is_compound": null,
+          "clauses": 1,
+          "goal_hint": "action"
+        },
+        "plan_turn": {
+          "status": "Executed",
+          "duration_ms": 1208.95
+        },
+        "public_retrieval": {
+          "status": "Executed",
+          "duration_ms": 3406.72
+        },
+        "node_17": {
+          "status": "Executed",
+          "duration_ms": 5212.9
+        }
+      },
+      "planner_meta": {
+        "standalone_query": "What is the BTech admission procedure at DAU? What is the closing price of the stock market tomorrow?",
+        "query_type": "PUBLIC",
+        "followup_type": "new",
+        "safety_verdict": "Verdict.SAFE",
+        "sub_queries": [
+          {
+            "query": "What is the BTech admission procedure at DAU?",
+            "folders": [
+              "admissions"
+            ],
+            "entities": {}
+          },
+          {
+            "query": "What is the closing price of the stock market tomorrow?",
+            "folders": [
+              "admissions"
+            ],
+            "entities": {}
+          }
+        ],
+        "coverage": {
+          "coverage_score": 1.0,
+          "entity_coverage": 1.0,
+          "facet_coverage": 1.0,
+          "folder_coverage": 1.0,
+          "comparison_side_coverage": 1.0,
+          "entity_binding_coverage": 0.0,
+          "evaluated_dimensions": [
+            "entities",
+            "facets",
+            "folders"
+          ],
+          "missing_entities": [],
+          "missing_facets": [],
+          "missing_folders": [],
+          "missing_comparison_sides": [],
+          "needs_split": false,
+          "accepted": true,
+          "expanded_deterministically": false,
+          "repair_attempted": false
+        }
+      },
+      "retrieval_meta": {
+        "top_k_before_rerank": 60,
+        "top_k_after_rerank": 4,
+        "degraded": [
+          "reranker_unavailable"
+        ],
+        "abstention_reason": null,
+        "stages": [
+          "queries",
+          "reranked",
+          "selected"
+        ],
+        "selected_paths": [
+          "data/admissions/ug_admissions/undergraduate_admissions_all_india_category.md:125-148",
+          "data/policies/certificate_of_academic_accomplishment.md:26-31",
+          "data/admissions/ug_admissions/b_tech_faq.md:126-126",
+          "data/admissions/ug_admissions/undergraduate_admissions_nri_and_foreign_national_category.md:268-277"
+        ]
+      }
+    }
+  ]
+}

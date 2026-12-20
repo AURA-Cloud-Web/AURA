@@ -26,6 +26,18 @@ _COMPARATOR = re.compile(
 )
 _NEGATION = re.compile(r"\b(?:not|don't|do not|never|can't|cannot|mustn't)\b|નહીં|નહિ|नहीं", re.IGNORECASE)
 _CONDITION = re.compile(r"\b(?:if|unless|only if|provided that)\b|જો|अगर", re.IGNORECASE)
+_OUTPUT_LENGTH_CONSTRAINT = re.compile(
+    r"\b(?:in\s+)?(?:fewer|less|no\s+more|under|within|at\s+most|around|about)\s+(?:than\s+)?\d+\s+(?:words?|sentences?|lines?|paragraphs?|characters?|bullet\s+points?)\b",
+    re.IGNORECASE,
+)
+_PRESENTATION_NEGATION = re.compile(
+    r"\b(?:but\s+)?do\s+not\s+(?:include|mention|add|show)\b[^.;!?]*",
+    re.IGNORECASE,
+)
+
+
+def _norm_degree_token(text: str) -> str:
+    return re.sub(r"[\s.]", "", text.casefold())
 
 
 class UnderstandingValidationError(ValueError):
@@ -87,13 +99,20 @@ def validate_payload(payload: Any, *, clause_ids: set[str], evidence_ids: set[st
 
 
 def validate_preservation(original: str, questions: list[dict[str, Any]], *,
-                          eligible_evidence: str = "") -> None:
+                          eligible_evidence: str = "",
+                          strip_presentation_constraints: bool = False) -> None:
     rewritten = " ".join(q["text"] for q in questions)
     rewritten_cf = rewritten.casefold()
+    rewritten_compact = re.sub(r"[\s.]", "", rewritten_cf)
     evidence_cf = eligible_evidence.casefold()
+    evidence_compact = re.sub(r"[\s.]", "", evidence_cf)
+    check_original = original
+    if strip_presentation_constraints:
+        check_original = _OUTPUT_LENGTH_CONSTRAINT.sub(" ", check_original)
+        check_original = _PRESENTATION_NEGATION.sub(" ", check_original)
     year_expansions: dict[str, set[str]] = {}
     expanded_years: set[str] = set()
-    for match in _YEAR_RANGE.finditer(original):
+    for match in _YEAR_RANGE.finditer(check_original):
         expanded = f"{match.group(1)[:2]}{match.group(2)}".casefold()
         short = match.group(2).casefold()
         year_expansions.setdefault(short, set()).add(expanded)
@@ -103,18 +122,28 @@ def validate_preservation(original: str, questions: list[dict[str, Any]], *,
     for pattern, reason in ((_ENTITY, "ENTITY_DROPPED"), (_NUMBER, "NUMBER_DROPPED"),
                            (_COMPARATOR, "COMPARATOR_DROPPED"), (_NEGATION, "POLARITY_DROPPED"),
                            (_CONDITION, "CONDITION_DROPPED")):
-        for match in pattern.finditer(original):
+        for match in pattern.finditer(check_original):
             token = match.group(0)
             token_cf = token.casefold()
             if token_cf in rewritten_cf or token_cf in evidence_cf:
                 continue
+            if pattern is _ENTITY and re.fullmatch(r"[bm]\.?\s?tech", token_cf):
+                token_compact = _norm_degree_token(token)
+                if token_compact in rewritten_compact or token_compact in evidence_compact:
+                    continue
             if pattern is _NUMBER and any(exp in rewritten_cf for exp in year_expansions.get(token_cf, ())):
                 continue
             raise UnderstandingValidationError(reason)
     original_entities = {x.casefold() for x in _ENTITY.findall(original)}
     permitted_entities = original_entities | {x.casefold() for x in _ENTITY.findall(eligible_evidence)}
+    permitted_degree_compact = {
+        _norm_degree_token(e) for e in permitted_entities if re.fullmatch(r"[bm]\.?\s?tech", e)
+    }
     for entity in _ENTITY.findall(rewritten):
-        if entity.casefold() not in permitted_entities:
+        ent_cf = entity.casefold()
+        if ent_cf not in permitted_entities:
+            if re.fullmatch(r"[bm]\.?\s?tech", ent_cf) and _norm_degree_token(ent_cf) in permitted_degree_compact:
+                continue
             raise UnderstandingValidationError("UNSUPPORTED_ENTITY_SUBSTITUTION")
     original_numbers = {x.casefold() for x in _NUMBER.findall(original)}
     word_digits = {

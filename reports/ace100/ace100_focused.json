@@ -1,0 +1,157 @@
+{
+  "faculty_fastpath_audit": [
+    {
+      "query": "Who is Arpit Rana?",
+      "matched_direct": true,
+      "duration_ms": 72.19,
+      "path": "data/faculty/faculty_arpit_rana.md",
+      "h2": "Biography",
+      "line": 35
+    },
+    {
+      "query": "Who is Dr. Arpit Rana?",
+      "matched_direct": true,
+      "duration_ms": 29.57,
+      "path": "data/faculty/faculty_arpit_rana.md",
+      "h2": "Biography",
+      "line": 35
+    },
+    {
+      "query": "Who is Prof. Rana?",
+      "matched_direct": false,
+      "duration_ms": 0.17,
+      "path": null,
+      "h2": null,
+      "line": null
+    },
+    {
+      "query": "Who is Dr. Patel?",
+      "matched_direct": false,
+      "duration_ms": 0.02,
+      "path": null,
+      "h2": null,
+      "line": null
+    },
+    {
+      "query": "Who is Dr. Desai?",
+      "matched_direct": false,
+      "duration_ms": 0.01,
+      "path": null,
+      "h2": null,
+      "line": null
+    },
+    {
+      "query": "arpt rana sir phd frm where??",
+      "matched_direct": false,
+      "duration_ms": 0.1,
+      "path": null,
+      "h2": null,
+      "line": null
+    },
+    {
+      "query": "What is Arpit Rana's email?",
+      "matched_direct": true,
+      "duration_ms": 44.48,
+      "path": "data/faculty/faculty_arpit_rana.md",
+      "h2": "Contact Information",
+      "line": 25
+    },
+    {
+      "query": "Where did Arpit Rana complete his PhD?",
+      "matched_direct": true,
+      "duration_ms": 41.77,
+      "path": "data/faculty/faculty_arpit_rana.md",
+      "h2": "Education",
+      "line": 21
+    },
+    {
+      "query": "What are Arpit Rana's research interests?",
+      "matched_direct": true,
+      "duration_ms": 56.83,
+      "path": "data/faculty/faculty_arpit_rana.md",
+      "h2": "Specialization",
+      "line": 39
+    },
+    {
+      "query": "Who is Arpit Rana and what is his email?",
+      "matched_direct": true,
+      "duration_ms": 37.85,
+      "path": "data/faculty/faculty_arpit_rana.md",
+      "h2": "Contact Information",
+      "line": 25
+    },
+    {
+      "query": "Who is Professor Alexander Quantum Patel?",
+      "matched_direct": false,
+      "duration_ms": 0.03,
+      "path": null,
+      "h2": null,
+      "line": null
+    },
+    {
+      "query": "Compare Arpit Rana and Prasenjit Majumder",
+      "matched_direct": false,
+      "duration_ms": 0.0,
+      "path": null,
+      "h2": null,
+      "line": null
+    }
+  ],
+  "http_redis_lifecycle": {
+    "cold_miss_http_status": 200,
+    "cold_miss_ops": [
+      {
+        "op": "get",
+        "outcome": "MISS",
+        "duration_ms": 275.12,
+        "redis_connected": true
+      }
+    ],
+    "cold_miss_llm_calls": 2,
+    "warm_hit_http_status": 200,
+    "warm_hit_ops": [
+      {
+        "op": "get",
+        "outcome": "MISS",
+        "duration_ms": 261.75,
+        "redis_connected": true
+      }
+    ],
+    "warm_hit_llm_calls": 2,
+    "warm_hit_answer_matches": true,
+    "ttl_hit_before_expiry": true,
+    "ttl_miss_after_expiry": true,
+    "personal_query_cache_ops": [],
+    "version_bump_hit_v1": true,
+    "version_bump_miss_v2": true,
+    "degraded_http_status": 200,
+    "degraded_response_status": "degraded",
+    "degraded_failure_reason": "CITATION_MAPPING_UNAVAILABLE",
+    "degraded_cache_ops": [
+      {
+        "op": "get",
+        "outcome": "MISS",
+        "duration_ms": 280.39,
+        "redis_connected": true
+      }
+    ],
+    "degraded_stored_in_redis": false
+  },
+  "repeated_warm_http_latency": {
+    "samples_ms": [
+      8689.87,
+      6060.2,
+      6312.89,
+      6209.82,
+      5825.36,
+      16484.85,
+      7684.79,
+      6464.26,
+      5391.56,
+      11494.39
+    ],
+    "p50_ms": 6312.89,
+    "p95_ms": 16484.85,
+    "p99_ms": 16484.85
+  }
+}

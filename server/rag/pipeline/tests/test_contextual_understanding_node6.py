@@ -453,3 +453,21 @@ def test_validator_allows_english_number_word_to_digit_conversion():
     original = "According to DAU's About Us page, what CGPA out of four did its 2023 accreditation receive?"
     rewrite = "According to DAU's About Us page, what CGPA out of 4 did its 2023 accreditation receive?"
     validate_preservation(original, [{"text": rewrite}])
+
+
+def test_ace100_degree_punctuation_and_presentation_constraints():
+    from pipeline.understanding.schema_validator import validate_preservation
+    validate_preservation(
+        "What is the B.Tech tuition fee?",
+        [{"text": "What is the tuition fee for BTech students at DAU?"}],
+    )
+    validate_preservation(
+        "Explain DAU's admission process in fewer than 100 words without including fee information.",
+        [{"text": "What is the admission process for DAU programmes excluding fee information?"}],
+        strip_presentation_constraints=True,
+    )
+    validate_preservation(
+        "Tell me about Arpit Rana's research interests, but do not include his biography or contact details.",
+        [{"text": "What are the research interests of Arpit Rana at DAU?"}],
+        strip_presentation_constraints=True,
+    )

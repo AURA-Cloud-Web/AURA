@@ -2043,24 +2043,38 @@ class RetrievalPipeline:
         query = " ".join(question.casefold().replace("’", "'").split())
         if re.search(r"\b(?:private|personal|home|projects?|grant|principal investigator|compare)\b", query):
             return None
-        if re.search(r"\b(?:e-?mail|contact)\b", query):
-            heading = "Contact Information"
-            fact = re.compile(r"@(?:dau|daiict)\.ac\.in\b", re.I)
-        elif re.search(r"\b(?:ph\.?\s*d|doctorate)\b", query) and not re.search(
-            r"\b(?:publications?|supervision|students?|thesis|dissertation)\b", query
-        ):
-            heading = "Education"
-            fact = re.compile(r"\bph\.?\s*d\b", re.I)
-        elif re.search(r"\b(?:speciali[sz]ations?|research (?:areas?|interests?))\b", query):
-            heading = "Specialization"
-            fact = None
-        else:
-            return None
-
         names = [
             name for name in getattr(self, "faculty_names", ())
             if name.casefold() in query and re.search(rf"(?<!\w){re.escape(name.casefold())}(?!\w)", query)
         ]
+        identity_question = len(names) == 1 and bool(re.fullmatch(
+            rf"(?:who is|who's|tell me about)\s+(?:dr\.?\s+)?{re.escape(names[0].casefold())}[?.!]?",
+            query,
+        ))
+        facet_groups = (
+            ("Contact Information", re.compile(r"\b(?:e-?mail|contact)\b"), re.compile(r"@(?:dau|daiict)\.ac\.in\b", re.I)),
+            ("Education", re.compile(r"\b(?:ph\.?\s*d|doctorate)\b"), re.compile(r"\bph\.?\s*d\b", re.I)),
+            ("Specialization", re.compile(r"\b(?:speciali[sz]ations?|research (?:areas?|interests?))\b"), None),
+        )
+        matched_facets = [g for g in facet_groups if g[1].search(query)]
+        has_identity_clause = bool(re.search(r"\b(?:who is|who's|tell me about)\b", query))
+        if identity_question:
+            heading = "Biography"
+            fact = None
+        elif len(matched_facets) == 1 and not has_identity_clause:
+            heading, facet_re, fact = matched_facets[0]
+            if heading == "Education" and re.search(
+                r"\b(?:publications?|supervision|students?|thesis|dissertation)\b", query
+            ):
+                return None
+            # Reject compound queries that ask for another clause alongside a single facet.
+            if re.search(r"\b(?:and|also|as well as|plus)\b", query):
+                if heading != "Specialization" or not re.search(r"\bresearch\s+(?:areas?|interests?)\s+and\s+(?:research\s+)?(?:areas?|interests?|speciali[sz]ations?)\b", query):
+                    if re.search(r"\b(?:what|where|when|who|how|which|tell|give|show|is|are|did|does)\b", query.split(facet_re.search(query).group(0), 1)[-1]):
+                        return None
+        else:
+            return None
+
         lexical = getattr(getattr(self, "retriever", None), "bm25", None)
         if len(names) != 1 or lexical is None or "public" not in allowed_roles:
             return None

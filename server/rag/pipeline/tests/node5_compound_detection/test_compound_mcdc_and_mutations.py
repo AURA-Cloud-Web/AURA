@@ -23,6 +23,16 @@ def _analyze(query, *, processed=None, precheck=None):
     return analyze_compound_query(processed, precheck_result=precheck)
 
 
+def test_information_question_has_stable_single_goal_even_with_unknown_route():
+    result = _analyze("Who is Arpit Rana?", precheck=NS(
+        status="ok", route_hint="unknown", requires_semantic_resolution=True,
+        action_candidates=(), prohibited_actions=(),
+    ))
+    assert result.query_structure == "SINGLE"
+    assert result.is_compound is False
+    assert result.clauses[0].goal_hint == "information"
+
+
 @pytest.mark.parametrize(
     "kwargs,expected",
     [

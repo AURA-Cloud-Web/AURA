@@ -386,3 +386,15 @@ def test_only_valid_scoped_signature_promotes_client_turns(monkeypatch):
         user_id="u1", thread_id="t1", client_checkpoint_sequence=4, available_tokens=1800))
     assert stale.selected_turns == ()
     assert any("stale_signed_history_sequence" in d for d in stale.diagnostics)
+
+
+def test_ace100_self_contained_ordinal_modifier_and_intra_sentence_antecedents():
+    for query in (
+        "Calculate the approximate first-year cost of B.Tech, including tuition and hostel expenses.",
+        "What is OPAC, and how can DAU students use it?",
+        "What is Synapse, and which committee organizes it?",
+        "Who is Arpit Rana, what are his research interests, and what is his official university email address?",
+    ):
+        result = select_context(SelectionRequest(query=query))
+        assert result.status == ContextStatus.OK, (query, result.status, result.demand_type)
+        assert result.demand_type.value == "self_contained", (query, result.demand_type)

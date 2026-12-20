@@ -79,6 +79,23 @@ def test_public_graph_retrieves_synthesizes_and_validates_through_node17(monkeyp
     assert result["cache_eligibility"]["eligible"] is True
 
 
+def test_guarded_retrieval_fallback_is_visible_and_not_cached(monkeypatch):
+    monkeypatch.setenv("AURA_NODE17_PUBLIC_EXECUTION", "true")
+    graph = AuraChatGraph.__new__(AuraChatGraph)
+
+    def get_context(*args, **kwargs):
+        return {**fixture_retrieval(), "degraded": ["reranker_unavailable"]}
+
+    graph.pipeline = SimpleNamespace(get_context=get_context)
+    graph.generator = SimpleNamespace(generate=lambda **kwargs: "The library opens at 09:00.\n\n[Sources: 1]")
+    with model_call_budget(3):
+        result = graph._n_public_rag(handoff_state(("When does the library open?",)))["result"]
+    assert result["status"] == "degraded"
+    assert result["node17_status"] == "partial_success"
+    assert result["failure_reason"] == "RERANKER_UNAVAILABLE"
+    assert result["cache_eligibility"]["eligible"] is False
+
+
 def test_public_batch_keeps_per_requirement_attribution(monkeypatch):
     import json
 
