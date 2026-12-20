@@ -18,6 +18,7 @@ from pydantic import BaseModel, Field
 from api.auth import Identity, require_identity
 from pipeline.inference_router import InferenceRouter
 from pipeline.campus_pulse import enabled as pulse_enabled
+from pipeline.llm_context import own_key_count
 from pipeline.rate_limiter import daily_limit, peek_remaining
 from pipeline.user_llm_keys import (
     PROVIDERS,
@@ -97,17 +98,18 @@ def _quota(identity: Identity) -> dict | None:
         keys = load_keys(identity.erp_id)
         if keys is not None and keys.load_failed and not keys:
             return None
-        has_own_key = bool(keys)
+        own_keys = own_key_count(keys)
         return {
-            "limit": daily_limit(identity.role, has_own_key),
-            "remaining": peek_remaining(identity.email or identity.erp_id, identity.role, has_own_key),
-            "ownKey": has_own_key,
+            "limit": daily_limit(identity.role, own_keys),
+            "remaining": peek_remaining(identity.email or identity.erp_id, identity.role, own_keys),
+            "ownKey": own_keys > 0,
             # Both tiers, so the UI can say "add a key to go from 3 to 20" from the
             # server's own numbers instead of hard-coding them.
             **({"campusPulse": True} if pulse_enabled() and identity.role == "student" else {}),
             "limits": {
-                "noKey": daily_limit(identity.role, False),
-                "ownKey": daily_limit(identity.role, True),
+                "noKey": daily_limit(identity.role),
+                "ownKey": daily_limit(identity.role, 1),
+                "nextKey": daily_limit(identity.role, own_keys + 1),
             },
         }
     except Exception as exc:
@@ -134,6 +136,74 @@ def _payload(identity: Identity) -> dict:
     }
 
 
+def _verified_key(provider: str, api_key: str, actor: str) -> tuple[str, bool | None, str]:
+    """Check a submitted key's format and ask the provider about it."""
+    _check_provider(provider)
+    if not vault_configured():
+        raise HTTPException(status_code=503, detail="Saving API keys is not enabled on this server.")
+    try:
+        key = normalize_key(provider, api_key)
+    except InvalidKeyFormat as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+
+    _rate_limit(actor)
+    ok, detail = InferenceRouter.validate_key(provider, key)
+    if ok is False:
+        raise HTTPException(status_code=422, detail=detail)
+    return key, ok, detail
+
+
+def add_entry(owner: str, provider: str, body: SaveKeyBody, actor: str) -> dict:
+    """Verify and store a key for `owner`. Returns the fields describing the save."""
+    key, ok, detail = _verified_key(provider, body.apiKey, actor)
+    try:
+        entry_id = add_key_entry(owner, provider, key, label=body.label, daily_token_limit=body.dailyTokenLimit)
+    except VaultNotConfigured:
+        raise HTTPException(status_code=503, detail="Saving API keys is not enabled on this server.")
+    except KeyLimitReached as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    except InvalidKeyFormat as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+    except Exception as exc:
+        logger.error("[llm-keys] add entry failed: %s", type(exc).__name__)
+        raise HTTPException(status_code=500, detail="Could not save your API key.")
+    # ok is None when the provider couldn't be reached: saved, but unverified.
+    return {"verified": ok is True, "message": detail, "entryId": entry_id}
+
+
+def update_entry(owner: str, provider: str, key_id: str, body: UpdateKeyEntryBody) -> None:
+    _check_provider(provider)
+    try:
+        found = update_key_entry(
+            owner,
+            provider,
+            key_id,
+            label=body.label,
+            is_active=body.isActive,
+            is_primary=body.isPrimary,
+            daily_token_limit=body.dailyTokenLimit,
+            clear_daily_limit=body.clearDailyLimit,
+        )
+    except InvalidKeyFormat as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+    except Exception as exc:
+        logger.error("[llm-keys] update entry failed: %s", type(exc).__name__)
+        raise HTTPException(status_code=500, detail="Could not update this API key.")
+    if not found:
+        raise HTTPException(status_code=404, detail="API key not found.")
+
+
+def delete_entry(owner: str, provider: str, key_id: str) -> None:
+    _check_provider(provider)
+    try:
+        delete_key_entry(owner, provider, key_id)
+    except InvalidKeyFormat as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+    except Exception as exc:
+        logger.error("[llm-keys] delete entry failed: %s", type(exc).__name__)
+        raise HTTPException(status_code=500, detail="Could not remove this API key.")
+
+
 @router.get("")
 def list_keys(identity: Identity = Depends(require_identity)):
     _require_member(identity)
@@ -147,19 +217,7 @@ def put_key(
     identity: Identity = Depends(require_identity),
 ):
     _require_member(identity)
-    _check_provider(provider)
-    if not vault_configured():
-        raise HTTPException(status_code=503, detail="Saving API keys is not enabled on this server.")
-    try:
-        key = normalize_key(provider, body.apiKey)
-    except InvalidKeyFormat as exc:
-        raise HTTPException(status_code=422, detail=str(exc))
-
-    _rate_limit(identity.erp_id)
-    ok, detail = InferenceRouter.validate_key(provider, key)
-    if ok is False:
-        raise HTTPException(status_code=422, detail=detail)
-
+    key, ok, detail = _verified_key(provider, body.apiKey, identity.erp_id)
     try:
         save_key(
             identity.erp_id,
@@ -190,42 +248,8 @@ def create_key_entry(
     identity: Identity = Depends(require_identity),
 ):
     _require_member(identity)
-    _check_provider(provider)
-    if not vault_configured():
-        raise HTTPException(status_code=503, detail="Saving API keys is not enabled on this server.")
-    try:
-        key = normalize_key(provider, body.apiKey)
-    except InvalidKeyFormat as exc:
-        raise HTTPException(status_code=422, detail=str(exc))
-
-    _rate_limit(identity.erp_id)
-    ok, detail = InferenceRouter.validate_key(provider, key)
-    if ok is False:
-        raise HTTPException(status_code=422, detail=detail)
-
-    try:
-        entry_id = add_key_entry(
-            identity.erp_id,
-            provider,
-            key,
-            label=body.label,
-            daily_token_limit=body.dailyTokenLimit,
-        )
-    except VaultNotConfigured:
-        raise HTTPException(status_code=503, detail="Saving API keys is not enabled on this server.")
-    except KeyLimitReached as exc:
-        raise HTTPException(status_code=400, detail=str(exc))
-    except InvalidKeyFormat as exc:
-        raise HTTPException(status_code=422, detail=str(exc))
-    except Exception as exc:
-        logger.error("[llm-keys] add entry failed: %s", type(exc).__name__)
-        raise HTTPException(status_code=500, detail="Could not save your API key.")
-
-    result = _payload(identity)
-    result["verified"] = ok is True
-    result["message"] = detail
-    result["entryId"] = entry_id
-    return result
+    saved = add_entry(identity.erp_id, provider, body, actor=identity.erp_id)
+    return {**_payload(identity), **saved}
 
 
 @router.patch("/{provider}/entries/{key_id}")
@@ -236,25 +260,7 @@ def patch_key_entry(
     identity: Identity = Depends(require_identity),
 ):
     _require_member(identity)
-    _check_provider(provider)
-    try:
-        found = update_key_entry(
-            identity.erp_id,
-            provider,
-            key_id,
-            label=body.label,
-            is_active=body.isActive,
-            is_primary=body.isPrimary,
-            daily_token_limit=body.dailyTokenLimit,
-            clear_daily_limit=body.clearDailyLimit,
-        )
-    except InvalidKeyFormat as exc:
-        raise HTTPException(status_code=422, detail=str(exc))
-    except Exception as exc:
-        logger.error("[llm-keys] update entry failed: %s", type(exc).__name__)
-        raise HTTPException(status_code=500, detail="Could not update this API key.")
-    if not found:
-        raise HTTPException(status_code=404, detail="API key not found.")
+    update_entry(identity.erp_id, provider, key_id, body)
     return _payload(identity)
 
 
@@ -265,14 +271,7 @@ def remove_key_entry(
     identity: Identity = Depends(require_identity),
 ):
     _require_member(identity)
-    _check_provider(provider)
-    try:
-        delete_key_entry(identity.erp_id, provider, key_id)
-    except InvalidKeyFormat as exc:
-        raise HTTPException(status_code=422, detail=str(exc))
-    except Exception as exc:
-        logger.error("[llm-keys] delete entry failed: %s", type(exc).__name__)
-        raise HTTPException(status_code=500, detail="Could not remove this API key.")
+    delete_entry(identity.erp_id, provider, key_id)
     return _payload(identity)
 
 

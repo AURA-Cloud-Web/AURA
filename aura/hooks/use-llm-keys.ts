@@ -13,15 +13,31 @@ export type SaveOutcome =
   | { ok: true; verified: boolean; message: string }
   | { ok: false; error: string }
 
+export const USER_KEYS_API = "/api/settings/llm-keys"
+export const PLATFORM_KEYS_API = "/api/admin/llm-keys"
+
+function toState(payload: LlmKeysState): LlmKeysState {
+  return {
+    keys: payload.keys,
+    entries: payload.entries,
+    usage: payload.usage,
+    quota: payload.quota,
+    platformFallback: payload.platformFallback,
+    storageReady: payload.storageReady,
+    platform: payload.platform,
+  }
+}
+
 export type ActionOutcome = { ok: true } | { ok: false; error: string }
 
 /**
- * Loads and mutates the signed-in user's saved Gemini / Groq API keys (including
- * multi-key entries, per-key limits, and real token usage telemetry).
+ * Loads and mutates saved Gemini / Groq API keys (including multi-key entries,
+ * per-key limits, and real token usage telemetry): the signed-in user's own by
+ * default, or the shared keys admins manage with PLATFORM_KEYS_API.
  *
  * The raw key only travels in the PUT/POST body; the server never echoes it back.
  */
-export function useLlmKeys(enabled: boolean) {
+export function useLlmKeys(enabled: boolean, api: string = USER_KEYS_API) {
   const [data, setData] = useState<LlmKeysState | null>(null)
   const [isLoading, setIsLoading] = useState(enabled)
   const [error, setError] = useState<string | null>(null)
@@ -32,7 +48,7 @@ export function useLlmKeys(enabled: boolean) {
     setIsLoading(true)
     setError(null)
     try {
-      const res = await fetch("/api/settings/llm-keys", { cache: "no-store" })
+      const res = await fetch(api, { cache: "no-store" })
       const payload = await res.json().catch(() => null)
       if (!res.ok) {
         setError(payload?.error || "Could not load your API keys.")
@@ -44,7 +60,7 @@ export function useLlmKeys(enabled: boolean) {
     } finally {
       setIsLoading(false)
     }
-  }, [])
+  }, [api])
 
   useEffect(() => {
     if (enabled) void refresh()
@@ -68,7 +84,7 @@ export function useLlmKeys(enabled: boolean) {
         ) {
           body.dailyTokenLimit = Math.floor(dailyTokenLimit)
         }
-        const res = await fetch(`/api/settings/llm-keys/${provider}`, {
+        const res = await fetch(`${api}/${provider}`, {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(body),
@@ -79,14 +95,7 @@ export function useLlmKeys(enabled: boolean) {
         if (!res.ok || !payload?.keys) {
           return { ok: false, error: payload?.error || "Could not save this key." }
         }
-        setData({
-          keys: payload.keys,
-          entries: payload.entries,
-          usage: payload.usage,
-          quota: payload.quota,
-          platformFallback: payload.platformFallback,
-          storageReady: payload.storageReady,
-        })
+        setData(toState(payload))
         return {
           ok: true,
           verified: payload.verified !== false,
@@ -98,7 +107,7 @@ export function useLlmKeys(enabled: boolean) {
         setBusyProvider(null)
       }
     },
-    [],
+    [api],
   )
 
   const addKey = useCallback(
@@ -118,7 +127,7 @@ export function useLlmKeys(enabled: boolean) {
         ) {
           body.dailyTokenLimit = Math.floor(options.dailyTokenLimit)
         }
-        const res = await fetch(`/api/settings/llm-keys/${provider}`, {
+        const res = await fetch(`${api}/${provider}`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(body),
@@ -129,14 +138,7 @@ export function useLlmKeys(enabled: boolean) {
         if (!res.ok || !payload?.keys) {
           return { ok: false, error: payload?.error || "Could not add this key." }
         }
-        setData({
-          keys: payload.keys,
-          entries: payload.entries,
-          usage: payload.usage,
-          quota: payload.quota,
-          platformFallback: payload.platformFallback,
-          storageReady: payload.storageReady,
-        })
+        setData(toState(payload))
         return {
           ok: true,
           verified: payload.verified !== false,
@@ -148,7 +150,7 @@ export function useLlmKeys(enabled: boolean) {
         setBusyProvider(null)
       }
     },
-    [],
+    [api],
   )
 
   const updateKeyEntry = useCallback(
@@ -160,7 +162,7 @@ export function useLlmKeys(enabled: boolean) {
       setBusyKeyId(keyId)
       try {
         const res = await fetch(
-          `/api/settings/llm-keys/${provider}/${encodeURIComponent(keyId)}`,
+          `${api}/${provider}/${encodeURIComponent(keyId)}`,
           {
             method: "PATCH",
             headers: { "Content-Type": "application/json" },
@@ -173,14 +175,7 @@ export function useLlmKeys(enabled: boolean) {
         if (!res.ok || !payload?.keys) {
           return { ok: false, error: payload?.error || "Could not update this key." }
         }
-        setData({
-          keys: payload.keys,
-          entries: payload.entries,
-          usage: payload.usage,
-          quota: payload.quota,
-          platformFallback: payload.platformFallback,
-          storageReady: payload.storageReady,
-        })
+        setData(toState(payload))
         return { ok: true }
       } catch {
         return { ok: false, error: "Could not reach the server. Please try again." }
@@ -188,7 +183,7 @@ export function useLlmKeys(enabled: boolean) {
         setBusyKeyId(null)
       }
     },
-    [],
+    [api],
   )
 
   const removeKeyEntry = useCallback(
@@ -196,7 +191,7 @@ export function useLlmKeys(enabled: boolean) {
       setBusyKeyId(keyId)
       try {
         const res = await fetch(
-          `/api/settings/llm-keys/${provider}/${encodeURIComponent(keyId)}`,
+          `${api}/${provider}/${encodeURIComponent(keyId)}`,
           { method: "DELETE" },
         )
         const payload = (await res.json().catch(() => null)) as
@@ -205,14 +200,7 @@ export function useLlmKeys(enabled: boolean) {
         if (!res.ok || !payload?.keys) {
           return { ok: false, error: payload?.error || "Could not remove this key." }
         }
-        setData({
-          keys: payload.keys,
-          entries: payload.entries,
-          usage: payload.usage,
-          quota: payload.quota,
-          platformFallback: payload.platformFallback,
-          storageReady: payload.storageReady,
-        })
+        setData(toState(payload))
         return { ok: true }
       } catch {
         return { ok: false, error: "Could not reach the server. Please try again." }
@@ -220,34 +208,27 @@ export function useLlmKeys(enabled: boolean) {
         setBusyKeyId(null)
       }
     },
-    [],
+    [api],
   )
 
   const removeKey = useCallback(async (provider: LlmProvider): Promise<ActionOutcome> => {
     setBusyProvider(provider)
     try {
-      const res = await fetch(`/api/settings/llm-keys/${provider}`, { method: "DELETE" })
+      const res = await fetch(`${api}/${provider}`, { method: "DELETE" })
       const payload = (await res.json().catch(() => null)) as
         | (LlmKeysState & { error?: string })
         | null
       if (!res.ok || !payload?.keys) {
         return { ok: false, error: payload?.error || "Could not remove this key." }
       }
-      setData({
-        keys: payload.keys,
-        entries: payload.entries,
-        usage: payload.usage,
-        quota: payload.quota,
-        platformFallback: payload.platformFallback,
-        storageReady: payload.storageReady,
-      })
+      setData(toState(payload))
       return { ok: true }
     } catch {
       return { ok: false, error: "Could not reach the server. Please try again." }
     } finally {
       setBusyProvider(null)
     }
-  }, [])
+  }, [api])
 
   return {
     data,

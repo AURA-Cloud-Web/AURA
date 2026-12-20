@@ -108,12 +108,15 @@ class _Budget:
     attempts: int = 0  # Never refunded, even when a provider rejected an attempt.
     used: int = 0
     refunded: bool = False
+    rotated_keys: set[str] = field(default_factory=set)
     rate_limited: bool = False
     lock: Lock = field(default_factory=Lock)
 
     @property
     def hard_limit(self):
-        return self.resources.provider_attempts
+        # A refused key did no work, so moving past it may not use up the question's
+        # attempts. Each key counts once, which bounds this by the size of the pool.
+        return self.resources.provider_attempts + len(self.rotated_keys)
 
 
 _budget = ContextVar("aura_model_call_budget", default=None)
@@ -349,6 +352,20 @@ def refund_call():
             return False
         budget.used -= 1
         budget.refunded = True
+        return True
+
+
+def credit_key_rotation(key_fingerprint):
+    """Give back the attempt spent on a key its provider refused, when another key
+    for the same provider takes over. Once per key and question."""
+    budget = _budget.get()
+    if budget is None:
+        return False
+    with budget.lock:
+        if key_fingerprint in budget.rotated_keys or budget.used <= 0:
+            return False
+        budget.used -= 1
+        budget.rotated_keys.add(key_fingerprint)
         return True
 
 

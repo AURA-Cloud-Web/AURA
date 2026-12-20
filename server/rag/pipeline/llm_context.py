@@ -31,6 +31,7 @@ class UserLLMKeys:
     rejected: list = field(default_factory=list, compare=False, repr=False)
 
     load_failed: bool = False
+    spent_keys: int = 0  # active, but at the daily token limit the user set
     rate_limited: list[str] = field(default_factory=list, compare=False, repr=False)
     # Per-key-id tracking so one rate-limited/rejected key rotates to the user's
     # next key for the same provider before falling over to another provider.
@@ -46,6 +47,12 @@ class UserLLMKeys:
             return list(multi)
         single = self.gemini if provider == "gemini" else self.groq if provider == "groq" else None
         return [(None, single)] if single else []
+
+    @property
+    def count(self) -> int:
+        """Active keys for the daily question limit, spent ones included: the limit
+        must not drop during the day because a key reached its token budget."""
+        return len(self.keys_for("gemini")) + len(self.keys_for("groq")) + self.spent_keys
 
     def note_rejected(self, provider: str, key_id: str | None = None) -> None:
         if key_id:
@@ -98,6 +105,10 @@ def bind_user_keys(keys: UserLLMKeys | None) -> contextvars.Token:
 
 def reset_user_keys(token: contextvars.Token) -> None:
     _user_keys.reset(token)
+
+
+def own_key_count(keys: UserLLMKeys | None) -> int:
+    return keys.count if keys else 0
 
 
 def current_user_keys() -> UserLLMKeys | None:

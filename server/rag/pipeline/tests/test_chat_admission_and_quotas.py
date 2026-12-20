@@ -490,7 +490,7 @@ class TestChatKeyTiers:
     @pytest.fixture(autouse=True)
     def _env(self, monkeypatch):
         reset_store_for_tests(InMemoryQuotaStore())
-        for var in ("AURA_QUOTA_NO_KEY", "AURA_QUOTA_OWN_KEY", "AURA_QUOTA_UNLIMITED_ROLES"):
+        for var in ("AURA_QUOTA_NO_KEY", "AURA_QUOTA_OWN_KEY", "AURA_QUOTA_OWN_KEY_MAX", "AURA_QUOTA_UNLIMITED_ROLES"):
             monkeypatch.delenv(var, raising=False)
         monkeypatch.setattr(chat_routes, "resolve_effective_role", lambda identity: identity.role)
         monkeypatch.setattr(chat_routes, "_scope_resolver", _ScopeStub())
@@ -536,12 +536,16 @@ class TestChatKeyTiers:
         assert "Sign in" in info.value.detail
 
 
-    def test_21st_question_with_a_key_is_blocked_and_does_not_suggest_adding_a_key(self, monkeypatch):
+    def test_21st_question_with_a_key_is_blocked_and_suggests_another_key_until_the_ceiling(self, monkeypatch):
         monkeypatch.setattr(chat_routes, "load_keys", lambda erp_id: GEMINI_KEY)
         _asks(_student(), 20)
         with pytest.raises(HTTPException) as info:
             _resolve(_student())
-        assert "20/day" in info.value.detail and "Settings" not in info.value.detail
+        assert "20/day" in info.value.detail and "Each extra API key" in info.value.detail
+        monkeypatch.setenv("AURA_QUOTA_OWN_KEY_MAX", "20")
+        with pytest.raises(HTTPException) as at_ceiling:
+            _resolve(_student())
+        assert "Settings" not in at_ceiling.value.detail
 
 
     def test_unreadable_keys_return_a_retryable_error(self, monkeypatch):
@@ -1288,19 +1292,27 @@ class TestQuotaEnforcement:
     def _clean(self, monkeypatch):
         # The module-level store would otherwise leak state between tests.
         reset_store_for_tests(InMemoryQuotaStore())
-        for var in ("AURA_QUOTA_NO_KEY", "AURA_QUOTA_OWN_KEY", "AURA_QUOTA_UNLIMITED_ROLES"):
+        for var in ("AURA_QUOTA_NO_KEY", "AURA_QUOTA_OWN_KEY", "AURA_QUOTA_OWN_KEY_MAX", "AURA_QUOTA_UNLIMITED_ROLES"):
             monkeypatch.delenv(var, raising=False)
 
 
     def test_default_limits_are_3_without_a_key_and_20_with_one(self):
         assert daily_limit("student") == 3
-        assert daily_limit("student", has_own_key=True) == 20
+        assert daily_limit("student", own_keys=1) == 20
 
 
     @pytest.mark.parametrize("role", ["guest", "student", "faculty", "admin"])
     def test_every_role_follows_the_same_two_tiers(self, role):
         assert daily_limit(role) == 3
         assert daily_limit(role, True) == 20
+
+
+    def test_each_own_key_raises_the_limit_up_to_the_ceiling(self, monkeypatch):
+        assert [daily_limit("student", n) for n in (1, 2, 5, 6, 20)] == [20, 40, 100, 100, 100]
+        monkeypatch.setenv("AURA_QUOTA_OWN_KEY_MAX", "30")
+        assert [daily_limit("student", n) for n in (1, 2)] == [20, 30]
+        monkeypatch.setenv("AURA_QUOTA_OWN_KEY", "50")  # a ceiling below one key is ignored
+        assert daily_limit("student", 1) == 50
 
 
     def test_limits_are_configurable_from_the_environment(self, monkeypatch):

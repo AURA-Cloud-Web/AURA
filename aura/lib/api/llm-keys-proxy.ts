@@ -16,8 +16,17 @@ export function isValidKeyId(value: string): boolean {
   return /^[A-Za-z0-9._:-]{1,96}$/.test(value)
 }
 
+/** Whose keys a route manages: the caller's own, or the shared ones for guests. */
+export type KeyScope = "user" | "platform"
+
+const BACKEND_PATH: Record<KeyScope, string> = {
+  user: "/user/llm-keys",
+  platform: "/admin/llm-keys",
+}
+
 /**
- * Forwards a Settings > API keys call to FastAPI as the signed-in user.
+ * Forwards an API-keys call to FastAPI as the signed-in user. The backend checks
+ * admin rights again for the platform scope.
  *
  * The internal JWT carries `email` because the backend buckets a signed-in user's
  * daily question quota by email (see chat_routes._resolve_request). Leave it out
@@ -28,6 +37,7 @@ export function isValidKeyId(value: string): boolean {
  * refused here without a backend round trip.
  */
 export async function proxyLlmKeys(
+  scope: KeyScope,
   method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE",
   path: string,
   body?: unknown,
@@ -35,6 +45,9 @@ export async function proxyLlmKeys(
   const session = await getServerSession(authOptions)
   if (!session?.user?.erpId || !session.user.role) {
     return NextResponse.json({ error: "Sign in to manage your API keys." }, { status: 401 })
+  }
+  if (scope === "platform" && session.user.role !== "admin") {
+    return NextResponse.json({ error: "Forbidden: Admin access required" }, { status: 403 })
   }
 
   let token: string
@@ -51,7 +64,7 @@ export async function proxyLlmKeys(
   }
 
   try {
-    const res = await fetch(backendUrl(path), {
+    const res = await fetch(backendUrl(`${BACKEND_PATH[scope]}${path}`), {
       method,
       headers: {
         Authorization: `Bearer ${token}`,
@@ -74,4 +87,91 @@ export async function proxyLlmKeys(
     console.error(`[llm-keys] ${method} failed:`, err instanceof Error ? err.name : "error")
     return NextResponse.json({ error: "Backend unavailable" }, { status: 502 })
   }
+}
+
+/** PUT replaces the primary key; POST adds one. Body: { apiKey, label?, dailyTokenLimit? } */
+export async function saveLlmKey(
+  scope: KeyScope,
+  method: "PUT" | "POST",
+  req: Request,
+  provider: string,
+) {
+  if (!isLlmProvider(provider)) {
+    return NextResponse.json({ error: "Unknown provider." }, { status: 404 })
+  }
+
+  let body: unknown
+  try {
+    body = await req.json()
+  } catch {
+    return NextResponse.json({ error: "Invalid JSON" }, { status: 400 })
+  }
+  const parsed = body as { apiKey?: unknown; label?: unknown; dailyTokenLimit?: unknown } | null
+  const apiKey = parsed?.apiKey
+  if (typeof apiKey !== "string" || apiKey.length > 512) {
+    return NextResponse.json({ error: "Enter a valid API key." }, { status: 400 })
+  }
+
+  const forward: Record<string, unknown> = { apiKey }
+  if (typeof parsed?.label === "string" && parsed.label.trim().length > 0) {
+    forward.label = parsed.label.trim().slice(0, 48)
+  }
+  if (typeof parsed?.dailyTokenLimit === "number" && Number.isFinite(parsed.dailyTokenLimit) && parsed.dailyTokenLimit >= 0) {
+    forward.dailyTokenLimit = Math.floor(parsed.dailyTokenLimit)
+  }
+
+  return proxyLlmKeys(scope, method, method === "PUT" ? `/${provider}` : `/${provider}/entries`, forward)
+}
+
+export async function updateLlmKey(scope: KeyScope, req: Request, provider: string, keyId: string) {
+  if (!isLlmProvider(provider)) {
+    return NextResponse.json({ error: "Unknown provider." }, { status: 404 })
+  }
+  if (!isValidKeyId(keyId)) {
+    return NextResponse.json({ error: "Invalid key identifier." }, { status: 400 })
+  }
+
+  let body: unknown
+  try {
+    body = await req.json()
+  } catch {
+    return NextResponse.json({ error: "Invalid JSON" }, { status: 400 })
+  }
+
+  const parsed = body as {
+    label?: unknown
+    isActive?: unknown
+    isPrimary?: unknown
+    dailyTokenLimit?: unknown
+    clearDailyLimit?: unknown
+  } | null
+
+  const forward: Record<string, unknown> = {}
+  if (typeof parsed?.label === "string") {
+    forward.label = parsed.label.trim().slice(0, 48)
+  }
+  if (typeof parsed?.isActive === "boolean") {
+    forward.isActive = parsed.isActive
+  }
+  if (typeof parsed?.isPrimary === "boolean") {
+    forward.isPrimary = parsed.isPrimary
+  }
+  if (typeof parsed?.dailyTokenLimit === "number" && Number.isFinite(parsed.dailyTokenLimit) && parsed.dailyTokenLimit >= 0) {
+    forward.dailyTokenLimit = Math.floor(parsed.dailyTokenLimit)
+  }
+  if (parsed?.clearDailyLimit === true) {
+    forward.clearDailyLimit = true
+  }
+
+  return proxyLlmKeys(scope, "PATCH", `/${provider}/entries/${encodeURIComponent(keyId)}`, forward)
+}
+
+export async function removeLlmKey(scope: KeyScope, provider: string, keyId: string) {
+  if (!isLlmProvider(provider)) {
+    return NextResponse.json({ error: "Unknown provider." }, { status: 404 })
+  }
+  if (!isValidKeyId(keyId)) {
+    return NextResponse.json({ error: "Invalid key identifier." }, { status: 400 })
+  }
+  return proxyLlmKeys(scope, "DELETE", `/${provider}/entries/${encodeURIComponent(keyId)}`)
 }

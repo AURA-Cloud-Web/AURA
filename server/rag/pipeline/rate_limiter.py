@@ -2,7 +2,9 @@
 Question quota enforcement - v10 policy: the daily limit depends on whether the
 caller has saved their own LLM API key (Settings > API keys), not on their role.
 
-    * with their own Gemini/Groq key   -> AURA_QUOTA_OWN_KEY  (default 20 / day)
+    * with their own Gemini/Groq keys  -> AURA_QUOTA_OWN_KEY  (default 20 / day) for
+      each active key, up to AURA_QUOTA_OWN_KEY_MAX (default 100 / day): the model
+      calls use the user's quota, but search and the server are shared by everyone
     * without one (incl. all guests)   -> AURA_QUOTA_NO_KEY   (default 3 / day)
 
 Previously verified @dau.ac.in accounts were unlimited; they now follow the same
@@ -20,7 +22,8 @@ in-memory store for single-process dev/tests.
 
 Chat endpoints reserve the identity allowance and the shared platform allowance
 atomically. Failed requests refund both reservations. Cache hits bypass them.
-The platform allowance defaults to AURA_PLATFORM_DAILY_CAP=180.
+The platform allowance is AURA_PLATFORM_DAILY_CAP (default 180) for each shared key,
+so adding a key in the admin dashboard raises it.
 
 v9 fix: the window used to be a rolling 24h lookback from "now" on every
 check, while the client's counter (aura/hooks/use-aura-chat.ts) resets on
@@ -63,6 +66,7 @@ def _day_start(now: float) -> float:
 
 DEFAULT_NO_KEY_LIMIT = 3
 DEFAULT_OWN_KEY_LIMIT = 20
+DEFAULT_OWN_KEY_MAX = 100
 
 
 def _env_int(name: str, default: int) -> int:
@@ -78,7 +82,14 @@ def _unlimited_roles() -> set[str]:
     return {r.strip().lower() for r in raw.split(",") if r.strip()}
 
 
-def daily_limit(role: str, has_own_key: bool = False) -> Optional[int]:
+def own_key_ceiling() -> int:
+    return max(
+        _env_int("AURA_QUOTA_OWN_KEY", DEFAULT_OWN_KEY_LIMIT),
+        _env_int("AURA_QUOTA_OWN_KEY_MAX", DEFAULT_OWN_KEY_MAX),
+    )
+
+
+def daily_limit(role: str, own_keys: int = 0) -> Optional[int]:
     """Questions per UTC day for this caller; None means unlimited.
 
     Read from the environment on every call so an ops change needs no redeploy
@@ -86,8 +97,8 @@ def daily_limit(role: str, has_own_key: bool = False) -> Optional[int]:
     """
     if (role or "").lower() in _unlimited_roles():
         return None
-    if has_own_key:
-        return _env_int("AURA_QUOTA_OWN_KEY", DEFAULT_OWN_KEY_LIMIT)
+    if own_keys:
+        return min(_env_int("AURA_QUOTA_OWN_KEY", DEFAULT_OWN_KEY_LIMIT) * own_keys, own_key_ceiling())
     return _env_int("AURA_QUOTA_NO_KEY", DEFAULT_NO_KEY_LIMIT)
 
 
@@ -289,22 +300,22 @@ def reset_store_for_tests(store: Optional[QuotaStore] = None) -> None:
     _store = store if store is not None else InMemoryQuotaStore()
 
 
-def enforce_quota(quota_key: str, role: str, has_own_key: bool = False) -> Optional[int]:
+def enforce_quota(quota_key: str, role: str, own_keys: int = 0) -> Optional[int]:
     """
     Raises QuotaExceeded if the caller has hit their daily limit; otherwise
     records this question and returns the remaining count. Returns None (and
     records nothing) only for roles listed in AURA_QUOTA_UNLIMITED_ROLES.
     `quota_key` is the guest's anonymous erp_id, or the signed-in email.
-    `has_own_key` selects the tier - see daily_limit().
+    `own_keys` (active keys the caller saved) selects the tier - see daily_limit().
     """
-    limit = daily_limit(role, has_own_key)
+    limit = daily_limit(role, own_keys)
     if limit is None:
         return None
     return _get_store().reserve({quota_key: limit}, uuid.uuid4().hex)[quota_key]
 
 
-def peek_remaining(quota_key: str, role: str, has_own_key: bool = False) -> Optional[int]:
-    limit = daily_limit(role, has_own_key)
+def peek_remaining(quota_key: str, role: str, own_keys: int = 0) -> Optional[int]:
+    limit = daily_limit(role, own_keys)
     if limit is None:
         return None
     return _get_store().remaining(quota_key, limit)
@@ -351,9 +362,25 @@ class QuotaReservation:
         return remaining
 
 
-def question_reservation(key, role, has_own_key):
-    limit = daily_limit(role, has_own_key)
+def platform_daily_cap() -> int:
+    """Questions per UTC day for everyone using the shared keys together."""
+    from pipeline.inference_router import InferenceRouter
+
+    return _env_int("AURA_PLATFORM_DAILY_CAP", 180) * max(1, InferenceRouter.platform_key_count())
+
+
+def platform_quota() -> dict[str, int]:
+    limit = platform_daily_cap()
+    return {
+        "limit": limit,
+        "remaining": _get_store().remaining(PLATFORM_BUCKET, limit),
+        "perKey": _env_int("AURA_PLATFORM_DAILY_CAP", 180),
+    }
+
+
+def question_reservation(key, role, own_keys):
+    limit = daily_limit(role, own_keys)
     buckets = {key: limit} if limit is not None else {}
-    if not has_own_key:
-        buckets[PLATFORM_BUCKET] = _env_int("AURA_PLATFORM_DAILY_CAP", 180)
+    if not own_keys:
+        buckets[PLATFORM_BUCKET] = platform_daily_cap()
     return QuotaReservation(key, buckets)

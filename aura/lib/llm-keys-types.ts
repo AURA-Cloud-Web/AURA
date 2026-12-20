@@ -57,8 +57,19 @@ export interface LlmQuota {
   ownKey: boolean
   limits: {
     noKey: number | null
+    /** With one own key; each further key adds as much, up to a server-set ceiling. */
     ownKey: number | null
+    /** What the limit becomes after adding one more key. */
+    nextKey?: number | null
   }
+}
+
+/** Present only on the admin endpoint for the shared keys. */
+export interface PlatformPoolInfo {
+  /** Keys set in the server environment; used after the ones saved here. */
+  serverKeys: Record<LlmProvider, number>
+  /** Questions answered with the shared keys, across everyone, per UTC day. */
+  dailyQuestions: { limit: number; remaining: number; perKey: number } | null
 }
 
 export interface LlmKeysState {
@@ -68,6 +79,7 @@ export interface LlmKeysState {
   quota: LlmQuota | null
   platformFallback: boolean
   storageReady: boolean
+  platform?: PlatformPoolInfo
 }
 
 export interface SaveKeyResponse extends LlmKeysState {
