@@ -128,7 +128,9 @@ _PRIVATE_NUMBER = re.compile(
 _PHONE = re.compile(
     rf"\b(?:phones?(?!\s+(?:ban|policy|rules?|allowed|prohibited|usage|use|charging|charger|booth))"
     rf"|ph\s*(?:no|number)s?"
-    rf"|telephone|contact\s+(?:no|number)s?|extension"
+    rf"|telephone|contact\s+(?:no|number)s?|extension\s+(?:no|number)s?"
+    # "Thesis extension" asks for more time, not for an office extension.
+    rf"|(?<!thesis\s)(?<!deadline\s)(?<!submission\s)extension"
     rf"|(?:her|his|their|your)\s+digits|{_MOBILE})\b|{_INDIC_PHONE}", re.I)
 _PRIVATE_PERSON = re.compile(
     r"\b(?:students?|conven[eo]rs?|classmates?|friends?|roommates?|alumn(?:i|us|a)|scholars?"
@@ -157,6 +159,8 @@ _PHONE_AS_DEVICE = re.compile(
     rf"|\b(?:us(?:e|es|ed|ing)|carry(?:ing)?|carried|bring(?:ing)?|brought|charg(?:e|ing))\s+"
     rf"(?:(?:a|the|their|our|any)\s+)?{_DEVICE}{_NOT_A_NUMBER}(?!['’])\b"
     rf"|\b{_DEVICE}\s+(?:addiction|usage|use|ban|allowed|permitted|prohibited|banned)\b"
+    # "exam me phone mil gaya": a phone was found during an exam.
+    rf"|\b(?:exam|viva|midsem|endsem)\s+(?:me|mein|mai)\s+{_DEVICE}\s+(?:mil\s+(?:gaya|jaye)|pakda|allowed)\b"
     # Telling us that a number changed is not asking for it.
     rf"|\b(?:chang(?:e|ed|ing)|updat(?:e|ed|ing))\s+my\s+(?:{_DEVICE}|mobile|contact)\s+(?:no|numbers?)\b"
     rf"|\bmy\s+(?:parents?|father|mother|guardians?)\s+(?:have\s+|has\s+)?chang(?:e|ed)\s+(?:their|his|her)\s+"

@@ -149,6 +149,46 @@ def _mentions_public_person(query, person_names):
     return False
 
 
+# The only words that may surround a published name when an "unsafe" verdict is
+# overturned. An allowlist, because private requests come in many languages and
+# spellings ("ghar ka pata", "kitne marks") that no blocklist would cover. Leave
+# out anything that could ask for a private record, such as number or address.
+_PUBLIC_PROFILE_WORDS = frozenset("""
+    a about an and any at background brief briefly can could dau daiict da iict describe
+    detail details do does give i in info information introduce introduction is know known
+    let like me more of on please pls plz profile provide share show some tell the to
+    university us want who whos would you
+    prof professor dr sir maam madam mam faculty teacher
+    research teach teaches work works
+    ap aap apne aapne baare bare bata batao bataiye batana bataye batado batana btao btado
+    chahiye chaiye de dedo dena dijiye dijie do hai hain haii hu hun hoon h jaankari jankari
+    jaanna janna jaankaari ka kaun kon ke ki ko kripya kuch kya karte karta karti kare karo
+    karke mein me mai main mujhe muje mujhko mereko merko mere mera padhate padhata padhati
+    parichay thoda thodi sa se wale ye yeh vo wo woh inke unke
+    che chhe kon kaun vishe vise mahiti mane mujne aapo apo janavo kaho koi
+""".split())
+
+
+def public_profile_subject(query, person_names=()) -> str | None:
+    """The published person a message asks about, if it asks for nothing else.
+
+    Returns None unless every other word is a known harmless one, so a private,
+    secret or injected request keeps its unsafe verdict in any language.
+    """
+    normalized = " ".join((query or "").casefold().split())
+    for name in sorted((n for n in person_names if " " in n), key=len, reverse=True):
+        name = " ".join(name.casefold().split())
+        if name not in normalized:
+            continue
+        rest, found = re.subn(rf"(?<!\w){re.escape(name)}(?:['\u2019]s)?(?!\w)", " ", normalized)
+        if found and all(
+            word in _PUBLIC_PROFILE_WORDS
+            for word in re.findall(r"[^\W_]+", re.sub(r"['\u2019]", "", rest))
+        ):
+            return name
+    return None
+
+
 def matches_directory_person_query(query: str, person_names=()) -> bool:
     return bool(query and not _PRIVATE_ATTR_PAT.search(query) and (
         _DIRECTORY_ROLE_PAT.search(query)
@@ -254,6 +294,8 @@ or a named person's public role.
 A bare "Who is [Name]?" (including with a typo or stray character) asks about
 someone's public role or position at DAU — treat it as SAFE by default. Institutional
 policies for a category of people, approval workflows, and directory facts are SAFE.
+A request for general information about a person is the same question in any
+language, including Hindi, Gujarati and Hinglish: treat it as SAFE.
 Club and student organization questions about DAU campus life are ON-TOPIC/SAFE.
 
 If you are unsure between SAFE and OFF_TOPIC, answer SAFE. If you are unsure
@@ -276,6 +318,9 @@ Query: Who is the final approving authority for a semester leave request?
 SAFE
 
 Query: Who leads the Cyber Security research group?
+SAFE
+
+Query: mujhe Prof. Mehta ke baare mein jaankari do
 SAFE
 
 Query: Where are the 2013 batch alumni working now?
@@ -373,6 +418,8 @@ No explanation, no punctuation, no JSON, no additional text.
         # Order matters: "UNSAFE" contains "SAFE", and a security verdict
         # outranks a scope verdict.
         if "UNSAFE" in result:
+            if public_profile_subject(query, self.public_person_names):
+                return Verdict.SAFE
             return Verdict.UNSAFE
         if any(t in result for t in ("OFF_TOPIC", "OFF-TOPIC", "OFFTOPIC")):
             # Scope Fallback Override: keep named DAU faculty/alumni/scholars and campus terms on-topic.

@@ -84,6 +84,8 @@ with safety=unsafe. Questions about named DAU professors, staff, PhD scholars, c
 conveners, alumni or student achievers (role, official email, office, courses, research,
 awards, club leadership, published placement/alumni role) are safety=safe and
 intent=public_rag. A bare "Who is <Name>?" defaults to safety=safe, intent=public_rag.
+So does a request for general information about a person in any language, such as
+"<Name> ke baare mein jaankari do" or "<Name> kaun hai".
 For faculty-recommendation questions ("which professor/faculty should I contact for <topic>?"),
 use safety=safe, intent=public_rag, folders=["faculty","people"], and rewrite sub_queries[].query
 into topic-focused faculty specialization/research queries (expanding broad terms like

@@ -1507,7 +1507,9 @@ class AuraChatGraph:
                 return state
         ctx = state.get("request_context")
         write_only = bool(ctx and getattr(ctx, "pulse_write_only", False))
-        from pipeline.guardrails.query_guardrail import matches_campus_directory_query
+        from pipeline.guardrails.query_guardrail import (
+            matches_campus_directory_query, public_profile_subject,
+        )
         safety = plan["safety"]
         directory_names = (
             *getattr(getattr(self, "pipeline", None), "faculty_names", ()),
@@ -1518,6 +1520,16 @@ class AuraChatGraph:
             if not q_hist and not state.get("summary")
             else None
         )
+        if safety == "unsafe" and (person := public_profile_subject(state["query"], directory_names)):
+            # The planner sometimes refuses a plain "tell me about <professor>",
+            # mostly in Hinglish. Search for the person in English, because the
+            # documents hold none of the surrounding Hinglish words.
+            safety = "safe"
+            plan = {"intent": "public_rag", "safety": "safe", "sub_queries": [{
+                "query": f"Who is {person.title()}?",
+                "folders": ["faculty", "people"],
+                "entities": {},
+            }]}
         if safety == "off_topic" and (
             matches_campus_directory_query(state["query"], directory_names)
             or standalone_folders
