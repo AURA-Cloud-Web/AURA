@@ -13,12 +13,14 @@ import {
   Activity,
   Clock,
   Bug,
+  KeyRound,
 } from "lucide-react"
 import { ComposedChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts"
 import { cn } from "@/lib/utils"
 import { getErrorMessage, toastError, toastSuccess } from "@/lib/toast"
 import { DashboardTabs } from "@/components/features/dashboard/DashboardTabs"
 import { WorkspaceShell } from "@/components/ui/workspace-shell"
+import { PlatformKeysManager } from "@/components/features/dashboard/PlatformKeysManager"
 import { AdminAccessManager } from "@/components/features/dashboard/AdminAccessManager"
 import { UserActivityStats } from "@/components/features/dashboard/UserActivityStats"
 import { QueryTraceDashboard } from "@/components/features/dashboard/QueryTraceDashboard"
@@ -87,7 +89,7 @@ const BoxShape = (props: BoxShapeProps) => {
 }
 
 export default function AdminBindingsClient() {
-  const [activeTab, setActiveTab] = useState<"traces" | "access" | "bugs" | "latency">("traces")
+  const [activeTab, setActiveTab] = useState<"traces" | "access" | "keys" | "bugs" | "latency">("traces")
   const [erpId, setErpId] = useState("")
   const [searchQuery, setSearchQuery] = useState("")
   const [loading, setLoading] = useState(false)
@@ -232,6 +234,7 @@ export default function AdminBindingsClient() {
   const tabs = [
     { id: "traces" as const, label: "Query Telemetry", shortLabel: "Queries", icon: Activity },
     { id: "access" as const, label: "Access & Role Bindings", shortLabel: "Access", icon: Shield },
+    { id: "keys" as const, label: "Shared API Keys", shortLabel: "Keys", icon: KeyRound },
     { id: "bugs" as const, label: "Bug Reports", shortLabel: "Bugs", icon: Bug },
     { id: "latency" as const, label: "System Latency", shortLabel: "Latency", icon: Clock },
   ]
@@ -240,7 +243,7 @@ export default function AdminBindingsClient() {
     <WorkspaceShell
       section="dashboard"
       title="Admin Dashboard"
-      subtitle="Operational telemetry, role bindings, bug triage, and system latency."
+      subtitle="Operational telemetry, role bindings, shared API keys, bug triage, and system latency."
       badge="Admin"
       showCalendarSettings={false}
       subNav={
@@ -255,6 +258,8 @@ export default function AdminBindingsClient() {
       {activeTab === "traces" && <QueryTraceDashboard />}
 
       {activeTab === "bugs" && <BugReportsDashboard />}
+
+      {activeTab === "keys" && <PlatformKeysManager />}
 
       {activeTab === "access" && (
         <div className="space-y-5">

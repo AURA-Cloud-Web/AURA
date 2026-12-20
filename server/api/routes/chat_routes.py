@@ -34,13 +34,13 @@ from pipeline.campus_pulse import nodes as pulse
 from pipeline.campus_pulse.retriever import ttl as pulse_cache_ttl
 from pipeline.memory.cache_scope import shared_cache_scope
 from pipeline.query_diagnostics import QueryDiagnostics, collect_diagnostics
-from pipeline.llm_context import UserLLMKeys, bind_user_keys, reset_user_keys
+from pipeline.llm_context import UserLLMKeys, bind_user_keys, own_key_count, reset_user_keys
 from pipeline.model_call_budget import (
     CHAT_DEADLINE_SECONDS, budget_snapshot, chat_call_limit, check_client_connected,
     model_call_budget, remaining_seconds,
 )
 from pipeline.performance.profiling import current_trace, profile_http, track
-from pipeline.rate_limiter import QuotaExceeded, daily_limit, peek_remaining, question_reservation, _day_start
+from pipeline.rate_limiter import QuotaExceeded, daily_limit, own_key_ceiling, peek_remaining, question_reservation, _day_start
 from pipeline.user_llm_keys import load_keys
 from pipeline.limit_errors import ProviderLimitInfo, classify_provider_error
 from pipeline.token_budget import is_context_length_error
@@ -222,7 +222,7 @@ def _resolve_request(body: ChatRequest, identity: Identity, req: Request):
     if user_keys is not None and user_keys.load_failed and not user_keys:
         raise HTTPException(503, "AURA could not load your saved API keys. Please retry or update them in Settings.",
                             headers={"X-Error-Code": "KEY_LOAD_FAILED"})
-    quota_limit = daily_limit(identity.role, bool(user_keys))
+    quota_limit = daily_limit(identity.role, own_key_count(user_keys))
 
     try:
         effective_role = resolve_effective_role(identity)
@@ -310,7 +310,7 @@ def _cache_write_options(options, result):
 
 
 def _chat_reservation(key, identity, user_keys, ctx):
-    reservation = question_reservation(key, identity.role, bool(user_keys))
+    reservation = question_reservation(key, identity.role, own_key_count(user_keys))
     if ctx and (ctx.pulse_draft_id or (ctx.pulse_write_only and identity.role == "student")):
         reservation.waive_identity()
         if ctx.pulse_draft_id:
@@ -333,6 +333,8 @@ def _reserve_question(reservation, identity, has_own_key):
                 if identity.role == "guest"
                 else " Add your own Gemini or Groq API key in Settings to ask more."
             )
+        elif exc.limit < own_key_ceiling():
+            detail += " Each extra API key you add in Settings raises this limit."
         raise HTTPException(
             status_code=429,
             detail=detail,
@@ -551,7 +553,7 @@ async def chat(
     diagnostics = QueryDiagnostics()
     cache, node18, cached = await _lookup_response_cache(body, identity, cache_scope, deadline)
     if cached:
-        remaining = await run_in_threadpool(peek_remaining, quota_key, identity.role, bool(user_keys))
+        remaining = await run_in_threadpool(peek_remaining, quota_key, identity.role, own_key_count(user_keys))
         cached["quota_remaining"] = remaining
         cached["quota_limit"] = quota_limit
         record_query_trace_async(
@@ -820,7 +822,7 @@ async def chat_stream(
     diagnostics = QueryDiagnostics()
     cache, node18, cached = await _lookup_response_cache(body, identity, cache_scope, deadline)
     if cached:
-        remaining = await run_in_threadpool(peek_remaining, quota_key, identity.role, bool(user_keys))
+        remaining = await run_in_threadpool(peek_remaining, quota_key, identity.role, own_key_count(user_keys))
         record_query_trace_async(
             query_text=body.question,
             user_role=identity.role,

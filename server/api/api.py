@@ -31,6 +31,7 @@ from api.auth import require_identity, Identity
 from api.middleware.security_headers import SecurityHeadersMiddleware
 from api.routes.identity_routes import router as identity_router
 from api.routes.llm_key_routes import router as llm_key_router
+from api.routes.platform_key_routes import router as platform_key_router
 from api.routes.admin_routes import router as admin_router
 from api.routes.calendar_routes import router as calendar_router
 from api.routes.timetable_routes import router as timetable_router, push_router, profile_router
@@ -132,6 +133,7 @@ app.include_router(chat_router)
 app.include_router(memory_router)
 app.include_router(history_router)
 app.include_router(llm_key_router)
+app.include_router(platform_key_router)
 app.include_router(bug_report_router)
 
 

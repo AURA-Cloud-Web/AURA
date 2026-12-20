@@ -118,6 +118,16 @@ def _extract_retry_after(exc: BaseException, text: str) -> str | None:
         return val_str[:32]
 
 
+_DURATION_RE = re.compile(r"(\d+(?:\.\d+)?)\s*(ms|s|m|h|d)", re.IGNORECASE)
+_UNIT_SECONDS = {"ms": 0.001, "s": 1.0, "m": 60.0, "h": 3600.0, "d": 86400.0}
+
+
+def retry_after_seconds(retry_after: str | None) -> float | None:
+    """Seconds in a ProviderLimitInfo.retry_after such as "7m12.5s"."""
+    parts = _DURATION_RE.findall(retry_after or "")
+    return sum(float(n) * _UNIT_SECONDS[unit.lower()] for n, unit in parts) if parts else None
+
+
 def _detect_rate_metric(text_lower: str) -> str | None:
     if "tokens per minute" in text_lower or "(tpm)" in text_lower or re.search(r"\btpm\b", text_lower):
         return "tpm"

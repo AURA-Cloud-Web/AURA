@@ -44,6 +44,10 @@ class KeyLimitReached(ValueError):
     pass
 
 
+class DuplicateKey(InvalidKeyFormat):
+    pass
+
+
 def _vault() -> MultiFernet:
     raw = (os.environ.get("LLM_KEY_VAULT_KEY") or "").strip()
     if not raw:
@@ -85,7 +89,7 @@ def _utc_today_iso() -> str:
 def _supports_entries_table() -> bool:
     """True when db_conn is backed by real Postgres (or a multi-key fake) rather
     than the legacy single-table FakeDB in unit tests."""
-    return hasattr(db_conn, "get_pool") or bool(getattr(db_conn, "supports_key_entries", False))
+    return hasattr(db_conn, "pool") or bool(getattr(db_conn, "supports_key_entries", False))
 
 
 def _sync_legacy_primary(erp_id: str, provider: str) -> None:
@@ -153,52 +157,58 @@ def save_key(
     if not _supports_entries_table():
         return
 
-    try:
-        existing = db_conn.query(
-            """
-            SELECT id FROM user_llm_key_entries
-            WHERE erp_id = %s AND provider = %s
-            ORDER BY is_active DESC, priority ASC, created_at ASC
-            LIMIT 1
-            """,
-            (erp_id, provider),
+    existing = db_conn.query(
+        """
+        SELECT id FROM user_llm_key_entries
+        WHERE erp_id = %s AND provider = %s
+        ORDER BY is_active DESC, priority ASC, created_at ASC
+        LIMIT 1
+        """,
+        (erp_id, provider),
+    )
+    clean_label = normalize_label(label)
+    limit_val = daily_token_limit if daily_token_limit and daily_token_limit > 0 else None
+    if existing:
+        set_clauses = [
+            "key_cipher = %s",
+            "key_hint = %s",
+            "is_active = TRUE",
+            "last_error = NULL",
+            "updated_at = now()",
+        ]
+        params: list[object] = [cipher, hint]
+        if clean_label:
+            set_clauses.append("label = %s")
+            params.append(clean_label)
+        if daily_token_limit is not None:
+            set_clauses.append("daily_token_limit = %s")
+            params.append(limit_val)
+        params.extend([existing[0]["id"], erp_id])
+        db_conn.execute(
+            f"UPDATE user_llm_key_entries SET {', '.join(set_clauses)} WHERE id = %s AND erp_id = %s",
+            tuple(params),
         )
-        clean_label = normalize_label(label)
-        limit_val = daily_token_limit if daily_token_limit and daily_token_limit > 0 else None
-        if existing:
-            set_clauses = [
-                "key_cipher = %s",
-                "key_hint = %s",
-                "is_active = TRUE",
-                "last_error = NULL",
-                "updated_at = now()",
-            ]
-            params: list[object] = [cipher, hint]
-            if clean_label:
-                set_clauses.append("label = %s")
-                params.append(clean_label)
-            if daily_token_limit is not None:
-                set_clauses.append("daily_token_limit = %s")
-                params.append(limit_val)
-            params.extend([existing[0]["id"], erp_id])
-            db_conn.execute(
-                f"UPDATE user_llm_key_entries SET {', '.join(set_clauses)} WHERE id = %s AND erp_id = %s",
-                tuple(params),
+    else:
+        entry_id = f"key_{uuid.uuid4().hex[:12]}"
+        db_conn.execute(
+            """
+            INSERT INTO user_llm_key_entries (
+                id, erp_id, provider, label, key_cipher, key_hint,
+                is_active, priority, daily_token_limit, created_at, updated_at
             )
-        else:
-            entry_id = f"key_{uuid.uuid4().hex[:12]}"
-            db_conn.execute(
-                """
-                INSERT INTO user_llm_key_entries (
-                    id, erp_id, provider, label, key_cipher, key_hint,
-                    is_active, priority, daily_token_limit, created_at, updated_at
-                )
-                VALUES (%s, %s, %s, %s, %s, %s, TRUE, 0, %s, now(), now())
-                """,
-                (entry_id, erp_id, provider, clean_label or "Primary key", cipher, hint, limit_val),
-            )
-    except Exception as exc:
-        logger.warning("user_llm_key_entries mirror on save_key skipped (%s)", type(exc).__name__)
+            VALUES (%s, %s, %s, %s, %s, %s, TRUE, 0, %s, now(), now())
+            """,
+            (entry_id, erp_id, provider, clean_label or "Primary key", cipher, hint, limit_val),
+        )
+
+
+def _same_key(row: dict, key: str) -> bool:
+    if row["key_hint"] != key[-4:]:
+        return False
+    try:
+        return _vault().decrypt(row["key_cipher"].encode()).decode() == key
+    except (InvalidToken, ValueError):
+        return False
 
 
 def add_key_entry(
@@ -224,12 +234,14 @@ def add_key_entry(
 
     existing = db_conn.query(
         """
-        SELECT id, priority FROM user_llm_key_entries
+        SELECT id, priority, key_cipher, key_hint FROM user_llm_key_entries
         WHERE erp_id = %s AND provider = %s
         ORDER BY priority ASC, created_at ASC
         """,
         (erp_id, provider),
     )
+    if any(_same_key(row, key) for row in existing):
+        raise DuplicateKey("This key is already saved.")
     if len(existing) >= MAX_KEYS_PER_PROVIDER:
         raise KeyLimitReached(f"You can store up to {MAX_KEYS_PER_PROVIDER} {provider} keys.")
 
@@ -351,18 +363,15 @@ def delete_key(erp_id: str, provider: str) -> None:
     """Remove all keys for a provider (backward-compatible DELETE /{provider})."""
     if provider not in PROVIDERS:
         raise InvalidKeyFormat("Unknown provider.")
+    if _supports_entries_table():
+        db_conn.execute(
+            "DELETE FROM user_llm_key_entries WHERE erp_id = %s AND provider = %s",
+            (erp_id, provider),
+        )
     db_conn.execute(
         "DELETE FROM user_llm_keys WHERE erp_id = %s AND provider = %s",
         (erp_id, provider),
     )
-    if _supports_entries_table():
-        try:
-            db_conn.execute(
-                "DELETE FROM user_llm_key_entries WHERE erp_id = %s AND provider = %s",
-                (erp_id, provider),
-            )
-        except Exception as exc:
-            logger.debug("entries delete skipped (%s)", type(exc).__name__)
 
 
 def _format_entry(row: dict, *, is_primary: bool, today_iso: str) -> dict:
@@ -602,6 +611,16 @@ def get_status(erp_id: str) -> dict[str, dict]:
     return status
 
 
+def over_token_budget(row: dict) -> bool:
+    """True when a key entry reached the daily token limit set for it."""
+    limit = row.get("daily_token_limit")
+    return (
+        limit is not None
+        and str(row.get("today_date")) == _utc_today_iso()
+        and int(row.get("today_tokens") or 0) >= int(limit)
+    )
+
+
 def load_keys(erp_id: str | None) -> UserLLMKeys | None:
     """Distinguish an empty vault from a lookup or decryption failure."""
     if not erp_id:
@@ -613,15 +632,9 @@ def load_keys(erp_id: str | None) -> UserLLMKeys | None:
             try:
                 entry_rows = db_conn.query(
                     """
-                    SELECT id, provider, key_cipher
+                    SELECT id, provider, key_cipher, today_tokens, today_date, daily_token_limit
                     FROM user_llm_key_entries
-                    WHERE erp_id = %s
-                      AND is_active = TRUE
-                      AND (
-                        daily_token_limit IS NULL
-                        OR today_date <> (CURRENT_TIMESTAMP AT TIME ZONE 'UTC')::date
-                        OR today_tokens < daily_token_limit
-                      )
+                    WHERE erp_id = %s AND is_active = TRUE
                     ORDER BY priority ASC, created_at ASC
                     """,
                     (erp_id,),
@@ -649,9 +662,13 @@ def load_keys(erp_id: str | None) -> UserLLMKeys | None:
 
     found_multi: dict[str, list[tuple[str | None, str]]] = {"gemini": [], "groq": []}
     load_failed = False
+    spent_keys = 0
     for row in rows:
         prov = row.get("provider")
         if prov not in found_multi:
+            continue
+        if over_token_budget(row):
+            spent_keys += 1
             continue
         try:
             plaintext = vault.decrypt(row["key_cipher"].encode()).decode()
@@ -669,5 +686,6 @@ def load_keys(erp_id: str | None) -> UserLLMKeys | None:
         gemini_keys=gemini_tuple,
         groq_keys=groq_tuple,
         load_failed=load_failed,
+        spent_keys=spent_keys,
     )
     return keys if keys or load_failed else None

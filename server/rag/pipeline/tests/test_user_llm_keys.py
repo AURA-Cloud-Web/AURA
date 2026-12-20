@@ -262,7 +262,7 @@ def test_users_only_see_and_change_their_own_keys(db, provider_says):
 def test_status_reports_the_no_key_limit_and_what_is_left(db, provider_says):
     enforce_quota("u1@dau.ac.in", "student")
     quota = _client().get("/user/llm-keys").json()["quota"]
-    assert quota == {"limit": 3, "remaining": 2, "ownKey": False, "limits": {"noKey": 3, "ownKey": 20}}
+    assert quota == {"limit": 3, "remaining": 2, "ownKey": False, "limits": {"noKey": 3, "ownKey": 20, "nextKey": 20}}
 
 
 def test_saving_a_key_raises_the_reported_limit_without_resetting_usage(db, provider_says):
@@ -448,6 +448,21 @@ def test_multi_key_failover_priority_budget_and_usage(multi_db, provider_says):
     assert vault.load_keys("u1").keys_for("groq") == [(k1, GROQ)]
     assert c.delete(f"/user/llm-keys/groq/entries/{k1}").status_code == 200
     assert vault.load_keys("u1") is None
+
+
+def test_more_active_keys_mean_more_questions_and_a_spent_key_still_counts(multi_db, provider_says):
+    c = _client()
+    quota = lambda: c.get("/user/llm-keys").json()["quota"]
+    assert (quota()["limit"], quota()["limits"]["nextKey"]) == (3, 20)
+    ids = [
+        c.post("/user/llm-keys/groq/entries", json={"apiKey": f"{GROQ}{n}", "dailyTokenLimit": 10}).json()["entryId"]
+        for n in range(2)
+    ]
+    assert (quota()["limit"], quota()["limits"]["nextKey"]) == (40, 60)
+    vault.record_key_usage(ids[0], prompt_tokens=20)
+    assert len(vault.load_keys("u1").keys_for("groq")) == 1 and quota()["limit"] == 40
+    c.patch(f"/user/llm-keys/groq/entries/{ids[0]}", json={"isActive": False})
+    assert quota()["limit"] == 20
 
 
 def test_put_saves_daily_token_limit_for_first_key(multi_db, provider_says):

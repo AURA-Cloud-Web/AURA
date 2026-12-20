@@ -66,24 +66,35 @@ def _get_model() -> Any:
     return _model
 
 
-@lru_cache(maxsize=1)
-def _groq_client(api_key: str, client_factory):
-    return client_factory(api_key=api_key, base_url="https://api.groq.com/openai/v1", timeout=30.0)
+@lru_cache(maxsize=32)
+def _groq_client(api_key: str, client_factory, max_retries: int = 2):
+    return client_factory(
+        api_key=api_key, base_url="https://api.groq.com/openai/v1", timeout=30.0, max_retries=max_retries,
+    )
 
 
 def _transcribe_with_groq(audio_path: str, prompt: str) -> str:
-    from openai import OpenAI
+    from openai import AuthenticationError, OpenAI, PermissionDeniedError, RateLimitError
+    from pipeline.inference_router import InferenceRouter
 
-    client = _groq_client(os.environ.get("GROQ_API_KEY", ""), OpenAI)
     model = os.environ.get("GROQ_SPEECH_MODEL", "").strip() or DEFAULT_GROQ_SPEECH_MODEL
-    with open(audio_path, "rb") as audio:
-        result = client.audio.transcriptions.create(
-            model=model,
-            file=audio,
-            prompt=prompt,
-            language="en",
-        )
-    return result.text
+    *others, last = InferenceRouter.platform_api_keys("groq") or [""]
+
+    def transcribe(client):
+        with open(audio_path, "rb") as audio:
+            return client.audio.transcriptions.create(
+                model=model,
+                file=audio,
+                prompt=prompt,
+                language="en",
+            ).text
+
+    for api_key in others:
+        try:
+            return transcribe(_groq_client(api_key, OpenAI, 0))
+        except (AuthenticationError, PermissionDeniedError, RateLimitError) as exc:
+            logger.warning("A shared Groq key was refused for speech (HTTP %s); trying the next.", exc.status_code)
+    return transcribe(_groq_client(last, OpenAI))
 
 
 def clean_transcription(raw_text: str) -> str:

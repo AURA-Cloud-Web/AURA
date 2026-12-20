@@ -87,7 +87,19 @@ describe('Settings > API keys page', () => {
     expect(JSON.parse(String(put[1]?.body))).toEqual({ apiKey: KEY })
     expect(screen.getByText('Key saved. AURA will use it for your questions.')).toBeInTheDocument()
     expect(screen.getByText('18 of 20 questions left today')).toBeInTheDocument()
-    expect((screen.getByLabelText('Replace key', { selector: '#key-gemini' }) as HTMLInputElement).value).toBe('')
+    expect((screen.getByLabelText('Add another key', { selector: '#key-gemini' }) as HTMLInputElement).value).toBe('')
+  })
+
+  it('says what another key adds, and stops at the ceiling', async () => {
+    const quota = { limit: 40, remaining: 31, ownKey: true, limits: { noKey: 3, ownKey: 20, nextKey: 60 } }
+    mockServer(state({ quota }))
+    const { unmount } = render(<ApiKeysSettingsPage />)
+    expect(await screen.findByText(/Add another key to raise from 40 to 60/)).toBeInTheDocument()
+    unmount()
+    mockServer(state({ quota: { ...quota, limit: 100, limits: { ...quota.limits, nextKey: 100 } } }))
+    render(<ApiKeysSettingsPage />)
+    expect(await screen.findByText('31 of 100 questions left today')).toBeInTheDocument()
+    expect(screen.queryByText(/to raise from/)).toBeNull()
   })
 
   it('treats the key field as a secret', async () => {
@@ -142,6 +154,25 @@ describe('Settings > API keys page', () => {
     fireEvent.click(screen.getByRole('button', { name: /Remove/ }))
     expect(await screen.findByText('Key removed.')).toBeInTheDocument()
     await waitFor(() => expect(screen.queryByText(/Saved ····wxyz/)).toBeNull())
+  })
+
+  it('adds a second key on Enter instead of overwriting the first', async () => {
+    mockServer(
+      state({
+        keys: {
+          groq: { set: true, hint: 'wxyz', updatedAt: null },
+          gemini: { set: false, hint: null, updatedAt: null },
+        },
+      }),
+    )
+    render(<ApiKeysSettingsPage />)
+    const input = await screen.findByLabelText('Add another key', { selector: '#key-groq' })
+    type(input, KEY)
+    fireEvent.submit(input.closest('form')!)
+    await waitFor(() =>
+      expect(vi.mocked(global.fetch).mock.calls.some(([, init]) => init?.method === 'POST')).toBe(true),
+    )
+    expect(vi.mocked(global.fetch).mock.calls.some(([, init]) => init?.method === 'PUT')).toBe(false)
   })
 
   it('disables saving and says why when the server cannot store keys', async () => {

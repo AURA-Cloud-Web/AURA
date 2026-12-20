@@ -60,7 +60,11 @@ class _CandidateUnavailable(RAGPipelineError):
     pass
 
 
-class _LocalRateLimit(_CandidateUnavailable):
+class _KeyUnavailable(_CandidateUnavailable):
+    """This one key cannot be used now; another key for the provider may work."""
+
+
+class _LocalRateLimit(_KeyUnavailable):
     pass
 
 
@@ -183,6 +187,10 @@ class _Candidate:
     @property
     def label(self) -> str:
         return f"{self.provider.name}/{self.source}"
+
+    @property
+    def fingerprint(self) -> str:
+        return hashlib.sha256(self.api_key.encode()).hexdigest()[:16]
 
     @property
     def model(self) -> str:
@@ -486,6 +494,12 @@ class InferenceRouter:
     # Recent request times per platform key, for LLM_<PROVIDER>_CALLS_PER_MINUTE.
     _recent_calls: dict[str, deque] = {}
     _recent_tokens: dict[str, _TokenWindow] = {}
+    # (key fingerprint, model) -> when a key that hit its limit has quota again. Only
+    # reorders candidates, so a wrong estimate costs one refused call and one person's
+    # limit never affects anyone else. Expired entries are dropped as it grows.
+    _resting: dict[tuple[str, str], float] = {}
+    _MAX_RESTING = 4096
+    _MAX_REST_SECONDS = 3600.0
 
     _RETRYABLE_STATUS = (429, 500, 502, 503, 504)
     _HEALTH_FAIL_STATUS = (500, 502, 503, 504)
@@ -505,22 +519,60 @@ class InferenceRouter:
 
     # ── Candidate discovery ──────────────────────────────────────────────────
     @staticmethod
-    def _platform_keys(provider: _Provider) -> list[str]:
-        """Return deduplicated platform API keys from <KEY_ENV> and <KEY_ENV>S."""
-        seen: set[str] = set()
-        keys: list[str] = []
-        single = (os.getenv(provider.key_env) or "").strip()
-        if single:
-            seen.add(single)
-            keys.append(single)
-        multi = (os.getenv(f"{provider.key_env}S") or "").strip()
-        if multi:
-            for part in multi.split(","):
-                k = part.strip()
-                if k and k not in seen:
-                    seen.add(k)
-                    keys.append(k)
-        return keys
+    def _managed_keys(provider: _Provider):
+        """Keys admins added in the dashboard (pipeline/platform_llm_keys.py)."""
+        if not (os.getenv("LLM_KEY_VAULT_KEY") or "").strip():
+            return ()
+        try:
+            from pipeline.platform_llm_keys import platform_keys
+        except ImportError:  # evaluation scripts run without the db package
+            return ()
+        return platform_keys(provider.name)
+
+    @staticmethod
+    def _environment_keys(provider: _Provider) -> list[str]:
+        raw = f"{os.getenv(provider.key_env) or ''},{os.getenv(f'{provider.key_env}S') or ''}"
+        return list(dict.fromkeys(k.strip() for k in raw.split(",") if k.strip()))
+
+    @classmethod
+    def _platform_pool(cls, provider: _Provider) -> list[tuple[str | None, str]]:
+        """Deduplicated (key_id, key) pairs: dashboard keys, then <KEY_ENV> and <KEY_ENV>S."""
+        pool: dict[str, str | None] = {}
+        spent = set()
+        for key in cls._managed_keys(provider):
+            if key.over_budget:
+                spent.add(key.api_key)
+            else:
+                pool.setdefault(key.api_key, key.key_id)
+        for api_key in cls._environment_keys(provider):
+            if api_key not in spent:
+                pool.setdefault(api_key, None)
+        return [(key_id, api_key) for api_key, key_id in pool.items()]
+
+    @classmethod
+    def _platform_keys(cls, provider: _Provider) -> list[str]:
+        return [api_key for _, api_key in cls._platform_pool(provider)]
+
+    @classmethod
+    def platform_api_keys(cls, provider_name: str) -> list[str]:
+        """Shared keys for callers outside chat completions, such as speech."""
+        return cls._platform_keys(_PROVIDERS[provider_name])
+
+    @classmethod
+    def environment_key_count(cls, provider_name: str) -> int:
+        """Shared keys that exist only in the server environment."""
+        provider = _PROVIDERS[provider_name]
+        managed = {key.api_key for key in cls._managed_keys(provider)}
+        return len([k for k in cls._environment_keys(provider) if k not in managed])
+
+    @classmethod
+    def platform_key_count(cls) -> int:
+        """Size of the largest shared pool, counting keys that reached the daily
+        budget an admin set: the pool must not look smaller as the day goes on."""
+        return max(
+            len({key.api_key for key in cls._managed_keys(p)} | set(cls._environment_keys(p)))
+            for p in _PROVIDERS.values()
+        )
 
     @classmethod
     def _candidates(cls) -> list[_Candidate]:
@@ -540,14 +592,14 @@ class InferenceRouter:
         if out and (in_chat_request() or not _env_bool("LLM_USER_KEY_PLATFORM_FALLBACK", False)):
             return out
         for p in order:
-            for k in cls._platform_keys(p):
-                out.append(_Candidate(p, k, "platform"))
+            for kid, k in cls._platform_pool(p):
+                out.append(_Candidate(p, k, "platform", key_id=kid))
         return out
 
     @classmethod
     def is_configured(cls) -> bool:
         """True when a platform key exists (i.e. users need not bring their own)."""
-        return any(cls._platform_keys(p) for p in _PROVIDERS.values())
+        return cls.platform_key_count() > 0
 
     @classmethod
     def is_groq_only(cls) -> bool:
@@ -661,14 +713,14 @@ class InferenceRouter:
         with cls._lock:
             key = cls._breaker_key(cand)
             if key in cls._half_open:
-                raise _CandidateUnavailable("Provider recovery probe already in progress.")
+                raise _KeyUnavailable("Provider recovery probe already in progress.")
             expiry = cls._cooldown_until.get(key)
             if expiry is None:
                 return None
             if expiry > time.monotonic():
                 if key in cls._rate_cooldowns:
                     raise _LocalRateLimit("Provider is cooling down after a rate limit.")
-                raise _CandidateUnavailable("Provider is cooling down after a failure.")
+                raise _KeyUnavailable("Provider is cooling down after a failure.")
             cls._half_open.add(key)
             return key
 
@@ -711,6 +763,30 @@ class InferenceRouter:
             if in_half_open or streak >= threshold:
                 backoff = min(base * (2 ** min(max(0, streak - threshold), 16)), cap)
                 cls._park(cand, backoff)
+
+    # ── Keys waiting for their limit to reset ────────────────────────────────
+    @classmethod
+    def _rest(cls, cand: _Candidate, model: str, seconds: float) -> None:
+        now = time.monotonic()
+        with cls._lock:
+            if len(cls._resting) >= cls._MAX_RESTING:
+                cls._resting = {k: until for k, until in cls._resting.items() if until > now}
+            if len(cls._resting) < cls._MAX_RESTING:
+                cls._resting[cand.fingerprint, model] = now + min(seconds, cls._MAX_REST_SECONDS)
+
+    @classmethod
+    def _is_resting(cls, cand: _Candidate, model: str) -> bool:
+        return cls._resting.get((cand.fingerprint, model), 0.0) > time.monotonic()
+
+    @classmethod
+    def _has_untried_sibling(cls, cands: list[_Candidate], idx: int, tried: set[int]) -> bool:
+        """True when another key for the same provider can still take this call."""
+        cand = cands[idx]
+        return any(
+            i != idx and i not in tried and c.provider == cand.provider and c.source == cand.source
+            and not cls._is_parked(c)
+            for i, c in enumerate(cands)
+        )
 
     # ── Per-minute call count (platform keys) ────────────────────────────────
     # Providers such as Groq allow a fixed number of requests per minute for a
@@ -847,7 +923,9 @@ class InferenceRouter:
         """Run fn(client) against the best available provider, failing over on
         retryable errors.
 
-        Moving to a *different* provider is immediate. Backoff sleeps only happen
+        Moving to another key or provider is immediate. A key refused for its own
+        limit or credentials does not use up a retry while another key for that
+        provider is untried, so every saved key gets its turn. Backoff sleeps only happen
         once every candidate has failed in the current round, so a rate-limited
         Gemini key costs one fast hop to Groq, not a multi-second wait.
 
@@ -862,13 +940,16 @@ class InferenceRouter:
     @classmethod
     def _rotate(cls, fn, max_retries, initial_retry_delay, utility):
         from pipeline.model_call_budget import (
-            in_chat_request, note_rate_limited, remaining_calls, wait_within_budget,
+            credit_key_rotation, in_chat_request, note_rate_limited, remaining_calls, wait_within_budget,
         )
         from pipeline.performance.provider_stream import MeteredStream
 
         budgeted = in_chat_request()
         cands = cls._candidates()
         if not cands:
+            if cls.is_configured():
+                note_rate_limited()
+                raise ProvidersRateLimited("Every shared key reached its daily token limit.")
             raise RAGPipelineError(cls._no_provider_message())
 
         if utility or (not current_user_keys() and not os.getenv("LLM_PROVIDER_ORDER")):
@@ -897,14 +978,25 @@ class InferenceRouter:
             cands = [cand for _, cand in sorted(ranked, key=lambda item: item[0])]
             if not cands:
                 raise RAGPipelineError("No approved provider meets the inference requirements.")
+
+        def model_of(c: _Candidate) -> str:
+            return _Completions(None, c).model_for({"aura_tier": "utility"} if utility else None)
+
+        # Start with a key that still has quota instead of rediscovering, on every
+        # call, that the first ones are used up.
+        cands.sort(key=lambda c: cls._is_resting(c, model_of(c)))
         from pipeline.query_diagnostics import record_degraded
         unavailable = set()
+        spared: set[int] = set()         # refused keys whose attempt was given back
+        failing_providers: set[str] = set()
         round_tried: set[int] = set()
         retry_delay = initial_retry_delay
         last_exc: Exception | None = None
         saw_rate_limit = False
 
-        for attempt in range(max_retries):
+        attempt = 0
+        while attempt < max_retries:
+            attempt += 1
             usable = [
                 i for i, c in enumerate(cands)
                 if i not in unavailable and i not in round_tried and not cls._is_parked(c)
@@ -954,7 +1046,9 @@ class InferenceRouter:
                     or [i for i in range(len(cands)) if i not in round_tried and i not in unavailable]
             if not usable:
                 break
-            idx = usable[0]
+            # An outage or an oversized request fails on every key of a provider, so
+            # try another provider before its remaining keys.
+            idx = next((i for i in usable if cands[i].provider.name not in failing_providers), usable[0])
             cand = cands[idx]
 
             probe = None
@@ -966,7 +1060,7 @@ class InferenceRouter:
                 result = invoke_provider(fn, cls._client_for(cand))
                 usage = getattr(result, "usage", None)
                 if isinstance(result, MeteredStream):
-                    if cand.source == "user" and cand.key_id:
+                    if cand.key_id:
                         result.on_usage(lambda tokens, key=cand.key_id: cls._save_stream_usage(key, tokens))
                 elif usage and isinstance(getattr(usage, "total_tokens", None), int):
                     log_usage = logger.info if os.getenv("ENV") == "production" else logger.debug
@@ -975,7 +1069,7 @@ class InferenceRouter:
                         cand.provider.name, getattr(result, "model", None) or cand.model,
                         usage.prompt_tokens, usage.completion_tokens, usage.total_tokens,
                     )
-                    if cand.source == "user" and cand.key_id:
+                    if cand.key_id:
                         from pipeline.user_llm_keys import record_key_usage
                         record_key_usage(
                             cand.key_id,
@@ -983,12 +1077,18 @@ class InferenceRouter:
                             getattr(usage, "completion_tokens", 0) or 0,
                             usage.total_tokens,
                         )
-                elif cand.source == "user" and cand.key_id:
+                elif cand.key_id:
                     from pipeline.user_llm_keys import record_key_usage
                     record_key_usage(cand.key_id, 0, 0, 0)
             except _CandidateUnavailable as exc:
                 last_exc = exc
                 unavailable.add(idx)
+                if (
+                    isinstance(exc, _KeyUnavailable) and idx not in spared
+                    and cls._has_untried_sibling(cands, idx, unavailable | round_tried)
+                ):
+                    spared.add(idx)
+                    attempt -= 1
                 if isinstance(exc, _LocalRateLimit):
                     saw_rate_limit = True
                     note_rate_limited()
@@ -1000,34 +1100,52 @@ class InferenceRouter:
                 is_conn = isinstance(e, APIConnectionError)
                 cls._record_failure(cand)
 
-                from pipeline.limit_errors import classify_provider_error
+                from pipeline.limit_errors import classify_provider_error, retry_after_seconds
                 from pipeline.query_diagnostics import record_limit
-
-                if status == 429:
-                    from pipeline.model_call_budget import note_rate_limited, refund_call
-                    saw_rate_limit = True
-                    note_rate_limited()
-                    cls._record_rate_limited(cand)
-                    if refund_call():
-                        record_degraded("provider.rate_limit_call_refunded")
 
                 limit_detail = classify_provider_error(
                     e, provider=cand.provider.name, source=cand.source
                 )
+                key_refused = limit_detail is not None and limit_detail.needs_key_action
+                if not key_refused:
+                    failing_providers.add(cand.provider.name)
+                moving_to_sibling = (
+                    key_refused and idx not in spared
+                    and cls._has_untried_sibling(cands, idx, unavailable | round_tried)
+                )
+                if moving_to_sibling:
+                    spared.add(idx)
+                    attempt -= 1
+                    credit_key_rotation(cand.fingerprint)
+                    record_degraded(f"provider.{cand.provider.name}.key_rotated")
+                if status == 429:
+                    from pipeline.model_call_budget import refund_call
+                    saw_rate_limit = True
+                    note_rate_limited()
+                    cls._record_rate_limited(cand)
+                    if not moving_to_sibling and refund_call():
+                        record_degraded("provider.rate_limit_call_refunded")
+                    if key_refused:
+                        wait = retry_after_seconds(limit_detail.retry_after)
+                        cls._rest(
+                            cand, model_of(cand),
+                            _env_float("LLM_RATE_LIMIT_COOLDOWN", 10.0) if wait is None else wait,
+                        )
                 auth_rejected = limit_detail is not None and limit_detail.category == "auth_rejected"
                 if limit_detail is not None:
                     record_limit(limit_detail)
                     if cand.source == "user" and keys is not None:
                         keys.note_limit(cand.provider.name, limit_detail)
 
-                if cand.source == "user" and (auth_rejected or status in (429, 413)):
-                    unavailable.add(idx)
+                if auth_rejected or status in (429, 413):
                     if cand.key_id:
                         from pipeline.user_llm_keys import record_key_error
                         err_label = "Rate limited (429)" if status == 429 else f"Rejected (HTTP {status})"
                         record_key_error(cand.key_id, err_label)
-                    if keys and status == 429:
-                        keys.note_rate_limited(cand.provider.name, cand.key_id)
+                    if cand.source == "user":
+                        unavailable.add(idx)
+                        if keys and status == 429:
+                            keys.note_rate_limited(cand.provider.name, cand.key_id)
 
                 if is_conn or status in cls._HEALTH_FAIL_STATUS:
                     cls._mark_health_failure(cand, in_half_open=(probe is not None))
@@ -1053,8 +1171,8 @@ class InferenceRouter:
                     raise RAGPipelineError(
                         cls._redact(f"Inference request failed with unretryable status {status}: {e}", cands)
                     ) from e
-                logger.warning("[InferenceRouter] %s failed (%s); attempt %d/%d",
-                               cand.label, status or "connection", attempt + 1, max_retries)
+                logger.warning("[InferenceRouter] %s failed (%s); tried %d of %d keys",
+                               cand.label, status or "connection", len(round_tried | unavailable), len(cands))
                 continue
             except Exception:
                 cls._record_failure(cand)
@@ -1175,3 +1293,4 @@ class InferenceRouter:
             cls._last_model_identity = None
             cls._recent_calls = {}
             cls._recent_tokens = {}
+            cls._resting = {}
