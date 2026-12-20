@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { foldedSourceCount, prepareBackendHistory, prepareHistorySnapshot } from "../lib/chat-history"
+import { computeHistoryTailStart } from "../hooks/use-aura-chat"
 import type { ChatMessage } from "../lib/chat-types"
 
 describe("safe conversation history", () => {
@@ -80,5 +81,17 @@ describe("safe conversation history", () => {
     expect(pointer).toBe(12)
     const second = prepareBackendHistory(messages.slice(pointer))
     expect(second.history.map((turn) => turn.content)).toEqual(messages.slice(12).map((turn) => turn.content))
+  })
+})
+
+describe("computeHistoryTailStart (MEM-03)", () => {
+  it.each([
+    ["never skips past priorSummaryCount when window is full", 10, 40, 10],
+    ["starts at priorSummaryCount when unsummarised span fits", 4, 12, 4],
+    ["sends full transcript when nothing has been summarised", 0, 30, 0],
+    ["clamps a summary pointer that overshoots transcript", 99, 5, 5],
+    ["handles an empty transcript", 0, 0, 0],
+  ])("%s (%i, %i -> %i)", (_label, priorSummaryCount, totalMessages, expected) => {
+    expect(computeHistoryTailStart(priorSummaryCount, totalMessages)).toBe(expected)
   })
 })

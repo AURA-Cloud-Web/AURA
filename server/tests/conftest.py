@@ -10,8 +10,11 @@ from psycopg2 import sql
 from psycopg2.extensions import make_dsn
 import pytest
 
-SERVER = Path(__file__).resolve().parents[1]
-sys.path[:0] = [str(SERVER), str(SERVER / "rag")]
+TESTS_DIR = Path(__file__).resolve().parent
+SERVER = TESTS_DIR.parent
+for _p in (str(SERVER / "rag"), str(SERVER), str(TESTS_DIR)):
+    if _p not in sys.path:
+        sys.path.insert(0, _p)
 from db import connection
 
 
@@ -42,3 +45,11 @@ def postgres_db(monkeypatch):
         with admin, admin.cursor() as cur:
             cur.execute(sql.SQL("DROP SCHEMA {} CASCADE").format(sql.Identifier(schema)))
         admin.close()
+
+
+@pytest.fixture
+def isolated_sqlite_vault(tmp_path, monkeypatch):
+    """Isolated SQLite Google Calendar vault + OAuth/JWT env fixture."""
+    from helpers import setup_isolated_sqlite_vault
+
+    return setup_isolated_sqlite_vault(tmp_path, monkeypatch)

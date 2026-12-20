@@ -1,0 +1,315 @@
+import { act, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { useSession } from "next-auth/react"
+
+vi.mock("next-auth/react", () => ({ useSession: vi.fn() }))
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
+  useSearchParams: () => new URLSearchParams(),
+}))
+
+import CalendarSettingsPage from "@/app/settings/calendar/page"
+import SettingsHubPage from "@/app/settings/page"
+import { CalendarConfirmationCard } from "@/components/features/chat-ui/CalendarConfirmationCard"
+import { toCalendarSyncAction } from "@/components/features/chat-ui/calendar-sync-presentation"
+import { TimetableSyncCard } from "@/components/features/chat-ui/TimetableSyncCard"
+import { TimetableCard } from "@/components/features/dashboard/TimetableCard"
+import { TimetableSetupCard } from "@/components/features/dashboard/TimetableSetupCard"
+import { useAuraChat } from "@/hooks/use-aura-chat"
+import { useGoogleCalendarSync } from "@/hooks/use-google-calendar-sync"
+import { jsonResponse, mockSessionValue, sseResponse, stubDomEnvironment } from "./helpers/test-utils"
+
+describe("Calendar sync, OAuth guard, and timetable UI", () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    localStorage.clear()
+    sessionStorage.clear()
+    global.fetch = vi.fn()
+    stubDomEnvironment()
+  })
+
+  afterEach(() => {
+    window.history.replaceState(null, "", "/")
+    vi.unstubAllGlobals()
+    vi.useRealTimers()
+  })
+
+  it.each([
+    [
+      "preview response -> confirmation action",
+      "This will create or update 10 recurring weekly events on your Google Calendar — one per class — with popup reminders, running until the end of the semester. Confirm to proceed.",
+      { type: "timetable_sync_confirmation", status: "pending", event_count: 10 },
+    ],
+    [
+      "queued backend response -> sync action",
+      "Sync started in the background for 10 slots. Check status at GET /calendar/timetable/sync/status.",
+      { type: "timetable_sync", status: "pending", event_count: 10 },
+    ],
+    ["normal assistant response -> undefined", "Your timetable is ready to view.", undefined],
+  ])("toCalendarSyncAction converts %s", (_label, text, expected) => {
+    expect(toCalendarSyncAction(text)).toEqual(expected)
+  })
+
+  it("labels a timetable edit without offering a Google Calendar sync", () => {
+    render(
+      <CalendarConfirmationCard
+        action={{ type: "confirmation_required", provider: "aura_timetable", action: "edit_timetable" }}
+        onConfirm={vi.fn()}
+      />,
+    )
+    expect(screen.getByText("Apply timetable change?")).toBeInTheDocument()
+    expect(screen.queryByText(/Google Calendar/)).not.toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Confirm" })).toBeEnabled()
+  })
+
+  it("loads electives only after saving a winter postgraduate cohort and keeps selected courses", async () => {
+    const complete = vi.fn()
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input)
+      if (url === "/api/profile/cohort-options") {
+        return jsonResponse({
+          options: [{ program: "MTech", branches: ["ICT", "VLSI"], years: [{ year: 1, semesters: [2], sections: [] }] }],
+        })
+      }
+      if (url === "/api/profile/cohort") return jsonResponse({ is_configured: init?.method === "POST" })
+      if (url === "/api/timetable/electives" && init?.method === "POST") {
+        expect(JSON.parse(String(init.body))).toEqual({ course_codes: ["EL301"] })
+        return jsonResponse({ status: "saved" })
+      }
+      if (url === "/api/timetable/electives") {
+        return jsonResponse({ electives: [{ course_code: "EL301", course_name: "Embedded Systems", selected: true }] })
+      }
+      throw new Error(`Unexpected request ${url}`)
+    })
+    vi.stubGlobal("fetch", fetchMock)
+
+    render(<TimetableSetupCard onComplete={complete} />)
+    fireEvent.change(await screen.findByLabelText("Branch"), { target: { value: "VLSI" } })
+    fireEvent.click(screen.getByRole("button", { name: "Year 1" }))
+    fireEvent.click(screen.getByRole("button", { name: "Next" }))
+    fireEvent.click(screen.getByRole("button", { name: "Common" }))
+    fireEvent.click(screen.getByRole("button", { name: "Next" }))
+    expect(fetchMock.mock.calls.some(([url]) => url === "/api/timetable/electives")).toBe(false)
+    fireEvent.click(screen.getByRole("button", { name: "I don't have a lab group" }))
+    expect(await screen.findByRole("button", { name: /Embedded Systems/ })).toHaveAttribute("aria-pressed", "true")
+    const saveCohort = fetchMock.mock.calls.find(([url, init]) => url === "/api/profile/cohort" && init?.method === "POST")
+    expect(JSON.parse(String(saveCohort?.[1]?.body))).toEqual({
+      program: "MTech", branch: "VLSI", year: 1, semester: 2, section: "ALL", lab_group: null,
+    })
+    fireEvent.click(screen.getByRole("button", { name: "Save & Show My Timetable" }))
+    await waitFor(() => expect(complete).toHaveBeenCalledOnce())
+  })
+
+  it("polls the queued job until completion and stays connected after a failed disconnect", async () => {
+    vi.useFakeTimers()
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input)
+      if (url === "/api/calendar/status") return jsonResponse({ linked: true })
+      if (url === "/api/calendar/disconnect") return jsonResponse({ detail: "Could not unlink" }, 502)
+      if (url === "/api/calendar/timetable/sync" && init?.method === "POST") return jsonResponse({ status: "queued", job_id: "queued/one" }, 202)
+      if (url === "/api/calendar/timetable/sync?job_id=queued%2Fone") {
+        const polls = fetchMock.mock.calls.filter(([path]) => path === url)
+        return polls.length === 1 ? jsonResponse({ state: "syncing" }) : jsonResponse({ state: "completed", created: 4 })
+      }
+      throw new Error(`Unexpected request ${url}`)
+    })
+    vi.stubGlobal("fetch", fetchMock)
+    const { result } = renderHook(() => useGoogleCalendarSync())
+    await act(async () => {})
+    expect(result.current.status).toBe("connected")
+
+    let sync: Promise<void>
+    await act(async () => { sync = result.current.sync() })
+    expect(result.current.status).toBe("syncing")
+    expect(result.current.lastSync).toBeNull()
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(2000)
+      await sync
+    })
+    expect(result.current.lastSync?.created).toBe(4)
+    await act(() => result.current.disconnect())
+    expect(result.current.status).toBe("connected")
+    expect(result.current.error).toBe("Could not unlink")
+  })
+
+  it("tracks queued -> running -> failed phases in useGoogleCalendarSync", async () => {
+    let pollStep = 0
+    vi.mocked(global.fetch).mockImplementation(async (input) => {
+      const url = String(input)
+      if (url === "/api/calendar/status") return jsonResponse({ linked: true, can_sync_timetable: true })
+      if (url === "/api/calendar/timetable/sync") return jsonResponse({ status: "queued", job_id: "job-phase-test" }, 202)
+      if (url.startsWith("/api/calendar/timetable/sync?job_id=")) {
+        pollStep += 1
+        return pollStep === 1
+          ? jsonResponse({ state: "syncing", phase: "queued" })
+          : jsonResponse({ state: "failed", hasWarnings: true })
+      }
+      return jsonResponse({}, 404)
+    })
+
+    const { result } = renderHook(() => useGoogleCalendarSync({ enabled: true }))
+    await waitFor(() => expect(result.current.status).toBe("connected"))
+
+    await act(async () => {
+      await result.current.sync()
+    })
+
+    expect(result.current.status).toBe("connected")
+    expect(result.current.syncPhase).toBe("failed")
+    expect(result.current.error).toMatch(/could not sync your timetable/i)
+  })
+
+  it("skips automatic timetable sync after OAuth return when connect reason is calendar_plan", async () => {
+    vi.resetModules()
+    const { useGoogleCalendarSync: useSync } = await import("@/hooks/use-google-calendar-sync")
+    vi.mocked(global.fetch).mockImplementation(async (input) => {
+      const url = String(input)
+      if (url === "/api/calendar/status") return jsonResponse({ linked: true, can_sync_timetable: true })
+      if (url.startsWith("/api/calendar/connect")) return jsonResponse({ url: "#oauth" })
+      if (url === "/api/calendar/timetable/sync") return jsonResponse({ status: "queued", job_id: "j1" }, 202)
+      if (url.startsWith("/api/calendar/timetable/sync?job_id=")) {
+        return jsonResponse({ state: "completed", created: 2, updated: 0, removed: 0, hasWarnings: false })
+      }
+      return jsonResponse({}, 404)
+    })
+
+    const { result } = renderHook(() => useSync({ enabled: true }))
+    await waitFor(() => expect(result.current.status).toBe("connected"))
+    await act(async () => { await result.current.connect({ returnTo: "/", reason: "calendar_plan" }) })
+    expect(sessionStorage.getItem("aura.calendar.pendingConnectReason")).toBe("calendar_plan")
+
+    window.history.replaceState({}, "", "/?calendar=connected")
+    vi.resetModules()
+    const { useGoogleCalendarSync: useSyncAfterReturn } = await import("@/hooks/use-google-calendar-sync")
+    const { result: after } = renderHook(() => useSyncAfterReturn({ enabled: true }))
+    await waitFor(() => expect(after.current.status).toBe("connected"))
+    expect(sessionStorage.getItem("aura.calendar.pendingAutoSync")).toBeNull()
+    expect(vi.mocked(global.fetch).mock.calls.some(([u]) => String(u).includes("/timetable/sync"))).toBe(false)
+
+    // Omitted reason (Settings direct connect) still sets pendingAutoSync and runs sync on OAuth return
+    vi.resetModules()
+    const { useGoogleCalendarSync: useSettingsSync } = await import("@/hooks/use-google-calendar-sync")
+    window.history.replaceState({}, "", "/settings/calendar?calendar=connected")
+    const { result: settingsAfter } = renderHook(() => useSettingsSync({ enabled: true }))
+    await waitFor(() => expect(settingsAfter.current.syncPhase).toBe("completed"))
+    expect(vi.mocked(global.fetch).mock.calls.some(([u]) => String(u) === "/api/calendar/timetable/sync")).toBe(true)
+  })
+
+  it("renders queued TimetableSyncCard + CalendarSettingsPage for students and unlocks calendar.events for faculty", async () => {
+    mockSessionValue(useSession, "student")
+    vi.mocked(global.fetch).mockImplementation(async (input) => {
+      const url = String(input)
+      if (url === "/api/calendar/status") return jsonResponse({ linked: true, can_sync_timetable: true })
+      if (url === "/api/calendar/timetable/sync") {
+        return jsonResponse({ state: "syncing", phase: "queued", created: 0, updated: 0, removed: 0, hasWarnings: false })
+      }
+      return jsonResponse({}, 404)
+    })
+
+    const { unmount: uSync } = render(<TimetableSyncCard eventCount={8} active={true} />)
+    await waitFor(() => expect(screen.getByText(/Queued for calendar sync/i)).toBeInTheDocument())
+    uSync()
+
+    const { unmount: uStuSettings } = render(<CalendarSettingsPage />)
+    await waitFor(() => expect(screen.getByText("Calendar Connected")).toBeInTheDocument())
+    expect(screen.getByRole("button", { name: /Sync Timetable Now/i })).toBeEnabled()
+    uStuSettings()
+
+    // Faculty: calendar.events & availability windows without student timetable sync
+    mockSessionValue(useSession, "faculty", { email: "abhishek@dau.ac.in" })
+    const calls: string[] = []
+    vi.mocked(global.fetch).mockImplementation(async (input, init) => {
+      const url = String(input)
+      calls.push(`${init?.method ?? "GET"} ${url}`)
+      if (url === "/api/calendar/status") return jsonResponse({ available: true, linked: true, scope: "calendar.events", can_write_calendar: true, can_sync_timetable: false })
+      if (url === "/api/calendar/availability/rules") {
+        return jsonResponse({ rules: [{ rule_id: "r-1", rule_type: "recurring_office_hours", day_of_week: 2, day: "Wednesday", start_time: "14:00", end_time: "16:00", slot_duration_minutes: 30, location: "Room 214" }] })
+      }
+      if (url === "/api/calendar/policies") return jsonResponse({ default_duration_minutes: 30, buffer_minutes: 10, min_notice_minutes: 60, max_horizon_days: 14, cancellation_deadline_minutes: 60, auto_confirm_office_hours: false, working_hours_start: "09:00", working_hours_end: "18:00" })
+      return jsonResponse({ ok: true })
+    })
+
+    const { unmount: uHub } = render(<SettingsHubPage />)
+    expect(screen.getByText("Calendar, Office Hours & Booking Policy")).toBeInTheDocument()
+    uHub()
+
+    render(<CalendarSettingsPage />)
+    await waitFor(() => expect(screen.getByText("Calendar Connected")).toBeInTheDocument())
+    expect(screen.queryByRole("button", { name: /Sync Timetable Now/i })).toBeNull()
+    expect(screen.getByText("calendar.events enabled")).toBeInTheDocument()
+    expect(screen.getByRole("radio", { name: /Enable direct booking invites/i })).toHaveAttribute("aria-checked", "true")
+    expect(screen.getByText(/Wednesday · 14:00–16:00/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole("button", { name: /Add Availability Window/i }))
+    await waitFor(() => expect(calls.some((c) => c.includes("PUT /api/calendar/availability/rules"))).toBe(true))
+  })
+
+  it("keeps loaded TimetableCard visible during background refreshes instead of flashing Loading", async () => {
+    const jsDay = new Date(Date.now() + 5.5 * 60 * 60 * 1000).getUTCDay()
+    const todayIdx = jsDay === 0 || jsDay === 6 ? 0 : jsDay - 1
+    const todayName = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"][todayIdx]
+    const mockSlot = {
+      id: "s1", day_of_week: todayIdx, day: todayName,
+      start_time: "09:30", end_time: "10:30",
+      course_code: "IT301", course_name: "Operating Systems",
+      session_type: "lecture", room: "CEP-101", is_custom: false,
+    }
+    let resolveSecondTimetable: ((res: Response) => void) | undefined
+    let ttCall = 0
+    vi.mocked(global.fetch).mockImplementation(async (input) => {
+      const url = String(input)
+      if (url === "/api/timetable/me") {
+        ttCall += 1
+        if (ttCall === 1) return jsonResponse({ cohort: { year: 2, sem: 4, sec: "A" }, lab_groups_available: ["G1", "G2"], timetable: [mockSlot] })
+        return new Promise<Response>((resolve) => { resolveSecondTimetable = resolve })
+      }
+      if (url === "/api/calendar/status") return jsonResponse({ status: "connected" })
+      return jsonResponse({})
+    })
+
+    render(<TimetableCard />)
+    await waitFor(() => expect(screen.getAllByText(/Operating Systems/i).length).toBeGreaterThan(0))
+
+    act(() => { window.dispatchEvent(new Event("focus")) })
+    await waitFor(() => expect(screen.getByText(/Updating/i)).toBeInTheDocument())
+    expect(screen.getAllByText(/Operating Systems/i).length).toBeGreaterThan(0)
+    expect(screen.queryByText(/Loading classes/i)).not.toBeInTheDocument()
+
+    await act(async () => {
+      resolveSecondTimetable?.(jsonResponse({ cohort: { year: 2, sem: 4, sec: "A" }, timetable: [mockSlot] }))
+      await Promise.resolve()
+      await Promise.resolve()
+    })
+  })
+
+  it("keeps structured calendar-action SSE events over regex text-delta matches regardless of arrival order", async () => {
+    mockSessionValue(useSession, "student")
+    const structuredAction = {
+      type: "confirmation_required",
+      provider: "google_calendar",
+      action: "sync_timetable",
+      message: "Confirm syncing 6 classes to Google Calendar?",
+    }
+
+    vi.mocked(global.fetch).mockImplementation(async (input) => {
+      const url = String(input)
+      if (url.startsWith("/api/auth/history")) return jsonResponse({ threads: [], activeThreadId: null })
+      if (url === "/api/chat") {
+        return sseResponse([
+          { type: "text-delta", delta: "I've started syncing your 6 timetable classes to Google Calendar in the background." },
+          { type: "calendar-action", action: structuredAction },
+        ])
+      }
+      return jsonResponse({}, 200)
+    })
+
+    const { result } = renderHook(() => useAuraChat())
+    await waitFor(() => expect(result.current.hasHydrated).toBe(true))
+    await act(async () => { await result.current.handleSendMessage("Sync my timetable") })
+
+    await waitFor(() => {
+      const last = result.current.messages[result.current.messages.length - 1]
+      expect(last?.role).toBe("assistant")
+      expect(last?.calendar_action).toEqual(structuredAction)
+    })
+  })
+})

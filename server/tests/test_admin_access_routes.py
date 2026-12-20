@@ -1,50 +1,26 @@
 from __future__ import annotations
-import datetime
-import json
-import sys
-from pathlib import Path
 
-import jwt
+import json
+
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-SERVER_DIR = Path(__file__).resolve().parent.parent
-RAG_DIR = SERVER_DIR / "rag"
-sys.path.insert(0, str(SERVER_DIR))
-sys.path.insert(0, str(RAG_DIR))
-
-SECRET = "test-internal-secret-for-auth-middleware"
-import os
-
-os.environ["INTERNAL_JWT_SECRET"] = SECRET
-
-from api.auth import INTERNAL_JWT_AUDIENCE, INTERNAL_JWT_ISSUER
 from api.routes import admin_routes
+from helpers import DEFAULT_TEST_JWT_SECRET, make_auth_headers
 
 app = FastAPI()
 app.include_router(admin_routes.router)
 client = TestClient(app, raise_server_exceptions=False)
 
 
-def make_admin_token(erp_id: str = "ADMIN001") -> str:
-    payload = {
-        "erpId": erp_id,
-        "role": "admin",
-        "department": "ICT",
-        "iss": INTERNAL_JWT_ISSUER,
-        "aud": INTERNAL_JWT_AUDIENCE,
-        "exp": datetime.datetime.utcnow() + datetime.timedelta(minutes=5),
-    }
-    return jwt.encode(payload, SECRET, algorithm="HS256")
-
-
-def auth_headers(token: str | None = None) -> dict[str, str]:
-    return {"Authorization": f"Bearer {token or make_admin_token()}"}
+def auth_headers(erp_id: str = "ADMIN001") -> dict[str, str]:
+    return make_auth_headers(erp_id=erp_id, role="admin", secret=DEFAULT_TEST_JWT_SECRET)
 
 
 @pytest.fixture(autouse=True)
 def mock_db(monkeypatch):
+    monkeypatch.setenv("INTERNAL_JWT_SECRET", DEFAULT_TEST_JWT_SECRET)
     store = {
         "users": {},
         "bindings": [],
@@ -222,7 +198,7 @@ def test_revoke_dashboard_access(mock_db):
         "DELETE",
         "/admin/users/access",
         headers={
-            **auth_headers(make_admin_token("ADMIN001")),
+            **auth_headers("ADMIN001"),
             "Content-Type": "application/json",
         },
         content=json.dumps({"email": "202401475@dau.ac.in"}),
@@ -251,7 +227,7 @@ def test_revoke_faculty_admin_restores_faculty_role(mock_db):
         "DELETE",
         "/admin/users/access",
         headers={
-            **auth_headers(make_admin_token("ADMIN001")),
+            **auth_headers("ADMIN001"),
             "Content-Type": "application/json",
         },
         content=json.dumps({"email": "prof.sharma@dau.ac.in"}),
@@ -266,14 +242,14 @@ def test_revoke_faculty_admin_restores_faculty_role(mock_db):
 def test_revoke_blocks_self(mock_db):
     client.post(
         "/admin/users/access",
-        headers=auth_headers(make_admin_token("ADMIN001")),
+        headers=auth_headers("ADMIN001"),
         json={"email": "admin@dau.ac.in", "erp_id": "ADMIN001"},
     )
     res = client.request(
         "DELETE",
         "/admin/users/access",
         headers={
-            **auth_headers(make_admin_token("ADMIN001")),
+            **auth_headers("ADMIN001"),
             "Content-Type": "application/json",
         },
         content=json.dumps({"email": "admin@dau.ac.in"}),

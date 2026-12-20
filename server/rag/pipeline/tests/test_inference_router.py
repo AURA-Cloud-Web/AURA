@@ -938,3 +938,31 @@ def test_the_plan_cache_is_off_unless_a_ttl_is_set(plan_cache, monkeypatch):
     module.cached_plan_turn(planner, "What is the B.Tech fee?", [], "")
     module.cached_plan_turn(planner, "What is the B.Tech fee?", [], "")
     assert planner.calls == 2 and fake.store == {}
+
+
+# ── Request-Scoped Latency Tracker ───────────────────────────────────────
+
+import time as _latency_time
+from pipeline.latency_tracker import _latency_data, init_tracker, reset_tracker, track_segment
+
+
+def test_track_segment_accumulation():
+    data, token = init_tracker()
+    try:
+        with track_segment("guardrail_time"):
+            _latency_time.sleep(0.01)
+        with track_segment("guardrail_time"):
+            _latency_time.sleep(0.01)
+        with track_segment("retrieval_time"):
+            _latency_time.sleep(0.01)
+        assert data["guardrail_time"] >= 0.015
+        assert data["retrieval_time"] >= 0.008
+        assert data["generation_time"] == 0.0
+    finally:
+        reset_tracker(token)
+        assert _latency_data.get() is None
+
+
+def test_uninitialized_tracking_fails_safely():
+    with track_segment("guardrail_time"):
+        _latency_time.sleep(0.01)

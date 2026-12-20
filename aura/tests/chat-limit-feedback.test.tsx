@@ -1,25 +1,18 @@
-import { act, render, renderHook, screen } from "@testing-library/react"
+import { act, fireEvent, renderHook, screen } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { useSession } from "next-auth/react"
 import { Message } from "../components/features/chat-ui/Message"
-import { DocumentViewerProvider } from "../hooks/use-document-viewer"
 import { useAuraChat } from "../hooks/use-aura-chat"
+import { renderWithDocumentViewer } from "./helpers/dom-utils"
+import { jsonResponse, mockSessionValue, sseResponse } from "./helpers/test-utils"
 
 vi.mock("next-auth/react", () => ({
   useSession: vi.fn(),
 }))
 
-function sseResponse(events: Record<string, unknown>[]): Response {
-  const payload = `${events.map((event) => `data: ${JSON.stringify(event)}\n\n`).join("")}data: [DONE]\n\n`
-  return new Response(payload, {
-    status: 200,
-    headers: { "Content-Type": "text/event-stream" },
-  })
-}
-
-describe("limit error feedback and direct Add API Key button", () => {
+describe("limit error feedback, retry actions, and direct Add API Key button", () => {
   it("renders direct Add / Update API Key link on key_limit errors", () => {
-    render(
+    renderWithDocumentViewer(
       <Message
         message={{
           role: "assistant",
@@ -32,7 +25,6 @@ describe("limit error feedback and direct Add API Key button", () => {
           timestamp: 1,
         }}
       />,
-      { wrapper: DocumentViewerProvider },
     )
 
     const link = screen.getByRole("link", { name: /Add \/ Update API Key/i })
@@ -41,7 +33,7 @@ describe("limit error feedback and direct Add API Key button", () => {
   })
 
   it("renders direct Sign in link on key_limit errors for guests", () => {
-    render(
+    renderWithDocumentViewer(
       <Message
         message={{
           role: "assistant",
@@ -53,7 +45,6 @@ describe("limit error feedback and direct Add API Key button", () => {
           timestamp: 1,
         }}
       />,
-      { wrapper: DocumentViewerProvider },
     )
 
     const link = screen.getByRole("link", { name: /Sign in to Add API Key/i })
@@ -61,8 +52,7 @@ describe("limit error feedback and direct Add API Key button", () => {
   })
 
   it("shows only exact token limit reason without Add Key button on token_limit errors", () => {
-    const onRegenerate = () => {}
-    render(
+    renderWithDocumentViewer(
       <Message
         message={{
           role: "assistant",
@@ -71,13 +61,11 @@ describe("limit error feedback and direct Add API Key button", () => {
           is_error: true,
           error_code: "RAG_PIPELINE_ERROR",
           limit_type: "token_limit",
-          // Even if stale metadata carried an action, token_limit never shows the key CTA.
           error_action: "add_api_key",
           timestamp: 1,
         }}
-        onRegenerate={onRegenerate}
+        onRegenerate={() => {}}
       />,
-      { wrapper: DocumentViewerProvider },
     )
 
     expect(screen.getByText(/8,500 input\/total tokens/)).toBeInTheDocument()
@@ -86,7 +74,7 @@ describe("limit error feedback and direct Add API Key button", () => {
   })
 
   it("hides generic retry copy on auth_rejected errors while showing Add / Update API Key", () => {
-    render(
+    renderWithDocumentViewer(
       <Message
         message={{
           role: "assistant",
@@ -99,12 +87,28 @@ describe("limit error feedback and direct Add API Key button", () => {
         }}
         onRegenerate={() => {}}
       />,
-      { wrapper: DocumentViewerProvider },
     )
 
     expect(screen.getByRole("link", { name: /Add \/ Update API Key/i })).toHaveAttribute(
       "href",
       "/settings/api-keys",
+    )
+    expect(screen.queryByRole("button", { name: "Try regenerating" })).toBeNull()
+  })
+
+  it("offers a retry for a provider error code regardless of the answer wording", () => {
+    const onRegenerate = vi.fn()
+    const message = { role: "assistant" as const, content: "Partial answer", is_error: true, timestamp: 1 }
+    const view = renderWithDocumentViewer(
+      <Message message={{ ...message, error_code: "VLLM_TIMEOUT" }} onRegenerate={onRegenerate} />,
+    )
+    fireEvent.click(screen.getByRole("button", { name: "Try regenerating" }))
+    expect(onRegenerate).toHaveBeenCalledOnce()
+    view.rerender(
+      <Message
+        message={{ ...message, content: "I'm having trouble retrieving information.", error_code: "ACCESS_DENIED" }}
+        onRegenerate={onRegenerate}
+      />,
     )
     expect(screen.queryByRole("button", { name: "Try regenerating" })).toBeNull()
   })
@@ -115,79 +119,45 @@ describe("useAuraChat SSE limit metadata", () => {
     vi.clearAllMocks()
     localStorage.clear()
     global.fetch = vi.fn()
-    vi.mocked(useSession).mockReturnValue({
-      data: {
-        user: { email: "202401226@dau.ac.in", role: "student", erpId: "202401226" },
-        expires: "9999-12-31T23:59:59.999Z",
-      },
-      status: "authenticated",
-      update: vi.fn(),
-    })
+    mockSessionValue(useSession, "student", { email: "202401226@dau.ac.in", erpId: "202401226" })
   })
 
-  it("attaches error_action and limit_type from SSE error events onto the assistant message", async () => {
-    vi.mocked(global.fetch).mockImplementation(async (input: RequestInfo | URL) => {
-      if (String(input) === "/api/chat") {
-        return sseResponse([
-          {
-            type: "text-delta",
-            delta: "Your Groq API key hit its Tokens Per Day (TPD) limit (Limit: 100,000, Used: 99,500).",
-          },
-          { type: "quota", remaining: 19, limit: 20, ownKey: true },
-          {
-            type: "error",
-            code: "RAG_PIPELINE_ERROR",
-            limitType: "key_limit",
-            limitKind: "tpd",
-            action: "add_api_key",
-            reason: "Your Groq API key hit its Tokens Per Day (TPD) limit (Limit: 100,000, Used: 99,500).",
-          },
-        ])
-      }
-      return Response.json({ ok: true })
-    })
+  it.each([
+    [
+      "key_limit",
+      "tpd",
+      "Your Groq API key hit its Tokens Per Day (TPD) limit (Limit: 100,000, Used: 99,500).",
+      "add_api_key",
+    ],
+    [
+      "token_limit",
+      "tpm_request_too_large",
+      "Token limit exceeded (Groq TPM): this request needed 8,500 input/total tokens.",
+      undefined,
+    ],
+  ] as const)(
+    "maps SSE %s (%s) into assistant message metadata (expected action: %s)",
+    async (limitType, limitKind, reason, expectedAction) => {
+      vi.mocked(global.fetch).mockImplementation(async (input: RequestInfo | URL) => {
+        if (String(input) === "/api/chat") {
+          return sseResponse([
+            { type: "text-delta", delta: reason },
+            { type: "quota", remaining: 19, limit: 20, ownKey: true },
+            { type: "error", code: "RAG_PIPELINE_ERROR", limitType, limitKind, action: "add_api_key", reason },
+          ])
+        }
+        return jsonResponse({ ok: true })
+      })
 
-    const { result } = renderHook(() => useAuraChat())
-    await act(async () => {
-      await result.current.handleSendMessage("Give me academic calendar for 2026-27")
-    })
+      const { result } = renderHook(() => useAuraChat())
+      await act(async () => {
+        await result.current.handleSendMessage("Give me academic calendar for 2026-27")
+      })
 
-    const assistant = result.current.messages[result.current.messages.length - 1]
-    expect(assistant.is_error).toBe(true)
-    expect(assistant.limit_type).toBe("key_limit")
-    expect(assistant.error_action).toBe("add_api_key")
-  })
-
-  it("never sets error_action when SSE reports token_limit", async () => {
-    vi.mocked(global.fetch).mockImplementation(async (input: RequestInfo | URL) => {
-      if (String(input) === "/api/chat") {
-        return sseResponse([
-          {
-            type: "text-delta",
-            delta: "Token limit exceeded (Groq TPM): this request needed 8,500 input/total tokens.",
-          },
-          { type: "quota", remaining: 19, limit: 20, ownKey: true },
-          {
-            type: "error",
-            code: "RAG_PIPELINE_ERROR",
-            limitType: "token_limit",
-            limitKind: "tpm_request_too_large",
-            action: "add_api_key",
-            reason: "Token limit exceeded (Groq TPM): this request needed 8,500 input/total tokens.",
-          },
-        ])
-      }
-      return Response.json({ ok: true })
-    })
-
-    const { result } = renderHook(() => useAuraChat())
-    await act(async () => {
-      await result.current.handleSendMessage("Give me academic calendar for 2026-27")
-    })
-
-    const assistant = result.current.messages[result.current.messages.length - 1]
-    expect(assistant.is_error).toBe(true)
-    expect(assistant.limit_type).toBe("token_limit")
-    expect(assistant.error_action).toBeUndefined()
-  })
+      const assistant = result.current.messages[result.current.messages.length - 1]
+      expect(assistant.is_error).toBe(true)
+      expect(assistant.limit_type).toBe(limitType)
+      expect(assistant.error_action).toBe(expectedAction)
+    },
+  )
 })

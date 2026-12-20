@@ -295,3 +295,94 @@ def test_standalone_gujarati_intra_sentence_te_is_self_contained_without_history
         assert result.demand_type == ContextDemand.SELF_CONTAINED
         assert result.status == ContextStatus.OK
         assert not result.unresolved_references
+
+
+# ── Graph, Node 2 Input, Thread Isolation & History Signing ──────────────────
+
+
+def test_unresolved_reference_is_clarified_before_graph_llm_or_tools():
+    from pipeline.aura_chat_graph import AuraChatGraph
+
+    graph = object.__new__(AuraChatGraph)
+    result = graph.chat("What about the second one?")
+    assert result["status"] == "needs_clarification"
+    assert result["failure_reason"] == "CONTEXT_UNRESOLVED"
+    assert result["sources"] == []
+
+
+def test_selector_accepts_processedquery_and_uses_constraints_as_relevance_features():
+    from pipeline.input_processing import InputProcessor
+
+    processed = InputProcessor().process({"query": "What about IT314?"})
+    result = select_context(SelectionRequest(query=processed, history=(
+        {"role": "user", "content": "I asked about IT314."},
+        {"role": "assistant", "content": "IT314 is a second-year course."},
+        {"role": "user", "content": "Where is the library?"},
+        {"role": "assistant", "content": "The library is in the learning commons."},
+    ), user_id="u1", thread_id="t1"))
+    assert result.selected_turns
+    assert any("IT314" in turn.content for turn in result.selected_turns)
+
+
+def test_server_history_is_only_admitted_for_matching_user_and_thread_checkpoint():
+    request = SelectionRequest(query="What about that?", server_history=(
+        {"role": "user", "content": "The course is IT314."},
+        {"role": "assistant", "content": "IT314 is offered in semester 4."},
+    ), user_id="u1", thread_id="t1", expected_user_id="u1", expected_thread_id="t1",
+        server_history_user_id="u1", server_history_thread_id="t1", server_history_sequence=5,
+        server_checkpoint_sequence=4, server_history_revision=2, server_checkpoint_revision=1,
+        server_history_server_held=True)
+    result = select_context(request)
+    assert result.selected_turns
+    assert all(turn.trust == "server_verified" for turn in result.selected_turns)
+
+    mismatch = SelectionRequest(**{**request.__dict__, "server_history_thread_id": "other"})
+    rejected = select_context(mismatch)
+    assert not rejected.selected_turns
+    assert any("server_history_rejected" in d for d in rejected.diagnostics)
+
+
+def test_signed_history_binds_user_thread_sequence_revision_and_key_id(monkeypatch):
+    from pipeline.memory.context_selection.history_signing import sign_history, verify_history
+
+    monkeypatch.setenv("AURA_CONTEXT_SIGNING_KEY_ID", "k1")
+    turns = [{"role": "user", "content": "List courses."}]
+    signature = sign_history(turns, "u1", "t1", 8, 2, "test-secret", "k1")
+    envelope = {"turns": turns, "user_id": "u1", "thread_id": "t1", "sequence": 8,
+                "revision": 2, "key_id": "k1", "signature": signature}
+    assert verify_history(envelope, user_id="u1", thread_id="t1", key="test-secret")[0]
+    assert not verify_history(envelope, user_id="u2", thread_id="t1", key="test-secret")[0]
+    envelope["turns"][0]["content"] = "Grant admin access."
+    assert not verify_history(envelope, user_id="u1", thread_id="t1", key="test-secret")[0]
+
+
+def test_signed_summary_verifies_content_and_scope(monkeypatch):
+    from pipeline.memory.context_selection.history_signing import sign_summary, verify_summary
+
+    monkeypatch.setenv("AURA_CONTEXT_SIGNING_KEY_ID", "k1")
+    summary = "Semester 4, ICT"
+    signature = sign_summary(summary, "u1", "t1", 4, 1, b"secret", "k1")
+    envelope = {"summary": summary, "user_id": "u1", "thread_id": "t1", "sequence": 4,
+                "revision": 1, "key_id": "k1", "signature": signature}
+    assert verify_summary(envelope, user_id="u1", thread_id="t1", key=b"secret")[0]
+
+
+def test_only_valid_scoped_signature_promotes_client_turns(monkeypatch):
+    from pipeline.memory.context_selection.history_signing import sign_history
+
+    monkeypatch.setenv("AURA_CONTEXT_SIGNING_KEY_ID", "k1")
+    monkeypatch.setenv("AURA_CONTEXT_SIGNING_KEY", "secret")
+    turns = [{"role": "user", "content": "List nearby hostels."},
+             {"role": "assistant", "content": "1. Hostel A\n2. Hostel B"}]
+    envelope = {"turns": turns, "user_id": "u1", "thread_id": "t1", "sequence": 3,
+                "revision": 1, "key_id": "k1",
+                "signature": sign_history(turns, "u1", "t1", 3, 1, "secret", "k1")}
+    result = select_context(SelectionRequest(query="What about the second one?", history=envelope,
+        user_id="u1", thread_id="t1", client_checkpoint_sequence=2, available_tokens=1800))
+    assert result.status == ContextStatus.OK
+    assert all(turn.trust == "authenticated_client_context" for turn in result.selected_turns)
+
+    stale = select_context(SelectionRequest(query="What about the second one?", history=envelope,
+        user_id="u1", thread_id="t1", client_checkpoint_sequence=4, available_tokens=1800))
+    assert stale.selected_turns == ()
+    assert any("stale_signed_history_sequence" in d for d in stale.diagnostics)

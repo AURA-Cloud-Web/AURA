@@ -2,14 +2,9 @@
 callers must build exactly one ThreadedConnectionPool, not one per racing
 thread, and the pool size must be env-tunable."""
 
-import sys
 import threading
 import time
-from pathlib import Path
 from types import SimpleNamespace
-
-SERVER_DIR = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(SERVER_DIR))
 
 import pytest
 

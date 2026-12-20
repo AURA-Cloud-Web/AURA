@@ -1587,3 +1587,250 @@ def test_extract_calendar_intent_propagates_model_budget_exceeded_from_normalize
         )
 
 
+# ── Calendar & Timetable Normalization Eval Harness ──────────────────────
+
+import os
+from eval.calendar_normalization_eval import (
+    EVAL_DATASET,
+    render_markdown_report,
+    run_evaluation,
+)
+
+def test_eval_dataset_covers_all_required_groups():
+    groups = {c.group for c in EVAL_DATASET}
+    expected_groups = {
+        "view_schedule",
+        "next_class",
+        "cohort_timetable",
+        "find_free_time",
+        "check_conflicts",
+        "create_study_plan",
+        "schedule_session",
+        "create_reminder",
+        "reschedule_event",
+        "cancel_event",
+        "phase1_ops",
+        "phase3_4_ops",
+        "ambiguity",
+        "unsupported",
+        "non_calendar",
+        "regression_deterministic",
+        "provider_failure",
+    }
+    assert expected_groups.issubset(groups)
+    assert len(EVAL_DATASET) >= 50
+
+
+def test_offline_evaluation_meets_all_section12_invariants():
+    before_groq = os.environ.get("GROQ_API_KEY")
+    before_gemini = os.environ.get("GEMINI_API_KEY")
+
+    report = run_evaluation(live=False)
+
+    assert os.environ.get("GROQ_API_KEY") == before_groq
+    assert os.environ.get("GEMINI_API_KEY") == before_gemini
+
+    assert report["mode"] == "offline"
+    assert report["total_cases"] == len(EVAL_DATASET)
+    assert report["passed_cases"] == report["total_cases"]
+    assert report["intent_classification_accuracy"] == 1.0
+    assert report["semantic_normalization_accuracy"] == 1.0
+    assert report["spelling_correction_success_rate"] == 1.0
+    assert report["false_positive_rate"] == 0.0
+    assert report["unsupported_intent_rejection_accuracy"] == 1.0
+    assert report["clarification_accuracy"] == 1.0
+    assert report["existing_intent_regression_rate"] == 0.0
+    assert report["provider_failure_recovery_rate"] == 1.0
+    assert report["end_to_end_success_rate"] == 1.0
+    assert 0.0 < report["llm_invocation_rate"] < 1.0
+    assert report["cache_hit_rate"] > 0.0
+    assert report["prompt_tokens"] > 0
+    assert report["completion_tokens"] > 0
+
+    b = report["breakdown"]
+    assert b["correct_intent_incorrect_entities"] == 0
+    assert b["incorrect_intent"] == 0
+    assert b["unsupported_accepted"] == 0
+    assert b["correct_clarification"] >= 7
+    assert b["incorrect_clarification"] == 0
+    assert b["downstream_failure"] == 0
+    assert b["plausibility_or_fastpath_skips"] >= 10
+
+
+def test_markdown_report_rendering():
+    report = run_evaluation(live=False)
+    md = render_markdown_report(report)
+    for expected_label in (
+        "Intent Classification Accuracy",
+        "Semantic Normalization Accuracy",
+        "Spelling Correction Success Rate",
+        "False Positive Rate",
+        "Unsupported Intent Rejection Accuracy",
+        "Clarification Accuracy",
+        "Existing Intent Regression Rate",
+        "Provider Failure Recovery Rate",
+        "LLM Invocation Rate",
+        "Cache Hit Rate",
+        "Avg Normalization Latency",
+        "correct_intent_incorrect_entities",
+        "incorrect_intent",
+        "unsupported_accepted",
+        "correct_clarification",
+        "incorrect_clarification",
+        "downstream_failure",
+    ):
+        assert expected_label in md
+
+
+
+# ── Academic Calendar & Groq TPM Token Optimizations ─────────────────────
+
+from personal_query_classifier import PersonalQueryClassifier
+from pipeline.generation.answer_generator import AnswerGenerator
+from pipeline.inference_router import InferenceRouter
+from pipeline.llm_context import UserLLMKeys, bind_user_keys, reset_user_keys
+from pipeline.retrieval.context_builder import ContextBuilder
+from pipeline.retrieval.query_planner import QueryPlanner
+from pipeline.retrieval.retrieval_pipeline import RetrievalPipeline
+from pipeline.token_budget import TokenBudget
+
+def test_public_classifier_fastpath_skips_llm_on_calendar_and_scholarship_queries(monkeypatch):
+    clf = PersonalQueryClassifier.__new__(PersonalQueryClassifier)
+    clf.model = "test"
+    clf.faculty_names = frozenset()
+
+    called = False
+
+    def _fail_llm(*_a, **_kw):
+        nonlocal called
+        called = True
+        raise AssertionError("Classifier LLM should be skipped for unambiguous public queries")
+
+    monkeypatch.setattr("personal_query_classifier.InferenceRouter.call_with_rotation", _fail_llm)
+
+    for q in (
+        "Academic calendar of Autumn 2026",
+        "Give me academic calendar for 2026-27",
+        "What scholarships are available?",
+        "How do I apply for admissions at DAU?",
+    ):
+        res = clf.classify(q)
+        assert res["type"] == "PUBLIC"
+    assert called is False
+
+
+def test_public_classifier_fastpath_still_calls_llm_on_private_or_injection_queries(monkeypatch):
+    clf = PersonalQueryClassifier.__new__(PersonalQueryClassifier)
+    clf.model = "test"
+    clf.faculty_names = frozenset()
+
+    seen = []
+
+    def _mock_llm(fn, **_kw):
+        seen.append(True)
+        return SimpleNamespace(
+            choices=[SimpleNamespace(message=SimpleNamespace(content='{"type":"MIXED","target":"self","record_fields":["attendance"]}'))]
+        )
+
+    monkeypatch.setattr("personal_query_classifier.InferenceRouter.call_with_rotation", _mock_llm)
+    res = clf.classify("Is my attendance enough for scholarship eligibility?")
+    assert seen == [True]
+    assert res["type"] == "MIXED"
+
+
+def test_query_planner_fastpath_handles_academic_calendar_without_llm(monkeypatch):
+    planner = QueryPlanner()
+    monkeypatch.setattr(
+        "pipeline.retrieval.query_planner.InferenceRouter.call_with_rotation",
+        lambda *_a, **_kw: pytest.fail("Calendar planner fast-path must not call LLM"),
+    )
+
+    autumn = planner.plan("Academic calendar of Autumn 2026")
+    assert autumn["entities"]["rule_year"] == "2026-27"
+    assert autumn["requires_complete_list"] is False
+    assert autumn["top_k"] == 4
+    assert any("Autumn" in s for s in autumn["retrieval_hints"]["required_sections"])
+
+    full = planner.plan("Give me academic calendar for 2026-27")
+    assert full["entities"]["rule_year"] == "2026-27"
+    assert full["requires_complete_list"] is True
+    assert full["top_k"] == 6
+
+
+def test_calendar_chunk_optimizer_drops_noise_and_duplicates_and_scopes_semester():
+    def _c(path: str, h2: str, text: str):
+        return {
+            "id": f"{path}:{h2}",
+            "score": 0.9,
+            "metadata": {
+                "relative_path": path,
+                "source_file": path,
+                "h2": h2,
+                "text": text,
+                "title": "Academic Calendar",
+                "authorization": ["public"],
+            },
+        }
+
+    chunks = [
+        _c("data/student_services/academic_calendar_2026_27_detailed.md", "Key Dates — Autumn 2026–27", "Autumn classes start 22-07-2026"),
+        _c("data/student_services/academic_calendar_2026_27_detailed.md", "Key Dates — Winter 2026–27", "Winter classes start 04-01-2027"),
+        _c("data/student_services/academic_calendar_2026_27_detailed.md", "PDF Source", "Very long raw PDF dump " * 100),
+        _c("data/student_services/academic_calendar_2026_27_detailed.md", "Document Metadata", "Team metadata"),
+        _c("data/student_services/academic_calendar.md", "Autumn 2026-27 (key dates)", "Duplicate summary table"),
+    ]
+
+    autumn_only = RetrievalPipeline._optimize_calendar_chunks("Academic calendar of Autumn 2026", chunks)
+    assert len(autumn_only) == 1
+    assert autumn_only[0]["metadata"]["h2"] == "Key Dates — Autumn 2026–27"
+
+    full_year = RetrievalPipeline._optimize_calendar_chunks("Give me academic calendar for 2026-27", chunks)
+    h2s = [c["metadata"]["h2"] for c in full_year]
+    assert h2s == ["Key Dates — Autumn 2026–27", "Key Dates — Winter 2026–27"]
+
+
+def test_groq_only_clamps_context_and_output_tokens(monkeypatch):
+    TokenBudget.reset_for_tests()
+    monkeypatch.setenv("AURA_TOKENIZE_ENABLED", "0")
+    monkeypatch.setenv("AURA_MAX_MODEL_LEN", "32768")
+    monkeypatch.setenv("AURA_MAX_CONTEXT_TOKENS", "4600")
+    monkeypatch.setenv("AURA_MAX_ANSWER_TOKENS", "1024")
+    monkeypatch.setenv("GROQ_API_KEY", "platform-groq-test-key-0123456789")
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+
+    # User with only Groq key -> is_groq_only() must be True
+    token = bind_user_keys(UserLLMKeys(groq="user-groq-test-key-0123456789"))
+    try:
+        assert InferenceRouter.is_groq_only() is True
+        big_chunks = [
+            {
+                "metadata": {
+                    "text": ("Event registration dates and details for DAU " * 60),
+                    "title": f"Calendar {i}",
+                    "relative_path": f"cal_{i}.md",
+                    "authorization": ["public"],
+                    "start_line": 1,
+                    "end_line": 10,
+                }
+            }
+            for i in range(12)
+        ]
+        built = ContextBuilder().build(big_chunks)
+        est = ContextBuilder()._estimate_tokens(built["context"])
+        assert est <= 2800
+
+        gen = AnswerGenerator()
+        capped_out = gen._budget_max_tokens([{"role": "user", "content": "Academic calendar?"}])
+        assert capped_out <= 800
+    finally:
+        reset_user_keys(token)
+
+    # Adding Gemini key disables the Groq-only clamp cleanly
+    token2 = bind_user_keys(UserLLMKeys(gemini="user-gemini-test-key-0123456789", groq="user-groq-test-key-0123456789"))
+    try:
+        assert InferenceRouter.is_groq_only() is False
+        assert AnswerGenerator()._budget_max_tokens([{"role": "user", "content": "Academic calendar?"}]) == 1024
+    finally:
+        reset_user_keys(token2)
+    TokenBudget.reset_for_tests()
+

@@ -1,40 +1,18 @@
-from datetime import datetime, timedelta, timezone
-from types import SimpleNamespace
+"""Thin pytest fixtures for Node 4 pre-check tests."""
+from __future__ import annotations
 
 import pytest
 
 from pipeline.input_processing import InputProcessor
-from pipeline.prechecks import PreCheckRequest, run_prechecks
+from pipeline.tests.helpers_nodes import (
+    NODE4_AUTH as AUTH,
+    NODE4_FIXED_NOW as FIXED_NOW,
+    NODE4_THREAD as THREAD,
+    assess_node4 as assess,
+    make_node4_task as make_task,
+)
 
-FIXED_NOW = datetime(2026, 12, 17, 10, 0, tzinfo=timezone(timedelta(hours=5, minutes=30)))
-AUTH = {"erp_id": "student_001", "name": "Meet", "role": "student"}
-THREAD = "thread_001"
-_DEFAULT_IDENTITY = object()
-
-
-def make_task(**overrides):
-    values = {
-        "task_id": "task_101",
-        "erp_id": "student_001",
-        "thread_id": THREAD,
-        "status": "WAITING_FOR_CONFIRMATION",
-        "current_revision": 1,
-        "plan_hash": "current-plan-hash",
-        "expires_at": (FIXED_NOW + timedelta(minutes=5)).isoformat(),
-        "objective": "move IT314 event to 2026-12-18 at 11:00",
-        "current_plan": "move IT314 event to 2026-12-18 at 11:00",
-    }
-    values.update(overrides)
-    return SimpleNamespace(**values)
-
-
-def assess(query, *, processed=None, identity=_DEFAULT_IDENTITY, **kwargs):
-    processed = processed if processed is not None else InputProcessor().process({"query": query})
-    values = {"thread_id": THREAD, "now": FIXED_NOW}
-    values.update(kwargs)
-    request = PreCheckRequest(query=query, processed_query=processed,
-                              identity=AUTH if identity is _DEFAULT_IDENTITY else identity, **values)
-    return run_prechecks(request)
+__all__ = ["AUTH", "FIXED_NOW", "THREAD", "assess", "make_task"]
 
 
 @pytest.fixture

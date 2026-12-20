@@ -11,7 +11,15 @@
 // identity (read-only) on a short interval.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { JWT } from 'next-auth/jwt'
+import { jsonResponse } from './helpers/test-utils'
+
+const signOutMock = vi.hoisted(() => vi.fn(async () => {}))
+vi.mock('next-auth/react', () => ({ signOut: signOutMock }))
+vi.mock('@/lib/toast', () => ({ toastError: vi.fn() }))
+
 import { authOptions } from '../lib/auth/options'
+import { apiFetch } from '../lib/auth-client'
+import { shouldUseSecureAuthCookies } from '../lib/auth/guest-identity'
 
 type JwtCb = NonNullable<NonNullable<typeof authOptions.callbacks>['jwt']>
 const jwt = authOptions.callbacks!.jwt as JwtCb
@@ -50,8 +58,7 @@ function body(over: Record<string, unknown> = {}) {
   }
 }
 
-const json = (data: unknown, status = 200) =>
-  Promise.resolve(new Response(JSON.stringify(data), { status }))
+const json = (data: unknown, status = 200) => Promise.resolve(jsonResponse(data, status))
 
 let fetchMock: ReturnType<typeof vi.fn>
 
@@ -364,5 +371,47 @@ describe('the login-time lookup is unchanged', () => {
       profile: undefined, email: undefined, credentials: undefined,
     })
     expect(String(result)).toContain('NotRegistered')
+  })
+})
+
+describe('client auth & cookie security controls', () => {
+  it('calls logout on 401 when /api/auth/session is empty (expired session) and skips for guests', async () => {
+    signOutMock.mockClear()
+    fetchMock
+      .mockResolvedValueOnce(new Response('Unauthorized', { status: 401 }))
+      .mockResolvedValueOnce(jsonResponse({}))
+
+    await apiFetch('/api/timetable/me')
+    expect(signOutMock).toHaveBeenCalledTimes(1)
+
+    signOutMock.mockClear()
+    fetchMock
+      .mockResolvedValueOnce(new Response('Unauthorized', { status: 401 }))
+      .mockResolvedValueOnce(jsonResponse({ user: { role: 'guest' } }))
+
+    await apiFetch('/api/settings/llm-keys')
+    expect(signOutMock).not.toHaveBeenCalled()
+  })
+
+  it('derives secure cookie mode from HTTPS URL or request protocol rather than NODE_ENV alone', () => {
+    const prevUrl = process.env.NEXTAUTH_URL
+    try {
+      process.env.NEXTAUTH_URL = 'http://127.0.0.1:3000'
+      expect(shouldUseSecureAuthCookies()).toBe(false)
+
+      process.env.NEXTAUTH_URL = 'https://aura.dau.ac.in'
+      expect(shouldUseSecureAuthCookies()).toBe(true)
+
+      delete process.env.NEXTAUTH_URL
+      expect(
+        shouldUseSecureAuthCookies({
+          nextUrl: { protocol: 'http:' },
+          headers: { get: (k) => (k === 'x-forwarded-proto' ? 'https, http' : null) },
+        }),
+      ).toBe(true)
+    } finally {
+      if (prevUrl === undefined) delete process.env.NEXTAUTH_URL
+      else process.env.NEXTAUTH_URL = prevUrl
+    }
   })
 })

@@ -9,7 +9,7 @@ from api.request_context import AcademicScope, RequestContext
 from api.schemas import ChatRequest
 from pipeline.ingestion.build_retrieval_bundle import seal
 from pipeline.memory.cache_scope import shared_cache_scope
-from pipeline.memory.response_cache import ResponseCache
+from pipeline.memory.response_cache import ResponseCache, _cache_version
 
 
 def academic_scope(programme="btech-ict", year=2025):
@@ -79,3 +79,9 @@ def test_sealed_bundle_changes_keys_in_an_existing_cache_and_corruption_fails_cl
     (tmp_path / "entity_index.json").write_text('{"invalid": 1}')
     cache._r = NS(get=lambda key: '{"answer": "stale", "sources": ["old"]}')
     assert cache.get("Hostel fees?") is None
+
+
+def test_response_cache_version_respects_campus_pulse_unified_planning(monkeypatch):
+    monkeypatch.setenv("AURA_UNIFIED_PLANNER", "false")
+    monkeypatch.setenv("AURA_CAMPUS_PULSE_ENABLED", "true")
+    assert "folder-v2" in _cache_version()

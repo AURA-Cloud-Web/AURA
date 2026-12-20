@@ -1,5 +1,6 @@
 """Exercise the full hosted runner with real SDKs and fake HTTP only."""
 import json
+import os
 from pathlib import Path
 import sys
 
@@ -15,6 +16,7 @@ def test_real_hosted_graph_and_sdks_need_only_the_approved_five_requests(monkeyp
     from pipeline.inference_router import InferenceRouter
     from pipeline.retrieval import planned_retrieval
 
+    monkeypatch.setattr(os, "environ", os.environ.copy())
     for name, value in probe.settings().items():
         monkeypatch.setenv(name, value)
     monkeypatch.setenv("PINECONE_API_KEY", "offline-hosted-key")

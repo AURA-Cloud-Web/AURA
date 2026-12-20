@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { jsonRequest, jsonResponse, makeUserSession } from './helpers/test-utils'
 
 const session = vi.hoisted(() => ({ current: null as unknown }))
 const signInternalJwt = vi.hoisted(() => vi.fn<(payload: unknown) => string>(() => 'signed-jwt'))
@@ -11,25 +12,17 @@ import { GET } from '../app/api/settings/llm-keys/route'
 import { DELETE, PUT } from '../app/api/settings/llm-keys/[provider]/route'
 
 const SECRET = 'AIzaSy-super-secret-key-0123456789'
-const student = {
-  user: { role: 'student', erpId: '22001', email: 'a@dau.ac.in', department: 'ICT' },
-}
+const student = makeUserSession('student', { erpId: '22001', email: 'a@dau.ac.in', department: 'ICT' })
 
 const params = (provider: string) => ({ params: Promise.resolve({ provider }) })
 const put = (provider: string, body: unknown) =>
-  PUT(
-    new Request('http://x/api/settings/llm-keys/' + provider, {
-      method: 'PUT',
-      body: typeof body === 'string' ? body : JSON.stringify(body),
-    }),
-    params(provider),
-  )
+  PUT(jsonRequest('http://x/api/settings/llm-keys/' + provider, body, 'PUT'), params(provider))
 
 describe('/api/settings/llm-keys proxy', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     session.current = student
-    global.fetch = vi.fn(async () => Response.json({ keys: {}, quota: null })) as typeof fetch
+    global.fetch = vi.fn(async () => jsonResponse({ keys: {}, quota: null })) as typeof fetch
   })
 
   it('refuses anonymous visitors without calling the backend', async () => {
@@ -85,9 +78,7 @@ describe('/api/settings/llm-keys proxy', () => {
   })
 
   it('relays the backend explanation and status, never echoing the key', async () => {
-    global.fetch = vi.fn(async () =>
-      Response.json({ detail: 'The provider rejected this key.' }, { status: 422 }),
-    ) as typeof fetch
+    global.fetch = vi.fn(async () => jsonResponse({ detail: 'The provider rejected this key.' }, 422)) as typeof fetch
     const res = await put('gemini', { apiKey: SECRET })
     expect(res.status).toBe(422)
     const text = await res.text()

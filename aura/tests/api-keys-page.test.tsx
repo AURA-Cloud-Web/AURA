@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { LlmKeysResponse } from '../lib/llm-keys-types'
+import { jsonResponse } from './helpers/test-utils'
 
 vi.mock('next-auth/react', () => ({
   useSession: vi.fn(() => ({ data: { user: { role: 'student' } }, status: 'authenticated' })),
@@ -36,11 +37,11 @@ function mockServer(initial: LlmKeysResponse, onPut?: (provider: string, body: u
   global.fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input)
     const method = init?.method ?? 'GET'
-    if (method === 'GET') return Response.json(initial)
+    if (method === 'GET') return jsonResponse(initial)
     const provider = url.split('/').pop() as string
     if (method === 'PUT') {
       if (onPut) return onPut(provider, JSON.parse(String(init?.body)))
-      return Response.json(
+      return jsonResponse(
         state({
           keys: {
             ...initial.keys,
@@ -51,7 +52,7 @@ function mockServer(initial: LlmKeysResponse, onPut?: (provider: string, body: u
         }),
       )
     }
-    return Response.json(state()) // DELETE
+    return jsonResponse(state())
   }) as typeof fetch
 }
 
@@ -98,7 +99,7 @@ describe('Settings > API keys page', () => {
   })
 
   it('shows the server\'s reason when a key is rejected and keeps what was typed', async () => {
-    mockServer(state(), () => Response.json({ error: 'The provider rejected this key.' }, { status: 422 }))
+    mockServer(state(), () => jsonResponse({ error: 'The provider rejected this key.' }, 422))
     render(<ApiKeysSettingsPage />)
     const input = await screen.findByLabelText('API key', { selector: '#key-gemini' })
     type(input, KEY)
@@ -110,7 +111,7 @@ describe('Settings > API keys page', () => {
 
   it('explains when a key was saved but could not be verified', async () => {
     mockServer(state(), () =>
-      Response.json(
+      jsonResponse(
         state({
           keys: {
             gemini: { set: true, hint: 'abcd', updatedAt: null },
@@ -157,7 +158,7 @@ describe('Settings > API keys page', () => {
   })
 
   it('shows an error state when the settings cannot be loaded', async () => {
-    global.fetch = vi.fn(async () => Response.json({ error: 'Backend unavailable' }, { status: 502 })) as typeof fetch
+    global.fetch = vi.fn(async () => jsonResponse({ error: 'Backend unavailable' }, 502)) as typeof fetch
     render(<ApiKeysSettingsPage />)
     expect(await screen.findByRole('alert')).toHaveTextContent('Backend unavailable')
   })
