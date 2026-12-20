@@ -16,7 +16,7 @@ from . import outside_scope, programme_match
 from .policy_evidence import partial_procedure
 from .topic_query import rank_topic_hits, single_unit_page, topic_query, university_level
 from .relevance import answer_matcher, _lookup_terms, _terms, fallback_relevance, quality_guards_enabled, retrieval_fallback
-from .relevance import gte_rescue_enabled, subject_supported
+from .relevance import gte_rescue_enabled, rescue_ranked_enabled, subject_supported
 from pipeline.llm_context import ContextThreadPoolExecutor
 from pipeline.query_diagnostics import record_degraded
 from pipeline.model_call_budget import ModelBudgetExceeded, charge_operation
@@ -89,6 +89,36 @@ _LOOSE_MATCH = (
 )
 
 
+_OTHER_YEAR = (
+    "Some of these documents may cover a different year than the one asked about. If a document "
+    "names another year, say which year it covers and never present its rule or figure as the one "
+    "for the year asked."
+)
+
+
+def _rescuable(query, candidates):
+    """Candidates a rescue may use, after the year and course code check.
+
+    A passage that does not mention the asked year is normally left out. Policies
+    are kept for one year only and profiles carry no year, so the right passage
+    can be ranked first and still be left out. With the flag on it stays, marked
+    ``other_year``, when it outscored every passage that mentions the year.
+    """
+    misses = [_strong_rerank_miss(query, c, limit=0.0) for c in candidates]
+    usable = [c for c, miss in zip(candidates, misses) if miss is None]
+    if not rescue_ranked_enabled():
+        return usable
+    best = max((c["relevance_score"] for c in usable), default=0.0)
+    codes = [code.lower() for code in _COURSE.findall(query)]
+    kept = []
+    for c, miss in zip(candidates, misses):
+        if miss is None:
+            kept.append(c)
+        elif miss == "wrong_year" and not codes and c["relevance_score"] > best:
+            kept.append({**c, "other_year": True})
+    return kept
+
+
 def _gte_supported_passages(query, candidates, floor=0.0):
     """Recover corroborated GTE passages only after ordinary selection abstains."""
     if not gte_rescue_enabled():
@@ -105,8 +135,11 @@ def _gte_supported_passages(query, candidates, floor=0.0):
     ))) & terms
     supported = []
     anchor_terms = set()
+    # A lower passage may lead only when it holds an identifier from the question.
+    may_start_lower = rescue_ranked_enabled() and bool(identifiers)
     for position, hit in enumerate(candidates[:5]):
-        if position and not supported:
+        leading = not supported
+        if position and leading and not may_start_lower:
             return []
         if ("gte_bonus" not in hit or hit.get("retrieval_fallback")
                 or _strong_rerank_miss(query, hit, limit=max(floor, 0.80))):
@@ -120,17 +153,17 @@ def _gte_supported_passages(query, candidates, floor=0.0):
         # A detailed query can supply it directly. Otherwise a secondary
         # passage must share three query terms with the validated leader.
         if hit["relevance_score"] < 0.85:
-            if position:
+            if not leading:
                 if len(matched & anchor_terms) < 3:
                     continue
             elif len(matched) < max(5, 0.7 * len(terms)):
                 continue
         body = re.sub(r"^(?:H[1-4]|Document Title|Faculty Name):[^\n]*", "",
                       str(meta.get("text") or ""), flags=re.M)
-        min_body = 3 if not position and hit["relevance_score"] < 0.85 else 1
+        min_body = 3 if leading and hit["relevance_score"] < 0.85 else 1
         if len(matched & _terms(body)) >= min_body and subject_supported(query, [hit]):
             supported.append(hit)
-            if not position:
+            if leading:
                 anchor_terms = matched
     return supported
 
@@ -144,11 +177,11 @@ def _gte_loose_passages(query, candidates, outside, floor=0.0):
     limit = gte_loose_score()
     if not limit:
         return []
-    usable = [c for c in candidates
+    scored = [c for c in candidates
               if "gte_bonus" in c and not c.get("retrieval_fallback")
               and c.get("relevance_score", 0.0) >= floor
-              and _strong_rerank_miss(query, c, limit=0.0) is None
               and outside_scope.supports(outside, c.get("metadata") or {})]
+    usable = _rescuable(query, scored)
     if max((c["relevance_score"] for c in usable), default=0.0) < limit:
         return []
     return usable
@@ -168,7 +201,7 @@ def _borderline_evidence(query, candidates):
     if any(c.get("retrieval_fallback") or "gte_bonus" in c for c in candidates):
         return []
     limit = float(os.getenv("AURA_BORDERLINE_MIN_SCORE", "0.50"))
-    usable = [c for c in candidates if _strong_rerank_miss(query, c, limit=0.0) is None]
+    usable = _rescuable(query, candidates)
     best = max((c["relevance_score"] for c in usable), default=0.0)
     if best < limit:
         return []
@@ -1202,6 +1235,9 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None, *,
             relevant = select_context(item["query"], relevant, cap)
         else:
             relevant = relevant[:cap]
+        if borderline and rescue_ranked_enabled():
+            # The rule and its figure are often neighbouring short sections.
+            expand_ids.update(c['id'] for c in relevant[:3])
         if confident_leader:
             for c in relevant:
                 if (c.get('metadata') or {}).get('h1') == 'Curriculum Course Details' and (
@@ -1212,7 +1248,8 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None, *,
             relevant = fuse_selected(relevant)
         selected.append(relevant)
         per_question.append({'index': index, 'question': item['query'], 'chunks': len(relevant), 'in_context': False,
-                             'borderline': borderline})
+                             'borderline': borderline,
+                             'other_year': any(c.get('other_year') for c in relevant)})
     # Use only the existing authorized, ranked candidates, and never replace
     # a direct answer with a weaker match.
     if procedure and original_query and not any(selected) and ranked_by_question:
@@ -1241,7 +1278,8 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None, *,
     if any(hit.get("partial_procedure") for hit in included):
         notes.append("<partial_procedure>Related rules only. Cite the steps that apply. "
                      "Do not infer an unstated outcome or penalty.</partial_procedure>")
-    notes += [f'<loose_match q="{item["index"]}">{_LOOSE_MATCH}</loose_match>'
+    notes += [f'<loose_match q="{item["index"]}">{_LOOSE_MATCH}'
+              f'{" " + _OTHER_YEAR if item["other_year"] else ""}</loose_match>'
               for item in per_question if item['borderline'] and item['in_context']]
     if notes:
         context = context.replace('\n</context>', '\n' + '\n'.join(notes) + '\n</context>')

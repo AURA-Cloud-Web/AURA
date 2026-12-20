@@ -117,6 +117,14 @@ def test_response_cache_isolates_gte_rescue(monkeypatch):
     assert ResponseCache()._key("hostel rules") == original
 
 
+def test_response_cache_isolates_ranked_rescue(monkeypatch):
+    monkeypatch.setenv("AURA_RAG_QUALITY_GUARDS", "true")
+    monkeypatch.delenv("AURA_RAG_RESCUE_RANKED_EVIDENCE", raising=False)
+    original = ResponseCache()._key("hostel rules")
+    monkeypatch.setenv("AURA_RAG_RESCUE_RANKED_EVIDENCE", "true")
+    assert ResponseCache()._key("hostel rules") != original
+
+
 def test_response_cache_isolates_lambda_cutoff(monkeypatch):
     monkeypatch.setenv("AURA_RAG_QUALITY_GUARDS", "true")
     monkeypatch.delenv("AURA_GTE_PROMOTION_SCORE", raising=False)

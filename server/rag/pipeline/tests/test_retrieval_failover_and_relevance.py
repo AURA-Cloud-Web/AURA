@@ -740,6 +740,72 @@ def test_gte_rescue_guards_against_incidental_names_scores_and_identifiers(monke
         assert not pr._gte_supported_passages("merit scholarship financial aid " + suffix, [hit])
 
 
+_POLICY = _evidence_doc("policy", title="Placement Policy 2026-27", relative_path="data/placements/policy.md",
+                        text="Category I: firms offering INR 10 lakhs per annum and above.")
+_STATS = _evidence_doc("stats", title="Placement Statistics 2025-26", relative_path="data/placements/stats.md",
+                       text="Average package by branch.")
+
+
+@pytest.mark.parametrize("provider,scale", [("lambda", 1.0), ("pinecone", 0.7)])
+@pytest.mark.parametrize("flag,policy,stats,kept", [
+    ("false", .87, .85, ["stats"]),
+    ("true", .87, .85, ["policy", "stats"]),
+    ("true", .85, .87, ["stats"]),
+])
+def test_rescue_keeps_another_year_only_when_it_outscored_the_asked_year(
+        monkeypatch, provider, scale, flag, policy, stats, kept):
+    monkeypatch.setenv("AURA_GTE_LOOSE_SCORE", "0.84")
+    monkeypatch.setenv("AURA_RAG_BORDERLINE_EVIDENCE", "true")
+    monkeypatch.setenv("AURA_RAG_RESCUE_RANKED_EVIDENCE", flag)
+    scores = {"policy": policy * scale, "stats": stats * scale}
+    rerank = _gte_scores(scores) if provider == "lambda" else _hosted_scores(scores)
+    out = _run_planned(monkeypatch, "How is a 9.5 LPA firm categorized under the 2025-26 rules?", [_POLICY, _STATS],
+                       rerank, folders=("placements",), provider=provider)
+    assert [c["id"] for c in out["chunks"]] == kept
+    assert "<loose_match" in out["context"]
+    assert ("say which year it covers" in out["context"]) == ("policy" in kept)
+
+
+def test_ranked_rescue_keeps_score_and_course_code_limits(monkeypatch):
+    monkeypatch.setenv("AURA_GTE_LOOSE_SCORE", "0.84")
+    monkeypatch.setenv("AURA_RAG_RESCUE_RANKED_EVIDENCE", "true")
+    for query, score in (("How is a 9.5 LPA firm categorized under the 2025-26 rules?", .83),
+                         ("How costly was IT312 in 2025?", .87)):
+        assert _run_planned(monkeypatch, query, [_POLICY], _gte_scores({"policy": score}),
+                            folders=("placements",), provider="lambda")["chunks"] == []
+
+
+def test_lower_passage_leads_rescue_only_with_the_identifier(monkeypatch):
+    monkeypatch.setenv("AURA_GTE_EVIDENCE_RESCUE", "true")
+    mk = lambda text, score: dict(metadata={"text": text}, gte_bonus=0, cross_score=2, relevance_score=score)
+    general, named = mk("Letter grades and award of degree", .839), mk(
+        "BTech rule: a DX grade is given below the required attendance", .827)
+    query = "What are the grading rules or DX grade conditions in BTech requirements?"
+    monkeypatch.setenv("AURA_RAG_RESCUE_RANKED_EVIDENCE", "false")
+    assert pr._gte_supported_passages(query, [general, named]) == []
+    monkeypatch.setenv("AURA_RAG_RESCUE_RANKED_EVIDENCE", "true")
+    assert pr._gte_supported_passages(query, [general, named]) == [named]
+    assert pr._gte_supported_passages(query.replace("DX", "QZ"), [general, named]) == []
+    assert pr._gte_supported_passages("grading rules grade conditions btech attendance", [general, named]) == []
+
+
+def test_ranked_rescue_attaches_the_neighbouring_section(monkeypatch):
+    monkeypatch.setenv("AURA_GTE_LOOSE_SCORE", "0.84")
+    expanded = []
+    monkeypatch.setattr(RetrievalPipeline, "chunk_by_coordinate", {("d", 1): {}}, raising=False)
+    monkeypatch.setattr(RetrievalPipeline, "_expand_adjacent_chunks",
+                        lambda self, chunks, *, expand_ids, **kw: expanded.append(set(expand_ids)) or chunks)
+    docs = [_evidence_doc(str(i), title="Attendance", text=f"Instructor rule {i}",
+                          relative_path="data/policies/attendance.md") for i in range(5)]
+    scores = {str(i): .87 - i / 100 for i in range(5)}
+    for flag, wanted in (("false", {"0"}), ("true", {"0", "1", "2"})):
+        expanded.clear()
+        monkeypatch.setenv("AURA_RAG_RESCUE_RANKED_EVIDENCE", flag)
+        out = _run_planned(monkeypatch, "Can a lecturer decide leave limits?", docs, _gte_scores(scores),
+                           provider="lambda")
+        assert len(out["chunks"]) == 5 and expanded == [wanted]
+
+
 def test_gte_rescue_floor_body_anchors_and_detailed_leader(monkeypatch):
     monkeypatch.setenv("AURA_GTE_EVIDENCE_RESCUE", "true")
     query = "merit scholarships financial aid"
