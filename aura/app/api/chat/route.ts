@@ -278,6 +278,13 @@ async function handleChatPost(req: Request): Promise<Response> {
     })
   }
 
+  if (backendRes.status === 503 && backendRes.headers.get("X-Aura-Shed-By") === "backend") {
+    return Response.json({ code: "ADMISSION_OVERLOADED" }, {
+      status: 503,
+      headers: { "X-Aura-Shed-By": "backend", "Retry-After": backendRes.headers.get("Retry-After") ?? "5" },
+    })
+  }
+
   if (backendRes.headers.get("X-Error-Code") === "KEY_LOAD_FAILED") {
     return Response.json(
       { error: "AURA could not load your saved API keys. Please retry or update them in Settings." },

@@ -836,11 +836,11 @@ def test_a_rate_limit_turns_the_stop_message_into_a_busy_reply():
     from pipeline.model_call_budget import (
         BUSY_MESSAGE, ModelBudgetExceeded, consume_call, model_call_budget, note_rate_limited,
     )
-    assert BUSY_MESSAGE == "AURA is busy, please try again in a minute."
+    assert BUSY_MESSAGE == "Lots of students are using AURA right now ☀️ Please try again in about a minute."
     with model_call_budget(1):
         consume_call()
         note_rate_limited()
-        with pytest.raises(ModelBudgetExceeded, match="AURA is busy, please try again in a minute"):
+        with pytest.raises(ModelBudgetExceeded, match="try again in about a minute"):
             consume_call()
 
 

@@ -379,6 +379,17 @@ describe("Calendar & Timetable BFF routes", () => {
     expect((await eventsSseGet(new Request("https://aura.example/api/calendar/events"))).status).toBe(200)
   })
 
+  it("tells the page when the chat server is full, so it can keep the question queued", async () => {
+    vi.mocked(global.fetch).mockImplementation(async () =>
+      jsonResponse({ detail: "busy" }, 503, { "X-Aura-Shed-By": "backend", "Retry-After": "7" }),
+    )
+    const res = await chatPost(jsonRequest("https://aura.example/api/chat", { question: "Library hours?" }))
+    expect(res.status).toBe(503)
+    expect(res.headers.get("Retry-After")).toBe("7")
+    expect(res.headers.get("X-Aura-Shed-By")).toBe("backend")
+    expect(await res.json()).toEqual({ code: "ADMISSION_OVERLOADED" })
+  })
+
   it("forwards calendarAction across confirm, approve, and booking-only reschedule in /api/chat", async () => {
     vi.mocked(global.fetch).mockImplementation(async () =>
       sseResponse([

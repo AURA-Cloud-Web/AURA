@@ -36,7 +36,7 @@ from pipeline.memory.cache_scope import shared_cache_scope
 from pipeline.query_diagnostics import QueryDiagnostics, collect_diagnostics
 from pipeline.llm_context import UserLLMKeys, bind_user_keys, own_key_count, reset_user_keys
 from pipeline.model_call_budget import (
-    CHAT_DEADLINE_SECONDS, budget_snapshot, chat_call_limit, check_client_connected,
+    BUSY_MESSAGE, CHAT_DEADLINE_SECONDS, budget_snapshot, chat_call_limit, check_client_connected,
     model_call_budget, remaining_seconds,
 )
 from pipeline.performance.profiling import current_trace, profile_http, track
@@ -141,8 +141,9 @@ async def _acquire_chat_slot(deadline=None) -> None:
             raise HTTPException(504, "AURA reached its time limit. Please try again.") from None
         raise HTTPException(
             status_code=503,
-            detail="AURA is at peak load right now — please retry in a few seconds.",
-            headers={"Retry-After": "5"},
+            detail=BUSY_MESSAGE,
+            # The site tells a full queue from a fault by the second header.
+            headers={"Retry-After": str(CHAT_RETRY_AFTER_SECONDS), "X-Aura-Shed-By": "backend"},
         ) from None
 
 
