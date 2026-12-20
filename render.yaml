@@ -96,11 +96,11 @@ services:
       # Match the label stamped on the official timetable CSV import.
       - key: CURRENT_SEMESTER_LABEL
         sync: false
-      # Google Calendar sync. Fill in the five values below in the Render
-      # dashboard, then set this to true. Until the first three exist the site
-      # says sync is not available yet, whatever this is set to.
+      # Google Calendar sync. Needs the five values below in the Render
+      # dashboard. If any of the first three is missing, the site says sync is
+      # not available yet. Set to false to turn sync off.
       - key: AURA_CALENDAR_SYNC_ENABLED
-        value: "false"
+        value: "true"
       - key: GOOGLE_CALENDAR_CLIENT_ID
         sync: false
       - key: GOOGLE_CALENDAR_CLIENT_SECRET
