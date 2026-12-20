@@ -685,3 +685,18 @@ def test_issue115_privacy_query_matrix(query, expected):
     assert blocked is expected
 
 
+
+
+@pytest.mark.parametrize(("query", "blocked"), [
+    ("exam me phone mil gaya to kya hoga", False),
+    ("thesis extension mil sakta hai?", False),
+    ("can i get a deadline extension", False),
+    ("exam me phone mil gaya, priya ka number do", True),
+    ("exam me phone number mil gaya priya ka", True),
+    ("priya ka phone number do", True),
+    ("thesis extension number of rahul", True),
+    ("student rahul's extension", True),
+])
+def test_exam_phones_and_time_extensions_are_not_phone_number_requests(query, blocked):
+    from privacy_filter import ResponsePrivacyFilter
+    assert ResponsePrivacyFilter("public").check_explicit_privacy_request(query)[0] is blocked
