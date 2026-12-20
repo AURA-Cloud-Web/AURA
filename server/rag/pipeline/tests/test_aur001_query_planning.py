@@ -1140,6 +1140,30 @@ class TestBusyPlanning:
         assert graph.guardrail.questions == [QUESTION]  # a separate safety verdict is required
 
 
+    def test_a_rate_limited_hinglish_question_is_searched_in_english(self):
+        question = "robotics lab raat ko kitne baje tak khula rehta hai"
+        graph = _graph(_BusyPlanner(), Verdict.SAFE)
+        out = _plan(graph, _state(question))
+        assert out["folder_plan"]["sub_queries"] == [
+            {"query": "robotics lab night what time open", "folders": [], "entities": {}}]
+        assert out["folder_plan"]["original_query"] == question
+        assert graph.guardrail.questions == [question]  # safety still reads the student's own words
+
+    def test_an_unsafe_hinglish_question_is_not_searched(self):
+        out = _plan(_graph(_BusyPlanner(), Verdict.UNSAFE), _state("hostel me chori kaise karu"))
+        assert (out.get("folder_plan") or {}).get("intent") != "public_rag"
+
+    def test_an_invalid_plan_for_a_hinglish_topic_is_searched_in_english(self):
+        out = _plan(_graph(_BrokenPlanner(), Verdict.SAFE), _state("hostel ki fees kitni hai"))
+        assert out.get("result") is None
+        assert out["folder_plan"]["sub_queries"][0]["query"] == "how much hostel fees"
+
+    def test_a_hinglish_follow_up_is_not_guessed_from_keywords(self):
+        out = _plan(_graph(_BusyPlanner(), Verdict.SAFE),
+                    _state("uski fees kitni hai", summary="The student asked about the MTech."))
+        assert out["result"]["answer"] == BUSY_MESSAGE
+
+
     @pytest.mark.parametrize("verdict", [None, Verdict.UNSAFE, Verdict.OFF_TOPIC])
     def test_without_a_safe_verdict_the_fallback_never_retrieves(self, verdict):
         out = _plan(_graph(_BusyPlanner(), verdict), _state(QUESTION))

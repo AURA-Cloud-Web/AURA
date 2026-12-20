@@ -1393,6 +1393,14 @@ class AuraChatGraph:
                 if not q_hist and not state.get("summary")
                 else None
             )
+            # The planner also translates. Without it, a Hinglish question finds
+            # almost nothing in English documents, so search its English words.
+            from pipeline.retrieval.hinglish_search import english_search_text
+            search_text = q_text
+            if not q_hist and not state.get("summary") and (english := english_search_text(planning_query)):
+                search_text = english
+                standalone_folders = standalone_folders or _standalone_campus_topic_folders(english)
+                reqs = analyze_request(english, faculty_names=directory_names)
             # A standalone event lookup can still use role-filtered retrieval
             # when the planner fails. Require a named, dated event and a
             # separate safety verdict. Never infer a subject from prior turns.
@@ -1457,7 +1465,7 @@ class AuraChatGraph:
                 log_soft_failure("AURA-PLAN-001", "plan_turn", degraded_to="comparison_retrieval")
             elif standalone_folders and _guardrail_is_safe():
                 plan = {"intent": "public_rag", "safety": "safe", "sub_queries": [
-                    {"query": q_text, "folders": standalone_folders, "entities": {}}]}
+                    {"query": search_text, "folders": standalone_folders, "entities": {}}]}
                 log_soft_failure("AURA-PLAN-001", "plan_turn", degraded_to="public_keyword_retrieval")
             elif (
                 planner_busy
@@ -1472,7 +1480,7 @@ class AuraChatGraph:
                 # remaining calls and time for the answer. A follow-up is
                 # never searched this way: its subject is in earlier turns.
                 plan = {"intent": "public_rag", "safety": "safe", "sub_queries": [
-                    {"query": q_text, "folders": [], "entities": {}}]}
+                    {"query": search_text, "folders": [], "entities": {}}]}
                 allow_empty_folders = True
                 log_soft_failure("AURA-PLAN-001", "plan_turn", degraded_to="busy_keyword_retrieval")
             else:
