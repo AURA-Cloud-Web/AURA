@@ -1,18 +1,16 @@
-import gc
-import heapq
 from pipeline.performance.profiling import profiled
 import json
 import logging
 import operator
 import os
 import re
-import sys
 from array import array
-from collections import defaultdict
+from collections import OrderedDict, defaultdict
 
 import numpy as np
 from rank_bm25 import BM25Okapi
 
+from .compact_index import CompactBM25Okapi, PackedTexts, release_free_memory
 from .section_intent import requested_sections, section_names, section_preference, title_aliases
 from .abbreviations import definitions, requested_abbreviation
 from .word_forms import normalize_degrees, word_root
@@ -26,12 +24,32 @@ _RANGE_OPERATORS = {"$gt": operator.gt, "$gte": operator.ge, "$lt": operator.lt,
 _FIELD_OPERATORS = {"$eq", "$ne", "$in", "$nin", "$exists", *_RANGE_OPERATORS}
 
 
-_INTERN_KEYS = ("relative_path", "source_file", "category", "cluster", "document_id", "chunking_strategy", "file_hash")
+# Distinct access filters remembered per corpus, at 4 bytes per passage each.
+_MAX_CACHED_FILTERS = 32
+
+# One value per passage, so pooling them would only cost time.
+_UNIQUE_KEYS = frozenset({"text", "chunk_id"})
 
 
 def _load_compact_json_array(path):
-    """Stream-decode a large JSON array so multi-byte text never buffers the full file in UCS-4."""
-    decoder = json.JSONDecoder()
+    """Stream-decode a large JSON array without buffering the file or repeating strings.
+
+    The corpus repeats ~50 field names and a few thousand titles, faculty names
+    and paths across every passage. Equal strings are stored once; lists stay
+    separate objects. The result equals json.load's.
+    """
+    pool = {}
+
+    def compact(value):
+        if isinstance(value, str):
+            return pool.setdefault(value, value)
+        if isinstance(value, list):
+            return [compact(item) for item in value][:]
+        return value
+
+    decoder = json.JSONDecoder(object_pairs_hook=lambda pairs: {
+        pool.setdefault(key, key): value if key in _UNIQUE_KEYS else compact(value) for key, value in pairs
+    })
     chunks = []
     buf = ""
     idx = 0
@@ -65,14 +83,6 @@ def _load_compact_json_array(path):
                 buf = buf[idx:] + more
                 idx = 0
                 continue
-            if isinstance(obj, dict):
-                for key in _INTERN_KEYS:
-                    val = obj.get(key)
-                    if isinstance(val, str):
-                        obj[key] = sys.intern(val)
-                auth = obj.get("authorization")
-                if isinstance(auth, list):
-                    obj["authorization"] = [sys.intern(r) if isinstance(r, str) else r for r in auth]
             chunks.append(obj)
             idx = next_idx
             if idx >= 131_072:
@@ -86,6 +96,7 @@ class BM25Retriever:
     def __init__(self, metadata_path):
         self.metadata_path = metadata_path
         self._metadata_mtime = None
+        self._corpus_view = None
         self._compact = os.getenv("AURA_COMPACT_BM25", "false").lower() == "true"
         # Security: DISABLE_DLS_FILTER / DISABLE_PINECONE_DLS_FILTER strip the
         # "authorization" clause from every BM25 metadata filter below, which
@@ -122,7 +133,6 @@ class BM25Retriever:
 
         known_codes = {code for chunk in chunks for code in declared_codes(chunk)}
         definition_postings = defaultdict(list)
-        chunk_texts_lower = []
         section_postings = defaultdict(lambda: array("I"))
         alias_postings = defaultdict(lambda: array("I"))
         heading_postings = defaultdict(lambda: array("I"))
@@ -140,27 +150,16 @@ class BM25Retriever:
                     heading_postings[term].append(index)
                 text = normalize_codes(self._build_text(chunk), known_codes)
                 # Cached for phrase-adjacency boosting in retrieve().
-                chunk_texts_lower.append(text.lower())
-                tokens = self._tokenize(text)
-                if self._compact:
-                    # Per-document frequency maps retain these strings. Share
-                    # equal vocabulary terms instead of retaining a copy in
-                    # every document; string values and scoring stay identical.
-                    tokens = [sys.intern(token) for token in tokens]
-                yield tokens
+                add_text(text.lower())
+                yield self._tokenize(text)
 
-        self.chunks = chunks
-        self._chunk_texts_lower = chunk_texts_lower
-        # rank_bm25 consumes its input once. Streaming avoids keeping the full
-        # token corpus alive alongside all the frequency maps during startup.
+        # Compact mode streams each passage into arrays; see compact_index.py.
+        chunk_texts_lower = PackedTexts() if self._compact else []
+        add_text = chunk_texts_lower.append
         corpus = tokenized_chunks()
-        if not self._compact:
-            corpus = list(corpus)
-        self.bm25 = BM25Okapi(
-            corpus
-        )
-        if self._compact:
-            gc.collect()
+        self.chunks = chunks
+        self.bm25 = CompactBM25Okapi(corpus) if self._compact else BM25Okapi(list(corpus))
+        self._chunk_texts_lower = chunk_texts_lower
         variants = defaultdict(list)
         for token in self.bm25.idf:
             if token.isalpha() and len(token) > 3:
@@ -178,7 +177,7 @@ class BM25Retriever:
         self._heading_postings = dict(heading_postings)
         self._known_codes = known_codes
         if self._compact:
-            gc.collect()
+            release_free_memory()
         try:
             self._metadata_mtime = os.path.getmtime(self.metadata_path)
         except OSError:
@@ -543,21 +542,72 @@ class BM25Retriever:
         return True
 
 
+    def _view(self):
+        """Per-corpus lookups: (chunks, path number per passage, filter results)."""
+        view, chunks = self._corpus_view, self.chunks
+        if view is None or view[0] is not chunks:
+            numbers = {}
+            paths = np.array([numbers.setdefault(path, len(numbers)) if path else -1
+                              for path in (chunk.get("relative_path") for chunk in chunks)], dtype=np.int32)
+            view = self._corpus_view = (chunks, paths, OrderedDict())
+        return view
+
+    def _candidates(self, metadata_filter):
+        """Indices of the passages this filter allows, in corpus order.
+
+        The same few access filters arrive with every search, so each result is
+        kept until the corpus is reloaded. The key is the whole filter.
+        """
+        chunks, _, cached = self._view()
+        if not metadata_filter:
+            return np.arange(len(chunks))
+        try:
+            key = json.dumps(metadata_filter, sort_keys=True)
+        except (TypeError, ValueError):
+            key = None
+        found = cached.get(key) if key is not None else None
+        if found is None:
+            found = np.array([idx for idx, chunk in enumerate(chunks)
+                              if self._matches_filter(chunk, metadata_filter, _check_env=False)], dtype=np.uint32)
+            if key is not None:
+                cached[key] = found
+                if len(cached) > _MAX_CACHED_FILTERS:
+                    cached.popitem(last=False)
+        return found
+
+    @staticmethod
+    def _best(scores, candidates, count):
+        """The highest-scoring candidates; equal scores keep corpus order."""
+        return candidates[np.argsort(-scores[candidates], kind="stable")[:count]].tolist()
+
     _SIBLING_SCORE_FACTOR = 0.85
 
     def _discount_sibling_passages(self, scores, candidate_indices):
-        by_path = defaultdict(list)
-        for idx in candidate_indices:
-            path = self.chunks[idx].get("relative_path")
-            if path and scores[idx] > 0:
-                by_path[path].append(idx)
-        for indices in by_path.values():
-            if len(indices) <= 1:
-                continue
-            indices.sort(key=lambda i: float(scores[i]), reverse=True)
-            for doc_rank, idx in enumerate(indices[1:], start=1):
-                exp = 1 if doc_rank <= 4 else min(doc_rank - 3, 6)
-                scores[idx] *= self._SIBLING_SCORE_FACTOR ** exp
+        paths = self._view()[1]
+        indices = np.asarray(candidate_indices, dtype=np.intp)
+        indices = indices[(scores[indices] > 0) & (paths[indices] >= 0)]
+        if not len(indices):
+            return
+        # Group by document, best passage first, and number each group from 0.
+        indices = indices[np.lexsort((-scores[indices], paths[indices]))]
+        position = np.arange(len(indices))
+        first = np.concatenate(([True], np.diff(paths[indices]) != 0))
+        doc_rank = position - np.maximum.accumulate(np.where(first, position, 0))
+        factors = np.array([1.0] + [self._SIBLING_SCORE_FACTOR ** exp for exp in (1, 1, 1, 1, 2, 3, 4, 5, 6)])
+        scores[indices] *= factors[np.minimum(doc_rank, 9)]
+
+    def _phrase_bonuses(self, compiled_segments, bonus_unit):
+        """_phrase_boost_compiled for every passage at once, from the packed texts."""
+        bonus = np.zeros(len(self._chunk_texts_lower))
+        for phrase, word_patterns in compiled_segments:
+            has_phrase = np.zeros(len(bonus), dtype=bool)
+            if phrase is not None:
+                has_phrase[self._chunk_texts_lower.containing(phrase)] = True
+                bonus[has_phrase] += bonus_unit * self._PHRASE_MATCH_BONUS_FRAC
+            for word, _ in word_patterns:
+                found = self._chunk_texts_lower.containing(word, whole_word=True)
+                bonus[found[~has_phrase[found]]] += bonus_unit * self._WORD_MATCH_BONUS_FRAC
+        return bonus
 
     def course_overviews(self, filters):
         """Enumerate authorized overview rows even when no query token is exact."""
@@ -592,15 +642,7 @@ class BM25Retriever:
         ):
             metadata_filter = self._strip_auth_filter(metadata_filter)
 
-        if metadata_filter:
-            candidate_indices = [
-                idx
-                for idx, chunk in enumerate(self.chunks)
-                if self._matches_filter(chunk, metadata_filter, _check_env=False)
-            ]
-        else:
-            # No filter → every chunk is a candidate; skip the per-chunk scan.
-            candidate_indices = range(len(self.chunks))
+        candidate_indices = self._candidates(metadata_filter)
 
         scores = (
             self.bm25.get_scores(
@@ -630,15 +672,18 @@ class BM25Retriever:
         if has_multiword_segment:
             raw_max = float(scores.max()) if len(scores) else 0.0
             if raw_max > 0.0:
-                texts_lower = self._chunk_texts_lower
-                for idx in candidate_indices:
-                    bonus = self._phrase_boost_compiled(
-                        texts_lower[idx],
-                        compiled_segments,
-                        raw_max,
-                    )
-                    if bonus:
-                        scores[idx] += bonus
+                if self._compact:
+                    bonuses = self._phrase_bonuses(compiled_segments, raw_max)
+                    scores[candidate_indices] += bonuses[candidate_indices]
+                else:
+                    for idx in candidate_indices:
+                        bonus = self._phrase_boost_compiled(
+                            self._chunk_texts_lower[idx],
+                            compiled_segments,
+                            raw_max,
+                        )
+                        if bonus:
+                            scores[idx] += bonus
 
         # A heading names the subject of a passage. Weight its coverage by
         # corpus IDF so one generic heading word in a longer question has
@@ -684,7 +729,7 @@ class BM25Retriever:
         matches = answer_matcher(query)
         preference = section_preference(query)
         if matches or preference:
-            shortlist = heapq.nlargest(150, candidate_indices, key=scores.__getitem__)
+            shortlist = self._best(scores, candidate_indices, 150)
             for idx in shortlist:
                 chunk = self.chunks[idx]
                 if preference:
@@ -701,15 +746,9 @@ class BM25Retriever:
         # reach the reranker, while a much stronger sibling still ranks ahead.
         self._discount_sibling_passages(scores, candidate_indices)
 
-        # nlargest is O(n log k) vs O(n log n) for a full sort, and matches
-        # sorted(..., reverse=True)[:k] exactly (including tie order).
         # Leave room for another offering even when only one hit is requested.
         pool_size = max(top_k, 32) if referenced_codes(query, self._known_codes) else top_k
-        ranked_indices = heapq.nlargest(
-            pool_size,
-            (idx for idx in candidate_indices if scores[idx] > 0.0),
-            key=scores.__getitem__
-        )
+        ranked_indices = self._best(scores, candidate_indices[scores[candidate_indices] > 0.0], pool_size)
 
         results = []
 

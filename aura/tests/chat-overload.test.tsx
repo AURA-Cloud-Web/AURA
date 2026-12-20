@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react'
 import { useSession } from 'next-auth/react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   parseRetryAfterSeconds,
   readShedSignal,
@@ -79,8 +79,8 @@ describe('parseRetryAfterSeconds', () => {
 
 describe('shedErrorFor', () => {
   it.each([
-    ['edge', 5, 'AURA is busy right now — please retry in 5 seconds.'],
-    ['backend', 1, 'AURA is busy right now — please retry in 1 second.'],
+    ['edge', 5, "Lots of students are using AURA right now ☀️ Please try again in about a minute. This question wasn't counted."],
+    ['backend', 90, "Lots of students are using AURA right now ☀️ Please try again in about 2 minutes. This question wasn't counted."],
   ] as const)('produces a retryable, user-safe message for %s (%is)', (shedBy, retryAfterSeconds, expected) => {
     expect(shedErrorFor({ shedBy, retryAfterSeconds }).message).toBe(expected)
   })
@@ -88,10 +88,74 @@ describe('shedErrorFor', () => {
 
 describe('useAuraChat overload handling', () => {
   beforeEach(() => {
+    vi.useFakeTimers({ shouldAdvanceTime: true, advanceTimeDelta: 500 })
     vi.clearAllMocks()
     localStorage.clear()
     global.fetch = vi.fn()
     mockSessionValue(useSession, null)
+  })
+
+  afterEach(() => vi.useRealTimers())
+
+  const chatCalls = () => vi.mocked(global.fetch).mock.calls.filter(([url]) => String(url) === '/api/chat').length
+  const full = () => shedResponse(503, { code: 'ADMISSION_OVERLOADED' }, { 'Retry-After': '5', 'X-Aura-Shed-By': 'backend' })
+
+  it('keeps the question in the queue and answers once a slot is free', async () => {
+    let attempts = 0
+    vi.mocked(global.fetch).mockImplementation(async (input: RequestInfo | URL) => {
+      if (String(input) !== '/api/chat') return jsonResponse({ token: 'mock-token' })
+      attempts += 1
+      return attempts < 3
+        ? full()
+        : new Response('data: {"type":"text-delta","delta":"The library opens at 8."}\n\ndata: [DONE]\n\n',
+            { headers: { 'Content-Type': 'text/event-stream' } })
+    })
+
+    const { result } = renderHook(() => useAuraChat())
+    let sending: Promise<unknown> = Promise.resolve()
+    await act(async () => {
+      sending = Promise.resolve(result.current.handleSendMessage('When does the library open?'))
+      await vi.advanceTimersByTimeAsync(100)
+    })
+    expect(result.current.thinkingStep).toContain('in the queue')
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(20_000)
+      await sending
+    })
+
+    expect(attempts).toBe(3)
+    expect(result.current.errorMessage).toBeNull()
+    expect(result.current.messages.map((message) => message.content)).toEqual([
+      'When does the library open?', 'The library opens at 8.',
+    ])
+  })
+
+  it('stops after a few tries instead of queueing forever', async () => {
+    vi.mocked(global.fetch).mockImplementation(async (input: RequestInfo | URL) =>
+      String(input) === '/api/chat' ? full() : jsonResponse({ token: 'mock-token' }))
+
+    const { result } = renderHook(() => useAuraChat())
+    await act(async () => {
+      const sending = result.current.handleSendMessage('Hello AURA!')
+      await vi.advanceTimersByTimeAsync(60_000)
+      await sending
+    })
+    expect(chatCalls()).toBe(4)
+    expect(result.current.loading).toBe(false)
+  })
+
+  it('leaves a long wait to the user', async () => {
+    vi.mocked(global.fetch).mockImplementation(async (input: RequestInfo | URL) =>
+      String(input) === '/api/chat'
+        ? shedResponse(429, { code: 'IP_RATE_LIMITED' }, { 'Retry-After': '60', 'X-Aura-Shed-By': 'backend' })
+        : jsonResponse({ token: 'mock-token' }))
+
+    const { result } = renderHook(() => useAuraChat())
+    await act(async () => {
+      await result.current.handleSendMessage('Hello AURA!')
+    })
+    expect(chatCalls()).toBe(1)
+    expect(result.current.errorMessage).toContain('about a minute')
   })
 
   it.each([
@@ -106,11 +170,13 @@ describe('useAuraChat overload handling', () => {
     expect(result.current.remainingQuota).toBe(3)
 
     await act(async () => {
-      await result.current.handleSendMessage('Hello AURA!')
+      const sending = result.current.handleSendMessage('Hello AURA!')
+      await vi.advanceTimersByTimeAsync(60_000)
+      await sending
     })
 
     expect(result.current.remainingQuota).toBe(3)
-    expect(result.current.errorMessage).toContain('busy')
+    expect(result.current.errorMessage).toContain('Lots of students are using AURA')
   })
 
   it('still pins a guest to 0 on a genuine quota 429', async () => {

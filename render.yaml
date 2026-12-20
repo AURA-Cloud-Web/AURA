@@ -96,10 +96,34 @@ services:
       # Match the label stamped on the official timetable CSV import.
       - key: CURRENT_SEMESTER_LABEL
         sync: false
+      # Google Calendar sync. Fill in the five values below in the Render
+      # dashboard, then set this to true. Until the first three exist the site
+      # says sync is not available yet, whatever this is set to.
       - key: AURA_CALENDAR_SYNC_ENABLED
         value: "false"
+      - key: GOOGLE_CALENDAR_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CALENDAR_CLIENT_SECRET
+        sync: false
+      # Fernet key. Not the same one as LLM_KEY_VAULT_KEY.
+      - key: GOOGLE_CALENDAR_VAULT_KEY
+        sync: false
+      # https://<this service>.onrender.com/calendar/callback, and the same
+      # address under "Authorized redirect URIs" in Google Cloud.
+      - key: GOOGLE_CALENDAR_REDIRECT_URI
+        sync: false
+      # Last day of classes, YYYY-MM-DD. Change it every semester.
+      - key: GOOGLE_CALENDAR_SEMESTER_END
+        sync: false
+      # Class reminders (browser notifications).
+      - key: VAPID_PUBLIC_KEY
+        sync: false
+      - key: VAPID_PRIVATE_KEY
+        sync: false
+      - key: VAPID_CONTACT_EMAIL
+        sync: false
       - key: CHAT_CONCURRENCY
-        value: "2"
+        value: "4"
       - key: AURA_PLATFORM_DAILY_CAP
         value: "180"
       - key: GROQ_UTILITY_MODEL

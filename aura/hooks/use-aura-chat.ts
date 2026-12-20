@@ -160,6 +160,19 @@ function toBackendProfile(p: StudentProfile) {
   return Object.keys(out).length ? out : undefined
 }
 
+/** A question turned away by a full server is sent again this many times. */
+const QUEUE_RETRIES = 3
+/** Longer waits than this are left to the user. */
+const MAX_QUEUE_WAIT_SECONDS = 10
+const QUEUE_STATUS = "Lots of students are using AURA right now. You're in the queue…"
+
+function waitFor(seconds: number, signal: AbortSignal): Promise<void> {
+  return new Promise((resolve) => {
+    const timer = setTimeout(resolve, seconds * 1000)
+    signal.addEventListener("abort", () => { clearTimeout(timer); resolve() }, { once: true })
+  })
+}
+
 /** Seconds to wait after a load shed when no usable Retry-After is present. */
 const DEFAULT_RETRY_AFTER_SECONDS = 5
 
@@ -226,10 +239,13 @@ export async function readShedSignal(res: Response): Promise<ShedSignal | null> 
 }
 
 export function shedErrorFor(shed: ShedSignal): AppError {
-  const s = shed.retryAfterSeconds
+  // The automatic retries are already used up, so suggest a real pause.
+  const minutes = Math.ceil(shed.retryAfterSeconds / 60)
   return new AppError({
     code: ErrorCode.BACKEND_UNAVAILABLE,
-    message: `AURA is busy right now — please retry in ${s} second${s === 1 ? "" : "s"}.`,
+    message:
+      "Lots of students are using AURA right now ☀️ " +
+      `Please try again in about ${minutes === 1 ? "a minute" : `${minutes} minutes`}. This question wasn't counted.`,
     detail: `shed_by=${shed.shedBy}`,
   })
 }
@@ -931,7 +947,7 @@ export function useAuraChat() {
       const backendHistory = prepareBackendHistory(tail, trimmed)
 
       try {
-        const response = await apiFetch("/api/chat", {
+        const send = () => apiFetch("/api/chat", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -944,6 +960,21 @@ export function useAuraChat() {
           }),
           signal: controller.signal,
         })
+
+        // The server holds a question for a few seconds when every slot is
+        // taken, then turns it away before doing any work on it. Keep the
+        // student in the queue by sending it again.
+        let response = await send()
+        for (let attempt = 0; attempt < QUEUE_RETRIES && !response.ok; attempt++) {
+          const shed = await readShedSignal(response.clone())
+          if (!shed || shed.retryAfterSeconds > MAX_QUEUE_WAIT_SECONDS) break
+          if (controller.signal.aborted || !mountedRef.current) return
+          setThinkingStep(QUEUE_STATUS)
+          // Spread the retries out so waiting students don't all return at once.
+          await waitFor(shed.retryAfterSeconds * (0.75 + Math.random() / 2), controller.signal)
+          if (controller.signal.aborted || !mountedRef.current) return
+          response = await send()
+        }
 
         if (controller.signal.aborted || !mountedRef.current) return
 

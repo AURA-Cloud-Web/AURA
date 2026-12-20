@@ -2,11 +2,13 @@
 # Implements Step 2→3 of the professor's algorithm:
 # retrieval_pipeline.py to form the unified "chunk pool" before reranking.
 
-import gc
 from pipeline.performance.profiling import profiled
 import json
 import logging
+import re
 from pathlib import Path
+
+from .compact_index import release_free_memory
 
 logger = logging.getLogger(__name__)
 
@@ -24,6 +26,40 @@ ENTITY_FIELDS = [
 # field (e.g. faculty_name with many chunks) cannot starve other fields.
 MAX_ENTITY_CHUNKS_PER_FIELD = 8   # max chunks pulled per individual field
 MAX_ENTITY_CHUNKS_TOTAL = 24      # hard cap on the combined pool
+
+
+_decode_json = json.JSONDecoder().raw_decode
+_skip_separators = re.compile(r"[\s,:]*").match
+
+
+def _read_object(text, start, read_value):
+    """Decode the JSON object at `start`, converting each value as soon as it is read."""
+    if text[start] != "{":
+        raise ValueError(f"Expected a JSON object at position {start}")
+    result = {}
+    position = _skip_separators(text, start + 1).end()
+    while text[position] != "}":
+        key, position = _decode_json(text, position)
+        result[key], position = read_value(text, _skip_separators(text, position).end())
+        position = _skip_separators(text, position).end()
+    return result, position + 1
+
+
+def _load_entity_index(path, pool):
+    """Load {field: {entity: [chunk ids]}}, taking equal id strings from `pool`.
+
+    json.load would build all 260k ids first, only to have them replaced by the
+    equal strings the passages already hold.
+    """
+    def read_ids(text, start):
+        ids, end = _decode_json(text, start)
+        return [pool.get(chunk_id, chunk_id) for chunk_id in ids], end
+
+    def read_field(text, start):
+        return _read_object(text, start, read_ids)
+
+    text = path.read_text(encoding="utf-8").strip()
+    return _read_object(text, 0, read_field)[0]
 
 
 class EntityRetriever:
@@ -59,9 +95,7 @@ class EntityRetriever:
             )
             self._entity_index: dict[str, dict[str, list[str]]] = {}
         else:
-            gc.collect()
-            with open(entity_index_path, "r", encoding="utf-8") as f:
-                self._entity_index = json.load(f)
+            self._entity_index = _load_entity_index(entity_index_path, {cid: cid for cid in self._chunk_map})
             total = sum(
                 len(ids)
                 for field_map in self._entity_index.values()
@@ -73,20 +107,14 @@ class EntityRetriever:
                 entity_index_path,
             )
 
-        # Share existing chunk_id string objects from _chunk_map instead of
-        # retaining 260k+ duplicate UUID strings allocated during JSON parse,
-        # and build the O(1) lowercased mirror sharing those exact lists.
-        chunk_id_pool = {cid: cid for cid in self._chunk_map}
+        # O(1) lowercased mirror, sharing the same id lists.
         self._entity_index_lower: dict[str, dict[str, list[str]]] = {}
         for field, field_map in self._entity_index.items():
             lower_map: dict[str, list[str]] = {}
             for key, ids in field_map.items():
-                shared_ids = [chunk_id_pool.get(cid, cid) for cid in ids]
-                field_map[key] = shared_ids
-                lower_map.setdefault(key.lower(), shared_ids)
+                lower_map.setdefault(key.lower(), ids)
             self._entity_index_lower[field] = lower_map
-        del chunk_id_pool
-        gc.collect()
+        release_free_memory()
 
     # ── Public API ─────────────────────────────────────────────────────────
 

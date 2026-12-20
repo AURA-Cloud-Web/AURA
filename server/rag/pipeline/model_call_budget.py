@@ -76,7 +76,7 @@ class ResourceLimits:
         return cls(**limits, cost=CostLimit.from_env())
 
 
-BUSY_MESSAGE = "AURA is busy, please try again in a minute."
+BUSY_MESSAGE = "Lots of students are using AURA right now ☀️ Please try again in about a minute."
 TIME_LIMIT_MESSAGE = "The request reached its time limit. Please try one question at a time."
 CALL_LIMIT_MESSAGE = "Model-call budget exhausted. Please try one question at a time."
 

@@ -121,6 +121,9 @@ class TestChatAdmission:
         exc = asyncio.run(scenario())
         assert exc.status_code == 503
         assert exc.headers.get("Retry-After") == "5"
+        # The site only queues the question again when it sees this header.
+        assert exc.headers.get("X-Aura-Shed-By") == "backend"
+        assert exc.detail == chat_routes.BUSY_MESSAGE
 
 
     def test_chat_slot_acquires_and_releases(self, monkeypatch):
