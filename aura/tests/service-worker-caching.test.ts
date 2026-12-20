@@ -1,14 +1,4 @@
 // @vitest-environment node
-//
-// app/sw.ts is the PWA service worker. Serwist's default cache NetworkFirst-
-// caches every same-origin GET to /api/* for 24h, and the app's override used
-// to be an allowlist of prefixes. That fails open: any API route not on the
-// list (new routes, or /api/bug-report, which had no entry) fell through to
-// the default and its authenticated response was stored in CacheStorage --
-// where it outlives logout, possibly on a shared lab computer.
-//
-// The worker can't run here, so this loads the module with serwist mocked and
-// inspects the runtimeCaching table it hands to `new Serwist(...)`.
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 
 const h = vi.hoisted(() => {
@@ -35,7 +25,6 @@ vi.mock('@serwist/next/worker', () => ({
 }))
 
 let rules: Rule[]
-
 const swListeners: Record<string, (ev: unknown) => void> = {}
 const showNotificationMock = vi.fn(async () => {})
 
@@ -51,12 +40,11 @@ beforeAll(async () => {
   rules = h.options!.runtimeCaching
 })
 
-const url = (path: string, origin = 'http://localhost:3000') => new URL(path, origin)
 const firstRuleHandles = (path: string, sameOrigin = true) =>
-  rules[0].matcher({ url: url(path), sameOrigin })
+  rules[0].matcher({ url: new URL(path, 'http://localhost:3000'), sameOrigin })
 
 describe('every same-origin /api/ path is network-only', () => {
-  it('the first rule uses NetworkOnly', () => {
+  it('uses NetworkOnly on the first rule', () => {
     expect(rules[0].handler).toBeInstanceOf(h.NetworkOnly)
   })
 
@@ -64,89 +52,60 @@ describe('every same-origin /api/ path is network-only', () => {
     '/api/admin/users', '/api/auth/session', '/api/calendar/status', '/api/chat',
     '/api/documents/x', '/api/ecampus/link', '/api/memory', '/api/profile/cohort',
     '/api/push/subscribe', '/api/speech', '/api/timetable/me',
-  ])('%s (already protected before)', (path) => {
-    expect(firstRuleHandles(path)).toBe(true)
-  })
-
-  it.each([
-    '/api/bug-report',                  // had no entry on the old list
-    '/api/some-future-route',           // a route nobody has added yet
-    '/api/new-feature/list?page=2',
-    '/api',
-  ])('%s is no longer left to the cache-everything default', (path) => {
+    '/api/bug-report', '/api/some-future-route', '/api/new-feature/list?page=2', '/api',
+  ])('matches %s as network-only', (path) => {
     expect(firstRuleHandles(path)).toBe(true)
   })
 })
 
-describe('what is deliberately not affected', () => {
+describe('non-API and cross-origin caching exclusions', () => {
   it('does not claim cross-origin requests', () => {
     expect(firstRuleHandles('/api/timetable/me', false)).toBe(false)
   })
 
   it.each(['/dashboard', '/_next/static/chunks/a.js', '/api-docs', '/apis', '/logo.svg'])(
-    'leaves %s to the normal caching rules', (path) => {
+    'leaves %s to the normal caching rules',
+    (path) => {
       expect(firstRuleHandles(path)).toBe(false)
-    })
+    },
+  )
 
-  it('keeps Serwist\'s default cache for everything else, after the override', () => {
+  it("keeps Serwist's default cache after the override", () => {
     expect(rules).toHaveLength(2)
     expect(rules[1].handler).toBe('DEFAULT_CACHE')
   })
 })
 
 describe('notification URL sanitization', () => {
-  it('rewrites legacy /calendar notification URLs to active /dashboard tabs and blocks open redirects', () => {
-    const pushCb = swListeners['push']
-    expect(pushCb).toBeTypeOf('function')
-
-    const fire = (payload: Record<string, unknown>) => {
-      let waitPromise: Promise<unknown> | undefined
-      showNotificationMock.mockClear()
-      pushCb({
-        data: { json: () => payload },
-        waitUntil: (p: Promise<unknown>) => { waitPromise = p },
-      })
-      return waitPromise
-    }
-
-    fire({ title: 'Booking', body: 'Updated', url: '/calendar', kind: 'booking_confirmed' })
+  it.each([
+    [{ title: 'Booking', body: 'Updated', url: '/calendar', kind: 'booking_confirmed' }, 'Booking', '/dashboard?tab=appointments'],
+    [{ title: 'Goal', body: 'Replan', url: '/calendar', kind: 'goal_replan' }, 'Goal', '/dashboard?tab=goals'],
+    [{ title: 'Event', body: 'Invited', url: '/calendar', kind: 'shared_event_invited' }, 'Event', '/dashboard?tab=events'],
+    [{ title: 'Bad', body: 'Blocked', url: '//evil.example/phish', kind: 'booking_proposed' }, 'Bad', '/dashboard?tab=appointments'],
+  ])('sanitizes push payload %s -> %s', (payload, title, expectedUrl) => {
+    showNotificationMock.mockClear()
+    swListeners['push']({
+      data: { json: () => payload },
+      waitUntil: () => {},
+    })
     expect(showNotificationMock).toHaveBeenCalledWith(
-      'Booking',
-      expect.objectContaining({ data: { url: '/dashboard?tab=appointments' } }),
+      title,
+      expect.objectContaining({ data: { url: expectedUrl } }),
     )
+  })
 
-    fire({ title: 'Goal', body: 'Replan', url: '/calendar', kind: 'goal_replan' })
-    expect(showNotificationMock).toHaveBeenCalledWith(
-      'Goal',
-      expect.objectContaining({ data: { url: '/dashboard?tab=goals' } }),
-    )
-
-    fire({ title: 'Event', body: 'Invited', url: '/calendar', kind: 'shared_event_invited' })
-    expect(showNotificationMock).toHaveBeenCalledWith(
-      'Event',
-      expect.objectContaining({ data: { url: '/dashboard?tab=events' } }),
-    )
-
-    fire({ title: 'Bad', body: 'Blocked', url: '//evil.example/phish', kind: 'booking_proposed' })
-    expect(showNotificationMock).toHaveBeenCalledWith(
-      'Bad',
-      expect.objectContaining({ data: { url: '/dashboard?tab=appointments' } }),
-    )
-
-    const clickCb = swListeners['notificationclick']
-    expect(clickCb).toBeTypeOf('function')
+  it('sanitizes notificationclick URL before opening window', async () => {
     const openWindowMock = vi.fn(async () => undefined)
     ;(globalThis.self as unknown as { clients: unknown }).clients = {
       matchAll: vi.fn(async () => []),
       openWindow: openWindowMock,
     }
     let clickWait: Promise<unknown> | undefined
-    clickCb({
+    swListeners['notificationclick']({
       notification: { close: vi.fn(), data: { url: '/calendar', kind: 'goal_replan' } },
       waitUntil: (p: Promise<unknown>) => { clickWait = p },
     })
-    return clickWait?.then(() => {
-      expect(openWindowMock).toHaveBeenCalledWith('/dashboard?tab=goals')
-    })
+    await clickWait
+    expect(openWindowMock).toHaveBeenCalledWith('/dashboard?tab=goals')
   })
 })

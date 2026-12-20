@@ -1,50 +1,27 @@
 from __future__ import annotations
+
 import datetime
 import json
-import os
-import sys
-from pathlib import Path
-import uuid
 
-import jwt
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-SERVER_DIR = Path(__file__).resolve().parent.parent
-RAG_DIR = SERVER_DIR / "rag"
-sys.path.insert(0, str(SERVER_DIR))
-sys.path.insert(0, str(RAG_DIR))
-
-SECRET = "test-internal-secret-for-auth-middleware"
-os.environ["INTERNAL_JWT_SECRET"] = SECRET
-
-from api.auth import INTERNAL_JWT_AUDIENCE, INTERNAL_JWT_ISSUER
 from api.routes import admin_routes
+from helpers import DEFAULT_TEST_JWT_SECRET, make_auth_headers
 
 app = FastAPI()
 app.include_router(admin_routes.router)
 client = TestClient(app, raise_server_exceptions=False)
 
 
-def make_token(erp_id: str = "ADMIN001", role: str = "admin") -> str:
-    payload = {
-        "erpId": erp_id,
-        "role": role,
-        "department": "ICT",
-        "iss": INTERNAL_JWT_ISSUER,
-        "aud": INTERNAL_JWT_AUDIENCE,
-        "exp": datetime.datetime.utcnow() + datetime.timedelta(minutes=5),
-    }
-    return jwt.encode(payload, SECRET, algorithm="HS256")
-
-
-def auth_headers(token: str | None = None) -> dict[str, str]:
-    return {"Authorization": f"Bearer {token or make_token()}"}
+def auth_headers(erp_id: str = "ADMIN001", role: str = "admin") -> dict[str, str]:
+    return make_auth_headers(erp_id=erp_id, role=role, secret=DEFAULT_TEST_JWT_SECRET)
 
 
 @pytest.fixture(autouse=True)
 def mock_db(monkeypatch):
+    monkeypatch.setenv("INTERNAL_JWT_SECRET", DEFAULT_TEST_JWT_SECRET)
     test_id_1 = "11111111-1111-1111-1111-111111111111"
     test_id_2 = "22222222-2222-2222-2222-222222222222"
 
@@ -180,6 +157,5 @@ def test_get_query_trace_detail_not_found():
 
 
 def test_student_forbidden():
-    student_token = make_token(erp_id="202101001", role="student")
-    res = client.get("/admin/queries", headers=auth_headers(student_token))
+    res = client.get("/admin/queries", headers=auth_headers(erp_id="202101001", role="student"))
     assert res.status_code == 403

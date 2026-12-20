@@ -77,13 +77,14 @@ def test_pipeline_get_context_applies_dls_filter_superadmin(
 @patch("pipeline.retrieval.retrieval_pipeline.QueryPlanner")
 @patch("pipeline.retrieval.retrieval_pipeline.Retriever")
 def test_entityless_query_runs_full_query_bm25(
-    mock_retriever_class, _mock_planner, _mock_reranker
+    mock_retriever_class, _mock_planner, _mock_reranker, monkeypatch
 ):
     """Regression: a keyword query that yields no planner entity must still get
     a lexical (BM25) pass on the RAW query, folded into the retrieval pool. Before
     the fix, BM25 only ran per-entity, so entity-less queries ("what are the
     hostel rules", "course policy of EL470") degraded to pure dense search and
     buried the exact document."""
+    monkeypatch.setenv("AURA_MULTI_QUERY_ENABLED", "false")
     pipeline, mock_retriever = _build_mocked_pipeline(mock_retriever_class)
     mock_retriever.bm25.retrieve.return_value = [
         {"id": "hostel-1", "score": 1.0, "metadata": {"title": "Hostel Rules"}}
@@ -92,9 +93,9 @@ def test_entityless_query_runs_full_query_bm25(
     pipeline.get_context("what are the hostel rules", user_role="student")
 
     # BM25 was invoked on the full raw query (no entities extracted here) …
-    mock_retriever.bm25.retrieve.assert_called()
-    _args, kwargs = mock_retriever.bm25.retrieve.call_args
-    assert kwargs["query"] == "what are the hostel rules"
-    # … and the same role/scope gating is applied so security is never bypassed.
-    lexical_filter = kwargs["metadata_filter"]
-    assert sorted(lexical_filter["authorization"]["$in"]) == sorted(["public", "student"])
+    calls = [call.kwargs for call in mock_retriever.bm25.retrieve.call_args_list]
+    assert any(call["query"] == "what are the hostel rules" for call in calls)
+    # Derived lexical queries must also carry the same role gate.
+    for call in calls:
+        lexical_filter = call["metadata_filter"]
+        assert sorted(lexical_filter["authorization"]["$in"]) == ["public", "student"]

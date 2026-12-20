@@ -1,26 +1,18 @@
-import { renderHook, act } from '@testing-library/react'
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { act, renderHook } from '@testing-library/react'
 import { useSession } from 'next-auth/react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
-  useAuraChat,
-  readShedSignal,
   parseRetryAfterSeconds,
+  readShedSignal,
   shedErrorFor,
+  useAuraChat,
 } from '../hooks/use-aura-chat'
+import { jsonResponse, mockSessionValue } from './helpers/test-utils'
 
-vi.mock('next-auth/react', () => ({
-  useSession: vi.fn(),
-}))
+vi.mock('next-auth/react', () => ({ useSession: vi.fn() }))
 
-function shedResponse(
-  status: number,
-  body: Record<string, unknown>,
-  headers: Record<string, string>,
-): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { 'Content-Type': 'application/json', ...headers },
-  })
+function shedResponse(status: number, body: Record<string, unknown>, headers: Record<string, string>): Response {
+  return jsonResponse(body, status, headers)
 }
 
 describe('readShedSignal — capacity shed vs question quota', () => {
@@ -35,7 +27,7 @@ describe('readShedSignal — capacity shed vs question quota', () => {
     expect(signal).toEqual({ shedBy: 'edge', retryAfterSeconds: 5 })
   })
 
-  it('recognises a backend admission 503', async () => {
+  it('recognises a backend admission 503 where Retry-After header wins', async () => {
     const signal = await readShedSignal(
       shedResponse(
         503,
@@ -43,22 +35,15 @@ describe('readShedSignal — capacity shed vs question quota', () => {
         { 'Retry-After': '7', 'X-Aura-Shed-By': 'backend' },
       ),
     )
-    // Header wins over the body value.
     expect(signal).toEqual({ shedBy: 'backend', retryAfterSeconds: 7 })
   })
 
   it('returns null for a real quota 429 so the quota branch still runs', async () => {
-    const signal = await readShedSignal(
-      new Response('Question limit reached', { status: 429 }),
-    )
-    expect(signal).toBeNull()
+    expect(await readShedSignal(new Response('Question limit reached', { status: 429 }))).toBeNull()
   })
 
   it('returns null for a BFF quota 429 carrying RATE_LIMITED', async () => {
-    const signal = await readShedSignal(
-      shedResponse(429, { error: 'Question limit reached', code: 'RATE_LIMITED' }, {}),
-    )
-    expect(signal).toBeNull()
+    expect(await readShedSignal(shedResponse(429, { error: 'Question limit reached', code: 'RATE_LIMITED' }, {}))).toBeNull()
   })
 
   it('falls back to the header alone when the body is not JSON', async () => {
@@ -77,31 +62,27 @@ describe('readShedSignal — capacity shed vs question quota', () => {
 })
 
 describe('parseRetryAfterSeconds', () => {
-  it('reads delta-seconds', () => {
+  it('reads delta-seconds and HTTP-dates', () => {
     expect(parseRetryAfterSeconds('5')).toBe(5)
+    expect(parseRetryAfterSeconds(new Date(Date.now() + 12_000).toUTCString())).toBeGreaterThan(0)
   })
 
-  it('reads an HTTP-date', () => {
-    const when = new Date(Date.now() + 12_000).toUTCString()
-    expect(parseRetryAfterSeconds(when)).toBeGreaterThan(0)
-  })
-
-  it('falls back when missing or nonsense', () => {
-    expect(parseRetryAfterSeconds(null)).toBe(5)
-    expect(parseRetryAfterSeconds('soon')).toBe(5)
-    expect(parseRetryAfterSeconds('-3')).toBe(5)
-    expect(parseRetryAfterSeconds(null, 9)).toBe(9)
+  it.each([
+    [null, undefined, 5],
+    ['soon', undefined, 5],
+    ['-3', undefined, 5],
+    [null, 9, 9],
+  ])('falls back when missing or invalid (%s, %s -> %i)', (header, fallback, expected) => {
+    expect(parseRetryAfterSeconds(header, fallback)).toBe(expected)
   })
 })
 
 describe('shedErrorFor', () => {
-  it('produces a retryable, user-safe message', () => {
-    expect(shedErrorFor({ shedBy: 'edge', retryAfterSeconds: 5 }).message).toBe(
-      'AURA is busy right now — please retry in 5 seconds.',
-    )
-    expect(shedErrorFor({ shedBy: 'backend', retryAfterSeconds: 1 }).message).toBe(
-      'AURA is busy right now — please retry in 1 second.',
-    )
+  it.each([
+    ['edge', 5, 'AURA is busy right now — please retry in 5 seconds.'],
+    ['backend', 1, 'AURA is busy right now — please retry in 1 second.'],
+  ] as const)('produces a retryable, user-safe message for %s (%is)', (shedBy, retryAfterSeconds, expected) => {
+    expect(shedErrorFor({ shedBy, retryAfterSeconds }).message).toBe(expected)
   })
 })
 
@@ -110,52 +91,19 @@ describe('useAuraChat overload handling', () => {
     vi.clearAllMocks()
     localStorage.clear()
     global.fetch = vi.fn()
-    vi.mocked(useSession).mockReturnValue({
-      data: null,
-      status: 'unauthenticated',
-      update: vi.fn(),
-    })
+    mockSessionValue(useSession, null)
   })
 
-  it('does not burn a guest\'s quota on an edge 429 overload', async () => {
-    vi.mocked(global.fetch).mockImplementation(async (input: RequestInfo | URL) => {
-      if (String(input) === '/api/chat') {
-        return shedResponse(
-          429,
-          { error: 'busy', code: 'EDGE_OVERLOADED', shedBy: 'edge', retryAfter: 5 },
-          { 'Retry-After': '5', 'X-Aura-Shed-By': 'edge' },
-        )
-      }
-      return Response.json({ token: 'mock-token' })
-    })
+  it.each([
+    ['edge 429 overload', 429, { error: 'busy', code: 'EDGE_OVERLOADED', shedBy: 'edge', retryAfter: 5 }, { 'Retry-After': '5', 'X-Aura-Shed-By': 'edge' }],
+    ['backend admission 503', 503, { error: 'peak load', code: 'ADMISSION_OVERLOADED', shedBy: 'backend', retryAfter: 5 }, { 'Retry-After': '5', 'X-Aura-Shed-By': 'backend' }],
+  ])("does not burn a guest's quota on %s", async (_label, status, body, headers) => {
+    vi.mocked(global.fetch).mockImplementation(async (input: RequestInfo | URL) =>
+      String(input) === '/api/chat' ? shedResponse(status, body, headers) : jsonResponse({ token: 'mock-token' }),
+    )
 
     const { result } = renderHook(() => useAuraChat())
     expect(result.current.remainingQuota).toBe(3)
-
-    await act(async () => {
-      await result.current.handleSendMessage('Hello AURA!')
-    })
-
-    // Capacity shed — the guest still has all 3 questions, and the message
-    // says it is retryable rather than "limit reached".
-    expect(result.current.remainingQuota).toBe(3)
-    expect(result.current.errorMessage).toContain('busy')
-    expect(result.current.errorMessage).toContain('5 seconds')
-  })
-
-  it('does not burn a guest\'s quota on a backend admission 503', async () => {
-    vi.mocked(global.fetch).mockImplementation(async (input: RequestInfo | URL) => {
-      if (String(input) === '/api/chat') {
-        return shedResponse(
-          503,
-          { error: 'peak load', code: 'ADMISSION_OVERLOADED', shedBy: 'backend', retryAfter: 5 },
-          { 'Retry-After': '5', 'X-Aura-Shed-By': 'backend' },
-        )
-      }
-      return Response.json({ token: 'mock-token' })
-    })
-
-    const { result } = renderHook(() => useAuraChat())
 
     await act(async () => {
       await result.current.handleSendMessage('Hello AURA!')
@@ -166,18 +114,13 @@ describe('useAuraChat overload handling', () => {
   })
 
   it('still pins a guest to 0 on a genuine quota 429', async () => {
-    vi.mocked(global.fetch).mockImplementation(async (input: RequestInfo | URL) => {
-      if (String(input) === '/api/chat') {
-        return Response.json(
-          { error: 'Question limit reached', code: 'RATE_LIMITED' },
-          { status: 429 },
-        )
-      }
-      return Response.json({ token: 'mock-token' })
-    })
+    vi.mocked(global.fetch).mockImplementation(async (input: RequestInfo | URL) =>
+      String(input) === '/api/chat'
+        ? jsonResponse({ error: 'Question limit reached', code: 'RATE_LIMITED' }, 429)
+        : jsonResponse({ token: 'mock-token' }),
+    )
 
     const { result } = renderHook(() => useAuraChat())
-
     await act(async () => {
       await result.current.handleSendMessage('Hello AURA!')
     })

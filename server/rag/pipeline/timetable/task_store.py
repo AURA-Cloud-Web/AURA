@@ -317,6 +317,8 @@ def update_plan_revision(task_id: str, erp_id: str, new_plan: ActionPlan) -> Tas
 
     with token_vault._connect(immediate=True) as conn:
         _ensure_tables(conn)
+        if token_vault.uses_postgres():
+            conn.execute("SELECT pg_advisory_xact_lock(hashtextextended(?, 0))", (f"cal_task:{task_id}",))
         existing = conn.execute(
             "SELECT * FROM gcal_agent_tasks WHERE task_id = ? AND erp_id = ?",
             (task_id, erp_id),
@@ -328,14 +330,18 @@ def update_plan_revision(task_id: str, erp_id: str, new_plan: ActionPlan) -> Tas
         if exp_dt is not None and exp_dt <= _now_utc():
             raise TaskExpiredError("Task has expired.")
 
-        conn.execute(
+        if prev_task.status in {PlanStatus.RUNNING, PlanStatus.COMPLETED, PlanStatus.CANCELLED}:
+            raise TaskStateError("This calendar task can no longer be revised.")
+        if new_plan.revision != prev_task.current_revision + 1:
+            raise TaskRevisionMismatchError("Review the latest revision before updating this plan.")
+        cur = conn.execute(
             """UPDATE gcal_agent_tasks
                SET intent = ?, objective = ?, status = ?, current_revision = ?, plan_hash = ?,
                    previous_plan = current_plan, current_plan = ?,
                    confirmation_status = ?, confirmed_revision = NULL,
                    confirmed_plan_hash = NULL, confirmed_at = NULL,
                    context_fingerprint = ?, updated_at = ?
-               WHERE task_id = ? AND erp_id = ?""",
+               WHERE task_id = ? AND erp_id = ? AND current_revision = ? AND plan_hash = ?""",
             (
                 new_plan.intent.value,
                 new_plan.objective,
@@ -348,8 +354,12 @@ def update_plan_revision(task_id: str, erp_id: str, new_plan: ActionPlan) -> Tas
                 now_iso,
                 task_id,
                 erp_id,
+                prev_task.current_revision,
+                prev_task.plan_hash,
             ),
         )
+        if cur.rowcount != 1:
+            raise TaskRevisionMismatchError("The task changed before the revision could be saved.")
         updated = conn.execute(
             "SELECT * FROM gcal_agent_tasks WHERE task_id = ? AND erp_id = ?",
             (task_id, erp_id),
@@ -363,6 +373,7 @@ def confirm_task_revision(
     *,
     expected_revision: int,
     expected_plan_hash: str,
+    expected_thread: Optional[str] = None,
 ) -> TaskRecord:
     """Bind approval strictly to `(expected_revision, expected_plan_hash)`."""
     now = _now_utc()
@@ -370,7 +381,7 @@ def confirm_task_revision(
     with token_vault._connect(immediate=True) as conn:
         _ensure_tables(conn)
         if token_vault.uses_postgres():
-            conn.execute("SELECT pg_advisory_xact_lock(hashtextextended(?, 0))", (f"{erp_id}:{task_id}",))
+            conn.execute("SELECT pg_advisory_xact_lock(hashtextextended(?, 0))", (f"cal_task:{task_id}",))
         row = conn.execute(
             "SELECT * FROM gcal_agent_tasks WHERE task_id = ? AND erp_id = ?",
             (task_id, erp_id),
@@ -378,9 +389,14 @@ def confirm_task_revision(
         if not row:
             raise TaskNotFoundError("Task not found for this user.")
         task = _row_to_task(row)
+        if expected_thread is not None and task.thread_id != expected_thread:
+            raise TaskNotFoundError("Task belongs to another thread.")
         exp_dt = _parse_dt(task.expires_at)
         if exp_dt is not None and exp_dt <= now:
             raise TaskExpiredError("This plan has expired. Please create a fresh plan.")
+        if expected_thread is not None and (task.status not in {PlanStatus.PENDING, PlanStatus.READY, PlanStatus.WAITING_FOR_CONFIRMATION}
+                or task.confirmation_status != "PENDING"):
+            raise TaskStateError("This task is no longer awaiting confirmation.")
         if task.status in (PlanStatus.CANCELLED, PlanStatus.COMPLETED, PlanStatus.RUNNING):
             raise TaskStateError(f"Task cannot be confirmed in status {task.status.value}.")
         if task.current_revision != expected_revision or task.plan_hash != expected_plan_hash:
@@ -418,11 +434,16 @@ def confirm_task_revision(
     return _row_to_task(updated)
 
 
-def cancel_task(task_id: str, erp_id: str) -> TaskRecord:
+def cancel_task(
+    task_id: str, erp_id: str, *, expected_revision: Optional[int] = None,
+    expected_plan_hash: Optional[str] = None,
+) -> TaskRecord:
     """Cancel a task owned by `erp_id`."""
     now_iso = _now_iso()
     with token_vault._connect(immediate=True) as conn:
         _ensure_tables(conn)
+        if token_vault.uses_postgres():
+            conn.execute("SELECT pg_advisory_xact_lock(hashtextextended(?, 0))", (f"cal_task:{task_id}",))
         row = conn.execute(
             "SELECT * FROM gcal_agent_tasks WHERE task_id = ? AND erp_id = ?",
             (task_id, erp_id),
@@ -430,6 +451,11 @@ def cancel_task(task_id: str, erp_id: str) -> TaskRecord:
         if not row:
             raise TaskNotFoundError("Task not found for this user.")
         task = _row_to_task(row)
+        if task.status in {PlanStatus.RUNNING, PlanStatus.COMPLETED}:
+            raise TaskStateError("This calendar task is already executing or completed.")
+        if (expected_revision is not None and task.current_revision != expected_revision
+                or expected_plan_hash is not None and task.plan_hash != expected_plan_hash):
+            raise TaskRevisionMismatchError("The task changed before it could be cancelled.")
         updated_plan = task.current_plan.model_copy(update={"status": PlanStatus.CANCELLED})
         conn.execute(
             """UPDATE gcal_agent_tasks
@@ -453,6 +479,7 @@ def claim_task_execution(
     expected_plan_hash: Optional[str] = None,
     require_confirmed: bool = True,
     allow_retry: bool = False,
+    expected_thread: Optional[str] = None,
 ) -> TaskRecord:
     """Atomically claim a persisted task for execution (`-> RUNNING`).
 
@@ -482,6 +509,8 @@ def claim_task_execution(
         if not row:
             raise TaskNotFoundError("Task not found for this user.")
         task = _row_to_task(row)
+        if expected_thread is not None and task.thread_id != expected_thread:
+            raise TaskNotFoundError("Task belongs to another thread.")
         exp_dt = _parse_dt(task.expires_at)
         if exp_dt is not None and exp_dt <= datetime.datetime.now(datetime.timezone.utc):
             raise TaskExpiredError("This task has expired and cannot be executed.")
@@ -493,7 +522,10 @@ def claim_task_execution(
             raise TaskStateError("Task execution is already running concurrently.")
         if task.status.value not in allowed_statuses:
             raise TaskStateError(f"Task cannot be executed in status {task.status.value}.")
-        if require_confirmed and task.confirmation_status != "CONFIRMED":
+        if require_confirmed and (
+            task.confirmation_status != "CONFIRMED" or task.confirmed_revision != task.current_revision
+            or task.confirmed_plan_hash != task.plan_hash
+        ):
             raise TaskStateError("Task must be confirmed before executing external changes.")
 
         sql = (

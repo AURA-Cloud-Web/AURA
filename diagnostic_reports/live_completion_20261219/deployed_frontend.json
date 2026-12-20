@@ -1,0 +1,53 @@
+{
+  "http_status": 200,
+  "content_type": "text/event-stream; charset=utf-8",
+  "received_bytes": 10725,
+  "events": [
+    {
+      "type": "text-delta"
+    },
+    {
+      "type": "text-delta"
+    },
+    {
+      "type": "text-delta"
+    },
+    {
+      "type": "text-delta"
+    },
+    {
+      "type": "text-delta"
+    },
+    {
+      "type": "text-delta"
+    },
+    {
+      "type": "text-delta"
+    },
+    {
+      "type": "text-delta"
+    },
+    {
+      "type": "text-delta"
+    },
+    {
+      "type": "text-delta"
+    },
+    {
+      "type": "citations"
+    },
+    {
+      "type": "quota"
+    }
+  ],
+  "seconds": 13.595,
+  "direct_health_retry": {
+    "error": "ReadTimeout",
+    "seconds": 15.263
+  },
+  "unauthenticated_admin_request": {
+    "http_status": 401,
+    "denied": true,
+    "seconds": 0.287
+  }
+}

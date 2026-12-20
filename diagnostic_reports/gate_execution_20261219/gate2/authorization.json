@@ -1,0 +1,20 @@
+{
+  "deployed_health_status": 200,
+  "unbound_admin_denied": {
+    "local_api_hosted_database": 403,
+    "expected": 403
+  },
+  "bound_admin_allowed": {
+    "local_api_hosted_database": 200,
+    "expected": 200
+  },
+  "same_jwt_after_revocation_denied": {
+    "local_api_hosted_database": 403,
+    "expected": 403
+  },
+  "inactive_identity_denied": {
+    "local_api_hosted_database": 403,
+    "expected": 403
+  },
+  "cleanup_identity_count": 0
+}

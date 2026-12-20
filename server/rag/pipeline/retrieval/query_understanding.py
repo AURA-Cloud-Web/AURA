@@ -272,7 +272,20 @@ class QueryUnderstanding:
         history: Optional[list] = None,
         summary: Optional[str] = None,
         academic_scope=None,
-    ) -> Understanding:
+        *,
+        processed_query=None,
+        selected_context=None,
+        precheck_result=None,
+        compound_analysis=None,
+    ) -> Understanding | object:
+        if any(value is not None for value in
+               (processed_query, selected_context, precheck_result, compound_analysis)):
+            from pipeline.understanding import ContextualUnderstandingEngine
+            return ContextualUnderstandingEngine(model=self.model).understand(
+                query, processed_query=processed_query, selected_context=selected_context,
+                precheck_result=precheck_result, compound_analysis=compound_analysis,
+                history=history, summary=summary, academic_scope=academic_scope,
+            )
         query = (query or "").strip()
         history = [t for t in (history or []) if isinstance(t, dict)]
         thread_summary = extract_thread_summary(summary)

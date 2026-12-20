@@ -163,13 +163,17 @@ def test_connection_error_fails_over():
     assert InferenceRouter.call_with_rotation(fn) == "from-groq"
 
 
-def test_rejected_platform_key_is_parked_so_the_next_call_skips_it():
+@pytest.mark.parametrize("status,message", [
+    (401, "API key not valid"),
+    (400, "Please pass a valid API key."),
+])
+def test_rejected_platform_key_is_parked_so_the_next_call_skips_it(status, message):
     calls = []
 
     def fn(client):
         calls.append(client.provider)
         if client.provider == "gemini":
-            raise _status_err(401, "API key not valid")
+            raise _status_err(status, message)
         return "ok"
 
     InferenceRouter.call_with_rotation(fn)
@@ -188,6 +192,21 @@ def test_unretryable_status_raises_immediately_without_failover():
     with pytest.raises(RAGPipelineError, match="unretryable status 400"):
         InferenceRouter.call_with_rotation(fn)
     assert calls == ["gemini"]
+
+
+def test_gemini_400_auth_reason_in_response_body_rotates_to_groq():
+    calls = []
+
+    def fn(client):
+        calls.append(client.provider)
+        if client.provider == "gemini":
+            exc = _status_err(400, "Error code: 400")
+            exc.body = {"status": "INVALID_ARGUMENT", "message": "Please pass a valid API key."}
+            raise exc
+        return "ok"
+
+    assert InferenceRouter.call_with_rotation(fn) == "ok"
+    assert calls == ["gemini", "groq"]
 
 
 def test_non_sdk_errors_propagate_untouched():
@@ -238,12 +257,16 @@ def test_user_key_failures_never_park_the_platform_providers():
     assert stats["gemini"]["fail_streak"] == 0 and stats["gemini"]["cooling_down"] is False
 
 
-def test_rejected_user_key_is_recorded_for_the_chat_route_to_report():
+@pytest.mark.parametrize("status,message", [
+    (403, "permission denied"),
+    (400, "Please pass a valid API key."),
+])
+def test_rejected_user_key_is_recorded_for_the_chat_route_to_report(status, message):
     keys = UserLLMKeys(gemini="user-gemini-key-0123456789")
     token = bind_user_keys(keys)
     try:
         def fn(client):
-            raise _status_err(403, "permission denied")
+            raise _status_err(status, message)
 
         with pytest.raises(RAGPipelineError):
             InferenceRouter.call_with_rotation(fn, max_retries=2)
@@ -309,7 +332,7 @@ class _FakeRaw:
 
     def _create(self, **kwargs):
         self.kwargs = kwargs
-        return "response"
+        return SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content="response"))])
 
 
 def _client_for(provider_name: str):
@@ -915,3 +938,31 @@ def test_the_plan_cache_is_off_unless_a_ttl_is_set(plan_cache, monkeypatch):
     module.cached_plan_turn(planner, "What is the B.Tech fee?", [], "")
     module.cached_plan_turn(planner, "What is the B.Tech fee?", [], "")
     assert planner.calls == 2 and fake.store == {}
+
+
+# ── Request-Scoped Latency Tracker ───────────────────────────────────────
+
+import time as _latency_time
+from pipeline.latency_tracker import _latency_data, init_tracker, reset_tracker, track_segment
+
+
+def test_track_segment_accumulation():
+    data, token = init_tracker()
+    try:
+        with track_segment("guardrail_time"):
+            _latency_time.sleep(0.01)
+        with track_segment("guardrail_time"):
+            _latency_time.sleep(0.01)
+        with track_segment("retrieval_time"):
+            _latency_time.sleep(0.01)
+        assert data["guardrail_time"] >= 0.015
+        assert data["retrieval_time"] >= 0.008
+        assert data["generation_time"] == 0.0
+    finally:
+        reset_tracker(token)
+        assert _latency_data.get() is None
+
+
+def test_uninitialized_tracking_fails_safely():
+    with track_segment("guardrail_time"):
+        _latency_time.sleep(0.01)

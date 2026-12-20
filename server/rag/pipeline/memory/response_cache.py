@@ -4,6 +4,7 @@ import logging
 import os
 import re
 from pipeline.campus_pulse import unified_planning
+from pipeline.performance.model_profiles import routing_revision
 from pipeline.india_time import now_ist
 from pipeline.retrieval.lambda_reranker import gte_loose_score, gte_promotion_score
 from pipeline.retrieval.relevance import gte_rescue_enabled, quality_guards_enabled
@@ -23,8 +24,8 @@ def _cache_version() -> str:
     corpus = (os.getenv("AURA_CORPUS_VERSION") or "0").strip()
     unified = unified_planning()
     try:
-        from pipeline.generation.answer_generator import SYSTEM_PROMPT, ENTITY_SCOPE_ADDENDUM, GUIDANCE_ADDENDUM
-        effective_prompt = SYSTEM_PROMPT + ENTITY_SCOPE_ADDENDUM + GUIDANCE_ADDENDUM
+        from pipeline.generation.answer_generator import SYSTEM_PROMPT, ENTITY_SCOPE_ADDENDUM, GUIDANCE_ADDENDUM, prompt_layout_version
+        effective_prompt = prompt_layout_version() + SYSTEM_PROMPT + ENTITY_SCOPE_ADDENDUM + GUIDANCE_ADDENDUM
         if quality_guards_enabled():
             from pipeline.prompts.answer_context import CITATION_REMINDER, DATE_CONTEXT
             effective_prompt += CITATION_REMINDER + DATE_CONTEXT
@@ -42,7 +43,12 @@ def _cache_version() -> str:
         quality += "-gte-rescue-v1"
     if quality_guards_enabled() and reranker_mode() == "lambda":
         quality += f"-gte-{gte_promotion_score():g}-{gte_loose_score():g}"
-    return f"context-free-v7-{route}-{quality}-{corpus}-{prompt}"
+    packing = os.getenv("AURA_DEDUP_EVIDENCE", "true").lower() == "true"
+    node17 = os.getenv("AURA_NODE17_PUBLIC_EXECUTION", "false").lower() == "true"
+    return (
+        f"context-free-v9-{route}-{quality}-{corpus}-{prompt}"
+        f"-dedup{int(packing)}-node17{int(node17)}-{routing_revision()}"
+    )
 
 
 class ResponseCache:

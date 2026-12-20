@@ -1,7 +1,14 @@
 import re
-from config import (MODEL_NAME, CHUNK_SIZE, CHUNK_OVERLAP)
+
+from config import CHUNK_OVERLAP, CHUNK_SIZE, MODEL_NAME
 
 _tokenizer = None
+
+
+def set_tokenizer(tok):
+    """Inject a custom tokenizer instance (or None to reset to lazy default)."""
+    global _tokenizer
+    _tokenizer = tok
 
 
 def _get_tokenizer():

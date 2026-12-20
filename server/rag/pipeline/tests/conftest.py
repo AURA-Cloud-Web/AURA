@@ -2,7 +2,9 @@
 # Updated for SSO architecture: AURA_JWT_SECRET removed (FastAPI no longer
 # issues its own JWTs). Added INTERNAL_JWT_SECRET and INTERNAL_RESOLVE_SECRET.
 
-import os, sys
+import os, re, sys
+
+import pytest
 from pathlib import Path
 
 RAG_DIR    = Path(__file__).resolve().parent.parent.parent   # server/rag
@@ -28,3 +30,28 @@ os.environ.setdefault("GROQ_API_KEY",    "test-groq-key-unused-in-unit-tests")
 
 # Existing graph tests exercise the rollback path; unified-path tests opt in.
 os.environ.setdefault("AURA_UNIFIED_PLANNER", "false")
+
+
+class WhitespaceTokenizer:
+    """Splits on runs of non-whitespace, tracking exact character offsets.
+
+    Stands in for the real fast tokenizer's ``__call__``/``decode`` subset
+    that ``chunker.py`` uses, without needing model files.
+    """
+
+    _TOKEN_RE = re.compile(r"\S+")
+
+    def __call__(self, text, add_special_tokens=False, truncation=False, return_offsets_mapping=False):
+        offsets = [(m.start(), m.end()) for m in self._TOKEN_RE.finditer(text)]
+        result = {"input_ids": list(range(len(offsets)))}
+        if return_offsets_mapping:
+            result["offset_mapping"] = offsets
+        return result
+
+    def decode(self, ids, skip_special_tokens=True):
+        return ""  # unused: snapping now reads raw text, not decoded tokens
+
+
+@pytest.fixture
+def whitespace_tokenizer():
+    return WhitespaceTokenizer()

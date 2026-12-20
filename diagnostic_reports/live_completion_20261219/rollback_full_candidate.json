@@ -1,0 +1,46 @@
+{
+  "scope": "isolated rollback and replay of all four working-tree patch files",
+  "files": [
+    {
+      "path": "server/rag/pipeline/inference_router.py",
+      "baseline_sha256": "3e8a9037f4d4f585ef5834557e9293652f0e4db15ba4415370d1e10e59d6454a",
+      "candidate_sha256": "5e27802a89f1be2e6efda88f0d34569243b6e68ff7fe33029d0bcc6f5a698ac5",
+      "reverted_sha256": "3e8a9037f4d4f585ef5834557e9293652f0e4db15ba4415370d1e10e59d6454a",
+      "rollback_matches_baseline": true,
+      "restored_sha256": "5e27802a89f1be2e6efda88f0d34569243b6e68ff7fe33029d0bcc6f5a698ac5",
+      "forward_matches_candidate": true,
+      "working_file_unchanged": true
+    },
+    {
+      "path": "server/rag/pipeline/limit_errors.py",
+      "baseline_sha256": "eab2e9741d037cff7eacc2dc08edfce93ff80c6a470c00a32583072bbe6c7fd0",
+      "candidate_sha256": "3df0c2e5289e88d74f8515c34a034701dc011fe1bf95240d695bf82c00e26356",
+      "reverted_sha256": "eab2e9741d037cff7eacc2dc08edfce93ff80c6a470c00a32583072bbe6c7fd0",
+      "rollback_matches_baseline": true,
+      "restored_sha256": "3df0c2e5289e88d74f8515c34a034701dc011fe1bf95240d695bf82c00e26356",
+      "forward_matches_candidate": true,
+      "working_file_unchanged": true
+    },
+    {
+      "path": "server/rag/pipeline/tests/test_inference_router.py",
+      "baseline_sha256": "a9b8429ad46e2b636a0f360417f1379a58e84dd1b6fd1f03fa4f3aeca659f0d9",
+      "candidate_sha256": "563d89a30ef74ab355938664d13775fd2153293c6d4610f2b82c05c6ce775feb",
+      "reverted_sha256": "a9b8429ad46e2b636a0f360417f1379a58e84dd1b6fd1f03fa4f3aeca659f0d9",
+      "rollback_matches_baseline": true,
+      "restored_sha256": "563d89a30ef74ab355938664d13775fd2153293c6d4610f2b82c05c6ce775feb",
+      "forward_matches_candidate": true,
+      "working_file_unchanged": true
+    },
+    {
+      "path": "server/rag/pipeline/timetable/planner_orchestrator.py",
+      "baseline_sha256": "5961fbc23eb1ddedde7bcd8f3a3b3f82cd77d12e09eb4b4bb290e26057b98b3f",
+      "candidate_sha256": "b79a6957d3c5aa0e255ab932558e1911483ca05e4a6f7ee339d0953d43f4a28f",
+      "reverted_sha256": "5961fbc23eb1ddedde7bcd8f3a3b3f82cd77d12e09eb4b4bb290e26057b98b3f",
+      "rollback_matches_baseline": true,
+      "restored_sha256": "b79a6957d3c5aa0e255ab932558e1911483ca05e4a6f7ee339d0953d43f4a28f",
+      "forward_matches_candidate": true,
+      "working_file_unchanged": true
+    }
+  ],
+  "all_verified": true
+}

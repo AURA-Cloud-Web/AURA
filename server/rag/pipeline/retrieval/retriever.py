@@ -11,8 +11,13 @@ from pipeline.ingestion.chunking.config import MODEL_NAME
 
 from pipeline.retrieval.bm25_retriever import BM25Retriever
 from pipeline.retrieval.rrf import fuse
+from pipeline.model_call_budget import (
+    ModelBudgetExceeded, charge_operation, remaining_seconds, reuse_query_embedding, wait_within_budget,
+)
+from pipeline.performance.admission import overlap_dense
+from pipeline.performance.profiling import profiled, track
 from pipeline.retrieval.pinecone_client import (
-    PINECONE_EMBED_BATCH, build_index_adapter, embed_texts, embedding_provider,
+    PINECONE_EMBED_BATCH, build_index_adapter, embed_texts, embedding_provider, pinecone_embed_model,
 )
 
 _dbg_logger = logging.getLogger(__name__)
@@ -113,6 +118,16 @@ class Retriever:
         return self.model
 
     def embed_query(self, query: str) -> Optional[list[float]]:
+        key = (
+            self, embedding_provider(), pinecone_embed_model(), os.getenv("PINECONE_EMBED_DIMENSION"),
+            MODEL_NAME, os.getenv("EMBEDDING_SERVICE_URL"), query,
+        )
+        if os.getenv("AURA_REUSE_QUERY_EMBEDDINGS", "true").lower() != "true":
+            return self._embed_query(query)
+        return reuse_query_embedding(key, lambda: self._embed_query(query))
+
+    @profiled("embedding")
+    def _embed_query(self, query: str) -> Optional[list[float]]:
         import time
         t0 = time.time()
         if embedding_provider() == "pinecone":
@@ -137,10 +152,11 @@ class Retriever:
             session = _get_embed_session()
             for attempt in range(1, EMBED_REMOTE_ATTEMPTS + 1):
                 try:
+                    charge_operation("embedding")
                     resp = session.post(
                         f"{embedding_service_url.rstrip('/')}/embed",
                         json={"texts": [query_text], "normalize": True},
-                        timeout=5
+                        timeout=min(5, remaining_seconds() or 5)
                     )
                     if resp.status_code == 200:
                         data = resp.json()
@@ -158,13 +174,21 @@ class Retriever:
                         "Remote embedding service busy (503), attempt %d/%d.",
                         attempt, EMBED_REMOTE_ATTEMPTS,
                     )
+                except ModelBudgetExceeded:
+                    return None
                 except Exception as e:
                     logger.warning(
                         "Remote embedding service failed (attempt %d/%d): %s",
                         attempt, EMBED_REMOTE_ATTEMPTS, e,
                     )
                 if attempt < EMBED_REMOTE_ATTEMPTS:
-                    time.sleep(EMBED_REMOTE_BACKOFF_S)
+                    try:
+                        remaining = remaining_seconds()
+                        if remaining is not None and EMBED_REMOTE_BACKOFF_S >= remaining:
+                            return None
+                        wait_within_budget(EMBED_REMOTE_BACKOFF_S)
+                    except ModelBudgetExceeded:
+                        return None
             if embedding is None:
                 logger.warning("Remote embedding service unavailable. Falling back to local model.")
                 from pipeline.query_diagnostics import record_degraded
@@ -172,6 +196,7 @@ class Retriever:
 
         if embedding is None:
             try:
+                charge_operation("embedding")
                 query_embedding = self._local_model().encode(
                     [query_text],
                     normalize_embeddings=True,
@@ -198,6 +223,7 @@ class Retriever:
                                     allowed_roles=allowed_roles)
         return [doc.metadata["aura_result"] for doc in retriever.invoke(query)]
 
+    @profiled("document_embeddings")
     def embed_documents(self, texts: list[str]) -> list[list[float]]:
         """Use the ingestion model without the query-only BGE instruction."""
         if not texts:
@@ -220,9 +246,11 @@ class Retriever:
             try:
                 vectors = []
                 for start in range(0, len(texts), 32):
+                    charge_operation("embedding")
                     response = _get_embed_session().post(
                         f"{url.rstrip('/')}/embed",
-                        json={"texts": texts[start:start + 32], "normalize": True}, timeout=5,
+                        json={"texts": texts[start:start + 32], "normalize": True},
+                        timeout=min(5, remaining_seconds() or 5),
                     )
                     response.raise_for_status()
                     batch = response.json()["embeddings"]
@@ -234,27 +262,19 @@ class Retriever:
                 logger.warning("MMR document embeddings failed (%s)", type(exc).__name__)
                 return []
         try:
+            charge_operation("embedding")
             return self._local_model().encode(texts, normalize_embeddings=True,
                                              convert_to_numpy=True).tolist()
+        except ModelBudgetExceeded:
+            return []
         except ModuleNotFoundError as exc:
             if exc.name not in {"torch", "transformers", "sentence_transformers"}:
                 raise
             logger.warning("Local MMR embeddings unavailable; preserving retrieval order.")
             return []
 
-    def _retrieve(
-        self,
-        query,
-        top_k=TOP_K,
-        metadata_filter=None,
-        allowed_roles=None
-    ):
-
-        # Metadata filters include authorization and, for authenticated
-        # students, hard academic applicability. Never disable the complete
-        # filter: doing so would allow a maintenance flag to bypass scope.
-        pinecone_filter = metadata_filter
-
+    @profiled("dense_retrieval")
+    def _dense_results(self, query, top_k, metadata_filter):
         query_embedding_list = self.embed_query(query) if self.index else None
 
         dense_results = []
@@ -264,7 +284,7 @@ class Retriever:
                     vector=query_embedding_list,
                     top_k=top_k,
                     include_metadata=True,
-                    filter=pinecone_filter
+                    filter=metadata_filter
                 )
                 for match in results["matches"]:
                     dense_results.append(
@@ -290,52 +310,25 @@ class Retriever:
                 from pipeline.query_diagnostics import record_degraded
                 record_degraded('retrieval.dense_query_failed')
 
-        _dbg("\n" + "=" * 60)
-        _dbg("===== DENSE RESULTS (PINECONE) =====")
-        if dense_results:
-            for rank, item in enumerate(dense_results, start=1):
-                meta = item.get("metadata", {})
-                h_str = " / ".join(filter(None, [meta.get("h1"), meta.get("h2"), meta.get("h3")]))
-                _dbg(f"{rank}. score={item.get('score', 0.0):.4f} | chunk={item.get('id')}")
-                _dbg(f"   title={meta.get('title', 'N/A')}")
-                _dbg(f"   file={meta.get('source_file') or meta.get('relative_path', 'N/A')}")
-                if h_str:
-                    _dbg(f"   headers={h_str}")
-        else:
-            _dbg("   (No dense results returned)")
-        _dbg("=" * 60)
+        return dense_results
 
-        if not self.bm25:
-            return dense_results
+    def _retrieve(self, query, top_k=TOP_K, metadata_filter=None, allowed_roles=None):
+        if self.bm25 is None:
+            return self._dense_results(query, top_k, metadata_filter)
 
-        bm25_results = self.bm25.retrieve(
-            query=query,
-            top_k=top_k,
-            metadata_filter=metadata_filter,
-            allowed_roles=allowed_roles
-        )
-
-        _dbg("\n" + "=" * 60)
-        _dbg("===== BM25 RESULTS =====")
-        if bm25_results:
-            for rank, item in enumerate(bm25_results, start=1):
-                meta = item.get("metadata", {})
-                h_str = " / ".join(filter(None, [meta.get("h1"), meta.get("h2"), meta.get("h3")]))
-                _dbg(f"{rank}. score={item.get('score', 0.0):.4f} | chunk={item.get('id')}")
-                _dbg(f"   title={meta.get('title', 'N/A')}")
-                _dbg(f"   file={meta.get('source_file') or meta.get('relative_path', 'N/A')}")
-                if h_str:
-                    _dbg(f"   headers={h_str}")
-        else:
-            _dbg("   (No BM25 results returned)")
-        _dbg("=" * 60)
-
-        fused_results = fuse(
-            dense_results,
-            bm25_results
-        )
-
-        return fused_results
+        # Both searches receive the same caller-supplied authorization and
+        # academic filters. Fusion still sees the original dense/lexical order.
+        with overlap_dense(self._dense_results, query, top_k, metadata_filter, enabled=self.index is not None) as dense:
+            with track("lexical_retrieval"):
+                bm25_results = self.bm25.retrieve(
+                    query=query, top_k=top_k, metadata_filter=metadata_filter,
+                    allowed_roles=allowed_roles,
+                )
+            try:
+                dense_results = dense()
+            except TimeoutError:
+                dense_results = []
+        return fuse(dense_results, bm25_results)
 
     def retrieve_by_ids(
         self,

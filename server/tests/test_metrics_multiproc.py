@@ -5,21 +5,15 @@
 import os
 import subprocess
 import sys
-import tempfile
-import unittest
 from pathlib import Path
 
+import pytest
+
+from api import metrics_multiproc
+
 _SERVER_DIR = Path(__file__).resolve().parent.parent
-for _p in (str(_SERVER_DIR), str(_SERVER_DIR / "rag")):
-    if _p not in sys.path:
-        sys.path.insert(0, _p)
-
-from api import metrics_multiproc  # noqa: E402
-
 _ENV_VARS = ("PROMETHEUS_MULTIPROC_DIR", "prometheus_multiproc_dir")
 
-# Runs in a fresh interpreter so it gets its own prometheus_client import (and
-# therefore its own mmapped sample files), the way a forked worker does.
 _WRITER = """
 import sys
 sys.path.insert(0, {server!r})
@@ -30,123 +24,94 @@ for _ in range({n}):
 """
 
 
-class EnvSandbox(unittest.TestCase):
-    def setUp(self):
-        self._saved = {name: os.environ.get(name) for name in _ENV_VARS}
-        for name in _ENV_VARS:
-            os.environ.pop(name, None)
-
-    def tearDown(self):
-        for name, value in self._saved.items():
-            if value is None:
-                os.environ.pop(name, None)
-            else:
-                os.environ[name] = value
+@pytest.fixture(autouse=True)
+def _clean_multiproc_env(monkeypatch):
+    for name in _ENV_VARS:
+        monkeypatch.delenv(name, raising=False)
 
 
-class TestBootstrapFallback(EnvSandbox):
+class TestBootstrapFallback:
     def test_unset_env_falls_back_to_single_registry(self):
-        self.assertIsNone(metrics_multiproc.bootstrap())
-        self.assertIn("single-registry", metrics_multiproc.status())
+        assert metrics_multiproc.bootstrap() is None
+        assert "single-registry" in metrics_multiproc.status()
 
-    def test_unwritable_dir_disables_instead_of_raising(self):
-        # A path under a regular file can never be created.
-        with tempfile.NamedTemporaryFile() as blocker:
-            os.environ["PROMETHEUS_MULTIPROC_DIR"] = os.path.join(blocker.name, "sub")
-            self.assertIsNone(metrics_multiproc.bootstrap())
-        self.assertIsNone(os.environ.get("PROMETHEUS_MULTIPROC_DIR"))
+    def test_unwritable_dir_disables_instead_of_raising(self, monkeypatch, tmp_path):
+        blocker = tmp_path / "blocker"
+        blocker.write_bytes(b"")
+        monkeypatch.setenv("PROMETHEUS_MULTIPROC_DIR", str(blocker / "sub"))
+        assert metrics_multiproc.bootstrap() is None
+        assert os.environ.get("PROMETHEUS_MULTIPROC_DIR") is None
 
-    def test_writable_dir_enables_and_is_created(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            target = os.path.join(tmp, "created-on-demand")
-            os.environ["PROMETHEUS_MULTIPROC_DIR"] = target
-            self.assertEqual(metrics_multiproc.bootstrap(), target)
-            self.assertTrue(os.path.isdir(target))
-            self.assertEqual(metrics_multiproc.active_dir(), target)
+    def test_writable_dir_enables_and_is_created(self, monkeypatch, tmp_path):
+        target = str(tmp_path / "created-on-demand")
+        monkeypatch.setenv("PROMETHEUS_MULTIPROC_DIR", target)
+        assert metrics_multiproc.bootstrap() == target
+        assert os.path.isdir(target)
+        assert metrics_multiproc.active_dir() == target
 
-    def test_legacy_lowercase_env_var_is_honoured(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            os.environ["prometheus_multiproc_dir"] = tmp
-            self.assertEqual(metrics_multiproc.bootstrap(), tmp)
-            self.assertEqual(os.environ["PROMETHEUS_MULTIPROC_DIR"], tmp)
+    def test_legacy_lowercase_env_var_is_honoured(self, monkeypatch, tmp_path):
+        tmp = str(tmp_path)
+        monkeypatch.setenv("prometheus_multiproc_dir", tmp)
+        assert metrics_multiproc.bootstrap() == tmp
+        assert os.environ["PROMETHEUS_MULTIPROC_DIR"] == tmp
 
 
-class TestResetDir(EnvSandbox):
-    def test_reset_removes_only_sample_files(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            os.environ["PROMETHEUS_MULTIPROC_DIR"] = tmp
-            Path(tmp, "counter_1234.db").write_bytes(b"")
-            Path(tmp, "gauge_livesum_1234.db").write_bytes(b"")
-            Path(tmp, "README").write_text("keep me")
-            self.assertEqual(metrics_multiproc.reset_dir(), 2)
-            self.assertEqual([p.name for p in Path(tmp).iterdir()], ["README"])
+class TestResetDir:
+    def test_reset_removes_only_sample_files(self, monkeypatch, tmp_path):
+        monkeypatch.setenv("PROMETHEUS_MULTIPROC_DIR", str(tmp_path))
+        (tmp_path / "counter_1234.db").write_bytes(b"")
+        (tmp_path / "gauge_livesum_1234.db").write_bytes(b"")
+        (tmp_path / "README").write_text("keep me")
+        assert metrics_multiproc.reset_dir() == 2
+        assert [p.name for p in tmp_path.iterdir()] == ["README"]
 
     def test_reset_is_a_noop_without_the_env_var(self):
-        self.assertEqual(metrics_multiproc.reset_dir(), 0)
+        assert metrics_multiproc.reset_dir() == 0
 
 
-class TestCrossProcessAggregation(EnvSandbox):
-    """The actual OBS-01 regression: two processes increment the same series and
-    a single scrape must report their sum, not one process's slice."""
-
-    def _sample_value(self, registry, metric, labels):
-        return registry.get_sample_value(metric, labels)
-
-    def test_scrape_sums_every_worker(self):
+class TestCrossProcessAggregation:
+    def test_scrape_sums_every_worker(self, monkeypatch, tmp_path):
         from prometheus_client import CollectorRegistry, multiprocess
 
-        with tempfile.TemporaryDirectory() as tmp:
-            os.environ["PROMETHEUS_MULTIPROC_DIR"] = tmp
-            env = dict(os.environ, PROMETHEUS_MULTIPROC_DIR=tmp)
-            for count in (16, 18):
-                subprocess.run(
-                    [sys.executable, "-c",
-                     _WRITER.format(server=str(_SERVER_DIR), n=count)],
-                    check=True, env=env, capture_output=True, text=True,
-                )
-
-            registry = CollectorRegistry()
-            multiprocess.MultiProcessCollector(registry, path=tmp)
-            value = self._sample_value(
-                registry,
-                "aura_inference_node_requests_total",
-                {"node": "10.100.97.71:8001"},
+        tmp = str(tmp_path)
+        monkeypatch.setenv("PROMETHEUS_MULTIPROC_DIR", tmp)
+        env = dict(os.environ, PROMETHEUS_MULTIPROC_DIR=tmp)
+        for count in (16, 18):
+            subprocess.run(
+                [sys.executable, "-c", _WRITER.format(server=str(_SERVER_DIR), n=count)],
+                check=True,
+                env=env,
+                capture_output=True,
+                text=True,
             )
-            # 16 and 18 are the two alternating readings OBS-01 recorded.
-            self.assertEqual(value, 34.0)
 
-    def test_dead_worker_counters_survive_mark_process_dead(self):
+        registry = CollectorRegistry()
+        multiprocess.MultiProcessCollector(registry, path=tmp)
+        assert registry.get_sample_value("aura_inference_node_requests_total", {"node": "10.100.97.71:8001"}) == 34.0
+
+    def test_dead_worker_counters_survive_mark_process_dead(self, monkeypatch, tmp_path):
         from prometheus_client import CollectorRegistry, multiprocess
 
-        with tempfile.TemporaryDirectory() as tmp:
-            os.environ["PROMETHEUS_MULTIPROC_DIR"] = tmp
-            env = dict(os.environ, PROMETHEUS_MULTIPROC_DIR=tmp)
-            proc = subprocess.run(
-                [sys.executable, "-c",
-                 _WRITER.format(server=str(_SERVER_DIR), n=7)],
-                check=True, env=env, capture_output=True, text=True,
-            )
-            self.assertEqual(proc.returncode, 0)
-            for db in Path(tmp).glob("counter_*.db"):
-                pid = int(db.stem.split("_")[-1])
-                metrics_multiproc.mark_process_dead(pid)
+        tmp = str(tmp_path)
+        monkeypatch.setenv("PROMETHEUS_MULTIPROC_DIR", tmp)
+        env = dict(os.environ, PROMETHEUS_MULTIPROC_DIR=tmp)
+        proc = subprocess.run(
+            [sys.executable, "-c", _WRITER.format(server=str(_SERVER_DIR), n=7)],
+            check=True,
+            env=env,
+            capture_output=True,
+            text=True,
+        )
+        assert proc.returncode == 0
+        for db in tmp_path.glob("counter_*.db"):
+            metrics_multiproc.mark_process_dead(int(db.stem.split("_")[-1]))
 
-            registry = CollectorRegistry()
-            multiprocess.MultiProcessCollector(registry, path=tmp)
-            self.assertEqual(
-                registry.get_sample_value(
-                    "aura_inference_node_requests_total",
-                    {"node": "10.100.97.71:8001"},
-                ),
-                7.0,
-            )
+        registry = CollectorRegistry()
+        multiprocess.MultiProcessCollector(registry, path=tmp)
+        assert registry.get_sample_value("aura_inference_node_requests_total", {"node": "10.100.97.71:8001"}) == 7.0
 
 
-class TestMetricTypeAudit(unittest.TestCase):
-    """Multiprocess mode changes Gauge semantics: without an explicit
-    multiprocess_mode a Gauge fans out one series per worker under a synthetic
-    `pid` label. Counters and Histograms sum, which is what we want."""
-
+class TestMetricTypeAudit:
     _EXPLICIT_MODES = {"min", "max", "livesum", "liveall", "mostrecent", "livemostrecent"}
 
     def test_no_gauge_without_an_explicit_multiprocess_mode(self):
@@ -163,11 +128,4 @@ class TestMetricTypeAudit(unittest.TestCase):
             mode = getattr(obj, "_multiprocess_mode", None)
             if mode not in self._EXPLICIT_MODES:
                 offenders.append(f"{name} ({obj._type}, mode={mode!r})")
-        self.assertEqual(
-            offenders, [],
-            "set an explicit multiprocess_mode on: " + ", ".join(offenders),
-        )
-
-
-if __name__ == "__main__":
-    unittest.main()
+        assert offenders == [], "set an explicit multiprocess_mode on: " + ", ".join(offenders)

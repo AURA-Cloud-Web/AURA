@@ -658,7 +658,8 @@ _PHASE2_INTENT_RE = re.compile(
     r"|\b(?:my\s+goals|goal\s+progress|pending\s+approvals?|scheduling\s+preferences?|learned\s+preferences?|reset\s+(?:my\s+)?(?:learned\s+)?preferences?|avoid\s+late[\s-]*night|late[\s-]*night\s+(?:cutoff|preference)|min(?:imum)?\s+break|lecture\s+buffer|buffer\s+around\s+(?:classes|lectures))\b"
     r"|\b(?:prefer|preferred\s+days|study\s+in\s+the)\b.{0,25}\b(?:morning|afternoon|evening|balanced|mon(?:day)?|tue(?:sday)?|wed(?:nesday)?|thu(?:rsday)?|fri(?:day)?|sat(?:urday)?|sun(?:day)?)\b"
     r"|\b(?:automation\s+(?:level|policy|mode)|level\s+[0-3]\s+automation|(?:disable|turn\s+off|stop)\s+(?:all\s+)?(?:proactive\s+)?automation|proactive\s+automation|suggest[\s-]only\s+mode)\b"
-    r"|\b(?:optimi[sz]e|audit|analy[sz]e|balance|check\s+(?:my\s+)?schedule\s+health|am\s+i\s+overloaded|catch\s+up\s+on\s+(?:my\s+)?goal|recover\s+missed\s+sessions?)\b"
+    r"|\b(?:optimi[sz]e|audit|analy[sz]e|balance)\b[^.!?\n]{0,40}\b(?:schedule|time\s*table|calendar|workload|study(?:\s+(?:plan|sessions?))?|week|day|days|sessions?)\b"
+    r"|\b(?:check\s+(?:my\s+)?schedule\s+health|am\s+i\s+overloaded|catch\s+up\s+on\s+(?:my\s+)?goal|recover\s+missed\s+sessions?)\b"
     r"|\b(?:finish|complete|study|revise|prepare|cover)\b.{0,30}\b\d+(?:\.\d+)?\s*(?:hours?|hrs?)\b.{0,25}\b(?:before|by|this\s+week|next\s+week|deadline|goal)\b"
     r"|\b(?:arrange|schedule|book|set\s+up|create|post|publish|announce|host|organize|find|check|show|get|request|reschedule|cancel|move|shift)\b.{0,60}\b(?:prof\.?|professor|dr\.?|faculty|advisor|mentor|office\s+hours?|appointments?|bookings?|common\s+(?:free\s+)?slots?|shared\s+events?|campus\s+events?|seminars?|workshops?|colloquium|group\s+meeting)\b"
     r"|\b(?:when\s+is|availability\s+of|available\s+slots?\s+for)\b.{0,50}\b(?:prof\.?|professor|dr\.?|faculty)\b"
@@ -998,6 +999,7 @@ class TimetableAgent:
         status_callback=None,
         raw_query: Optional[str] = None,
         normalized_intent: Optional[Any] = None,
+        handoff_mode: Optional[str] = None,
     ) -> dict:
         history = (history or [])[-6:]
         auth_query = raw_query if raw_query is not None else query
@@ -1047,6 +1049,7 @@ class TimetableAgent:
                 status_callback=status_callback,
                 raw_query=auth_query,
                 normalized_intent=normalized_intent if norm_usable else None,
+                **({"handoff_mode": handoff_mode} if handoff_mode else {}),
             )
             result.setdefault("used_tools", True)
             return result
@@ -1101,7 +1104,7 @@ class TimetableAgent:
                     required_tool = "calendar_status"
                 elif norm_intent_str == "SYNC_TIMETABLE":
                     required_tool = "sync_timetable_to_calendar"
-            if required_tool:
+            if required_tool and (handoff_mode != "read" or required_tool == "calendar_status"):
                 from pipeline.model_call_budget import remaining_seconds
                 remaining_seconds()
                 return self._run_calendar_tool(required_tool, identity)
@@ -1222,7 +1225,7 @@ class TimetableAgent:
         }
         # Calendar writes are dispatched only by the deterministic intent gate above.
         allowed_names.difference_update({"sync_timetable_to_calendar", "unsync_timetable_from_calendar"})
-        if tool_scope != SCOPE_PERSONAL_ACTIONS:
+        if tool_scope != SCOPE_PERSONAL_ACTIONS or handoff_mode == "read":
             allowed_names.difference_update(TIMETABLE_MUTATING_TOOL_NAMES)
         if not allow_undo:
             allowed_names.discard("undo_timetable_change")

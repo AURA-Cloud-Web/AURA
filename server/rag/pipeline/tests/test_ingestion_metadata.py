@@ -1,4 +1,6 @@
 import sys
+
+import pytest
 from pathlib import Path
 
 # Add chunking directory to path so local imports resolve correctly
@@ -8,6 +10,13 @@ sys.path.insert(0, str(chunking_dir))
 from section_extracter import extract_sections
 from process_corpus import find_line_range_in_file, process_markdown_file
 from metadata_extractors import extract_academic_applicability
+
+
+@pytest.fixture(autouse=True)
+def metadata_tokenizer(monkeypatch, whitespace_tokenizer):
+    # Metadata and line provenance are deterministic with known offsets.
+    monkeypatch.setattr("chunker._get_tokenizer", lambda: whitespace_tokenizer)
+
 
 def test_extract_sections_line_ranges():
     markdown = """# Title

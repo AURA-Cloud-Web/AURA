@@ -1,0 +1,139 @@
+{
+  "summary": {
+    "selector": {
+      "tp": 8,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    "last_six": {
+      "tp": 4,
+      "fp": 18,
+      "fn": 4,
+      "precision": 0.1818,
+      "recall": 0.5,
+      "f1": 0.2667
+    },
+    "case_count": 6,
+    "llm_calls": 0,
+    "selector_f1_gain": 0.7333
+  },
+  "cases": [
+    {
+      "test_id": "SELF_01",
+      "demand": "self_contained",
+      "status": "ok",
+      "gold_turn_indices": [],
+      "selected_turn_indices": [],
+      "last_six_turn_indices": [
+        0,
+        1
+      ],
+      "unresolved_references": [],
+      "llm_calls": 0
+    },
+    {
+      "test_id": "LOCAL_01",
+      "demand": "local_follow_up",
+      "status": "partial",
+      "gold_turn_indices": [
+        2,
+        3
+      ],
+      "selected_turn_indices": [
+        2,
+        3
+      ],
+      "last_six_turn_indices": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "unresolved_references": [],
+      "llm_calls": 0
+    },
+    {
+      "test_id": "ORDINAL_01",
+      "demand": "ordinal_reference",
+      "status": "partial",
+      "gold_turn_indices": [
+        0,
+        1
+      ],
+      "selected_turn_indices": [
+        0,
+        1
+      ],
+      "last_six_turn_indices": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "unresolved_references": [],
+      "llm_calls": 0
+    },
+    {
+      "test_id": "LONG_01",
+      "demand": "long_range_reference",
+      "status": "partial",
+      "gold_turn_indices": [
+        0,
+        1
+      ],
+      "selected_turn_indices": [
+        0,
+        1
+      ],
+      "last_six_turn_indices": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "unresolved_references": [],
+      "llm_calls": 0
+    },
+    {
+      "test_id": "CORRECTION_01",
+      "demand": "correction",
+      "status": "partial",
+      "gold_turn_indices": [
+        0
+      ],
+      "selected_turn_indices": [
+        0
+      ],
+      "last_six_turn_indices": [
+        0,
+        1
+      ],
+      "unresolved_references": [],
+      "llm_calls": 0
+    },
+    {
+      "test_id": "TRANSFORM_01",
+      "demand": "transformation",
+      "status": "partial",
+      "gold_turn_indices": [
+        1
+      ],
+      "selected_turn_indices": [
+        1
+      ],
+      "last_six_turn_indices": [
+        0,
+        1
+      ],
+      "unresolved_references": [],
+      "llm_calls": 0
+    }
+  ]
+}

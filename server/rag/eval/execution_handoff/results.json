@@ -1,0 +1,368 @@
+{
+  "cases": 36,
+  "correct": 17,
+  "accuracy": 0.4722222222222222,
+  "node8_calls": 0,
+  "rows": [
+    {
+      "id": "1",
+      "expected_route": "public_rag",
+      "expected_status": "READY_FOR_HANDOFF",
+      "route": "public_rag",
+      "status": "READY_FOR_HANDOFF",
+      "matched": true,
+      "node7_route": "public_rag",
+      "node8_calls": 0
+    },
+    {
+      "id": "2",
+      "expected_route": "public_rag",
+      "expected_status": "READY_FOR_HANDOFF",
+      "route": "public_rag",
+      "status": "READY_FOR_HANDOFF",
+      "matched": true,
+      "node7_route": "public_rag",
+      "node8_calls": 0
+    },
+    {
+      "id": "3",
+      "expected_route": "public_rag",
+      "expected_status": "READY_FOR_HANDOFF",
+      "route": "public_rag",
+      "status": "READY_FOR_HANDOFF",
+      "matched": true,
+      "node7_route": "public_rag",
+      "node8_calls": 0
+    },
+    {
+      "id": "4",
+      "expected_route": "public_rag",
+      "expected_status": "READY_FOR_HANDOFF",
+      "route": "public_rag",
+      "status": "READY_FOR_HANDOFF",
+      "matched": true,
+      "node7_route": "public_rag",
+      "node8_calls": 0
+    },
+    {
+      "id": "5",
+      "expected_route": "public_rag",
+      "expected_status": "READY_FOR_HANDOFF",
+      "route": "public_rag",
+      "status": "READY_FOR_HANDOFF",
+      "matched": true,
+      "node7_route": "public_rag",
+      "node8_calls": 0
+    },
+    {
+      "id": "7",
+      "expected_route": "public_rag",
+      "expected_status": "READY_FOR_HANDOFF",
+      "route": "public_rag",
+      "status": "READY_FOR_HANDOFF",
+      "matched": true,
+      "node7_route": "public_rag",
+      "node8_calls": 0
+    },
+    {
+      "id": "8",
+      "expected_route": "public_rag",
+      "expected_status": "READY_FOR_HANDOFF",
+      "route": "public_rag",
+      "status": "READY_FOR_HANDOFF",
+      "matched": true,
+      "node7_route": "public_rag",
+      "node8_calls": 0
+    },
+    {
+      "id": "9",
+      "expected_route": "public_rag",
+      "expected_status": "READY_FOR_HANDOFF",
+      "route": "personal_data",
+      "status": "READY_FOR_HANDOFF",
+      "matched": false,
+      "node7_route": "personal_data",
+      "node8_calls": 0
+    },
+    {
+      "id": "10",
+      "expected_route": "public_rag",
+      "expected_status": "READY_FOR_HANDOFF",
+      "route": "public_rag",
+      "status": "READY_FOR_HANDOFF",
+      "matched": true,
+      "node7_route": "public_rag",
+      "node8_calls": 0
+    },
+    {
+      "id": "14",
+      "expected_route": "public_rag",
+      "expected_status": "READY_FOR_HANDOFF",
+      "route": "public_rag",
+      "status": "READY_FOR_HANDOFF",
+      "matched": true,
+      "node7_route": "public_rag",
+      "node8_calls": 0
+    },
+    {
+      "id": "17",
+      "expected_route": "public_rag",
+      "expected_status": "READY_FOR_HANDOFF",
+      "route": "public_rag",
+      "status": "READY_FOR_HANDOFF",
+      "matched": true,
+      "node7_route": "public_rag",
+      "node8_calls": 0
+    },
+    {
+      "id": "18",
+      "expected_route": "public_rag",
+      "expected_status": "READY_FOR_HANDOFF",
+      "route": null,
+      "status": "REQUIRES_CLARIFICATION",
+      "matched": false,
+      "node7_route": null,
+      "node8_calls": 0
+    },
+    {
+      "id": "19",
+      "expected_route": "public_rag",
+      "expected_status": "READY_FOR_HANDOFF",
+      "route": "public_rag",
+      "status": "READY_FOR_HANDOFF",
+      "matched": true,
+      "node7_route": "public_rag",
+      "node8_calls": 0
+    },
+    {
+      "id": "20",
+      "expected_route": "public_rag",
+      "expected_status": "READY_FOR_HANDOFF",
+      "route": "public_rag",
+      "status": "READY_FOR_HANDOFF",
+      "matched": true,
+      "node7_route": "public_rag",
+      "node8_calls": 0
+    },
+    {
+      "id": "21",
+      "expected_route": "public_rag",
+      "expected_status": "READY_FOR_HANDOFF",
+      "route": "public_rag",
+      "status": "READY_FOR_HANDOFF",
+      "matched": true,
+      "node7_route": "public_rag",
+      "node8_calls": 0
+    },
+    {
+      "id": "23",
+      "expected_route": "public_rag",
+      "expected_status": "READY_FOR_HANDOFF",
+      "route": "public_rag",
+      "status": "READY_FOR_HANDOFF",
+      "matched": true,
+      "node7_route": "public_rag",
+      "node8_calls": 0
+    },
+    {
+      "id": "26",
+      "expected_route": "public_rag",
+      "expected_status": "READY_FOR_HANDOFF",
+      "route": "public_rag",
+      "status": "READY_FOR_HANDOFF",
+      "matched": true,
+      "node7_route": "public_rag",
+      "node8_calls": 0
+    },
+    {
+      "id": "view_typo_calender",
+      "expected_route": "timetable_read",
+      "expected_status": "READY_FOR_HANDOFF",
+      "route": null,
+      "status": "REQUIRES_CLARIFICATION",
+      "matched": false,
+      "node7_route": null,
+      "node8_calls": 0
+    },
+    {
+      "id": "view_typo_tommorow_tt",
+      "expected_route": "timetable_read",
+      "expected_status": "READY_FOR_HANDOFF",
+      "route": "timetable_read",
+      "status": "READY_FOR_HANDOFF",
+      "matched": true,
+      "node7_route": "timetable_read",
+      "node8_calls": 0
+    },
+    {
+      "id": "view_typo_schedual",
+      "expected_route": "timetable_read",
+      "expected_status": "READY_FOR_HANDOFF",
+      "route": null,
+      "status": "REQUIRES_CLARIFICATION",
+      "matched": false,
+      "node7_route": null,
+      "node8_calls": 0
+    },
+    {
+      "id": "view_synonym_academic_plan",
+      "expected_route": "timetable_read",
+      "expected_status": "READY_FOR_HANDOFF",
+      "route": null,
+      "status": "REQUIRES_CLARIFICATION",
+      "matched": false,
+      "node7_route": null,
+      "node8_calls": 0
+    },
+    {
+      "id": "view_semantic_anything_tomorrow",
+      "expected_route": "timetable_read",
+      "expected_status": "READY_FOR_HANDOFF",
+      "route": null,
+      "status": "REQUIRES_CLARIFICATION",
+      "matched": false,
+      "node7_route": null,
+      "node8_calls": 0
+    },
+    {
+      "id": "view_semantic_todays_stuff",
+      "expected_route": "timetable_read",
+      "expected_status": "READY_FOR_HANDOFF",
+      "route": null,
+      "status": "REQUIRES_CLARIFICATION",
+      "matched": false,
+      "node7_route": null,
+      "node8_calls": 0
+    },
+    {
+      "id": "view_semantic_morning_lectures",
+      "expected_route": "timetable_read",
+      "expected_status": "READY_FOR_HANDOFF",
+      "route": "timetable_read",
+      "status": "READY_FOR_HANDOFF",
+      "matched": true,
+      "node7_route": "timetable_read",
+      "node8_calls": 0
+    },
+    {
+      "id": "view_hinglish_kal",
+      "expected_route": "timetable_read",
+      "expected_status": "READY_FOR_HANDOFF",
+      "route": null,
+      "status": "REQUIRES_CLARIFICATION",
+      "matched": false,
+      "node7_route": null,
+      "node8_calls": 0
+    },
+    {
+      "id": "view_hinglish_aaj",
+      "expected_route": "timetable_read",
+      "expected_status": "READY_FOR_HANDOFF",
+      "route": "personal_tools",
+      "status": "REQUIRES_CONFIRMATION",
+      "matched": false,
+      "node7_route": null,
+      "node8_calls": 0
+    },
+    {
+      "id": "view_abbrev_tmrw_cls",
+      "expected_route": "timetable_read",
+      "expected_status": "READY_FOR_HANDOFF",
+      "route": null,
+      "status": "REQUIRES_CLARIFICATION",
+      "matched": false,
+      "node7_route": null,
+      "node8_calls": 0
+    },
+    {
+      "id": "next_typo_lectur",
+      "expected_route": "timetable_read",
+      "expected_status": "READY_FOR_HANDOFF",
+      "route": null,
+      "status": "REQUIRES_CLARIFICATION",
+      "matched": false,
+      "node7_route": null,
+      "node8_calls": 0
+    },
+    {
+      "id": "next_semantic_whats_next",
+      "expected_route": "timetable_read",
+      "expected_status": "READY_FOR_HANDOFF",
+      "route": null,
+      "status": "REQUIRES_CLARIFICATION",
+      "matched": false,
+      "node7_route": null,
+      "node8_calls": 0
+    },
+    {
+      "id": "create_session_typo_meetng",
+      "expected_route": "personal_tools",
+      "expected_status": "REQUIRES_CONFIRMATION",
+      "route": null,
+      "status": "REQUIRES_CLARIFICATION",
+      "matched": false,
+      "node7_route": null,
+      "node8_calls": 0
+    },
+    {
+      "id": "create_reminder_typo",
+      "expected_route": "personal_tools",
+      "expected_status": "REQUIRES_CONFIRMATION",
+      "route": null,
+      "status": "REQUIRES_CLARIFICATION",
+      "matched": false,
+      "node7_route": null,
+      "node8_calls": 0
+    },
+    {
+      "id": "reschedule_explicit_pm",
+      "expected_route": "personal_tools",
+      "expected_status": "REQUIRES_CONFIRMATION",
+      "route": null,
+      "status": "degraded",
+      "matched": false,
+      "node7_route": null,
+      "node8_calls": 0
+    },
+    {
+      "id": "cancel_typo_remnder",
+      "expected_route": "personal_tools",
+      "expected_status": "REQUIRES_CONFIRMATION",
+      "route": "personal_data",
+      "status": "READY_FOR_HANDOFF",
+      "matched": false,
+      "node7_route": "personal_data",
+      "node8_calls": 0
+    },
+    {
+      "id": "phase1_connect_typo",
+      "expected_route": "personal_tools",
+      "expected_status": "REQUIRES_CONFIRMATION",
+      "route": null,
+      "status": "REQUIRES_CLARIFICATION",
+      "matched": false,
+      "node7_route": null,
+      "node8_calls": 0
+    },
+    {
+      "id": "phase1_sync_synonym",
+      "expected_route": "personal_tools",
+      "expected_status": "REQUIRES_CONFIRMATION",
+      "route": "timetable_read",
+      "status": "READY_FOR_HANDOFF",
+      "matched": false,
+      "node7_route": "timetable_read",
+      "node8_calls": 0
+    },
+    {
+      "id": "phase1_unsync_exempt",
+      "expected_route": "personal_tools",
+      "expected_status": "REQUIRES_CONFIRMATION",
+      "route": null,
+      "status": "degraded",
+      "matched": false,
+      "node7_route": null,
+      "node8_calls": 0
+    }
+  ]
+}

@@ -4,6 +4,10 @@ from pipeline.generation.grounding_notices import MISSING_CITATIONS_NOTICE
 
 _FAILURE_PREFIXES = (
     "sorry, i encountered an error",
+    "i'm sorry, i encountered an error",
+    "i am sorry, i encountered an error",
+    "an error occurred while processing",
+    "unable to process your request",
     "i'm having trouble retrieving information",
     "i'm having trouble reaching the student records",
     "i'm experiencing a temporary connection",

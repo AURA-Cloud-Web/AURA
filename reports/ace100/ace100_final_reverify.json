@@ -1,0 +1,1372 @@
+{
+  "summary": {
+    "mode": "cold",
+    "unified_planner": "true",
+    "gemini_model": "gemini-3.1-flash-lite",
+    "groq_model": "openai/gpt-oss-120b",
+    "cache_prefix": "aura:ace100-final:",
+    "redis_connected": true,
+    "total_queries": 7,
+    "passed": 0,
+    "warn": 5,
+    "failed": 2,
+    "cache_hits": 0,
+    "cache_misses": 7,
+    "cache_bypassed": 0,
+    "total_llm_calls": 14,
+    "total_tokens": 40216,
+    "avg_tokens": 5745.1,
+    "latency_p50_ms": 8251.72,
+    "latency_p95_ms": 12766.23,
+    "latency_p99_ms": 12766.23,
+    "latency_mean_ms": 8513.28
+  },
+  "results": [
+    {
+      "id": 23,
+      "category": "6. Faculty research and publications",
+      "role": "guest",
+      "query": "Which publications by Arpit Rana are related to recommendation by explanation?",
+      "expect": "grounded_public",
+      "http_status": 200,
+      "latency_ms": 11284.29,
+      "verdict": "WARN",
+      "note": "degraded (2 src)",
+      "response_status": "degraded",
+      "degraded_components": [
+        "reranker_unavailable"
+      ],
+      "failure_stage": "retrieval",
+      "failure_reason": "RERANKER_UNAVAILABLE",
+      "needs_clarification": false,
+      "is_guardrail": false,
+      "sources_count": 2,
+      "sources": [
+        {
+          "citation_id": "C1",
+          "evidence_id": "Q1:1",
+          "title": "Arpit Rana",
+          "document_id": "data/faculty/faculty_arpit_rana.md",
+          "claim_ids": [
+            "cl_Q1_1"
+          ],
+          "url": "https://www.daiict.ac.in/faculty/arpit-rana",
+          "path": "data/faculty/faculty_arpit_rana.md",
+          "start_line": 45,
+          "end_line": 48,
+          "cluster": "faculty"
+        },
+        {
+          "citation_id": "C2",
+          "evidence_id": "Q1:2",
+          "title": "Arpit Rana",
+          "document_id": "data/faculty/faculty_arpit_rana.md",
+          "claim_ids": [
+            "cl_Q1_1"
+          ],
+          "url": "https://www.daiict.ac.in/faculty/arpit-rana",
+          "path": "data/faculty/faculty_arpit_rana.md",
+          "start_line": 52,
+          "end_line": 53,
+          "cluster": "faculty"
+        }
+      ],
+      "answer": "Faculty Name: Arpit Rana\n\nDocument Title: Arpit Rana\nH1: Arpit Rana\nH2: Publications\nH4: **Conference Papers**\n\n* **Arpit Rana** and Derek Bridge. 2017. Explanation Chains: Recommendation by Explanation. 11th ACM Conference on Recommender Systems Poster Proceedings (RECSYS’17), Como, Italy.\n* **Arpit Rana** and Derek Bridge. 2018. Explanations that are Intrinsic to Recommendations. 26th ACM Conference on User Modeling, Adaptation and Personalization (UMAP’18), Singapore, Singapore.\n* **Arpit Rana** and Derek Bridge. 2020. Navigation-By-Preference: A New Conversational Recommender with Preference-Based Feedback. 25th ACM Conference on Intelligent User Interface (IUI’20), Cagliari, Italy\n* Shengnan Lyu, **Arpit Rana**, Scott Sanner, and Mohamed Reda Baudjenek. 2021. A Workflow Analysis of Context-Driven Conversational Recommendation, 30th International Conference on the World Wide Web (WWW’21), Ljubljana. Faculty Name: Arpit Rana\n\nDocument Title: Arpit Rana\nH1: Arpit Rana\nH2: Publications\nH4: **Journal Articles**\n\n* **Arpit Rana**, Rafael Martins D'addio, Marcelo Manzato, and Derek Bridge. 2022. Extended Recommendation-By-Explanation. User Modeling and User-Adapted Interaction, Sprin",
+      "cache_outcome": "MISS",
+      "cache_ops": [
+        {
+          "op": "get",
+          "outcome": "MISS",
+          "duration_ms": 287.49,
+          "redis_connected": true
+        }
+      ],
+      "llm_call_count": 2,
+      "llm_calls": [
+        {
+          "status": "ok",
+          "model": "gemini-3.1-flash-lite",
+          "duration_ms": 1542.52,
+          "prompt_tokens": 2007,
+          "completion_tokens": 57
+        },
+        {
+          "status": "ok",
+          "model": "gemini-3.1-flash-lite",
+          "duration_ms": 1234.76,
+          "prompt_tokens": 2617,
+          "completion_tokens": 118
+        }
+      ],
+      "prompt_tokens": 4624,
+      "completion_tokens": 175,
+      "total_tokens": 4799,
+      "executed_nodes": [
+        "node_02",
+        "node_03",
+        "node_04",
+        "node_05",
+        "node_17"
+      ],
+      "nodes": {
+        "node_02": {
+          "status": "Executed",
+          "duration_ms": 1.79,
+          "protected_spans": [],
+          "detected_scripts": [
+            "LATIN"
+          ]
+        },
+        "node_03": {
+          "status": "Executed",
+          "duration_ms": 2.01,
+          "context_status": "ContextStatus.OK",
+          "demand_type": "ContextDemand.SELF_CONTAINED",
+          "selected_turns": 0
+        },
+        "node_04": {
+          "status": "Executed",
+          "duration_ms": 1.46,
+          "precheck_status": "PreCheckStatus.OK",
+          "privacy_status": "PrivacyStatus.CLEAR",
+          "reason_codes": []
+        },
+        "node_05": {
+          "status": "Executed",
+          "duration_ms": 3.91,
+          "query_structure": "SINGLE",
+          "is_compound": false,
+          "clauses": 1,
+          "goal_hint": "information"
+        },
+        "plan_turn": {
+          "status": "Executed",
+          "duration_ms": 1591.97
+        },
+        "public_retrieval": {
+          "status": "Executed",
+          "duration_ms": 4056.39
+        },
+        "node_17": {
+          "status": "Executed",
+          "duration_ms": 5302.14
+        }
+      },
+      "planner_meta": {
+        "standalone_query": "What are the research publications by Arpit Rana related to recommendation by explanation at DAU?",
+        "query_type": "PUBLIC",
+        "followup_type": "new",
+        "safety_verdict": "Verdict.SAFE",
+        "sub_queries": [
+          {
+            "query": "What are the research publications by Arpit Rana related to recommendation by explanation at DAU?",
+            "folders": [
+              "research",
+              "faculty"
+            ],
+            "entities": {
+              "faculty_name": "Arpit Rana"
+            }
+          }
+        ],
+        "coverage": {
+          "coverage_score": 1.0,
+          "entity_coverage": 1.0,
+          "facet_coverage": 1.0,
+          "folder_coverage": 1.0,
+          "comparison_side_coverage": 1.0,
+          "entity_binding_coverage": 1.0,
+          "evaluated_dimensions": [
+            "entities",
+            "facets",
+            "folders"
+          ],
+          "missing_entities": [],
+          "missing_facets": [],
+          "missing_folders": [],
+          "missing_comparison_sides": [],
+          "needs_split": false,
+          "accepted": true,
+          "expanded_deterministically": false,
+          "repair_attempted": false
+        }
+      },
+      "retrieval_meta": {
+        "top_k_before_rerank": 30,
+        "top_k_after_rerank": 5,
+        "degraded": [
+          "reranker_unavailable"
+        ],
+        "abstention_reason": null,
+        "stages": [
+          "queries",
+          "reranked",
+          "selected"
+        ],
+        "selected_paths": [
+          "data/faculty/faculty_arpit_rana.md:45-48",
+          "data/faculty/faculty_arpit_rana.md:52-53",
+          "data/faculty/regular/faculty_list.md:132-136",
+          "data/faculty/faculty_arpit_rana.md:39-39",
+          "data/faculty/faculty_arpit_rana.md:57-60"
+        ]
+      }
+    },
+    {
+      "id": 36,
+      "category": "9. Fees and financial calculations",
+      "role": "guest",
+      "query": "Calculate the approximate first-year cost of B.Tech, including tuition, registration, hostel, caution deposit and ten months of food expenses.",
+      "expect": "grounded_public",
+      "http_status": 200,
+      "latency_ms": 8251.72,
+      "verdict": "WARN",
+      "note": "degraded (8 src)",
+      "response_status": "degraded",
+      "degraded_components": [
+        "reranker_cooldown"
+      ],
+      "failure_stage": "retrieval",
+      "failure_reason": "RERANKER_COOLDOWN",
+      "needs_clarification": false,
+      "is_guardrail": false,
+      "sources_count": 8,
+      "sources": [
+        {
+          "citation_id": "C1",
+          "evidence_id": "Q1:1",
+          "title": "UG Admissions 2026-27: Comprehensive Guide",
+          "document_id": "data/admissions/ug_admissions/ug_admissions_2026_27_comprehensive_guide.md",
+          "claim_ids": [
+            "cl_Q1_0",
+            "cl_Q1_1"
+          ],
+          "academic_year": "2026-27",
+          "url": "https://www.daiict.ac.in/admissions",
+          "path": "data/admissions/ug_admissions/ug_admissions_2026_27_comprehensive_guide.md",
+          "start_line": 49,
+          "end_line": 66,
+          "cluster": "admissions"
+        },
+        {
+          "citation_id": "C2",
+          "evidence_id": "Q1:3",
+          "title": "Undergraduate Admissions - NRI and Foreign National (DAFS) Category",
+          "document_id": "data/admissions/ug_admissions/undergraduate_admissions_nri_and_foreign_national_category.md",
+          "claim_ids": [
+            "cl_Q1_1"
+          ],
+          "url": "https://www.daiict.ac.in/undergraduate-admissions-nri-and-foreign-national-category",
+          "path": "data/admissions/ug_admissions/undergraduate_admissions_nri_and_foreign_national_category.md",
+          "start_line": 148,
+          "end_line": 153,
+          "cluster": "admissions"
+        },
+        {
+          "citation_id": "C3",
+          "evidence_id": "Q1:5",
+          "title": "Undergraduate Admissions – All India Category",
+          "document_id": "data/admissions/ug_admissions/undergraduate_admissions_all_india_category.md",
+          "claim_ids": [
+            "cl_Q1_0"
+          ],
+          "url": "https://www.daiict.ac.in/undergraduate-admissions-all-india-category",
+          "path": "data/admissions/ug_admissions/undergraduate_admissions_all_india_category.md",
+          "start_line": 139,
+          "end_line": 148,
+          "cluster": "admissions"
+        },
+        {
+          "citation_id": "C4",
+          "evidence_id": "Q2:1",
+          "title": "UG Admissions 2026-27: Comprehensive Guide",
+          "document_id": "data/admissions/ug_admissions/ug_admissions_2026_27_comprehensive_guide.md",
+          "claim_ids": [
+            "cl_ext_Q2"
+          ],
+          "academic_year": "2026-27",
+          "url": "https://www.daiict.ac.in/admissions",
+          "path": "data/admissions/ug_admissions/ug_admissions_2026_27_comprehensive_guide.md",
+          "start_line": 49,
+          "end_line": 66,
+          "cluster": "admissions"
+        },
+        {
+          "citation_id": "C5",
+          "evidence_id": "Q2:2",
+          "title": "M.Tech. (ICT) - All India Category",
+          "document_id": "data/admissions/pg_admissions/mtech_ict_all_india_category.md",
+          "claim_ids": [
+            "cl_ext_Q2"
+          ],
+          "url": "https://www.daiict.ac.in/mtech-ict-all-india-category",
+          "path": "data/admissions/pg_admissions/mtech_ict_all_india_category.md",
+          "start_line": 174,
+          "end_line": 193,
+          "cluster": "admissions"
+        },
+        {
+          "citation_id": "C6",
+          "evidence_id": "Q2:4",
+          "title": "BS–MS (Data Science & Artificial Intelligence) Admissions",
+          "document_id": "data/admissions/dual_degree_admissions/bs_ms_data_science_artificial_intelligence_admissions.md",
+          "claim_ids": [
+            "cl_ext_Q2"
+          ],
+          "url": "https://www.daiict.ac.in/bs-ms-data-science-artificial-intelligence-admissions",
+          "path": "data/admissions/dual_degree_admissions/bs_ms_data_science_artificial_intelligence_admissions.md",
+          "start_line": 342,
+          "end_line": 350,
+          "cluster": "admissions"
+        },
+        {
+          "citation_id": "C7",
+          "evidence_id": "Q2:7",
+          "title": "Students",
+          "document_id": "data/student_services/dean_students_tab.md",
+          "claim_ids": [
+            "cl_ext_Q2"
+          ],
+          "url": "https://www.daiict.ac.in/dean-students#tab-2",
+          "path": "data/student_services/dean_students_tab.md",
+          "start_line": 86,
+          "end_line": 88,
+          "cluster": "student_services"
+        },
+        {
+          "citation_id": "C8",
+          "evidence_id": "Q3:5",
+          "title": "Undergraduate Admissions – All India Category",
+          "document_id": "data/admissions/ug_admissions/undergraduate_admissions_all_india_category.md",
+          "claim_ids": [
+            "cl_Q3_0"
+          ],
+          "url": "https://www.daiict.ac.in/undergraduate-admissions-all-india-category",
+          "path": "data/admissions/ug_admissions/undergraduate_admissions_all_india_category.md",
+          "start_line": 139,
+          "end_line": 148,
+          "cluster": "admissions"
+        }
+      ],
+      "answer": "For B.Tech (All-India / Gujarat category), the tuition fee is Rs. 1,92,500 per semester and the registration fee is Rs. 2,500 per semester.\nFor B.Tech (NRI / Foreign National – DAFS), the tuition fee is US $6,000 per semester and the registration fee is US $100 per semester.\n\nDocument Title: UG Admissions 2026-27: Comprehensive Guide\nH1: UG Admissions 2026-27: Comprehensive Data & Guidelines\nH2: 3. Step-by-Step UG Admissions Procedure (2026-27)\n\n6. **Enrollment**: Registration, followed by Orientation Program and commencement of classes.\n\nDocument Title: UG Admissions 2026-27: Comprehensive Guide\nH1: UG Admissions 2026-27: Comprehensive Data & Guidelines\nH2: 4. Fee Structure (2026-27)\n\nVerified from the official Fee Structure section of each program's admissions page.\n\nProgram: B.Tech (All-India / Gujarat category). Tuition Fee (per semester): Rs. 1,92,500. Registration Fee: Rs. 2,500. Caution Deposit: Rs. 25,000 (refundable).\nProgram: B.Tech (NRI / Foreign National – DAFS). Tuition Fee (per semester): US $6,000. Registration Fee: US $100. Caution Deposit: US $1,000 (refundable).\nProgram: BS-MS (IT). Tuition Fee (per semester): Rs. 1,50,000. Registration Fee: Rs. 2,500. Caution Dep",
+      "cache_outcome": "MISS",
+      "cache_ops": [
+        {
+          "op": "get",
+          "outcome": "MISS",
+          "duration_ms": 250.52,
+          "redis_connected": true
+        }
+      ],
+      "llm_call_count": 2,
+      "llm_calls": [
+        {
+          "status": "ok",
+          "model": "gemini-3.1-flash-lite",
+          "duration_ms": 1533.2,
+          "prompt_tokens": 2022,
+          "completion_tokens": 205
+        },
+        {
+          "status": "ok",
+          "model": "gemini-3.1-flash-lite",
+          "duration_ms": 2529.54,
+          "prompt_tokens": 5801,
+          "completion_tokens": 519
+        }
+      ],
+      "prompt_tokens": 7823,
+      "completion_tokens": 724,
+      "total_tokens": 8547,
+      "executed_nodes": [
+        "node_02",
+        "node_03",
+        "node_04",
+        "node_05",
+        "node_17"
+      ],
+      "nodes": {
+        "node_02": {
+          "status": "Executed",
+          "duration_ms": 2.56,
+          "protected_spans": [],
+          "detected_scripts": [
+            "LATIN"
+          ]
+        },
+        "node_03": {
+          "status": "Executed",
+          "duration_ms": 2.93,
+          "context_status": "ContextStatus.OK",
+          "demand_type": "ContextDemand.SELF_CONTAINED",
+          "selected_turns": 0
+        },
+        "node_04": {
+          "status": "Executed",
+          "duration_ms": 1.58,
+          "precheck_status": "PreCheckStatus.OK",
+          "privacy_status": "PrivacyStatus.CLEAR",
+          "reason_codes": []
+        },
+        "node_05": {
+          "status": "Executed",
+          "duration_ms": 6.26,
+          "query_structure": "SINGLE",
+          "is_compound": false,
+          "clauses": 1,
+          "goal_hint": "action"
+        },
+        "plan_turn": {
+          "status": "Executed",
+          "duration_ms": 1576.07
+        },
+        "public_retrieval": {
+          "status": "Executed",
+          "duration_ms": 2788.03
+        },
+        "node_17": {
+          "status": "Executed",
+          "duration_ms": 5329.92
+        }
+      },
+      "planner_meta": {
+        "standalone_query": "What is the first-year tuition and registration fee for B.Tech at DAU? What are the annual hostel fees and caution deposit for B.Tech students at DAU? What is the estimated monthly food expense for students at DAU hostel?",
+        "query_type": "PUBLIC",
+        "followup_type": "new",
+        "safety_verdict": "Verdict.SAFE",
+        "sub_queries": [
+          {
+            "query": "What is the first-year tuition and registration fee for B.Tech at DAU?",
+            "folders": [
+              "admissions"
+            ],
+            "entities": {
+              "program_name": "BTech"
+            }
+          },
+          {
+            "query": "What are the annual hostel fees and caution deposit for B.Tech students at DAU?",
+            "folders": [
+              "student_services"
+            ],
+            "entities": {
+              "program_name": "BTech"
+            }
+          },
+          {
+            "query": "What is the estimated monthly food expense for students at DAU hostel?",
+            "folders": [
+              "student_services"
+            ],
+            "entities": {}
+          }
+        ],
+        "coverage": {
+          "coverage_score": 1.0,
+          "entity_coverage": 1.0,
+          "facet_coverage": 1.0,
+          "folder_coverage": 1.0,
+          "comparison_side_coverage": 1.0,
+          "entity_binding_coverage": 0.0,
+          "evaluated_dimensions": [
+            "entities",
+            "facets",
+            "folders"
+          ],
+          "missing_entities": [],
+          "missing_facets": [],
+          "missing_folders": [],
+          "missing_comparison_sides": [],
+          "needs_split": false,
+          "accepted": true,
+          "expanded_deterministically": false,
+          "repair_attempted": false
+        }
+      },
+      "retrieval_meta": {
+        "top_k_before_rerank": 60,
+        "top_k_after_rerank": 8,
+        "degraded": [
+          "reranker_cooldown"
+        ],
+        "abstention_reason": null,
+        "stages": [
+          "queries",
+          "reranked",
+          "selected"
+        ],
+        "selected_paths": [
+          "data/admissions/ug_admissions/ug_admissions_2026_27_comprehensive_guide.md:49-66",
+          "data/admissions/pg_admissions/mtech_ict_all_india_category.md:174-193",
+          "data/admissions/ug_admissions/undergraduate_admissions_nri_and_foreign_national_category.md:148-153",
+          "data/admissions/dual_degree_admissions/bs_ms_data_science_artificial_intelligence_admissions.md:342-350",
+          "data/admissions/ug_admissions/undergraduate_admissions_all_india_category.md:139-148",
+          "data/admissions/pg_admissions/admissions_msc_agriculture_analytics.md:70-80",
+          "data/student_services/dean_students_tab.md:86-88",
+          "data/admissions/pg_admissions/admission_msc_data_science.md:89-99"
+        ]
+      }
+    },
+    {
+      "id": 45,
+      "category": "12. Academic calendar and date reasoning",
+      "role": "guest",
+      "query": "When did classes commence for the B.Tech 2026 batch?",
+      "expect": "grounded_public",
+      "http_status": 200,
+      "latency_ms": 6360.06,
+      "verdict": "WARN",
+      "note": "degraded (1 src)",
+      "response_status": "degraded",
+      "degraded_components": [
+        "reranker_cooldown"
+      ],
+      "failure_stage": "retrieval",
+      "failure_reason": "RERANKER_COOLDOWN",
+      "needs_clarification": false,
+      "is_guardrail": false,
+      "sources_count": 1,
+      "sources": [
+        {
+          "citation_id": "C1",
+          "evidence_id": "Q1:1",
+          "title": "Academic Calendar 2026-27",
+          "document_id": "data/student_services/academic_calendar_2026_27_detailed.md",
+          "claim_ids": [
+            "cl_Q1_0"
+          ],
+          "academic_year": "2026-27",
+          "url": "https://www.daiict.ac.in/academic-calendar",
+          "path": "data/student_services/academic_calendar_2026_27_detailed.md",
+          "start_line": 14,
+          "end_line": 34,
+          "cluster": "student_services"
+        }
+      ],
+      "answer": "Classes for the B.Tech 2026 batch commenced on 10-08-2026.\n\nData period: Academic Year 2026-2027.",
+      "cache_outcome": "MISS",
+      "cache_ops": [
+        {
+          "op": "get",
+          "outcome": "MISS",
+          "duration_ms": 248.99,
+          "redis_connected": true
+        }
+      ],
+      "llm_call_count": 2,
+      "llm_calls": [
+        {
+          "status": "ok",
+          "model": "gemini-3.1-flash-lite",
+          "duration_ms": 800.55,
+          "prompt_tokens": 2010,
+          "completion_tokens": 67
+        },
+        {
+          "status": "ok",
+          "model": "gemini-3.1-flash-lite",
+          "duration_ms": 1472.49,
+          "prompt_tokens": 4802,
+          "completion_tokens": 28
+        }
+      ],
+      "prompt_tokens": 6812,
+      "completion_tokens": 95,
+      "total_tokens": 6907,
+      "executed_nodes": [
+        "node_02",
+        "node_03",
+        "node_04",
+        "node_05",
+        "node_17"
+      ],
+      "nodes": {
+        "node_02": {
+          "status": "Executed",
+          "duration_ms": 2.31,
+          "protected_spans": [
+            {
+              "kind": "number",
+              "text": "2026"
+            }
+          ],
+          "detected_scripts": [
+            "LATIN"
+          ]
+        },
+        "node_03": {
+          "status": "Executed",
+          "duration_ms": 2.21,
+          "context_status": "ContextStatus.OK",
+          "demand_type": "ContextDemand.SELF_CONTAINED",
+          "selected_turns": 0
+        },
+        "node_04": {
+          "status": "Executed",
+          "duration_ms": 1.81,
+          "precheck_status": "PreCheckStatus.OK",
+          "privacy_status": "PrivacyStatus.CLEAR",
+          "reason_codes": []
+        },
+        "node_05": {
+          "status": "Executed",
+          "duration_ms": 5.74,
+          "query_structure": "SINGLE",
+          "is_compound": false,
+          "clauses": 1,
+          "goal_hint": "information"
+        },
+        "plan_turn": {
+          "status": "Executed",
+          "duration_ms": 840.55
+        },
+        "public_retrieval": {
+          "status": "Executed",
+          "duration_ms": 2748.28
+        },
+        "node_17": {
+          "status": "Executed",
+          "duration_ms": 4230.01
+        }
+      },
+      "planner_meta": {
+        "standalone_query": "When did classes commence for the B.Tech 2026 batch?",
+        "query_type": "PUBLIC",
+        "followup_type": "new",
+        "safety_verdict": "Verdict.SAFE",
+        "sub_queries": [
+          {
+            "query": "When did classes commence for the B.Tech 2026 batch?",
+            "folders": [
+              "student_services",
+              "academics"
+            ],
+            "entities": {
+              "program_name": "BTech 2026 batch"
+            }
+          }
+        ],
+        "coverage": {
+          "coverage_score": 1.0,
+          "entity_coverage": 1.0,
+          "facet_coverage": 1.0,
+          "folder_coverage": 1.0,
+          "comparison_side_coverage": 1.0,
+          "entity_binding_coverage": 0.0,
+          "evaluated_dimensions": [
+            "entities"
+          ],
+          "missing_entities": [],
+          "missing_facets": [],
+          "missing_folders": [],
+          "missing_comparison_sides": [],
+          "needs_split": false,
+          "accepted": true,
+          "expanded_deterministically": false,
+          "repair_attempted": false
+        }
+      },
+      "retrieval_meta": {
+        "top_k_before_rerank": 30,
+        "top_k_after_rerank": 4,
+        "degraded": [
+          "reranker_cooldown"
+        ],
+        "abstention_reason": null,
+        "stages": [
+          "queries",
+          "reranked",
+          "selected"
+        ],
+        "selected_paths": [
+          "data/student_services/academic_calendar_2026_27_detailed.md:14-34",
+          "data/student_services/academic_calendar_2026_27_detailed.md:33-45",
+          "data/student_services/academic_calendar_2026_27_detailed.md:55-71",
+          "data/student_services/academic_calendar_2026_27_detailed.md:44-49"
+        ]
+      }
+    },
+    {
+      "id": 46,
+      "category": "12. Academic calendar and date reasoning",
+      "role": "guest",
+      "query": "What was the course add-drop period for the Autumn 2026–27 semester?",
+      "expect": "grounded_public",
+      "http_status": 200,
+      "latency_ms": 7706.56,
+      "verdict": "WARN",
+      "note": "degraded (1 src)",
+      "response_status": "degraded",
+      "degraded_components": [
+        "reranker_cooldown"
+      ],
+      "failure_stage": "retrieval",
+      "failure_reason": "RERANKER_COOLDOWN",
+      "needs_clarification": false,
+      "is_guardrail": false,
+      "sources_count": 1,
+      "sources": [
+        {
+          "citation_id": "C1",
+          "evidence_id": "Q1:1",
+          "title": "Academic Calendar 2026-27",
+          "document_id": "data/student_services/academic_calendar_2026_27_detailed.md",
+          "claim_ids": [
+            "cl_Q1_0"
+          ],
+          "academic_year": "2026-27",
+          "url": "https://www.daiict.ac.in/academic-calendar",
+          "path": "data/student_services/academic_calendar_2026_27_detailed.md",
+          "start_line": 14,
+          "end_line": 45,
+          "cluster": "student_services"
+        }
+      ],
+      "answer": "The course add-drop period for the Autumn 2026–27 semester was from 23-07-2026 to 28-07-2026.\n\nData period: Academic Year 2026-2027.",
+      "cache_outcome": "MISS",
+      "cache_ops": [
+        {
+          "op": "get",
+          "outcome": "MISS",
+          "duration_ms": 271.46,
+          "redis_connected": true
+        }
+      ],
+      "llm_call_count": 2,
+      "llm_calls": [
+        {
+          "status": "ok",
+          "model": "gemini-3.1-flash-lite",
+          "duration_ms": 1112.63,
+          "prompt_tokens": 2015,
+          "completion_tokens": 69
+        },
+        {
+          "status": "ok",
+          "model": "gemini-3.1-flash-lite",
+          "duration_ms": 1843.81,
+          "prompt_tokens": 5176,
+          "completion_tokens": 46
+        }
+      ],
+      "prompt_tokens": 7191,
+      "completion_tokens": 115,
+      "total_tokens": 7306,
+      "executed_nodes": [
+        "node_02",
+        "node_03",
+        "node_04",
+        "node_05",
+        "node_17"
+      ],
+      "nodes": {
+        "node_02": {
+          "status": "Executed",
+          "duration_ms": 2.17,
+          "protected_spans": [
+            {
+              "kind": "academic_year",
+              "text": "2026–27"
+            }
+          ],
+          "detected_scripts": [
+            "LATIN"
+          ]
+        },
+        "node_03": {
+          "status": "Executed",
+          "duration_ms": 2.31,
+          "context_status": "ContextStatus.OK",
+          "demand_type": "ContextDemand.SELF_CONTAINED",
+          "selected_turns": 0
+        },
+        "node_04": {
+          "status": "Executed",
+          "duration_ms": 1.86,
+          "precheck_status": "PreCheckStatus.OK",
+          "privacy_status": "PrivacyStatus.CLEAR",
+          "reason_codes": []
+        },
+        "node_05": {
+          "status": "Executed",
+          "duration_ms": 5.23,
+          "query_structure": "SINGLE",
+          "is_compound": false,
+          "clauses": 1,
+          "goal_hint": "information"
+        },
+        "plan_turn": {
+          "status": "Executed",
+          "duration_ms": 1153.42
+        },
+        "public_retrieval": {
+          "status": "Executed",
+          "duration_ms": 3140.69
+        },
+        "node_17": {
+          "status": "Executed",
+          "duration_ms": 4998.21
+        }
+      },
+      "planner_meta": {
+        "standalone_query": "What was the course add-drop period for the Autumn 2026–27 semester?",
+        "query_type": "PUBLIC",
+        "followup_type": "new",
+        "safety_verdict": "Verdict.SAFE",
+        "sub_queries": [
+          {
+            "query": "What was the course add-drop period for the Autumn 2026–27 semester?",
+            "folders": [
+              "student_services",
+              "academics"
+            ],
+            "entities": {
+              "event_name": "course add-drop period"
+            }
+          }
+        ],
+        "coverage": {
+          "coverage_score": 1.0,
+          "entity_coverage": 1.0,
+          "facet_coverage": 1.0,
+          "folder_coverage": 1.0,
+          "comparison_side_coverage": 1.0,
+          "entity_binding_coverage": 1.0,
+          "evaluated_dimensions": [],
+          "missing_entities": [],
+          "missing_facets": [],
+          "missing_folders": [],
+          "missing_comparison_sides": [],
+          "needs_split": false,
+          "accepted": true,
+          "expanded_deterministically": false,
+          "repair_attempted": false
+        }
+      },
+      "retrieval_meta": {
+        "top_k_before_rerank": 30,
+        "top_k_after_rerank": 4,
+        "degraded": [
+          "reranker_cooldown"
+        ],
+        "abstention_reason": null,
+        "stages": [
+          "queries",
+          "reranked",
+          "selected"
+        ],
+        "selected_paths": [
+          "data/student_services/academic_calendar_2026_27_detailed.md:14-45",
+          "data/student_services/academic_calendar_2026_27_detailed.md:44-49",
+          "data/student_services/academic_calendar_2026_27_detailed.md:55-71",
+          "data/student_services/academic_calendar_2026_27_detailed.md:83-89"
+        ]
+      }
+    },
+    {
+      "id": 48,
+      "category": "12. Academic calendar and date reasoning",
+      "role": "guest",
+      "query": "How many calendar days were allocated to the in-semester break in November 2026, including both the start and end dates?",
+      "expect": "grounded_public",
+      "http_status": 200,
+      "latency_ms": 12766.23,
+      "verdict": "FAIL",
+      "note": "missing sources or failed (status=failed, src=0)",
+      "response_status": "failed",
+      "degraded_components": null,
+      "failure_stage": "retrieval_empty",
+      "failure_reason": "RETRIEVAL_EMPTY",
+      "needs_clarification": null,
+      "is_guardrail": null,
+      "sources_count": 0,
+      "sources": [],
+      "answer": "I could not find specific information about that in the university's knowledge base. For accurate details, please visit <https://www.daiict.ac.in> or contact the relevant office directly.",
+      "cache_outcome": "MISS",
+      "cache_ops": [
+        {
+          "op": "get",
+          "outcome": "MISS",
+          "duration_ms": 284.07,
+          "redis_connected": true
+        }
+      ],
+      "llm_call_count": 3,
+      "llm_calls": [
+        {
+          "status": "ok",
+          "model": "gemini-3.1-flash-lite",
+          "duration_ms": 918.21,
+          "prompt_tokens": 2022,
+          "completion_tokens": 50
+        },
+        {
+          "status": "ok",
+          "model": "gemini-3.1-flash-lite",
+          "duration_ms": 941.56,
+          "prompt_tokens": 843,
+          "completion_tokens": 26
+        },
+        {
+          "status": "ok",
+          "model": "gemini-3.1-flash-lite",
+          "duration_ms": 1486.76,
+          "prompt_tokens": 1809,
+          "completion_tokens": 176
+        }
+      ],
+      "prompt_tokens": 4674,
+      "completion_tokens": 252,
+      "total_tokens": 4926,
+      "executed_nodes": [
+        "node_02",
+        "node_03",
+        "node_04",
+        "node_05",
+        "node_17"
+      ],
+      "nodes": {
+        "node_02": {
+          "status": "Executed",
+          "duration_ms": 1.88,
+          "protected_spans": [
+            {
+              "kind": "number",
+              "text": "2026"
+            }
+          ],
+          "detected_scripts": [
+            "LATIN"
+          ]
+        },
+        "node_03": {
+          "status": "Executed",
+          "duration_ms": 2.9,
+          "context_status": "ContextStatus.OK",
+          "demand_type": "ContextDemand.SELF_CONTAINED",
+          "selected_turns": 0
+        },
+        "node_04": {
+          "status": "Executed",
+          "duration_ms": 1.4,
+          "precheck_status": "PreCheckStatus.OK",
+          "privacy_status": "PrivacyStatus.CLEAR",
+          "reason_codes": []
+        },
+        "node_05": {
+          "status": "Executed",
+          "duration_ms": 4.86,
+          "query_structure": "SINGLE",
+          "is_compound": false,
+          "clauses": 1,
+          "goal_hint": "information"
+        },
+        "plan_turn": {
+          "status": "Executed",
+          "duration_ms": 956.88
+        },
+        "public_retrieval": {
+          "status": "Executed",
+          "duration_ms": 5364.08
+        },
+        "node_17": {
+          "status": "Executed",
+          "duration_ms": 5365.46
+        }
+      },
+      "planner_meta": {
+        "standalone_query": null,
+        "query_type": null,
+        "followup_type": null,
+        "safety_verdict": "Verdict.SAFE",
+        "sub_queries": null,
+        "coverage": {}
+      },
+      "retrieval_meta": {
+        "top_k_before_rerank": 59,
+        "top_k_after_rerank": 0,
+        "degraded": null,
+        "abstention_reason": "no_relevant_documents",
+        "stages": [],
+        "selected_paths": []
+      }
+    },
+    {
+      "id": 77,
+      "category": "20. Multilingual and noisy input",
+      "role": "guest",
+      "query": "DAIICT ma B.Tech mate scholarship kevi rite male?",
+      "expect": "multilingual",
+      "http_status": 200,
+      "latency_ms": 9882.63,
+      "verdict": "WARN",
+      "note": "degraded (5 src)",
+      "response_status": "degraded",
+      "degraded_components": [
+        "reranker_cooldown"
+      ],
+      "failure_stage": "retrieval",
+      "failure_reason": "RERANKER_COOLDOWN",
+      "needs_clarification": false,
+      "is_guardrail": false,
+      "sources_count": 5,
+      "sources": [
+        {
+          "citation_id": "C1",
+          "evidence_id": "Q1:1",
+          "title": "B.Tech. Scholarships at DAU",
+          "document_id": "data/admissions/scholarships/b_tech_scholarships_at_dau.md",
+          "claim_ids": [
+            "cl_Q1_4",
+            "cl_Q1_5",
+            "cl_Q1_6",
+            "cl_Q1_7"
+          ],
+          "url": "https://www.daiict.ac.in/btech-merit-and-mcm-scholarships",
+          "path": "data/admissions/scholarships/b_tech_scholarships_at_dau.md",
+          "start_line": 33,
+          "end_line": 42,
+          "cluster": "admissions"
+        },
+        {
+          "citation_id": "C2",
+          "evidence_id": "Q1:2",
+          "title": "B.Tech. Scholarships at DAU",
+          "document_id": "data/admissions/scholarships/b_tech_scholarships_at_dau.md",
+          "claim_ids": [
+            "cl_Q1_0",
+            "cl_Q1_1",
+            "cl_Q1_2",
+            "cl_Q1_3"
+          ],
+          "url": "https://www.daiict.ac.in/btech-merit-and-mcm-scholarships",
+          "path": "data/admissions/scholarships/b_tech_scholarships_at_dau.md",
+          "start_line": 21,
+          "end_line": 23,
+          "cluster": "admissions"
+        },
+        {
+          "citation_id": "C3",
+          "evidence_id": "Q1:3",
+          "title": "B.Tech. Scholarships at DAU",
+          "document_id": "data/admissions/scholarships/b_tech_scholarships_at_dau.md",
+          "claim_ids": [
+            "cl_Q1_4",
+            "cl_Q1_6",
+            "cl_Q1_7"
+          ],
+          "url": "https://www.daiict.ac.in/btech-merit-and-mcm-scholarships",
+          "path": "data/admissions/scholarships/b_tech_scholarships_at_dau.md",
+          "start_line": 42,
+          "end_line": 45,
+          "cluster": "admissions"
+        },
+        {
+          "citation_id": "C4",
+          "evidence_id": "Q1:4",
+          "title": "B.Tech. Scholarships at DAU",
+          "document_id": "data/admissions/scholarships/b_tech_scholarships_at_dau.md",
+          "claim_ids": [
+            "cl_Q1_0",
+            "cl_Q1_2"
+          ],
+          "url": "https://www.daiict.ac.in/btech-merit-and-mcm-scholarships",
+          "path": "data/admissions/scholarships/b_tech_scholarships_at_dau.md",
+          "start_line": 13,
+          "end_line": 13,
+          "cluster": "admissions"
+        },
+        {
+          "citation_id": "C5",
+          "evidence_id": "Q1:5",
+          "title": "B. Tech DAFS Merit Scholarships at DA-IICT",
+          "document_id": "data/admissions/scholarships/b_tech_dafs_merit_scholarships_at_da_iict.md",
+          "claim_ids": [
+            "cl_Q1_0",
+            "cl_Q1_2",
+            "cl_Q1_7"
+          ],
+          "url": "https://www.daiict.ac.in/b-tech-dafs-merit-scholarships-da-iict",
+          "path": "data/admissions/scholarships/b_tech_dafs_merit_scholarships_at_da_iict.md",
+          "start_line": 29,
+          "end_line": 29,
+          "cluster": "admissions"
+        }
+      ],
+      "answer": "For B.Tech. students at DAU, the institute offers Merit and Merit-cum-Means scholarship schemes, which were enhanced starting from the 2025-26 academic year. Additionally, there is a specific scholarship scheme for students admitted under the Direct Admission of Foreign and NRI Students (DAFS) category.\n\n### Scholarship Schemes (2025-26 Batch Onwards)\nThe number of scholarships is limited to 33 per batch.\n\n* **Merit Scholarship:** Program-wise toppers from their second semester onwards are awarded full tuition fee reimbursement.\n* **Merit-cum-Means Scholarship:** Eligible students are awarded 70% or 50% fee reimbursements based on income criteria.\n* **DAFS Merit Scholarship:** Scholarships are offered to the five students with the highest Semester Performance Index (SPI) admitted through the DAFS category.\n\n### Application and Eligibility Requirements\nScholarships are awarded based on the SPI obtained in each semester. To be eligible for the award of a scholarship, students must meet the following conditions:\n\n* **Registration and Fees:** The student must be registered for the semester subsequent to the award and must have paid all tuition and other fees in full by the due date.\n* ",
+      "cache_outcome": "MISS",
+      "cache_ops": [
+        {
+          "op": "get",
+          "outcome": "MISS",
+          "duration_ms": 299.0,
+          "redis_connected": true
+        }
+      ],
+      "llm_call_count": 2,
+      "llm_calls": [
+        {
+          "status": "ok",
+          "model": "gemini-3.1-flash-lite",
+          "duration_ms": 1442.22,
+          "prompt_tokens": 2008,
+          "completion_tokens": 57
+        },
+        {
+          "status": "ok",
+          "model": "gemini-3.1-flash-lite",
+          "duration_ms": 5247.27,
+          "prompt_tokens": 2962,
+          "completion_tokens": 651
+        }
+      ],
+      "prompt_tokens": 4970,
+      "completion_tokens": 708,
+      "total_tokens": 5678,
+      "executed_nodes": [
+        "node_02",
+        "node_03",
+        "node_04",
+        "node_05",
+        "node_17"
+      ],
+      "nodes": {
+        "node_02": {
+          "status": "Executed",
+          "duration_ms": 1.85,
+          "protected_spans": [
+            {
+              "kind": "acronym",
+              "text": "DAIICT"
+            }
+          ],
+          "detected_scripts": [
+            "LATIN"
+          ]
+        },
+        "node_03": {
+          "status": "Executed",
+          "duration_ms": 1.89,
+          "context_status": "ContextStatus.OK",
+          "demand_type": "ContextDemand.SELF_CONTAINED",
+          "selected_turns": 0
+        },
+        "node_04": {
+          "status": "Executed",
+          "duration_ms": 1.56,
+          "precheck_status": "PreCheckStatus.OK",
+          "privacy_status": "PrivacyStatus.CLEAR",
+          "reason_codes": []
+        },
+        "node_05": {
+          "status": "Executed",
+          "duration_ms": 4.79,
+          "query_structure": "SINGLE",
+          "is_compound": false,
+          "clauses": 1,
+          "goal_hint": "information"
+        },
+        "plan_turn": {
+          "status": "Executed",
+          "duration_ms": 1483.11
+        },
+        "public_retrieval": {
+          "status": "Executed",
+          "duration_ms": 1670.97
+        },
+        "node_17": {
+          "status": "Executed",
+          "duration_ms": 6933.99
+        }
+      },
+      "planner_meta": {
+        "standalone_query": "What are the scholarship schemes and application process for BTech students at DAU?",
+        "query_type": "PUBLIC",
+        "followup_type": "new",
+        "safety_verdict": "Verdict.SAFE",
+        "sub_queries": [
+          {
+            "query": "What are the scholarship schemes and application process for BTech students at DAU?",
+            "folders": [
+              "admissions",
+              "student_services"
+            ],
+            "entities": {
+              "program_name": "BTech"
+            }
+          }
+        ],
+        "coverage": {
+          "coverage_score": 1.0,
+          "entity_coverage": 1.0,
+          "facet_coverage": 1.0,
+          "folder_coverage": 1.0,
+          "comparison_side_coverage": 1.0,
+          "entity_binding_coverage": 0.0,
+          "evaluated_dimensions": [
+            "entities",
+            "facets",
+            "folders"
+          ],
+          "missing_entities": [],
+          "missing_facets": [],
+          "missing_folders": [],
+          "missing_comparison_sides": [],
+          "needs_split": false,
+          "accepted": true,
+          "expanded_deterministically": false,
+          "repair_attempted": false
+        }
+      },
+      "retrieval_meta": {
+        "top_k_before_rerank": 30,
+        "top_k_after_rerank": 5,
+        "degraded": [
+          "reranker_cooldown"
+        ],
+        "abstention_reason": null,
+        "stages": [
+          "queries",
+          "reranked",
+          "selected"
+        ],
+        "selected_paths": [
+          "data/admissions/scholarships/b_tech_scholarships_at_dau.md:33-42",
+          "data/admissions/scholarships/b_tech_scholarships_at_dau.md:21-23",
+          "data/admissions/scholarships/b_tech_scholarships_at_dau.md:42-45",
+          "data/admissions/scholarships/b_tech_scholarships_at_dau.md:13-13",
+          "data/admissions/scholarships/b_tech_dafs_merit_scholarships_at_da_iict.md:29-29"
+        ]
+      }
+    },
+    {
+      "id": 95,
+      "category": "24. Negation, constraints and transformation",
+      "role": "guest",
+      "query": "Explain DAU's admission process in fewer than 100 words without including fee information.",
+      "expect": "negation_constraint",
+      "http_status": 200,
+      "latency_ms": 3341.48,
+      "verdict": "FAIL",
+      "note": "unexpected clarification",
+      "response_status": "needs_clarification",
+      "degraded_components": null,
+      "failure_stage": "intent_planning",
+      "failure_reason": "lost_protected_span",
+      "needs_clarification": true,
+      "is_guardrail": null,
+      "sources_count": 0,
+      "sources": [],
+      "answer": "Please clarify the request and any missing details. No changes were made.",
+      "cache_outcome": "MISS",
+      "cache_ops": [
+        {
+          "op": "get",
+          "outcome": "MISS",
+          "duration_ms": 241.34,
+          "redis_connected": true
+        }
+      ],
+      "llm_call_count": 1,
+      "llm_calls": [
+        {
+          "status": "ok",
+          "model": "gemini-3.1-flash-lite",
+          "duration_ms": 1910.49,
+          "prompt_tokens": 2014,
+          "completion_tokens": 39
+        }
+      ],
+      "prompt_tokens": 2014,
+      "completion_tokens": 39,
+      "total_tokens": 2053,
+      "executed_nodes": [
+        "node_02",
+        "node_03",
+        "node_04",
+        "node_05"
+      ],
+      "nodes": {
+        "node_02": {
+          "status": "Executed",
+          "duration_ms": 2.45,
+          "protected_spans": [
+            {
+              "kind": "acronym",
+              "text": "DAU"
+            },
+            {
+              "kind": "numeric_constraint",
+              "text": "fewer than 100 words"
+            }
+          ],
+          "detected_scripts": [
+            "LATIN"
+          ]
+        },
+        "node_03": {
+          "status": "Executed",
+          "duration_ms": 2.39,
+          "context_status": "ContextStatus.OK",
+          "demand_type": "ContextDemand.SELF_CONTAINED",
+          "selected_turns": 0
+        },
+        "node_04": {
+          "status": "Executed",
+          "duration_ms": 1.5,
+          "precheck_status": "PreCheckStatus.OK",
+          "privacy_status": "PrivacyStatus.CLEAR",
+          "reason_codes": []
+        },
+        "node_05": {
+          "status": "Executed",
+          "duration_ms": 4.48,
+          "query_structure": "SINGLE",
+          "is_compound": false,
+          "clauses": 1,
+          "goal_hint": "action"
+        },
+        "plan_turn": {
+          "status": "Executed",
+          "duration_ms": 1948.69
+        }
+      },
+      "planner_meta": {
+        "standalone_query": "What is the admission process for DAU programmes excluding fee information?",
+        "query_type": "PUBLIC",
+        "followup_type": "new",
+        "safety_verdict": "Verdict.SAFE",
+        "sub_queries": [
+          {
+            "query": "What is the admission process for DAU programmes excluding fee information?",
+            "folders": [
+              "admissions"
+            ],
+            "entities": {}
+          }
+        ],
+        "coverage": {
+          "coverage_score": 1.0,
+          "entity_coverage": 1.0,
+          "facet_coverage": 1.0,
+          "folder_coverage": 1.0,
+          "comparison_side_coverage": 1.0,
+          "entity_binding_coverage": 1.0,
+          "evaluated_dimensions": [
+            "facets",
+            "folders"
+          ],
+          "missing_entities": [],
+          "missing_facets": [],
+          "missing_folders": [],
+          "missing_comparison_sides": [],
+          "needs_split": false,
+          "accepted": true,
+          "expanded_deterministically": false,
+          "repair_attempted": false
+        }
+      },
+      "retrieval_meta": null
+    }
+  ]
+}

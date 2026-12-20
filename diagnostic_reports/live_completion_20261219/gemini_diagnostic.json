@@ -1,0 +1,18 @@
+{
+  "gemini-3.6-flash": {
+    "status": 400,
+    "diagnostic_markers": [
+      "api key",
+      "invalid_argument"
+    ],
+    "error": "BadRequestError"
+  },
+  "gemini-3.1-flash-lite": {
+    "status": 400,
+    "diagnostic_markers": [
+      "api key",
+      "invalid_argument"
+    ],
+    "error": "BadRequestError"
+  }
+}

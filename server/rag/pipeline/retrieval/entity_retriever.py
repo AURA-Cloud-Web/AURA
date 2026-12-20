@@ -3,6 +3,7 @@
 # retrieval_pipeline.py to form the unified "chunk pool" before reranking.
 
 import gc
+from pipeline.performance.profiling import profiled
 import json
 import logging
 from pathlib import Path
@@ -89,6 +90,7 @@ class EntityRetriever:
 
     # ── Public API ─────────────────────────────────────────────────────────
 
+    @profiled("entity_retrieval")
     def retrieve_by_entities(
         self,
         entities: dict,

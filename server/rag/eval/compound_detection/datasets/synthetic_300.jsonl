@@ -1,0 +1,300 @@
+{"id": "DEV001", "query": "What is PCA?", "gold_structure": "SINGLE", "language_slice": "English", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV002", "query": "Show my LDA.", "gold_structure": "SINGLE", "language_slice": "Gujarati-mixed", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV003", "query": "Compare hostel fee aur exam schedule.", "gold_structure": "SINGLE", "language_slice": "Hindi-romanized", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV004", "query": "What classes do I have between 9 and 11 AM?", "gold_structure": "SINGLE", "language_slice": "Gujarati", "gold_clause_count": 1, "constraint_tokens": ["11 AM"]}
+{"id": "DEV005", "query": "Find courses with fewer than 4 credits.", "gold_structure": "SINGLE", "language_slice": "English", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV006", "query": "Explain Data Structures અને Algorithms.", "gold_structure": "SINGLE", "language_slice": "Gujarati-mixed", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV007", "query": "What is Research aur Development?", "gold_structure": "SINGLE", "language_slice": "Hindi-romanized", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV008", "query": "Explain the advantages and disadvantages of ICT.", "gold_structure": "SINGLE", "language_slice": "Gujarati", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV009", "query": "What is PCA?", "gold_structure": "SINGLE", "language_slice": "English", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV010", "query": "Show my LDA.", "gold_structure": "SINGLE", "language_slice": "Gujarati-mixed", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV011", "query": "Compare hostel fee aur exam schedule.", "gold_structure": "SINGLE", "language_slice": "Hindi-romanized", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV012", "query": "What classes do I have between 9 and 11 AM?", "gold_structure": "SINGLE", "language_slice": "Gujarati", "gold_clause_count": 1, "constraint_tokens": ["11 AM"]}
+{"id": "DEV013", "query": "Find courses with fewer than 4 credits.", "gold_structure": "SINGLE", "language_slice": "English", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV014", "query": "Explain Data Structures અને Algorithms.", "gold_structure": "SINGLE", "language_slice": "Gujarati-mixed", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV015", "query": "What is Research aur Development?", "gold_structure": "SINGLE", "language_slice": "Hindi-romanized", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV016", "query": "Explain the advantages and disadvantages of ICT.", "gold_structure": "SINGLE", "language_slice": "Gujarati", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV017", "query": "What is PCA?", "gold_structure": "SINGLE", "language_slice": "English", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV018", "query": "Show my LDA.", "gold_structure": "SINGLE", "language_slice": "Gujarati-mixed", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV019", "query": "Compare hostel fee aur exam schedule.", "gold_structure": "SINGLE", "language_slice": "Hindi-romanized", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV020", "query": "What classes do I have between 9 and 11 AM?", "gold_structure": "SINGLE", "language_slice": "Gujarati", "gold_clause_count": 1, "constraint_tokens": ["11 AM"]}
+{"id": "DEV021", "query": "Find courses with fewer than 4 credits.", "gold_structure": "SINGLE", "language_slice": "English", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV022", "query": "Explain Data Structures અને Algorithms.", "gold_structure": "SINGLE", "language_slice": "Gujarati-mixed", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV023", "query": "What is Research aur Development?", "gold_structure": "SINGLE", "language_slice": "Hindi-romanized", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV024", "query": "Explain the advantages and disadvantages of ICT.", "gold_structure": "SINGLE", "language_slice": "Gujarati", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV025", "query": "What is PCA?", "gold_structure": "SINGLE", "language_slice": "English", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV026", "query": "Show my LDA.", "gold_structure": "SINGLE", "language_slice": "Gujarati-mixed", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV027", "query": "Compare hostel fee aur exam schedule.", "gold_structure": "SINGLE", "language_slice": "Hindi-romanized", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV028", "query": "What classes do I have between 9 and 11 AM?", "gold_structure": "SINGLE", "language_slice": "Gujarati", "gold_clause_count": 1, "constraint_tokens": ["11 AM"]}
+{"id": "DEV029", "query": "Find courses with fewer than 4 credits.", "gold_structure": "SINGLE", "language_slice": "English", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV030", "query": "Explain Data Structures અને Algorithms.", "gold_structure": "SINGLE", "language_slice": "Gujarati-mixed", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV031", "query": "What is Research aur Development?", "gold_structure": "SINGLE", "language_slice": "Hindi-romanized", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV032", "query": "Explain the advantages and disadvantages of ICT.", "gold_structure": "SINGLE", "language_slice": "Gujarati", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV033", "query": "What is PCA?", "gold_structure": "SINGLE", "language_slice": "English", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV034", "query": "Show my LDA.", "gold_structure": "SINGLE", "language_slice": "Gujarati-mixed", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV035", "query": "Compare hostel fee aur exam schedule.", "gold_structure": "SINGLE", "language_slice": "Hindi-romanized", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV036", "query": "What classes do I have between 9 and 11 AM?", "gold_structure": "SINGLE", "language_slice": "Gujarati", "gold_clause_count": 1, "constraint_tokens": ["11 AM"]}
+{"id": "DEV037", "query": "Find courses with fewer than 4 credits.", "gold_structure": "SINGLE", "language_slice": "English", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV038", "query": "Explain PCA with advantages and disadvantages.", "gold_structure": "MULTI_FACET", "language_slice": "English", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV039", "query": "Describe LDA with examples and limitations.", "gold_structure": "MULTI_FACET", "language_slice": "Gujarati-mixed", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV040", "query": "Give me the definition, uses, and risks of IT314 syllabus.", "gold_structure": "MULTI_FACET", "language_slice": "Hindi-romanized", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV041", "query": "Explain hostel fee in Gujarati with pros and cons.", "gold_structure": "MULTI_FACET", "language_slice": "Gujarati", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV042", "query": "Explain exam schedule with advantages and disadvantages.", "gold_structure": "MULTI_FACET", "language_slice": "English", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV043", "query": "Describe attendance policy with examples and limitations.", "gold_structure": "MULTI_FACET", "language_slice": "Gujarati-mixed", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV044", "query": "Give me the definition, uses, and risks of CSE.", "gold_structure": "MULTI_FACET", "language_slice": "Hindi-romanized", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV045", "query": "Explain ICT in Gujarati with pros and cons.", "gold_structure": "MULTI_FACET", "language_slice": "Gujarati", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV046", "query": "Explain PCA with advantages and disadvantages.", "gold_structure": "MULTI_FACET", "language_slice": "English", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV047", "query": "Describe LDA with examples and limitations.", "gold_structure": "MULTI_FACET", "language_slice": "Gujarati-mixed", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV048", "query": "Give me the definition, uses, and risks of IT314 syllabus.", "gold_structure": "MULTI_FACET", "language_slice": "Hindi-romanized", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV049", "query": "Explain hostel fee in Gujarati with pros and cons.", "gold_structure": "MULTI_FACET", "language_slice": "Gujarati", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV050", "query": "Explain exam schedule with advantages and disadvantages.", "gold_structure": "MULTI_FACET", "language_slice": "English", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV051", "query": "Describe attendance policy with examples and limitations.", "gold_structure": "MULTI_FACET", "language_slice": "Gujarati-mixed", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV052", "query": "Give me the definition, uses, and risks of CSE.", "gold_structure": "MULTI_FACET", "language_slice": "Hindi-romanized", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV053", "query": "Explain ICT in Gujarati with pros and cons.", "gold_structure": "MULTI_FACET", "language_slice": "Gujarati", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV054", "query": "Explain PCA with advantages and disadvantages.", "gold_structure": "MULTI_FACET", "language_slice": "English", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV055", "query": "Describe LDA with examples and limitations.", "gold_structure": "MULTI_FACET", "language_slice": "Gujarati-mixed", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV056", "query": "Give me the definition, uses, and risks of IT314 syllabus.", "gold_structure": "MULTI_FACET", "language_slice": "Hindi-romanized", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV057", "query": "Explain hostel fee in Gujarati with pros and cons.", "gold_structure": "MULTI_FACET", "language_slice": "Gujarati", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV058", "query": "Explain exam schedule with advantages and disadvantages.", "gold_structure": "MULTI_FACET", "language_slice": "English", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV059", "query": "Describe attendance policy with examples and limitations.", "gold_structure": "MULTI_FACET", "language_slice": "Gujarati-mixed", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV060", "query": "Give me the definition, uses, and risks of CSE.", "gold_structure": "MULTI_FACET", "language_slice": "Hindi-romanized", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV061", "query": "Explain ICT in Gujarati with pros and cons.", "gold_structure": "MULTI_FACET", "language_slice": "Gujarati", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV062", "query": "Explain PCA with advantages and disadvantages.", "gold_structure": "MULTI_FACET", "language_slice": "English", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV063", "query": "Describe LDA with examples and limitations.", "gold_structure": "MULTI_FACET", "language_slice": "Gujarati-mixed", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV064", "query": "Give me the definition, uses, and risks of IT314 syllabus.", "gold_structure": "MULTI_FACET", "language_slice": "Hindi-romanized", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV065", "query": "Explain hostel fee in Gujarati with pros and cons.", "gold_structure": "MULTI_FACET", "language_slice": "Gujarati", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV066", "query": "Explain exam schedule with advantages and disadvantages.", "gold_structure": "MULTI_FACET", "language_slice": "English", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV067", "query": "Describe attendance policy with examples and limitations.", "gold_structure": "MULTI_FACET", "language_slice": "Gujarati-mixed", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV068", "query": "Give me the definition, uses, and risks of CSE.", "gold_structure": "MULTI_FACET", "language_slice": "Hindi-romanized", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV069", "query": "Explain ICT in Gujarati with pros and cons.", "gold_structure": "MULTI_FACET", "language_slice": "Gujarati", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV070", "query": "Explain PCA with advantages and disadvantages.", "gold_structure": "MULTI_FACET", "language_slice": "English", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV071", "query": "Describe LDA with examples and limitations.", "gold_structure": "MULTI_FACET", "language_slice": "Gujarati-mixed", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV072", "query": "Give me the definition, uses, and risks of IT314 syllabus.", "gold_structure": "MULTI_FACET", "language_slice": "Hindi-romanized", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV073", "query": "Explain hostel fee in Gujarati with pros and cons.", "gold_structure": "MULTI_FACET", "language_slice": "Gujarati", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV074", "query": "Explain exam schedule with advantages and disadvantages.", "gold_structure": "MULTI_FACET", "language_slice": "English", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV075", "query": "Show my timetable and explain PCA.", "gold_structure": "PARALLEL", "language_slice": "English", "gold_clause_count": 2, "constraint_tokens": []}
+{"id": "DEV076", "query": "What is my attendance અને what is the hostel fee?", "gold_structure": "PARALLEL", "language_slice": "Gujarati-mixed", "gold_clause_count": 2, "constraint_tokens": []}
+{"id": "DEV077", "query": "Show my profile; explain the attendance policy.", "gold_structure": "PARALLEL", "language_slice": "Hindi-romanized", "gold_clause_count": 2, "constraint_tokens": []}
+{"id": "DEV078", "query": "મારું ટાઇમટેબલ બતાવો અને હોસ્ટેલ ફી જણાવો.", "gold_structure": "PARALLEL", "language_slice": "Gujarati", "gold_clause_count": 2, "constraint_tokens": []}
+{"id": "DEV079", "query": "Show tomorrow's classes and find library hours.", "gold_structure": "PARALLEL", "language_slice": "English", "gold_clause_count": 2, "constraint_tokens": ["tomorrow"]}
+{"id": "DEV080", "query": "Show my timetable અને explain attendance policy.", "gold_structure": "PARALLEL", "language_slice": "Gujarati-mixed", "gold_clause_count": 2, "constraint_tokens": []}
+{"id": "DEV081", "query": "What is my attendance aur what is the hostel fee?", "gold_structure": "PARALLEL", "language_slice": "Hindi-romanized", "gold_clause_count": 2, "constraint_tokens": []}
+{"id": "DEV082", "query": "મારું ટાઇમટેબલ બતાવો અને હોસ્ટેલ ફી જણાવો.", "gold_structure": "PARALLEL", "language_slice": "Gujarati", "gold_clause_count": 2, "constraint_tokens": []}
+{"id": "DEV083", "query": "Explain LDA, and find the exam schedule.", "gold_structure": "PARALLEL", "language_slice": "English", "gold_clause_count": 2, "constraint_tokens": []}
+{"id": "DEV084", "query": "Show tomorrow's classes અને find library hours.", "gold_structure": "PARALLEL", "language_slice": "Gujarati-mixed", "gold_clause_count": 2, "constraint_tokens": ["tomorrow"]}
+{"id": "DEV085", "query": "Show my timetable aur explain IT314 syllabus.", "gold_structure": "PARALLEL", "language_slice": "Hindi-romanized", "gold_clause_count": 2, "constraint_tokens": []}
+{"id": "DEV086", "query": "મારું ટાઇમટેબલ બતાવો અને હોસ્ટેલ ફી જણાવો.", "gold_structure": "PARALLEL", "language_slice": "Gujarati", "gold_clause_count": 2, "constraint_tokens": []}
+{"id": "DEV087", "query": "Show my profile; explain the attendance policy.", "gold_structure": "PARALLEL", "language_slice": "English", "gold_clause_count": 2, "constraint_tokens": []}
+{"id": "DEV088", "query": "Explain CSE, અને find the exam schedule.", "gold_structure": "PARALLEL", "language_slice": "Gujarati-mixed", "gold_clause_count": 2, "constraint_tokens": []}
+{"id": "DEV089", "query": "Show tomorrow's classes aur find library hours.", "gold_structure": "PARALLEL", "language_slice": "Hindi-romanized", "gold_clause_count": 2, "constraint_tokens": ["tomorrow"]}
+{"id": "DEV090", "query": "મારું ટાઇમટેબલ બતાવો અને હોસ્ટેલ ફી જણાવો.", "gold_structure": "PARALLEL", "language_slice": "Gujarati", "gold_clause_count": 2, "constraint_tokens": []}
+{"id": "DEV091", "query": "What is my attendance and what is the hostel fee?", "gold_structure": "PARALLEL", "language_slice": "English", "gold_clause_count": 2, "constraint_tokens": []}
+{"id": "DEV092", "query": "Show my profile; explain the attendance policy.", "gold_structure": "PARALLEL", "language_slice": "Gujarati-mixed", "gold_clause_count": 2, "constraint_tokens": []}
+{"id": "DEV093", "query": "Explain hostel fee, aur find the exam schedule.", "gold_structure": "PARALLEL", "language_slice": "Hindi-romanized", "gold_clause_count": 2, "constraint_tokens": []}
+{"id": "DEV094", "query": "મારું ટાઇમટેબલ બતાવો અને હોસ્ટેલ ફી જણાવો.", "gold_structure": "PARALLEL", "language_slice": "Gujarati", "gold_clause_count": 2, "constraint_tokens": []}
+{"id": "DEV095", "query": "Show my timetable and explain exam schedule.", "gold_structure": "PARALLEL", "language_slice": "English", "gold_clause_count": 2, "constraint_tokens": []}
+{"id": "DEV096", "query": "What is my attendance અને what is the hostel fee?", "gold_structure": "PARALLEL", "language_slice": "Gujarati-mixed", "gold_clause_count": 2, "constraint_tokens": []}
+{"id": "DEV097", "query": "Show my profile; explain the attendance policy.", "gold_structure": "PARALLEL", "language_slice": "Hindi-romanized", "gold_clause_count": 2, "constraint_tokens": []}
+{"id": "DEV098", "query": "મારું ટાઇમટેબલ બતાવો અને હોસ્ટેલ ફી જણાવો.", "gold_structure": "PARALLEL", "language_slice": "Gujarati", "gold_clause_count": 2, "constraint_tokens": []}
+{"id": "DEV099", "query": "Show tomorrow's classes and find library hours.", "gold_structure": "PARALLEL", "language_slice": "English", "gold_clause_count": 2, "constraint_tokens": ["tomorrow"]}
+{"id": "DEV100", "query": "Show my timetable અને explain LDA.", "gold_structure": "PARALLEL", "language_slice": "Gujarati-mixed", "gold_clause_count": 2, "constraint_tokens": []}
+{"id": "DEV101", "query": "What is my attendance aur what is the hostel fee?", "gold_structure": "PARALLEL", "language_slice": "Hindi-romanized", "gold_clause_count": 2, "constraint_tokens": []}
+{"id": "DEV102", "query": "મારું ટાઇમટેબલ બતાવો અને હોસ્ટેલ ફી જણાવો.", "gold_structure": "PARALLEL", "language_slice": "Gujarati", "gold_clause_count": 2, "constraint_tokens": []}
+{"id": "DEV103", "query": "Explain attendance policy, and find the exam schedule.", "gold_structure": "PARALLEL", "language_slice": "English", "gold_clause_count": 2, "constraint_tokens": []}
+{"id": "DEV104", "query": "Show tomorrow's classes અને find library hours.", "gold_structure": "PARALLEL", "language_slice": "Gujarati-mixed", "gold_clause_count": 2, "constraint_tokens": ["tomorrow"]}
+{"id": "DEV105", "query": "Show my timetable aur explain CSE.", "gold_structure": "PARALLEL", "language_slice": "Hindi-romanized", "gold_clause_count": 2, "constraint_tokens": []}
+{"id": "DEV106", "query": "મારું ટાઇમટેબલ બતાવો અને હોસ્ટેલ ફી જણાવો.", "gold_structure": "PARALLEL", "language_slice": "Gujarati", "gold_clause_count": 2, "constraint_tokens": []}
+{"id": "DEV107", "query": "Show my profile; explain the attendance policy.", "gold_structure": "PARALLEL", "language_slice": "English", "gold_clause_count": 2, "constraint_tokens": []}
+{"id": "DEV108", "query": "Explain IT314 syllabus, અને find the exam schedule.", "gold_structure": "PARALLEL", "language_slice": "Gujarati-mixed", "gold_clause_count": 2, "constraint_tokens": []}
+{"id": "DEV109", "query": "Show tomorrow's classes aur find library hours.", "gold_structure": "PARALLEL", "language_slice": "Hindi-romanized", "gold_clause_count": 2, "constraint_tokens": ["tomorrow"]}
+{"id": "DEV110", "query": "મારું ટાઇમટેબલ બતાવો અને હોસ્ટેલ ફી જણાવો.", "gold_structure": "PARALLEL", "language_slice": "Gujarati", "gold_clause_count": 2, "constraint_tokens": []}
+{"id": "DEV111", "query": "What is my attendance and what is the hostel fee?", "gold_structure": "PARALLEL", "language_slice": "English", "gold_clause_count": 2, "constraint_tokens": []}
+{"id": "DEV112", "query": "Find my next exam and then add a reminder for it.", "gold_structure": "SEQUENTIAL", "language_slice": "English", "gold_clause_count": 2, "constraint_tokens": []}
+{"id": "DEV113", "query": "Find the LDA syllabus, then summarize it.", "gold_structure": "SEQUENTIAL", "language_slice": "Gujarati-mixed", "gold_clause_count": 2, "constraint_tokens": []}
+{"id": "DEV114", "query": "Check whether I am free before adding the meeting.", "gold_structure": "SEQUENTIAL", "language_slice": "Hindi-romanized", "gold_clause_count": 2, "constraint_tokens": []}
+{"id": "DEV115", "query": "Show my timetable, find a free slot, then propose a study session in that slot.", "gold_structure": "SEQUENTIAL", "language_slice": "Gujarati", "gold_clause_count": 2, "constraint_tokens": []}
+{"id": "DEV116", "query": "Find the exam date and create a reminder using that date.", "gold_structure": "SEQUENTIAL", "language_slice": "English", "gold_clause_count": 2, "constraint_tokens": []}
+{"id": "DEV117", "query": "Find my next exam and then add a reminder for it.", "gold_structure": "SEQUENTIAL", "language_slice": "Gujarati-mixed", "gold_clause_count": 2, "constraint_tokens": []}
+{"id": "DEV118", "query": "Find the CSE syllabus, then summarize it.", "gold_structure": "SEQUENTIAL", "language_slice": "Hindi-romanized", "gold_clause_count": 2, "constraint_tokens": []}
+{"id": "DEV119", "query": "Check whether I am free before adding the meeting.", "gold_structure": "SEQUENTIAL", "language_slice": "Gujarati", "gold_clause_count": 2, "constraint_tokens": []}
+{"id": "DEV120", "query": "Show my timetable, find a free slot, then propose a study session in that slot.", "gold_structure": "SEQUENTIAL", "language_slice": "English", "gold_clause_count": 2, "constraint_tokens": []}
+{"id": "DEV121", "query": "Find the exam date and create a reminder using that date.", "gold_structure": "SEQUENTIAL", "language_slice": "Gujarati-mixed", "gold_clause_count": 2, "constraint_tokens": []}
+{"id": "DEV122", "query": "Find my next exam and then add a reminder for it.", "gold_structure": "SEQUENTIAL", "language_slice": "Hindi-romanized", "gold_clause_count": 2, "constraint_tokens": []}
+{"id": "DEV123", "query": "Find the hostel fee syllabus, then summarize it.", "gold_structure": "SEQUENTIAL", "language_slice": "Gujarati", "gold_clause_count": 2, "constraint_tokens": []}
+{"id": "DEV124", "query": "Check whether I am free before adding the meeting.", "gold_structure": "SEQUENTIAL", "language_slice": "English", "gold_clause_count": 2, "constraint_tokens": []}
+{"id": "DEV125", "query": "Show my timetable, find a free slot, then propose a study session in that slot.", "gold_structure": "SEQUENTIAL", "language_slice": "Gujarati-mixed", "gold_clause_count": 2, "constraint_tokens": []}
+{"id": "DEV126", "query": "Find the exam date and create a reminder using that date.", "gold_structure": "SEQUENTIAL", "language_slice": "Hindi-romanized", "gold_clause_count": 2, "constraint_tokens": []}
+{"id": "DEV127", "query": "Find my next exam and then add a reminder for it.", "gold_structure": "SEQUENTIAL", "language_slice": "Gujarati", "gold_clause_count": 2, "constraint_tokens": []}
+{"id": "DEV128", "query": "Find the PCA syllabus, then summarize it.", "gold_structure": "SEQUENTIAL", "language_slice": "English", "gold_clause_count": 2, "constraint_tokens": []}
+{"id": "DEV129", "query": "Check whether I am free before adding the meeting.", "gold_structure": "SEQUENTIAL", "language_slice": "Gujarati-mixed", "gold_clause_count": 2, "constraint_tokens": []}
+{"id": "DEV130", "query": "Show my timetable, find a free slot, then propose a study session in that slot.", "gold_structure": "SEQUENTIAL", "language_slice": "Hindi-romanized", "gold_clause_count": 2, "constraint_tokens": []}
+{"id": "DEV131", "query": "Find the exam date and create a reminder using that date.", "gold_structure": "SEQUENTIAL", "language_slice": "Gujarati", "gold_clause_count": 2, "constraint_tokens": []}
+{"id": "DEV132", "query": "Find my next exam and then add a reminder for it.", "gold_structure": "SEQUENTIAL", "language_slice": "English", "gold_clause_count": 2, "constraint_tokens": []}
+{"id": "DEV133", "query": "Find the attendance policy syllabus, then summarize it.", "gold_structure": "SEQUENTIAL", "language_slice": "Gujarati-mixed", "gold_clause_count": 2, "constraint_tokens": []}
+{"id": "DEV134", "query": "Check whether I am free before adding the meeting.", "gold_structure": "SEQUENTIAL", "language_slice": "Hindi-romanized", "gold_clause_count": 2, "constraint_tokens": []}
+{"id": "DEV135", "query": "Show my timetable, find a free slot, then propose a study session in that slot.", "gold_structure": "SEQUENTIAL", "language_slice": "Gujarati", "gold_clause_count": 2, "constraint_tokens": []}
+{"id": "DEV136", "query": "Find the exam date and create a reminder using that date.", "gold_structure": "SEQUENTIAL", "language_slice": "English", "gold_clause_count": 2, "constraint_tokens": []}
+{"id": "DEV137", "query": "Find my next exam and then add a reminder for it.", "gold_structure": "SEQUENTIAL", "language_slice": "Gujarati-mixed", "gold_clause_count": 2, "constraint_tokens": []}
+{"id": "DEV138", "query": "Find the IT314 syllabus syllabus, then summarize it.", "gold_structure": "SEQUENTIAL", "language_slice": "Hindi-romanized", "gold_clause_count": 2, "constraint_tokens": []}
+{"id": "DEV139", "query": "Check whether I am free before adding the meeting.", "gold_structure": "SEQUENTIAL", "language_slice": "Gujarati", "gold_clause_count": 2, "constraint_tokens": []}
+{"id": "DEV140", "query": "Show my timetable, find a free slot, then propose a study session in that slot.", "gold_structure": "SEQUENTIAL", "language_slice": "English", "gold_clause_count": 2, "constraint_tokens": []}
+{"id": "DEV141", "query": "Find the exam date and create a reminder using that date.", "gold_structure": "SEQUENTIAL", "language_slice": "Gujarati-mixed", "gold_clause_count": 2, "constraint_tokens": []}
+{"id": "DEV142", "query": "Find my next exam and then add a reminder for it.", "gold_structure": "SEQUENTIAL", "language_slice": "Hindi-romanized", "gold_clause_count": 2, "constraint_tokens": []}
+{"id": "DEV143", "query": "Find the ICT syllabus, then summarize it.", "gold_structure": "SEQUENTIAL", "language_slice": "Gujarati", "gold_clause_count": 2, "constraint_tokens": []}
+{"id": "DEV144", "query": "Check whether I am free before adding the meeting.", "gold_structure": "SEQUENTIAL", "language_slice": "English", "gold_clause_count": 2, "constraint_tokens": []}
+{"id": "DEV145", "query": "Show my timetable, find a free slot, then propose a study session in that slot.", "gold_structure": "SEQUENTIAL", "language_slice": "Gujarati-mixed", "gold_clause_count": 2, "constraint_tokens": []}
+{"id": "DEV146", "query": "Find the exam date and create a reminder using that date.", "gold_structure": "SEQUENTIAL", "language_slice": "Hindi-romanized", "gold_clause_count": 2, "constraint_tokens": []}
+{"id": "DEV147", "query": "Find my next exam and then add a reminder for it.", "gold_structure": "SEQUENTIAL", "language_slice": "Gujarati", "gold_clause_count": 2, "constraint_tokens": []}
+{"id": "DEV148", "query": "Find the exam schedule syllabus, then summarize it.", "gold_structure": "SEQUENTIAL", "language_slice": "English", "gold_clause_count": 2, "constraint_tokens": []}
+{"id": "DEV149", "query": "If my attendance is below 75%, email my professor.", "gold_structure": "CONDITIONAL", "language_slice": "English", "gold_clause_count": 2, "constraint_tokens": ["75%"]}
+{"id": "DEV150", "query": "Add a study event only if I am free tomorrow.", "gold_structure": "CONDITIONAL", "language_slice": "Gujarati-mixed", "gold_clause_count": 2, "constraint_tokens": ["tomorrow"]}
+{"id": "DEV151", "query": "Unless the exam is cancelled, remind me tomorrow.", "gold_structure": "CONDITIONAL", "language_slice": "Hindi-romanized", "gold_clause_count": 2, "constraint_tokens": ["tomorrow"]}
+{"id": "DEV152", "query": "If tomorrow is a holiday, show the next working day's timetable.", "gold_structure": "CONDITIONAL", "language_slice": "Gujarati", "gold_clause_count": 2, "constraint_tokens": ["tomorrow"]}
+{"id": "DEV153", "query": "Add a meeting if I approve.", "gold_structure": "CONDITIONAL", "language_slice": "English", "gold_clause_count": 2, "constraint_tokens": []}
+{"id": "DEV154", "query": "If my attendance is below 75%, email my professor.", "gold_structure": "CONDITIONAL", "language_slice": "Gujarati-mixed", "gold_clause_count": 2, "constraint_tokens": ["75%"]}
+{"id": "DEV155", "query": "Add a study event only if I am free tomorrow.", "gold_structure": "CONDITIONAL", "language_slice": "Hindi-romanized", "gold_clause_count": 2, "constraint_tokens": ["tomorrow"]}
+{"id": "DEV156", "query": "Unless the exam is cancelled, remind me tomorrow.", "gold_structure": "CONDITIONAL", "language_slice": "Gujarati", "gold_clause_count": 2, "constraint_tokens": ["tomorrow"]}
+{"id": "DEV157", "query": "If tomorrow is a holiday, show the next working day's timetable.", "gold_structure": "CONDITIONAL", "language_slice": "English", "gold_clause_count": 2, "constraint_tokens": ["tomorrow"]}
+{"id": "DEV158", "query": "Add a meeting if I approve.", "gold_structure": "CONDITIONAL", "language_slice": "Gujarati-mixed", "gold_clause_count": 2, "constraint_tokens": []}
+{"id": "DEV159", "query": "If my attendance is below 75%, email my professor.", "gold_structure": "CONDITIONAL", "language_slice": "Hindi-romanized", "gold_clause_count": 2, "constraint_tokens": ["75%"]}
+{"id": "DEV160", "query": "Add a study event only if I am free tomorrow.", "gold_structure": "CONDITIONAL", "language_slice": "Gujarati", "gold_clause_count": 2, "constraint_tokens": ["tomorrow"]}
+{"id": "DEV161", "query": "Unless the exam is cancelled, remind me tomorrow.", "gold_structure": "CONDITIONAL", "language_slice": "English", "gold_clause_count": 2, "constraint_tokens": ["tomorrow"]}
+{"id": "DEV162", "query": "If tomorrow is a holiday, show the next working day's timetable.", "gold_structure": "CONDITIONAL", "language_slice": "Gujarati-mixed", "gold_clause_count": 2, "constraint_tokens": ["tomorrow"]}
+{"id": "DEV163", "query": "Add a meeting if I approve.", "gold_structure": "CONDITIONAL", "language_slice": "Hindi-romanized", "gold_clause_count": 2, "constraint_tokens": []}
+{"id": "DEV164", "query": "If my attendance is below 75%, email my professor.", "gold_structure": "CONDITIONAL", "language_slice": "Gujarati", "gold_clause_count": 2, "constraint_tokens": ["75%"]}
+{"id": "DEV165", "query": "Add a study event only if I am free tomorrow.", "gold_structure": "CONDITIONAL", "language_slice": "English", "gold_clause_count": 2, "constraint_tokens": ["tomorrow"]}
+{"id": "DEV166", "query": "Unless the exam is cancelled, remind me tomorrow.", "gold_structure": "CONDITIONAL", "language_slice": "Gujarati-mixed", "gold_clause_count": 2, "constraint_tokens": ["tomorrow"]}
+{"id": "DEV167", "query": "If tomorrow is a holiday, show the next working day's timetable.", "gold_structure": "CONDITIONAL", "language_slice": "Hindi-romanized", "gold_clause_count": 2, "constraint_tokens": ["tomorrow"]}
+{"id": "DEV168", "query": "Add a meeting if I approve.", "gold_structure": "CONDITIONAL", "language_slice": "Gujarati", "gold_clause_count": 2, "constraint_tokens": []}
+{"id": "DEV169", "query": "If my attendance is below 75%, email my professor.", "gold_structure": "CONDITIONAL", "language_slice": "English", "gold_clause_count": 2, "constraint_tokens": ["75%"]}
+{"id": "DEV170", "query": "Add a study event only if I am free tomorrow.", "gold_structure": "CONDITIONAL", "language_slice": "Gujarati-mixed", "gold_clause_count": 2, "constraint_tokens": ["tomorrow"]}
+{"id": "DEV171", "query": "Unless the exam is cancelled, remind me tomorrow.", "gold_structure": "CONDITIONAL", "language_slice": "Hindi-romanized", "gold_clause_count": 2, "constraint_tokens": ["tomorrow"]}
+{"id": "DEV172", "query": "If tomorrow is a holiday, show the next working day's timetable.", "gold_structure": "CONDITIONAL", "language_slice": "Gujarati", "gold_clause_count": 2, "constraint_tokens": ["tomorrow"]}
+{"id": "DEV173", "query": "Add a meeting if I approve.", "gold_structure": "CONDITIONAL", "language_slice": "English", "gold_clause_count": 2, "constraint_tokens": []}
+{"id": "DEV174", "query": "If my attendance is below 75%, email my professor.", "gold_structure": "CONDITIONAL", "language_slice": "Gujarati-mixed", "gold_clause_count": 2, "constraint_tokens": ["75%"]}
+{"id": "DEV175", "query": "Add a study event only if I am free tomorrow.", "gold_structure": "CONDITIONAL", "language_slice": "Hindi-romanized", "gold_clause_count": 2, "constraint_tokens": ["tomorrow"]}
+{"id": "DEV176", "query": "Unless the exam is cancelled, remind me tomorrow.", "gold_structure": "CONDITIONAL", "language_slice": "Gujarati", "gold_clause_count": 2, "constraint_tokens": ["tomorrow"]}
+{"id": "DEV177", "query": "If tomorrow is a holiday, show the next working day's timetable.", "gold_structure": "CONDITIONAL", "language_slice": "English", "gold_clause_count": 2, "constraint_tokens": ["tomorrow"]}
+{"id": "DEV178", "query": "Add a meeting if I approve.", "gold_structure": "CONDITIONAL", "language_slice": "Gujarati-mixed", "gold_clause_count": 2, "constraint_tokens": []}
+{"id": "DEV179", "query": "If my attendance is below 75%, email my professor.", "gold_structure": "CONDITIONAL", "language_slice": "Hindi-romanized", "gold_clause_count": 2, "constraint_tokens": ["75%"]}
+{"id": "DEV180", "query": "Add a study event only if I am free tomorrow.", "gold_structure": "CONDITIONAL", "language_slice": "Gujarati", "gold_clause_count": 2, "constraint_tokens": ["tomorrow"]}
+{"id": "DEV181", "query": "Unless the exam is cancelled, remind me tomorrow.", "gold_structure": "CONDITIONAL", "language_slice": "English", "gold_clause_count": 2, "constraint_tokens": ["tomorrow"]}
+{"id": "DEV182", "query": "If tomorrow is a holiday, show the next working day's timetable.", "gold_structure": "CONDITIONAL", "language_slice": "Gujarati-mixed", "gold_clause_count": 2, "constraint_tokens": ["tomorrow"]}
+{"id": "DEV183", "query": "Add a meeting if I approve.", "gold_structure": "CONDITIONAL", "language_slice": "Hindi-romanized", "gold_clause_count": 2, "constraint_tokens": []}
+{"id": "DEV184", "query": "If my attendance is below 75%, email my professor.", "gold_structure": "CONDITIONAL", "language_slice": "Gujarati", "gold_clause_count": 2, "constraint_tokens": ["75%"]}
+{"id": "DEV185", "query": "Add a study event only if I am free tomorrow.", "gold_structure": "CONDITIONAL", "language_slice": "English", "gold_clause_count": 2, "constraint_tokens": ["tomorrow"]}
+{"id": "DEV186", "query": "Move my calendar event to Monday or Tuesday.", "gold_structure": "ALTERNATIVE", "language_slice": "English", "gold_clause_count": 1, "constraint_tokens": ["Monday", "Tuesday"]}
+{"id": "DEV187", "query": "Either show my timetable or show my attendance.", "gold_structure": "ALTERNATIVE", "language_slice": "Gujarati-mixed", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV188", "query": "Add a meeting at 10 AM or 11 AM, whichever is free.", "gold_structure": "ALTERNATIVE", "language_slice": "Hindi-romanized", "gold_clause_count": 1, "constraint_tokens": ["11 AM"]}
+{"id": "DEV189", "query": "Should I choose exam schedule or attendance policy?", "gold_structure": "ALTERNATIVE", "language_slice": "Gujarati", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV190", "query": "Move the meeting to Monday, alternatively Tuesday.", "gold_structure": "ALTERNATIVE", "language_slice": "English", "gold_clause_count": 1, "constraint_tokens": ["Monday", "Tuesday"]}
+{"id": "DEV191", "query": "Move my calendar event to Monday or Tuesday.", "gold_structure": "ALTERNATIVE", "language_slice": "Gujarati-mixed", "gold_clause_count": 1, "constraint_tokens": ["Monday", "Tuesday"]}
+{"id": "DEV192", "query": "Either show my timetable or show my attendance.", "gold_structure": "ALTERNATIVE", "language_slice": "Hindi-romanized", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV193", "query": "Add a meeting at 10 AM or 11 AM, whichever is free.", "gold_structure": "ALTERNATIVE", "language_slice": "Gujarati", "gold_clause_count": 1, "constraint_tokens": ["11 AM"]}
+{"id": "DEV194", "query": "Should I choose LDA or IT314 syllabus?", "gold_structure": "ALTERNATIVE", "language_slice": "English", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV195", "query": "Move the meeting to Monday, alternatively Tuesday.", "gold_structure": "ALTERNATIVE", "language_slice": "Gujarati-mixed", "gold_clause_count": 1, "constraint_tokens": ["Monday", "Tuesday"]}
+{"id": "DEV196", "query": "Move my calendar event to Monday or Tuesday.", "gold_structure": "ALTERNATIVE", "language_slice": "Hindi-romanized", "gold_clause_count": 1, "constraint_tokens": ["Monday", "Tuesday"]}
+{"id": "DEV197", "query": "Either show my timetable or show my attendance.", "gold_structure": "ALTERNATIVE", "language_slice": "Gujarati", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV198", "query": "Add a meeting at 10 AM or 11 AM, whichever is free.", "gold_structure": "ALTERNATIVE", "language_slice": "English", "gold_clause_count": 1, "constraint_tokens": ["11 AM"]}
+{"id": "DEV199", "query": "Should I choose CSE or ICT?", "gold_structure": "ALTERNATIVE", "language_slice": "Gujarati-mixed", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV200", "query": "Move the meeting to Monday, alternatively Tuesday.", "gold_structure": "ALTERNATIVE", "language_slice": "Hindi-romanized", "gold_clause_count": 1, "constraint_tokens": ["Monday", "Tuesday"]}
+{"id": "DEV201", "query": "Move my calendar event to Monday or Tuesday.", "gold_structure": "ALTERNATIVE", "language_slice": "Gujarati", "gold_clause_count": 1, "constraint_tokens": ["Monday", "Tuesday"]}
+{"id": "DEV202", "query": "Either show my timetable or show my attendance.", "gold_structure": "ALTERNATIVE", "language_slice": "English", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV203", "query": "Add a meeting at 10 AM or 11 AM, whichever is free.", "gold_structure": "ALTERNATIVE", "language_slice": "Gujarati-mixed", "gold_clause_count": 1, "constraint_tokens": ["11 AM"]}
+{"id": "DEV204", "query": "Should I choose hostel fee or exam schedule?", "gold_structure": "ALTERNATIVE", "language_slice": "Hindi-romanized", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV205", "query": "Move the meeting to Monday, alternatively Tuesday.", "gold_structure": "ALTERNATIVE", "language_slice": "Gujarati", "gold_clause_count": 1, "constraint_tokens": ["Monday", "Tuesday"]}
+{"id": "DEV206", "query": "Move my calendar event to Monday or Tuesday.", "gold_structure": "ALTERNATIVE", "language_slice": "English", "gold_clause_count": 1, "constraint_tokens": ["Monday", "Tuesday"]}
+{"id": "DEV207", "query": "Either show my timetable or show my attendance.", "gold_structure": "ALTERNATIVE", "language_slice": "Gujarati-mixed", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV208", "query": "Add a meeting at 10 AM or 11 AM, whichever is free.", "gold_structure": "ALTERNATIVE", "language_slice": "Hindi-romanized", "gold_clause_count": 1, "constraint_tokens": ["11 AM"]}
+{"id": "DEV209", "query": "Should I choose PCA or LDA?", "gold_structure": "ALTERNATIVE", "language_slice": "Gujarati", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV210", "query": "Move the meeting to Monday, alternatively Tuesday.", "gold_structure": "ALTERNATIVE", "language_slice": "English", "gold_clause_count": 1, "constraint_tokens": ["Monday", "Tuesday"]}
+{"id": "DEV211", "query": "Move my calendar event to Monday or Tuesday.", "gold_structure": "ALTERNATIVE", "language_slice": "Gujarati-mixed", "gold_clause_count": 1, "constraint_tokens": ["Monday", "Tuesday"]}
+{"id": "DEV212", "query": "Either show my timetable or show my attendance.", "gold_structure": "ALTERNATIVE", "language_slice": "Hindi-romanized", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV213", "query": "Add a meeting at 10 AM or 11 AM, whichever is free.", "gold_structure": "ALTERNATIVE", "language_slice": "Gujarati", "gold_clause_count": 1, "constraint_tokens": ["11 AM"]}
+{"id": "DEV214", "query": "Should I choose attendance policy or CSE?", "gold_structure": "ALTERNATIVE", "language_slice": "English", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV215", "query": "Move the meeting to Monday, alternatively Tuesday.", "gold_structure": "ALTERNATIVE", "language_slice": "Gujarati-mixed", "gold_clause_count": 1, "constraint_tokens": ["Monday", "Tuesday"]}
+{"id": "DEV216", "query": "Move my calendar event to Monday or Tuesday.", "gold_structure": "ALTERNATIVE", "language_slice": "Hindi-romanized", "gold_clause_count": 1, "constraint_tokens": ["Monday", "Tuesday"]}
+{"id": "DEV217", "query": "Either show my timetable or show my attendance.", "gold_structure": "ALTERNATIVE", "language_slice": "Gujarati", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV218", "query": "Add a meeting at 10 AM or 11 AM, whichever is free.", "gold_structure": "ALTERNATIVE", "language_slice": "English", "gold_clause_count": 1, "constraint_tokens": ["11 AM"]}
+{"id": "DEV219", "query": "Should I choose IT314 syllabus or hostel fee?", "gold_structure": "ALTERNATIVE", "language_slice": "Gujarati-mixed", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV220", "query": "Move the meeting to Monday, alternatively Tuesday.", "gold_structure": "ALTERNATIVE", "language_slice": "Hindi-romanized", "gold_clause_count": 1, "constraint_tokens": ["Monday", "Tuesday"]}
+{"id": "DEV221", "query": "Move my calendar event to Monday or Tuesday.", "gold_structure": "ALTERNATIVE", "language_slice": "Gujarati", "gold_clause_count": 1, "constraint_tokens": ["Monday", "Tuesday"]}
+{"id": "DEV222", "query": "Either show my timetable or show my attendance.", "gold_structure": "ALTERNATIVE", "language_slice": "English", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV223", "query": "Find my next exam, suggest preparation material, and add a reminder if I approve.", "gold_structure": "MIXED_RELATIONSHIPS", "language_slice": "English", "gold_clause_count": 2, "constraint_tokens": []}
+{"id": "DEV224", "query": "Show my timetable and explain LDA, but don't sync my calendar.", "gold_structure": "MIXED_RELATIONSHIPS", "language_slice": "Gujarati-mixed", "gold_clause_count": 2, "constraint_tokens": []}
+{"id": "DEV225", "query": "Find the exam date, then add a reminder only if I approve.", "gold_structure": "MIXED_RELATIONSHIPS", "language_slice": "Hindi-romanized", "gold_clause_count": 2, "constraint_tokens": []}
+{"id": "DEV226", "query": "Show attendance; explain hostel fee; add a study event if I am free.", "gold_structure": "MIXED_RELATIONSHIPS", "language_slice": "Gujarati", "gold_clause_count": 2, "constraint_tokens": []}
+{"id": "DEV227", "query": "Find my next exam, suggest preparation material, and add a reminder if I approve.", "gold_structure": "MIXED_RELATIONSHIPS", "language_slice": "English", "gold_clause_count": 2, "constraint_tokens": []}
+{"id": "DEV228", "query": "Show my timetable and explain attendance policy, but don't sync my calendar.", "gold_structure": "MIXED_RELATIONSHIPS", "language_slice": "Gujarati-mixed", "gold_clause_count": 2, "constraint_tokens": []}
+{"id": "DEV229", "query": "Find the exam date, then add a reminder only if I approve.", "gold_structure": "MIXED_RELATIONSHIPS", "language_slice": "Hindi-romanized", "gold_clause_count": 2, "constraint_tokens": []}
+{"id": "DEV230", "query": "Show attendance; explain ICT; add a study event if I am free.", "gold_structure": "MIXED_RELATIONSHIPS", "language_slice": "Gujarati", "gold_clause_count": 2, "constraint_tokens": []}
+{"id": "DEV231", "query": "Find my next exam, suggest preparation material, and add a reminder if I approve.", "gold_structure": "MIXED_RELATIONSHIPS", "language_slice": "English", "gold_clause_count": 2, "constraint_tokens": []}
+{"id": "DEV232", "query": "Show my timetable and explain LDA, but don't sync my calendar.", "gold_structure": "MIXED_RELATIONSHIPS", "language_slice": "Gujarati-mixed", "gold_clause_count": 2, "constraint_tokens": []}
+{"id": "DEV233", "query": "Find the exam date, then add a reminder only if I approve.", "gold_structure": "MIXED_RELATIONSHIPS", "language_slice": "Hindi-romanized", "gold_clause_count": 2, "constraint_tokens": []}
+{"id": "DEV234", "query": "Show attendance; explain hostel fee; add a study event if I am free.", "gold_structure": "MIXED_RELATIONSHIPS", "language_slice": "Gujarati", "gold_clause_count": 2, "constraint_tokens": []}
+{"id": "DEV235", "query": "Find my next exam, suggest preparation material, and add a reminder if I approve.", "gold_structure": "MIXED_RELATIONSHIPS", "language_slice": "English", "gold_clause_count": 2, "constraint_tokens": []}
+{"id": "DEV236", "query": "Show my timetable and explain attendance policy, but don't sync my calendar.", "gold_structure": "MIXED_RELATIONSHIPS", "language_slice": "Gujarati-mixed", "gold_clause_count": 2, "constraint_tokens": []}
+{"id": "DEV237", "query": "Find the exam date, then add a reminder only if I approve.", "gold_structure": "MIXED_RELATIONSHIPS", "language_slice": "Hindi-romanized", "gold_clause_count": 2, "constraint_tokens": []}
+{"id": "DEV238", "query": "Show attendance; explain ICT; add a study event if I am free.", "gold_structure": "MIXED_RELATIONSHIPS", "language_slice": "Gujarati", "gold_clause_count": 2, "constraint_tokens": []}
+{"id": "DEV239", "query": "Find my next exam, suggest preparation material, and add a reminder if I approve.", "gold_structure": "MIXED_RELATIONSHIPS", "language_slice": "English", "gold_clause_count": 2, "constraint_tokens": []}
+{"id": "DEV240", "query": "Show my timetable and explain LDA, but don't sync my calendar.", "gold_structure": "MIXED_RELATIONSHIPS", "language_slice": "Gujarati-mixed", "gold_clause_count": 2, "constraint_tokens": []}
+{"id": "DEV241", "query": "Find the exam date, then add a reminder only if I approve.", "gold_structure": "MIXED_RELATIONSHIPS", "language_slice": "Hindi-romanized", "gold_clause_count": 2, "constraint_tokens": []}
+{"id": "DEV242", "query": "Show attendance; explain hostel fee; add a study event if I am free.", "gold_structure": "MIXED_RELATIONSHIPS", "language_slice": "Gujarati", "gold_clause_count": 2, "constraint_tokens": []}
+{"id": "DEV243", "query": "Find my next exam, suggest preparation material, and add a reminder if I approve.", "gold_structure": "MIXED_RELATIONSHIPS", "language_slice": "English", "gold_clause_count": 2, "constraint_tokens": []}
+{"id": "DEV244", "query": "Show my timetable and explain attendance policy, but don't sync my calendar.", "gold_structure": "MIXED_RELATIONSHIPS", "language_slice": "Gujarati-mixed", "gold_clause_count": 2, "constraint_tokens": []}
+{"id": "DEV245", "query": "Find the exam date, then add a reminder only if I approve.", "gold_structure": "MIXED_RELATIONSHIPS", "language_slice": "Hindi-romanized", "gold_clause_count": 2, "constraint_tokens": []}
+{"id": "DEV246", "query": "Show attendance; explain ICT; add a study event if I am free.", "gold_structure": "MIXED_RELATIONSHIPS", "language_slice": "Gujarati", "gold_clause_count": 2, "constraint_tokens": []}
+{"id": "DEV247", "query": "Find my next exam, suggest preparation material, and add a reminder if I approve.", "gold_structure": "MIXED_RELATIONSHIPS", "language_slice": "English", "gold_clause_count": 2, "constraint_tokens": []}
+{"id": "DEV248", "query": "Show my timetable and explain LDA, but don't sync my calendar.", "gold_structure": "MIXED_RELATIONSHIPS", "language_slice": "Gujarati-mixed", "gold_clause_count": 2, "constraint_tokens": []}
+{"id": "DEV249", "query": "Find the exam date, then add a reminder only if I approve.", "gold_structure": "MIXED_RELATIONSHIPS", "language_slice": "Hindi-romanized", "gold_clause_count": 2, "constraint_tokens": []}
+{"id": "DEV250", "query": "Show attendance; explain hostel fee; add a study event if I am free.", "gold_structure": "MIXED_RELATIONSHIPS", "language_slice": "Gujarati", "gold_clause_count": 2, "constraint_tokens": []}
+{"id": "DEV251", "query": "Find my next exam, suggest preparation material, and add a reminder if I approve.", "gold_structure": "MIXED_RELATIONSHIPS", "language_slice": "English", "gold_clause_count": 2, "constraint_tokens": []}
+{"id": "DEV252", "query": "Show my timetable and explain attendance policy, but don't sync my calendar.", "gold_structure": "MIXED_RELATIONSHIPS", "language_slice": "Gujarati-mixed", "gold_clause_count": 2, "constraint_tokens": []}
+{"id": "DEV253", "query": "Find the exam date, then add a reminder only if I approve.", "gold_structure": "MIXED_RELATIONSHIPS", "language_slice": "Hindi-romanized", "gold_clause_count": 2, "constraint_tokens": []}
+{"id": "DEV254", "query": "Show attendance; explain ICT; add a study event if I am free.", "gold_structure": "MIXED_RELATIONSHIPS", "language_slice": "Gujarati", "gold_clause_count": 2, "constraint_tokens": []}
+{"id": "DEV255", "query": "Find my next exam, suggest preparation material, and add a reminder if I approve.", "gold_structure": "MIXED_RELATIONSHIPS", "language_slice": "English", "gold_clause_count": 2, "constraint_tokens": []}
+{"id": "DEV256", "query": "Show my timetable and explain LDA, but don't sync my calendar.", "gold_structure": "MIXED_RELATIONSHIPS", "language_slice": "Gujarati-mixed", "gold_clause_count": 2, "constraint_tokens": []}
+{"id": "DEV257", "query": "Find the exam date, then add a reminder only if I approve.", "gold_structure": "MIXED_RELATIONSHIPS", "language_slice": "Hindi-romanized", "gold_clause_count": 2, "constraint_tokens": []}
+{"id": "DEV258", "query": "Show attendance; explain hostel fee; add a study event if I am free.", "gold_structure": "MIXED_RELATIONSHIPS", "language_slice": "Gujarati", "gold_clause_count": 2, "constraint_tokens": []}
+{"id": "DEV259", "query": "Find my next exam, suggest preparation material, and add a reminder if I approve.", "gold_structure": "MIXED_RELATIONSHIPS", "language_slice": "English", "gold_clause_count": 2, "constraint_tokens": []}
+{"id": "DEV260", "query": "Check that and change the other one.", "gold_structure": "UNCERTAIN", "language_slice": "English", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV261", "query": "Move it, but not that one.", "gold_structure": "UNCERTAIN", "language_slice": "Gujarati-mixed", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV262", "query": "Do that after the other thing is fixed.", "gold_structure": "UNCERTAIN", "language_slice": "Hindi-romanized", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV263", "query": "Change the one we discussed, unless I meant the other one.", "gold_structure": "UNCERTAIN", "language_slice": "Gujarati", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV264", "query": "Check that and change the other one.", "gold_structure": "UNCERTAIN", "language_slice": "English", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV265", "query": "Move it, but not that one.", "gold_structure": "UNCERTAIN", "language_slice": "Gujarati-mixed", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV266", "query": "Do that after the other thing is fixed.", "gold_structure": "UNCERTAIN", "language_slice": "Hindi-romanized", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV267", "query": "Change the one we discussed, unless I meant the other one.", "gold_structure": "UNCERTAIN", "language_slice": "Gujarati", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV268", "query": "Check that and change the other one.", "gold_structure": "UNCERTAIN", "language_slice": "English", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV269", "query": "Move it, but not that one.", "gold_structure": "UNCERTAIN", "language_slice": "Gujarati-mixed", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV270", "query": "Do that after the other thing is fixed.", "gold_structure": "UNCERTAIN", "language_slice": "Hindi-romanized", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV271", "query": "Change the one we discussed, unless I meant the other one.", "gold_structure": "UNCERTAIN", "language_slice": "Gujarati", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV272", "query": "Check that and change the other one.", "gold_structure": "UNCERTAIN", "language_slice": "English", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV273", "query": "Move it, but not that one.", "gold_structure": "UNCERTAIN", "language_slice": "Gujarati-mixed", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV274", "query": "Do that after the other thing is fixed.", "gold_structure": "UNCERTAIN", "language_slice": "Hindi-romanized", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV275", "query": "Change the one we discussed, unless I meant the other one.", "gold_structure": "UNCERTAIN", "language_slice": "Gujarati", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV276", "query": "Check that and change the other one.", "gold_structure": "UNCERTAIN", "language_slice": "English", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV277", "query": "Move it, but not that one.", "gold_structure": "UNCERTAIN", "language_slice": "Gujarati-mixed", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV278", "query": "Do that after the other thing is fixed.", "gold_structure": "UNCERTAIN", "language_slice": "Hindi-romanized", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV279", "query": "Change the one we discussed, unless I meant the other one.", "gold_structure": "UNCERTAIN", "language_slice": "Gujarati", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV280", "query": "Check that and change the other one.", "gold_structure": "UNCERTAIN", "language_slice": "English", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV281", "query": "Move it, but not that one.", "gold_structure": "UNCERTAIN", "language_slice": "Gujarati-mixed", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV282", "query": "Do that after the other thing is fixed.", "gold_structure": "UNCERTAIN", "language_slice": "Hindi-romanized", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV283", "query": "Change the one we discussed, unless I meant the other one.", "gold_structure": "UNCERTAIN", "language_slice": "Gujarati", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV284", "query": "Check that and change the other one.", "gold_structure": "UNCERTAIN", "language_slice": "English", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV285", "query": "Move it, but not that one.", "gold_structure": "UNCERTAIN", "language_slice": "Gujarati-mixed", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV286", "query": "Do that after the other thing is fixed.", "gold_structure": "UNCERTAIN", "language_slice": "Hindi-romanized", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV287", "query": "Change the one we discussed, unless I meant the other one.", "gold_structure": "UNCERTAIN", "language_slice": "Gujarati", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV288", "query": "Check that and change the other one.", "gold_structure": "UNCERTAIN", "language_slice": "English", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV289", "query": "Move it, but not that one.", "gold_structure": "UNCERTAIN", "language_slice": "Gujarati-mixed", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV290", "query": "Do that after the other thing is fixed.", "gold_structure": "UNCERTAIN", "language_slice": "Hindi-romanized", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV291", "query": "Change the one we discussed, unless I meant the other one.", "gold_structure": "UNCERTAIN", "language_slice": "Gujarati", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV292", "query": "Check that and change the other one.", "gold_structure": "UNCERTAIN", "language_slice": "English", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV293", "query": "Move it, but not that one.", "gold_structure": "UNCERTAIN", "language_slice": "Gujarati-mixed", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV294", "query": "Do that after the other thing is fixed.", "gold_structure": "UNCERTAIN", "language_slice": "Hindi-romanized", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV295", "query": "Change the one we discussed, unless I meant the other one.", "gold_structure": "UNCERTAIN", "language_slice": "Gujarati", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV296", "query": "Check that and change the other one.", "gold_structure": "UNCERTAIN", "language_slice": "English", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV297", "query": "Move it, but not that one.", "gold_structure": "UNCERTAIN", "language_slice": "Gujarati-mixed", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV298", "query": "Do that after the other thing is fixed.", "gold_structure": "UNCERTAIN", "language_slice": "Hindi-romanized", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV299", "query": "Change the one we discussed, unless I meant the other one.", "gold_structure": "UNCERTAIN", "language_slice": "Gujarati", "gold_clause_count": 1, "constraint_tokens": []}
+{"id": "DEV300", "query": "Check that and change the other one.", "gold_structure": "UNCERTAIN", "language_slice": "English", "gold_clause_count": 1, "constraint_tokens": []}

@@ -153,7 +153,7 @@ def test_planner_gets_followup_subject_and_summary_without_other_calls(monkeypat
 
 
 def test_completion_budget_stops_a_third_wire_attempt(monkeypatch):
-    raw = NS(chat=NS(completions=NS(create=Mock(return_value='answer'))))
+    raw = NS(chat=NS(completions=NS(create=Mock(return_value=NS(choices=[NS(message=NS(content='answer'))])))))
     client = _Completions(raw, _Candidate(_PROVIDERS['groq'], 'test', 'user'))
     monkeypatch.setenv('GROQ_UTILITY_MODEL', 'utility-test')
     with model_call_budget(2):
@@ -170,13 +170,13 @@ def test_compiled_public_graph_skips_legacy_nodes_and_uses_two_calls(monkeypatch
     raw_calls = []
     def create(**kwargs):
         raw_calls.append(kwargs)
-        return NS(choices=[NS(message=NS(content=json.dumps(plan())))]) if len(raw_calls) == 1 else 'Grounded answer [1] [Sources: 1]'
+        return NS(choices=[NS(message=NS(content=json.dumps(plan())))]) if len(raw_calls) == 1 else NS(choices=[NS(message=NS(content='Grounded answer [1] [Sources: 1]'))])
     completions = _Completions(NS(chat=NS(completions=NS(create=create))), _Candidate(_PROVIDERS['groq'], 'test', 'user'))
     monkeypatch.setattr(InferenceRouter, 'call_with_rotation', lambda fn, **kw: fn(NS(chat=NS(completions=completions))))
     graph = AuraChatGraph.__new__(AuraChatGraph)
     graph.pipeline = pipeline
     graph.wellness = NS(get_response=lambda: 'support')
-    graph.generator = NS(generate=lambda **kwargs: completions.create(messages=[], temperature=0))
+    graph.generator = NS(generate=lambda **kwargs: completions.create(messages=[], temperature=0).choices[0].message.content)
     monkeypatch.setattr(pr, 'hosted_rerank', lambda q, cs: [{**c, 'relevance_score': .8, 'reranked_score': .8} for c in cs])
     for name in ('_n_safety_guardrail', '_n_wellness_check', '_n_understand', '_n_classify', '_n_personal_tools'):
         monkeypatch.setattr(graph, name, lambda s: pytest.fail('Legacy LLM node ran for public RAG'))
@@ -362,7 +362,8 @@ def test_shared_request_budget_bounds_all_workers_and_tool_calls():
         consume_call()
         allow_tool_workflow()
         futures = [pool.submit(consume_call) for _ in range(20)]
-        assert sum(f.exception() is None for f in futures) == 9
+        # One call was already consumed; the shared request is capped at six.
+        assert sum(f.exception() is None for f in futures) == 5
         assert all(isinstance(f.exception(), ModelBudgetExceeded) for f in futures if f.exception())
 
 
@@ -374,8 +375,11 @@ def test_greeting_never_dispatches_and_embedded_question_is_preserved(monkeypatc
     graph._graph = graph._build_graph()
     assert "Hello" in graph.chat("Hi!")["answer"]
     planner.assert_not_called()
-    assert graph.chat("Hi, show my grades")["failure_stage"] == "planning"
-    planner.assert_called_once()
+    # A guest is told to sign in even when the planner is offline.
+    private = graph.chat("Hi, show my grades")
+    assert private["failure_reason"] == "VERIFIED_IDENTITY_REQUIRED" and "sign in" in private["answer"]
+    assert graph.chat("Hi, what is quantum entanglement?")["failure_stage"] == "planning"
+    assert planner.call_count == 2
 
 
 def test_known_public_question_degrades_on_unavailable_planner():
@@ -585,18 +589,26 @@ def test_invalid_plan_is_retried_once(monkeypatch):
 def test_invalid_plan_retry_still_answers_in_graph(monkeypatch, pipeline):
     from pipeline.retrieval import folder_planner
     monkeypatch.setenv("AURA_UNIFIED_PLANNER", "true")
+    monkeypatch.setenv("AURA_NODE17_PUBLIC_EXECUTION", "true")
     monkeypatch.setenv("AURA_RAG_QUALITY_GUARDS", "false")
     monkeypatch.setattr(folder_planner, "pulse_enabled", lambda: False)
     replies = [
         NS(choices=[NS(message=NS(content=json.dumps(_intent_plan("public_rag|timetable"))))]),
         NS(choices=[NS(message=NS(content=json.dumps(plan())))]),
-        "Grounded answer [1] [Sources: 1]",
     ]
     raw_calls = []
 
     def create(**kwargs):
         raw_calls.append(kwargs)
-        return replies.pop(0)
+        if replies:
+            return replies.pop(0)
+        payload = json.loads(kwargs["messages"][-1]["content"])
+        sections = {}
+        for item in payload["evidence"]:
+            sections.setdefault(item["requirement_id"], {"claims": []})["claims"].append({
+                "claim_text": item["content"], "evidence_refs": [item["evidence_id"]],
+            })
+        return NS(choices=[NS(message=NS(content=json.dumps({"sections": sections})))])
 
     completions = _Completions(
         NS(chat=NS(completions=NS(create=create))),
@@ -606,12 +618,13 @@ def test_invalid_plan_retry_still_answers_in_graph(monkeypatch, pipeline):
     graph = AuraChatGraph.__new__(AuraChatGraph)
     graph.pipeline = pipeline
     graph.wellness = NS(get_response=lambda: "support")
-    graph.generator = NS(generate=lambda **kwargs: completions.create(messages=[], temperature=0))
+    graph.generator = NS(generate=lambda **kwargs: completions.create(messages=[], temperature=0).choices[0].message.content)
     monkeypatch.setattr(pr, "hosted_rerank", lambda q, cs: [{**c, "relevance_score": 0.8, "reranked_score": 0.8} for c in cs])
     graph._graph = graph._build_graph()
     result = graph.chat("What is the M.Tech ICT curriculum and placement package?")
     assert result.get("status") != "failed", result
-    assert "Grounded answer" in result["answer"]
+    assert "verified university facts" in result["answer"]
+    assert result["node17_status"] == "success"
     assert len(raw_calls) == 3  # 2 planner calls + 1 answer call
 
 
@@ -915,3 +928,172 @@ def test_partial_policy_refuses_weak_overlap_and_unrelated_documents():
     assert not partial_procedure(query, query, [hit], .02)
     hit["metadata"].update(title="Library policy", text="Students must report lost books.")
     assert not partial_procedure(query, query, [hit], .02)
+
+
+def test_internal_policies_present_in_folders_but_omitted_from_prompt():
+    from pipeline.retrieval.folder_planner import PROMPT, _FOLDER_ALIASES
+
+    assert len(FOLDERS) == 23
+    assert "internal_policies" in FOLDERS
+    assert _FOLDER_ALIASES["library"] == "student_services"
+    assert "internal_policies" not in PROMPT
+    folders_json = PROMPT.split("Folders:\n", 1)[1]
+    embedded = json.loads(folders_json)
+    assert "internal_policies" not in embedded
+    assert len(embedded) == 22
+    assert "library usage" in FOLDERS["policies"]
+    assert "About Us" in FOLDERS["academics"]
+    assert "non-English requests" in PROMPT
+    assert 'Include "policies" in' in PROMPT
+    assert 'include "academics" in' in PROMPT
+
+
+def test_planner_payloads_preserve_indic_utf8_without_ascii_escaping(monkeypatch):
+    from pipeline.retrieval import folder_planner
+
+    monkeypatch.setattr(folder_planner, "pulse_enabled", lambda: False)
+    hi_query = "उसी नीति में पुराने बल्ब किससे बदलने का लक्ष्य है?"
+    gu_query = "અને તે ક્લસ્ટરમાં કુલ કેટલા compute nodes છે?"
+    calls = _fake_planner_model(
+        monkeypatch,
+        {
+            "intent": "public_rag",
+            "safety": "safe",
+            "sub_queries": [{"query": hi_query, "folders": ["policies"], "entities": {}}],
+        },
+        {
+            "intent": "public_rag",
+            "safety": "safe",
+            "sub_queries": [{"query": gu_query, "folders": ["infrastructure"], "entities": {}}],
+        },
+    )
+    QueryPlanner().plan_turn(hi_query)
+    user_content = calls[0]["messages"][1]["content"]
+    assert hi_query in user_content
+    assert "\\u" not in user_content
+
+    cov = NS(
+        missing_entities=[],
+        missing_facets=["compute nodes"],
+        missing_folders=["infrastructure"],
+        missing_comparison_sides=[],
+        needs_split=False,
+    )
+    QueryPlanner().repair_plan(
+        gu_query,
+        {"intent": "public_rag", "safety": "safe", "sub_queries": []},
+        cov,
+    )
+    repair_content = calls[1]["messages"][1]["content"]
+    assert gu_query in repair_content
+    assert "\\u" not in repair_content
+
+
+def test_plan_turn_clears_planner_draft_on_early_personal_or_timetable_diversion(monkeypatch):
+    from pipeline.compound_detection import analyze_compound_query
+    from pipeline.guardrails.query_guardrail import Verdict
+    from pipeline.input_processing import process_input
+    from pipeline.intent_planning.graph import validate_state
+    from pipeline.memory.context_selection import SelectionRequest, select_context
+    from pipeline.prechecks import PreCheckRequest, run_prechecks
+
+    def _base_state(query: str, history=None) -> dict:
+        processed = process_input({"query": query, "history": history or []})
+        ctx = select_context(SelectionRequest(query=processed, history=tuple(history or [])))
+        pre = run_prechecks(
+            PreCheckRequest(query, processed, identity={"role": "student", "erp_id": "202401001"})
+        )
+        comp = analyze_compound_query(processed, ctx, pre)
+        return {
+            "query": query,
+            "history": history or [],
+            "identity": NS(role="student", erp_id="202401001"),
+            "processed_query": processed,
+            "selected_context": ctx,
+            "precheck_result": pre,
+            "compound_analysis": comp,
+        }
+
+    plan_calls = []
+
+    def _fake_plan(*_a):
+        plan_calls.append(1)
+        return {
+            "intent": "public_rag",
+            "safety": "safe",
+            "sub_queries": [{"query": "Rewritten public query", "folders": ["academics"], "entities": {}}],
+        }
+
+    graph = AuraChatGraph.__new__(AuraChatGraph)
+    graph.wellness = NS(get_response=lambda: "support")
+    graph.pipeline = NS(planner=NS(plan_turn=_fake_plan))
+
+    # 1. Post-plan_turn early personal/compound diversion (line ~1474) clears planner_draft
+    st_personal = _base_state("What is the BTech ICT fee and sync my timetable to Google Calendar?")
+    out_personal = graph._n_plan_turn(st_personal)
+    assert len(plan_calls) == 1
+    assert "planner_draft" not in out_personal
+    validated_personal = validate_state(out_personal)
+    assert validated_personal.get("result") is None
+
+    # 2. Post-plan_turn normalized calendar diversion (line ~1485) clears planner_draft
+    with monkeypatch.context() as m:
+        m.setattr(AuraChatGraph, "_has_personal_action_signal", staticmethod(lambda *_a, **_kw: False))
+        m.setattr(AuraChatGraph, "_normalize_calendar_turn_if_candidate", lambda _self, _s: NS(ok=True))
+        m.setattr(AuraChatGraph, "_is_confirmed_calendar_norm", staticmethod(lambda norm: bool(norm)))
+        st_cal = _base_state("Do I have anything on my calendar tomorrow?")
+        out_cal = graph._n_plan_turn(st_cal)
+    assert len(plan_calls) == 2
+    assert out_cal["folder_plan"] == {"intent": "personal"}
+    assert "planner_draft" not in out_cal
+    validated_cal = validate_state(out_cal)
+    assert validated_cal.get("result") is None
+
+    # 3. Post-plan_turn contextual timetable follow-up diversion (line ~1496) clears planner_draft
+    hist = [
+        {"role": "user", "content": "Show my timetable for Friday"},
+        {"role": "assistant", "content": "Your Friday classes are CS101 at 9 AM and IT202 lab at 2 PM."},
+    ]
+    st_tt = _base_state("are there any classes between 10 and 2 on Friday?", history=hist)
+    out_tt = graph._n_plan_turn(st_tt)
+    assert len(plan_calls) == 3
+    assert out_tt["folder_plan"] == {"intent": "timetable"}
+    assert "planner_draft" not in out_tt
+    validated_tt = validate_state(out_tt)
+    assert validated_tt.get("result") is None
+    assert validated_tt["safety_verdict"] == Verdict.SAFE
+
+
+@pytest.mark.parametrize(
+    ("query", "expected_folder"),
+    [
+        ("DAU ની ઈ-ગવર્નન્સ નીતિ મુજબ નાણાકીય હિસાબો કોણ રાખે છે?", "policies"),
+        ("DAU ના HPC ક્લસ્ટર માં કેટલા કમ્પ્યુટ નોડ્સ છે?", "infrastructure"),
+        ("DAU की पर्यावरण और ऊर्जा नीति में पुराने बल्ब बदलने का लक्ष्य क्या है?", "policies"),
+        ("DAU के कंप्यूटर परिसर और छात्रावास की सुविधाएँ कैसी हैं?", "infrastructure"),
+        ("DAU ના અભ્યાસક્રમ અને પ્રવેશ ની માહિતી આપો", "academics"),
+    ],
+)
+def test_indic_dau_queries_rescue_from_off_topic_while_non_dau_indic_stay_off_topic(query, expected_folder):
+    graph = AuraChatGraph.__new__(AuraChatGraph)
+    graph.wellness = NS(get_response=lambda: "support")
+    graph.pipeline = NS(
+        planner=NS(
+            plan_turn=lambda *a: {
+                "intent": "public_rag",
+                "safety": "off_topic",
+                "sub_queries": [],
+            }
+        )
+    )
+    rescued = graph._n_plan_turn({"query": query})
+    assert "result" not in rescued
+    assert rescued["folder_plan"]["safety"] == "safe"
+    assert expected_folder in rescued["folder_plan"]["sub_queries"][0]["folders"]
+
+    for non_dau in (
+        "भारत की ऊर्जा और पर्यावरण नीति क्या है?",
+        "નવા કમ્પ્યુટર ક્લસ્ટર ની કિંમત અને ઈ-ગવર્નન્સ નીતિ શું છે?",
+    ):
+        blocked = graph._n_plan_turn({"query": non_dau})
+        assert blocked["result"]["failure_reason"] == "OFF_TOPIC"

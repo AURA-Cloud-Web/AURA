@@ -4,20 +4,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 import { useSession } from "next-auth/react"
 import { useAuraChat } from "../hooks/use-aura-chat"
 import { chatStorageKeys } from "../lib/auth/chat-storage"
+import { jsonResponse, mockSessionValue, sseResponse } from "./helpers/test-utils"
 
 vi.mock("next-auth/react", () => ({ useSession: vi.fn() }))
 
-function mockGuestSession(): void {
-  vi.mocked(useSession).mockReturnValue({
-    data: null, status: "unauthenticated", update: vi.fn(),
-  })
-}
-
-function sse(events: string[]): Response {
-  return new Response(`${events.map((event) => `data: ${event}\n\n`).join("")}data: [DONE]\n\n`, {
-    status: 200, headers: { "Content-Type": "text/event-stream" },
-  })
-}
+const mockGuestSession = () => mockSessionValue(useSession, null)
+const sse = sseResponse
 
 describe("chat memory regressions", () => {
   beforeEach(() => {
@@ -27,11 +19,7 @@ describe("chat memory regressions", () => {
   })
 
   it("preserves fetched threads when a pending reply completes under StrictMode", async () => {
-    vi.mocked(useSession).mockReturnValue({
-      data: { user: { email: "history@dau.ac.in", role: "student", erpId: "S1" }, expires: "9999-01-01" },
-      status: "authenticated",
-      update: vi.fn(),
-    })
+    mockSessionValue(useSession, "student", { email: "history@dau.ac.in", erpId: "S1" })
     let deliverHistory: (response: Response) => void = () => {}
     let deliverChat: (response: Response) => void = () => {}
     const history = new Promise<Response>((resolve) => { deliverHistory = resolve })
@@ -39,7 +27,7 @@ describe("chat memory regressions", () => {
     vi.mocked(global.fetch).mockImplementation(async (url, init) => {
       if (url === "/api/auth/history" && init?.method !== "POST") return (await history).clone()
       if (url === "/api/chat") return reply
-      return Response.json({})
+      return jsonResponse({})
     })
     const { result } = renderHook(() => useAuraChat(), { wrapper: StrictMode })
     await waitFor(() => expect(result.current.hasHydrated).toBe(true))

@@ -1,0 +1,9 @@
+{
+  "before_exists": false,
+  "migration_recorded": true,
+  "table_exists": true,
+  "app_grant": true,
+  "anon_read": false,
+  "authenticated_read": false,
+  "confirmed_committed": true
+}

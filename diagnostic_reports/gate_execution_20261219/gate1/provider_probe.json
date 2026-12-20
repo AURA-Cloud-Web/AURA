@@ -1,0 +1,633 @@
+{
+  "configured_gemini_model": "gemini-3.6-flash",
+  "configured_gemini_utility_model": "gemini-3.1-flash-lite",
+  "fallback_probe_model": "gemini-2.5-flash",
+  "total_keys_probed": 9,
+  "valid_key_count": 8,
+  "valid_key_indices": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    8,
+    9
+  ],
+  "keys": [
+    {
+      "key_index": 1,
+      "key_label": "key_1",
+      "key_sha256_prefix": "aa17fa2bf55c",
+      "models_status": 200,
+      "models_error_code": null,
+      "completion_status": 200,
+      "valid": true,
+      "error_class": null,
+      "error_code": null,
+      "model_probes": {
+        "gemini-3.6-flash": {
+          "model": "gemini-3.6-flash",
+          "completion_status": 200,
+          "valid": true,
+          "error_class": null,
+          "error_code": null,
+          "attempts": [
+            {
+              "provider": "gemini",
+              "model": "gemini-3.6-flash",
+              "status": 200,
+              "input": 5,
+              "output": 2,
+              "seconds": 11.347
+            }
+          ]
+        },
+        "gemini-3.1-flash-lite": {
+          "model": "gemini-3.1-flash-lite",
+          "completion_status": 200,
+          "valid": true,
+          "error_class": null,
+          "error_code": null,
+          "attempts": [
+            {
+              "provider": "gemini",
+              "model": "gemini-3.1-flash-lite",
+              "status": 200,
+              "input": 5,
+              "output": 2,
+              "seconds": 0.722
+            }
+          ]
+        },
+        "gemini-2.5-flash": {
+          "model": "gemini-2.5-flash",
+          "completion_status": 404,
+          "valid": false,
+          "error_class": "NotFoundError",
+          "error_code": "NOT_FOUND",
+          "diagnostic_markers": [],
+          "attempts": [
+            {
+              "provider": "gemini",
+              "model": "gemini-2.5-flash",
+              "status": 404,
+              "error_class": "NotFoundError",
+              "error_code": "NOT_FOUND",
+              "diagnostic_markers": [],
+              "seconds": 0.29
+            }
+          ]
+        }
+      }
+    },
+    {
+      "key_index": 2,
+      "key_label": "key_2",
+      "key_sha256_prefix": "6fc81db01d2a",
+      "models_status": 200,
+      "models_error_code": null,
+      "completion_status": 200,
+      "valid": true,
+      "error_class": null,
+      "error_code": null,
+      "model_probes": {
+        "gemini-3.6-flash": {
+          "model": "gemini-3.6-flash",
+          "completion_status": null,
+          "valid": false,
+          "error_class": "APITimeoutError",
+          "error_code": null,
+          "diagnostic_markers": [],
+          "attempts": [
+            {
+              "provider": "gemini",
+              "model": "gemini-3.6-flash",
+              "status": null,
+              "error_class": "APITimeoutError",
+              "error_code": null,
+              "diagnostic_markers": [],
+              "seconds": 28.162
+            }
+          ]
+        },
+        "gemini-3.1-flash-lite": {
+          "model": "gemini-3.1-flash-lite",
+          "completion_status": 200,
+          "valid": true,
+          "error_class": null,
+          "error_code": null,
+          "attempts": [
+            {
+              "provider": "gemini",
+              "model": "gemini-3.1-flash-lite",
+              "status": 200,
+              "input": 5,
+              "output": 2,
+              "seconds": 0.613
+            }
+          ]
+        },
+        "gemini-2.5-flash": {
+          "model": "gemini-2.5-flash",
+          "completion_status": 404,
+          "valid": false,
+          "error_class": "NotFoundError",
+          "error_code": "NOT_FOUND",
+          "diagnostic_markers": [],
+          "attempts": [
+            {
+              "provider": "gemini",
+              "model": "gemini-2.5-flash",
+              "status": 404,
+              "error_class": "NotFoundError",
+              "error_code": "NOT_FOUND",
+              "diagnostic_markers": [],
+              "seconds": 0.353
+            }
+          ]
+        }
+      }
+    },
+    {
+      "key_index": 3,
+      "key_label": "key_3",
+      "key_sha256_prefix": "79be31a6f14c",
+      "models_status": 200,
+      "models_error_code": null,
+      "completion_status": 200,
+      "valid": true,
+      "error_class": null,
+      "error_code": null,
+      "model_probes": {
+        "gemini-3.6-flash": {
+          "model": "gemini-3.6-flash",
+          "completion_status": null,
+          "valid": false,
+          "error_class": "APITimeoutError",
+          "error_code": null,
+          "diagnostic_markers": [],
+          "attempts": [
+            {
+              "provider": "gemini",
+              "model": "gemini-3.6-flash",
+              "status": null,
+              "error_class": "APITimeoutError",
+              "error_code": null,
+              "diagnostic_markers": [],
+              "seconds": 28.113
+            }
+          ]
+        },
+        "gemini-3.1-flash-lite": {
+          "model": "gemini-3.1-flash-lite",
+          "completion_status": 200,
+          "valid": true,
+          "error_class": null,
+          "error_code": null,
+          "attempts": [
+            {
+              "provider": "gemini",
+              "model": "gemini-3.1-flash-lite",
+              "status": 200,
+              "input": 5,
+              "output": 2,
+              "seconds": 1.187
+            }
+          ]
+        },
+        "gemini-2.5-flash": {
+          "model": "gemini-2.5-flash",
+          "completion_status": 404,
+          "valid": false,
+          "error_class": "NotFoundError",
+          "error_code": "NOT_FOUND",
+          "diagnostic_markers": [],
+          "attempts": [
+            {
+              "provider": "gemini",
+              "model": "gemini-2.5-flash",
+              "status": 404,
+              "error_class": "NotFoundError",
+              "error_code": "NOT_FOUND",
+              "diagnostic_markers": [],
+              "seconds": 0.285
+            }
+          ]
+        }
+      }
+    },
+    {
+      "key_index": 4,
+      "key_label": "key_4",
+      "key_sha256_prefix": "92401abb8a1d",
+      "models_status": 200,
+      "models_error_code": null,
+      "completion_status": 200,
+      "valid": true,
+      "error_class": null,
+      "error_code": null,
+      "model_probes": {
+        "gemini-3.6-flash": {
+          "model": "gemini-3.6-flash",
+          "completion_status": 503,
+          "valid": false,
+          "error_class": "InternalServerError",
+          "error_code": "UNAVAILABLE",
+          "diagnostic_markers": [],
+          "attempts": [
+            {
+              "provider": "gemini",
+              "model": "gemini-3.6-flash",
+              "status": 503,
+              "error_class": "InternalServerError",
+              "error_code": "UNAVAILABLE",
+              "diagnostic_markers": [],
+              "seconds": 0.835
+            }
+          ]
+        },
+        "gemini-3.1-flash-lite": {
+          "model": "gemini-3.1-flash-lite",
+          "completion_status": 200,
+          "valid": true,
+          "error_class": null,
+          "error_code": null,
+          "attempts": [
+            {
+              "provider": "gemini",
+              "model": "gemini-3.1-flash-lite",
+              "status": 200,
+              "input": 5,
+              "output": 2,
+              "seconds": 1.196
+            }
+          ]
+        },
+        "gemini-2.5-flash": {
+          "model": "gemini-2.5-flash",
+          "completion_status": 404,
+          "valid": false,
+          "error_class": "NotFoundError",
+          "error_code": "NOT_FOUND",
+          "diagnostic_markers": [],
+          "attempts": [
+            {
+              "provider": "gemini",
+              "model": "gemini-2.5-flash",
+              "status": 404,
+              "error_class": "NotFoundError",
+              "error_code": "NOT_FOUND",
+              "diagnostic_markers": [],
+              "seconds": 0.267
+            }
+          ]
+        }
+      }
+    },
+    {
+      "key_index": 5,
+      "key_label": "key_5",
+      "key_sha256_prefix": "2beca88347c6",
+      "models_status": 200,
+      "models_error_code": null,
+      "completion_status": 200,
+      "valid": true,
+      "error_class": null,
+      "error_code": null,
+      "model_probes": {
+        "gemini-3.6-flash": {
+          "model": "gemini-3.6-flash",
+          "completion_status": null,
+          "valid": false,
+          "error_class": "APITimeoutError",
+          "error_code": null,
+          "diagnostic_markers": [],
+          "attempts": [
+            {
+              "provider": "gemini",
+              "model": "gemini-3.6-flash",
+              "status": null,
+              "error_class": "APITimeoutError",
+              "error_code": null,
+              "diagnostic_markers": [],
+              "seconds": 28.101
+            }
+          ]
+        },
+        "gemini-3.1-flash-lite": {
+          "model": "gemini-3.1-flash-lite",
+          "completion_status": 200,
+          "valid": true,
+          "error_class": null,
+          "error_code": null,
+          "attempts": [
+            {
+              "provider": "gemini",
+              "model": "gemini-3.1-flash-lite",
+              "status": 200,
+              "input": 5,
+              "output": 2,
+              "seconds": 0.685
+            }
+          ]
+        },
+        "gemini-2.5-flash": {
+          "model": "gemini-2.5-flash",
+          "completion_status": 404,
+          "valid": false,
+          "error_class": "NotFoundError",
+          "error_code": "NOT_FOUND",
+          "diagnostic_markers": [],
+          "attempts": [
+            {
+              "provider": "gemini",
+              "model": "gemini-2.5-flash",
+              "status": 404,
+              "error_class": "NotFoundError",
+              "error_code": "NOT_FOUND",
+              "diagnostic_markers": [],
+              "seconds": 0.28
+            }
+          ]
+        }
+      }
+    },
+    {
+      "key_index": 6,
+      "key_label": "key_6",
+      "key_sha256_prefix": "e916947bbfea",
+      "models_status": 200,
+      "models_error_code": null,
+      "completion_status": 200,
+      "valid": true,
+      "error_class": null,
+      "error_code": null,
+      "model_probes": {
+        "gemini-3.6-flash": {
+          "model": "gemini-3.6-flash",
+          "completion_status": null,
+          "valid": false,
+          "error_class": "APITimeoutError",
+          "error_code": null,
+          "diagnostic_markers": [],
+          "attempts": [
+            {
+              "provider": "gemini",
+              "model": "gemini-3.6-flash",
+              "status": null,
+              "error_class": "APITimeoutError",
+              "error_code": null,
+              "diagnostic_markers": [],
+              "seconds": 28.083
+            }
+          ]
+        },
+        "gemini-3.1-flash-lite": {
+          "model": "gemini-3.1-flash-lite",
+          "completion_status": 200,
+          "valid": true,
+          "error_class": null,
+          "error_code": null,
+          "attempts": [
+            {
+              "provider": "gemini",
+              "model": "gemini-3.1-flash-lite",
+              "status": 200,
+              "input": 5,
+              "output": 2,
+              "seconds": 0.67
+            }
+          ]
+        },
+        "gemini-2.5-flash": {
+          "model": "gemini-2.5-flash",
+          "completion_status": 404,
+          "valid": false,
+          "error_class": "NotFoundError",
+          "error_code": "NOT_FOUND",
+          "diagnostic_markers": [],
+          "attempts": [
+            {
+              "provider": "gemini",
+              "model": "gemini-2.5-flash",
+              "status": 404,
+              "error_class": "NotFoundError",
+              "error_code": "NOT_FOUND",
+              "diagnostic_markers": [],
+              "seconds": 0.253
+            }
+          ]
+        }
+      }
+    },
+    {
+      "key_index": 7,
+      "key_label": "key_7",
+      "key_sha256_prefix": "d32fff0e704a",
+      "models_status": 200,
+      "models_error_code": null,
+      "completion_status": null,
+      "valid": false,
+      "error_class": "APITimeoutError",
+      "error_code": null,
+      "model_probes": {
+        "gemini-3.6-flash": {
+          "model": "gemini-3.6-flash",
+          "completion_status": null,
+          "valid": false,
+          "error_class": "APITimeoutError",
+          "error_code": null,
+          "diagnostic_markers": [],
+          "attempts": [
+            {
+              "provider": "gemini",
+              "model": "gemini-3.6-flash",
+              "status": null,
+              "error_class": "APITimeoutError",
+              "error_code": null,
+              "diagnostic_markers": [],
+              "seconds": 28.095
+            }
+          ]
+        },
+        "gemini-3.1-flash-lite": {
+          "model": "gemini-3.1-flash-lite",
+          "completion_status": 403,
+          "valid": false,
+          "error_class": "PermissionDeniedError",
+          "error_code": "PERMISSION_DENIED",
+          "diagnostic_markers": [],
+          "attempts": [
+            {
+              "provider": "gemini",
+              "model": "gemini-3.1-flash-lite",
+              "status": 403,
+              "error_class": "PermissionDeniedError",
+              "error_code": "PERMISSION_DENIED",
+              "diagnostic_markers": [],
+              "seconds": 0.401
+            }
+          ]
+        },
+        "gemini-2.5-flash": {
+          "model": "gemini-2.5-flash",
+          "completion_status": 403,
+          "valid": false,
+          "error_class": "PermissionDeniedError",
+          "error_code": "PERMISSION_DENIED",
+          "diagnostic_markers": [],
+          "attempts": [
+            {
+              "provider": "gemini",
+              "model": "gemini-2.5-flash",
+              "status": 403,
+              "error_class": "PermissionDeniedError",
+              "error_code": "PERMISSION_DENIED",
+              "diagnostic_markers": [],
+              "seconds": 0.283
+            }
+          ]
+        }
+      }
+    },
+    {
+      "key_index": 8,
+      "key_label": "key_8",
+      "key_sha256_prefix": "6684f448bc8f",
+      "models_status": 200,
+      "models_error_code": null,
+      "completion_status": 200,
+      "valid": true,
+      "error_class": null,
+      "error_code": null,
+      "model_probes": {
+        "gemini-3.6-flash": {
+          "model": "gemini-3.6-flash",
+          "completion_status": null,
+          "valid": false,
+          "error_class": "APITimeoutError",
+          "error_code": null,
+          "diagnostic_markers": [],
+          "attempts": [
+            {
+              "provider": "gemini",
+              "model": "gemini-3.6-flash",
+              "status": null,
+              "error_class": "APITimeoutError",
+              "error_code": null,
+              "diagnostic_markers": [],
+              "seconds": 28.118
+            }
+          ]
+        },
+        "gemini-3.1-flash-lite": {
+          "model": "gemini-3.1-flash-lite",
+          "completion_status": 200,
+          "valid": true,
+          "error_class": null,
+          "error_code": null,
+          "attempts": [
+            {
+              "provider": "gemini",
+              "model": "gemini-3.1-flash-lite",
+              "status": 200,
+              "input": 5,
+              "output": 2,
+              "seconds": 0.585
+            }
+          ]
+        },
+        "gemini-2.5-flash": {
+          "model": "gemini-2.5-flash",
+          "completion_status": 404,
+          "valid": false,
+          "error_class": "NotFoundError",
+          "error_code": "NOT_FOUND",
+          "diagnostic_markers": [],
+          "attempts": [
+            {
+              "provider": "gemini",
+              "model": "gemini-2.5-flash",
+              "status": 404,
+              "error_class": "NotFoundError",
+              "error_code": "NOT_FOUND",
+              "diagnostic_markers": [],
+              "seconds": 0.263
+            }
+          ]
+        }
+      }
+    },
+    {
+      "key_index": 9,
+      "key_label": "key_9",
+      "key_sha256_prefix": "6bd8f2ba69a1",
+      "models_status": 200,
+      "models_error_code": null,
+      "completion_status": 200,
+      "valid": true,
+      "error_class": null,
+      "error_code": null,
+      "model_probes": {
+        "gemini-3.6-flash": {
+          "model": "gemini-3.6-flash",
+          "completion_status": null,
+          "valid": false,
+          "error_class": "APITimeoutError",
+          "error_code": null,
+          "diagnostic_markers": [],
+          "attempts": [
+            {
+              "provider": "gemini",
+              "model": "gemini-3.6-flash",
+              "status": null,
+              "error_class": "APITimeoutError",
+              "error_code": null,
+              "diagnostic_markers": [],
+              "seconds": 28.109
+            }
+          ]
+        },
+        "gemini-3.1-flash-lite": {
+          "model": "gemini-3.1-flash-lite",
+          "completion_status": 200,
+          "valid": true,
+          "error_class": null,
+          "error_code": null,
+          "attempts": [
+            {
+              "provider": "gemini",
+              "model": "gemini-3.1-flash-lite",
+              "status": 200,
+              "input": 5,
+              "output": 2,
+              "seconds": 0.964
+            }
+          ]
+        },
+        "gemini-2.5-flash": {
+          "model": "gemini-2.5-flash",
+          "completion_status": 404,
+          "valid": false,
+          "error_class": "NotFoundError",
+          "error_code": "NOT_FOUND",
+          "diagnostic_markers": [],
+          "attempts": [
+            {
+              "provider": "gemini",
+              "model": "gemini-2.5-flash",
+              "status": 404,
+              "error_class": "NotFoundError",
+              "error_code": "NOT_FOUND",
+              "diagnostic_markers": [],
+              "seconds": 0.342
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configured_gemini_model_valid_keys": 1,
+  "working_gemini_model_selected": "gemini-3.1-flash-lite"
+}

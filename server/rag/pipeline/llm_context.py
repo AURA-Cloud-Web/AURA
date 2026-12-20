@@ -118,6 +118,8 @@ class ContextThreadPoolExecutor(ThreadPoolExecutor):
         budget_context(context)
         from pipeline.query_diagnostics import diagnostics_context
         diagnostics_context(context)
+        from pipeline.performance.profiling import copy_performance_context
+        copy_performance_context(context)
         from langsmith.run_helpers import get_tracing_context, tracing_context
         trace_context = get_tracing_context()
 

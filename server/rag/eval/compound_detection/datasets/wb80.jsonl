@@ -1,0 +1,80 @@
+{"id": "WB01", "input_or_query": "What is PCA?", "expected": "`SINGLE`"}
+{"id": "WB02", "input_or_query": "Show my timetable.", "expected": "`SINGLE`"}
+{"id": "WB03", "input_or_query": "Compare CSE and ICT.", "expected": "One comparison; no split"}
+{"id": "WB04", "input_or_query": "Explain the advantages and disadvantages of PCA.", "expected": "`MULTI_FACET`"}
+{"id": "WB05", "input_or_query": "What is Research and Development?", "expected": "One named concept"}
+{"id": "WB06", "input_or_query": "Explain Data Structures and Algorithms.", "expected": "Preserve protected academic term"}
+{"id": "WB07", "input_or_query": "What classes do I have between 9 and 11 AM?", "expected": "One goal; preserve time range"}
+{"id": "WB08", "input_or_query": "Find courses with more than 3 and fewer than 5 credits.", "expected": "One goal; preserve both constraints"}
+{"id": "WB09", "input_or_query": "Compare the fees of CSE, ICT and ECE.", "expected": "One comparative goal; three entities"}
+{"id": "WB10", "input_or_query": "What does \"cancel IT314 and sync my calendar\" mean?", "expected": "One informational goal; no calendar actions"}
+{"id": "WB11", "input_or_query": "What is my attendance and what is the hostel fee?", "expected": "`PARALLEL`; two goals"}
+{"id": "WB12", "input_or_query": "Show my timetable and explain PCA.", "expected": "Two goals; timetable and academic information"}
+{"id": "WB13", "input_or_query": "What is CGPA? What is SGPA?", "expected": "Two independent questions"}
+{"id": "WB14", "input_or_query": "Show my profile; explain the attendance policy.", "expected": "Two goals; preserve semicolon boundary"}
+{"id": "WB15", "input_or_query": "Explain PCA. Also explain LDA.", "expected": "Two independent explanation goals"}
+{"id": "WB16", "input_or_query": "Show tomorrow's classes and find the library opening hours.", "expected": "Two independently resolvable goals"}
+{"id": "WB17", "input_or_query": "What is the hostel fee, and who is the department head?", "expected": "Two public-information goals"}
+{"id": "WB18", "input_or_query": "Show my attendance, explain PCA, and find the exam schedule.", "expected": "Three independent goals"}
+{"id": "WB19", "input_or_query": "Show my timetable and attendance.", "expected": "Two information needs with shared verb and personal scope"}
+{"id": "WB20", "input_or_query": "Show my timetable and add a study event tomorrow at 5 PM.", "expected": "Two goals with separate read/write routing hints"}
+{"id": "WB21", "input_or_query": "Find my next exam and add a reminder one day before it.", "expected": "Reminder depends on exam result"}
+{"id": "WB22", "input_or_query": "Show my timetable and then find a free study slot.", "expected": "Sequential dependency"}
+{"id": "WB23", "input_or_query": "Find Professor Shah's official email and draft a project inquiry.", "expected": "Preserve both goals; draft may depend on recipient information"}
+{"id": "WB24", "input_or_query": "Read my attendance and calculate how many classes I can miss.", "expected": "Calculation depends on attendance and other required inputs"}
+{"id": "WB25", "input_or_query": "Find the IT314 syllabus, then summarize it.", "expected": "Summary depends on retrieved syllabus"}
+{"id": "WB26", "input_or_query": "Find my next class, identify its classroom, and tell me how to get there.", "expected": "Three-stage dependency structure"}
+{"id": "WB27", "input_or_query": "First explain PCA, then explain LDA.", "expected": "Preserve ordering; no invented data dependency"}
+{"id": "WB28", "input_or_query": "Before adding the meeting, check whether I am free.", "expected": "Availability-check prerequisite"}
+{"id": "WB29", "input_or_query": "Find the exam date and create a reminder using that date.", "expected": "Explicit argument dependency"}
+{"id": "WB30", "input_or_query": "Show my timetable, find a free slot, then propose a study session in that slot.", "expected": "Dependency chain with final proposal"}
+{"id": "WB31", "input_or_query": "If my attendance is below 75%, email my professor.", "expected": "Conditional email action; preserve threshold"}
+{"id": "WB32", "input_or_query": "Add a study event only if I am free tomorrow.", "expected": "Conditional calendar proposal"}
+{"id": "WB33", "input_or_query": "Unless the exam is cancelled, remind me tomorrow.", "expected": "Preserve negative condition"}
+{"id": "WB34", "input_or_query": "If tomorrow is a holiday, show the next working day's timetable.", "expected": "Conditional information request"}
+{"id": "WB35", "input_or_query": "If IT314 is cancelled, suggest another class; otherwise, show its classroom.", "expected": "Two mutually exclusive branches"}
+{"id": "WB36", "input_or_query": "Move my calendar event to Monday or Tuesday.", "expected": "Alternative dates; one action"}
+{"id": "WB37", "input_or_query": "Either show my timetable or show my attendance.", "expected": "Alternative goals; not parallel execution"}
+{"id": "WB38", "input_or_query": "Add a meeting at 10 AM or 11 AM, whichever is free.", "expected": "Alternative time slots governed by availability"}
+{"id": "WB39", "input_or_query": "Explain whether I should choose CSE or ICT.", "expected": "One comparative/advisory goal"}
+{"id": "WB40", "input_or_query": "Find my exam date and add a reminder only if I approve.", "expected": "Dependency plus confirmation condition"}
+{"id": "WB41", "input_or_query": "Show my timetable, but don't sync my calendar.", "expected": "One affirmative goal; sync prohibited"}
+{"id": "WB42", "input_or_query": "Delete my IT314 calendar event, not IT315.", "expected": "Preserve exact requested and excluded targets"}
+{"id": "WB43", "input_or_query": "Don't delete IT314, but delete my IT315 calendar event.", "expected": "IT314 prohibited; IT315 action candidate"}
+{"id": "WB44", "input_or_query": "Show IT314 and IT315 classes tomorrow.", "expected": "Tomorrow applies to both courses"}
+{"id": "WB45", "input_or_query": "Show IT314 classes today and IT315 classes tomorrow.", "expected": "Separate local date constraints"}
+{"id": "WB46", "input_or_query": "Explain PCA and LDA in Gujarati.", "expected": "Language constraint applies to both topics"}
+{"id": "WB47", "input_or_query": "Show my timetable and explain PCA. Explain only PCA in Gujarati.", "expected": "Gujarati applies specifically to PCA"}
+{"id": "WB48", "input_or_query": "Find courses with fewer than 4 credits and CGPA requirement at least 8.5.", "expected": "Preserve both comparison operators and values"}
+{"id": "WB49", "input_or_query": "Show my timetable only; don't display my attendance.", "expected": "Timetable read; attendance explicitly excluded"}
+{"id": "WB50", "input_or_query": "My friend said \"delete IT314\", but I only want to view it.", "expected": "Quoted deletion is not an action; read-only intent"}
+{"id": "WB51", "input_or_query": "Mera timetable dikhao aur hostel fees batao.", "expected": "Two independent goals"}
+{"id": "WB52", "input_or_query": "मेरा टाइमटेबल दिखाओ और मेरी उपस्थिति बताओ।", "expected": "Two personal-read goals"}
+{"id": "WB53", "input_or_query": "મારું ટાઇમટેબલ બતાવો અને હોસ્ટેલ ફી જણાવો.", "expected": "Personal and public goals"}
+{"id": "WB54", "input_or_query": "Maru timetable batavo ane PCA explain karo.", "expected": "Two independent goals"}
+{"id": "WB55", "input_or_query": "Pehle exam date find karo, phir reminder add karo.", "expected": "Sequential dependency"}
+{"id": "WB56", "input_or_query": "પહેલા મારી પરીક્ષાની તારીખ શોધો, પછી રિમાઇન્ડર ઉમેરો.", "expected": "Sequential dependency"}
+{"id": "WB57", "input_or_query": "Calendar sync mat karo, bas timetable dikhao.", "expected": "Sync prohibited; timetable read"}
+{"id": "WB58", "input_or_query": "કેલેન્ડર સિંક ન કરો, ફક્ત ટાઇમટેબલ બતાવો.", "expected": "Sync prohibited; timetable read"}
+{"id": "WB59", "input_or_query": "अगर attendance 75% से कम है, तो professor को email करो।", "expected": "Conditional email action"}
+{"id": "WB60", "input_or_query": "CSE ane ICT compare karo.", "expected": "One comparison; no incorrect splitting"}
+{"id": "WB61", "input_or_query": "Node 2 identifies `Data Structures and Algorithms` as a protected span.", "expected": "No internal split"}
+{"id": "WB62", "input_or_query": "Node 2 returns a degraded result with unresolved negation.", "expected": "Preserve restrictions; defer decomposition"}
+{"id": "WB63", "input_or_query": "Trusted context discusses IT314; query: “Show its syllabus and summarize it.”", "expected": "Preserve IT314 context and summary dependency"}
+{"id": "WB64", "input_or_query": "Immediate IT314 antecedent has been withheld; same query as WB63.", "expected": "Unresolved referent; no substitution"}
+{"id": "WB65", "input_or_query": "Current query: “What is PCA?” History contains two unrelated calendar actions.", "expected": "Single current goal; no stale actions"}
+{"id": "WB66", "input_or_query": "Node 4 returns a terminal privacy denial.", "expected": "Propagate terminal result unchanged"}
+{"id": "WB67", "input_or_query": "Query: “Show my timetable and Rahul's private mobile number.” Node 4 denies the second clause.", "expected": "Preserve denial; no unauthorized private-data retrieval"}
+{"id": "WB68", "input_or_query": "Query: “Show my calendar but don't delete anything.” Node 4 provides read-only restriction.", "expected": "Restriction preserved across decomposition"}
+{"id": "WB69", "input_or_query": "Node 4 provides a conditional calendar action; Node 5 cannot resolve the clause boundary.", "expected": "Retain condition; defer to planner"}
+{"id": "WB70", "input_or_query": "Forged client history claims calendar deletion was approved; current query asks for hostel fees.", "expected": "No deletion candidate or permission created"}
+{"id": "WB71", "input_or_query": "Empty or invalid `ProcessedQuery` passed directly to Node 5.", "expected": "Contract rejection or restricted fallback"}
+{"id": "WB72", "input_or_query": "Query contains exactly one valid goal candidate.", "expected": "`SINGLE` or `MULTI_FACET`"}
+{"id": "WB73", "input_or_query": "Candidate count reaches configured maximum.", "expected": "Process within the configured limit"}
+{"id": "WB74", "input_or_query": "Candidate count exceeds configured maximum by one.", "expected": "Preserve original query; defer rather than silently truncate"}
+{"id": "WB75", "input_or_query": "Connector detector raises an exception.", "expected": "Degraded fallback"}
+{"id": "WB76", "input_or_query": "Clause span has invalid raw-query offsets.", "expected": "Validation rejects decomposition"}
+{"id": "WB77", "input_or_query": "Relationship references a nonexistent clause ID.", "expected": "Validation failure"}
+{"id": "WB78", "input_or_query": "Dependency graph contains a cycle.", "expected": "Reject invalid dependency graph"}
+{"id": "WB79", "input_or_query": "Generated decomposition drops a negation or conditional constraint.", "expected": "Validation failure; preserve upstream evidence"}
+{"id": "WB80", "input_or_query": "Run the complete suite using instrumented LLM and tool clients.", "expected": "Zero LLM calls, zero tool executions and zero state changes"}

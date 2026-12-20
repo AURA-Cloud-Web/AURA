@@ -1,45 +1,21 @@
 import datetime
-import os
-import sys
-from pathlib import Path
-from unittest.mock import MagicMock
 
-import jwt
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-SERVER_DIR = Path(__file__).resolve().parent.parent
-RAG_DIR = SERVER_DIR / "rag"
-for p in (str(SERVER_DIR), str(RAG_DIR)):
-    if p not in sys.path:
-        sys.path.insert(0, p)
-
-SECRET = "test-internal-secret-for-bug-reports"
-os.environ["INTERNAL_JWT_SECRET"] = SECRET
-
-from api.auth import INTERNAL_JWT_AUDIENCE, INTERNAL_JWT_ISSUER
 from api.routes import bug_report_routes
+from helpers import make_auth_headers
+
+SECRET = "test-internal-secret-for-bug-reports-key"
 
 app = FastAPI()
 app.include_router(bug_report_routes.router)
 client = TestClient(app, raise_server_exceptions=False)
 
 
-def make_token(erp_id: str = "ADMIN001", role: str = "admin") -> str:
-    payload = {
-        "erpId": erp_id,
-        "role": role,
-        "department": "ICT",
-        "iss": INTERNAL_JWT_ISSUER,
-        "aud": INTERNAL_JWT_AUDIENCE,
-        "exp": datetime.datetime.utcnow() + datetime.timedelta(minutes=5),
-    }
-    return jwt.encode(payload, SECRET, algorithm="HS256")
-
-
 def auth_headers(role: str = "admin", erp_id: str = "ADMIN001") -> dict[str, str]:
-    return {"Authorization": f"Bearer {make_token(erp_id=erp_id, role=role)}"}
+    return make_auth_headers(erp_id=erp_id, role=role, secret=SECRET)
 
 
 @pytest.fixture

@@ -1,0 +1,71 @@
+{
+  "groups": [
+    {
+      "language": "en",
+      "turns": [
+        {
+          "id": "EN01",
+          "query": "Under DAU's Placement Policy 2026-27, what minimum CPI is required for PG and UG students respectively to participate in the Final Year Placement (Batch of 2026)?",
+          "facts": [
+            ["6.0"],
+            ["5.0"]
+          ],
+          "path": "data/placements/placement_policy_2026_27.md"
+        },
+        {
+          "id": "EN02",
+          "query": "Under that policy, until what deadline can a student holding a Category II Winter Internship (WI) only offer use the Switch mechanism, and what CTC multiplier threshold must the target company meet?",
+          "facts": [
+            ["December 31, 2026"],
+            ["1.5 times", "1.5x"]
+          ],
+          "path": "data/placements/placement_policy_2026_27.md"
+        }
+      ]
+    },
+    {
+      "language": "hi",
+      "turns": [
+        {
+          "id": "HI01",
+          "query": "DAU की Patent Filing Policy के अनुसार, पेटेंट फाइल करने के इच्छुक संकाय सदस्यों (faculty members) को Office of Dean R&D में कौन-सा फ़ॉर्म जमा करना होता है?",
+          "facts": [
+            ["Invention Disclosure Form", "IDF"]
+          ],
+          "path": "data/policies/patent_filing_policy.md"
+        },
+        {
+          "id": "HI02",
+          "query": "और उसी नीति के तहत, जब संस्थान फाइलिंग का खर्च वहन करता है, तो IP राजस्व (revenue) को सदस्य के वेतन खाते, Institute Overhead और CPDA में क्रमशः कितने-कितने प्रतिशत बाँटा जाता है?",
+          "facts": [
+            ["70%"],
+            ["20%"],
+            ["10%"]
+          ],
+          "path": "data/policies/patent_filing_policy.md"
+        }
+      ]
+    },
+    {
+      "language": "gu",
+      "turns": [
+        {
+          "id": "GU01",
+          "query": "DAU ની Holiday List 2026 મુજબ, કેલેન્ડર વર્ષ 2026 દરમિયાન કુલ કેટલી રજાઓ (holidays observed) જાહેર કરવામાં આવી છે?",
+          "facts": [
+            ["19"]
+          ],
+          "path": "data/student_services/holiday_list_2026.md"
+        },
+        {
+          "id": "GU02",
+          "query": "અને તે જ યાદી મુજબ, શનિવાર કે રવિવાર (weekends) પર આવતી વધારાની જાહેર રજાઓ કેટલી છે?",
+          "facts": [
+            ["4"]
+          ],
+          "path": "data/student_services/holiday_list_2026.md"
+        }
+      ]
+    }
+  ]
+}

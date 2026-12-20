@@ -1,0 +1,92 @@
+"""AURA Node 14: Validation-Guided Adaptive Plan Correction Engine (VGAPCE)."""
+from .engine import PlanCorrectionEngine
+from .feedback_normalizer import (
+    compute_issue_semantic_fingerprint,
+    compute_validation_fingerprints,
+    normalize_validation_feedback,
+    sanitize_feedback_text,
+)
+from .patch_safety import clone_plan_for_transaction, verify_patch_safety
+from .progress_and_retry import (
+    AdaptiveRetryController,
+    BudgetManager,
+    ProgressAnalyzer,
+    compute_semantic_plan_fingerprint,
+)
+from .repair_planner import select_repair_plan
+from .repairability import classify_repairability
+from .root_cause_analyzer import (
+    IMMUTABLE_SECURITY_FIELDS,
+    build_repair_boundary,
+    compute_affected_dependents,
+    localize_root_cause,
+)
+from .schemas import (
+    NODE14_SCHEMA_VERSION,
+    CorrectionAttempt,
+    CorrectionBudget,
+    CorrectionConfig,
+    CorrectionDiagnostics,
+    CorrectionInput,
+    CorrectionPatch,
+    CorrectionResult,
+    CorrectionStatus,
+    Node16FallbackHandoff,
+    PatchOperation,
+    PatchOperationType,
+    PatchSafetyReport,
+    ProgressReport,
+    RepairBoundary,
+    RepairPlan,
+    RepairProgress,
+    RepairStrategy,
+    RepairTask,
+    Repairability,
+    RetryDecision,
+    RootCauseCategory,
+)
+from .upstream_adapter import build_correction_input, verify_correction_input_invariants
+
+__all__ = [
+    "NODE14_SCHEMA_VERSION",
+    "PlanCorrectionEngine",
+    "build_correction_input",
+    "verify_correction_input_invariants",
+    "normalize_validation_feedback",
+    "compute_issue_semantic_fingerprint",
+    "compute_validation_fingerprints",
+    "sanitize_feedback_text",
+    "classify_repairability",
+    "localize_root_cause",
+    "compute_affected_dependents",
+    "build_repair_boundary",
+    "IMMUTABLE_SECURITY_FIELDS",
+    "select_repair_plan",
+    "verify_patch_safety",
+    "clone_plan_for_transaction",
+    "compute_semantic_plan_fingerprint",
+    "ProgressAnalyzer",
+    "BudgetManager",
+    "AdaptiveRetryController",
+    "Repairability",
+    "RootCauseCategory",
+    "RepairStrategy",
+    "PatchOperationType",
+    "RepairProgress",
+    "RetryDecision",
+    "CorrectionStatus",
+    "CorrectionConfig",
+    "CorrectionBudget",
+    "CorrectionInput",
+    "RepairTask",
+    "RepairBoundary",
+    "RepairPlan",
+    "PatchOperation",
+    "CorrectionPatch",
+    "PatchSafetyReport",
+    "ProgressReport",
+    "CorrectionAttempt",
+    "Node16FallbackHandoff",
+    "CorrectionDiagnostics",
+    "CorrectionResult",
+]

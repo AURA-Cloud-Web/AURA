@@ -1,0 +1,797 @@
+{
+  "candidate": "dfb97a4b61ed92052c10e7128c64a4d1a538da50",
+  "dataset": "diagnostic_reports/live_completion_20261219/holdout_cases.json",
+  "dataset_sha256": "1f05183bbc0d2858e93138dde6cd620d5be401ebe78345db4609a64828f19408",
+  "provider_config": {
+    "llm_provider_order": "gemini,groq",
+    "gemini_model": "gemini-3.1-flash-lite",
+    "gemini_utility_model": "gemini-3.1-flash-lite",
+    "groq_model": "openai/gpt-oss-120b",
+    "groq_utility_model": "openai/gpt-oss-20b",
+    "gemini_key_count": 8
+  },
+  "pacing_seconds": 2.5,
+  "scope": "locally compiled graph after final Gate 3 repairs, 8 validated Gemini keys + Groq failover, live Pinecone; deterministic literal/span scoring",
+  "summary": {
+    "total_turns": 12,
+    "answer_correct": 12,
+    "citation_path_match": 12,
+    "citation_span_fact_grounded": 12,
+    "correct_and_grounded": 12,
+    "by_language": {
+      "hi": {
+        "total": 4,
+        "correct": 4,
+        "span_grounded": 4,
+        "correct_and_grounded": 4
+      },
+      "gu": {
+        "total": 4,
+        "correct": 4,
+        "span_grounded": 4,
+        "correct_and_grounded": 4
+      },
+      "en": {
+        "total": 4,
+        "correct": 4,
+        "span_grounded": 4,
+        "correct_and_grounded": 4
+      }
+    },
+    "pairs": [
+      {
+        "id": "HI1",
+        "same_answer": true,
+        "same_status": true,
+        "same_expected_facts": true,
+        "both_correct_and_grounded": true
+      },
+      {
+        "id": "HI2",
+        "same_answer": true,
+        "same_status": true,
+        "same_expected_facts": true,
+        "both_correct_and_grounded": true
+      },
+      {
+        "id": "GU1",
+        "same_answer": true,
+        "same_status": true,
+        "same_expected_facts": true,
+        "both_correct_and_grounded": true
+      },
+      {
+        "id": "GU2",
+        "same_answer": true,
+        "same_status": true,
+        "same_expected_facts": true,
+        "both_correct_and_grounded": true
+      },
+      {
+        "id": "EN1",
+        "same_answer": true,
+        "same_status": true,
+        "same_expected_facts": true,
+        "both_correct_and_grounded": true
+      },
+      {
+        "id": "EN2",
+        "same_answer": true,
+        "same_status": true,
+        "same_expected_facts": true,
+        "both_correct_and_grounded": true
+      }
+    ],
+    "repeat_exact_answer_agreement": 1.0,
+    "repeat_status_agreement": 1.0,
+    "repeat_expected_facts_agreement": 1.0,
+    "repeat_grounded_correct_agreement": 1.0,
+    "meets_release_threshold": true
+  },
+  "runs": [
+    {
+      "id": "HI1",
+      "language": "hi",
+      "repeat": 1,
+      "status": "passed",
+      "failure_reason": null,
+      "answer_correct": true,
+      "source_match": true,
+      "span_fact_grounded": true,
+      "matched_fact_groups": [
+        [
+          "8"
+        ],
+        [
+          "14"
+        ]
+      ],
+      "expected_fact_group_count": 2,
+      "expected_path": "data/policies/library_usage_policy.md",
+      "citations": [
+        {
+          "path": "data/policies/library_usage_policy.md",
+          "start_line": 27,
+          "end_line": 31
+        }
+      ],
+      "answer_sha256": "a949a7e79865c03cdf269667328e66dcdc5660cae34752afe71e91617533d736",
+      "answer_length": 164,
+      "seconds": 11.717,
+      "provider_calls": [
+        {
+          "provider": "groq",
+          "model": "openai/gpt-oss-20b",
+          "status": 429,
+          "error": "RateLimitError",
+          "seconds": 0.383
+        },
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "tokens": {
+            "prompt_tokens": 2019,
+            "completion_tokens": 53,
+            "total_tokens": 2072
+          },
+          "seconds": 1.095
+        },
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "tokens": {
+            "prompt_tokens": 2368,
+            "completion_tokens": 30,
+            "total_tokens": 2505
+          },
+          "seconds": 1.334
+        }
+      ]
+    },
+    {
+      "id": "HI2",
+      "language": "hi",
+      "repeat": 1,
+      "status": "passed",
+      "failure_reason": null,
+      "answer_correct": true,
+      "source_match": true,
+      "span_fact_grounded": true,
+      "matched_fact_groups": [
+        [
+          "6"
+        ],
+        [
+          "30"
+        ]
+      ],
+      "expected_fact_group_count": 2,
+      "expected_path": "data/policies/library_usage_policy.md",
+      "citations": [
+        {
+          "path": "data/policies/library_usage_policy.md",
+          "start_line": 27,
+          "end_line": 31
+        }
+      ],
+      "answer_sha256": "f186d1a4289593546f2e4c0dee4a4fbce39d75ccb9e788ceba918cea531e2c46",
+      "answer_length": 143,
+      "seconds": 4.521,
+      "provider_calls": [
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "tokens": {
+            "prompt_tokens": 2116,
+            "completion_tokens": 59,
+            "total_tokens": 2175
+          },
+          "seconds": 0.9
+        },
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "tokens": {
+            "prompt_tokens": 2454,
+            "completion_tokens": 28,
+            "total_tokens": 2600
+          },
+          "seconds": 1.112
+        }
+      ]
+    },
+    {
+      "id": "GU1",
+      "language": "gu",
+      "repeat": 1,
+      "status": "passed",
+      "failure_reason": null,
+      "answer_correct": true,
+      "source_match": true,
+      "span_fact_grounded": true,
+      "matched_fact_groups": [
+        [
+          "400"
+        ]
+      ],
+      "expected_fact_group_count": 1,
+      "expected_path": "data/infrastructure/sports_complex.md",
+      "citations": [
+        {
+          "path": "data/infrastructure/sports_complex.md",
+          "start_line": 125,
+          "end_line": 125
+        }
+      ],
+      "answer_sha256": "c7f0e4993c7f102d5207c85262693f4699ea2f5540f03b2346ac8d0069f6b0d2",
+      "answer_length": 111,
+      "seconds": 4.397,
+      "provider_calls": [
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "tokens": {
+            "prompt_tokens": 2021,
+            "completion_tokens": 40,
+            "total_tokens": 2061
+          },
+          "seconds": 0.844
+        },
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "tokens": {
+            "prompt_tokens": 2127,
+            "completion_tokens": 19,
+            "total_tokens": 2249
+          },
+          "seconds": 1.055
+        }
+      ]
+    },
+    {
+      "id": "GU2",
+      "language": "gu",
+      "repeat": 1,
+      "status": "passed",
+      "failure_reason": null,
+      "answer_correct": true,
+      "source_match": true,
+      "span_fact_grounded": true,
+      "matched_fact_groups": [
+        [
+          "3"
+        ],
+        [
+          "6"
+        ]
+      ],
+      "expected_fact_group_count": 2,
+      "expected_path": "data/infrastructure/sports_complex.md",
+      "citations": [
+        {
+          "path": "data/infrastructure/sports_complex.md",
+          "start_line": 43,
+          "end_line": 59
+        },
+        {
+          "path": "data/administration/daiict_ac_in_sites_default_files_other_files_naac_cycle_2_ssr_submitted_2023_pdf.md",
+          "start_line": 391,
+          "end_line": 2970
+        }
+      ],
+      "answer_sha256": "82bae8af691ff01bf0c5521fc3aa67217b829bcb495e690e9fbd5b365cde873d",
+      "answer_length": 520,
+      "seconds": 6.568,
+      "provider_calls": [
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "tokens": {
+            "prompt_tokens": 2123,
+            "completion_tokens": 58,
+            "total_tokens": 2181
+          },
+          "seconds": 1.057
+        },
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "tokens": {
+            "prompt_tokens": 3748,
+            "completion_tokens": 69,
+            "total_tokens": 4489
+          },
+          "seconds": 2.719
+        }
+      ]
+    },
+    {
+      "id": "EN1",
+      "language": "en",
+      "repeat": 1,
+      "status": "passed",
+      "failure_reason": null,
+      "answer_correct": true,
+      "source_match": true,
+      "span_fact_grounded": true,
+      "matched_fact_groups": [
+        [
+          "3.32"
+        ]
+      ],
+      "expected_fact_group_count": 1,
+      "expected_path": "data/academics/about_us.md",
+      "citations": [
+        {
+          "path": "data/academics/about_us.md",
+          "start_line": 31,
+          "end_line": 47
+        },
+        {
+          "path": "data/academics/about_us.md",
+          "start_line": 59,
+          "end_line": 72
+        }
+      ],
+      "answer_sha256": "c577836159f502b6d4014c20bf3f8ec4d39adeb4577d65c62584cb6571c54f2a",
+      "answer_length": 153,
+      "seconds": 5.463,
+      "provider_calls": [
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "tokens": {
+            "prompt_tokens": 2020,
+            "completion_tokens": 53,
+            "total_tokens": 2073
+          },
+          "seconds": 0.888
+        },
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "tokens": {
+            "prompt_tokens": 4187,
+            "completion_tokens": 37,
+            "total_tokens": 4829
+          },
+          "seconds": 2.009
+        }
+      ]
+    },
+    {
+      "id": "EN2",
+      "language": "en",
+      "repeat": 1,
+      "status": "passed",
+      "failure_reason": null,
+      "answer_correct": true,
+      "source_match": true,
+      "span_fact_grounded": true,
+      "matched_fact_groups": [
+        [
+          "A+"
+        ]
+      ],
+      "expected_fact_group_count": 1,
+      "expected_path": "data/academics/about_us.md",
+      "citations": [
+        {
+          "path": "data/academics/about_us.md",
+          "start_line": 31,
+          "end_line": 47
+        },
+        {
+          "path": "data/achievements/naac_accreditation_certificate_2023.md",
+          "start_line": 21,
+          "end_line": 21
+        },
+        {
+          "path": "data/academics/about_us.md",
+          "start_line": 59,
+          "end_line": 72
+        },
+        {
+          "path": "data/achievements/da-iict_has_been_accredited_with_a_grade_by_naac_national_assessment_and_accreditation_council.md",
+          "start_line": 19,
+          "end_line": 21
+        },
+        {
+          "path": "data/achievements/da-iict_has_been_accredited_with_a_grade_by_naac_national_assessment_and_accreditation_council.md",
+          "start_line": 25,
+          "end_line": 27
+        }
+      ],
+      "answer_sha256": "b01f0b8bd9cefb98c1f0299d10a2c4fa4221a4dd5128e23dd66de7ae643a6f62",
+      "answer_length": 192,
+      "seconds": 5.621,
+      "provider_calls": [
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "tokens": {
+            "prompt_tokens": 2112,
+            "completion_tokens": 51,
+            "total_tokens": 2163
+          },
+          "seconds": 1.195
+        },
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "tokens": {
+            "prompt_tokens": 3184,
+            "completion_tokens": 50,
+            "total_tokens": 3775
+          },
+          "seconds": 1.767
+        }
+      ]
+    },
+    {
+      "id": "HI1",
+      "language": "hi",
+      "repeat": 2,
+      "status": "passed",
+      "failure_reason": null,
+      "answer_correct": true,
+      "source_match": true,
+      "span_fact_grounded": true,
+      "matched_fact_groups": [
+        [
+          "8"
+        ],
+        [
+          "14"
+        ]
+      ],
+      "expected_fact_group_count": 2,
+      "expected_path": "data/policies/library_usage_policy.md",
+      "citations": [
+        {
+          "path": "data/policies/library_usage_policy.md",
+          "start_line": 27,
+          "end_line": 31
+        }
+      ],
+      "answer_sha256": "a949a7e79865c03cdf269667328e66dcdc5660cae34752afe71e91617533d736",
+      "answer_length": 164,
+      "seconds": 5.25,
+      "provider_calls": [
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "tokens": {
+            "prompt_tokens": 2019,
+            "completion_tokens": 53,
+            "total_tokens": 2072
+          },
+          "seconds": 1.067
+        },
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "tokens": {
+            "prompt_tokens": 2368,
+            "completion_tokens": 30,
+            "total_tokens": 2505
+          },
+          "seconds": 1.527
+        }
+      ]
+    },
+    {
+      "id": "HI2",
+      "language": "hi",
+      "repeat": 2,
+      "status": "passed",
+      "failure_reason": null,
+      "answer_correct": true,
+      "source_match": true,
+      "span_fact_grounded": true,
+      "matched_fact_groups": [
+        [
+          "6"
+        ],
+        [
+          "30"
+        ]
+      ],
+      "expected_fact_group_count": 2,
+      "expected_path": "data/policies/library_usage_policy.md",
+      "citations": [
+        {
+          "path": "data/policies/library_usage_policy.md",
+          "start_line": 27,
+          "end_line": 31
+        }
+      ],
+      "answer_sha256": "f186d1a4289593546f2e4c0dee4a4fbce39d75ccb9e788ceba918cea531e2c46",
+      "answer_length": 143,
+      "seconds": 5.652,
+      "provider_calls": [
+        {
+          "provider": "groq",
+          "model": "openai/gpt-oss-20b",
+          "status": 429,
+          "error": "RateLimitError",
+          "seconds": 0.239
+        },
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "tokens": {
+            "prompt_tokens": 2116,
+            "completion_tokens": 59,
+            "total_tokens": 2175
+          },
+          "seconds": 1.259
+        },
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "tokens": {
+            "prompt_tokens": 2454,
+            "completion_tokens": 28,
+            "total_tokens": 2600
+          },
+          "seconds": 1.54
+        }
+      ]
+    },
+    {
+      "id": "GU1",
+      "language": "gu",
+      "repeat": 2,
+      "status": "passed",
+      "failure_reason": null,
+      "answer_correct": true,
+      "source_match": true,
+      "span_fact_grounded": true,
+      "matched_fact_groups": [
+        [
+          "400"
+        ]
+      ],
+      "expected_fact_group_count": 1,
+      "expected_path": "data/infrastructure/sports_complex.md",
+      "citations": [
+        {
+          "path": "data/infrastructure/sports_complex.md",
+          "start_line": 125,
+          "end_line": 125
+        }
+      ],
+      "answer_sha256": "c7f0e4993c7f102d5207c85262693f4699ea2f5540f03b2346ac8d0069f6b0d2",
+      "answer_length": 111,
+      "seconds": 11.092,
+      "provider_calls": [
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "tokens": {
+            "prompt_tokens": 2021,
+            "completion_tokens": 40,
+            "total_tokens": 2061
+          },
+          "seconds": 1.309
+        },
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "tokens": {
+            "prompt_tokens": 2127,
+            "completion_tokens": 19,
+            "total_tokens": 2249
+          },
+          "seconds": 1.166
+        }
+      ]
+    },
+    {
+      "id": "GU2",
+      "language": "gu",
+      "repeat": 2,
+      "status": "passed",
+      "failure_reason": null,
+      "answer_correct": true,
+      "source_match": true,
+      "span_fact_grounded": true,
+      "matched_fact_groups": [
+        [
+          "3"
+        ],
+        [
+          "6"
+        ]
+      ],
+      "expected_fact_group_count": 2,
+      "expected_path": "data/infrastructure/sports_complex.md",
+      "citations": [
+        {
+          "path": "data/infrastructure/sports_complex.md",
+          "start_line": 43,
+          "end_line": 59
+        },
+        {
+          "path": "data/administration/daiict_ac_in_sites_default_files_other_files_naac_cycle_2_ssr_submitted_2023_pdf.md",
+          "start_line": 391,
+          "end_line": 2970
+        }
+      ],
+      "answer_sha256": "82bae8af691ff01bf0c5521fc3aa67217b829bcb495e690e9fbd5b365cde873d",
+      "answer_length": 520,
+      "seconds": 7.046,
+      "provider_calls": [
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "tokens": {
+            "prompt_tokens": 2123,
+            "completion_tokens": 58,
+            "total_tokens": 2181
+          },
+          "seconds": 1.527
+        },
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "tokens": {
+            "prompt_tokens": 3748,
+            "completion_tokens": 69,
+            "total_tokens": 4489
+          },
+          "seconds": 2.874
+        }
+      ]
+    },
+    {
+      "id": "EN1",
+      "language": "en",
+      "repeat": 2,
+      "status": "passed",
+      "failure_reason": null,
+      "answer_correct": true,
+      "source_match": true,
+      "span_fact_grounded": true,
+      "matched_fact_groups": [
+        [
+          "3.32"
+        ]
+      ],
+      "expected_fact_group_count": 1,
+      "expected_path": "data/academics/about_us.md",
+      "citations": [
+        {
+          "path": "data/academics/about_us.md",
+          "start_line": 31,
+          "end_line": 47
+        },
+        {
+          "path": "data/academics/about_us.md",
+          "start_line": 59,
+          "end_line": 72
+        }
+      ],
+      "answer_sha256": "c577836159f502b6d4014c20bf3f8ec4d39adeb4577d65c62584cb6571c54f2a",
+      "answer_length": 153,
+      "seconds": 5.593,
+      "provider_calls": [
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "tokens": {
+            "prompt_tokens": 2020,
+            "completion_tokens": 53,
+            "total_tokens": 2073
+          },
+          "seconds": 1.041
+        },
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "tokens": {
+            "prompt_tokens": 4187,
+            "completion_tokens": 37,
+            "total_tokens": 4829
+          },
+          "seconds": 2.016
+        }
+      ]
+    },
+    {
+      "id": "EN2",
+      "language": "en",
+      "repeat": 2,
+      "status": "passed",
+      "failure_reason": null,
+      "answer_correct": true,
+      "source_match": true,
+      "span_fact_grounded": true,
+      "matched_fact_groups": [
+        [
+          "A+"
+        ]
+      ],
+      "expected_fact_group_count": 1,
+      "expected_path": "data/academics/about_us.md",
+      "citations": [
+        {
+          "path": "data/academics/about_us.md",
+          "start_line": 31,
+          "end_line": 47
+        },
+        {
+          "path": "data/achievements/naac_accreditation_certificate_2023.md",
+          "start_line": 21,
+          "end_line": 21
+        },
+        {
+          "path": "data/academics/about_us.md",
+          "start_line": 59,
+          "end_line": 72
+        },
+        {
+          "path": "data/achievements/da-iict_has_been_accredited_with_a_grade_by_naac_national_assessment_and_accreditation_council.md",
+          "start_line": 19,
+          "end_line": 21
+        },
+        {
+          "path": "data/achievements/da-iict_has_been_accredited_with_a_grade_by_naac_national_assessment_and_accreditation_council.md",
+          "start_line": 25,
+          "end_line": 27
+        }
+      ],
+      "answer_sha256": "b01f0b8bd9cefb98c1f0299d10a2c4fa4221a4dd5128e23dd66de7ae643a6f62",
+      "answer_length": 192,
+      "seconds": 5.549,
+      "provider_calls": [
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "tokens": {
+            "prompt_tokens": 2112,
+            "completion_tokens": 51,
+            "total_tokens": 2163
+          },
+          "seconds": 1.09
+        },
+        {
+          "provider": "gemini",
+          "model": "gemini-3.1-flash-lite",
+          "status": 200,
+          "tokens": {
+            "prompt_tokens": 3184,
+            "completion_tokens": 50,
+            "total_tokens": 3775
+          },
+          "seconds": 1.761
+        }
+      ]
+    }
+  ]
+}

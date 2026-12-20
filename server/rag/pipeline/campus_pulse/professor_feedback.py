@@ -12,6 +12,11 @@ _REQUEST = re.compile(
 )
 
 
+def matches(state):
+    found = _REQUEST.fullmatch(" ".join(state["query"].split()))
+    return bool(found and found[1])
+
+
 def lookup(state):
     match = _REQUEST.fullmatch(" ".join(state["query"].split()))
     if not match or (not match[1] and " " not in match[2]):

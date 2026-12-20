@@ -225,6 +225,8 @@ If the question could only be answered from general world knowledge and not from
 These are ON-TOPIC and must NOT be marked OFF_TOPIC:
 - Anything about DAU — admissions, academics, faculty, research, policies,
   fees, hostel, placements, campus life, events, facilities.
+- The same university questions in Hindi, Gujarati, transliterated or mixed
+  language, including questions about campus sports facilities and library rules.
 - The user's own academic records.
 - Greetings, thanks, and small talk ("hi", "thanks", "who are you").
 - Questions about AURA itself — what it can do, where its data comes from,

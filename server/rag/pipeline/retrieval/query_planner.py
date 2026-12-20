@@ -424,7 +424,7 @@ class QueryPlanner:
 
         payload = {"query": query, "history": recent, "summary": summary_str}
         messages = [{"role": "system", "content": system_prompt},
-                    {"role": "user", "content": json.dumps(payload)}]
+                    {"role": "user", "content": json.dumps(payload, ensure_ascii=False)}]
 
         def ask(max_retries):
             response = InferenceRouter.call_with_rotation(
@@ -476,6 +476,72 @@ class QueryPlanner:
                 return validate_plan(retried, has_history=has_history, query=query)
             except IncompleteClaim:
                 return validate_plan(retried, has_history=has_history)
+
+    def repair_plan(
+        self,
+        query: str,
+        draft_plan: dict,
+        coverage_report,
+        *,
+        requirements=None,
+        history=None,
+        summary=None,
+    ) -> dict | None:
+        """Bounded single-attempt LLM repair when deterministic expansion leaves coverage unaccepted."""
+        from pipeline.memory.history_window import history_messages
+        from pipeline.model_call_budget import remaining_calls
+
+        from .folder_planner import PROMPT, PULSE_PROMPT, pulse_enabled
+        from .plan_validator import normalize_and_validate_plan
+
+        left = remaining_calls()
+        if left is not None and left < 2:
+            return None
+
+        recent = history_messages(history)
+        system_prompt = PROMPT + (PULSE_PROMPT if pulse_enabled() else "")
+        repair_context = {
+            "query": query,
+            "history": recent,
+            "summary": str(summary or "")[:2000],
+            "draft_plan": draft_plan,
+            "missing_entities": getattr(coverage_report, "missing_entities", []),
+            "missing_facets": getattr(coverage_report, "missing_facets", []),
+            "missing_folders": getattr(coverage_report, "missing_folders", []),
+            "missing_comparison_sides": getattr(coverage_report, "missing_comparison_sides", []),
+            "needs_split": bool(getattr(coverage_report, "needs_split", False)),
+            "instruction": (
+                "Repair the draft JSON plan so every missing entity, facet, folder, and comparison side "
+                "is covered in separate focused sub_queries. Keep safety unchanged if non-safe."
+            ),
+        }
+        messages = [
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": json.dumps(repair_context, ensure_ascii=False)},
+        ]
+        try:
+            response = InferenceRouter.call_with_rotation(
+                lambda client: client.chat.completions.create(
+                    model=self.model,
+                    temperature=0,
+                    max_tokens=1200,
+                    response_format={"type": "json_object"},
+                    messages=messages,
+                    extra_body={**InferenceRouter.minimal_reasoning(), "aura_single_attempt": True},
+                ),
+                max_retries=1,
+                utility=True,
+            )
+            content = response.choices[0].message.content or ""
+            raw_plan = _extract_json_object(content)
+            for enum_key in ("intent", "safety", "domain"):
+                if isinstance(raw_plan.get(enum_key), str):
+                    raw_plan[enum_key] = raw_plan[enum_key].strip().lower()
+            if raw_plan.get("safety") != "safe":
+                return None
+            return normalize_and_validate_plan(raw_plan, requirements=requirements)
+        except (ValueError, TypeError, KeyError, RuntimeError, OSError):
+            return None
 
     def plan(self, query, academic_scope=None, identity=None):
         # Follow-ups arrive already rewritten into standalone questions by

@@ -1,4 +1,5 @@
 import { beforeEach, expect, it, vi } from 'vitest'
+import { jsonRequest, jsonResponse, makeUserSession } from './helpers/test-utils'
 
 const state = vi.hoisted(() => ({ session: null as unknown }))
 vi.mock('next-auth', () => ({ getServerSession: async () => state.session }))
@@ -10,11 +11,11 @@ import { signInternalJwt } from '../lib/auth/internal-jwt'
 
 beforeEach(() => {
   vi.clearAllMocks()
-  state.session = { user: { email: 'a@dau.ac.in', erpId: 'A', role: 'student' } }
-  global.fetch = vi.fn(async () => Response.json({ threads: [], ok: true }))
+  state.session = makeUserSession('student', { email: 'a@dau.ac.in', erpId: 'A' })
+  global.fetch = vi.fn(async () => jsonResponse({ threads: [], ok: true }))
 })
 
-const post = (body: unknown) => POST(new Request('http://localhost/api/auth/history', { method: 'POST', body: JSON.stringify(body) }))
+const post = (body: unknown) => POST(jsonRequest('http://localhost/api/auth/history', body))
 
 it('binds history to the authenticated identity rather than body email', async () => {
   expect((await post({ email: 'b@dau.ac.in', threads: [], clientSyncAt: 1 })).status).toBe(200)

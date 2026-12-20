@@ -1,0 +1,48 @@
+[
+  {
+    "scenario": "gemini_invalid_to_groq",
+    "case": 0,
+    "attempts": [
+      {
+        "provider": "gemini",
+        "error": "BadRequestError",
+        "status": 400,
+        "error_code": "INVALID_ARGUMENT",
+        "seconds": 0.271
+      },
+      {
+        "provider": "groq",
+        "model": "openai/gpt-oss-120b",
+        "status": 200,
+        "input": 103,
+        "output": 34,
+        "seconds": 0.751
+      }
+    ],
+    "correct": true,
+    "seconds": 1.043
+  },
+  {
+    "scenario": "groq_invalid_to_gemini",
+    "case": 0,
+    "attempts": [
+      {
+        "provider": "groq",
+        "error": "AuthenticationError",
+        "status": 401,
+        "error_code": "invalid_api_key",
+        "seconds": 0.413
+      },
+      {
+        "provider": "gemini",
+        "model": "gemini-3.1-flash-lite",
+        "status": 200,
+        "input": 31,
+        "output": 13,
+        "seconds": 0.785
+      }
+    ],
+    "correct": true,
+    "seconds": 1.219
+  }
+]

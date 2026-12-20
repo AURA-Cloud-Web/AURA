@@ -9,6 +9,7 @@ import { ProfileModal } from "../components/features/chat-ui/ProfileModal"
 import { Sidebar } from "../components/features/chat-ui/Sidebar"
 import { useAuraChat } from "../hooks/use-aura-chat"
 import { chatStorageKeys } from "../lib/auth/chat-storage"
+import { jsonResponse, mockSessionValue, sseResponse, stubDomEnvironment } from "./helpers/test-utils"
 
 vi.mock("next-auth/react", () => ({
   useSession: vi.fn(),
@@ -23,34 +24,11 @@ const NAME_PROMPT =
   "Welcome to DAU! I noticed you haven't set your preferred name yet. What would you like me to call you?"
 
 function mockSession(role: "student" | "faculty" | null) {
-  vi.mocked(useSession).mockReturnValue(
-    role
-      ? {
-          data: {
-            user: {
-              email: `${role}@dau.ac.in`,
-              role,
-              erpId: role === "faculty" ? "FAC001" : "202300001",
-              department: "ICT",
-            },
-            expires: "9999-12-31T23:59:59.999Z",
-          },
-          status: "authenticated",
-          update: vi.fn(),
-        }
-      : {
-          data: null,
-          status: "unauthenticated",
-          update: vi.fn(),
-        },
+  mockSessionValue(
+    useSession,
+    role,
+    role ? { email: `${role}@dau.ac.in`, erpId: role === "faculty" ? "FAC001" : "202300001", department: "ICT" } : {},
   )
-}
-
-function sse(events: string[]): Response {
-  return new Response(`${events.map((event) => `data: ${event}\n\n`).join("")}data: [DONE]\n\n`, {
-    status: 200,
-    headers: { "Content-Type": "text/event-stream" },
-  })
 }
 
 describe("chat feedback regressions", () => {
@@ -58,18 +36,7 @@ describe("chat feedback regressions", () => {
     vi.clearAllMocks()
     localStorage.clear()
     global.fetch = vi.fn()
-    Object.defineProperty(window, "matchMedia", {
-      configurable: true,
-      value: vi.fn().mockImplementation(() => ({
-        matches: false,
-        addEventListener: vi.fn(),
-        removeEventListener: vi.fn(),
-      })),
-    })
-    Object.defineProperty(Element.prototype, "scrollIntoView", {
-      configurable: true,
-      value: vi.fn(),
-    })
+    stubDomEnvironment()
   })
 
   it("reopens the conversation without asking for a name on every mount", async () => {
@@ -154,7 +121,7 @@ describe("chat feedback regressions", () => {
 
   it("leaves an unnamed account empty until its first message", async () => {
     mockSession("student")
-    vi.mocked(global.fetch).mockImplementation(async () => Response.json({ threads: [] }))
+    vi.mocked(global.fetch).mockImplementation(async () => jsonResponse({ threads: [] }))
     const keys = chatStorageKeys("account:202300001")
     for (let visit = 0; visit < 2; visit++) {
       const view = render(<ChatShell />)
@@ -169,8 +136,8 @@ describe("chat feedback regressions", () => {
     mockSession("student")
     vi.mocked(global.fetch).mockImplementation(async url =>
       url === "/api/chat"
-        ? sse([JSON.stringify({ type: "text-delta", delta: "Here are the hours." })])
-        : Response.json({ threads: [] }))
+        ? sseResponse([{ type: "text-delta", delta: "Here are the hours." }])
+        : jsonResponse({ threads: [] }))
     const first = renderHook(() => useAuraChat())
     await waitFor(() => expect(first.result.current.hasHydrated).toBe(true))
     await act(async () => first.result.current.saveProfile({
@@ -202,7 +169,7 @@ describe("chat feedback regressions", () => {
         messages: [prompt, { role: "user", content: "Library hours?" }, { role: "assistant", content: "Open today" }],
       },
     ]
-    vi.mocked(global.fetch).mockImplementation(async () => Response.json({ threads: history }))
+    vi.mocked(global.fetch).mockImplementation(async () => jsonResponse({ threads: history }))
     const keys = chatStorageKeys("account:202300001")
     for (let visit = 0; visit < 2; visit++) {
       const { result, unmount } = renderHook(() => useAuraChat())
@@ -238,19 +205,16 @@ describe("chat feedback regressions", () => {
     mockSession(null)
     vi.mocked(global.fetch)
       .mockResolvedValueOnce(
-        sse([
-          JSON.stringify({ type: "text-delta", delta: "Grounded answer" }),
-          JSON.stringify({
-            type: "citations",
-            citations: [{ file: "https://dau.ac.in/policy", title: "Policy" }],
-          }),
-          JSON.stringify({ type: "quota", remaining: 9 }),
+        sseResponse([
+          { type: "text-delta", delta: "Grounded answer" },
+          { type: "citations", citations: [{ file: "https://dau.ac.in/policy", title: "Policy" }] },
+          { type: "quota", remaining: 9 },
         ]),
       )
       .mockResolvedValueOnce(
-        sse([
-          JSON.stringify({ type: "text-delta", delta: "Answer without a source" }),
-          JSON.stringify({ type: "quota", remaining: 8 }),
+        sseResponse([
+          { type: "text-delta", delta: "Answer without a source" },
+          { type: "quota", remaining: 8 },
         ]),
       )
 
