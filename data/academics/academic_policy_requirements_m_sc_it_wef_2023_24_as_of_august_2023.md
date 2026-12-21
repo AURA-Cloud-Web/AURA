@@ -4,7 +4,7 @@ url: "https://intranet.daiict.ac.in/~daiict_nt01/Academic/Academic%20Requirement
 category: "Academics"
 scraped_by: "Madhav Thesiya"
 scraped_date: "2026-06-14"
-authorization: ["faculty", "student"]
+authorization: ["public"]
 ---
 # Academic Requirements M Sc (IT) wef 2023-24 as of August 2023
 
