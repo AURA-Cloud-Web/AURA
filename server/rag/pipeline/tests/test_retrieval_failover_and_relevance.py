@@ -803,7 +803,8 @@ def test_ranked_rescue_attaches_the_neighbouring_section(monkeypatch):
         monkeypatch.setenv("AURA_RAG_RESCUE_RANKED_EVIDENCE", flag)
         out = _run_planned(monkeypatch, "Can a lecturer decide leave limits?", docs, _gte_scores(scores),
                            provider="lambda")
-        assert len(out["chunks"]) == 5 and expanded == [wanted]
+        # Every passage brings its neighbours; `wanted` is the set kept when they do not fit.
+        assert len(out["chunks"]) == 5 and expanded == [wanted, {"0", "1", "2", "3", "4"}]
 
 
 def test_gte_rescue_floor_body_anchors_and_detailed_leader(monkeypatch):

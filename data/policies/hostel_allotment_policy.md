@@ -49,7 +49,7 @@ DA-IICT / DAU provides on-campus residential facilities (Halls of Residence) for
 - **No ragging** — violations result in immediate disciplinary action.
 - Maintain peace and tranquility; respect other residents' privacy.
 - Noisy music or disturbance is not allowed.
-- **Curfew:** No entry/exit during late-night hours (approx. 10:30 PM – 6:00 AM) without specific permission or medical emergency.
+- **Curfew:** All residents must return to campus by **midnight (12 AM)**. No resident may be outside campus from midnight to 6 AM, except in a medical emergency, which must be entered in the register at the security gate.
 
 ### Penalties for Hostel Violations
 

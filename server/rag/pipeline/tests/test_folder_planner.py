@@ -453,6 +453,48 @@ def test_document_lock_expands_only_confident_public_neighbors(monkeypatch, pipe
         assert "Related public passage" not in result["chunks"][0]["metadata"]["text"]
 
 
+def _two_documents(monkeypatch, pipeline, neighbour):
+    """A leading document, and a second one selected for the section beside the answer."""
+    monkeypatch.setenv("AURA_RAG_QUALITY_GUARDS", "true")
+    leader = chunk("Hostel fees", "student_services")
+    second = chunk("Hostel fees refund", "student_services")
+    leader["metadata"].update(document_id="fees", chunk_index=0)
+    second["metadata"].update(document_id="refund", chunk_index=1)
+    pipeline.retriever.bm25.retrieve = lambda *args, **kwargs: [leader, second]
+    pipeline.chunk_by_coordinate = {("refund", 2): {"authorization": ["public"], **neighbour}}
+    scores = {leader["id"]: 0.9, second["id"]: 0.8}
+    monkeypatch.setattr(pr, "hosted_rerank", lambda query, chunks: [
+        {**hit, "relevance_score": scores[hit["id"]]} for hit in chunks])
+    result = pr.retrieve_planned(pipeline, {"intent": "public_rag", "sub_queries": [
+        {"query": "Hostel fees", "folders": ["student_services"], "entities": {}}]})
+    assert {hit["id"] for hit in result["chunks"]} == {leader["id"], second["id"]}
+    return result["context"]
+
+
+def test_every_selected_passage_brings_the_section_beside_it(monkeypatch, pipeline):
+    context = _two_documents(monkeypatch, pipeline, {"text": "Refunds take ten days"})
+    assert "Refunds take ten days" in context
+
+
+def test_a_neighbour_the_reader_may_not_see_is_left_out(monkeypatch, pipeline):
+    context = _two_documents(monkeypatch, pipeline, {"text": "Restricted passage", "authorization": ["faculty"]})
+    assert "Restricted passage" not in context
+
+
+def test_neighbours_are_left_out_when_they_would_cost_a_selected_passage(monkeypatch, pipeline):
+    real = pipeline.builder.build
+
+    def short_of_room(chunks, **kwargs):
+        built = real(chunks, **kwargs)
+        if any("Refunds take ten days" in c["metadata"]["text"] for c in chunks):
+            built = {**built, "included": built["included"][:1]}
+        return built
+
+    monkeypatch.setattr(pipeline.builder, "build", short_of_room)
+    context = _two_documents(monkeypatch, pipeline, {"text": "Refunds take ten days"})
+    assert "Refunds take ten days" not in context
+
+
 @pytest.mark.parametrize(("query", "expected_folder"), [
     ("What scholarships are available?", "admissions"),
     ("How do I apply for the next intake?", "admissions"),

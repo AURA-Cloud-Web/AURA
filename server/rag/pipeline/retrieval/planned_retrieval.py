@@ -631,6 +631,16 @@ def _paired_sibling_relevance(query, candidate, pool):
     return best
 
 
+def _keeps_every_passage(chunks, built, wider, wider_built):
+    """Whether added neighbours left room for all the text that was there before."""
+    def shown(items, result):
+        texts = result.get('evidence_texts') or {}
+        return {items[i]['id']: len(texts.get(n, ''))
+                for n, i in enumerate(result.get('included') or (), 1)}
+    before, after = shown(chunks, built), shown(wider, wider_built)
+    return all(after.get(key, -1) >= size for key, size in before.items())
+
+
 def _heading_coverage(query_terms, metadata):
     """Fraction of effective query terms present anywhere in a chunk's heading hierarchy."""
     if not query_terms:
@@ -1262,14 +1272,32 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None, *,
     is_neighbor_eligible = lambda meta: permitted(meta) and (
         academic_scope is None or academic_scope.document_is_eligible(meta)
     )
-    if expand_ids and getattr(pipeline, 'chunk_by_coordinate', None):
-        merged = pipeline._expand_adjacent_chunks(
-            merged, window=1, expand_ids=expand_ids,
-            neighbor_is_eligible=is_neighbor_eligible,
-        )
-    if expand_ids:
-        merged = _expand_curriculum_details(pipeline, merged, expand_ids, is_neighbor_eligible)
-    built = pipeline.builder.build(merged, retrieval_intent='general', widen=True, n_questions=len(questions))
+
+    def build_with_neighbours(ids):
+        chunks = merged
+        if ids and getattr(pipeline, 'chunk_by_coordinate', None):
+            chunks = pipeline._expand_adjacent_chunks(
+                chunks, window=1, expand_ids=ids,
+                neighbor_is_eligible=is_neighbor_eligible,
+            )
+        if expand_ids:
+            chunks = _expand_curriculum_details(pipeline, chunks, expand_ids, is_neighbor_eligible)
+        return chunks, pipeline.builder.build(
+            chunks, retrieval_intent='general', widen=True, n_questions=len(questions))
+
+    expanded, built = build_with_neighbours(expand_ids)
+    # The right document is often selected for the section next to the one that
+    # holds the answer, so every selected passage brings its neighbours.
+    section_ids = expand_ids | {
+        c['id'] for c in merged
+        # The section beside a course card describes a different course.
+        if (c.get('metadata') or {}).get('h1') != 'Curriculum Course Details'
+    }
+    if quality_guards_enabled() and section_ids != expand_ids:
+        wider, wider_built = build_with_neighbours(section_ids)
+        if _keeps_every_passage(expanded, built, wider, wider_built):
+            expanded, built = wider, wider_built
+    merged = expanded
     included = [merged[i] for i in built.get('included', range(len(merged)))]
     for item in per_question:
         item['in_context'] = any(item['index'] in c['questions'] for c in included)
