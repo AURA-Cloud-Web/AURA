@@ -797,13 +797,7 @@
     "announcements/da_iict_newsletter_jan_sept_2023.md": 23,
     "announcements/da_iict_newsletter_jul_dec_2022.md": 4,
     "announcements/da_iict_newsletter_july_december_2020.md": 5,
-    "announcements/daiict_ac_in_sites_default_files_other_files_newsletter_july_december_2020_new_p.md": 6,
-    "announcements/daiict_ac_in_sites_default_files_other_files_newsletter_sixth_volume_oct23_pdf.md": 24,
-    "announcements/daiict_ac_in_sites_default_files_other_files_newsletter_vol_3_pdf.md": 11,
-    "announcements/daiict_ac_in_sites_default_files_other_files_newsletter_vol_5_pdf.md": 5,
-    "announcements/daiict_ac_in_themes_daiict_images_newsletter_jan_june_2020_pdf.md": 13,
     "announcements/dr_g_venkatesh_joins_director_school_technology.md": 8,
-    "announcements/people_alumini_please_share_inetresting_pictures_and_news.md": 3,
     "announcements/postdoctoral_fellow_position_selc.md": 13,
     "announcements/prof_avinash_dadhich_appointed_founding_director.md": 4,
     "announcements/prof_sc_sahasrabudhe_memoir.md": 12,
@@ -1717,7 +1711,13 @@
     "academics/timetable/winter/2026-27/Slot_8.md": 14,
     "administration/daiict_ac_in_sites_default_files_other_files_ugc_12b_proforma_for_seeking_inform.md": 761,
     "administration/daiict_ac_in_sites_default_files_other_files_ugc_proforma_for_inspection_with_ap.md": 1450,
-    "policies/hostel_allotment_policy.md": 8
+    "policies/hostel_allotment_policy.md": 8,
+    "announcements/daiict_ac_in_sites_default_files_other_files_newsletter_july_december_2020_new_p.md": 5,
+    "announcements/daiict_ac_in_sites_default_files_other_files_newsletter_sixth_volume_oct23_pdf.md": 23,
+    "announcements/daiict_ac_in_sites_default_files_other_files_newsletter_vol_3_pdf.md": 10,
+    "announcements/daiict_ac_in_sites_default_files_other_files_newsletter_vol_5_pdf.md": 4,
+    "announcements/daiict_ac_in_themes_daiict_images_newsletter_jan_june_2020_pdf.md": 12,
+    "announcements/people_alumini_please_share_inetresting_pictures_and_news.md": 2
   },
   "aliases": {
     "academics/academic_policy_da-iict_student_code_of_conduct_and_dac_guidelines.md": "academics/academic_policy_student.md",
@@ -1790,11 +1790,11 @@
   },
   "errors": [],
   "duplicate_chunk_rows_removed": 12,
-  "chunk_count": 27952,
+  "chunk_count": 27946,
   "sha256": {
-    "metadata.json": "68b196eb53aec6715abf05ee5430386b4d29a097f4e9ce7b4fad510ed7608c9e",
-    "entity_index.json": "956aba44613be99d66497cc23be47548d39ceac31450d8de78bcbbd058260bae"
+    "metadata.json": "17ed849439827ee09e86cddbb8f3ee443c0cb5a498db5899bcbc2ff9dcdd64e0",
+    "entity_index.json": "6e0355e7670bd0f030b3cce6feaf8a8dad231a0912c2677a6e11d49dd16ab123"
   },
-  "corpus_version": "d338c86ebabf142c",
-  "source_corpus_sha256": "c7ee526061447e79971e027790adc67cc8e0a7df62def2357eebae06c227c77e"
+  "corpus_version": "a8404ee9fabfd08e",
+  "source_corpus_sha256": "81de69ad499549b0fa83ca41873783f39dca9e26a726b7c383b1b625f2bb38fa"
 }
