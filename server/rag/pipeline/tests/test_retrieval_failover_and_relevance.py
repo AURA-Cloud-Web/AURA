@@ -1055,3 +1055,17 @@ def test_stream_redaction_preserves_markdown_line_breaks():
     graph.generator = NS(generate=lambda **kw: [kw["on_delta"](ch) for ch in answer] and answer)
     result = graph._n_generate({"query": "What are the opening hours?", "query_type": "PUBLIC", "on_delta": streamed.append})["result"]
     assert "".join(streamed) == result["answer"] == answer
+
+
+def test_ict_wrong_global_degree_never_reaches_reranker(monkeypatch):
+    wrong = _evidence_doc("wrong", title="M.Tech. (ICT) - All India Category",
+                          applicability_scope="global", text="GATE eligibility")
+    right = _evidence_doc("right", title="B.Tech. (ICT) admissions",
+                          applicability_scope="global", text="BTech ICT admission eligibility")
+
+    def rerank(query, hits):
+        assert [c["id"] for c in hits] == ["right"]
+        return _hosted_scores({"right": .99})(query, hits)
+
+    out = _run_planned(monkeypatch, "BTech ICT admission eligibility", [wrong, right], rerank)
+    assert [c["id"] for c in out["chunks"]] == ["right"]

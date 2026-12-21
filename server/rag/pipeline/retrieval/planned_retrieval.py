@@ -831,7 +831,12 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None, *,
             )
         return norm
 
+    from .ict_scope import evidence_filter
+    accepts_degree = evidence_filter(original_query or questions[0]["query"]) if len(questions) == 1 else None
+
     def permitted(metadata):
+        if accepts_degree and not accepts_degree(metadata):
+            return False
         labels = metadata.get('authorization') or []
         labels = [labels] if isinstance(labels, str) else labels
         labels = {'public' if role == 'guest' else role for role in labels}

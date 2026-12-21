@@ -23,8 +23,9 @@ if TYPE_CHECKING:
 def shared_cache_scope(body: ChatRequest, identity: Identity,
                        request_context: RequestContext | None = None) -> dict | None:
     from pipeline.guardrails.animal_bites import reports_animal_bite
+    from pipeline.retrieval.ict_scope import programme_question
 
-    if reports_animal_bite(getattr(body, "question", "")):
+    if programme_question(getattr(body, "question", "")) or reports_animal_bite(getattr(body, "question", "")):
         return None
     if body.history or (body.summary or "").strip() or body.resolved_profile() is not None:
         return None
