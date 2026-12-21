@@ -252,6 +252,17 @@ def record_query_trace_async(
 ) -> None:
     """Non-blocking asynchronous query trace dispatch."""
     snapshot = safe_diagnostics(diagnostics)
+    # Read the request's stage timings here. The executor thread below does
+    # not inherit the request context, so it would find no timings and the
+    # trace would show 0 ms for guardrail, retrieval and generation.
+    tracker_data = get_tracker_data() or {}
+    if latency_guardrail_ms is None and "guardrail_time" in tracker_data:
+        latency_guardrail_ms = _to_ms(tracker_data["guardrail_time"])
+    if latency_retrieval_ms is None and "retrieval_time" in tracker_data:
+        latency_retrieval_ms = _to_ms(tracker_data["retrieval_time"])
+    if latency_generation_ms is None and "generation_time" in tracker_data:
+        latency_generation_ms = _to_ms(tracker_data["generation_time"])
+
     def _worker():
         record_query_trace_sync(
             query_text=query_text,

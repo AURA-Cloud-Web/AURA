@@ -62,6 +62,16 @@ _PUBLIC_HOLIDAY_OR_CALENDAR_RE = re.compile(
 )
 
 
+# A calendar the university publishes, named in any phrasing: "academic
+# calendar", "academic calendar 2026-27", "what is in the DAU calendar".
+# Personal and write requests are excluded before this is consulted.
+_PUBLISHED_CALENDAR_RE = re.compile(
+    r"\b(?:academic|university|institute|institutional|college|dau|da-?iict|official|published|"
+    r"exam(?:ination)?|semester|autumn|winter|summer)\s+calendars?\b",
+    re.IGNORECASE,
+)
+
+
 def is_public_holiday_or_calendar_document(query: str) -> bool:
     """Recognize standalone university calendar/holiday-list document requests."""
     q = (query or "").strip()
@@ -71,8 +81,10 @@ def is_public_holiday_or_calendar_document(query: str) -> bool:
         or _PERSONAL_RECORD_TARGET_RE.search(q)
     ):
         return False
-    return _PUBLIC_CALENDAR_DOCUMENT.fullmatch(q) is not None or bool(
-        _PUBLIC_HOLIDAY_OR_CALENDAR_RE.search(q)
+    return (
+        _PUBLIC_CALENDAR_DOCUMENT.fullmatch(q) is not None
+        or bool(_PUBLIC_HOLIDAY_OR_CALENDAR_RE.search(q))
+        or bool(_PUBLISHED_CALENDAR_RE.search(q))
     )
 
 

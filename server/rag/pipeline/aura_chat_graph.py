@@ -299,6 +299,12 @@ def _standalone_campus_topic_folders(query: str) -> Optional[list[str]]:
 
 
 def _is_calendar_sync_intent(query: str) -> bool:
+    from pipeline.prechecks.calendar_precheck import is_public_calendar_document
+
+    # "academic calendar" names a university document, not the student's
+    # Google Calendar. A sync or write request is never a public document.
+    if is_public_calendar_document(query):
+        return False
     return bool(_CALENDAR_KEYWORD_RE.search(query) or _SCHEDULE_ACTION_RE.search(query))
 
 
@@ -4352,6 +4358,17 @@ class AuraChatGraph:
             profile["branch"] = scope.branch_id
         return profile
 
+    def _correct_spelling(self, query):
+        """Correct misspelled words against the corpus; never fail the turn."""
+        try:
+            from pipeline.input_processing.spelling import corpus_vocabulary, correct_spelling
+
+            idf, size = corpus_vocabulary(getattr(self, "pipeline", None))
+            return correct_spelling(query, idf, size)
+        except Exception as exc:
+            log_soft_failure("AURA-SPELL-001", "spelling_correction", exc=exc, degraded_to="original_query")
+            return query
+
     @profile_graph
     @finalize_chat_result
     def chat(
@@ -4370,6 +4387,9 @@ class AuraChatGraph:
     ):
         from pipeline.guardrails.animal_bites import reports_animal_bite
 
+        if not calendar_action:
+            # Every later check, plan and search reads the corrected words.
+            query = AuraChatGraph._correct_spelling(self, query)
         exposure = reports_animal_bite(query)
         if not exposure and not calendar_action:
             from pipeline.retrieval.ict_scope import CLARIFY, resolve
