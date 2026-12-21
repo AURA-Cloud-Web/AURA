@@ -1,16 +1,16 @@
 ---
-title: "UGC Proforma/Proforma for Inspection by UGC – 2025"
+title: "UGC Proforma for Inspection 2025 (with Appendices and Annexures)"
 url: "https://www.daiict.ac.in/sites/default/files/other-files/UGC-Proforma-for-inspection-with-Appendices-and-Annexures_2025.pdf"
 category: "administration"
 scraped_by: "Om Patel"
 scraped_date: "2026-05-31"
 team: "Team E"
 source_type: PDF
-pdf_name: "UGC Proforma/Proforma for Inspection by UGC – 2025"
+pdf_name: "UGC-Proforma-for-inspection-with-Appendices-and-Annexures_2025.pdf"
 authorization: ["public"]
 ---
 
-# UGC Proforma/Proforma for Inspection by UGC – 2025
+# UGC Proforma for Inspection 2025 (with Appendices and Annexures)
 
 ## Overview
 

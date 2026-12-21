@@ -1,16 +1,16 @@
 ---
-title: "AnnualReport 2022-23 pdf"
+title: "Annual Report 2022-23"
 url: "https://daiict.ac.in/sites/default/files/other-files/Annual-Report_2022-23.pdf"
 category: "administration"
 scraped_by: "Om Patel"
 scraped_date: "2026-05-31"
 team: "Team E"
 source_type: PDF
-pdf_name: "AnnualReport 2022-23 pdf"
+pdf_name: "Annual-Report_2022-23.pdf"
 authorization: ["public"]
 ---
 
-# AnnualReport 2022-23 pdf
+# Annual Report 2022-23
 
 ## Overview
 

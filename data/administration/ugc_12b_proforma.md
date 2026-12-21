@@ -1,16 +1,16 @@
 ---
-title: "UGC Proforma/UGC 12B Proforma"
+title: "UGC 12B Proforma (Seeking Information for 12(B) Status, with Annexures)"
 url: "https://www.daiict.ac.in/sites/default/files/other-files/UGC_12B_PROFORMA-FOR-SEEKING-INFORMATION-FOR-12-B-STATUS_Form_With_Annexures-1.pdf"
 category: "administration"
 scraped_by: "Om Patel"
 scraped_date: "2026-05-31"
 team: "Team E"
 source_type: PDF
-pdf_name: "UGC Proforma/UGC 12B Proforma"
+pdf_name: "UGC_12B_PROFORMA-FOR-SEEKING-INFORMATION-FOR-12-B-STATUS_Form_With_Annexures-1.pdf"
 authorization: ["public"]
 ---
 
-# UGC Proforma/UGC 12B Proforma
+# UGC 12B Proforma (Seeking Information for 12(B) Status, with Annexures)
 
 ## Overview
 
