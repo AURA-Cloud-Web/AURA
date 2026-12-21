@@ -128,6 +128,8 @@ _EQUIVALENTS = (
     ("maximum", r"\b(?:up to|at most)\b"),
     ("minimum", r"\b(?:at least|no less than)\b"),
     ("required", r"\b(?:must|eligibility|eligible|requirements?)\b"),
+    ("lead", r"\bled by\b"),
+    ("chose", r"\bchosen\b"),
     ("won", r"\b(?:awarded|won|winner|selected for (?:the )?best)\b"),
     ("work", r"\b(?:employer|company|employed)\b"),
     ("keep", r"\b(?:retention|retained|stored)\b"),
@@ -230,6 +232,57 @@ _QUESTION_FRAME = re.compile(
     r"^\s*(?:what|which|where|when|who|how|are|is|do|does|can|tell|show|list|give|find|explain|describe)\b",
     re.I,
 )
+
+
+_EXPANSION = re.compile(
+    r"\b(?:full (?:name|form)|expansion) of (?:the )?([a-z][a-z-]{1,11})\b"
+    r"|\b([a-z][a-z-]{1,11}) stand(?:s)? for\b", re.I,
+)
+_YEAR_RANGE = re.compile(r"\b((?:19|20)\d{2})[-–/](\d{2}|\d{4})\b")
+_PAIRED = re.compile(r"\b(?:what|which) (?:field|subject|discipline|topic) is (?:paired|combined|listed) with (.+)", re.I)
+
+
+def _document_relation(query, metadata, visible, body):
+    """Match question wording against a definition, heading or dateline, keeping subject constraints."""
+    text = str(metadata.get("text") or "")
+    title = str(metadata.get("title") or "")
+    expansion = _EXPANSION.search(query)
+    if expansion:
+        key = (expansion[1] or expansion[2]).upper()
+        context = _terms(query[:expansion.start()] + " " + query[expansion.end():])
+        if not context <= _terms(visible):
+            return False
+        if key in definitions(text):
+            return True
+        # A full section heading can spell out an acronym used in its parent title.
+        if len(key) >= 3 and re.search(r"\b" + re.escape(key) + r"\b", title):
+            for level in ("h1", "h2", "h3"):
+                heading = str(metadata.get(level) or "").strip()
+                words = re.findall(r"[A-Za-z]+", heading)
+                if "".join(w[0].upper() for w in words) == key and heading in text:
+                    return True
+        return False
+
+    if not title or title not in text:
+        return False
+    if re.search(r"\b(?:what|which) year\b", query, re.I):
+        # Report years must be present in the source, never taken from scraped_date.
+        subject = _terms(query) - {"year"}
+        if len(subject) >= 2 and subject <= _terms(title):
+            for start, end in _YEAR_RANGE.findall(title):
+                if str(int(start) + 1).endswith(end):
+                    return True
+    if re.search(r"\bwhen\b.*\bissued\b", query, re.I):
+        subject = _terms(query) - _terms("issued")
+        first_line = body.strip().partition("\n")[0].strip(" *")
+        if len(subject) >= 2 and subject <= _terms(title) and _DATE.fullmatch(first_line):
+            return True
+    pair = _PAIRED.match(query.strip())
+    if pair:
+        subject = re.split(r"\s+(?:in|on|for|at)\s+", pair[1], maxsplit=1, flags=re.I)[0].strip(" ?.")
+        if len(_terms(subject)) >= 2 and _terms(pair[1]) <= _terms(title):
+            return bool(re.search(r"\b" + re.escape(subject) + r"\s+(?:and|&)\s+\w+", title, re.I))
+    return False
 
 
 def fallback_relevance(query: str, metadata: dict) -> float:
@@ -335,6 +388,8 @@ def fallback_relevance(query: str, metadata: dict) -> float:
     # passage content as well as any title the passage inherits.
     body = re.sub(r"^(?:H[1-4]|Document Title|Faculty Name):[^\n]*", "", str(metadata.get("text") or ""), flags=re.M)
     body_terms = _terms(normalize_codes(body, refs))
+    if _document_relation(normalized_query, metadata, visible, body):
+        return 1.0
     # Bibliographies list titles and authors, seldom repeating "books".
     # Require both a reading-list heading and a nonempty numbered list.
     if anchors.intersection(_terms("books textbooks references")) and re.search(
