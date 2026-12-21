@@ -24,3 +24,17 @@ Architectural drawing for the Student's Mess Washroom Renovation tender (EE25260
 
 - **Tender No.:** EE2526007, Annexure 5
 - **Document type:** Drawing (image/scan, not text-extractable)
+
+## Full Text of the Source Document
+
+Cm inem nome
+
+TOILET- 4'7" X 4'3" TOILET- 4'2" X 4'3" TOILET- 4'2" X 4'3" TOILET- 4'7" X 4'3"
+
+Gents Washroom Ladies Washroom
+Area-146 sft Area-146 sft
+URINAL
+MIRROR
+URINAL
+
+Plan-C Existing Washroom Option-‘

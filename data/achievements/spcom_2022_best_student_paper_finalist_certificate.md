@@ -29,3 +29,11 @@ The certificate is available as a PDF at: [SPCOM Best Paper Finalist Certificate
 ## Important Information
 
 _No additional important information._
+
+## Full Text of the Source Document
+
+SPCOM 2022 Best Student Paper Finalist
+Paper titled 'Morse Wavelet Features for Pop Noise Detection' by 
+Priyanka Gupta, Piyushkumar K. Chodingala, and Hemant Patil was a finalist 
+in the Best Student Paper Contest at IEEE SPCOM 2022, held at IISc Bangalore 
+(July 11-15, 2022).

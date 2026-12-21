@@ -29,3 +29,28 @@ The accreditation certificate is available as a PDF at: [NAAC Accreditation Cert
 - NAAC Grade: A+
 - Cycle: Cycle 2
 - Year: 2023
+
+## Full Text of the Source Document
+
+fagatencta S4et Sart pr Marra Fe
+NATIONAL ASSESSMENT AND ACCREDITATION COUNCIL
+
+An Autonomous Institution of the University Grants Commission
+O. ertificate of “Accredttatton
+
+The ©xecutive Committee of the
+National Assessment and Accreditation Council
+1s pleased, to declare
+
+Dhitrubhat Ambani Institute of Information and
+Communication Technology ‘f DA-FTH 9h,
+
+Gandhinagar, Gujarat as
+Accredited
+
+with CGPA of 3.32 on four point scale
+
+at A* grade
+valid up to September 06, 2028
+
+EC(SC)/164/2" Cycle/GJUNGN11448

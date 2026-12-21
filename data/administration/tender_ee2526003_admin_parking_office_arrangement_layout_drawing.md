@@ -25,3 +25,77 @@ This PDF contains the architectural layout drawing for the Admin Parking Area Of
 - **Tender No.:** EE2526003
 - **Document type:** Layout drawing (image/scan, not text-extractable)
 - To view the layout, download the PDF directly from the source URL.
+
+## Full Text of the Source Document
+
+STORAGE UNIT STORAGE UNIT
+
+EXISTING PANTRY ROOM
+@13'-6"x7'-6"
+
+| STORAGE UNIT
+
+STAFF ROOM
+@18'-6"x15'-6"
+
+O
+
+TABLE
+4'-6"x2'-0"
+
+4'-6"x2'-0"
+TABLE
+
+CABIN-03 \
+@14-0"x12-0" ~
+
+OO O00
+
+WO bXOVE
+LINN 3als
+
+ENTERENCE ~S
+
+RECEPTION
+@16-4"x9'-6"
+
+LADIES WASHROOM
+
+GENTS WASHROOM
+URINALS
+MEETING ROOM
+@11'-6"x9'-0"
+—
+
+Ci Oo
+
+STORAGE
+1'-6"x4'-0'
+
+TABLE
+2'-0"x6'-0'
+
+a)
+3-0"x1'-6" :
+SIDE UNIT
+
+\ CABIN-02
+\ @11'-0"x8'-0"
+
+! CABIN-01
+/ @11'-0"x8'-0"
+
+TABLE
+2'-0"x6'-0"
+
+STORAGE
+1'-6"x4'-0'
+
+SIDE UNIT
+3-0"x1'-6"
+
+ROAD
+
+ADMINISTRATION OFFICE PLAN - C
+
+AREA @1472 SQ.FT.

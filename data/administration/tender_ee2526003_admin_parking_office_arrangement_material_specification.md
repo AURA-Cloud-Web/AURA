@@ -36,3 +36,49 @@ Material specification list for the Admin Parking Area Office Arrangement tender
 
 - **Tender No.:** EE2526003
 - **Document date:** 15 May 2025
+
+## Full Text of the Source Document
+
+Sr. No.
+Item 
+Specifications
+Remarks
+1
+Plywood Sheet
+MB Grade Gurjan Core Benz Club OR Equivalent
+2
+Laminate
+Airolam / Action Tessa OR Equivalent
+As per Sample
+3
+Aluminium 
+Zindal
+4
+Glass
+5/6mm, Sant Gobin / Modi Guard
+5
+Cement
+Ambuja / Altratech 
+6
+Tile Adhesive
+Roff Brand, T 02, Grey
+7
+Office Floor Tiles
+Polished Kotastone type
+As per Sample
+8
+Washroom Floor Tiles
+Vitrified Body Antiskid, Basic Rate 40/- per Sqft 
+As per Sample
+9
+Washroom Wall Tiles
+Make ROSSA, Glossy, 17030 LT, 450mm x 300mm OR Equivalent 
+As per Sample
+10
+Granite
+19/20mm, Basic Rate 120/- per Sqft
+As per Sample
+11
+Plumbing/Drainage Pipes & Accessories
+Supreem Make
+Material Specification Admin Office Arrangement_15.05.2025
