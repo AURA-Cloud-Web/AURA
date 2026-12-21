@@ -45,5 +45,3 @@ Material Culture, Design and Communication Culture, Visual Anthropology, Anthrop
 * Culture and Communication
 * Ethnographic: Methods
 * Research Narratives
-
-
