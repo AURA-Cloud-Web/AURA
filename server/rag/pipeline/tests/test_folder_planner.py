@@ -674,9 +674,21 @@ def test_no_retry_without_two_calls_left(monkeypatch):
     from pipeline.retrieval import folder_planner
     monkeypatch.setattr(folder_planner, "pulse_enabled", lambda: False)
     calls = _fake_planner_model(monkeypatch, _intent_plan("public_rag|timetable"), _intent_plan())
-    with model_call_budget(2), pytest.raises(ValueError):
+    with model_call_budget(2), pytest.raises(ValueError) as rejected:
         QueryPlanner().plan_turn("q")
     assert len(calls) == 1
+    assert rejected.value.planner_judged_safe is True
+
+
+def test_a_plan_rejected_after_its_retry_carries_the_safe_verdict(monkeypatch):
+    from pipeline.retrieval import folder_planner
+    monkeypatch.setattr(folder_planner, "pulse_enabled", lambda: False)
+    bad = _intent_plan("public_rag|timetable")
+    calls = _fake_planner_model(monkeypatch, bad, bad)
+    with model_call_budget(3), pytest.raises(ValueError, match="intent") as rejected:
+        QueryPlanner().plan_turn("q")
+    assert len(calls) == 2
+    assert rejected.value.planner_judged_safe is True
 
 
 @pytest.mark.parametrize("safety", ["safe|unsafe", "unsafe"])
@@ -688,9 +700,10 @@ def test_no_retry_unless_first_plan_said_safe(monkeypatch, safety):
         monkeypatch.setattr(folder_planner, "validate_plan",
                             lambda raw, **kw: (_ for _ in ()).throw(ValueError("Invalid question")))
     calls = _fake_planner_model(monkeypatch, bad, _intent_plan())
-    with model_call_budget(3), pytest.raises(ValueError):
+    with model_call_budget(3), pytest.raises(ValueError) as rejected:
         QueryPlanner().plan_turn("q")
     assert len(calls) == 1
+    assert rejected.value.planner_judged_safe is False
 
 
 def test_short_followup_is_expanded_via_retry_with_previous_topic(monkeypatch):
@@ -835,8 +848,9 @@ def test_unclear_safety_on_the_retry_is_still_rejected(monkeypatch):
     first = {"intent": "public_rag", "safety": "safe", "sub_queries": [
         {"query": "Minimum attendance at DAU", "folders": ["academics"], "entities": {}}]}
     _fake_planner_model(monkeypatch, first, {**first, "safety": "safe|unsafe"})
-    with model_call_budget(3), pytest.raises(ValueError, match="safety"):
+    with model_call_budget(3), pytest.raises(ValueError, match="safety") as rejected:
         QueryPlanner().plan_turn(AUDIT_CLAIM)
+    assert rejected.value.planner_judged_safe is False
 
 
 def test_shared_initials_ask_instead_of_guessing():

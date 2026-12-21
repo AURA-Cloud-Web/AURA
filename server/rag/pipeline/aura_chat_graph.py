@@ -268,6 +268,26 @@ def _planner_was_busy(exc: BaseException) -> bool:
     return isinstance(exc, (ProvidersRateLimited, ModelBudgetExceeded)) or rate_limited()
 
 
+def _reuse_planner_safety(exc: BaseException) -> bool:
+    """True when the planner already judged the question safe and a separate
+    guardrail call would take the call the answer needs.
+
+    The planner rejects plans for reasons other than safety (a bad intent or
+    folder) and may retry once. After that, a guardrail call plus the answer
+    call can exceed the request's call limit, and the student gets no answer.
+    A valid plan is trusted on the same verdict, so reusing it costs no safety.
+    """
+    if not getattr(exc, "planner_judged_safe", False):
+        return False
+    from pipeline.model_call_budget import remaining_calls
+    left = remaining_calls()
+    if left is None or left >= 2:
+        return False
+    from pipeline.query_diagnostics import record_degraded
+    record_degraded("guardrail.planner_verdict_reused")
+    return True
+
+
 def _standalone_campus_topic_folders(query: str) -> Optional[list[str]]:
     """Map standalone broad university questions to default folders when planner omits or refuses them."""
     if not query or _PRIVATE_SCOPE_HINT_RE.search(query):
@@ -1425,7 +1445,8 @@ class AuraChatGraph:
                 if getattr(self, "guardrail", None) is None:
                     return True
                 if not _guardrail_verdict:
-                    _guardrail_verdict.append(self.guardrail.classify(q_text))
+                    _guardrail_verdict.append(
+                        Verdict.SAFE if _reuse_planner_safety(plan_exc) else self.guardrail.classify(q_text))
                 return _guardrail_verdict[0] == Verdict.SAFE
 
             if (
@@ -1438,7 +1459,7 @@ class AuraChatGraph:
             ):
                 plan = {"intent": "public_rag", "safety": "safe", "sub_queries": [
                     {"query": q_text, "folders": ["events"], "entities": {}}]}
-                log_soft_failure("AURA-PLAN-001", "plan_turn", degraded_to="event_retrieval")
+                log_soft_failure("AURA-PLAN-001", "plan_turn", plan_exc, degraded_to="event_retrieval")
             elif (
                 not planner_busy
                 and not q_hist
@@ -1451,7 +1472,7 @@ class AuraChatGraph:
             ):
                 plan = fallback
                 used_deterministic_fallback = True
-                log_soft_failure("AURA-PLAN-001", "plan_turn", degraded_to="deterministic_fallback")
+                log_soft_failure("AURA-PLAN-001", "plan_turn", plan_exc, degraded_to="deterministic_fallback")
             elif (
                 searches
                 and not standalone_folders
@@ -1462,11 +1483,11 @@ class AuraChatGraph:
                 plan = {"intent": "public_rag", "safety": "safe", "sub_queries": [
                     {"query": part, "folders": [], "entities": {}} for part in searches]}
                 allow_empty_folders = True
-                log_soft_failure("AURA-PLAN-001", "plan_turn", degraded_to="comparison_retrieval")
+                log_soft_failure("AURA-PLAN-001", "plan_turn", plan_exc, degraded_to="comparison_retrieval")
             elif standalone_folders and _guardrail_is_safe():
                 plan = {"intent": "public_rag", "safety": "safe", "sub_queries": [
                     {"query": search_text, "folders": standalone_folders, "entities": {}}]}
-                log_soft_failure("AURA-PLAN-001", "plan_turn", degraded_to="public_keyword_retrieval")
+                log_soft_failure("AURA-PLAN-001", "plan_turn", plan_exc, degraded_to="public_keyword_retrieval")
             elif (
                 planner_busy
                 and not q_hist
@@ -1482,7 +1503,7 @@ class AuraChatGraph:
                 plan = {"intent": "public_rag", "safety": "safe", "sub_queries": [
                     {"query": search_text, "folders": [], "entities": {}}]}
                 allow_empty_folders = True
-                log_soft_failure("AURA-PLAN-001", "plan_turn", degraded_to="busy_keyword_retrieval")
+                log_soft_failure("AURA-PLAN-001", "plan_turn", plan_exc, degraded_to="busy_keyword_retrieval")
             else:
                 if (
                     _NON_SCHEDULE_WORLD_OR_ERP_RE.search(q_text or "")

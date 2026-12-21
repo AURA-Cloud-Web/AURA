@@ -456,6 +456,7 @@ class QueryPlanner:
             if raw_plan.get("safety") != "safe" or (left is not None and left < 2):
                 if partial is not None:
                     return partial
+                exc.planner_judged_safe = raw_plan.get("safety") == "safe"
                 raise
             messages += [
                 {"role": "assistant", "content": content},
@@ -473,9 +474,15 @@ class QueryPlanner:
                     return partial
                 raise
             try:
-                return validate_plan(retried, has_history=has_history, query=query)
-            except IncompleteClaim:
-                return validate_plan(retried, has_history=has_history)
+                try:
+                    return validate_plan(retried, has_history=has_history, query=query)
+                except IncompleteClaim:
+                    return validate_plan(retried, has_history=has_history)
+            except ValueError as retry_exc:
+                # Both attempts were read; the first said safe. The graph's
+                # fallback may reuse that verdict instead of a guardrail call.
+                retry_exc.planner_judged_safe = retried.get("safety") == "safe"
+                raise
 
     def repair_plan(
         self,
