@@ -1355,7 +1355,6 @@
     "academics/examination_department.md": 15,
     "academics/examination_guidelines.md": 9,
     "academics/timetable/Electives_All.md": 134,
-    "administration/about_aura_development_team.md": 4,
     "administration/daiict_ac_in_sites_default_files_other_files_public_self_disclosure_2025_pdf.md": 26,
     "administration/international_students_policy_dafs_category.md": 18,
     "admissions/phd_admissions/admission_phd.md": 46,
@@ -1717,7 +1716,8 @@
     "announcements/daiict_ac_in_sites_default_files_other_files_newsletter_vol_3_pdf.md": 10,
     "announcements/daiict_ac_in_sites_default_files_other_files_newsletter_vol_5_pdf.md": 4,
     "announcements/daiict_ac_in_themes_daiict_images_newsletter_jan_june_2020_pdf.md": 12,
-    "announcements/people_alumini_please_share_inetresting_pictures_and_news.md": 2
+    "announcements/people_alumini_please_share_inetresting_pictures_and_news.md": 2,
+    "administration/about_aura_development_team.md": 6
   },
   "aliases": {
     "academics/academic_policy_da-iict_student_code_of_conduct_and_dac_guidelines.md": "academics/academic_policy_student.md",
@@ -1790,11 +1790,11 @@
   },
   "errors": [],
   "duplicate_chunk_rows_removed": 12,
-  "chunk_count": 27946,
+  "chunk_count": 27948,
   "sha256": {
-    "metadata.json": "17ed849439827ee09e86cddbb8f3ee443c0cb5a498db5899bcbc2ff9dcdd64e0",
-    "entity_index.json": "6e0355e7670bd0f030b3cce6feaf8a8dad231a0912c2677a6e11d49dd16ab123"
+    "metadata.json": "51472d38332ad19e062ddaa46f91fa6b8b838f329996418cfe797bcefe66e082",
+    "entity_index.json": "286aa04475957e3fba786ca796fa8985fe63f465ec655896647f0e8b8f785bfe"
   },
-  "corpus_version": "a8404ee9fabfd08e",
-  "source_corpus_sha256": "81de69ad499549b0fa83ca41873783f39dca9e26a726b7c383b1b625f2bb38fa"
+  "corpus_version": "db4476650e2017e0",
+  "source_corpus_sha256": "19dea54f4a1131725872d3f4b8b1263cdaefbe5e58ab44b0047945578a728809"
 }
