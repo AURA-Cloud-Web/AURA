@@ -164,10 +164,10 @@
       "category": "duplicate_disambiguation",
       "role": "guest",
       "question": "Who is the President on the Board of Governors of DAU?",
-      "expected_document": "data/governance/board_of_governors.md",
+      "expected_document": "data/governance/boards_and_councils/board_of_governors.md",
       "acceptable_documents": [
-        "data/governance/board_of_governors.md",
-        "data/governance/board_of_governors.md"
+        "data/governance/boards_and_councils/board_of_governors.md",
+        "data/governance/boards_and_councils/board_of_governors.md"
       ],
       "expected_url": "https://daiict.ac.in/board-governors",
       "answer_fragment": "Tina Anil Ambani",
@@ -236,9 +236,9 @@
       "category": "table_lookup",
       "role": "guest",
       "question": "How long are financial records retained under the student data retention policy?",
-      "expected_document": "data/policies/data_retention_policy.md",
+      "expected_document": "data/policies/information_governance/data_retention_policy.md",
       "acceptable_documents": [
-        "data/policies/data_retention_policy.md"
+        "data/policies/information_governance/data_retention_policy.md"
       ],
       "expected_url": "https://www.daiict.ac.in/alumni/data-privacy-policy",
       "answer_fragment": "Minimum 7 years",
@@ -250,9 +250,9 @@
       "category": "table_lookup",
       "role": "guest",
       "question": "What is the refundable caution deposit amount in the Refund and Withdrawal Policy?",
-      "expected_document": "data/policies/refund_withdrawal_policy.md",
+      "expected_document": "data/policies/fees_and_aid/refund_withdrawal_policy.md",
       "acceptable_documents": [
-        "data/policies/refund_withdrawal_policy.md"
+        "data/policies/fees_and_aid/refund_withdrawal_policy.md"
       ],
       "expected_url": "https://www.daiict.ac.in/admissions",
       "answer_fragment": "25,000",
@@ -264,9 +264,9 @@
       "category": "table_lookup",
       "role": "faculty_general",
       "question": "Who is the Convener of the Synapse Committee?",
-      "expected_document": "data/student_faculty/synapse_overview.md",
+      "expected_document": "data/student_faculty/events/synapse_overview.md",
       "acceptable_documents": [
-        "data/student_faculty/synapse_overview.md"
+        "data/student_faculty/events/synapse_overview.md"
       ],
       "expected_url": null,
       "answer_fragment": "Om Santoki",
@@ -279,9 +279,9 @@
       "category": "table_lookup",
       "role": "faculty_general",
       "question": "Where does 2004 batch alumnus Abdulhusain Hamid work?",
-      "expected_document": "data/alumni/alumni_batch_2004_1.md",
+      "expected_document": "data/alumni/batches/alumni_batch_2004_1.md",
       "acceptable_documents": [
-        "data/alumni/alumni_batch_2004_1.md"
+        "data/alumni/batches/alumni_batch_2004_1.md"
       ],
       "expected_url": null,
       "answer_fragment": "Persistent Systems",
@@ -367,9 +367,9 @@
       "category": "fact_lookup",
       "role": "guest",
       "question": "What is the course duration and fee for the Arduino Based Embedded System Design CEP course?",
-      "expected_document": "data/cep/arduino_based_embedded_system_design_course.md",
+      "expected_document": "data/cep/courses/arduino_based_embedded_system_design_course.md",
       "acceptable_documents": [
-        "data/cep/arduino_based_embedded_system_design_course.md"
+        "data/cep/courses/arduino_based_embedded_system_design_course.md"
       ],
       "expected_url": "https://www.daiict.ac.in/sites/default/files/other-files/Arduino-Based-Embedded-System-Design.pdf",
       "answer_fragment": "40 hours",
@@ -466,9 +466,9 @@
       "category": "fact_lookup",
       "role": "guest",
       "question": "What does PIAAC stand for at DAU?",
-      "expected_document": "data/placements/iprs_report_2023_24.md",
+      "expected_document": "data/placements/reports/iprs_report_2023_24.md",
       "acceptable_documents": [
-        "data/placements/iprs_report_2023_24.md"
+        "data/placements/reports/iprs_report_2023_24.md"
       ],
       "expected_url": "https://www.daiict.ac.in/placements",
       "answer_fragment": "Placement and Internship Affairs Action Committee",
@@ -480,9 +480,9 @@
       "category": "fact_lookup",
       "role": "guest",
       "question": "What is the minimum attendance required in each course at DAU?",
-      "expected_document": "data/policies/attendance_policy.md",
+      "expected_document": "data/policies/academic/attendance_policy.md",
       "acceptable_documents": [
-        "data/policies/attendance_policy.md"
+        "data/policies/academic/attendance_policy.md"
       ],
       "expected_url": "https://www.daiict.ac.in/examination-department",
       "answer_fragment": "80%",
@@ -522,9 +522,9 @@
       "category": "rbac_restricted",
       "role": "superadmin",
       "question": "Which company does alumna Sneha Joshi work for?",
-      "expected_document": "data/alumni/alumni_sneha_joshi.md",
+      "expected_document": "data/alumni/profiles/alumni_sneha_joshi.md",
       "acceptable_documents": [
-        "data/alumni/alumni_sneha_joshi.md"
+        "data/alumni/profiles/alumni_sneha_joshi.md"
       ],
       "expected_url": null,
       "answer_fragment": "Morgan Stanley",
@@ -728,9 +728,9 @@
       "category": "folder_coverage",
       "role": "superadmin",
       "question": "What was Sneha Joshi's batch year?",
-      "expected_document": "data/alumni/alumni_sneha_joshi.md",
+      "expected_document": "data/alumni/profiles/alumni_sneha_joshi.md",
       "acceptable_documents": [
-        "data/alumni/alumni_sneha_joshi.md"
+        "data/alumni/profiles/alumni_sneha_joshi.md"
       ],
       "expected_url": null,
       "answer_fragment": "2020",
@@ -773,9 +773,9 @@
       "category": "folder_coverage",
       "role": "public",
       "question": "What PhD is required for the Electronics and VLSI Design faculty position?",
-      "expected_document": "data/careers/careers_faculty_position_electronics_and_vlsi.md",
+      "expected_document": "data/careers/faculty_positions/careers_faculty_position_electronics_and_vlsi.md",
       "acceptable_documents": [
-        "data/careers/careers_faculty_position_electronics_and_vlsi.md"
+        "data/careers/faculty_positions/careers_faculty_position_electronics_and_vlsi.md"
       ],
       "expected_url": null,
       "answer_fragment": "Electronics Engineering",
@@ -788,9 +788,9 @@
       "category": "folder_coverage",
       "role": "public",
       "question": "How much experience does an associate professor need in Electronics and VLSI Design?",
-      "expected_document": "data/careers/careers_faculty_position_electronics_and_vlsi.md",
+      "expected_document": "data/careers/faculty_positions/careers_faculty_position_electronics_and_vlsi.md",
       "acceptable_documents": [
-        "data/careers/careers_faculty_position_electronics_and_vlsi.md"
+        "data/careers/faculty_positions/careers_faculty_position_electronics_and_vlsi.md"
       ],
       "expected_url": null,
       "answer_fragment": "minimum of six years",
@@ -803,9 +803,9 @@
       "category": "folder_coverage",
       "role": "public",
       "question": "What is the course duration for Arduino-Based Embedded System Design?",
-      "expected_document": "data/cep/arduino_based_embedded_system_design_course.md",
+      "expected_document": "data/cep/courses/arduino_based_embedded_system_design_course.md",
       "acceptable_documents": [
-        "data/cep/arduino_based_embedded_system_design_course.md"
+        "data/cep/courses/arduino_based_embedded_system_design_course.md"
       ],
       "expected_url": null,
       "answer_fragment": "40 hours",
@@ -818,9 +818,9 @@
       "category": "folder_coverage",
       "role": "public",
       "question": "What is the fee for the Arduino Based Embedded System Design course?",
-      "expected_document": "data/cep/arduino_based_embedded_system_design_course.md",
+      "expected_document": "data/cep/courses/arduino_based_embedded_system_design_course.md",
       "acceptable_documents": [
-        "data/cep/arduino_based_embedded_system_design_course.md"
+        "data/cep/courses/arduino_based_embedded_system_design_course.md"
       ],
       "expected_url": null,
       "answer_fragment": "5,000",
@@ -893,9 +893,9 @@
       "category": "folder_coverage",
       "role": "faculty_general",
       "question": "Who was the placement and internship committee joint convenor for UG programs in 2024-25?",
-      "expected_document": "data/governance/placement_committee_tor.md",
+      "expected_document": "data/governance/committees/placement_committee_tor.md",
       "acceptable_documents": [
-        "data/governance/placement_committee_tor.md"
+        "data/governance/committees/placement_committee_tor.md"
       ],
       "expected_url": null,
       "answer_fragment": "Hemant Patil",
@@ -908,9 +908,9 @@
       "category": "folder_coverage",
       "role": "faculty_general",
       "question": "Who was the placement and internship committee joint convenor for PG programs in 2024–25?",
-      "expected_document": "data/governance/placement_committee_tor.md",
+      "expected_document": "data/governance/committees/placement_committee_tor.md",
       "acceptable_documents": [
-        "data/governance/placement_committee_tor.md"
+        "data/governance/committees/placement_committee_tor.md"
       ],
       "expected_url": null,
       "answer_fragment": "Saurabh Tiwari",
@@ -1103,9 +1103,9 @@
       "category": "folder_coverage",
       "role": "public",
       "question": "How long are academic transcripts kept under the data retention policy?",
-      "expected_document": "data/policies/data_retention_policy.md",
+      "expected_document": "data/policies/information_governance/data_retention_policy.md",
       "acceptable_documents": [
-        "data/policies/data_retention_policy.md"
+        "data/policies/information_governance/data_retention_policy.md"
       ],
       "expected_url": null,
       "answer_fragment": "Permanent / indefinite",
@@ -1118,9 +1118,9 @@
       "category": "folder_coverage",
       "role": "public",
       "question": "Where does the data retention policy say student data is stored?",
-      "expected_document": "data/policies/data_retention_policy.md",
+      "expected_document": "data/policies/information_governance/data_retention_policy.md",
       "acceptable_documents": [
-        "data/policies/data_retention_policy.md"
+        "data/policies/information_governance/data_retention_policy.md"
       ],
       "expected_url": null,
       "answer_fragment": "local institute computers",
@@ -1133,9 +1133,9 @@
       "category": "folder_coverage",
       "role": "public",
       "question": "What is the maximum seed grant amount in the 2025 policy?",
-      "expected_document": "data/research/seed_grant_policy.md",
+      "expected_document": "data/research/funding_and_policies/seed_grant_policy.md",
       "acceptable_documents": [
-        "data/research/seed_grant_policy.md"
+        "data/research/funding_and_policies/seed_grant_policy.md"
       ],
       "expected_url": null,
       "answer_fragment": "10,00,000",
@@ -1148,9 +1148,9 @@
       "category": "folder_coverage",
       "role": "public",
       "question": "What are the eligibility requirements for the 2025 seed grant?",
-      "expected_document": "data/research/seed_grant_policy.md",
+      "expected_document": "data/research/funding_and_policies/seed_grant_policy.md",
       "acceptable_documents": [
-        "data/research/seed_grant_policy.md"
+        "data/research/funding_and_policies/seed_grant_policy.md"
       ],
       "expected_url": null,
       "answer_fragment": "previous three years",
@@ -1163,9 +1163,9 @@
       "category": "folder_coverage",
       "role": "faculty_general",
       "question": "Who is the Synapse committee deputy convener?",
-      "expected_document": "data/student_faculty/synapse_overview.md",
+      "expected_document": "data/student_faculty/events/synapse_overview.md",
       "acceptable_documents": [
-        "data/student_faculty/synapse_overview.md"
+        "data/student_faculty/events/synapse_overview.md"
       ],
       "expected_url": null,
       "answer_fragment": "Sujal Mohapatra",
@@ -1178,9 +1178,9 @@
       "category": "folder_coverage",
       "role": "faculty_general",
       "question": "What kind of festival is Synapse?",
-      "expected_document": "data/student_faculty/synapse_overview.md",
+      "expected_document": "data/student_faculty/events/synapse_overview.md",
       "acceptable_documents": [
-        "data/student_faculty/synapse_overview.md"
+        "data/student_faculty/events/synapse_overview.md"
       ],
       "expected_url": null,
       "answer_fragment": "annual cultural-and-technical festival",
@@ -1193,9 +1193,9 @@
       "category": "folder_coverage",
       "role": "public",
       "question": "How much daily self-study does the first-year campus guide recommend?",
-      "expected_document": "data/student_services/first_year_in_campus.md",
+      "expected_document": "data/student_services/orientation/first_year_in_campus.md",
       "acceptable_documents": [
-        "data/student_services/first_year_in_campus.md"
+        "data/student_services/orientation/first_year_in_campus.md"
       ],
       "expected_url": null,
       "answer_fragment": "4 hours",
@@ -1208,9 +1208,9 @@
       "category": "folder_coverage",
       "role": "public",
       "question": "What advice does the first-year campus guide give parents about visits?",
-      "expected_document": "data/student_services/first_year_in_campus.md",
+      "expected_document": "data/student_services/orientation/first_year_in_campus.md",
       "acceptable_documents": [
-        "data/student_services/first_year_in_campus.md"
+        "data/student_services/orientation/first_year_in_campus.md"
       ],
       "expected_url": null,
       "answer_fragment": "visit too frequently",

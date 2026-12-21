@@ -134,7 +134,7 @@ class TestIngestionAndCorpusCoverage:
             )
 
     def test_alumni_profiles_populate_alumni_name_entity(self):
-        chunks = process_markdown_file(ROOT / "data/alumni/alumni_abhijeet_dwivedi.md")
+        chunks = process_markdown_file(ROOT / "data/alumni/profiles/alumni_abhijeet_dwivedi.md")
         assert chunks
         assert all(c.get("alumni_name") == "Abhijeet Dwivedi" for c in chunks)
         assert all(c.get("authorization") == ["superadmin"] for c in chunks)
@@ -148,9 +148,9 @@ class TestIngestionAndCorpusCoverage:
     @pytest.mark.parametrize(
         "name",
         [
-            "academics/curriculum_guide.md",
-            "academics/mtech_ec_2022_23_curriculum.md",
-            "academics/mtech_ict_2022_23_curriculum_changelog.md",
+            "academics/academic_requirements/curriculum_guide.md",
+            "academics/academic_requirements/mtech_ec_2022_23_curriculum.md",
+            "academics/academic_requirements/mtech_ict_2022_23_curriculum_changelog.md",
         ],
     )
     def test_curriculum_has_text_and_source_coordinates(self, name):
@@ -159,7 +159,7 @@ class TestIngestionAndCorpusCoverage:
         assert all(c["text"].strip() and c["start_line"] > 0 and c["end_line"] >= c["start_line"] for c in chunks)
 
     def test_placement_brochure_frontmatter_parses(self):
-        raw = (ROOT / "data/placements/placement_statistics_2025_26.md").read_text()
+        raw = (ROOT / "data/placements/reports/placement_statistics_2025_26.md").read_text()
         metadata, body = extract_frontmatter(raw)
         assert metadata["title"] == "Placement Brochure 2025-26"
         assert "point-in-time snapshot" in metadata["reverification_note"]

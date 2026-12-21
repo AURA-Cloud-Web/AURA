@@ -62,6 +62,26 @@ def _write_metadata_and_refresh_index(metadata, manifest, source_digest, *, cont
         build_entity_index(METADATA_FILE, ENTITY_INDEX_FILE)
 
 
+def repair_duplicate_links(rows):
+    """Repair orphaned duplicate IDs in the staged snapshot after removals."""
+    ids = {row["chunk_id"] for row in rows}
+    broken = [row for row in rows if row.get("duplicate_of_chunk_id")
+              and row["duplicate_of_chunk_id"] not in ids]
+    if not broken:
+        return
+    originals = {}
+    for row in rows:
+        if not row.get("is_duplicate"):
+            originals.setdefault(compute_content_hash(row.get("text", "")), row["chunk_id"])
+    for row in broken:
+        target = originals.setdefault(compute_content_hash(row.get("text", "")), row["chunk_id"])
+        row["is_duplicate"] = target != row["chunk_id"]
+        if row["is_duplicate"]:
+            row["duplicate_of_chunk_id"] = target
+        else:
+            row.pop("duplicate_of_chunk_id", None)
+
+
 def main(*, prepare_only=False):
     load_dotenv()
 
@@ -212,6 +232,7 @@ def main(*, prepare_only=False):
     if removed:
         logger.info("Removed %d duplicate chunk IDs before embedding.", removed)
 
+    files_to_remove = {path for _, path in updated_files} | set(deleted_files)
     # 1b. Duplicate detection (Fix #10) — check new/modified chunks against
     # content already in the index, not just against each other. Flags
     # `duplicate_of_chunk_id` for retrieval-time use; does not skip
@@ -221,6 +242,10 @@ def main(*, prepare_only=False):
     if new_chunks:
         existing_hashes = {}
         for chunk in metadata:
+            # A replacement must not point to a duplicate ID retired by this refresh.
+            path = chunk.get("relative_path") or chunk.get("path")
+            if path and get_canonical_path(path) in files_to_remove:
+                continue
             content_hash = compute_content_hash(chunk.get("text", ""))
             existing_hashes.setdefault(content_hash, chunk.get("chunk_id"))
         new_chunks, duplicate_count = annotate_duplicate_chunks(new_chunks, existing_hashes)
@@ -287,7 +312,6 @@ def main(*, prepare_only=False):
         raise ValueError("Incremental metadata and embedding counts differ")
     if new_embeddings is not None and len(new_embeddings) != len(new_chunks):
         raise ValueError("Embedding response count does not match new chunks")
-    files_to_remove = {path for _, path in updated_files} | set(deleted_files)
     keep_indices, stale_chunk_ids = [], []
     for index, chunk in enumerate(metadata):
         path = chunk.get("relative_path") or chunk.get("path")
@@ -309,6 +333,8 @@ def main(*, prepare_only=False):
     new_ids = {chunk["chunk_id"] for chunk in new_chunks}
     stale_chunk_ids = sorted(set(stale_chunk_ids) - new_ids)
     if prepare_only:
+        # The staged publisher diffs all rows, including repaired references in retained files.
+        repair_duplicate_links(next_metadata)
         # Publication happens only after the generated bundle is reviewed and merged.
         _write_metadata_and_refresh_index(next_metadata, manifest, source_digest, content_changed=True)
         return

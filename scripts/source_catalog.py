@@ -17,7 +17,14 @@ def catalog(data, bundle):
     rows = json.loads((bundle / "metadata.json").read_text(encoding="utf-8"))
     sources = {name: (source_file_hash(raw), source_roles(meta)) for _, name, raw, meta, _ in records}
     issues = defaultdict(set)
+    active_paths = {"data/" + name for name in (*sources, *aliases)}
     for _, name, _, meta, _ in records:
+        references = meta.get("source_documents", [])
+        if not isinstance(references, list) or any(
+            not isinstance(ref, str) or ref not in active_paths or ref == "data/" + name
+            for ref in references
+        ):
+            issues[name].add("invalid_source_reference")
         if not str(meta.get("title") or "").strip():
             issues[name].add("missing_title")
     counts = Counter()

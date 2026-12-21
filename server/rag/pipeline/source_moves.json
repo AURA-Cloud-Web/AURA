@@ -1,0 +1,1123 @@
+[
+  {
+    "previous": "academics",
+    "current": "academics/academic_policies",
+    "files": [
+      "academic_handbook.md",
+      "academic_policies_guidelines.md",
+      "academic_policy_certificate_of_academic_accomplishment.md",
+      "academic_policy_committees_t_r_2024-25_updated.md",
+      "grading_policy.md",
+      "hss_phd_rules_update_date.md",
+      "program_regulations.md"
+    ]
+  },
+  {
+    "previous": "academics",
+    "current": "academics/academic_requirements",
+    "files": [
+      "academic_policy_academic_requirements_btech_evd_wef_2023-24.md",
+      "academic_policy_academic_requirements_btech_ict_cs_wef_2021-22.md",
+      "academic_policy_academic_requirements_btech_ict_wef_2021-22.md",
+      "academic_policy_academic_requirements_btech_mnc_wef_2021-22.md",
+      "academic_policy_academic_requirements_m_tech_ec_program_wef_2022-23.md",
+      "academic_policy_academic_requirements_m_tech_ict_program_wef_2022-23.md",
+      "academic_policy_academic_requirements_mdes_cd_wef_2025-26_as_of_august_2025.md",
+      "academic_policy_academic_requirements_mdes_iuxd_wef_2025-26.md",
+      "academic_policy_academic_requirements_msc_ds_wef_2024-25_as_of_october_2024.md",
+      "academic_policy_academic_requirements_mtech_cs_ml_program_wef_2021-22.md",
+      "academic_policy_academic_requirements_ph_d_program_enggscience_wef_2024-25_as_of_july_2024.md",
+      "academic_policy_appendix_-_specialization-wise_m_tech_ict_course_struture_from_2024-25.md",
+      "academic_policy_b_tech_honours_in_ict_with_a.md",
+      "academic_policy_requirements_m_sc_aa_wef_2022_23.md",
+      "academic_policy_requirements_m_sc_it_wef_2023_24_as_of_august_2023.md",
+      "academic_policy_requirements_ph_d_program_hss_and_design_wef_2024_25_as_of_july_2024.md",
+      "academic_policy_year_dual_degree_btech_and_mtech.md",
+      "curriculum_guide.md",
+      "five_year_dual_degree_total_credits.md",
+      "msc_aa_program_structure_year.md",
+      "mtech_ec_2022_23_curriculum.md",
+      "mtech_ict_2022_23_curriculum_changelog.md",
+      "phd_engineering_2017_18_coursework_credits.md"
+    ]
+  },
+  {
+    "previous": "academics",
+    "current": "academics/contacts",
+    "files": [
+      "dean_s_office.md",
+      "directory.md",
+      "people_overview.md",
+      "point_of_contact_information.md"
+    ]
+  },
+  {
+    "previous": "academics",
+    "current": "academics/course policies/autumn/2025-26",
+    "files": [
+      "course_policy_ds4xx_understanding_economy_society_and_policy_a_data-driven_approach_autumn_2025_page_327.md",
+      "course_policy_hmxxx_introduction_to_speculative_fiction_and_films_autumn_2025_page_301.md",
+      "course_policy_it101_introduction_to_ict_autumn_2025_page_7.md",
+      "course_policy_it555_deep_neural_nlp_applications_autumn_2025_page_283.md",
+      "course_policy_itxxx_information_visualization_and_analysis_autumn_2025_page_277.md",
+      "course_policy_lm741_electronic_design_lab_autumn_2025_page_91.md",
+      "course_policy_unknown_debating_right_and_wrong_in_the_mahabharata_style_and_context_autumn_2025_page_304.md",
+      "course_policy_unknown_ds-805_machine_learning_system_engineering_autumn_2025_page_156.md",
+      "course_policy_unknown_foundations_of_machine_learning_autumn_2025.md",
+      "course_policy_unknown_management_skills_for_professional_excellence_autumn_2025_page_329.md",
+      "course_policy_unknown_mc311mathematicaloptimization_autumn_2025_page_104.md",
+      "course_policy_unknown_principles_of_economics_autumn_2025_page_111.md",
+      "course_policy_unknown_statistical_methods_data_science_autumn_2025_page_136.md",
+      "course_policy_unknown_vlsi_circuits_for_dsp_autumn_2025_page_264.md"
+    ]
+  },
+  {
+    "previous": "academics",
+    "current": "academics/course policies/undated",
+    "files": [
+      "course_policy_ie301_fundamentals_of_ai_btech.md",
+      "course_policy_ie419_augmented_virtual_reality_systems_b_tech_m_tech.md",
+      "course_policy_mi611_-_design_thinking_concepts_concerns.md"
+    ]
+  },
+  {
+    "previous": "academics",
+    "current": "academics/course policies/winter/2023-24",
+    "files": [
+      "course_policy_ct474_satellite_technology_and_its_applications_deepak_ghodgaonkar.md",
+      "course_policy_ct476_microwave_engineering_winter24_pankaj_kumar.md",
+      "course_policy_ct502_adaptive_signal_processing_winter24_rajib_das.md",
+      "course_policy_el497_introduction_to_autonomous_vehicles_winter24_sujay_kadam.md",
+      "course_policy_hm_327_culture_politics_identity_winter_24_madhumita_mazumdar_madhumita_mazumdar.md",
+      "course_policy_hm_344_semiotics_winter_24_bharani_kollipara.md",
+      "course_policy_ie404_digital_image_processing_winter24_manish_khare.md",
+      "course_policy_it422_models_of_computation_winter24_rahul_muthu.md",
+      "course_policy_it441_computergraphics_win2024_aditya_tatu.md",
+      "course_policy_it492_recommendation_systems_winter24_arpit_rana.md",
+      "course_policy_it495_exploratorydataanalysis_winter24_gopinath_panda.md",
+      "course_policy_it558_is_win24_anish_mathuria.md",
+      "course_policy_it583_deep_learning_winter24_bakul_gohel.md",
+      "course_policy_it608_machinelearning_winter24_shruti_bhilare.md",
+      "course_policy_it609_big_data_processing_winter24_sandip_modha.md",
+      "course_policy_sc403_einstein_s_physics_winter24_arnab_kumar_ray.md",
+      "course_policy_sc472_econometric_data_analysis_using_r_winter24_gaurav_kumar_singh.md",
+      "course_policy_sc_602_numerical_methods_for_data_science_winter_24_nabin_sahu.md",
+      "course_policy_scxxx_application_of_statistics_to_complex_systems_winter24_pratim_roy.md"
+    ]
+  },
+  {
+    "previous": "academics",
+    "current": "academics/course policies/winter/2024-25",
+    "files": [
+      "course_policy_ct421_advanced_digital_signal_processing_winter_2025.md",
+      "course_policy_ed222_analog_electronics_winter25.md",
+      "course_policy_ie418_ux_design_for_mobile_application_winter25.md"
+    ]
+  },
+  {
+    "previous": "academics",
+    "current": "academics/examinations",
+    "files": [
+      "examination_department.md",
+      "examination_guidelines.md",
+      "examination_malpractice_guidelines.md",
+      "examination_rules_for_students.md",
+      "phd_comprehensive_exam_format_comparison.md",
+      "written_examination_rules_for_persons_with_benchmark_disabilities.md"
+    ]
+  },
+  {
+    "previous": "academics",
+    "current": "academics/projects",
+    "files": [
+      "academic_policy_m_sc-ds-project-guidelines.md",
+      "btp_project_guidelines.md",
+      "msc_aa_internship_duration.md"
+    ]
+  },
+  {
+    "previous": "academics",
+    "current": "academics/registration",
+    "files": [
+      "academic_policy_policy_for_late_registration_or_course_adjustment_and_fixation_of_fine.md",
+      "academic_policy_registration_notice_summer_2025-26.md",
+      "add_drop_guidelines.md",
+      "course_registration_procedure.md",
+      "semester_registration_procedures.md",
+      "student_registration_unirp.md"
+    ]
+  },
+  {
+    "previous": "academics",
+    "current": "academics/student_rules",
+    "files": [
+      "academic_policy_disciplinary_guidelines_for_students.md",
+      "academic_policy_international_students_rules_and_guidelines.md",
+      "academic_policy_medical_facilities_emergency_procedure_for_students.md",
+      "academic_policy_student.md",
+      "academic_policy_students_document_service.md",
+      "academic_policy_vehicle_rules_for_students.md"
+    ]
+  },
+  {
+    "previous": "achievements",
+    "current": "achievements/awards",
+    "files": [
+      "chosen_for_award_of_center_of_excellence_by_the_government_of_gujarat.md",
+      "dadc_da-iict_dance_club_bagged_second_prize_at_reprise17_the_techno-cultural_fest_of_pdpu.md",
+      "dtg_da-iict_theatres_group_bagged_2nd_prize_in_street_play_competition_aahvaan_held_at_iit_gandhinag.md",
+      "music_club_bagged_the_first_prize_in_the_livewirebattle_of_the_bands_event_at_synapse17.md",
+      "phd_scholar_madhvi_ramrakhiyani_has_recently_won_the_best_poster_presentation_award.md",
+      "rahul_saranjame_btech_4th_year_bagged_the_global_leadership_award_at_the_pdpu_mun.md",
+      "research_dau_student_research_excellence_award.md",
+      "this_prize_is_globally_awarded_to_the_student_branch_chapter_which_is_very_active_in_terms_of_member.md"
+    ]
+  },
+  {
+    "previous": "achievements",
+    "current": "achievements/competitions",
+    "files": [
+      "abhijeet_ghodgaonkar_got_2nd_rank_on_multiple_blind_folded_category_in_the_cubing_competition_scmu_2.md",
+      "idea_selected_in_the_vlsid-2024_design_contest.md",
+      "in_a_recent_competition_held_on_hackerrank_to_determine_the_best_universities_in_terms_of_coders_stu.md",
+      "ms_malvika_singh_a_btech_2014_batch_student_has_been_selected_for_pennapps_xv_a_hackathon_at_the_uni.md",
+      "three_teams_from_da-iict_took_part_in_the_ingenious_hackathon_organised_at_ahmedabad_university_by_t.md"
+    ]
+  },
+  {
+    "previous": "achievements",
+    "current": "achievements/institutional",
+    "files": [
+      "all_india_rank_2_among_all_private_universities_in_iirf_2025.md",
+      "da-iict_achieves_naac_grade_a_accreditation.md",
+      "da-iict_has_been_accredited_with_a_grade_by_naac_national_assessment_and_accreditation_council.md",
+      "dau_gandhinagar_awarded_5_star_exemplary_status_by_fssai.md",
+      "iirf_ranking_education_post_university_special_edition.md",
+      "naac_accreditation_certificate_2023.md"
+    ]
+  },
+  {
+    "previous": "administration",
+    "current": "administration/accreditation",
+    "files": [
+      "centre_of_excellence_coe_certificate.md",
+      "coe_notification_28_april_2025.md",
+      "fssai_campus_certificate_daiict_2025.md",
+      "naac_cycle_2_self_study_report_2023.md"
+    ]
+  },
+  {
+    "previous": "administration",
+    "current": "administration/conduct_and_grievances",
+    "files": [
+      "national_ragging_prevention_programme.md",
+      "table_1_-_grievance_redressal_authority_for_students.md",
+      "table_2_-_grievance_redressal_authority_for_faculty.md",
+      "table_3_-_grievance_redressal_authority_for_staff.md"
+    ]
+  },
+  {
+    "previous": "administration",
+    "current": "administration/rankings",
+    "files": [
+      "iirf_ranking_university_special_edition_education_post.md"
+    ]
+  },
+  {
+    "previous": "administration",
+    "current": "administration/rankings/nirf",
+    "files": [
+      "nirf_consultancy_project_details.md",
+      "nirf_entrepreneurship.md",
+      "nirf_ipr_sponsored_research_details.md",
+      "nirf_pg_campus_placement.md",
+      "nirf_pg_higher_studies.md",
+      "nirf_top_universitiesinstitute_admission_datadetails_of_no_of_graduating_students_admitted_into_top_.md",
+      "nirf_top_universitiesinstitute_admission_datadetails_of_no_of_pg_and_phd_students_admitted_from_top_.md",
+      "nirf_ug_campus_placement.md",
+      "nirf_ug_higher_studies.md"
+    ]
+  },
+  {
+    "previous": "administration",
+    "current": "administration/reports",
+    "files": [
+      "annual_report_2022_23.md",
+      "annual_report_2023_24.md",
+      "annual_report_2024_25.md",
+      "dau_silver_jubilee_symposium_report_2025.md",
+      "public_self_disclosure_2025.md",
+      "s4p_2024_closure_report.md",
+      "s4p_2025_closure_report.md"
+    ]
+  },
+  {
+    "previous": "administration",
+    "current": "administration/ugc",
+    "files": [
+      "proforma_for_inspection_by_ugc_2015.md",
+      "ugc_12b_proforma.md",
+      "ugc_proforma.md",
+      "ugc_proforma_for_inspection_2025.md"
+    ]
+  },
+  {
+    "previous": "alumni",
+    "current": "alumni/batches",
+    "files": [
+      "alumni_batch_2003.md",
+      "alumni_batch_2004_1.md",
+      "alumni_batch_2004_2.md",
+      "alumni_batch_2005_1.md",
+      "alumni_batch_2005_10.md",
+      "alumni_batch_2005_11.md",
+      "alumni_batch_2005_12.md",
+      "alumni_batch_2005_2.md",
+      "alumni_batch_2005_3.md",
+      "alumni_batch_2005_4.md",
+      "alumni_batch_2005_5.md",
+      "alumni_batch_2005_6.md",
+      "alumni_batch_2005_7.md",
+      "alumni_batch_2005_8.md",
+      "alumni_batch_2005_9.md",
+      "alumni_batch_2006_1.md",
+      "alumni_batch_2006_10.md",
+      "alumni_batch_2006_11.md",
+      "alumni_batch_2006_12.md",
+      "alumni_batch_2006_13.md",
+      "alumni_batch_2006_2.md",
+      "alumni_batch_2006_3.md",
+      "alumni_batch_2006_4.md",
+      "alumni_batch_2006_5.md",
+      "alumni_batch_2006_6.md",
+      "alumni_batch_2006_7.md",
+      "alumni_batch_2006_8.md",
+      "alumni_batch_2006_9.md",
+      "alumni_batch_2007_1.md",
+      "alumni_batch_2007_10.md",
+      "alumni_batch_2007_11.md",
+      "alumni_batch_2007_12.md",
+      "alumni_batch_2007_13.md",
+      "alumni_batch_2007_14.md",
+      "alumni_batch_2007_2.md",
+      "alumni_batch_2007_3.md",
+      "alumni_batch_2007_4.md",
+      "alumni_batch_2007_5.md",
+      "alumni_batch_2007_6.md",
+      "alumni_batch_2007_7.md",
+      "alumni_batch_2007_8.md",
+      "alumni_batch_2007_9.md",
+      "alumni_batch_2008_1.md",
+      "alumni_batch_2008_10.md",
+      "alumni_batch_2008_11.md",
+      "alumni_batch_2008_12.md",
+      "alumni_batch_2008_13.md",
+      "alumni_batch_2008_14.md",
+      "alumni_batch_2008_15.md",
+      "alumni_batch_2008_2.md",
+      "alumni_batch_2008_3.md",
+      "alumni_batch_2008_4.md",
+      "alumni_batch_2008_5.md",
+      "alumni_batch_2008_6.md",
+      "alumni_batch_2008_7.md",
+      "alumni_batch_2008_8.md",
+      "alumni_batch_2008_9.md",
+      "alumni_batch_2009_1.md",
+      "alumni_batch_2009_10.md",
+      "alumni_batch_2009_11.md",
+      "alumni_batch_2009_12.md",
+      "alumni_batch_2009_13.md",
+      "alumni_batch_2009_14.md",
+      "alumni_batch_2009_15.md",
+      "alumni_batch_2009_2.md",
+      "alumni_batch_2009_3.md",
+      "alumni_batch_2009_4.md",
+      "alumni_batch_2009_5.md",
+      "alumni_batch_2009_6.md",
+      "alumni_batch_2009_7.md",
+      "alumni_batch_2009_8.md",
+      "alumni_batch_2009_9.md",
+      "alumni_batch_2010_1.md",
+      "alumni_batch_2010_10.md",
+      "alumni_batch_2010_11.md",
+      "alumni_batch_2010_12.md",
+      "alumni_batch_2010_13.md",
+      "alumni_batch_2010_14.md",
+      "alumni_batch_2010_15.md",
+      "alumni_batch_2010_2.md",
+      "alumni_batch_2010_3.md",
+      "alumni_batch_2010_4.md",
+      "alumni_batch_2010_5.md",
+      "alumni_batch_2010_6.md",
+      "alumni_batch_2010_7.md",
+      "alumni_batch_2010_8.md",
+      "alumni_batch_2010_9.md",
+      "alumni_batch_2011_1.md",
+      "alumni_batch_2011_10.md",
+      "alumni_batch_2011_11.md",
+      "alumni_batch_2011_12.md",
+      "alumni_batch_2011_13.md",
+      "alumni_batch_2011_14.md",
+      "alumni_batch_2011_15.md",
+      "alumni_batch_2011_16.md",
+      "alumni_batch_2011_17.md",
+      "alumni_batch_2011_2.md",
+      "alumni_batch_2011_3.md",
+      "alumni_batch_2011_4.md",
+      "alumni_batch_2011_5.md",
+      "alumni_batch_2011_6.md",
+      "alumni_batch_2011_7.md",
+      "alumni_batch_2011_8.md",
+      "alumni_batch_2011_9.md",
+      "alumni_batch_2012_1.md",
+      "alumni_batch_2012_10.md",
+      "alumni_batch_2012_11.md",
+      "alumni_batch_2012_12.md",
+      "alumni_batch_2012_13.md",
+      "alumni_batch_2012_14.md",
+      "alumni_batch_2012_2.md",
+      "alumni_batch_2012_3.md",
+      "alumni_batch_2012_4.md",
+      "alumni_batch_2012_5.md",
+      "alumni_batch_2012_6.md",
+      "alumni_batch_2012_7.md",
+      "alumni_batch_2012_8.md",
+      "alumni_batch_2012_9.md",
+      "alumni_batch_2013_1.md",
+      "alumni_batch_2013_10.md",
+      "alumni_batch_2013_11.md",
+      "alumni_batch_2013_12.md",
+      "alumni_batch_2013_13.md",
+      "alumni_batch_2013_14.md",
+      "alumni_batch_2013_15.md",
+      "alumni_batch_2013_16.md",
+      "alumni_batch_2013_2.md",
+      "alumni_batch_2013_3.md",
+      "alumni_batch_2013_4.md",
+      "alumni_batch_2013_5.md",
+      "alumni_batch_2013_6.md",
+      "alumni_batch_2013_7.md",
+      "alumni_batch_2013_8.md",
+      "alumni_batch_2013_9.md",
+      "alumni_batch_2014_1.md",
+      "alumni_batch_2014_10.md",
+      "alumni_batch_2014_11.md",
+      "alumni_batch_2014_12.md",
+      "alumni_batch_2014_13.md",
+      "alumni_batch_2014_14.md",
+      "alumni_batch_2014_15.md",
+      "alumni_batch_2014_16.md",
+      "alumni_batch_2014_17.md",
+      "alumni_batch_2014_2.md",
+      "alumni_batch_2014_3.md",
+      "alumni_batch_2014_4.md",
+      "alumni_batch_2014_5.md",
+      "alumni_batch_2014_6.md",
+      "alumni_batch_2014_7.md",
+      "alumni_batch_2014_8.md",
+      "alumni_batch_2014_9.md",
+      "alumni_batch_2015_1.md",
+      "alumni_batch_2015_10.md",
+      "alumni_batch_2015_11.md",
+      "alumni_batch_2015_12.md",
+      "alumni_batch_2015_13.md",
+      "alumni_batch_2015_14.md",
+      "alumni_batch_2015_15.md",
+      "alumni_batch_2015_16.md",
+      "alumni_batch_2015_2.md",
+      "alumni_batch_2015_3.md",
+      "alumni_batch_2015_4.md",
+      "alumni_batch_2015_5.md",
+      "alumni_batch_2015_6.md",
+      "alumni_batch_2015_7.md",
+      "alumni_batch_2015_8.md",
+      "alumni_batch_2015_9.md",
+      "alumni_batch_2016_1.md",
+      "alumni_batch_2016_10.md",
+      "alumni_batch_2016_11.md",
+      "alumni_batch_2016_12.md",
+      "alumni_batch_2016_13.md",
+      "alumni_batch_2016_2.md",
+      "alumni_batch_2016_3.md",
+      "alumni_batch_2016_4.md",
+      "alumni_batch_2016_5.md",
+      "alumni_batch_2016_6.md",
+      "alumni_batch_2016_7.md",
+      "alumni_batch_2016_8.md",
+      "alumni_batch_2016_9.md",
+      "alumni_batch_2017_1.md",
+      "alumni_batch_2017_10.md",
+      "alumni_batch_2017_11.md",
+      "alumni_batch_2017_12.md",
+      "alumni_batch_2017_13.md",
+      "alumni_batch_2017_14.md",
+      "alumni_batch_2017_2.md",
+      "alumni_batch_2017_3.md",
+      "alumni_batch_2017_4.md",
+      "alumni_batch_2017_5.md",
+      "alumni_batch_2017_6.md",
+      "alumni_batch_2017_7.md",
+      "alumni_batch_2017_8.md",
+      "alumni_batch_2017_9.md",
+      "alumni_batch_2018_1.md",
+      "alumni_batch_2018_10.md",
+      "alumni_batch_2018_2.md",
+      "alumni_batch_2018_3.md",
+      "alumni_batch_2018_4.md",
+      "alumni_batch_2018_5.md",
+      "alumni_batch_2018_6.md",
+      "alumni_batch_2018_7.md",
+      "alumni_batch_2018_8.md",
+      "alumni_batch_2018_9.md",
+      "alumni_batch_2019_1.md",
+      "alumni_batch_2019_10.md",
+      "alumni_batch_2019_11.md",
+      "alumni_batch_2019_12.md",
+      "alumni_batch_2019_13.md",
+      "alumni_batch_2019_2.md",
+      "alumni_batch_2019_3.md",
+      "alumni_batch_2019_4.md",
+      "alumni_batch_2019_5.md",
+      "alumni_batch_2019_6.md",
+      "alumni_batch_2019_7.md",
+      "alumni_batch_2019_8.md",
+      "alumni_batch_2019_9.md",
+      "alumni_batch_2020_1.md",
+      "alumni_batch_2020_10.md",
+      "alumni_batch_2020_11.md",
+      "alumni_batch_2020_12.md",
+      "alumni_batch_2020_2.md",
+      "alumni_batch_2020_3.md",
+      "alumni_batch_2020_4.md",
+      "alumni_batch_2020_5.md",
+      "alumni_batch_2020_6.md",
+      "alumni_batch_2020_7.md",
+      "alumni_batch_2020_8.md",
+      "alumni_batch_2020_9.md",
+      "alumni_batch_2021_1.md",
+      "alumni_batch_2021_2.md",
+      "alumni_batch_2021_3.md",
+      "alumni_batch_2021_4.md",
+      "alumni_batch_2021_5.md",
+      "alumni_batch_2021_6.md",
+      "alumni_batch_2021_7.md",
+      "alumni_batch_2022_1.md",
+      "alumni_batch_2022_2.md",
+      "alumni_batch_2022_3.md",
+      "alumni_batch_2022_4.md",
+      "alumni_batch_2022_5.md",
+      "alumni_batch_2022_6.md",
+      "alumni_batch_2023_1.md",
+      "alumni_batch_2023_2.md",
+      "alumni_batch_2023_3.md",
+      "alumni_batch_2023_4.md",
+      "alumni_batch_2023_5.md",
+      "alumni_batch_2024_1.md",
+      "alumni_batch_2024_2.md",
+      "alumni_batch_2024_3.md",
+      "alumni_batch_2024_4.md",
+      "alumni_batch_2025_1.md",
+      "alumni_batch_2025_2.md",
+      "alumni_batch_2026_1.md",
+      "alumni_batch_2026_2.md",
+      "alumni_batch_2027_1.md",
+      "alumni_batch_2027_2.md",
+      "alumni_batch_2028.md",
+      "alumni_batch_2029.md",
+      "alumni_batch_Unknown.md"
+    ]
+  },
+  {
+    "previous": "alumni",
+    "current": "alumni/newsletters",
+    "files": [
+      "alumni_connect_newsletter_vol_1_no_1_oct_dec_2025.md",
+      "alumni_connect_newsletter_vol_1_no_2_jan_mar_2026.md"
+    ]
+  },
+  {
+    "previous": "alumni",
+    "current": "alumni/profiles",
+    "files": [
+      "alumni_abhijeet_dwivedi.md",
+      "alumni_aditya_rao.md",
+      "alumni_aisha_khan.md",
+      "alumni_akash_pandey.md",
+      "alumni_akshat_saxena.md",
+      "alumni_aman_patel.md",
+      "alumni_amit_sharma.md",
+      "alumni_ananya_sen.md",
+      "alumni_anil_savani.md",
+      "alumni_anila_narla.md",
+      "alumni_anushree_goenka.md",
+      "alumni_arjun_nair.md",
+      "alumni_arun_kumar.md",
+      "alumni_astha_singhal.md",
+      "alumni_bharath_reddy.md",
+      "alumni_bhavesh_manglani.md",
+      "alumni_chitra_gurnani_daga.md",
+      "alumni_dhruvil_bhatt.md",
+      "alumni_dileepkumar_guntuku.md",
+      "alumni_divya_reddy.md",
+      "alumni_dr_rajesh_iyer.md",
+      "alumni_dr_vivek_sharma.md",
+      "alumni_drashti_koladiya.md",
+      "alumni_gaurav_singh.md",
+      "alumni_isha_patel.md",
+      "alumni_jainam_mehta.md",
+      "alumni_jatin_patel.md",
+      "alumni_karan_shah.md",
+      "alumni_kaushal_doshi.md",
+      "alumni_kavita_nair.md",
+      "alumni_kiran_reddy.md",
+      "alumni_kunal_deshmukh.md",
+      "alumni_kushal_tanna.md",
+      "alumni_manish_tiwari.md",
+      "alumni_meera_iyer.md",
+      "alumni_megha_patel.md",
+      "alumni_naman_muley.md",
+      "alumni_navneet_pratap_singh.md",
+      "alumni_neha_sharma.md",
+      "alumni_nidhi_gupta.md",
+      "alumni_pankaj_mangal.md",
+      "alumni_pankaj_srivastava.md",
+      "alumni_pavitar_singh.md",
+      "alumni_pooja_mehta.md",
+      "alumni_prateek_dubey.md",
+      "alumni_priyanka_das.md",
+      "alumni_rahul_ponnurusamy.md",
+      "alumni_rahul_verma.md",
+      "alumni_ravi_kumar.md",
+      "alumni_resheil_agarwal.md",
+      "alumni_rishi_agarwal.md",
+      "alumni_rohan_bhatia.md",
+      "alumni_rubish_gupta.md",
+      "alumni_ruchita_agrawal.md",
+      "alumni_sameer_joshi.md",
+      "alumni_sanjana_rao.md",
+      "alumni_sankalp_sunder.md",
+      "alumni_saurabh_mishra.md",
+      "alumni_shantanu_yadav.md",
+      "alumni_sharad_kabra.md",
+      "alumni_shruti_desai.md",
+      "alumni_shyam_vaghela.md",
+      "alumni_siddharth_jain.md",
+      "alumni_siddharth_maheshwari.md",
+      "alumni_simran_kaur.md",
+      "alumni_sneha_joshi.md",
+      "alumni_subhash_chandra.md",
+      "alumni_swapnil_khandelwal.md",
+      "alumni_tarun_kapoor.md",
+      "alumni_tushar_gupta.md",
+      "alumni_vaibhav_sinha.md",
+      "alumni_valay_vaidya.md",
+      "alumni_vikram_singh.md",
+      "alumni_vikrant_singh_tomar.md",
+      "alumni_vinish_kumar.md",
+      "alumni_yognik_baghel.md"
+    ]
+  },
+  {
+    "previous": "announcements",
+    "current": "announcements/newsletters",
+    "files": [
+      "da_iict_newsletter_jan_jun_2020.md",
+      "da_iict_newsletter_jan_jun_2021.md",
+      "da_iict_newsletter_jan_sept_2023.md",
+      "da_iict_newsletter_jul_dec_2022.md",
+      "da_iict_newsletter_july_december_2020.md"
+    ]
+  },
+  {
+    "previous": "careers",
+    "current": "careers/faculty_positions",
+    "files": [
+      "careers_faculty_position_communication_engineering_and_ai.md",
+      "careers_faculty_position_computer_science_and_ai.md",
+      "careers_faculty_position_data_science_and_ai.md",
+      "careers_faculty_position_electronics_and_vlsi.md",
+      "careers_faculty_position_humanities_social_sciences.md",
+      "careers_faculty_position_intelligent_user_experience_design.md",
+      "careers_faculty_position_statistics_and_mathematics.md",
+      "industry_track_faculty.md",
+      "research_track_faculty.md",
+      "teaching_track_faculty.md"
+    ]
+  },
+  {
+    "previous": "careers",
+    "current": "careers/staff_positions",
+    "files": [
+      "careers_non_teaching_staff_positions.md",
+      "creche_supervisor_application.md",
+      "creche_supervisor_position.md"
+    ]
+  },
+  {
+    "previous": "careers",
+    "current": "careers/teaching_fellows",
+    "files": [
+      "teaching_fellow_application.md",
+      "teaching_fellow_positions.md"
+    ]
+  },
+  {
+    "previous": "cep",
+    "current": "cep/courses",
+    "files": [
+      "advance_data_science_and_analytics_course.md",
+      "arduino_based_embedded_system_design_course.md",
+      "introduction_to_java_backend_course.md",
+      "introduction_to_ml_with_python_course.md"
+    ]
+  },
+  {
+    "previous": "cep",
+    "current": "cep/forms",
+    "files": [
+      "course_plan_proposal_under_aip.md",
+      "course_plan_proposal_under_cep.md",
+      "intent_for_proposal_ifp_form.md"
+    ]
+  },
+  {
+    "previous": "cep",
+    "current": "cep/workshops",
+    "files": [
+      "data_analysis_using_python_workshop_july2024.md",
+      "data_analysis_using_python_workshop_june2024.md",
+      "human_experiences_through_interaction_design_workshop.md",
+      "list_of_workshops_held_under_cep.md",
+      "workshop_arduino_and_fpga_embedded_system_design_2025.md",
+      "workshop_device_modeling_circuit_simulation_2025.md",
+      "workshop_speech_and_audio_signal_processing_fpga_2025.md"
+    ]
+  },
+  {
+    "previous": "events",
+    "current": "events/alumni",
+    "files": [
+      "alumni_reunion_2026.md",
+      "coffee_and_connect_with_alumni_mr_bhavesh_manglani_co_founder_of_delhivery.md",
+      "dau_alumni_reconnect_and_reunion.md",
+      "dau_silver_jubilee_celebrations_and_alumni_reunion_2025.md",
+      "dau_to_organise_alumni_meet_2026_gandhinagar_ahmedabad_chapter.md",
+      "distinguished_alumni_award_202627_call_for_nominations.md",
+      "people_alumini_events_at_dau.md",
+      "silver_jubilee_celebrations_and_alumni_reunion_honouring_25_years_of_excellence.md"
+    ]
+  },
+  {
+    "previous": "events",
+    "current": "events/conferences",
+    "files": [
+      "2027_ieee_international_conference_on_intelligent_resilient_and_sustainable_energy_systems.md",
+      "annual_conference_of_ismmacs_and_the_international_conference_on_differential_eq.md",
+      "conference_on_topics_in_complex_systems.md",
+      "da_mun_3_0_model_united_nations_conference_at_dau.md",
+      "dau_organised_symposium_on_pedagogies_in_engineering_education.md",
+      "dau_to_organise_the_8th_international_conference_on_complex_dynamical_systems_an.md",
+      "dau_to_organize_a_symposium_on_pedagogies_in_engineering_education.md",
+      "one_day_symposium_on_complex_systems.md",
+      "symposium_concept_note_debating_the_digital_transition_society_politics_culture.md",
+      "the_ieee_smart_village_symposium_an_international_conference.md"
+    ]
+  },
+  {
+    "previous": "events",
+    "current": "events/lectures_and_seminars",
+    "files": [
+      "a_talk_by_our_alumni_dr_ronak_kosti.md",
+      "an_exclusive_talk_on_scope_of_agri_tech_startups_at_dau.md",
+      "bird_stories_classification_conservation_and_communication_design_seminar.md",
+      "book_talk_by_dr_janaki_srinivasan_iiit_bangalore_about_her_recent_book_the_polit.md",
+      "da_iict_public_lecture_series.md",
+      "expert_talk_visual_data_analytics_for_wide_area_motion_imagery.md",
+      "ieee_lecture_series_on_2d_materials_for_nanoelectronics.md",
+      "institute_public_lecture_series_talk.md",
+      "join_us_for_a_public_lecture_by_prof_dhruv_raina.md",
+      "national_seminar_on_indian_pharmaceutical_companies_perspectives_to_tap_into_the_global_bio_economy.md",
+      "national_seminar_on_navigating_the_ip_landscape.md",
+      "prof_will_be_delivering_a_lecture_on_the_topic_at_the_c.md",
+      "public_lecture_computational_thinking_and_the_future_of_computing.md",
+      "public_lecture_convergence_of_technologies_in_the_digital_world.md",
+      "public_lecture_human_history_and_culture_evolutionary_inferences_from_our_genome.md",
+      "public_lecture_on_claude_shannon.md",
+      "public_lecture_on_optimization_theory_and_practice.md",
+      "public_lecture_robots_that_learn_by_physically_interacting_with_their_surroundin.md",
+      "seminar_on_emerging_technologies_for_a_sustainable_and_intelligent_future.md",
+      "silver_jubilee_seminar_at_dau_etsif_2026.md"
+    ]
+  },
+  {
+    "previous": "events",
+    "current": "events/schools",
+    "files": [
+      "acm_india_summer_school_2026_on_competitive_programming.md",
+      "acm_india_winter_school_2024_at_da_iict.md",
+      "summer_school_on_speech_signal_processing_s4p_july_05_09_2025.md",
+      "the_summer_school_on_speech_signal_processing_s4p_during_july_04_08_2020_is_postponed_to_july_2021_due_to_the_corona_epidemic.md",
+      "the_summer_school_on_speech_signal_processing_s4p_on_automatic_speech_recognitio.md",
+      "winter_school_on_ai_infused_software_engineering_research_and_practice_aise_7_10.md"
+    ]
+  },
+  {
+    "previous": "events",
+    "current": "events/workshops",
+    "files": [
+      "1st_daaig_workshop_on_modern_llms_and_applications.md",
+      "3_day_workshop_on_sustainable_smart_electronics_and_intelligent_systems.md",
+      "dau_to_organise_a_workshop_on_ai_in_basic_sciences_health_care_and_drug_discovery.md",
+      "high_end_workshop_on_ai_ml_algorithms_and_applications_in_vlsi_design_and_techno.md",
+      "high_end_workshop_on_image_processing_and_its_applications_using_vlsi_architectu.md",
+      "itss_workshop_at_da_iict.md",
+      "join_us_for_the_worldquant_brain_international_quant_championship_2025_iqc_works.md",
+      "one_day_interactive_workshop_on_design_thinking_and_the_business_of_ai.md",
+      "one_day_workshop_on_5g_and_beyond_5g_wireless_technologies.md",
+      "one_day_workshop_on_exploring_differential_equations_through_matlab_applications.md",
+      "sensitization_workshop_on_nep_2020.md",
+      "teachers_enrichment_workshop_tew_on_ordinary_differential_equations_dynamical_sy.md",
+      "three_day_workshop_on_design_thinking_and_ai.md",
+      "two_day_hands_on_workshop_on_claude_code_at_dau.md",
+      "two_day_workshop_on_ai_engineering_bootcamp_2026.md",
+      "two_day_workshop_on_design_thinking_for_innovation_and_entrepreneurship.md",
+      "workshop_on_mental_wellness_and_workplace_harmony_held_at_dau.md",
+      "workshop_on_tensor_computation_and_optimization_with_applications_in_data_science.md"
+    ]
+  },
+  {
+    "previous": "governance",
+    "current": "governance/boards_and_councils",
+    "files": [
+      "academic_council.md",
+      "board_of_governors.md",
+      "board_of_studies_dau_composition.md"
+    ]
+  },
+  {
+    "previous": "governance",
+    "current": "governance/committees",
+    "files": [
+      "btp_committee_tor.md",
+      "exam_committee_tor.md",
+      "finance_committee.md",
+      "internal_complaints_committee_tor.md",
+      "placement_committee_tor.md",
+      "research_committee_tor.md"
+    ]
+  },
+  {
+    "previous": "governance",
+    "current": "governance/leadership",
+    "files": [
+      "dean_academic_programs.md",
+      "dean_faculty.md",
+      "dean_of_students.md",
+      "dean_research.md",
+      "deans_office_overview.md",
+      "director_general.md",
+      "director_school_of_technology.md",
+      "executive_registrar.md",
+      "founder.md",
+      "president.md"
+    ]
+  },
+  {
+    "previous": "governance",
+    "current": "governance/statutory",
+    "files": [
+      "daiict_act_2003.md",
+      "daiict_amendment_act_2024.md",
+      "ugc_letter_of_notification_section_2f_recognition.md",
+      "ugc_notification_change_of_name_to_dau_2024.md"
+    ]
+  },
+  {
+    "previous": "placements",
+    "current": "placements/reports",
+    "files": [
+      "iprs_report_2023_24.md",
+      "iprs_report_2023_24_v2.md",
+      "iprs_report_2025_26.md",
+      "pg_placement_report_2023_24.md",
+      "placement_statistics_2025_26.md",
+      "ug_placement_report_2023_24.md"
+    ]
+  },
+  {
+    "previous": "policies",
+    "current": "policies/academic",
+    "files": [
+      "academic_integrity_policy_plagiarism_prevention_framework.md",
+      "attendance_policy.md",
+      "btech_honours_ict_minor_in_ras_policy.md",
+      "btech_mini_project_guidelines.md",
+      "btech_project_btp_itp_guidelines.md",
+      "btp_project_key_dates_and_contacts.md",
+      "certificate_of_academic_accomplishment.md",
+      "cocurricular_course_policy.md",
+      "five_year_dual_degree_btech_mtech_program.md",
+      "guidelines_of_exam_malpractices_and_consequences.md",
+      "internship_policy_for_sponsored_projects.md",
+      "late_registration_and_course_adjustment_fine_policy.md",
+      "lecture_recording_policy.md",
+      "msc_ds_final_semester_project_internship_guidelines.md",
+      "mtech_project_thesis_policy_2022_batch_onwards.md",
+      "mtech_thesis_template_structure_guide.md"
+    ]
+  },
+  {
+    "previous": "policies",
+    "current": "policies/campus_life",
+    "files": [
+      "daiict_students_document_service.md",
+      "environment_and_energy_usage_policy.md",
+      "guidelines_and_rules_for_international_students.md",
+      "hostel_allotment_policy.md",
+      "library_usage_policy.md",
+      "sop_for_event_organisation_at_dau.md",
+      "sop_healthcare_facilities_and_medical_emergencies.md",
+      "sports_facility_policy.md",
+      "student_clubs_organisations_policy.md"
+    ]
+  },
+  {
+    "previous": "policies",
+    "current": "policies/conduct_and_grievances",
+    "files": [
+      "anti_ragging_committee_squad_details.md",
+      "conduct_rules.md",
+      "da_iict_gender_cell_icc_compliance_form.md",
+      "da_iict_gender_cell_icc_confidentiality_form.md",
+      "dau_policy_against_sexual_harassment.md",
+      "disciplinary_action_committee_acts_of_indiscipline_and_punishments.md",
+      "disciplinary_guidelines_for_students.md",
+      "government_of_india_procedure_to_file_a_complaint_to_gender_cell.md",
+      "grievance_redressal_cell.md",
+      "handbook_on_sexual_harassment_of_women_at_workplace_summary.md",
+      "student_conduct_policy.md",
+      "the_sexual_harassment_complaint_process.md",
+      "whistle_blowers_policy.md"
+    ]
+  },
+  {
+    "previous": "policies",
+    "current": "policies/employment",
+    "files": [
+      "faculty_entrepreneurship_policy.md",
+      "faculty_handbook.md",
+      "faculty_performance_appraisal.md",
+      "faculty_promotion_policy.md",
+      "faculty_tenure.md",
+      "staff_promotion_policy.md",
+      "teaching_assistantship_policy_2025.md",
+      "teaching_fellow_policy.md",
+      "travel_policy.md"
+    ]
+  },
+  {
+    "previous": "policies",
+    "current": "policies/fees_and_aid",
+    "files": [
+      "fee_structure.md",
+      "refund_withdrawal_policy.md",
+      "scholarships_financial_aid.md"
+    ]
+  },
+  {
+    "previous": "policies",
+    "current": "policies/information_governance",
+    "files": [
+      "alumni_data_privacy_policy.md",
+      "data_retention_policy.md",
+      "e_governance_policy.md",
+      "it_cybersecurity_policy.md"
+    ]
+  },
+  {
+    "previous": "policies",
+    "current": "policies/research",
+    "files": [
+      "an_incentive_policy_for_faculty_research_publications.md",
+      "consultancy_policy.md",
+      "cpda_policy.md",
+      "dau_student_research_excellence_award.md",
+      "faculty_research_publications_incentive_policy_dec_2025.md",
+      "institute_early_career_research_fellow_policy.md",
+      "patent_filing_policy.md",
+      "phd_student_travel_and_research_allowance_policy.md",
+      "policy_of_incentives_for_research.md",
+      "policy_on_institute_thematic_research_areas.md",
+      "policy_on_the_sponsored_research_projects.md",
+      "summer_research_internship_policy.md"
+    ]
+  },
+  {
+    "previous": "research",
+    "current": "research/ethics",
+    "files": [
+      "institutional_review_board_irb_da_iict.md",
+      "irb_application_form_template.md",
+      "irb_participation_consent_form_template.md",
+      "irb_policy_and_guidelines.md"
+    ]
+  },
+  {
+    "previous": "research",
+    "current": "research/funding_and_policies",
+    "files": [
+      "faculty_research_publication_incentive.md",
+      "seed_grant_policy.md"
+    ]
+  },
+  {
+    "previous": "research",
+    "current": "research/labs",
+    "files": [
+      "lab_cspmi.md",
+      "lab_software_systems_networking.md",
+      "lab_speech_signal_processing.md",
+      "lab_vlsi_embedded_systems.md",
+      "research_labs_index.md"
+    ]
+  },
+  {
+    "previous": "research",
+    "current": "research/publications",
+    "files": [
+      "book_nanoelectronics_physics_technology_and_applications_by_dr_rutu_parekh_author_iop_publishing_bristol_uk.md",
+      "publications.md",
+      "read_the_news_views_invited_article_of_professor_manish_k_gupta_in_nature_computational_science.md",
+      "research_article_co_authored_by_dr_miral_shah_and_prof_bhaskar_chaudhury_published_in_the_scientific_reports_journal.md",
+      "research_paper_by_mayank_patel_nitish_yadav_and_minal_bhise_gets_best_paper_award_at_ftnct_2021.md"
+    ]
+  },
+  {
+    "previous": "student_faculty",
+    "current": "student_faculty/budgets",
+    "files": [
+      "sbg_guidelines_for_indents.md",
+      "sbg_indent_2026_27.md"
+    ]
+  },
+  {
+    "previous": "student_faculty",
+    "current": "student_faculty/clubs_and_committees",
+    "files": [
+      "sbg_club_committee_c_dcs_information_2025_26.md",
+      "sbg_club_committee_c_dcs_information_2026_27.md",
+      "sbg_club_committee_data_24_25.md",
+      "sbg_club_committee_information_2026_27_responses.md",
+      "sbg_list_of_club_committee_core_members_winter_2026.md",
+      "sbg_team_other_important_committees.md",
+      "sbg_tenure_25_26_core_members_name.md"
+    ]
+  },
+  {
+    "previous": "student_faculty",
+    "current": "student_faculty/committees",
+    "files": [
+      "cafeteria_management_committee_1.md",
+      "cultural_committee_1.md",
+      "cultural_committee_2.md",
+      "cultural_committee_3.md",
+      "hostel_management_committee_1.md",
+      "sports_committee_1.md",
+      "sports_committee_2.md",
+      "sports_committee_3.md"
+    ]
+  },
+  {
+    "previous": "student_faculty",
+    "current": "student_faculty/events",
+    "files": [
+      "sbg_anti_ragging_week_event_report_format_by_qac.md",
+      "sbg_august_2025_sbg_event_report.md",
+      "sbg_cultural_and_blood_donation_events_24_25.md",
+      "sbg_event_brief_24_25.md",
+      "sbg_event_brief_25_26.md",
+      "sbg_event_reports_2025_26.md",
+      "sbg_event_reports_november_25_to_may_26.md",
+      "sbg_event_reports_winter_sem_25.md",
+      "sbg_hackout_24_event_report.md",
+      "sbg_internal_hackathon_sih_2025_event_report_format_by_qac.md",
+      "sbg_october_2025_sbg_event_report.md",
+      "sbg_september_2025_sbg_event_report.md",
+      "sbg_synapse_24_event_report.md",
+      "sbg_synapse_25_event_report.md",
+      "sbg_tarang_2024_event_report.md",
+      "sbg_tarang_2025_event_report.md",
+      "sbg_waltz_2025_event_report.md",
+      "sbg_youth_run_24_event_report.md",
+      "synapse_event_descriptions.md",
+      "synapse_event_winners.md",
+      "synapse_overview.md"
+    ]
+  },
+  {
+    "previous": "student_faculty",
+    "current": "student_faculty/meetings",
+    "files": [
+      "sbg_copy_of_genmeet_feb26_minutes.md",
+      "sbg_copy_of_sbg_general_meet_august_2025.md",
+      "sbg_general_meet_22_oct_2024.md",
+      "sbg_general_meet_agendas_march_2025.md",
+      "sbg_general_meet_aug_25_mom.md",
+      "sbg_general_meet_february_2026.md",
+      "sbg_general_meet_march_25_mom.md",
+      "sbg_general_meet_oct_24_mom.md"
+    ]
+  },
+  {
+    "previous": "student_faculty",
+    "current": "student_faculty/policies",
+    "files": [
+      "sbg_constitution_25_26.md",
+      "sbg_ec_constitution2026.md",
+      "sbg_slot_booking_policy.md"
+    ]
+  },
+  {
+    "previous": "student_faculty",
+    "current": "student_faculty/reports",
+    "files": [
+      "sports_committee_4.md"
+    ]
+  },
+  {
+    "previous": "student_faculty",
+    "current": "student_faculty/templates",
+    "files": [
+      "sbg_format_for_awards_achievements_record.md",
+      "sbg_mom_template_draft.md"
+    ]
+  },
+  {
+    "previous": "student_services",
+    "current": "student_services/calendars",
+    "files": [
+      "academic_calendar.md",
+      "academic_calendar_2026_27_detailed.md",
+      "holiday_list_2026.md",
+      "holiday_list_2027.md"
+    ]
+  },
+  {
+    "previous": "student_services",
+    "current": "student_services/contact",
+    "files": [
+      "dean_students.md",
+      "dean_students_tab.md",
+      "points_of_contact_student_handbook_2026_27.md"
+    ]
+  },
+  {
+    "previous": "student_services",
+    "current": "student_services/orientation",
+    "files": [
+      "a_word_of_guidance.md",
+      "first_year_in_campus.md",
+      "parents.md"
+    ]
+  }
+]

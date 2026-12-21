@@ -4,8 +4,8 @@ category: "Accreditation"
 synthesized_by: "Knowledge Gap Fix"
 synthesis_date: "2026-07-05"
 source_documents:
-  - "data/academics/accreditation/nirf_v2.md"
-  - "data/academics/academic_policy_five-year_dual_degree_program.md"
+  - "data/academics/accreditation/nirf.md"
+  - "data/academics/academic_requirements/academic_policy_year_dual_degree_btech_and_mtech.md"
 authorization: ["superadmin"]
 ---
 

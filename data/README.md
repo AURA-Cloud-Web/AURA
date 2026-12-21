@@ -42,3 +42,22 @@ authorization: ["public"]             # required; folder names never grant acces
 ```
 
 Moving or renaming a file changes its citation path: update references in `server/rag/eval/` and the tests in the same pull request.
+
+## Choosing a subfolder
+
+Keep overview pages at the domain root. Use the existing collection for a series of related records. Check the title, source and audience before choosing a folder. A file can have the same title as another source intended for a different audience.
+
+| Domain | Examples of collections |
+| --- | --- |
+| Academics | `academic_requirements/` for curricula and credit requirements, `academic_policies/` for general rules, `registration/`, `examinations/`, `projects/`, `contacts/`, `student_rules/` |
+| Administration and governance | `administration/rankings/nirf/`, `administration/ugc/`, `administration/reports/`, `governance/leadership/`, `governance/committees/`, `governance/statutory/` |
+| Alumni | `batches/` for cohort lists, `profiles/` for individual records, `newsletters/` for Alumni Connect |
+| Employment and placements | `careers/faculty_positions/`, `careers/staff_positions/`, `careers/teaching_fellows/`, `placements/reports/` |
+| Policies | `academic/`, `campus_life/`, `employment/`, `fees_and_aid/`, `information_governance/`, `conduct_and_grievances/`, `research/` |
+| Research and continuing education | `research/labs/`, `research/publications/`, `research/ethics/`, `cep/courses/`, `cep/workshops/`, `cep/forms/` |
+| Events and communications | `events/conferences/`, `events/lectures_and_seminars/`, `events/schools/`, `announcements/newsletters/`, `achievements/awards/` |
+| Student life | `student_faculty/meetings/`, `student_faculty/events/`, `student_faculty/budgets/`, `student_services/calendars/`, `student_services/orientation/` |
+
+Prefer the academic year printed in the course document or its source URL. Winter 2025 falls in 2024-25. Use `course policies/<term>/undated/` if the year is unknown or `course policies/undated/` if both are unknown. Keep generated timetable and lab files with their importers' input files.
+
+For a move, update any `source_documents` references to the full `data/…` path. Add the old location and file name to `server/rag/pipeline/source_moves.json`. Point all earlier redirects directly at the final location. Add a question with a verifiable passage to `server/rag/eval/regrouped_questions.csv` for each new source directory. Run `scripts/source_catalog.py` against the freshly prepared bundle to check references, coverage, hashes and authorization.

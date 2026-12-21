@@ -86,7 +86,7 @@
       "category": "Placements",
       "expected_answer": "Placement and Internship Affairs Action Committee",
       "expected_source": "https://www.daiict.ac.in/placements",
-      "document": "data/placements/iprs_report_2023_24.md",
+      "document": "data/placements/reports/iprs_report_2023_24.md",
       "dataset": "evaluation_dataset.csv",
       "dataset_row_index": 79,
       "role": "guest"

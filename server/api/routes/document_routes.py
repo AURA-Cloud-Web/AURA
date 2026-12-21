@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from fastapi.concurrency import run_in_threadpool
 
 from api.auth import Identity, require_identity
+from pipeline.source_paths import current_source_path
 
 router = APIRouter(tags=["documents"])
 DATA_ROOT = (Path(__file__).resolve().parents[3] / "data").resolve()
@@ -37,6 +38,7 @@ async def get_document(
         return {"path": normalised, "content": content, "total_lines": content.count("\n") + 1}
 
     root = _data_root()
+    normalised = current_source_path(normalised)
     candidate = (root / normalised).resolve()
     if root not in candidate.parents and candidate != root:
         raise HTTPException(status_code=400, detail="Invalid document path")
