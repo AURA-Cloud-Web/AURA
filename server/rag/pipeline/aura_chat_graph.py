@@ -4092,6 +4092,9 @@ class AuraChatGraph:
                     title_hint=hints[0],
                     **extra,
                 )
+        if query_type == "PUBLIC" and len(rag_questions) == 1:
+            from pipeline.retrieval.ict_scope import scope_result
+            retrieval_result = scope_result(self.pipeline, retrieval_result, state["query"], state.get("academic_scope"))
         state["retrieval_result"] = retrieval_result
         state["chunks"] = retrieval_result.get("chunks", [])
         state["rag_context"] = retrieval_result.get("context", "")
@@ -4347,6 +4350,12 @@ class AuraChatGraph:
         from pipeline.guardrails.animal_bites import reports_animal_bite
 
         exposure = reports_animal_bite(query)
+        if not exposure and not calendar_action:
+            from pipeline.retrieval.ict_scope import CLARIFY, resolve
+            query = resolve(query, request_context, history)
+            if query is None:
+                return {"answer": CLARIFY, "sources": [], "status": "needs_clarification",
+                        "needs_clarification": True, "cache_eligibility": "do_not_cache"}
         if request_context is not None:
             identity = request_context.identity
         verified_identity = identity is not None and not isinstance(identity, dict)
