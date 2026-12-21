@@ -1083,6 +1083,23 @@ class _BrokenPlanner:
         raise ValueError("Invalid routing intent")
 
 
+class _SpentPlanner:
+    """Rejects its plan after spending provider calls, like QueryPlanner after a retry."""
+
+    def __init__(self, calls=2, judged_safe=True):
+        self.calls, self.judged_safe = calls, judged_safe
+
+    def plan_turn(self, *_args, **_kwargs):
+        for _ in range(self.calls):
+            consume_call()
+        exc = ValueError("Invalid routing intent")
+        exc.planner_judged_safe = self.judged_safe
+        raise exc
+
+
+INCIDENT_QUESTION = "I want to do research in Low level systems which Professor i prefer ?"
+
+
 class _Guardrail:
     public_person_names = ()
 
@@ -1183,6 +1200,32 @@ class TestBusyPlanning:
     def test_an_invalid_plan_keeps_its_existing_reply(self):
         out = _plan(_graph(_BrokenPlanner(), Verdict.SAFE), _state(QUESTION))
         assert out["result"]["answer"].startswith("I couldn't resolve that question reliably")
+
+    def test_a_twice_rejected_plan_leaves_the_answer_its_call(self):
+        # Production: two planner calls, then a guardrail call, used all three
+        # calls and the answer failed with "Model-call budget exhausted".
+        graph = _graph(_SpentPlanner(), Verdict.SAFE)
+        with model_call_budget(3):
+            out = AuraChatGraph._n_plan_turn(graph, _state(INCIDENT_QUESTION))
+            consume_call()  # the answer's call
+        assert out.get("result") is None
+        assert out["folder_plan"]["intent"] == "public_rag"
+        assert graph.guardrail.questions == []  # the planner's safe verdict was reused
+
+    def test_the_guardrail_still_runs_when_the_budget_allows_it(self):
+        graph = _graph(_SpentPlanner(calls=1), Verdict.SAFE)
+        with model_call_budget(3):
+            out = AuraChatGraph._n_plan_turn(graph, _state(INCIDENT_QUESTION))
+            consume_call()  # the answer's call (this fake guardrail charges none)
+        assert out["folder_plan"]["intent"] == "public_rag"
+        assert graph.guardrail.questions == [INCIDENT_QUESTION]
+
+    @pytest.mark.parametrize("verdict", [Verdict.UNSAFE, Verdict.OFF_TOPIC, None])
+    def test_without_the_planners_safe_verdict_the_guardrail_decides(self, verdict):
+        graph = _graph(_SpentPlanner(judged_safe=False), verdict)
+        out = _plan(graph, _state(INCIDENT_QUESTION))
+        assert (out.get("folder_plan") or {}).get("intent") != "public_rag"
+        assert graph.guardrail.questions == [INCIDENT_QUESTION]
 
 
     def test_a_rate_limited_question_gets_the_busy_reply(self):
