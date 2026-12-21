@@ -4,9 +4,12 @@ import { type FormEvent, type KeyboardEvent, useEffect, useRef, useState } from 
 import TextareaAutosize from "react-textarea-autosize"
 import { ArrowUp, Mic, Square, Loader2 } from "lucide-react"
 import { cn } from "@/lib/utils"
+import { CampusPulseMenu } from "./CampusPulseMenu"
 import { useSession } from "next-auth/react"
 
 const MAX_CHARS = 2000
+/** The question count is shown only once it is running low. */
+const LOW_QUOTA = 5
 
 interface ComposerProps {
   inputText: string
@@ -65,6 +68,7 @@ export function Composer({
   const quotaExhausted = remainingQuota === 0
   const pulseStudent = session?.user?.role === "student" && campusPulseEnabled
   const showInput = !quotaExhausted || isGuest || pulseStudent
+  const showPulse = pulseStudent && showInput
   const canSend = inputText.trim().length > 0 && !loading && !isRecording && !isTranscribing && !unavailable && showInput
   const nearLimit = inputText.length >= MAX_CHARS * 0.9
   const atLimit = inputText.length >= MAX_CHARS
@@ -110,57 +114,6 @@ export function Composer({
         onSubmit={handleSubmit}
         className="mx-auto w-full max-w-3xl px-4 pb-2 md:px-6 md:pb-3"
       >
-        {campusPulseEnabled && role === "student" && showInput && !inputText && !loading && !isRecording && (
-          <div className="mb-2.5 flex flex-wrap gap-1.5">
-            {[
-              ["Review a course", "Post a course review for "],
-              ["Review a course by professor", "Post a course review for Professor "],
-              ["Review a professor", "Post a professor review for "],
-              ["Review campus food", "Post a food review for "],
-              ["Report a hostel issue", "Report a hostel issue in Wing "],
-            ].map(([label, prompt]) => (
-              <button
-                type="button"
-                key={label}
-                className="rounded-full border border-border bg-aura-surface-subtle px-3 py-1 text-xs font-medium text-aura-slate transition-colors hover:border-hover-line hover:bg-accent hover:text-aura-cobalt-hover"
-                onClick={() => {
-                  setInputText(prompt)
-                  inputRef.current?.focus()
-                }}
-              >
-                {label}
-              </button>
-            ))}
-            {!quotaExhausted && (
-              <details className="group open:w-full">
-                <summary className="w-fit cursor-pointer rounded-full border border-border bg-aura-surface-subtle px-3 py-1 text-xs font-medium text-aura-slate transition-colors hover:border-hover-line hover:bg-accent hover:text-aura-cobalt-hover">
-                  Top rated
-                </summary>
-                <div className="mt-2 flex flex-wrap gap-1.5">
-                  {[
-                    ["By cuisine", "Top 5 dishes by cuisine "],
-                    ["By canteen", "Top 5 dishes at "],
-                    ["Courses", "Top 5 courses by rating"],
-                    ["Professors", "Top 5 professors by rating"],
-                  ].map(([label, prompt]) => (
-                    <button
-                      type="button"
-                      key={label}
-                      className="rounded-full border border-border bg-card px-3 py-1 text-xs font-medium text-aura-slate transition-colors hover:border-hover-line hover:bg-accent hover:text-aura-cobalt-hover"
-                      onClick={() => {
-                        setInputText(prompt)
-                        inputRef.current?.focus()
-                      }}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
-              </details>
-            )}
-          </div>
-        )}
-
         {quotaExhausted ? (
           <div className="mb-2 flex flex-col items-center justify-center rounded-2xl border border-border bg-aura-surface-subtle px-5 py-6 text-center shadow-xs">
             <p className="mb-3 text-sm text-aura-slate">
@@ -219,16 +172,26 @@ export function Composer({
               />
 
               <div className="flex items-center justify-between gap-2 pl-1.5">
-                <div className="flex min-w-0 items-center gap-1.5 text-xs text-aura-slate">
+                <div className="flex min-w-0 items-center gap-2.5 text-xs text-aura-slate">
+                  {showPulse ? (
+                    <CampusPulseMenu
+                      showTopRated={!quotaExhausted}
+                      disabled={loading || isRecording || isTranscribing}
+                      onPick={(prompt) => {
+                        setInputText(prompt)
+                        inputRef.current?.focus()
+                      }}
+                    />
+                  ) : null}
                   {atLimit || nearLimit ? (
                     <span className={cn("tabular-nums font-medium", atLimit ? "text-destructive" : "text-aura-slate")}>
                       {inputText.length.toLocaleString()}/{MAX_CHARS.toLocaleString()}
                     </span>
-                  ) : remainingQuota !== null ? (
+                  ) : remainingQuota !== null && remainingQuota <= LOW_QUOTA ? (
                     <span className={cn("font-medium", remainingQuota === 0 ? "text-destructive" : "text-quiet")}>
                       {remainingQuota} {remainingQuota === 1 ? "message" : "messages"} left
                     </span>
-                  ) : (
+                  ) : showPulse ? null : (
                     <span className="hidden items-center gap-1 sm:inline-flex">
                       <kbd className="rounded border border-border bg-muted px-1.5 py-px font-sans text-[10px] font-medium text-aura-slate">
                         Shift + ↵

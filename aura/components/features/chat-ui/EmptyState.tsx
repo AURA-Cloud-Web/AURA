@@ -48,6 +48,29 @@ const STARTER_PROMPTS = [
   },
 ] as const
 
+const STUDENT_STARTER_PROMPTS = [
+  {
+    prompt: "What are my classes today?",
+    icon: CalendarDays,
+    tone: "text-chart-1",
+  },
+  {
+    prompt: "What is the attendance policy?",
+    icon: ClipboardList,
+    tone: "text-chart-2",
+  },
+  {
+    prompt: "What are the hostel rules and timings?",
+    icon: Home,
+    tone: "text-chart-4",
+  },
+  {
+    prompt: "What scholarships are available?",
+    icon: Award,
+    tone: "text-chart-3",
+  },
+] as const
+
 const FACULTY_STARTER_PROMPTS = [
   {
     prompt: "What is the consultancy policy?",
@@ -63,6 +86,11 @@ const FACULTY_STARTER_PROMPTS = [
     prompt: "Where can I find the course file template?",
     icon: FileText,
     tone: "text-chart-2",
+  },
+  {
+    prompt: "What is the faculty leave policy?",
+    icon: CalendarDays,
+    tone: "text-chart-4",
   },
 ] as const
 
@@ -122,7 +150,7 @@ export function EmptyState({ onSelectPrompt, composer, userName, disabled = fals
   const isStudent = role === "student"
   const isFaculty =
     !!role && (role.startsWith("faculty") || role.startsWith("dean") || role === "registrar")
-  const starterPrompts = isFaculty ? FACULTY_STARTER_PROMPTS : STARTER_PROMPTS
+  const starterPrompts = isFaculty ? FACULTY_STARTER_PROMPTS : isStudent ? STUDENT_STARTER_PROMPTS : STARTER_PROMPTS
 
   return (
     <div className="chat-welcome mx-auto flex min-h-full w-full max-w-3xl flex-col justify-center py-6 sm:py-10">

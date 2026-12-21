@@ -41,11 +41,11 @@ describe('Unauthenticated (guest) Composer rendering', () => {
         isTranscribing={false}
         onSend={vi.fn()}
         onMicClick={vi.fn()}
-        remainingQuota={10}
+        remainingQuota={3}
       />,
     )
     expect(screen.getByLabelText('Message AURA')).toBeInTheDocument()
-    expect(screen.getByText('10 messages left')).toBeInTheDocument()
+    expect(screen.getByText('3 messages left')).toBeInTheDocument()
   })
 
   it('prompts a guest to sign in once their daily quota is exhausted', () => {
