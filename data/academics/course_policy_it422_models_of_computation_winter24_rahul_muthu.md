@@ -30,8 +30,8 @@ Computability by Dexter C.
 
 Kozen. Springer, 1997/2012/2013. Reference books:  - Introduction to Theory of Computation, 2nd Ed,
 Michael Sipser, Wadsworth Publishing Co Inc, 2012.  - Languages and Machines, 3rd Ed, Thomas A.
-Sudkamap, Addison Wesley, 2006.  - An introduction to Formal Languages and Automaton, Narosa Pub-
-lishing House, 2007.
+Sudkamap, Addison Wesley, 2006.  - An introduction to Formal Languages and Automaton, Narosa Publishing
+House, 2007.
 
 ### Evaluation
 

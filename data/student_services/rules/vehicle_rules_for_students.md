@@ -78,7 +78,6 @@ Punishment:
 - Third offense: Permanent suspension of vehicle entry. 
  
  
-Page 1 of 4
 
 3. Driving Without a License or Proper Documents 
 Description: Failing to carry a valid driving license or required vehicle documents 
@@ -108,7 +107,6 @@ Punishment:
 - Third offense: Permanent suspension of vehicle entry. 
  
  
-Page 2 of 4
 
 7. Driving Under the Influence (DUI) 
 Description: Operating a vehicle under the influence of alcohol or drugs.  
@@ -134,7 +132,6 @@ Punishment:
 - Third offense: Permanent suspension of vehicle entry 
  
  
-Page 3 of 4
 
 Procedure for Reporting Traffic Violations on Campus 
 1. Authority to Report: 
@@ -167,4 +164,3 @@ need to be notified (for serious violations), the Administrative Officer will
 ensure communication is made. 
 This procedure ensures that campus traffic rules are enforced consistently and transparently, 
 with proper reporting and accountability measures in place. 
-Page 4 of 4

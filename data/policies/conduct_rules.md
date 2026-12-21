@@ -60,11 +60,6 @@ opportunity to its People to achieve excellence.
 
 [{D. des. Page 1 of 13
 
-Dhirubhai Ambani
-institute of Information and Communication Technology
-
-Near Indroda Circle, Gandhinagar, Gujarat, India 382 007.
-Tel.: +91 79 3052 0000 | Fax: +91 79 3052 0010 | Web: www.daiict.ac.in
 
 Believing in providing equal opportunity, DA-IICT shall not discriminate on any basis including
 caste, creed, religion, nationality, color, and sex. Merit and performance shall be the sole
@@ -106,11 +101,6 @@ o Such other posts that may be created to assist in academic activities.
 
 lo BY Page 2 of 13
 
-Dhirubhai Ambani
-Institute of Information and Communication Technology
-
-Near Indroda Circle, Gandhinagar, Gujarat, India 382 007.
-Tel.: +91 79 3052 0000 | Fax: +91 79 3052 0010 | Web: www.daiict.ac.in
 
 Academic Related
 
@@ -145,13 +135,6 @@ For Teaching staff —- 65 years
 
 For Non — teaching staff -60 years
 
-Page 3 of 13
-
-Dhirubhai Ambani
-institute of Information and Communication Technology
-
-Near indroda Circle, Gandhinagar, Gujarat, India 382 007.
-Tel.: +91 79 3052 0000 | Fax: +91 79 3052 0010 | Web: www.daiict.ac.in
 
 Service Conditions, Conduct Rules, and Disciplinary Provisions:
 
@@ -195,11 +178,6 @@ cb Be
 
 13.
 
-Dhirubhai Ambani
-Institute of Information and Communication Technology
-
-Near Indroda Circle, Gandhinagar, Gujarat, India 382 007.
-Tel.: +91 79 3052 0000 | Fax: +91 79 3052 0010 | Web: www.daiict.ac.in
 
 An employee shall at all times be courteous in her/his dealings with other members of
 the staff, students and members of the public.
@@ -234,11 +212,6 @@ periodical/publication.
 
 a, Page 5 of 13
 
-Dhirubhai Ambani
-Institute of Information and Communication Technology
-
-Near Indroda Circle, Gandhinagar, Gujarat, India 382 007.
-Tel.: +91 79 3052 0000 | Fax: +91 79 3052 0010 | Web: www.daiict.ac.in
 
 ii) No sanction shall be required for broadcast/telecast or any contribution of
 a purely literary, artistic, scientific or academic character. Prior approval
@@ -275,11 +248,6 @@ inquiry conducted by any person, committee or authority.
 
 a7.
 
-Dhirubhai Ambani
-Institute of Information and Communication Technology
-
-Near Indroda Circle, Gandhinagar, Gujarat, India 382 007.
-Tel.: +91 79 3052 0000 | Fax: +91 79 3052 0010 | Web: www.daiict.ac.in
 
 ii. Where any sanction has been accorded under paragraph (2.24.4.1) no employee
 giving such evidence shall criticize the policy or any action of the Institute or the
@@ -326,11 +294,8 @@ may be laid down by the Board of Governors.
 enol Ines,
 - ys rp,
 
-Dhirubhai Ambani
-Institute of Information and Communication Technology
 
 Near Indroda Circie, Gandhinagar, Gujarat, India 382 007.
-Tel.: +91 79 3052 0000 | Fax: +91 79 3052 0010 | Web: www.daiict.ac.in
 
 18. Lending and Borrowing: No employee shall lend money at interest to any person; nor
 
@@ -374,11 +339,6 @@ disposal of the matter is delayed by more than three months. No employee shall
 
 24.
 
-Dhirubhai Ambani
-Institute of information and Communication Technology
-
-Near Indroda Circle, Gandhinagar, Gujarat, India 382 007.
-Tel.: +91 79 3052 0000 | Fax: +91 79 3052 0010 | Web: www.daiict.ac.in
 
 ordinarily be signatory to any joint representation addressed to the authorities for redress
 
@@ -413,7 +373,6 @@ payments. However, no payment shall be made unless the staff member
 furnishes a certificate that she/he is not engaged in any other employment,
 business or vocation.
 
-Page 9 of 13
 
 25.
 
@@ -421,11 +380,6 @@ Page 9 of 13
 
 et:
 
-Dhirubhai Ambani
-Institute of Information and Communication Technology
-
-Near Indroda Circle, Gandhinagar, Gujarat, India 382 007.
-Tel.: +91 79 3052 0000 | Fax: +91 79 3052 0010 | Web: www.daiict.ac.in
 
 Departmental Inquiry: The Director, as the competent authority, may institute a
 Departmental Enquiry and appoint a person to conduct the Enquiry and to submit Report
@@ -476,11 +430,6 @@ a\ Page 10 of 13
 
 30.
 
-Dhirubhai Ambani
-institute of Information and Communication Technology
-
-Near Indroda Circle, Gandhinagar, Gujarat, india 382 007.
-Tel.: +91 79 3052 0000 | Fax: +91 79 3052 0010 | Web: www.daiict.ac.in
 
 appointed and except after an enquiry has been held and the member of the staff has
 been given reasonable opportunity of showing cause of the action proposed to be taken
@@ -518,13 +467,6 @@ Appeal:
 i. A member of the staff aggrieved by any order imposing penalty passed by the
 Director against him shall be entitled to prefer an Appeal to the Executive
 
-Page 11 of 13
-
-Dhirubhai Ambani
-Institute of Information and Communication Technology
-
-Near Indroda Circle, Gandhinagar, Gujarat, India 382 007.
-Tel.: +91 79 3052 0000 | Fax: +91 79 3052 0010 | Web: www.daiict.ac.in
 
 Board/Board of Governors against the order. A member of the staff aggrieved by
 any order passed by the Executive Board/Board of Governors against her/him
@@ -562,7 +504,6 @@ the circumstances of the case, or
 iv) pass such other orders as he deems fit; provided that an order imposing
 or enhancing a penalty shall not be passed unless the person concerned
 
-Page 12 of 13
 
 vi.
 
@@ -578,11 +519,6 @@ xiii.
 
 xiv.
 
-Dhirubhai Ambani
-Institute of Information and Communication Technology
-
-Near Indroda Circle, Gandhinagar, Gujarat, India 382 007.
-Tel.: +91 79 3052 0000 | Fax: +91 79 3052 0010 | Web: www.daiict.ac.in
 
 has been given an opportunity of making any representation which he
 
@@ -620,4 +556,3 @@ K Qnaser Pr
 
 /
 
-Page 13 of 13
