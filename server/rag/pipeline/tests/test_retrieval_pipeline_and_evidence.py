@@ -965,3 +965,42 @@ def test_faculty_profile_fast_path_skips_compound_identity_plus_facet():
         "Who is Arpit Rana and what is his email?", ["public"], None
     ) is None
     assert pipe.retriever.bm25.retrieve.call_count == 0
+
+
+def test_instructor_without_a_slot_is_cited_only_for_an_authorized_offering(curriculum_pipeline):
+    row = next(c for c in curriculum_pipeline.retriever.bm25.chunks if c["chunk_id"] == "winter")
+    row["text"] += "\nField: **Instructor(s)**. Details: Ada Rao."
+    row["faculty_name"] = ["Unrelated Lecturer"]
+    graph = AuraChatGraph.__new__(AuraChatGraph)
+    graph.pipeline = curriculum_pipeline
+    question = "Who teaches IE402?"
+    result = graph._n_public_rag({
+        "query": question, "query_type": "PUBLIC", "history": [], "request_context": NS(effective_role="student"),
+    })["result"]
+    assert "Ada Rao" in result["answer"]
+    assert "Slot" not in result["answer"] and "Unrelated Lecturer" not in result["answer"]
+    assert result["sources"][0]["path"] == row["relative_path"]
+    lookup = curriculum_pipeline._course_file_evidence
+    assert lookup(question, ["public"], None) is None
+    assert lookup("Who teaches IE402 Autumn 2026-27?", ["student"], None) is None
+    assert lookup("Who teaches IE402 section C?", ["student"], None) is None
+    row["text"] = "Field: **Instructor(s)**. Details: Not stated in source."
+    assert lookup(question, ["student"], None) is None
+
+
+def test_slot_sheet_takes_priority_over_an_older_instructor_without_a_slot(curriculum_pipeline, tmp_path):
+    rows = curriculum_pipeline.retriever.bm25.chunks
+    older = next(c for c in rows if c["chunk_id"] == "winter")
+    older["text"] += "\nField: **Instructor(s)**. Details: Previous Lecturer."
+    slot = {
+        "chunk_id": "current", "category": "Academics - Teaching Assignments",
+        "relative_path": "data/academics/timetable/autumn/2027-28/Slot_1.md",
+        "title": "Autumn 2027-28 Slot 1", "semester": "Autumn", "academic_year": "2027-28",
+        "authorization": ["faculty"], "start_line": 1, "end_line": 2,
+        "text": "Course code: IE402. Course: Optimization. Category: Elective. Instructor(s): Current Lecturer.",
+    }
+    curriculum_pipeline.retriever.bm25 = build_bm25_corpus(tmp_path, [*rows, slot], pad_count=10)
+    lookup = curriculum_pipeline._course_file_evidence
+    assert lookup("Who teaches IE402?", ["student"], None)["id"] == "winter"
+    found = lookup("Who teaches IE402?", ["faculty"], None)
+    assert found["id"] == "current"

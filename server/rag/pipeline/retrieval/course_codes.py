@@ -105,7 +105,7 @@ def prefer_course_offerings(query, ranked):
     return result
 
 
-def teaching_assignment(metadata, question):
+def teaching_assignment(metadata, question, *, require_slot=False):
     """Use the cited overview rows, never the unordered faculty search tags."""
     text = metadata.get("text") or ""
 
@@ -115,7 +115,9 @@ def teaching_assignment(metadata, question):
 
     teachers = field("Instructor(s)")
     slot = field("Slot")
-    if not teachers or not slot:
+    if not teachers or re.match(r"^(?:not (?:stated|specified|available|provided)|TBA|TBD|N/A|none)\b", teachers, re.I):
+        return ""
+    if not slot and (require_slot or not re.search(r"\b(?:who|instructor|faculty|professor)\b", question, re.I)):
         return ""
     sections = dict(re.findall(r"Section ([A-Z]): ([^;]+)", teachers))
     requested = re.findall(r"\bsec(?:tion)?\.?\s*[-:]?\s*([A-Z])\b", question, re.I)
@@ -125,8 +127,10 @@ def teaching_assignment(metadata, question):
             teachers = f"Section {section}: {sections[section]}"
         elif sections:
             teachers = f"No assignment listed for Section {section}. Listed sections: {teachers}"
+        elif not slot:
+            return ""  # A general instructor row does not identify a particular section.
     label = "Instructors" if ";" in teachers or "section assignments not specified" in teachers else "Instructor"
-    return f"**{label}** — {teachers}\n\n**Slot** — {slot}"
+    return f"**{label}** — {teachers}" + (f"\n\n**Slot** — {slot}" if slot else "")
 
 
 def slot_assignment(metadata, question):
