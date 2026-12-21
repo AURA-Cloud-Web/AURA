@@ -3,8 +3,8 @@ data/academics/course policies/autumn/undated/PC748_Introduction_to_Design_Histo
 data/academics/course policies/autumn/undated/PC748_Introduction_to_Design_History.md,faculty_general,What is the course objective of PC 748?,emergent field of Design History
 data/achievements/triumph_at_cyphyss-2023_summit.md,public,Who won best oral presentation at CyPhySS 2023?,Neha Arora
 data/achievements/triumph_at_cyphyss-2023_summit.md,public,What paper did Neha Arora present at CyPhySS-2023?,IoT Enabled Cardiovascular Disease Detection
-data/administration/tender_ee2526007_annex_3_electrical_works_mess_washroom.md,public,What electrical works does Annex 3 of tender EE-2526007 cover?,Washroom Renovation
-data/administration/tender_ee2526007_annex_3_electrical_works_mess_washroom.md,public,What copper wiring quantity is in tender EE2526007 Annex 3?,30 rmtr
+data/administration/procurement/tender_ee2526007_annex_3_electrical_works_mess_washroom.md,public,What electrical works does Annex 3 of tender EE-2526007 cover?,Washroom Renovation
+data/administration/procurement/tender_ee2526007_annex_3_electrical_works_mess_washroom.md,public,What copper wiring quantity is in tender EE2526007 Annex 3?,30 rmtr
 data/admissions/scholarships/cybage_khushboo_scholarships.md,public,How many Cybage Khushboo scholarships are offered per academic year?,Ten Scholarships
 data/admissions/scholarships/cybage_khushboo_scholarships.md,public,What is the minimum percentage for B.Tech applicants to Cybage Khushboo Scholarships?,minimum 60%
 data/alumni/alumni_sneha_joshi.md,superadmin,What was Sneha Joshi's batch year?,2020
@@ -17,8 +17,8 @@ data/cep/arduino_based_embedded_system_design_course.md,public,What is the cours
 data/cep/arduino_based_embedded_system_design_course.md,public,What is the fee for the Arduino Based Embedded System Design course?,"5,000"
 data/events/celebrate_international_yoga_day_at_dau.md,public,Where was the International Yoga Day session in June 2025?,Indoor Hall
 data/events/celebrate_international_yoga_day_at_dau.md,public,Which municipal corporation supported International Yoga Day?,Gandhinagar Municipal Corporation
-data/faculty/faculty_arpit_rana.md,public,Where did Arpit Rana earn his PhD?,University College Cork
-data/faculty/faculty_arpit_rana.md,public,What is Arpit Rana's specialization?,Applied Machine Learning
+data/faculty/regular/faculty_arpit_rana.md,public,Where did Arpit Rana earn his PhD?,University College Cork
+data/faculty/regular/faculty_arpit_rana.md,public,What is Arpit Rana's specialization?,Applied Machine Learning
 data/governance/placement_committee_tor.md,faculty_general,Who was the placement and internship committee joint convenor for UG programs in 2024-25?,Hemant Patil
 data/governance/placement_committee_tor.md,faculty_general,Who was the placement and internship committee joint convenor for PG programs in 2024–25?,Saurabh Tiwari
 data/infrastructure/campus_security.md,public,Who administers campus security?,registered private security company
