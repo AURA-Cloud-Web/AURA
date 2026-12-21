@@ -1,5 +1,5 @@
 ---
-title: "N.I.R.F. / Consultancy Project details"
+title: "NIRF — Consultancy Project details"
 url: "https://www.daiict.ac.in/sites/default/files/ConsultancyProjectDetail.xls"
 category: "administration"
 scraped_by: "Om Patel"
@@ -13,7 +13,7 @@ temporal_note: "Historical dataset covering 2013-2016 academic years from the 20
 authorization: ["public"]
 ---
 
-# N.I.R.F. / Consultancy Project details
+# NIRF — Consultancy Project details
 
 ## Overview
 

@@ -1,5 +1,5 @@
 ---
-title: "N.I.R.F. / PG Higher Studies"
+title: "NIRF — PG Higher Studies"
 url: "https://www.daiict.ac.in/sites/default/files/PGHigherStudies.xls"
 category: "administration"
 scraped_by: "Om Patel"
@@ -13,7 +13,7 @@ temporal_note: "Historical dataset covering 2013-2016 academic years from the 20
 authorization: ["public"]
 ---
 
-# N.I.R.F. / PG Higher Studies
+# NIRF — PG Higher Studies
 
 ## Overview
 

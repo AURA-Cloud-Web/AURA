@@ -1,5 +1,5 @@
 ---
-title: "Research / DAU Student Research Excellence Award"
+title: "DAU Student Research Excellence Award"
 url: "https://www.daiict.ac.in/dau-student-research-excellence-award"
 category: "Achievements"
 scraped_by: "Dhruvam"
@@ -8,7 +8,7 @@ team: "Team 2"
 authorization: ["public"]
 ---
 
-# Research / DAU Student Research Excellence Award
+# DAU Student Research Excellence Award
 
 # Overview
 

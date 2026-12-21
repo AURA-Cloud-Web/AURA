@@ -1,7 +1,7 @@
 ---
 title: "Non-Teaching Staff Positions"
 url: "https://www.daiict.ac.in/non-teaching-staff-positions"
-category: "Academics"
+category: "Careers"
 scraped_by: "Meet Virugama"
 scraped_date: "2026-05-31"
 team: "Team D"

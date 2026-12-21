@@ -1,5 +1,5 @@
 ---
-title: "Hostel Rules and Regulations – Quick Reference (v2)"
+title: "Hostel Rules and Regulations"
 url: "https://www.daiict.ac.in/sites/default/files/other-files/Hostel-Rules-and-Regulations.pdf"
 category: "Rules"
 scraped_by: "Claude (rescrape)"
@@ -10,7 +10,7 @@ pdf_name: "Hostel-Rules-and-Regulations"
 authorization: ["public"]
 ---
 
-# Hostel Rules and Regulations – Quick Reference (v2)
+# Hostel Rules and Regulations
 
 Condensed quick-reference version of the Halls of Residence Rules and Regulations at DAU (formerly DA-IICT), Gandhinagar. See `daiict_ac_in_sites_default_files_other_files_hostel_rules_and_regulations_pdf.md` for the full rule text.
 

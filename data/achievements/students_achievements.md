@@ -1,5 +1,5 @@
 ---
-title: "Students / Achievements"
+title: "Student Achievements"
 url: "https://www.daiict.ac.in/achievements"
 category: "Achievements"
 scraped_by: "Dhruvam"
@@ -8,7 +8,7 @@ team: "Team 2"
 authorization: ["public"]
 ---
 
-# Students / Achievements
+# Student Achievements
 
 ## Overview
 

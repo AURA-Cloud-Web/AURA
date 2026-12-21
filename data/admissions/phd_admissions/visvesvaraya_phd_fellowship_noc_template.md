@@ -1,7 +1,7 @@
 ---
 title: "No Objection Certificate (NOC) Template — Visvesvaraya PhD Fellowship"
 url: "https://www.daiict.ac.in/sites/default/files/other-files/NO_OBJECTION_CERTIFICATE_Visvesvary-%20PhD-Fellowship.pdf"
-category: "administration"
+category: "Admissions"
 scraped_by: "Om Patel"
 scraped_date: "2026-05-31"
 team: "Team E"

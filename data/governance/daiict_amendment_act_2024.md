@@ -1,7 +1,7 @@
 ---
 title: "The Dhirubhai Ambani Institute of Information and Communication Technology (Amendment) Act, 2024"
 url: "https://daiict.ac.in/sites/default/files/other-files/Amended_DA-IICT_Act-Gazette_June-2024.pdf"
-category: "administration"
+category: "Governance"
 scraped_by: "Om Patel"
 scraped_date: "2026-05-31"
 team: "Team E"

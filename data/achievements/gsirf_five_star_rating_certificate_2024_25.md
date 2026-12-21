@@ -1,7 +1,7 @@
 ---
 title: "GSIRF Five Star Rating Certificate — 2024-25"
 url: "https://daiict.ac.in/sites/default/files/other-files/GSIRF_2024-2025_Certificate.pdf"
-category: "administration"
+category: "Achievements"
 scraped_by: "Om Patel"
 scraped_date: "2026-05-31"
 team: "Team E"

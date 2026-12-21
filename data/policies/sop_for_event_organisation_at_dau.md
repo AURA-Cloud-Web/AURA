@@ -1,5 +1,5 @@
 ---
-title: "Policies/Standard Operating Procedure (SOP) for Event Organisation at DAU"
+title: "Standard Operating Procedure (SOP) for Event Organisation at DAU"
 url: "https://www.daiict.ac.in/sites/default/files/other-files/Policy-on_SOP_for_Event_Organization-Apr_2026.pdf"
 category: "policies"
 scraped_by: "Om Patel"
@@ -10,7 +10,7 @@ pdf_name: "Policies/Standard Operating Procedure (SOP) for Event Organisation at
 authorization: ["public"]
 ---
 
-# Policies/Standard Operating Procedure (SOP) for Event Organisation at DAU
+# Standard Operating Procedure (SOP) for Event Organisation at DAU
 
 ## Version History
 - **Ver 1.0** (Effective: 01 April 2026) — First event SOP at DAU.

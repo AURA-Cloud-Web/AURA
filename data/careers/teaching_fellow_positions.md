@@ -1,7 +1,7 @@
 ---
 title: "Teaching Fellow Positions Open at DAU"
 url: "https://www.daiict.ac.in/teaching-fellow-positions-open-dau"
-category: "Academics"
+category: "Careers"
 scraped_by: "Meet Virugama"
 scraped_date: "2026-05-31"
 team: "Team D"

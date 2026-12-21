@@ -1,7 +1,7 @@
 ---
 title: "DAU Organises Orientation Programme for its Undergraduate Students"
 url: "https://www.daiict.ac.in/news/6859"
-category: "Announcements"
+category: "Events"
 scraped_by: "Vedant Shah"
 scraped_date: "2026-05-31"
 team: "Team C"

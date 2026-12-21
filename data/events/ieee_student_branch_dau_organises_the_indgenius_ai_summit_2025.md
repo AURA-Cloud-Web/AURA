@@ -1,7 +1,7 @@
 ---
 title: "IEEE Student Branch, DAU organises the INDGenius AI Summit 2025"
 url: "https://www.daiict.ac.in/news/6893"
-category: "Announcements"
+category: "Events"
 scraped_by: "Vedant Shah"
 scraped_date: "2026-05-31"
 team: "Team C"

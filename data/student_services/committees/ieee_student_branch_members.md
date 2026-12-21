@@ -1,5 +1,5 @@
 ---
-title: "Students / IEEE Student Branch / Members"
+title: "IEEE Student Branch — Members"
 url: "http://ieee.daiict.ac.in/ieee2018/members.html"
 category: "Committees"
 scraped_by: "Claude (rescrape)"

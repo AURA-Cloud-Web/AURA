@@ -1,7 +1,7 @@
 ---
 title: "SHE PLAYS – Women’s Sports Day 2026 at DAU"
 url: "https://www.daiict.ac.in/news/7067"
-category: "Announcements"
+category: "Events"
 scraped_by: "Vedant Shah"
 scraped_date: "2026-05-31"
 team: "Team C"

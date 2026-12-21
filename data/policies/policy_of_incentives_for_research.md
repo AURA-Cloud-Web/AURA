@@ -1,5 +1,5 @@
 ---
-title: "Policies/Policy of Incentives for Research"
+title: "Policy of Incentives for Research"
 url: "https://www.daiict.ac.in/sites/default/files/other-files/Policy%20of%20Incentives%20for%20Research.pdf"
 category: "policies"
 scraped_by: "Om Patel"
@@ -10,7 +10,7 @@ pdf_name: "Policies/Policy of Incentives for Research"
 authorization: ["public"]
 ---
 
-# Policies/Policy of Incentives for Research
+# Policy of Incentives for Research
 
 ## Overview
 

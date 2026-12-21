@@ -1,7 +1,7 @@
 ---
 title: "An Achievement of our PhD Student"
 url: "https://www.daiict.ac.in/news/4270"
-category: "Announcements"
+category: "Achievements"
 scraped_by: "Vedant Shah"
 scraped_date: "2026-05-31"
 team: "Team C"

@@ -1,5 +1,5 @@
 ---
-title: "People / Staff"
+title: "Staff List"
 url: "https://www.daiict.ac.in/staff"
 category: "Faculty"
 scraped_by: "Meet Virugama"
@@ -862,4 +862,3 @@ vishal_kanzariya[at]dau[dot]ac[dot]in
 
 - [People / Staff](https://www.daiict.ac.in/staff)
 - [Dhirubhai Ambani University Website](https://www.daiict.ac.in)
-

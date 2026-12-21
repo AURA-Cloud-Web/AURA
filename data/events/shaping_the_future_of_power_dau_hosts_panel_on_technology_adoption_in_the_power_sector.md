@@ -1,7 +1,7 @@
 ---
 title: "Shaping the Future of Power: DAU Hosts Panel on Technology Adoption in the Power Sector"
 url: "https://www.daiict.ac.in/news/6947"
-category: "Announcements"
+category: "Events"
 scraped_by: "Vedant Shah"
 scraped_date: "2026-05-31"
 team: "Team C"

@@ -1,5 +1,5 @@
 ---
-title: "Policies/Faculty Handbook"
+title: "Faculty Handbook"
 url: "https://www.daiict.ac.in/sites/default/files/other-files/Faculty-Handbook.pdf"
 category: "faculty"
 scraped_by: "Om Patel"
@@ -10,7 +10,7 @@ pdf_name: "Policies/Faculty Handbook"
 authorization: ["public"]
 ---
 
-# Policies/Faculty Handbook
+# Faculty Handbook
 
 ## Overview
 

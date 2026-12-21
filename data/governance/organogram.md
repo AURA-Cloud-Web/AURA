@@ -1,7 +1,7 @@
 ---
 title: "Organogram"
 url: "https://daiict.ac.in/organogram"
-category: "Academic"
+category: "Governance"
 scraped_by: "Madhav Thesiya"
 scraped_date: "2026-05-30"
 team: "Team D"

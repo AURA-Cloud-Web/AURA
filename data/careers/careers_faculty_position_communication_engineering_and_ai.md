@@ -1,7 +1,7 @@
 ---
 title: "Faculty Positions – Communication Engineering and Artificial Intelligence"
 url: "https://www.daiict.ac.in/faculty-positions-communication-engineering-and-artificial-intelligence"
-category: "Academics"
+category: "Careers"
 scraped_by: "Codex"
 scraped_date: "2026-12-12"
 authorization: ["public"]

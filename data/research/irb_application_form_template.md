@@ -1,5 +1,5 @@
 ---
-title: "Research / IRB / IRB Application Form"
+title: "IRB (Institutional Review Board) Application Form"
 url: "https://www.daiict.ac.in/themes/daiict/images/IRB-application-form-template.docx"
 category: "research"
 scraped_by: "Om Patel"
@@ -10,7 +10,7 @@ pdf_name: "Research / IRB / IRB Application Form"
 authorization: ["public"]
 ---
 
-# Research / IRB / IRB Application Form
+# IRB (Institutional Review Board) Application Form
 
 ## Overview
 

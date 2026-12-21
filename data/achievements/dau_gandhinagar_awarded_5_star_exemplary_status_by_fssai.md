@@ -1,7 +1,7 @@
 ---
 title: "DAU Gandhinagar Awarded 5-Star \"Exemplary\" Status by FSSAI"
 url: "https://www.daiict.ac.in/news/6779"
-category: "Announcements"
+category: "Achievements"
 scraped_by: "Vedant Shah"
 scraped_date: "2026-05-31"
 team: "Team C"

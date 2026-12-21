@@ -1,7 +1,7 @@
 ---
 title: "Faculty Promotion Policy"
 url: "https://www.daiict.ac.in/sites/default/files/other-files/Faculty-Promotion-Policy.pdf"
-category: "faculty"
+category: "policies"
 scraped_by: "Manal Patel"
 scraped_date: "2026-08-08"
 team: "Team 2"

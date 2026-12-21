@@ -1,7 +1,7 @@
 ---
 title: "Concours 2025: A Celebration of Sports and Spirit at Dhirubhai Ambani University"
 url: "https://www.daiict.ac.in/news/6942"
-category: "Announcements"
+category: "Events"
 scraped_by: "Vedant Shah"
 scraped_date: "2026-05-31"
 team: "Team C"

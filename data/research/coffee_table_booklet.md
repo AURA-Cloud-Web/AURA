@@ -1,5 +1,5 @@
 ---
-title: "Research / Reasearch Overview R&D pdf"
+title: "Research Overview — R&D Coffee Table Booklet"
 url: "https://www.daiict.ac.in/sites/default/files/other-files/Coffee-Table-Booklet.pdf"
 category: "research"
 scraped_by: "Om Patel"
@@ -10,7 +10,7 @@ pdf_name: "Research / Reasearch Overview R&D pdf"
 authorization: ["public"]
 ---
 
-# Research / Reasearch Overview R&D pdf
+# Research Overview — R&D Coffee Table Booklet
 
 ## Overview
 

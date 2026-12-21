@@ -1,5 +1,5 @@
 ---
-title: "Policies/Internship Policy for Sponsored Projects"
+title: "Internship Policy for Sponsored Projects"
 url: "https://www.daiict.ac.in/sites/default/files/other-files/Policy-on-Internship-for-Sponsored-Projects.pdf"
 category: "policies"
 scraped_by: "Om Patel"
@@ -10,7 +10,7 @@ pdf_name: "Policies/Internship Policy for Sponsored Projects"
 authorization: ["public"]
 ---
 
-# Policies/Internship Policy for Sponsored Projects
+# Internship Policy for Sponsored Projects
 
 ## Overview
 

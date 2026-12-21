@@ -1,7 +1,7 @@
 ---
 title: "Academia & Industry Connect: Dhirubhai Ambani University at Colgate Global Business Services Pvt Ltd"
 url: "https://www.daiict.ac.in/news/6943"
-category: "Announcements"
+category: "Events"
 scraped_by: "Vedant Shah"
 scraped_date: "2026-05-31"
 team: "Team C"

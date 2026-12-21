@@ -1,7 +1,7 @@
 ---
 title: "List of Workshops and Programmes Held under CEP"
 url: "https://www.daiict.ac.in/sites/default/files/other-files/List-of-Completed-Programs-under-the_Continuing-Education-Program_at_DAU_DA-IICT.pdf"
-category: "administration"
+category: "CEP"
 scraped_by: "Om Patel"
 scraped_date: "2026-05-31"
 team: "Team E"

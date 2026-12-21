@@ -1,7 +1,7 @@
 ---
 title: "UGC Letter of Notification (Section 2(f) Recognition)"
 url: "https://daiict.ac.in/themes/daiict/images/UGC-Notification.pdf"
-category: "administration"
+category: "Governance"
 scraped_by: "Om Patel"
 scraped_date: "2026-05-31"
 team: "Team E"

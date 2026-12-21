@@ -1,7 +1,7 @@
 ---
 title: "UGC Notification — Change of Name to Dhirubhai Ambani University"
 url: "https://daiict.ac.in/sites/default/files/other-files/UGC-Notification-Change-of-name_DAU_2F_25-June-2024.pdf"
-category: "administration"
+category: "Governance"
 scraped_by: "Om Patel"
 scraped_date: "2026-05-31"
 team: "Team E"

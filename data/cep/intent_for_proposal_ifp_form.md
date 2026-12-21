@@ -1,7 +1,7 @@
 ---
 title: "Intent for Proposal (IFP) Form — Courses through CEP and AIP"
 url: "https://www.daiict.ac.in/sites/default/files/other-files/Intent-for-Proposal_IFP.pdf"
-category: "administration"
+category: "CEP"
 scraped_by: "Om Patel"
 scraped_date: "2026-05-31"
 team: "Team E"

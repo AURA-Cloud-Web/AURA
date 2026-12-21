@@ -1,7 +1,7 @@
 ---
 title: "E-Procurements"
 url: "https://www.daiict.ac.in/da-iict-e-procurements"
-category: "Academics"
+category: "administration"
 scraped_by: "Meet Virugama"
 scraped_date: "2026-05-31"
 team: "Team D"

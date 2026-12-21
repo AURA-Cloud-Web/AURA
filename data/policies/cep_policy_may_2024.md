@@ -1,7 +1,7 @@
 ---
 title: "CEP Policy (May 2024)"
 url: "https://www.daiict.ac.in/sites/default/files/other-files/CEP_Policy_May-2024.pdf"
-category: "administration"
+category: "policies"
 scraped_by: "Om Patel"
 scraped_date: "2026-05-31"
 team: "Team E"

@@ -1,5 +1,5 @@
 ---
-title: "DA-IICT Gender Cell / ICC Confidentiality Form"
+title: "Gender Cell — ICC Confidentiality Form"
 category: "policies"
 scraped_by: "AURA KB Team (manual transcription/OCR from user-uploaded PDF, AURA.zip)"
 scraped_date: "2026-08-15"
@@ -8,7 +8,7 @@ status: "Transcribed from a locally-uploaded source document; no live DAU/DA-IIC
 authorization: ["public"]
 ---
 
-# DA-IICT Gender Cell / ICC Confidentiality Form
+# Gender Cell — ICC Confidentiality Form
 
 ## Source
 

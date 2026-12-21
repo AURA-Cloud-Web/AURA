@@ -1,5 +1,5 @@
 ---
-title: "N.I.R.F. / PG campus Placement"
+title: "NIRF — PG campus Placement"
 url: "https://www.daiict.ac.in/sites/default/files/PGPlacement.xls"
 category: "administration"
 scraped_by: "Om Patel"
@@ -13,7 +13,7 @@ temporal_note: "Historical dataset covering 2013-2016 academic years from the 20
 authorization: ["public"]
 ---
 
-# N.I.R.F. / PG campus Placement
+# NIRF — PG campus Placement
 
 ## Overview
 

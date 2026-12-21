@@ -1,7 +1,7 @@
 ---
 title: "Tarang 2025, the annual Navratri Celebration at Dhirubhai Ambani University"
 url: "https://www.daiict.ac.in/news/6905"
-category: "Announcements"
+category: "Events"
 scraped_by: "Vedant Shah"
 scraped_date: "2026-05-31"
 team: "Team C"

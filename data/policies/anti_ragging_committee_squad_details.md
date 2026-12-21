@@ -1,5 +1,5 @@
 ---
-title: "Students / ANTI-RAGGING Committees & Squad Details"
+title: "Anti-Ragging Committees and Squad Details (2026-27)"
 url: "https://www.daiict.ac.in/sites/default/files/other-files/Anti-Ragging_Committee_Details_2026-27.pdf"
 category: "policies"
 scraped_by: "AURA KB Team (re-scrape pass)"

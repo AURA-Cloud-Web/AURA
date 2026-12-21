@@ -1,7 +1,7 @@
 ---
 title: "Staff Promotion Policy"
 url: "https://www.daiict.ac.in/sites/default/files/other-files/6.2.2-6.3.1-staff-promotion-policy.pdf"
-category: "faculty"
+category: "policies"
 scraped_by: "Manal Patel"
 scraped_date: "2026-08-08"
 team: "Team 2"

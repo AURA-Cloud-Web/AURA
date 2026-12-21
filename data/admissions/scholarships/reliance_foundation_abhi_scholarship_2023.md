@@ -1,7 +1,7 @@
 ---
 title: "Reliance Foundation Abhi Scholarship 2023"
 url: "https://www.daiict.ac.in/sites/default/files/other-files/Reliance-Foundation_Abhi_2023.pdf"
-category: "administration"
+category: "Admissions"
 scraped_by: "Om Patel"
 scraped_date: "2026-05-31"
 team: "Team E"

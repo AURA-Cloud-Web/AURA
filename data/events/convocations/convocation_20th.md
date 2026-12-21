@@ -1,5 +1,5 @@
 ---
-title: "Convocation/20th"
+title: "20th Convocation"
 url: "https://www.daiict.ac.in/20th-convocation-dhirubhai-ambani-university"
 category: "Events"
 scraped_by: "Dhruvam"
@@ -8,7 +8,7 @@ team: "Team 2"
 authorization: ["public"]
 ---
 
-# Convocation/20th
+# 20th Convocation
 
 # Overview
 

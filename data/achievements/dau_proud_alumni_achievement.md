@@ -1,7 +1,7 @@
 ---
 title: "DAU Proud Alumni Achievement"
 url: "https://www.daiict.ac.in/news/6780"
-category: "Announcements"
+category: "Achievements"
 scraped_by: "Vedant Shah"
 scraped_date: "2026-05-31"
 team: "Team C"

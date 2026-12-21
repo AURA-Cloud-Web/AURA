@@ -1,7 +1,7 @@
 ---
 title: "Teaching Fellow Positions — Application Form"
 url: "https://forms.gle/uz2z4RWWtkRJW8ZE6"
-category: "Academics"
+category: "Careers"
 scraped_by: "Meet Virugama"
 scraped_date: "2026-05-31"
 team: "Team D"

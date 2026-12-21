@@ -1,5 +1,5 @@
 ---
-title: "People / Alumini / Events at DAU"
+title: "Alumni Events at DAU"
 url: "https://www.daiict.ac.in/events"
 category: "Events"
 scraped_by: "Dhruvam"
@@ -8,7 +8,7 @@ team: "Team 2"
 authorization: ["public"]
 ---
 
-# People / Alumini / Events at DAU
+# Alumni Events at DAU
 
 # Main Content
 

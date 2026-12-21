@@ -1,7 +1,7 @@
 ---
 title: "Course Plan Proposal under CEP (Continuing Education Programme)"
 url: "https://www.daiict.ac.in/sites/default/files/other-files/Course-Plan-Proposal-under-CEP.pdf"
-category: "academics"
+category: "CEP"
 scraped_by: "Om Patel"
 scraped_date: "2026-05-31"
 team: "Team E"

@@ -1,5 +1,5 @@
 ---
-title: "N.I.R.F. / Top Universities/Institute Admission Data/Details of No. of Graduating students admitted into Top University/Institute. (11.5 KB)"
+title: "NIRF — Top Universities/Institute Admission Data/Details of No. of Graduating students admitted into Top University/Institute"
 url: "https://www.daiict.ac.in/sites/default/files/TopUniversityDetails_3D-1.xls"
 category: "administration"
 scraped_by: "Om Patel"
@@ -13,7 +13,7 @@ temporal_note: "Historical dataset covering 2013-2016 academic years from the 20
 authorization: ["public"]
 ---
 
-# N.I.R.F. / Top Universities/Institute Admission Data/Details of No. of Graduating students admitted into Top University/Institute. (11.5 KB)
+# NIRF — Top Universities/Institute Admission Data/Details of No. of Graduating students admitted into Top University/Institute. (11.5 KB)
 
 ## Overview
 

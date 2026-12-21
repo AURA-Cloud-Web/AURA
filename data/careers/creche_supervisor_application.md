@@ -1,7 +1,7 @@
 ---
 title: "Crèche Supervisor — Application"
 url: "https://forms.gle/s97uCtJberHhaNBH6"
-category: "Academics"
+category: "Careers"
 scraped_by: "Meet Virugama"
 scraped_date: "2026-05-31"
 team: "Team D"

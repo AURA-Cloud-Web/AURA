@@ -1,7 +1,7 @@
 ---
 title: "IIRF Ranking — Education Post University Special Edition"
 url: "https://www.daiict.ac.in/sites/default/files/other-files/IIRF_Ranking-appeared-uder-University-special-edition-of_Education-Post.pdf"
-category: "administration"
+category: "Achievements"
 scraped_by: "Om Patel"
 scraped_date: "2026-05-31"
 team: "Team E"
