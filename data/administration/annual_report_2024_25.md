@@ -1,16 +1,16 @@
 ---
-title: "AnnualReport 2024-25 pdf"
+title: "Annual Report 2024-25"
 url: "https://daiict.ac.in/sites/default/files/other-files/annual-report-2024-25-25326.pdf"
 category: "administration"
 scraped_by: "Om Patel"
 scraped_date: "2026-05-31"
 team: "Team E"
 source_type: PDF
-pdf_name: "AnnualReport 2024-25 pdf"
+pdf_name: "annual-report-2024-25-25326.pdf"
 authorization: ["public"]
 ---
 
-# AnnualReport 2024-25 pdf
+# Annual Report 2024-25
 
 ## Overview
 
