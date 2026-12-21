@@ -194,3 +194,20 @@ def test_async_trace_keeps_explicit_timings(recorded_trace):
     finally:
         reset_tracker(token)
     assert recorded_trace["latency_retrieval_ms"] == 42
+
+
+def test_semantic_understanding_keeps_the_clause_constraints():
+    from pipeline.aura_chat_graph import _inherit_clause_constraints
+    from pipeline.understanding.schemas import ResolvedQuestion, UnderstandingResult, FollowUpType
+
+    clause = types.SimpleNamespace(clause_id="C1", constraint_ids=("N2:ACTION:0",))
+    other = types.SimpleNamespace(clause_id="C2", constraint_ids=("N2:ACTION:1",))
+    compound = types.SimpleNamespace(clauses=(clause, other))
+    question = ResolvedQuestion("Q1", ("C1",), "Give me academic calendar",
+                                "Give me academic calendar", FollowUpType.NEW)
+    result = UnderstandingResult("Give me academic calendar", (question,), FollowUpType.NEW)
+
+    fixed = _inherit_clause_constraints(result, compound)
+    assert fixed.question_records[0].inherited_constraint_ids == ("N2:ACTION:0",)
+    # Without clauses nothing changes.
+    assert _inherit_clause_constraints(result, None) is result

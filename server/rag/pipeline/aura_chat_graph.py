@@ -298,6 +298,30 @@ def _standalone_campus_topic_folders(query: str) -> Optional[list[str]]:
     return None
 
 
+def _inherit_clause_constraints(result, compound):
+    """Give each question the constraints of the clause it was taken from.
+
+    The semantic engine's adapter leaves them empty, so intent validation read
+    "Give me academic calendar" (a "tell" constraint) as a dropped constraint
+    and asked for clarification. The other understanding paths already copy
+    them from the clause.
+    """
+    from dataclasses import replace
+
+    clauses = {c.clause_id: c for c in (getattr(compound, "clauses", None) or ())}
+    records = getattr(result, "question_records", None)
+    if not clauses or not records:
+        return result
+    inherited = tuple(
+        replace(q, inherited_constraint_ids=tuple(dict.fromkeys((
+            *q.inherited_constraint_ids,
+            *(cid for key in q.source_clause_ids if key in clauses for cid in clauses[key].constraint_ids),
+        ))))
+        for q in records
+    )
+    return replace(result, question_records=inherited)
+
+
 def _is_calendar_sync_intent(query: str) -> bool:
     from pipeline.prechecks.calendar_precheck import is_public_calendar_document
 
@@ -2544,7 +2568,10 @@ class AuraChatGraph:
                                     exc=rec_exc,
                                     degraded_to="legacy_understand_continuation",
                                 )
-                        und = QueryUnderstandingEngine.to_legacy_result(sem_result)
+                        und = _inherit_clause_constraints(
+                            QueryUnderstandingEngine.to_legacy_result(sem_result),
+                            state.get("compound_analysis"),
+                        )
                     else:
                         und = understander.understand(
                             query,
