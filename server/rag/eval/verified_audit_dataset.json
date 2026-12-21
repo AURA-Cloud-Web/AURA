@@ -593,9 +593,9 @@
       "category": "course_regression",
       "role": "faculty_general",
       "question": "Who is the instructor for PC-748?",
-      "expected_document": "data/academics/course policies/autumn/PC748_Introduction_to_Design_History.md",
+      "expected_document": "data/academics/course policies/autumn/undated/PC748_Introduction_to_Design_History.md",
       "acceptable_documents": [
-        "data/academics/course policies/autumn/PC748_Introduction_to_Design_History.md"
+        "data/academics/course policies/autumn/undated/PC748_Introduction_to_Design_History.md"
       ],
       "expected_url": null,
       "answer_fragment": "Madhumita Mazumdar",
@@ -608,9 +608,9 @@
       "category": "course_regression",
       "role": "student",
       "question": "How many credits is IE402 Optimization in Autumn 2026-27?",
-      "expected_document": "data/academics/course policies/autumn/IE402_Optimization_Autumn25.md",
+      "expected_document": "data/academics/course policies/autumn/2026-27/IE402_Optimization_Autumn25.md",
       "acceptable_documents": [
-        "data/academics/course policies/autumn/IE402_Optimization_Autumn25.md"
+        "data/academics/course policies/autumn/2026-27/IE402_Optimization_Autumn25.md"
       ],
       "expected_url": null,
       "answer_fragment": "3-0-2-4",
@@ -623,9 +623,9 @@
       "category": "folder_coverage",
       "role": "faculty_general",
       "question": "What is the course objective of PC 748?",
-      "expected_document": "data/academics/course policies/autumn/PC748_Introduction_to_Design_History.md",
+      "expected_document": "data/academics/course policies/autumn/undated/PC748_Introduction_to_Design_History.md",
       "acceptable_documents": [
-        "data/academics/course policies/autumn/PC748_Introduction_to_Design_History.md"
+        "data/academics/course policies/autumn/undated/PC748_Introduction_to_Design_History.md"
       ],
       "expected_url": null,
       "answer_fragment": "emergent field of Design History",
@@ -778,8 +778,8 @@
         "data/careers/faculty_positions/careers_faculty_position_electronics_and_vlsi.md"
       ],
       "expected_url": null,
-      "answer_fragment": "Electronics Engineering",
-      "expected_answer": "Electronics Engineering",
+      "answer_fragment": "degree in a relevant discipline",
+      "expected_answer": "A Ph.D. degree in a relevant discipline.",
       "test_unauthorized_role": null
     },
     {

@@ -40,6 +40,11 @@ def test_each_source_directory_has_an_evidence_question():
                 assert row["document"] in indexed
                 covered.add(Path(row["document"]).parent)
     assert covered == {Path(name).parent for name in indexed}
+    audit = json.loads((ROOT / "server/rag/eval/verified_audit_dataset.json").read_text(encoding="utf-8"))
+    for case in audit["cases"]:
+        if case.get("expected_document"):
+            assert case["expected_document"] in indexed, case["id"]
+        assert set(case.get("acceptable_documents") or []) <= indexed, case["id"]
 
 
 def test_grouped_collections_do_not_drift_back_into_parent_folders():
