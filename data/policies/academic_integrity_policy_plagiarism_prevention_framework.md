@@ -3,7 +3,7 @@ title: "Academic Integrity Policy"
 url: "https://www.daiict.ac.in/sites/default/files/other-files/Plagiarism-Prevention-Framework_rev1-Director-2-EDITEDMM-1.pdf"
 category: "policies"
 scraped_by: "AURA KB Team (manual transcription from user-uploaded PDF)"
-scraped_date: "2026-08-08"
+scraped_date: "2026-12-21"
 source_type: PDF
 pdf_name: "Plagiarism-Prevention-Framework_rev1-Director-2-EDITEDMM-1.pdf"
 parent_page: "https://www.daiict.ac.in/policies"
@@ -383,53 +383,47 @@ Annexure 1: Plagiarism check submission forms
 
 Annexure 2: References
 
-K.S. MARWAN,
+Signed: K.S. Dasgupta (with the DA-IICT Gandhinagar seal)
 
 Annexure 1: Plagiarism Check submission forms
 
-FORMA
+FORM A
 
 Plagiarism Check Internal Submission Form
 
-EMA Reo eemeNoeseeee Rees wecieien eee e tee ye oeiOeae Senha NON N's KON ON NOUN F NOONE NCCC DC CoeeRceDeNerereeuseuereesaeeey
+1. Name of Student: ............
+2. Roll number: ............
+3. Academic affiliation (Msc, MTech, MDes, PhD): ............
+4. Title of the thesis/dissertation: ............
+5. Guide/Faculty: ............
+6. Name of Supervisor: ............
+7. Official Designation & Address: ............
 
-eC erree rere errr err rrrrerrrer errr reer ere reer rrr
+I hereby submit that the above thesis/ dissertation was scanned for similarity detection
 
-Ta \ OPTRA DRT BGS wives nics ssadinnnstssinvnnisisvsbvindasanansers sasdscuscl cncs oseecssy. us
-| hereby submit that the above thesis/ dissertation was scanned for similarity detection
 The details of the software report are as follows: (copy attached)
 
-SOTIWa NE USOG): sex coseveienavenievertieeicl cits carsetildcaoeasvay DAE iinienneninhienmndenn
+Software used ............ Date ............
+
+Similarity Index: ............ Total word count ............
 
 Signature of Student:
 
-a rere eee
+The plagiarism report of the above thesis/ dissertation has been reviewed by the undersigned (Tick as appropriate)
 
-The plagiarism report of the above thesis/ dissertation has been reviewed by the undersigned
-(Tick as appropriate)
+- The similarity index is below accepted norms.
+- The similarity index is above accepted norms (please cite the reasons): ............
 
-© The similarity index is below accepted norms.
-© The similarity index is above accepted norms (please cite the reasons):
-
-ERPESSORUERERSS OS NORV EER SRC ONES GRETA ERNE RRS NO REmbpesioNAeT eT Eves eUIEL Es Si sle (hms baaele si NNNNONRES SuUehG Salle Chen adiNevesaneertnacalenduvaves pede denbesedecvaeevevesuaeecences
-
-This is certified that the thesis/dissertation is plagiarism free/ the similarity content is below accepted
-norms and does not affect the originality of research work. Therefore, the thesis/dissertation may b
-considered for submission to the University.
+This is certified that the thesis/dissertation is plagiarism free/ the similarity content is below accepted norms and does not affect the originality of research work. Therefore, the thesis/dissertation may be considered for submission to the University.
 
 The software report is attached.
 
 Signature of the Student
 
+Signature of the Supervisor with seal
+
 Annexure 2
 
 Reference
 
-1. University Grants Commission notification, “University Grants Commission (Promotion of
-
-Academic Integrity and Prevention of Plagiarism in Higher Educational Institutions)
-Regulations,
-
-on 23rd
-
-Published July, 2018
+1. University Grants Commission notification, "University Grants Commission (Promotion of Academic Integrity and Prevention of Plagiarism in Higher Educational Institutions) Regulations, 2018" Published on 23rd July, 2018. https://www.ugc.ac.in/pdfnews/7771545_academic-integrity-Regulation2018.pdf

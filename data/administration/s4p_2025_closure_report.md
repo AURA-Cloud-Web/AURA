@@ -93,52 +93,52 @@ Technical Co-sponsor
 
 1
 Message from organising chair
-On behalf of the Organizing Committee, we record our appreciation for the valuable con-
-tribution made by eminent world-class invited speakers, participants, international program
-committee, DAU faculty colleagues, staff, administration and student volunteers towards con-
-ducting the 7th edition of ISCA supported summer school with the theme ‘Automatic Speech
+On behalf of the Organizing Committee, we record our appreciation for the valuable contribution
+made by eminent world-class invited speakers, participants, international program
+committee, DAU faculty colleagues, staff, administration and student volunteers towards conducting
+the 7th edition of ISCA supported summer school with the theme ‘Automatic Speech
 Recognition (ASR)’ during July 05-09, 2025 at DAU Gandhinagar, India. This summer school
 gave a platform to interact with distinguished invited speakers, to discover novel methods and
 broaden our knowledge in the broad area of voice biometrics. Furthermore, to encourage young
 talent, the school presented the 6th edition of the 5 Minute Ph.D. Thesis (5MPT) contest with
 four ISCA endorsed cash prizes.
-We were honored to host a remarkable lineup of experts and researchers from leading institu-
-tions worldwide. From Japan, we welcomed IEEE SP DLs by Prof. (Dr.) Akihiko K. Sugiyama
-(Founder, Damascus Corporation, Tokyo, and Professor, Kansai University, Japan), Prof. (Dr.) Tat-
-suya Kawahara (Kyoto University, Japan), and Prof. (Dr.) Yu Tsao (Research Fellow and
+We were honored to host a remarkable lineup of experts and researchers from leading institutions
+worldwide. From Japan, we welcomed IEEE SP DLs by Prof. (Dr.) Akihiko K. Sugiyama
+(Founder, Damascus Corporation, Tokyo, and Professor, Kansai University, Japan), Prof. (Dr.) Tatsuya
+Kawahara (Kyoto University, Japan), and Prof. (Dr.) Yu Tsao (Research Fellow and
 Deputy Director, Research Center for Information Technology Innovation, Academia Sinica,
 Taiwan). From the UK, Prof. (Dr.) Thomas Hain (The University of Sheffield, UK) shared
-his insights, while Switzerland was represented by Dr. Petr Motlicek and Dr. Mathew Mag-
-imai Doss (both Senior Researchers, IDIAP Research Institute, Martigny, Switzerland). Sin-
-gapore was represented by Dr. Nancy F. Chen (Generative AI Group Leader, A*STAR
-– Agency for Science, Technology and Research, Singapore). From India, we had the priv-
-ilege of hosting Prof. (Dr.) B. Yegnanarayana (Emeritus Professor, IIIT Hyderabad),
+his insights, while Switzerland was represented by Dr. Petr Motlicek and Dr. Mathew Magimai
+Doss (both Senior Researchers, IDIAP Research Institute, Martigny, Switzerland). Singapore
+was represented by Dr. Nancy F. Chen (Generative AI Group Leader, A*STAR
+– Agency for Science, Technology and Research, Singapore). From India, we had the privilege
+of hosting Prof. (Dr.) B. Yegnanarayana (Emeritus Professor, IIIT Hyderabad),
 Prof. (Dr.) Hema A. Murthy (Emeritus Professor, IIT Madras), Prof. (Dr.) S. Umesh
 (IIT Madras), Prof. (Dr.) Sriram Ganapathy (Indian Institute of Science, Bengaluru,
 and Google Research, Bengaluru), Prof. (Dr.) K. Sri Rama Murty (IIT Hyderabad),
-Prof. (Dr.) Vipul Arora (IIT Kanpur), Prof. (Dr.) Anil Kumar Vuppala (IIIT Hy-
-derabad), Prof. (Dr.) Vinayak Abrol (IIIT Delhi), and Prof. (Dr.) Hemant A. Patil
+Prof. (Dr.) Vipul Arora (IIT Kanpur), Prof. (Dr.) Anil Kumar Vuppala (IIIT Hyderabad),
+Prof. (Dr.) Vinayak Abrol (IIIT Delhi), and Prof. (Dr.) Hemant A. Patil
 (DAU, Gandhinagar). Their collective expertise and contributions enriched the discussions on
 speech processing, machine learning, and AI technologies.
 At the Summer School, motivated from INTERSPEECH 2018, we organized a special session
 on Industry Perspective Talks in which senior industry personnel, namely, Dr. Sri Garimella
 (Director, Applied Science, Amazon, Bengaluru), Dr. Sunil Kumar Kopparapu (Principal
-Scientist, TCS Research & Innovations Labs, Mumbai), Dr. Nagaraj Adiga (Senior Princi-
-pal Research Scientist, Outcomes.ai, Bengaluru), Dr. Debmalya Chakrabarty (Senior Ap-
-plied Scientist, Amazon Alexa, Bengaluru), Dr. Premjeet Singh (Lead Engineer, Samsung
-Research Institute, Bengaluru), Dr. Nirmesh J. Shah (Senior Research Scientist, Sony Re-
-search India, Bengaluru), Dr. Bidisha Sharma (Senior AI Scientist, Uniphore, Bengaluru),
+Scientist, TCS Research & Innovations Labs, Mumbai), Dr. Nagaraj Adiga (Senior Principal
+Research Scientist, Outcomes.ai, Bengaluru), Dr. Debmalya Chakrabarty (Senior Applied
+Scientist, Amazon Alexa, Bengaluru), Dr. Premjeet Singh (Lead Engineer, Samsung
+Research Institute, Bengaluru), Dr. Nirmesh J. Shah (Senior Research Scientist, Sony Research
+India, Bengaluru), Dr. Bidisha Sharma (Senior AI Scientist, Uniphore, Bengaluru),
 Dipesh K. Singh (Speech Recognition Engineer, Augnito, Mumbai), and Thoshith S. (Speech
 Solutions Architect, Gnani.ai, Bengaluru) shared their insights and experiences.Bengaluru).
 Events of this kind cannot happen without generous financial support from sponsors. In
 this regard, we express our deep gratitude and appreciation to our Gold Sponsors, namely,
 Dhirubhai Ambani University (formerly DA-IICT), Gandhinagar and International
 Speech Communication Association (ISCA), as well as our Bronze Sponsors, Indian
-Speech Communication Association (IndSCA), European Language Resources As-
-sociation, Tata Consultancy Services, and Scientech Technologies. We also extend our
+Speech Communication Association (IndSCA), European Language Resources Association,
+Tata Consultancy Services, and Scientech Technologies. We also extend our
 thanks to and The Ministry of Electronics and Information Technology (MeitY), for
-their invaluable support. Our technical co-sponsors, IEEE Signal Processing Society, Gu-
-jarat Section Chapter, which played a crucial role in making this event possible. In addition,
+their invaluable support. Our technical co-sponsors, IEEE Signal Processing Society, Gujarat
+Section Chapter, which played a crucial role in making this event possible. In addition,
 we would like to thank Prof. Phil D. Green (University of Sheffield, UK) for their valuable
 feedback on our proposal for possible ISCA support to S4P 2025.
 The members of the Organizing Committee hope that the participants and invited speakers
@@ -154,8 +154,8 @@ ISCA Distinguished Lecturer (2020–2022)
 APSIPA Distinguished Lecturer (2018–2019)
 2
 About S4P 2025
-S4P-Summer School on Speech Signal Processing 2025 is being organized as a part of ed-
-ucational outreach activities at Speech Research Lab, Dhirubhai Ambani University (DAU)
+S4P-Summer School on Speech Signal Processing 2025 is being organized as a part of educational
+outreach activities at Speech Research Lab, Dhirubhai Ambani University (DAU)
 (Formerly DA-IICT), Gandhinagar, India. It will provide opportunities to students, faculty,
 researchers, and professionals to enhance their fundamentals and get exposed to research areas
 in the field of speech signal processing.
@@ -171,12 +171,12 @@ IBM’s Watson, etc. Design of ASR system depends upon various factors, such as 
 far-field speech, recording and transmission channel conditions, acoustic model, language model,
 signal degradation conditions (acoustic noise), etc. Understanding these technological challenges
 is the major goal of S4P 2025. This school is targeted mainly towards graduate/post-graduate
-students, college teachers/faculty in educational institutions, and scientists/researchers in re-
-search laboratories/industries, who are interested in this area, and would like to learn more
+students, college teachers/faculty in educational institutions, and scientists/researchers in research
+laboratories/industries, who are interested in this area, and would like to learn more
 about this area from some of the best researchers in the world.
-The summer school greatly benefits from invited talks from eminent and world-class re-
-searchers from academia, industry, and research laboratories from India and abroad. In addi-
-tion, S4P 2025 is highly benefited by world-renowned international program committee (PC)
+The summer school greatly benefits from invited talks from eminent and world-class researchers
+from academia, industry, and research laboratories from India and abroad. In addition,
+S4P 2025 is highly benefited by world-renowned international program committee (PC)
 members from multiple countries. Furthermore, to encourage young talent, the school presents
 the 6th edition of the 5 Minutes PhD Thesis Contest (5MPT) with four cash prizes, the
 second edition of the Poster Presentation Contest (PPC) and the 1st edition of Deepfake
@@ -442,36 +442,36 @@ Figure 4: Participation in the S4P 2025
 
 State
 No.
-of Par-
-ticipants
+of Participants
+
 Institutes / Universities Represented
 Gujarat
 35+
-DAU (Gandhinagar), SCET (Surat), Sarvajanik Col-
-lege of Engg.
-& Tech (Surat), LD College (Ahmed-
-abad), Nirma University (Ahmedabad), PDEU (Gand-
-hinagar), Adani University, VGEC, GEC Gandhinagar,
+DAU (Gandhinagar), SCET (Surat), Sarvajanik College
+of Engg.
+& Tech (Surat), LD College (Ahmedabad),
+Nirma University (Ahmedabad), PDEU (Gandhinagar),
+Adani University, VGEC, GEC Gandhinagar,
 MSU Vadodara
 Karnataka
 10+
-IIT Dharwad, IIIT Dharwad, PES University, RV Col-
-lege, BMSCE Bengaluru
+IIT Dharwad, IIIT Dharwad, PES University, RV College,
+BMSCE Bengaluru
 Maharashtra
 6+
 Pimpri Chinchwad College (Pune), MET BKC (Nashik),
 COEP Pune
 Telangana
 5+
-IIIT Hyderabad, KL University Hyderabad, Vasavi Col-
-lege of Engg.
+IIIT Hyderabad, KL University Hyderabad, Vasavi College
+of Engg.
 Industry / Others
 5+
 TCS (Mumbai, Bengaluru), Sprinklr, Research Labs
 Andhra Pradesh
 3+
-KL University Vaddeswaram, Koneru Lakshmaiah Edu-
-cation Foundation (KLEF), VIT-AP Amaravati
+KL University Vaddeswaram, Koneru Lakshmaiah Education
+Foundation (KLEF), VIT-AP Amaravati
 Odisha
 3+
 KIIT Bhubaneswar, CET Bhubaneswar
@@ -687,8 +687,8 @@ L14
 Personal Information Devices: Portable To Wearable, Stand-alone To Connected,
 Players To Sensors
 L15
-From Spectral Feature Representations to Supervised Learning-Based Feature Rep-
-resentations
+From Spectral Feature Representations to Supervised Learning-Based Feature Representations
+
 L16
 Beyond Supervision: Leveraging Pseudo-Labels and LLMs for Domain-Specific ASR
 L17
@@ -700,8 +700,8 @@ ASR - contextuallisation of ASR systems
 L20
 On Quantization of Neural Models for Speech Tasks
 L21
-Phase-Based Time-Frequency Filtering as an Alternative to the Classical Beamform-
-ing
+Phase-Based Time-Frequency Filtering as an Alternative to the Classical Beamforming
+
 L22
 Self-Supervised Learning (SSL)-Based Representation Learning for Speech Processing
 L23
@@ -721,11 +721,11 @@ Empathetic Reasoning
 L29
 Self-supervised Models for Robust Speech Content Representations
 L30
-From Spectral Feature Representations to Supervised Learning-Based Feature Rep-
-resentations
+From Spectral Feature Representations to Supervised Learning-Based Feature Representations
+
 L31
-Linear Microphone Array Parallel to the Driving Direction for In-Car Speech En-
-hancement
+Linear Microphone Array Parallel to the Driving Direction for In-Car Speech Enhancement
+
 L32
 Building Real-Time Voice-to-Voice LLMs:
 Toward Expressive, Multilingual, and
@@ -737,8 +737,8 @@ Towards Multilingual Speech Tokenization
 L35
 ASR - data selection and learning using weakly labeled data, performance monitoring
 L36
-Generative Modeling for Emotional Speech Synthesis: Progress, Pitfalls, and Possi-
-bilities
+Generative Modeling for Emotional Speech Synthesis: Progress, Pitfalls, and Possibilities
+
 L37
 Neural Speech Enhancement and Assessment and Their Applications in Assistive Oral
 Communication Technologies
@@ -776,8 +776,8 @@ Invited Speaker’s Talks
 Prof. (Dr.) Akihiko K. Sugiyama (IEEE Fellow)
 Figure 12: Lecture by Prof. Akihiko Sugiyama, invited speaker at S4P 2025.
 17.1.1
-Talk 2: Mechanical Noise Suppression: Debutant of Phase In Signal En-
-hancement After 30 Years of Silence
+Talk 2: Mechanical Noise Suppression: Debutant of Phase In Signal Enhancement
+After 30 Years of Silence
 Abstract: This talk presents challenges, solutions, and applications in commercial products
 of mechanical noise suppression. The topic has become more important as dissemination of
 consumer products that process environmental signals in addition to human speech.
@@ -800,8 +800,8 @@ Talk 14: Personal Information Devices: Portable To Wearable, Stand-alone
 To Connected, Players To Sensors
 Abstract:
 This talk presents a history of personal information devices. The origin is an
-audio player dated back to the 1990s which was born at an intersection of audio coding algo-
-rithms to provide sufficient subjective audio quality and a sufficient memory size on a single
+audio player dated back to the 1990s which was born at an intersection of audio coding algorithms
+to provide sufficient subjective audio quality and a sufficient memory size on a single
 chip. LSI technology was indispensable to its birth which had a revolutionary impact on the
 hardware business. The audio-only device was naturally extended to include video signals to
 cover multimedia applications commonly encountered today in our daily life. Integration with a
@@ -814,8 +814,8 @@ Talk 21: Phase-Based Time-Frequency Filtering as an Alternative to the
 Classical Beamforming
 Abstract:
 This talk presents phase-based time-frequency filtering as an alternative to the
-classical beamforming. The classical beamforming is decomposed into direction-of-arrival es-
-timation and direction-based attenuation. This decomposition makes the design of directivity
+classical beamforming. The classical beamforming is decomposed into direction-of-arrival estimation
+and direction-based attenuation. This decomposition makes the design of directivity
 pattern free from the sensor arrangement, enabling a sharp beam with a small number of sensors.
 Audio beamforming for PC applications is presented as an example with a design technique for
 a constant beam-width across the frequency in multiple channels. Successful evaluation results
@@ -843,8 +843,8 @@ nomination is prepared. IEEE has a clear guideline to write an effective nominat
 nominators do not refer to. Nominations in line with the guide makes the nominator/nominee
 confident about the nomination and simultaneously makes the evaluators comfortable in the
 process of evaluation through easy understanding and comparison. The talk is based on the
-presenter’s experiences as a member of the IEEE Fellow Committee to make the final deci-
-sion and a Society Fellow Evaluation Committee to perform the initial evaluation as well as
+presenter’s experiences as a member of the IEEE Fellow Committee to make the final decision
+and a Society Fellow Evaluation Committee to perform the initial evaluation as well as
 a nominator/reference/endorser. The considerations in the talk such as items to be included,
 descriptions of the accomplishments, and the order of presentation are useful for other occasions
 when one would like to appeal accomplishments for Senior-Member elevation, award nomination,
@@ -865,8 +865,8 @@ strategies for semi-supervised training and data selection. We then move on to p
 work on data selection using new methods for word error rate estimation and present results on
 ASR training.
 17.2.2
-Talk 12: Multilingual speech recognition - Modelling the relationship be-
-tween languages
+Talk 12: Multilingual speech recognition - Modelling the relationship between
+languages
 Abstract:
 Multilingual speech recognition is now commonly used in ASR systems such as
 Whisper or foundation models such as XLSR. Models are simply trained using data from many
@@ -877,8 +877,8 @@ of the world, where most are under-resourced. Simple mapping models are shown to
 understand and model relationships between languages and thus allow better generalisation to
 new low resource languages.
 17.2.3
-Talk 29: Self-supervised Models for Robust Speech Content Representa-
-tions
+Talk 29: Self-supervised Models for Robust Speech Content Representations
+
 Abstract:
 Self supervised models have revolutionised language and speech processing. The
 fact that unlabelled data can be used to inform and bootstrap models for a vast range of
@@ -900,8 +900,8 @@ Talk 7: ASR - from input data to industrial applications
 Abstract:
 This lecture examines the key challenges involved in deploying Automated Speech
 Recognition (ASR) systems, covering the entire pipeline from data collection to model training,
-execution and iterative assessment. It will address critical considerations such as data tran-
-scription strategies, commonly used tools in both research and industry, data privacy concerns,
+execution and iterative assessment. It will address critical considerations such as data transcription
+strategies, commonly used tools in both research and industry, data privacy concerns,
 licensing of available resources, and the trade-offs between offline and streaming solutions. The
 lecture will also explore ASR performance metrics and discuss scalability challenges in real-world
 applications.
@@ -909,19 +909,19 @@ applications.
 Talk 11: ASR - from HMM/GMMs to LLM-based engines
 Abstract:
 This lecture offers a high-level overview of the key challenges in achieving high-
-accuracy Automatic Speech Recognition (ASR) systems. It will begin by introducing founda-
-tional ASR concepts widely used in recent decades, such as HMM/GMM-based approaches, and
+accuracy Automatic Speech Recognition (ASR) systems. It will begin by introducing foundational
+ASR concepts widely used in recent decades, such as HMM/GMM-based approaches, and
 progress toward the latest advancements involving the integration of ASR with large language
 models (LLMs). The session will also highlight recent developments in speech pre-processing,
-including voice activity detection, handling multi-speaker scenarios, speaker diarization or map-
-ping of the ASR output with additional information available for given use-case. Finally, the
+including voice activity detection, handling multi-speaker scenarios, speaker diarization or mapping
+of the ASR output with additional information available for given use-case. Finally, the
 lecture will showcase specific industrial applications where ASR technologies play a critical role.
 17.3.3
 Talk 19: ASR - contextuallisation of ASR systems
-Abstract: This lecture will focus on current approaches for contextualizing ASR output us-
-ing prior knowledge. ASR systems are often tailored for specific applications where auxiliary
-data—containing relevant context or domain-specific information—is available to enhance recog-
-nition accuracy. The session will conclude with a demonstration of how ASR can be integrated
+Abstract: This lecture will focus on current approaches for contextualizing ASR output using
+prior knowledge. ASR systems are often tailored for specific applications where auxiliary
+data—containing relevant context or domain-specific information—is available to enhance recognition
+accuracy. The session will conclude with a demonstration of how ASR can be integrated
 into real-world applications, with a particular focus on air traffic management.
 23
 
@@ -952,8 +952,8 @@ Figure 15: Lecture by Dr. Mathew Magimai Doss, invited speaker at S4P 2025.
 Talk 15: From spectral feature representations to supervised learning-based
 feature representations
 Abstract: In the first part, I will start with an overview of extraction of features using signal
-processing techniques and their modeling by different distribution modeling methods for auto-
-matic speech recognition, and show how this led to different supervised learning based feature
+processing techniques and their modeling by different distribution modeling methods for automatic
+speech recognition, and show how this led to different supervised learning based feature
 representations such as, tandem feature and auto-association/auto-encoder features.
 24
 
@@ -977,17 +977,17 @@ privacy.
 Talk 33: Statistical interpretation of the SSL-based representation learning
 Abstract: In this talk, I will present an on-going work at Idiap to show the link between
 classical approaches to model feature distributions and self-supervised learning based models.
-Through this link, I will provide a statistical interpretation of SSL models and show how dif-
-ferent pre-trained models like wav2vec2, HuBERT, wavLM and Whisper can be analyzed and
-distinguished, and how the information learned by them could be interpreted. This talk will con-
-clude by drawing parallels between past methods and current methods from statistical pattern
+Through this link, I will provide a statistical interpretation of SSL models and show how different
+pre-trained models like wav2vec2, HuBERT, wavLM and Whisper can be analyzed and
+distinguished, and how the information learned by them could be interpreted. This talk will conclude
+by drawing parallels between past methods and current methods from statistical pattern
 recognition point of view and providing suggestions for future research.
 17.5
 Prof. (Dr.) Yu Tsao
 Figure 16: View from the back of the auditorium during Prof. Yu Tsao’s online talk.
 17.5.1
-Talk 37: Neural Speech Enhancement and Assessment and Their Applica-
-tions in Assistive Oral Communication Technologies
+Talk 37: Neural Speech Enhancement and Assessment and Their Applications
+in Assistive Oral Communication Technologies
 Abstract: This presentation is divided into three parts. Firstly, we will discuss our recent
 advancements in neural speech enhancement (SE), a critical element in various speech-related
 25
@@ -1036,14 +1036,14 @@ Secretary General of ISCA)
 Figure 18: Prof. Tatsuya Kawahara (Fellow ISCA), presenting ISCA Publications and Archive,
 serving as ISCA Board Member.
 17.7.1
-Talk L18: Universal Speech Recognition Using IPA And Articulatory Fea-
-tures
-Abstract: While the end-to-end framework has achieved remarkable advancements in au-
-tomatic speech recognition (ASR), it is heavily optimized for the training dataset and lacks
-flexibility for multi-lingual ASR, particularly in low-resource languages. The problem is signifi-
-cantly mitigated by the SSL-pretrained models, such as X-LSR, but not completely solved. An
-alternative solution to universal ASR is to adopt language-independent tokens such as IPA (In-
-ternational Phonetic Alphabet). Since IPA is defined by the articulatory features, it is possible
+Talk L18: Universal Speech Recognition Using IPA And Articulatory Features
+
+Abstract: While the end-to-end framework has achieved remarkable advancements in automatic
+speech recognition (ASR), it is heavily optimized for the training dataset and lacks
+flexibility for multi-lingual ASR, particularly in low-resource languages. The problem is significantly
+mitigated by the SSL-pretrained models, such as X-LSR, but not completely solved. An
+alternative solution to universal ASR is to adopt language-independent tokens such as IPA (International
+Phonetic Alphabet). Since IPA is defined by the articulatory features, it is possible
 to incorporate the knowledge of articulatory features during the training. This talk addresses
 several approaches in this direction.
 27
@@ -1059,8 +1059,8 @@ Talk 1: Challenges in Processing Natural Signals Like Speech
 Talk 9: Speech signal processing using single frequency filtering (SFF)
 Abstract: Signal processing in general, and speech signal processing in particular, is normally
 performed using block processing methods, like discrete Fourier transform. Frame- based block
-processing of signals has some disadvantages, especially in processing the phase spectral compo-
-nent. Filtering-based methods can be explored as an alternative for processing speech signals.
+processing of signals has some disadvantages, especially in processing the phase spectral component.
+Filtering-based methods can be explored as an alternative for processing speech signals.
 In this presentation, we will discuss single frequency filtering (SFF) method for speech signal
 processing, especially for extracting speech production information from the phase component.
 Starting with the basics of signals and systems for discrete time signals, this talk presents the
@@ -1096,10 +1096,10 @@ Figure 21: Prof. S. Umesh presented an insightful talk on recent advances in ASR
 Foundation Models for Indian languages.
 17.10.1
 Talk 17: Recent Advances in ASR of Indian Languages
-Abstract: In this talk, I will give an overview of the current work on ASR in Indian Lan-
-guages at SPRING LAB, IIT Madras. I will give an overview of the three broad architectures
-including encoder-decoder, CTC and transducer based approaches to ASR. This will be fol-
-lowed by details of our efforts to collect speech data and build ASR models in various Indian
+Abstract: In this talk, I will give an overview of the current work on ASR in Indian Languages
+at SPRING LAB, IIT Madras. I will give an overview of the three broad architectures
+including encoder-decoder, CTC and transducer based approaches to ASR. This will be followed
+by details of our efforts to collect speech data and build ASR models in various Indian
 languages. All of our models and data are available in open source, and I will give a demo
 (https://asr.iitm.ac.in/demo/home) of the ASR systems as well as speech-2-speech translation
 system by pipelining our ASR and MT systems with a TTS.
@@ -1123,8 +1123,8 @@ demos of systems developed at SPRING LAB.
 
 17.11
 Prof. (Dr.) Sriram Ganapathy
-Figure 22: A snapshot from the talk shows Dr. Sriram Ganapathy’s humble smile while ex-
-plaining the concept.
+Figure 22: A snapshot from the talk shows Dr. Sriram Ganapathy’s humble smile while explaining
+the concept.
 17.11.1
 Talk 26: Demystifying the Black Box: Explainability and Trust in Modern
 AI
@@ -1135,8 +1135,8 @@ users only have black-box access.
 In this talk, I will detail two recent advancements from
 our work, that tackle these challenges across vision, audio, and language tasks. First, I will
 introduce Distillation-Aided Explainability (DAX), a gradient-free framework that generates
-saliency-based explanations using a learnable mask generation network and a student distilla-
-tion network. DAX outperforms existing methods across modalities using both objective and
+saliency-based explanations using a learnable mask generation network and a student distillation
+network. DAX outperforms existing methods across modalities using both objective and
 human-centric evaluation metrics. This part of the talk will based on the work detailed in IEEE
 JSTSP24 Second, I will present our recent work on Trust Assessment of LLMs - FESTA (Func-
 tionally Equivalent Sampling for Trust Assessment), an unsupervised, black-box technique that
@@ -1153,16 +1153,16 @@ Figure 23: Dr. K. Sri Rama Murty explaining the significance of phase processing
 signals.
 17.12.1
 Talk 10: Phase Processing of Speech Signals
-Abstract: Phase information, long regarded as secondary to magnitude in speech signal pro-
-cessing, has emerged as a powerful cue for analyzing and interpreting speech. This talk highlights
+Abstract: Phase information, long regarded as secondary to magnitude in speech signal processing,
+has emerged as a powerful cue for analyzing and interpreting speech. This talk highlights
 key contributions of phase-based methods, particularly those leveraging the Short-Time Fourier
 Transform (STFT), in uncovering fine temporal and spectral structures of speech. Techniques
 based on group delay and instantaneous frequency enable high-resolution representations that
 are sensitive to vocal tract dynamics and source characteristics. Modified group delay functions,
 product spectrum analysis, and phase modeling approaches have shown remarkable utility in
-applications such as formant estimation, voice activity detection, speaker and speech recogni-
-tion, and glottal event analysis. Despite challenges like phase wrapping and windowing arti-
-facts, phase processing continues to provide complementary and sometimes superior information
+applications such as formant estimation, voice activity detection, speaker and speech recognition,
+and glottal event analysis. Despite challenges like phase wrapping and windowing artifacts,
+phase processing continues to provide complementary and sometimes superior information
 compared to magnitude-based methods, underscoring its growing importance in modern speech
 technology.
 32
@@ -1211,8 +1211,8 @@ Abstract: As deep learning models for speech tasks grow in size and complexity, 
 their computational and memory demands becomes critical for efficient deployment, especially
 on edge devices. Two key strategies to achieve this are model compression and quantization.
 While model compression focuses on reducing the structural complexity through methods like
-pruning or distillation, quantization tackles the numerical precision of model parameters, acti-
-vations, and/or gradients, enabling models to operate with lower bit-widths (e.g., 8-bit instead
+pruning or distillation, quantization tackles the numerical precision of model parameters, activations,
+and/or gradients, enabling models to operate with lower bit-widths (e.g., 8-bit instead
 of 32-bit). This talk will introduce the fundamentals of quantization and discuss why popular
 methods like post-training quantization (PTQ) and quantization-aware training (QAT) often
 fall short when applied to modern speech models that include complex components such as
@@ -1239,8 +1239,8 @@ are limited to one or two languages. Proposed dataset contains 20 languages, whi
 released in 4 Tracks (6 - Indian languages, 14 - International languages, 20 languages half-truth
 data, and combined data). Moreover, the proposed dataset has 400 K files (1,125+ hours) of
 data, which makes it one of the largest datasets. Deepfakes in MLADDC have been produced
-using advanced Deep Learning (DL) methods, such as HiFi- GAN and BigVGAN. Another nov-
-elty of this corpus lies in its sub-dataset, that has partial deepfakes (Half-Truth). We compared
+using advanced Deep Learning (DL) methods, such as HiFi- GAN and BigVGAN. Another novelty
+of this corpus lies in its sub-dataset, that has partial deepfakes (Half-Truth). We compared
 our dataset with various existing datasets, using cross-database method. For comparison, we
 also proposed baseline accuracy of 68.44%, and EER of 40.9% with MFCC features and CNN
 classifier (14 languages track only) indicating technological challenges associated with ADD task
@@ -1258,15 +1258,15 @@ LLMs..
 Talk 6: Representation Learning of Speech and its Applications
 Abstract: Speech representation learning is a crucial component in various speech processing
 applications, including speech recognition (ASR), speaker identification, emotion recognition,
-and language identification. This field focuses on encoding speech signals into compact, infor-
-mative representations—either as dense embeddings or discrete tokens—which serve as input
+and language identification. This field focuses on encoding speech signals into compact, informative
+representations—either as dense embeddings or discrete tokens—which serve as input
 for downstream tasks. In this presentation, we explore the evolution of speech encoding tech-
 niques, beginning with a widely-adopted unsupervised or self-supervised learning approach. We
 then delve into a series of advancements that have significantly improved the performance of
 speech representation models (or speech encoders), specifically, task-aware training, knowledge
 distillation, dual-mode encoding capabilities, and language-aware encoding through attention
-mechanisms. These innovations have collectively enhanced the accuracy of speech-based appli-
-cations. Furthermore, we examine the effects of integrating these advanced speech encoders with
+mechanisms. These innovations have collectively enhanced the accuracy of speech-based applications.
+Furthermore, we examine the effects of integrating these advanced speech encoders with
 multimodal large language models (LLMs). The talk concludes with a comparative analysis of
 our developed models against other external ASR models.
 37
@@ -1298,8 +1298,8 @@ Talk 8: Advances in Speech Large Language Models for Recognition and
 Translation
 Abstract: This talk explores the latest progress in Speech Large Language Models (Speech
 LLMs), with a focus on their use in automatic speech recognition (ASR) and automatic speech
-translation (AST). Unlike traditional cascaded systems, Speech LLMs enable end-to-end mod-
-eling of spoken language, offering improved contextual understanding and more natural human-
+translation (AST). Unlike traditional cascaded systems, Speech LLMs enable end-to-end modeling
+of spoken language, offering improved contextual understanding and more natural human-
 like interactions. We examine recent architectural innovations integrating speech and language
 through unified tokenization and adaptation mechanisms. While ASR datasets are increasingly
 available, there remains a critical lack of high-quality AST resources for Indian languages. To
@@ -1319,11 +1319,11 @@ Speech and Audio Tasks
 Abstract: Recent advancements in speech and audio encoders have drawn significant attention
 due to their integration with Large Language Models for diverse acoustic tasks. While most
 research has focused on developing specialized encoders for either speech or audio domains,
-with limited solutions addressing streaming constraints, there remains a critical gap in uni-
-fied approaches. This presentation introduces a novel universal audio-speech encoder designed
+with limited solutions addressing streaming constraints, there remains a critical gap in unified
+approaches. This presentation introduces a novel universal audio-speech encoder designed
 to process the complete spectrum of acoustic inputs, from human speech to environmental
-sounds. Our encoder generates robust representations that seamlessly interface with large lan-
-guage models for multiple downstream tasks, including automatic speech recognition, speech
+sounds. Our encoder generates robust representations that seamlessly interface with large language
+models for multiple downstream tasks, including automatic speech recognition, speech
 translation, audio captioning, and event detection. We address the fundamental challenges of
 unifying traditionally separate speech and audio encoding paradigms while effectively handling
 both streaming and non-streaming applications. Through our analysis of existing foundation
@@ -1351,8 +1351,8 @@ listening mode applications.
 
 18.6
 Dr. Nirmesh J. Shah
-Figure 33: Dr. Nirmesh Shah highlighting observations on emotion similarity across state-of-
-the-art results while discussing their paper.
+Figure 33: Dr. Nirmesh Shah highlighting observations on emotion similarity across state-ofthe-art
+results while discussing their paper.
 18.6.1
 Talk 36: Generative Modeling for Emotional Speech Synthesis: Progress,
 Pitfalls, and Possibilities
@@ -1361,15 +1361,15 @@ only linguistic content but also expressive emotional states. As emotionally ric
 critical for applications in entertainment, virtual storytelling, and immersive user experiences,
 this domain holds the potential to bridge the emotional gap between humans and machines.
 Understanding and replicating emotions in speech is not just a technical challenge, but a step
-toward more natural and empathetic human-computer interaction. This talk presents a com-
-prehensive overview of the emotional speech synthesis field, highlighting key developments and
+toward more natural and empathetic human-computer interaction. This talk presents a comprehensive
+overview of the emotional speech synthesis field, highlighting key developments and
 challenges in modeling emotional prosody and style.
 We will explore the role of generative
 modeling techniques in advancing emotional Text-to-Speech (TTS), covering how these methods
 enable more controllable, diverse, and realistic synthesis. The talk will also discuss fundamental
 issues such as emotion representation, emotion controllability, and the evaluation of emotional
-expressiveness. Emphasis will be placed on current trends and open research problems, offer-
-ing insights into future directions for building emotionally aware and socially intelligent speech
+expressiveness. Emphasis will be placed on current trends and open research problems, offering
+insights into future directions for building emotionally aware and socially intelligent speech
 systems. Finally, I will briefly share insights from our recent paper, which introduces a method
 for emotion intensity regularization in emotional voice conversion, contributing toward finer
 emotional control in synthesized speech.
@@ -1389,13 +1389,13 @@ extensive transcribed data, posing a significant challenge for domain adaptation
 with limited or no labeled audio. In this talk, I will introduce a unified approach for training
 transducer-based ASR models in a semi-supervised setting, leveraging large unlabeled corpora
 and minimal or zero manual annotation. This work explores the generation and refinement
-of pseudo-labels using outputs from multiple ASR models, enhanced through consensus mech-
-anisms, large language models (LLMs), and speech-based LLMs (SpeechLLMs). We propose
+of pseudo-labels using outputs from multiple ASR models, enhanced through consensus mechanisms,
+large language models (LLMs), and speech-based LLMs (SpeechLLMs). We propose
 a flexible framework that combines model prompting, multi-system alignment, and filtering
-techniques based on consensus voting, named entity recognition (NER), and error-rate predic-
-tion. Our experiments across diverse datasets, including call centre and conversational corpora,
-demonstrate that these strategies not only improve the quality of pseudo-labels but also en-
-able scalable training of ASR models with significantly reduced reliance on human-annotated
+techniques based on consensus voting, named entity recognition (NER), and error-rate prediction.
+Our experiments across diverse datasets, including call centre and conversational corpora,
+demonstrate that these strategies not only improve the quality of pseudo-labels but also enable
+scalable training of ASR models with significantly reduced reliance on human-annotated
 data. The findings demonstrate the potential of semi-supervised pipelines to democratize ASR
 development, especially in low-resource or domain-specific settings.
 43
@@ -1413,8 +1413,8 @@ Learning, Multimodal Fusion, and LLM-Augmented ASR for Real-World
 Deployment
 Abstract: The field of automatic speech recognition (ASR) has undergone transformative
 changes with the rise of self-supervised learning (SSL), large language models (LLMs), and
-multimodal foundation models. In this talk, we explore how these advancements address per-
-sistent challenges in multi-accent generalization, noise robustness, and real-time ambient speech
+multimodal foundation models. In this talk, we explore how these advancements address persistent
+challenges in multi-accent generalization, noise robustness, and real-time ambient speech
 processing. We begin by examining how self-supervised pretraining (e.g., wav2vec 3.0, Whisper-
 v3) has reduced reliance on labeled data while improving cross-accent generalization. Next, we
 discuss innovations in noise-robust ASR, including dynamic acoustic adaptation and neural
@@ -1434,18 +1434,18 @@ Talk 32:
 Building Real-Time Voice-to-Voice LLMs:
 Toward Expressive,
 Multilingual, and Task-Aware AI
-Abstract: Voice-to-voice systems are redefining the boundaries of conversational AI by en-
-abling direct, real-time speech interactions—where input speech is understood, reasoned over,
+Abstract: Voice-to-voice systems are redefining the boundaries of conversational AI by enabling
+direct, real-time speech interactions—where input speech is understood, reasoned over,
 and responded to with expressive, human-like output speech. These systems go beyond simple
-transcription or translation, aiming to capture the richness of human communication across lan-
-guage, emotion, and intent. This talk explores the core components and design considerations
+transcription or translation, aiming to capture the richness of human communication across language,
+emotion, and intent. This talk explores the core components and design considerations
 behind such systems: modeling multilingual speech, preserving speaker affect and prosody, and
 enabling intelligent, task-aware responses. Multitask training approaches that combine speech
 recognition, language identification, and emotion modeling help develop representations that
 are robust across speakers, dialects, and use cases. Speech generation models are guided not
 only by linguistic content but also by cues from the speaker’s tone, emotion, and conversational
-rhythm. A critical part of enabling natural interaction is low-latency end-of-utterance detec-
-tion, which determines when a system should respond. This timing mechanism plays a vital
+rhythm. A critical part of enabling natural interaction is low-latency end-of-utterance detection,
+which determines when a system should respond. This timing mechanism plays a vital
 role in creating responsive, turn-based dialogues, especially in real-time environments where
 naturalness is key. Use cases such as real-time voice-to-voice translation, spoken task execution,
 and interactive AI agents illustrate the promise of voice-native systems that can understand
@@ -1492,8 +1492,8 @@ ISCA, IndSCA, Google, and DAU:
 • Second Prize: INR 10,000
 • Third Prize: INR 5,000
 • Fourth Prize: INR 5,000
-The event drew inspiration from the globally acclaimed 3 Minute Thesis (3MT) com-
-petition, initiated at the University of Queensland in 2008, and subsequently adopted by
+The event drew inspiration from the globally acclaimed 3 Minute Thesis (3MT) competition,
+initiated at the University of Queensland in 2008, and subsequently adopted by
 numerous universities and international conferences, including the European Signal Processing
 Conference (EUSIPCO).
 21.1
@@ -1517,8 +1517,8 @@ Winners of the On-Spot Poster Session
 49
 
 Figure 42: Awarding certificates to the winners of the S4P 2025 Poster Presentation event.
-Cash prizes of INR 5,000 each were awarded to the four best presentations, and certifi-
-cates were provided to all participants. Winners were announced during the S4P 2025 award
+Cash prizes of INR 5,000 each were awarded to the four best presentations, and certificates
+were provided to all participants. Winners were announced during the S4P 2025 award
 ceremony.
 23
 Deepfake Challenge
@@ -1532,11 +1532,11 @@ differentiating it from traditional spoofing, showcasing realistic AI-generated 
 Obama’, and stressing the urgency of multilingual solutions since many public figures and
 applications operate in regional languages. Both humans and machines face challenges in reliable
 detection, especially under noisy conditions.
-The session also featured the S4P 2025 DeepFake Detection Challenge, with 9 regis-
-tered teams (7 submissions) from India and the USA. Using a baseline BiLSTM classifier on
+The session also featured the S4P 2025 DeepFake Detection Challenge, with 9 registered
+teams (7 submissions) from India and the USA. Using a baseline BiLSTM classifier on
 linear filterbank features, participants competed for prizes, with Ms. Priyanshi K. Patel’s team
-securing first place, followed by Ms. Sneha Ilame’s and Mr. Parth Patel’s teams. The event en-
-couraged global collaboration, drawing participants from 18 countries, and promoted practical
+securing first place, followed by Ms. Sneha Ilame’s and Mr. Parth Patel’s teams. The event encouraged
+global collaboration, drawing participants from 18 countries, and promoted practical
 experimentation in ADD research.
 Key achievements included demonstrating the feasibility of multilingual datasets, raising
 awareness of audio security risks, releasing an advanced benchmark corpus, and fostering inter-

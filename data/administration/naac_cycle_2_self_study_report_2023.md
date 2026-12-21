@@ -2926,8 +2926,8 @@ Copies of collaboration
 View Document
 Any additional information
 View Document
-    3.7.2 Number of functional MoUs with institutions/ industries  in India and abroad for internship, on-
-the-job training, project work, student / faculty exchange and collaborative research  during the last
+    3.7.2 Number of functional MoUs with institutions/ industries  in India and abroad for internship, onthe-job
+training, project work, student / faculty exchange and collaborative research  during the last
 Page 55/107
 17-05-2023 03:57:32
 

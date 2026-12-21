@@ -77,7 +77,6 @@ Gandhinagar
 Park 
 Sector 21 
 Gandhinagar 
-Page 1 of 6
 
 1.3 
 Nursing Staff 
@@ -123,7 +122,6 @@ h rtps: I I \V\\w.relianceg-eneral.co.in / in ~urance / self-help I online-r-car
 In cases where cashless treatment is not available, reimbursement claims may be submitted to 
 DAU via email along with valid bills and authorised documents. (Detailed claim procedures 
 are p rovided in Annex ure-2.) 
-Page 2 of 6
 
 3. Empanelled H ospitals 
 D:\ U has formal arrangements with the following hospitals, which admit 0 _\ U srudents without 
@@ -168,7 +166,6 @@ Em ergency_ Contacts:
 +917575007707 
 Patient Coordinator: 
 +917575007705 
-Page 3 of 6
 
 4. Stress Management & Counselling Services 
 The University has a Stress Management Centre that offers free confidential counselling 
@@ -236,7 +233,6 @@ Head- HR & Administration
 Shri Siddharth Swaminarayan, 
 (+91) 079-68261567 
 Executive Registrar 
-Page 4 of 6
 
 6. SOP for Medical Emergencies 
 6.1 
@@ -275,7 +271,6 @@ Reporting to Authorities
 The Security Supervisor and/ or Hostel Supervisor shall ensure that the incident is promptly 
 reported to the concerned \"X:'arden, Manager (Administration), and the Dean (Students) for further 
 necessary action. 
-Page 5 of 6
 
 7. Definition of Medical Emergencv 
 A medical emergency refers to any illness or injury posing an immediate risk to life or health, 
@@ -309,7 +304,6 @@ D h.irubhai _-\mbani Un.i,·ersity
 Sh. Sid barth Swaminarayan 
 Executive Registrar 
 Dhirubhai _-\mbani Uni,·ersiry 
-Page 6 of 6
 
 Annexure-1 
 FIRST AID TIPS IN CASE OF AN EMERGENCY 

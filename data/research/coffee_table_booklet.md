@@ -1456,13 +1456,13 @@ networks,” manuscript under prepration
 
 46
 CSPMI Lab @ DA-IICT
-Satellite Forward and Re-
-turn Link Modeling in the 
+Satellite Forward and Return
+Link Modeling in the 
 Proposed Satellite Network 
 Simulator (SNS)
 Service Link ULPC: A Conceptual Illustration
-Schematic of the Uplink Power Con-
-trol (ULPC)and Adaptive Coding and 
+Schematic of the Uplink Power Control
+(ULPC)and Adaptive Coding and 
 Modulation (ACM)
 Simulated Response of the ULPC and ACM Loops in
 the Presence of Rain and Atmospheric Fades

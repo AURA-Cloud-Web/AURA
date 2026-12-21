@@ -53,7 +53,6 @@ Open Tender for Supply, Installation, Testing, and Commissioning (SITC) of Split
 
 ## Full Text of the Source Document
 
-Page 1 of 7 
 OPEN TENDER 
  
 For 
@@ -78,7 +77,6 @@ Annexure 1 : General Terms & Conditions
 Annexure 2 : Primary Information of the Bidder 
 Annexure 3 : Technical & Financial Bid
 
-Page 2 of 7 
  
 Annexure - 1 
  
@@ -144,7 +142,6 @@ In case, bidder is not providing satisfactory support & doing delay in providing
 support, Dhirubhai Ambani University reserves right to repair the equipment at risk & 
 cost of the bidder.
 
-Page 3 of 7 
  
 - Supply Payment: The supplier will be submitted & running account bill against supplied quantity 
 in phase manner, and 75% of the running bill value will be released in 30 days and balance 
@@ -200,7 +197,6 @@ DAU shall be borne by the contractor.
 be referred to the director of the institute whose decision shall be final and binding on you. All 
 legal disputes arising out of this contract will be subject to Gandhinagar jurisdiction.
 
-Page 4 of 7 
  
 Annexure-2 
 1. Primary Information of Bidder Firm: 
@@ -256,7 +252,6 @@ Certificate
  
 Please submit proofs wherever applicable
 
-Page 5 of 7 
  
 Annexure 3 : Technical & Financial Bid 
  
@@ -305,7 +300,6 @@ MUY-RJS22VF
  
 In words and in figure: Total Rs.
 
-Page 6 of 7 
  
 Supply, Installation, Testing & Commissioning of AC Units 
 Sr. 
@@ -413,7 +407,6 @@ Core cutting (RCC)
 Each 
 10
 
-Page 7 of 7 
  
  
 Misc. Job 

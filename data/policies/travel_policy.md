@@ -74,7 +74,6 @@ Issued with Director General approval. **Effective date: 1 December 2025.**
 
 ## Full Text of the Source Document
 
-Page 1 of 3 
 Policy on Reimbursement of Travel-related Expenses 
  
 From: HR & Admin Department 
@@ -141,7 +140,6 @@ Staff: Group C or D
 2nd AC / AC Chair Car 
 Taxi / Bus
 
-Page 2 of 3 
 1. The journey from airport to hotel or from hotel to venue, the local conveyance will be paid 
 as per the car/taxi/autorickshaw mentioned above. The maximum ceiling for the local 
 conveyance per trip will be Rs. 5000/-. 
@@ -208,7 +206,6 @@ Train ticket/ticket number, train number, class of travel
 By public transport, Taxi 
 Ticket, Invoice
 
-Page 3 of 3 
 2. In case of air or rail booking through Institute’s travel agents, the bills must be forwarded to the 
 account section through the Administrative Section only.  
 3. The following charges in respect of travel are reimbursable: 

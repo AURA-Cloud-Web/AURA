@@ -37,7 +37,6 @@ Open Inquiry for One Time Purchase of electrical items at DA-IICT Road, Gandhina
 
 DAIICT Road, Gandhinagar, Gujarat, India 382007 
 T: +91 79 6826 1700 I info@dau.ac.in I www.dau.ac.in 
-Page 1 of 2 
  
  
 OPEN INQUIRY 
@@ -74,8 +73,6 @@ submission of the bid.
 maximum period of six months.
 
 DAIICT Road, Gandhinagar, Gujarat, India 382007 
-T: +91 79 6826 1700 I info@dau.ac.in I www.dau.ac.in 
-Page 2 of 2 
 - Other electrical items not included in this Inquiry shall be provided as per the requirements of the 
 organization, after inviting bids from the selected bidders participated in the process. 
 - The rate can be extended on mutually agreed terms and conditions with the approval of the DAU 
