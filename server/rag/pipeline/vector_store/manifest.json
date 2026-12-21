@@ -1148,7 +1148,6 @@
     "policies/guidelines_and_rules_for_international_students.md": 18,
     "policies/guidelines_of_exam_malpractices_and_consequences.md": 12,
     "policies/handbook_on_sexual_harassment_of_women_at_workplace_summary.md": 13,
-    "policies/hostel_allotment_policy.md": 8,
     "policies/institute_early_career_research_fellow_policy.md": 8,
     "policies/internship_policy_for_sponsored_projects.md": 6,
     "policies/it_cybersecurity_policy.md": 9,
@@ -1717,7 +1716,8 @@
     "academics/timetable/winter/2026-27/Slot_7.md": 18,
     "academics/timetable/winter/2026-27/Slot_8.md": 14,
     "administration/daiict_ac_in_sites_default_files_other_files_ugc_12b_proforma_for_seeking_inform.md": 761,
-    "administration/daiict_ac_in_sites_default_files_other_files_ugc_proforma_for_inspection_with_ap.md": 1450
+    "administration/daiict_ac_in_sites_default_files_other_files_ugc_proforma_for_inspection_with_ap.md": 1450,
+    "policies/hostel_allotment_policy.md": 8
   },
   "aliases": {
     "academics/academic_policy_da-iict_student_code_of_conduct_and_dac_guidelines.md": "academics/academic_policy_student.md",
@@ -1792,9 +1792,9 @@
   "duplicate_chunk_rows_removed": 12,
   "chunk_count": 27952,
   "sha256": {
-    "metadata.json": "32781df73fa1f36881329726584a8bbf3bfdc3a19596d2e34bfe9a1eb9fe68df",
-    "entity_index.json": "329c9c71fc99435b74ed86e3e1a3f3e8bad53290953127176ace53ea78cbc76c"
+    "metadata.json": "68b196eb53aec6715abf05ee5430386b4d29a097f4e9ce7b4fad510ed7608c9e",
+    "entity_index.json": "956aba44613be99d66497cc23be47548d39ceac31450d8de78bcbbd058260bae"
   },
-  "corpus_version": "8d0a375d5c491121",
-  "source_corpus_sha256": "6bc442d57133a8de0b79196e459588528bd2965b4f601c0862c0e54d2f31fe02"
+  "corpus_version": "d338c86ebabf142c",
+  "source_corpus_sha256": "c7ee526061447e79971e027790adc67cc8e0a7df62def2357eebae06c227c77e"
 }
