@@ -2,9 +2,11 @@
 
 import { useEffect } from "react"
 import { useSession } from "next-auth/react"
-import { Loader2, Clock } from "lucide-react"
+import { Loader2, ArrowUpRight } from "lucide-react"
+import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { WorkspaceShell } from "@/components/ui/workspace-shell"
+import { PrivacyPolicyContent } from "@/components/features/settings/PrivacyPolicyContent"
 
 export default function PrivacySettingsPage() {
   const { data: session, status } = useSession()
@@ -34,24 +36,26 @@ export default function PrivacySettingsPage() {
       showAdminLink={session?.user?.isAdmin === true && session.user.role !== "admin"}
       activeHref="/settings/privacy"
       title="Privacy & Data Sharing"
-      subtitle="Faculty sharing options and availability."
+      subtitle="How AURA handles account, chat, and calendar information."
       badge="Privacy"
       showCalendarSettings={hasCalendarSettings}
-      contentClassName="max-w-3xl"
+      contentClassName="max-w-3xl space-y-5"
     >
       <div className="rounded-2xl border border-border bg-card p-6 shadow-2xs">
-        <div className="flex items-start gap-3.5">
-          <div className="mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent text-aura-cobalt ring-1 ring-blue-200/80">
-            <Clock className="size-5" aria-hidden />
-          </div>
-          <div>
-            <h2 className="text-base font-bold text-foreground">Coming soon</h2>
-            <p className="mt-1.5 text-sm leading-relaxed text-aura-slate">
-              Faculty access controls are not available yet. You can’t grant or change access from this page.
-            </p>
-          </div>
+        <h2 className="text-lg font-bold text-foreground">AURA Privacy Policy</h2>
+        <p className="mt-2 text-sm leading-relaxed text-aura-slate">
+          This policy explains how AURA handles information you provide when using the assistant and optional Google Calendar features. Updated 21 December 2026.
+        </p>
+        <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm font-medium text-aura-cobalt-hover">
+          <Link href="/privacy" className="inline-flex items-center gap-1 underline">
+            Public policy <ArrowUpRight className="size-4" aria-hidden />
+          </Link>
+          <Link href="/terms" className="inline-flex items-center gap-1 underline">
+            Terms of Service <ArrowUpRight className="size-4" aria-hidden />
+          </Link>
         </div>
       </div>
+      <PrivacyPolicyContent />
     </WorkspaceShell>
   )
 }

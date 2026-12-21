@@ -2,7 +2,8 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { BrandMark } from "@/components/ui/brand-mark"
 import { ThemeToggle } from "@/components/ui/theme-toggle"
-import { ArrowLeft, Calendar, Lock } from "lucide-react"
+import { ArrowLeft } from "lucide-react"
+import { PrivacyPolicyContent } from "@/components/features/settings/PrivacyPolicyContent"
 
 export const metadata: Metadata = {
   title: "Privacy Policy · AURA",
@@ -28,7 +29,7 @@ export default function PrivacyPolicyPage() {
             <Link href="/terms" className="font-medium text-aura-cobalt-hover underline">
               Terms of Service
             </Link>
-            <time dateTime="2026-12-13" className="text-aura-slate">Updated 13 December 2026</time>
+            <time dateTime="2026-12-21" className="text-aura-slate">Updated 21 December 2026</time>
           </div>
         </div>
 
@@ -48,138 +49,7 @@ export default function PrivacyPolicyPage() {
           </p>
         </header>
 
-        <section className="space-y-3 rounded-2xl border border-border bg-card p-6 shadow-xs">
-          <h2 className="text-lg font-bold text-foreground">
-            1. Information We Collect
-          </h2>
-          <ul className="list-disc space-y-2 pl-5 text-sm leading-relaxed text-aura-navy-soft">
-            <li>
-              <strong className="text-foreground">Institutional Sign-In Data:</strong>{" "}
-              When you sign in with Google Workspace (<code className="rounded bg-aura-surface-muted px-1.5 py-0.5 text-aura-cobalt-hover">@dau.ac.in</code>),
-              we receive your institutional email address, display name, and university
-              role/cohort mapping (student, faculty, or admin) to personalize timetables,
-              course context, and scheduling permissions.
-            </li>
-            <li>
-              <strong className="text-foreground">Guest Mode:</strong> Anonymous guests can
-              ask public campus questions without signing in; no Google account or personal
-              timetable data is collected.
-            </li>
-            <li>
-              <strong className="text-foreground">Chat, Study Goals &amp; Bookings:</strong>{" "}
-              Messages, study-goal preferences, faculty office-hour availability rules, and
-              appointment bookings you create in AURA are stored in our PostgreSQL database
-              so your sessions and schedules persist across devices.
-            </li>
-            <li>
-              <strong className="text-foreground">Optional User API Keys (BYOK):</strong>{" "}
-              If you save your own Gemini or Groq API key in Settings, it is encrypted at
-              rest before storage and used solely to fulfill your own chat requests.
-            </li>
-          </ul>
-        </section>
-
-        <section className="space-y-3 rounded-2xl border border-border bg-card p-6 shadow-xs">
-          <h2 className="flex items-center gap-2 text-lg font-bold text-foreground">
-            <Calendar className="size-5 text-aura-cobalt" />
-            2. Google Calendar Data &amp; Limited Use Disclosure
-          </h2>
-          <p className="text-sm leading-relaxed text-aura-navy-soft">
-            Connecting Google Calendar is strictly optional and initiated only when you
-            explicitly click <strong className="text-foreground">Connect Google Calendar</strong>{" "}
-            in Settings. Depending on your role and choice, AURA requests:
-          </p>
-          <ul className="list-disc space-y-2 pl-5 text-sm leading-relaxed text-aura-navy-soft">
-            <li>
-              <code className="rounded bg-aura-surface-muted px-1.5 py-0.5 text-aura-cobalt-hover">calendar.readonly</code> /{" "}
-              <code className="rounded bg-aura-surface-muted px-1.5 py-0.5 text-aura-cobalt-hover">calendar.freebusy</code>: Used to read
-              busy/free time intervals so AURA can avoid scheduling conflicts when proposing
-              study sessions, faculty office-hour slots, or group meetings.
-            </li>
-            <li>
-              <code className="rounded bg-aura-surface-muted px-1.5 py-0.5 text-aura-cobalt-hover">calendar.events</code>: Used only when
-              you choose to sync your class timetable, create confirmed study sessions, or
-              write confirmed bookings/appointments to your own calendar. AURA enforces a{" "}
-              <strong className="text-foreground">confirm-before-write</strong> gate and
-              never creates, modifies, or deletes Google Calendar events without your
-              explicit confirmation.
-            </li>
-            <li>
-              <strong className="text-foreground">Cross-User Privacy:</strong> When
-              checking common meeting availability with other university users, AURA
-              projects external calendar events into opaque busy/free time spans only and
-              never exposes private event titles, descriptions, or locations to other users.
-            </li>
-          </ul>
-          <div className="rounded-xl border border-blue-200 bg-aura-surface-subtle p-4 text-xs leading-relaxed text-aura-navy-soft">
-            <strong className="text-aura-cobalt-hover">Google API Services User Data Policy:</strong>{" "}
-            AURA&apos;s use and transfer to any other app of information received from Google
-            APIs will adhere to the{" "}
-            <a
-              href="https://developers.google.com/terms/api-services-user-data-policy"
-              target="_blank"
-              rel="noreferrer"
-              className="font-medium text-aura-cobalt-hover underline"
-            >
-              Google API Services User Data Policy
-            </a>
-            , including the Limited Use requirements. AURA never sells Google user data,
-            never uses it for advertising, and never uses your private calendar data to train
-            generalized AI/ML models.
-          </div>
-        </section>
-
-        <section className="space-y-3 rounded-2xl border border-border bg-card p-6 shadow-xs">
-          <h2 className="flex items-center gap-2 text-lg font-bold text-foreground">
-            <Lock className="size-5 text-aura-cobalt" />
-            3. Data Storage, Security &amp; Retention
-          </h2>
-          <ul className="list-disc space-y-2 pl-5 text-sm leading-relaxed text-aura-navy-soft">
-            <li>
-              All Google Calendar OAuth access and refresh tokens are encrypted at rest
-              using authenticated symmetric encryption (Fernet) and stored in access-controlled
-              storage.
-            </li>
-            <li>
-              Service-to-service calls between the Next.js frontend and FastAPI backend use
-              short-lived signed internal JWTs; Google OAuth refresh tokens are never exposed
-              to browsers or AI prompts.
-            </li>
-            <li>
-              You may revoke AURA&apos;s Google Calendar access at any time from{" "}
-              <strong className="text-foreground">Settings → Calendar → Disconnect</strong>{" "}
-              (which revokes the OAuth token with Google and deletes stored tokens) or from
-              your{" "}
-              <a
-                href="https://myaccount.google.com/permissions"
-                target="_blank"
-                rel="noreferrer"
-                className="font-medium text-aura-cobalt-hover underline"
-              >
-                Google Account Permissions
-              </a>{" "}
-              page.
-            </li>
-          </ul>
-        </section>
-
-        <section className="space-y-3 rounded-2xl border border-border bg-card p-6 shadow-xs">
-          <h2 className="text-lg font-bold text-foreground">
-            4. Data Deletion &amp; Contact
-          </h2>
-          <p className="text-sm leading-relaxed text-aura-navy-soft">
-            You can delete your chat threads, clear saved API keys, or disconnect your
-            Google Calendar directly inside AURA. For account data deletion requests or
-            privacy questions, contact the AURA administration team at{" "}
-            <a
-              href="mailto:aura-admin@dau.ac.in"
-              className="font-semibold text-aura-cobalt-hover underline"
-            >
-              aura-admin@dau.ac.in
-            </a>
-            .
-          </p>
-        </section>
+        <PrivacyPolicyContent />
       </main>
     </div>
   )
