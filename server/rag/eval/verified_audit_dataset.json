@@ -149,9 +149,9 @@
       "category": "duplicate_disambiguation",
       "role": "guest",
       "question": "What is the vision of DAU Sports Complex and how many basketball courts does it have?",
-      "expected_document": "data/infrastructure/sports_complex_v2.md",
+      "expected_document": "data/infrastructure/sports_complex.md",
       "acceptable_documents": [
-        "data/infrastructure/sports_complex_v2.md",
+        "data/infrastructure/sports_complex.md",
         "data/infrastructure/sports_complex.md"
       ],
       "expected_url": "https://www.daiict.ac.in/sports-complex",
@@ -167,7 +167,7 @@
       "expected_document": "data/governance/board_of_governors.md",
       "acceptable_documents": [
         "data/governance/board_of_governors.md",
-        "data/academics/leadership/board_of_governors_v2.md"
+        "data/governance/board_of_governors.md"
       ],
       "expected_url": "https://daiict.ac.in/board-governors",
       "answer_fragment": "Tina Anil Ambani",
@@ -182,7 +182,7 @@
       "expected_document": "data/careers/careers_current_position.md",
       "acceptable_documents": [
         "data/careers/careers_current_position.md",
-        "data/academics/careers/careers_current_position_v2.md"
+        "data/careers/careers_current_position.md"
       ],
       "expected_url": "https://www.daiict.ac.in/current-position",
       "answer_fragment": "Edge Computing & AI under SELC Project",
@@ -338,9 +338,9 @@
       "category": "fact_lookup",
       "role": "guest",
       "question": "Who issues the Institute sticker for student two-wheelers on campus?",
-      "expected_document": "data/administration/daiict_ac_in_sites_default_files_other_files_da_iict_vehicle_rules_for_students_.md",
+      "expected_document": "data/student_services/rules/vehicle_rules_for_students.md",
       "acceptable_documents": [
-        "data/administration/daiict_ac_in_sites_default_files_other_files_da_iict_vehicle_rules_for_students_.md",
+        "data/student_services/rules/vehicle_rules_for_students.md",
         "data/student_services/rules/vehicle_rules_for_students.md"
       ],
       "expected_url": "https://daiict.ac.in/sites/default/files/other-files/DA-IICT_Vehicle_Rules_for_Students.pdf",
@@ -508,9 +508,9 @@
       "category": "fact_lookup",
       "role": "guest",
       "question": "What is the curfew time for hostel residents to return to campus?",
-      "expected_document": "data/student_services/rules/hostel_rules_and_regulations_v2.md",
+      "expected_document": "data/student_services/rules/hostel_rules_and_regulations.md",
       "acceptable_documents": [
-        "data/student_services/rules/hostel_rules_and_regulations_v2.md"
+        "data/student_services/rules/hostel_rules_and_regulations.md"
       ],
       "expected_url": "https://www.daiict.ac.in/sites/default/files/other-files/Hostel-Rules-and-Regulations.pdf",
       "answer_fragment": "midnight",
@@ -668,9 +668,9 @@
       "category": "folder_coverage",
       "role": "public",
       "question": "What electrical works does Annex 3 of tender EE-2526007 cover?",
-      "expected_document": "data/administration/tender_ee2526007_annex_3_electrical_works_mess_washroom.md",
+      "expected_document": "data/administration/procurement/tender_ee2526007_annex_3_electrical_works_mess_washroom.md",
       "acceptable_documents": [
-        "data/administration/tender_ee2526007_annex_3_electrical_works_mess_washroom.md"
+        "data/administration/procurement/tender_ee2526007_annex_3_electrical_works_mess_washroom.md"
       ],
       "expected_url": null,
       "answer_fragment": "Washroom Renovation",
@@ -683,9 +683,9 @@
       "category": "folder_coverage",
       "role": "public",
       "question": "What copper wiring quantity is in tender EE2526007 Annex 3?",
-      "expected_document": "data/administration/tender_ee2526007_annex_3_electrical_works_mess_washroom.md",
+      "expected_document": "data/administration/procurement/tender_ee2526007_annex_3_electrical_works_mess_washroom.md",
       "acceptable_documents": [
-        "data/administration/tender_ee2526007_annex_3_electrical_works_mess_washroom.md"
+        "data/administration/procurement/tender_ee2526007_annex_3_electrical_works_mess_washroom.md"
       ],
       "expected_url": null,
       "answer_fragment": "30 rmtr",
@@ -863,9 +863,9 @@
       "category": "folder_coverage",
       "role": "public",
       "question": "Where did Arpit Rana earn his PhD?",
-      "expected_document": "data/faculty/faculty_arpit_rana.md",
+      "expected_document": "data/faculty/regular/faculty_arpit_rana.md",
       "acceptable_documents": [
-        "data/faculty/faculty_arpit_rana.md"
+        "data/faculty/regular/faculty_arpit_rana.md"
       ],
       "expected_url": null,
       "answer_fragment": "University College Cork",
@@ -878,9 +878,9 @@
       "category": "folder_coverage",
       "role": "public",
       "question": "What is Arpit Rana's specialization?",
-      "expected_document": "data/faculty/faculty_arpit_rana.md",
+      "expected_document": "data/faculty/regular/faculty_arpit_rana.md",
       "acceptable_documents": [
-        "data/faculty/faculty_arpit_rana.md"
+        "data/faculty/regular/faculty_arpit_rana.md"
       ],
       "expected_url": null,
       "answer_fragment": "Applied Machine Learning",

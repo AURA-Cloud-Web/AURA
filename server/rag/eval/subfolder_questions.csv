@@ -1,9 +1,9 @@
 document,role,question,answer_fragment
 data/academics/about_us.md,public,What is the university vision?,knowledge-led society
-data/academics/academic_calendar/academic_calendar_2026_27_v2.md,superadmin,When did online application forms open for 2026 admissions?,24 March 2026
+data/academics/academic_calendar/academic_calendar_2026_27.md,superadmin,When did online application forms open for 2026 admissions?,24 March 2026
 data/academics/academic_requirements/academic_requirements_for_btech_evd_program_2023_24.md,public,Who approves late registration for BTech EVD?,Deputy Registrar
 data/academics/accreditation/nirf.md,public,Where is the NIRF overall report for 2026?,Submitted Overall Report
-data/academics/careers/careers_creche_supervisor_v2.md,public,What is the minimum qualification for the crèche supervisor?,Minimum 12th pass
+data/careers/creche_supervisor_position.md,public,What is the minimum qualification for the crèche supervisor?,Minimum 12th pass
 data/academics/course policies/autumn/2022-23/MC112_Computer_Organization_and_Programming_Autumn22.md,faculty_general,How many credits is MC112?,3-0-0-3
 data/academics/course policies/autumn/2024-25/MC216_Probability_and_Random_Processes_Autumn24.md,faculty_general,Who is the instructor for MC-216?,Sujay Kadam
 data/academics/course policies/autumn/2025-26/CT303_Digital_Communication_Autumn_25_26_-_Abhishek_Jindal.md,faculty_general,Who teaches CT303?,Abhishek Jindal
@@ -15,9 +15,9 @@ data/academics/course policies/winter/2025-26/CS201_Introduction_to_Computationa
 data/academics/course policies/winter/2026-27/SC426_Measure_Theoretic_Probability_Winter2026-27.md,faculty_general,Who teaches SC426?,Arnab Bhabak
 data/academics/course policies/winter/undated/PC731_Ethnography_and_Applications.md,faculty_general,Who teaches PC731?,Vishvajit Pandya
 data/academics/lab/BS_MS_DS_AI_1st_Yr_Lab.md,superadmin,Which room hosts the Tuesday CP1002 lab?,CEP103
-data/academics/leadership/deans_office_overview_v2.md,public,What does the Dean of Research do for sponsored projects?,Submission of project proposals
-data/academics/procurement/e_procurements_v2.md,public,Where can I find e-procurement tenders?,tendering platform
-data/academics/programs_of_study/doctoral_program/doctoral_program.md,public,What fields does the doctoral program cover?,ICT and allied
+data/governance/deans_office_overview.md,public,What does the Dean of Research do for sponsored projects?,Submission of project proposals
+data/administration/procurement/e_procurements.md,public,Where can I find e-procurement tenders?,tendering platform
+data/academics/programs_of_study/doctoral_programs/doctoral_program.md,public,What fields does the doctoral program cover?,ICT and allied
 data/academics/programs_of_study/dual_degree_programs/bs_ms_data_science_artificial_intelligence.md,public,How long is the BS-MS in data science and artificial intelligence?,five-year dual degree
 data/academics/programs_of_study/postgraduate_programs/mdes_communication_design.md,public,How many specializations does MDes offer?,2 specializations
 data/academics/programs_of_study/undergraduate_programs/btech_csai.md,public,How long is the BTech CSAI degree?,four-year undergraduate
@@ -38,11 +38,11 @@ data/cep/advance_data_science_and_analytics_course.md,public,Who funded the Adva
 data/events/16th_edition_of_the_forum_for_information_retrieval_evaluation_fire_2024.md,public,Where was the 16th FIRE conference hosted?,DA-IICT hosted
 data/events/convocations/convocation.md,public,When was the 20th convocation?,17 January 2026
 data/events/workshops/workshop_on_arduino_and_fpga_based_embedded_system_design.md,public,Who supported the Arduino and FPGA workshop?,Centre for Entrepreneurship Development
-data/faculty/daiict_ac_in_sites_default_files_other_files_faculty_entrepreneurship_policy_pdf.md,public,What is the faculty entrepreneurship policy about?,interdisciplinary research
+data/faculty/teaching_fellows.md,public,Who is the current teaching fellow at DAU?,Anuj Budhia
 data/faculty/adjunct/adjunct_faculty.md,public,What are Anjan Ghosh's research interests?,Optical Communication
-data/faculty/distinguished/distinguished_prof_jayanth_varma.md,public,Which subjects did Jayanth Varma teach?,capital markets
+data/faculty/distinguished/distinguished_professor_jayanth_varma.md,public,Which subjects did Jayanth Varma teach?,capital markets
 data/faculty/international_adjunct/international_adjunct_faculty_anil_maheshwari.md,public,What is Anil Maheshwari's research specialization?,Computational Geometry
-data/faculty/professor_of_practice/prof_of_practice_ajay_tomar.md,public,Where did Ajay Tomar serve as police commissioner?,"Commissioner of Police, Surat"
+data/faculty/professor_of_practice/professor_of_practice_ajay_tomar.md,public,Where did Ajay Tomar serve as police commissioner?,"Commissioner of Police, Surat"
 data/faculty/regular/faculty_hemant_patil.md,public,What are Hemant Patil's research interests?,Speech Signal Processing
 data/governance/board_of_governors.md,public,What is the highest governing body of DAU?,Board of Governors
 data/infrastructure/campus_security.md,public,Who provides campus security services?,registered private security company
@@ -52,6 +52,7 @@ data/notices/important_notice.md,public,What does the admissions notice say abou
 data/people/doctoral_scholars.md,public,When did Talsania Isha Dushyant join as a doctoral scholar?,"January, 2026"
 data/placements/placement_policy_2026_27.md,public,How does DAU categorize recruiting companies?,Cost to Company
 data/policies/academic_integrity_policy_plagiarism_prevention_framework.md,public,Who does the academic integrity policy apply to?,research staff
+data/policies/faculty_entrepreneurship_policy.md,public,What is the faculty entrepreneurship policy about?,interdisciplinary research
 data/research/accomplishments.md,public,Who received the 2025 research award with Srimanta Mandal?,Shruti Bhilare
 data/research/research_areas/ai_ml_and_data_science.md,public,What does machine learning and data science research deal with?,data-aware mathematical models
 data/student_faculty/cafeteria_management_committee_1.md,faculty_general,How much does the limited fix thali cost?,₹73
