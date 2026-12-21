@@ -4,6 +4,7 @@ from functools import lru_cache
 from pathlib import Path
 import re
 
+from pipeline.source_paths import current_source_path
 from pipeline.ingestion.chunking.markdown_tables import linearized_lines, normalize_source_line
 
 _DATA_ROOT = Path(__file__).resolve().parents[4] / "data"
@@ -49,7 +50,7 @@ def verified_source_span(metadata, rendered_text, start, end):
         return start, end
     try:
         root = _DATA_ROOT.resolve()
-        source = (root / relative.removeprefix("data/")).resolve()
+        source = (root / current_source_path(relative).removeprefix("data/")).resolve()
         if source.suffix.lower() != ".md" or not source.is_relative_to(root):
             return start, end
         info = source.stat()

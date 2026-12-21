@@ -13,6 +13,7 @@ from urllib.parse import urlparse
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.extend([str(ROOT / "server"), str(ROOT / "server/rag")])
 
+from pipeline.source_paths import snapshot_paths
 from pipeline.llm_context import ContextThreadPoolExecutor
 from pipeline.retrieval.artifacts import artifact_dir, require_bundle
 from pipeline.retrieval.bm25_retriever import BM25Retriever
@@ -136,6 +137,12 @@ def evaluate(dataset_path: Path, *, route: str = "planned", guards: bool = True,
     lexical = BM25Retriever(artifact_dir() / "metadata.json")
     payload = json.loads(dataset_path.read_text(encoding="utf-8"))
     cases = payload["cases"]
+    previous = snapshot_paths({chunk["relative_path"] for chunk in lexical.chunks})
+    for case in cases:
+        if case.get("expected_document") in previous:
+            case["expected_document"] = previous[case["expected_document"]]
+        if case.get("acceptable_documents"):
+            case["acceptable_documents"] = [previous.get(p, p) for p in case["acceptable_documents"]]
 
     pipeline = _build_pipeline(lexical, route=route)
 

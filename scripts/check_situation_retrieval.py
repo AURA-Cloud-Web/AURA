@@ -10,6 +10,7 @@ from check_folder_retrieval import (
     ROOT, BM25Retriever, ContextBuilder, ContextThreadPoolExecutor, EntityRetriever,
     artifact_dir, normalized, require_bundle, retrieve_planned,
 )
+from pipeline.source_paths import current_source_path
 from pipeline.retrieval.retrieval_pipeline import RetrievalPipeline
 
 
@@ -21,7 +22,7 @@ def check_live(rows):
     failures = 0
     for case in rows:
         result = graph.chat(case["question"])
-        paths = [s.get("path") for s in result.get("sources", [])]
+        paths = [current_source_path(s.get("path") or "") for s in result.get("sources", [])]
         print(case["question"], result.get("answer"), paths, case["decision_check"], sep="\n")
         failures += case["document"] not in paths
     print(f"{len(rows) - failures}/{len(rows)} expected sources cited. Review decisions separately.")
@@ -57,7 +58,7 @@ def run(live=False):
             docs = re.findall(r"<doc\b[^>]*>(.*?)</doc>", result["context"], re.S)
             text = normalized(" ".join(
                 body for hit, body in zip(result["chunks"], docs, strict=True)
-                if hit["metadata"]["relative_path"] == case["document"]
+                if current_source_path(hit["metadata"]["relative_path"]) == case["document"]
             ))
             missing = [term for term in case["evidence"].split("|") if normalized(term) not in text]
             if missing:

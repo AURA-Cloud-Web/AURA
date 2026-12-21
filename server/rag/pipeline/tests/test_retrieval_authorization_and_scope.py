@@ -315,7 +315,7 @@ def _classify(relative_path: str) -> dict:
 
 @pytest.mark.skipif(not DATA.exists(), reason="corpus not present")
 @pytest.mark.parametrize("relative_path", [
-    "academics/academic_policy_academic_requirements_btech_ict_cs_wef_2021-22.md",
+    "academics/academic_requirements/academic_policy_academic_requirements_btech_ict_cs_wef_2021-22.md",
     "academics/programs_of_study/undergraduate_programs/btech_honours_ict_minor_computational_science.md",
     "academics/timetable/ICT-CS_1st_Yr.md",
     "academics/timetable/ICT-CS_3rd_Yr_Sem5_Sec_A.md",
@@ -346,14 +346,14 @@ def test_mnc_timetable_not_stolen_by_ict_cs_body_mention():
 
 @pytest.mark.skipif(not DATA.exists(), reason="corpus not present")
 @pytest.mark.parametrize("relative_path", [
-    "academics/grading_policy.md",
+    "academics/academic_policies/grading_policy.md",
     "academics/academic_areas.md",
     "academics/course_catalog.md",
-    "academics/curriculum_guide.md",
-    "academics/program_regulations.md",
+    "academics/academic_requirements/curriculum_guide.md",
+    "academics/academic_policies/program_regulations.md",
     "academics/programs_of_study/postgraduate_programs/postgraduate_programs.md",
     "academics/programs_of_study/undergraduate_programs/undergraduate_programs.md",
-    "governance/director_general.md",
+    "governance/leadership/director_general.md",
 ])
 def test_campus_wide_pages_are_global_not_pinned_to_one_programme(relative_path):
     out = _classify(relative_path)
@@ -363,7 +363,7 @@ def test_campus_wide_pages_are_global_not_pinned_to_one_programme(relative_path)
 @pytest.mark.skipif(not DATA.exists(), reason="corpus not present")
 def test_mtech_ec_requirements_and_timetables_classified_correctly():
     assert _classify(
-        "academics/academic_policy_academic_requirements_m_tech_ec_program_wef_2022-23.md"
+        "academics/academic_requirements/academic_policy_academic_requirements_m_tech_ec_program_wef_2022-23.md"
     )["programme_id"] == "mtech-ec"
     assert _classify("academics/timetable/ICT_1st_Yr.md")["programme_id"] == "btech-ict"
     assert _classify("academics/timetable/MNC_1st_Yr.md")["programme_id"] == "btech-mnc"
@@ -373,7 +373,7 @@ def test_mtech_ec_requirements_and_timetables_classified_correctly():
 def test_body_vs_h1_programme_scoping_rules():
     assert extract_academic_applicability(
         {"title": "Grading Policy", "category": "Academics"},
-        "/data/academics/grading_policy.md",
+        "/data/academics/academic_policies/grading_policy.md",
         "# Grading Policy\n\nThis applies to B.Tech. (ICT) and B.Tech. (MnC) students admitted in 2021.\n",
     )["applicability_scope"] == "global"
     h1_out = extract_academic_applicability(
@@ -389,7 +389,7 @@ def test_ict_cs_student_is_eligible_for_every_real_ict_document():
     ict_cs_student = _scope("ict-cs", admission_year=2022)
     plain_ict_student = _scope(None, admission_year=2022)
     paths = [
-        "academics/academic_policy_academic_requirements_btech_ict_cs_wef_2021-22.md",
+        "academics/academic_requirements/academic_policy_academic_requirements_btech_ict_cs_wef_2021-22.md",
         "academics/programs_of_study/undergraduate_programs/btech_ict_curriculum_syllabus.md",
         "academics/timetable/ICT_and_ICT-CS_2nd_Yr_Sem3.md",
         "academics/timetable/ICT-CS_1st_Yr.md",
@@ -399,7 +399,7 @@ def test_ict_cs_student_is_eligible_for_every_real_ict_document():
 
     only_ict_cs = [p for p in paths if not plain_ict_student.document_is_eligible(_classify(p))]
     assert only_ict_cs == [
-        "academics/academic_policy_academic_requirements_btech_ict_cs_wef_2021-22.md",
+        "academics/academic_requirements/academic_policy_academic_requirements_btech_ict_cs_wef_2021-22.md",
         "academics/timetable/ICT-CS_1st_Yr.md",
     ]
 

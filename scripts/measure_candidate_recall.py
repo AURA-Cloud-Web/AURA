@@ -11,6 +11,7 @@ from urllib.parse import urlparse
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.extend([str(ROOT / 'server'), str(ROOT / 'server/rag')])
 
+from pipeline.source_paths import current_source_path
 from pipeline.retrieval.artifacts import artifact_dir, require_bundle
 from pipeline.retrieval.bm25_retriever import BM25Retriever, heading_rank_factor
 from pipeline.retrieval.rbac import get_allowed_roles
@@ -42,7 +43,7 @@ def main():
     paths, urls = defaultdict(list), defaultdict(list)
     for chunk in index.chunks:
         record = (chunk['chunk_id'], chunk['authorization'], normalized(chunk['text']))
-        paths[chunk['relative_path']].append(record)
+        paths[current_source_path(chunk['relative_path'])].append(record)
         if chunk.get('url'):
             urls[source_key(chunk['url'])].append(record)
 

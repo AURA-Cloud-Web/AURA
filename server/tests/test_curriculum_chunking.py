@@ -63,7 +63,7 @@ def test_structured_courses_keep_custom_chunks_without_raw_duplicates(processor,
 
 
 def test_real_consultancy_source_reproduces_identical_chunk_ids(processor):
-    chunks = processor.process_markdown_file(ROOT / "data/administration/nirf_consultancy_project_details.md")
+    chunks = processor.process_markdown_file(ROOT / "data/administration/rankings/nirf/nirf_consultancy_project_details.md")
     ids = [chunk["chunk_id"] for chunk in chunks]
     assert len(ids) > len(set(ids))
     for chunk_id in set(ids):

@@ -60,7 +60,7 @@ The **Cafeteria Management Committee (CMC)** is an official student committee un
 | **Deputy Convener** | Varshil Shah |
 | **Email** | cmc@dau.ac.in |
 
-*(Updated 2026-08-12 to the 2026-27 tenure, per `student_faculty/sbg_club_committee_c_dcs_information_2026_27.md`.)*
+*(Updated 2026-08-12 to the 2026-27 tenure, per `student_faculty/clubs_and_committees/sbg_club_committee_c_dcs_information_2026_27.md`.)*
 
 ---
 

@@ -60,3 +60,21 @@ def test_student_scope_does_not_restrict_documents_open_to_guests(documents, mon
     app.dependency_overrides[require_identity] = lambda: Identity("S1", "student")
     monkeypatch.setattr(document_access.AcademicScopeResolver, "resolve", lambda *args: SimpleNamespace(academic_scope=None))
     assert client.get("/documents/open.md").status_code == 200
+
+
+@pytest.mark.parametrize("prefix", ["", "data/"])
+def test_moved_source_uses_destination_authorization(documents, prefix):
+    from pipeline.source_paths import source_moves
+
+    app, client, root = documents
+    old, new = next(iter(source_moves().items()))
+    target = root / new
+    target.parent.mkdir(parents=True)
+    target.write_text('---\nauthorization: [faculty]\n---\nRestricted text')
+    url = f"/documents/{prefix}{old}"
+    app.dependency_overrides[require_identity] = lambda: Identity("guest", "guest")
+    assert client.get(url).status_code == 403
+    app.dependency_overrides[require_identity] = lambda: Identity("staff", "faculty")
+    response = client.get(url)
+    assert response.status_code == 200
+    assert response.json()["path"] == new

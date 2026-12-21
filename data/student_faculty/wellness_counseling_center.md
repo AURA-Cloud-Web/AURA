@@ -66,7 +66,7 @@ Ragging is a **criminal offence** and strictly prohibited at DAU.
 
 ## Internal Complaints Committee (ICC)
 
-See [`internal_complaints_committee_tor.md`](../governance/internal_complaints_committee_tor.md) for full Terms of Reference.
+See [`internal_complaints_committee_tor.md`](../governance/committees/internal_complaints_committee_tor.md) for full Terms of Reference.
 
 **Convenor:** Prof. Minal Bhise
 **Co-Convenor:** Prof. Shefali Jha
@@ -84,6 +84,6 @@ See [`internal_complaints_committee_tor.md`](../governance/internal_complaints_c
 
 ## Cross-Reference
 
-- Hostel rules → [`hostel_management_committee_1.md`](../student_faculty/hostel_management_committee_1.md)
-- SBG & Anti-Ragging full list → [`sbg_team_other_important_committees.md`](../student_faculty/sbg_team_other_important_committees.md)
-- ICC Terms of Reference → [`internal_complaints_committee_tor.md`](../governance/internal_complaints_committee_tor.md)
+- Hostel rules → [`hostel_management_committee_1.md`](../student_faculty/committees/hostel_management_committee_1.md)
+- SBG & Anti-Ragging full list → [`sbg_team_other_important_committees.md`](../student_faculty/clubs_and_committees/sbg_team_other_important_committees.md)
+- ICC Terms of Reference → [`internal_complaints_committee_tor.md`](../governance/committees/internal_complaints_committee_tor.md)

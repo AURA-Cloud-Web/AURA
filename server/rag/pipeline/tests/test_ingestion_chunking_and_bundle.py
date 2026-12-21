@@ -191,7 +191,7 @@ def test_heading_and_line_splitter_preserve_content_and_overlap():
 def test_individual_alumni_files_keep_metadata_and_original_authorization(local_tokenizer):
     data = Path(__file__).resolve().parents[4] / "data"
     paths = [
-        path for path in (data / "alumni").glob("alumni_*.md")
+        path for path in (data / "alumni/profiles").glob("alumni_*.md")
         if 'category: "Alumni Profile"' in path.read_text(encoding="utf-8")
     ]
     assert len(paths) >= 76
@@ -461,3 +461,14 @@ def test_ragas_evaluator_runs_all_metrics_with_a_fake_judge(monkeypatch):
     assert len(report["means"]) == 4
     assert all(value > 0.99 for value in report["means"].values())
     assert seen == {"nli", "statements", "claims", "recall", "precision"}
+
+
+def test_moved_chunk_keeps_only_live_duplicate_references():
+    rows = [
+        {"chunk_id": "new", "text": "retained passage"},
+        {"chunk_id": "copy", "text": "retained passage", "is_duplicate": True, "duplicate_of_chunk_id": "old"},
+        {"chunk_id": "lone", "text": "unique text", "is_duplicate": True, "duplicate_of_chunk_id": "removed"},
+    ]
+    sync.repair_duplicate_links(rows)
+    assert rows[1]["duplicate_of_chunk_id"] == "new"
+    assert not rows[2]["is_duplicate"] and "duplicate_of_chunk_id" not in rows[2]

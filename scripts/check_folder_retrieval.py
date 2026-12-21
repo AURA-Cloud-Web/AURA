@@ -1,6 +1,7 @@
 """Replay folder questions with the local lexical index and guarded reranker; no provider calls."""
 import argparse
 import csv
+from dataclasses import replace
 import json
 import os
 from pathlib import Path
@@ -11,6 +12,8 @@ from types import SimpleNamespace
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.extend([str(ROOT / 'server'), str(ROOT / 'server/rag')])
 
+from eval.run_audit_eval import _audit_scope
+from pipeline.source_paths import snapshot_paths
 from pipeline.llm_context import ContextThreadPoolExecutor
 from pipeline.retrieval.artifacts import artifact_dir, require_bundle
 from pipeline.retrieval.bm25_retriever import BM25Retriever
@@ -49,19 +52,27 @@ def run(route, guards=True, subfolders=False, directory_hints=False):
             return lexical.retrieve(query, top_k=30, metadata_filter=filters)
         pipeline._retrieve_dual_path = search
 
-    def retrieve(question, folders, role, directory=None):
+    def retrieve(question, folders, role, directory=None, scope=None):
         if route == 'legacy':
-            return pipeline.get_context(question, user_role=role, standalone=True)
+            return pipeline.get_context(question, user_role=role, academic_scope=scope, standalone=True)
         plan = {'sub_queries': [{'query': question, 'folders': folders, 'entities': {}}]}
         if directory_hints and directory:
             plan["sub_queries"][0]["hierarchical_folders"] = [directory]
-        return retrieve_planned(pipeline, plan, role)
+        return retrieve_planned(pipeline, plan, role, academic_scope=scope)
 
     fixture = 'subfolder_questions.csv' if subfolders else 'folder_questions.csv'
     with (ROOT / 'server/rag/eval' / fixture).open(encoding='utf-8') as handle:
         cases = list(csv.DictReader(handle))
+    # Use the old address only when testing a snapshot that predates the move.
+    previous = snapshot_paths({c['relative_path'] for c in lexical.chunks})
+    for case in cases:
+        case['document'] = previous.get(case['document'], case['document'])
     if subfolders:
         expected = {Path(c['relative_path']).parent for c in lexical.chunks}
+        # Exercise every additional collection once it has been indexed.
+        uncovered = expected - {Path(row['document']).parent for row in cases}
+        with (ROOT / 'server/rag/eval/regrouped_questions.csv').open(encoding='utf-8') as handle:
+            cases.extend(c for c in csv.DictReader(handle) if Path(c['document']).parent in uncovered)
         if expected != {Path(c['document']).parent for c in cases}:
             raise ValueError('Subfolder coverage differs from indexed directories')
     folders = {folder_of(c) for c in lexical.chunks}
@@ -75,13 +86,18 @@ def run(route, guards=True, subfolders=False, directory_hints=False):
             folder = folder_of({'relative_path': path})
             fact = normalized(case['answer_fragment'])
             allowed = set(get_allowed_roles(case['role']))
+            # Test the stated synthetic student identity, never derive a profile from the expected source.
+            scope = _audit_scope(case['role'])
+            if scope and case.get('programme_id'):
+                scope = replace(scope, programme_id=case['programme_id'], degree_level=case['degree_level'])
             targets = {c['chunk_id'] for c in lexical.chunks if c['relative_path'] == path and
-                       allowed.intersection(c['authorization']) and fact in normalized(c['text'])}
+                       allowed.intersection(c['authorization']) and (not scope or scope.document_is_eligible(c))
+                       and fact in normalized(c['text'])}
             if not targets:
                 raise ValueError(f'Expected accessible passage missing for {question}')
             # Supply the expected planner folder, never an expected document or answer.
             directory = Path(path).parent.as_posix().removeprefix("data/")
-            result = retrieve(question, [folder], case['role'], directory)
+            result = retrieve(question, [folder], case['role'], directory, scope)
             if case['role'] != 'public':
                 guest = retrieve(question, [folder], 'public', directory)
                 if any('public' not in item['metadata']['authorization'] for item in guest['chunks']):
