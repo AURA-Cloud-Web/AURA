@@ -21,7 +21,7 @@ There have been two versions. The AURA that students use today is Version 2, cal
 
 AURA V2 Reloaded, the current version of AURA, is developed and maintained by three students of the 2028 batch of Dhirubhai Ambani University:
 
-- Madhav Thesiya – GitHub: https://github.com/madhavthesiya
+- Madhav Thesiya – Co-developer of AURA V2 Reloaded. Expert on Codeforces, Knight on LeetCode, Associate Core member of the Programming Club and Core member of the Quant Club. LinkedIn: https://www.linkedin.com/in/madhavthesiya/ – GitHub: https://github.com/madhavthesiya
 - Parth Agrawal – GitHub: https://github.com/ParthAgrawal-07
 - Meet Virugama – GitHub: https://github.com/Meetvirugama
 
