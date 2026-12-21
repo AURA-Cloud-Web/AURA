@@ -130,21 +130,24 @@ def _sections(pipeline, degree, scope):
 
 def scope_result(pipeline, result, query, scope):
     """Apply the original degree even if a planner dropped it or guessed another one."""
-    accepts = evidence_filter(query)
-    if not accepts or result.get("course_file") or result.get("abstention_reason") in {
+    from .semester_evidence import semester_evidence
+
+    if result.get("course_file") or result.get("abstention_reason") in {
         "academic_scope_unavailable", "course_scope_unavailable",
     }:
         return result
-    degree, = _degrees(query)
-    requirements = bool(_REQUIREMENTS.search(query) and not _ADMISSIONS.search(query))
     original = result.get("chunks") or []
-    kept = [c for c in original if accepts(c.get("metadata") or c)]
-    if requirements and not re.search(
-        r"\b(?:20\d{2}|registration|backlogs?|probation|audit|sponsored|migration|thesis)\b", query, re.I
-    ):
-        sections = _sections(pipeline, degree, scope)
-        if sections:
-            kept = sections
+    kept = semester_evidence(pipeline, query, scope)
+    if not kept:
+        accepts = evidence_filter(query)
+        if not accepts:
+            return result
+        kept = [c for c in original if accepts(c.get("metadata") or c)]
+        if _REQUIREMENTS.search(query) and not _ADMISSIONS.search(query) and not re.search(
+            r"\b(?:20\d\d|registration|backlogs?|probation|audit|sponsored|migration|thesis)\b", query, re.I
+        ):
+            degree, = _degrees(query)
+            kept = _sections(pipeline, degree, scope) or kept
     if kept == original:
         return {**result, "standalone_query": query}
     built = pipeline.builder.build(kept, retrieval_intent="general")
