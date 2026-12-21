@@ -59,7 +59,6 @@ On
  
 ISCA Supported
 
-Summer School on Speech Signal Processing (S4P-ASR) 2024 by Speech Research Lab, DA-IICT. 
 2 
  
 Dhirubhai Ambani Institute of Information and Communication Technology (DA-IICT) 
@@ -109,7 +108,6 @@ Associate Editor, IEEE Signal Processing Magazine for 2021-2023
 ISCA Distinguished Lecturer for 2020-2022 
 APSIPA Distinguished Lecturer for 2018-2019
 
-Summer School on Speech Signal Processing (S4P-ASR) 2024 by Speech Research Lab, DA-IICT. 
 3 
  
 Dhirubhai Ambani Institute of Information and Communication Technology (DA-IICT) 
@@ -133,7 +131,6 @@ Switzerland
 Bayya Yegnanarayana 
  IIIT, Hyderabad
 
-Summer School on Speech Signal Processing (S4P-ASR) 2024 by Speech Research Lab, DA-IICT. 
 4 
  
 Dhirubhai Ambani Institute of Information and Communication Technology (DA-IICT) 
@@ -159,7 +156,6 @@ DA-IICT, Gandhinagar
 Samudravijaya K 
 KL University, Vijayawada
 
-Summer School on Speech Signal Processing (S4P-ASR) 2024 by Speech Research Lab, DA-IICT. 
 5 
  
 Dhirubhai Ambani Institute of Information and Communication Technology (DA-IICT) 
@@ -186,7 +182,6 @@ Bengaluru
 Nirmesh J. Shah 
 Sony Research, Mumbai
 
-Summer School on Speech Signal Processing (S4P-ASR) 2024 by Speech Research Lab, DA-IICT. 
 6 
  
 Dhirubhai Ambani Institute of Information and Communication Technology (DA-IICT) 
@@ -207,7 +202,6 @@ Microsoft Research, Bengaluru              Manager (Support & Onboarding),
                 Division (BHASHINI), MeitY,  
           New Delhi
 
-Summer School on Speech Signal Processing (S4P-ASR) 2024 by Speech Research Lab, DA-IICT. 
 7 
  
 Dhirubhai Ambani Institute of Information and Communication Technology (DA-IICT) 
@@ -216,7 +210,6 @@ Promotion of Summer School (S4P 2024)
 (a) 
 (b)
 
-Summer School on Speech Signal Processing (S4P-ASR) 2024 by Speech Research Lab, DA-IICT. 
 8 
  
 Dhirubhai Ambani Institute of Information and Communication Technology (DA-IICT) 
@@ -231,7 +224,6 @@ faculty in educational institutions, and scientists/researchers in research labo
 interested to update their knowledge in this area from some of the best researchers in speech signal 
 processing across India and abroad.
 
-Summer School on Speech Signal Processing (S4P-ASR) 2024 by Speech Research Lab, DA-IICT. 
 9 
  
 Dhirubhai Ambani Institute of Information and Communication Technology (DA-IICT) 
@@ -257,7 +249,6 @@ in Figure 1.
 Figure 1: The distribution of the participants that attended S4P 2024 at 
  DA-IICT Gandhinagar.
 
-Summer School on Speech Signal Processing (S4P-ASR) 2024 by Speech Research Lab, DA-IICT. 
 10 
  
 Dhirubhai Ambani Institute of Information and Communication Technology (DA-IICT) 
@@ -269,7 +260,6 @@ participants is given in Figure 2.
 Figure 2: The institute-wise distribution of the participants who attended S4P 2024 at  
 DA-IICT Gandhinagar.
 
-Summer School on Speech Signal Processing (S4P-ASR) 2024 by Speech Research Lab, DA-IICT. 
 11 
  
 Dhirubhai Ambani Institute of Information and Communication Technology (DA-IICT) 
@@ -346,7 +336,6 @@ Elmar Nöth, Friedrich-Alexander Universität Erlangen-Nürnberg, Germany
 ▪ 
 Rohit Prabhavalkar, Google Research, USA
 
-Summer School on Speech Signal Processing (S4P-ASR) 2024 by Speech Research Lab, DA-IICT. 
 12 
  
 Dhirubhai Ambani Institute of Information and Communication Technology (DA-IICT) 
@@ -378,7 +367,6 @@ Sunil Kumar Kopparapu, TCS Innovation Labs, Mumbai
 ▪ 
 Pranaw Kumar, C-DAC Mumbai
 
-Summer School on Speech Signal Processing (S4P-ASR) 2024 by Speech Research Lab, DA-IICT. 
 13 
  
 Dhirubhai Ambani Institute of Information and Communication Technology (DA-IICT) 
@@ -407,7 +395,6 @@ and Information Technology
                               KLEF 
                       Vaddeswaram
 
-Summer School on Speech Signal Processing (S4P-ASR) 2024 by Speech Research Lab, DA-IICT. 
 14 
  
 Dhirubhai Ambani Institute of Information and Communication Technology (DA-IICT) 
@@ -420,7 +407,6 @@ Google Travel Grants for selected on a first serve basis in summer school:
 • 
 IndSCA Travel Grants for selected on a first serve basis in summer school:
 
-Summer School on Speech Signal Processing (S4P-ASR) 2024 by Speech Research Lab, DA-IICT. 
 15 
  
 Dhirubhai Ambani Institute of Information and Communication Technology (DA-IICT) 
@@ -430,7 +416,6 @@ Poster of S4P 2024
  
 Banner of S4P 2024
 
-Summer School on Speech Signal Processing (S4P-ASR) 2024 by Speech Research Lab, DA-IICT. 
 16 
  
 Dhirubhai Ambani Institute of Information and Communication Technology (DA-IICT) 
@@ -442,12 +427,10 @@ followed by lighting of the lamps by Prof. (Dr.) B. Yegnanarayana, Prof. (Dr.) C
 Prof. (Dr.) Mathew Magimai Doss, Dr. Aparna Walanj, Prof, (Dr.) Yash Vasavada, Prof. (Dr.) 
 Manik Lal Das (Dean, Faculty), Prof. (Dr.) Bhaskar Chaudhary (Dean of Academic Programs).
 
-Summer School on Speech Signal Processing (S4P-ASR) 2024 by Speech Research Lab, DA-IICT. 
 17 
  
 Dhirubhai Ambani Institute of Information and Communication Technology (DA-IICT)
 
-Summer School on Speech Signal Processing (S4P-ASR) 2024 by Speech Research Lab, DA-IICT. 
 18 
  
 Dhirubhai Ambani Institute of Information and Communication Technology (DA-IICT) 
@@ -460,7 +443,6 @@ Acoustics, Speech, and Signal Processing (ICASSP 2025), which will be held in
 Hyderabad, India, and urged them to take the opportunity to submit their research 
 after gaining valuable insights from the event.
 
-Summer School on Speech Signal Processing (S4P-ASR) 2024 by Speech Research Lab, DA-IICT. 
 19 
  
 Dhirubhai Ambani Institute of Information and Communication Technology (DA-IICT) 
@@ -468,14 +450,12 @@ Dhirubhai Ambani Institute of Information and Communication Technology (DA-IICT)
  
 Design of Technical Program
 
-Summer School on Speech Signal Processing (S4P-ASR) 2024 by Speech Research Lab, DA-IICT. 
 20 
  
 Dhirubhai Ambani Institute of Information and Communication Technology (DA-IICT) 
  
 Technical Content of S4P 2024
 
-Summer School on Speech Signal Processing (S4P-ASR) 2024 by Speech Research Lab, DA-IICT. 
 21 
  
 Dhirubhai Ambani Institute of Information and Communication Technology (DA-IICT) 
@@ -487,7 +467,6 @@ Speakers
 speakers, organizing committee, student volunteers, faculty, and admin staff 
 to the grand success of S4P 2024.
 
-Summer School on Speech Signal Processing (S4P-ASR) 2024 by Speech Research Lab, DA-IICT. 
 22 
  
 Dhirubhai Ambani Institute of Information and Communication Technology (DA-IICT) 
@@ -518,7 +497,6 @@ of word hypothesis with the observed speech signal. Based on that formulation, I
 knowledge-based approach and instance-based approach and discuss relevance of these 
 approaches in the deep learning-based ASR era.
 
-Summer School on Speech Signal Processing (S4P-ASR) 2024 by Speech Research Lab, DA-IICT. 
 23 
  
 Dhirubhai Ambani Institute of Information and Communication Technology (DA-IICT) 
@@ -551,7 +529,6 @@ the Whisper model and transformer architectures for enhancing automatic speech r
 recognition – By fine-tuning and modifying the language prompts in Whisper, our team 
 demonstrated the model&#39;s ability to perform code-switched transcription, achieving state-
 
-Summer School on Speech Signal Processing (S4P-ASR) 2024 by Speech Research Lab, DA-IICT. 
 24 
  
 Dhirubhai Ambani Institute of Information and Communication Technology (DA-IICT) 
@@ -577,7 +554,6 @@ pre-trained encoder to existing LLM decoder architectures (Qwen), multitask lear
 multimodal pertaining.  In the talk, I will a review the recent approaches of ASR task using LLM, 
 and b) introduce 2 of our NTU’s speech lab works for this task:  i) “Hyporadise”: Applying
 
-Summer School on Speech Signal Processing (S4P-ASR) 2024 by Speech Research Lab, DA-IICT. 
 25 
  
 Dhirubhai Ambani Institute of Information and Communication Technology (DA-IICT) 
@@ -619,7 +595,6 @@ involve hardware and data constraints. First, we will look at semi-supervised le
 resource conditions. To address limited hardware constraints, we will introduce parameter efficient 
 fine-tuning methods such as Low Rank Adapters and its variants.
 
-Summer School on Speech Signal Processing (S4P-ASR) 2024 by Speech Research Lab, DA-IICT. 
 26 
  
 Dhirubhai Ambani Institute of Information and Communication Technology (DA-IICT) 
@@ -639,7 +614,6 @@ I will give the necessary signal processing background to appreciate the points 
 in this talk. Most of this work is not published yet, but I would like to take this opportunity to 
 introduce these new ideas for the first time to the workshop audience.
 
-Summer School on Speech Signal Processing (S4P-ASR) 2024 by Speech Research Lab, DA-IICT. 
 27 
  
 Dhirubhai Ambani Institute of Information and Communication Technology (DA-IICT) 
@@ -652,7 +626,6 @@ very less to share. Though there have been cognitive studies on the relationship
 two modalities of perception, computational approaches were very different. In recent years, we 
 have been seeing more convergence in the computational methods. Far more, we are seeing the
 
-Summer School on Speech Signal Processing (S4P-ASR) 2024 by Speech Research Lab, DA-IICT. 
 28 
  
 Dhirubhai Ambani Institute of Information and Communication Technology (DA-IICT) 
@@ -685,7 +658,6 @@ GramVaani challenge Hindi datasets. Notably, our method achieves state-of-the-ar
 various Zero-speech tasks (as of 2023). The second part will shift focus to our recent "Learn2Diss" 
 framework, designed for learning disentangled speech representations. We will discuss its
 
-Summer School on Speech Signal Processing (S4P-ASR) 2024 by Speech Research Lab, DA-IICT. 
 29 
  
 Dhirubhai Ambani Institute of Information and Communication Technology (DA-IICT) 
@@ -708,7 +680,6 @@ to be followed when undertaking any research. This presentation will try to thro
 the different guidelines in research, the role of Research Ethics Committees and will provide an 
 insight on the process of submission of documents to the Ethics Committees.
 
-Summer School on Speech Signal Processing (S4P-ASR) 2024 by Speech Research Lab, DA-IICT. 
 30 
  
 Dhirubhai Ambani Institute of Information and Communication Technology (DA-IICT) 
@@ -745,7 +716,6 @@ will review various dysarthric ASR systems reported in the literature including 
 noise robust whisper features using different classifier models, such as LSTM, BiLSTM, and 
 BiGRU. Finally, talk will also discuss the significance of dysarthric severity-level classification
 
-Summer School on Speech Signal Processing (S4P-ASR) 2024 by Speech Research Lab, DA-IICT. 
 31 
  
 Dhirubhai Ambani Institute of Information and Communication Technology (DA-IICT) 
@@ -753,7 +723,6 @@ Dhirubhai Ambani Institute of Information and Communication Technology (DA-IICT)
 system (as pre-processing) by invoking severity–specific ASR models to improve performance of 
 dysarthric ASR system.
 
-Summer School on Speech Signal Processing (S4P-ASR) 2024 by Speech Research Lab, DA-IICT. 
 32 
  
 Dhirubhai Ambani Institute of Information and Communication Technology (DA-IICT) 
@@ -771,7 +740,6 @@ discuss our recent efforts to evaluate Indic LLMs using a hybrid approach of hum
 evaluators. Lastly, I will touch upon the challenges that remain in both advancing evaluation 
 research and improving multilingual models.
 
-Summer School on Speech Signal Processing (S4P-ASR) 2024 by Speech Research Lab, DA-IICT. 
 33 
  
 Dhirubhai Ambani Institute of Information and Communication Technology (DA-IICT) 
@@ -791,7 +759,6 @@ multi-speaker, multi-lingual conditions, memory, and inference time need to be a
 talk gives an overview about incremental changes and the various challenges involved in the 
 journey of command-based voice assistants to recent live call translation.
 
-Summer School on Speech Signal Processing (S4P-ASR) 2024 by Speech Research Lab, DA-IICT. 
 34 
  
 Dhirubhai Ambani Institute of Information and Communication Technology (DA-IICT) 
@@ -827,7 +794,6 @@ that are revolutionizing the landscape of speech recognition and synthesis in th
 of Speech AI. We will specifically discuss the core principles and transformative potential of 
 speech foundation models in Speech AI. We will explore how these models are pre-trained on vast
 
-Summer School on Speech Signal Processing (S4P-ASR) 2024 by Speech Research Lab, DA-IICT. 
 35 
  
 Dhirubhai Ambani Institute of Information and Communication Technology (DA-IICT) 
@@ -851,7 +817,6 @@ signal. In this talk, we will dwell on some recent and a few ongoing activities 
 Speech Processing team. To give a 360degree view of the things we do, we will not restrict to 
 automatic speech recognition alone.
 
-Summer School on Speech Signal Processing (S4P-ASR) 2024 by Speech Research Lab, DA-IICT. 
 36 
  
 Dhirubhai Ambani Institute of Information and Communication Technology (DA-IICT) 
@@ -884,7 +849,6 @@ Drawing on insights from recent research, we examine how multimodal approaches, 
 audio and contextual information, enhance the robustness of ASR models to noisy environments. 
 We discuss methods such as noisy language embedding and multimodal pretraining, which enable
 
-Summer School on Speech Signal Processing (S4P-ASR) 2024 by Speech Research Lab, DA-IICT. 
 37 
  
 Dhirubhai Ambani Institute of Information and Communication Technology (DA-IICT) 
@@ -915,7 +879,6 @@ This talk will give insights into the balance between innovation and privacy, an
 individuals, organizations, and policymakers must play to protect voice privacy in an increasingly 
 connected world.
 
-Summer School on Speech Signal Processing (S4P-ASR) 2024 by Speech Research Lab, DA-IICT. 
 38 
  
 Dhirubhai Ambani Institute of Information and Communication Technology (DA-IICT) 
@@ -934,7 +897,6 @@ platform known as Bhasha Daan, which invites active data contributions for AI mo
 This diverse strategy promotes inclusion, supports different languages, and encourages creativity 
 in products and services.
 
-Summer School on Speech Signal Processing (S4P-ASR) 2024 by Speech Research Lab, DA-IICT. 
 39 
  
 Dhirubhai Ambani Institute of Information and Communication Technology (DA-IICT) 
@@ -944,12 +906,10 @@ The invited speakers spared their valuable time and shared their rich and wide r
 expertise with the participants during the Summer School. They were felicitated at a special function 
 organized as a part of Summer School.
 
-Summer School on Speech Signal Processing (S4P-ASR) 2024 by Speech Research Lab, DA-IICT. 
 40 
  
 Dhirubhai Ambani Institute of Information and Communication Technology (DA-IICT)
 
-Summer School on Speech Signal Processing (S4P-ASR) 2024 by Speech Research Lab, DA-IICT. 
 41 
  
 Dhirubhai Ambani Institute of Information and Communication Technology (DA-IICT) 
@@ -958,7 +918,6 @@ On-spot Poster Presentation:
 • We organized on-spot poster presentation session during Tea/Lunch break for all the five 
 days of the S4P 2024. The key motivation of the session is to encourage the participants of
 
-Summer School on Speech Signal Processing (S4P-ASR) 2024 by Speech Research Lab, DA-IICT. 
 42 
  
 Dhirubhai Ambani Institute of Information and Communication Technology (DA-IICT) 
@@ -966,7 +925,6 @@ Dhirubhai Ambani Institute of Information and Communication Technology (DA-IICT)
 summer school to present their ongoing research/published papers and get review feedback 
 from experts and attendees of the event.
 
-Summer School on Speech Signal Processing (S4P-ASR) 2024 by Speech Research Lab, DA-IICT. 
 43 
  
 Dhirubhai Ambani Institute of Information and Communication Technology (DA-IICT) 
@@ -987,7 +945,6 @@ Minutes Ph.D. Thesis’ were:
 (c) 
 (d)
 
-Summer School on Speech Signal Processing (S4P-ASR) 2024 by Speech Research Lab, DA-IICT. 
 44 
  
 Dhirubhai Ambani Institute of Information and Communication Technology (DA-IICT) 
@@ -1009,8 +966,8 @@ India.
  
 (d) Dr. Samudravijaya K, Koneru Lakshmaiah Education Foundation, Andhra Pradesh, 
 India. 
-Note: Dr. Ajay Rajawat (BHASHINI Division, Meity, New Delhi) was kindly requested to co-
-ordinate the overall evaluation process and announce the winners of 5MPT competition. Based 
+Note: Dr. Ajay Rajawat (BHASHINI Division, Meity, New Delhi) was kindly requested to coordinate
+the overall evaluation process and announce the winners of 5MPT competition. Based 
 on the reviews by the expert committee, four scholars were awarded ISCA endorsed cash 
 prizes. 
 (a) 
@@ -1021,7 +978,6 @@ Important: To avoid conflicts of professional interest, Prof. (Dr.) Hemant A. Pa
 Organizing Committee S4P-2024) was not included in the Expert Committee. In addition, no 
 member of Organising Committee or faculty colleagues from DA-IICT was involved.
 
-Summer School on Speech Signal Processing (S4P-ASR) 2024 by Speech Research Lab, DA-IICT. 
 45 
  
 Dhirubhai Ambani Institute of Information and Communication Technology (DA-IICT) 
@@ -1033,7 +989,6 @@ and fourth Prize of Rs. 3,000 /-respectively,
 1st Prize Winner Ms. Gauri Deshpande (University of Augsburg, Germany) and now at TCS, Mumbai 
 2nd Prize Winner Ms. Ankita. (NIT Patna)
 
-Summer School on Speech Signal Processing (S4P-ASR) 2024 by Speech Research Lab, DA-IICT. 
 46 
  
 Dhirubhai Ambani Institute of Information and Communication Technology (DA-IICT) 
@@ -1041,7 +996,6 @@ Dhirubhai Ambani Institute of Information and Communication Technology (DA-IICT)
 \ 
 4th Prize Winner Mr. Swapnil Fadte (Discipline of Computer Science & Technology, Goa University)
 
-Summer School on Speech Signal Processing (S4P-ASR) 2024 by Speech Research Lab, DA-IICT. 
 47 
  
 Dhirubhai Ambani Institute of Information and Communication Technology (DA-IICT) 
@@ -1056,7 +1010,6 @@ Gandhinagar.
 Prof. Hemant A. Patil presenting about indSCA, Behalf of Prof. Chandra Sekhar 
 Seelamantula (IISc, Bengaluru).
 
-Summer School on Speech Signal Processing (S4P-ASR) 2024 by Speech Research Lab, DA-IICT. 
 48 
  
 Dhirubhai Ambani Institute of Information and Communication Technology (DA-IICT) 
@@ -1070,7 +1023,6 @@ Mr. Amitabh Nag (CEO, BHASHINI Division) presenting about BHASINI achievement.
            (https://www.kluniversity.in/)    
 Prof. (Dr.) Suryakanth Gangashetty presenting about KLEF.
 
-Summer School on Speech Signal Processing (S4P-ASR) 2024 by Speech Research Lab, DA-IICT. 
 49 
  
 Dhirubhai Ambani Institute of Information and Communication Technology (DA-IICT) 
@@ -1083,7 +1035,6 @@ sessions between the participants during the sessions and during tea, lunch brea
 Thus, participants of summer school got excellent opportunity to interact more closely with the 
 invited speakers.
 
-Summer School on Speech Signal Processing (S4P-ASR) 2024 by Speech Research Lab, DA-IICT. 
 50 
  
 Dhirubhai Ambani Institute of Information and Communication Technology (DA-IICT) 
@@ -1095,7 +1046,6 @@ Valedictory Function: Prof. Hemant A. Patil appreciated highly independent and i
 contribution of student volunteers during the valedictory function for the grand success of 
 S4P 2024.
 
-Summer School on Speech Signal Processing (S4P-ASR) 2024 by Speech Research Lab, DA-IICT. 
 51 
  
 Dhirubhai Ambani Institute of Information and Communication Technology (DA-IICT) 
@@ -1192,7 +1142,6 @@ S. Sudrashan
 ▪ Hoursekeeping Staff and Security 
 Guards
 
-Summer School on Speech Signal Processing (S4P-ASR) 2024 by Speech Research Lab, DA-IICT. 
 52 
  
 Dhirubhai Ambani Institute of Information and Communication Technology (DA-IICT) 
@@ -1201,28 +1150,24 @@ Call For Papers:
  
 INTERSPEECH 2024
 
-Summer School on Speech Signal Processing (S4P-ASR) 2024 by Speech Research Lab, DA-IICT. 
 53 
  
 Dhirubhai Ambani Institute of Information and Communication Technology (DA-IICT) 
  
 EUSIPCO 2024
 
-Summer School on Speech Signal Processing (S4P-ASR) 2024 by Speech Research Lab, DA-IICT. 
 54 
  
 Dhirubhai Ambani Institute of Information and Communication Technology (DA-IICT) 
  
 ICPR 2024
 
-Summer School on Speech Signal Processing (S4P-ASR) 2024 by Speech Research Lab, DA-IICT. 
 55 
  
 Dhirubhai Ambani Institute of Information and Communication Technology (DA-IICT) 
  
 APSIPA ASC 2024
 
-Summer School on Speech Signal Processing (S4P-ASR) 2024 by Speech Research Lab, DA-IICT. 
 56 
  
 Dhirubhai Ambani Institute of Information and Communication Technology (DA-IICT) 

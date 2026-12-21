@@ -90,8 +90,8 @@ genuine and significant. Additionally, he should have sufficient documents to su
 
 and allegations. The whistle blower should also be satisfied that his whistle blowing is not the first 
 step, but it is the last step to seek justice and the right moral conduct of the university 
-All complaints being filed should be clearly marked as being filed under the University’s Whistle-
-blower Policy. More importantly, there shall not be any retaliatory and discriminatory action against 
+All complaints being filed should be clearly marked as being filed under the University’s Whistleblower
+Policy. More importantly, there shall not be any retaliatory and discriminatory action against 
 the concerned employee. However, Incidents of retaliation against any employee reporting will result 
 in appropriate disciplinary action against anyone responsible. 
 Confidentiality:  

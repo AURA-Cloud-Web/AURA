@@ -56,9 +56,6 @@ Annexure 1 : General Terms & Conditions
 Annexure 2 : Primary Information of the Bidder 
 Annexure 3 : Technical & Financial Bid
 
-_______________________________________________________________________________________ 
-DA-IICT Road, Gandhinagar, Gujarat, India 382007 
-T: +91 79 6826 1700 I info@dau.ac.in I www.dau.ac.in 
 Annexure - 1 
  
 Bid Terms & Conditions: 
@@ -118,9 +115,6 @@ equipment, appliances and other properties (both movable and immovable of DAU du
 Commission /omission of the contractor or his employees or agents shall be brought to the notice of the DAU 
 for recovery of such damages from the amounts payable to the Contractor.
 
-_______________________________________________________________________________________ 
-DA-IICT Road, Gandhinagar, Gujarat, India 382007 
-T: +91 79 6826 1700 I info@dau.ac.in I www.dau.ac.in 
  
 - The Contractor shall be responsible for loading, unloading, shifting, safety and security of their material, tools 
 & tackles. 
@@ -175,9 +169,6 @@ o
 In case, contractor is not providing satisfactory support & doing delay in providing warranty support, 
 DAU reserves right to repair / rectify at risk & cost of the Contractor.
 
-_______________________________________________________________________________________ 
-DA-IICT Road, Gandhinagar, Gujarat, India 382007 
-T: +91 79 6826 1700 I info@dau.ac.in I www.dau.ac.in 
 - Scope of contractor: 
 - To carry out the jobs in a manner as per instruction of CA. job to be performed at all heights and locations using 
 necessary scaffolding structure with all safety measures.  
@@ -225,9 +216,6 @@ after such instructions and before completion of the works specified therein. Th
 days of completion to the satisfactions of the Engineer of the works so specified and making good any defects 
 so notified.
 
-_______________________________________________________________________________________ 
-DA-IICT Road, Gandhinagar, Gujarat, India 382007 
-T: +91 79 6826 1700 I info@dau.ac.in I www.dau.ac.in 
  
 Annexure-2 
  

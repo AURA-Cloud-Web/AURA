@@ -167,7 +167,6 @@ and research facilities of high order in the fields of Science, Technology
 including Information and Communication Technology, Engineering, Gas,
 
 PART  IV ]     
-GUJARAT GOVERNMENT GAZETTE, EX. 13-05-2024 
 6-3 
  
  
@@ -239,7 +238,6 @@ Sports, Dairy, Animal Husbandry, Agriculture, Farming, Horticulture,
 Forestry, Fisheries, Skill Development and any other field and/or
 
 6-4 
-GUJARAT GOVERNMENT GAZETTE, EX. 13-05-2024 
 [ PART  IV 
 Educational Discipline and interdisciplinary areas across fields / disciplines 
 for the advancement of mankind; 
@@ -311,7 +309,6 @@ Sustainability, Medical Science, Healthcare, Dental, Nursing, Physiotherapy,
 Paramedical, Pharmacy, Commerce, Management, Law, Humanities,
 
 PART  IV ]     
-GUJARAT GOVERNMENT GAZETTE, EX. 13-05-2024 
 6-5 
  
 Literature, Social Sciences, Political Science, Economics, Education, 
@@ -392,7 +389,6 @@ in  the  marginal  note,  for  the  word  “Institute”,  the  word “Univers
 shall be substituted.
 
 6-6 
-GUJARAT GOVERNMENT GAZETTE, EX. 13-05-2024 
 [ PART  IV 
 Amendment of 
 section 7 of 
@@ -489,7 +485,6 @@ Fashion
 Designing, Arts & Crafts, Performing Arts,
 
 PART  IV ]     
-GUJARAT GOVERNMENT GAZETTE, EX. 13-05-2024 
 6-7 
  
  
@@ -579,7 +574,6 @@ the University shall be appointed in such manner and on such terms and
 conditions as may be prescribed by the Regulations.
 
 6-8 
-GUJARAT GOVERNMENT GAZETTE, EX. 13-05-2024 
 [ PART  IV 
 (2) The Directors shall manage their respective faculties / departments / institutes / 
 centres of the University and shall exercise such powers and perform such 
@@ -683,7 +677,6 @@ In the principal Act, in section 28, -
 substituted.
 
 PART  IV ]     
-GUJARAT GOVERNMENT GAZETTE, EX. 13-05-2024 
 6-9 
  
  
@@ -797,7 +790,6 @@ such constitution shall cease to hold office;
 
 Government Central Press, Gandhinagar.
 6-10 
-GUJARAT GOVERNMENT GAZETTE, EX. 13-05-2024 
 [ PART  IV 
  
  

@@ -242,7 +242,6 @@ Transitory Provisions.
 Indemnity. 
 24
 
-[2003 : Guj. 6         Dhirubhai Ambani Institute of Information and Communication Technology Act, 2004 
  
 GUJARAT ACT NO. 6 OF 2003. 1 - [THE DHIRUBHAI AMBANI INSTITUTE OF 
 INFORMATION AND COMMUNICATION TECHNOLOGY ACT, 2004] 
@@ -315,7 +314,6 @@ XXI of 1860.
 XXI of 1860. 
 Bom. 29 of 1950.
 
-2003 : Guj. 6]         Dhirubhai Ambani Institute of Information and Communication Technology Act, 2004 
 3. 
 (1) There shall be established a University by the name of 'The Dhirubhai 
 Ambani Institute of 
@@ -389,7 +387,6 @@ University.
 Objects of the 
 Institute.
 
-[2003 : Guj. 6         Dhirubhai Ambani Institute of Information and Communication Technology Act, 2004 
  
  
 5. 
@@ -465,7 +462,6 @@ Powers and
 functions of the 
 Institute.
 
-2003 : Guj. 6]         Dhirubhai Ambani Institute of Information and Communication Technology Act, 2004 
 (xiii) to regulate the expenditure and to manage the finances and to maintain 
 accounts of the Institute; 
  
@@ -530,7 +526,6 @@ Regulations;
 professorship, readerships, lecturerships, and any other teaching, academic or 
 research posts and to prescribe qualifications for them;
 
-[2003 : Guj. 6         Dhirubhai Ambani Institute of Information and Communication Technology Act, 2004 
  
  
 (xxix) to appoint persons as professors, associate professors, assistant 
@@ -606,7 +601,6 @@ Officers of Institute.
 Board of 
 Governors.
 
-2003 : Guj. 6]         Dhirubhai Ambani Institute of Information and Communication Technology Act, 2004 
 (v) Secretary to Government, Science and Technology Department, 
 Government of Gujarat ; 
  
@@ -682,7 +676,6 @@ vacancies among
 members of the 
 Board.
 
-[2003 : Guj. 6         Dhirubhai Ambani Institute of Information and Communication Technology Act, 2004 
  
 (2) an ex-officio member shall continue so long as he holds the office by 
 virtue of which he is such member; 
@@ -757,7 +750,6 @@ functions of
 Academic Council. 
 Finance Committee.
 
-2003 : Guj. 6]         Dhirubhai Ambani Institute of Information and Communication Technology Act, 2004 
 (iii) one Dean of the Institute by rotation to be nominated by the 
 Director; 
  
@@ -829,7 +821,6 @@ functions of
 Finance Committee. 
 Director.
 
-[2003 : Guj. 6         Dhirubhai Ambani Institute of Information and Communication Technology Act, 2004 
  
 (f) The conditions of service of the Director, including salary allowances, 
 leave, pension and provident fund shall be such as may be prescribed by the 
@@ -902,7 +893,6 @@ of the Director.
 Executive 
 Registrar.
 
-2003 : Guj. 6]         Dhirubhai Ambani Institute of Information and Communication Technology Act, 2004 
 (iv) he shall, subject to the control of the Director, be responsible for 
 the administration and services of the Institute and conduct the 
 examinations and make all other arrangements necessary therefor and 
@@ -976,7 +966,6 @@ Payment to
 Institute. 
 Funds of Institute.
 
-[2003 : Guj. 6         Dhirubhai Ambani Institute of Information and Communication Technology Act, 2004 
  
  
 (2) The Institute shall adopt a proper system of internal checks and balances 
@@ -1063,7 +1052,6 @@ Trust.
 Powers of the State 
 Government.
 
-2003 : Guj. 6]         Dhirubhai Ambani Institute of Information and Communication Technology Act, 2004 
 32. 
 (1) Subject to the provisions of this Act, the Board shall have, in addition to 
 all other powers vested in it, the power to make Regulations to provide for the 
@@ -1131,7 +1119,6 @@ of the Institute;
  
 Regulations.
 
-[2003 : Guj. 6         Dhirubhai Ambani Institute of Information and Communication Technology Act, 2004 
  
 (xvi) the classification and procedure for appointment of officers and 
 staff of the Institute; 
@@ -1204,7 +1191,6 @@ commencement.
 Transitory 
 provisions.
 
-2003 : Guj. 6]         Dhirubhai Ambani Institute of Information and Communication Technology Act, 2004 
 Finance Committee holding office before such constitution shall cease to hold 
 office; 
  

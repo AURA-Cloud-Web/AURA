@@ -123,7 +123,6 @@ Highest maximum earning potential (Domestic): Rs 19.00 lakhs per annum.
 Average maximum earning potential (Domestic): Rs 8.17 lakhs per annum.
 Median earning potential (Domestic): Rs 7.02 lakhs per annum.
 
-Page 2 of 8
 
 SORAB S. ENGINEER & CO. (Regd.)
 
@@ -169,7 +168,6 @@ Classification of maximum earning potential based on location —
 Domestic (INR)
 Compliance Statement
 
-Page 3 of 8
 
 SORAB S. ENGINEER & CO. (Regd.)
 
@@ -212,7 +210,6 @@ Table 2: Classification based on Sectors
 
 For Sorab S. Engineer & Co. Dhirubhai Ambani University
 
-Page 4 of 8
 
 SORAB S. ENGINEER & CO. (Regd.)
 
@@ -282,7 +279,6 @@ o VA
 
 Dhirubhai Ambani University
 
-Page 5 of 8
 
 SORAB S. ENGINEER & CO. (Regd.)
 
@@ -507,7 +503,6 @@ For Sorab S. Engineer & Co.
 
 Dhirubhai Ambani University
 
-Page 6 of 8
 
 SORAB S. ENGINEER & CO. (Regd.)
 
@@ -574,7 +569,6 @@ aN
 
 ~ For Sorab S. Engineer & Co. Dhirubhai Ambani University
 
-Page 7 of 8
 
 SORAB S. ENGINEER & CO. (Regd.)
 
@@ -609,4 +603,3 @@ Deviation from the Standards Reason
 
 For Sorab S. Engineer & Co. Dhirubhai Ambani University
 
-Page 8 of 8
