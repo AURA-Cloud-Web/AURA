@@ -22,7 +22,6 @@ Dhirubhai Ambani Institute of
 Information and Communication Technology
 Institutional Review Board (IRB): Structure and Guidelines
 Contents
-Page 1 | 19
 About the IRB
 IRB Members
 Policies
@@ -35,8 +34,6 @@ Resources
 ●IRB Application Form Template
 ●Consent Form for Participants
 
-Dhirubhai Ambani Institute of
-Information and Communication Technology
 About the IRB
 DA-IICT has established the Institutional Review Board (IRB) for research involving
 human participants.  The main tasks of the IRB are as follows:
@@ -46,10 +43,7 @@ before participant recruitment and data collection can start.
 the study while allowing the researcher to collect the necessary information.
 ○Privacy and confidentiality of the participants are sought to be protected
 within the research setting.
-Page 2 | 19
 
-Dhirubhai Ambani Institute of
-Information and Communication Technology
 IRB Members
 ●Internal
 Prof. Aditya Tatu, DA-IICT (Chair)
@@ -62,10 +56,7 @@ Prof. Rachit Chhaya, DA-IICT
 ○Prof. Dileep Mavalankar
 Former Director, IIPH Gandhinagar
 Honorary Distinguished Professor, IIPHG
-Page 3 | 19
 
-Dhirubhai Ambani Institute of
-Information and Communication Technology
 Policy
 What needs IRB Approval?
 All Human Subjects Research must be approved by the IRB. Therefore, if your research
@@ -93,10 +84,7 @@ gathered and manipulations of the subject or subject’s environment that are
 performed for research purposes (45 CFR 46.102)
 ●Minimal Risk: The probability and magnitude of harm or discomfort anticipated
 in the research are not greater in and of themselves than those ordinarily
-Page 4 | 19
 
-Dhirubhai Ambani Institute of
-Information and Communication Technology
 encountered in daily life or during the performance of routine physical or
 psychological examinations or tests (45 CFR 46.102)
 Who needs to apply for IRB approval?
@@ -128,10 +116,7 @@ The IRB has determined that research conducted in the classroom using DA-IICT st
 analysis of preexisting data of the students in the class for research purposes will require IRB
 approval (before the course – class activity) begins. Detailed guidelines will be provided in the
 next version of this document.
-Page 5 | 19
 
-Dhirubhai Ambani Institute of
-Information and Communication Technology
 Process
 The IRB process at DA-IICT has the following steps:
 1. If you are unsure whether your project/research qualifies for “human subjects”
@@ -156,10 +141,7 @@ case of renewals and modifications, until they are approved.
 that the IRB should be notified in case of any Reportable new information.
 a. Reportable new information: Work done outside of the approved
 protocol, participant problems and adverse events.
-Page 6 | 19
 
-Dhirubhai Ambani Institute of
-Information and Communication Technology
 9. The IRB should be notified before a change is made to the approved protocol.
 Things that require IRB review and modification approval:
 a. Change in funding
@@ -188,10 +170,7 @@ risk, but not less than once per year (45 CFR 46.109(e) and 21 CFR 56.109(f)).
 Although the IRB usually adheres to the scheduled date for a protocol’s continuing
 review, depending upon the risk, the IRB can determine that a protocol must have
 a continuing review at any time.
-Page 7 | 19
 
-Dhirubhai Ambani Institute of
-Information and Communication Technology
 Categories of IRB Review
 Depending on the risk, a research proposal will fall into one of the three categories of
 review:
@@ -218,10 +197,7 @@ more than minimal risk to human subjects. Research under expedited category does
 include intentional deception, does not employ sensitive populations or topics, and
 includes appropriate informed consent procedures. Categories of research under
 expedited review are mentioned in 45 CFR 46.110.
-Page 8 | 19
 
-Dhirubhai Ambani Institute of
-Information and Communication Technology
 Research/Projects that qualify under the expedited status are reviewed by the IRB
 Administrator and the IRB Chair. Expedited review may also be used when minor
 changes/modifications are proposed to an approved research project during the period for
@@ -250,10 +226,7 @@ convened IRB. Research projects with such status have to undergo the annual revi
 process and have to be renewed annually. Any new changes/modifications to the project
 after the initial approval must be reviewed and approved before they are implemented.
 Note: The IRB determines whether the research project qualifies for a full board review.
-Page 9 | 19
 
-Dhirubhai Ambani Institute of
-Information and Communication Technology
 Risk Categories
 RISK: The probability of harm or injury (physical, psychological, social, or economic)
 occurring as a result of participation in a research study. Both the probability and
@@ -283,10 +256,7 @@ the levels normally to be expected in everyday life.
 the participant's behaviors (including attitudes toward self and others)
 4. The data would not embarrass or socially disadvantage the participant, were
 confidentiality to be violated
-Page 10 | 19
 
-Dhirubhai Ambani Institute of
-Information and Communication Technology
 Privacy: Privacy can be defined in terms of having control over the extent, timing, and
 circumstances of sharing oneself (physically, behaviorally, or intellectually) with others.
 Confidentiality: Confidentiality pertains to the treatment of information that an
@@ -317,10 +287,7 @@ IRB.
 ●Provides a final study report to the IRB and any other required reports to sponsors
 or funding/regulatory agencies, as applicable, when all research activities have
 ended.
-Page 11 | 19
 
-Dhirubhai Ambani Institute of
-Information and Communication Technology
 ●Must retain research-related records (e.g., the study protocol, consent forms, IRB
 correspondence, etc.) for audit or inspection for a period of at least three years
 after the research has ended (or longer, according to sponsor or publication
@@ -347,10 +314,7 @@ required)
 3. Conducting convened IRB meetings
 4. Reviewing research applications, monitor divisions(of both regular and
 expedited procedures)
-Page 12 | 19
 
-Dhirubhai Ambani Institute of
-Information and Communication Technology
 5. Ensuring that IRB members with a conflict of interest do not review
 research where he/she has a conflict
 6. Conducting review of IRB minutes/annual report
@@ -376,10 +340,7 @@ The document is adapted from various sources and similar such boards
 4. Policies and Procedures | Human Research Protection Office (HRPO) | University
 of Pittsburgh
 5. 45 CFR 46 | HHS.gov
-Page 13 | 19
 
-Dhirubhai Ambani Institute of
-Information and Communication Technology
 INSTITUTIONAL REVIEW BOARD APPLICATION FORM TEMPLATE
 Note: Researchers applying for IRB approval should prepare a document containing the
 information asked for in the below format. Not all information asked for in the form may
@@ -411,10 +372,7 @@ A BRIEF DESCRIPTION OF THE RESEARCH
 DURATION
 3.
 REVIEW CATEGORY: 1) EXEMPTED; 2) EXPEDITED; 3) FULL
-Page 14 | 19
 
-Dhirubhai Ambani Institute of
-Information and Communication Technology
 III.
 Complete Details of Research Methodology Adopted.
 1. ALL RELEVANT DETAILS ABOUT THE HUMAN SUBJECTS INVOLVED IN
@@ -444,20 +402,14 @@ observation etc)
 5. MEASURES UNDERTAKEN TO MITIGATE RISKS AND THEIR FALLOUT
 6. FUNDING INFORMATION
 (Details about the funding agency, amount, duration etc)
-Page 15 | 19
 
-Dhirubhai Ambani Institute of
-Information and Communication Technology
 7. PRINCIPAL INVESTIGATOR’S ASSURANCE
 I hereby certify that the information provided here is accurate and complete to the
 best of my knowledge. I will abide by the review committee’s recommendations. I
 further assure that the participants’ rights will be protected from any harm or risk
 or loss of confidentiality. All changes done to research subsequent to this application
 are further liable to be approved by the board.
-Page 16 | 19
 
-Dhirubhai Ambani Institute of
-Information and Communication Technology
 CONSENT FOR PARTICIPATION IN A RESEARCH STUDY
 Any participant should sign only after ascertaining that the details mentioned below are
 explained to him satisfactorily. For online studies, the specified details must be included in the
@@ -487,10 +439,7 @@ Data collected in this study may be stored and shared for future research in a
 de-identified fashion. It would not be possible for future researchers to identify
 you. This can be done without again seeking your consent in the future, as
 permitted by law.
-Page 17 | 19
 
-Dhirubhai Ambani Institute of
-Information and Communication Technology
 ○
 You must be at least 18 years old to participate. If you are not 18 or older, please
 inform the researcher and do not complete the survey.
@@ -523,10 +472,7 @@ Explain the rights the participant has. (This is purely a voluntary activity. Th
 to decline to take part in any activity that he/she deems inappropriate for him/her. In case of any
 ill treatment or misdemeanor or any untoward behavior during the research activity, the
 participant can inform the principal investigator through email or in person.)
-Page 18 | 19
 
-Dhirubhai Ambani Institute of
-Information and Communication Technology
 Consent to Participate
 (This may be customized if necessary)
 This research has been reviewed by the Institutional Review Board (IRB). The above information
@@ -538,4 +484,3 @@ A copy of this consent form will be given to me.
 Name of the Participant
 ___________________________________
 Signature of Participant
-Page 19 | 19

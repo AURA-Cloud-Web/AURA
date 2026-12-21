@@ -60,7 +60,6 @@ In addition to the primary active switching and routing components, the complete
 
 ## Full Text of the Source Document
 
-Page 1 of 7 
  
  
 TENDER 
@@ -83,7 +82,6 @@ Annexure 1 : General Terms & Conditions
 Annexure 2 : Primary Information of the Bidder 
 Annexure 3 : BOM
 
-Page 2 of 7 
  
 Annexure - 1 
  
@@ -141,7 +139,6 @@ o
 In case, the lowest bidder (L1) does not accept the award of contract or found to be involved in corrupt 
 and/or fraudulent practices, the client shall decide next bidder to be awarded the contract.
 
-Page 3 of 7 
  
 - General Terms and conditions: 
 - The Contractor will maintain the equipment and other properties of DAU in good condition. Damage to any 
@@ -190,7 +187,6 @@ these legal heir within the specified time.
 - All statutory liabilities towards contractor’s employee shall be sole responsibility of the Contractor. 
 - The entry to the project site is prohibited for minor labor and labor with minors.
 
-Page 4 of 7 
  
 - Maintenance Service:  
 o 
@@ -241,7 +237,6 @@ the required measurements and producing a proper bill. The Contractor [or the ex
 on the basis of the drawings in as far as it is practicable. The billing procedure and formats shall be as approved by 
 the Engineer. The remuneration of such an expert will be deducted from the Contractor’s bills.
 
-Page 5 of 7 
  
  
 DELAY AND EXTENSION OF TIME 
@@ -264,7 +259,6 @@ after such instructions and before completion of the works specified therein. Th
 days of completion to the satisfactions of the Engineer of the works so specified and making good any defects 
 so notified.
 
-Page 6 of 7 
  
 Annexure-2 
  
@@ -336,7 +330,6 @@ for additional item / change in specifications of the material.
 In case of any technical clarification or ambiguity, the matter shall be referred to Contract Administrator and their 
 decision shall be final, governing and binding to contractor.
 
-Page 7 of 7 
  
 Annexure-3 
  

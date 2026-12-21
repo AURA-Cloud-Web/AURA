@@ -59,9 +59,6 @@ Annexure 1 : General Terms & Conditions
 Annexure 2 : Primary Information of the Bidder 
 Annexure 3 : Technical & Financial Bid
 
-_______________________________________________________________________________________ 
-DA-IICT Road, Gandhinagar, Gujarat, India 382007 
-T: +91 79 6826 1700 I info@dau.ac.in I www.dau.ac.in 
  
 Annexure - 1 
  
@@ -119,9 +116,6 @@ o
 In case, the lowest bidder (L1) does not accept the award of contract or found to be involved in corrupt 
 and/or fraudulent practices, the client shall decide next bidder to be awarded the contract.
 
-_______________________________________________________________________________________ 
-DA-IICT Road, Gandhinagar, Gujarat, India 382007 
-T: +91 79 6826 1700 I info@dau.ac.in I www.dau.ac.in 
  
 - General Terms and conditions: 
 - The Contractor will maintain the equipment and other properties of DAU in good condition. Damage to any 
@@ -167,9 +161,6 @@ employed upon the works without the written permission of the Engineer.
 - Apart from one-year overall execution warranty the bidder shall mention warranty against each item as per 
 manufacturer’s policy.
 
-_______________________________________________________________________________________ 
-DA-IICT Road, Gandhinagar, Gujarat, India 382007 
-T: +91 79 6826 1700 I info@dau.ac.in I www.dau.ac.in 
  
 - Workmen Compensation Act: 
 - The contractor shall make payment of compensation in case of accidental injury during maintenance work in 
@@ -220,9 +211,6 @@ year from the date of completion subject to rectification of punch points during
 - On paper Warranty: Performance and equipment i.e. Solar Modules, Inverter, Meters, Motors etc.  
 - Efficiency chart of Plant against performance warranty time period.
 
-_______________________________________________________________________________________ 
-DA-IICT Road, Gandhinagar, Gujarat, India 382007 
-T: +91 79 6826 1700 I info@dau.ac.in I www.dau.ac.in 
  
 - Documents: Test & warranty certificates, work completion letter, technical chart, approved drawings & 
 documents and project summery (2 sets of Hard copy & 1 Soft copy). 
@@ -260,9 +248,6 @@ after such instructions and before completion of the works specified therein. Th
 days of completion to the satisfactions of the Engineer of the works so specified and making good any defects 
 so notified.
 
-_______________________________________________________________________________________ 
-DA-IICT Road, Gandhinagar, Gujarat, India 382007 
-T: +91 79 6826 1700 I info@dau.ac.in I www.dau.ac.in 
 Annexure-2 
  
 1. Primary Information of Bidder Firm: 

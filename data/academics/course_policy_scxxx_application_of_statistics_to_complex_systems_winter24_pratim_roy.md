@@ -3,7 +3,7 @@ title: "SCxxx Application of Statistics to Complex Systems Winter24 - Pratim Roy
 url: "https://intranet.daiict.ac.in/~daiict_nt01/Academic/Courses/Courses_Files_Winter_2023_2024/SCxxx_Application_of_Statistics_to_Complex_Systems_Winter24%20-%20Pratim%20Roy.pdf"
 category: "Academics"
 scraped_by: "Madhav Thesiya"
-scraped_date: "2026-06-14"
+scraped_date: "2026-12-21"
 authorization: ["faculty", "student"]
 ---
 # SCxxx Application of Statistics to Complex Systems Winter24 - Pratim Roy
@@ -16,76 +16,90 @@ This document presents the course syllabus, policy guidelines, and lecture break
 
 ## Main Content
 
-Application of Statistics to Complex Systems (SCxxx) Decem b er 21, 2023 1 Course Placemen t Applic
-ation of Statistics to Complex Systems can b e a science electiv e course for studen ts taking a B.T
-ec h (Honours) degree in ICT and an electiv e for MnC studen ts. 2 Course F ormat The course will
-consist of 3 hours of lectures eac h w eek. 3 Course Con ten t Concepts of statistics ha v e pro v
-ed to b e highly useful in probing the b eha viour of dieren t ph ysical systems, t ypically
-consisting of a large n um b er of particles.
+**Application of Statistics to Complex Systems (SCxxx)**
+December 21, 2023
 
-These w ere traditionally rst dev elop ed in the con text of thermal ph ysics, but ha v e subsequen
-tly b een b een used in other div erse areas. This course is in tended to in tro duce probabilistic
-approac hes to studying systems with large n um b er of degrees of freedom. These systems can range
-from ideal gases, whic h consist of large n um b ers of particles to mo deling the dynamics of the
-sto c k mark et using unifying concepts suc h as en trop y and ensem bles.
+### 1 Course Placement
 
-This course will in tro duce b oth the formalism needed for systematically studying suc h systems
-and man y concrete applications wherein the tec hniques are applied. 4 T extb o oks and References
-1. F undamentals of Statistic al and Thermal Physics , F. Reif, , McGra w-Hill Bo ok Compan y ,
-New Y ork,
-2. A n Intr o duction to Thermal Physics , D. V. Sc hro eder, Oxford Univ ersit y Press, 2021,
-3. Conc epts in Thermal Physics, , S.
+*Application of Statistics to Complex Systems* can be a science elective course for students taking a B.Tech (Honours) degree in ICT and an elective for MnC students.
 
-Blundell and K. Blundell, Oxford Univ ersit y Press, 2006.
-Other reference b o oks/material will b e suggested in class from time to time, as appropriate. 5
+### 2 Course Format
 
-### Grading
+The course will consist of 3 hours of lectures each week.
 
-P olicy Grades will b e based on one mid-sem/in-sem examination, the end-sem exam and assigmen t(s).
-The w eigh tage will b e 30% ,50% and 20% resp ectiv ely . 6
+### 3 Course Content
 
-### Course Outcomes
+Concepts of statistics have proved to be highly useful in probing the behaviour of different physical systems, typically consisting of a large number of particles. These were traditionally first developed in the context of thermal physics, but have subsequently been been used in other diverse areas. This course is intended to introduce probabilistic approaches to studying systems with large number of degrees of freedom. These systems can range from ideal gases, which consist of large numbers of particles to modeling the dynamics of the stock market using unifying concepts such as entropy and ensembles. This course will introduce both the formalism needed for systematically studying such systems and many concrete applications wherein the techniques are applied.
 
-Studen ts will learn to form ulate a ph ysical problem and solv e it, using analytical and
-computational metho ds. Problem-solving will b e the main fo cus of this course. After completion,
-the studen ts should b e able to,  T o understand and analyse the ph ysical w orld, using a basic
-set of principles.  T o design, mo del and in v estigate complex engineering problems. P1 P2 P3 P4
-P5 P6 P7 P8 P9 P10 P11 P12 x x 1 7 Course material and T en tativ e Lecture Sc hedule
-7.1 Concepts of Probabilit y
-Time Allotted (10 Lectures) Theory (5 lectures): General denitions and statistical terminology ,
-Random v ariables, Probabilit y Distributions, Probabilit y distributions for large n, Information
-and En trop y , Random W alk.
+### 4 Textbooks and References
 
-Applicatons (in brief ) (5 lectures): Using random v ariables as a to ol to study ph ysical systems.
-Optimization, Sampling from Probabilit y Distributions, Mon te Carlo In tegration and applications
-in simple systems.
-7.2 Statistical F orm ulation of a Ph ysical Prob elm
-Time Allotted (6 Lectures) Brief o v erview of necessary formalism from classical mec hanics,
-Lagrangian and Hamiltonian for- malism, Ho w to sp ecify state of a system, Statistical Ensem ble,
-Densit y of states.
-7.3 Concepts of Thermo dynamics
-Time Allotted (7 Lectures) Zeroth La w, First La w and Second La w of Thermo dynamics, En trop y ,
-Concept of equilibrium and thermo dynamic p oten tials, Uses of the ab o v e concepts in areas suc h
-as nance and the sto c k mark et.
-7.4 Classical Statistical Mec hanics
-Time Allotted (13 Lectures) Theory (10 Lectures): Micro canonical, Canonical and Grand Canonical
-Ensem bles, P artition F unc- tion, Ising mo del and its uses in ph ysics and in other areas suc h
-as the sto c k mark et, Exact solution of the Ising mo del.
+1. *Fundamentals of Statistical and Thermal Physics*, F. Reif, McGraw-Hill Book Company, New York.
+2. *An Introduction to Thermal Physics*, D. V. Schroeder, Oxford University Press, 2021.
+3. *Concepts in Thermal Physics*, S. Blundell and K. Blundell, Oxford University Press, 2006.
 
-Applications (in brief ) (3 Lectures): Metrop olis-Hastings algorithm for Mon te Carlo sim ulation
-of the Ising mo del and calculating dieren t ph ysical quan tities in this con text.
-7.5 Kinetic Theory
-Time Allotted (4 Lectures) Liouville's Theorem, Boltzmann equation, Conserv ation La ws Note : The n
-um b er of lectures assigned for eac h topic is ten tativ e and w ould ultimately dep end on the
-progress of studen ts.
+Other reference books/material will be suggested in class from time to time, as appropriate.
 
-The list of topics is indicativ e of the basic material to b e co v ered and ma y c hange sligh tly
-, dep ending on progress. 8 Ob jectiv es and Learning Outcomes The ob jectiv es of this course is to
-teac h the studen ts ho w to come up with a mathematical form u- lation of a ph ysical problem and
-then select appropriate metho ds to solv e it. Lab oratory sessions will mainly b e used to
-supplemen t the lectures, giving studen ts an opp ortunit y to put theory in to practice.
+### 5 Grading Policy
 
-9 Course Credits
+Grades will be based on one mid-sem/in-sem examination, the end-sem exam and assignment(s). The weightage will be 30%, 50% and 20% respectively.
+
+### 6 Course Outcomes
+
+Students will learn to formulate a physical problem and solve it, using analytical and computational methods. Problem-solving will be the main focus of this course. After completion, the students should be able to,
+
+- To understand and analyse the physical world, using a basic set of principles.
+- To design, model and investigate complex engineering problems.
+
+| P1 | P2 | P3 | P4 | P5 | P6 | P7 | P8 | P9 | P10 | P11 | P12 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+|  | x |  | x |  |  |  |  |  |  |  |  |
+
+### 7 Course Material and Tentative Lecture Schedule
+
+#### 7.1 Concepts of Probability
+
+Time Allotted (10 Lectures)
+
+Theory (5 lectures): General definitions and statistical terminology, Random variables, Probability Distributions, Probability distributions for large n, Information and Entropy, Random Walk.
+
+Applications (in brief) (5 lectures): Using random variables as a tool to study physical systems. Optimization, Sampling from Probability Distributions, Monte Carlo Integration and applications in simple systems.
+
+#### 7.2 Statistical Formulation of a Physical Problem
+
+Time Allotted (6 Lectures)
+
+Brief overview of necessary formalism from classical mechanics, Lagrangian and Hamiltonian formalism, How to specify state of a system, Statistical Ensemble, Density of states.
+
+#### 7.3 Concepts of Thermodynamics
+
+Time Allotted (7 Lectures)
+
+Zeroth Law, First Law and Second Law of Thermodynamics, Entropy, Concept of equilibrium and thermodynamic potentials, Uses of the above concepts in areas such as finance and the stock market.
+
+#### 7.4 Classical Statistical Mechanics
+
+Time Allotted (13 Lectures)
+
+Theory (10 Lectures): Microcanonical, Canonical and Grand Canonical Ensembles, Partition Function, Ising model and its uses in physics and in other areas such as the stock market, Exact solution of the Ising model.
+
+Applications (in brief) (3 Lectures): Metropolis-Hastings algorithm for Monte Carlo simulation of the Ising model and calculating different physical quantities in this context.
+
+#### 7.5 Kinetic Theory
+
+Time Allotted (4 Lectures)
+
+Liouville's Theorem, Boltzmann equation, Conservation Laws
+
+**Note:** The number of lectures assigned for each topic is tentative and would ultimately depend on the progress of students. The list of topics is indicative of the basic material to be covered and may change slightly, depending on progress.
+
+### 8 Objectives and Learning Outcomes
+
+The objectives of this course is to teach the students how to come up with a mathematical formulation of a physical problem and then select appropriate methods to solve it. Laboratory sessions will mainly be used to supplement the lectures, giving students an opportunity to put theory into practice.
+
+### 9 Course Credits
+
 3.0 (3−0−0−3)
-10 Ev aluation and A ttendance A ttendance is not compulsory , but strongly encouraged. Ev aluation
-will b e on the basis of assign- men ts ( 20% ) and t w o examinations ( 80% ) 2
+
+### 10 Evaluation and Attendance
+
+Attendance is not compulsory, but strongly encouraged. Evaluation will be on the basis of assignments (20%) and two examinations (80%).

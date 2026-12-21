@@ -77,9 +77,6 @@ Annexure 2 : Primary Information of the Bidder
 Annexure 3 : Security Personnel Wages Calculation 
 Annexure 4 : Experience and Financial details
 
-_______________________________________________________________________________________ 
-DA-IICT Road, Gandhinagar, Gujarat, India 382007 
-T: +91 79 6826 1700 I info@dau.ac.in I www.dau.ac.in 
  
  
 Annexure - 1 
@@ -135,9 +132,6 @@ o
 Award Criteria: The Criteria for selection will be the past and current experience of the contractor to 
 provide security services in higher education institutions (universities) and competitive financial bid.
 
-_______________________________________________________________________________________ 
-DA-IICT Road, Gandhinagar, Gujarat, India 382007 
-T: +91 79 6826 1700 I info@dau.ac.in I www.dau.ac.in 
  
 - General Terms and conditions: 
 - The Contractor will maintain the equipment and other properties of DAU in good condition. Damage to any 
@@ -190,9 +184,6 @@ effective services by the security staff deployed by the CONTRACTOR in the DAUâ€
 - Pre-employment police verification of character and antecedents of the candidates for the employment in the 
 DAU.
 
-_______________________________________________________________________________________ 
-DA-IICT Road, Gandhinagar, Gujarat, India 382007 
-T: +91 79 6826 1700 I info@dau.ac.in I www.dau.ac.in 
  
 - The CONTRACTOR shall rotate the security personnel deployed for the contract at suitable intervals or as and 
 when suggested by the DAU. 
@@ -245,9 +236,6 @@ by us.
 - Penalty: 
 - Inadequate deployment of the security personnel shall be levied penalty of Rs.1000/- per instance.
 
-_______________________________________________________________________________________ 
-DA-IICT Road, Gandhinagar, Gujarat, India 382007 
-T: +91 79 6826 1700 I info@dau.ac.in I www.dau.ac.in 
  
 - In case of any theft, pilferage, loss or damages to the DAUâ€™s properties and persons, attributable to 
 the negligence or omission in duty on the part of the security personnel shall be levied penalty as per 
@@ -260,9 +248,6 @@ per instance.
 - Failure to wear the proper uniform or PPE, or appearing untidy, can result in penalties Rs.1000/- per 
 instance.
 
-_______________________________________________________________________________________ 
-DA-IICT Road, Gandhinagar, Gujarat, India 382007 
-T: +91 79 6826 1700 I info@dau.ac.in I www.dau.ac.in 
 Annexure-2 
  
 1. Primary Information of Bidder Firm: 
@@ -319,9 +304,6 @@ Please submit proofs wherever applicable
 Signature of Contractor                                                                                 Date: 
 (with official seal of firm)
 
-_______________________________________________________________________________________ 
-DA-IICT Road, Gandhinagar, Gujarat, India 382007 
-T: +91 79 6826 1700 I info@dau.ac.in I www.dau.ac.in 
  
  
 Annexure 3 
@@ -400,9 +382,6 @@ Supervisor, Officer
 (26 M x 2 
 F)
 
-_______________________________________________________________________________________ 
-DA-IICT Road, Gandhinagar, Gujarat, India 382007 
-T: +91 79 6826 1700 I info@dau.ac.in I www.dau.ac.in 
 Annexure-4 : Experience details 
  
 A) Client details for ongoing service contracts (top five) 

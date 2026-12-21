@@ -46,7 +46,6 @@ DHIRUBHAI AMBANI
 INSTITUTE OF INFORMATION AND COMMUNICATION TECHNOLOGY SOCIETY (DA-IICT Society) 
 Registration No.: F/818/Gandhinagar, Dated October 29, 2001 
  
-Page 1 of 6 
 C/o, Dhirubhai Ambani University, DA-IICT Road, Gandhinagar – 382 007 | info@dau.ac.in | www.dau.ac.in  
  
  
@@ -69,12 +68,7 @@ Annexure 1: General Terms & Conditions
 Annexure 2: Primary Information of the VENDOR 
 Annexure 3: Technical & Financial, Make & Model List/ Bid
 
-DHIRUBHAI AMBANI 
-INSTITUTE OF INFORMATION AND COMMUNICATION TECHNOLOGY SOCIETY (DA-IICT Society) 
-Registration No.: F/818/Gandhinagar, Dated October 29, 2001 
  
-Page 2 of 6 
-C/o, Dhirubhai Ambani University, DA-IICT Road, Gandhinagar – 382 007 | info@dau.ac.in | www.dau.ac.in  
 Annexure – 1: Terms & Conditions 
  
 Bid Terms & Conditions: 
@@ -136,12 +130,7 @@ tools tackles etc.
 carried out therein so that they clearly understand the scope of work and assess the resources required to 
 complete the tasks of supplies, testing and installation.
 
-DHIRUBHAI AMBANI 
-INSTITUTE OF INFORMATION AND COMMUNICATION TECHNOLOGY SOCIETY (DA-IICT Society) 
-Registration No.: F/818/Gandhinagar, Dated October 29, 2001 
  
-Page 3 of 6 
-C/o, Dhirubhai Ambani University, DA-IICT Road, Gandhinagar – 382 007 | info@dau.ac.in | www.dau.ac.in  
 - Supply of equipment and parts shall be strictly as per specifications / Make & Model. 
 - The VENDOR shall have to give a detailed schedule of the supply and execution for the work, justifying the 
 expected progress of the installation. 
@@ -167,12 +156,7 @@ submission of a bank guarantee of an equivalent amount in favour of DA-IICT SOCI
 - Penalties/Liquidated Damages: Delays in delivery, installation, or service beyond agreed-upon times shall 
 incur a 0.1% of the total order value, shall be levied.
 
-DHIRUBHAI AMBANI 
-INSTITUTE OF INFORMATION AND COMMUNICATION TECHNOLOGY SOCIETY (DA-IICT Society) 
-Registration No.: F/818/Gandhinagar, Dated October 29, 2001 
  
-Page 4 of 6 
-C/o, Dhirubhai Ambani University, DA-IICT Road, Gandhinagar – 382 007 | info@dau.ac.in | www.dau.ac.in  
 Annexure-2: Vendor’s Particulars 
  
 1. Primary Information of VENDOR Firm: 
@@ -230,12 +214,7 @@ Name and Signature of the authorized signatory
  
 Date:
 
-DHIRUBHAI AMBANI 
-INSTITUTE OF INFORMATION AND COMMUNICATION TECHNOLOGY SOCIETY (DA-IICT Society) 
-Registration No.: F/818/Gandhinagar, Dated October 29, 2001 
  
-Page 5 of 6 
-C/o, Dhirubhai Ambani University, DA-IICT Road, Gandhinagar – 382 007 | info@dau.ac.in | www.dau.ac.in  
 Annexure 3: Specifications and Financial Bid of the High Performance Computing cluster 
  
 1. All warranty and support must be serviced directly by the OEM or should be from an authorised System 
@@ -296,12 +275,7 @@ Qty:1; NVIDIA AI Enterprise Subscription License and
 Support for 02 qty of RTX 6000 Pro GPU Socket, EDU,3 
 Years
 
-DHIRUBHAI AMBANI 
-INSTITUTE OF INFORMATION AND COMMUNICATION TECHNOLOGY SOCIETY (DA-IICT Society) 
-Registration No.: F/818/Gandhinagar, Dated October 29, 2001 
  
-Page 6 of 6 
-C/o, Dhirubhai Ambani University, DA-IICT Road, Gandhinagar – 382 007 | info@dau.ac.in | www.dau.ac.in  
 4 
 GPU Compute Node: 3U Server, Qty:1 
 2 * AMD EPYC 9645 96C 320W 2.3GHz Processor 

@@ -64,9 +64,6 @@ Annexure 1 : General Terms & Conditions
 Annexure 2 : Primary Information of the Bidder 
 Annexure 3 : Technical & Financial Bid
 
-_______________________________________________________________________________________ 
-DA-IICT Road, Gandhinagar, Gujarat, India 382007 
-T: +91 79 6826 1700 I info@dau.ac.in I www.dau.ac.in 
 Annexure - 1 
  
 Bid Terms & Conditions: 
@@ -127,9 +124,6 @@ for recovery of such damages from the amounts payable to the Contractor.
 - The Contractor shall be responsible for loading, unloading, shifting, safety and security of their material, tools 
 & tackles.
 
-_______________________________________________________________________________________ 
-DA-IICT Road, Gandhinagar, Gujarat, India 382007 
-T: +91 79 6826 1700 I info@dau.ac.in I www.dau.ac.in 
  
 - The Contractor shall be responsible for boarding and lodging of their manpower with require safety, security, 
 proper supervision on movement and liasioning work. 
@@ -185,9 +179,6 @@ DAU reserves right to repair / rectify at risk & cost of the Contractor.
 - To carry out the jobs in a manner as per instruction of CA. job to be performed at all heights and locations using 
 necessary scaffolding/ ladders with all safety measures.
 
-_______________________________________________________________________________________ 
-DA-IICT Road, Gandhinagar, Gujarat, India 382007 
-T: +91 79 6826 1700 I info@dau.ac.in I www.dau.ac.in 
  
 - Providing certificate for manufacturing warranty/guarantee on legal documents, test reports, project reports 
 wherever applicable. 
@@ -239,9 +230,6 @@ after such instructions and before completion of the works specified therein. Th
 days of completion to the satisfactions of the Engineer of the works so specified and making good any defects 
 so notified.
 
-_______________________________________________________________________________________ 
-DA-IICT Road, Gandhinagar, Gujarat, India 382007 
-T: +91 79 6826 1700 I info@dau.ac.in I www.dau.ac.in 
 Annexure-2 
  
 1. Primary Information of Bidder Firm: 
@@ -304,9 +292,6 @@ for additional item / change in specifications of the material.
 In case of any technical clarification or ambiguity, the matter shall be referred to Contract Administrator/Registrar and 
 their decision shall be final, governing and binding to contractor.
 
-_______________________________________________________________________________________ 
-DA-IICT Road, Gandhinagar, Gujarat, India 382007 
-T: +91 79 6826 1700 I info@dau.ac.in I www.dau.ac.in 
 Basic Specification Information - 2 Basketball Courts 
  
 Sr.No 
