@@ -1,6 +1,7 @@
 """Replay folder questions with the local lexical index and guarded reranker; no provider calls."""
 import argparse
 import csv
+from dataclasses import replace
 import json
 import os
 from pathlib import Path
@@ -51,13 +52,13 @@ def run(route, guards=True, subfolders=False, directory_hints=False):
             return lexical.retrieve(query, top_k=30, metadata_filter=filters)
         pipeline._retrieve_dual_path = search
 
-    def retrieve(question, folders, role, directory=None):
+    def retrieve(question, folders, role, directory=None, scope=None):
         if route == 'legacy':
-            return pipeline.get_context(question, user_role=role, academic_scope=_audit_scope(role), standalone=True)
+            return pipeline.get_context(question, user_role=role, academic_scope=scope, standalone=True)
         plan = {'sub_queries': [{'query': question, 'folders': folders, 'entities': {}}]}
         if directory_hints and directory:
             plan["sub_queries"][0]["hierarchical_folders"] = [directory]
-        return retrieve_planned(pipeline, plan, role, academic_scope=_audit_scope(role))
+        return retrieve_planned(pipeline, plan, role, academic_scope=scope)
 
     fixture = 'subfolder_questions.csv' if subfolders else 'folder_questions.csv'
     with (ROOT / 'server/rag/eval' / fixture).open(encoding='utf-8') as handle:
@@ -85,13 +86,18 @@ def run(route, guards=True, subfolders=False, directory_hints=False):
             folder = folder_of({'relative_path': path})
             fact = normalized(case['answer_fragment'])
             allowed = set(get_allowed_roles(case['role']))
+            # Test the stated synthetic student identity, never derive a profile from the expected source.
+            scope = _audit_scope(case['role'])
+            if scope and case.get('programme_id'):
+                scope = replace(scope, programme_id=case['programme_id'], degree_level=case['degree_level'])
             targets = {c['chunk_id'] for c in lexical.chunks if c['relative_path'] == path and
-                       allowed.intersection(c['authorization']) and fact in normalized(c['text'])}
+                       allowed.intersection(c['authorization']) and (not scope or scope.document_is_eligible(c))
+                       and fact in normalized(c['text'])}
             if not targets:
                 raise ValueError(f'Expected accessible passage missing for {question}')
             # Supply the expected planner folder, never an expected document or answer.
             directory = Path(path).parent.as_posix().removeprefix("data/")
-            result = retrieve(question, [folder], case['role'], directory)
+            result = retrieve(question, [folder], case['role'], directory, scope)
             if case['role'] != 'public':
                 guest = retrieve(question, [folder], 'public', directory)
                 if any('public' not in item['metadata']['authorization'] for item in guest['chunks']):

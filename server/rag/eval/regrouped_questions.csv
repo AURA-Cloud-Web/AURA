@@ -1,53 +1,53 @@
-document,role,question,answer_fragment
-data/academics/academic_policies/academic_handbook.md,superadmin,What does the Academic Handbook cover for benchmark disabilities?,examination procedures
-data/academics/contacts/dean_s_office.md,public,What does the Dean's Office say about teaching at DA-IICT?,research-driven teaching
-data/academics/course policies/undated/course_policy_ie301_fundamentals_of_ai_btech.md,superadmin,What is the IE301 course name?,Fundamentals of AI
-data/academics/examinations/examination_department.md,public,Who leads the Examination Department?,Controller of Examination
-data/academics/projects/academic_policy_m_sc-ds-project-guidelines.md,student,What is the M.Sc Data Science final semester project?,Industry Internship
-data/academics/registration/academic_policy_policy_for_late_registration_or_course_adjustment_and_fixation_of_fine.md,student,When was the late registration or course adjustment policy issued?,24 February 2014
-data/academics/student_rules/academic_policy_disciplinary_guidelines_for_students.md,student,Who are the disciplinary guidelines for?,students
-data/achievements/awards/chosen_for_award_of_center_of_excellence_by_the_government_of_gujarat.md,public,Who chose DA-IICT for the Center of Excellence award?,Government of Gujarat
-data/achievements/competitions/abhijeet_ghodgaonkar_got_2nd_rank_on_multiple_blind_folded_category_in_the_cubing_competition_scmu_2.md,public,Where was the SCMU 2017 cubing competition held?,Mumbai
-data/achievements/institutional/all_india_rank_2_among_all_private_universities_in_iirf_2025.md,public,How did DAU rank among private universities in IIRF 2025?,2nd
-data/administration/accreditation/centre_of_excellence_coe_certificate.md,public,What is the CoE certificate for?,Centre of Excellence
-data/administration/conduct_and_grievances/national_ragging_prevention_programme.md,public,Whose National Ragging Prevention Programme is this?,UGC
-data/administration/rankings/iirf_ranking_university_special_edition_education_post.md,superadmin,What is the expansion of IIRF in Education Post?,Indian Institutional Ranking Framework
-data/administration/rankings/nirf/nirf_consultancy_project_details.md,public,What are the NIRF consultancy project details?,Consultancy Project
-data/administration/reports/annual_report_2022_23.md,public,Which annual report covers 2022 to 2023?,2022-23
-data/administration/ugc/proforma_for_inspection_by_ugc_2015.md,public,Which universities are covered by the UGC inspection proforma of 2015?,State Private Universities
-data/alumni/batches/alumni_batch_2003.md,student,Which institute is listed for the alumni batch of 2003?,Dhirubhai Ambani Institute
-data/alumni/newsletters/alumni_connect_newsletter_vol_1_no_1_oct_dec_2025.md,public,Which period did the inaugural Alumni Connect magazine cover?,Oct-Dec 2025
-data/announcements/alumni_please_share_interesting_pictures_and_news.md,superadmin,How can alumni share interesting pictures and news?,Google Form
-data/careers/faculty_positions/careers_faculty_position_communication_engineering_and_ai.md,public,What field is paired with Communication Engineering in the faculty positions?,Artificial Intelligence
-data/careers/teaching_fellows/teaching_fellow_application.md,superadmin,Which academic year is the Teaching Fellow online application form for?,2026-27
-data/cep/cep.md,public,How many faculty members with Ph.D. does the CEP have?,50-plus
-data/cep/forms/course_plan_proposal_under_aip.md,public,What does AIP stand for in the course plan proposal?,Anchor Institute Program
-data/cep/workshops/data_analysis_using_python_workshop_july2024.md,public,Which program organized the July 2024 Data Analysis using Python workshop?,Anchor Institute
-data/events/alumni/alumni_reunion_2026.md,public,When is Alumni Reunion 2026?,18/12/2026
-data/events/conferences/2027_ieee_international_conference_on_intelligent_resilient_and_sustainable_energy_systems.md,public,When is the 2027 IEEE IRSES conference?,19/02/2027
-data/events/lectures_and_seminars/a_talk_by_our_alumni_dr_ronak_kosti.md,public,When did Ronak Kosti do his M.Tech at DAIICT?,2012
-data/events/schools/acm_india_summer_school_2026_on_competitive_programming.md,public,What is the topic of ACM India Summer School 2026?,competitive programming
-data/governance/iqac_appointment_authority.md,superadmin,Who is the IQAC chairperson?,Director General
-data/governance/committees/btp_committee_tor.md,student,When was the committees terms of reference document for the BTP coordinator issued?,15 June 2024
-data/governance/statutory/daiict_act_2003.md,public,What is the number of the Gujarat Act of 2003 for the Institute of Information and Communication Technology?,6 of 2003
-data/placements/reports/iprs_report_2023_24.md,public,Who is the Placement Convener in the placement office directory?,Hemant
-data/policies/cep_policy_may_2024.md,public,When was the CEP policy issued?,May 2024
-data/policies/campus_life/daiict_students_document_service.md,public,What is the original file for the students document service?,Students Document Service
-data/policies/conduct_and_grievances/anti_ragging_committee_squad_details.md,public,What year do the anti-ragging committees and squad details cover?,2026-27
-data/policies/fees_and_aid/fee_structure.md,public,What does the BTech and PG fee structure cover?,postgraduate
-data/policies/information_governance/alumni_data_privacy_policy.md,public,When did the data privacy policy take effect?,26 June 2024
-data/policies/research/an_incentive_policy_for_faculty_research_publications.md,public,What is the objective of the incentive policy for faculty research publications?,original research
-data/research/ethics/institutional_review_board_irb_da_iict.md,public,What must happen before participant recruitment for research involving human subjects?,review and approve
-data/research/funding_and_policies/faculty_research_publication_incentive.md,public,Where is the incentive policy for faculty research publications linked?,Click here
-data/research/labs/lab_cspmi.md,student,Who is the faculty lead of the CSPMI lab?,Dean Research
-data/research/publications/book_nanoelectronics_physics_technology_and_applications_by_dr_rutu_parekh_author_iop_publishing_bristol_uk.md,public,Which book has Rutu Parekh published?,Nanoelectronics
-data/student_faculty/wellness_counseling_center.md,student,Which dean is listed for wellness counseling and student safety?,Dean of Students
-data/student_faculty/budgets/sbg_guidelines_for_indents.md,student,What is the procedure for clearance of indents?,SBG Constitution
-data/student_faculty/clubs_and_committees/sbg_club_committee_c_dcs_information_2025_26.md,student,Which year is the Club Committee C_DCs information for?,2025-26
-data/student_faculty/events/sbg_anti_ragging_week_event_report_format_by_qac.md,student,What type of photos does the QAC Anti-Ragging Week report format include?,Geo-tagged
-data/student_faculty/meetings/sbg_copy_of_genmeet_feb26_minutes.md,student,When was the February 2026 SBG General Meet?,18-19 February
-data/student_faculty/policies/sbg_constitution_25_26.md,student,What is the full name of SBG in the constitution?,Student Body Government
-data/student_faculty/reports/sports_committee_4.md,student,Which activities are in the Sports Committee event reports?,cultural
-data/student_faculty/templates/sbg_format_for_awards_achievements_record.md,student,What information is recorded in the awards and achievements record format?,Details of the Award
-data/student_services/achievements.md,public,How many pages are in the achievements feed?,8 pages
-data/student_services/calendars/academic_calendar.md,public,What does the official academic calendar cover?,registration
+document,role,question,answer_fragment,programme_id,degree_level
+data/academics/academic_policies/academic_handbook.md,superadmin,What does the Academic Handbook cover for benchmark disabilities?,examination procedures,,
+data/academics/contacts/dean_s_office.md,public,What does the Dean's Office say about teaching at DA-IICT?,research-driven teaching,,
+data/academics/course policies/undated/course_policy_ie301_fundamentals_of_ai_btech.md,superadmin,What is the IE301 course name?,Fundamentals of AI,,
+data/academics/examinations/examination_department.md,public,Who leads the Examination Department?,Controller of Examination,,
+data/academics/projects/academic_policy_m_sc-ds-project-guidelines.md,student,What is the M.Sc Data Science final semester project?,Industry Internship,msc-ds,postgraduate
+data/academics/registration/academic_policy_policy_for_late_registration_or_course_adjustment_and_fixation_of_fine.md,student,When was the late registration or course adjustment policy issued?,24 February 2014,,
+data/academics/student_rules/academic_policy_disciplinary_guidelines_for_students.md,student,Who are the disciplinary guidelines for?,students,,
+data/achievements/awards/chosen_for_award_of_center_of_excellence_by_the_government_of_gujarat.md,public,Who chose DA-IICT for the Center of Excellence award?,Government of Gujarat,,
+data/achievements/competitions/abhijeet_ghodgaonkar_got_2nd_rank_on_multiple_blind_folded_category_in_the_cubing_competition_scmu_2.md,public,Where was the SCMU 2017 cubing competition held?,Mumbai,,
+data/achievements/institutional/all_india_rank_2_among_all_private_universities_in_iirf_2025.md,public,How did DAU rank among private universities in IIRF 2025?,2nd,,
+data/administration/accreditation/centre_of_excellence_coe_certificate.md,public,What is the CoE certificate for?,Centre of Excellence,,
+data/administration/conduct_and_grievances/national_ragging_prevention_programme.md,public,Whose National Ragging Prevention Programme is this?,UGC,,
+data/administration/rankings/iirf_ranking_university_special_edition_education_post.md,superadmin,What is the expansion of IIRF in Education Post?,Indian Institutional Ranking Framework,,
+data/administration/rankings/nirf/nirf_consultancy_project_details.md,public,What are the NIRF consultancy project details?,Consultancy Project,,
+data/administration/reports/annual_report_2022_23.md,public,Which annual report covers 2022 to 2023?,2022-23,,
+data/administration/ugc/proforma_for_inspection_by_ugc_2015.md,public,Which universities are covered by the UGC inspection proforma of 2015?,State Private Universities,,
+data/alumni/batches/alumni_batch_2003.md,student,Which institute is listed for the alumni batch of 2003?,Dhirubhai Ambani Institute,,
+data/alumni/newsletters/alumni_connect_newsletter_vol_1_no_1_oct_dec_2025.md,public,Which period did the inaugural Alumni Connect magazine cover?,Oct-Dec 2025,,
+data/announcements/alumni_please_share_interesting_pictures_and_news.md,superadmin,How can alumni share interesting pictures and news?,Google Form,,
+data/careers/faculty_positions/careers_faculty_position_communication_engineering_and_ai.md,public,What field is paired with Communication Engineering in the faculty positions?,Artificial Intelligence,,
+data/careers/teaching_fellows/teaching_fellow_application.md,superadmin,Which academic year is the Teaching Fellow online application form for?,2026-27,,
+data/cep/cep.md,public,How many faculty members with Ph.D. does the CEP have?,50-plus,,
+data/cep/forms/course_plan_proposal_under_aip.md,public,What does AIP stand for in the course plan proposal?,Anchor Institute Program,,
+data/cep/workshops/data_analysis_using_python_workshop_july2024.md,public,Which program organized the July 2024 Data Analysis using Python workshop?,Anchor Institute,,
+data/events/alumni/alumni_reunion_2026.md,public,When is Alumni Reunion 2026?,18/12/2026,,
+data/events/conferences/2027_ieee_international_conference_on_intelligent_resilient_and_sustainable_energy_systems.md,public,When is the 2027 IEEE IRSES conference?,19/02/2027,,
+data/events/lectures_and_seminars/a_talk_by_our_alumni_dr_ronak_kosti.md,public,When did Ronak Kosti do his M.Tech at DAIICT?,2012,,
+data/events/schools/acm_india_summer_school_2026_on_competitive_programming.md,public,What is the topic of ACM India Summer School 2026?,competitive programming,,
+data/governance/iqac_appointment_authority.md,superadmin,Who is the IQAC chairperson?,Director General,,
+data/governance/committees/btp_committee_tor.md,student,When was the committees terms of reference document for the BTP coordinator issued?,15 June 2024,,
+data/governance/statutory/daiict_act_2003.md,public,What is the number of the Gujarat Act of 2003 for the Institute of Information and Communication Technology?,6 of 2003,,
+data/placements/reports/iprs_report_2023_24.md,public,Who is the Placement Convener in the placement office directory?,Hemant,,
+data/policies/cep_policy_may_2024.md,public,When was the CEP policy issued?,May 2024,,
+data/policies/campus_life/daiict_students_document_service.md,public,What is the original file for the students document service?,Students Document Service,,
+data/policies/conduct_and_grievances/anti_ragging_committee_squad_details.md,public,What year do the anti-ragging committees and squad details cover?,2026-27,,
+data/policies/fees_and_aid/fee_structure.md,public,What does the BTech and PG fee structure cover?,postgraduate,,
+data/policies/information_governance/alumni_data_privacy_policy.md,public,When did the data privacy policy take effect?,26 June 2024,,
+data/policies/research/an_incentive_policy_for_faculty_research_publications.md,public,What is the objective of the incentive policy for faculty research publications?,original research,,
+data/research/ethics/institutional_review_board_irb_da_iict.md,public,What must happen before participant recruitment for research involving human subjects?,review and approve,,
+data/research/funding_and_policies/faculty_research_publication_incentive.md,public,Where is the incentive policy for faculty research publications linked?,Click here,,
+data/research/labs/lab_cspmi.md,student,Who is the faculty lead of the CSPMI lab?,Dean Research,,
+data/research/publications/book_nanoelectronics_physics_technology_and_applications_by_dr_rutu_parekh_author_iop_publishing_bristol_uk.md,public,Which book has Rutu Parekh published?,Nanoelectronics,,
+data/student_faculty/wellness_counseling_center.md,student,Which dean is listed for wellness counseling and student safety?,Dean of Students,,
+data/student_faculty/budgets/sbg_guidelines_for_indents.md,student,What is the procedure for clearance of indents?,SBG Constitution,,
+data/student_faculty/clubs_and_committees/sbg_club_committee_c_dcs_information_2025_26.md,student,Which year is the Club Committee C_DCs information for?,2025-26,,
+data/student_faculty/events/sbg_anti_ragging_week_event_report_format_by_qac.md,student,What type of photos does the QAC Anti-Ragging Week report format include?,Geo-tagged,,
+data/student_faculty/meetings/sbg_copy_of_genmeet_feb26_minutes.md,student,When was the February 2026 SBG General Meet?,18-19 February,,
+data/student_faculty/policies/sbg_constitution_25_26.md,student,What is the full name of SBG in the constitution?,Student Body Government,,
+data/student_faculty/reports/sports_committee_4.md,student,Which activities are in the Sports Committee event reports?,cultural,,
+data/student_faculty/templates/sbg_format_for_awards_achievements_record.md,student,What information is recorded in the awards and achievements record format?,Details of the Award,,
+data/student_services/achievements.md,public,How many pages are in the achievements feed?,8 pages,,
+data/student_services/calendars/academic_calendar.md,public,What does the official academic calendar cover?,registration,,
