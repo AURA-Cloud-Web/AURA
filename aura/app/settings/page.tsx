@@ -322,13 +322,13 @@ export default function SettingsHubPage() {
               <span className="inline-flex size-9 items-center justify-center rounded-xl bg-accent text-aura-cobalt ring-1 ring-blue-200/80">
                 <ShieldCheck className="size-4" />
               </span>
-              <StatusPill tone="neutral">Preview</StatusPill>
+              <StatusPill tone="success">Available</StatusPill>
             </div>
 
             <div>
               <h3 className="text-sm font-semibold text-aura-navy">Privacy & Data Sharing</h3>
               <p className="mt-1 min-h-[36px] text-xs leading-relaxed text-quiet">
-                Faculty sharing controls are coming soon.
+                Read how AURA handles account, chat, and calendar data.
               </p>
             </div>
 
@@ -340,8 +340,8 @@ export default function SettingsHubPage() {
                 </span>
               </div>
               <div className="flex items-center justify-between gap-3">
-                <span className="shrink-0 text-quiet">Faculty sharing</span>
-                <span className="truncate font-semibold text-aura-navy">Coming soon</span>
+                <span className="shrink-0 text-quiet">Privacy policy</span>
+                <span className="truncate font-semibold text-aura-navy">Available</span>
               </div>
             </div>
           </div>
@@ -350,7 +350,7 @@ export default function SettingsHubPage() {
             href="/settings/privacy"
             className="group inline-flex h-10 items-center justify-between rounded-xl border border-border bg-card px-3.5 text-xs font-semibold text-aura-navy transition-colors hover:border-aura-cobalt hover:bg-accent hover:text-aura-cobalt-hover"
           >
-            <span>View availability</span>
+            <span>Read Privacy Policy</span>
             <ArrowUpRight className="size-4 text-aura-cobalt transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
           </Link>
         </SurfaceCard>
