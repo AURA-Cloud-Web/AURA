@@ -16,3 +16,29 @@ It compares source hashes with the committed index, chunks only new and modified
 ## Recovery
 
 Render and Pinecone update independently, so the two can temporarily differ. Wait for the publish run and Render rollout before merging another bundle. A failed upsert stops stale-ID deletion. Use **Re-run failed jobs** on the original run to retry publication with the same commit after correcting credentials or quota. The job reads the original pre-merge metadata, so retries can re-embed changed passages. It refuses a superseded metadata file, unknown IDs or missing unchanged IDs. If the baseline differs, reconcile it with the last successful bundle before publishing. Do not use the full upload workflow to retry against a populated index.
+
+## Finding and maintaining sources
+
+Run the following from the repository root. The catalogue checks the staged bundle against the current tree, so a source edit will show as stale until the incremental preparation step runs.
+
+```sh
+python scripts/source_catalog.py --output /tmp/aura-internal-catalog.json
+python scripts/audit_corpus.py --near-duplicates --strict --output /tmp/aura-internal-audit.json
+python scripts/check_folder_retrieval.py --route planned --subfolders --directory-hints --output /tmp/aura-directories.json
+```
+
+Keep these reports internal. They can include restricted paths and questions. The catalogue prints only aggregate counts to CI. It groups files by their full relative directory and distinguishes indexed sources, aliases and supporting files. It checks source hashes, titles, permissions, folder labels, alias targets and passage counts. An alias has no independent passages. Follow its target when updating a shared source. Review similar documents with different dates or audiences separately.
+
+| Material | Primary folders |
+| --- | --- |
+| Degree rules, programme structures, course offerings and teaching schedules | `academics` with the relevant subdirectory, term and year |
+| Entry requirements, aid and continuing education | `admissions`, `cep` |
+| Staff and scholar profiles, alumni, jobs and placements | `faculty`, `people`, `alumni`, `careers`, `placements` |
+| University operations, committees and regulations | `administration`, `governance`, `policies`, `internal_policies` |
+| Campus facilities, services and student activities | `infrastructure`, `student_services`, `student_faculty` |
+| Research, awards and dated communications | `research`, `achievements`, `events`, `announcements`, `news_articles`, `notices` |
+| Timetable input workbook | `time_table` (supporting input) |
+
+Put title, source URL when known, dates and authorization inside the initial YAML block. Keep the source path stable for citations. Folder names never grant access. Recheck access and update aliases, references and evaluation fixtures when moving a document.
+
+The directory replay supplies the expected folder, never a filename or an answer. Run again without `--directory-hints` to compare top-level routing. Neither replay measures the planner's ability to infer a folder or the generated answer.

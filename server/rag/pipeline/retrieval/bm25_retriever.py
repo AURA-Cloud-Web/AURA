@@ -543,32 +543,36 @@ class BM25Retriever:
 
 
     def _view(self):
-        """Per-corpus lookups: (chunks, path number per passage, filter results)."""
+        """Bind source postings, sibling IDs and filter cache to one corpus snapshot."""
         view, chunks = self._corpus_view, self.chunks
         if view is None or view[0] is not chunks:
             numbers = {}
             paths = np.array([numbers.setdefault(path, len(numbers)) if path else -1
                               for path in (chunk.get("relative_path") for chunk in chunks)], dtype=np.int32)
-            view = self._corpus_view = (chunks, paths, OrderedDict())
+            from .source_index import SourceIndex
+            view = self._corpus_view = (chunks, paths, OrderedDict(), SourceIndex(chunks))
         return view
 
-    def _candidates(self, metadata_filter):
+    def _candidates(self, metadata_filter, folders=()):
         """Indices of the passages this filter allows, in corpus order.
 
         The same few access filters arrive with every search, so each result is
         kept until the corpus is reloaded. The key is the whole filter.
         """
-        chunks, _, cached = self._view()
-        if not metadata_filter:
+        chunks, _, cached, sources = self._view()
+        if not metadata_filter and not folders:
             return np.arange(len(chunks))
         try:
-            key = json.dumps(metadata_filter, sort_keys=True)
+            key = json.dumps((metadata_filter, folders), sort_keys=True)
         except (TypeError, ValueError):
             key = None
         found = cached.get(key) if key is not None else None
         if found is None:
-            found = np.array([idx for idx, chunk in enumerate(chunks)
-                              if self._matches_filter(chunk, metadata_filter, _check_env=False)], dtype=np.uint32)
+            rows = sources.candidates(metadata_filter, folders)
+            if rows is None:
+                rows = range(len(chunks))
+            found = np.array([idx for idx in rows
+                              if self._matches_filter(chunks[idx], metadata_filter, _check_env=False)], dtype=np.uint32)
             if key is not None:
                 cached[key] = found
                 if len(cached) > _MAX_CACHED_FILTERS:
@@ -626,7 +630,9 @@ class BM25Retriever:
         query,
         top_k=10,
         metadata_filter=None,
-        allowed_roles=None
+        allowed_roles=None,
+        *,
+        folders=(),
     ):
 
         self._refresh_if_stale()
@@ -642,7 +648,9 @@ class BM25Retriever:
         ):
             metadata_filter = self._strip_auth_filter(metadata_filter)
 
-        candidate_indices = self._candidates(metadata_filter)
+        candidate_indices = self._candidates(metadata_filter, folders)
+        if not len(candidate_indices):
+            return []
 
         scores = (
             self.bm25.get_scores(

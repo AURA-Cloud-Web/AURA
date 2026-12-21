@@ -922,9 +922,14 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None, *,
                 if topical:
                     rank_topic_hits(topic, topical)
                 folder_lexical = []
-                if folder_filter is not None:
+                # Search selected subtrees before truncation. Boosting after
+                # the parent top-k cannot bring back a missing source.
+                primary = item.get("hierarchical_folders") or ()
+                nested = any("/" in path for path in primary)
+                if folder_filter is not None or nested:
                     folder_lexical = [c for c in pipeline.retriever.bm25.retrieve(
-                        search_query, top_k=20, metadata_filter=folder_filter, allowed_roles=roles)
+                        search_query, top_k=20, metadata_filter=metadata_filter if nested else folder_filter,
+                        allowed_roles=roles, **({"folders": primary} if nested else {}))
                         if (c.get('score') or 0) > 0]
             with track("entity_retrieval"):
                 canon_entities = _canonicalize_entities(item.get('entities', {}))

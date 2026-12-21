@@ -39,6 +39,7 @@ jobs:
       - name: Prepare changed documents without provider credentials
         run: |
           python scripts/incremental_bundle.py
+          python scripts/source_catalog.py
           python -m pytest -q server/tests/test_ingested_corpus.py server/tests/test_incremental_bundle.py
       - name: Commit the validated bundle to main
         id: commit
@@ -68,8 +69,13 @@ jobs:
           # Respect protected branches. Publication will run on the PR merge.
           git push origin "HEAD:refs/heads/$branch"
           echo "Main rejected the push. Merge the bundle from $branch." >> "$GITHUB_STEP_SUMMARY"
-          gh pr create --head "$branch" --base main --title "Refresh retrieval bundle for ${base:0:8}" \
-            --body "Prepared from $base. Merging triggers incremental Pinecone publication." >> "$GITHUB_STEP_SUMMARY"
+          compare="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/main...$branch?expand=1"
+          echo "[Open the bundle pull request]($compare)" >> "$GITHUB_STEP_SUMMARY"
+          if ! gh pr create --head "$branch" --base main --title "Refresh retrieval bundle for ${base:0:8}" \
+            --body "Prepared from $base. Merging triggers incremental Pinecone publication." >> "$GITHUB_STEP_SUMMARY"; then
+            echo "::error::Bundle staged. Automatic PR creation failed. Open $compare to review it."
+            exit 1
+          fi
 
   # GITHUB_TOKEN pushes do not trigger another push workflow.
   publish:
