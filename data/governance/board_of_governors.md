@@ -1,7 +1,7 @@
 ---
 title: "Board of Governors"
 url: "https://www.daiict.ac.in/board-governors"
-category: "Academic"
+category: "Governance"
 scraped_by: "Madhav Thesiya"
 scraped_date: "2026-08-09"
 team: "Team D"

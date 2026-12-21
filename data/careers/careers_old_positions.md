@@ -1,5 +1,5 @@
 ---
-title: "Careers / Current Position / Old Position"
+title: "Old Positions — Archived Research and Project Vacancies"
 url: "https://www.daiict.ac.in/old-positions"
 category: "Academics"
 scraped_by: "Meet Virugama"

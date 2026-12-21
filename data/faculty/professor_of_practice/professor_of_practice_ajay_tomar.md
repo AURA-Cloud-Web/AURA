@@ -2,30 +2,36 @@
 title: "Ajay Tomar"
 url: "https://www.daiict.ac.in/professor-practice/ajay-tomar"
 category: "Faculty"
-scraped_by: "Khushi Gandhi"
-scraped_date: "2026-06-01"
-team: "Team A"
+scraped_by: "Madhav Thesiya"
+scraped_date: "2026-05-30"
+team: "Team D"
 authorization: ["public"]
 ---
 
 # Overview
 
-Profile of Ajay Tomar
+Professor of Practice profile page for Ajay Tomar at Dhirubhai Ambani University (DAU), Gandhinagar.
 
 # Main Content
 
-# Ajay Tomar
+### Ajay Tomar
 
-## Education
-
+Ajay Tomar
+ 
 I.P.S, (1989)
+Contact Details
+ 
+ajay_tomar@dau.ac.in
+Specialization
 
-## Contact Information
+Mr. Ajay Tomar was retired as the Commissioner of Police, Surat. He was recipient of Police Medal For Meritorious Service 2005 and also the President's Medal For Distinguished Service-2014. KNOW MORE
 
-- Email: ajay_tomar@dau.ac.in
+# Contact Information
 
-## Specialization
+- **Email:** ajay_tomar@dau.ac.in
 
-Mr. Ajay Tomar was retired as the Commissioner of Police, Surat. He was recipient of Police Medal For Meritorious Service 2005 and also the President's Medal For Distinguished Service-2014. [KNOW MORE](https://www.daiict.ac.in/sites/default/files/other-files/Shri-A-K-TOMAR_Bio-Data.pdf)
+# Related Links
 
-
+- [Faculty Profile](https://www.daiict.ac.in/professor-practice/ajay-tomar)
+- [DAU Faculty Directory](https://daiict.ac.in/faculty)
+- [DAU Website](https://www.daiict.ac.in)

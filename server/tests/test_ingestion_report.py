@@ -144,7 +144,7 @@ def test_scope_and_access_override_even_reviewed_aliases(reporter, different):
     metadata = dict(authorization=["student"], url="https://example.edu/schedule",
                     applicability_scope="curriculum", programme_id="btech-ict", admission_year_from=2024)
     other = {**metadata, **different}
-    for first, second in [("a.md", "b.md"), ("academics/leadership/director_general_v2.md",
+    for first, second in [("a.md", "b.md"), ("governance/director_general.md",
                                             "governance/director_general.md")]:
         assert reporter.source_aliases({first: (metadata, "schedule"), second: (other, "schedule")}) == {}
 

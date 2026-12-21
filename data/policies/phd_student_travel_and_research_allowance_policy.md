@@ -1,5 +1,5 @@
 ---
-title: "Policies/PhD Student Travel and Research Allowance Policy"
+title: "PhD Student Travel and Research Allowance Policy"
 url: "https://www.daiict.ac.in/sites/default/files/other-files/Policy-on-PhD-Students-Travel-and-Research-Development-Allowance.pdf"
 category: "policies"
 scraped_by: "Om Patel"
@@ -10,7 +10,7 @@ pdf_name: "Policies/PhD Student Travel and Research Allowance Policy"
 authorization: ["public"]
 ---
 
-# Policies/PhD Student Travel and Research Allowance Policy
+# PhD Student Travel and Research Allowance Policy
 
 ## Version History
 - **Ver 1.0** (Effective: 01 January 2026) — First version of this policy; no prior policy existed.

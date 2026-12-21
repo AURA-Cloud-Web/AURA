@@ -1,7 +1,7 @@
 ---
 title: "Finance Committee"
 url: "https://www.daiict.ac.in/finance-committee"
-category: "Academic"
+category: "Governance"
 scraped_by: "Madhav Thesiya"
 scraped_date: "2026-05-30"
 team: "Team D"

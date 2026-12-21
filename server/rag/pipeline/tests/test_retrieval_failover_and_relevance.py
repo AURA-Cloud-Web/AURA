@@ -614,7 +614,7 @@ _PROGRAMME_LIST = [
     ], start=1)
 ]
 _CAREERS = _evidence_doc("careers", title="Faculty Positions", h2="Application Process",
-                         relative_path="data/academics/careers/careers_faculty_tenure_v2.md",
+                         relative_path="data/policies/faculty_tenure.md",
                          text="DAU invites applications for undergraduate and postgraduate teaching programmes.")
 
 

@@ -1,7 +1,7 @@
 ---
 title: "Induction of our alum to the Board of Governors, DAU"
 url: "https://www.daiict.ac.in/news/6681"
-category: "Announcements"
+category: "Achievements"
 scraped_by: "Vedant Shah"
 scraped_date: "2026-05-31"
 team: "Team C"

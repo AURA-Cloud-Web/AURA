@@ -143,7 +143,8 @@ def index_duplicates(metadata_path):
 
 
 def audit(data_dir, *, check_near=False, index_metadata=None):
-    records = [document_record(path, data_dir) for path in sorted(data_dir.rglob("*.md"))]
+    records = [document_record(path, data_dir) for path in sorted(data_dir.rglob("*.md"))
+               if path.name.lower() != "readme.md"]  # directory READMEs are not indexed
     bodies, sources = defaultdict(list), defaultdict(list)
     digest = hashlib.sha256()
     for record in records:

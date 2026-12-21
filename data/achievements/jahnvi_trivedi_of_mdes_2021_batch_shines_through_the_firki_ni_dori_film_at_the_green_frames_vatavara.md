@@ -1,7 +1,7 @@
 ---
 title: "Jahnvi Trivedi of M.Des 2021 batch shines through the Firki Ni Dori Film at the Green Frames: VATAVARAN Short Film Competition and Festival."
 url: "https://www.daiict.ac.in/news/6182"
-category: "Announcements"
+category: "Achievements"
 scraped_by: "Vedant Shah"
 scraped_date: "2026-05-31"
 team: "Team C"

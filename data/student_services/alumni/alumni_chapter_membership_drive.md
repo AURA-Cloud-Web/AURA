@@ -1,5 +1,5 @@
 ---
-title: "People / Alumni / DAU Alumni Chapter Membership Drive"
+title: "DAU Alumni Chapter Membership Drive"
 url: "https://www.daiict.ac.in/dau-alumni-chapter-membership-drive"
 category: "Alumni"
 scraped_by: "Claude (rescrape)"

@@ -1,5 +1,5 @@
 ---
-title: "Events"
+title: "Events Listing"
 url: "https://daiict.ac.in/events"
 category: "Events"
 scraped_by: "Claude (rescrape)"

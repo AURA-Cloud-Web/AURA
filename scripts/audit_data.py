@@ -228,7 +228,7 @@ SEVERITY_ORDER = {"CRITICAL": 0, "WARN": 1, "LOW": 2, "CHUNK": 3, "OK": 4}
 
 
 def run_audit(data_dir: Path, output_path: Path):
-    md_files = sorted(data_dir.rglob("*.md"))
+    md_files = sorted(p for p in data_dir.rglob("*.md") if p.name.lower() != "readme.md")
     print(f"Scanning {len(md_files)} markdown files under {data_dir} …\n")
 
     results = []

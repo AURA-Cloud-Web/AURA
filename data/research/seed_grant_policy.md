@@ -1,5 +1,5 @@
 ---
-title: "Policies/Seed Grant Policy"
+title: "Seed Grant Policy"
 url: "https://www.daiict.ac.in/sites/default/files/other-files/Seed-grant-policy_2025.pdf"
 category: "research"
 scraped_by: "Om Patel"

@@ -201,7 +201,7 @@ class TestInstitutionResolverAndPrivacy:
         data = Path(__file__).resolve().parents[2] / "data"
         text = "".join(
             (data / name).read_text(encoding="utf-8")
-            for name in ("infrastructure/medical_facility_v2.md", "student_services/contact/contact_us.md")
+            for name in ("infrastructure/medical_facility.md", "student_services/contact/contact_us.md")
         )
         assert {n for n in PUBLIC_SUPPORT_NUMBERS if n not in text} == set()
 

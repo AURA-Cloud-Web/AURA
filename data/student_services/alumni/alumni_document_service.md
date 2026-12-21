@@ -1,5 +1,5 @@
 ---
-title: "People / Alumni / Alumni Document Service"
+title: "Alumni Document Service"
 url: "https://www.daiict.ac.in/da-iict-alumni-document-service"
 category: "Alumni"
 scraped_by: "Claude (rescrape)"

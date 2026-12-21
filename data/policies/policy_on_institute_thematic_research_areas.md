@@ -1,5 +1,5 @@
 ---
-title: "Policies/Policy on Institute Thematic Research Areas (TRAs)"
+title: "Policy on Institute Thematic Research Areas (TRAs)"
 url: "https://www.daiict.ac.in/sites/default/files/other-files/Policy_on_Institute_Thematic_Research_Areas-Apr_2026.pdf"
 category: "policies"
 scraped_by: "Om Patel"
@@ -10,7 +10,7 @@ pdf_name: "Policies/Policy on Institute Thematic Research Areas (TRAs)"
 authorization: ["public"]
 ---
 
-# Policies/Policy on Institute Thematic Research Areas (TRAs)
+# Policy on Institute Thematic Research Areas (TRAs)
 
 ## Version History
 - **Ver 1.0** (Effective: 01 April 2026) — First TRA policy at DAU.

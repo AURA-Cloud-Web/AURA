@@ -1,7 +1,7 @@
 ---
 title: "Director, School of Technology"
 url: "https://www.daiict.ac.in/director-school-technology"
-category: "Academic"
+category: "Governance"
 scraped_by: "Madhav Thesiya"
 scraped_date: "2026-08-09"
 team: "Team D"

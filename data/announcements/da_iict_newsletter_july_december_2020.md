@@ -1,7 +1,7 @@
 ---
-title: "DA-IICT Newsletter July - December 2020 (Curated)"
+title: "DA-IICT Newsletter July - December 2020"
 url: "https://www.daiict.ac.in/sites/default/files/other-files/Newsletter-july-december-2020-new.pdf"
-category: "Achievements"
+category: "Announcements"
 scraped_by: "Om Patel"
 scraped_date: "2026-05-31"
 team: "Team E"

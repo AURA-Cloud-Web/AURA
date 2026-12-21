@@ -1,5 +1,5 @@
 ---
-title: "Policies/Policy on the Sponsored Research Projects"
+title: "Policy on the Sponsored Research Projects"
 url: "https://www.daiict.ac.in/sites/default/files/other-files/Policy-on-the_Sponsored-Projects-23.5.24.pdf"
 category: "policies"
 scraped_by: "Om Patel"
@@ -10,7 +10,7 @@ pdf_name: "Policies/Policy on the Sponsored Research Projects"
 authorization: ["public"]
 ---
 
-# Policies/Policy on the Sponsored Research Projects
+# Policy on the Sponsored Research Projects
 
 ## Version History
 - **Ver 1.0** (Effective: 23 May 2024) — Currently in force. First version of the policy.

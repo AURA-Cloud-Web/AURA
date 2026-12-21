@@ -1,5 +1,5 @@
 ---
-title: "Research / IRB / IRB Participation Consent Details and Form"
+title: "IRB Participation Consent Details and Form"
 url: "https://www.daiict.ac.in/themes/daiict/images/IRB-participation-consent-details-and-form-template.docx"
 category: "research"
 scraped_by: "Om Patel"
@@ -10,7 +10,7 @@ pdf_name: "Research / IRB / IRB Participation Consent Details and Form"
 authorization: ["public"]
 ---
 
-# Research / IRB / IRB Participation Consent Details and Form
+# IRB Participation Consent Details and Form
 
 ## Overview
 

@@ -1,7 +1,7 @@
 ---
 title: "Workshop on Tensor Computation and Optimization with Applications in Data Science"
 url: "https://www.daiict.ac.in/news/6931"
-category: "Announcements"
+category: "Events"
 scraped_by: "Vedant Shah"
 scraped_date: "2026-05-31"
 team: "Team C"

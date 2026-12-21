@@ -33,7 +33,7 @@ def _sample_chunks():
             "h2": "Research Areas",
             "faculty_name": "Arpit Rana",
             "text": "Research interests include Constraint Programming, VLSI CAD, and AI Systems.",
-            "relative_path": "data/faculty/faculty_arpit_rana.md",
+            "relative_path": "data/faculty/regular/faculty_arpit_rana.md",
             "authorization": ["public"],
         },
         # Club page linking AI Club <-> Faculty Advisor
@@ -298,7 +298,7 @@ def test_planned_retrieval_fuses_graph_lite_when_enabled(monkeypatch, tmp_path):
         {**c, "applicability_scope": "global", "chunk_index": 0, "total_chunks": 1, "document_id": c["chunk_id"]}
         for c in _sample_chunks()
     ]
-    chunks[1]["relative_path"] = "data/faculty/faculty_arpit_rana.md"
+    chunks[1]["relative_path"] = "data/faculty/regular/faculty_arpit_rana.md"
     (tmp_path / "metadata.json").write_text(json.dumps(chunks), encoding="utf-8")
     (tmp_path / "entity_index.json").write_text("{}", encoding="utf-8")
     sha = {

@@ -1,5 +1,5 @@
 ---
-title: "List of Completed Programs under the Anchor Institute Program (AIP) at DAU/DA-IICT"
+title: "List of Completed Programmes under the Anchor Institute Program (AIP) at DAU (DA-IICT)"
 url: "https://www.daiict.ac.in/sites/default/files/other-files/List-of-Completed-Programs-under-the-Anchor-Institute-Program-at-DAU_DA-IICT.pdf"
 category: "administration"
 scraped_by: "Om Patel"
@@ -10,7 +10,7 @@ pdf_source: "https://www.daiict.ac.in/sites/default/files/other-files/List-of-Co
 authorization: ["public"]
 ---
 
-# List of Completed Programs under the Anchor Institute Program (AIP) at DAU/DA-IICT
+# List of Completed Programmes under the Anchor Institute Program (AIP) at DAU (DA-IICT)
 
 ## Overview
 

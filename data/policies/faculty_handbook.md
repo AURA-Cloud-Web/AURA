@@ -1,7 +1,7 @@
 ---
 title: "Faculty Handbook"
 url: "https://www.daiict.ac.in/sites/default/files/other-files/Faculty-Handbook.pdf"
-category: "faculty"
+category: "policies"
 scraped_by: "Om Patel"
 scraped_date: "2026-05-31"
 team: "Team E"

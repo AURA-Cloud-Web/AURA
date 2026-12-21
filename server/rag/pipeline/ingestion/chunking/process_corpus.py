@@ -567,7 +567,7 @@ def get_canonical_faculty_names():
     names = set()
     if f_dir.exists():
         for f in f_dir.rglob("*.md"):
-            if f.name in ["faculty_list.md", "staff_list.md", "teaching_fellows_list.md", "boards_of_studies_v2.md"]:
+            if f.name in ["faculty_list.md", "staff_list.md", "teaching_fellows_list.md", "boards_of_studies_configurations.md"]:
                 continue
             if "policy" in f.name or "handbook" in f.name or "contract" in f.name or "tenure" in f.name:
                 continue

@@ -2,26 +2,33 @@
 title: "Nilotpal Chakravarti"
 url: "https://www.daiict.ac.in/adjunct-faculty-international/nilotpal-chakravarti"
 category: "Faculty"
-scraped_by: "Khushi Gandhi"
-scraped_date: "2026-06-01"
-team: "Team A"
+scraped_by: "Madhav Thesiya"
+scraped_date: "2026-05-30"
+team: "Team D"
 authorization: ["public"]
 ---
 
 # Overview
 
-Profile of Nilotpal Chakravarti
+International Adjunct Faculty profile page for Nilotpal Chakravarti at Dhirubhai Ambani University (DAU), Gandhinagar.
 
 # Main Content
 
-# Nilotpal Chakravarti
+### Nilotpal Chakravarti
 
-## Education
-
+Nilotpal Chakravarti
+ 
 PhD (Combinatorics and Optimization), University of Waterloo, USA
+Contact Details
+ 
+nilotpal_chakravarti@dau.ac.in
 
-## Contact Information
+# Contact Information
 
-- Email: nilotpal_chakravarti@dau.ac.in
+- **Email:** nilotpal_chakravarti@dau.ac.in
 
+# Related Links
 
+- [Faculty Profile](https://www.daiict.ac.in/adjunct-faculty-international/nilotpal-chakravarti)
+- [DAU Faculty Directory](https://daiict.ac.in/faculty)
+- [DAU Website](https://www.daiict.ac.in)

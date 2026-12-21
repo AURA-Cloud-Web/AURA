@@ -1,5 +1,5 @@
 ---
-title: "People / Alumni / Alumni Association"
+title: "Alumni Association"
 url: "https://www.daiict.ac.in/alumni-association.html"
 category: "Alumni"
 scraped_by: "Claude (rescrape)"

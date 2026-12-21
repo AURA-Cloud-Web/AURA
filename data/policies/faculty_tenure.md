@@ -1,7 +1,7 @@
 ---
 title: "Faculty Recruitment"
 url: "https://www.daiict.ac.in/faculty-tenure"
-category: "Faculty"
+category: "policies"
 scraped_by: "Bhagyashree Khemwani"
 scraped_date: "2026-06-10"
 team: "Team C"

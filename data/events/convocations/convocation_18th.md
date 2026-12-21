@@ -1,5 +1,5 @@
 ---
-title: "Convocation/18th"
+title: "18th Convocation"
 url: "https://www.daiict.ac.in/da-iict-18th-convocation"
 category: "Events"
 scraped_by: "Dhruvam"
@@ -8,7 +8,7 @@ team: "Team 2"
 authorization: ["public"]
 ---
 
-# Convocation/18th
+# 18th Convocation
 
 # Overview
 

@@ -103,7 +103,7 @@ ROMAN_SEMESTER_MAP = {
 # ("Machine Learning") rather than the code ("IT608"). Left unresolved, the
 # course_name entity never matches timetable rows and the query fails.
 #
-# Built from the official course catalog (data/academics/course_catalog_v2.md)
+# Built from the official course catalog (data/academics/course_catalog.md)
 # so codes are never guessed -- only names the catalog itself binds to a code
 # are included here.
 COURSE_NAME_TO_CODE = {

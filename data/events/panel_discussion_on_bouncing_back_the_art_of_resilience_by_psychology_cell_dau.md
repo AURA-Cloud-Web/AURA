@@ -1,7 +1,7 @@
 ---
 title: "Panel Discussion on Bouncing Back: The Art of Resilience by Psychology Cell, DAU"
 url: "https://www.daiict.ac.in/news/6862"
-category: "Announcements"
+category: "Events"
 scraped_by: "Vedant Shah"
 scraped_date: "2026-05-31"
 team: "Team C"

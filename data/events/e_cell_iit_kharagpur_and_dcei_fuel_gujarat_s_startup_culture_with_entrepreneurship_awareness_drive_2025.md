@@ -1,7 +1,7 @@
 ---
 title: "E-Cell, IIT Kharagpur and DCEI Fuel Gujarat's Startup Culture with Entrepreneurship Awareness Drive 2025"
 url: "https://www.daiict.ac.in/news/6906"
-category: "Announcements"
+category: "Events"
 scraped_by: "Vedant Shah"
 scraped_date: "2026-05-31"
 team: "Team C"

@@ -1,5 +1,5 @@
 ---
-title: "Policies/Patent Filing Policy"
+title: "Patent Filing Policy"
 url: "https://www.daiict.ac.in/sites/default/files/other-files/Policy-on-Patent-Filing-Process.pdf"
 category: "policies"
 scraped_by: "Om Patel"
@@ -10,7 +10,7 @@ pdf_name: "Policies/Patent Filing Policy"
 authorization: ["public"]
 ---
 
-# Policies/Patent Filing Policy
+# Patent Filing Policy
 
 ## Version History
 - **Ver 1.0** (Effective: 01 December 2025) — First patent policy at DAU.

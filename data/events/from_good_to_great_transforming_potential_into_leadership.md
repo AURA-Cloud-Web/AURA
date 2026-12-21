@@ -1,7 +1,7 @@
 ---
 title: "From Good to Great: Transforming Potential into Leadership"
 url: "https://www.daiict.ac.in/news/6990"
-category: "Announcements"
+category: "Events"
 scraped_by: "Vedant Shah"
 scraped_date: "2026-05-31"
 team: "Team C"

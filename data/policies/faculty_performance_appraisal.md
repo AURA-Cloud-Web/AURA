@@ -1,7 +1,7 @@
 ---
 title: "Faculty Performance Appraisal System"
 url: "https://www.daiict.ac.in/naac-c2-chapter-6"
-category: "faculty"
+category: "policies"
 scraped_by: "Manal Patel"
 scraped_date: "2026-08-08"
 team: "Team 2"

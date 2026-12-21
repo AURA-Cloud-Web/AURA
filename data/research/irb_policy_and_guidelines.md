@@ -1,5 +1,5 @@
 ---
-title: "Research / IRB / Structure and guidelines"
+title: "IRB (Institutional Review Board) Structure and Guidelines"
 url: "https://www.daiict.ac.in/sites/default/files/other-files/DA-IICT_IRB_Policy_and-Other-Details.pdf"
 category: "research"
 scraped_by: "Om Patel"
@@ -10,7 +10,7 @@ pdf_name: "Research / IRB / Structure and guidelines"
 authorization: ["public"]
 ---
 
-# Research / IRB / Structure and guidelines
+# IRB (Institutional Review Board) Structure and Guidelines
 
 ## Overview
 

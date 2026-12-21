@@ -119,7 +119,8 @@ class TestIngestionAndCorpusCoverage:
 
     def test_canonical_source_aliases_valid_acyclic_and_same_authorization(self):
         data_dir = ROOT / "data"
-        assert len(CANONICAL_SOURCE_ALIASES) >= 50
+        # Reviewed duplicates were removed from data/ (Dec 2026 cleanup); any new
+        # entry must still point at an existing canonical copy with the same access.
         for alias_rel, canon_rel in CANONICAL_SOURCE_ALIASES.items():
             alias_p = data_dir / alias_rel
             canon_p = data_dir / canon_rel
@@ -147,7 +148,7 @@ class TestIngestionAndCorpusCoverage:
     @pytest.mark.parametrize(
         "name",
         [
-            "academics/curriculum_guide_v2.md",
+            "academics/curriculum_guide.md",
             "academics/mtech_ec_2022_23_curriculum.md",
             "academics/mtech_ict_2022_23_curriculum_changelog.md",
         ],

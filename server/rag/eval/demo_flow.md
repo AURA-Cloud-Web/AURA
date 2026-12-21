@@ -30,7 +30,7 @@ graph TD
 3. **Observation:** Highlight the speed of the answer, and point out the NAAC A+ details and the source link (`https://www.daiict.ac.in/about-us`).
 4. **Query 2:** Follow up with hostel guidelines:
    > *"Can you tell me about the hostel room rules and guest policies?"*
-5. **Observation:** Note how the system retrieves the official PDF-derived markdown source (`data/student_services/daiict_ac_in_sites_default_files_other_files_hostel_rules_and_regulations_pdf.md`) and formats the bullet points cleanly.
+5. **Observation:** Note how the system retrieves the official PDF-derived markdown source (`data/student_services/rules/hostel_rules_and_regulations.md`) and formats the bullet points cleanly.
 6. **Wrap-up:** Point out that the student got verified information in seconds instead of browsing through deep file directories.
 
 ---

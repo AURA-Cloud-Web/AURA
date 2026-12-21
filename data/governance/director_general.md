@@ -1,7 +1,7 @@
 ---
 title: "Director General"
 url: "https://www.daiict.ac.in/director"
-category: "Academic"
+category: "Governance"
 scraped_by: "Madhav Thesiya"
 scraped_date: "2026-08-09"
 team: "Team D"

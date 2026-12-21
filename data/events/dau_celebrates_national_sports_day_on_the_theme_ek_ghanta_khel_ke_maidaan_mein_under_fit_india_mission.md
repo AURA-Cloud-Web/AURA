@@ -1,7 +1,7 @@
 ---
 title: "DAU celebrates National Sports Day on the theme ‘Ek Ghanta Khel Ke Maidaan Mein’ under Fit India Mission"
 url: "https://www.daiict.ac.in/news/6863"
-category: "Announcements"
+category: "Events"
 scraped_by: "Vedant Shah"
 scraped_date: "2026-05-31"
 team: "Team C"

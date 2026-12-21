@@ -1,5 +1,5 @@
 ---
-title: "Students / Disciplinary Guidelines for Students"
+title: "Disciplinary Guidelines for Students"
 url: "https://www.daiict.ac.in/sites/default/files/other-files/Disciplinary_guidelines_for_students_2024.pdf"
 category: "policies"
 scraped_by: "Om Patel"
@@ -10,7 +10,7 @@ pdf_name: "Students / Disciplinary Guidelines for Students"
 authorization: ["public"]
 ---
 
-# Students / Disciplinary Guidelines for Students
+# Disciplinary Guidelines for Students
 
 ## Version History
 - **Ver 1.0** (Effective: 01 March 2024) — Signed by Director. First version of this policy at DAU.
