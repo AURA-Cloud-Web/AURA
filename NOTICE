@@ -7,37 +7,50 @@ WHERE THIS PROJECT CAME FROM
 
 This repository continues AURA, a campus AI assistant first built at
 Dhirubhai Ambani University (DAU) by GDG On Campus and the AI Club, under the
-supervision of Prof. Arpit Rana, in:
+supervision of Prof. Arpit Rana, in the following repository.
 
     https://github.com/Aura-DAU/aura
 
-Its first commit (23 October 2026) brought in code from that repository. That
-code is copyright Dhirubhai Ambani University and was published under the
-AURA Source-Available License, Version 1.0, which is kept in the original
-repository.
+The first commit on 23 October 2026 imported work from that repository.
+Copyright (c) 2026 Dhirubhai Ambani University. All Rights Reserved.
+LICENSE-DAU reproduces the AURA Source-Available License, Version 1.0,
+distributed with that import.
 
-WHAT THE MIT LICENSE COVERS
+    https://github.com/AURA-Cloud-Web/AURA/blob/9805768f0c186438878107367c03ef21138add82/LICENSE
 
-The MIT License in the LICENSE file applies to work written for this
-repository by its contributors. It does not relicense code that came from the
-original repository: that code, and any part of a file that still contains
-it, remains under the original repository's terms until its copyright holder
-agrees otherwise. Before reusing code from this repository outside it, check
-its history with `git log --follow` or `git blame`.
+WHICH TERMS APPLY
 
-NAMES AND MARKS
+* LICENSE-DAU covers the inherited material and derivatives within its
+  scope. Its section 2.2 limits the general permission to fork, modify
+  and run locally to contributions back to Aura-DAU/aura. Section 2.4
+  allows authorized persons to operate it for university purposes.
+* LICENSE-MIT preserves the previous MIT text for this repository's own
+  material validly released under MIT. That grant never extended to
+  inherited DAU material merely because it appeared in the same file.
+* LICENSE contains the AURA Community Source License (ACSL) 1.0. It
+  covers new original contributions accepted under those terms after
+  adoption and material expressly designated by all necessary rights
+  holders. It does not replace the earlier grants.
 
-AURA is a student project. It is not an official service of Dhirubhai Ambani
-University. Neither license grants any right to use the names, logos or marks
-of Dhirubhai Ambani University, DA-IICT, GDG On Campus or the AI Club.
+Check provenance with git log --follow, git blame, the original source
+and the relevant permissions. A rewrite, a new name or a different file
+path alone does not establish independent ownership. If rights are unclear,
+obtain confirmation from the relevant holders before reuse.
 
-THE CORPUS
+HOSTING AND BRANDING
 
-The documents in data/ were collected from public pages and PDFs published by
-Dhirubhai Ambani University. They remain the property of their publishers and
-are not covered by the MIT License.
+Neither the MIT grant nor ACSL authorizes an independent product based on
+the inherited material. The DAU terms restrict publishing, hosting even
+a free service, commercial use, reuse at other institutions and AI training
+or evaluation. For additional permission, contact the original maintainers
+through https://github.com/Aura-DAU/aura and obtain written approval signed
+on behalf of the University as required by LICENSE-DAU section 11.
 
-THIRD-PARTY COMPONENTS
+AURA is a student project with no claim of official university endorsement.
+LICENSE-DAU section 4 also restricts use of the AURA name. See TRADEMARK.md.
 
-Dependencies, models and services used by this project keep their own
-licenses and terms.
+DATA AND THIRD PARTIES
+
+The university pages and PDFs collected in data/ remain subject to their
+publishers' rights. See DATA_LICENSE.md. Dependencies, models and services
+retain their own licenses and terms.
