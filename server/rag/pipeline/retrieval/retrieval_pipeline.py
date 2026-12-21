@@ -1831,14 +1831,20 @@ class RetrievalPipeline:
 
         # Long overviews can be split. Prefer the assignment within the
         # selected offering, without falling back to older staff.
+        overview = None
         if candidates:
             best, hit = max(candidates, key=lambda pair: (
-                pair[0], bool(teaching_assignment(pair[1]["metadata"], question)),
+                pair[0], bool(teaching_assignment(pair[1]["metadata"], question, require_slot=True)),
+                bool(teaching_assignment(pair[1]["metadata"], question)),
             ))
-            if request or teaching_assignment(hit["metadata"], question):
+            if request or teaching_assignment(hit["metadata"], question, require_slot=True):
                 return hit
+            # Keep a cited instructor without a slot as a fallback. A current slot
+            # sheet still takes priority over an earlier offering's instructor.
+            if teaching_assignment(hit["metadata"], question):
+                overview = hit
         if not instructor or not referenced_codes(reference):
-            return None
+            return overview
 
         # Some electives have only a slot sheet this year. Search the visible
         # timetable rows by code and never cite a timetable as a course file.
@@ -1860,7 +1866,7 @@ class RetrievalPipeline:
             rank = (academic_year_start(meta.get("academic_year")) or 0, season == "winter")
             if not candidates or rank >= best[:2]:
                 slots.append((rank, entry))
-        return max(slots, key=lambda pair: pair[0])[1] if slots else None
+        return max(slots, key=lambda pair: pair[0])[1] if slots else overview
 
     def _course_credit_evidence(self, question, allowed_roles, academic_scope) -> dict | None:
         """Resolve a credit lookup for one explicitly named course and offering."""
