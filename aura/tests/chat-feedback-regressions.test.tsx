@@ -314,11 +314,14 @@ describe("Campus Pulse contribution quota", () => {
       isTranscribing: false, onSend: vi.fn(), onMicClick: vi.fn(),
     }
     const { rerender } = render(<Composer {...props} />)
-    expect(screen.queryByRole("button", { name: "Review a course" })).toBeNull()
+    expect(screen.queryByRole("button", { name: /Campus Pulse/ })).toBeNull()
     rerender(<Composer {...props} campusPulseEnabled />)
-    fireEvent.click(screen.getByRole("button", { name: "Review a course" }))
+    fireEvent.click(screen.getByRole("button", { name: /Campus Pulse/ }))
+    fireEvent.click(screen.getByRole("menuitem", { name: "Review a course" }))
     expect(props.setInputText).toHaveBeenCalledWith("Post a course review for ")
-    fireEvent.click(screen.getByRole("button", { name: "Review a course by professor" }))
+    expect(screen.queryByRole("menu")).toBeNull()
+    fireEvent.click(screen.getByRole("button", { name: /Campus Pulse/ }))
+    fireEvent.click(screen.getByRole("menuitem", { name: "Review a course by professor" }))
     expect(props.setInputText).toHaveBeenCalledWith("Post a course review for Professor ")
     expect(props.onSend).not.toHaveBeenCalled()
   })
@@ -349,16 +352,39 @@ it("inserts food and hostel Campus Pulse prompts for students without sending th
       isTranscribing={false} campusPulseEnabled onSend={onSend} onMicClick={vi.fn()} />,
   )
 
-  fireEvent.click(screen.getByRole("button", { name: "Review campus food" }))
+  const choose = (name: string) => {
+    fireEvent.click(screen.getByRole("button", { name: /Campus Pulse/ }))
+    fireEvent.click(screen.getByRole("menuitem", { name }))
+  }
+  choose("Review campus food")
   expect(setInputText).toHaveBeenLastCalledWith("Post a food review for ")
-  fireEvent.click(screen.getByRole("button", { name: "Report a hostel issue" }))
+  choose("Report a hostel issue")
   expect(setInputText).toHaveBeenLastCalledWith("Report a hostel issue in Wing ")
-  fireEvent.click(screen.getByRole("button", { name: "Review a professor" }))
+  choose("Review a professor")
   expect(setInputText).toHaveBeenLastCalledWith("Post a professor review for ")
-  fireEvent.click(screen.getByText("Top rated"))
-  fireEvent.click(screen.getByRole("button", { name: "By canteen" }))
+  choose("Dishes at a canteen")
   expect(setInputText).toHaveBeenLastCalledWith("Top 5 dishes at ")
-  fireEvent.click(screen.getByRole("button", { name: "Professors" }))
+  choose("Professors")
   expect(setInputText).toHaveBeenLastCalledWith("Top 5 professors by rating")
   expect(onSend).not.toHaveBeenCalled()
+})
+
+it("keeps Campus Pulse out of the way: one button, closed by Escape, no rankings without questions", () => {
+  mockSession("student")
+  const props = {
+    inputText: "", setInputText: vi.fn(), loading: false, isRecording: false,
+    isTranscribing: false, onSend: vi.fn(), onMicClick: vi.fn(), campusPulseEnabled: true,
+  }
+  const { rerender } = render(<Composer {...props} remainingQuota={12} />)
+  expect(screen.queryByRole("menuitem")).toBeNull()
+  expect(screen.queryByText("12 messages left")).toBeNull()
+  fireEvent.click(screen.getByRole("button", { name: /Campus Pulse/ }))
+  expect(screen.getByRole("menuitem", { name: "Courses" })).toBeInTheDocument()
+  fireEvent.keyDown(document, { key: "Escape" })
+  expect(screen.queryByRole("menu")).toBeNull()
+
+  rerender(<Composer {...props} remainingQuota={0} />)
+  fireEvent.click(screen.getByRole("button", { name: /Campus Pulse/ }))
+  expect(screen.getByRole("menuitem", { name: "Review a course" })).toBeInTheDocument()
+  expect(screen.queryByRole("menuitem", { name: "Courses" })).toBeNull()
 })
