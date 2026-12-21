@@ -138,7 +138,7 @@ def scope_result(pipeline, result, query, scope):
     degree, = _degrees(query)
     requirements = bool(_REQUIREMENTS.search(query) and not _ADMISSIONS.search(query))
     original = result.get("chunks") or []
-    kept = [c for c in original if accepts(c["metadata"])]
+    kept = [c for c in original if accepts(c.get("metadata") or c)]
     if requirements and not re.search(
         r"\b(?:20\d{2}|registration|backlogs?|probation|audit|sponsored|migration|thesis)\b", query, re.I
     ):
