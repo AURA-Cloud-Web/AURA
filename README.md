@@ -95,7 +95,7 @@ The whole story, with what each change required and what it cost, is in
     </td>
     <td width="50%" valign="top">
       <b>Hybrid retrieval that is allowed to say no</b><br>
-      Dense search, BM25 and an entity index for each planned folder, fused with RRF and reranked by a GTE ModernBERT model on AWS Lambda, with <code>bge-reranker-v2-m3</code> on Pinecone as backup. A passage must clear an absolute and a relative score, or AURA says it couldn't find the answer. <a href="docs/architecture.md#retrieval">How</a>
+      Dense search, BM25 and an entity index for each planned folder, fused with RRF and reranked by a GTE ModernBERT model on AWS Lambda, with <code>bge-reranker-v2-m3</code> on Pinecone as backup. A passage must clear an absolute and a relative score, or AURA says it couldn't find the answer. On 165 audit questions, search finds the answer passages for 91% and every answer fact reaches the model for 83%. <a href="docs/architecture.md#retrieval">How</a> · <a href="docs/architecture.md#how-well-it-works">Measured</a>
     </td>
   </tr>
   <tr>

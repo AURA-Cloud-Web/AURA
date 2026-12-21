@@ -339,6 +339,34 @@ def test_reranker_off_uses_no_provider_and_abstains(monkeypatch, pipeline):
     assert result['abstention_reason'] == 'reranker_disabled'
 
 
+def test_lambda_timeout_keeps_dense_backed_passages_like_a_failed_backup(monkeypatch, pipeline):
+    # A cold Lambda call that times out leaves no time for the Pinecone backup
+    # (lambda_unavailable). It must fall back like a failed backup does and keep
+    # passages with a strong dense score, not only exact word matches.
+    monkeypatch.setenv('RERANKER_MODE', 'lambda')
+    monkeypatch.delenv('PINECONE_API_KEY', raising=False)
+    monkeypatch.setattr(pr, '_lambda_retry_at', 0.0)
+    monkeypatch.setattr(pr, '_lambda_failures', 0)
+    monkeypatch.setattr(pr, 'lambda_rerank', Mock(side_effect=TimeoutError('cold start')))
+    monkeypatch.setattr(pr, 'hosted_rerank', lambda *a: pytest.fail('Backup called without time left'))
+    passage = chunk('residence', 'student_services')
+    # "curfew" is in neither the text nor the title, so word matching alone drops it.
+    passage['metadata']['text'] = 'Hostel residents must be back on campus by midnight.'
+    pipeline.retriever.bm25 = NS(chunks=[], retrieve=lambda *a, **kw: [passage])
+    asked = {'intent': 'public_rag', 'safety': 'safe', 'sub_queries': [
+        {'query': 'hostel curfew', 'folders': ['student_services'], 'entities': {}},
+        {'query': 'hostel curfew rules', 'folders': ['student_services'], 'entities': {}}]}
+
+    passage['dense_score'] = 0.62
+    result = pr.retrieve_planned(pipeline, asked)
+    assert result['degraded'] == ['lambda_unavailable']
+    assert [c['id'] for c in result['chunks']] == ['residence']
+
+    passage['dense_score'] = 0.2  # below the dense fallback's 0.35 floor
+    monkeypatch.setattr(pr, '_lambda_retry_at', 0.0)
+    assert pr.retrieve_planned(pipeline, asked)['chunks'] == []
+
+
 def test_reranker_failure_cools_down_then_recovers(monkeypatch, pipeline):
     clock = [0.0]
     monkeypatch.setattr(pr.time, 'monotonic', lambda: clock[0])
