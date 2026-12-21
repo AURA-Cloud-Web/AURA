@@ -110,15 +110,41 @@ graph TD
    the wrong person.
 3. **Fusion.** Reciprocal rank fusion merges the lists, boosting the folders the plan chose, and
    keeps the best 30 candidates.
-4. **Reranking.** Pinecone's hosted `bge-reranker-v2-m3` scores each candidate against the question.
-   The call is bounded by the time left in the request. If it fails or is busy, a conservative
-   lexical check takes its place.
+4. **Reranking.** A reranker on AWS Lambda ([lambda-reranker.md](lambda-reranker.md)) scores each
+   candidate against the question, with Pinecone's hosted `bge-reranker-v2-m3` as backup. Calls are
+   bounded by the time left in the request. If neither reranker answers, passages with a strong
+   dense score (0.35 or more) are kept, and a conservative lexical check decides the rest.
 5. **Relevance floor.** A chunk must pass an absolute score and a fraction of the best chunk's
    score. If nothing passes, AURA says it couldn't find the answer instead of guessing. Matching
    tolerates typos and acronyms.
 6. **Context.** The surviving chunks are packed into a 4,600-token context, with neighbouring
    curriculum sections pulled in when the answer needs them. A question with several parts is
    split, and each part is retrieved and reranked against its own wording.
+
+### How well it works
+
+[retrieval_ablation](../server/rag/eval/retrieval_ablation/) replays 165 answerable questions and
+31 no-answer questions from the existing audit sets through `retrieve_planned`. For each question it
+records where the passages holding the answer were: among the 30 candidates, in the reranked order,
+and in the context given to the model. Gold passages are found by matching each question's verified
+answer text inside its expected documents. Results for corpus `d4f9b250ab5d3cef`, 22 December 2026
+([full tables](../server/rag/eval/retrieval_ablation/results/ablation_2026-12-22.md),
+[reranker outages](../server/rag/eval/retrieval_ablation/results/reranker_outage_2026-12-22.md)):
+
+| Retrieval | Answer passages among the 30 candidates | Every answer fact reaches the model | Answerable questions given no evidence |
+|---|---:|---:|---:|
+| BM25 only, no reranker | 85.8% | 67.9% | 27.9% |
+| Dense only, no reranker | 86.7% | 66.1% | 28.5% |
+| Hybrid (RRF), no reranker | 91.0% | 69.1% | 26.7% |
+| Hybrid, Lambda reranker | 91.0% | 83.0% | 3.6% |
+| Hybrid, both rerankers failing (dense fallback) | 91.0% | 84.2% | 1.8% |
+
+Search finds the answer passages for most questions; most losses happen at selection. Without
+reranker or dense scores, the lexical check drops passages search had found. With either, about
+one in six questions still misses a fact. The reranker's measured advantage over the dense fallback
+is restraint: it gives evidence to 7 of the 31 no-answer questions, the fallback to 11. These
+numbers cover retrieval only, not the generated answer, and bypass the planner (one search per
+question, no folders or entities).
 
 ## Generation
 

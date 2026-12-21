@@ -1109,7 +1109,10 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None, *,
             borderline = bool(relevant)
             if borderline:
                 logger.info('Kept %d borderline passages for sub-question %d', len(relevant), index)
-        if not relevant and reason in {'reranker_unavailable', 'reranker_cooldown', 'reranker_busy'}:
+        # lambda_unavailable: Lambda failed and left no time (or no key) for the
+        # Pinecone backup. It is the same outage, so it gets the same fallback.
+        if not relevant and reason in {'reranker_unavailable', 'reranker_cooldown', 'reranker_busy',
+                                       'lambda_unavailable'}:
             dense_candidates = [
                 c for c in question_ranked
                 if float(c.get('dense_score') or 0.0) >= 0.35
