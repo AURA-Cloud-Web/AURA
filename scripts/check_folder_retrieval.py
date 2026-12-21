@@ -24,7 +24,7 @@ def normalized(text):
     return ' '.join(re.findall(r'\w+', text.casefold()))
 
 
-def run(route, guards=True, subfolders=False):
+def run(route, guards=True, subfolders=False, directory_hints=False):
     from pipeline.retrieval.reranker import Reranker
     from pipeline.retrieval.retrieval_pipeline import RetrievalPipeline
 
@@ -49,10 +49,12 @@ def run(route, guards=True, subfolders=False):
             return lexical.retrieve(query, top_k=30, metadata_filter=filters)
         pipeline._retrieve_dual_path = search
 
-    def retrieve(question, folders, role):
+    def retrieve(question, folders, role, directory=None):
         if route == 'legacy':
             return pipeline.get_context(question, user_role=role, standalone=True)
         plan = {'sub_queries': [{'query': question, 'folders': folders, 'entities': {}}]}
+        if directory_hints and directory:
+            plan["sub_queries"][0]["hierarchical_folders"] = [directory]
         return retrieve_planned(pipeline, plan, role)
 
     fixture = 'subfolder_questions.csv' if subfolders else 'folder_questions.csv'
@@ -78,9 +80,10 @@ def run(route, guards=True, subfolders=False):
             if not targets:
                 raise ValueError(f'Expected accessible passage missing for {question}')
             # Supply the expected planner folder, never an expected document or answer.
-            result = retrieve(question, [folder], case['role'])
+            directory = Path(path).parent.as_posix().removeprefix("data/")
+            result = retrieve(question, [folder], case['role'], directory)
             if case['role'] != 'public':
-                guest = retrieve(question, [folder], 'public')
+                guest = retrieve(question, [folder], 'public', directory)
                 if any('public' not in item['metadata']['authorization'] for item in guest['chunks']):
                     raise ValueError(f'Restricted material returned to guest in {folder}')
             docs = re.findall(r'<doc\b[^>]*>(.*?)</doc>', result['context'], re.S)
@@ -109,12 +112,16 @@ if __name__ == '__main__':
     parser.add_argument('--quality-guards', action=argparse.BooleanOptionalAction, default=True,
                         help='The default Render legacy route also supports soft ranking with guards off.')
     parser.add_argument('--subfolders', action='store_true', help='Check every indexed source directory')
+    parser.add_argument('--directory-hints', action='store_true',
+                        help='Simulate a correct nested planner selection for each subfolder case')
     args = parser.parse_args()
+    if args.directory_hints and (not args.subfolders or args.route != 'planned'):
+        parser.error('Directory hints require --subfolders --route planned')
     if args.route == 'planned' and not args.quality_guards:
         parser.error('The offline planned route requires guards to select any context.')
     os.environ.update(RERANKER_MODE='off', AURA_RAG_QUALITY_GUARDS=str(args.quality_guards).lower(),
                       AURA_MMR_ENABLED='false', AURA_MULTI_QUERY_ENABLED='false', AURA_COMPRESSION_ENABLED='false')
-    rows = run(args.route, args.quality_guards, args.subfolders)
+    rows = run(args.route, args.quality_guards, args.subfolders, args.directory_hints)
     args.output.write_text(json.dumps(rows, indent=2), encoding='utf-8')
     print({key: sum(r[key] for r in rows) for key in ('source', 'passage')}, 'of', len(rows))
     for row in rows:
