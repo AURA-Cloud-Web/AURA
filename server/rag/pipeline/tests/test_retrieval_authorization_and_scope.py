@@ -346,14 +346,14 @@ def test_mnc_timetable_not_stolen_by_ict_cs_body_mention():
 
 @pytest.mark.skipif(not DATA.exists(), reason="corpus not present")
 @pytest.mark.parametrize("relative_path", [
-    "academics/grading_policy_v2.md",
+    "academics/grading_policy.md",
     "academics/academic_areas.md",
-    "academics/course_catalog_v2.md",
-    "academics/curriculum_guide_v2.md",
-    "academics/program_regulations_v2.md",
+    "academics/course_catalog.md",
+    "academics/curriculum_guide.md",
+    "academics/program_regulations.md",
     "academics/programs_of_study/postgraduate_programs/postgraduate_programs.md",
     "academics/programs_of_study/undergraduate_programs/undergraduate_programs.md",
-    "academics/leadership/director_general_v2.md",
+    "governance/director_general.md",
 ])
 def test_campus_wide_pages_are_global_not_pinned_to_one_programme(relative_path):
     out = _classify(relative_path)

@@ -441,7 +441,7 @@ def test_broad_starter_and_campus_questions_pass_with_external_claims_blocked():
         "title": "Halls of Residence – Comprehensive Guide (v2)",
         "h1": "Halls of Residence – Dhirubhai Ambani University (DAU)",
         "h2": "2. Room Facilities & Furnishings",
-        "relative_path": "data/infrastructure/halls_of_residence_v2.md",
+        "relative_path": "data/infrastructure/halls_of_residence.md",
         "text": "Each hostel room is furnished with a bed, study table, chair, and cupboard.",
     }
     programs_doc = {
@@ -506,7 +506,7 @@ def test_faculty_research_recommendation_queries_match_specialization_and_direct
         "title": "Amit Mankodi",
         "h1": "Amit Mankodi",
         "h2": "Specialization",
-        "relative_path": "data/faculty/faculty_amit_mankodi.md",
+        "relative_path": "data/faculty/regular/faculty_amit_mankodi.md",
         "text": "Embedded Systems, Computer Networks, High Performance Computing, Machine Learning",
     }
     directory_card = {

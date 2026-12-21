@@ -40,7 +40,7 @@ This document contains a curated list of high-impact, realistic questions groupe
 
 ### Question 3.2: Hostel Regulations
 * **Query:** "Where can I find the official rules and regulations for staying in the campus hostels?"
-* **Expected Grounding Source:** `data/student_services/daiict_ac_in_sites_default_files_other_files_hostel_rules_and_regulations_pdf.md`
+* **Expected Grounding Source:** `data/student_services/rules/hostel_rules_and_regulations.md`
 * **Key Information to Look For:** Rules on curfew times, guest entry, room upkeep, electrical appliances, and disciplinary actions for violations.
 
 ---

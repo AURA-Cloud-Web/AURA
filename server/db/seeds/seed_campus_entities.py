@@ -83,7 +83,7 @@ def catalogue(data=DATA, index_path=None):
                 entries["course:" + code][2] = name
 
     food_path = next(
-        (p for p in (data / "infrastructure/food_court_v2.md", data / "infrastructure/food_court.md") if p.exists()),
+        (p for p in (data / "infrastructure/food_court.md", data / "infrastructure/food_court.md") if p.exists()),
         None,
     )
     if food_path is not None:
@@ -105,7 +105,7 @@ def catalogue(data=DATA, index_path=None):
                 slug = normalize(title).replace(" ", "-")
                 add("food", "vendor-" + slug, title, [slug.replace("-", "")])
     halls_path = next(
-        (p for p in (data / "infrastructure/halls_of_residence_v2.md", data / "infrastructure/halls_of_residence.md") if p.exists()),
+        (p for p in (data / "infrastructure/halls_of_residence.md", data / "infrastructure/halls_of_residence.md") if p.exists()),
         None,
     )
     if halls_path is not None:
