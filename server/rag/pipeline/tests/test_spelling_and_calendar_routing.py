@@ -15,7 +15,6 @@ from __future__ import annotations
 import contextvars
 import math
 import sys
-import threading
 import types
 from pathlib import Path
 
@@ -154,21 +153,18 @@ def test_personal_and_write_calendar_requests_still_sync(query):
     assert _is_calendar_sync_intent(query)
 
 
-class _ThreadWithoutRequestContext:
+class _ExecutorWithoutRequestContext:
     """Run the trace worker at once, in an empty context like a new thread."""
 
-    def __init__(self, target=None, daemon=None):
-        self._target = target
-
-    def start(self):
-        contextvars.Context().run(self._target)
+    def submit(self, target):
+        contextvars.Context().run(target)
 
 
 @pytest.fixture
 def recorded_trace(monkeypatch):
     recorded = {}
     monkeypatch.setattr(query_logger, "record_query_trace_sync", lambda **kwargs: recorded.update(kwargs))
-    monkeypatch.setattr(threading, "Thread", _ThreadWithoutRequestContext)
+    monkeypatch.setattr(query_logger, "_log_executor", _ExecutorWithoutRequestContext())
     return recorded
 
 

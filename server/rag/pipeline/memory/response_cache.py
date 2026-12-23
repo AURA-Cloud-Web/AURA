@@ -3,6 +3,7 @@ import json
 import logging
 import os
 import re
+import time
 from pipeline.campus_pulse import unified_planning
 from pipeline.performance.model_profiles import routing_revision
 from pipeline.india_time import now_ist
@@ -12,7 +13,13 @@ from pipeline.retrieval.reranker import reranker_mode
 from pipeline.retrieval.artifacts import artifact_dir, require_bundle
 from typing import Optional
 
+from redis.exceptions import RedisError
+
 logger = logging.getLogger(__name__)
+
+# After a failure, skip the cache this long. Otherwise every question during a
+# Redis outage waits out the socket timeout twice.
+_RETRY_INTERVAL_S = 15
 
 
 def _cache_version() -> str:
@@ -59,6 +66,7 @@ class ResponseCache:
         self._prefix = f"aura:public-cache:{_cache_version()}:"
         self._ttl_seconds = 86400  # Default 24 hours (automatic expiration)
         self._r = None
+        self._retry_at = 0.0
 
         if self.redis_url:
             try:
@@ -88,19 +96,24 @@ class ResponseCache:
         digest = hashlib.sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest()
         return f"{self._prefix}{digest}"
 
+    def _unavailable(self, operation: str, exc: Exception) -> None:
+        logger.warning("Response cache %s unavailable (%s)", operation, type(exc).__name__)
+        if isinstance(exc, RedisError):
+            self._retry_at = time.monotonic() + _RETRY_INTERVAL_S
+
     def get(self, query: str, *, scope=None) -> Optional[dict]:
-        if not self._r:
+        if not self._r or time.monotonic() < self._retry_at:
             return None
         try:
             key = self._key(query, scope)
             val = self._r.get(key)
             return json.loads(val) if val else None
         except Exception as e:
-            logger.warning("Response cache lookup unavailable (%s)", type(e).__name__)
+            self._unavailable("lookup", e)
             return None
 
     def set(self, query: str, payload: dict, *, scope=None, ttl_seconds=None) -> None:
-        if not self._r:
+        if not self._r or time.monotonic() < self._retry_at:
             return
         # Only grounded answers are shared across guests: an answer that cites
         # no source is a refusal, a clarification or unverified text.
@@ -110,7 +123,7 @@ class ResponseCache:
             key = self._key(query, scope)
             self._r.set(key, json.dumps(payload), ex=ttl_seconds or self._ttl_seconds)
         except Exception as e:
-            logger.warning("Response cache write unavailable (%s)", type(e).__name__)
+            self._unavailable("write", e)
 
 _shared: Optional[ResponseCache] = None
 

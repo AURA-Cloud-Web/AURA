@@ -136,3 +136,34 @@ def test_response_cache_isolates_lambda_cutoff(monkeypatch):
     stricter = ResponseCache()._key("hostel rules")
     monkeypatch.setenv("AURA_GTE_LOOSE_SCORE", "0.84")
     assert len({pinecone, default, stricter, ResponseCache()._key("hostel rules")}) == 4
+
+
+def test_response_cache_skips_redis_after_an_outage_then_retries(monkeypatch):
+    from redis.exceptions import TimeoutError as RedisTimeout
+
+    from pipeline.memory import response_cache
+
+    now = [100.0]
+    monkeypatch.setattr(response_cache.time, "monotonic", lambda: now[0])
+    cache = ResponseCache()
+    cache._r = MagicMock()
+    cache._r.get.side_effect = RedisTimeout("timed out")
+    assert cache.get("hostel rules") is None
+    assert cache.get("hostel rules") is None
+    cache.set("hostel rules", {"answer": "A", "sources": ["S"]})
+    assert cache._r.get.call_count == 1
+    cache._r.set.assert_not_called()
+
+    now[0] += response_cache._RETRY_INTERVAL_S
+    cache._r.get.side_effect = None
+    cache._r.get.return_value = '{"answer": "A"}'
+    assert cache.get("hostel rules") == {"answer": "A"}
+
+
+def test_a_corrupt_cache_entry_does_not_disable_the_cache():
+    cache = ResponseCache()
+    cache._r = MagicMock()
+    cache._r.get.return_value = "not json"
+    assert cache.get("one") is None
+    cache._r.get.return_value = '{"answer": "A"}'
+    assert cache.get("two") == {"answer": "A"}
