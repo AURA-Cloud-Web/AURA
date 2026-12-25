@@ -25,7 +25,6 @@ from datetime import date, datetime, timedelta, timezone
 
 import requests
 
-from .change_detector import slot_hash
 from .client import GOOGLE_HTTP_TIMEOUT, get_valid_access_token, http_transport
 from .retry import _is_retryable, with_backoff
 from .token_vault import (
@@ -42,6 +41,7 @@ from .writer import (
     _EVENTS_URL,
     _delete_calendar_event,
     _event_body,
+    event_hash,
     _find_managed_event_by_slot_key,
     _make_headers,
     _sanitize_error_reason,
@@ -217,6 +217,7 @@ def _replay_slot(erp_id: str, slot_key: str, payload) -> None:
         reminders=prefs["reminders"],
         holidays=holidays,
         cal_id=calendar_id,
+        erp_id=erp_id,
     )
     url = _EVENTS_URL.format(cal_id=calendar_id)
     event_id = None if action == "move" else (existing.get(slot_key, (None, None))[0] or data.get("event_id"))
@@ -273,7 +274,7 @@ def _replay_slot(erp_id: str, slot_key: str, payload) -> None:
         erp_id,
         slot_key,
         event_id,
-        slot_hash(slot),
+        event_hash(slot, erp_id),
         calendar_id=calendar_id,
         etag=etag,
     )

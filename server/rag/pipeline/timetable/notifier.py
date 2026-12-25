@@ -8,7 +8,9 @@ Two pieces:
      active push subscription, check whether they have a lecture or lab
      starting in REMINDER_MINUTES_BEFORE minutes, and if so, notify them
      exactly once (deduplicated via redis_client.set_if_not_exists, with a
-     notification_log DB row as a durable backstop).
+     notification_log DB row as a durable backstop). No class reminders go
+     out on holidays, exam days or breaks (academic_calendar decides); the
+     evening before an exam period starts, students get one exam reminder.
 
 Wired into the FastAPI app lifespan in api/api.py — see start_scheduler()/
 stop_scheduler(). Uses a plain asyncio background task rather than pulling
@@ -30,12 +32,16 @@ from urllib.parse import urlparse
 
 import db.connection as db_conn
 from .. import redis_client
-from . import service
+from . import academic_calendar, service
 
 logger = logging.getLogger("aura.timetable.notifier")
 
 REMINDER_MINUTES_BEFORE = int(os.environ.get("TIMETABLE_REMINDER_MINUTES", "10"))
 SCHEDULER_INTERVAL_SECONDS = int(os.environ.get("TIMETABLE_SCHEDULER_INTERVAL_SECONDS", "60"))
+# Exam reminders go out from 6 PM IST the evening before. A window rather than
+# one minute, so a backend that was asleep at 6 PM still sends them.
+EXAM_REMINDER_HOURS = range(18, 22)
+MAX_CATCH_UP_MINUTES = 5
 
 def _vapid_private_key() -> str:
     return os.environ.get("VAPID_PRIVATE_KEY", "").strip()
@@ -257,6 +263,50 @@ def _release_notification_claim(
         logger.debug("Could not release notification_log claim after failed push.", exc_info=True)
 
 
+def _notify_once(
+    erp_id: str, subs: list[dict], date: datetime.date, start_time: str, code: str, title: str, body: str,
+) -> int:
+    """Send one deduplicated notification to all of a student's devices."""
+    if _already_notified(erp_id, date, start_time, code):
+        return 0
+    if not _claim_notification_slot(erp_id, date, start_time, code):
+        return 0
+    sent = sum(1 for sub in subs if send_push(sub, title, body))
+    if sent:
+        _record_sent(erp_id, date, start_time, code)
+    else:
+        _release_notification_claim(erp_id, date, start_time, code)
+    return sent
+
+
+def _subscriptions_by_erp() -> dict[str, list[dict]]:
+    grouped: dict[str, list[dict]] = {}
+    for sub in _get_active_subscriptions():
+        grouped.setdefault(sub["erp_id"], []).append(sub)
+    return grouped
+
+
+def _send_exam_reminders(now: datetime.datetime) -> int:
+    """Tell students whose exam period starts tomorrow. Only the period is
+    published, so this cannot name individual papers or times."""
+    tomorrow = now.date() + datetime.timedelta(days=1)
+    if now.hour not in EXAM_REMINDER_HOURS or not any(p.start == tomorrow for p in academic_calendar.EXAMS):
+        return 0
+    sent = 0
+    for erp_id, subs in _subscriptions_by_erp().items():
+        if str(erp_id).startswith("FAC_"):
+            continue
+        exam = academic_calendar.exam_starting_on(tomorrow, erp_id)
+        if exam:
+            sent += _notify_once(
+                erp_id, subs, now.date(), f"{EXAM_REMINDER_HOURS.start}:00", "EXAM",
+                f"{exam.title} starts tomorrow",
+                f"{exam.start:%d %b} to {exam.end:%d %b}. Check the exam timetable for your papers. "
+                "Class reminders are paused during exams.",
+            )
+    return sent
+
+
 def run_scheduler_tick(now: datetime.datetime | None = None) -> int:
     """One tick: find every student with an active subscription who has a
     lecture/lab starting in REMINDER_MINUTES_BEFORE minutes, and notify
@@ -264,7 +314,7 @@ def run_scheduler_tick(now: datetime.datetime | None = None) -> int:
     # IST, not the server's local clock: timetable times are IST wall-clock
     # and the container runs in UTC (see service.find_slots_starting_in).
     now = now or datetime.datetime.now(service._IST)
-    sent_count = 0
+    sent_count = _send_exam_reminders(now)  # before the weekend guard: exams can start on a Monday
 
     # BUG-04 fix: the scheduler runs every minute with no day-of-week guard.
     # The academic calendar only has classes Mon–Fri; if a bad timetable
@@ -272,13 +322,9 @@ def run_scheduler_tick(now: datetime.datetime | None = None) -> int:
     # otherwise notify every subscribed student every weekend for a class
     # that was never supposed to exist on that day.
     if now.weekday() >= 5:  # Saturday or Sunday
-        return 0
+        return sent_count
 
-    subscriptions_by_erp: dict[str, list[dict]] = {}
-    for sub in _get_active_subscriptions():
-        subscriptions_by_erp.setdefault(sub["erp_id"], []).append(sub)
-
-    for erp_id, subs in subscriptions_by_erp.items():
+    for erp_id, subs in _subscriptions_by_erp().items():
         try:
             slots = service.find_slots_starting_in(erp_id, REMINDER_MINUTES_BEFORE, now=now)
         except Exception:
@@ -288,24 +334,12 @@ def run_scheduler_tick(now: datetime.datetime | None = None) -> int:
         for slot in slots:
             if slot["session_type"] not in ("lecture", "lab"):
                 continue
-            if _already_notified(erp_id, now.date(), slot["start_time"], slot["course_code"]):
-                continue
-            if not _claim_notification_slot(erp_id, now.date(), slot["start_time"], slot["course_code"]):
-                continue
-
             title = f"{slot['session_type'].capitalize()} in {REMINDER_MINUTES_BEFORE} minutes"
             room = f" · {slot['room']}" if slot.get("room") else ""
             body = f"{slot['course_name']} ({slot['course_code']}) at {slot['start_time']}{room}"
-
-            delivered = False
-            for sub in subs:
-                if send_push(sub, title, body):
-                    sent_count += 1
-                    delivered = True
-            if delivered:
-                _record_sent(erp_id, now.date(), slot["start_time"], slot["course_code"])
-            else:
-                _release_notification_claim(erp_id, now.date(), slot["start_time"], slot["course_code"])
+            sent_count += _notify_once(
+                erp_id, subs, now.date(), slot["start_time"], slot["course_code"], title, body,
+            )
 
     return sent_count
 
@@ -313,19 +347,35 @@ def run_scheduler_tick(now: datetime.datetime | None = None) -> int:
 _scheduler_task: asyncio.Task | None = None
 
 
+def _minutes_due(last: datetime.datetime | None, now: datetime.datetime) -> list[datetime.datetime]:
+    """Minutes to process on this wake-up, oldest first.
+
+    A class only matches in the exact minute REMINDER_MINUTES_BEFORE it. Each
+    loop takes the interval plus the tick's own running time, so the clock
+    drifts and regularly steps over a minute; its reminders were then lost.
+    """
+    now = now.replace(second=0, microsecond=0)
+    if last is None:
+        return [now]
+    missed = min(int((now - last).total_seconds() // 60), MAX_CATCH_UP_MINUTES)
+    return [now - datetime.timedelta(minutes=back) for back in range(missed - 1, -1, -1)]
+
+
 async def _scheduler_loop():
+    last: datetime.datetime | None = None
     while True:
         try:
-            now_ist = datetime.datetime.now(service._IST)
-            tick_bucket = now_ist.strftime("%Y-%m-%dT%H:%M")
-            should_run = True
-            if redis_client.available():
-                should_run = redis_client.set_if_not_exists(
-                    f"aura:timetable_scheduler_tick:{tick_bucket}",
-                    ttl_seconds=max(50, SCHEDULER_INTERVAL_SECONDS - 2),
-                )
-            if should_run:
-                await asyncio.to_thread(run_scheduler_tick)
+            for minute in _minutes_due(last, datetime.datetime.now(service._IST)):
+                last = minute
+                should_run = True
+                if redis_client.available():
+                    # Outlives the catch-up window, so two workers never redo a minute.
+                    should_run = redis_client.set_if_not_exists(
+                        f"aura:timetable_scheduler_tick:{minute:%Y-%m-%dT%H:%M}",
+                        ttl_seconds=(MAX_CATCH_UP_MINUTES + 1) * 60,
+                    )
+                if should_run:
+                    await asyncio.to_thread(run_scheduler_tick, minute)
         except Exception:
             logger.exception("Timetable notification scheduler tick failed.")
         await asyncio.sleep(SCHEDULER_INTERVAL_SECONDS)
@@ -335,6 +385,9 @@ def start_scheduler() -> None:
     if not scheduler_enabled():
         logger.info("Timetable notification scheduler disabled via AURA_SCHEDULER_ENABLED.")
         return
+    if datetime.datetime.now(service._IST).date() > academic_calendar.COVERAGE[1]:
+        logger.warning("academic_calendar.py ends on %s: exams and breaks after that no longer pause "
+                       "class reminders. Add the new academic calendar.", academic_calendar.COVERAGE[1])
     global _scheduler_task
     if _scheduler_task is None or _scheduler_task.done():
         _scheduler_task = asyncio.create_task(_scheduler_loop())

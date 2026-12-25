@@ -46,6 +46,7 @@ export function NotificationToggle() {
         type="button"
         onClick={unsubscribe}
         disabled={pending !== null}
+        title="Class reminders pause on holidays, breaks and exam days"
         className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-[11px] font-medium text-emerald-700 transition-colors hover:bg-emerald-50 disabled:opacity-50"
       >
         <BellRing className="size-3" /> Reminders on
