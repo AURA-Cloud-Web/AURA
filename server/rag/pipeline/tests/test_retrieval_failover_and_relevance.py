@@ -698,6 +698,13 @@ def test_gte_loose_tier_keeps_near_misses_with_warning(monkeypatch, limit, score
     assert bool(out["chunks"]) == kept and ('<loose_match q="1">' in out["context"]) == kept
 
 
+@pytest.mark.parametrize("page,kept", [("HM 344 Semiotics course outline", True), ("HM 345 Semiotics course outline", False)])
+def test_course_code_written_with_a_space_matches(monkeypatch, page, kept):
+    doc = _evidence_doc("course", title=page, text="Signs, codes and meaning.")
+    out = _run_planned(monkeypatch, "semiotics HM344 course", [doc], _gte_scores({"course": .91}), provider="lambda")
+    assert bool(out["chunks"]) == kept
+
+
 def test_gte_loose_tier_keeps_year_and_course_checks(monkeypatch):
     monkeypatch.setenv("AURA_GTE_LOOSE_SCORE", "0.84")
     doc = _evidence_doc("other", title="Fees", text="IT311 tuition for 2024")

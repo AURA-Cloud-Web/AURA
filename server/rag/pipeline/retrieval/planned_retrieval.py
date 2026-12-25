@@ -44,6 +44,8 @@ _pinecone_rerank_slots = threading.BoundedSemaphore(_PINECONE_RERANK_WORKERS)
 
 _YEAR = re.compile(r"\b20\d\d\b")
 _COURSE = re.compile(r"\b[A-Za-z]{2}\d{3}\b")
+# Some course pages write the code as "HM 344".
+_SPACED_COURSE = re.compile(r"\b([A-Z]{2})[ \u00a0-](\d{3})\b")
 
 
 _IDENTITY_QUESTION = re.compile(r"\s*(?:who\s+is|who['’]s|tell\s+me\s+about)\b", re.I)
@@ -51,8 +53,8 @@ _IDENTITY_QUESTION = re.compile(r"\s*(?:who\s+is|who['’]s|tell\s+me\s+about)\b
 
 def _year_and_course_miss(query, candidate):
     meta = candidate.get("metadata") or {}
-    seen = " ".join(str(meta.get(k) or "") for k in (
-        "title", "h1", "h2", "h3", "text", "academic_year", "relative_path")).lower()
+    seen = _SPACED_COURSE.sub(r"\1\2", " ".join(str(meta.get(k) or "") for k in (
+        "title", "h1", "h2", "h3", "text", "academic_year", "relative_path"))).lower()
     years = set(_YEAR.findall(query))
     if years and not any(year in seen for year in years):
         return "wrong_year"
