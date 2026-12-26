@@ -307,6 +307,23 @@ def _send_exam_reminders(now: datetime.datetime) -> int:
     return sent
 
 
+def _class_batch(erp_ids, now: datetime.datetime) -> tuple[bool, service.StudentBatch | None]:
+    """(is any class due, the students' timetable reads).
+
+    Most minutes no class starts anywhere, and one query settles that for
+    everyone. Otherwise all students are read together. If that fails, each
+    student is looked up alone, so one bad read cannot silence every reminder.
+    """
+    starts_at = (now + datetime.timedelta(minutes=REMINDER_MINUTES_BEFORE)).strftime("%H:%M")
+    try:
+        if not service.any_class_starts_at(starts_at):
+            return False, None
+        return True, service.StudentBatch(erp_ids)
+    except Exception:
+        logger.warning("Batched timetable read failed; looking students up one by one.", exc_info=True)
+        return True, None
+
+
 def run_scheduler_tick(now: datetime.datetime | None = None) -> int:
     """One tick: find every student with an active subscription who has a
     lecture/lab starting in REMINDER_MINUTES_BEFORE minutes, and notify
@@ -324,9 +341,15 @@ def run_scheduler_tick(now: datetime.datetime | None = None) -> int:
     if now.weekday() >= 5:  # Saturday or Sunday
         return sent_count
 
-    for erp_id, subs in _subscriptions_by_erp().items():
+    subscriptions = _subscriptions_by_erp()
+    due, batch = _class_batch(subscriptions, now) if subscriptions else (False, None)
+    if not due:
+        return sent_count
+    shared = {"batch": batch} if batch else {}
+
+    for erp_id, subs in subscriptions.items():
         try:
-            slots = service.find_slots_starting_in(erp_id, REMINDER_MINUTES_BEFORE, now=now)
+            slots = service.find_slots_starting_in(erp_id, REMINDER_MINUTES_BEFORE, now=now, **shared)
         except Exception:
             logger.exception("Failed to resolve timetable for %s during scheduler tick.", erp_id)
             continue
