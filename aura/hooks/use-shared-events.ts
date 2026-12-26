@@ -1,12 +1,12 @@
 "use client"
 
 import { useCallback, useEffect, useRef, useState } from "react"
+import { appendPage, reloadQuery } from "@/lib/api/paging"
 import type {
   SharedEventRecord,
   SharedEventRSVPStatus,
   SharedEventVisibility,
 } from "@/lib/chat-types"
-import { appendPage, reloadQuery } from "@/lib/api/paging"
 import { toastError, toastSuccess } from "@/lib/toast"
 
 // The backend's default page size.

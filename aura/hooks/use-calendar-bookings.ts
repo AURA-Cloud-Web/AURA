@@ -1,6 +1,7 @@
 "use client"
 
 import { useCallback, useEffect, useRef, useState } from "react"
+import { appendPage, reloadQuery } from "@/lib/api/paging"
 import type {
   AppointmentRecord,
   BookingType,
@@ -14,7 +15,6 @@ import {
   searchCalendarDirectory,
   type FindCommonSlotsInput,
 } from "@/lib/api/calendar-bookings-client"
-import { appendPage, reloadQuery } from "@/lib/api/paging"
 import { toastError, toastSuccess } from "@/lib/toast"
 
 export type BookingLifecycleAction = "confirm" | "reschedule" | "cancel"
