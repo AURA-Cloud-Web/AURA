@@ -1582,7 +1582,6 @@
     "student_faculty/committees/cultural_committee_1.md": 18,
     "student_faculty/committees/cultural_committee_2.md": 12,
     "student_faculty/committees/cultural_committee_3.md": 30,
-    "student_faculty/committees/hostel_management_committee_1.md": 82,
     "student_faculty/committees/sports_committee_1.md": 29,
     "student_faculty/committees/sports_committee_2.md": 12,
     "student_faculty/committees/sports_committee_3.md": 1,
@@ -1637,16 +1636,17 @@
     "infrastructure/food_court.md": 17,
     "infrastructure/sports_complex.md": 20,
     "placements/placement_cell.md": 28,
-    "student_faculty/wellness_counseling_center.md": 30
+    "student_faculty/wellness_counseling_center.md": 30,
+    "student_faculty/committees/hostel_management_committee_1.md": 78
   },
   "aliases": {},
   "errors": [],
   "duplicate_chunk_rows_removed": 12,
-  "chunk_count": 27822,
+  "chunk_count": 27818,
   "sha256": {
-    "metadata.json": "e1cd6462baee4784a23ddce1a9b57c779afc05a276163e8655f1331464bfd9ca",
+    "metadata.json": "42ef9e4be45cac443bc365df9359b6cbf78e299ffbf4f71b15da484e50b52856",
     "entity_index.json": "bc1ee759f4c0212708776b23fbad6a0f61b278c616b0777a988a0597977c9c30"
   },
-  "corpus_version": "caec5cbd98d96b4e",
-  "source_corpus_sha256": "9bc9a11adef38e30a3b2529c4a21dde54db4efd73e0fb3235b148696759591ae"
+  "corpus_version": "45decfaf5040c571",
+  "source_corpus_sha256": "1db20570142d2e6b2fc997775e2c2d8da2af3e0e3a46d2072485880b6bffd156"
 }
