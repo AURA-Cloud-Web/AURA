@@ -270,6 +270,7 @@ def test_scheduler_tick_passes_an_ist_now(monkeypatch):
         return []
 
     monkeypatch.setattr(notifier.service, "find_slots_starting_in", fake_find)
+    monkeypatch.setattr(notifier, "_class_batch", lambda erp_ids, now: (True, None))
     notifier.run_scheduler_tick()
     assert seen["now"].strftime("%H:%M") == "08:55"      # IST wall clock, not 03:25 UTC
     assert seen["now"].utcoffset() == datetime.timedelta(hours=5, minutes=30)

@@ -55,9 +55,8 @@ def _run_nightly_sync() -> None:
             logger.info("[scheduler] Nightly auto-sync for %s already claimed by another worker.", run_key)
             return
         from .token_vault import _connect as _vault_connect, SCOPE_EVENTS
-        from pipeline.timetable.service import _CohortLookup, get_effective_timetable
+        from pipeline.timetable.service import StudentBatch, _CohortLookup, get_effective_timetable
         from .sync_job import enqueue_sync
-        import db.connection as db_conn
 
         with _vault_connect() as conn:
             rows = conn.execute(
@@ -66,26 +65,18 @@ def _run_nightly_sync() -> None:
             ).fetchall()
 
         synced = 0
+        batch = StudentBatch([row["erp_id"] for row in rows])
         for row in rows:
             erp_id = row["erp_id"]
             try:
                 # Resolve cohort from DB; infer dynamic year/sem and skip unconfigured sections.
-                identity_rows = db_conn.query(
-                    """
-                    SELECT current_year, current_sem, current_sec, current_lab_group, dept, email
-                    FROM user_identity_map
-                    WHERE erp_id = %s AND is_active = TRUE AND role = 'student'
-                    LIMIT 1
-                    """,
-                    (erp_id,),
-                )
-                if not identity_rows:
+                r = batch.profile(erp_id)
+                if not r or r["role"] != "student":
                     logger.debug(
                         "[scheduler] No identity_map row for %s — skipping auto-sync.", erp_id
                     )
                     continue
 
-                r = identity_rows[0]
                 yr, sem, sec, dept = r.get("current_year"), r.get("current_sem"), r.get("current_sec"), r.get("dept")
                 if yr is None or sem is None or not dept:
                     from api.routes.identity_routes import _infer_role_and_cohort
@@ -107,7 +98,7 @@ def _run_nightly_sync() -> None:
                     current_lab_group=r.get("current_lab_group"),
                     dept=dept,
                 )
-                effective = get_effective_timetable(cohort)
+                effective = get_effective_timetable(cohort, batch)
                 slots = effective.get("timetable", [])
                 if slots:
                     enqueue_sync(erp_id, slots, scope="full")
