@@ -277,10 +277,12 @@ jobs:
         # First, because the tests below use the tables that it creates.
         run: python -m pytest tests/test_fresh_migrations.py -q --tb=short
       - name: API, database and calendar tests
+        # The bundle workflows run test_ingested_corpus.py. Here it would fail after every
+        # document edit, and block the site, until the new bundle is merged.
         run: >
           python -m pytest tests rag/pipeline/tests/test_gcal_sync_and_writer.py
           -q --tb=short -o faulthandler_timeout=90
-          --ignore=tests/test_fresh_migrations.py
+          --ignore=tests/test_fresh_migrations.py --ignore=tests/test_ingested_corpus.py
 
   browser:
     if: github.event_name != 'workflow_dispatch' || inputs.check == 'integration'
