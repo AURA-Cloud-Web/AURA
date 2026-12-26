@@ -24,6 +24,7 @@ import { PlatformKeysManager } from "@/components/features/dashboard/PlatformKey
 import { AdminAccessManager } from "@/components/features/dashboard/AdminAccessManager"
 import { UserActivityStats } from "@/components/features/dashboard/UserActivityStats"
 import { QueryTraceDashboard } from "@/components/features/dashboard/QueryTraceDashboard"
+import { RouteLatencyTable } from "@/components/features/dashboard/RouteLatencyTable"
 import { BugReportsDashboard } from "@/components/features/dashboard/BugReportsDashboard"
 
 interface Binding {
@@ -40,6 +41,8 @@ interface LatencySegment {
   q1: number
   median: number
   q3: number
+  /** Missing until the backend that serves it is deployed. */
+  p95?: number
   max: number
   mean: number
   count: number
@@ -469,6 +472,7 @@ export default function AdminBindingsClient({ secondary = false }: AdminBindings
                       <span className="text-[10px] font-medium text-quiet">median</span>
                     </div>
                     <div className="mt-2 flex flex-wrap justify-between gap-x-2 text-[11px] text-quiet">
+                      {seg.p95 !== undefined && <span className="font-semibold text-aura-navy">p95: {seg.p95.toFixed(2)}s</span>}
                       <span>Max: {seg.max.toFixed(2)}s</span>
                       <span>Mean: {seg.mean.toFixed(2)}s</span>
                     </div>
@@ -499,6 +503,7 @@ export default function AdminBindingsClient({ secondary = false }: AdminBindings
                                 {data.name} Phase
                               </div>
                               <div className="flex justify-between gap-4"><span className="text-quiet">Max:</span> <span className="font-mono font-semibold text-destructive">{data.max.toFixed(3)}s</span></div>
+                              {data.p95 !== undefined && <div className="flex justify-between gap-4"><span className="text-quiet">p95:</span> <span className="font-mono text-aura-navy">{data.p95.toFixed(3)}s</span></div>}
                               <div className="flex justify-between gap-4"><span className="text-quiet">Q3 (75%):</span> <span className="font-mono text-aura-navy">{data.q3.toFixed(3)}s</span></div>
                               <div className="flex justify-between gap-4"><span className="text-quiet">Median:</span> <span className="font-mono font-semibold text-aura-cobalt">{data.median.toFixed(3)}s</span></div>
                               <div className="flex justify-between gap-4"><span className="text-quiet">Q1 (25%):</span> <span className="font-mono text-aura-navy">{data.q1.toFixed(3)}s</span></div>
@@ -530,6 +535,8 @@ export default function AdminBindingsClient({ secondary = false }: AdminBindings
               <p className="text-xs text-quiet">No latency data available for the selected time range.</p>
             </div>
           )}
+
+          <RouteLatencyTable />
         </div>
       )}
     </WorkspaceShell>

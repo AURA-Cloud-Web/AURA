@@ -3,12 +3,15 @@ from __future__ import annotations
 # answer_generator / the RAG pipeline, and routes to a fixed, human-reviewed
 # this class; that hunk was intentionally NOT applied — see review notes.)
 
+import logging
 import re
 from dotenv import load_dotenv
 from pipeline.exceptions import RAGPipelineError
 from pipeline.inference_router import InferenceRouter
 
 load_dotenv()
+
+logger = logging.getLogger(__name__)
 
 # ---------------------------------------------------------------------------
 # Fixed, human-reviewed contact block.
@@ -142,9 +145,7 @@ class WellnessGuardrail:
         except Exception as exc:
             from pipeline.query_diagnostics import record_degraded
             record_degraded('wellness.keyword_fallback')
-            print(
-                f"[WellnessGuardrail] LLM classification failed, using keyword fallback: {exc}"
-            )
+            logger.warning("[WellnessGuardrail] LLM classification failed, using keyword fallback: %s", exc)
             return self._fallback_check(query)
 
     def get_response(self) -> str:

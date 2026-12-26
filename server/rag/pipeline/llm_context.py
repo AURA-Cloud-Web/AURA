@@ -131,6 +131,10 @@ class ContextThreadPoolExecutor(ThreadPoolExecutor):
         diagnostics_context(context)
         from pipeline.performance.profiling import copy_performance_context
         copy_performance_context(context)
+        from pipeline.performance.tracing import copy_trace_context
+        copy_trace_context(context)
+        from pipeline.request_context import copy_request_context
+        copy_request_context(context)
         from langsmith.run_helpers import get_tracing_context, tracing_context
         trace_context = get_tracing_context()
 
