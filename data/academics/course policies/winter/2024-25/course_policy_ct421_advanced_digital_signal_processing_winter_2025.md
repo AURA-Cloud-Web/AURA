@@ -9,7 +9,7 @@ source_type: "PDF"
 pdf_name: "CT421_ADSP_Winter2025.pdf"
 course_code: "CT421"
 semester: "Winter 2025"
-authorization: ["superadmin"]
+authorization: ["student", "faculty"]
 ---
 # CT421: Advanced Digital Signal Processing
 
