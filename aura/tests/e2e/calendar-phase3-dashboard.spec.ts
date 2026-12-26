@@ -122,7 +122,7 @@ test.describe("Calendar Phase 3 Goals Dashboard & Preferences E2E", () => {
     await expect(page.getByText("Approve ML Replan")).not.toBeVisible()
 
     await page.getByRole("button", { name: "Pause", exact: true }).click()
-    await expect(page.getByText("PAUSED", { exact: true })).toBeVisible()
+    await expect(page.getByRole("article").getByText("PAUSED", { exact: true })).toBeVisible()
 
     await page.goto("/settings/calendar")
     await expect(page.getByText("Scheduling Preferences")).toBeVisible()

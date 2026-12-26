@@ -46,8 +46,10 @@ explains how a question flows through the code.
 - **The pull request title becomes the release note.** Releases are cut automatically from
   Conventional Commits on `main`: `feat` gives a minor version, `fix` and `perf` a patch, and a
   `BREAKING CHANGE:` footer a major one. See [RELEASES.md](RELEASES.md).
-- A push to `main` deploys the frontend to Vercel. The backend deploys from
-  [render.yaml](render.yaml) when `server/`, `data/` or the blueprint change.
+- When CI passes on `main`, the frontend is uploaded to Vercel, checked, and put live. If it does
+  not work, the last version comes back by itself. The backend deploys from
+  [render.yaml](render.yaml) when `server/`, `data/` or the blueprint change, also after CI, and
+  the running version stays until `/health/ready` says that the new one can answer questions.
 
 ## Things that are easy to get wrong
 

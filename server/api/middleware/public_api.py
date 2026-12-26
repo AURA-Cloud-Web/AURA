@@ -13,6 +13,8 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from api.auth import ALGORITHM, INTERNAL_JWT_AUDIENCE, INTERNAL_JWT_ISSUER, get_internal_jwt_secret
 
+# Probed every few seconds by the host, so never rate limited.
+HEALTH_PATHS = {"/health", "/health/ready"}
 _logging_render_probe = ContextVar("logging_render_probe", default=False)
 
 
@@ -40,7 +42,7 @@ class RenderHealthAccessLog:
         logging.getLogger("uvicorn.access").addFilter(_include_access_record)
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
-        if scope["type"] == "http" and scope["method"] == "GET" and scope["path"] == "/health":
+        if scope["type"] == "http" and scope["method"] == "GET" and scope["path"] in HEALTH_PATHS:
             headers = dict(scope["headers"])
             # Public requests (including the cron) pass through Render's proxy.
             if b"rndr-id" not in headers and headers.get(b"user-agent", b"").startswith(b"kube-probe/"):
@@ -106,7 +108,7 @@ class PeerRateLimit:
         self.counts = {}
 
     async def __call__(self, scope, receive, send):
-        peer = _bucket(scope) if scope["type"] == "http" and scope["path"] != "/health" else None
+        peer = _bucket(scope) if scope["type"] == "http" and scope["path"] not in HEALTH_PATHS else None
         if peer is not None:
             now = time.monotonic()
             if now >= self.reset_at:

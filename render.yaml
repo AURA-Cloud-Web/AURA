@@ -14,7 +14,11 @@ services:
     region: virginia
     dockerfilePath: ./server/Dockerfile.render
     dockerContext: .
-    healthCheckPath: /health
+    # A new version gets visitors only when it can answer questions. If it never can,
+    # Render keeps the version that is running.
+    healthCheckPath: /health/ready
+    # Wait for CI on main before deploying.
+    autoDeployTrigger: checksPass
     buildFilter:
       paths:
         - server/**
