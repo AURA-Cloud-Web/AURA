@@ -134,6 +134,10 @@ services:
         value: "4"
       - key: AURA_PLATFORM_DAILY_CAP
         value: "180"
+      # Guests together may use this percentage of the cap above. A guest is only a
+      # cookie, so one person could otherwise use up the shared keys for everyone.
+      - key: AURA_GUEST_DAILY_SHARE
+        value: "50"
       - key: GROQ_UTILITY_MODEL
         value: openai/gpt-oss-20b
       - key: GEMINI_UTILITY_MODEL

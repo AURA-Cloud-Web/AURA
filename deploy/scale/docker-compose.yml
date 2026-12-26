@@ -1,0 +1,88 @@
+# Several AURA backends behind a load balancer, with one database and one Redis.
+#
+#   cp server/rag/.env.example server/.env    # then fill in the keys
+#   docker compose -f deploy/scale/docker-compose.yml up --build --scale api=3
+#
+# The site then uses BACKEND_URL=http://<host>:8080. See docs/scaling.md.
+
+name: aura-scale
+
+x-api: &api
+  build:
+    context: ../..
+    dockerfile: server/Dockerfile.render
+  env_file:
+    - path: ../../server/.env
+      required: false
+  environment: &api-env
+    AUTH_DB_URL: postgresql://aura:${AURA_SCALE_DB_PASSWORD:-local-only}@db:5432/aura_auth
+    REDIS_URL: redis://redis:6379/0
+    # Each server counts only its own requests otherwise.
+    AURA_SHARED_RATE_LIMIT: "true"
+    # A screenshot saved by one server cannot be read by another.
+    AURA_BUG_REPORT_SCREENSHOTS: "false"
+    AUTH_DB_POOL_MAX: "5"
+
+services:
+  # Runs once, so the servers do not all import the timetable.
+  prepare:
+    <<: *api
+    command: sh -c "python db/migrate.py && PYTHONPATH=.:rag python -m db.seeds.seed_timetable && PYTHONPATH=.:rag python -m db.seeds.seed_campus_entities"
+    depends_on:
+      db: { condition: service_healthy }
+
+  api:
+    <<: *api
+    command: uvicorn api.api:app --host 0.0.0.0 --port 10000 --timeout-keep-alive 75
+    expose: ["10000"]
+    depends_on:
+      prepare: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:10000/health', timeout=4)"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 90s
+    # Finish answers that are still streaming before stopping.
+    stop_grace_period: 60s
+    restart: unless-stopped
+
+  balancer:
+    image: nginx:1.29-alpine
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+    ports:
+      - "${AURA_SCALE_PORT:-8080}:8080"
+    depends_on:
+      api: { condition: service_healthy }
+    restart: unless-stopped
+
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: aura
+      POSTGRES_PASSWORD: ${AURA_SCALE_DB_PASSWORD:-local-only}
+      POSTGRES_DB: aura_auth
+    volumes:
+      - db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U aura -d aura_auth"]
+      interval: 5s
+      retries: 12
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    command: redis-server --appendonly yes --maxmemory 128mb --maxmemory-policy volatile-ttl
+    volumes:
+      - redis:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 12
+    restart: unless-stopped
+
+volumes:
+  db:
+  redis:
