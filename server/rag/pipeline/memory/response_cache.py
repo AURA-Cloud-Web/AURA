@@ -75,6 +75,7 @@ if redis.call('SET', KEYS[4], '1', 'NX', 'EX', 172800) then
       redis.call('ZUNIONSTORE', KEYS[i], 1, KEYS[i], 'WEIGHTS', 0.5)
     end
   end
+  redis.call('EXPIRE', KEYS[2], 1209600)  -- ZUNIONSTORE clears it
   redis.call('ZREMRANGEBYSCORE', KEYS[1], '-inf', '(0.5')
   redis.call('ZREMRANGEBYRANK', KEYS[1], 0, -(tonumber(ARGV[6]) + 1))
 end

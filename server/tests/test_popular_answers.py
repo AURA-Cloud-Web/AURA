@@ -77,6 +77,7 @@ def test_old_popularity_fades(cache):
     for day in range(3):  # 8, 4, 2, 1
         cache._r.delete(marker)
         ask(cache, f"one-off {day}")
+        assert cache._r.ttl(f"{cache._prefix}held") > 0  # halving must not make it permanent
     ask(cache, "fresh", 2)
     assert held(cache, "fresh") == {"fresh"}
 
