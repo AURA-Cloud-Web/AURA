@@ -162,6 +162,11 @@ export function useSharedEvents({ enabled = true } = {}) {
     async (eventId: string, status: SharedEventRSVPStatus, syncToCalendar = true): Promise<boolean> => {
       setBusyEventId(eventId)
       setError(null)
+      // Show the choice at once, and put the old one back if it is not saved.
+      const before = events.find((e) => e.event_id === eventId)?.my_rsvp
+      const showRsvp = (my_rsvp: SharedEventRecord["my_rsvp"]) =>
+        setEvents((prev) => prev.map((e) => (e.event_id === eventId ? { ...e, my_rsvp } : e)))
+      showRsvp(status)
       try {
         const res = await fetch(`/api/calendar/shared-events/${encodeURIComponent(eventId)}/rsvp`, {
           method: "POST",
@@ -175,6 +180,7 @@ export function useSharedEvents({ enabled = true } = {}) {
         await refetch()
         return true
       } catch (err) {
+        showRsvp(before)
         const msg = err instanceof Error ? err.message : "Failed to update RSVP."
         setError(msg)
         toastError(msg)
@@ -183,7 +189,7 @@ export function useSharedEvents({ enabled = true } = {}) {
         setBusyEventId(null)
       }
     },
-    [refetch],
+    [events, refetch],
   )
 
   const cancelEvent = useCallback(

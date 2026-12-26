@@ -13,6 +13,7 @@ import {
   Sparkles,
   Trash2,
 } from "lucide-react"
+import { CardsSkeleton } from "@/components/ui/skeleton"
 import { cn } from "@/lib/utils"
 import { useSchedulingPreferences } from "@/hooks/use-scheduling-preferences"
 import type { SchedulingPreferences } from "@/lib/chat-types"
@@ -98,10 +99,7 @@ export function SchedulingPreferencesPanel({ enabled = true }: { enabled?: boole
 
   if (loading && !hasLoadedOnce) {
     return (
-      <div className="flex items-center justify-center rounded-2xl border border-border bg-card p-8">
-        <Loader2 className="size-5 animate-spin text-aura-cobalt" />
-        <span className="ml-2.5 text-sm text-quiet">Loading scheduling preferences…</span>
-      </div>
+      <CardsSkeleton label="Loading scheduling preferences…" count={2} cardClassName="h-64" />
     )
   }
 

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react"
 
 import type {
+  LlmKeyEntry,
   LlmKeysState,
   LlmProvider,
   SaveKeyResponse,
@@ -28,6 +29,15 @@ function toState(payload: LlmKeysState): LlmKeysState {
   }
 }
 
+/** The list as it will look after a change to one key. */
+function patchEntry(entry: LlmKeyEntry, provider: LlmProvider, keyId: string, patch: UpdateKeyEntryPatch): LlmKeyEntry {
+  if (entry.id !== keyId) {
+    return patch.isPrimary && entry.provider === provider ? { ...entry, isPrimary: false } : entry
+  }
+  const { clearDailyLimit, ...fields } = patch
+  return { ...entry, ...fields, ...(clearDailyLimit ? { dailyTokenLimit: null } : {}) }
+}
+
 export type ActionOutcome = { ok: true } | { ok: false; error: string }
 
 /**
@@ -43,6 +53,17 @@ export function useLlmKeys(enabled: boolean, api: string = USER_KEYS_API) {
   const [error, setError] = useState<string | null>(null)
   const [busyProvider, setBusyProvider] = useState<LlmProvider | null>(null)
   const [busyKeyId, setBusyKeyId] = useState<string | null>(null)
+
+  /** Shows a change to the entries at once. Returns the way back if it is not saved. */
+  const showEntries = useCallback(
+    (change: (entries: LlmKeyEntry[]) => LlmKeyEntry[]) => {
+      const before = data?.entries
+      if (!before) return () => {}
+      setData((prev) => prev && { ...prev, entries: change(prev.entries ?? []) })
+      return () => setData((prev) => prev && { ...prev, entries: before })
+    },
+    [data?.entries],
+  )
 
   const refresh = useCallback(async () => {
     setIsLoading(true)
@@ -160,6 +181,7 @@ export function useLlmKeys(enabled: boolean, api: string = USER_KEYS_API) {
       patch: UpdateKeyEntryPatch,
     ): Promise<ActionOutcome> => {
       setBusyKeyId(keyId)
+      const undo = showEntries((entries) => entries.map((e) => patchEntry(e, provider, keyId, patch)))
       try {
         const res = await fetch(
           `${api}/${provider}/${encodeURIComponent(keyId)}`,
@@ -173,22 +195,25 @@ export function useLlmKeys(enabled: boolean, api: string = USER_KEYS_API) {
           | (LlmKeysState & { error?: string })
           | null
         if (!res.ok || !payload?.keys) {
+          undo()
           return { ok: false, error: payload?.error || "Could not update this key." }
         }
         setData(toState(payload))
         return { ok: true }
       } catch {
+        undo()
         return { ok: false, error: "Could not reach the server. Please try again." }
       } finally {
         setBusyKeyId(null)
       }
     },
-    [api],
+    [api, showEntries],
   )
 
   const removeKeyEntry = useCallback(
     async (provider: LlmProvider, keyId: string): Promise<ActionOutcome> => {
       setBusyKeyId(keyId)
+      const undo = showEntries((entries) => entries.filter((e) => e.id !== keyId))
       try {
         const res = await fetch(
           `${api}/${provider}/${encodeURIComponent(keyId)}`,
@@ -198,17 +223,19 @@ export function useLlmKeys(enabled: boolean, api: string = USER_KEYS_API) {
           | (LlmKeysState & { error?: string })
           | null
         if (!res.ok || !payload?.keys) {
+          undo()
           return { ok: false, error: payload?.error || "Could not remove this key." }
         }
         setData(toState(payload))
         return { ok: true }
       } catch {
+        undo()
         return { ok: false, error: "Could not reach the server. Please try again." }
       } finally {
         setBusyKeyId(null)
       }
     },
-    [api],
+    [api, showEntries],
   )
 
   const removeKey = useCallback(async (provider: LlmProvider): Promise<ActionOutcome> => {

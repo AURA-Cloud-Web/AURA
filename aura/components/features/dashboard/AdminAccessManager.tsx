@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useCallback } from "react"
 import { Shield, Plus, Trash2, Loader2, AlertCircle, UserPlus } from "lucide-react"
+import { RowsSkeleton } from "@/components/ui/skeleton"
 import { getErrorMessage, toastError, toastSuccess } from "@/lib/toast"
 
 interface AdminUser {
@@ -183,9 +184,7 @@ export function AdminAccessManager() {
           </h3>
 
           {loading ? (
-            <div className="flex items-center justify-center py-12 text-aura-slate">
-              <Loader2 className="size-6 animate-spin" />
-            </div>
+            <RowsSkeleton label="Loading admin users…" rows={3} className="p-0" />
           ) : admins.length === 0 ? (
             <div className="text-center py-10 rounded-xl bg-aura-surface-subtle border border-border">
               <p className="text-xs text-aura-slate font-sans">No active admin users found.</p>

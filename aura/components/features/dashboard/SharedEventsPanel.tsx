@@ -2,6 +2,7 @@
 
 import { useState } from "react"
 import { AlertTriangle, CalendarDays, Loader2, MapPin, Plus, Users, Video, XCircle } from "lucide-react"
+import { CardsSkeleton } from "@/components/ui/skeleton"
 import { cn } from "@/lib/utils"
 import { LoadMore } from "@/components/ui/load-more"
 import { useSharedEvents } from "@/hooks/use-shared-events"
@@ -170,9 +171,7 @@ export function SharedEventsPanel({
       </div>
 
       {loading && !hasLoadedOnce ? (
-        <div className="flex items-center justify-center rounded-2xl border border-border bg-card p-8 text-xs text-aura-slate">
-          <Loader2 className="mr-2 size-4 animate-spin text-aura-cobalt" /> Loading campus events…
-        </div>
+        <CardsSkeleton label="Loading campus events…" />
       ) : filtered.length === 0 ? (
         <div className="rounded-2xl border border-border bg-card p-6 text-center text-xs text-aura-slate">
           No shared campus events scheduled for this visibility scope yet.

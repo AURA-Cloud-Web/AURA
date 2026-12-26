@@ -21,6 +21,7 @@ import {
   Zap,
   Info,
 } from "lucide-react"
+import { CardsSkeleton, RowsSkeleton } from "@/components/ui/skeleton"
 import { getErrorMessage, toastError, toastSuccess } from "@/lib/toast"
 import { MarkdownContent } from "@/components/ui/markdown-content"
 
@@ -204,9 +205,15 @@ export function QueryTraceDashboard() {
   return (
     <div className="space-y-6">
       {/* ── 1. KPI Cards ─────────────────────────────────────────────────── */}
-      {statsLoading || !stats?.total_queries ? (
+      {statsLoading ? (
+        <CardsSkeleton
+          label="Loading query statistics…"
+          count={4}
+          className="grid grid-cols-2 gap-3 space-y-0 sm:gap-4 xl:grid-cols-4"
+        />
+      ) : !stats?.total_queries ? (
         <p role="status" className="rounded-xl border border-aura-border bg-card p-5 text-sm text-aura-slate">
-          {statsLoading ? "Loading query statistics…" : stats
+          {stats
             ? "No queries in this time period."
             : "Query statistics are unavailable. Refresh to try again."}
         </p>
@@ -426,9 +433,8 @@ export function QueryTraceDashboard() {
             <tbody className="divide-y divide-subtle-line/60 max-md:block">
               {loading ? (
                 <tr>
-                  <td colSpan={8} className="py-16 text-center text-aura-slate">
-                    <RefreshCw className="size-5 animate-spin mx-auto mb-2 text-aura-cobalt" />
-                    <span>Loading query traces...</span>
+                  <td colSpan={8}>
+                    <RowsSkeleton label="Loading query traces…" rows={8} />
                   </td>
                 </tr>
               ) : items.length === 0 ? (

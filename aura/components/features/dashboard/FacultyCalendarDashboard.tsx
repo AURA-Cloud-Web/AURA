@@ -15,6 +15,7 @@ import {
   Sparkles,
 } from "lucide-react"
 
+import { RowsSkeleton } from "@/components/ui/skeleton"
 import { DashboardTabs } from "@/components/features/dashboard/DashboardTabs"
 import { WorkspaceShell } from "@/components/ui/workspace-shell"
 import { KpiTile } from "@/components/ui/aura-primitives"
@@ -196,9 +197,7 @@ export function FacultyCalendarDashboard({
               ) : null}
 
               {loading && !hasLoadedOnce ? (
-                <div className="flex items-center justify-center gap-2 py-10 text-xs text-quiet">
-                  <Loader2 className="size-4 animate-spin text-aura-cobalt" /> Loading teaching schedule…
-                </div>
+                <RowsSkeleton label="Loading teaching schedule…" className="p-0" />
               ) : error && !hasLoadedOnce ? (
                 <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-xs text-destructive">
                   {error}
