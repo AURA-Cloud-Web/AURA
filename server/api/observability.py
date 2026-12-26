@@ -187,7 +187,7 @@ class RequestObservability:
         # id must outlive this call: uvicorn logs an unhandled error after it.
         bind_request_id(request_id)
         method = scope["method"]
-        quiet = scope["path"] in {"/health", "/metrics"}
+        quiet = scope["path"] == "/metrics" or scope["path"].startswith("/health")
         status = 500
         started = time.perf_counter()
 
