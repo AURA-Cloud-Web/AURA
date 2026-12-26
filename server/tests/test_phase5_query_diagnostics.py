@@ -150,3 +150,45 @@ def test_chat_routes_persist_worker_diagnostics_without_changing_answer(monkeypa
     asyncio.run(run())
     assert captured[-1]["diagnostics"]["attempts"][0]["model"] == "actual-model"
     assert captured[-1]["diagnostics"]["degraded"] == ["retrieval.reranker_unavailable"]
+
+
+def test_slow_log_writes_do_not_occupy_the_chat_worker_pool():
+    import asyncio
+    import threading
+    import time
+    from pipeline import query_logger
+
+    release = threading.Event()
+    done = []
+
+    async def scenario():
+        for _ in range(100):
+            query_logger.submit_log_write(lambda: (release.wait(5), done.append(1)))
+        started = time.monotonic()
+        await asyncio.to_thread(lambda: None)
+        return time.monotonic() - started
+
+    try:
+        assert asyncio.run(scenario()) < 1
+    finally:
+        release.set()
+    deadline = time.monotonic() + 5
+    while len(done) < 100 and time.monotonic() < deadline:
+        time.sleep(0.01)
+    assert len(done) == 100
+
+
+def test_log_backlog_is_bounded_and_recovers(monkeypatch):
+    import threading
+    from pipeline import query_logger
+
+    monkeypatch.setattr(query_logger, "_log_slots", threading.BoundedSemaphore(2))
+    queued = []
+    monkeypatch.setattr(query_logger, "_log_executor", NS(submit=queued.append))
+    for _ in range(5):
+        query_logger.submit_log_write(lambda: None)
+    assert len(queued) == 2
+    for run in queued:
+        run()
+    query_logger.submit_log_write(lambda: None)
+    assert len(queued) == 3

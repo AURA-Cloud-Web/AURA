@@ -1,5 +1,4 @@
 # Logs per-stage timings for /chat and /chat/stream without blocking or buffering SSE.
-import asyncio
 import logging
 import time
 
@@ -8,6 +7,7 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 
 from db.connection import execute
 from pipeline.latency_tracker import init_tracker, reset_tracker
+from pipeline.query_logger import submit_log_write
 
 logger = logging.getLogger(__name__)
 
@@ -56,11 +56,7 @@ class LatencyLoggingMiddleware:
                 except Exception as exc:
                     logger.warning("[latency_middleware] Failed to log latency: %s", exc)
 
-            try:
-                loop = asyncio.get_running_loop()
-                loop.run_in_executor(None, _write_log)
-            except RuntimeError:
-                _write_log()
+            submit_log_write(_write_log)
 
 
 def register_latency_middleware(app: FastAPI) -> None:

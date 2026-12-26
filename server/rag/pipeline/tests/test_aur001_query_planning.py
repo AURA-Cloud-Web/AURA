@@ -1228,6 +1228,19 @@ class TestBusyPlanning:
         assert graph.guardrail.questions == [INCIDENT_QUESTION]
 
 
+    def test_a_provider_outage_does_not_blame_the_question(self):
+        from pipeline.exceptions import RAGPipelineError
+
+        class _DownPlanner:
+            def plan_turn(self, *args, **kwargs):
+                raise RAGPipelineError("All LLM providers exhausted")
+
+        out = _plan(_graph(_DownPlanner(), Verdict.SAFE), _state(QUESTION))
+        assert "temporary connection issue" in out["result"]["answer"]
+        assert "restate" not in out["result"]["answer"]
+        assert out["result"]["failure_reason"] == "PROVIDER_UNAVAILABLE"
+
+
     def test_a_rate_limited_question_gets_the_busy_reply(self):
         class _Graph:
             def invoke(self, _state):
