@@ -142,3 +142,18 @@ def set_value(key: str, value: str, ttl_seconds: int) -> bool:
     except Exception:
         _drop_failed(client)
         return False
+
+
+def increment(key: str, ttl_seconds: int) -> Optional[int]:
+    """Add one to a counter shared by every process and return it. None without Redis."""
+    client = _get_redis()
+    if client is None:
+        return None
+    try:
+        pipe = client.pipeline(transaction=False)
+        pipe.incr(key)
+        pipe.expire(key, ttl_seconds)
+        return int(pipe.execute()[0])
+    except Exception:
+        _drop_failed(client)
+        return None

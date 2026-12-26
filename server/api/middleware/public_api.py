@@ -1,4 +1,5 @@
 """Public API configuration for both ASGI entry points."""
+import hashlib
 import hmac
 import logging
 import math
@@ -8,6 +9,7 @@ from contextvars import ContextVar
 
 import jwt
 from fastapi import FastAPI
+from starlette.concurrency import run_in_threadpool
 from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
@@ -96,12 +98,28 @@ def _bucket(scope):
     return "peer:" + (scope.get("client") or ("unknown",))[0]
 
 
+def _shared_count(bucket: str, minute: int) -> int | None:
+    """This minute's requests of a bucket across every process, or None without Redis."""
+    from pipeline import redis_client
+
+    # Hashed, so Redis holds no account ids or addresses.
+    name = hashlib.sha256(bucket.encode()).hexdigest()[:32]
+    return redis_client.increment(f"aura:burst:{minute}:{name}", ttl_seconds=120)
+
+
 class PeerRateLimit:
-    """A bounded, process-local burst limit for the single-worker launch server."""
+    """A bounded burst limit.
+
+    Each process counts by itself, which is exact for one process and costs no
+    network call. With AURA_SHARED_RATE_LIMIT=true the processes also share one
+    count in Redis, so several servers do not each allow the full limit. If
+    Redis is down, the local count still holds.
+    """
 
     def __init__(self, app, limit):
         self.app = app
         self.limit = limit
+        self.shared = os.getenv("AURA_SHARED_RATE_LIMIT", "").lower() == "true"
         self.reset_at = 0.0
         self.counts = {}
 
@@ -115,8 +133,15 @@ class PeerRateLimit:
             if peer not in self.counts and len(self.counts) >= 8192:
                 peer = "overflow"
             count = self.counts.get(peer, 0)
-            if count >= self.limit:
-                retry = str(math.ceil(self.reset_at - now))
+            allowed = count < self.limit
+            retry_after = self.reset_at - now
+            if allowed and self.shared:
+                minute, elapsed = divmod(time.time(), 60)
+                total = await run_in_threadpool(_shared_count, peer, int(minute))
+                if total is not None and total > self.limit:
+                    allowed, retry_after = False, 60 - elapsed
+            if not allowed:
+                retry = str(math.ceil(retry_after))
                 response = JSONResponse(
                     {"code": "IP_RATE_LIMITED", "detail": "Too many requests. Please try again shortly."},
                     status_code=429, headers={"Retry-After": retry, "X-Aura-Shed-By": "backend"},
