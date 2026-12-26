@@ -1,35 +1,62 @@
 name: Vercel Production Deployment
 
+# Runs when CI has passed on main, so a broken merge never reaches the live site.
 on:
-  push:
-    branches:
-      - main
+  workflow_run:
+    workflows: ["Aura CI workflow"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: vercel-production
+  cancel-in-progress: false
+
 env:
   VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
   VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+  SITE_URL: https://aura-dau-web.vercel.app
 
 jobs:
   Deploy-Production:
+    if: >-
+      github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success'))
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - name: Skip if a newer merge is on its way
+        id: newest
+        run: |
+          main=$(git ls-remote origin refs/heads/main | cut -f1)
+          if [ "$main" = "$(git rev-parse HEAD)" ]; then echo "yes=true" >> "$GITHUB_OUTPUT"
+          else echo "main has moved on, and the newer commit deploys itself after its own CI."; fi
       - uses: actions/setup-node@v4
+        if: steps.newest.outputs.yes
         with:
           node-version: 22
-      - run: npm install -g vercel
+      - run: npm install -g vercel@69
+        if: steps.newest.outputs.yes
       - name: Pull Vercel production settings
+        if: steps.newest.outputs.yes
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
         run: vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
       - name: Build for production
+        if: steps.newest.outputs.yes
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
         run: vercel build --prod --token="$VERCEL_TOKEN"
-      - name: Deploy to production
+      - name: Check it, put it live, and go back if it does not work
+        if: steps.newest.outputs.yes
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-        run: vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN"
+          # Optional: lets the check open a copy that Vercel's sign-in protects.
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+        run: scripts/deploy_site.sh
