@@ -26,7 +26,7 @@ from datetime import date, datetime, timedelta, timezone
 import requests
 
 from .client import GOOGLE_HTTP_TIMEOUT, get_valid_access_token, http_transport
-from .retry import _is_retryable, with_backoff
+from .retry import _is_retryable, google_breaker, with_backoff
 from .token_vault import (
     CalendarNotLinked,
     CalendarVaultError,
@@ -283,6 +283,8 @@ def _replay_slot(erp_id: str, slot_key: str, payload) -> None:
 def _process_due_retries() -> None:
     """Lease each due row so two API workers cannot send the same retry."""
     for _ in range(50):
+        if google_breaker.state == "open":
+            return  # rows keep their attempts for when Google answers again
         row, lease = _claim_due_retry()
         if row is None:
             return

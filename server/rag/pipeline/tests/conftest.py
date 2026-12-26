@@ -32,6 +32,17 @@ os.environ.setdefault("GROQ_API_KEY",    "test-groq-key-unused-in-unit-tests")
 os.environ.setdefault("AURA_UNIFIED_PLANNER", "false")
 
 
+@pytest.fixture(autouse=True)
+def _closed_breakers():
+    """Breakers are process-wide; one test's outage must not pause the next one's calls."""
+    from pipeline.google_calendar.retry import google_breaker
+    from pipeline.retrieval.pinecone_client import embedding_breaker, search_breaker
+
+    for breaker in (google_breaker, search_breaker, embedding_breaker):
+        breaker.reset()
+    yield
+
+
 class WhitespaceTokenizer:
     """Splits on runs of non-whitespace, tracking exact character offsets.
 

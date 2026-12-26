@@ -14,17 +14,25 @@ Design decisions (senior-engineer level):
     (400 Bad Request, 401 Unauthorized) — never retry permanent failures.
   - Callable-based API: with_backoff(lambda: requests.post(...)) so the
     caller constructs the request lazily and it's re-executed on each attempt.
+  - A circuit breaker: when Google itself is down (network errors or 5xx), calls
+    stop for GCAL_BREAKER_COOLDOWN seconds instead of each one waiting out four
+    attempts. A paused call fails like an exhausted one, so sync slots still go
+    to the retry queue. Limits and refusals (4xx) are about one person's
+    calendar and never open it.
   - Structured logging on every retry so we can trace in prod.
 """
 
 from __future__ import annotations
 
 import logging
+import os
 import random
 import time
 from typing import Callable
 
 import requests
+
+from pipeline.circuit_breaker import CircuitBreaker
 
 logger = logging.getLogger("aura.gcal.retry")
 
@@ -33,6 +41,17 @@ _RETRYABLE_STATUS = frozenset({429, 500, 502, 503, 504})
 
 # Google-specific error reasons that are retryable even inside a 403
 _RETRYABLE_REASONS = frozenset({"rateLimitExceeded", "userRateLimitExceeded"})
+
+
+google_breaker = CircuitBreaker(
+    "Google Calendar",
+    threshold=int(os.environ.get("GCAL_BREAKER_THRESHOLD", "3")),
+    cooldown=float(os.environ.get("GCAL_BREAKER_COOLDOWN", "30")),
+)
+
+
+class GoogleCalendarPaused(requests.ConnectionError):
+    """Not called: Google Calendar kept failing and is being rested."""
 
 
 class MaxRetriesExceeded(Exception):
@@ -64,6 +83,13 @@ def _is_retryable(exc: Exception) -> bool:
     if isinstance(exc, (requests.ConnectionError, requests.Timeout)):
         return True
     return False
+
+
+def _is_outage(exc: Exception) -> bool:
+    """True when Google itself is failing, not just this person's request."""
+    if isinstance(exc, requests.HTTPError):
+        return exc.response is not None and exc.response.status_code >= 500
+    return isinstance(exc, (requests.ConnectionError, requests.Timeout))
 
 
 def _retry_after_seconds(exc: Exception, base_delay: float, attempt: int) -> float:
@@ -107,14 +133,20 @@ def with_backoff(
     """
     last_exc: Exception | None = None
 
+    if not google_breaker.allow():
+        raise MaxRetriesExceeded(GoogleCalendarPaused("Google Calendar is paused after repeated failures."), 0)
+
     for attempt in range(max_attempts):
         try:
             resp = fn()
             # Raise for HTTP errors so _is_retryable can inspect the response
             resp.raise_for_status()
+            google_breaker.success()
             return resp
         except Exception as exc:
             if not _is_retryable(exc):
+                if isinstance(exc, requests.HTTPError):
+                    google_breaker.success()  # Google answered; it just refused this request
                 # Permanent failure — bubble up immediately, no retry
                 logger.debug(
                     "[%s] Non-retryable error on attempt %d: %s",
@@ -134,4 +166,8 @@ def with_backoff(
             )
             time.sleep(wait)
 
+    if _is_outage(last_exc):
+        google_breaker.failure()
+    else:
+        google_breaker.success()
     raise MaxRetriesExceeded(last_exc, max_attempts)

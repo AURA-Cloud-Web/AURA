@@ -183,6 +183,21 @@ graph LR
   upload. [Corpus baseline evaluation](../.github/workflows/evaluate-corpus.yml) runs the saved
   question sets against it.
 
+## When something else is down
+
+Every call to another service has a time limit, and a service that keeps failing is left alone for
+a while instead of being tried by every request.
+
+| Service | Time limit | After repeated failures |
+|---|---|---|
+| Groq, Gemini | Per tier, within the chat's 55 seconds | The key rests for 5 to 60 seconds and the next provider answers |
+| Rerankers | 6 seconds | The backup reranks for 60 seconds, then dense scores or the lexical check |
+| Pinecone search and embeddings | 10 seconds | Keyword search answers for 30 seconds (`AURA_PINECONE_BREAKER`) |
+| Google Calendar | 3 seconds to connect, 10 to read | No calls for 30 seconds; unsynced classes wait in the retry queue |
+| PostgreSQL | 5 seconds to connect, 20 per statement | Each request fails on its own; nothing is paused |
+| Redis | 2 seconds | Counters fall back to memory for 15 seconds |
+| The backend, from the site's route handlers | 15 to 55 seconds | The page shows an error instead of loading forever |
+
 ## Observability
 
 - Every question leaves a trace in PostgreSQL: stages, timings, provider, fallbacks, retrieval
