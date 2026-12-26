@@ -43,7 +43,7 @@ graph TB
 - **The backend is one process.** FastAPI and the LangGraph graph run in a single uvicorn worker,
   so the in-memory BM25 index is loaded once. Answers stream back as server-sent events.
 - **Every state change goes to PostgreSQL:** accounts, role bindings, timetables, chat history,
-  conversation memory, Campus Pulse reviews, bug reports, query traces and latency. There are 24
+  conversation memory, Campus Pulse reviews, bug reports, query traces and latency. There are 32
   SQL migrations in [server/db/migrations/](../server/db/migrations/), applied at boot.
 - **Redis holds counters:** daily question quotas, the platform-wide cap, and the scoped response
   cache.
@@ -55,6 +55,7 @@ graph TB
 | Rate limit | 240 requests a minute per client address in production; a burst gets `429` with a retry time | [public_api.py](../server/api/middleware/public_api.py) |
 | Identity | The internal JWT is verified, and admin rights are checked against live, unrevoked role bindings, never trusted from a claim alone | [auth.py](../server/api/auth.py) |
 | Quota | One daily counter per person: 3 questions without their own key, 20 with one. The person's allowance and the platform's 180-a-day cap are reserved together, and refunded if the request fails | [rate_limiter.py](../server/rag/pipeline/rate_limiter.py) |
+| Repeat | A create request sent again with the same `Idempotency-Key` gets the first answer instead of a second record, for a day | [idempotency.py](../server/api/middleware/idempotency.py) |
 | Budget | Each request gets a time and model-call budget. If the browser disconnects, every later stage stops and the quota is refunded | [model_call_budget.py](../server/rag/pipeline/model_call_budget.py) |
 
 ## The chat graph

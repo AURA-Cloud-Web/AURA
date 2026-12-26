@@ -5,6 +5,7 @@ import { isAdminUser } from "@/lib/auth/admin"
 import { authOptions } from "@/lib/auth/options"
 import { signInternalJwt } from "@/lib/auth/internal-jwt"
 import { backendUrl } from "@/lib/api/backend"
+import { forwardIdempotencyKey } from "@/lib/api/idempotency"
 
 const ERP_ID_RE = /^[A-Za-z0-9_.-]{1,64}$/
 
@@ -104,6 +105,7 @@ export async function POST(
     const res = await fetch(backendUrl(`/admin/users/${encodeURIComponent(erpId)}/bindings`), {
       method: "POST",
       headers: {
+        ...forwardIdempotencyKey(req),
         "Content-Type": "application/json",
         Authorization: `Bearer ${internalToken}`,
       },

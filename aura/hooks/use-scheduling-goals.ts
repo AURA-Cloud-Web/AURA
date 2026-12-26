@@ -11,6 +11,7 @@ import type {
   GoalStatus,
   SchedulingGoal,
 } from "@/lib/chat-types"
+import { idempotencyHeader, idempotencyKey, settleIdempotencyKey } from "@/lib/api/idempotency"
 import { toastError, toastSuccess } from "@/lib/toast"
 
 export type GoalActionType =
@@ -214,14 +215,16 @@ export function useSchedulingGoals({
       setCreating(true)
       setError(null)
       try {
+        const key = idempotencyKey("goal", input)
         const res = await fetch("/api/calendar/goals", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: { "Content-Type": "application/json", ...idempotencyHeader(key) },
           body: JSON.stringify(input),
         })
         if (!res.ok) {
           throw new Error(await readErrorMessage(res, "Failed to create scheduling goal."))
         }
+        settleIdempotencyKey(key)
         toastSuccess("Scheduling goal created")
         await refetch()
         return true

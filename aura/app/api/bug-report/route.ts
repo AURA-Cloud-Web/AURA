@@ -1,6 +1,7 @@
 import { getServerSession } from "next-auth"
 
 import { backendUrl } from "@/lib/api/backend"
+import { forwardIdempotencyKey } from "@/lib/api/idempotency"
 import { authOptions } from "@/lib/auth/options"
 import { signInternalJwt } from "@/lib/auth/internal-jwt"
 
@@ -61,7 +62,7 @@ export async function POST(req: Request) {
   try {
     backendRes = await fetch(backendUrl("/bug-report"), {
       method: "POST",
-      headers: { Authorization: `Bearer ${internalToken}` },
+      headers: { ...forwardIdempotencyKey(req), Authorization: `Bearer ${internalToken}` },
       body: forwarded,
     })
   } catch (err) {

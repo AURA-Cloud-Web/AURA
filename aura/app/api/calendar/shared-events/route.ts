@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server"
 import { z } from "zod"
 import { proxyCalendarRequest, readJsonBody } from "@/lib/api/calendar-proxy"
+import { forwardIdempotencyKey } from "@/lib/api/idempotency"
 
 const listQuerySchema = z.object({
   visibility: z.enum(["university", "department", "cohort", "invite_only"]).optional(),
@@ -76,6 +77,7 @@ export async function POST(req: Request) {
   return proxyCalendarRequest("POST", "/calendar/shared-events", {
     body: parsed.data,
     fallbackError: "Failed to create shared event.",
+    headers: forwardIdempotencyKey(req),
     signal: req.signal,
   })
 }

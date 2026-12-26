@@ -14,6 +14,7 @@ import {
   searchCalendarDirectory,
   type FindCommonSlotsInput,
 } from "@/lib/api/calendar-bookings-client"
+import { idempotencyHeader, idempotencyKey, settleIdempotencyKey } from "@/lib/api/idempotency"
 import { toastError, toastSuccess } from "@/lib/toast"
 
 export type BookingLifecycleAction = "confirm" | "reschedule" | "cancel"
@@ -175,18 +176,20 @@ export function useCalendarBookings({ enabled = true } = {}) {
       setSubmitting(true)
       setError(null)
       try {
+        const key = input.idempotency_key ?? idempotencyKey("booking", input)
         const res = await fetch("/api/calendar/bookings", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             ...input,
-            idempotency_key: input.idempotency_key ?? `ui-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+            idempotency_key: key,
           }),
         })
         if (!res.ok) {
           throw new Error(await readApiErrorMessage(res, "Failed to submit booking request."))
         }
         const created = (await res.json()) as AppointmentRecord
+        settleIdempotencyKey(key)
         toastSuccess("Booking request submitted")
         await refetch()
         return created
@@ -218,18 +221,19 @@ export function useCalendarBookings({ enabled = true } = {}) {
       setBusyBookingId(bookingId)
       setError(null)
       try {
+        const key = idempotencyKey(`booking/${bookingId}/${action}`, payload)
         const res = await fetch(`/api/calendar/bookings/${encodeURIComponent(bookingId)}/action`, {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: { "Content-Type": "application/json", ...idempotencyHeader(key) },
           body: JSON.stringify({
             action,
-            idempotency_key: `act-${bookingId}-${action}-${Date.now()}`,
             ...payload,
           }),
         })
         if (!res.ok) {
           throw new Error(await readApiErrorMessage(res, `Failed to ${action} booking.`))
         }
+        settleIdempotencyKey(key)
         const labels: Record<BookingLifecycleAction, string> = {
           confirm: "Booking confirmed",
           reschedule: "Booking rescheduled",
