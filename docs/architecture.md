@@ -189,5 +189,13 @@ graph LR
   diagnostics. Admins see them on the dashboard together with latency, user activity and bug
   reports. Private questions are redacted.
 - LangSmith tracing can be switched on, with inputs hidden.
+- In production every log line is one JSON object with the request id, and each API request leaves a
+  line with its method, route template, status and duration. The id is returned as `X-Request-ID`.
+  Questions, names and query strings are never logged there. Code:
+  [observability.py](../server/api/observability.py).
+- The admin latency tab shows p95 for each chat stage, and p50 and p95 of every API route over the
+  last hour. A route whose p95 passes its budget (3 s, or 30 s for chat) logs a warning.
+- Set `OTEL_EXPORTER_OTLP_ENDPOINT` to send each request and its chat stages to an OpenTelemetry
+  collector. Without it nothing is exported.
 - `GET /health` serves Render's health check. OpenAPI, Swagger and ReDoc are switched off in
   production.

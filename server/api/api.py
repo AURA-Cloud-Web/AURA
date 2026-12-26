@@ -161,7 +161,7 @@ async def _start_timetable_scheduler():
     # One line per worker naming the metrics mode — during an incident this is
     # how you tell whether /metrics is aggregated or per-worker (OBS-01).
     from api.metrics_multiproc import status as _metrics_status
-    print(f"[metrics] pid {os.getpid()}: {_metrics_status()}", flush=True)
+    logging.getLogger("aura.startup").info("[metrics] pid %s: %s", os.getpid(), _metrics_status())
 
     if os.getenv("AURA_WARMUP", "1") != "0":
         await warm_aura()
