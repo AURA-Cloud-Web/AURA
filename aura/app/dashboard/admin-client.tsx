@@ -17,6 +17,7 @@ import {
 } from "lucide-react"
 import { ComposedChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts"
 import { cn } from "@/lib/utils"
+import { idempotencyHeader, idempotencyKey, settleIdempotencyKey } from "@/lib/api/idempotency"
 import { getErrorMessage, toastError, toastSuccess } from "@/lib/toast"
 import { DashboardTabs } from "@/components/features/dashboard/DashboardTabs"
 import { WorkspaceShell } from "@/components/ui/workspace-shell"
@@ -174,13 +175,12 @@ export default function AdminBindingsClient({ secondary = false }: AdminBindings
     setSuccess(null)
 
     try {
+      const body = { binding: newBinding.trim(), expires_at: expiresAt || null }
+      const key = idempotencyKey(`binding/${erpId}`, body)
       const res = await fetch(`/api/admin/users/${encodeURIComponent(erpId)}/bindings`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          binding: newBinding.trim(),
-          expires_at: expiresAt || null,
-        }),
+        headers: { "Content-Type": "application/json", ...idempotencyHeader(key) },
+        body: JSON.stringify(body),
       })
 
       const data = await res.json()
@@ -188,6 +188,7 @@ export default function AdminBindingsClient({ secondary = false }: AdminBindings
         throw new Error(data.error || "Failed to add binding")
       }
 
+      settleIdempotencyKey(key)
       const successText = `Binding '${newBinding}' successfully added!`
       setSuccess(successText)
       toastSuccess(successText)

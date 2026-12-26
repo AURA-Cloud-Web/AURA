@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server"
 import { getServerSession } from "next-auth"
 import { z } from "zod"
+import { forwardIdempotencyKey } from "@/lib/api/idempotency"
 import { isAdminUser } from "@/lib/auth/admin"
 import { authOptions } from "@/lib/auth/options"
 import { signInternalJwt } from "@/lib/auth/internal-jwt"
@@ -105,6 +106,7 @@ export async function POST(
     const res = await fetch(backendUrl(`/admin/users/${encodeURIComponent(erpId)}/bindings`), {
       method: "POST",
       headers: {
+        ...forwardIdempotencyKey(req),
         "Content-Type": "application/json",
         Authorization: `Bearer ${internalToken}`,
       },

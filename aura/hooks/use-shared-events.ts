@@ -6,6 +6,7 @@ import type {
   SharedEventRSVPStatus,
   SharedEventVisibility,
 } from "@/lib/chat-types"
+import { idempotencyHeader, idempotencyKey, settleIdempotencyKey } from "@/lib/api/idempotency"
 import { toastError, toastSuccess } from "@/lib/toast"
 
 export interface CreateSharedEventInput {
@@ -103,14 +104,16 @@ export function useSharedEvents({ enabled = true } = {}) {
       setSubmitting(true)
       setError(null)
       try {
+        const key = idempotencyKey("shared-event", input)
         const res = await fetch("/api/calendar/shared-events", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: { "Content-Type": "application/json", ...idempotencyHeader(key) },
           body: JSON.stringify(input),
         })
         if (!res.ok) {
           throw new Error(await readErrorMessage(res, "Failed to create shared event."))
         }
+        settleIdempotencyKey(key)
         toastSuccess("Shared event created")
         await refetch()
         return true

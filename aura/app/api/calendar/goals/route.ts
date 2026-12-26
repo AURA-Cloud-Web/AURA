@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server"
 import { proxyCalendarRequest, readJsonBody } from "@/lib/api/calendar-proxy"
+import { forwardIdempotencyKey } from "@/lib/api/idempotency"
 
 export async function GET(): Promise<Response>
 export async function GET(req: Request): Promise<Response>
@@ -26,6 +27,7 @@ export async function POST(req: Request) {
   return proxyCalendarRequest("POST", "/calendar/goals", {
     body: parsed.data,
     fallbackError: "Failed to create scheduling goal.",
+    headers: forwardIdempotencyKey(req),
     signal: req.signal,
   })
 }
