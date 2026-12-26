@@ -19,6 +19,7 @@ from typing import Any, Dict, Optional, Union
 from zoneinfo import ZoneInfo
 
 import db.connection as db_conn
+from . import academic_calendar
 
 logger = logging.getLogger("aura.timetable.service")
 
@@ -885,11 +886,16 @@ def find_slots_starting_in(erp_id: str, minutes_from_now: int, now: Optional[dat
     datetime.now() compared a UTC clock against IST class times and every
     reminder fired 5.5 hours off (the reminder for an 08:30 IST class went
     out at 13:55 IST).
+
+    Returns nothing on holidays, exam days, breaks and between terms, and uses
+    the substituted weekday when the calendar swaps one (see academic_calendar).
     """
     now = now or datetime.datetime.now(_IST)
     target = now + datetime.timedelta(minutes=minutes_from_now)
     target_hm = target.strftime("%H:%M")
-    target_dow = target.weekday()  # Monday=0 .. Sunday=6, matches our schema
+    target_dow = academic_calendar.class_weekday(target.date(), erp_id)
+    if target_dow is None:
+        return []
 
     rows = db_conn.query(
         """SELECT current_year, current_sem, current_sec, current_lab_group, dept, email, role

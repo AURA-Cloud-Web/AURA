@@ -99,7 +99,9 @@ self.addEventListener("push", (event: any) => {
       icon: "/icon-192.png",
       badge: "/icon-32.png",
       data: { url: targetUrl },
-      tag: data.tag || "aura-calendar-notification",
+      // No shared default: a repeated tag silently replaces the notification on
+      // screen, so the next class reminder would arrive without an alert.
+      tag: data.tag,
     })
   )
 })

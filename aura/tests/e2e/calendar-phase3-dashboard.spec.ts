@@ -1,4 +1,5 @@
-import { expect, test } from "@playwright/test"
+import { expect } from "@playwright/test"
+import { test } from "./signed-in"
 
 test.describe("Calendar Phase 3 Goals Dashboard & Preferences E2E", () => {
   test("manages goals lifecycle, pending approvals, preferences, and automation disable", async ({ page }) => {
@@ -120,13 +121,13 @@ test.describe("Calendar Phase 3 Goals Dashboard & Preferences E2E", () => {
     await page.getByRole("button", { name: "Approve" }).click()
     await expect(page.getByText("Approve ML Replan")).not.toBeVisible()
 
-    await page.getByRole("button", { name: "Pause" }).click()
+    await page.getByRole("button", { name: "Pause", exact: true }).click()
     await expect(page.getByText("PAUSED", { exact: true })).toBeVisible()
 
     await page.goto("/settings/calendar")
     await expect(page.getByText("Scheduling Preferences")).toBeVisible()
     await page.getByRole("button", { name: "Save Scheduling Preferences" }).click()
     await page.locator("#disable-automation-btn").click()
-    await expect(page.getByText("Automation Disabled")).toBeVisible()
+    await expect(page.getByRole("button", { name: "Automation Disabled" })).toBeVisible()
   })
 })

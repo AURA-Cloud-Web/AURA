@@ -124,9 +124,11 @@ def test_common_slots_dates_completeness_and_privacy(isolated_sqlite_vault, monk
             headers=stu_hdrs,
         ).status_code == 422
 
+        # Past slots are never offered, so the range has to stay in the future.
+        monday = datetime.date.today() + datetime.timedelta(days=7 - datetime.date.today().weekday())
         ok_res = client.post(
             "/calendar/availability/common-slots",
-            json={"participant_erp_ids": ["FAC123"], "date_start": "2026-12-21", "date_end": "2026-12-23", "duration_minutes": 30},
+            json={"participant_erp_ids": ["FAC123"], "date_start": monday.isoformat(), "date_end": (monday + datetime.timedelta(days=2)).isoformat(), "duration_minutes": 30},
             headers=stu_hdrs,
         )
         assert ok_res.status_code == 200

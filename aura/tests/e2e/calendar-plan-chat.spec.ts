@@ -1,4 +1,5 @@
-import { expect, test } from "@playwright/test"
+import { expect } from "@playwright/test"
+import { test } from "./signed-in"
 
 test.describe("Calendar Phase 2 agentic plan chat flows", () => {
   test("streams planning phases, supports Modify -> Confirm -> Completed, and backend Cancel", async ({ page }) => {
@@ -146,16 +147,16 @@ test.describe("Calendar Phase 2 agentic plan chat flows", () => {
       note: "Move to Friday evening",
     })
 
-    await page.getByRole("button", { name: "Confirm" }).click()
-    await expect(page.getByText("Completed")).toBeVisible()
+    await page.getByRole("button", { name: "Confirm", exact: true }).click()
+    await expect(page.getByText("Completed", { exact: true })).toBeVisible()
     await expect(page.getByText("Verified 1 of 1 actions")).toBeVisible()
     expect(requests[2]?.calendarAction).toEqual({ taskId: "task-e2e-1", planRevision: 2, decision: "confirm" })
 
     // Second plan: verify backend Cancel transitions card to Cancelled
     await input.fill("Schedule another session")
     await input.press("Enter")
-    await expect(page.getByRole("button", { name: "Cancel" })).toBeVisible()
-    await page.getByRole("button", { name: "Cancel" }).click()
+    await expect(page.getByRole("button", { name: "Cancel", exact: true })).toBeVisible()
+    await page.getByRole("button", { name: "Cancel", exact: true }).click()
     await expect(page.getByText("Cancelled", { exact: true })).toBeVisible()
     expect(requests[4]?.calendarAction).toEqual({ taskId: "task-e2e-1", planRevision: 1, decision: "cancel" })
   })

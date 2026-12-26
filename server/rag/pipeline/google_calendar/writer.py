@@ -7,7 +7,7 @@ Industry-standard improvements over v8:
   - Batch API: up to 50 operations per HTTP request (reduces quota usage 50×)
   - Per-user preferences: calendar ID, timezone, reminders, sync policy, exam calendar
   - Calendar colors: lectures/labs/tutorials/electives/exams each get a distinct color
-  - Holiday exclusion: EXDATE entries in RRULE to skip university holidays
+  - Academic calendar: EXDATE skips holidays, exams and breaks; RDATE adds swapped weekdays
   - Sync policy: overwrite (default), merge (check Google etag), skip (no update if exists)
   - Partial sync scope filter: full | today | this_week | subject
 
@@ -49,6 +49,7 @@ from .token_vault import (
     is_linked,
 )
 from .change_detector import slot_hash, slots_changed
+from ..timetable import academic_calendar
 from .retry import with_backoff, MaxRetriesExceeded
 
 logger = logging.getLogger("aura.google_calendar.writer")
@@ -140,12 +141,21 @@ def _next_occurrence(
     return start, end
 
 
-def _build_exdates(holidays: list[datetime.date]) -> str:
-    """Build EXDATE RFC-5545 line to exclude university holidays from RRULE."""
-    if not holidays:
-        return ""
-    dates = ",".join(d.strftime("%Y%m%d") for d in holidays)
-    return f"\nEXDATE;VALUE=DATE:{dates}"
+def _date_line(name: str, dates: list[datetime.date], start_time: str, tz: str) -> str:
+    """An EXDATE or RDATE line. Class events are timed, so each entry must carry the
+    class start time: a date-only EXDATE does not match a timed occurrence."""
+    hh, mm = start_time.split(":")[:2]
+    return f"{name};TZID={tz}:" + ",".join(f"{d:%Y%m%d}T{hh}{mm}00" for d in dates)
+
+
+def event_hash(slot: dict, erp_id: str) -> str:
+    """slot_hash plus the calendar exceptions, so events synced before a calendar
+    change (or before exceptions existed) are updated on the next sync."""
+    skipped, added = academic_calendar.recurrence_changes(slot["day_of_week"], _semester_end_date(), erp_id)
+    if not skipped and not added:
+        return slot_hash(slot)
+    exceptions = f"-{[d.isoformat() for d in skipped]}+{[d.isoformat() for d in added]}"
+    return slot_hash({**slot, "session_type": f"{slot.get('session_type')}|{exceptions}"})
 
 
 def _event_body(
@@ -155,12 +165,20 @@ def _event_body(
     reminders: list[int],
     holidays: list[datetime.date],
     cal_id: str,
+    erp_id: str,
 ) -> dict:
     start, end = _next_occurrence(slot["day_of_week"], slot["start_time"], slot["end_time"], tz)
-    until  = _semester_end_date().strftime("%Y%m%dT235959Z")
+    semester_end = _semester_end_date()
+    until  = semester_end.strftime("%Y%m%dT235959Z")
     rrule  = f"RRULE:FREQ=WEEKLY;BYDAY={_RRULE_DAY[slot['day_of_week']]};UNTIL={until}"
-    exdate = _build_exdates(holidays)
-    recurrence = [rrule, exdate.strip()] if exdate else [rrule]
+    skipped, added = academic_calendar.recurrence_changes(slot["day_of_week"], semester_end, erp_id)
+    skipped = sorted(d for d in {*skipped, *holidays} if d >= start.date())
+    added = [d for d in added if d >= start.date() and d not in holidays]
+    recurrence = [rrule]
+    if skipped:
+        recurrence.append(_date_line("EXDATE", skipped, slot["start_time"], tz))
+    if added:
+        recurrence.append(_date_line("RDATE", added, slot["start_time"], tz))
 
     description_lines = [f"{slot['session_type'].capitalize()} — synced from AURA."]
     if slot.get("faculty_name"):
@@ -576,7 +594,7 @@ def sync_timetable(
     for slot in filtered_slots:
         key     = _slot_key(slot)
         seen_keys.add(key)
-        s_hash  = slot_hash(slot)
+        s_hash  = event_hash(slot, erp_id)
 
         # Choose target calendar (exam slots optionally go to exam calendar)
         target_cal = (
@@ -591,6 +609,7 @@ def sync_timetable(
             reminders=reminders,
             holidays=_holidays,
             cal_id=target_cal,
+            erp_id=erp_id,
         )
 
         saved_calendar = existing_calendars.get(key)
@@ -814,7 +833,8 @@ def sync_timetable(
                                 json=_event_body(meta["slot"], tz=tz,
                                                  reminders=reminders,
                                                  holidays=_holidays,
-                                                 cal_id=meta["target_cal"]),
+                                                 cal_id=meta["target_cal"],
+                                                 erp_id=erp_id),
                                 timeout=GOOGLE_HTTP_TIMEOUT,
                             ),
                             operation="recreate_deleted",
