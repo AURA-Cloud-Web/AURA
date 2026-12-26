@@ -2,15 +2,20 @@
 # Import `get_conn` anywhere that needs a DB connection.
 # AUTH_DB_URL=postgresql://aura_app:<password>@localhost:5432/aura_auth
 
+import logging
 import os
 import time
 import threading
 import psycopg2
+import psycopg2.errors
+import psycopg2.extensions
 import psycopg2.pool
 import psycopg2.extras
 from contextlib import contextmanager
 from typing import Optional
 from urllib.parse import urlparse
+
+logger = logging.getLogger(__name__)
 
 _pool: Optional[psycopg2.pool.ThreadedConnectionPool] = None
 # Fix LOAD-3: _init_pool had no lock, so concurrent first callers could each
@@ -25,6 +30,49 @@ AUTH_DB_POOL_MIN = int(os.environ.get("AUTH_DB_POOL_MIN", "1"))
 AUTH_DB_POOL_MAX = int(os.environ.get("AUTH_DB_POOL_MAX", "8"))
 _checkout_slots = threading.BoundedSemaphore(AUTH_DB_POOL_MAX)
 _POOL_WAIT_SECONDS = 10
+
+
+def _env_seconds(name: str, default: int) -> int:
+    try:
+        value = int((os.environ.get(name) or "").strip() or default)
+    except ValueError:
+        return default
+    return value if value >= 0 else default
+
+
+def _timeout_kwargs() -> dict:
+    """libpq settings that bound the wait for a database that stopped answering.
+
+    Without them a connection attempt waits for the kernel (over two minutes) and
+    a query on a connection the network dropped waits even longer, each holding
+    one of the few pool slots.
+    """
+    return {
+        "connect_timeout": _env_seconds("AUTH_DB_CONNECT_TIMEOUT_S", 5),
+        "keepalives": 1,
+        "keepalives_idle": 30,
+        "keepalives_interval": 10,
+        "keepalives_count": 3,
+    }
+
+
+class _BoundedConnection(psycopg2.extensions.connection):
+    """A connection whose statements the server cancels after AUTH_DB_STATEMENT_TIMEOUT_S.
+
+    Set with SET, once per connection: poolers such as Supabase's do not pass the
+    libpq `options` start-up parameter on. 0 turns the limit off.
+    """
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        seconds = _env_seconds("AUTH_DB_STATEMENT_TIMEOUT_S", 20)
+        try:
+            with self.cursor() as cur:
+                cur.execute("SET statement_timeout = %s", (seconds * 1000,))
+            self.commit()
+        except psycopg2.Error as exc:
+            logger.warning("[db] Could not set the statement timeout (%s).", type(exc).__name__)
+            self.rollback()
 
 # Fix DB-RETRY: query()/execute() previously had zero retry tolerance — any
 # transient connection-level hiccup (pool momentarily exhausted, a stale
@@ -53,6 +101,8 @@ def _with_retries(fn):
     for attempt in range(_MAX_RETRIES + 1):
         try:
             return fn()
+        except psycopg2.errors.QueryCanceled:
+            raise  # it used up its time limit; running it again would double the wait
         except _RETRYABLE_ERRORS as e:
             last_err = e
             # Exhaustion is backpressure, not a broken pool. Replacing the
@@ -76,7 +126,11 @@ def _init_pool() -> psycopg2.pool.ThreadedConnectionPool:
     AUTH_DB_POOL_MIN = int(os.environ.get("AUTH_DB_POOL_MIN", str(AUTH_DB_POOL_MIN)))
     AUTH_DB_POOL_MAX = int(os.environ.get("AUTH_DB_POOL_MAX", str(AUTH_DB_POOL_MAX)))
     _checkout_slots = threading.BoundedSemaphore(AUTH_DB_POOL_MAX)
-    kwargs = {"cursor_factory": psycopg2.extras.RealDictCursor}
+    kwargs = {
+        "cursor_factory": psycopg2.extras.RealDictCursor,
+        "connection_factory": _BoundedConnection,
+        **_timeout_kwargs(),
+    }
     parsed = urlparse(url)
     host = (parsed.hostname or "").lower()
     if not host and "host=" in url.lower():
@@ -126,6 +180,13 @@ def get_conn():
     try:
         yield conn
         conn.commit()
+    except psycopg2.errors.QueryCanceled:
+        # A cancelled statement leaves the connection itself healthy.
+        try:
+            conn.rollback()
+        except (psycopg2.OperationalError, psycopg2.InterfaceError):
+            discard = True
+        raise
     except (psycopg2.OperationalError, psycopg2.InterfaceError):
         discard = True
         raise

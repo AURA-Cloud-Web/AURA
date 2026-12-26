@@ -3,7 +3,7 @@ import { getServerSession } from "next-auth"
 import { isAdminUser } from "@/lib/auth/admin"
 import { authOptions } from "@/lib/auth/options"
 import { signInternalJwt } from "@/lib/auth/internal-jwt"
-import { backendUrl } from "@/lib/api/backend"
+import { BACKEND_TIMEOUT_MS, backendUrl } from "@/lib/api/backend"
 
 export async function GET() {
   const session = await getServerSession(authOptions)
@@ -22,6 +22,7 @@ export async function GET() {
     const res = await fetch(backendUrl("/bug-report/admin/stats"), {
       headers: { Authorization: `Bearer ${internalToken}` },
       cache: "no-store",
+      signal: AbortSignal.timeout(BACKEND_TIMEOUT_MS),
     })
 
     if (!res.ok) {

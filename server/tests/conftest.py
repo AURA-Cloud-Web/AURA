@@ -18,6 +18,17 @@ for _p in (str(SERVER / "rag"), str(SERVER), str(TESTS_DIR)):
 from db import connection
 
 
+@pytest.fixture(autouse=True)
+def _closed_breakers():
+    """Breakers are process-wide; one test's outage must not pause the next one's calls."""
+    from pipeline.google_calendar.retry import google_breaker
+    from pipeline.retrieval.pinecone_client import embedding_breaker, search_breaker
+
+    for breaker in (google_breaker, search_breaker, embedding_breaker):
+        breaker.reset()
+    yield
+
+
 @pytest.fixture
 def postgres_db(monkeypatch):
     dsn = os.getenv("AURA_TEST_POSTGRES_DSN")

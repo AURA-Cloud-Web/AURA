@@ -37,6 +37,10 @@ services:
         value: llama-text-embed-v2
       - key: PINECONE_EMBED_DIMENSION
         value: "768"
+      # During a Pinecone outage, go straight to keyword search instead of
+      # waiting out a timeout in every question.
+      - key: AURA_PINECONE_BREAKER
+        value: "true"
       - key: AURA_CORPUS_VERSION
         value: "d4f9b250ab5d3cef"
       - key: AURA_UNICODE_CITATIONS

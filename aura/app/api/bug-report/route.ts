@@ -63,6 +63,7 @@ export async function POST(req: Request) {
       method: "POST",
       headers: { Authorization: `Bearer ${internalToken}` },
       body: forwarded,
+      signal: AbortSignal.timeout(25_000),
     })
   } catch (err) {
     console.error("[bug-report] backend unreachable:", err)

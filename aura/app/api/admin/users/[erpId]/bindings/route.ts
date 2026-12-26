@@ -4,7 +4,7 @@ import { z } from "zod"
 import { isAdminUser } from "@/lib/auth/admin"
 import { authOptions } from "@/lib/auth/options"
 import { signInternalJwt } from "@/lib/auth/internal-jwt"
-import { backendUrl } from "@/lib/api/backend"
+import { BACKEND_TIMEOUT_MS, backendUrl } from "@/lib/api/backend"
 
 const ERP_ID_RE = /^[A-Za-z0-9_.-]{1,64}$/
 
@@ -48,6 +48,7 @@ export async function GET(
       headers: {
         Authorization: `Bearer ${internalToken}`,
       },
+      signal: AbortSignal.timeout(BACKEND_TIMEOUT_MS),
     })
 
     if (!res.ok) {
@@ -108,6 +109,7 @@ export async function POST(
         Authorization: `Bearer ${internalToken}`,
       },
       body: JSON.stringify(body),
+      signal: AbortSignal.timeout(BACKEND_TIMEOUT_MS),
     })
 
     if (!res.ok) {

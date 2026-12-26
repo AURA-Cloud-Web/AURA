@@ -5,6 +5,12 @@ export function backendUrl(path: string): string {
   return `${base}${path.startsWith("/") ? path : `/${path}`}`
 }
 
+/**
+ * How long a route handler waits for the backend before it answers 502 itself.
+ * Routes that stream or upload set their own limit.
+ */
+export const BACKEND_TIMEOUT_MS = 30_000
+
 export interface BackendHistoryTurn {
   role: "user" | "assistant"
   content: string
