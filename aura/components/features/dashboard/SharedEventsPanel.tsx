@@ -3,6 +3,7 @@
 import { useState } from "react"
 import { AlertTriangle, CalendarDays, Loader2, MapPin, Plus, Users, Video, XCircle } from "lucide-react"
 import { cn } from "@/lib/utils"
+import { LoadMore } from "@/components/ui/load-more"
 import { useSharedEvents } from "@/hooks/use-shared-events"
 import type { SharedEventRSVPStatus, SharedEventVisibility } from "@/lib/chat-types"
 
@@ -25,6 +26,9 @@ export function SharedEventsPanel({
     busyEventId,
     error,
     refetch,
+    hasMore,
+    loadingMore,
+    loadMore,
     createEvent,
     rsvpEvent,
     cancelEvent,
@@ -257,6 +261,7 @@ export function SharedEventsPanel({
           })}
         </div>
       )}
+      {hasMore ? <LoadMore loading={loadingMore} onClick={() => void loadMore()} /> : null}
     </div>
   )
 }

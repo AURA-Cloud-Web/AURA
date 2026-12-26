@@ -3,6 +3,7 @@
 import { useState } from "react"
 import { AlertTriangle, Bell, CalendarPlus, Loader2, Users, X } from "lucide-react"
 import { cn } from "@/lib/utils"
+import { LoadMore } from "@/components/ui/load-more"
 import { useCalendarBookings } from "@/hooks/use-calendar-bookings"
 import { BookingProposalForm } from "./BookingProposalForm"
 import { GroupMeetingSchedulerModal } from "./GroupMeetingSchedulerModal"
@@ -38,6 +39,9 @@ export function BookingsDashboardPanel({
     busyBookingId,
     error,
     refetch,
+    hasMore,
+    loadingMore,
+    loadMore,
     searchDirectory,
     fetchFacultyAvailability,
     findCommonSlots,
@@ -151,7 +155,7 @@ export function BookingsDashboardPanel({
       <section aria-label="Appointments list" className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-xs font-semibold uppercase tracking-wider text-aura-slate">
-            Bookings ({filteredBookings.length})
+            Bookings ({filteredBookings.length}{hasMore ? "+" : ""})
           </h3>
           <div className="flex flex-wrap gap-1.5">
             {STATUS_FILTERS.map((status) => (
@@ -193,6 +197,9 @@ export function BookingsDashboardPanel({
             ))}
           </div>
         )}
+        {hasMore ? (
+          <LoadMore loading={loadingMore} onClick={() => void loadMore()} />
+        ) : null}
       </section>
     </div>
   )

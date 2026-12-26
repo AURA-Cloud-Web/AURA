@@ -342,27 +342,42 @@ def _annotate_viewer_conflicts(
     return annotated
 
 
-def list_shared_events(
+def list_shared_events(viewer_identity: Any, **page: Any) -> list[SharedEventRecord]:
+    return page_shared_events(viewer_identity, **page)[0]
+
+
+def page_shared_events(
     viewer_identity: Any,
     *,
     include_cancelled: bool = False,
     check_conflicts: bool = True,
     include_google_calendar: bool = False,
     limit: int = 100,
-) -> list[SharedEventRecord]:
+    offset: int = 0,
+) -> tuple[list[SharedEventRecord], Optional[int]]:
+    """Up to `limit` events the viewer may see, upcoming first, and the offset of the next page."""
     uid, eff_role, dept, year, sem, sec, name, preloaded_tt = _caller_context_with_timetable(viewer_identity)
-    raw_events = booking_store.list_shared_event_records(
-        viewer_erp_id=uid,
-        include_cancelled=include_cancelled,
-        limit=limit,
-    )
-    visible = [
-        ev
-        for ev in raw_events
-        if _can_view_event(ev, uid=uid, effective_role=eff_role, dept=dept, year=year, sem=sem, sec=sec)
-    ]
+    visible: list[SharedEventRecord] = []
+    next_offset: Optional[int] = offset
+    # Events of other departments are dropped after the read, so one read can
+    # hold fewer than a page. Keep reading until the page is full or none follow.
+    while next_offset is not None and len(visible) < limit:
+        raw_events = booking_store.list_shared_event_records(
+            viewer_erp_id=uid,
+            include_cancelled=include_cancelled,
+            limit=limit + 1,
+            offset=next_offset,
+        )
+        for position, ev in enumerate(raw_events[:limit]):
+            if len(visible) == limit:
+                next_offset += position
+                break
+            if _can_view_event(ev, uid=uid, effective_role=eff_role, dept=dept, year=year, sem=sem, sec=sec):
+                visible.append(ev)
+        else:
+            next_offset = next_offset + limit if len(raw_events) > limit else None
     if check_conflicts and visible:
-        return _annotate_viewer_conflicts(
+        visible = _annotate_viewer_conflicts(
             visible,
             uid=uid,
             eff_role=eff_role,
@@ -371,7 +386,7 @@ def list_shared_events(
             include_google_calendar=include_google_calendar,
             preloaded_student_timetable=preloaded_tt,
         )
-    return visible
+    return visible, next_offset
 
 
 def get_shared_event(

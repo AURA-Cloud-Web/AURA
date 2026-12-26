@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useCallback, useEffect, useMemo, useState } from "react"
+import React, { useCallback, useEffect, useRef, useState } from "react"
 import {
   Bug,
   Loader2,
@@ -28,6 +28,8 @@ import {
   PieChart,
   Pie,
 } from "recharts"
+import { LoadMore } from "@/components/ui/load-more"
+import { appendPage } from "@/lib/api/paging"
 import { toastError, toastSuccess, getErrorMessage } from "@/lib/toast"
 
 // ── Types ────────────────────────────────────────────────────────────────
@@ -102,6 +104,35 @@ const STATUS_META: Record<
 
 const STATUS_ORDER: BugStatus[] = ["open", "in_progress", "resolved"]
 
+/** Reports of one status: the ones loaded so far, and how many there are. */
+interface Column {
+  reports: BugReport[]
+  total: number
+}
+type Board = Record<BugStatus, Column>
+
+const PAGE_SIZE = 20
+
+async function fetchColumn(status: BugStatus, category: string, offset: number): Promise<Column> {
+  const qs = new URLSearchParams({ status, limit: String(PAGE_SIZE), offset: String(offset) })
+  if (category) qs.set("category", category)
+  const res = await fetch(`/api/admin/bug-reports?${qs.toString()}`, { cache: "no-store" })
+  const data = await res.json()
+  if (!res.ok) throw new Error(data.error || "Failed to load bug reports")
+  return { reports: data.reports ?? [], total: data.total ?? 0 }
+}
+
+/** Moves a report to the top of another column, so the board answers at once. */
+function moveReport(board: Board, report: BugReport, to: BugStatus): Board {
+  const from = board[report.status]
+  const target = board[to]
+  return {
+    ...board,
+    [report.status]: { reports: from.reports.filter((r) => r.id !== report.id), total: from.total - 1 },
+    [to]: { reports: [{ ...report, status: to }, ...target.reports], total: target.total + 1 },
+  }
+}
+
 function timeAgo(iso: string): string {
   const then = new Date(iso).getTime()
   if (Number.isNaN(then)) return ""
@@ -168,7 +199,7 @@ function BugCard({
   moving,
 }: {
   report: BugReport
-  onMove: (id: number, status: BugStatus) => void
+  onMove: (report: BugReport, status: BugStatus) => void
   onViewScreenshot: (id: number) => void
   moving: boolean
 }) {
@@ -233,7 +264,7 @@ function BugCard({
         <button
           type="button"
           disabled={!prevStatus || moving}
-          onClick={() => prevStatus && onMove(report.id, prevStatus)}
+          onClick={() => prevStatus && onMove(report, prevStatus)}
           className="flex items-center gap-1 rounded-lg px-2 py-1.5 text-[10px] text-aura-slate hover:bg-aura-surface-muted hover:text-foreground disabled:opacity-30 disabled:hover:bg-transparent transition-colors"
         >
           <ChevronLeft className="size-3" />
@@ -242,7 +273,7 @@ function BugCard({
         <button
           type="button"
           disabled={!nextStatus || moving}
-          onClick={() => nextStatus && onMove(report.id, nextStatus)}
+          onClick={() => nextStatus && onMove(report, nextStatus)}
           className="flex items-center gap-1 rounded-lg bg-aura-surface-muted px-2.5 py-1.5 text-[10px] font-medium text-aura-navy-soft hover:bg-subtle-line disabled:opacity-30 transition-colors"
         >
           {moving ? (
@@ -261,29 +292,42 @@ function BugCard({
 
 // ── Board view ───────────────────────────────────────────────────────────
 
+function BoardSkeleton() {
+  return (
+    <div role="status" aria-label="Loading bug reports" className="grid grid-cols-1 gap-4 md:grid-cols-3">
+      {STATUS_ORDER.map((status) => (
+        <div key={status} className={`min-h-[200px] space-y-3 rounded-2xl border p-3.5 ${STATUS_META[status].accent} ${STATUS_META[status].bg}`}>
+          <div className="h-4 w-24 animate-pulse rounded bg-aura-surface-muted motion-reduce:animate-none" />
+          {[0, 1].map((card) => (
+            <div key={card} className="h-36 animate-pulse rounded-xl border border-border bg-aura-surface-subtle motion-reduce:animate-none" />
+          ))}
+        </div>
+      ))}
+    </div>
+  )
+}
+
 function BoardView({
-  reports,
+  board,
   loading,
+  loadingMore,
+  onLoadMore,
   movingId,
   onMove,
   onViewScreenshot,
   categoryFilter,
   onCategoryFilterChange,
 }: {
-  reports: BugReport[]
+  board: Board | null
   loading: boolean
+  loadingMore: BugStatus | null
+  onLoadMore: (status: BugStatus) => void
   movingId: number | null
-  onMove: (id: number, status: BugStatus) => void
+  onMove: (report: BugReport, status: BugStatus) => void
   onViewScreenshot: (id: number) => void
   categoryFilter: string
   onCategoryFilterChange: (v: string) => void
 }) {
-  const columns = useMemo(() => {
-    const grouped: Record<BugStatus, BugReport[]> = { open: [], in_progress: [], resolved: [] }
-    for (const r of reports) grouped[r.status].push(r)
-    return grouped
-  }, [reports])
-
   return (
     <>
       <div className="mb-5 flex flex-wrap items-center gap-2">
@@ -306,10 +350,8 @@ function BoardView({
       </div>
 
       {loading ? (
-        <div className="flex items-center justify-center py-20 text-aura-slate">
-          <Loader2 className="size-6 animate-spin" />
-        </div>
-      ) : reports.length === 0 ? (
+        <BoardSkeleton />
+      ) : !board || STATUS_ORDER.every((status) => board[status].total === 0) ? (
         <div className="text-center py-16 rounded-xl bg-aura-surface-subtle border border-border">
           <Bug className="size-6 mx-auto mb-2 text-quiet" />
           <p className="text-xs text-aura-slate">No bug reports found.</p>
@@ -318,7 +360,7 @@ function BoardView({
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           {STATUS_ORDER.map((status) => {
             const meta = STATUS_META[status]
-            const items = columns[status]
+            const { reports: items, total } = board[status]
             return (
               <div
                 key={status}
@@ -330,7 +372,7 @@ function BoardView({
                     <h3 className="text-xs font-semibold text-aura-navy-soft">{meta.label}</h3>
                   </div>
                   <span className="rounded-full bg-aura-surface-subtle px-2 py-0.5 text-[10px] font-mono text-aura-slate">
-                    {items.length}
+                    {total}
                   </span>
                 </div>
                 <div className="flex flex-col gap-3 max-h-[70vh] overflow-y-auto pr-0.5">
@@ -346,6 +388,11 @@ function BoardView({
                         moving={movingId === r.id}
                       />
                     ))
+                  )}
+                  {items.length < total && (
+                    <LoadMore loading={loadingMore === status} onClick={() => onLoadMore(status)}>
+                      Load more ({total - items.length} left)
+                    </LoadMore>
                   )}
                 </div>
               </div>
@@ -525,7 +572,8 @@ function StatsView({ stats, loading }: { stats: BugStats | null; loading: boolea
 
 export function BugReportsDashboard() {
   const [tab, setTab] = useState<"board" | "stats">("board")
-  const [reports, setReports] = useState<BugReport[]>([])
+  const [board, setBoard] = useState<Board | null>(null)
+  const [loadingMore, setLoadingMore] = useState<BugStatus | null>(null)
   const [loadingReports, setLoadingReports] = useState(false)
   const [stats, setStats] = useState<BugStats | null>(null)
   const [loadingStats, setLoadingStats] = useState(false)
@@ -534,25 +582,45 @@ export function BugReportsDashboard() {
   const [movingId, setMovingId] = useState<number | null>(null)
   const [screenshotId, setScreenshotId] = useState<number | null>(null)
 
+  // Answers for a filter that has changed since are dropped.
+  const loadId = useRef(0)
+
   const fetchReports = useCallback(async () => {
+    const load = ++loadId.current
     setLoadingReports(true)
     setError(null)
     try {
-      const qs = new URLSearchParams()
-      if (categoryFilter) qs.set("category", categoryFilter)
-      qs.set("limit", "200")
-      const res = await fetch(`/api/admin/bug-reports?${qs.toString()}`, { cache: "no-store" })
-      const data = await res.json()
-      if (!res.ok) throw new Error(data.error || "Failed to load bug reports")
-      setReports(data.reports || [])
+      const [open, in_progress, resolved] = await Promise.all(
+        STATUS_ORDER.map((status) => fetchColumn(status, categoryFilter, 0)),
+      )
+      if (load === loadId.current) setBoard({ open, in_progress, resolved })
     } catch (err) {
+      if (load !== loadId.current) return
       const msg = getErrorMessage(err, "Failed to load bug reports.")
       setError(msg)
       toastError(msg)
     } finally {
-      setLoadingReports(false)
+      if (load === loadId.current) setLoadingReports(false)
     }
   }, [categoryFilter])
+
+  const loadMore = async (status: BugStatus) => {
+    if (!board) return
+    const load = loadId.current
+    setLoadingMore(status)
+    try {
+      const page = await fetchColumn(status, categoryFilter, board[status].reports.length)
+      if (load !== loadId.current) return
+      setBoard((prev) => prev && {
+        ...prev,
+        [status]: { reports: appendPage(prev[status].reports, page.reports, (r) => r.id), total: page.total },
+      })
+    } catch (err) {
+      toastError(getErrorMessage(err, "Failed to load more bug reports."))
+    } finally {
+      setLoadingMore(null)
+    }
+  }
 
   const fetchStats = useCallback(async () => {
     setLoadingStats(true)
@@ -576,11 +644,11 @@ export function BugReportsDashboard() {
     if (tab === "stats") fetchStats()
   }, [tab, fetchStats])
 
-  const handleMove = async (id: number, status: BugStatus) => {
+  const handleMove = async (report: BugReport, status: BugStatus) => {
+    const { id } = report
     setMovingId(id)
     // Optimistic update so the board feels instant.
-    const prev = reports
-    setReports((rs) => rs.map((r) => (r.id === id ? { ...r, status } : r)))
+    setBoard((prev) => prev && moveReport(prev, report, status))
     try {
       const res = await fetch(`/api/admin/bug-reports/${id}`, {
         method: "PATCH",
@@ -589,11 +657,14 @@ export function BugReportsDashboard() {
       })
       const data = await res.json()
       if (!res.ok) throw new Error(data.error || "Failed to update status")
-      setReports((rs) => rs.map((r) => (r.id === id ? { ...r, ...data } : r)))
+      setBoard((prev) => prev && {
+        ...prev,
+        [status]: { ...prev[status], reports: prev[status].reports.map((r) => (r.id === id ? { ...r, ...data } : r)) },
+      })
       toastSuccess(`Moved to ${STATUS_META[status].label}`)
       if (tab === "stats" || stats) fetchStats()
     } catch (err) {
-      setReports(prev)
+      setBoard((prev) => prev && moveReport(prev, { ...report, status }, report.status))
       toastError(getErrorMessage(err, "Failed to update bug report."))
     } finally {
       setMovingId(null)
@@ -663,8 +734,10 @@ export function BugReportsDashboard() {
 
       {tab === "board" ? (
         <BoardView
-          reports={reports}
+          board={board}
           loading={loadingReports}
+          loadingMore={loadingMore}
+          onLoadMore={(status) => void loadMore(status)}
           movingId={movingId}
           onMove={handleMove}
           onViewScreenshot={setScreenshotId}
