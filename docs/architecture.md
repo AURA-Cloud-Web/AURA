@@ -157,7 +157,9 @@ question, no folders or entities).
   the passages don't support get a caution.
 - **Memory.** Conversation memory is kept in PostgreSQL and trimmed to the token budget. Follow-ups
   are rewritten into standalone questions. A first public question can be answered from the
-  cache, scoped by role and corpus version.
+  cache, scoped by role and corpus version. It holds the most asked questions: once it is full
+  (`AURA_RESPONSE_CACHE_MAX_ENTRIES`), a new answer gets in only by being asked for more often than
+  the least asked one. Answers that depend on the date last until midnight, others for a week.
 
 ## The corpus and ingestion
 

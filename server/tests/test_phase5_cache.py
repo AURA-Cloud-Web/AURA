@@ -10,6 +10,7 @@ from api.schemas import ChatRequest
 from pipeline.ingestion.build_retrieval_bundle import seal
 from pipeline.memory.cache_scope import shared_cache_scope
 from pipeline.memory.response_cache import ResponseCache, _cache_version
+from pipeline.tests.helpers_nodes.fakes import FakeAnswerRedis
 
 
 def academic_scope(programme="btech-ict", year=2025):
@@ -32,11 +33,10 @@ def test_verified_roles_programmes_and_cohorts_produce_different_namespaces(monk
         context = RequestContext(identity, role, scope)
         scopes.append(shared_cache_scope(body, identity, context))
     cache = ResponseCache()
-    store = {}
-    cache._r = NS(get=store.get, set=lambda key, value, ex: store.__setitem__(key, value))
+    cache._r = FakeAnswerRedis()
     for index, scope in enumerate(scopes):
         cache.set(body.question, {"answer": f"answer-{index}", "sources": ["public-source"]}, scope=scope)
-    assert len(store) == len(scopes)
+    assert len(cache._r.values) == len(scopes)
     for index, scope in enumerate(scopes):
         assert cache.get(body.question, scope=scope)["answer"] == f"answer-{index}"
 
@@ -77,7 +77,7 @@ def test_sealed_bundle_changes_keys_in_an_existing_cache_and_corruption_fails_cl
     assert seal(tmp_path)["corpus_version"] != first_manifest["corpus_version"]
     assert cache._key("Hostel fees?") != first_key
     (tmp_path / "entity_index.json").write_text('{"invalid": 1}')
-    cache._r = NS(get=lambda key: '{"answer": "stale", "sources": ["old"]}')
+    cache._r = NS(eval=lambda *args: '{"answer": "stale", "sources": ["old"]}')
     assert cache.get("Hostel fees?") is None
 
 

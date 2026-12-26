@@ -1,3 +1,4 @@
+import json
 import sys
 from pathlib import Path
 from unittest.mock import MagicMock, patch
@@ -43,7 +44,7 @@ def test_response_cache_key_changes_with_corpus_version(monkeypatch):
 
 def test_response_cache_get_hit_and_miss():
     client = MagicMock()
-    client.get.return_value = '{"answer": "A1", "sources": ["S1"]}'
+    client.eval.return_value = '{"answer": "A1", "sources": ["S1"]}'
     with patch("redis.Redis.from_url", return_value=client):
         cache = ResponseCache()
         cache.redis_url = "redis://localhost:6379/0"
@@ -51,9 +52,9 @@ def test_response_cache_get_hit_and_miss():
         
         res = cache.get("test query")
         assert res == {"answer": "A1", "sources": ["S1"]}
-        client.get.assert_called_once()
+        client.eval.assert_called_once()
         
-        client.get.return_value = None
+        client.eval.return_value = None
         res_miss = cache.get("other query")
         assert res_miss is None
 
@@ -66,14 +67,12 @@ def test_response_cache_set():
         
         payload = {"answer": "A2", "sources": [{"title": "Fees"}]}
         cache.set("test query", payload)
-        client.set.assert_called_once()
-        args, kwargs = client.set.call_args
-        assert kwargs.get("ex") == 86400
+        client.eval.assert_called_once()
+        assert json.loads(client.eval.call_args.args[8]) == payload
 
 def test_response_cache_fails_gracefully_when_redis_is_down():
     client = MagicMock()
-    client.get.side_effect = Exception("Redis is down")
-    client.set.side_effect = Exception("Redis is down")
+    client.eval.side_effect = Exception("Redis is down")
     with patch("redis.Redis.from_url", return_value=client):
         cache = ResponseCache()
         cache.redis_url = "redis://localhost:6379/0"
@@ -104,7 +103,7 @@ def test_response_cache_skips_uncited_answers():
         cache = ResponseCache()
         cache._r = client
         cache.set("test query", {"answer": "I could not find that.", "sources": []})
-        client.set.assert_not_called()
+        client.eval.assert_not_called()
 
 
 def test_response_cache_isolates_gte_rescue(monkeypatch):
@@ -147,23 +146,76 @@ def test_response_cache_skips_redis_after_an_outage_then_retries(monkeypatch):
     monkeypatch.setattr(response_cache.time, "monotonic", lambda: now[0])
     cache = ResponseCache()
     cache._r = MagicMock()
-    cache._r.get.side_effect = RedisTimeout("timed out")
+    cache._r.eval.side_effect = RedisTimeout("timed out")
     assert cache.get("hostel rules") is None
     assert cache.get("hostel rules") is None
     cache.set("hostel rules", {"answer": "A", "sources": ["S"]})
-    assert cache._r.get.call_count == 1
-    cache._r.set.assert_not_called()
+    assert cache._r.eval.call_count == 1
 
     now[0] += response_cache._RETRY_INTERVAL_S
-    cache._r.get.side_effect = None
-    cache._r.get.return_value = '{"answer": "A"}'
+    cache._r.eval.side_effect = None
+    cache._r.eval.return_value = '{"answer": "A"}'
     assert cache.get("hostel rules") == {"answer": "A"}
 
 
 def test_a_corrupt_cache_entry_does_not_disable_the_cache():
     cache = ResponseCache()
     cache._r = MagicMock()
-    cache._r.get.return_value = "not json"
+    cache._r.eval.return_value = "not json"
     assert cache.get("one") is None
-    cache._r.get.return_value = '{"answer": "A"}'
+    cache._r.eval.return_value = '{"answer": "A"}'
     assert cache.get("two") == {"answer": "A"}
+
+
+def _cache_at(monkeypatch, day):
+    from datetime import datetime
+
+    from pipeline.india_time import IST
+    from pipeline.memory import response_cache
+
+    monkeypatch.setenv("AURA_RAG_QUALITY_GUARDS", "true")
+    monkeypatch.setattr(response_cache, "now_ist", lambda: datetime(2026, 12, day, 18, 0, tzinfo=IST))
+
+
+@pytest.mark.parametrize("question,answer,kept", [
+    ("What are the hostel rules?", "Visitors leave by 10 pm.", True),
+    ("Hostel fee for BTech 2026?", "Rs 45,000, payable by 1 August 2026.", True),
+    ("When is the next holiday?", "26 January 2027.", False),
+    ("exam timetable", "It is on the notice board.", False),
+    ("Who is the dean?", "Prof. Rao is currently the dean.", False),
+    ("kal class hai?", "Yes.", False),
+])
+def test_an_answer_outlives_the_day_only_if_nothing_in_it_depends_on_the_day(monkeypatch, question, answer, kept):
+    from pipeline.tests.helpers_nodes.fakes import FakeAnswerRedis
+
+    _cache_at(monkeypatch, 26)
+    cache = ResponseCache()
+    cache._r = FakeAnswerRedis()
+    cache.set(question, {"answer": answer, "sources": ["doc.md"]})
+    assert cache.get(question)["answer"] == answer
+    # Six in the evening, so an answer for today only has six hours left.
+    assert list(cache._r.ttls.values()) == [7 * 86400 if kept else 6 * 3600]
+    _cache_at(monkeypatch, 27)
+    assert (cache.get(question) is not None) == kept
+
+
+def test_an_answer_from_a_degraded_search_is_replaced_the_next_day(monkeypatch):
+    from pipeline.tests.helpers_nodes.fakes import FakeAnswerRedis
+
+    _cache_at(monkeypatch, 26)
+    cache = ResponseCache()
+    cache._r = FakeAnswerRedis()
+    cache.set("hostel rules", {"answer": "Visitors leave by 10 pm.", "sources": ["doc.md"]}, today_only=True)
+    assert cache.get("hostel rules")
+    _cache_at(monkeypatch, 27)
+    assert cache.get("hostel rules") is None
+
+
+def test_answers_with_a_warning_are_not_shared():
+    from pipeline.generation.grounding_notices import MISSING_CITATIONS_NOTICE, UNSUPPORTED_FIGURES_NOTICE
+
+    cache = ResponseCache()
+    cache._r = MagicMock()
+    for answer in ("", "Fee is Rs 5." + UNSUPPORTED_FIGURES_NOTICE, "Fee is Rs 5." + MISSING_CITATIONS_NOTICE):
+        cache.set("fees", {"answer": answer, "sources": ["doc.md"]})
+    cache._r.eval.assert_not_called()
