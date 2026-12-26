@@ -1,0 +1,94 @@
+name: Database backup
+
+# Every night: dump, encrypt, restore into a throwaway database, and only then keep it.
+# Setting it up takes one variable and three secrets: docs/backups.md.
+on:
+  schedule:
+    - cron: "37 20 * * *" # 2:07 AM in India
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/backup.yml
+      - scripts/backup_db.sh
+      - scripts/restore_db.sh
+      - server/db/migrations/**
+
+permissions:
+  contents: read
+
+concurrency:
+  group: database-backup-${{ github.event_name }}
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      BACKUP_REPO: ${{ vars.BACKUP_REPO }}
+      GH_TOKEN: ${{ secrets.BACKUP_REPO_TOKEN }}
+    steps:
+      - name: See whether backups are set up
+        id: setup
+        env:
+          DATABASE_URL: ${{ secrets.BACKUP_DB_URL }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          if [ -z "$BACKUP_REPO$GH_TOKEN$DATABASE_URL$BACKUP_PASSPHRASE" ]; then
+            echo "::notice::Backups are not set up yet. docs/backups.md has the steps."
+            exit 0
+          fi
+          for name in BACKUP_REPO GH_TOKEN DATABASE_URL BACKUP_PASSPHRASE; do
+            [ -n "${!name}" ] || { echo "::error::$name is empty. See docs/backups.md."; exit 1; }
+          done
+          # Backups hold students' data. Encrypted or not, they never go to a public place.
+          if [ "$(gh api "repos/$BACKUP_REPO" --jq .private)" != true ]; then
+            echo "::error::The backup repository must be private."; exit 1
+          fi
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        if: steps.setup.outputs.ready
+      - name: Back up and test the backup
+        if: steps.setup.outputs.ready
+        env:
+          DATABASE_URL: ${{ secrets.BACKUP_DB_URL }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: scripts/backup_db.sh "$RUNNER_TEMP/aura.dump.gpg"
+      - name: Keep it, and drop those older than the newest 30
+        if: steps.setup.outputs.ready
+        run: |
+          tag="backup-$(date -u +%Y-%m-%d-%H%M)"
+          gh release create "$tag" "$RUNNER_TEMP/aura.dump.gpg" --repo "$BACKUP_REPO" \
+            --title "$tag" --notes "Tested by restoring it. See docs/backups.md in AURA."
+          gh release list --repo "$BACKUP_REPO" --limit 200 --json tagName --jq '.[].tagName' |
+            { grep -E '^backup-[0-9]{4}-[0-9]{2}-[0-9]{2}-[0-9]{4}$' || true; } | sort -r | tail -n +31 |
+            while read -r old; do gh release delete "$old" --repo "$BACKUP_REPO" --yes --cleanup-tag; done
+
+  drill:
+    # The same scripts on a database with the current migrations, so a change cannot break backups.
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: mirror.gcr.io/library/postgres:17
+        env:
+          POSTGRES_PASSWORD: test-only-password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://postgres:test-only-password@127.0.0.1:5432/postgres
+      BACKUP_PASSPHRASE: test-only-passphrase
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install psycopg2-binary
+      - name: Make a database like the live one
+        run: AUTH_DB_URL="$DATABASE_URL" python server/db/migrate.py
+      - run: scripts/backup_db.sh "$RUNNER_TEMP/aura.dump.gpg"
