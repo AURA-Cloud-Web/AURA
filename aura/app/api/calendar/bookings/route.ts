@@ -7,7 +7,8 @@ const listQuerySchema = z.object({
   booking_type: z.enum(["faculty_appointment", "group_meeting", "office_hours", "advising"]).optional(),
   from_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
   to_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
-  limit: z.coerce.number().int().min(1).max(100).optional(),
+  limit: z.coerce.number().int().min(1).max(200).optional(),
+  offset: z.coerce.number().int().min(0).optional(),
 })
 
 const createBookingSchema = z.object({
@@ -37,6 +38,7 @@ export async function GET(req: Request) {
     from_date: searchParams.get("from_date") ?? undefined,
     to_date: searchParams.get("to_date") ?? undefined,
     limit: searchParams.get("limit") ?? undefined,
+    offset: searchParams.get("offset") ?? undefined,
   })
   if (!parsed.success) {
     return NextResponse.json(
@@ -51,6 +53,7 @@ export async function GET(req: Request) {
   if (parsed.data.from_date) qs.set("from_date", parsed.data.from_date)
   if (parsed.data.to_date) qs.set("to_date", parsed.data.to_date)
   if (parsed.data.limit !== undefined) qs.set("limit", String(parsed.data.limit))
+  if (parsed.data.offset) qs.set("offset", String(parsed.data.offset))
 
   const query = qs.toString()
   return proxyCalendarRequest("GET", `/calendar/bookings${query ? `?${query}` : ""}`, {

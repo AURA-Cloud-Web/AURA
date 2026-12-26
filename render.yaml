@@ -14,7 +14,11 @@ services:
     region: virginia
     dockerfilePath: ./server/Dockerfile.render
     dockerContext: .
-    healthCheckPath: /health
+    # A new version gets visitors only when it can answer questions. If it never can,
+    # Render keeps the version that is running.
+    healthCheckPath: /health/ready
+    # Wait for CI on main before deploying.
+    autoDeployTrigger: checksPass
     buildFilter:
       paths:
         - server/**
@@ -37,8 +41,12 @@ services:
         value: llama-text-embed-v2
       - key: PINECONE_EMBED_DIMENSION
         value: "768"
+      # During a Pinecone outage, go straight to keyword search instead of
+      # waiting out a timeout in every question.
+      - key: AURA_PINECONE_BREAKER
+        value: "true"
       - key: AURA_CORPUS_VERSION
-        value: "d4f9b250ab5d3cef"
+        value: "caec5cbd98d96b4e"
       - key: AURA_UNICODE_CITATIONS
         value: "true"
       # Enable only after retrieval quality and the approved baseline pass.
@@ -74,7 +82,7 @@ services:
       - key: AURA_GTE_PROMOTION_SCORE
         value: "0.88"
       - key: AURA_GTE_LOOSE_SCORE
-        value: "0.84"
+        value: "0.83"
       - key: AURA_GTE_EVIDENCE_RESCUE
         value: "true"
       - key: AURA_MAX_CONTEXT_TOKENS
@@ -126,6 +134,10 @@ services:
         value: "4"
       - key: AURA_PLATFORM_DAILY_CAP
         value: "180"
+      # Guests together may use this percentage of the cap above. A guest is only a
+      # cookie, so one person could otherwise use up the shared keys for everyone.
+      - key: AURA_GUEST_DAILY_SHARE
+        value: "50"
       - key: GROQ_UTILITY_MODEL
         value: openai/gpt-oss-20b
       - key: GEMINI_UTILITY_MODEL

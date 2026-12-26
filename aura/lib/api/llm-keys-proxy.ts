@@ -1,7 +1,7 @@
 import { getServerSession } from "next-auth"
 import { NextResponse } from "next/server"
 
-import { backendUrl } from "@/lib/api/backend"
+import { BACKEND_TIMEOUT_MS, backendUrl } from "@/lib/api/backend"
 import { isAdminUser } from "@/lib/auth/admin"
 import { signInternalJwt } from "@/lib/auth/internal-jwt"
 import { authOptions } from "@/lib/auth/options"
@@ -74,6 +74,7 @@ export async function proxyLlmKeys(
       },
       body: body !== undefined ? JSON.stringify(body) : undefined,
       cache: "no-store",
+      signal: AbortSignal.timeout(BACKEND_TIMEOUT_MS),
     })
 
     const payload = await res.json().catch(() => null)

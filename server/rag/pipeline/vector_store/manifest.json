@@ -1501,7 +1501,6 @@
     "policies/academic/guidelines_of_exam_malpractices_and_consequences.md": 12,
     "policies/academic/internship_policy_for_sponsored_projects.md": 6,
     "policies/academic/late_registration_and_course_adjustment_fine_policy.md": 5,
-    "policies/academic/lecture_recording_policy.md": 9,
     "policies/academic/msc_ds_final_semester_project_internship_guidelines.md": 12,
     "policies/academic/mtech_project_thesis_policy_2022_batch_onwards.md": 7,
     "policies/academic/mtech_thesis_template_structure_guide.md": 14,
@@ -1542,7 +1541,6 @@
     "policies/information_governance/alumni_data_privacy_policy.md": 14,
     "policies/information_governance/data_retention_policy.md": 7,
     "policies/information_governance/e_governance_policy.md": 11,
-    "policies/information_governance/it_cybersecurity_policy.md": 9,
     "policies/research/an_incentive_policy_for_faculty_research_publications.md": 9,
     "policies/research/consultancy_policy.md": 23,
     "policies/research/cpda_policy.md": 9,
@@ -1644,11 +1642,11 @@
   "aliases": {},
   "errors": [],
   "duplicate_chunk_rows_removed": 12,
-  "chunk_count": 27840,
+  "chunk_count": 27822,
   "sha256": {
-    "metadata.json": "dd22e3cddb2a4f19b86a628cf826a7944db35e7f6b58b19d3af354290adf989c",
+    "metadata.json": "e1cd6462baee4784a23ddce1a9b57c779afc05a276163e8655f1331464bfd9ca",
     "entity_index.json": "bc1ee759f4c0212708776b23fbad6a0f61b278c616b0777a988a0597977c9c30"
   },
-  "corpus_version": "d4f9b250ab5d3cef",
-  "source_corpus_sha256": "69974ee1712fbd29345e2bbecb797624bdc15277b12caa41a0946106d5c259f4"
+  "corpus_version": "caec5cbd98d96b4e",
+  "source_corpus_sha256": "9bc9a11adef38e30a3b2529c4a21dde54db4efd73e0fb3235b148696759591ae"
 }

@@ -2,6 +2,7 @@
 
 import { useState } from "react"
 import { AlertTriangle, CalendarClock, Loader2, Plus, ShieldCheck, Trash2 } from "lucide-react"
+import { CardsSkeleton } from "@/components/ui/skeleton"
 import { cn } from "@/lib/utils"
 import { useFacultyAvailability } from "@/hooks/use-faculty-availability"
 import type { AvailabilityRuleType, BookingPolicy } from "@/lib/chat-types"
@@ -89,10 +90,7 @@ export function FacultyAvailabilityPanel({ enabled = true }: { enabled?: boolean
 
   if (loading && !hasLoadedOnce) {
     return (
-      <div className="mt-6 flex items-center justify-center rounded-2xl border border-border bg-card p-8">
-        <Loader2 className="size-5 animate-spin text-aura-cobalt" />
-        <span className="ml-2.5 text-sm text-aura-slate">Loading faculty availability…</span>
-      </div>
+      <CardsSkeleton label="Loading faculty availability…" count={2} className="mt-6 space-y-6" cardClassName="h-64" />
     )
   }
 

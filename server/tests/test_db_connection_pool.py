@@ -114,3 +114,38 @@ def test_broken_connection_is_discarded_without_replacing_pool(monkeypatch):
             raise psycopg2.InterfaceError("connection lost")
     existing.putconn.assert_called_once_with(connection, close=True)
     assert db_conn.pool() is existing
+
+
+# ── Time limits ─────────────────────────────────────────────────────────────
+
+def test_pool_bounds_the_wait_for_a_silent_database(monkeypatch):
+    captured = {}
+    monkeypatch.setattr(db_conn.psycopg2.pool, "ThreadedConnectionPool", lambda **kwargs: captured.update(kwargs))
+    monkeypatch.setenv("AUTH_DB_CONNECT_TIMEOUT_S", "7")
+    db_conn.pool()
+    assert captured["connect_timeout"] == 7
+    assert captured["keepalives"] == 1
+    assert captured["connection_factory"] is db_conn._BoundedConnection
+
+
+def test_a_cancelled_statement_is_not_run_again():
+    calls = []
+
+    def slow():
+        calls.append(1)
+        raise db_conn.psycopg2.errors.QueryCanceled()
+
+    with pytest.raises(db_conn.psycopg2.errors.QueryCanceled):
+        db_conn._with_retries(slow)
+    assert calls == [1]
+
+
+def test_the_server_cancels_a_slow_statement_and_the_connection_survives(postgres_db, monkeypatch):
+    monkeypatch.setenv("AUTH_DB_STATEMENT_TIMEOUT_S", "1")
+    monkeypatch.setattr(db_conn, "_pool", None)
+    backend = db_conn.query("SELECT pg_backend_pid() AS pid")[0]["pid"]
+    started = time.monotonic()
+    with pytest.raises(db_conn.psycopg2.errors.QueryCanceled):
+        db_conn.query("SELECT pg_sleep(5)")
+    assert time.monotonic() - started < 3
+    assert db_conn.query("SELECT pg_backend_pid() AS pid")[0]["pid"] == backend

@@ -17,13 +17,16 @@ import {
 } from "lucide-react"
 import { ComposedChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts"
 import { cn } from "@/lib/utils"
+import { idempotencyHeader, idempotencyKey, settleIdempotencyKey } from "@/lib/api/idempotency"
 import { getErrorMessage, toastError, toastSuccess } from "@/lib/toast"
 import { DashboardTabs } from "@/components/features/dashboard/DashboardTabs"
+import { CardsSkeleton } from "@/components/ui/skeleton"
 import { WorkspaceShell } from "@/components/ui/workspace-shell"
 import { PlatformKeysManager } from "@/components/features/dashboard/PlatformKeysManager"
 import { AdminAccessManager } from "@/components/features/dashboard/AdminAccessManager"
 import { UserActivityStats } from "@/components/features/dashboard/UserActivityStats"
 import { QueryTraceDashboard } from "@/components/features/dashboard/QueryTraceDashboard"
+import { RouteLatencyTable } from "@/components/features/dashboard/RouteLatencyTable"
 import { BugReportsDashboard } from "@/components/features/dashboard/BugReportsDashboard"
 
 interface Binding {
@@ -40,6 +43,8 @@ interface LatencySegment {
   q1: number
   median: number
   q3: number
+  /** Missing until the backend that serves it is deployed. */
+  p95?: number
   max: number
   mean: number
   count: number
@@ -171,13 +176,12 @@ export default function AdminBindingsClient({ secondary = false }: AdminBindings
     setSuccess(null)
 
     try {
+      const body = { binding: newBinding.trim(), expires_at: expiresAt || null }
+      const key = idempotencyKey(`binding/${erpId}`, body)
       const res = await fetch(`/api/admin/users/${encodeURIComponent(erpId)}/bindings`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          binding: newBinding.trim(),
-          expires_at: expiresAt || null,
-        }),
+        headers: { "Content-Type": "application/json", ...idempotencyHeader(key) },
+        body: JSON.stringify(body),
       })
 
       const data = await res.json()
@@ -185,6 +189,7 @@ export default function AdminBindingsClient({ secondary = false }: AdminBindings
         throw new Error(data.error || "Failed to add binding")
       }
 
+      settleIdempotencyKey(key)
       const successText = `Binding '${newBinding}' successfully added!`
       setSuccess(successText)
       toastSuccess(successText)
@@ -455,9 +460,12 @@ export default function AdminBindingsClient({ secondary = false }: AdminBindings
           )}
 
           {latencyLoading ? (
-            <div className="flex items-center justify-center py-20 text-aura-cobalt">
-              <Loader2 className="size-6 animate-spin" />
-            </div>
+            <CardsSkeleton
+              label="Loading latency…"
+              count={4}
+              className="grid min-h-[494px] grid-cols-2 content-start gap-3.5 space-y-0 md:grid-cols-4"
+              cardClassName="h-28"
+            />
           ) : latencyStats && latencyStats.total_requests > 0 ? (
             <div className="space-y-6">
               <div className="grid grid-cols-2 gap-3.5 md:grid-cols-4">
@@ -469,6 +477,7 @@ export default function AdminBindingsClient({ secondary = false }: AdminBindings
                       <span className="text-[10px] font-medium text-quiet">median</span>
                     </div>
                     <div className="mt-2 flex flex-wrap justify-between gap-x-2 text-[11px] text-quiet">
+                      {seg.p95 !== undefined && <span className="font-semibold text-aura-navy">p95: {seg.p95.toFixed(2)}s</span>}
                       <span>Max: {seg.max.toFixed(2)}s</span>
                       <span>Mean: {seg.mean.toFixed(2)}s</span>
                     </div>
@@ -499,6 +508,7 @@ export default function AdminBindingsClient({ secondary = false }: AdminBindings
                                 {data.name} Phase
                               </div>
                               <div className="flex justify-between gap-4"><span className="text-quiet">Max:</span> <span className="font-mono font-semibold text-destructive">{data.max.toFixed(3)}s</span></div>
+                              {data.p95 !== undefined && <div className="flex justify-between gap-4"><span className="text-quiet">p95:</span> <span className="font-mono text-aura-navy">{data.p95.toFixed(3)}s</span></div>}
                               <div className="flex justify-between gap-4"><span className="text-quiet">Q3 (75%):</span> <span className="font-mono text-aura-navy">{data.q3.toFixed(3)}s</span></div>
                               <div className="flex justify-between gap-4"><span className="text-quiet">Median:</span> <span className="font-mono font-semibold text-aura-cobalt">{data.median.toFixed(3)}s</span></div>
                               <div className="flex justify-between gap-4"><span className="text-quiet">Q1 (25%):</span> <span className="font-mono text-aura-navy">{data.q1.toFixed(3)}s</span></div>
@@ -530,6 +540,8 @@ export default function AdminBindingsClient({ secondary = false }: AdminBindings
               <p className="text-xs text-quiet">No latency data available for the selected time range.</p>
             </div>
           )}
+
+          <RouteLatencyTable />
         </div>
       )}
     </WorkspaceShell>

@@ -27,6 +27,7 @@ Environment:
                             embeddings.npy; must equal the embedding model's output size
                             (bge-base-en-v1.5 = 768, bge-m3 = 1024). Fixed once the index exists.
     PINECONE_TIMEOUT_S      per-request timeout in seconds (default 10)
+    AURA_PINECONE_BREAKER   "true" stops calling Pinecone for 30 s after 3 failures in a row
 """
 from __future__ import annotations
 
@@ -36,8 +37,10 @@ import math
 import os
 from typing import Any, Iterable, Optional, Sequence
 
+from pipeline.circuit_breaker import CircuitBreaker
 from pipeline.model_call_budget import charge_operation, remaining_seconds
 from pipeline.performance.profiling import profiled
+from pipeline.query_diagnostics import record_degraded
 
 logger = logging.getLogger(__name__)
 
@@ -174,6 +177,30 @@ def normalize_filter(flt: Optional[dict]) -> Optional[dict]:
     return _normalize(flt)
 
 
+# ── outages ─────────────────────────────────────────────────────────────────
+
+# Search and embeddings are separate Pinecone services and fail separately.
+search_breaker = CircuitBreaker("Pinecone search")
+embedding_breaker = CircuitBreaker("Pinecone embeddings")
+
+# A call given less time than this can run out without Pinecone being down.
+_MIN_FAIR_TIMEOUT_S = 2.0
+
+
+class PineconePaused(RuntimeError):
+    """Not called: Pinecone failed several times in a row and is being rested."""
+
+
+def breaker_enabled() -> bool:
+    return os.getenv("AURA_PINECONE_BREAKER", "false").strip().lower() == "true"
+
+
+def _is_outage(exc: Exception) -> bool:
+    """False when Pinecone answered and refused this one request (a 4xx)."""
+    status = getattr(exc, "status_code", None)
+    return not (isinstance(status, int) and 400 <= status < 500 and status not in (408, 429))
+
+
 # ── adapter ─────────────────────────────────────────────────────────────────
 
 def _get(obj: Any, name: str, default: Any = None) -> Any:
@@ -226,12 +253,24 @@ class PineconeIndexAdapter:
         try:
             charge_operation("retrieval")
             remaining = remaining_seconds()
-            if remaining is not None:
-                kwargs["timeout"] = min(self._timeout, remaining)
-            response = self._index.query(**kwargs)
         except Exception as exc:
             logger.warning("Pinecone query failed: %s", exc)
             return {"matches": []}
+        if remaining is not None:
+            kwargs["timeout"] = min(self._timeout, remaining)
+        guarded = breaker_enabled()
+        if guarded and not search_breaker.allow():
+            record_degraded("retrieval.pinecone_paused")
+            return {"matches": []}
+        try:
+            response = self._index.query(**kwargs)
+        except Exception as exc:
+            logger.warning("Pinecone query failed: %s", exc)
+            if guarded and kwargs["timeout"] >= min(self._timeout, _MIN_FAIR_TIMEOUT_S) and _is_outage(exc):
+                search_breaker.failure()
+            return {"matches": []}
+        if guarded:
+            search_breaker.success()
 
         return {
             "matches": [
@@ -284,13 +323,17 @@ def _env(name: str, default: str = "") -> str:
     return (os.getenv(name) or default).strip()
 
 
-def _client():
+def _timeout_s() -> float:
+    return float(_env("PINECONE_TIMEOUT_S", "10") or 10)
+
+
+def _client(**options):
     from pinecone import Pinecone  # lazy: keeps pipeline imports light
 
     api_key = _env("PINECONE_API_KEY")
     if not api_key:
         raise RuntimeError("PINECONE_API_KEY is not set.")
-    return Pinecone(api_key=api_key)
+    return Pinecone(api_key=api_key, **options)
 
 
 def _open_index(pc: Any, name: str, host: str) -> Any:
@@ -310,7 +353,7 @@ def build_index_adapter() -> Optional[PineconeIndexAdapter]:
     try:
         pc = _client()
         index = _open_index(pc, name, _env("PINECONE_INDEX_HOST"))
-        timeout = float(_env("PINECONE_TIMEOUT_S", "10") or 10)
+        timeout = _timeout_s()
         logger.info("Pinecone index '%s' connected.", name)
         return PineconeIndexAdapter(index, namespace=_env("PINECONE_NAMESPACE"), timeout=timeout)
     except Exception as exc:
@@ -335,7 +378,7 @@ def connect_for_ingestion(dimension: Optional[int] = None) -> PineconeIndexAdapt
     return PineconeIndexAdapter(
         _open_index(pc, name, _env("PINECONE_INDEX_HOST")),
         namespace=_env("PINECONE_NAMESPACE"),
-        timeout=float(_env("PINECONE_TIMEOUT_S", "10") or 10),
+        timeout=_timeout_s(),
     )
 
 
@@ -358,6 +401,21 @@ PINECONE_EMBED_BATCH = 96  # llama-text-embed-v2's per-request input cap
 _inference_client = None
 
 
+def _embedding_client(input_type: str):
+    """The process-wide embedding client. The first call decides how patient it is:
+    a question can't wait out the SDK's default of three retries at 30 s each,
+    while ingestion embeds large batches and should."""
+    global _inference_client
+    if _inference_client is None:
+        if input_type == "query":
+            from pinecone import RetryConfig
+
+            _inference_client = _client(timeout=_timeout_s(), retry_config=RetryConfig(max_retries=1))
+        else:
+            _inference_client = _client()
+    return _inference_client
+
+
 def embedding_provider() -> str:
     return _env("EMBEDDING_PROVIDER").lower()
 
@@ -369,15 +427,22 @@ def pinecone_embed_model() -> str:
 @profiled("pinecone_embeddings")
 def embed_texts(texts: Sequence[str], input_type: str) -> list[list[float]]:
     """Embed up to PINECONE_EMBED_BATCH texts. input_type is "query" or "passage"."""
-    global _inference_client
-    if _inference_client is None:
-        _inference_client = _client()
+    guarded = breaker_enabled() and input_type == "query"  # ingestion always tries
     parameters: dict[str, Any] = {"input_type": input_type, "truncate": "END"}
     dimension = _env("PINECONE_EMBED_DIMENSION")
     if dimension:
         parameters["dimension"] = int(dimension)
     charge_operation("embedding")
-    result = _inference_client.inference.embed(
-        model=pinecone_embed_model(), inputs=list(texts), parameters=parameters
-    )
+    if guarded and not embedding_breaker.allow():
+        raise PineconePaused("Pinecone embeddings are paused after repeated failures.")
+    try:
+        result = _embedding_client(input_type).inference.embed(
+            model=pinecone_embed_model(), inputs=list(texts), parameters=parameters
+        )
+    except Exception as exc:
+        if guarded and _is_outage(exc):
+            embedding_breaker.failure()
+        raise
+    if guarded:
+        embedding_breaker.success()
     return [list(_get(item, "values")) for item in _get(result, "data", [])]

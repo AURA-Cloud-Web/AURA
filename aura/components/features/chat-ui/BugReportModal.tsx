@@ -11,6 +11,7 @@ import { Dialog } from "@/components/ui/dialog"
 import { Bug, ImagePlus, ShieldCheck, X } from "lucide-react"
 import { toast } from "sonner"
 import { useSession } from "next-auth/react"
+import { idempotencyHeader, idempotencyKey, settleIdempotencyKey } from "@/lib/api/idempotency"
 import { toastError } from "@/lib/toast"
 import { cn } from "@/lib/utils"
 
@@ -92,12 +93,14 @@ function BugReportDialog({ onClose }: { onClose: () => void }) {
       fd.append("category", category)
       if (image) fd.append("image", image, image.name)
 
-      const res = await fetch("/api/bug-report", { method: "POST", body: fd })
+      const key = idempotencyKey("bug-report", [queryText.trim(), category, image?.name, image?.size])
+      const res = await fetch("/api/bug-report", { method: "POST", headers: idempotencyHeader(key), body: fd })
       if (!res.ok) {
         const body = (await res.json().catch(() => ({}))) as { error?: string }
         throw new Error(body.error ?? "Submission failed")
       }
 
+      settleIdempotencyKey(key)
       toast.success("Bug reported — thanks! We'll look into it.")
       onClose()
     } catch (err) {

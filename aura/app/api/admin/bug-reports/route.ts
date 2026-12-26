@@ -3,7 +3,7 @@ import { getServerSession } from "next-auth"
 import { isAdminUser } from "@/lib/auth/admin"
 import { authOptions } from "@/lib/auth/options"
 import { signInternalJwt } from "@/lib/auth/internal-jwt"
-import { backendUrl } from "@/lib/api/backend"
+import { BACKEND_TIMEOUT_MS, backendUrl } from "@/lib/api/backend"
 
 function forbidden() {
   return NextResponse.json({ error: "Forbidden: Admin access required" }, { status: 403 })
@@ -52,6 +52,7 @@ export async function GET(req: Request) {
     const res = await fetch(backendUrl(`/bug-report/admin/list?${qs.toString()}`), {
       headers: { Authorization: `Bearer ${internalToken}` },
       cache: "no-store",
+      signal: AbortSignal.timeout(BACKEND_TIMEOUT_MS),
     })
 
     if (!res.ok) {

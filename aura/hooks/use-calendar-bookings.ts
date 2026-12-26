@@ -1,6 +1,7 @@
 "use client"
 
 import { useCallback, useEffect, useRef, useState } from "react"
+import { appendPage, reloadQuery } from "@/lib/api/paging"
 import type {
   AppointmentRecord,
   BookingType,
@@ -14,6 +15,7 @@ import {
   searchCalendarDirectory,
   type FindCommonSlotsInput,
 } from "@/lib/api/calendar-bookings-client"
+import { idempotencyHeader, idempotencyKey, settleIdempotencyKey } from "@/lib/api/idempotency"
 import { toastError, toastSuccess } from "@/lib/toast"
 
 export type BookingLifecycleAction = "confirm" | "reschedule" | "cancel"
@@ -34,11 +36,16 @@ export interface CreateBookingInput {
   idempotency_key?: string
 }
 
+// The backend's default page size.
+const BOOKINGS_PAGE = 50
 const BOOKINGS_SSE_BACKOFF_MS = [3_000, 6_000, 15_000, 30_000]
 
 export function useCalendarBookings({ enabled = true } = {}) {
   const [bookings, setBookings] = useState<AppointmentRecord[]>([])
   const [notifications, setNotifications] = useState<UnifiedNotificationRecord[]>([])
+  const [nextOffset, setNextOffset] = useState<number | null>(null)
+  const [loadingMore, setLoadingMore] = useState(false)
+  const shownRef = useRef(0)
   const [loading, setLoading] = useState(enabled)
   const [hasLoadedOnce, setHasLoadedOnce] = useState(false)
   const [submitting, setSubmitting] = useState(false)
@@ -55,7 +62,10 @@ export function useCalendarBookings({ enabled = true } = {}) {
     setError(null)
     try {
       const [bookingsRes, notifsRes] = await Promise.all([
-        fetch("/api/calendar/bookings", { cache: "no-store", signal: controller.signal }),
+        fetch(`/api/calendar/bookings${reloadQuery(shownRef.current, BOOKINGS_PAGE)}`, {
+          cache: "no-store",
+          signal: controller.signal,
+        }),
         fetch("/api/calendar/notifications?unread_only=true", {
           cache: "no-store",
           signal: controller.signal,
@@ -66,12 +76,13 @@ export function useCalendarBookings({ enabled = true } = {}) {
       }
       const rawBookings = (await bookingsRes.json()) as
         | AppointmentRecord[]
-        | { bookings?: AppointmentRecord[]; appointments?: AppointmentRecord[] }
-      setBookings(
-        Array.isArray(rawBookings)
-          ? rawBookings
-          : (rawBookings.bookings ?? rawBookings.appointments ?? []),
-      )
+        | { bookings?: AppointmentRecord[]; appointments?: AppointmentRecord[]; next_offset?: number | null }
+      const loaded = Array.isArray(rawBookings)
+        ? rawBookings
+        : (rawBookings.bookings ?? rawBookings.appointments ?? [])
+      shownRef.current = loaded.length
+      setBookings(loaded)
+      setNextOffset(Array.isArray(rawBookings) ? null : (rawBookings.next_offset ?? null))
 
       if (notifsRes.ok) {
         const rawNotifs = (await notifsRes.json()) as
@@ -170,23 +181,48 @@ export function useCalendarBookings({ enabled = true } = {}) {
     }
   }, [enabled, refetch])
 
+  const loadMore = useCallback(async () => {
+    if (nextOffset === null) return
+    // A reload replaces the list, so a page asked for before it is dropped.
+    const reload = controllerRef.current
+    setLoadingMore(true)
+    try {
+      const res = await fetch(`/api/calendar/bookings?offset=${nextOffset}`, { cache: "no-store" })
+      if (!res.ok) throw new Error(await readApiErrorMessage(res, "Failed to load more bookings."))
+      const page = (await res.json()) as { bookings?: AppointmentRecord[]; next_offset?: number | null }
+      if (controllerRef.current !== reload) return
+      setBookings((prev) => {
+        const all = appendPage(prev, page.bookings ?? [], (b) => b.booking_id)
+        shownRef.current = all.length
+        return all
+      })
+      setNextOffset(page.next_offset ?? null)
+    } catch (err) {
+      toastError(err instanceof Error ? err.message : "Failed to load more bookings.")
+    } finally {
+      setLoadingMore(false)
+    }
+  }, [nextOffset])
+
   const createBooking = useCallback(
     async (input: CreateBookingInput): Promise<AppointmentRecord | null> => {
       setSubmitting(true)
       setError(null)
       try {
+        const key = input.idempotency_key ?? idempotencyKey("booking", input)
         const res = await fetch("/api/calendar/bookings", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             ...input,
-            idempotency_key: input.idempotency_key ?? `ui-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+            idempotency_key: key,
           }),
         })
         if (!res.ok) {
           throw new Error(await readApiErrorMessage(res, "Failed to submit booking request."))
         }
         const created = (await res.json()) as AppointmentRecord
+        settleIdempotencyKey(key)
         toastSuccess("Booking request submitted")
         await refetch()
         return created
@@ -218,18 +254,19 @@ export function useCalendarBookings({ enabled = true } = {}) {
       setBusyBookingId(bookingId)
       setError(null)
       try {
+        const key = idempotencyKey(`booking/${bookingId}/${action}`, payload)
         const res = await fetch(`/api/calendar/bookings/${encodeURIComponent(bookingId)}/action`, {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: { "Content-Type": "application/json", ...idempotencyHeader(key) },
           body: JSON.stringify({
             action,
-            idempotency_key: `act-${bookingId}-${action}-${Date.now()}`,
             ...payload,
           }),
         })
         if (!res.ok) {
           throw new Error(await readApiErrorMessage(res, `Failed to ${action} booking.`))
         }
+        settleIdempotencyKey(key)
         const labels: Record<BookingLifecycleAction, string> = {
           confirm: "Booking confirmed",
           reschedule: "Booking rescheduled",
@@ -279,6 +316,9 @@ export function useCalendarBookings({ enabled = true } = {}) {
     busyBookingId,
     error,
     refetch,
+    hasMore: nextOffset !== null,
+    loadingMore,
+    loadMore,
     searchDirectory: searchCalendarDirectory,
     fetchFacultyAvailability: fetchFacultyAvailabilitySlots,
     findCommonSlots: findCommonMeetingSlots,

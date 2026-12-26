@@ -23,6 +23,8 @@ _PHRASES = (
     (r"(?:zyada|jyada|jada) se (?:zyada|jyada|jada)", "maximum"),
     (r"kitne (?:baje|bje)", "what time"),
     (r"kitne (?:din|dino)", "how many days"),
+    # "fries kitne ke hai" asks for a price, not a count.
+    (r"kitn[aei] (?:ka|ke|ki)(?= (?:hai|hain|h|he|tha|thi|the|milta|milti|milte|milega|aata|aati|aate)\b|[ ?.!]*$)", "price"),
     (r"pais[ae] (?:wapas|vapas|wapis)", "refund"),
     (r"(?:wapas|vapas|wapis) pais[ae]", "refund"),
     (r"ke (?:baare|bare|baarey) (?:mein|me|main)", "about"),

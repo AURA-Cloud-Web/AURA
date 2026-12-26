@@ -840,7 +840,18 @@
   50% { transform: translateY(-3px) scale(1.12); }
 }
 
+/* Page transitions (components/ui/page-transition.tsx). Short, because taps
+   wait until a view transition ends. */
+::view-transition-old(.page-change) { animation: page-out 90ms ease-in both; }
+::view-transition-new(.page-change) { animation: page-in 170ms ease-out 50ms both; }
+
+@keyframes page-out { to { opacity: 0; } }
+@keyframes page-in { from { opacity: 0; transform: translateY(6px); } }
+
 @media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) { animation: none !important; }
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;

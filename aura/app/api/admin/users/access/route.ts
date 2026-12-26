@@ -4,7 +4,7 @@ import { z } from "zod"
 import { isAdminUser } from "@/lib/auth/admin"
 import { authOptions } from "@/lib/auth/options"
 import { signInternalJwt } from "@/lib/auth/internal-jwt"
-import { backendUrl } from "@/lib/api/backend"
+import { BACKEND_TIMEOUT_MS, backendUrl } from "@/lib/api/backend"
 
 const grantAccessSchema = z.object({
   email: z.string().email().max(320),
@@ -56,6 +56,7 @@ export async function GET() {
     const res = await fetch(backendUrl("/admin/users/access"), {
       headers: { Authorization: `Bearer ${internalToken}` },
       cache: "no-store",
+      signal: AbortSignal.timeout(BACKEND_TIMEOUT_MS),
     })
 
     if (!res.ok) {
@@ -108,6 +109,7 @@ export async function POST(req: Request) {
         Authorization: `Bearer ${internalToken}`,
       },
       body: JSON.stringify(parsed.data),
+      signal: AbortSignal.timeout(BACKEND_TIMEOUT_MS),
     })
 
     if (!res.ok) {
@@ -160,6 +162,7 @@ export async function DELETE(req: Request) {
         Authorization: `Bearer ${internalToken}`,
       },
       body: JSON.stringify(parsed.data),
+      signal: AbortSignal.timeout(BACKEND_TIMEOUT_MS),
     })
 
     if (!res.ok) {

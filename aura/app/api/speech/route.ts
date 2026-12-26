@@ -85,6 +85,7 @@ export async function POST(req: Request) {
         Authorization: `Bearer ${internalToken}`,
       },
       body: forwarded,
+      signal: AbortSignal.timeout(55_000),
     })
   } catch (err) {
     console.error("[speech] backend unreachable:", err)

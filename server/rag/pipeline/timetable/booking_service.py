@@ -1333,9 +1333,11 @@ def list_bookings_for_user(
     *,
     status: Optional[BookingStatus] = None,
     limit: int = 50,
+    **page: Any,
 ) -> list[AppointmentRecord]:
+    """The person's bookings, upcoming first. `page` takes the store's other filters and offset."""
     uid, _ = _actor_erp_and_role(actor_identity)
-    return booking_store.list_appointments_for_user(uid, status=status, limit=limit)
+    return booking_store.list_appointments_for_user(uid, status=status, limit=limit, **page)
 
 
 def get_booking_detail(actor_identity: Any, booking_id: str) -> AppointmentRecord:
