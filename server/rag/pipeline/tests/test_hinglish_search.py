@@ -12,6 +12,9 @@ from pipeline.retrieval.hinglish_search import english_search_text
     ("IT462 kaun padhata hai", "who is IT462 teach"),
     ("raat ko hostel wapas kab tak aana hai", "when night hostel return"),
     ("ambulance ka number do campus ka", "ambulance number campus"),
+    ("fries kitne ke hai", "fries price"),
+    ("manchurian kitne ka hai canteen me", "manchurian price canteen"),
+    ("kitne ke students hai", "how many students"),
 ])
 def test_campus_words_are_translated_and_grammar_is_dropped(question, expected):
     assert english_search_text(question) == expected

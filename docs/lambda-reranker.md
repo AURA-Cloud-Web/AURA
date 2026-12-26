@@ -50,7 +50,7 @@ BGE_LAMBDA_MAX_PASSAGES=20
 BGE_LAMBDA_MAX_CHARS=400
 AURA_GTE_PARALLEL=true
 AURA_GTE_PROMOTION_SCORE=0.88
-AURA_GTE_LOOSE_SCORE=0.84
+AURA_GTE_LOOSE_SCORE=0.83
 AURA_GTE_EVIDENCE_RESCUE=true
 ```
 
@@ -62,6 +62,16 @@ Settings were fixed on half of the questions and checked on the other half. Save
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Tuning | 498 | 91.8% | 4.0% | 24 / 75 | 8 |
 | Held out | 502 | 92.6% | 2.4% | 11 / 76 | 2 |
+
+The two tables above used a loose score of 0.84. It was lowered to 0.83 after a test with one student-style question per chunk, replaying saved search and reranker results without the planner. Batch 5 helped choose the value; batch 3 did not.
+
+| Questions | Right passage reached the model, 0.84 → 0.83 | No passages, 0.84 → 0.83 |
+| --- | ---: | ---: |
+| Batch 5 (861) | 764 → 770 | 15 → 9 |
+| Batch 3 (849) | 736 → 741 | 20 → 12 |
+| Unanswerable (160) | – | 132 → 126 |
+
+All 6 extra unanswerable questions carry the loose-match note. At 0.82 about as many more unanswerable questions get through as answers are recovered.
 
 The split calls took 3.1 s at the median and 4.3 s at the 95th percentile, and 7 of 1,151 passed six seconds. This measures whether the evidence reaches the answer model, not whether the final answer is correct.
 

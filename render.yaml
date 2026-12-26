@@ -78,7 +78,7 @@ services:
       - key: AURA_GTE_PROMOTION_SCORE
         value: "0.88"
       - key: AURA_GTE_LOOSE_SCORE
-        value: "0.84"
+        value: "0.83"
       - key: AURA_GTE_EVIDENCE_RESCUE
         value: "true"
       - key: AURA_MAX_CONTEXT_TOKENS
