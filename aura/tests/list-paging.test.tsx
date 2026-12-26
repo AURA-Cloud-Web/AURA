@@ -1,0 +1,73 @@
+import { afterEach, describe, expect, it, vi } from "vitest"
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { BugReportsDashboard } from "@/components/features/dashboard/BugReportsDashboard"
+import { SharedEventsPanel } from "@/components/features/dashboard/SharedEventsPanel"
+
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
+
+function report(id: number, status = "open") {
+  return {
+    id, status, erp_id: "202401001", role: "student", query_text: `Report ${id}`, has_screenshot: false,
+    category: "other", created_at: "2026-12-01T10:00:00Z", updated_at: null, resolved_at: null, resolved_by: null,
+  }
+}
+
+describe("bug report board", () => {
+  it("loads each status in pages and reaches the oldest report", async () => {
+    const open = Array.from({ length: 45 }, (_, n) => report(45 - n))
+    const asked: string[] = []
+    vi.stubGlobal("fetch", vi.fn(async (input: string, init?: RequestInit) => {
+      if (init?.method === "PATCH") return Response.json({ ...report(45), status: "in_progress" })
+      const url = new URL(input, "http://x")
+      asked.push(url.search)
+      const rows = url.searchParams.get("status") === "open" ? open : []
+      const offset = Number(url.searchParams.get("offset"))
+      return Response.json({ total: rows.length, reports: rows.slice(offset, offset + Number(url.searchParams.get("limit"))) })
+    }))
+    render(<BugReportsDashboard />)
+    await screen.findByText("Report 45")
+    expect(asked).toHaveLength(3)
+    expect(screen.queryByText("Report 1")).toBeNull()
+
+    fireEvent.click(screen.getByRole("button", { name: "Load more (25 left)" }))
+    fireEvent.click(await screen.findByRole("button", { name: "Load more (5 left)" }))
+    await screen.findByText("Report 1")
+    expect(screen.queryByRole("button", { name: /Load more/ })).toBeNull()
+
+    // Moving a card changes both counts at once.
+    fireEvent.click(screen.getAllByRole("button", { name: "In Progress" })[0])
+    await waitFor(() => expect(screen.getByText("44")).toBeTruthy())
+    expect(screen.getAllByText("Report 45")).toHaveLength(1)
+  })
+})
+
+describe("shared events", () => {
+  it("adds the next page and keeps both pages when the list reloads", async () => {
+    const event = (n: number) => ({
+      event_id: `ev-${n}`, title: `Event ${n}`, category: "seminar", visibility: "university", status: "SCHEDULED",
+      start_at: "2026-12-30T10:00:00+05:30", end_at: "2026-12-30T11:00:00+05:30",
+    })
+    const all = Array.from({ length: 101 }, (_, n) => event(n))
+    const urls: string[] = []
+    vi.stubGlobal("fetch", vi.fn(async (input: string) => {
+      urls.push(input)
+      const params = new URL(input, "http://x").searchParams
+      const offset = Number(params.get("offset") ?? 0)
+      const limit = Number(params.get("limit") ?? 100)
+      return Response.json({
+        events: all.slice(offset, offset + limit),
+        next_offset: offset + limit < all.length ? offset + limit : null,
+      })
+    }))
+    render(<SharedEventsPanel />)
+    fireEvent.click(await screen.findByRole("button", { name: "Load more" }))
+    await screen.findByText("Event 100")
+    expect(screen.queryByRole("button", { name: "Load more" })).toBeNull()
+    window.dispatchEvent(new Event("aura:calendar-bookings-changed"))
+    await waitFor(() => expect(urls.at(-1)).toBe("/api/calendar/shared-events?limit=101"))
+    expect(screen.getByText("Event 100")).toBeTruthy()
+  })
+})
