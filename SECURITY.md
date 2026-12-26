@@ -23,4 +23,13 @@ data.
 Out of scope: denial of service, the free-plan limits themselves, and findings in third-party
 services (Vercel, Render, Supabase, Upstash, Pinecone, Groq, Google).
 
-Please test only against your own accounts, and stop as soon as you can show the problem.
+## Responsible disclosure
+
+Only test systems you have permission to test, using your own accounts and synthetic data.
+This reporting policy grants no additional access or deployment rights. See [NOTICE](NOTICE).
+
+Stop as soon as you can demonstrate the issue. If another person's information appears,
+avoid copying it or investigating further. Report the affected feature and approximate time
+privately. Share the minimum steps needed to reproduce the issue and redact credentials,
+student identifiers, chat content, cookies and tokens from evidence. Coordinate disclosure
+with the maintainers before publishing details.
