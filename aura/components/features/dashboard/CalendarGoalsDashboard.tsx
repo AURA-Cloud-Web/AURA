@@ -3,6 +3,7 @@
 import { useState } from "react"
 import Link from "next/link"
 import { AlertTriangle, Bot, Loader2, Plus, ShieldOff, SlidersHorizontal, Target } from "lucide-react"
+import { CardsSkeleton } from "@/components/ui/skeleton"
 import { cn } from "@/lib/utils"
 import { useSchedulingGoals } from "@/hooks/use-scheduling-goals"
 import type { AutomationLevel, GoalStatus } from "@/lib/chat-types"
@@ -283,9 +284,7 @@ export function CalendarGoalsDashboard({
         </div>
 
         {loading && !hasLoadedOnce ? (
-          <div className="flex items-center justify-center rounded-2xl border border-border bg-card p-8 text-xs text-aura-slate">
-            <Loader2 className="mr-2 size-4 animate-spin text-aura-cobalt" /> Loading scheduling goals…
-          </div>
+          <CardsSkeleton label="Loading scheduling goals…" cardClassName="h-44" />
         ) : filteredGoals.length === 0 ? (
           <div className="rounded-2xl border border-border bg-card p-6 text-center text-xs text-aura-slate">
             No goals match this filter. Click &ldquo;New Goal&rdquo; or ask AURA in chat (e.g., &ldquo;Schedule 10 hours of ML revision this week&rdquo;).

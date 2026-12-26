@@ -70,6 +70,13 @@ function normalizeDashboardPayload(raw: unknown): GoalDashboardData {
   }
 }
 
+/** What a goal turns into when the action succeeds. The other actions need the planner's answer. */
+const STATUS_AFTER: Partial<Record<GoalActionType, GoalStatus>> = {
+  pause: "PAUSED",
+  resume: "ACTIVE",
+  cancel: "CANCELLED",
+}
+
 const SSE_RETRY_BACKOFF_MS = [3_000, 6_000, 15_000, 30_000]
 
 export function useSchedulingGoals({
@@ -273,6 +280,16 @@ export function useSchedulingGoals({
     ) => {
       setBusyGoalId(goalId)
       setError(null)
+      // Show the new status at once, and put the old one back if it is not saved.
+      const before = dashboard.goals.find((g) => g.goal_id === goalId)?.status
+      const showStatus = (status: GoalStatus | undefined) => {
+        if (!status) return
+        setDashboard((prev) => ({
+          ...prev,
+          goals: prev.goals.map((g) => (g.goal_id === goalId ? { ...g, status } : g)),
+        }))
+      }
+      showStatus(STATUS_AFTER[action])
       try {
         const res = await fetch(`/api/calendar/goals/${encodeURIComponent(goalId)}/action`, {
           method: "POST",
@@ -299,6 +316,7 @@ export function useSchedulingGoals({
         await refetch()
         return true
       } catch (err) {
+        showStatus(before)
         const msg = err instanceof Error ? err.message : `Failed to ${action} goal.`
         setError(msg)
         toastError(msg)
@@ -307,7 +325,7 @@ export function useSchedulingGoals({
         setBusyGoalId(null)
       }
     },
-    [refetch],
+    [dashboard.goals, refetch],
   )
 
   const markNotificationRead = useCallback(

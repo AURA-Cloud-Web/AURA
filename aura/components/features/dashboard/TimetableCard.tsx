@@ -15,6 +15,7 @@ import {
   MapPin,
   Target,
 } from "lucide-react"
+import { RowsSkeleton } from "@/components/ui/skeleton"
 import { useTimetable, TimetableSlot } from "@/hooks/use-timetable"
 import { useGoogleCalendarSync } from "@/hooks/use-google-calendar-sync"
 import { TimetableSetupCard } from "@/components/features/dashboard/TimetableSetupCard"
@@ -214,9 +215,7 @@ export function TimetableCard({
   if (loading && !data && !hasLoadedOnce) {
     return (
       <div className="rounded-2xl border border-border bg-card p-5">
-        <div className="flex items-center gap-2 text-xs text-quiet">
-          <Loader2 className="size-3.5 animate-spin text-aura-cobalt" /> Loading your timetable…
-        </div>
+        <RowsSkeleton label="Loading your timetable…" rows={7} className="p-0" />
       </div>
     )
   }

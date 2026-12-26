@@ -2,6 +2,7 @@
 
 import { useState } from "react"
 import { AlertTriangle, Bell, CalendarPlus, Loader2, Users, X } from "lucide-react"
+import { CardsSkeleton } from "@/components/ui/skeleton"
 import { cn } from "@/lib/utils"
 import { useCalendarBookings } from "@/hooks/use-calendar-bookings"
 import { BookingProposalForm } from "./BookingProposalForm"
@@ -173,9 +174,7 @@ export function BookingsDashboardPanel({
         </div>
 
         {loading && !hasLoadedOnce ? (
-          <div className="flex items-center justify-center rounded-2xl border border-border bg-card p-8 text-xs text-aura-slate">
-            <Loader2 className="mr-2 size-4 animate-spin text-aura-cobalt" /> Loading appointments…
-          </div>
+          <CardsSkeleton label="Loading appointments…" cardClassName="h-40" />
         ) : filteredBookings.length === 0 ? (
           <div className="rounded-2xl border border-border bg-card p-6 text-center text-xs text-aura-slate">
             No bookings match this filter yet. Start a booking above or ask AURA in chat.

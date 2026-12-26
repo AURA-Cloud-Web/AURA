@@ -19,6 +19,7 @@ import { ComposedChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveCon
 import { cn } from "@/lib/utils"
 import { getErrorMessage, toastError, toastSuccess } from "@/lib/toast"
 import { DashboardTabs } from "@/components/features/dashboard/DashboardTabs"
+import { CardsSkeleton } from "@/components/ui/skeleton"
 import { WorkspaceShell } from "@/components/ui/workspace-shell"
 import { PlatformKeysManager } from "@/components/features/dashboard/PlatformKeysManager"
 import { AdminAccessManager } from "@/components/features/dashboard/AdminAccessManager"
@@ -455,9 +456,12 @@ export default function AdminBindingsClient({ secondary = false }: AdminBindings
           )}
 
           {latencyLoading ? (
-            <div className="flex items-center justify-center py-20 text-aura-cobalt">
-              <Loader2 className="size-6 animate-spin" />
-            </div>
+            <CardsSkeleton
+              label="Loading latency…"
+              count={4}
+              className="grid min-h-[494px] grid-cols-2 content-start gap-3.5 space-y-0 md:grid-cols-4"
+              cardClassName="h-28"
+            />
           ) : latencyStats && latencyStats.total_requests > 0 ? (
             <div className="space-y-6">
               <div className="grid grid-cols-2 gap-3.5 md:grid-cols-4">

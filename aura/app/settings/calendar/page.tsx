@@ -14,6 +14,7 @@ import {
   Unlink,
   AlertTriangle,
 } from "lucide-react"
+import { CardsSkeleton } from "@/components/ui/skeleton"
 import { useGoogleCalendarSync } from "@/hooks/use-google-calendar-sync"
 import { SchedulingPreferencesPanel } from "@/components/features/settings/SchedulingPreferencesPanel"
 import { FacultyAvailabilityPanel } from "@/components/features/settings/FacultyAvailabilityPanel"
@@ -110,10 +111,7 @@ export default function CalendarSettingsPage() {
       )}
 
       {isLoading && (
-        <div className="flex items-center justify-center rounded-2xl border border-border bg-card px-5 py-4 shadow-[0_1px_2px_rgba(23,37,84,0.04)]">
-          <Loader2 className="size-4 animate-spin text-aura-cobalt" />
-          <span className="ml-2.5 text-xs font-medium text-quiet">Checking Google Calendar connection…</span>
-        </div>
+        <CardsSkeleton label="Checking Google Calendar connection…" count={1} cardClassName="h-44" />
       )}
 
       {isFaculty && !isLoading && calStatus !== "unavailable" && (

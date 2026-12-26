@@ -1,8 +1,9 @@
 "use client"
 
 import React, { useState, useEffect } from "react"
-import { Users, GraduationCap, BookOpen, Loader2, AlertCircle, Clock } from "lucide-react"
+import { Users, GraduationCap, BookOpen, AlertCircle, Clock } from "lucide-react"
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from "recharts"
+import { CardsSkeleton } from "@/components/ui/skeleton"
 import { getErrorMessage, toastError } from "@/lib/toast"
 
 interface RoleCounts {
@@ -120,9 +121,7 @@ export function UserActivityStats() {
       )}
 
       {loading ? (
-        <div className="flex items-center justify-center py-16 text-aura-slate">
-          <Loader2 className="size-6 animate-spin" />
-        </div>
+        <CardsSkeleton label="Loading user activity…" className="grid grid-cols-1 gap-4 space-y-0 sm:grid-cols-3" cardClassName="h-28" />
       ) : stats ? (
         <div className="space-y-6">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
