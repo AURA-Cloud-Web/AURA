@@ -284,7 +284,7 @@ async def _lookup_response_cache(body, identity, scope, deadline):
         return None, None, None
 
 
-async def _store_response_cache(cache, node18, question, scope, result, payload, deadline):
+async def _store_response_cache(cache, node18, question, scope, result, payload, deadline, diagnostics=None):
     eligibility = result.get("cache_eligibility")
     if eligibility == "do_not_cache" or (isinstance(eligibility, dict) and eligibility.get("eligible") is False):
         return
@@ -293,8 +293,10 @@ async def _store_response_cache(cache, node18, question, scope, result, payload,
         if node18 is not None:
             await node18.store(result, payload)
         elif cache is not None:
-            options = {"scope": scope} if scope else {}
-            await run_in_threadpool(cache.set, question, payload, **_cache_write_options(options, result))
+            options = _cache_write_options({"scope": scope} if scope else {}, result)
+            if diagnostics and any(step.startswith("retrieval.") for step in diagnostics.snapshot()["degraded"]):
+                options["today_only"] = True  # part of the search was down, so try again tomorrow
+            await run_in_threadpool(cache.set, question, payload, **options)
 
     if cache is not None or node18 is not None:
         try:
@@ -665,7 +667,7 @@ async def chat(
             if not result.get("pulse_cache_skip") and not _is_cacheable_error_answer(ans):
                 await _store_response_cache(
                     cache, node18, body.question, cache_scope, result,
-                    {"answer": ans, "sources": result.get("sources") or []}, deadline,
+                    {"answer": ans, "sources": result.get("sources") or []}, deadline, diagnostics,
                 )
         limit_info = _resolve_limit_info(None, user_keys, diagnostics)
         if result.get("status") == "failed" and limit_info and limit_info.reason:
@@ -1140,7 +1142,7 @@ async def chat_stream(
                     if not result.get("pulse_cache_skip") and not _is_cacheable_error_answer(answer):
                         await _store_response_cache(
                             cache, node18, body.question, cache_scope, result,
-                            {"answer": answer, "sources": citations}, deadline,
+                            {"answer": answer, "sources": citations}, deadline, diagnostics,
                         )
 
                 # Record query trace telemetry for streaming success/early-exit

@@ -65,6 +65,7 @@ def main():
     from pipeline.retrieval.context_builder import ContextBuilder
     from pipeline.generation.answer_generator import AnswerGenerator
     from pipeline.memory.response_cache import ResponseCache
+    from pipeline.tests.helpers_nodes.fakes import FakeAnswerRedis
 
     lock = Lock()
     counts = {}
@@ -122,16 +123,10 @@ def main():
 
     cache = ResponseCache()
 
-    class MockRedis:
-        def __init__(self):
-            self.values = {}
-
-        def get(self, key):
+    class MockRedis(FakeAnswerRedis):
+        def eval(self, *args):
             time.sleep(.0008)
-            return self.values.get(key)
-
-        def set(self, key, value, **_):
-            self.values[key] = value
+            return super().eval(*args)
 
     if args.warm_cache:
         cache._r = MockRedis()

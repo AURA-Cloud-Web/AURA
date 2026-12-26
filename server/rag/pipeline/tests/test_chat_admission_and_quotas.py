@@ -624,14 +624,14 @@ class TestChatKeyTiers:
         from unittest.mock import Mock
         from api.request_context import RequestContext
         from pipeline.memory.response_cache import ResponseCache
+        from pipeline.tests.helpers_nodes.fakes import FakeAnswerRedis
         monkeypatch.setenv("AURA_RAG_QUALITY_GUARDS", "true")
         monkeypatch.setenv("AURA_INJECT_USER_MEMORY", "false")
         keys = UserLLMKeys(gemini="offline", rejected=["gemini"])
         monkeypatch.setattr(chat_routes, "load_keys", lambda erp: keys if erp == "one" else None)
         monkeypatch.setattr(chat_routes, "_scope_resolver", SimpleNamespace(resolve=lambda i, r: RequestContext(i, r, None)))
         cache = ResponseCache()
-        rows = {}
-        cache._r = SimpleNamespace(get=rows.get, set=lambda key, value, ex: rows.__setitem__(key, value))
+        cache._r = FakeAnswerRedis()
         monkeypatch.setattr(chat_routes, "get_response_cache", lambda: cache)
         ask = Mock(return_value={"answer": "Campus policy.", "sources": [{"path": "policy.md"}]})
         monkeypatch.setattr(chat_routes, "get_aura", lambda: SimpleNamespace(ask=ask))
