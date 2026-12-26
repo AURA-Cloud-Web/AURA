@@ -38,7 +38,7 @@ services:
       - key: PINECONE_EMBED_DIMENSION
         value: "768"
       - key: AURA_CORPUS_VERSION
-        value: "d4f9b250ab5d3cef"
+        value: "caec5cbd98d96b4e"
       - key: AURA_UNICODE_CITATIONS
         value: "true"
       # Enable only after retrieval quality and the approved baseline pass.
