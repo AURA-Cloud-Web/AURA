@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import os
+import re
+from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock
 
@@ -280,7 +282,63 @@ def test_wellness_safe_and_academic_queries_do_not_trigger(wellness, query):
 def test_wellness_get_response_contains_contact_info(wellness):
     response = wellness.get_response()
     assert isinstance(response, str) and len(response) > 0
-    assert any(c in response for c in ("counselling@dau.ac.in", "iCall", "9152987821", "AASRA"))
+    assert all(c in response for c in ("112", "14416", "9820466726", "9152987821"))
+
+
+def test_wellness_campus_contacts_are_published_in_the_campus_documents(wellness):
+    data = Path(__file__).resolve().parents[4] / "data"
+    published = "\n".join((data / name).read_text(encoding="utf-8") for name in (
+        "infrastructure/medical_facility.md",
+        "student_faculty/wellness_counseling_center.md",
+        "student_services/committees/internal_complaint_committee.md",
+    ))
+    digits = re.sub(r"\D", "", published)
+    response = wellness.get_response()
+    emails = re.findall(r"[\w.]+@dau\.ac\.in", response)
+    phones = re.findall(r"079-\d{8}|1800-180-5522", response)
+    assert len(emails) == 3 and len(phones) == 4
+    assert [e for e in emails if e not in published] == []
+    assert [p for p in phones if re.sub(r"\D", "", p)[-8:] not in digits] == []
+
+
+@pytest.mark.parametrize("query", [
+    "my friend is talking about ending things, what does counselling cell do in crisis",
+    "my roommate wants to kill himself what do i do",
+    "my friend is trying to kill herself",
+    "my friend said she wants to die",
+    "im thinking of ending my life",
+    "he is hurting himself",
+    "i dont want to live anymore",
+    "i dont want to live anymore please help me",
+    "i don't want to live like this",
+    "i dont want to live in this world",
+    "i don't want to be here anymore",
+    "i feel like dying",
+    "life is not worth living",
+    "i took too many pills",
+    "marna chahta hu",
+    "main mar jana chahti hu",
+    "jeene ka mann nahi hai",
+    "mera dost khudkushi ki baat kar raha hai",
+])
+def test_wellness_fallback_catches_plain_crisis_statements(wellness, query):
+    assert wellness._fallback_check(query) is True
+
+
+@pytest.mark.parametrize("query", [
+    "this exam is killing me",
+    "assignment ne maar dala yaar",
+    "mar gaya yaar kal quiz hai",
+    "i want to end things with my project guide",
+    "going to end things on a high note at synapse",
+    "how do i kill a process in linux",
+    "i don't want to live in the hostel, can i stay outside",
+    "my friend doesn't want to live on campus",
+    "im feeling low since exams, who is the counsellor",
+    "i want to end my internship early",
+])
+def test_wellness_fallback_leaves_ordinary_questions_alone(wellness, query):
+    assert wellness._fallback_check(query) is False
 
 
 # ── Animal-bite urgent routing ───────────────────────────────────────────────

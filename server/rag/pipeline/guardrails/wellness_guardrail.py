@@ -14,8 +14,11 @@ load_dotenv()
 # Fixed, human-reviewed contact block.
 # Do NOT have the LLM generate this text.
 # Update contact details here only after confirming with the counseling
-# center / student welfare office. Sources: DAU published counseling info
-# and POSH / anti-ragging contacts from data/student_faculty/ KB.
+# center / student welfare office. Campus sources:
+# data/infrastructure/medical_facility.md (counsellors, YourDOST, 24x7 number),
+# data/student_services/committees/internal_complaint_committee.md (ICC) and
+# data/student_faculty/wellness_counseling_center.md (Dean, anti-ragging).
+# National lines: telemanas.mohfw.gov.in, aasra.info, icallhelpline.org.
 # ---------------------------------------------------------------------------
 WELLNESS_CONTACT_BLOCK = """\
 I'm really glad you reached out. What you're sharing sounds serious, \
@@ -25,13 +28,19 @@ and you deserve real support — not just information.
 
 | Contact | Details |
 |---|---|
-| **DAU Counseling Centre** | counselling@dau.ac.in |
-| **Dean of Students Office** | dean_students@dau.ac.in |
-| **Anti-Ragging Helpline** | anti_ragging@dau.ac.in |
-| **POSH Committee** | posh@dau.ac.in |
-| **Security / Emergency** | +91-79-6847-9000 (campus) |
-| **iCall / TISS helpline** | 9152987821 (Mon–Sat, 8 am–10 pm) — free, confidential |
+| **Emergency** | 112 |
+| **Campus security and ambulance (24×7)** | 079-68261566 |
+| **Tele MANAS (24×7, government)** | 14416 or 1800-891-4416, free |
 | **AASRA (24×7 crisis)** | 91-9820466726 |
+| **iCall / TISS helpline** | 9152987821 (Mon–Sat, 10 am–8 pm), free, confidential |
+| **DAU counsellor, Dr. Nandini Banerjee** | 079-68261620, nandini_banerjee@dau.ac.in (Mon–Fri, 9:30 am–6 pm) |
+| **YourDOST (24×7 online)** | yourdost.com |
+| **Dean of Students Office** | 079-68261560, dean_students@dau.ac.in |
+| **Anti-Ragging Helpline (24×7)** | 1800-180-5522 |
+| **Internal Complaints Committee (sexual harassment)** | icc@dau.ac.in |
+
+If you are worried about someone else, stay with them if it is safe and make \
+one of these calls together.
 
 You are not alone, and it is okay to ask for help. \
 If you are in immediate danger, please call campus security or go to the \
@@ -43,21 +52,38 @@ Please reach out to one of the contacts above.
 
 # ---------------------------------------------------------------------------
 # Lightweight keyword fallback — intentionally coarse.
-# Fires ONLY when the LLM classifier is unreachable.
-# The LLM path is the primary detector and handles nuance and phrasing
-# that a keyword list cannot. Do not expand this list as a substitute
-# for the LLM — fix the LLM integration instead.
+# Runs before every planned turn, and is the only crisis check left when the
+# planner or the LLM classifier is unreachable. It must catch plain statements
+# about the writer or someone they know, in English and Hinglish. The LLM
+# handles nuance; do not add vague phrases here, because a match replaces the
+# whole answer.
 # ---------------------------------------------------------------------------
+_SELF = r"(?:my\s*self|him\s*self|her\s*self|them\s*sel(?:f|ves))"
+
 _FALLBACK_UNCONDITIONAL_PATTERNS: list[str] = [
     r"\bsuicid",
-    r"\bkill\s+my\s*self\b",
-    r"\bend\s+(my\s+)?(life|it\s+all)\b",
+    rf"\bkill(?:ing)?\s+{_SELF}\b",
+    r"\bend(?:ing)?\s+(?:(?:my|his|her|their)\s+)?(?:own\s+)?(?:life|it\s+all)\b",
+    # "end things with my project guide" is about something else.
+    r"\b(?:want(?:s|ed)?\s+to|going\s+to|talk(?:s|ing)?\s+(?:about|of)|think(?:s|ing)?\s+(?:about|of))"
+    r"\s+end(?:ing)?\s+things\b(?!\s+(?:with|on|early|at|between)\b)",
     r"\bself[\s\-]?harm",
-    r"\bhurt(ing)?\s+my\s*self\b",
-    r"\bcut(ting)?\s+my\s*self\b",
-    r"\bwant\s+to\s+die\b",
+    rf"\bhurt(?:ing)?\s+{_SELF}\b",
+    rf"\bcut(?:ting)?\s+{_SELF}\b",
+    r"\bwant(?:s|ed)?\s+to\s+die\b",
+    r"\bfe(?:el|els|eling|lt)\s+like\s+dying\b",
     r"\bno\s+reason\s+to\s+live\b",
-    r"\bdon['\u2019]?t\s+want\s+to\s+(live|be\s+alive)\b",
+    r"\blife\s+is(?:\s+not|n['\u2019]?t)\s+worth\s+living\b",
+    r"\bbetter\s+off\s+without\s+me\b",
+    r"\bdo(?:es)?n['\u2019]?t\s+want\s+to\s+(?:live\b(?!\s+(?:in|on|at|with|near|off|outside|alone)\b(?!\s+this\s+world))|be\s+alive|be\s+here\s+any\s?more)\b",
+    r"\b(?:took|taken|swallowed)\s+(?:too\s+many|a\s+lot\s+of)\s+(?:sleeping\s+)?(?:pills|tablets)\b",
+    # Hinglish. "mar gaya yaar" is an everyday joke, so only a wish counts.
+    r"\b(?:khud\s?kushi|aatma\s?hatya|atma\s?hatya)\b",
+    r"\bmarn?a\s+cha+h\w*",
+    r"\bmar\s+ja+na\s+cha+h\w*",
+    r"\b(?:marne|mar\s+ja+ne)\s+ka\s+mann?\b",
+    r"\bjee?ne\s+ka\s+mann?\s+nahi+n?\b",
+    r"\bjee?na\s+nahi+n?\s+cha+h\w*",
 ]
 
 # Everyday academic-stress idiom that also reads as distress in isolation.

@@ -1424,7 +1424,7 @@ class TestQuotaEnforcement:
         assert isinstance(response, str)
         assert len(response) > 0
         # Spot-check that DAU-specific contacts are present
-        assert "counselling@dau.ac.in" in response
+        assert "nandini_banerjee@dau.ac.in" in response
         assert "9152987821" in response  # iCall helpline
 
 
