@@ -95,7 +95,7 @@ With thousands of students coming together to celebrate tradition, culture, and 
 
 ## Point of Contact
 
-| Name | Contact Number |
+| Name | Committee Email |
 |---|---|
-| Ridhang Jain | 8200558138 |
-| Sharvil Shah | 9998975222 |
+| Ridhang Jain | cultural@dau.ac.in |
+| Sharvil Shah | cultural@dau.ac.in |
