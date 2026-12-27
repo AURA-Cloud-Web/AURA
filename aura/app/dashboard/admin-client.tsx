@@ -15,6 +15,7 @@ import {
   Clock,
   Bug,
   KeyRound,
+  ToggleRight,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { idempotencyHeader, idempotencyKey, settleIdempotencyKey } from "@/lib/api/idempotency"
@@ -22,6 +23,7 @@ import { getErrorMessage, toastError, toastSuccess, toastUndo } from "@/lib/toas
 import { useFieldErrors } from "@/hooks/use-field-errors"
 import { FieldError } from "@/components/ui/field-error"
 import { DashboardTabs } from "@/components/features/dashboard/DashboardTabs"
+import { FeatureSwitches } from "@/components/features/dashboard/FeatureSwitches"
 import { CardsSkeleton } from "@/components/ui/skeleton"
 import { WorkspaceShell } from "@/components/ui/workspace-shell"
 
@@ -48,7 +50,7 @@ interface AdminBindingsClientProps {
 }
 
 export default function AdminBindingsClient({ secondary = false }: AdminBindingsClientProps) {
-  const [activeTab, setActiveTab] = useState<"traces" | "access" | "keys" | "bugs" | "latency">("traces")
+  const [activeTab, setActiveTab] = useState<"traces" | "access" | "keys" | "features" | "bugs" | "latency">("traces")
   const [erpId, setErpId] = useState("")
   const [searchQuery, setSearchQuery] = useState("")
   const [loading, setLoading] = useState(false)
@@ -181,6 +183,7 @@ export default function AdminBindingsClient({ secondary = false }: AdminBindings
     { id: "traces" as const, label: "Query Telemetry", shortLabel: "Queries", icon: Activity },
     { id: "access" as const, label: "Access & Role Bindings", shortLabel: "Access", icon: Shield },
     { id: "keys" as const, label: "Shared API Keys", shortLabel: "Keys", icon: KeyRound },
+    { id: "features" as const, label: "Features", shortLabel: "Features", icon: ToggleRight },
     { id: "bugs" as const, label: "Bug Reports", shortLabel: "Bugs", icon: Bug },
     { id: "latency" as const, label: "System Latency", shortLabel: "Latency", icon: Clock },
   ]
@@ -208,6 +211,8 @@ export default function AdminBindingsClient({ secondary = false }: AdminBindings
       {activeTab === "bugs" && <BugReportsDashboard />}
 
       {activeTab === "keys" && <PlatformKeysManager />}
+
+      {activeTab === "features" && <FeatureSwitches />}
 
       {activeTab === "access" && (
         <div className="space-y-5">

@@ -40,6 +40,7 @@ from api.routes.platform_key_routes import router as platform_key_router
 from api.routes.memory_routes import router as memory_router
 from api.routes.history_routes import router as history_router
 from api.routes.speech_routes import router as speech_router
+from api.routes.feature_routes import router as feature_router
 from api.routes.timetable_routes import router as timetable_router, push_router, profile_router
 from api.routes.bug_report_routes import router as bug_report_router
 
@@ -115,6 +116,7 @@ def create_app() -> FastAPI:
     application.include_router(admin_router)
     application.include_router(error_router)
     application.include_router(calendar_router)
+    application.include_router(feature_router)
     application.include_router(timetable_router)
     application.include_router(push_router)
     application.include_router(profile_router)
