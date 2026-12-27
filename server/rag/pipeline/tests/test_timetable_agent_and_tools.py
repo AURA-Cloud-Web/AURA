@@ -51,6 +51,9 @@ class FakeDB:
             return [r for r in self.master if r["year"] == year and r["sem"] == sem and (r["sec"] == sec or r["sec"] is None)]
         if "FROM timetable_overrides" in sql_norm:
             erp_id = params[0]
+            if "is_active = FALSE" in sql_norm:
+                return [r for r in self.overrides
+                        if r["erp_id"] == erp_id and r["id"] == params[1] and not r["is_active"]]
             return [r for r in self.overrides if r["erp_id"] == erp_id and r["is_active"]]
         if "FROM user_identity_map" in sql_norm:
             row = self.identity_map.get(params[0])
@@ -62,10 +65,10 @@ class FakeDB:
     def execute(self, sql, params=()):
         sql_norm = " ".join(sql.split())
         if "INSERT INTO timetable_overrides" in sql_norm:
-            (erp_id, kind, master_id, day_of_week, start_time, end_time,
+            (change_id, erp_id, kind, master_id, day_of_week, start_time, end_time,
              course_code, course_name, session_type, room, faculty_name, note) = params
             self.overrides.append(dict(
-                id=str(uuid.uuid4()), erp_id=erp_id, kind=kind, master_id=master_id,
+                id=change_id, erp_id=erp_id, kind=kind, master_id=master_id,
                 day_of_week=day_of_week, start_time=start_time, end_time=end_time,
                 course_code=course_code, course_name=course_name, session_type=session_type,
                 room=room, faculty_name=faculty_name, note=note, is_active=True,
@@ -74,7 +77,7 @@ class FakeDB:
             override_id, erp_id = params
             for r in self.overrides:
                 if r["id"] == override_id and r["erp_id"] == erp_id:
-                    r["is_active"] = False
+                    r["is_active"] = "is_active = TRUE" in sql_norm
         else:
             raise AssertionError(f"Unexpected execute: {sql_norm}")
 
@@ -169,6 +172,31 @@ def test_clear_change_cannot_touch_another_students_override(fake_db):
     # S1 clearing their own override works.
     service.clear_change(_cohort_student("S1"), override_id)
     assert fake_db.overrides[0]["is_active"] is False
+
+
+def test_change_can_be_taken_back_and_put_back(fake_db):
+    student = _cohort_student("S1")
+    added = service.apply_change(
+        student, kind="add", day="Friday", start_time="16:00", end_time="17:00", course_name="Doubt Session",
+    )
+    assert service.clear_change(student, added["change_id"])["timetable"] == []
+
+    with pytest.raises(service.TimetableError):
+        service.restore_change(_cohort_student("S2"), added["change_id"])
+    restored = service.restore_change(student, added["change_id"])
+    assert [s["course_name"] for s in restored["timetable"]] == ["Doubt Session"]
+
+
+def test_change_is_not_put_back_over_a_newer_class(fake_db):
+    student = _cohort_student("S1")
+    slot = dict(kind="add", day="Friday", start_time="16:00", end_time="17:00")
+    first = service.apply_change(student, course_name="Doubt Session", **slot)
+    service.clear_change(student, first["change_id"])
+    service.apply_change(student, course_name="Club Meeting", **slot)
+
+    with pytest.raises(service.TimetableError) as clash:
+        service.restore_change(student, first["change_id"])
+    assert clash.value.status_code == 409
 
 
 def test_add_new_slot_is_marked_custom_and_scoped(fake_db):

@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react"
-import { ConfirmChatRemoval, Dialog } from "@/components/ui/dialog"
+import { Dialog } from "@/components/ui/dialog"
 import { useRouter } from "next/navigation"
 import {
   MessageSquare,
@@ -116,7 +116,6 @@ function SidebarContent({
   isMobileDrawer = false,
 }: SidebarProps & { isMobileDrawer?: boolean }) {
   const { data: session } = useSession()
-  const [pendingDelete, setPendingDelete] = useState<ChatThread | null>(null)
   const [searchQuery, setSearchQuery] = useState("")
   const isGuest = !session?.user || session.user.role === "guest"
   const displayName = !isGuest && session?.user
@@ -134,10 +133,6 @@ function SidebarContent({
 
   return (
     <div className="flex h-full flex-col overflow-y-auto bg-sidebar">
-      {pendingDelete && (
-        <ConfirmChatRemoval title={pendingDelete.title} onClose={() => setPendingDelete(null)}
-          onConfirm={() => onDeleteThread(pendingDelete.id)} />
-      )}
       <div className="flex h-16 shrink-0 items-center justify-between px-4">
         <div className="flex items-center gap-2.5">
           <BrandMark className="size-9" />
@@ -276,7 +271,11 @@ function SidebarContent({
                       </button>
                       <button
                         type="button"
-                        onClick={() => setPendingDelete(thread)}
+                        onClick={() => {
+                          onDeleteThread(thread.id)
+                          // The open drawer covers the page, and with it the Undo.
+                          if (isMobileDrawer) onCloseMobile()
+                        }}
                         aria-label={`Delete ${thread.title}`}
                         className="shrink-0 rounded-md p-2.5 text-aura-slate opacity-0 [@media(hover:none)]:opacity-100 transition-opacity hover:bg-red-50 hover:text-destructive group-hover:opacity-100 focus-visible:opacity-100 max-lg:opacity-100"
                       >

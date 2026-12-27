@@ -14,6 +14,7 @@ import datetime
 import logging
 import os
 import re
+import uuid
 from dataclasses import dataclass
 from typing import Any, Dict, Optional, Union
 from zoneinfo import ZoneInfo
@@ -851,6 +852,29 @@ def _find_master_id(
     return None
 
 
+def _reject_overlap(
+    identity,
+    day_of_week: Optional[int],
+    start_time: Optional[str],
+    end_time: Optional[str],
+    replaced_master_id=None,
+) -> None:
+    """Raises if these times clash with another class on the student's own timetable."""
+    if day_of_week is None or not start_time or not end_time:
+        return
+    for slot in get_effective_timetable(identity)["timetable"]:
+        if slot["day_of_week"] != day_of_week:
+            continue
+        if replaced_master_id is not None and slot.get("master_id") == str(replaced_master_id):
+            continue
+        if _slots_overlap(start_time, end_time, slot["start_time"], slot["end_time"]):
+            raise TimetableError(
+                f"That overlaps with {slot.get('course_code') or 'an existing class'} "
+                f"({slot['start_time']}\u2013{slot['end_time']}) on {day_name(day_of_week)}.",
+                status_code=409,
+            )
+
+
 def apply_change(
     identity,
     kind: str,
@@ -908,32 +932,23 @@ def apply_change(
     # existing slot on the same day in the student's *effective* timetable
     # (skipping the slot being replaced itself), so a student can't end up
     # with two classes at the same time.
-    if kind in ("add", "replace") and day_of_week is not None and start_time and end_time:
-        effective = get_effective_timetable(identity)
-        for slot in effective["timetable"]:
-            if slot["day_of_week"] != day_of_week:
-                continue
-            if kind == "replace" and master_id is not None and slot.get("master_id") == str(master_id):
-                continue
-            if _slots_overlap(start_time, end_time, slot["start_time"], slot["end_time"]):
-                raise TimetableError(
-                    f"That overlaps with {slot.get('course_code') or 'an existing class'} "
-                    f"({slot['start_time']}\u2013{slot['end_time']}) on {day_name(day_of_week)}.",
-                    status_code=409,
-                )
+    if kind in ("add", "replace"):
+        _reject_overlap(identity, day_of_week, start_time, end_time, master_id if kind == "replace" else None)
 
+    change_id = str(uuid.uuid4())
     db_conn.execute(
         """INSERT INTO timetable_overrides
-             (erp_id, kind, master_id, day_of_week, start_time, end_time,
+             (id, erp_id, kind, master_id, day_of_week, start_time, end_time,
               course_code, course_name, session_type, room, faculty_name, note)
-           VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)""",
+           VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)""",
         (
-            _field(identity, "erp_id"), kind, master_id, day_of_week, start_time, end_time,
+            change_id, _field(identity, "erp_id"), kind, master_id, day_of_week, start_time, end_time,
             course_code, course_name, session_type, room, faculty_name, note,
         ),
     )
 
-    return get_effective_timetable(identity)
+    # change_id lets the caller take this back with clear_change.
+    return {**get_effective_timetable(identity), "change_id": change_id}
 
 
 def clear_change(identity, override_id: str) -> dict:
@@ -945,6 +960,34 @@ def clear_change(identity, override_id: str) -> dict:
         """UPDATE timetable_overrides SET is_active = FALSE, updated_at = now()
            WHERE id = %s AND erp_id = %s""",
         (override_id, _field(identity, "erp_id")),
+    )
+    return get_effective_timetable(identity)
+
+
+def restore_change(identity, override_id: str) -> dict:
+    """Puts back one of the requester's OWN overrides that clear_change took off."""
+    if _field(identity, "role") != "student":
+        raise TimetableForbiddenError("Only students have a personal timetable in AURA.")
+    erp_id = _field(identity, "erp_id")
+    rows = db_conn.query(
+        """SELECT kind, master_id, day_of_week, start_time, end_time
+             FROM timetable_overrides
+            WHERE erp_id = %s AND id = %s AND is_active = FALSE""",
+        (erp_id, override_id),
+    )
+    if not rows:
+        raise TimetableError("Timetable change not found.", status_code=404)
+    change = rows[0]
+    # The gap may have been filled since the change came off.
+    if change["kind"] in ("add", "replace"):
+        _reject_overlap(
+            identity, change["day_of_week"], change["start_time"], change["end_time"],
+            change["master_id"] if change["kind"] == "replace" else None,
+        )
+    db_conn.execute(
+        """UPDATE timetable_overrides SET is_active = TRUE, updated_at = now()
+           WHERE id = %s AND erp_id = %s""",
+        (override_id, erp_id),
     )
     return get_effective_timetable(identity)
 

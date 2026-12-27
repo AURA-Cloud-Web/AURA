@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useState, useEffect } from "react"
+import React, { useState, useEffect, useRef } from "react"
 import {
   Search,
   Plus,
@@ -18,7 +18,9 @@ import {
 import { ComposedChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts"
 import { cn } from "@/lib/utils"
 import { idempotencyHeader, idempotencyKey, settleIdempotencyKey } from "@/lib/api/idempotency"
-import { getErrorMessage, toastError, toastSuccess } from "@/lib/toast"
+import { getErrorMessage, toastError, toastSuccess, toastUndo } from "@/lib/toast"
+import { useFieldErrors } from "@/hooks/use-field-errors"
+import { FieldError } from "@/components/ui/field-error"
 import { DashboardTabs } from "@/components/features/dashboard/DashboardTabs"
 import { CardsSkeleton } from "@/components/ui/skeleton"
 import { WorkspaceShell } from "@/components/ui/workspace-shell"
@@ -101,6 +103,10 @@ interface AdminBindingsClientProps {
 export default function AdminBindingsClient({ secondary = false }: AdminBindingsClientProps) {
   const [activeTab, setActiveTab] = useState<"traces" | "access" | "keys" | "bugs" | "latency">("traces")
   const [erpId, setErpId] = useState("")
+  const shownErpId = useRef(erpId)
+  useEffect(() => {
+    shownErpId.current = erpId
+  }, [erpId])
   const [searchQuery, setSearchQuery] = useState("")
   const [loading, setLoading] = useState(false)
   const [bindings, setBindings] = useState<Binding[]>([])
@@ -108,6 +114,7 @@ export default function AdminBindingsClient({ secondary = false }: AdminBindings
   const [success, setSuccess] = useState<string | null>(null)
 
   const [newBinding, setNewBinding] = useState("")
+  const { show, clearEdited, field, error: fieldError } = useFieldErrors<"binding">()
   const [expiresAt, setExpiresAt] = useState("")
   const [submitting, setSubmitting] = useState(false)
   const [revokingId, setRevokingId] = useState<string | null>(null)
@@ -169,7 +176,7 @@ export default function AdminBindingsClient({ secondary = false }: AdminBindings
 
   const handleAddBinding = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!newBinding.trim() || !erpId) return
+    if (!show({ binding: !newBinding.trim() ? "Enter a role or scope to grant." : undefined }) || !erpId) return
 
     setSubmitting(true)
     setError(null)
@@ -209,7 +216,7 @@ export default function AdminBindingsClient({ secondary = false }: AdminBindings
     }
   }
 
-  const handleRevokeBinding = async (bindingId: string, bindingName: string) => {
+  const handleRevokeBinding = async ({ id: bindingId, binding: bindingName, expires_at }: Binding) => {
     setError(null)
     setSuccess(null)
     setRevokingId(bindingId)
@@ -226,12 +233,27 @@ export default function AdminBindingsClient({ secondary = false }: AdminBindings
 
       const successText = `Binding '${bindingName}' successfully revoked!`
       setSuccess(successText)
-      toastSuccess(successText)
-
-      const refreshRes = await fetch(`/api/admin/users/${encodeURIComponent(erpId)}/bindings`)
-      if (!refreshRes.ok) throw new Error("Failed to refresh bindings")
-      const refreshData = await refreshRes.json()
-      setBindings(refreshData.bindings || [])
+      const bindingsUrl = `/api/admin/users/${encodeURIComponent(erpId)}/bindings`
+      const refresh = async () => {
+        const refreshRes = await fetch(bindingsUrl)
+        if (!refreshRes.ok) throw new Error("Failed to refresh bindings")
+        const refreshData = await refreshRes.json()
+        // Another person may have been looked up since.
+        if (shownErpId.current === erpId) setBindings(refreshData.bindings || [])
+      }
+      // The old row stays on record as revoked; undo grants the same scope again.
+      toastUndo(successText, async () => {
+        const restored = await fetch(bindingsUrl, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ binding: bindingName, expires_at }),
+        })
+        if (!restored.ok) throw new Error("Failed to restore binding")
+        setSuccess(null)
+        toastSuccess(`Binding '${bindingName}' restored`)
+        await refresh()
+      })
+      await refresh()
     } catch (err) {
       const msg = getErrorMessage(err, "Something went wrong.")
       setError(msg)
@@ -321,12 +343,13 @@ export default function AdminBindingsClient({ secondary = false }: AdminBindings
                   <Plus className="size-4 text-aura-cobalt" />
                   Grant Scope
                 </h2>
-                <form onSubmit={handleAddBinding} className="flex flex-col gap-4">
+                <form noValidate onChange={clearEdited} onSubmit={handleAddBinding} className="flex flex-col gap-4">
                   <div className="flex flex-col gap-1.5">
-                    <label className="text-[10px] font-bold uppercase tracking-wider text-quiet">
+                    <label htmlFor={field("binding").id} className="text-[10px] font-bold uppercase tracking-wider text-quiet">
                       Binding String
                     </label>
                     <input
+                      {...field("binding")}
                       type="text"
                       value={newBinding}
                       onChange={(e) => setNewBinding(e.target.value)}
@@ -334,6 +357,7 @@ export default function AdminBindingsClient({ secondary = false }: AdminBindings
                       required
                       className="w-full rounded-xl border border-border bg-aura-surface-subtle px-3 py-2 text-xs text-aura-navy-soft outline-none placeholder:text-quiet focus:border-aura-cobalt focus:bg-card"
                     />
+                    <FieldError {...fieldError("binding")} />
                     <span className="mt-0.5 text-[10px] leading-normal text-quiet">
                       Roles include faculty_convenor_ug, faculty_convenor_pg, dean_students, dean_faculty, dean_academic, registrar, admin_staff, superadmin, and exam_committee. Scoped bindings include faculty_coord, class_advisor, and course_instructor.
                     </span>
@@ -406,7 +430,7 @@ export default function AdminBindingsClient({ secondary = false }: AdminBindings
                         {!b.revoked && (
                           <button
                             type="button"
-                            onClick={() => handleRevokeBinding(b.id, b.binding)}
+                            onClick={() => handleRevokeBinding(b)}
                             disabled={revokingId === b.id}
                             aria-label={`Revoke ${b.binding}`}
                             className="ml-4 shrink-0 rounded-lg p-2 text-quiet transition-colors hover:bg-red-50 hover:text-destructive disabled:opacity-50"

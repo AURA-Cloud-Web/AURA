@@ -23,6 +23,27 @@ export function toastSuccess(message: string): void {
   toast.success(message)
 }
 
+/** How long an Undo stays on screen: long enough to notice a slip and reach it. */
+const UNDO_MS = 8000
+
+/** Says what was just done and offers to take it back. `undo` throws if it could not. */
+export function toastUndo(message: string, undo: () => void | Promise<void>): void {
+  let used = false
+  toast.success(message, {
+    duration: UNDO_MS,
+    action: {
+      label: "Undo",
+      onClick: () => {
+        if (used) return
+        used = true
+        void Promise.resolve()
+          .then(undo)
+          .catch((err) => toastAppError(err, "Could not undo that. Please try again."))
+      },
+    },
+  })
+}
+
 /** Toast a safe message derived from any thrown value. Skips aborts. */
 export function toastAppError(err: unknown, fallback?: string): void {
   if (isAbortError(err)) return

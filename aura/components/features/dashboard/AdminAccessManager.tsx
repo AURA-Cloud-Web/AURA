@@ -3,6 +3,8 @@
 import React, { useState, useEffect, useCallback } from "react"
 import { Shield, Plus, Trash2, Loader2, AlertCircle, UserPlus } from "lucide-react"
 import { RowsSkeleton } from "@/components/ui/skeleton"
+import { FieldError } from "@/components/ui/field-error"
+import { useFieldErrors } from "@/hooks/use-field-errors"
 import { getErrorMessage, toastError, toastSuccess } from "@/lib/toast"
 
 interface AdminUser {
@@ -22,6 +24,7 @@ export function AdminAccessManager() {
   const [email, setEmail] = useState("")
   const [erpId, setErpId] = useState("")
   const [submitting, setSubmitting] = useState(false)
+  const { show, clearEdited, field, error: fieldError } = useFieldErrors<"email">()
   const [revokingEmail, setRevokingEmail] = useState<string | null>(null)
 
   const fetchAdmins = useCallback(async () => {
@@ -51,7 +54,11 @@ export function AdminAccessManager() {
 
   const handleGrant = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!email.trim()) return
+    const address = email.trim()
+    if (!show({
+      email: !address ? "Enter the person's email."
+        : !/^\S+@\S+\.\S+$/.test(address) ? "Enter a full email, like name@dau.ac.in." : undefined,
+    })) return
 
     setSubmitting(true)
     setError(null)
@@ -135,12 +142,13 @@ export function AdminAccessManager() {
             <UserPlus className="size-4 text-aura-cobalt" />
             Grant Access
           </h3>
-          <form onSubmit={handleGrant} className="flex flex-col gap-4">
+          <form noValidate onChange={clearEdited} onSubmit={handleGrant} className="flex flex-col gap-4">
             <div className="flex flex-col gap-1.5">
-              <label className="text-[10px] font-semibold uppercase tracking-wider text-aura-slate font-sans">
+              <label htmlFor={field("email").id} className="text-[10px] font-semibold uppercase tracking-wider text-aura-slate font-sans">
                 Email
               </label>
               <input
+                {...field("email")}
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
@@ -148,6 +156,7 @@ export function AdminAccessManager() {
                 required
                 className="w-full rounded-lg border border-aura-border-strong bg-aura-surface-muted px-3 py-2 text-xs text-foreground placeholder:text-quiet outline-none focus:border-aura-cobalt"
               />
+              <FieldError {...fieldError("email")} />
             </div>
 
             <div className="flex flex-col gap-1.5">
