@@ -1,0 +1,65 @@
+name: Dependency audit
+
+# Looks up the installed versions in the public lists of known vulnerabilities. It runs when
+# the versions change, and every Monday because new ones are published all the time.
+on:
+  pull_request:
+    paths:
+      - aura/package.json
+      - aura/package-lock.json
+      - aura/pnpm-lock.yaml
+      - server/requirements*.txt
+      - .github/workflows/dependency-audit.yml
+  push:
+    branches: [main]
+    paths:
+      - aura/package.json
+      - aura/package-lock.json
+      - aura/pnpm-lock.yaml
+      - server/requirements*.txt
+  schedule:
+    - cron: "0 2 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  site:
+    name: Site packages
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: aura
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # CI installs from package-lock.json, and Vercel builds from pnpm-lock.yaml.
+      - run: npm audit --package-lock-only --audit-level=high
+      - run: npx --yes pnpm@10 audit --audit-level high
+      - name: Both lock files match package.json
+        run: npx --yes pnpm@10 install --frozen-lockfile --lockfile-only
+
+  backend:
+    name: Backend packages
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install pip-audit
+      # The packages that Render installs.
+      # orjson comes with the Pinecone client, which uses it only for its own requests and
+      # answers. No fixed version exists yet (checked 27 December 2026). Remove a line once
+      # one does.
+      - run: >
+          pip-audit --requirement server/requirements-lite.txt --progress-spinner off
+          --ignore-vuln CVE-2026-111182
+          --ignore-vuln CVE-2026-111186
+          --ignore-vuln CVE-2026-111189
+          --ignore-vuln CVE-2026-120506
