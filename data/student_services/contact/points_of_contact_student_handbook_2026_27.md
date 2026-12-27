@@ -1,13 +1,13 @@
 ---
 title: "Points of Contact (Student Handbook 2026-27)"
-url: "N/A - sourced from user-uploaded PDF"
+url: "https://www.daiict.ac.in/sites/default/files/other-files/Student_Handbook_2026.pdf"
 category: "student_services"
 scraped_by: "AURA KB Team (from Student Handbook AY 2026-27 PDF, uploaded by user)"
 scraped_date: "2026-08-11"
 source_type: PDF
 pdf_name: "Student_Handbook_2026.pdf"
 note: "This is a consolidated staff/office contact directory from the official DAU Student Handbook for AY 2026-27 (newly released as of this scrape). Cross-checked against existing KB files — largely new/not previously captured as a single consolidated resource, though individual contacts overlap partially with student_services/contact/dean_students_tab.md. Kept as a separate reference since it's organized by concern-type rather than by office."
-authorization: ["superadmin"]
+authorization: ["student", "faculty"]
 ---
 
 # Points of Contact — DAU Student Handbook (AY 2026-27)
@@ -114,4 +114,4 @@ authorization: ["superadmin"]
 **Direct communication with the Dean (Students):** Only for urgent/exceptional situations with valid justification, or to continue an already-ongoing email thread.
 
 ---
-*Source: DAU Student Handbook, Academic Year 2026-27 (newly released; not yet reflected on the public website as of this scrape).*
+*Source: DAU Student Handbook, Academic Year 2026-27, published at https://www.daiict.ac.in/sites/default/files/other-files/Student_Handbook_2026.pdf.*
