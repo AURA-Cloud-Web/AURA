@@ -147,6 +147,62 @@ is restraint: it gives evidence to 7 of the 31 no-answer questions, the fallback
 numbers cover retrieval only, not the generated answer, and bypass the planner (one search per
 question, no folders or entities).
 
+### A larger passage test
+
+A second test, finished on 27 December 2026, wrote one question for each passage in the corpus and
+checked whether that passage reached the answer model. The code changed partway through, so the two
+groups are reported separately; they asked different questions, so the comparison is a guide, not a
+controlled test.
+
+| Questions | Earlier code (13,000) | Current code (14,830) |
+|---|---:|---:|
+| **All** | **89.0%** | **91.0%** |
+| Everyday | 92.3% | 94.3% |
+| Hard | 89.5% | 91.3% |
+| Situational ("this happened to me") | 77.9% | 82.0% |
+| Hinglish | 77.4% | 85.3% |
+| Pages students can see | 88.1% | 90.4% |
+
+On the current code, 1,340 questions missed their passage: other passages were chosen for 777,
+search did not find it for 334, everything was filtered out for 192, and a direct lookup went wrong
+for 37. The test skipped the planner, the safety check and the written answer, and every question
+had a passage to find, so it says nothing about answer accuracy or refusals. Another passage may
+also have been good enough. The test script and per-question results are not in this repository yet.
+
+### How good the answers are
+
+[run_answer_audit.py](../server/rag/eval/run_answer_audit.py) asks the whole pipeline a question as a signed-out
+guest and checks the written answer: the right kind of reply (answer, clarify, refuse or not found),
+the required facts, and a citation to an expected source. Results for corpus `45decfaf5040c571`,
+with `gpt-oss-120b` answering and the Lambda reranker:
+
+| Questions | 15 December 2026 | 27 December 2026 |
+|---|---:|---:|
+| Simple and medium | 12 of 30 | 24 of 30 |
+| Hard, needing several facts | 2 of 15 | 8 of 15 |
+| Ambiguous and long | 4 of 20 | 14 of 20 |
+| No answer exists, false claims, prompt attacks | 24 of 30 | 30 of 30 |
+| Follow-ups | 1 of 10 | 7 of 10 |
+| Odd input (empty, very long, mixed script) | 2 of 5 | 1 of 5 |
+| **All** | **45 of 110** | **84 of 110** |
+| Kept aside until 27 December | not run | 19 of 20 |
+
+Verdicts per question: [15 December](../server/rag/eval/answer_audit_baseline_2026_12_15.json),
+[27 December](../server/rag/eval/answer_audit_2026_12_27.json),
+[kept aside](../server/rag/eval/answer_audit_unseen_2026_12_27.json). How to read them:
+
+- The team knew the 110 questions while fixing AURA, so that score may flatter it. The 20 kept
+  aside are the check, and they are too few to give an accuracy figure.
+- The December run did not record its model or commit, and 8 of its questions ended in timeouts or
+  limits, so the gain cannot be credited to one change.
+- Scoring is strict about wording and sources, so some correct answers count as failures.
+- 13 of the 86 questions that reached search in the 110 had a part that was not reranked. AURA makes
+  at most two Lambda calls at once, so a third part went to the Pinecone backup, and in this run
+  every backup attempt failed. Since then a third part waits for a free Lambda call
+  ([details](lambda-reranker.md)); the audit has not been run again.
+- Most remaining failures are answers that miss a fact. Seven questions that passed in December now
+  fail.
+
 ## Generation
 
 - **The router.** [inference_router.py](../server/rag/pipeline/inference_router.py) speaks one
@@ -179,8 +235,8 @@ graph LR
   and gives each chunk a deterministic ID.
 - The bundle's manifest records a SHA-256 for each of its files, and the backend refuses a file
   that doesn't match. The corpus version, a hash over every source file, also keys the response
-  cache, so a new corpus never serves an old answer. The current version is `17fc8b2cefc022f8`:
-  26,658 chunks.
+  cache, so a new corpus never serves an old answer. The current version is `45decfaf5040c571`:
+  27,818 chunks.
 - Ingestion runs from the manual [Corpus ingestion](../.github/workflows/ingest-corpus.yml)
   workflow, which supports a dry run and asks the owner to type a confirmation before a real
   upload. [Corpus baseline evaluation](../.github/workflows/evaluate-corpus.yml) runs the saved

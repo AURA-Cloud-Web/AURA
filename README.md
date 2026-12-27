@@ -37,7 +37,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/stats-dark.svg">
-    <img alt="27,948 passages from 1,718 campus documents, searched hybrid. 4,984 tests pass in CI on main: 4,650 backend, 334 frontend. 276 MB: steady backend memory, in one free 512 MB instance. From 4 servers we ran, a GPU cluster, to none: free cloud plans." src="docs/assets/stats-light.svg" width="100%">
+    <img alt="27,818 passages from 1,638 campus documents, searched hybrid. 4,984 tests pass in CI on main: 4,650 backend, 334 frontend. 276 MB: steady backend memory, in one free 512 MB instance. From 4 servers we ran, a GPU cluster, to none: free cloud plans." src="docs/assets/stats-light.svg" width="100%">
   </picture>
 </p>
 
@@ -46,7 +46,7 @@ curricula, credit rules, hostel rules, fee notices, faculty pages. AURA reads al
 in plain words, with a citation to the exact source lines. When nothing it holds answers the
 question, it says so instead of guessing.
 
-- **Answers come from the university's own text.** Hybrid search over 1,718 documents, a reranker,
+- **Answers come from the university's own text.** Hybrid search over 1,638 documents, a reranker,
   and a relevance floor below which AURA declines to answer. Citations are checked against the
   source lines they point to.
 - **It knows who is asking.** Sign-in is limited to `@dau.ac.in` Google accounts. Students get
@@ -183,7 +183,7 @@ graph LR
 Each step in detail: [docs/architecture.md](docs/architecture.md).
 
 **Stack:** Next.js 16, React 19, Tailwind CSS 4, NextAuth and Serwist on the frontend; FastAPI,
-LangGraph and LangChain on Python 3.11 behind it; PostgreSQL with 31 SQL migrations, Redis and
+LangGraph and LangChain on Python 3.11 behind it; PostgreSQL with 32 SQL migrations, Redis and
 Pinecone. Models: `gpt-oss-120b` and `gpt-oss-20b` on Groq, Gemini 3.x, a GTE ModernBERT reranker
 (ONNX INT8 on AWS Lambda) with `bge-reranker-v2-m3` as backup, `llama-text-embed-v2`, and
 `whisper-large-v3-turbo` for voice.
@@ -201,15 +201,17 @@ Pinecone. Models: `gpt-oss-120b` and `gpt-oss-20b` on Groq, Gemini 3.x, a GTE Mo
 | The server is already answering four questions | the question is queued and retried up to three times before a friendly busy message |
 | A provider fails or times out | the router moves to the next provider; with a user's own key, only that user's keys are used |
 | A shared key hits its limit | the next saved key is tried, without using up a retry or the question's call budget |
-| The Lambda reranker keeps failing | it pauses for 60 s and Pinecone reranks; if both are unavailable, a conservative lexical check takes over |
+| The Lambda reranker keeps failing | it pauses for 60 s and Pinecone reranks; if both are unavailable, passages with a strong dense score are kept and a conservative lexical check decides the rest |
 | A retrieval bundle file is altered | its SHA-256 no longer matches the manifest and the backend refuses to load it |
 | The corpus changes | cached answers are keyed by corpus version, so a new corpus never serves an old answer |
 
 **What isn't proven yet.** The 4,984 tests pass in CI, and a hosted end-to-end run answered with
 a valid citation in 5 s ([evidence](reports/phase5/live-validation/RESULTS.md)). On a
 [500-question retrieval benchmark](reports/rerankers-500/README.md) over public documents, the
-labelled passage reached the answer context for 437 questions (87.4%) with the GTE reranker; it
-measures evidence, not generated answers. The 180-turn evaluation against the
+labelled passage reached the answer context for 437 questions (87.4%) with the GTE reranker. In
+a [larger passage test](docs/architecture.md#a-larger-passage-test) finished on 27 December, the
+right passage reached the answer model for 91.0% of 14,830 questions. Both measure evidence, not
+generated answers. The 180-turn evaluation against the
 [question sets](server/rag/eval/) (60 questions, each asked three times) has run on two
 candidates. Between them, answers returning the expected source rose from 76/165 (46%) to 123/165
 (75%), and repeat agreement from 80.14% to 88.26%
@@ -218,7 +220,10 @@ candidates. Between them, answers returning the expected source rose from 76/165
 the planned 90% gate, and the release owner approved an 85% cutoff. A 100-question run through
 the production chat path ([ACE-100](reports/ace100/ACE100_VALIDATION_REPORT.md)) cut hard failures
 from 21 to 4 after fixes; its verdict is still "not ready", held back by provider rate limits,
-the four open cases and pending release gates. Accuracy on all student questions is still unmeasured.
+the four open cases and pending release gates. On a
+110-question [answer audit](docs/architecture.md#how-good-the-answers-are), 84 answers passed on
+27 December, up from 45 on 15 December. The team knew those questions while fixing AURA; on 20
+questions kept aside, 19 passed. Accuracy on all student questions is still unmeasured.
 
 ## Quick start
 
