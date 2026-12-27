@@ -42,6 +42,7 @@ def postgres_db(monkeypatch):
         cur.execute(sql.SQL("CREATE SCHEMA {}").format(sql.Identifier(schema)))
         cur.execute(sql.SQL("SET search_path TO {}").format(sql.Identifier(schema)))
         cur.execute((migrations / "016_chat_memory.sql").read_text())
+        cur.execute((migrations / "031_row_level_security.sql").read_text())
     scoped_dsn = make_dsn(dsn, options=f"-csearch_path={schema}")
     monkeypatch.setenv("AUTH_DB_URL", scoped_dsn)
     monkeypatch.setattr(connection, "_pool", None)

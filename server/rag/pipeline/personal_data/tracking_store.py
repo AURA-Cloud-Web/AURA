@@ -87,17 +87,18 @@ def get_tracking_flags(erp_id: str) -> dict:
     if not erp_id:
         return {}
     if os.environ.get("AUTH_DB_URL", "").strip():
-        from db.connection import get_conn, query
+        from db.connection import as_person, get_conn, query
         from psycopg2.extras import Json
 
-        rows = query("SELECT flags FROM user_tracking_flags WHERE erp_id = %s", (str(erp_id),))
+        with as_person(str(erp_id)):
+            rows = query("SELECT flags FROM user_tracking_flags WHERE erp_id = %s", (str(erp_id),))
         if rows:
             return rows[0]["flags"]
         legacy = _read_store().get(str(erp_id), {})
         if not legacy:
             return {}
         # Import a surviving local record once, keeping any concurrently saved flags.
-        with get_conn() as conn, conn.cursor() as cur:
+        with as_person(str(erp_id)), get_conn() as conn, conn.cursor() as cur:
             cur.execute(
                 """INSERT INTO user_tracking_flags (erp_id, flags) VALUES (%s, %s)
                    ON CONFLICT (erp_id) DO NOTHING""",
@@ -116,7 +117,7 @@ def update_tracking_flags(erp_id: str, new_flags: dict) -> dict:
     if not erp_id:
         return {}
     if os.environ.get("AUTH_DB_URL", "").strip():
-        from db.connection import get_conn
+        from db.connection import as_person, get_conn
         from psycopg2.extras import Json
 
         removed = [key for key, value in new_flags.items() if value is None]
@@ -124,7 +125,7 @@ def update_tracking_flags(erp_id: str, new_flags: dict) -> dict:
         initial = {**_read_store().get(str(erp_id), {}), **saved}
         for key in removed:
             initial.pop(key, None)
-        with get_conn() as conn, conn.cursor() as cur:
+        with as_person(str(erp_id)), get_conn() as conn, conn.cursor() as cur:
             cur.execute(
                 """INSERT INTO user_tracking_flags (erp_id, flags) VALUES (%s, %s)
                    ON CONFLICT (erp_id) DO UPDATE
