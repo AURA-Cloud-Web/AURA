@@ -64,8 +64,9 @@ The decision of the concerned authorities of DAU (Formerly DA-IICT) regarding el
 
 At the time of counselling an amount of Rs. 1,75,000/- (Rs.1,50,000/- towards Tuition Fee for the First Semester and Rs.25,000/- towards a Caution Deposit) - The registration fee is payable at the time of registration and hostel rent on allotment of the hostel room.
 
-| Tuition fee | Rs.1,50,000 per Semester |
+| Fee type | Amount |
 | --- | --- |
+| Tuition fee | Rs.1,50,000 per Semester |
 | Registration Fee | Rs. 2,500 per Semester |
 | Caution Deposit | Rs. 25,000 (Refundable at the end of the program) |
 | Hostel Rent | Rs. 37,800 per semester |
