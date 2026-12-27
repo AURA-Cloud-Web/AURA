@@ -1,10 +1,17 @@
 "use client"
 
 import React from "react"
+import dynamic from "next/dynamic"
 import { useRouter } from "next/navigation"
-import { FacultyCalendarDashboard } from "@/components/features/dashboard/FacultyCalendarDashboard"
+import { DashboardSkeleton } from "@/components/features/dashboard/DashboardSkeleton"
 import { InstallPromptBanner } from "@/components/features/chat-ui/InstallPromptBanner"
-import AdminBindingsClient from "./admin-client"
+import { chatStorageScope } from "@/lib/auth/chat-storage"
+
+// One dashboard for each role, so nobody downloads the other two.
+const loading = () => <DashboardSkeleton />
+const StudentAcademicDashboard = dynamic(() => import("@/components/features/dashboard/StudentAcademicDashboard").then(m => m.StudentAcademicDashboard), { loading })
+const FacultyCalendarDashboard = dynamic(() => import("@/components/features/dashboard/FacultyCalendarDashboard").then(m => m.FacultyCalendarDashboard), { loading })
+const AdminBindingsClient = dynamic(() => import("./admin-client"), { loading })
 
 interface DashboardShellProps {
   user: {
@@ -30,6 +37,18 @@ export default function DashboardShell({ user }: DashboardShellProps) {
   const role = (user.role as string) || ""
   const userName = user.name || "User"
   const departmentName = user.department
+
+  if (role === "student") {
+    // Shows its own install banner.
+    return (
+      <StudentAcademicDashboard
+        userName={user.name || "Student"}
+        departmentName={departmentName}
+        storageScope={chatStorageScope(user)}
+        isAdmin={user.isAdmin}
+      />
+    )
+  }
 
   let body: React.ReactNode
 
