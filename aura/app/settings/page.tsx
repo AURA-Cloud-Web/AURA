@@ -10,6 +10,7 @@ import {
   CheckCircle2,
   KeyRound,
   Loader2,
+  Lock,
   ShieldCheck,
   Sliders,
   UserCheck,
@@ -355,6 +356,20 @@ export default function SettingsHubPage() {
           </Link>
         </SurfaceCard>
       </div>
+
+      <Link
+        href="/settings/security"
+        className="group flex items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3 text-xs transition-colors hover:border-aura-cobalt hover:bg-accent"
+      >
+        <span className="flex min-w-0 items-center gap-2.5">
+          <Lock className="size-4 shrink-0 text-aura-cobalt" />
+          <span>
+            <span className="font-semibold text-aura-navy">Two-factor login</span>
+            <span className="text-quiet"> · Ask for a code from your phone when you sign in</span>
+          </span>
+        </span>
+        <ArrowUpRight className="size-4 shrink-0 text-aura-cobalt transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+      </Link>
 
       {/* System Status Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-2.5 text-xs text-quiet">

@@ -177,8 +177,9 @@ In case of tie, the marks in Engineering Mathematics section in the entrance tes
 
 At the time of counselling an amount of Rs. 1,43,500/- (Rs. 1,18,500/- towards Tuition Fee for the First Semester and Rs. 25,000/- towards Caution Deposit) is to be paid. The registration fee is payable at the time of registration and hostel rent on allotment of the hostel room**.**
 
-| Tuition fee**\*** | Rs. 1,18,500 per Semester |
+| Fee type | Amount |
 | --- | --- |
+| Tuition fee**\*** | Rs. 1,18,500 per Semester |
 | Registration Fee | Rs. 2,500 per Semester |
 | Caution Deposit | Rs. 25,000 (Refundable at the end of the program) |
 | Hostel Rent | Rs. 37,800 per semester |

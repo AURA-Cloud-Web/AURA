@@ -1,5 +1,6 @@
 "use client"
 
+import dynamic from "next/dynamic"
 import { useState, useEffect } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
@@ -18,13 +19,17 @@ import { cn } from "@/lib/utils"
 import { DashboardTabs } from "@/components/features/dashboard/DashboardTabs"
 import { WorkspaceShell } from "@/components/ui/workspace-shell"
 import { TimetableCard } from "@/components/features/dashboard/TimetableCard"
-import { CalendarGoalsDashboard } from "@/components/features/dashboard/CalendarGoalsDashboard"
-import { BookingsDashboardPanel } from "@/components/features/dashboard/BookingsDashboardPanel"
-import { SharedEventsPanel } from "@/components/features/dashboard/SharedEventsPanel"
 import { InstallPromptBanner } from "@/components/features/chat-ui/InstallPromptBanner"
 import { NotificationToggle } from "@/components/features/dashboard/NotificationToggle"
 import { useSchedulingGoals } from "@/hooks/use-scheduling-goals"
 import { chatStorageKeys } from "@/lib/auth/chat-storage"
+import { CardsSkeleton } from "@/components/ui/skeleton"
+
+// The timetable is what opens first. The other tabs load when they are opened.
+const loading = () => <CardsSkeleton label="Loading…" cardClassName="h-40" />
+const CalendarGoalsDashboard = dynamic(() => import("@/components/features/dashboard/CalendarGoalsDashboard").then(m => m.CalendarGoalsDashboard), { loading })
+const BookingsDashboardPanel = dynamic(() => import("@/components/features/dashboard/BookingsDashboardPanel").then(m => m.BookingsDashboardPanel), { loading })
+const SharedEventsPanel = dynamic(() => import("@/components/features/dashboard/SharedEventsPanel").then(m => m.SharedEventsPanel), { loading })
 
 interface StudentAcademicDashboardProps {
   userName: string

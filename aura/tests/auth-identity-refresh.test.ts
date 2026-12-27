@@ -20,6 +20,8 @@ vi.mock('@/lib/toast', () => ({ toastError: vi.fn() }))
 import { authOptions } from '../lib/auth/options'
 import { apiFetch } from '../lib/auth-client'
 import { shouldUseSecureAuthCookies } from '../lib/auth/guest-identity'
+import { signInternalJwt, signTwoFactorTicket } from '../lib/auth/internal-jwt'
+import { isTwoFactorPending } from '../lib/auth/two-factor'
 
 type JwtCb = NonNullable<NonNullable<typeof authOptions.callbacks>['jwt']>
 const jwt = authOptions.callbacks!.jwt as JwtCb
@@ -428,5 +430,42 @@ describe('client auth & cookie security controls', () => {
       if (prevUrl === undefined) delete process.env.NEXTAUTH_URL
       else process.env.NEXTAUTH_URL = prevUrl
     }
+  })
+})
+
+describe('two-factor login holds the session back until a code is accepted', () => {
+  const sessionCb = authOptions.callbacks!.session!
+  const readUser = async (token: JWT) =>
+    ((await sessionCb({ session: { user: { email: token.email }, expires: '' }, token } as never)) as
+      { user: Record<string, unknown> }).user
+  const update = (token: JWT, twoFactorTicket: unknown) =>
+    jwt({ token, user: undefined, account: null, trigger: 'update', session: { twoFactorTicket } } as never)
+
+  it('withholds role, ERP ID and admin rights, then gives them back for a ticket of this account and enrolment', async () => {
+    const email = freshEmail()
+    fetchMock.mockImplementation(() => json(body({ is_admin: true, two_factor: 'e1' })))
+    let token = await callJwt(signedInToken(email))
+    expect(await readUser(token)).toEqual({ email, name: undefined, role: 'guest', erpId: '', twoFactorPending: true })
+
+    const refused = [
+      undefined, 'e1', { enrolment: 'e1' },
+      signTwoFactorTicket('someone.else@dau.ac.in', 'e1'),
+      signInternalJwt({ role: 'admin', erpId: 'ADM9', email }),
+    ]
+    for (const ticket of refused) {
+      token = await update(token, ticket)
+      expect((await readUser(token)).twoFactorPending).toBe(true)
+    }
+
+    token = await update(token, signTwoFactorTicket(email, 'e1'))
+    expect(await readUser(token)).toMatchObject({ role: 'admin', isAdmin: true, erpId: 'ADM9' })
+    // Set up again since: what this session showed no longer counts.
+    expect(isTwoFactorPending({ ...token, twoFactor: 'e2' })).toBe(true)
+  })
+
+  it('leaves accounts without it alone', async () => {
+    const email = freshEmail()
+    fetchMock.mockImplementation(() => json(body()))
+    expect(await readUser(await callJwt(signedInToken(email)))).toMatchObject({ role: 'admin', erpId: 'ADM9' })
   })
 })

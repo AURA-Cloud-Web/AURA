@@ -29,10 +29,10 @@ jobs:
       USE_TF: "0"
       USE_FLAX: "0"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: main
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
       - run: python -m pip install -r server/requirements-lite.txt 'transformers>=4,<5' pytest

@@ -47,7 +47,7 @@ jobs:
             echo "::error::The backup repository must be private."; exit 1
           fi
           echo "ready=true" >> "$GITHUB_OUTPUT"
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         if: steps.setup.outputs.ready
       - name: Back up and test the backup
         if: steps.setup.outputs.ready
@@ -84,8 +84,8 @@ jobs:
       DATABASE_URL: postgresql://postgres:test-only-password@127.0.0.1:5432/postgres
       BACKUP_PASSPHRASE: test-only-passphrase
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
       - run: pip install psycopg2-binary

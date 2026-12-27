@@ -4,7 +4,7 @@ from __future__ import annotations
 import logging
 import os
 
-from db.connection import get_conn
+from db.connection import as_person, get_conn
 from pipeline.memory.user_memory import (
     DEFAULT_USER_MEMORY_TTL_SECONDS, _delete_memory, _display_from_storage,
     _identity_key, _merge_memory,
@@ -25,7 +25,7 @@ class PostgresUserMemoryStore:
         if account is None:
             return ""
         try:
-            with get_conn() as conn, conn.cursor() as cur:
+            with as_person(account), get_conn() as conn, conn.cursor() as cur:
                 cur.execute("SELECT content FROM user_memories WHERE account = %s "
                             "AND expires_at > now()", (account,))
                 row = cur.fetchone()
@@ -39,7 +39,7 @@ class PostgresUserMemoryStore:
         account = _identity_key(identity)
         if account is None:
             return "" if operation == "merge" else False
-        with get_conn() as conn, conn.cursor() as cur:
+        with as_person(account), get_conn() as conn, conn.cursor() as cur:
             # Row locks alone cannot serialize two first writes to a missing row.
             # This account lock also orders deletes with merges across workers.
             cur.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))",

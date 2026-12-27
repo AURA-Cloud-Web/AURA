@@ -10,10 +10,12 @@ callers get status records with the last four characters and real token usage st
 """
 from __future__ import annotations
 
+import functools
 import logging
 import os
 import re
 import uuid
+from contextlib import nullcontext
 from datetime import datetime, timezone
 
 from cryptography.fernet import Fernet, InvalidToken, MultiFernet
@@ -56,6 +58,16 @@ def _vault() -> MultiFernet:
         return MultiFernet([Fernet(k.strip().encode()) for k in raw.split(",") if k.strip()])
     except (ValueError, TypeError) as exc:
         raise VaultNotConfigured("LLM_KEY_VAULT_KEY is not a valid Fernet key.") from exc
+
+
+def _own_rows(fn):
+    """The database lets the function see only the keys of its first argument, erp_id."""
+    @functools.wraps(fn)
+    def limited(erp_id, *args, **kwargs):
+        as_person = getattr(db_conn, "as_person", None)  # test doubles have none
+        with as_person(erp_id) if as_person and erp_id else nullcontext():
+            return fn(erp_id, *args, **kwargs)
+    return limited
 
 
 def vault_configured() -> bool:
@@ -129,6 +141,7 @@ def _sync_legacy_primary(erp_id: str, provider: str) -> None:
         logger.debug("legacy key sync skipped (%s)", type(exc).__name__)
 
 
+@_own_rows
 def save_key(
     erp_id: str,
     provider: str,
@@ -211,6 +224,7 @@ def _same_key(row: dict, key: str) -> bool:
         return False
 
 
+@_own_rows
 def add_key_entry(
     erp_id: str,
     provider: str,
@@ -271,6 +285,7 @@ def add_key_entry(
     return entry_id
 
 
+@_own_rows
 def update_key_entry(
     erp_id: str,
     provider: str,
@@ -344,6 +359,7 @@ def update_key_entry(
     return True
 
 
+@_own_rows
 def delete_key_entry(erp_id: str, provider: str, key_id: str) -> None:
     if provider not in PROVIDERS:
         raise InvalidKeyFormat("Unknown provider.")
@@ -359,6 +375,7 @@ def delete_key_entry(erp_id: str, provider: str, key_id: str) -> None:
     _sync_legacy_primary(erp_id, provider)
 
 
+@_own_rows
 def delete_key(erp_id: str, provider: str) -> None:
     """Remove all keys for a provider (backward-compatible DELETE /{provider})."""
     if provider not in PROVIDERS:
@@ -406,6 +423,7 @@ def _format_entry(row: dict, *, is_primary: bool, today_iso: str) -> dict:
     }
 
 
+@_own_rows
 def list_key_entries(erp_id: str) -> list[dict]:
     """Return all saved key entries with real token usage stats (never plaintext keys)."""
     today_iso = _utc_today_iso()
@@ -577,6 +595,7 @@ def record_key_error(key_id: str | None, error_message: str) -> None:
         logger.debug("record_key_error skipped (%s)", type(exc).__name__)
 
 
+@_own_rows
 def get_status(erp_id: str) -> dict[str, dict]:
     """{provider: {"set": bool, "hint": "a1b2" | None, "updatedAt": iso | None}}.
     Never touches the ciphertext, so it works even without a vault key."""
@@ -621,6 +640,7 @@ def over_token_budget(row: dict) -> bool:
     )
 
 
+@_own_rows
 def load_keys(erp_id: str | None) -> UserLLMKeys | None:
     """Distinguish an empty vault from a lookup or decryption failure."""
     if not erp_id:

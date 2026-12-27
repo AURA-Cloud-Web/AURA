@@ -1,0 +1,67 @@
+# Updates arrive as pull requests on Monday morning, small ones together in one, and go
+# through CI like any other. Nothing merges by itself.
+version: 2
+
+updates:
+  - package-ecosystem: npm
+    directory: /aura
+    schedule:
+      interval: weekly
+      day: monday
+      time: "07:00"
+      timezone: Asia/Kolkata
+    open-pull-requests-limit: 4
+    commit-message:
+      prefix: chore
+      include: scope
+    groups:
+      site:
+        update-types: [minor, patch]
+
+  # Most of these have no upper bound, so each deploy already installs the newest version.
+  # Dependabot moves the ones that do.
+  - package-ecosystem: pip
+    directories: [/server, /services/embedding-reranker]
+    schedule:
+      interval: weekly
+      day: monday
+      time: "07:00"
+      timezone: Asia/Kolkata
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: chore
+      include: scope
+    groups:
+      backend:
+        update-types: [minor, patch]
+
+  - package-ecosystem: docker
+    directories: [/server, /aura, /services/embedding-reranker]
+    schedule:
+      interval: weekly
+      day: monday
+      time: "07:00"
+      timezone: Asia/Kolkata
+    open-pull-requests-limit: 2
+    commit-message:
+      prefix: chore
+      include: scope
+    # A new Python or Node version is a change to plan and test, not a weekly update.
+    ignore:
+      - dependency-name: "*"
+        update-types: [version-update:semver-major, version-update:semver-minor]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "07:00"
+      timezone: Asia/Kolkata
+    open-pull-requests-limit: 2
+    commit-message:
+      prefix: chore
+      include: scope
+    groups:
+      actions:
+        patterns: ["*"]

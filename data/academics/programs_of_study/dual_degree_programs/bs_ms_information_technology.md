@@ -554,8 +554,9 @@ Candidates shall be ranked in descending order of:
 
 At the time of counselling, an amount of Rs. 1,75,000 (Rs. 1,50,000/- towards Tuition Fee for the First Semester and Rs. 25,000/- towards a Caution Deposit) - The registration fee is payable at the time of registration and hostel rent on allotment of the hostel room.
 
-| Tuition fee | Rs. 3,00,000/- per annum (i.e., Rs. 1,50,000/- per semester). |
+| Fee type | Amount |
 | --- | --- |
+| Tuition fee | Rs. 3,00,000/- per annum (i.e., Rs. 1,50,000/- per semester). |
 | Registration Fee | Rs. 2,500 per Semester (including summer semester) |
 | Caution Deposit | Rs. 25,000 (Refundable at the end of the program) |
 | Hostel Rent (including Food and Transportation)  For Off Campus Hostel within short distance | Rs. 2,00,000/- per year for double occupancy  Rs. 1,60,000/- per year for triple occupancy  One-time Rs. 15,000/ refundable security deposit, |

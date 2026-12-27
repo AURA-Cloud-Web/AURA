@@ -49,8 +49,8 @@ jobs:
       INTERNAL_JWT_SECRET: test-internal-secret-for-auth-middleware
       INTERNAL_RESOLVE_SECRET: test-resolve-secret
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
       - name: Install offline chunking and lightweight tests
@@ -72,7 +72,7 @@ jobs:
         run: >-
           python scripts/ingestion_report.py --output phase2-output/dry-run.json
           --chunks-output phase2-output/chunks.json
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: corpus-dry-run
@@ -92,12 +92,12 @@ jobs:
       PINECONE_API_KEY: ${{ secrets.PINECONE_API_KEY }}
       PINECONE_INDEX_HOST: ${{ secrets.PINECONE_INDEX_HOST }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
       - run: pip install -r server/requirements-lite.txt
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: corpus-dry-run
           path: phase2-output/
@@ -112,7 +112,7 @@ jobs:
         run: |
           cat phase2-result/corpus-version.env >> "$GITHUB_ENV"
           cat phase2-result/corpus-version.env >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: ingested-corpus
           path: phase2-result/

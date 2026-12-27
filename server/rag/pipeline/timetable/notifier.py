@@ -31,7 +31,7 @@ import socket
 from urllib.parse import urlparse
 
 import db.connection as db_conn
-from .. import redis_client
+from .. import feature_switches, redis_client
 from . import academic_calendar, service
 
 logger = logging.getLogger("aura.timetable.notifier")
@@ -328,6 +328,8 @@ def run_scheduler_tick(now: datetime.datetime | None = None) -> int:
     """One tick: find every student with an active subscription who has a
     lecture/lab starting in REMINDER_MINUTES_BEFORE minutes, and notify
     them. Returns the number of notifications sent (for logging/tests)."""
+    if not feature_switches.is_on("reminders"):
+        return 0
     # IST, not the server's local clock: timetable times are IST wall-clock
     # and the container runs in UTC (see service.find_slots_starting_in).
     now = now or datetime.datetime.now(service._IST)

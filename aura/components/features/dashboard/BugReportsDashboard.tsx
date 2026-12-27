@@ -28,6 +28,7 @@ import {
   PieChart,
   Pie,
 } from "recharts"
+import { ErrorReportsPanel } from "@/components/features/dashboard/ErrorReportsPanel"
 import { LoadMore } from "@/components/ui/load-more"
 import { appendPage } from "@/lib/api/paging"
 import { toastError, toastSuccess, getErrorMessage } from "@/lib/toast"
@@ -677,6 +678,7 @@ export function BugReportsDashboard() {
   }
 
   return (
+    <>
     <div className="rounded-2xl border border-border bg-card p-5 animate-in fade-in slide-in-from-bottom-4 duration-500">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
@@ -752,5 +754,7 @@ export function BugReportsDashboard() {
         <ScreenshotModal reportId={screenshotId} onClose={() => setScreenshotId(null)} />
       )}
     </div>
+    <ErrorReportsPanel />
+    </>
   )
 }

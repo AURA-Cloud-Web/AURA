@@ -12,6 +12,7 @@ import psycopg2.extensions
 import psycopg2.pool
 import psycopg2.extras
 from contextlib import contextmanager
+from contextvars import ContextVar
 from typing import Optional
 from urllib.parse import urlparse
 
@@ -114,8 +115,65 @@ def _with_retries(fn):
     raise last_err  # pragma: no cover — unreachable, satisfies linters
 
 
+# Whose rows the current code may touch. See as_person().
+_person: ContextVar[Optional[str]] = ContextVar("aura_db_person", default=None)
+# None until the first private query of this pool shows whether the host allows it.
+_row_security: Optional[bool] = None
+
+
+@contextmanager
+def as_person(owner: str):
+    """Run the block's queries as aura_app, limited by the database to one person's rows.
+
+    For the tables that hold private data (migration 031). The owner is the value of
+    the table's owner column: an email for chat_history, an account key for
+    user_memories, an erp_id for the others. The WHERE clauses stay; this is the net
+    under them. AURA_ROW_SECURITY=false turns it off.
+    """
+    token = _person.set(owner)
+    try:
+        yield
+    finally:
+        _person.reset(token)
+
+
+def _limit_to_person(conn) -> None:
+    """Step down for this transaction only. Commit and rollback both undo it."""
+    global _row_security
+    owner = _person.get()
+    if not owner or _row_security is False:
+        return
+    if _row_security is None:
+        _row_security = _row_security_allowed(conn)
+        if not _row_security:
+            return
+    with conn.cursor() as cur:
+        # One round trip for both.
+        cur.execute("SET LOCAL ROLE aura_app; SELECT set_config('aura.person', %s, true)", (owner,))
+
+
+def _row_security_allowed(conn) -> bool:
+    if os.environ.get("AURA_ROW_SECURITY", "true").strip().lower() == "false":
+        return False
+    try:
+        with conn.cursor() as cur:
+            cur.execute("SET LOCAL ROLE aura_app; "
+                        "SELECT has_schema_privilege(current_schema(), 'USAGE') AS usable")
+            allowed = bool(cur.fetchone()["usable"])
+        conn.rollback()
+    except (psycopg2.errors.InsufficientPrivilege, psycopg2.errors.InvalidParameterValue):
+        conn.rollback()
+        allowed = False
+    if not allowed:
+        # Not fatal: every query still names its owner in the WHERE clause.
+        logger.error("[db] This connection may not act as aura_app, so per-person row "
+                     "security is off. See docs/row-level-security.md.")
+    return allowed
+
+
 def _init_pool() -> psycopg2.pool.ThreadedConnectionPool:
-    global AUTH_DB_POOL_MIN, AUTH_DB_POOL_MAX, _checkout_slots
+    global AUTH_DB_POOL_MIN, AUTH_DB_POOL_MAX, _checkout_slots, _row_security
+    _row_security = None
     url = os.environ.get("AUTH_DB_URL")
     if not url:
         raise RuntimeError(
@@ -178,6 +236,7 @@ def get_conn():
         raise
     discard = False
     try:
+        _limit_to_person(conn)
         yield conn
         conn.commit()
     except psycopg2.errors.QueryCanceled:

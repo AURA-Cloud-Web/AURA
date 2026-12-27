@@ -11,7 +11,7 @@ export default function PrivacyError({
     reset: () => void;
 }) {
     useEffect(() => {
-        console.error("Privacy settings error boundary caught:", error);
+        window.reportError(error);
     }, [error]);
 
     return (

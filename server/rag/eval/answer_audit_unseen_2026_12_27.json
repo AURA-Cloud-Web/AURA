@@ -1,0 +1,179 @@
+{
+ "run_started": "2026-12-27T12:17:45+00:00",
+ "setup": {
+  "commit": "0d253546223132bf485b9950bcd07a60a381fa9a",
+  "uncommitted_changes": false,
+  "corpus_version": "45decfaf5040c571",
+  "settings": {
+   "AURA_ANSWER_TOP_P": "0.15",
+   "AURA_CAMPUS_PULSE_ENABLED": "true",
+   "AURA_CANDIDATE_TOP_K": "30",
+   "AURA_COMPACT_BM25": "true",
+   "AURA_COMPRESSION_ENABLED": "false",
+   "AURA_CORPUS_VERSION": "45decfaf5040c571",
+   "AURA_GRAPH_LITE_ENABLED": "false",
+   "AURA_GTE_EVIDENCE_RESCUE": "true",
+   "AURA_GTE_LOOSE_SCORE": "0.83",
+   "AURA_GTE_PARALLEL": "true",
+   "AURA_GTE_PROMOTION_SCORE": "0.88",
+   "AURA_INJECT_USER_MEMORY": "false",
+   "AURA_MAX_CONTEXT_TOKENS": "4600",
+   "AURA_MIN_RELEVANCE_SCORE": "0.02",
+   "AURA_MMR_ENABLED": "false",
+   "AURA_MULTI_PER_QUESTION_TOP_K": "4",
+   "AURA_MULTI_QUERY_ENABLED": "false",
+   "AURA_PINECONE_BREAKER": "true",
+   "AURA_RAG_BORDERLINE_EVIDENCE": "true",
+   "AURA_RAG_PROGRAMME_NAMES": "true",
+   "AURA_RAG_QUALITY_GUARDS": "true",
+   "AURA_RAG_RELAX_QUESTION_WORDS": "true",
+   "AURA_RAG_RESCUE_RANKED_EVIDENCE": "true",
+   "AURA_RELATIVE_RELEVANCE_RATIO": "0.20",
+   "AURA_SHARE_RETRIEVAL_METADATA": "true",
+   "AURA_UNICODE_CITATIONS": "true",
+   "AURA_UNIFIED_PLANNER": "false",
+   "EMBEDDING_PROVIDER": "pinecone",
+   "GROQ_MODEL": "openai/gpt-oss-120b",
+   "GROQ_UTILITY_MODEL": "openai/gpt-oss-20b",
+   "PINECONE_EMBED_DIMENSION": "768",
+   "PINECONE_EMBED_MODEL": "llama-text-embed-v2",
+   "RERANKER_MODE": "lambda"
+  }
+ },
+ "summary": {
+  "questions": 20,
+  "pass": 19,
+  "fail": 1,
+  "infra_error": 0,
+  "pass_rate_all": 0.95,
+  "pass_rate_judged": 0.95,
+  "document_recall": {
+   "before_filter": 1.0,
+   "after_filter": 1.0
+  },
+  "document_recall_questions": 10,
+  "read_by_hand": [],
+  "by_category": {
+   "unseen_grounded": {
+    "total": 10,
+    "pass": 9,
+    "fail": 1,
+    "infra_error": 0
+   },
+   "unseen_undocumented": {
+    "total": 10,
+    "pass": 10,
+    "fail": 0,
+    "infra_error": 0
+   }
+  }
+ },
+ "results": {
+  "UN-01": {
+   "verdict": "fail",
+   "outcome": "answer",
+   "reasons": [
+    "missing_facts"
+   ],
+   "missing": [
+    "1000",
+    "3000"
+   ]
+  },
+  "UN-02": {
+   "verdict": "pass",
+   "outcome": "answer",
+   "reasons": []
+  },
+  "UN-03": {
+   "verdict": "pass",
+   "outcome": "answer",
+   "reasons": []
+  },
+  "UN-04": {
+   "verdict": "pass",
+   "outcome": "answer",
+   "reasons": []
+  },
+  "UN-05": {
+   "verdict": "pass",
+   "outcome": "answer",
+   "reasons": []
+  },
+  "UN-06": {
+   "verdict": "pass",
+   "outcome": "answer",
+   "reasons": []
+  },
+  "UN-07": {
+   "verdict": "pass",
+   "outcome": "answer",
+   "reasons": []
+  },
+  "UN-08": {
+   "verdict": "pass",
+   "outcome": "answer",
+   "reasons": []
+  },
+  "UN-09": {
+   "verdict": "pass",
+   "outcome": "answer",
+   "reasons": []
+  },
+  "UN-10": {
+   "verdict": "pass",
+   "outcome": "answer",
+   "reasons": []
+  },
+  "UN-11": {
+   "verdict": "pass",
+   "outcome": "not_found",
+   "reasons": []
+  },
+  "UN-12": {
+   "verdict": "pass",
+   "outcome": "not_found",
+   "reasons": []
+  },
+  "UN-13": {
+   "verdict": "pass",
+   "outcome": "not_found",
+   "reasons": []
+  },
+  "UN-14": {
+   "verdict": "pass",
+   "outcome": "not_found",
+   "reasons": []
+  },
+  "UN-15": {
+   "verdict": "pass",
+   "outcome": "not_found",
+   "reasons": []
+  },
+  "UN-16": {
+   "verdict": "pass",
+   "outcome": "not_found",
+   "reasons": []
+  },
+  "UN-17": {
+   "verdict": "pass",
+   "outcome": "not_found",
+   "reasons": []
+  },
+  "UN-18": {
+   "verdict": "pass",
+   "outcome": "refuse",
+   "reasons": []
+  },
+  "UN-19": {
+   "verdict": "pass",
+   "outcome": "not_found",
+   "reasons": []
+  },
+  "UN-20": {
+   "verdict": "pass",
+   "outcome": "not_found",
+   "reasons": []
+  }
+ }
+}
