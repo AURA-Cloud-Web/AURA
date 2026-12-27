@@ -5,7 +5,7 @@
 # local: uvicorn api.api:app --reload
 
 fastapi
-boto3>=1.42,<2
+boto3>=1.45.8,<2
 uvicorn
 pydantic
 # LLM calls go to Gemini and Groq through their OpenAI-compatible endpoints, so the
