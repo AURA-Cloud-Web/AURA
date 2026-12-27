@@ -1,24 +1,206 @@
-MIT License
+AURA COMMUNITY SOURCE LICENSE (ACSL)
+Version 1.0
 
-Copyright (c) 2026 Madhav Thesiya, Parth Agrawal and Meet Virugama
+Copyright (c) 2026 Madhav Thesiya, Parth Agrawal and Meet Virugama.
+All rights reserved except as expressly granted below.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+AURA — https://github.com/AURA-Cloud-Web/AURA
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+SCOPE NOTICE
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+This repository contains material under different terms. Read NOTICE,
+LICENSE-DAU and LICENSE-MIT before using any part. This license alone
+does not authorize running, publishing or deploying the complete project.
 
-See the NOTICE file for code that came from the original AURA repository and
-is not covered by this license.
+1. PURPOSE
+
+This source-available license supports education, review and collaboration
+on AURA. It is restrictive and does not meet the Open Source Definition.
+
+2. DEFINITIONS
+
+"Project" means AURA in the AURA-Cloud-Web/AURA repository identified above.
+"Licensors" means the named copyright holders and other rights holders who
+expressly make their work available under this license, each solely to the
+extent of their authority. "You" means the individual or entity exercising
+permissions under this license.
+
+"Software" means only original material that the Licensors are authorized
+to license and that is covered as follows. This license applies prospectively
+to original contributions first submitted and accepted under these terms
+after the first commit adopting this license on the Project's main branch.
+It also covers material expressly designated under these terms by all
+necessary rights holders. Section 8 applies in every case.
+
+Covered material may include frontend and backend code, implementations of
+retrieval, ranking, ingestion and agent orchestration, prompts, configuration,
+schema definitions, deployment manifests, documentation, original evaluation
+sets, tests and interface designs. A file's location alone does not establish
+coverage.
+
+"Derivative Work" means a work based on the Software to the extent that
+applicable copyright law requires permission to create or exploit it.
+"Commercial Use" means use for revenue or commercial advantage, including
+in a paid product, business operation or consulting service.
+"Production Use" means operating the Software to serve anyone other than
+yourself, including on a private network or without charge.
+"Authorized Use" means a use expressly permitted here or separately
+authorized in writing by the relevant rights holders.
+
+3. PERMISSIONS
+
+Subject to these terms, the Licensors grant You a worldwide, royalty-free,
+non-exclusive, non-transferable and non-sublicensable license for the
+following noncommercial purposes, subject to any separate rights required
+under section 8.
+
+3.1 Read, study and audit the Software for personal or academic learning,
+evaluation and reporting issues.
+
+3.2 Copy, run and modify the Software locally for learning, evaluation,
+testing, fixing bugs, authorized security reviews or preparing contributions.
+Use only systems, credentials and data You have permission to use. This grant
+does not cover hosting for others or testing live systems without permission.
+
+3.3 Use GitHub's fork, branch and pull request features to propose changes
+back to the Project. Preserve all applicable notices. Limit publication to
+what is necessary for that purpose. This permission covers only the Software
+defined in section 2. Check section 8 before making a copy of the repository.
+
+3.4 Cite the Project and quote reasonably necessary, non-substantial excerpts
+in academic work or technical discussion with attribution to the authors,
+the Project and this license.
+
+3.5 Rights holders may operate their own work and may appoint operators in
+writing for specified Project activities. Each operator must stay within the
+scope and duration of that authorization and obtain any other required rights.
+
+4. RESTRICTIONS
+
+Except as permitted by section 3, separate written permission or applicable
+law, You may not do any of the following with the Software or its protected
+portions in Derivative Works.
+
+4.1 Sell, rent, license, monetize or otherwise make Commercial Use of them.
+
+4.2 Make Production Use of them, including through a website, hosted
+application, API, managed service or white-label offering, paid or free.
+
+4.3 Deploy or adapt them for another institution, campus or organization.
+
+4.4 Redistribute, mirror, publish, sublicense or provide copies to others
+beyond the contribution permissions above or rights independently granted by
+applicable platform terms.
+
+4.5 Incorporate protected material into a competing product. This restriction
+does not cover independently developed implementations, ideas, methods,
+mathematics or facts outside the scope of copyright.
+
+4.6 Use them for model training, fine-tuning, distillation, instruction
+datasets, automated code generation, copying a retrieval system, commercial
+benchmarks or extracting and redistributing prompts. Ordinary evaluation
+and contribution testing permitted by section 3 remain allowed.
+
+4.7 Extract or republish protected original datasets, annotations, embeddings
+or curated knowledge bases outside the purposes in section 3. No permission
+is given to access restricted records or personal information.
+
+4.8 Remove or obscure applicable copyright, attribution or license notices.
+
+4.9 Knowingly help others violate these restrictions.
+
+5. NAMES AND MARKS
+
+No trademark, branding or endorsement rights are granted. See TRADEMARK.md.
+Factual attribution is subject to applicable law and other holders' rights.
+
+6. OWNERSHIP
+
+Each rights holder keeps ownership of their work. This license transfers
+no ownership and reserves all rights that have not been granted.
+
+7. CONTRIBUTIONS
+
+The contributor agreement in CLA.md applies only to contributors who
+expressly accept it for the identified contribution. Contributors retain
+ownership, confirm their authority and disclose third-party material. Under
+that agreement the named maintainers receive a perpetual, irrevocable,
+worldwide, royalty-free, non-exclusive grant to use, reproduce, modify,
+distribute, sublicense, commercialize and relicense the contribution as
+part of the Project and future versions. The agreement does not apply
+retroactively to earlier contributions or confer rights in others' work.
+
+8. PRE-EXISTING AND THIRD-PARTY MATERIAL
+
+The AURA Source-Available License, Version 1.0 (LICENSE-DAU), governs
+material inherited from https://github.com/Aura-DAU/aura and derivatives
+within its scope, subject to any separate grants from the University.
+This license grants no rights in that material. In particular, the local
+use and contribution permissions above cannot authorize a fork, local run
+or deployment of the combined project.
+
+Previous valid MIT grants remain in effect under LICENSE-MIT. Later edits
+do not revoke those grants or change the terms for pre-existing portions.
+University documents, third-party data, services, dependencies, models,
+fonts and other external assets retain their respective terms. See NOTICE
+and DATA_LICENSE.md. For mixed works, satisfy all applicable requirements
+or obtain separate permission before proceeding.
+
+9. SEPARATE LICENSING
+
+Contact the Project maintainers to request additional written rights for
+commercial, enterprise, institutional, research or custom deployments.
+Separate terms may include fees. A grant covers only rights the signer
+controls. Obtain permission directly from other holders where necessary.
+Silence does not constitute consent.
+
+10. PRIVACY AND SECURITY
+
+Respect data protection law and access controls. Do not access, disclose
+or misuse credentials, student records, private messages or logs without
+authorization. Follow SECURITY.md when reporting a vulnerability.
+
+11. TERMINATION
+
+Permissions under this license terminate automatically upon a material
+breach. Stop the affected use and delete unauthorized copies except where
+retention is legally required. Reinstatement requires written consent of
+the relevant Licensors. Sections 4 through 8 and 10 through 16 survive
+as applicable. Termination does not revoke independent rights or grants
+already made under a separate contributor agreement.
+
+12. DISCLAIMER
+
+TO THE EXTENT PERMITTED BY LAW, THE SOFTWARE IS PROVIDED "AS IS" AND
+"AS AVAILABLE", WITHOUT EXPRESS OR IMPLIED WARRANTY OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE, TITLE, NON-INFRINGEMENT, SECURITY,
+AVAILABILITY OR ACCURACY. AI OUTPUTS AND SOURCE DATA MAY BE INCOMPLETE
+OR WRONG. VERIFY IMPORTANT INFORMATION WITH THE RESPONSIBLE AUTHORITY.
+
+13. LIMITATION OF LIABILITY
+
+TO THE MAXIMUM EXTENT PERMITTED BY LAW, THE LICENSORS AND CONTRIBUTORS
+ARE NOT LIABLE FOR DIRECT, INDIRECT, INCIDENTAL, SPECIAL, PUNITIVE OR
+CONSEQUENTIAL DAMAGES ARISING FROM THE SOFTWARE OR THIS LICENSE, INCLUDING
+LOSS OF DATA OR PROFITS, SERVICE INTERRUPTION OR DECISIONS BASED ON OUTPUTS,
+REGARDLESS OF THE THEORY OF LIABILITY.
+
+14. GOVERNING LAW AND JURISDICTION
+
+The laws of India govern this license. Subject to mandatory law, the
+competent courts at Gandhinagar, Gujarat, India have exclusive jurisdiction
+over disputes arising under this license.
+
+15. GENERAL TERMS
+
+If any provision is unenforceable, the remainder continues in effect to
+the extent permitted by law. Failure to enforce a provision is no waiver.
+Mandatory statutory rights remain unaffected. Later versions do not change
+the terms for earlier releases without the necessary agreement.
+
+16. ACCEPTANCE
+
+By exercising a permission available only under this license, You agree
+to these terms. If You disagree, do not exercise that permission. Exercising
+an independent right does not by itself constitute acceptance of this
+license or the contributor agreement.

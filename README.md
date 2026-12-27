@@ -15,7 +15,9 @@
   <a href="https://github.com/AURA-Cloud-Web/AURA/actions/workflows/deploy.yml"><img alt="Deploy" src="https://github.com/AURA-Cloud-Web/AURA/actions/workflows/deploy.yml/badge.svg"></a>
   <a href="https://github.com/AURA-Cloud-Web/AURA/releases"><img alt="Release" src="https://img.shields.io/github/v/release/AURA-Cloud-Web/AURA?color=f2622e"></a>
   <a href="https://aura-dau-web.vercel.app"><img alt="Live: aura-dau-web.vercel.app" src="https://img.shields.io/badge/live-aura--dau--web.vercel.app-f2622e"></a>
-  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-f2622e"></a>
+  <a href="LICENSE"><img alt="ACSL 1.0 for covered contributions" src="https://img.shields.io/badge/License-ACSL%201.0-red"></a>
+  <a href="NOTICE"><img alt="Source available" src="https://img.shields.io/badge/Source-Available-orange"></a>
+  <a href="#license"><img alt="Commercial use restricted" src="https://img.shields.io/badge/Commercial%20Use-Restricted-red"></a>
 </p>
 
 <p align="center">
@@ -224,7 +226,11 @@ the four open cases and pending release gates. Accuracy on all student questions
 
 The fastest way is the [live site](https://aura-dau-web.vercel.app): choose **Continue as Guest**.
 
-To run it yourself you need Node.js 22, Python 3.11, Docker, a Groq key and a Pinecone index
+Before cloning or running the combined project, check [NOTICE](NOTICE) and
+[DAU's license](LICENSE-DAU). Its local development permission in section 2.2 is limited
+to contributions back to the original DAU repository. Proceed only with the necessary rights.
+
+For authorized local setup you need Node.js 22, Python 3.11, Docker, a Groq key and a Pinecone index
 loaded with the corpus.
 
 ```bash
@@ -348,5 +354,14 @@ AURA is a student project. It is not an official service of Dhirubhai Ambani Uni
 
 ## License
 
-[MIT](LICENSE) for this repository's own work. Code that came from the original repository stays
-under that repository's terms; see [NOTICE](NOTICE).
+This source-available repository has **several licenses**. Start with [NOTICE](NOTICE).
+
+- [AURA Community Source License 1.0](LICENSE) covers new original contributions accepted
+  under those terms after adoption and other work expressly designated by its rights holders.
+- [Earlier MIT grants](LICENSE-MIT) continue for material validly released under MIT.
+- [DAU's AURA Source-Available License 1.0](LICENSE-DAU) applies to inherited material and
+  derivatives within its scope. An independent launch, including free hosting, requires
+  separate permission for that material. Section 11 explains how to request it.
+
+Review the [contributor agreement](CLA.md), [data terms](DATA_LICENSE.md) and
+[branding restrictions](TRADEMARK.md). Permission to use the AURA name is a separate issue.

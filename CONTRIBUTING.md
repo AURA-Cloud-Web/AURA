@@ -3,6 +3,18 @@
 Thanks for helping with AURA. The team is small, so the process is light: a branch, a pull
 request, green checks and one review.
 
+## Before you copy or submit work
+
+Read [NOTICE](NOTICE) first. The permission in [DAU's license](LICENSE-DAU) section 2.2
+to fork and run inherited code locally is specific to contributions back to
+[Aura-DAU/aura](https://github.com/Aura-DAU/aura). For work here, verify you have
+permission for every component you use before following the setup instructions.
+
+For new work under [ACSL](LICENSE), review [CLA.md](CLA.md) and record your express
+acceptance for the relevant commit or arrange separate written terms. Identify external
+sources and exclusions. Check [data rights](DATA_LICENSE.md) and [branding](TRADEMARK.md)
+where applicable. Report vulnerabilities privately under [SECURITY.md](SECURITY.md).
+
 ## Setup
 
 Node.js 22, Python 3.11 and Docker. The [README's quick start](README.md#quick-start) gets the
@@ -40,6 +52,9 @@ explains how a question flows through the code.
    (`Closes #<n>`).
 
 ## Review and merge
+
+- Check the permissions for reused material and each contributor's acceptance for new
+  covered work. Resolve any gaps before merging.
 
 - Every change reaches `main` through a pull request. Ask a teammate to review it, and wait for
   CI to pass before merging.
