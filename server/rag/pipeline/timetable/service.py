@@ -981,7 +981,8 @@ def restore_change(identity, override_id: str) -> dict:
     # The gap may have been filled since the change came off.
     if change["kind"] in ("add", "replace"):
         _reject_overlap(
-            identity, change["day_of_week"], change["start_time"], change["end_time"],
+            identity, change["day_of_week"],
+            _fmt_time(change["start_time"]), _fmt_time(change["end_time"]),
             change["master_id"] if change["kind"] == "replace" else None,
         )
     db_conn.execute(

@@ -67,6 +67,8 @@ class FakeDB:
         if "INSERT INTO timetable_overrides" in sql_norm:
             (change_id, erp_id, kind, master_id, day_of_week, start_time, end_time,
              course_code, course_name, session_type, room, faculty_name, note) = params
+            # TIME columns, which psycopg2 reads back as datetime.time.
+            start_time, end_time = (t and datetime.time.fromisoformat(t) for t in (start_time, end_time))
             self.overrides.append(dict(
                 id=change_id, erp_id=erp_id, kind=kind, master_id=master_id,
                 day_of_week=day_of_week, start_time=start_time, end_time=end_time,
@@ -185,6 +187,18 @@ def test_change_can_be_taken_back_and_put_back(fake_db):
         service.restore_change(_cohort_student("S2"), added["change_id"])
     restored = service.restore_change(student, added["change_id"])
     assert [s["course_name"] for s in restored["timetable"]] == ["Doubt Session"]
+
+
+def test_change_can_be_put_back_beside_another_class_that_day(fake_db):
+    fake_db.master.append(_master_row(day_of_week=4, start_time="09:00", end_time="10:00"))
+    student = _cohort_student("S1")
+    added = service.apply_change(
+        student, kind="add", day="Friday", start_time="16:00", end_time="17:00", course_name="Doubt Session",
+    )
+    service.clear_change(student, added["change_id"])
+
+    restored = service.restore_change(student, added["change_id"])
+    assert [s["start_time"] for s in restored["timetable"]] == ["09:00", "16:00"]
 
 
 def test_change_is_not_put_back_over_a_newer_class(fake_db):
