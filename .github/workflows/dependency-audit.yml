@@ -54,4 +54,12 @@ jobs:
           python-version: "3.11"
       - run: pip install pip-audit
       # The packages that Render installs.
-      - run: pip-audit --requirement server/requirements-lite.txt --progress-spinner off
+      # orjson comes with the Pinecone client, which uses it only for its own requests and
+      # answers. No fixed version exists yet (checked 27 December 2026). Remove a line once
+      # one does.
+      - run: >
+          pip-audit --requirement server/requirements-lite.txt --progress-spinner off
+          --ignore-vuln CVE-2026-111182
+          --ignore-vuln CVE-2026-111186
+          --ignore-vuln CVE-2026-111189
+          --ignore-vuln CVE-2026-120506
