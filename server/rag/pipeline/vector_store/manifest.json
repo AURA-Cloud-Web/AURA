@@ -1601,7 +1601,6 @@
     "student_services/calendars/holiday_list_2027.md": 1,
     "student_services/contact/dean_students.md": 6,
     "student_services/contact/dean_students_tab.md": 21,
-    "student_services/contact/points_of_contact_student_handbook_2026_27.md": 49,
     "student_services/orientation/a_word_of_guidance.md": 12,
     "student_services/orientation/first_year_in_campus.md": 9,
     "student_services/orientation/parents.md": 11,
@@ -1636,16 +1635,17 @@
     "student_faculty/committees/cultural_committee_1.md": 18,
     "student_faculty/committees/sports_committee_1.md": 29,
     "student_faculty/committees/sports_committee_3.md": 1,
-    "student_faculty/events/synapse_overview.md": 7
+    "student_faculty/events/synapse_overview.md": 7,
+    "student_services/contact/points_of_contact_student_handbook_2026_27.md": 49
   },
   "aliases": {},
   "errors": [],
   "duplicate_chunk_rows_removed": 12,
   "chunk_count": 27791,
   "sha256": {
-    "metadata.json": "040f3bbe506a01a35688751b495730a9194a245ee595b0f7c2ad9944fe2b24f1",
-    "entity_index.json": "fd2475b119146cfbcac0c89af798e8ba4176dffd3b3bcb0bf67a35efeacc05a5"
+    "metadata.json": "ca172cc71bd537e11fb6543d615e31ceeadb7cbb462275fb53b2156260fc64e8",
+    "entity_index.json": "2bf794cab1143c967bc766acc5061bfae2c09bab13fb843ea839655d85394b00"
   },
-  "corpus_version": "9c8aeedf7c40b8f7",
-  "source_corpus_sha256": "667dd6e8c595a29ec1ebe606424b4a26c13374816778248272ba1d64c6929d1d"
+  "corpus_version": "df4f8040219bb2fc",
+  "source_corpus_sha256": "bfacb759b720ee8cd700ae6330199eff4b8aa9bc3cf5f3455084350ee636e600"
 }
