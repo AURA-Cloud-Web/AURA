@@ -7,7 +7,7 @@
 # Build from the repo root:
 #   docker build -f server/Dockerfile -t aura-backend ./server
 
-FROM python:3.11-slim AS base
+FROM python:3.15-slim AS base
 
 # ffmpeg          — audio decoding for pipeline.speech / openai-whisper
 # libpq-dev/gcc   — build psycopg2 (AUTH_DB_URL) if a wheel isn't available

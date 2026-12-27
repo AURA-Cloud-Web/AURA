@@ -16,7 +16,7 @@
 # Build from the repo root:
 #   docker build -f server/Dockerfile.render -t aura-backend-lite .
 
-FROM python:3.11-slim
+FROM python:3.15-slim
 
 WORKDIR /app/server
 
