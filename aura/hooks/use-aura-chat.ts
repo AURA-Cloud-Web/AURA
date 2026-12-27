@@ -14,7 +14,7 @@ import type {
 import { useSession } from "next-auth/react"
 import { apiFetch } from "@/lib/auth-client"
 import { chatStorageKeys, chatStorageScope } from "@/lib/auth/chat-storage"
-import { getUserMessage, toastAppError, toastError, toastSuccess, appErrorFromResponse } from "@/lib/toast"
+import { getUserMessage, toastAppError, toastError, toastSuccess, toastUndo, appErrorFromResponse } from "@/lib/toast"
 import { AppError, ErrorCode, isAbortError } from "@/lib/errors"
 import { toCalendarSyncAction } from "@/components/features/chat-ui/calendar-sync-presentation"
 import { foldedSourceCount, prepareBackendHistory, prepareHistorySnapshot } from "@/lib/chat-history"
@@ -811,10 +811,13 @@ export function useAuraChat() {
 
   const deleteThread = useCallback(
     (id: string) => {
+      const removed = threadsRef.current.find((t) => t.id === id)
+      if (!removed) return
+      const wasOpen = id === activeThreadIdRef.current
       const next = threadsRef.current.filter((t) => t.id !== id)
       deletedThreadsRef.current.add(id)
       commitThreads(next)
-      if (id === activeThreadIdRef.current) {
+      if (wasOpen) {
         if (next[0]) setActiveThreadId(next[0].id)
         else startNewChat()
       }
@@ -822,7 +825,18 @@ export function useAuraChat() {
       if (pending && (pending.fromId === id || pending.toId === id)) pendingContinuationRef.current = null
       // Keep network side-effects outside React state updaters (StrictMode safe).
       syncThreadsToServer(next)
+      // Not held back for the undo: what AURA remembers of the chat has to go
+      // even if this tab closes now. A restored chat is remembered again as it goes on.
       forgetThreadMemory(id)
+      toastUndo("Chat deleted", () => {
+        // Emptied on an account switch, so a chat can't land in someone else's list.
+        if (!deletedThreadsRef.current.delete(id)) return
+        const restored = sortThreadsByRecency([...threadsRef.current, removed])
+        commitThreads(restored)
+        syncThreadsToServer(restored)
+        // Leave them where they are if they have moved on to something new.
+        if (wasOpen && !loadingRef.current) setActiveThreadId(id)
+      })
     },
     [commitThreads, setActiveThreadId, startNewChat, syncThreadsToServer],
   )
@@ -1315,7 +1329,8 @@ export function useAuraChat() {
     setLoading(false)
     setThinkingStep(undefined)
     const activeThreadId = activeThreadIdRef.current
-    if (activeThreadId) {
+    const cleared = threadsRef.current.find((t) => t.id === activeThreadId)
+    if (cleared && activeThreadId) {
       const next = sortThreadsByRecency(
         threadsRef.current.map((t) =>
           t.id === activeThreadId
@@ -1333,6 +1348,20 @@ export function useAuraChat() {
       commitThreads(next)
       syncThreadsToServer(next)
       forgetThreadMemory(activeThreadId)
+      toastUndo("Chat cleared", async () => {
+        // A reply being written would save over what is put back.
+        while (loadingRef.current) await new Promise((resolve) => setTimeout(resolve, 250))
+        const current = threadsRef.current.find((t) => t.id === activeThreadId)
+        if (!current) return
+        // Anything asked since the clear stays, after what came before it.
+        const messages = [...cleared.messages, ...current.messages]
+        const restored = sortThreadsByRecency(
+          threadsRef.current.map((t) => (t === current ? { ...cleared, messages, updatedAt: Date.now() } : t)),
+        )
+        commitThreads(restored)
+        syncThreadsToServer(restored)
+        if (activeThreadIdRef.current === activeThreadId) setMessages(messages)
+      })
     }
     setMessages([])
     setActiveCitations([])

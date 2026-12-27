@@ -75,5 +75,26 @@ def test_empty_database_migrates_twice():
                           'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')
                 """, (role,))
                 assert cur.fetchall() == [], f"Data API role {role} retained table privileges"
+
+            # Row level security, on every table that any migration creates. A new table
+            # needs it in its own migration, because 031 runs once.
+            cur.execute("""
+                SELECT relname FROM pg_class c
+                WHERE relkind IN ('r', 'p') AND relnamespace = 'public'::regnamespace
+                  AND NOT (relrowsecurity AND EXISTS (SELECT FROM pg_policy WHERE polrelid = c.oid))
+            """)
+            assert cur.fetchall() == [], "Tables without row level security"
+            cur.execute("SELECT * FROM pg_policies WHERE 'aura_app' <> ALL (roles)")
+            assert cur.fetchall() == [], "Only the backend's role may have a policy"
+
+        # A grant made by mistake still shows the Data API nothing.
+        for role in api_roles:
+            with conn.cursor() as cur:
+                cur.execute("INSERT INTO chat_history VALUES ('someone@example.test', '[]', 1)")
+                cur.execute(sql.SQL("GRANT SELECT ON chat_history TO {role}; SET LOCAL ROLE {role}").format(
+                    role=sql.Identifier(role)))
+                cur.execute("SELECT count(*) FROM chat_history")
+                assert cur.fetchone() == (0,)
+            conn.rollback()
     finally:
         conn.close()

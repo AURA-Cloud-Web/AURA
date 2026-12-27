@@ -883,3 +883,8 @@
 @media (max-height: 540px) {
   .composer-shell textarea { max-height: 22dvh; }
 }
+
+/* A field that needs fixing. The message under it says how. */
+[aria-invalid="true"] {
+  border-color: var(--destructive);
+}

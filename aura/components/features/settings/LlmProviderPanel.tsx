@@ -18,6 +18,8 @@ import {
 
 import type { LlmKeyEntry, LlmKeyStatus, LlmProvider } from "@/lib/llm-keys-types"
 import { StatusPill } from "@/components/ui/aura-primitives"
+import { FieldError } from "@/components/ui/field-error"
+import { toastError } from "@/lib/toast"
 
 export interface LlmProviderMeta {
   id: LlmProvider
@@ -137,7 +139,10 @@ export function LlmProviderPanel({
   const [editingLimitId, setEditingLimitId] = useState<string | null>(null)
   const [editingLimitValue, setEditingLimitValue] = useState("")
 
+  const [checkKey, setCheckKey] = useState(false)
+
   const trimmed = apiKey.trim()
+  const keyTooShort = checkKey && trimmed.length > 0 && trimmed.length < 16
   const canSubmit = !disabled && !busy && trimmed.length >= 16
   const hasEntries = entries.length > 0
   const activeCount = entries.filter((e) => e.isActive).length
@@ -182,9 +187,11 @@ export function LlmProviderPanel({
       await onUpdateEntry(meta.id, entryId, { clearDailyLimit: true })
     } else {
       const val = Number(clean)
-      if (Number.isFinite(val) && val > 0) {
-        await onUpdateEntry(meta.id, entryId, { dailyTokenLimit: Math.floor(val) })
+      if (!Number.isFinite(val) || val < 1) {
+        toastError("The daily limit must be a number above 0. Leave it empty for no limit.")
+        return
       }
+      await onUpdateEntry(meta.id, entryId, { dailyTokenLimit: Math.floor(val) })
     }
     setEditingLimitId(null)
     setEditingLimitValue("")
@@ -481,7 +488,13 @@ export function LlmProviderPanel({
             id={`${idPrefix}-${meta.id}`}
             type="password"
             value={apiKey}
-            onChange={(e) => setApiKey(e.target.value)}
+            onChange={(e) => {
+              setApiKey(e.target.value)
+              setCheckKey(false)
+            }}
+            onBlur={() => setCheckKey(true)}
+            aria-invalid={keyTooShort || undefined}
+            aria-describedby={keyTooShort ? `${idPrefix}-${meta.id}-error` : undefined}
             placeholder={meta.placeholder}
             autoComplete="off"
             autoCorrect="off"
@@ -529,6 +542,11 @@ export function LlmProviderPanel({
             </button>
           )}
         </div>
+
+        <FieldError
+          id={`${idPrefix}-${meta.id}-error`}
+          message={keyTooShort ? "That looks too short for a key. Check that you copied all of it." : undefined}
+        />
 
         {meta.poolNote && <p className="text-[11px] leading-snug text-quiet">{meta.poolNote}</p>}
 

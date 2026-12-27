@@ -2,8 +2,10 @@
 
 import { useState } from "react"
 import { AlertTriangle, CalendarClock, Loader2, Plus, ShieldCheck, Trash2 } from "lucide-react"
+import { FieldError } from "@/components/ui/field-error"
 import { CardsSkeleton } from "@/components/ui/skeleton"
 import { cn } from "@/lib/utils"
+import { useFieldErrors } from "@/hooks/use-field-errors"
 import { useFacultyAvailability } from "@/hooks/use-faculty-availability"
 import type { AvailabilityRuleType, BookingPolicy } from "@/lib/chat-types"
 
@@ -46,22 +48,21 @@ export function FacultyAvailabilityPanel({ enabled = true }: { enabled?: boolean
   const [location, setLocation] = useState("")
   const [meetingLink, setMeetingLink] = useState("")
   const [label, setLabel] = useState("")
-  const [formError, setFormError] = useState<string | null>(null)
+  const { show, clear, clearEdited, field, error: fieldError } = useFieldErrors<"date" | "start" | "end" | "slot" | "link">()
   const [policyDraft, setPolicyDraft] = useState<Partial<BookingPolicy>>({})
 
   const activePolicy: BookingPolicy = { ...policy, ...policyDraft }
 
   const handleAddRule = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!startTime || !endTime || startTime >= endTime) {
-      setFormError("End time must be after start time.")
-      return
-    }
-    if (ruleType !== "recurring_office_hours" && !date) {
-      setFormError("Select a specific date for one-time or unavailable blocks.")
-      return
-    }
-    setFormError(null)
+    const minutes = Number(slotMinutes)
+    if (!show({
+      date: ruleType !== "recurring_office_hours" && !date ? "Select a specific date for one-time or unavailable blocks." : undefined,
+      start: !startTime ? "Pick a start time." : undefined,
+      end: !endTime ? "Pick an end time." : startTime && startTime >= endTime ? "End time must be after start time." : undefined,
+      slot: !(minutes >= 10 && minutes <= 240) ? "Slot duration must be between 10 and 240 minutes." : undefined,
+      link: meetingLink.trim() && !/^https?:\/\/\S+$/i.test(meetingLink.trim()) ? "Enter a full link that starts with https://" : undefined,
+    })) return
     const ok = await saveRule({
       rule_type: ruleType,
       day_of_week: ruleType === "recurring_office_hours" ? dayOfWeek : null,
@@ -69,7 +70,7 @@ export function FacultyAvailabilityPanel({ enabled = true }: { enabled?: boolean
       date: ruleType === "recurring_office_hours" ? null : date,
       start_time: startTime,
       end_time: endTime,
-      slot_duration_minutes: Number(slotMinutes) || 30,
+      slot_duration_minutes: minutes,
       location: location.trim() || null,
       meeting_link: meetingLink.trim() || null,
       label: label.trim() || null,
@@ -120,8 +121,7 @@ export function FacultyAvailabilityPanel({ enabled = true }: { enabled?: boolean
           </p>
         </div>
 
-        <form onSubmit={(e) => void handleAddRule(e)} className="rounded-xl border border-border bg-aura-surface-subtle p-4">
-          {formError ? <p role="alert" className="mb-3 text-xs text-destructive">{formError}</p> : null}
+        <form noValidate onChange={clearEdited} onSubmit={(e) => void handleAddRule(e)} className="rounded-xl border border-border bg-aura-surface-subtle p-4">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <label className="text-xs">
               <span className="mb-1 block font-semibold text-aura-navy-soft">Window Type</span>
@@ -150,37 +150,53 @@ export function FacultyAvailabilityPanel({ enabled = true }: { enabled?: boolean
                 </select>
               </label>
             ) : (
-              <label className="text-xs">
-                <span className="mb-1 block font-semibold text-aura-navy-soft">Date</span>
-                <input
-                  type="date"
-                  value={date}
-                  onChange={(e) => setDate(e.target.value)}
-                  className="w-full rounded-xl border border-border bg-aura-surface-subtle px-3 py-2 text-xs text-foreground"
-                />
-              </label>
+              <div className="text-xs">
+                <label>
+                  <span className="mb-1 block font-semibold text-aura-navy-soft">Date</span>
+                  <input
+                    {...field("date")}
+                    type="date"
+                    value={date}
+                    onChange={(e) => setDate(e.target.value)}
+                    className="w-full rounded-xl border border-border bg-aura-surface-subtle px-3 py-2 text-xs text-foreground"
+                  />
+                </label>
+                <FieldError {...fieldError("date")} />
+              </div>
             )}
 
-            <label className="text-xs">
-              <span className="mb-1 block font-semibold text-aura-navy-soft">Start Time</span>
-              <input type="time" value={startTime} onChange={(e) => setStartTime(e.target.value)} className="w-full rounded-xl border border-border bg-aura-surface-subtle px-3 py-2 text-xs text-foreground" />
-            </label>
-            <label className="text-xs">
-              <span className="mb-1 block font-semibold text-aura-navy-soft">End Time</span>
-              <input type="time" value={endTime} onChange={(e) => setEndTime(e.target.value)} className="w-full rounded-xl border border-border bg-aura-surface-subtle px-3 py-2 text-xs text-foreground" />
-            </label>
-            <label className="text-xs">
-              <span className="mb-1 block font-semibold text-aura-navy-soft">Slot Duration (min)</span>
-              <input type="number" min={10} max={240} step={5} value={slotMinutes} onChange={(e) => setSlotMinutes(e.target.value)} className="w-full rounded-xl border border-border bg-aura-surface-subtle px-3 py-2 text-xs text-foreground" />
-            </label>
+            <div className="text-xs">
+              <label>
+                <span className="mb-1 block font-semibold text-aura-navy-soft">Start Time</span>
+                <input {...field("start")} type="time" value={startTime} onChange={(e) => { setStartTime(e.target.value); clear("end") }} className="w-full rounded-xl border border-border bg-aura-surface-subtle px-3 py-2 text-xs text-foreground" />
+              </label>
+              <FieldError {...fieldError("start")} />
+            </div>
+            <div className="text-xs">
+              <label>
+                <span className="mb-1 block font-semibold text-aura-navy-soft">End Time</span>
+                <input {...field("end")} type="time" value={endTime} onChange={(e) => setEndTime(e.target.value)} className="w-full rounded-xl border border-border bg-aura-surface-subtle px-3 py-2 text-xs text-foreground" />
+              </label>
+              <FieldError {...fieldError("end")} />
+            </div>
+            <div className="text-xs">
+              <label>
+                <span className="mb-1 block font-semibold text-aura-navy-soft">Slot Duration (min)</span>
+                <input {...field("slot")} type="number" min={10} max={240} step={5} value={slotMinutes} onChange={(e) => setSlotMinutes(e.target.value)} className="w-full rounded-xl border border-border bg-aura-surface-subtle px-3 py-2 text-xs text-foreground" />
+              </label>
+              <FieldError {...fieldError("slot")} />
+            </div>
             <label className="text-xs">
               <span className="mb-1 block font-semibold text-aura-navy-soft">Office / Room (optional)</span>
               <input type="text" value={location} onChange={(e) => setLocation(e.target.value)} placeholder="e.g. Faculty Block 2, Room 214" className="w-full rounded-xl border border-border bg-aura-surface-subtle px-3 py-2 text-xs text-foreground placeholder:text-quiet" />
             </label>
-            <label className="text-xs">
-              <span className="mb-1 block font-semibold text-aura-navy-soft">Meeting Link (optional)</span>
-              <input type="url" value={meetingLink} onChange={(e) => setMeetingLink(e.target.value)} placeholder="https://meet.google.com/..." className="w-full rounded-xl border border-border bg-aura-surface-subtle px-3 py-2 text-xs text-foreground placeholder:text-quiet" />
-            </label>
+            <div className="text-xs">
+              <label>
+                <span className="mb-1 block font-semibold text-aura-navy-soft">Meeting Link (optional)</span>
+                <input {...field("link")} type="url" value={meetingLink} onChange={(e) => setMeetingLink(e.target.value)} placeholder="https://meet.google.com/..." className="w-full rounded-xl border border-border bg-aura-surface-subtle px-3 py-2 text-xs text-foreground placeholder:text-quiet" />
+              </label>
+              <FieldError {...fieldError("link")} />
+            </div>
             <label className="text-xs">
               <span className="mb-1 block font-semibold text-aura-navy-soft">Label / Note (optional)</span>
               <input type="text" value={label} onChange={(e) => setLabel(e.target.value)} placeholder="e.g. BTP & Project Advising" className="w-full rounded-xl border border-border bg-aura-surface-subtle px-3 py-2 text-xs text-foreground placeholder:text-quiet" />
@@ -224,7 +240,7 @@ export function FacultyAvailabilityPanel({ enabled = true }: { enabled?: boolean
                     type="button"
                     aria-label={`Remove ${when} ${rule.start_time}`}
                     disabled={busyRuleId === rule.rule_id}
-                    onClick={() => void deleteRule(rule.rule_id)}
+                    onClick={() => void deleteRule(rule)}
                     className="rounded-lg p-1.5 text-aura-slate hover:bg-red-50 hover:text-destructive disabled:opacity-50"
                   >
                     {busyRuleId === rule.rule_id ? <Loader2 className="size-3.5 animate-spin" /> : <Trash2 className="size-3.5" />}
