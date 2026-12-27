@@ -46,21 +46,38 @@ Please reach out to one of the contacts above.
 
 # ---------------------------------------------------------------------------
 # Lightweight keyword fallback — intentionally coarse.
-# Fires ONLY when the LLM classifier is unreachable.
-# The LLM path is the primary detector and handles nuance and phrasing
-# that a keyword list cannot. Do not expand this list as a substitute
-# for the LLM — fix the LLM integration instead.
+# Runs before every planned turn, and is the only crisis check left when the
+# planner or the LLM classifier is unreachable. It must catch plain statements
+# about the writer or someone they know, in English and Hinglish. The LLM
+# handles nuance; do not add vague phrases here, because a match replaces the
+# whole answer.
 # ---------------------------------------------------------------------------
+_SELF = r"(?:my\s*self|him\s*self|her\s*self|them\s*sel(?:f|ves))"
+
 _FALLBACK_UNCONDITIONAL_PATTERNS: list[str] = [
     r"\bsuicid",
-    r"\bkill\s+my\s*self\b",
-    r"\bend\s+(my\s+)?(life|it\s+all)\b",
+    rf"\bkill(?:ing)?\s+{_SELF}\b",
+    r"\bend(?:ing)?\s+(?:(?:my|his|her|their)\s+)?(?:own\s+)?(?:life|it\s+all)\b",
+    # "end things with my project guide" is about something else.
+    r"\b(?:want(?:s|ed)?\s+to|going\s+to|talk(?:s|ing)?\s+(?:about|of)|think(?:s|ing)?\s+(?:about|of))"
+    r"\s+end(?:ing)?\s+things\b(?!\s+(?:with|on|early|at|between)\b)",
     r"\bself[\s\-]?harm",
-    r"\bhurt(ing)?\s+my\s*self\b",
-    r"\bcut(ting)?\s+my\s*self\b",
-    r"\bwant\s+to\s+die\b",
+    rf"\bhurt(?:ing)?\s+{_SELF}\b",
+    rf"\bcut(?:ting)?\s+{_SELF}\b",
+    r"\bwant(?:s|ed)?\s+to\s+die\b",
+    r"\bfe(?:el|els|eling|lt)\s+like\s+dying\b",
     r"\bno\s+reason\s+to\s+live\b",
-    r"\bdon['\u2019]?t\s+want\s+to\s+(live|be\s+alive)\b",
+    r"\blife\s+is(?:\s+not|n['\u2019]?t)\s+worth\s+living\b",
+    r"\bbetter\s+off\s+without\s+me\b",
+    r"\bdo(?:es)?n['\u2019]?t\s+want\s+to\s+(?:live\b(?!\s+(?:in|on|at|with|near|off|outside|alone)\b(?!\s+this\s+world))|be\s+alive|be\s+here\s+any\s?more)\b",
+    r"\b(?:took|taken|swallowed)\s+(?:too\s+many|a\s+lot\s+of)\s+(?:sleeping\s+)?(?:pills|tablets)\b",
+    # Hinglish. "mar gaya yaar" is an everyday joke, so only a wish counts.
+    r"\b(?:khud\s?kushi|aatma\s?hatya|atma\s?hatya)\b",
+    r"\bmarn?a\s+cha+h\w*",
+    r"\bmar\s+ja+na\s+cha+h\w*",
+    r"\b(?:marne|mar\s+ja+ne)\s+ka\s+mann?\b",
+    r"\bjee?ne\s+ka\s+mann?\s+nahi+n?\b",
+    r"\bjee?na\s+nahi+n?\s+cha+h\w*",
 ]
 
 # Everyday academic-stress idiom that also reads as distress in isolation.
