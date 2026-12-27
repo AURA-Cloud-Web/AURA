@@ -111,3 +111,36 @@ export function verifyInternalJwt(token: string): InternalJwtPayload {
     audience: INTERNAL_JWT_AUDIENCE,
   }) as InternalJwtPayload
 }
+
+const TWO_FACTOR_AUDIENCE = "aura-two-factor"
+
+/**
+ * Proof that the backend just accepted this account's code, carried by the
+ * browser to the NextAuth jwt() callback, which can't be reached any other way.
+ * Its own audience keeps it from passing as an identity, and the reverse.
+ */
+export function signTwoFactorTicket(email: string, enrolment: string): string {
+  return jwt.sign({ enrolment }, getJwtSecret(), {
+    algorithm: "HS256",
+    expiresIn: "1m",
+    issuer: INTERNAL_JWT_ISSUER,
+    audience: TWO_FACTOR_AUDIENCE,
+    subject: email.toLowerCase(),
+  })
+}
+
+/** The enrolment a ticket vouches for, or null if it isn't a live ticket for this account. */
+export function readTwoFactorTicket(ticket: unknown, email: string): string | null {
+  if (typeof ticket !== "string") return null
+  try {
+    const claims = jwt.verify(ticket, getJwtSecret(), {
+      algorithms: ["HS256"],
+      issuer: INTERNAL_JWT_ISSUER,
+      audience: TWO_FACTOR_AUDIENCE,
+      subject: email.toLowerCase(),
+    })
+    return typeof claims === "object" && typeof claims.enrolment === "string" ? claims.enrolment : null
+  } catch {
+    return null
+  }
+}

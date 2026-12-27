@@ -4,6 +4,8 @@ import CredentialsProvider from "next-auth/providers/credentials"
 import { backendUrl } from "@/lib/api/backend"
 import { isAdminUser } from "@/lib/auth/admin"
 import { shouldUseSecureAuthCookies } from "@/lib/auth/guest-identity"
+import { readTwoFactorTicket } from "@/lib/auth/internal-jwt"
+import { isTwoFactorPending } from "@/lib/auth/two-factor"
 import {
   getGoogleOAuthCredentials,
   getNextAuthSecret,
@@ -28,6 +30,8 @@ declare module "next-auth" {
       currentSec?: string
       currentLabGroup?: string
       facultyInitials?: string
+      /** Signed in with Google, but the authenticator code is still owed. Has no identity yet. */
+      twoFactorPending?: boolean
     } & DefaultSession["user"]
   }
 
@@ -42,6 +46,7 @@ declare module "next-auth" {
     currentSec?: string
     currentLabGroup?: string
     facultyInitials?: string
+    twoFactor?: string
   }
 }
 
@@ -57,6 +62,10 @@ declare module "next-auth/jwt" {
     currentSec?: string
     currentLabGroup?: string
     facultyInitials?: string
+    /** The enrolment this account signs in with; unset when it has no second step. */
+    twoFactor?: string
+    /** The enrolment this session gave a code for. */
+    twoFactorPassed?: string
   }
 }
 
@@ -71,6 +80,7 @@ interface ErpIdentity {
   currentSec?: string
   currentLabGroup?: string
   facultyInitials?: string
+  twoFactor?: string
 }
 
 /** Raw /internal/resolve-identity body: snake_case from the API, camelCase tolerated. */
@@ -93,6 +103,7 @@ interface ResolveIdentityBody {
   currentLabGroup?: string
   faculty_initials?: string
   facultyInitials?: string
+  two_factor?: string | null
 }
 
 /**
@@ -123,6 +134,7 @@ function toErpIdentity(raw: unknown): ErpIdentity {
     currentSec: data.current_sec ?? data.currentSec ?? undefined,
     currentLabGroup: data.current_lab_group ?? data.currentLabGroup ?? undefined,
     facultyInitials: data.faculty_initials ?? data.facultyInitials ?? undefined,
+    twoFactor: data.two_factor ?? undefined,
   }
 }
 
@@ -463,6 +475,7 @@ export const authOptions: NextAuthOptions = {
           user.currentSec = data.current_sec ?? data.currentSec ?? undefined
           user.currentLabGroup = data.current_lab_group ?? data.currentLabGroup ?? undefined
           user.facultyInitials = data.faculty_initials ?? data.facultyInitials ?? undefined
+          user.twoFactor = data.two_factor ?? undefined
           return true
         } catch (err) {
           if (isTimeoutOrAbortError(err)) {
@@ -475,7 +488,7 @@ export const authOptions: NextAuthOptions = {
       }
       return true
     },
-    async jwt({ token, user }) {
+    async jwt({ token, user, trigger, session }) {
       // If it's the first sign-in (user object is available), lookup the ERP identity
       const demoAccountsEnabled =
         process.env.ENABLE_DEMO_ACCOUNTS === "true" && process.env.NODE_ENV !== "production"
@@ -509,6 +522,7 @@ export const authOptions: NextAuthOptions = {
           token.currentSec = user.currentSec
           token.currentLabGroup = user.currentLabGroup
           token.facultyInitials = user.facultyInitials
+          token.twoFactor = user.twoFactor
         } else {
           const erpData = await lookupErpIdentity(user.email)
           if (erpData) {
@@ -522,6 +536,7 @@ export const authOptions: NextAuthOptions = {
             token.currentSec = erpData.currentSec
             token.currentLabGroup = erpData.currentLabGroup
             token.facultyInitials = erpData.facultyInitials
+            token.twoFactor = erpData.twoFactor
           }
         }
       } else if (!user) {
@@ -560,16 +575,32 @@ export const authOptions: NextAuthOptions = {
             token.currentSec = fresh.currentSec
             token.currentLabGroup = fresh.currentLabGroup
             token.facultyInitials = fresh.facultyInitials
+            token.twoFactor = fresh.twoFactor
           }
           // "error": the backend couldn't answer. Keep the existing claims --
           // an outage must not sign everyone out.
+        }
+        // The browser hands over what the server signed after accepting a code
+        // (lib/api/two-factor-proxy.ts); nothing else it sends here is used.
+        if (trigger === "update" && email) {
+          const passed = readTwoFactorTicket(session?.twoFactorTicket, email)
+          if (passed) token.twoFactorPassed = passed
         }
       }
 
       return token
     },
     async session({ session, token }) {
-      if (session.user) {
+      if (session.user && isTwoFactorPending(token)) {
+        // No ERP ID and no role, so every route and page treats this as nobody.
+        session.user = {
+          email: session.user.email,
+          name: session.user.name,
+          role: "guest",
+          erpId: "",
+          twoFactorPending: true,
+        }
+      } else if (session.user) {
         session.user.role = token.role as Role
         session.user.isAdmin = isAdminUser(token)
         session.user.erpId = token.erpId as string

@@ -4,6 +4,7 @@ import { getToken } from "next-auth/jwt"
 
 import { shouldUseSecureAuthCookies } from "@/lib/auth/guest-identity"
 import { getNextAuthSecret } from "@/lib/auth/secrets"
+import { isTwoFactorPending } from "@/lib/auth/two-factor"
 
 /** Paths that never need an auth check at all (assets, NextAuth internals, etc.) */
 const ALWAYS_PUBLIC_PATHS = ["/api/auth", "/_next", "/favicon.ico", "/offline", "/privacy", "/terms"]
@@ -52,6 +53,14 @@ export async function proxy(req: NextRequest) {
     secret,
     secureCookie: shouldUseSecureAuthCookies(req),
   })
+
+  // Signed in with Google but still owing the second step → only the page that asks for it.
+  // The session callback is what withholds the identity; this just leads the way.
+  if (isTwoFactorPending(token)) {
+    if (isApi) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+    if (pathname === "/two-factor") return NextResponse.next()
+    return NextResponse.redirect(new URL("/two-factor", req.url))
+  }
 
   // Already signed in → skip the login page and go straight to the app.
   if (token && token.role !== "guest" && pathname === "/login") {

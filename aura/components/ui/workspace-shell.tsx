@@ -9,6 +9,7 @@ import {
   ArrowLeft,
   CalendarCheck2,
   KeyRound,
+  Lock,
   ShieldAlert,
   ShieldCheck,
 } from "lucide-react"
@@ -78,6 +79,12 @@ export function WorkspaceShell({
       label: "API Keys & Quota",
       icon: KeyRound,
       active: pathname === "/settings/api-keys",
+    },
+    {
+      href: "/settings/security",
+      label: "Security",
+      icon: Lock,
+      active: pathname === "/settings/security",
     },
     {
       href: "/settings/privacy",
