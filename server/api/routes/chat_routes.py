@@ -24,6 +24,7 @@ from api.deps import (
     get_aura,
 )
 from api.schemas import ChatRequest
+from pipeline import feature_switches
 from pipeline.exceptions import ContextLengthExceeded, RAGPipelineError
 from pipeline.memory.conversation_memory import get_conversation_memory, _truncate_tokens
 from pipeline.memory.user_memory import get_user_memory_store
@@ -211,6 +212,8 @@ async def _start_worker(fn, reservation, quota_lock, identity, user_keys, deadli
 
 
 def _resolve_request(body: ChatRequest, identity: Identity, req: Request):
+    if identity.role == "guest" and not feature_switches.is_on("guest_chat"):
+        raise feature_switches.paused("guest_chat")
     # No fixed truncation: ConversationMemory.prepare() budgets the full tail
     # against the model window and folds the overflow into the summary. Pydantic
     # already caps history at 20 turns (schemas.ChatRequest).

@@ -5,6 +5,7 @@ from pathlib import Path
 import pytest
 
 from db import connection
+from pipeline import feature_switches
 from pipeline.timetable import notifier, service
 
 MONDAY_0850 = datetime.datetime(2026, 9, 21, 8, 50, tzinfo=service._IST)
@@ -66,6 +67,8 @@ def sent(monkeypatch):
 
 @pytest.fixture
 def queries(monkeypatch):
+    # Kept in memory and refreshed in the background, so not part of a minute's cost.
+    feature_switches._reload()
     log = []
     real = connection.query
     monkeypatch.setattr(connection, "query", lambda sql, params=(): log.append(sql) or real(sql, params))

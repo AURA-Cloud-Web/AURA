@@ -30,6 +30,7 @@ from pydantic import BaseModel, Field
 from api.auth import require_identity, Identity
 from api.middleware.security_headers import SecurityHeadersMiddleware
 from api.routes.identity_routes import router as identity_router
+from api.routes.feature_routes import router as feature_router
 from api.routes.llm_key_routes import router as llm_key_router
 from api.routes.platform_key_routes import router as platform_key_router
 from api.routes.admin_routes import router as admin_router
@@ -41,6 +42,7 @@ from api.routes.history_routes import router as history_router
 from api.routes.bug_report_routes import router as bug_report_router
 
 from api.deps import warm_aura
+from pipeline import feature_switches
 from api.middleware.public_api import create_public_api, is_production
 
 app = create_public_api()
@@ -123,6 +125,7 @@ app.add_middleware(SecurityHeadersMiddleware)
 app.include_router(identity_router)
 app.include_router(admin_router)
 app.include_router(calendar_router)
+app.include_router(feature_router)
 app.include_router(timetable_router)
 app.include_router(push_router)
 app.include_router(profile_router)
@@ -220,7 +223,7 @@ ALLOWED_AUDIO   = {".wav", ".mp3", ".m4a", ".webm", ".ogg", ".flac"}
 MAX_AUDIO_BYTES = 25 * 1024 * 1024
 
 # ── /speech ───────────────────────────────────────────────────────────────
-@app.post("/speech")
+@app.post("/speech", dependencies=[Depends(feature_switches.require("voice"))])
 async def speech(
     file:     UploadFile = File(...),
     identity: Identity   = Depends(require_identity),

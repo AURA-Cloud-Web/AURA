@@ -9,6 +9,7 @@ from fastapi.concurrency import run_in_threadpool
 from api.auth import Identity, require_identity
 from api.deps import speech_queue_lock
 from api.schemas import ALLOWED_AUDIO, MAX_AUDIO_BYTES
+from pipeline.feature_switches import require
 from pipeline.speech import UNIVERSITY_PROMPT
 
 logger = logging.getLogger(__name__)
@@ -16,7 +17,7 @@ logger = logging.getLogger(__name__)
 router = APIRouter(tags=["speech"])
 
 
-@router.post("/speech")
+@router.post("/speech", dependencies=[Depends(require("voice"))])
 async def speech(
     file: UploadFile = File(...),
     identity: Identity = Depends(require_identity),

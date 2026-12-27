@@ -1,6 +1,7 @@
 import { getServerSession } from "next-auth"
 
 import { backendUrl } from "@/lib/api/backend"
+import { pausedFeatureResponse } from "@/lib/api/paused-feature"
 import { authOptions } from "@/lib/auth/options"
 import { signInternalJwt } from "@/lib/auth/internal-jwt"
 
@@ -94,6 +95,8 @@ export async function POST(req: Request) {
 
   if (!backendRes.ok) {
     console.error("[speech] backend error:", backendRes.status)
+    const paused = await pausedFeatureResponse(backendRes)
+    if (paused) return paused
     return Response.json(
       { error: "Transcription failed" },
       { status: backendRes.status >= 500 ? 502 : backendRes.status },

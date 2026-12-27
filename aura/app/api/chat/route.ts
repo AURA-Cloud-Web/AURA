@@ -2,6 +2,7 @@ import { getServerSession } from "next-auth"
 import { cookies } from "next/headers"
 import { z } from "zod"
 
+import { pausedFeatureResponse } from "@/lib/api/paused-feature"
 import { backendUrl, type BackendChatRequest } from "@/lib/api/backend"
 import { authOptions } from "@/lib/auth/options"
 import { signInternalJwt } from "@/lib/auth/internal-jwt"
@@ -284,6 +285,9 @@ async function handleChatPost(req: Request): Promise<Response> {
       headers: { "X-Aura-Shed-By": "backend", "Retry-After": backendRes.headers.get("Retry-After") ?? "5" },
     })
   }
+
+  const paused = await pausedFeatureResponse(backendRes)
+  if (paused) return paused
 
   if (backendRes.headers.get("X-Error-Code") === "KEY_LOAD_FAILED") {
     return Response.json(
