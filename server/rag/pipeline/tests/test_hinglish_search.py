@@ -15,6 +15,13 @@ from pipeline.retrieval.hinglish_search import english_search_text
     ("fries kitne ke hai", "fries price"),
     ("manchurian kitne ka hai canteen me", "manchurian price canteen"),
     ("kitne ke students hai", "how many students"),
+    ("samosa ka rate", "samosa price"),
+    ("registrar ka naam aur email", "registrar name email"),
+    ("dahi puri kitne ki hai", "dahi puri price"),
+    ("pani puri ka rate", "pani puri price"),
+    ("puri fees kitni hai", "how much full fees"),
+    ("buzzquiz me kitne log aaye", "buzzquiz how many"),
+    ("athletic track kitna lamba hai", "how much athletic track length"),
 ])
 def test_campus_words_are_translated_and_grammar_is_dropped(question, expected):
     assert english_search_text(question) == expected
@@ -32,6 +39,8 @@ def test_a_personal_question_stays_personal():
 @pytest.mark.parametrize("question", [
     "", None, "What are the hostel fees?", "Who is the main contact for the band club?",
     "How do I apply to do an MTech?", "Is there a logo for the university?", "kya hai",
+    "What is the interest rate?", "samosa rate",
+    "there is water leaking in my hostel room at night, supervisor ka number do",
 ])
 def test_english_or_empty_questions_are_left_alone(question):
     assert english_search_text(question) is None
