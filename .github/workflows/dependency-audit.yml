@@ -8,6 +8,7 @@ on:
       - aura/package.json
       - aura/package-lock.json
       - aura/pnpm-lock.yaml
+      - aura/pnpm-workspace.yaml
       - server/requirements*.txt
       - .github/workflows/dependency-audit.yml
   push:
@@ -16,6 +17,7 @@ on:
       - aura/package.json
       - aura/package-lock.json
       - aura/pnpm-lock.yaml
+      - aura/pnpm-workspace.yaml
       - server/requirements*.txt
   schedule:
     - cron: "0 2 * * 1"
