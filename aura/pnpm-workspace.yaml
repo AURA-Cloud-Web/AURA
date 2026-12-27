@@ -1,2 +1,24 @@
 allowBuilds:
   sharp: set this to true or false
+
+# The same pins as "overrides" in package.json, which only npm reads. pnpm 11, which
+# Dependabot runs, no longer reads pnpm settings from package.json.
+overrides:
+  '@hono/node-server': 2.1.6
+  '@ts-morph/common>minimatch': 11.0.28
+  body-parser: 2.4.0
+  'brace-expansion@1': 1.1.21
+  'brace-expansion@5': 5.0.12
+  'cross-spawn@7': 7.1.2
+  'es-toolkit@1': 1.54.0
+  fast-uri: 3.1.9
+  hono: 4.13.16
+  ip-address: 10.7.4
+  js-yaml: 4.3.2
+  'parse5@8': 8.1.1
+  postcss: 8.5.25
+  'semver@6': 6.3.2
+  'semver@7': 7.8.6
+  sharp: 0.35.5
+  undici: 7.30.1
+  uuid: 11.1.1

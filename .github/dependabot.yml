@@ -46,6 +46,10 @@ updates:
     commit-message:
       prefix: chore
       include: scope
+    # A new Python or Node version is a change to plan and test, not a weekly update.
+    ignore:
+      - dependency-name: "*"
+        update-types: [version-update:semver-major, version-update:semver-minor]
 
   - package-ecosystem: github-actions
     directory: /
