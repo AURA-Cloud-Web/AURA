@@ -13,12 +13,10 @@
     "check:pwa": "playwright test tests/e2e/smoke.spec.ts --grep @pwa"
   },
   "dependencies": {
-    "@ai-sdk/react": "^3.0.208",
     "@base-ui/react": "^1.10.0",
     "@gsap/react": "^2.1.2",
     "@serwist/next": "^9.5.11",
     "@vercel/analytics": "1.6.1",
-    "ai": "^6.0.206",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "framer-motion": "^12.40.0",

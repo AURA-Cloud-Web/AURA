@@ -161,7 +161,7 @@ AURA serves four distinct caller roles (`BROAD_ROLES = {"student", "faculty", "a
 - **PWA & Service Worker**: `@serwist/next` `^9.5.11`, `serwist` `^9.5.11`.
 - **UI, Styling & Visualization**: Tailwind CSS `^4.2.0` (`@tailwindcss/postcss` `^4.2.0`), `tw-animate-css` `^1.4.0`, `shadcn` `^4.8.0` (`@base-ui/react` `^1.5.0`, `class-variance-authority` `^0.7.1`, `clsx` `^2.1.1`, `tailwind-merge` `^3.3.1`), `lucide-react` `^1.16.0`, `sonner` `^2.0.7`, `recharts` `^3.9.2`, `framer-motion` `^12.40.0`, `gsap` `^3.15.0` (`@gsap/react` `^2.1.2`), `react-textarea-autosize` `^8.5.9`.
 - **Markdown & Sanitization**: `react-markdown` `^10.1.0`, `remark-gfm` `^4.0.1`, `rehype-sanitize` `^6.0.0`.
-- **AI SDK Packages & Telemetry**: `ai` `^6.0.206`, `@ai-sdk/react` `^3.0.208` (listed in `aura/package.json`; note that `aura/hooks/use-aura-chat.ts` consumes `/api/chat` via native `fetch` + a custom `parseSSEStream` parser rather than `useChat`), `@vercel/analytics` `1.6.1` (rendered conditionally when `process.env.VERCEL === '1'`).
+- **Chat Streaming & Telemetry**: `aura/hooks/use-aura-chat.ts` reads `/api/chat` with native `fetch` and a custom `parseSSEStream` parser, with no AI SDK package; `@vercel/analytics` `1.6.1` (rendered conditionally when `process.env.VERCEL === '1'`).
 - **Frontend Testing & Linting**: `vitest` `^4.1.10`, `@vitejs/plugin-react` `^6.0.3`, `jsdom` `^29.1.1`, `@testing-library/react` `^16.3.2`, `@testing-library/dom` `^10.4.1`, `@testing-library/jest-dom` `^6.9.1`, `@playwright/test` `1.61.0`, `eslint` `^9.39.4`, `eslint-config-next` `^16.4.6`.
 
 ### 3.2 Backend API, RAG & Agent Stack (`server/requirements.txt`, `server/requirements-lite.txt`, `server/rag/requirements.txt`)
