@@ -22,6 +22,7 @@ describe("bug report board", () => {
     vi.stubGlobal("fetch", vi.fn(async (input: string, init?: RequestInit) => {
       if (init?.method === "PATCH") return Response.json({ ...report(45), status: "in_progress" })
       const url = new URL(input, "http://x")
+      if (url.pathname === "/api/admin/errors") return Response.json({ errors: [] })
       asked.push(url.search)
       const rows = url.searchParams.get("status") === "open" ? open : []
       const offset = Number(url.searchParams.get("offset"))
