@@ -58,6 +58,55 @@ permissions:
   contents: read
 
 jobs:
+  # Each suite below runs only when files it reads have changed.
+  changes:
+    if: github.event_name != 'workflow_dispatch'
+    name: What changed
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: read
+    outputs:
+      site: ${{ steps.files.outputs.site }}
+      backend: ${{ steps.files.outputs.backend }}
+      database: ${{ steps.files.outputs.database }}
+    steps:
+      - id: files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          names='.filename, (.previous_filename // empty)'
+          if [ -n "$PR" ]; then
+            files=$(gh api --paginate "repos/$REPO/pulls/$PR/files?per_page=100" --jq ".[] | $names")
+            limit=3000
+          else
+            # Compared with the last commit that passed here, not with the last push: a newer
+            # push cancels the run before it, and what that one brought still needs testing.
+            base=$(gh api "repos/$REPO/actions/workflows/ci.yml/runs?branch=$BRANCH&event=push&status=success&per_page=1" --jq '.workflow_runs[0].head_sha // empty')
+            files=""
+            if [ -n "$base" ]; then
+              files=$(gh api "repos/$REPO/compare/$base...$GITHUB_SHA" --jq ".files[] | $names") || files=""
+            fi
+            limit=300
+          fi
+          has() { grep -qE "$1" <<< "$files" && echo true || echo false; }
+          # The API lists a limited number of files. With none, or with too many, test everything.
+          count=$(grep -c . <<< "$files" || true)
+          if [ "$count" -eq 0 ] || [ "$count" -ge "$limit" ] || [ "$(has '^\.github/workflows/ci\.yml$')" = true ]; then
+            site=true backend=true database=true
+          else
+            site=$(has '^(aura/|vercel\.json$)')
+            database=$(has '^server/(db/|requirements-lite\.txt$|tests/test_fresh_migrations\.py$)')
+            # Everything but the site and plain documents: these tests also read data, scripts and reports.
+            backend=$(grep -qvE '^(aura/|docs/|vercel\.json$|LICENSE$|NOTICE$|[^/]+\.md$)' <<< "$files" && echo true || echo false)
+          fi
+          printf '%s\n' "site=$site" "backend=$backend" "database=$database" | tee -a "$GITHUB_OUTPUT" >> "$GITHUB_STEP_SUMMARY"
+
   render-memory:
     if: github.event_name == 'workflow_dispatch' && (inputs.check == 'phase1' || inputs.check == 'integration' || inputs.check == '')
     uses: ./.github/workflows/render-memory.yml
@@ -99,7 +148,8 @@ jobs:
       GROQ_API_KEY: ${{ inputs.baseline_approval != '' && secrets.GROQ_API_KEY || '' }}
 
   fresh-database:
-    if: github.event_name != 'workflow_dispatch' || inputs.index_setup_inspect != true
+    needs: changes
+    if: ${{ !cancelled() && (needs.changes.outputs.database == 'true' || (github.event_name == 'workflow_dispatch' && inputs.index_setup_inspect != true)) }}
     name: Fresh database (API roles ${{ matrix.api-roles || 'absent' }})
     runs-on: ubuntu-latest
     strategy:
@@ -140,7 +190,8 @@ jobs:
           PYTHON_DOTENV_DISABLED: "1"
 
   frontend:
-    if: github.event_name != 'workflow_dispatch' || inputs.check == 'integration'
+    needs: changes
+    if: ${{ !cancelled() && (needs.changes.outputs.site == 'true' || (github.event_name == 'workflow_dispatch' && inputs.check == 'integration')) }}
     name: Frontend (lint · types · test)
     runs-on: ubuntu-latest
     defaults:
@@ -182,7 +233,8 @@ jobs:
           NEXT_TELEMETRY_DISABLED: "1"
 
   backend:
-    if: github.event_name != 'workflow_dispatch' || inputs.check == 'integration'
+    needs: changes
+    if: ${{ !cancelled() && (needs.changes.outputs.backend == 'true' || (github.event_name == 'workflow_dispatch' && inputs.check == 'integration')) }}
     name: Backend (pytest)
     runs-on: ubuntu-latest
     defaults:
@@ -201,7 +253,7 @@ jobs:
           cache-dependency-path: server/requirements.txt
 
       - name: Install dependencies
-        run: pip install -r ../requirements.txt
+        run: pip install -r ../requirements.txt pytest-xdist
 
       - name: Unit tests
         # Lightweight unit suite — skip modules that need full RAG stack
@@ -209,7 +261,7 @@ jobs:
         run: >
           timeout --signal=INT --kill-after=15s 300s pytest pipeline/tests
           ../tests/test_institution_resolver_and_privacy.py
-          -vv
+          -n auto --dist loadfile
           -o faulthandler_timeout=90
           --tb=short
           --ignore=pipeline/tests/test_dls_pipeline.py
@@ -222,17 +274,22 @@ jobs:
 
       - name: Check answer passages across indexed folders
         working-directory: ${{ github.workspace }}
+        # Side by side. Waiting for each one by its number makes the step fail if any of them did.
         run: |
-          python scripts/check_folder_retrieval.py --route planned --output "$RUNNER_TEMP/planned-folders.json"
-          python scripts/check_folder_retrieval.py --route legacy --output "$RUNNER_TEMP/legacy-folders.json"
-          python scripts/check_folder_retrieval.py --route legacy --no-quality-guards --output "$RUNNER_TEMP/render-folders.json"
+          python scripts/check_folder_retrieval.py --route planned --output "$RUNNER_TEMP/planned-folders.json" & planned=$!
+          python scripts/check_folder_retrieval.py --route legacy --output "$RUNNER_TEMP/legacy-folders.json" & legacy=$!
+          python scripts/check_folder_retrieval.py --route legacy --no-quality-guards --output "$RUNNER_TEMP/render-folders.json" & render=$!
+          wait $planned
+          wait $legacy
+          wait $render
 
       - name: Check procedure evidence for campus situations
         working-directory: ${{ github.workspace }}
         run: python scripts/check_situation_retrieval.py
 
   integration:
-    if: github.event_name != 'workflow_dispatch' || inputs.check == 'integration'
+    needs: changes
+    if: ${{ !cancelled() && (needs.changes.outputs.backend == 'true' || (github.event_name == 'workflow_dispatch' && inputs.check == 'integration')) }}
     name: Backend integration (PostgreSQL · Redis)
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -285,7 +342,8 @@ jobs:
           --ignore=tests/test_fresh_migrations.py --ignore=tests/test_ingested_corpus.py
 
   browser:
-    if: github.event_name != 'workflow_dispatch' || inputs.check == 'integration'
+    needs: changes
+    if: ${{ !cancelled() && (needs.changes.outputs.site == 'true' || (github.event_name == 'workflow_dispatch' && inputs.check == 'integration')) }}
     name: Browser tests (Playwright)
     runs-on: ubuntu-latest
     timeout-minutes: 15
