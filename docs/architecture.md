@@ -197,8 +197,9 @@ Verdicts per question: [15 December](../server/rag/eval/answer_audit_baseline_20
   limits, so the gain cannot be credited to one change.
 - Scoring is strict about wording and sources, so some correct answers count as failures.
 - 13 of the 86 questions that reached search in the 110 had a part that was not reranked. AURA makes
-  at most two Lambda calls at once, so a third part goes to the Pinecone backup, and in this run
-  every backup attempt failed.
+  at most two Lambda calls at once, so a third part went to the Pinecone backup, and in this run
+  every backup attempt failed. Since then a third part waits for a free Lambda call
+  ([details](lambda-reranker.md)); the audit has not been run again.
 - Most remaining failures are answers that miss a fact. Seven questions that passed in December now
   fail.
 
