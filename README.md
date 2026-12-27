@@ -37,7 +37,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/stats-dark.svg">
-    <img alt="27,948 passages from 1,718 campus documents, searched hybrid. 4,984 tests pass in CI on main: 4,650 backend, 334 frontend. 276 MB: steady backend memory, in one free 512 MB instance. From 4 servers we ran, a GPU cluster, to none: free cloud plans." src="docs/assets/stats-light.svg" width="100%">
+    <img alt="27,818 passages from 1,638 campus documents, searched hybrid. 4,984 tests pass in CI on main: 4,650 backend, 334 frontend. 276 MB: steady backend memory, in one free 512 MB instance. From 4 servers we ran, a GPU cluster, to none: free cloud plans." src="docs/assets/stats-light.svg" width="100%">
   </picture>
 </p>
 
@@ -46,7 +46,7 @@ curricula, credit rules, hostel rules, fee notices, faculty pages. AURA reads al
 in plain words, with a citation to the exact source lines. When nothing it holds answers the
 question, it says so instead of guessing.
 
-- **Answers come from the university's own text.** Hybrid search over 1,718 documents, a reranker,
+- **Answers come from the university's own text.** Hybrid search over 1,638 documents, a reranker,
   and a relevance floor below which AURA declines to answer. Citations are checked against the
   source lines they point to.
 - **It knows who is asking.** Sign-in is limited to `@dau.ac.in` Google accounts. Students get
@@ -183,7 +183,7 @@ graph LR
 Each step in detail: [docs/architecture.md](docs/architecture.md).
 
 **Stack:** Next.js 16, React 19, Tailwind CSS 4, NextAuth and Serwist on the frontend; FastAPI,
-LangGraph and LangChain on Python 3.11 behind it; PostgreSQL with 31 SQL migrations, Redis and
+LangGraph and LangChain on Python 3.11 behind it; PostgreSQL with 32 SQL migrations, Redis and
 Pinecone. Models: `gpt-oss-120b` and `gpt-oss-20b` on Groq, Gemini 3.x, a GTE ModernBERT reranker
 (ONNX INT8 on AWS Lambda) with `bge-reranker-v2-m3` as backup, `llama-text-embed-v2`, and
 `whisper-large-v3-turbo` for voice.
@@ -201,7 +201,7 @@ Pinecone. Models: `gpt-oss-120b` and `gpt-oss-20b` on Groq, Gemini 3.x, a GTE Mo
 | The server is already answering four questions | the question is queued and retried up to three times before a friendly busy message |
 | A provider fails or times out | the router moves to the next provider; with a user's own key, only that user's keys are used |
 | A shared key hits its limit | the next saved key is tried, without using up a retry or the question's call budget |
-| The Lambda reranker keeps failing | it pauses for 60 s and Pinecone reranks; if both are unavailable, a conservative lexical check takes over |
+| The Lambda reranker keeps failing | it pauses for 60 s and Pinecone reranks; if both are unavailable, passages with a strong dense score are kept and a conservative lexical check decides the rest |
 | A retrieval bundle file is altered | its SHA-256 no longer matches the manifest and the backend refuses to load it |
 | The corpus changes | cached answers are keyed by corpus version, so a new corpus never serves an old answer |
 

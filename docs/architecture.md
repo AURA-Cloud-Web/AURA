@@ -179,8 +179,8 @@ graph LR
   and gives each chunk a deterministic ID.
 - The bundle's manifest records a SHA-256 for each of its files, and the backend refuses a file
   that doesn't match. The corpus version, a hash over every source file, also keys the response
-  cache, so a new corpus never serves an old answer. The current version is `17fc8b2cefc022f8`:
-  26,658 chunks.
+  cache, so a new corpus never serves an old answer. The current version is `45decfaf5040c571`:
+  27,818 chunks.
 - Ingestion runs from the manual [Corpus ingestion](../.github/workflows/ingest-corpus.yml)
   workflow, which supports a dry run and asks the owner to type a confirmation before a real
   upload. [Corpus baseline evaluation](../.github/workflows/evaluate-corpus.yml) runs the saved
