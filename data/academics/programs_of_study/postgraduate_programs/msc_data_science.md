@@ -196,8 +196,9 @@ Upon completing the M.Sc. in Data Science, students may qualify to undertake a P
 
 At the time of counselling an amount of Rs. 1,80,000 (Rs. 1,50,000/- towards Tuition Fee for the First Semester, Rs. 5,000 for Value Added Courses, and Rs. 25,000/- towards a Caution Deposit) - The registration fee is payable at the time of registration and hostel rent on allotment of the hostel room.
 
-| Tuition fee | Rs. 1,50,000 per Semester |
+| Fee type | Amount |
 | --- | --- |
+| Tuition fee | Rs. 1,50,000 per Semester |
 | Value Added Courses | Rs. 5,000 per Semester |
 | Registration Fee | Rs. 2,500 per Semester (including summer semester) |
 | Caution Deposit | Rs. 25,000 (Refundable at the end of the program) |
