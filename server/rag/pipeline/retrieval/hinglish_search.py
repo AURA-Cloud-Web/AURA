@@ -5,6 +5,8 @@ or is rate limited, the question is searched as typed, and the English documents
 hold almost none of its words. This keeps the words the two languages share
 (fees, hostel, names, course codes), translates common campus vocabulary and
 drops the grammar around them. It is only a fallback: it does not read meaning.
+The passage filter uses the same words, so that a question the planner left in
+Hinglish is not required to find "kitne" or "hai" in an English page.
 """
 import re
 
@@ -25,6 +27,8 @@ _PHRASES = (
     (r"kitne (?:din|dino)", "how many days"),
     # "fries kitne ke hai" asks for a price, not a count.
     (r"kitn[aei] (?:ka|ke|ki)(?= (?:hai|hain|h|he|tha|thi|the|milta|milti|milte|milega|aata|aati|aate)\b|[ ?.!]*$)", "price"),
+    (r"(?:ka|ke|ki) rate", "price"),
+    (r"kitne log", "how many"),
     (r"pais[ae] (?:wapas|vapas|wapis)", "refund"),
     (r"(?:wapas|vapas|wapis) pais[ae]", "refund"),
     (r"ke (?:baare|bare|baarey) (?:mein|me|main)", "about"),
@@ -102,6 +106,8 @@ _WORDS = {
         "again": "dobara dubara",
         "second": "doosra doosri dusra dusri dusre doosre",
         "home": "ghar",
+        "work": "kaam",
+        "length": "lamba lambi lambai",
         "full": "poora poori pura puri poore pure",
         "people": "log logo logon",
         "distance": "door dur doori duri",
@@ -196,6 +202,13 @@ _VERB = re.compile(
     re.I,
 )
 
+# "samosa ka rate", "registrar ka naam": in a short question one small word is
+# enough before these. A longer one is mostly English and is searched as typed.
+_ASKED_FOR = re.compile(r"\bk[aei] (?:rate|price|naam|name|number|contact|e-?mail|timings?)\b", re.I)
+
+# "puri" is also a dish: "dahi puri kitne ki hai" does not ask about "full".
+_PURI = re.compile(r"\b(?:(dahi|pani|paani|sev|bhel) )?(puri|poori)\b", re.I)
+
 _TOKEN = re.compile(r"[A-Za-z0-9][A-Za-z0-9'&./-]*")
 
 
@@ -205,16 +218,22 @@ def english_search_text(query):
     # At the end of a sentence "kya" only marks a yes/no question.
     tokens = [token.lower() for token in _TOKEN.findall(text)]
     # "ambulance ka number do campus ka" has no marker, only small words.
-    if not _MARKERS.intersection(tokens) and sum(t in {"ka", "ki", "ke", "ko", "mein"} for t in tokens) < 2:
+    if (not _MARKERS.intersection(tokens) and not (len(tokens) <= 10 and _ASKED_FOR.search(text))
+            and sum(t in {"ka", "ki", "ke", "ko", "mein"} for t in tokens) < 2):
         return None
     text = re.sub(r"\bkya(?=\s*(?:[?.!,]|$))", " ", text, flags=re.I)
     for pattern, english in _PHRASES:
         text = re.sub(rf"\b{pattern}\b", f" {english} ", text, flags=re.I)
+    asks_price = re.search(r"\bprice\b", text)
+    dishes = {word.lower() for match in _PURI.finditer(text) if match[1] or asks_price
+              for word in match.groups() if word}
     asked, words = [], []
     for token in _TOKEN.findall(text):
         token = token.rstrip(".-/'")
         word = token.lower()
-        if word in _QUESTION_WORDS:
+        if word in dishes:
+            words.append(token)
+        elif word in _QUESTION_WORDS:
             asked.append(_QUESTION_WORDS[word])
         elif word in _WORDS:
             words.append(_WORDS[word])

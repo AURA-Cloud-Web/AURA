@@ -705,6 +705,18 @@ def test_course_code_written_with_a_space_matches(monkeypatch, page, kept):
     assert bool(out["chunks"]) == kept
 
 
+@pytest.mark.parametrize("query,kept", [
+    ("cheese burger kitne ka", True),
+    ("samosa ka rate", False),
+    ("cheese burger 2019 me kitne ka tha", False),
+])
+def test_a_hinglish_question_is_matched_by_its_english_words(monkeypatch, query, kept):
+    doc = _evidence_doc("menu", title="Cafeteria Menu", text="Item: Cheese Burger. Price (₹): ₹50")
+    assert fallback_relevance(query, doc["metadata"]) == 0
+    out = _run_planned(monkeypatch, query, [doc], _gte_scores({"menu": .60}), provider="lambda")
+    assert bool(out["chunks"]) == kept and "<loose_match" not in out["context"]
+
+
 def test_gte_loose_tier_keeps_year_and_course_checks(monkeypatch):
     monkeypatch.setenv("AURA_GTE_LOOSE_SCORE", "0.84")
     doc = _evidence_doc("other", title="Fees", text="IT311 tuition for 2024")

@@ -9,6 +9,7 @@ import time
 from .bm25_retriever import BM25Retriever, heading_rank_factor
 from .course_codes import prefer_course_offerings
 from .graph_lite import graph_lite_enabled
+from .hinglish_search import english_search_text
 from .rbac import get_allowed_roles
 from .reranker import canonical_folder, folder_of, rerank_document_text, reranker_mode
 from .lambda_reranker import LAMBDA_TIMEOUT_SECONDS, fuse_selected, gte_loose_score, lambda_rerank
@@ -211,6 +212,30 @@ def _borderline_evidence(query, candidates):
     if best < limit:
         return []
     return [c for c in usable if c["relevance_score"] >= 0.5 * best]
+
+
+def _translated_matches(query, candidates, outside, floor=0.0):
+    """Passages that hold the English words of a Hinglish question left with nothing.
+
+    English pages never hold "kitne" or "hai", so a question the planner left in
+    Hinglish loses every passage to the word filter. The translation must match
+    in full, and the year, course code and outside-name checks still apply.
+    """
+    english = english_search_text(query)
+    if not english:
+        return []
+    kept = []
+    for c in candidates:
+        meta = c.get("metadata") or {}
+        lexical = bool(c.get("retrieval_fallback")) or "gte_bonus" in c
+        if (_year_and_course_miss(query, c) or not outside_scope.supports(outside, meta)
+                or not lexical and c["relevance_score"] < floor):
+            continue
+        score = fallback_relevance(english, meta) or _paired_sibling_relevance(english, c, candidates)
+        if score > 0:
+            kept.append({**c, "relevance_score": score, "cross_score": None} if lexical
+                        else {**c, "fallback_relevance_score": score})
+    return kept
 
 
 class _RerankBusy(RuntimeError):
@@ -1146,6 +1171,8 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None, *,
                     'Kept %d dense-backed fallback passages for sub-question %d (%s)',
                     len(relevant), index, reason,
                 )
+        if not relevant and quality_guards_enabled():
+            relevant = _translated_matches(item['query'], question_ranked, outside, floor)
         if dropped:
             # Counts and chunk ids only: never the question text.
             logger.info('Evidence filter dropped passages for sub-question %d: %s', index,
