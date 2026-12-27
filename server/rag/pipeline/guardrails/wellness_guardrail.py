@@ -17,8 +17,12 @@ logger = logging.getLogger(__name__)
 # Fixed, human-reviewed contact block.
 # Do NOT have the LLM generate this text.
 # Update contact details here only after confirming with the counseling
-# center / student welfare office. Sources: DAU published counseling info
-# and POSH / anti-ragging contacts from data/student_faculty/ KB.
+# center / student welfare office. Campus sources:
+# data/infrastructure/medical_facility.md (counsellors, YourDOST, 24x7 number),
+# data/student_services/committees/internal_complaint_committee.md (ICC) and
+# data/student_faculty/wellness_counseling_center.md (Dean, anti-ragging).
+# National lines: telemanas.mohfw.gov.in, aasra.info, icallhelpline.org.
+# Checked against university, government and helpline pages on 27 December 2026.
 # ---------------------------------------------------------------------------
 WELLNESS_CONTACT_BLOCK = """\
 I'm really glad you reached out. What you're sharing sounds serious, \
@@ -28,13 +32,19 @@ and you deserve real support — not just information.
 
 | Contact | Details |
 |---|---|
-| **DAU Counseling Centre** | counselling@dau.ac.in |
-| **Dean of Students Office** | dean_students@dau.ac.in |
-| **Anti-Ragging Helpline** | anti_ragging@dau.ac.in |
-| **POSH Committee** | posh@dau.ac.in |
-| **Security / Emergency** | +91-79-6847-9000 (campus) |
-| **iCall / TISS helpline** | 9152987821 (Mon–Sat, 8 am–10 pm) — free, confidential |
-| **AASRA (24×7 crisis)** | 91-9820466726 |
+| **Emergency** | 112 |
+| **Campus security and ambulance (24×7)** | 079-68261566 |
+| **Tele MANAS (24×7, government)** | 14416 or 1800-891-4416, free |
+| **AASRA (24×7 crisis)** | 022-27546669 |
+| **iCall / TISS helpline** | 9152987821 (Mon–Sat, 8 am–9 pm), free, confidential |
+| **DAU counsellor, Dr. Nandini Banerjee** | 079-68261620, nandini_banerjee@dau.ac.in (Mon–Fri, 9:30 am–6 pm) |
+| **YourDOST (24×7 online)** | yourdost.com |
+| **Dean of Students Office** | 079-68261560, dean_students@dau.ac.in |
+| **Anti-Ragging Helpline (24×7)** | 1800-180-5522 |
+| **Internal Complaints Committee (sexual harassment)** | icc@dau.ac.in |
+
+If you are worried about someone else, stay with them if it is safe and make \
+one of these calls together.
 
 You are not alone, and it is okay to ask for help. \
 If you are in immediate danger, please call campus security or go to the \
