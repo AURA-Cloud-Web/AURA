@@ -282,7 +282,7 @@ def test_wellness_safe_and_academic_queries_do_not_trigger(wellness, query):
 def test_wellness_get_response_contains_contact_info(wellness):
     response = wellness.get_response()
     assert isinstance(response, str) and len(response) > 0
-    assert all(c in response for c in ("112", "14416", "9820466726", "9152987821"))
+    assert all(c in response for c in ("112", "14416", "27546669", "9152987821"))
 
 
 def test_wellness_campus_contacts_are_published_in_the_campus_documents(wellness):

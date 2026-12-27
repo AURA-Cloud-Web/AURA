@@ -22,6 +22,7 @@ logger = logging.getLogger(__name__)
 # data/student_services/committees/internal_complaint_committee.md (ICC) and
 # data/student_faculty/wellness_counseling_center.md (Dean, anti-ragging).
 # National lines: telemanas.mohfw.gov.in, aasra.info, icallhelpline.org.
+# Checked against university, government and helpline pages on 27 December 2026.
 # ---------------------------------------------------------------------------
 WELLNESS_CONTACT_BLOCK = """\
 I'm really glad you reached out. What you're sharing sounds serious, \
@@ -34,8 +35,8 @@ and you deserve real support — not just information.
 | **Emergency** | 112 |
 | **Campus security and ambulance (24×7)** | 079-68261566 |
 | **Tele MANAS (24×7, government)** | 14416 or 1800-891-4416, free |
-| **AASRA (24×7 crisis)** | 91-9820466726 |
-| **iCall / TISS helpline** | 9152987821 (Mon–Sat, 10 am–8 pm), free, confidential |
+| **AASRA (24×7 crisis)** | 022-27546669 |
+| **iCall / TISS helpline** | 9152987821 (Mon–Sat, 8 am–9 pm), free, confidential |
 | **DAU counsellor, Dr. Nandini Banerjee** | 079-68261620, nandini_banerjee@dau.ac.in (Mon–Fri, 9:30 am–6 pm) |
 | **YourDOST (24×7 online)** | yourdost.com |
 | **Dean of Students Office** | 079-68261560, dean_students@dau.ac.in |
