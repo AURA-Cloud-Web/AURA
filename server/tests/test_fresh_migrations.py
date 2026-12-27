@@ -57,6 +57,16 @@ def test_empty_database_migrates_twice():
             cur.execute((migrations / "000_create_aura_app.sql").read_text(encoding="utf-8"))
             cur.execute("SELECT has_table_privilege('aura_app', 'user_llm_keys', 'SELECT,INSERT,UPDATE,DELETE')")
             assert cur.fetchone() == (True,)
+            # Deleting a row reads every table that points at it, so each foreign key
+            # must lead an index.
+            cur.execute("""
+                SELECT conrelid::regclass::text, conname FROM pg_constraint c
+                WHERE contype = 'f' AND connamespace = 'public'::regnamespace
+                  AND NOT EXISTS (
+                      SELECT FROM pg_index i WHERE i.indrelid = c.conrelid
+                        AND (i.indkey::int2[])[0:cardinality(c.conkey) - 1] @> c.conkey)
+            """)
+            assert cur.fetchall() == [], "Foreign keys without an index"
             for role in api_roles:
                 cur.execute("""
                     SELECT tablename FROM pg_tables
