@@ -38,6 +38,7 @@ from api.routes.timetable_routes import router as timetable_router, push_router,
 from api.routes.chat_routes import router as chat_router
 from api.routes.memory_routes import router as memory_router
 from api.routes.history_routes import router as history_router
+from api.routes.error_routes import router as error_router
 from api.routes.bug_report_routes import router as bug_report_router
 
 from api.deps import warm_aura
@@ -122,6 +123,7 @@ app.add_middleware(SecurityHeadersMiddleware)
 # No auth_router — login/refresh/logout are handled entirely by NextAuth.js
 app.include_router(identity_router)
 app.include_router(admin_router)
+app.include_router(error_router)
 app.include_router(calendar_router)
 app.include_router(timetable_router)
 app.include_router(push_router)

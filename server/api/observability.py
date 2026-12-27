@@ -20,6 +20,7 @@ from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import MutableHeaders
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
+from api import error_tracking
 from pipeline.performance import tracing
 from pipeline.request_context import bind_request_id, current_request_id
 
@@ -214,6 +215,7 @@ class RequestObservability:
             if message["type"] == "lifespan.shutdown.complete":
                 # Uvicorn ends the process by signal, which skips atexit hooks.
                 await run_in_threadpool(tracing.flush)
+                await run_in_threadpool(error_tracking.tracker.write)
             await send(message)
         return flush_then_send
 

@@ -14,7 +14,7 @@ export default function DashboardError({ error, reset }: ErrorProps) {
   const router = useRouter()
 
   useEffect(() => {
-    console.error("[dashboard] render error:", error)
+    window.reportError(error)
   }, [error])
 
   return (

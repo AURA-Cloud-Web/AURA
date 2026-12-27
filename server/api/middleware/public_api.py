@@ -13,7 +13,7 @@ from starlette.concurrency import run_in_threadpool
 from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from api import observability
+from api import error_tracking, observability
 from api.auth import ALGORITHM, INTERNAL_JWT_AUDIENCE, INTERNAL_JWT_ISSUER, get_internal_jwt_secret
 from api.middleware.idempotency import IdempotencyKeys
 
@@ -32,6 +32,7 @@ def is_production() -> bool:
 
 def create_public_api(**kwargs) -> FastAPI:
     observability.configure_logging(is_production())
+    error_tracking.install(is_production())
     app = FastAPI(title="AURA API", openapi_url=None if is_production() else "/openapi.json", **kwargs)
     app.add_middleware(IdempotencyKeys, identify=_verified_erp_id)
     limit = int(os.getenv("AURA_IP_REQUESTS_PER_MINUTE", "240" if is_production() else "0"))

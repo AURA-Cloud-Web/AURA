@@ -31,6 +31,7 @@ from api.routes.admin_routes import router as admin_router
 from api.routes.calendar_routes import router as calendar_router
 from api.routes.chat_routes import router as chat_router
 from api.routes.document_routes import router as document_router
+from api.routes.error_routes import router as error_router
 from api.routes.health_routes import router as health_router
 from api.routes.identity_routes import router as identity_router
 from api.routes.llm_key_routes import router as llm_key_router
@@ -111,6 +112,7 @@ def create_app() -> FastAPI:
     # Login/refresh/logout stay in NextAuth — no auth_router here.
     application.include_router(identity_router)
     application.include_router(admin_router)
+    application.include_router(error_router)
     application.include_router(calendar_router)
     application.include_router(timetable_router)
     application.include_router(push_router)
