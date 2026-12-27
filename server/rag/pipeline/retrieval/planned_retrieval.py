@@ -27,7 +27,10 @@ _rerank_lock = threading.Lock()
 _rerank_retry_at = 0.0
 _lambda_retry_at = 0.0
 _lambda_failures = 0
-_LAMBDA_QUEUE_SECONDS = 0.25
+# A question can have three parts but Lambda has two slots, so one part waits.
+# It waits only while a normal call (4.3 s at the 95th percentile) still fits.
+_LAMBDA_CALL_SECONDS = 4.5
+_LAMBDA_MIN_QUEUE_SECONDS = 0.25
 _LAMBDA_FAILURE_LIMIT = 2
 _lambda_pool = ContextThreadPoolExecutor(max_workers=2, thread_name_prefix="lambda-rerank")
 _lambda_slots = threading.BoundedSemaphore(2)
@@ -349,7 +352,8 @@ def rank_candidates(query, candidates):
             try:
                 ranked = _bounded_call(
                     _lambda_pool, _lambda_slots, lambda_rerank, query, candidates,
-                    timeout, wait=True, max_wait=_LAMBDA_QUEUE_SECONDS,
+                    timeout, wait=True,
+                    max_wait=max(_LAMBDA_MIN_QUEUE_SECONDS, timeout - _LAMBDA_CALL_SECONDS),
                 )
             except _RerankBusy:
                 record_degraded('retrieval.lambda_busy')
