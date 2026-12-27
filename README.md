@@ -208,8 +208,10 @@ Pinecone. Models: `gpt-oss-120b` and `gpt-oss-20b` on Groq, Gemini 3.x, a GTE Mo
 **What isn't proven yet.** The 4,984 tests pass in CI, and a hosted end-to-end run answered with
 a valid citation in 5 s ([evidence](reports/phase5/live-validation/RESULTS.md)). On a
 [500-question retrieval benchmark](reports/rerankers-500/README.md) over public documents, the
-labelled passage reached the answer context for 437 questions (87.4%) with the GTE reranker; it
-measures evidence, not generated answers. The 180-turn evaluation against the
+labelled passage reached the answer context for 437 questions (87.4%) with the GTE reranker. In
+a [larger passage test](docs/architecture.md#a-larger-passage-test) finished on 27 December, the
+right passage reached the answer model for 91.0% of 14,830 questions. Both measure evidence, not
+generated answers. The 180-turn evaluation against the
 [question sets](server/rag/eval/) (60 questions, each asked three times) has run on two
 candidates. Between them, answers returning the expected source rose from 76/165 (46%) to 123/165
 (75%), and repeat agreement from 80.14% to 88.26%
@@ -218,7 +220,10 @@ candidates. Between them, answers returning the expected source rose from 76/165
 the planned 90% gate, and the release owner approved an 85% cutoff. A 100-question run through
 the production chat path ([ACE-100](reports/ace100/ACE100_VALIDATION_REPORT.md)) cut hard failures
 from 21 to 4 after fixes; its verdict is still "not ready", held back by provider rate limits,
-the four open cases and pending release gates. Accuracy on all student questions is still unmeasured.
+the four open cases and pending release gates. On a
+110-question [answer audit](docs/architecture.md#how-good-the-answers-are), 84 answers passed on
+27 December, up from 45 on 15 December. The team knew those questions while fixing AURA; on 20
+questions kept aside, 19 passed. Accuracy on all student questions is still unmeasured.
 
 ## Quick start
 
