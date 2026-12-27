@@ -28,7 +28,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
       - name: Skip if a newer merge is on its way
@@ -37,7 +37,7 @@ jobs:
           main=$(git ls-remote origin refs/heads/main | cut -f1)
           if [ "$main" = "$(git rev-parse HEAD)" ]; then echo "yes=true" >> "$GITHUB_OUTPUT"
           else echo "main has moved on, and the newer commit deploys itself after its own CI."; fi
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         if: steps.newest.outputs.yes
         with:
           node-version: 22
