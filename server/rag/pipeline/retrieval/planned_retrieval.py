@@ -15,6 +15,7 @@ from .reranker import canonical_folder, folder_of, rerank_document_text, reranke
 from .lambda_reranker import LAMBDA_TIMEOUT_SECONDS, fuse_selected, gte_loose_score, lambda_rerank
 from . import outside_scope, programme_match
 from .policy_evidence import partial_procedure
+from .shorthand import plain_wording
 from .topic_query import rank_topic_hits, single_unit_page, topic_query, university_level
 from .relevance import answer_matcher, _lookup_terms, _terms, fallback_relevance, quality_guards_enabled, retrieval_fallback
 from .relevance import gte_rescue_enabled, rescue_ranked_enabled, subject_supported
@@ -214,16 +215,15 @@ def _borderline_evidence(query, candidates):
     return [c for c in usable if c["relevance_score"] >= 0.5 * best]
 
 
-def _translated_matches(query, candidates, outside, floor=0.0):
-    """Passages that hold the English words of a Hinglish question left with nothing.
+def _reworded_matches(query, candidates, outside, floor=0.0):
+    """Passages that match a question left with nothing once its wording is made plain.
 
-    English pages never hold "kitne" or "hai", so a question the planner left in
-    Hinglish loses every passage to the word filter. The translation must match
-    in full, and the year, course code and outside-name checks still apply.
+    English pages never hold "kitne", and an alumni record says "Tata Consultancy
+    Services", not "tcs". Try the English words of a Hinglish question, then its
+    shorthand as this passage spells it. The new wording must match in full, and
+    the year, course code and outside-name checks still apply.
     """
     english = english_search_text(query)
-    if not english:
-        return []
     kept = []
     for c in candidates:
         meta = c.get("metadata") or {}
@@ -231,11 +231,27 @@ def _translated_matches(query, candidates, outside, floor=0.0):
         if (_year_and_course_miss(query, c) or not outside_scope.supports(outside, meta)
                 or not lexical and c["relevance_score"] < floor):
             continue
-        score = fallback_relevance(english, meta) or _paired_sibling_relevance(english, c, candidates)
+        score = 0.0
+        if english:
+            score = fallback_relevance(english, meta) or _paired_sibling_relevance(english, c, candidates)
+        if score <= 0 and (plain := plain_wording(english or query, meta)):
+            score = fallback_relevance(plain, meta)
         if score > 0:
             kept.append({**c, "relevance_score": score, "cross_score": None} if lexical
                         else {**c, "fallback_relevance_score": score})
     return kept
+
+
+def _missed_top_records(query, ranked, relevant, outside, floor=0.0):
+    """Best-ranked passages that match in full once the wording is made plain.
+
+    Without these, "asha rao hmc" keeps other members of the committee and drops
+    the record of the person asked about, so the answer says it was not found.
+    """
+    if not relevant:
+        return []
+    kept = {c["id"] for c in relevant}
+    return [c for c in _reworded_matches(query, ranked[:3], outside, floor) if c["id"] not in kept]
 
 
 class _RerankBusy(RuntimeError):
@@ -1126,6 +1142,8 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None, *,
                 relevant.append(candidate)
             else:
                 _note_drop(dropped, candidate, 'low_score')
+        if not semantic and quality_guards_enabled():
+            relevant += _missed_top_records(item['query'], question_ranked, relevant, outside, floor)
         if not relevant and quality_guards_enabled():
             relevant = (_gte_loose_passages(item['query'], question_ranked, outside, floor)
                         or _gte_supported_passages(
@@ -1172,7 +1190,7 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None, *,
                     len(relevant), index, reason,
                 )
         if not relevant and quality_guards_enabled():
-            relevant = _translated_matches(item['query'], question_ranked, outside, floor)
+            relevant = _reworded_matches(item['query'], question_ranked, outside, floor)
         if dropped:
             # Counts and chunk ids only: never the question text.
             logger.info('Evidence filter dropped passages for sub-question %d: %s', index,

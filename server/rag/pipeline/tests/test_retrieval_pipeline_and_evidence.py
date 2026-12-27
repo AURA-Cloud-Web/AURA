@@ -381,6 +381,10 @@ def test_named_faculty_section_leads_the_guest_context(faculty_pipeline, query, 
     ("What is Dr. Nikita Desai's private email?", ["public"]),
     ("What is the email of Dr. Nikita Desai and Dr. Purbasha Das?", ["public"]),
     ("What is Dr. Nikita Desai's email?", ["superadmin"]),
+    ("nikita desai phd and room no", ["public"]),
+    ("nikita desai research interests and email", ["public"]),
+    ("who did phd on textile sensors under nikita desai", ["public"]),
+    ("asha rao phd under Prof. Nikita Desai", ["public"]),
 ])
 def test_unmatched_or_out_of_scope_question_uses_existing_retrieval(faculty_pipeline, query, roles):
     assert faculty_pipeline._faculty_profile_evidence(query, roles, None) is None
