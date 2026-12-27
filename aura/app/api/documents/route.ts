@@ -3,7 +3,7 @@ import { NextResponse } from "next/server"
 import { cookies } from "next/headers"
 import { authOptions } from "@/lib/auth/options"
 import { signInternalJwt } from "@/lib/auth/internal-jwt"
-import { backendUrl } from "@/lib/api/backend"
+import { BACKEND_TIMEOUT_MS, backendUrl } from "@/lib/api/backend"
 import {
   readOrMintGuestCookies,
   guestErpId,
@@ -87,6 +87,7 @@ export async function GET(req: Request) {
       method: "GET",
       headers: { Authorization: `Bearer ${token}` },
       cache: "no-store",
+      signal: AbortSignal.timeout(BACKEND_TIMEOUT_MS),
     })
 
     if (!res.ok) {

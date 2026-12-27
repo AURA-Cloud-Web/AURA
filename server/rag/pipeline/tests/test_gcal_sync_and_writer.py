@@ -449,12 +449,10 @@ class TestCalendarPhase1Reliability:
         run_calls = []
         monkeypatch.setattr("pipeline.redis_client.available", lambda: False, raising=False)
         monkeypatch.setattr(scheduler, "_schedule_next", lambda: None)
-        monkeypatch.setattr(
-            db_conn,
-            "query",
-            lambda sql, params=(): [{"current_year": 2, "current_sem": 4, "current_sec": "A", "current_lab_group": None, "dept": "ICT", "email": "s@dau.ac.in"}],
-        )
-        monkeypatch.setattr(service, "get_effective_timetable", lambda _ident: {"timetable": [_cale_phas_reli__slot(1)]})
+        profile = {"current_year": 2, "current_sem": 4, "current_sec": "A", "current_lab_group": None,
+                   "dept": "ICT", "email": "s@dau.ac.in", "role": "student"}
+        monkeypatch.setattr(service, "StudentBatch", lambda ids: SimpleNamespace(profile=lambda erp_id: profile))
+        monkeypatch.setattr(service, "get_effective_timetable", lambda _ident, _batch: {"timetable": [_cale_phas_reli__slot(1)]})
         monkeypatch.setattr(sync_job, "enqueue_sync", lambda erp, slots, scope="full": run_calls.append(erp) or "j1")
 
         barrier = threading.Barrier(2)
@@ -1901,8 +1899,6 @@ class TestWave5CalendarRegressions:
             client._refresh_access_token(linked_student, "test-refresh", token_vault.SCOPE_EVENTS)
 
     def test_scheduler_only_enqueues_students_and_preserves_lab_group(self, linked_student, monkeypatch):
-        import db.connection as db_conn
-
         monkeypatch.setattr(scheduler, "_schedule_next", Mock())
         timetable = Mock(return_value={"timetable": [_wave_cale_regr__slot()]})
         enqueue = Mock()
@@ -1911,13 +1907,9 @@ class TestWave5CalendarRegressions:
         facilities = "calendar-faculty-" + uuid.uuid4().hex
         token_vault.store_tokens(facilities, "test", "test", "2030-01-01T00:00:00+00:00", token_vault.SCOPE_EVENTS)
 
-        def lookup(sql, params):
-            assert "role = 'student'" in sql
-            if params[0] == linked_student:
-                return [{"current_year": 3, "current_sem": 6, "current_sec": "B", "current_lab_group": "G2", "dept": "ICT"}]
-            return []
-
-        monkeypatch.setattr(db_conn, "query", lookup)
+        cohort = {"current_year": 3, "current_sem": 6, "current_sec": "B", "current_lab_group": "G2", "dept": "ICT"}
+        profiles = {linked_student: {**cohort, "role": "student"}, facilities: {**cohort, "role": "faculty"}}
+        monkeypatch.setattr(service, "StudentBatch", lambda ids: SimpleNamespace(profile=profiles.get))
         try:
             scheduler._run_nightly_sync()
             enqueue.assert_called_once_with(linked_student, [_wave_cale_regr__slot()], scope="full")

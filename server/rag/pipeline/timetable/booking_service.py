@@ -26,6 +26,7 @@ import logging
 from typing import Any, Optional
 from zoneinfo import ZoneInfo
 
+from .. import feature_switches
 from ..google_calendar import audit_log, writer
 from . import (
     availability_service,
@@ -542,6 +543,9 @@ def propose_booking(
         existing_idem = booking_store.get_appointment_by_idempotency_key(idempotency_key, uid)
         if existing_idem is not None:
             return existing_idem
+
+    if not feature_switches.is_on("bookings"):
+        raise booking_store.BookingForbiddenError(feature_switches.FEATURES["bookings"].paused)
 
     now_utc = _now_utc(now)
     start_utc = _parse_utc(start_at_iso, timezone_str)
@@ -1333,9 +1337,11 @@ def list_bookings_for_user(
     *,
     status: Optional[BookingStatus] = None,
     limit: int = 50,
+    **page: Any,
 ) -> list[AppointmentRecord]:
+    """The person's bookings, upcoming first. `page` takes the store's other filters and offset."""
     uid, _ = _actor_erp_and_role(actor_identity)
-    return booking_store.list_appointments_for_user(uid, status=status, limit=limit)
+    return booking_store.list_appointments_for_user(uid, status=status, limit=limit, **page)
 
 
 def get_booking_detail(actor_identity: Any, booking_id: str) -> AppointmentRecord:

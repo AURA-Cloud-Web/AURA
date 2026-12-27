@@ -3,7 +3,7 @@ import { getServerSession } from "next-auth"
 import { isAdminUser } from "@/lib/auth/admin"
 import { authOptions } from "@/lib/auth/options"
 import { signInternalJwt } from "@/lib/auth/internal-jwt"
-import { backendUrl } from "@/lib/api/backend"
+import { BACKEND_TIMEOUT_MS, backendUrl } from "@/lib/api/backend"
 
 export async function DELETE(
   req: Request,
@@ -32,6 +32,7 @@ export async function DELETE(
       headers: {
         Authorization: `Bearer ${internalToken}`,
       },
+      signal: AbortSignal.timeout(BACKEND_TIMEOUT_MS),
     })
 
     if (!res.ok) {

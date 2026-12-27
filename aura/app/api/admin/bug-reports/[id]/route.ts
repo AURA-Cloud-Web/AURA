@@ -4,7 +4,7 @@ import { z } from "zod"
 import { isAdminUser } from "@/lib/auth/admin"
 import { authOptions } from "@/lib/auth/options"
 import { signInternalJwt } from "@/lib/auth/internal-jwt"
-import { backendUrl } from "@/lib/api/backend"
+import { BACKEND_TIMEOUT_MS, backendUrl } from "@/lib/api/backend"
 
 const updateStatusSchema = z.object({
   status: z.enum(["open", "in_progress", "resolved"]),
@@ -64,6 +64,7 @@ export async function PATCH(
         Authorization: `Bearer ${internalToken}`,
       },
       body: JSON.stringify(parsed.data),
+      signal: AbortSignal.timeout(BACKEND_TIMEOUT_MS),
     })
 
     if (!res.ok) {

@@ -68,6 +68,7 @@ export async function proxyCalendarRequest(
     fallbackError?: string
     signal?: AbortSignal
     timeoutMs?: number
+    headers?: Record<string, string>
   },
 ): Promise<Response> {
   const session = await getServerSession(authOptions)
@@ -96,6 +97,7 @@ export async function proxyCalendarRequest(
       headers: {
         Authorization: `Bearer ${token}`,
         ...(options?.body !== undefined ? { "Content-Type": "application/json" } : {}),
+        ...options?.headers,
       },
       body: options?.body !== undefined ? JSON.stringify(options.body) : undefined,
       cache: "no-store",

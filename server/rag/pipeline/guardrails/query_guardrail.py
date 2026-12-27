@@ -413,7 +413,7 @@ No explanation, no punctuation, no JSON, no additional text.
             raise EmptyGuardrailReply("guardrail returned no verdict")
 
         if os.getenv("DEBUG", "false").lower() == "true":
-            print(f"[Guardrail] Query: '{query}' -> Result: {result}")
+            logger.warning("[Guardrail] Result: %s", result)
 
         # Order matters: "UNSAFE" contains "SAFE", and a security verdict
         # outranks a scope verdict.
@@ -442,7 +442,7 @@ No explanation, no punctuation, no JSON, no additional text.
         except Exception as e:
             from pipeline.query_diagnostics import record_degraded
             record_degraded('guardrail.classification_unavailable')
-            print(f"[Guardrail] Error evaluating query: {e}")
+            logger.warning("[Guardrail] Error evaluating query: %s", e)
             return None
 
     def evaluate(self, query: str):
@@ -468,6 +468,6 @@ No explanation, no punctuation, no JSON, no additional text.
         # through to the ERP pipeline.
         verdict = self.evaluate(query)
         if verdict is None:
-            print("[Guardrail] Strict check unavailable, denying query.")
+            logger.warning("[Guardrail] Strict check unavailable, denying query.")
             return False  # Fail CLOSED — deny on uncertainty for personal data
         return verdict

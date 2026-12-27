@@ -8,12 +8,6 @@ from typing import Any
 
 from rapidfuzz import process, fuzz
 
-# Configure logging for production
-logging.basicConfig(
-    level=logging.INFO,
-    format="%(asctime)s [%(levelname)s] %(message)s",
-    datefmt="%Y-%m-%d %H:%M:%S"
-)
 logger = logging.getLogger(__name__)
 
 warnings.filterwarnings("ignore", message="FP16 is not supported on CPU")

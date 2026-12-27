@@ -11,6 +11,8 @@ from pathlib import Path
 
 MIGRATIONS_DIR = Path(__file__).resolve().parent / "migrations"
 TRACKING_TABLE = "_migrations"
+# Any fixed number: servers that start together take turns on it.
+MIGRATION_LOCK = 791342106
 
 
 def _conn(db_url: str):
@@ -43,6 +45,11 @@ def run(db_url: str, dry_run: bool = False) -> None:
     conn  = _conn(db_url)
     try:
         with conn.cursor() as cur:
+            # Held until this connection closes. A second server waits here, then
+            # finds every migration applied.
+            cur.execute("SET lock_timeout = '120s'")
+            cur.execute("SELECT pg_advisory_lock(%s)", (MIGRATION_LOCK,))
+            cur.execute("RESET lock_timeout")
             _ensure_tracking_table(cur)
             conn.commit()
             applied = _applied_migrations(cur)

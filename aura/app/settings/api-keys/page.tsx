@@ -14,6 +14,7 @@ import {
   Sparkles,
 } from "lucide-react"
 
+import { CardsSkeleton } from "@/components/ui/skeleton"
 import { useLlmKeys } from "@/hooks/use-llm-keys"
 import type { LlmKeyEntry, LlmProvider, LlmQuota } from "@/lib/llm-keys-types"
 import {
@@ -252,10 +253,7 @@ export default function ApiKeysSettingsPage() {
       }
     >
       {isLoading && !data ? (
-        <SurfaceCard padding="lg" className="flex items-center justify-center py-12">
-          <Loader2 className="size-5 animate-spin text-aura-cobalt" />
-          <span className="ml-2.5 text-sm text-quiet">Loading your API keys and usage…</span>
-        </SurfaceCard>
+        <CardsSkeleton label="Loading your API keys and usage…" cardClassName="h-56" />
       ) : error ? (
         <div
           role="alert"

@@ -87,5 +87,28 @@ export function useTimetableEditor() {
     }
   }, [])
 
-  return { saving, error, lastCalendarSync, applyChange, removeChange, clearError: () => setError(null) }
+  /** Puts back a change that removeChange took off. */
+  const restoreChange = useCallback(async (overrideId: string) => {
+    setSaving(true)
+    setError(null)
+    try {
+      const res = await fetch(`/api/timetable/changes/${encodeURIComponent(overrideId)}/restore`, {
+        method: "POST",
+      })
+      const data = await res.json()
+      if (!res.ok) {
+        throw new Error(data?.error || data?.detail || "Failed to restore that timetable change.")
+      }
+      if (data?.calendar_sync) setLastCalendarSync(data.calendar_sync)
+      return data
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Failed to restore that timetable change."
+      setError(msg)
+      throw err
+    } finally {
+      setSaving(false)
+    }
+  }, [])
+
+  return { saving, error, lastCalendarSync, applyChange, removeChange, restoreChange, clearError: () => setError(null) }
 }

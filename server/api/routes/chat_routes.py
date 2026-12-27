@@ -24,6 +24,7 @@ from api.deps import (
     get_aura,
 )
 from api.schemas import ChatRequest
+from pipeline import feature_switches
 from pipeline.exceptions import ContextLengthExceeded, RAGPipelineError
 from pipeline.memory.conversation_memory import get_conversation_memory, _truncate_tokens
 from pipeline.memory.user_memory import get_user_memory_store
@@ -211,6 +212,8 @@ async def _start_worker(fn, reservation, quota_lock, identity, user_keys, deadli
 
 
 def _resolve_request(body: ChatRequest, identity: Identity, req: Request):
+    if identity.role == "guest" and not feature_switches.is_on("guest_chat"):
+        raise feature_switches.paused("guest_chat")
     # No fixed truncation: ConversationMemory.prepare() budgets the full tail
     # against the model window and folds the overflow into the summary. Pydantic
     # already caps history at 20 turns (schemas.ChatRequest).
@@ -284,7 +287,7 @@ async def _lookup_response_cache(body, identity, scope, deadline):
         return None, None, None
 
 
-async def _store_response_cache(cache, node18, question, scope, result, payload, deadline):
+async def _store_response_cache(cache, node18, question, scope, result, payload, deadline, diagnostics=None):
     eligibility = result.get("cache_eligibility")
     if eligibility == "do_not_cache" or (isinstance(eligibility, dict) and eligibility.get("eligible") is False):
         return
@@ -293,8 +296,10 @@ async def _store_response_cache(cache, node18, question, scope, result, payload,
         if node18 is not None:
             await node18.store(result, payload)
         elif cache is not None:
-            options = {"scope": scope} if scope else {}
-            await run_in_threadpool(cache.set, question, payload, **_cache_write_options(options, result))
+            options = _cache_write_options({"scope": scope} if scope else {}, result)
+            if diagnostics and any(step.startswith("retrieval.") for step in diagnostics.snapshot()["degraded"]):
+                options["today_only"] = True  # part of the search was down, so try again tomorrow
+            await run_in_threadpool(cache.set, question, payload, **options)
 
     if cache is not None or node18 is not None:
         try:
@@ -665,7 +670,7 @@ async def chat(
             if not result.get("pulse_cache_skip") and not _is_cacheable_error_answer(ans):
                 await _store_response_cache(
                     cache, node18, body.question, cache_scope, result,
-                    {"answer": ans, "sources": result.get("sources") or []}, deadline,
+                    {"answer": ans, "sources": result.get("sources") or []}, deadline, diagnostics,
                 )
         limit_info = _resolve_limit_info(None, user_keys, diagnostics)
         if result.get("status") == "failed" and limit_info and limit_info.reason:
@@ -1140,7 +1145,7 @@ async def chat_stream(
                     if not result.get("pulse_cache_skip") and not _is_cacheable_error_answer(answer):
                         await _store_response_cache(
                             cache, node18, body.question, cache_scope, result,
-                            {"answer": answer, "sources": citations}, deadline,
+                            {"answer": answer, "sources": citations}, deadline, diagnostics,
                         )
 
                 # Record query trace telemetry for streaming success/early-exit

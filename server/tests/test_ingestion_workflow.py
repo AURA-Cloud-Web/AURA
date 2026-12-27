@@ -56,7 +56,7 @@ def test_baseline_workflow_requires_approval_and_verified_ingestion_artifact():
     assert job["env"]["AURA_UNICODE_CITATIONS"] == "true"
     assert job["env"]["AURA_UNIFIED_PLANNER"] == "true"
     assert job["env"]["RERANKER_MODE"] == "pinecone"
-    download = next(step for step in steps if step.get("uses") == "actions/download-artifact@v4")
+    download = next(step for step in steps if step.get("uses", "").startswith("actions/download-artifact@"))
     assert download["with"]["name"] == "ingested-corpus"
     assert download["with"]["run-id"] == "${{ inputs.ingestion_run_id }}"
     assert job["env"]["PINECONE_EMBED_DIMENSION"] == "768"
@@ -87,11 +87,11 @@ def test_baseline_validation_receives_no_secrets_and_skips_live_work_without_app
 def test_baseline_checkpoint_download_is_separate_from_ingestion_and_always_uploaded():
     job = workflow("evaluate-corpus.yml")["jobs"]["baseline"]
     resume = next(step for step in job["steps"] if step.get("with", {}).get("name") == "corpus-baseline"
-                  and step.get("uses") == "actions/download-artifact@v4")
+                  and step.get("uses", "").startswith("actions/download-artifact@"))
     assert resume["if"] == "inputs.resume_run_id != ''"
     assert resume["with"]["path"] == "phase2-resume/"
     assert resume["with"]["run-id"] == "${{ inputs.resume_run_id }}"
-    upload = next(step for step in job["steps"] if step.get("uses") == "actions/upload-artifact@v4")
+    upload = next(step for step in job["steps"] if step.get("uses", "").startswith("actions/upload-artifact@"))
     assert upload["if"] == "always()"
     run = next(step for step in job["steps"] if step.get("name", "").startswith("Run the approved"))
     assert "--resume phase2-resume/baseline.json" in run["run"]

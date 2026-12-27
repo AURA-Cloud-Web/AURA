@@ -121,3 +121,19 @@ describe('the rest of the gate is unchanged', () => {
     expect(await res.json()).toEqual({ error: 'Unauthorized' })
   })
 })
+
+describe('someone who still owes their authenticator code', () => {
+  beforeEach(() => mockToken.mockResolvedValue({ role: 'student', erpId: 'S1', twoFactor: 'e1' } as never))
+
+  it('is led to the page that asks for it, from anywhere', async () => {
+    for (const path of ['/', '/dashboard', '/login']) {
+      expect((await proxy(req(path))).headers.get('location')).toBe('http://localhost:3000/two-factor')
+    }
+    expect(passedThrough(await proxy(req('/two-factor')))).toBe(true)
+    expect(passedThrough(await proxy(req('/api/auth/two-factor')))).toBe(true)
+  })
+
+  it('gets nothing from the API', async () => {
+    expect((await proxy(req('/api/timetable/me'))).status).toBe(401)
+  })
+})

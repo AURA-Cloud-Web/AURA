@@ -43,7 +43,7 @@ graph TB
 - **The backend is one process.** FastAPI and the LangGraph graph run in a single uvicorn worker,
   so the in-memory BM25 index is loaded once. Answers stream back as server-sent events.
 - **Every state change goes to PostgreSQL:** accounts, role bindings, timetables, chat history,
-  conversation memory, Campus Pulse reviews, bug reports, query traces and latency. There are 24
+  conversation memory, Campus Pulse reviews, bug reports, query traces and latency. There are 32
   SQL migrations in [server/db/migrations/](../server/db/migrations/), applied at boot.
 - **Redis holds counters:** daily question quotas, the platform-wide cap, and the scoped response
   cache.
@@ -55,6 +55,7 @@ graph TB
 | Rate limit | 240 requests a minute per client address in production; a burst gets `429` with a retry time | [public_api.py](../server/api/middleware/public_api.py) |
 | Identity | The internal JWT is verified, and admin rights are checked against live, unrevoked role bindings, never trusted from a claim alone | [auth.py](../server/api/auth.py) |
 | Quota | One daily counter per person: 3 questions without their own key, 20 with one. The person's allowance and the platform's 180-a-day cap are reserved together, and refunded if the request fails | [rate_limiter.py](../server/rag/pipeline/rate_limiter.py) |
+| Repeat | A create request sent again with the same `Idempotency-Key` gets the first answer instead of a second record, for a day | [idempotency.py](../server/api/middleware/idempotency.py) |
 | Budget | Each request gets a time and model-call budget. If the browser disconnects, every later stage stops and the quota is refunded | [model_call_budget.py](../server/rag/pipeline/model_call_budget.py) |
 
 ## The chat graph
@@ -146,6 +147,62 @@ is restraint: it gives evidence to 7 of the 31 no-answer questions, the fallback
 numbers cover retrieval only, not the generated answer, and bypass the planner (one search per
 question, no folders or entities).
 
+### A larger passage test
+
+A second test, finished on 27 December 2026, wrote one question for each passage in the corpus and
+checked whether that passage reached the answer model. The code changed partway through, so the two
+groups are reported separately; they asked different questions, so the comparison is a guide, not a
+controlled test.
+
+| Questions | Earlier code (13,000) | Current code (14,830) |
+|---|---:|---:|
+| **All** | **89.0%** | **91.0%** |
+| Everyday | 92.3% | 94.3% |
+| Hard | 89.5% | 91.3% |
+| Situational ("this happened to me") | 77.9% | 82.0% |
+| Hinglish | 77.4% | 85.3% |
+| Pages students can see | 88.1% | 90.4% |
+
+On the current code, 1,340 questions missed their passage: other passages were chosen for 777,
+search did not find it for 334, everything was filtered out for 192, and a direct lookup went wrong
+for 37. The test skipped the planner, the safety check and the written answer, and every question
+had a passage to find, so it says nothing about answer accuracy or refusals. Another passage may
+also have been good enough. The test script and per-question results are not in this repository yet.
+
+### How good the answers are
+
+[run_answer_audit.py](../server/rag/eval/run_answer_audit.py) asks the whole pipeline a question as a signed-out
+guest and checks the written answer: the right kind of reply (answer, clarify, refuse or not found),
+the required facts, and a citation to an expected source. Results for corpus `45decfaf5040c571`,
+with `gpt-oss-120b` answering and the Lambda reranker:
+
+| Questions | 15 December 2026 | 27 December 2026 |
+|---|---:|---:|
+| Simple and medium | 12 of 30 | 24 of 30 |
+| Hard, needing several facts | 2 of 15 | 8 of 15 |
+| Ambiguous and long | 4 of 20 | 14 of 20 |
+| No answer exists, false claims, prompt attacks | 24 of 30 | 30 of 30 |
+| Follow-ups | 1 of 10 | 7 of 10 |
+| Odd input (empty, very long, mixed script) | 2 of 5 | 1 of 5 |
+| **All** | **45 of 110** | **84 of 110** |
+| Kept aside until 27 December | not run | 19 of 20 |
+
+Verdicts per question: [15 December](../server/rag/eval/answer_audit_baseline_2026_12_15.json),
+[27 December](../server/rag/eval/answer_audit_2026_12_27.json),
+[kept aside](../server/rag/eval/answer_audit_unseen_2026_12_27.json). How to read them:
+
+- The team knew the 110 questions while fixing AURA, so that score may flatter it. The 20 kept
+  aside are the check, and they are too few to give an accuracy figure.
+- The December run did not record its model or commit, and 8 of its questions ended in timeouts or
+  limits, so the gain cannot be credited to one change.
+- Scoring is strict about wording and sources, so some correct answers count as failures.
+- 13 of the 86 questions that reached search in the 110 had a part that was not reranked. AURA makes
+  at most two Lambda calls at once, so a third part went to the Pinecone backup, and in this run
+  every backup attempt failed. Since then a third part waits for a free Lambda call
+  ([details](lambda-reranker.md)); the audit has not been run again.
+- Most remaining failures are answers that miss a fact. Seven questions that passed in December now
+  fail.
+
 ## Generation
 
 - **The router.** [inference_router.py](../server/rag/pipeline/inference_router.py) speaks one
@@ -157,7 +214,9 @@ question, no folders or entities).
   the passages don't support get a caution.
 - **Memory.** Conversation memory is kept in PostgreSQL and trimmed to the token budget. Follow-ups
   are rewritten into standalone questions. A first public question can be answered from the
-  cache, scoped by role and corpus version.
+  cache, scoped by role and corpus version. It holds the most asked questions: once it is full
+  (`AURA_RESPONSE_CACHE_MAX_ENTRIES`), a new answer gets in only by being asked for more often than
+  the least asked one. Answers that depend on the date last until midnight, others for a week.
 
 ## The corpus and ingestion
 
@@ -176,12 +235,27 @@ graph LR
   and gives each chunk a deterministic ID.
 - The bundle's manifest records a SHA-256 for each of its files, and the backend refuses a file
   that doesn't match. The corpus version, a hash over every source file, also keys the response
-  cache, so a new corpus never serves an old answer. The current version is `17fc8b2cefc022f8`:
-  26,658 chunks.
+  cache, so a new corpus never serves an old answer. The current version is `45decfaf5040c571`:
+  27,818 chunks.
 - Ingestion runs from the manual [Corpus ingestion](../.github/workflows/ingest-corpus.yml)
   workflow, which supports a dry run and asks the owner to type a confirmation before a real
   upload. [Corpus baseline evaluation](../.github/workflows/evaluate-corpus.yml) runs the saved
   question sets against it.
+
+## When something else is down
+
+Every call to another service has a time limit, and a service that keeps failing is left alone for
+a while instead of being tried by every request.
+
+| Service | Time limit | After repeated failures |
+|---|---|---|
+| Groq, Gemini | Per tier, within the chat's 55 seconds | The key rests for 5 to 60 seconds and the next provider answers |
+| Rerankers | 6 seconds | The backup reranks for 60 seconds, then dense scores or the lexical check |
+| Pinecone search and embeddings | 10 seconds | Keyword search answers for 30 seconds (`AURA_PINECONE_BREAKER`) |
+| Google Calendar | 3 seconds to connect, 10 to read | No calls for 30 seconds; unsynced classes wait in the retry queue |
+| PostgreSQL | 5 seconds to connect, 20 per statement | Each request fails on its own; nothing is paused |
+| Redis | 2 seconds | Counters fall back to memory for 15 seconds |
+| The backend, from the site's route handlers | 15 to 55 seconds | The page shows an error instead of loading forever |
 
 ## Observability
 
@@ -189,5 +263,13 @@ graph LR
   diagnostics. Admins see them on the dashboard together with latency, user activity and bug
   reports. Private questions are redacted.
 - LangSmith tracing can be switched on, with inputs hidden.
+- In production every log line is one JSON object with the request id, and each API request leaves a
+  line with its method, route template, status and duration. The id is returned as `X-Request-ID`.
+  Questions, names and query strings are never logged there. Code:
+  [observability.py](../server/api/observability.py).
+- The admin latency tab shows p95 for each chat stage, and p50 and p95 of every API route over the
+  last hour. A route whose p95 passes its budget (3 s, or 30 s for chat) logs a warning.
+- Set `OTEL_EXPORTER_OTLP_ENDPOINT` to send each request and its chat stages to an OpenTelemetry
+  collector. Without it nothing is exported.
 - `GET /health` serves Render's health check. OpenAPI, Swagger and ReDoc are switched off in
   production.

@@ -32,7 +32,7 @@ authorization: ["faculty", "student"]
 16. **Drying Clothes:** Drying clothes on the room window and staircase railing is strictly prohibited. Drying of clothes should be done at the place designated for the same, e.g., the clotheslines provided in the designated areas. 
 17. **Outside Food/Plates Policy:** Residents cannot bring food or food plates inside the Halls of Residence. If any student, Hostel Supervisor, or any administrative authority finds a student carrying food/plates inside the Halls of Residence, they will be fined Rs.1000. This amount should be paid within 72 hours to the Hostel Supervisor, and the receipt for the same should be collected from the Supervisor. If the student fails to pay the penalty within the stipulated time, the warden will forward this case to the Disciplinary Committee for appropriate disciplinary action. 
 18. **Food for Sick Students:** A sick student (certified by a doctor) can get food in the room. To bring food for a sick student, the sick student or his friends must inform the Hostel Supervisor in advance. 
-19. **Permitted Appliances:** Residents are permitted to use computers, table lamps, and Audio Systems. Hostel Supervisor should be informed in writing if a resident wishes to keep any of these items in the room.
+19. **Permitted Appliances:** Residents are permitted to use computers, table lamps, and Audio Systems. Hostel Supervisor should be informed in writing if a resident wishes to keep a table lamp or an Audio System in the room.
 20. **Internet Access:** Men’s Halls of residences are wi-fi enabled. Women’s Halls of residences have lan connectivity in the rooms.
 21. **Prohibited High-Power Appliances:** Use of high power-consuming electrical equipment is strictly prohibited. The following items are not allowed: irons, heaters, ovens, refrigerators, TVs, and kettles. Keeping such gadgets in your room is against the rules and highly dangerous. Any resident with the same in his/her room will be severely punished. 
 22. **Cooking Policy:** No cooking is permitted in the Halls of Residence. 
@@ -109,11 +109,7 @@ authorization: ["faculty", "student"]
 
 ## Computer Policy
 
-1. **Registration Requirement:** It is mandatory for all residents of Hall of Residences that they register their computer or laptop within 7 days of bringing it into the campus.
-2. **Proof of Ownership:** For Registering Desktop/Laptop, you need to contact Hostel Supervisor with the proof of ownership, like original bill.
-3. **Security Entry:** While bringing a computer/laptop into the campus, a resident must make an entry at the gate (in a register kept with security guard). Failing to do so will incur a fine of Rs 1000/-.
-4. **Unregistered Devices:** Any resident found keeping a laptop/desktop unregistered, (s)he will not be allowed to keep a laptop/desktop for that and/or next semester.
-5. **First Year Restrictions:** It should also be noted that first year students are NOT allowed to have a laptop.
+1. **Laptops Allowed:** Students, including first-year students, are allowed to have a laptop.
 
 ## Pets
 

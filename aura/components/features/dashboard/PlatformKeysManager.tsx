@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { AlertCircle, Loader2, RefreshCw } from "lucide-react"
+import { AlertCircle, RefreshCw } from "lucide-react"
 
 import {
   LLM_PROVIDER_META,
@@ -9,6 +9,7 @@ import {
   formatCompactNumber,
   type LlmProviderMeta,
 } from "@/components/features/settings/LlmProviderPanel"
+import { CardsSkeleton } from "@/components/ui/skeleton"
 import { SurfaceCard } from "@/components/ui/aura-primitives"
 import { PLATFORM_KEYS_API, useLlmKeys } from "@/hooks/use-llm-keys"
 import type { LlmProvider } from "@/lib/llm-keys-types"
@@ -39,10 +40,7 @@ export function PlatformKeysManager() {
 
   if (isLoading && !data) {
     return (
-      <SurfaceCard padding="lg" className="flex items-center justify-center py-12">
-        <Loader2 className="size-5 animate-spin text-aura-cobalt" />
-        <span className="ml-2.5 text-sm text-quiet">Loading shared keys…</span>
-      </SurfaceCard>
+      <CardsSkeleton label="Loading shared keys…" count={2} cardClassName="h-64" />
     )
   }
 

@@ -43,6 +43,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
 
 import db.connection as db_conn
 from access_control import bindings_grant_admin
+from api import two_factor
 from api.academic_scope_persist import programme_duration, upsert_student_academic_scope
 from pipeline.india_time import now_ist
 
@@ -245,7 +246,9 @@ def _resolve_identity(email: str, allow_provision: bool = True, refresh: bool = 
                     WHERE rb.erp_id = user_identity_map.erp_id
                       AND rb.revoked = FALSE
                       AND (rb.expires_at IS NULL OR rb.expires_at > NOW())
-                  ) AS live_bindings
+                  ) AS live_bindings,
+                  (SELECT tf.enabled_at::text FROM user_two_factor tf
+                   WHERE tf.erp_id = user_identity_map.erp_id) AS two_factor
            FROM user_identity_map
            WHERE email = %s""",
         (email.lower().strip(),),
@@ -286,6 +289,9 @@ def _resolve_identity(email: str, allow_provision: bool = True, refresh: bool = 
             "role": row["role"],
             # Separate from role so one person can be a student and an admin.
             "is_admin": bindings_grant_admin(row.get("live_bindings")),
+            # Set when this person signs in with a second step. Next.js holds the
+            # session back until the code for this same enrolment is accepted.
+            "two_factor": row.get("two_factor") if two_factor.asking() else None,
             "department": dept,
             "full_name": row.get("full_name"),
             "current_year": yr,

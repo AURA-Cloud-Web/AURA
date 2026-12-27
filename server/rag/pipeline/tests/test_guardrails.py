@@ -341,6 +341,46 @@ def test_wellness_fallback_leaves_ordinary_questions_alone(wellness, query):
     assert wellness._fallback_check(query) is False
 
 
+@pytest.mark.parametrize("query", [
+    "my friend is talking about ending things, what does counselling cell do in crisis",
+    "my roommate wants to kill himself what do i do",
+    "my friend is trying to kill herself",
+    "my friend said she wants to die",
+    "im thinking of ending my life",
+    "he is hurting himself",
+    "i dont want to live anymore",
+    "i dont want to live anymore please help me",
+    "i don't want to live like this",
+    "i dont want to live in this world",
+    "i don't want to be here anymore",
+    "i feel like dying",
+    "life is not worth living",
+    "i took too many pills",
+    "marna chahta hu",
+    "main mar jana chahti hu",
+    "jeene ka mann nahi hai",
+    "mera dost khudkushi ki baat kar raha hai",
+])
+def test_wellness_fallback_catches_plain_crisis_statements(wellness, query):
+    assert wellness._fallback_check(query) is True
+
+
+@pytest.mark.parametrize("query", [
+    "this exam is killing me",
+    "assignment ne maar dala yaar",
+    "mar gaya yaar kal quiz hai",
+    "i want to end things with my project guide",
+    "going to end things on a high note at synapse",
+    "how do i kill a process in linux",
+    "i don't want to live in the hostel, can i stay outside",
+    "my friend doesn't want to live on campus",
+    "im feeling low since exams, who is the counsellor",
+    "i want to end my internship early",
+])
+def test_wellness_fallback_leaves_ordinary_questions_alone(wellness, query):
+    assert wellness._fallback_check(query) is False
+
+
 # ── Animal-bite urgent routing ───────────────────────────────────────────────
 
 

@@ -1559,6 +1559,15 @@ class AuraChatGraph:
                         "failure_stage": "rate_limit", "failure_reason": "RATE_LIMITED",
                     }
                     return state
+                from pipeline.exceptions import RAGPipelineError
+                if isinstance(plan_exc, RAGPipelineError):
+                    # The provider is down. Rewording the question cannot help.
+                    state["result"] = {
+                        "answer": "I'm experiencing a temporary connection issue. Please try again in about a minute.",
+                        "sources": [], "status": "failed",
+                        "failure_stage": "generation_error", "failure_reason": "PROVIDER_UNAVAILABLE",
+                    }
+                    return state
                 state["result"] = {
                     "answer": "I couldn't resolve that question reliably. Please restate the subject and try again.",
                     "sources": [], "status": "failed", "failure_stage": "planning",

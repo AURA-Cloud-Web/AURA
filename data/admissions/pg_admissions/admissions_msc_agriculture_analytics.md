@@ -69,8 +69,9 @@ The decision of the concerned authorities of DAU (Formerly DA-IICT), AAU and IIR
 
 At the time of counselling an amount of Rs. 1,50,000/- (Rs. 1,00,000/- towards Tuition Fee for the first semester, Rs. 25,000/- as Caution Deposit (refundable) and Rs. 25,000/- (per semester) as value added course fee) is payable. The Registration Fee is payable at the time of Registration and hostel rent on allotment of Hostel Room.
 
-| Tuition fee | Rs. 1,00,000 per Semester |
+| Fee type | Amount |
 | --- | --- |
+| Tuition fee | Rs. 1,00,000 per Semester |
 | Value Added Course fee | Rs. 25,000/- per semester. |
 | Registration Fee | Rs. 2,500 per Semester |
 | Caution Deposit | Rs. 25,000 (Refundable at the end of the program) |

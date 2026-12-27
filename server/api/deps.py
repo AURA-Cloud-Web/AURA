@@ -3,6 +3,7 @@ import asyncio
 import logging
 import os
 import threading
+import time
 
 logger = logging.getLogger(__name__)
 
@@ -48,6 +49,29 @@ def get_aura():
                 _ = aura.chatbot
                 _aura = aura
     return _aura
+
+
+_RETRY_WARMUP_SECONDS = 30
+_next_warmup = 0.0
+
+
+def is_ready() -> bool:
+    """True once the chat graph is built. After a failed start, tries again now and then."""
+    global _next_warmup
+    if _aura is not None or os.getenv("AURA_WARMUP", "1") == "0":
+        return True
+    now = time.monotonic()
+    if now >= _next_warmup:
+        _next_warmup = now + _RETRY_WARMUP_SECONDS
+
+        def retry():
+            try:
+                get_aura()
+            except Exception as exc:
+                logger.error("[deps] AURA is not ready: %s", exc)
+
+        threading.Thread(target=retry, name="aura-warmup", daemon=True).start()
+    return False
 
 
 async def warm_aura() -> None:

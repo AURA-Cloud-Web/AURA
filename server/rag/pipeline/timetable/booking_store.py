@@ -1344,16 +1344,29 @@ def get_appointment_by_idempotency_key(idempotency_key: str, actor_erp_id: str) 
     return appt
 
 
+# What is still to come, soonest first, then what is over, latest first. A list
+# cut at LIMIT in plain date order kept the oldest rows and hid the next ones.
+_UPCOMING_FIRST = """CASE WHEN {t}end_at >= ? THEN 0 ELSE 1 END,
+                CASE WHEN {t}end_at >= ? THEN {t}start_at END,
+                {t}start_at DESC, {t}{id}"""
+# One more than any page, so a caller can ask for limit + 1 to learn if more follow.
+_MAX_ROWS = 201
+
+
 def list_appointments_for_user(
     erp_id: str,
     *,
     status: Optional[BookingStatus] = None,
+    booking_type: Optional[str] = None,
+    starts_from: Optional[datetime.datetime] = None,
+    starts_before: Optional[datetime.datetime] = None,
     limit: int = 50,
+    offset: int = 0,
 ) -> list[AppointmentRecord]:
     uid = str(erp_id or "").strip()
     if not uid:
         return []
-    safe_limit = max(1, min(int(limit), 200))
+    safe_limit = max(1, min(int(limit), _MAX_ROWS))
     clauses = [
         """(a.organizer_erp_id = ? OR a.host_erp_id = ? OR EXISTS (
                SELECT 1 FROM gcal_appointment_participants p
@@ -1364,15 +1377,25 @@ def list_appointments_for_user(
     if status is not None:
         clauses.append("a.status = ?")
         params.append(status.value)
-    params.append(safe_limit)
+    if booking_type:
+        clauses.append("a.booking_type = ?")
+        params.append(booking_type)
+    if starts_from is not None:
+        clauses.append("a.start_at >= ?")
+        params.append(_to_utc_iso(starts_from))
+    if starts_before is not None:
+        clauses.append("a.start_at < ?")
+        params.append(_to_utc_iso(starts_before))
+    now_iso = _now_iso()
+    params.extend((now_iso, now_iso, safe_limit, max(0, int(offset))))
 
     with token_vault._connect() as conn:
         _ensure_tables(conn)
         rows = conn.execute(
             f"""SELECT a.* FROM gcal_appointments a
                 WHERE {' AND '.join(clauses)}
-                ORDER BY a.start_at ASC, a.created_at DESC
-                LIMIT ?""",
+                ORDER BY {_UPCOMING_FIRST.format(t="a.", id="booking_id")}
+                LIMIT ? OFFSET ?""",
             tuple(params),
         ).fetchall()
         if not rows:
@@ -1691,20 +1714,19 @@ def list_shared_event_records(
     viewer_erp_id: Optional[str] = None,
     include_cancelled: bool = False,
     limit: int = 100,
+    offset: int = 0,
 ) -> list[SharedEventRecord]:
-    safe_limit = max(1, min(int(limit), 200))
+    safe_limit = max(1, min(int(limit), _MAX_ROWS))
+    now_iso = _now_iso()
+    where = "" if include_cancelled else "WHERE status <> 'CANCELLED'"
     with token_vault._connect() as conn:
         _ensure_tables(conn)
-        if include_cancelled:
-            rows = conn.execute(
-                "SELECT * FROM gcal_shared_events ORDER BY start_at ASC LIMIT ?",
-                (safe_limit,),
-            ).fetchall()
-        else:
-            rows = conn.execute(
-                "SELECT * FROM gcal_shared_events WHERE status <> 'CANCELLED' ORDER BY start_at ASC LIMIT ?",
-                (safe_limit,),
-            ).fetchall()
+        rows = conn.execute(
+            f"""SELECT * FROM gcal_shared_events {where}
+                ORDER BY {_UPCOMING_FIRST.format(t="", id="event_id")}
+                LIMIT ? OFFSET ?""",
+            (now_iso, now_iso, safe_limit, max(0, int(offset))),
+        ).fetchall()
         if not rows:
             return []
         eids = [str(r["event_id"]) for r in rows]

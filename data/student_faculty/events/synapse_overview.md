@@ -15,10 +15,10 @@ Synapse is the annual cultural-and-technical festival of Dhirubhai Ambani Univer
 
 ## Administrative Point of Contact
 
-| Role | Name | Contact Number |
+| Role | Name | Committee Email |
 |---|---|---|
-| **Convener** | Om Santoki | +91 93289 56812 |
-| **Deputy Convener** | Sujal Mohapatra | +91 83190 35018 |
+| **Convener** | Om Santoki | synapse@dau.ac.in |
+| **Deputy Convener** | Sujal Mohapatra | synapse@dau.ac.in |
 
 ---
 

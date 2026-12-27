@@ -15,6 +15,23 @@ from pipeline.understanding.node10_entities.candidate_lookup import (
 )
 
 
+class FakeAnswerRedis:
+    """The two scripts of ResponseCache without its limits; test_popular_answers.py runs the real ones."""
+
+    def __init__(self) -> None:
+        self.values: dict[str, str] = {}
+        self.ttls: dict[str, int] = {}
+
+    def eval(self, script, key_count, *args):
+        from pipeline.memory.response_cache import _STORE
+
+        keys, argv = args[:key_count], args[key_count:]
+        if script is _STORE:
+            self.values[keys[4]], self.ttls[keys[4]] = argv[1], argv[2]
+            return 1
+        return next((self.values[key] for key in keys[2:] if key in self.values), None)
+
+
 class AtomicFakeRedis:
     """Thread-safe, TTL-aware in-memory fake redis.Redis supporting Node 17 & Node 18 Lua scripts."""
 

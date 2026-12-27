@@ -23,7 +23,8 @@ in-memory store for single-process dev/tests.
 Chat endpoints reserve the identity allowance and the shared platform allowance
 atomically. Failed requests refund both reservations. Cache hits bypass them.
 The platform allowance is AURA_PLATFORM_DAILY_CAP (default 180) for each shared key,
-so adding a key in the admin dashboard raises it.
+so adding a key in the admin dashboard raises it. AURA_GUEST_DAILY_SHARE keeps part
+of it for people who signed in.
 
 v9 fix: the window used to be a rolling 24h lookback from "now" on every
 check, while the client's counter (aura/hooks/use-aura-chat.ts) resets on
@@ -133,7 +134,7 @@ class InMemoryQuotaStore:
         with self._lock:
             for key, limit in buckets.items():
                 if len(self._prune(key, _day_start(now))) >= limit:
-                    raise QuotaExceeded(limit, platform=key == PLATFORM_BUCKET)
+                    raise QuotaExceeded(limit, platform=key in SHARED_BUCKETS)
             for key in buckets:
                 self._buckets[key][member] = now
             return {key: limit - len(self._buckets[key]) for key, limit in buckets.items()}
@@ -222,7 +223,7 @@ class RedisQuotaStore:
         )
         if not result[0]:
             key = keys[result[1] - 1]
-            raise QuotaExceeded(buckets[key], platform=key == PLATFORM_BUCKET)
+            raise QuotaExceeded(buckets[key], platform=key in SHARED_BUCKETS)
         return dict(zip(keys, result[1:]))
 
     def reserve(self, buckets, member):
@@ -322,6 +323,8 @@ def peek_remaining(quota_key: str, role: str, own_keys: int = 0) -> Optional[int
 
 
 PLATFORM_BUCKET = "__platform_daily__"
+GUEST_BUCKET = "__guests_daily__"
+SHARED_BUCKETS = {PLATFORM_BUCKET, GUEST_BUCKET}
 
 
 @dataclass
@@ -369,6 +372,17 @@ def platform_daily_cap() -> int:
     return _env_int("AURA_PLATFORM_DAILY_CAP", 180) * max(1, InferenceRouter.platform_key_count())
 
 
+def guest_daily_cap() -> Optional[int]:
+    """Questions per UTC day for all guests together; None means no separate cap.
+
+    A guest is only a cookie, so clearing it starts a new allowance. Without a
+    cap on all of them, one person could use up the shared keys for everyone.
+    AURA_GUEST_DAILY_SHARE is a percentage of the platform's own cap.
+    """
+    share = _env_int("AURA_GUEST_DAILY_SHARE", 100)
+    return max(1, platform_daily_cap() * share // 100) if share < 100 else None
+
+
 def platform_quota() -> dict[str, int]:
     limit = platform_daily_cap()
     return {
@@ -383,4 +397,7 @@ def question_reservation(key, role, own_keys):
     buckets = {key: limit} if limit is not None else {}
     if not own_keys:
         buckets[PLATFORM_BUCKET] = platform_daily_cap()
+        guest_cap = guest_daily_cap() if (role or "").lower() == "guest" else None
+        if guest_cap is not None:
+            buckets[GUEST_BUCKET] = guest_cap
     return QuotaReservation(key, buckets)

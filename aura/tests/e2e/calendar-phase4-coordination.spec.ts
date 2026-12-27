@@ -1,4 +1,5 @@
-import { expect, test } from "@playwright/test"
+import { expect } from "@playwright/test"
+import { test } from "./signed-in"
 
 test.describe("Calendar Phase 4 coordination E2E", () => {
   test("student books faculty appointment, confirms/reschedules/cancels, and RSVPs to shared event", async ({ page }) => {
@@ -110,7 +111,7 @@ test.describe("Calendar Phase 4 coordination E2E", () => {
 
     await page.goto("/dashboard?tab=appointments")
     await expect(page.getByText("Existing Advising Slot")).toBeVisible()
-    await page.getByRole("button", { name: "Confirm" }).click()
+    await page.getByRole("button", { name: "Confirm", exact: true }).click()
     await expect(page.getByText("confirmed", { exact: true })).toBeVisible()
 
     await page.getByRole("button", { name: /Book Faculty Appointment/i }).click()

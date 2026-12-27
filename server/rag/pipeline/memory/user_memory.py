@@ -215,7 +215,9 @@ class RedisUserMemoryStore:
     def __init__(self, redis_url: str):
         import redis
 
-        self._r = redis.Redis.from_url(redis_url, decode_responses=True)
+        self._r = redis.Redis.from_url(
+            redis_url, decode_responses=True, socket_timeout=2, socket_connect_timeout=2,
+        )
         self._prefix = os.environ.get("REDIS_USER_MEMORY_PREFIX", "aura:user-memory:")
         self._ttl_seconds = _env_int(
             "REDIS_USER_MEMORY_TTL_SECONDS",

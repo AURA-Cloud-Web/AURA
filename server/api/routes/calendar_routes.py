@@ -1774,8 +1774,10 @@ def list_calendar_bookings(
     from_date: str | None = Query(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$"),
     to_date: str | None = Query(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$"),
     limit: int = Query(default=50, ge=1, le=200),
+    offset: int = Query(default=0, ge=0),
     identity: Identity = Depends(require_identity),
 ):
+    """Bookings, upcoming first. `next_offset` starts the next page and is null on the last one."""
     _require_phase4_user(identity)
     status_filter: BookingStatus | None = None
     if status and status.lower() != "all":
@@ -1783,23 +1785,27 @@ def list_calendar_bookings(
             status_filter = BookingStatus(status.upper())
         except ValueError as exc:
             raise HTTPException(status_code=422, detail=f"Invalid booking status '{status}'.") from exc
-    fetch_limit = max(limit, 200) if (booking_type or from_date or to_date) else limit
-    items = booking_service.list_bookings_for_user(identity, status=status_filter, limit=fetch_limit)
-    if booking_type and booking_type.lower() != "all":
-        items = [b for b in items if b.booking_type.value == booking_type.lower()]
-    if from_date or to_date:
-        filtered_items = []
-        for b in items:
-            st_dt = planner_orchestrator._to_ist(planner_orchestrator._safe_parse_iso(b.start_at))
-            local_date = st_dt.date().isoformat() if st_dt else str(b.start_at)[:10]
-            if from_date and local_date < from_date:
-                continue
-            if to_date and local_date > to_date:
-                continue
-            filtered_items.append(b)
-        items = filtered_items
-    items = items[:limit]
-    return {"bookings": [_serialize_booking(b) for b in items]}
+    ist = datetime.timezone(datetime.timedelta(hours=5, minutes=30))
+
+    def _day_start(value: str, name: str) -> datetime.datetime:
+        try:
+            return datetime.datetime.combine(datetime.date.fromisoformat(value), datetime.time.min, tzinfo=ist)
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=f"Invalid {name} '{value}'.") from exc
+
+    items = booking_service.list_bookings_for_user(
+        identity,
+        status=status_filter,
+        booking_type=booking_type.lower() if booking_type and booking_type.lower() != "all" else None,
+        starts_from=_day_start(from_date, "from_date") if from_date else None,
+        starts_before=_day_start(to_date, "to_date") + datetime.timedelta(days=1) if to_date else None,
+        limit=limit + 1,
+        offset=offset,
+    )
+    return {
+        "bookings": [_serialize_booking(b) for b in items[:limit]],
+        "next_offset": offset + limit if len(items) > limit else None,
+    }
 
 
 @router.post("/bookings", status_code=201)
@@ -2134,14 +2140,16 @@ def list_shared_events_endpoint(
     from_date: str | None = Query(default=None),
     to_date: str | None = Query(default=None),
     limit: int = Query(default=100, ge=1, le=200),
+    offset: int = Query(default=0, ge=0),
     identity: Identity = Depends(require_identity),
 ):
     _require_phase4_user(identity)
-    evs = shared_events_service.list_shared_events(
+    evs, next_offset = shared_events_service.page_shared_events(
         identity,
         include_cancelled=include_cancelled,
         check_conflicts=True,
         limit=limit,
+        offset=offset,
     )
     if visibility:
         v_low = visibility.strip().lower()
@@ -2159,6 +2167,7 @@ def list_shared_events_endpoint(
     return {
         "events": [_serialize_shared_event(e, viewer_erp_id=str(identity.erp_id), role=identity.role) for e in evs],
         "can_create": identity.role in ("faculty", "admin"),
+        "next_offset": next_offset,
     }
 
 

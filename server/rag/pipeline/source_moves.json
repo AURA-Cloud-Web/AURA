@@ -153,7 +153,6 @@
     "files": [
       "academic_policy_disciplinary_guidelines_for_students.md",
       "academic_policy_international_students_rules_and_guidelines.md",
-      "academic_policy_medical_facilities_emergency_procedure_for_students.md",
       "academic_policy_student.md",
       "academic_policy_students_document_service.md",
       "academic_policy_vehicle_rules_for_students.md"
@@ -860,7 +859,6 @@
       "guidelines_of_exam_malpractices_and_consequences.md",
       "internship_policy_for_sponsored_projects.md",
       "late_registration_and_course_adjustment_fine_policy.md",
-      "lecture_recording_policy.md",
       "msc_ds_final_semester_project_internship_guidelines.md",
       "mtech_project_thesis_policy_2022_batch_onwards.md",
       "mtech_thesis_template_structure_guide.md"
@@ -930,8 +928,7 @@
     "files": [
       "alumni_data_privacy_policy.md",
       "data_retention_policy.md",
-      "e_governance_policy.md",
-      "it_cybersecurity_policy.md"
+      "e_governance_policy.md"
     ]
   },
   {

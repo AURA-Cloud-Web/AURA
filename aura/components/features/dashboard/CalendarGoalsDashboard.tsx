@@ -3,7 +3,10 @@
 import { useState } from "react"
 import Link from "next/link"
 import { AlertTriangle, Bot, Loader2, Plus, ShieldOff, SlidersHorizontal, Target } from "lucide-react"
+import { FieldError } from "@/components/ui/field-error"
+import { CardsSkeleton } from "@/components/ui/skeleton"
 import { cn } from "@/lib/utils"
+import { useFieldErrors } from "@/hooks/use-field-errors"
 import { useSchedulingGoals } from "@/hooks/use-scheduling-goals"
 import type { AutomationLevel, GoalStatus } from "@/lib/chat-types"
 import { GoalCardItem } from "./GoalCardItem"
@@ -42,7 +45,7 @@ export function CalendarGoalsDashboard({
   const [deadline, setDeadline] = useState("")
   const [priority, setPriority] = useState("3")
   const [goalAutoLevel, setGoalAutoLevel] = useState<AutomationLevel>(0)
-  const [formError, setFormError] = useState<string | null>(null)
+  const { show, clearEdited, field, error: fieldError } = useFieldErrors<"title" | "hours" | "session" | "deadline">()
   const internalState = useSchedulingGoals({ enabled: enabled && !goalsState })
   const {
     goals, pendingApprovals, recommendations, notifications, actionHistory,
@@ -58,24 +61,14 @@ export function CalendarGoalsDashboard({
     const cleanTitle = title.trim()
     const hours = Number(targetHours)
     const sessionMin = Number(sessionMinutes)
-    if (cleanTitle.length < 3) {
-      setFormError("Please enter a goal title (at least 3 characters).")
-      return
-    }
-    if (!Number.isFinite(hours) || hours <= 0 || hours > 200) {
-      setFormError("Target hours must be between 1 and 200.")
-      return
-    }
-    if (!Number.isFinite(sessionMin) || sessionMin < 15 || sessionMin > 240) {
-      setFormError("Session duration must be between 15 and 240 minutes.")
-      return
-    }
     const deadlineDate = deadline ? new Date(`${deadline}T23:59:00`) : null
-    if (deadlineDate && (Number.isNaN(deadlineDate.getTime()) || deadlineDate.getTime() < Date.now())) {
-      setFormError("Deadline must be a valid future date.")
-      return
-    }
-    setFormError(null)
+    const pastDeadline = deadlineDate && !(deadlineDate.getTime() >= Date.now())
+    if (!show({
+      title: cleanTitle.length < 3 ? "Please enter a goal title (at least 3 characters)." : undefined,
+      deadline: pastDeadline ? "Deadline must be a valid future date." : undefined,
+      hours: !(hours > 0 && hours <= 200) ? "Target hours must be between 1 and 200." : undefined,
+      session: !(sessionMin >= 15 && sessionMin <= 240) ? "Session duration must be between 15 and 240 minutes." : undefined,
+    })) return
     const ok = await createGoal({
       title: cleanTitle,
       subject: subject.trim() || undefined,
@@ -152,23 +145,26 @@ export function CalendarGoalsDashboard({
       ) : null}
 
       {showCreate ? (
-        <form noValidate onSubmit={(e) => void handleCreateSubmit(e)} className="rounded-2xl border border-blue-200 bg-card p-5">
+        <form noValidate onChange={clearEdited} onSubmit={(e) => void handleCreateSubmit(e)} className="rounded-2xl border border-blue-200 bg-card p-5">
           <h3 className="mb-3 flex items-center gap-2 text-sm font-bold text-foreground">
             <Target className="size-4 text-aura-cobalt" />
             Create Scheduling Goal
           </h3>
-          {formError ? <p role="alert" className="mb-3 text-xs text-destructive">{formError}</p> : null}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <label className="text-xs sm:col-span-2">
-              <span className="mb-1 block font-semibold text-aura-navy-soft">Goal Title</span>
-              <input
-                type="text"
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                placeholder="e.g. Finish ML revision before Friday"
-                className="w-full rounded-xl border border-border bg-aura-surface-subtle px-3 py-2 text-xs text-foreground placeholder:text-quiet"
-              />
-            </label>
+            <div className="text-xs sm:col-span-2">
+              <label>
+                <span className="mb-1 block font-semibold text-aura-navy-soft">Goal Title</span>
+                <input
+                  {...field("title")}
+                  type="text"
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  placeholder="e.g. Finish ML revision before Friday"
+                  className="w-full rounded-xl border border-border bg-aura-surface-subtle px-3 py-2 text-xs text-foreground placeholder:text-quiet"
+                />
+              </label>
+              <FieldError {...fieldError("title")} />
+            </div>
             <label className="text-xs">
               <span className="mb-1 block font-semibold text-aura-navy-soft">Subject (optional)</span>
               <input
@@ -179,38 +175,50 @@ export function CalendarGoalsDashboard({
                 className="w-full rounded-xl border border-border bg-aura-surface-subtle px-3 py-2 text-xs text-foreground placeholder:text-quiet"
               />
             </label>
-            <label className="text-xs">
-              <span className="mb-1 block font-semibold text-aura-navy-soft">Deadline (optional)</span>
-              <input
-                type="date"
-                value={deadline}
-                onChange={(e) => setDeadline(e.target.value)}
-                className="w-full rounded-xl border border-border bg-aura-surface-subtle px-3 py-2 text-xs text-foreground"
-              />
-            </label>
-            <label className="text-xs">
-              <span className="mb-1 block font-semibold text-aura-navy-soft">Target Hours</span>
-              <input
-                type="number"
-                min={1}
-                max={200}
-                value={targetHours}
-                onChange={(e) => setTargetHours(e.target.value)}
-                className="w-full rounded-xl border border-border bg-aura-surface-subtle px-3 py-2 text-xs text-foreground"
-              />
-            </label>
-            <label className="text-xs">
-              <span className="mb-1 block font-semibold text-aura-navy-soft">Session Length (min)</span>
-              <input
-                type="number"
-                min={15}
-                max={240}
-                step={15}
-                value={sessionMinutes}
-                onChange={(e) => setSessionMinutes(e.target.value)}
-                className="w-full rounded-xl border border-border bg-aura-surface-subtle px-3 py-2 text-xs text-foreground"
-              />
-            </label>
+            <div className="text-xs">
+              <label>
+                <span className="mb-1 block font-semibold text-aura-navy-soft">Deadline (optional)</span>
+                <input
+                  {...field("deadline")}
+                  type="date"
+                  value={deadline}
+                  onChange={(e) => setDeadline(e.target.value)}
+                  className="w-full rounded-xl border border-border bg-aura-surface-subtle px-3 py-2 text-xs text-foreground"
+                />
+              </label>
+              <FieldError {...fieldError("deadline")} />
+            </div>
+            <div className="text-xs">
+              <label>
+                <span className="mb-1 block font-semibold text-aura-navy-soft">Target Hours</span>
+                <input
+                  {...field("hours")}
+                  type="number"
+                  min={1}
+                  max={200}
+                  value={targetHours}
+                  onChange={(e) => setTargetHours(e.target.value)}
+                  className="w-full rounded-xl border border-border bg-aura-surface-subtle px-3 py-2 text-xs text-foreground"
+                />
+              </label>
+              <FieldError {...fieldError("hours")} />
+            </div>
+            <div className="text-xs">
+              <label>
+                <span className="mb-1 block font-semibold text-aura-navy-soft">Session Length (min)</span>
+                <input
+                  {...field("session")}
+                  type="number"
+                  min={15}
+                  max={240}
+                  step={15}
+                  value={sessionMinutes}
+                  onChange={(e) => setSessionMinutes(e.target.value)}
+                  className="w-full rounded-xl border border-border bg-aura-surface-subtle px-3 py-2 text-xs text-foreground"
+                />
+              </label>
+              <FieldError {...fieldError("session")} />
+            </div>
             <label className="text-xs">
               <span className="mb-1 block font-semibold text-aura-navy-soft">Priority (1-5)</span>
               <input
@@ -283,9 +291,7 @@ export function CalendarGoalsDashboard({
         </div>
 
         {loading && !hasLoadedOnce ? (
-          <div className="flex items-center justify-center rounded-2xl border border-border bg-card p-8 text-xs text-aura-slate">
-            <Loader2 className="mr-2 size-4 animate-spin text-aura-cobalt" /> Loading scheduling goals…
-          </div>
+          <CardsSkeleton label="Loading scheduling goals…" cardClassName="h-44" />
         ) : filteredGoals.length === 0 ? (
           <div className="rounded-2xl border border-border bg-card p-6 text-center text-xs text-aura-slate">
             No goals match this filter. Click &ldquo;New Goal&rdquo; or ask AURA in chat (e.g., &ldquo;Schedule 10 hours of ML revision this week&rdquo;).

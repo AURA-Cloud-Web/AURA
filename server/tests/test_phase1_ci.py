@@ -143,8 +143,11 @@ def test_existing_ci_workflow_can_dispatch_phase1_from_feature_branch():
     assert jobs["render-memory"]["uses"] == "./.github/workflows/render-memory.yml"
     assert jobs["render-memory"]["if"] == "github.event_name == 'workflow_dispatch' && (inputs.check == 'phase1' || inputs.check == 'integration' || inputs.check == '')"
     assert "fresh-database" in jobs
-    for name in ("frontend", "backend"):
-        assert jobs[name]["if"] == "github.event_name != 'workflow_dispatch' || inputs.check == 'integration'"
+    for name, suite in (("frontend", "site"), ("browser", "site"), ("backend", "backend"), ("integration", "backend")):
+        assert jobs[name]["needs"] == "changes"
+        assert jobs[name]["if"] == (
+            "${{ !cancelled() && (needs.changes.outputs." + suite + " == 'true' || "
+            "(github.event_name == 'workflow_dispatch' && inputs.check == 'integration')) }}")
 
 
 def test_memory_preparation_preserves_sealed_artifact_bytes(tmp_path):

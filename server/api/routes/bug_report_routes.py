@@ -172,7 +172,7 @@ def list_bug_reports(
                        status, created_at, updated_at, resolved_at, resolved_by
                 FROM bug_reports
                 {where}
-                ORDER BY created_at DESC
+                ORDER BY created_at DESC, id DESC
                 LIMIT %s OFFSET %s
                 """,
                 (*params, limit, offset),

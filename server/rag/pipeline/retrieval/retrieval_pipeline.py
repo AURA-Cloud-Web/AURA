@@ -82,6 +82,15 @@ SPECULATION_BLOCKERS_RE = re.compile(
     re.IGNORECASE,
 )
 
+# Which profile section each requested detail is in, to spot a two-part question.
+_PROFILE_FIELDS = tuple((label, re.compile(rf"\b(?:{words})\b")) for label, words in (
+    ("Contact Information", r"e-?mail|contact|phone|number|office|room|cabin"),
+    ("Education", r"ph\.?\s*d|doctorate|education"),
+    ("Specialization", r"research|areas?|interests?|speciali[sz]ations?"),
+    ("Courses", r"courses?|teach(?:es)?|publications?"),
+))
+
+
 class RetrievalPipeline:
 
     def __init__(self):
@@ -2071,6 +2080,15 @@ class RetrievalPipeline:
             heading, facet_re, fact = matched_facets[0]
             if heading == "Education" and re.search(
                 r"\b(?:publications?|supervision|students?|thesis|dissertation)\b", query
+            ):
+                return None
+            # "Who did a PhD under <professor>" is about the scholar.
+            if re.search(r"\b(?:under|guided by|supervised by|scholars? of)\s+(?:(?:dr|prof|professor)\.?\s+)?"
+                         + "(?:" + "|".join(re.escape(name.casefold()) for name in names) + ")", query):
+                return None
+            # "phd and room no" asks for two sections; this returns only one.
+            if re.search(r"\band\b|&", query) and any(
+                other.search(query) for label, other in _PROFILE_FIELDS if label != heading
             ):
                 return None
             # Reject compound queries that ask for another clause alongside a single facet.

@@ -33,10 +33,21 @@ _CITIES = tuple((re.compile(rf"\b(?:{pattern})\b", re.I), re.compile(
     r"kolkata|calcutta", r"hyderabad", r"jaipur", r"surat", r"dubai", r"london", r"singapore",
 ))
 
+# "I did bcom, can I apply for MSc IT?" states the asker's own degree. The
+# question is about DAU's programme, whose page need not name every degree.
+_OWN_DEGREE = re.compile(
+    r"\b(?:i(?:['’]?m|['’]?ve|\s+am|\s+have)?(?:\s+(?:have|just|already|currently))?\s+"
+    r"(?:did|done|completed|finished|passed|doing|pursuing|(?:in\s+)?(?:my\s+)?final\s+year(?:\s+of)?)"
+    r"|(?:after|with|finished|completed)\s+my)\s+(?:my\s+|an?\s+)?$", re.I)
+
+
+def _asked_about(name, query):
+    return any(not _OWN_DEGREE.search(query[:match.start()]) for match in name.finditer(query))
+
 
 def named_outside(query):
     query = query or ""
-    names = [name for name in _NAMES if name.search(query)]
+    names = [name for name in _NAMES if _asked_about(name, query)]
     if re.search(r"\b(?:dau|da-?iict|university|campus)\b", query, re.I):
         names += [city for city, site in _CITIES if site.search(query)]
     return names

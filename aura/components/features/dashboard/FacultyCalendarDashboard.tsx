@@ -1,5 +1,6 @@
 "use client"
 
+import dynamic from "next/dynamic"
 import { useEffect, useState } from "react"
 import Link from "next/link"
 import {
@@ -15,14 +16,18 @@ import {
   Sparkles,
 } from "lucide-react"
 
+import { CardsSkeleton, RowsSkeleton } from "@/components/ui/skeleton"
 import { DashboardTabs } from "@/components/features/dashboard/DashboardTabs"
 import { WorkspaceShell } from "@/components/ui/workspace-shell"
 import { KpiTile } from "@/components/ui/aura-primitives"
 import { useTimetable, type TimetableSlot } from "@/hooks/use-timetable"
 import { NotificationToggle } from "./NotificationToggle"
-import { BookingsDashboardPanel } from "./BookingsDashboardPanel"
-import { SharedEventsPanel } from "./SharedEventsPanel"
-import { FacultyAvailabilityPanel } from "@/components/features/settings/FacultyAvailabilityPanel"
+
+// The schedule is what opens first. The other tabs load when they are opened.
+const loading = () => <CardsSkeleton label="Loading…" cardClassName="h-40" />
+const BookingsDashboardPanel = dynamic(() => import("./BookingsDashboardPanel").then(m => m.BookingsDashboardPanel), { loading })
+const SharedEventsPanel = dynamic(() => import("./SharedEventsPanel").then(m => m.SharedEventsPanel), { loading })
+const FacultyAvailabilityPanel = dynamic(() => import("@/components/features/settings/FacultyAvailabilityPanel").then(m => m.FacultyAvailabilityPanel), { loading })
 
 interface FacultyCalendarDashboardProps {
   userName: string
@@ -196,9 +201,7 @@ export function FacultyCalendarDashboard({
               ) : null}
 
               {loading && !hasLoadedOnce ? (
-                <div className="flex items-center justify-center gap-2 py-10 text-xs text-quiet">
-                  <Loader2 className="size-4 animate-spin text-aura-cobalt" /> Loading teaching schedule…
-                </div>
+                <RowsSkeleton label="Loading teaching schedule…" className="p-0" />
               ) : error && !hasLoadedOnce ? (
                 <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-xs text-destructive">
                   {error}

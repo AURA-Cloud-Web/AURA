@@ -555,6 +555,7 @@ def get_latency_stats(hours: int = 24, admin: Identity = Depends(_require_admin)
             percentile_cont(0.25) within group (order by guardrail_time) as guardrail_q1,
             percentile_cont(0.50) within group (order by guardrail_time) as guardrail_median,
             percentile_cont(0.75) within group (order by guardrail_time) as guardrail_q3,
+            percentile_cont(0.95) within group (order by guardrail_time) as guardrail_p95,
             max(guardrail_time) as guardrail_max,
             avg(guardrail_time) as guardrail_mean,
             
@@ -562,6 +563,7 @@ def get_latency_stats(hours: int = 24, admin: Identity = Depends(_require_admin)
             percentile_cont(0.25) within group (order by retrieval_time) as retrieval_q1,
             percentile_cont(0.50) within group (order by retrieval_time) as retrieval_median,
             percentile_cont(0.75) within group (order by retrieval_time) as retrieval_q3,
+            percentile_cont(0.95) within group (order by retrieval_time) as retrieval_p95,
             max(retrieval_time) as retrieval_max,
             avg(retrieval_time) as retrieval_mean,
             
@@ -569,6 +571,7 @@ def get_latency_stats(hours: int = 24, admin: Identity = Depends(_require_admin)
             percentile_cont(0.25) within group (order by generation_time) as generation_q1,
             percentile_cont(0.50) within group (order by generation_time) as generation_median,
             percentile_cont(0.75) within group (order by generation_time) as generation_q3,
+            percentile_cont(0.95) within group (order by generation_time) as generation_p95,
             max(generation_time) as generation_max,
             avg(generation_time) as generation_mean,
             
@@ -576,6 +579,7 @@ def get_latency_stats(hours: int = 24, admin: Identity = Depends(_require_admin)
             percentile_cont(0.25) within group (order by total_time) as total_q1,
             percentile_cont(0.50) within group (order by total_time) as total_median,
             percentile_cont(0.75) within group (order by total_time) as total_q3,
+            percentile_cont(0.95) within group (order by total_time) as total_p95,
             max(total_time) as total_max,
             avg(total_time) as total_mean
         FROM latency_logs
@@ -597,12 +601,24 @@ def get_latency_stats(hours: int = 24, admin: Identity = Depends(_require_admin)
             "q1": r[f"{prefix}_q1"],
             "median": r[f"{prefix}_median"],
             "q3": r[f"{prefix}_q3"],
+            "p95": r[f"{prefix}_p95"],
             "max": r[f"{prefix}_max"],
             "mean": r[f"{prefix}_mean"],
             "count": count
         })
 
     return {"segments": segments, "total_requests": count}
+
+
+@router.get("/latency/routes")
+def get_route_latency(admin: Identity = Depends(_require_admin)):
+    """p50 and p95 of every API route over the last hour, slowest first.
+
+    Kept in this process's memory, so a restart clears it and each worker
+    reports only the requests that it served.
+    """
+    from api.observability import route_latency
+    return {"routes": route_latency.snapshot(), "window_minutes": route_latency.WINDOW_S // 60}
 
 
 # ── Query Traceability & Failure Telemetry Endpoints ─────────────────────────

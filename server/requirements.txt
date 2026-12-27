@@ -5,7 +5,7 @@
 # local: uvicorn api.api:app --reload
 
 fastapi
-boto3>=1.42,<2
+boto3>=1.45.8,<2
 uvicorn
 pydantic
 # LLM calls go to Gemini and Groq through their OpenAI-compatible endpoints, so the
@@ -18,7 +18,7 @@ pinecone>=10,<11
 langgraph
 langchain>=1.4,<2
 langchain-core>=1.7,<2
-langchain-classic>=1.0.8,<2
+langchain-classic>=1.1.0,<2
 langchain-text-splitters>=1.1,<2
 langsmith>=0.14,<1
 sentence-transformers
@@ -31,7 +31,7 @@ numpy
 transformers
 rapidfuzz>=3.5.0
 rank-bm25
-snowballstemmer==3.0.1
+snowballstemmer==3.2.1
 openpyxl>=3.1,<4
 redis>=5.0.0
 
@@ -53,6 +53,9 @@ mcp>=1.26,<2
 
 # Observability (architecture doc §Containerization — aura-prometheus / aura-grafana)
 prometheus-client
+# Used only when OTEL_EXPORTER_OTLP_ENDPOINT is set (pipeline/performance/tracing.py)
+opentelemetry-sdk>=1.30,<2
+opentelemetry-exporter-otlp-proto-http>=1.30,<2
 
 # Testing (CI unit suite — httpx backs FastAPI's TestClient)
 httpx

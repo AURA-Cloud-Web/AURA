@@ -4,6 +4,8 @@ import io
 import json
 import math
 import threading
+import time
+from concurrent.futures import ThreadPoolExecutor
 from unittest.mock import Mock
 
 import pytest
@@ -140,7 +142,39 @@ def test_lambda_saturation_uses_separate_pinecone_workers(lambda_client, monkeyp
     assert pr.rank_candidates("dates", [_candidate(0)])[1] == "lambda_fallback_pinecone"
     lambda_client.invoke.assert_not_called()
     assert pr._lambda_retry_at == 0 and pr._lambda_failures == 0
+    slots.acquire.assert_called_once_with(timeout=3.5)
+
+
+def test_short_budget_does_not_spend_the_call_time_waiting(lambda_client, monkeypatch):
+    slots = Mock()
+    slots.acquire.return_value = False
+    monkeypatch.setattr(pr, "_lambda_slots", slots)
+    monkeypatch.setattr(pr, "_rerank_http_timeout", Mock(return_value=3))
+    monkeypatch.setattr(pr, "hosted_rerank", Mock(return_value=[_candidate(0)]))
+    pr.rank_candidates("dates", [_candidate(0)])
     slots.acquire.assert_called_once_with(timeout=.25)
+
+
+def test_third_part_waits_for_a_lambda_slot(lambda_client, monkeypatch):
+    """Three parts share two slots. All three must be reranked by Lambda."""
+    lock, running, peak = threading.Lock(), [0], [0]
+
+    def invoke(**_):
+        with lock:
+            running[0] += 1
+            peak[0] = max(peak[0], running[0])
+        time.sleep(.5)
+        with lock:
+            running[0] -= 1
+        return _response([{"index": 0, "relevance_score": .9}])
+    lambda_client.invoke.side_effect = invoke
+    backup = Mock()
+    monkeypatch.setattr(pr, "hosted_rerank", backup)
+    with ThreadPoolExecutor(3) as parts:
+        results = list(parts.map(lambda i: pr.rank_candidates(f"part {i}", [_candidate(0)]), range(3)))
+    assert [reason for _, reason in results] == [None] * 3
+    assert peak[0] == 2
+    backup.assert_not_called()
 
 
 def test_success_resets_consecutive_failures(lambda_client, monkeypatch):

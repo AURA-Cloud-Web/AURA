@@ -1,7 +1,7 @@
 import { getServerSession } from "next-auth"
 import { NextResponse } from "next/server"
 
-import { backendUrl } from "@/lib/api/backend"
+import { BACKEND_TIMEOUT_MS, backendUrl } from "@/lib/api/backend"
 import { authOptions } from "@/lib/auth/options"
 import { signInternalJwt } from "@/lib/auth/internal-jwt"
 
@@ -57,6 +57,7 @@ export async function DELETE(req: Request) {
     const backendRes = await fetch(backendUrl(path), {
       method: "DELETE",
       headers: { Authorization: `Bearer ${internalToken}` },
+      signal: AbortSignal.timeout(BACKEND_TIMEOUT_MS),
     })
     if (!backendRes.ok) {
       if (backendRes.status === 404) {

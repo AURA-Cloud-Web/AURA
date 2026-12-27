@@ -3,7 +3,7 @@ import { getServerSession } from "next-auth"
 import { isAdminUser } from "@/lib/auth/admin"
 import { authOptions } from "@/lib/auth/options"
 import { signInternalJwt } from "@/lib/auth/internal-jwt"
-import { backendUrl } from "@/lib/api/backend"
+import { BACKEND_TIMEOUT_MS, backendUrl } from "@/lib/api/backend"
 
 export async function GET(
   _req: Request,
@@ -31,6 +31,7 @@ export async function GET(
     backendRes = await fetch(backendUrl(`/bug-report/admin/${id}/screenshot`), {
       headers: { Authorization: `Bearer ${internalToken}` },
       cache: "no-store",
+      signal: AbortSignal.timeout(BACKEND_TIMEOUT_MS),
     })
   } catch (err) {
     console.error("[admin API] fetch bug report screenshot error:", err)

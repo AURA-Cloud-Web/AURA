@@ -698,6 +698,38 @@ def test_gte_loose_tier_keeps_near_misses_with_warning(monkeypatch, limit, score
     assert bool(out["chunks"]) == kept and ('<loose_match q="1">' in out["context"]) == kept
 
 
+@pytest.mark.parametrize("page,kept", [("HM 344 Semiotics course outline", True), ("HM 345 Semiotics course outline", False)])
+def test_course_code_written_with_a_space_matches(monkeypatch, page, kept):
+    doc = _evidence_doc("course", title=page, text="Signs, codes and meaning.")
+    out = _run_planned(monkeypatch, "semiotics HM344 course", [doc], _gte_scores({"course": .91}), provider="lambda")
+    assert bool(out["chunks"]) == kept
+
+
+@pytest.mark.parametrize("query,kept", [
+    ("cheese burger kitne ka", True),
+    ("samosa ka rate", False),
+    ("cheese burger 2019 me kitne ka tha", False),
+])
+def test_a_hinglish_question_is_matched_by_its_english_words(monkeypatch, query, kept):
+    doc = _evidence_doc("menu", title="Cafeteria Menu", text="Item: Cheese Burger. Price (₹): ₹50")
+    assert fallback_relevance(query, doc["metadata"]) == 0
+    out = _run_planned(monkeypatch, query, [doc], _gte_scores({"menu": .60}), provider="lambda")
+    assert bool(out["chunks"]) == kept and "<loose_match" not in out["context"]
+
+
+@pytest.mark.parametrize("rank,kept", [(0, True), (3, False)])
+def test_the_record_asked_about_is_kept_beside_other_members(monkeypatch, rank, kept):
+    club = "Committee / Club: HOSTEL MANAGEMENT COMMITTEE"
+    asked = _evidence_doc("asked", title="Core Members", h2=club, text="Name: Asha Rao. Role: Member",
+                          relative_path="data/a.md")
+    others = [_evidence_doc(f"other{i}", title="Winter list", text=f"HMC. Asha Rao's team. Member {i}",
+                            relative_path=f"data/b{i}.md") for i in range(4)]
+    order = others[:rank] + [asked] + others[rank:]
+    scores = {doc["id"]: .8 - .05 * i for i, doc in enumerate(order)}
+    out = _run_planned(monkeypatch, "asha rao hmc", order, _gte_scores(scores), provider="lambda")
+    assert ("asked" in [c["id"] for c in out["chunks"]]) == kept
+
+
 def test_gte_loose_tier_keeps_year_and_course_checks(monkeypatch):
     monkeypatch.setenv("AURA_GTE_LOOSE_SCORE", "0.84")
     doc = _evidence_doc("other", title="Fees", text="IT311 tuition for 2024")
@@ -709,6 +741,11 @@ def test_gte_loose_tier_keeps_year_and_course_checks(monkeypatch):
     ("What is the hostel fee at the DAU Pune campus?", "Hostel fee per semester", False),
     ("What is the MBA tuition fee at DAU?", "Tuition fee per semester", False),
     ("Who heads the aerospace engineering department?", "Department heads", False),
+    ("I did bcom, can I apply for MSc IT?", "MSc IT applicants need 60% marks", True),
+    ("im in final year bcom, can i apply for msc it", "MSc IT applicants need 60% marks", True),
+    ("Can I do bcom at DAU?", "BTech applicants need 60% marks", False),
+    ("I want to do MCA after my BCA, is it there?", "MSc IT applicants need 60% marks", False),
+    ("I did BCA, what is the MBA fee?", "Tuition fee per semester", False),
     ("Which alum did an MBA?", "An alum completed an MBA", True),
     ("When does the DAU campus in Mumbai open?", "The campus opens in July", False),
     ("Which university office handles my Delhi trip claim?", "Accounts office handles travel claims", True),

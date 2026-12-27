@@ -2,7 +2,11 @@
 
 import { useState } from "react"
 import { AlertTriangle, CalendarDays, Loader2, MapPin, Plus, Users, Video, XCircle } from "lucide-react"
+import { FieldError } from "@/components/ui/field-error"
+import { CardsSkeleton } from "@/components/ui/skeleton"
 import { cn } from "@/lib/utils"
+import { LoadMore } from "@/components/ui/load-more"
+import { useFieldErrors } from "@/hooks/use-field-errors"
 import { useSharedEvents } from "@/hooks/use-shared-events"
 import type { SharedEventRSVPStatus, SharedEventVisibility } from "@/lib/chat-types"
 
@@ -25,6 +29,9 @@ export function SharedEventsPanel({
     busyEventId,
     error,
     refetch,
+    hasMore,
+    loadingMore,
+    loadMore,
     createEvent,
     rsvpEvent,
     cancelEvent,
@@ -39,7 +46,7 @@ export function SharedEventsPanel({
   const [endTime, setEndTime] = useState("16:00")
   const [location, setLocation] = useState("")
   const [description, setDescription] = useState("")
-  const [formError, setFormError] = useState<string | null>(null)
+  const { show, clear, clearEdited, field, error: fieldError } = useFieldErrors<"title" | "date" | "start" | "end">()
 
   const canCreateEvent = allowCreateOverride ?? canCreate
   const filtered =
@@ -47,11 +54,12 @@ export function SharedEventsPanel({
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (title.trim().length < 2 || !date || !startTime || !endTime || startTime >= endTime) {
-      setFormError("Provide a title, date, and valid start/end times.")
-      return
-    }
-    setFormError(null)
+    if (!show({
+      title: title.trim().length < 2 ? "Give the event a title." : undefined,
+      date: !date ? "Pick a date." : undefined,
+      start: !startTime ? "Pick a start time." : undefined,
+      end: !endTime ? "Pick an end time." : startTime && startTime >= endTime ? "End time must be after start time." : undefined,
+    })) return
     const ok = await createEvent({
       title: title.trim(),
       description: description.trim() || undefined,
@@ -109,11 +117,13 @@ export function SharedEventsPanel({
       ) : null}
 
       {showCreate && canCreateEvent ? (
-        <form onSubmit={(e) => void handleCreate(e)} className="rounded-2xl border border-blue-200 bg-card/85 p-5 space-y-3 text-xs">
+        <form noValidate onChange={clearEdited} onSubmit={(e) => void handleCreate(e)} className="rounded-2xl border border-blue-200 bg-card/85 p-5 space-y-3 text-xs">
           <h3 className="text-sm font-bold text-foreground">Publish Shared Event</h3>
-          {formError ? <p role="alert" className="text-destructive">{formError}</p> : null}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <input type="text" aria-label="Event title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Event title (e.g. AI Seminar)" className="rounded-xl border border-border bg-aura-surface-subtle px-3 py-2 text-foreground placeholder:text-quiet sm:col-span-2" />
+            <div className="sm:col-span-2">
+              <input {...field("title")} type="text" aria-label="Event title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Event title (e.g. AI Seminar)" className="w-full rounded-xl border border-border bg-aura-surface-subtle px-3 py-2 text-foreground placeholder:text-quiet" />
+              <FieldError {...fieldError("title")} />
+            </div>
             <select aria-label="Event category" value={category} onChange={(e) => setCategory(e.target.value)} className="rounded-xl border border-border bg-aura-surface-subtle px-3 py-2 text-foreground">
               <option value="seminar">Department Seminar</option>
               <option value="workshop">Workshop</option>
@@ -127,11 +137,18 @@ export function SharedEventsPanel({
               <option value="cohort">Cohort</option>
               <option value="invite_only">Invite only</option>
             </select>
-            <input type="date" aria-label="Event date" value={date} onChange={(e) => setDate(e.target.value)} className="rounded-xl border border-border bg-aura-surface-subtle px-3 py-2 text-foreground" />
-            <div className="flex items-center gap-2">
-              <input type="time" aria-label="Start time" value={startTime} onChange={(e) => setStartTime(e.target.value)} className="w-full rounded-xl border border-border bg-aura-surface-subtle px-2.5 py-2 text-foreground" />
+            <div>
+              <input {...field("date")} type="date" aria-label="Event date" value={date} onChange={(e) => setDate(e.target.value)} className="w-full rounded-xl border border-border bg-aura-surface-subtle px-3 py-2 text-foreground" />
+              <FieldError {...fieldError("date")} />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+              <input {...field("start")} type="time" aria-label="Start time" value={startTime} onChange={(e) => { setStartTime(e.target.value); clear("end") }} className="w-full rounded-xl border border-border bg-aura-surface-subtle px-2.5 py-2 text-foreground" />
               <span className="text-aura-slate">–</span>
-              <input type="time" aria-label="End time" value={endTime} onChange={(e) => setEndTime(e.target.value)} className="w-full rounded-xl border border-border bg-aura-surface-subtle px-2.5 py-2 text-foreground" />
+              <input {...field("end")} type="time" aria-label="End time" value={endTime} onChange={(e) => setEndTime(e.target.value)} className="w-full rounded-xl border border-border bg-aura-surface-subtle px-2.5 py-2 text-foreground" />
+              </div>
+              <FieldError {...fieldError("start")} />
+              <FieldError {...fieldError("end")} />
             </div>
             <input type="text" aria-label="Event location" value={location} onChange={(e) => setLocation(e.target.value)} placeholder="Venue / Room" className="rounded-xl border border-border bg-aura-surface-subtle px-3 py-2 text-foreground placeholder:text-quiet sm:col-span-2" />
             <input type="text" aria-label="Event description" value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Summary (optional)" className="rounded-xl border border-border bg-aura-surface-subtle px-3 py-2 text-foreground placeholder:text-quiet sm:col-span-2" />
@@ -166,9 +183,7 @@ export function SharedEventsPanel({
       </div>
 
       {loading && !hasLoadedOnce ? (
-        <div className="flex items-center justify-center rounded-2xl border border-border bg-card p-8 text-xs text-aura-slate">
-          <Loader2 className="mr-2 size-4 animate-spin text-aura-cobalt" /> Loading campus events…
-        </div>
+        <CardsSkeleton label="Loading campus events…" />
       ) : filtered.length === 0 ? (
         <div className="rounded-2xl border border-border bg-card p-6 text-center text-xs text-aura-slate">
           No shared campus events scheduled for this visibility scope yet.
@@ -257,6 +272,7 @@ export function SharedEventsPanel({
           })}
         </div>
       )}
+      {hasMore ? <LoadMore loading={loadingMore} onClick={() => void loadMore()} /> : null}
     </div>
   )
 }

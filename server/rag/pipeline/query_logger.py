@@ -5,7 +5,10 @@ import json
 import logging
 import os
 import sys
+import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from threading import BoundedSemaphore
 from typing import Any, Optional
 
 from pipeline.exceptions import ContextLengthExceeded
@@ -16,6 +19,15 @@ from pipeline.latency_tracker import get_tracker_data
 from pipeline.query_diagnostics import safe_diagnostics
 
 logger = logging.getLogger(__name__)
+
+# Log rows have their own thread. On the event loop's default pool, which also
+# runs the chat workers, a slow database left every question waiting behind log
+# writes until its deadline. One thread also leaves most of the small database
+# pool to requests, and the backlog is capped so an outage cannot fill memory.
+_LOG_BACKLOG = 2000
+_log_executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="aura-log-writes")
+_log_slots = BoundedSemaphore(_LOG_BACKLOG)
+_next_drop_warning = 0.0
 
 # Known sentinel response strings for classification
 _GENERIC_DENIAL = "I'm not able to retrieve that information."
@@ -232,6 +244,28 @@ def record_query_trace_sync(
         logger.warning("[query_logger] Failed to write query trace log: %s", exc)
 
 
+def submit_log_write(write) -> None:
+    """Queue one log insert, or drop it when the backlog is full."""
+    global _next_drop_warning
+    if not _log_slots.acquire(blocking=False):
+        now = time.monotonic()
+        if now >= _next_drop_warning:
+            _next_drop_warning = now + 60
+            logger.warning("[query_logger] Log backlog is full; dropping log rows.")
+        return
+
+    def run():
+        try:
+            write()
+        finally:
+            _log_slots.release()
+
+    try:
+        asyncio.get_running_loop().run_in_executor(_log_executor, run)
+    except RuntimeError:
+        _log_executor.submit(run)
+
+
 def record_query_trace_async(
     query_text: str,
     user_role: str,
@@ -283,11 +317,4 @@ def record_query_trace_async(
             diagnostics=snapshot,
         )
 
-    try:
-        loop = asyncio.get_running_loop()
-        loop.run_in_executor(None, _worker)
-    except RuntimeError:
-        # If running outside an active event loop (e.g. sync threadpool), run directly in thread
-        import threading
-        t = threading.Thread(target=_worker, daemon=True)
-        t.start()
+    submit_log_write(_worker)

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server"
 import { z } from "zod"
 import { isValidIdSegment, proxyCalendarRequest, readJsonBody } from "@/lib/api/calendar-proxy"
+import { forwardIdempotencyKey } from "@/lib/api/idempotency"
 
 const bookingActionSchema = z.object({
   action: z.enum(["confirm", "reschedule", "cancel"]),
@@ -53,6 +54,7 @@ export async function POST(
     {
       body: Object.keys(forwardBody).length > 0 ? forwardBody : undefined,
       fallbackError: `Failed to ${action} booking.`,
+      headers: forwardIdempotencyKey(req),
       signal: req.signal,
     },
   )

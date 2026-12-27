@@ -1,4 +1,5 @@
-import { expect, test } from "@playwright/test"
+import { expect } from "@playwright/test"
+import { test } from "./signed-in"
 
 test.describe("Calendar settings mocked UI flows", () => {
   test("displays unavailable message gracefully when backend disables calendar sync", async ({ page }) => {

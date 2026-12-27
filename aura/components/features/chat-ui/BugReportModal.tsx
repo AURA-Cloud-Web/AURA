@@ -11,6 +11,9 @@ import { Dialog } from "@/components/ui/dialog"
 import { Bug, ImagePlus, ShieldCheck, X } from "lucide-react"
 import { toast } from "sonner"
 import { useSession } from "next-auth/react"
+import { FieldError } from "@/components/ui/field-error"
+import { useFieldErrors } from "@/hooks/use-field-errors"
+import { idempotencyHeader, idempotencyKey, settleIdempotencyKey } from "@/lib/api/idempotency"
 import { toastError } from "@/lib/toast"
 import { cn } from "@/lib/utils"
 
@@ -46,6 +49,7 @@ function BugReportDialog({ onClose }: { onClose: () => void }) {
   const [image, setImage] = useState<File | null>(null)
   const [preview, setPreview] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
+  const { show, clear, clearEdited, field, choice, error: fieldError } = useFieldErrors<"bug" | "image">()
   const screenshotsEnabled = (process.env.NEXT_PUBLIC_BUG_REPORT_SCREENSHOTS ?? (process.env.NODE_ENV === "production" ? "false" : "true")) === "true"
   const fileInputRef = useRef<HTMLInputElement>(null)
 
@@ -60,10 +64,11 @@ function BugReportDialog({ onClose }: { onClose: () => void }) {
     if (!file) return
 
     if (file.size > 5 * 1024 * 1024) {
-      toastError("Screenshot must be under 5 MB")
+      show({ image: "Screenshot must be under 5 MB" })
       e.target.value = ""
       return
     }
+    clear("image")
     setImage(file)
     if (preview) URL.revokeObjectURL(preview)
     setPreview(URL.createObjectURL(file))
@@ -80,10 +85,7 @@ function BugReportDialog({ onClose }: { onClose: () => void }) {
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
-    if (!queryText.trim()) {
-      toastError("Please describe the bug before submitting")
-      return
-    }
+    if (!show({ bug: !queryText.trim() ? "Please describe the bug before submitting" : undefined })) return
 
     setSubmitting(true)
     try {
@@ -92,12 +94,14 @@ function BugReportDialog({ onClose }: { onClose: () => void }) {
       fd.append("category", category)
       if (image) fd.append("image", image, image.name)
 
-      const res = await fetch("/api/bug-report", { method: "POST", body: fd })
+      const key = idempotencyKey("bug-report", [queryText.trim(), category, image?.name, image?.size])
+      const res = await fetch("/api/bug-report", { method: "POST", headers: idempotencyHeader(key), body: fd })
       if (!res.ok) {
         const body = (await res.json().catch(() => ({}))) as { error?: string }
         throw new Error(body.error ?? "Submission failed")
       }
 
+      settleIdempotencyKey(key)
       toast.success("Bug reported — thanks! We'll look into it.")
       onClose()
     } catch (err) {
@@ -151,7 +155,7 @@ function BugReportDialog({ onClose }: { onClose: () => void }) {
           </div>
         </div>
 
-        <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+        <form noValidate onChange={clearEdited} onSubmit={handleSubmit} className="flex flex-col gap-4">
           <div className="flex flex-col gap-1.5">
             <span className="text-xs font-semibold text-aura-navy-soft">Category</span>
             <div className="flex flex-wrap gap-1.5" role="group" aria-label="Bug category">
@@ -179,7 +183,7 @@ function BugReportDialog({ onClose }: { onClose: () => void }) {
 
           <div className="flex flex-col gap-1.5">
             <div className="flex items-center justify-between">
-              <label htmlFor="bug-query" className="text-xs font-semibold text-aura-navy-soft">
+              <label htmlFor={field("bug").id} className="text-xs font-semibold text-aura-navy-soft">
                 Describe the bug <span className="text-destructive">*</span>
               </label>
               <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-quiet">
@@ -187,7 +191,7 @@ function BugReportDialog({ onClose }: { onClose: () => void }) {
               </span>
             </div>
             <textarea
-              id="bug-query"
+              {...field("bug")}
               rows={4}
               value={queryText}
               onChange={(e) => setQueryText(e.target.value)}
@@ -196,6 +200,7 @@ function BugReportDialog({ onClose }: { onClose: () => void }) {
               required
               className="resize-none rounded-xl border border-border bg-aura-surface-subtle px-3 py-2.5 text-sm text-aura-navy-soft outline-none transition-colors placeholder:text-quiet focus:border-aura-cobalt focus:bg-card focus:ring-2 focus:ring-blue-500/15"
             />
+            <FieldError {...fieldError("bug")} />
           </div>
 
           {screenshotsEnabled && (
@@ -226,6 +231,7 @@ function BugReportDialog({ onClose }: { onClose: () => void }) {
                 </div>
               ) : (
                 <button
+                  {...choice("image")}
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
                   className={cn(
@@ -248,6 +254,7 @@ function BugReportDialog({ onClose }: { onClose: () => void }) {
                 className="hidden"
                 onChange={handleImageChange}
               />
+              <FieldError {...fieldError("image")} />
             </div>
           )}
 
@@ -261,7 +268,7 @@ function BugReportDialog({ onClose }: { onClose: () => void }) {
             </button>
             <button
               type="submit"
-              disabled={submitting || !queryText.trim()}
+              disabled={submitting}
               className="inline-flex items-center justify-center rounded-xl bg-primary hover:bg-action-hover px-5 py-2.5 text-sm font-semibold text-primary-foreground shadow-xs transition-all hover:brightness-105 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50"
             >
               {submitting ? "Submitting…" : "Submit report"}

@@ -27,6 +27,8 @@
 # Must run before prometheus_client is imported: that import binds
 # ValueClass from PROMETHEUS_MULTIPROC_DIR once and for all. See
 # api/metrics_multiproc.py for the directory lifecycle and the fallback rules.
+import logging
+
 from api import metrics_multiproc
 
 MULTIPROC_DIR = metrics_multiproc.bootstrap()
@@ -37,6 +39,8 @@ from prometheus_client import (  # noqa: E402 — must follow bootstrap()
     CONTENT_TYPE_LATEST,
     generate_latest,
 )
+
+logger = logging.getLogger(__name__)
 
 # Metric-type audit for multiprocess mode. Every metric below is a Counter or a
 # Histogram; both aggregate across workers by summing their per-process samples,
@@ -140,6 +144,6 @@ def metrics_response():
         except Exception as exc:
             # A scrape must never 500 the endpoint that operators reach for
             # during an incident — fall back to this worker's own view.
-            print(f"[metrics] multiprocess collect failed ({exc}); "
-                  "serving this worker's registry only", flush=True)
+            logger.warning("[metrics] multiprocess collect failed (%s); "
+                           "serving this worker's registry only", exc)
     return generate_latest(), CONTENT_TYPE_LATEST

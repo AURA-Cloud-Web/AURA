@@ -14,11 +14,13 @@ import datetime
 import logging
 import os
 import re
+import uuid
 from dataclasses import dataclass
 from typing import Any, Dict, Optional, Union
 from zoneinfo import ZoneInfo
 
 import db.connection as db_conn
+from . import academic_calendar
 
 logger = logging.getLogger("aura.timetable.service")
 
@@ -636,13 +638,86 @@ def _resolve_student_scope_once(identity) -> tuple[Optional[int], Optional[int],
     return year, sem, sec or None, (str(dept) if dept else None), (str(lab_group) if lab_group else None)
 
 
-def get_effective_timetable(identity) -> dict:
+class StudentBatch:
+    """Timetable reads for many students at once, for jobs that go through all of them.
+
+    Personal rows come from three queries for the whole group. Class rows are
+    read once per cohort, because classmates share them. Use one batch for one
+    run of a job: it never refreshes.
+    """
+
+    def __init__(self, erp_ids) -> None:
+        ids = list(erp_ids)
+        self._profiles = {row["erp_id"]: row for row in db_conn.query(
+            """SELECT erp_id, current_year, current_sem, current_sec, current_lab_group, dept, email, role
+               FROM user_identity_map WHERE erp_id = ANY(%s) AND is_active = TRUE""",
+            (ids,),
+        )}
+        self._overrides: dict[str, list[dict]] = {}
+        for row in db_conn.query(
+            """SELECT id, erp_id, kind, master_id, day_of_week, start_time, end_time,
+                      course_code, course_name, session_type, room, faculty_name, note
+               FROM timetable_overrides
+               WHERE erp_id = ANY(%s) AND is_active = TRUE
+               ORDER BY day_of_week, start_time""",
+            (ids,),
+        ):
+            self._overrides.setdefault(row["erp_id"], []).append(row)
+        self._elective_ids: dict[str, set[str]] = {}
+        for row in db_conn.query(
+            "SELECT erp_id, master_id FROM student_elective_selections WHERE erp_id = ANY(%s)", (ids,),
+        ):
+            self._elective_ids.setdefault(row["erp_id"], set()).add(str(row["master_id"]))
+        self._shared: dict[tuple, list] = {}
+
+    def _once(self, read, *args) -> list:
+        key = (read.__name__, *args)
+        if key not in self._shared:
+            self._shared[key] = read(*args)
+        return self._shared[key]
+
+    def profile(self, erp_id: str) -> Optional[dict]:
+        return self._profiles.get(erp_id)
+
+    def overrides(self, erp_id: str) -> list[dict]:
+        return self._overrides.get(erp_id, [])
+
+    def elective_ids(self, erp_id: str) -> set[str]:
+        return self._elective_ids.get(erp_id, set())
+
+    def master_rows(self, *cohort) -> list[dict]:
+        return self._once(get_master_rows, *cohort)
+
+    def elective_rows(self, year: int, sem: int) -> list[dict]:
+        return self._once(get_all_elective_rows, year, sem)
+
+    def lab_groups(self, *cohort) -> list[str]:
+        return self._once(get_cohort_lab_groups, *cohort)
+
+
+def any_class_starts_at(start_time: str) -> bool:
+    """Whether any class, of any cohort or added by a student, starts at this time of day."""
+    rows = db_conn.query(
+        """SELECT EXISTS (SELECT 1 FROM timetable_master
+                          WHERE start_time = %s::time AND (%s = '' OR semester_label = %s))
+               OR EXISTS (SELECT 1 FROM timetable_overrides
+                          WHERE start_time = %s::time AND is_active = TRUE) AS due""",
+        (start_time, CURRENT_SEMESTER_LABEL or "", CURRENT_SEMESTER_LABEL or "", start_time),
+    )
+    return bool(rows[0]["due"])
+
+
+def get_effective_timetable(identity, batch: Optional[StudentBatch] = None) -> dict:
     """Returns {"cohort": {...}, "timetable": [slot, ...], "electives_configured": bool}
     sorted by day/time, for the identity's own (year, sem, sec), merged with
     their overrides and selected electives.
     """
     erp_id = _field(identity, "erp_id")
-    if (
+    if batch:
+        # The caller filled in the cohort from batch.profile().
+        year, sem, sec = (_field(identity, name) for name in ("current_year", "current_sem", "current_sec"))
+        dept, lab_group = _resolve_dept(identity), _field(identity, "current_lab_group")
+    elif (
         _require_cohort is _ORIG_REQUIRE_COHORT
         and _resolve_dept is _ORIG_RESOLVE_DEPT
         and _resolve_lab_group is _ORIG_RESOLVE_LAB_GROUP
@@ -665,17 +740,17 @@ def get_effective_timetable(identity) -> dict:
         }
 
     # An empty section matches only the classes shared across sections.
-    rows = get_master_rows(year, sem, sec or "", dept, lab_group)
+    rows = (batch.master_rows if batch else get_master_rows)(year, sem, sec or "", dept, lab_group)
     rows = _exclude_electives(_narrow_by_course_branch_map(rows, dept))
     master_rows = {row["id"]: row for row in rows}
 
-    overrides = get_overrides(erp_id) if erp_id else []
+    overrides = (batch.overrides if batch else get_overrides)(erp_id) if erp_id else []
 
     # Elective filtering & inclusion
-    selected_ids = _get_selected_elective_ids(erp_id) if erp_id else set()
+    selected_ids = (batch.elective_ids if batch else _get_selected_elective_ids)(erp_id) if erp_id else set()
     electives_configured = len(selected_ids) > 0
     if electives_configured:
-        all_electives = get_all_elective_rows(year, sem)
+        all_electives = (batch.elective_rows if batch else get_all_elective_rows)(year, sem)
         for erow in all_electives:
             if str(erow["id"]) in selected_ids:
                 master_rows[erow["id"]] = erow
@@ -711,7 +786,7 @@ def get_effective_timetable(identity) -> dict:
 
     slots.sort(key=lambda s: (s["day_of_week"], s["start_time"]))
     lab_groups_available = (
-        get_cohort_lab_groups(year, sem, sec or "", dept)
+        (batch.lab_groups if batch else get_cohort_lab_groups)(year, sem, sec or "", dept)
         if not lab_group
         else []
     )
@@ -777,6 +852,29 @@ def _find_master_id(
     return None
 
 
+def _reject_overlap(
+    identity,
+    day_of_week: Optional[int],
+    start_time: Optional[str],
+    end_time: Optional[str],
+    replaced_master_id=None,
+) -> None:
+    """Raises if these times clash with another class on the student's own timetable."""
+    if day_of_week is None or not start_time or not end_time:
+        return
+    for slot in get_effective_timetable(identity)["timetable"]:
+        if slot["day_of_week"] != day_of_week:
+            continue
+        if replaced_master_id is not None and slot.get("master_id") == str(replaced_master_id):
+            continue
+        if _slots_overlap(start_time, end_time, slot["start_time"], slot["end_time"]):
+            raise TimetableError(
+                f"That overlaps with {slot.get('course_code') or 'an existing class'} "
+                f"({slot['start_time']}\u2013{slot['end_time']}) on {day_name(day_of_week)}.",
+                status_code=409,
+            )
+
+
 def apply_change(
     identity,
     kind: str,
@@ -834,32 +932,23 @@ def apply_change(
     # existing slot on the same day in the student's *effective* timetable
     # (skipping the slot being replaced itself), so a student can't end up
     # with two classes at the same time.
-    if kind in ("add", "replace") and day_of_week is not None and start_time and end_time:
-        effective = get_effective_timetable(identity)
-        for slot in effective["timetable"]:
-            if slot["day_of_week"] != day_of_week:
-                continue
-            if kind == "replace" and master_id is not None and slot.get("master_id") == str(master_id):
-                continue
-            if _slots_overlap(start_time, end_time, slot["start_time"], slot["end_time"]):
-                raise TimetableError(
-                    f"That overlaps with {slot.get('course_code') or 'an existing class'} "
-                    f"({slot['start_time']}\u2013{slot['end_time']}) on {day_name(day_of_week)}.",
-                    status_code=409,
-                )
+    if kind in ("add", "replace"):
+        _reject_overlap(identity, day_of_week, start_time, end_time, master_id if kind == "replace" else None)
 
+    change_id = str(uuid.uuid4())
     db_conn.execute(
         """INSERT INTO timetable_overrides
-             (erp_id, kind, master_id, day_of_week, start_time, end_time,
+             (id, erp_id, kind, master_id, day_of_week, start_time, end_time,
               course_code, course_name, session_type, room, faculty_name, note)
-           VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)""",
+           VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)""",
         (
-            _field(identity, "erp_id"), kind, master_id, day_of_week, start_time, end_time,
+            change_id, _field(identity, "erp_id"), kind, master_id, day_of_week, start_time, end_time,
             course_code, course_name, session_type, room, faculty_name, note,
         ),
     )
 
-    return get_effective_timetable(identity)
+    # change_id lets the caller take this back with clear_change.
+    return {**get_effective_timetable(identity), "change_id": change_id}
 
 
 def clear_change(identity, override_id: str) -> dict:
@@ -875,7 +964,39 @@ def clear_change(identity, override_id: str) -> dict:
     return get_effective_timetable(identity)
 
 
-def find_slots_starting_in(erp_id: str, minutes_from_now: int, now: Optional[datetime.datetime] = None) -> list[dict]:
+def restore_change(identity, override_id: str) -> dict:
+    """Puts back one of the requester's OWN overrides that clear_change took off."""
+    if _field(identity, "role") != "student":
+        raise TimetableForbiddenError("Only students have a personal timetable in AURA.")
+    erp_id = _field(identity, "erp_id")
+    rows = db_conn.query(
+        """SELECT kind, master_id, day_of_week, start_time, end_time
+             FROM timetable_overrides
+            WHERE erp_id = %s AND id = %s AND is_active = FALSE""",
+        (erp_id, override_id),
+    )
+    if not rows:
+        raise TimetableError("Timetable change not found.", status_code=404)
+    change = rows[0]
+    # The gap may have been filled since the change came off.
+    if change["kind"] in ("add", "replace"):
+        _reject_overlap(
+            identity, change["day_of_week"],
+            _fmt_time(change["start_time"]), _fmt_time(change["end_time"]),
+            change["master_id"] if change["kind"] == "replace" else None,
+        )
+    db_conn.execute(
+        """UPDATE timetable_overrides SET is_active = TRUE, updated_at = now()
+           WHERE id = %s AND erp_id = %s""",
+        (override_id, erp_id),
+    )
+    return get_effective_timetable(identity)
+
+
+def find_slots_starting_in(
+    erp_id: str, minutes_from_now: int, now: Optional[datetime.datetime] = None,
+    batch: Optional[StudentBatch] = None,
+) -> list[dict]:
     """Used by the notification scheduler: does this student have a class
     starting in exactly `minutes_from_now` minutes (rounded to the minute)?
 
@@ -885,18 +1006,23 @@ def find_slots_starting_in(erp_id: str, minutes_from_now: int, now: Optional[dat
     datetime.now() compared a UTC clock against IST class times and every
     reminder fired 5.5 hours off (the reminder for an 08:30 IST class went
     out at 13:55 IST).
+
+    Returns nothing on holidays, exam days, breaks and between terms, and uses
+    the substituted weekday when the calendar swaps one (see academic_calendar).
     """
     now = now or datetime.datetime.now(_IST)
     target = now + datetime.timedelta(minutes=minutes_from_now)
     target_hm = target.strftime("%H:%M")
-    target_dow = target.weekday()  # Monday=0 .. Sunday=6, matches our schema
+    target_dow = academic_calendar.class_weekday(target.date(), erp_id)
+    if target_dow is None:
+        return []
 
-    rows = db_conn.query(
+    rows = [batch.profile(erp_id)] if batch else db_conn.query(
         """SELECT current_year, current_sem, current_sec, current_lab_group, dept, email, role
            FROM user_identity_map WHERE erp_id = %s AND is_active = TRUE""",
         (erp_id,),
     )
-    if not rows or rows[0]["role"] != "student":
+    if not rows or not rows[0] or rows[0]["role"] != "student":
         return []
     profile = rows[0]
     yr = profile.get("current_year")
@@ -925,7 +1051,7 @@ def find_slots_starting_in(erp_id: str, minutes_from_now: int, now: Optional[dat
         current_lab_group=profile.get("current_lab_group"),
         dept=dept,
     )
-    effective = get_effective_timetable(pseudo_identity)
+    effective = get_effective_timetable(pseudo_identity, batch) if batch else get_effective_timetable(pseudo_identity)
     return [
         slot for slot in effective["timetable"]
         if slot["day_of_week"] == target_dow and slot["start_time"] == target_hm

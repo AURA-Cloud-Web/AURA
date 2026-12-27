@@ -10,6 +10,7 @@ from functools import wraps
 from threading import Lock
 from time import monotonic
 
+from . import tracing
 from .contracts import InferenceTask, TaskType
 
 logger = logging.getLogger(__name__)
@@ -31,6 +32,7 @@ class Span:
 class PerformanceTrace:
     def __init__(self, surface: str):
         self.surface = surface
+        self.parent_context = tracing.current_context()
         self.started = monotonic()
         self.first_safe_ms: float | None = None
         self.first_model_ms: float | None = None
@@ -62,6 +64,7 @@ class PerformanceTrace:
                 return
             self._finished = True
         _observe("request_wall", self.elapsed_ms())
+        tracing.export_stages(self, status)
         if os.getenv("AURA_PERFORMANCE_TRACE_LOG") == "true":
             from pipeline.model_call_budget import budget_snapshot
             logger.info("aura_performance %s", {
