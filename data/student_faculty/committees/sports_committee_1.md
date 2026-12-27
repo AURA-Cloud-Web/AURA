@@ -170,5 +170,6 @@ All important announcements related to sports events, tournaments, practice sess
 For any queries regarding sports activities, tournaments, facilities, or equipment, students may contact the Sports Committee members or visit the Sports Assistant's Office.
 
 ### Contact Details of Sports Committee Members
-* **Neeti Gunsai (Convener)**: +91 6355770669
-* **Kush Patel (Deputy Convener)**: +91 8780132145
+* **Sports Committee email**: sports@dau.ac.in
+* **Neeti Gunsai**: Convener
+* **Kush Patel**: Deputy Convener
