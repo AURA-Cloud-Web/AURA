@@ -1,6 +1,6 @@
 import { act, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react"
 import { useSession } from "next-auth/react"
-import { Toaster } from "sonner"
+import { toast, Toaster } from "sonner"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { SharedEventsPanel } from "@/components/features/dashboard/SharedEventsPanel"
@@ -18,6 +18,7 @@ const undo = async () => {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  toast.dismiss() // sonner shows a new Toaster what the last test left open
   localStorage.clear()
   global.fetch = vi.fn(async () => jsonResponse({}))
 })
