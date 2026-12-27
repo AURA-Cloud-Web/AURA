@@ -637,6 +637,7 @@ export function TimetableCard({
             defaultEnd={activeEdit.mode === "add" ? activeEdit.end : undefined}
             onClose={() => setActiveEdit(null)}
             onSaved={handleSaved}
+            onUndone={() => void refetch()}
           />
         )}
       </div>

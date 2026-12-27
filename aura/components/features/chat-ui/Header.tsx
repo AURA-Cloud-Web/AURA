@@ -2,7 +2,6 @@
 
 import React, { useState } from "react"
 import Link from "next/link"
-import { ConfirmChatRemoval } from "@/components/ui/dialog"
 import {
   Download,
   LayoutDashboard,
@@ -39,15 +38,10 @@ export function Header({
   activeThreadTitle,
 }: HeaderProps) {
   const { data: session } = useSession()
-  const [confirmClear, setConfirmClear] = useState(false)
   const isSignedInMember = Boolean(session?.user && session.user.role !== "guest")
 
   return (
     <header className="relative z-30 h-16 shrink-0 border-b border-aura-border bg-background">
-      {confirmClear && (
-        <ConfirmChatRemoval clear title={activeThreadTitle || "this conversation"}
-          onClose={() => setConfirmClear(false)} onConfirm={onClearChat} />
-      )}
       <div className="flex h-full items-center justify-between gap-1 px-2 sm:gap-3 sm:px-3 lg:px-5">
         <div className="flex min-w-0 items-center gap-1 sm:gap-2.5">
           {/* Mobile drawer trigger */}
@@ -113,7 +107,7 @@ export function Header({
             </IconButton>
           ) : null}
           {hasMessages && (
-            <button type="button" onClick={() => setConfirmClear(true)}
+            <button type="button" onClick={onClearChat}
               aria-label="Clear chat" title="Clear chat"
               className="inline-flex min-h-10 items-center gap-2 rounded-lg px-3 text-sm font-medium text-aura-slate hover:bg-red-50 hover:text-destructive">
               <Trash2 className="size-4" />

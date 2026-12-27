@@ -6,7 +6,7 @@ import type {
   BookingPolicy,
   FacultyAvailabilityRule,
 } from "@/lib/chat-types"
-import { toastError, toastSuccess } from "@/lib/toast"
+import { toastError, toastSuccess, toastUndo } from "@/lib/toast"
 
 export interface SaveAvailabilityRuleInput {
   rule_id?: string
@@ -137,7 +137,8 @@ export function useFacultyAvailability({ enabled = true } = {}) {
   )
 
   const deleteRule = useCallback(
-    async (ruleId: string) => {
+    async (rule: FacultyAvailabilityRule) => {
+      const ruleId = rule.rule_id
       setBusyRuleId(ruleId)
       setError(null)
       try {
@@ -147,7 +148,8 @@ export function useFacultyAvailability({ enabled = true } = {}) {
         if (!res.ok) {
           throw new Error(await readErrorMessage(res, "Failed to delete availability rule."))
         }
-        toastSuccess("Availability rule removed")
+        // saveRule says what happened itself, failures included.
+        toastUndo("Availability rule removed", async () => { await saveRule({ ...rule, rule_id: undefined }) })
         await refetch()
         return true
       } catch (err) {
@@ -159,7 +161,7 @@ export function useFacultyAvailability({ enabled = true } = {}) {
         setBusyRuleId(null)
       }
     },
-    [refetch],
+    [refetch, saveRule],
   )
 
   const savePolicy = useCallback(async (patch: Partial<BookingPolicy>) => {

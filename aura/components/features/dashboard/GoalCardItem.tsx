@@ -2,6 +2,8 @@
 
 import { useState } from "react"
 import { Calendar, Clock, Pause, Pencil, Play, RefreshCw, XCircle } from "lucide-react"
+import { FieldError } from "@/components/ui/field-error"
+import { useFieldErrors } from "@/hooks/use-field-errors"
 import { cn } from "@/lib/utils"
 import type { GoalStatus, SchedulingGoal } from "@/lib/chat-types"
 import type { CreateGoalInput, GoalActionType } from "@/hooks/use-scheduling-goals"
@@ -29,6 +31,8 @@ export function GoalCardItem({ goal, busy, onAction, onUpdate }: GoalCardItemPro
   const [deadline, setDeadline] = useState(goal.deadline_at ? goal.deadline_at.slice(0, 10) : "")
   const [priority, setPriority] = useState(String(goal.priority ?? 3))
 
+  const { show, clearEdited, field, error: fieldError } = useFieldErrors<"hours" | "priority">()
+
   const remaining =
     goal.remaining_minutes ?? Math.max(0, goal.target_minutes - goal.completed_minutes)
   const pct =
@@ -41,11 +45,15 @@ export function GoalCardItem({ goal, busy, onAction, onUpdate }: GoalCardItemPro
   const handleSaveEdit = async (e: React.FormEvent) => {
     e.preventDefault()
     const hours = Number(targetHours)
-    if (!Number.isFinite(hours) || hours <= 0) return
+    const level = Number(priority)
+    if (!show({
+      hours: !(hours > 0 && hours <= 200) ? "Target hours must be between 1 and 200." : undefined,
+      priority: !(level >= 1 && level <= 5) ? "Priority must be between 1 and 5." : undefined,
+    })) return
     const ok = await onUpdate(goal.goal_id, {
       target_minutes: Math.round(hours * 60),
       deadline_at: deadline ? new Date(`${deadline}T23:59:00`).toISOString() : undefined,
-      priority: Number(priority) || 3,
+      priority: level,
     })
     if (ok) setEditing(false)
   }
@@ -120,19 +128,25 @@ export function GoalCardItem({ goal, busy, onAction, onUpdate }: GoalCardItemPro
       ) : null}
 
       {editing ? (
-        <form onSubmit={(e) => void handleSaveEdit(e)} className="mt-3 grid grid-cols-1 gap-2 rounded-xl border border-border bg-aura-surface-subtle p-3 sm:grid-cols-3">
-          <label className="text-xs">
-            <span className="mb-1 block text-aura-slate">Target hours</span>
-            <input type="number" min={1} max={200} value={targetHours} onChange={(e) => setTargetHours(e.target.value)} className="w-full rounded-lg border border-border bg-aura-surface-subtle px-2.5 py-1.5 text-xs text-foreground" />
-          </label>
+        <form noValidate onChange={clearEdited} onSubmit={(e) => void handleSaveEdit(e)} className="mt-3 grid grid-cols-1 gap-2 rounded-xl border border-border bg-aura-surface-subtle p-3 sm:grid-cols-3">
+          <div className="text-xs">
+            <label>
+              <span className="mb-1 block text-aura-slate">Target hours</span>
+              <input {...field("hours")} type="number" min={1} max={200} value={targetHours} onChange={(e) => setTargetHours(e.target.value)} className="w-full rounded-lg border border-border bg-aura-surface-subtle px-2.5 py-1.5 text-xs text-foreground" />
+            </label>
+            <FieldError {...fieldError("hours")} />
+          </div>
           <label className="text-xs">
             <span className="mb-1 block text-aura-slate">Deadline</span>
             <input type="date" value={deadline} onChange={(e) => setDeadline(e.target.value)} className="w-full rounded-lg border border-border bg-aura-surface-subtle px-2.5 py-1.5 text-xs text-foreground" />
           </label>
-          <label className="text-xs">
-            <span className="mb-1 block text-aura-slate">Priority (1-5)</span>
-            <input type="number" min={1} max={5} value={priority} onChange={(e) => setPriority(e.target.value)} className="w-full rounded-lg border border-border bg-aura-surface-subtle px-2.5 py-1.5 text-xs text-foreground" />
-          </label>
+          <div className="text-xs">
+            <label>
+              <span className="mb-1 block text-aura-slate">Priority (1-5)</span>
+              <input {...field("priority")} type="number" min={1} max={5} value={priority} onChange={(e) => setPriority(e.target.value)} className="w-full rounded-lg border border-border bg-aura-surface-subtle px-2.5 py-1.5 text-xs text-foreground" />
+            </label>
+            <FieldError {...fieldError("priority")} />
+          </div>
           <div className="flex gap-2 sm:col-span-3">
             <button type="submit" disabled={busy} className="rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground hover:bg-action-hover disabled:opacity-50">
               Save
