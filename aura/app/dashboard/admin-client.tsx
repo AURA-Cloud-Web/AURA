@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useState, useEffect, useRef } from "react"
+import React, { useState, useEffect } from "react"
 import {
   Search,
   Plus,
@@ -103,10 +103,6 @@ interface AdminBindingsClientProps {
 export default function AdminBindingsClient({ secondary = false }: AdminBindingsClientProps) {
   const [activeTab, setActiveTab] = useState<"traces" | "access" | "keys" | "bugs" | "latency">("traces")
   const [erpId, setErpId] = useState("")
-  const shownErpId = useRef(erpId)
-  useEffect(() => {
-    shownErpId.current = erpId
-  }, [erpId])
   const [searchQuery, setSearchQuery] = useState("")
   const [loading, setLoading] = useState(false)
   const [bindings, setBindings] = useState<Binding[]>([])
@@ -238,8 +234,8 @@ export default function AdminBindingsClient({ secondary = false }: AdminBindings
         const refreshRes = await fetch(bindingsUrl)
         if (!refreshRes.ok) throw new Error("Failed to refresh bindings")
         const refreshData = await refreshRes.json()
-        // Another person may have been looked up since.
-        if (shownErpId.current === erpId) setBindings(refreshData.bindings || [])
+        // Revoked rows stay listed, so a list without this one is of someone looked up since.
+        setBindings((shown) => shown.some((b) => b.id === bindingId) ? refreshData.bindings || [] : shown)
       }
       // The old row stays on record as revoked; undo grants the same scope again.
       toastUndo(successText, async () => {
