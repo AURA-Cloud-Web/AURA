@@ -2,6 +2,8 @@
 
 import { useState } from "react"
 import { AlertTriangle, CalendarCheck, Loader2, Search, UserCheck } from "lucide-react"
+import { FieldError } from "@/components/ui/field-error"
+import { useFieldErrors } from "@/hooks/use-field-errors"
 import { cn } from "@/lib/utils"
 import type {
   AppointmentRecord,
@@ -47,6 +49,7 @@ export function BookingProposalForm({
   const [description, setDescription] = useState("")
   const [location, setLocation] = useState("")
   const [formError, setFormError] = useState<string | null>(null)
+  const { show, clear, clearEdited, field, choice, error: fieldError } = useFieldErrors<"faculty" | "date" | "slot" | "title">()
 
   const handleSearch = async () => {
     setSearching(true)
@@ -65,10 +68,7 @@ export function BookingProposalForm({
   }
 
   const handleLoadSlots = async (faculty = selectedFaculty) => {
-    if (!faculty) {
-      setFormError("Select a faculty member first.")
-      return
-    }
+    if (!faculty || !show({ date: !date ? "Pick a date." : undefined })) return
     setLoadingSlots(true)
     setFormError(null)
     setSelectedSlot(null)
@@ -85,19 +85,12 @@ export function BookingProposalForm({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!selectedFaculty) {
-      setFormError("Please select a faculty member.")
-      return
-    }
-    if (!selectedSlot) {
-      setFormError("Please select an available slot.")
-      return
-    }
-    if (title.trim().length < 2) {
-      setFormError("Enter a brief meeting topic or title.")
-      return
-    }
     setFormError(null)
+    if (!show({
+      faculty: !selectedFaculty ? "Please select a faculty member." : undefined,
+      slot: selectedFaculty && !selectedSlot ? "Please select an available slot." : undefined,
+      title: title.trim().length < 2 ? "Enter a brief meeting topic or title." : undefined,
+    }) || !selectedFaculty || !selectedSlot) return
     const created = await onSubmitBooking({
       booking_type: "faculty_appointment",
       title: title.trim(),
@@ -114,6 +107,8 @@ export function BookingProposalForm({
 
   return (
     <form
+      noValidate
+      onChange={clearEdited}
       onSubmit={(e) => void handleSubmit(e)}
       className="rounded-2xl border border-blue-200 bg-card/85 p-5 space-y-4"
     >
@@ -134,8 +129,10 @@ export function BookingProposalForm({
         </div>
       ) : null}
 
+      <div>
       <div className="flex flex-wrap gap-2">
         <input
+          {...field("faculty")}
           type="text"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
@@ -153,6 +150,8 @@ export function BookingProposalForm({
           Find Faculty
         </button>
       </div>
+      <FieldError {...fieldError("faculty")} />
+      </div>
 
       {facultyResults.length > 0 ? (
         <div className="flex flex-wrap gap-2">
@@ -164,6 +163,7 @@ export function BookingProposalForm({
                 type="button"
                 onClick={() => {
                   setSelectedFaculty(fac)
+                  clear("faculty")
                   void handleLoadSlots(fac)
                 }}
                 className={cn(
@@ -184,10 +184,13 @@ export function BookingProposalForm({
 
       {selectedFaculty ? (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <label className="text-xs">
-            <span className="mb-1 block font-semibold text-aura-navy-soft">Date</span>
-            <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="w-full rounded-xl border border-border bg-aura-surface-subtle px-3 py-2 text-xs text-foreground" />
-          </label>
+          <div className="text-xs">
+            <label>
+              <span className="mb-1 block font-semibold text-aura-navy-soft">Date</span>
+              <input {...field("date")} type="date" value={date} onChange={(e) => setDate(e.target.value)} className="w-full rounded-xl border border-border bg-aura-surface-subtle px-3 py-2 text-xs text-foreground" />
+            </label>
+            <FieldError {...fieldError("date")} />
+          </div>
           <label className="text-xs">
             <span className="mb-1 block font-semibold text-aura-navy-soft">Duration (min)</span>
             <select value={duration} onChange={(e) => setDuration(Number(e.target.value))} className="w-full rounded-xl border border-border bg-aura-surface-subtle px-3 py-2 text-xs text-foreground">
@@ -202,12 +205,14 @@ export function BookingProposalForm({
             <button
               type="button"
               disabled={loadingSlots}
+              {...choice("slot")}
               onClick={() => void handleLoadSlots()}
               className="w-full rounded-xl border border-blue-300 bg-accent px-3 py-2 text-xs font-semibold text-aura-cobalt hover:bg-accent disabled:opacity-50"
             >
               {loadingSlots ? "Checking…" : "Check Availability"}
             </button>
           </div>
+          <div className="sm:col-span-3 empty:hidden"><FieldError {...fieldError("slot")} /></div>
         </div>
       ) : null}
 
@@ -240,7 +245,10 @@ export function BookingProposalForm({
                     <button
                       key={slot.start_at}
                       type="button"
-                      onClick={() => setSelectedSlot(slot)}
+                      onClick={() => {
+                        setSelectedSlot(slot)
+                        clear("slot")
+                      }}
                       className={cn(
                         "rounded-lg border px-3 py-1.5 text-xs transition-colors",
                         chosen
@@ -260,10 +268,13 @@ export function BookingProposalForm({
       ) : null}
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <label className="text-xs">
-          <span className="mb-1 block font-semibold text-aura-navy-soft">Appointment Topic</span>
-          <input type="text" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. BTP Milestone Review" className="w-full rounded-xl border border-border bg-aura-surface-subtle px-3 py-2 text-xs text-foreground placeholder:text-quiet" />
-        </label>
+        <div className="text-xs">
+          <label>
+            <span className="mb-1 block font-semibold text-aura-navy-soft">Appointment Topic</span>
+            <input {...field("title")} type="text" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. BTP Milestone Review" className="w-full rounded-xl border border-border bg-aura-surface-subtle px-3 py-2 text-xs text-foreground placeholder:text-quiet" />
+          </label>
+          <FieldError {...fieldError("title")} />
+        </div>
         <label className="text-xs">
           <span className="mb-1 block font-semibold text-aura-navy-soft">Location (optional)</span>
           <input type="text" value={location} onChange={(e) => setLocation(e.target.value)} placeholder="e.g. Faculty Cabin 214 or Online" className="w-full rounded-xl border border-border bg-aura-surface-subtle px-3 py-2 text-xs text-foreground placeholder:text-quiet" />
@@ -275,7 +286,7 @@ export function BookingProposalForm({
       </div>
 
       <div className="flex gap-2">
-        <button type="submit" disabled={submitting || !selectedSlot} className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-foreground hover:bg-action-hover disabled:opacity-50">
+        <button type="submit" disabled={submitting} className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-foreground hover:bg-action-hover disabled:opacity-50">
           {submitting ? <Loader2 className="size-3.5 animate-spin" /> : <CalendarCheck className="size-3.5" />}
           Submit Proposal
         </button>

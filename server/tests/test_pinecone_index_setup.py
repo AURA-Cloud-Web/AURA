@@ -146,7 +146,9 @@ def test_workflow_default_is_credential_free_preview_with_separate_live_gate():
     assert inputs["index_setup_inspect"]["default"] is False
     assert inputs["check"]["default"] == "phase1"
     assert "inputs.index_setup_inspect == true" in caller["concurrency"]["group"]
-    assert caller["jobs"]["fresh-database"]["if"] == "github.event_name != 'workflow_dispatch' || inputs.index_setup_inspect != true"
+    assert caller["jobs"]["fresh-database"]["if"] == (
+        "${{ !cancelled() && (needs.changes.outputs.database == 'true' || "
+        "(github.event_name == 'workflow_dispatch' && inputs.index_setup_inspect != true)) }}")
 
 
 def test_inspection_reports_settings_without_creation_or_host_disclosure(setup_script):

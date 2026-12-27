@@ -16,6 +16,8 @@ import {
   Video,
   XCircle,
 } from "lucide-react"
+import { FieldError } from "@/components/ui/field-error"
+import { useFieldErrors } from "@/hooks/use-field-errors"
 import { cn } from "@/lib/utils"
 import type { AppointmentRecord, BookingAuditEntry } from "@/lib/chat-types"
 import type { BookingLifecycleAction } from "@/hooks/use-calendar-bookings"
@@ -51,6 +53,8 @@ export function BookingCardItem({ booking, busy, onAction, onLoadAudit }: Bookin
   const [auditItems, setAuditItems] = useState<BookingAuditEntry[]>([])
   const [loadingAudit, setLoadingAudit] = useState(false)
 
+  const { show, clearEdited, field, error: fieldError } = useFieldErrors<"date" | "time">()
+
   const normStatus = booking.status.toLowerCase()
   const isTerminal = ["cancelled", "completed", "failed", "expired"].includes(normStatus)
   const canConfirm = normStatus === "proposed" || normStatus === "pending_confirmation"
@@ -70,7 +74,10 @@ export function BookingCardItem({ booking, busy, onAction, onLoadAudit }: Bookin
 
   const handleReschedule = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!rescheduleDate || !rescheduleTime) return
+    if (!show({
+      date: !rescheduleDate ? "Pick a new date." : undefined,
+      time: !rescheduleTime ? "Pick a new start time." : undefined,
+    })) return
     const ok = await onAction(booking.booking_id, "reschedule", {
       revision: booking.revision,
       start_at: `${rescheduleDate}T${rescheduleTime}:00`,
@@ -147,9 +154,15 @@ export function BookingCardItem({ booking, busy, onAction, onLoadAudit }: Bookin
       ) : null}
 
       {rescheduleOpen && !isTerminal ? (
-        <form onSubmit={(e) => void handleReschedule(e)} className="mt-3 grid grid-cols-1 gap-2 rounded-xl border border-border bg-aura-surface-subtle p-3 sm:grid-cols-3">
-          <input type="date" aria-label="New date" value={rescheduleDate} onChange={(e) => setRescheduleDate(e.target.value)} className="rounded-lg border border-border bg-aura-surface-subtle px-2.5 py-1.5 text-foreground" />
-          <input type="time" aria-label="New start time" value={rescheduleTime} onChange={(e) => setRescheduleTime(e.target.value)} className="rounded-lg border border-border bg-aura-surface-subtle px-2.5 py-1.5 text-foreground" />
+        <form noValidate onChange={clearEdited} onSubmit={(e) => void handleReschedule(e)} className="mt-3 grid grid-cols-1 gap-2 rounded-xl border border-border bg-aura-surface-subtle p-3 sm:grid-cols-3">
+          <div>
+            <input {...field("date")} type="date" aria-label="New date" value={rescheduleDate} onChange={(e) => setRescheduleDate(e.target.value)} className="w-full rounded-lg border border-border bg-aura-surface-subtle px-2.5 py-1.5 text-foreground" />
+            <FieldError {...fieldError("date")} />
+          </div>
+          <div>
+            <input {...field("time")} type="time" aria-label="New start time" value={rescheduleTime} onChange={(e) => setRescheduleTime(e.target.value)} className="w-full rounded-lg border border-border bg-aura-surface-subtle px-2.5 py-1.5 text-foreground" />
+            <FieldError {...fieldError("time")} />
+          </div>
           <input type="text" aria-label="Reschedule reason" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Reason (optional)" className="rounded-lg border border-border bg-aura-surface-subtle px-2.5 py-1.5 text-foreground placeholder:text-quiet" />
           <div className="flex gap-2 sm:col-span-3">
             <button type="submit" disabled={busy} className="rounded-lg bg-primary px-3 py-1.5 font-semibold text-primary-foreground hover:bg-action-hover disabled:opacity-50">

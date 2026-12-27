@@ -136,6 +136,22 @@ def remove_my_timetable_change(override_id: str, identity: Identity = Depends(re
     return result
 
 
+@router.post("/me/changes/{override_id}/restore")
+def restore_my_timetable_change(override_id: str, identity: Identity = Depends(require_identity)):
+    """Undo for the delete above: puts back one of the student's own changes."""
+    if identity.role != "student":
+        raise HTTPException(status_code=403, detail="Only students have a personal timetable.")
+    try:
+        result = service.restore_change(identity, str(uuid.UUID(override_id)))
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail="Timetable change not found.") from exc
+    except TimetableError as e:
+        raise HTTPException(status_code=e.status_code, detail=str(e))
+
+    result["calendar_sync"] = timetable_sync.resync_if_linked(identity)
+    return result
+
+
 @router.get("/me/changes")
 def get_my_timetable_changes(identity: Identity = Depends(require_identity)):
     """List of the student's own personal edits, for a small 'your changes' list in the UI."""

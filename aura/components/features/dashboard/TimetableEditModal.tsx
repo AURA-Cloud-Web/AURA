@@ -2,8 +2,11 @@
 
 import { useState } from "react"
 import { Loader2, Trash2, X } from "lucide-react"
+import { FieldError } from "@/components/ui/field-error"
+import { useFieldErrors } from "@/hooks/use-field-errors"
 import { TimetableSlot } from "@/hooks/use-timetable"
 import { useTimetableEditor } from "@/hooks/use-timetable-editor"
+import { toastSuccess, toastUndo } from "@/lib/toast"
 
 const DAY_OPTIONS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"] as const
 const SESSION_TYPES = [
@@ -23,6 +26,8 @@ interface TimetableEditModalProps {
   onClose: () => void
   /** Called after a successful save/remove so the parent can refetch the timetable. */
   onSaved: () => void
+  /** Called when a change is taken back, by which time this dialog is gone. */
+  onUndone: () => void
 }
 
 const inputClass =
@@ -37,8 +42,10 @@ export function TimetableEditModal({
   defaultEnd,
   onClose,
   onSaved,
+  onUndone,
 }: TimetableEditModalProps) {
-  const { saving, error, applyChange, removeChange, clearError } = useTimetableEditor()
+  const { saving, error, applyChange, removeChange, restoreChange, clearError } = useTimetableEditor()
+  const { show, clear, clearEdited, field, error: fieldError } = useFieldErrors<"start" | "end" | "course">()
 
   const [day, setDay] = useState(slot?.day ?? defaultDay ?? "Monday")
   const [startTime, setStartTime] = useState(slot?.start_time ?? defaultStart ?? "")
@@ -59,16 +66,24 @@ export function TimetableEditModal({
   // to remove the override and start over, not to silently fail a save.
   const isLockedOverride = mode === "edit" && Boolean(slot?.is_custom)
 
-  const canSave =
-    !isLockedOverride &&
-    (mode === "add"
-      ? Boolean(day && startTime && endTime && courseName)
-      : Boolean(day && startTime && courseName))
+  const offerUndo = (message: string, takeBack: () => Promise<unknown>) =>
+    toastUndo(message, async () => {
+      await takeBack()
+      onUndone()
+    })
+  /** A backend from before undo doesn't name the change it made, so there is nothing to take back. */
+  const confirmChange = (message: string, changeId?: string) =>
+    changeId ? offerUndo(message, () => removeChange(changeId)) : toastSuccess(message)
 
   const handleSave = async () => {
-    if (!canSave) return
+    if (isLockedOverride || !show({
+      start: !startTime ? "Pick a start time." : undefined,
+      end: mode === "add" && !endTime ? "Pick an end time."
+        : endTime && startTime && endTime <= startTime ? "End time must be after start time." : undefined,
+      course: !courseName.trim() ? "Enter the course name." : undefined,
+    })) return
     try {
-      await applyChange({
+      const { change_id } = await applyChange({
         kind: mode === "add" ? "add" : "replace",
         day,
         start_time: startTime,
@@ -80,6 +95,7 @@ export function TimetableEditModal({
         faculty_name: facultyName || undefined,
         note: note || undefined,
       })
+      confirmChange(mode === "add" ? "Class added" : "Class updated", change_id)
       onSaved()
     } catch {
       // error is already surfaced via the hook's `error` state
@@ -93,15 +109,17 @@ export function TimetableEditModal({
         // This slot only exists because of a previous override (an "add"
         // or "replace") — undo that override directly by its own id.
         await removeChange(slot.id)
+        offerUndo("Change removed", () => restoreChange(slot.id))
       } else {
         // Plain master-schedule row: record a "remove" override so it
         // stops showing on this student's own timetable.
-        await applyChange({
+        const { change_id } = await applyChange({
           kind: "remove",
           day: slot.day,
           start_time: slot.start_time,
           course_code: slot.course_code || undefined,
         })
+        confirmChange("Class removed from your timetable", change_id)
       }
       onSaved()
     } catch {
@@ -122,13 +140,13 @@ export function TimetableEditModal({
           <h3 className="text-sm font-semibold text-foreground">
             {mode === "add" ? "Add a class" : "Edit class"}
           </h3>
-          <button type="button" onClick={onClose} className="text-aura-slate hover:text-aura-navy-soft">
+          <button type="button" onClick={onClose} aria-label="Close" className="text-aura-slate hover:text-aura-navy-soft">
             <X className="size-4" />
           </button>
         </div>
 
         {error && (
-          <p className="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-destructive">
+          <p role="alert" className="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-destructive">
             {error}
           </p>
         )}
@@ -159,7 +177,7 @@ export function TimetableEditModal({
             </button>
           </div>
         ) : (
-          <div className="space-y-3">
+          <div className="space-y-3" onChange={clearEdited}>
             <div>
               <label className={labelClass}>Day</label>
               {mode === "edit" ? (
@@ -183,35 +201,41 @@ export function TimetableEditModal({
 
             <div className="grid grid-cols-2 gap-2">
               <div>
-                <label className={labelClass}>Start time</label>
+                <label htmlFor={field("start").id} className={labelClass}>Start time</label>
                 <input
+                  {...field("start")}
                   type="time"
                   value={startTime}
                   disabled={mode === "edit"}
-                  onChange={(e) => setStartTime(e.target.value)}
+                  onChange={(e) => { setStartTime(e.target.value); clear("end") }}
                   className={`${inputClass} ${mode === "edit" ? "opacity-60 cursor-not-allowed" : ""}`}
                 />
+                <FieldError {...fieldError("start")} />
               </div>
               <div>
-                <label className={labelClass}>End time</label>
+                <label htmlFor={field("end").id} className={labelClass}>End time</label>
                 <input
+                  {...field("end")}
                   type="time"
                   value={endTime}
                   onChange={(e) => setEndTime(e.target.value)}
                   className={inputClass}
                 />
+                <FieldError {...fieldError("end")} />
               </div>
             </div>
 
             <div>
-              <label className={labelClass}>Course name</label>
+              <label htmlFor={field("course").id} className={labelClass}>Course name</label>
               <input
+                {...field("course")}
                 type="text"
                 value={courseName}
                 onChange={(e) => setCourseName(e.target.value)}
                 placeholder="e.g. Data Communication"
                 className={inputClass}
               />
+              <FieldError {...fieldError("course")} />
             </div>
 
             <div className="grid grid-cols-2 gap-2">
@@ -292,7 +316,7 @@ export function TimetableEditModal({
               <button
                 type="button"
                 onClick={() => void handleSave()}
-                disabled={!canSave || saving}
+                disabled={saving}
                 className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-primary py-2.5 text-xs font-bold text-primary-foreground hover:bg-action-hover transition-opacity hover:opacity-90 disabled:opacity-40"
               >
                 {saving && <Loader2 className="size-3.5 animate-spin" />}
