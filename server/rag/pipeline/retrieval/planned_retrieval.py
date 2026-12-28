@@ -1387,9 +1387,25 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None, *,
             per_question[0]["chunks"] = len(selected[0])
             per_question[0]["partial_procedure"] = True
     merged = pipeline._merge_question_chunks(selected)
-    is_neighbor_eligible = lambda meta: permitted(meta) and (
-        academic_scope is None or academic_scope.document_is_eligible(meta)
-    )
+    # An adjacent table row is often a different person, price or salary.
+    # For a single record lookup retain other matching variants (e.g. sizes)
+    # without changing expansion for prose or independent sub-questions.
+    lookup = record_lookup(questions[0]["query"]) if len(questions) == 1 and quality_guards_enabled() else None
+    record_sources = {
+        document_key(c["metadata"]) for c in merged if lookup and lookup.matches(c["metadata"])
+    } - {None}
+
+    if record_sources:
+        # Sibling word matching may already have admitted another row by
+        # borrowing this one's subject. Keep independently scored evidence.
+        merged = [c for c in merged if not c.get("retrieval_fallback")
+                  or document_key(c["metadata"]) not in record_sources or lookup.matches(c["metadata"])]
+        per_question[0]["chunks"] = len(merged)
+
+    def is_neighbor_eligible(meta):
+        if not permitted(meta) or (academic_scope is not None and not academic_scope.document_is_eligible(meta)):
+            return False
+        return document_key(meta) not in record_sources or lookup.matches(meta)
 
     def build_with_neighbours(ids):
         chunks = merged
@@ -1421,7 +1437,7 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None, *,
         item['in_context'] = any(item['index'] in c['questions'] for c in included)
     context = built['context']
     notes = pipeline._no_evidence_notes(per_question)
-    if any(hit.get("record_evidence") for hit in included):
+    if any(hit.get("record_evidence") or document_key(hit["metadata"]) in record_sources for hit in included):
         notes.append("<record_scope>Use the exact period, group and units printed in each row. "
                      "Do not assume a historical record is current, that a batch proves graduation, "
                      "or that a UG/PG total is specific to one degree or branch.</record_scope>")
