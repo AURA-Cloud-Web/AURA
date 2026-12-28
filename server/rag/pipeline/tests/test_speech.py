@@ -111,6 +111,6 @@ def test_speech_endpoint_payload_too_large(override_dependency):
     with patch("api.routes.speech_routes.UploadFile", return_value=LargeUploadFile()):
         # Mock file upload via FastAPI TestClient by sending big data
         # Actually it's easier to just pass big data:
-        files = {"file": ("big.wav", b"0" * (MAX_AUDIO_BYTES + 1024), "audio/wav")}
+        files = {"file": ("big.wav", b"RIFF0000WAVE" + b"0" * MAX_AUDIO_BYTES, "audio/wav")}
         response = client.post("/speech", files=files)
         assert response.status_code == 413

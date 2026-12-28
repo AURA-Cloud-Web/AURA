@@ -544,7 +544,7 @@ class TestSecurityRegressions:
         monkeypatch.setattr(bug_report_routes, "get_conn", lambda: _BadConn())
         upload = MagicMock()
         upload.filename = "shot.png"
-        chunks = [b"pngbytes", b""]
+        chunks = [b"\x89PNG\r\n\x1a\nbytes", b""]
         upload.read = MagicMock(side_effect=lambda *_a: _async_val(chunks.pop(0)))
 
         with pytest.raises(bug_report_routes.HTTPException) as exc:
