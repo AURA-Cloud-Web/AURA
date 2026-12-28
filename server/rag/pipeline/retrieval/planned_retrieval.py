@@ -16,6 +16,7 @@ from .lambda_reranker import LAMBDA_TIMEOUT_SECONDS, fuse_selected, gte_loose_sc
 from . import outside_scope, programme_match
 from .policy_evidence import partial_procedure
 from .shorthand import plain_wording
+from .record_evidence import record_lookup
 from .situation import evidence_allowed, situation
 from .topic_query import rank_topic_hits, single_unit_page, topic_query, university_level
 from .relevance import answer_matcher, _lookup_terms, _terms, fallback_relevance, quality_guards_enabled, retrieval_fallback
@@ -225,6 +226,7 @@ def _reworded_matches(query, candidates, outside, floor=0.0):
     the year, course code and outside-name checks still apply.
     """
     english = english_search_text(query)
+    lookup = record_lookup(query)
     kept = []
     for c in candidates:
         meta = c.get("metadata") or {}
@@ -237,6 +239,15 @@ def _reworded_matches(query, candidates, outside, floor=0.0):
             score = fallback_relevance(english, meta) or _paired_sibling_relevance(english, c, candidates)
         if score <= 0 and (plain := plain_wording(english or query, meta)):
             score = fallback_relevance(plain, meta)
+        if score <= 0 and lookup and lookup.matches(meta):
+            # A labelled value can repair a word mismatch, never a low
+            # model score. Preserve real scores for ranking and diagnostics.
+            if c.get("cross_score") is not None:
+                if c["relevance_score"] >= floor:
+                    kept.append({**c, "record_evidence": lookup.kind, "fallback_relevance_score": 1.0})
+                continue
+            c = {**c, "record_evidence": lookup.kind}
+            score = 1.0
         if score > 0:
             kept.append({**c, "relevance_score": score, "cross_score": None} if lexical
                         else {**c, "fallback_relevance_score": score})
@@ -953,6 +964,7 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None, *,
         from pipeline.performance.profiling import track
 
         service = situation(raw_query) if quality_guards_enabled() else None
+        lookup = record_lookup(raw_query) if quality_guards_enabled() and not service else None
         target_folders = {canonical_folder(f) for f in (item.get('folders') or [])}
         folder_filter = pipeline._combine_filters(
             metadata_filter, {"cluster": {"$in": sorted(target_folders)}}
@@ -970,11 +982,16 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None, *,
                     original_hits = pipeline.retriever.bm25.retrieve(
                         original_query, top_k=10, metadata_filter=metadata_filter, allowed_roles=roles)
                 topic = topic_query(raw_query, pipeline.retriever.bm25)
+                record_topic = lookup and (not topic or lookup.kind == "coordinator")
+                if record_topic:
+                    topic = lookup.topic
                 topical = ([c for c in pipeline.retriever.bm25.retrieve(
                     topic, top_k=10, metadata_filter=metadata_filter, allowed_roles=roles)
                     if (c.get('score') or 0) > 0] if topic else [])
                 if topical:
                     rank_topic_hits(topic, topical)
+                    if record_topic:
+                        topical = [hit for hit in topical if lookup.matches(hit["metadata"])][:3]
                     if service:
                         # Do not give a topic vote to a passage mentioning
                         # only the service or only the requested field.
@@ -1036,10 +1053,12 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None, *,
         # A reserved topic slot in the pool can still sit beyond the
         # reranker's shortlist. Move one grounded hit into view without
         # replacing the original leaders or admitting a filtered passage.
-        if service:
+        if service or lookup:
             for rank, hit in enumerate(fused):
-                if (service.supported(hit["metadata"]) and evidence_allowed(raw_query, hit["metadata"])
-                        and not _year_and_course_miss(raw_query, hit)):
+                meta = hit["metadata"]
+                supported = (service.supported(meta) and evidence_allowed(raw_query, meta)
+                             if service else lookup.matches(meta))
+                if supported and not _year_and_course_miss(raw_query, hit):
                     if rank > 3:
                         fused.insert(3, fused.pop(rank))
                     break
@@ -1402,6 +1421,10 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None, *,
         item['in_context'] = any(item['index'] in c['questions'] for c in included)
     context = built['context']
     notes = pipeline._no_evidence_notes(per_question)
+    if any(hit.get("record_evidence") for hit in included):
+        notes.append("<record_scope>Use the exact period, group and units printed in each row. "
+                     "Do not assume a historical record is current, that a batch proves graduation, "
+                     "or that a UG/PG total is specific to one degree or branch.</record_scope>")
     if any(hit.get("partial_procedure") for hit in included):
         notes.append("<partial_procedure>Related rules only. Cite the steps that apply. "
                      "Do not infer an unstated outcome or penalty.</partial_procedure>")

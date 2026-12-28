@@ -1107,3 +1107,16 @@ def test_ict_wrong_global_degree_never_reaches_reranker(monkeypatch):
 
     out = _run_planned(monkeypatch, "BTech ICT admission eligibility", [wrong, right], rerank)
     assert [c["id"] for c in out["chunks"]] == ["right"]
+
+
+@pytest.mark.parametrize("role,score,expected", [
+    ("public", .35, False), ("student", .35, False),  # absent student scope
+    ("faculty", .001, False), ("faculty", .35, True),
+])
+def test_record_lookup_respects_eligibility_and_real_score_floor(monkeypatch, role, score, expected):
+    row = _evidence_doc("mentor", title="Programme coordinators", authorization=["faculty", "student"],
+                        text="Program: M.Sc. (DS). Coordinator: Prof. Example. Contact: ds@example.org")
+    out = _run_planned(monkeypatch, "I'm in MSc Data Science, who should I mail about a course issue?",
+                       [row], _hosted_scores({"mentor": score}), role=role)
+    assert ("ds@example.org" in out["context"]) == expected
+    assert ("<record_scope>" in out["context"]) == expected
