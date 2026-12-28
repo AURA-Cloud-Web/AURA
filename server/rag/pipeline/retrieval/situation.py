@@ -7,6 +7,8 @@ context. Neither an isolated symptom nor a phone number is sufficient.
 from dataclasses import dataclass
 import re
 
+from .policy_situations import policy_terms
+
 
 @dataclass(frozen=True)
 class Situation:
@@ -14,6 +16,7 @@ class Situation:
     heading: str
     action: str
     detail: str
+    policy: bool = False
 
     def search_text(self):
         return f"{self.topic} {self.action}"
@@ -39,6 +42,13 @@ _RAGGING = r"\b(?:anti[- ]?)?ragging\b"
 
 def situation(query):
     q = query.lower()
+    # Preserve safety and support routes when an incident mentions a room,
+    # an employer or a disciplinary consequence in passing.
+    if not re.search(r"\b(?:ragging|harass\w*|icc|posh|sexual\w*|bully\w*|emergency|ambulance|counsell?\w*|"
+                     r"seniors?|threaten\w*|scholarships?|admissions?|medical|suicid\w*|self.harm|injur\w*|refund\w*)\b", q):
+        terms = policy_terms(q)
+        if terms:
+            return Situation(*terms, policy=True)
     # An illness can explain an absence without being the object of the
     # question. Keep the student's actual academic or financial request.
     if re.search(r"\b(?:withdraw\w*|attendance|refund\w*|make[- ]?up exam|leave of absence|"
@@ -120,7 +130,7 @@ def search_hint(query):
     """Keep programme names and constraints in academic searches."""
     service = situation(query)
     if service:
-        return service.search_text()
+        return f"{query} {service.search_text()}" if service.policy else service.search_text()
     if re.search(r"\b(?:job|positions?|faculty|professor|vacanc\w*|assistant|TA|internship|research assistant)\b",
                  query, re.I):
         return None
