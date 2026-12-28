@@ -2,6 +2,7 @@
 from itertools import zip_longest
 import re
 
+from .situation import search_hint
 from .abbreviations import requested_abbreviation
 from .bm25_retriever import BM25Retriever, heading_rank_factor
 
@@ -117,6 +118,12 @@ def topic_query(query, bm25=None):
     The original query still drives dense search and reranking. This extra
     lexical view can retrieve short sections that don't repeat the parent name.
     """
+    if bm25 is not None:
+        # Only change the lexical search. Never use inferred words as a
+        # required subject in heading coverage or the final evidence filter.
+        from .relevance import quality_guards_enabled
+        if quality_guards_enabled() and (hint := search_hint(query)):
+            return hint
     shortened, count = _INSTITUTION.subn(' ', query)
     shortened = normalize_lookup_phrasing(shortened)
     shortened = _relation_query(shortened)

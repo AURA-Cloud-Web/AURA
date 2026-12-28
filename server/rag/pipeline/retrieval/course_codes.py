@@ -5,6 +5,15 @@ import re
 _CODE = re.compile(r"\b([a-z]{2,5})[ \t]*[-‐‑–]?[ \t]*(\d{3,4})\b", re.I | re.ASCII)
 
 
+def asks_about_course_contents(query):
+    """Distinguish a request for a file from a question the file must answer."""
+    return bool(
+        re.search(r"\b(?:syllabus|course (?:file|policy))\b", query, re.I)
+        and re.search(r"\b(?:does|did|is|are|was|were|whether|part of|cover(?:s|ed)?|"
+                      r"include(?:s|d)?|topics?|chapters?|units?|mentioned|taught|weightage)\b", query, re.I)
+    )
+
+
 def declared_codes(metadata):
     """A structured field can hold one code, cross-listed codes, or a legacy list."""
     raw = metadata.get("course_code") or ""

@@ -1794,8 +1794,10 @@ class RetrievalPipeline:
             academic_year_start, normalize_academic_year_label,
         )
 
-        from .course_codes import referenced_codes
+        from .course_codes import asks_about_course_contents, referenced_codes
 
+        if asks_about_course_contents(question):
+            return None
         prefix = (r"\s*(?:please\s+)?(?:(?:show|find|open|get|give)(?:\s+me)?\s+)?(?:the\s+)?"
                   r"(?:(?:latest|current)\s+)?")
         document = r"(?:course\s+(?:file|policy)|syllabus)"
@@ -2058,6 +2060,11 @@ class RetrievalPipeline:
         query = " ".join(question.casefold().replace("’", "'").split())
         if re.search(r"\b(?:private|personal|home|projects?|grant|principal investigator|compare)\b", query):
             return None
+        # A directory field is insufficient when the person is named as
+        # a supervisor, office holder, alumnus or in a dated source.
+        if re.search(r"\b(?:alumni|alumnus|alumna|warden|ragging|committee|annual report|"
+                     r"joining date|joined|20\d{2}|19\d{2})\b", query):
+            return None
         names = [
             name for name in getattr(self, "faculty_names", ())
             if name.casefold() in query and re.search(rf"(?<!\w){re.escape(name.casefold())}(?!\w)", query)
@@ -2079,7 +2086,8 @@ class RetrievalPipeline:
         elif len(matched_facets) == 1 and not has_identity_clause:
             heading, facet_re, fact = matched_facets[0]
             if heading == "Education" and re.search(
-                r"\b(?:publications?|supervision|students?|thesis|dissertation)\b", query
+                r"\b(?:publications?|supervis\w*|students?|thesis|dissertation|scholars?|guides?|"
+                r"advis[oe]rs?|under|topics?|work(?:s|ed)? on|ph\.?\s*d on|labs?|laborator(?:y|ies))\b", query
             ):
                 return None
             # "Who did a PhD under <professor>" is about the scholar.
