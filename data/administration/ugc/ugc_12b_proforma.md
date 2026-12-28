@@ -811,7 +811,139 @@ Reference cueiner | Mp.
 ]
 5 Date of establishment of university. 1 3
 ' }
-7 The UGC 12B application cites resolution 5(i) of the first Board of Governors meeting, dated 28 January 2002, for the commencement of academic activities on 6 August 2001 (PDF page 3, item 7).
+7 Date of commencement / aperationalisation of | , '
+| academic activities, .
+Reference of UGC Letter regarding enlisting of | |
+8 name of university in the UGC list of universities 3 i
+under Section 2(f) of UGC Act, 1956. |
+9 Amendments in the ACT of university after its | 4 10
+| name is enlisted in the UGC list of universities. | |
+| Territorial jurisdiction of the university as per its
+16 | 5 24
+| Act,
+|
+| Details of accreditation by NAAC with grading and
+11 EE 6 26
+| validity period. |
+12 | Whether the university has any other campus F 26
+. other than the main campus.
+13 | Whether university has any off-shore campus, 8 | 329
+Collaboration with other institutions (within India
+id and/or abroad) for offering its programmes/courses. 91 30
+MoA with Anand ,
+| Agriculture University, Gujarat
+|
+| Collaboration with other institutions (within India
+14 | and/or abroad) for offering its programmmes/courses. 92 34
+MoA with Indian Institute of Remote Sensing (IRS,
+Dehradun)
+Whether university is offering any
+15 programme/course under Open and Distancey’, 45
+
+learning mode/fonline mode/virtual campus. ff
+
+UGC
+Prof A Headi Annexure Page
+roforma nnexure Heading Adin Bier No.
+
+Reference — | |
+Whether university have Study Centres/
+
+16 Facilitation Centres! Examination Centres outside 11 4G
+
+the main campus of university.
+
+Appointment of Ombudsperson and established
+
+18 :
+Students Gnevance Redressal Cell,
+
+12 A}
+
+24 Total Number of students and teachers in the 3 | 59
+current academic session at the university.
+
+2? Details of land utilisation and built-up areas. 14 BA
+24 Total cost of the equipment procured. | 15 59
+
+79 16
+programmes/course offered by the university.
+
+1
+Details of Ph.D. and Post-Graduate |
+Programme/Course-wise fee structure and its
+
+30 : i7 82
+basis.
+
+31 Details of year-wise and programme-wise student 18 ay
+Intake,
+
+32 Details of department-wise teaching staff. 19 83
+
+33 Details of non-teaching staff, 20 98
+
+## Annexure 1 — Establishment
+
+Date of establishment of
+University.
+Uhanubhaa
+dome
+
+abit
+Infomation ani
+Comumunigabian
+Technology
+
+Act, DOO}
+
+Annexure-1
+
+Notification
+Science and Technology Department,
+Sachivalaya, Gandhinagar.
+Dated the 21" April, 2003,
+
+No. VSP-2001-1-ITD:- In exercise of the powers conferred by sub-
+section (2) of section 1 of the Dhirubhai Ambani Institute of
+Information and Communication Technology Act, 2003 (Guj. 6 of
+2003), the Government of Gujarat hereby appoints I” May, 2003, as
+the date on which the said Act shall come into force.
+
+By order and in the name of Governor of Gujarat,
+
+_
+
+{Victor Mecwan),
+Under Secretary to Government,
+
+To, ar
+1. The Manager, Government Central Press, Gandhinagar (with a
+copy of the Notification) with a request to distribute the Gazette copy
+of the Notification as under:-
+a) Legislative & P.A. Department / C Br. (100 copies)
+b) Science and Technology Department (250 copies)
+c) Legislative & P.A. Dept. (E. Br.) (30 copies)
+d) Government Book Depot. For stock and sale (250 copies)
+2. The Science & Technology Department, Sachivalaya,
+Gandhinagar. .
+The Gujarat Legislative Secretariat, Gandhinagar
+The Director of Information, Gujarat State, Gandhinagar
+5. The Supervisor, Translation Unit, Legislative & Parliamentary
+Affairs Department, (with a copy of the Notification) for taking
+necessary action as per para 2 of the resolution.
+6. Legislative and Parliamentary Affairs Deparment / E Branch
+“4 Select File
+
+Se Led
+
+ine
+
+Tee |
+
+## Annexure 2 — Commencement of academic activities
+
+The UGC 12B application cites resolution 5(i) of the first Board of Governors meeting, dated 28 January 2002, for the commencement of academic activities on 6 August 2001 (PDF page 3, item 7).
 
 ### First Board of Governors meeting — resolution 5(i) and related minutes
 
