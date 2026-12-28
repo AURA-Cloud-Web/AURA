@@ -85,7 +85,7 @@ Upon successful completion of the course, the student should be able to:
 
 | Component | Weightage |
 |---|---|
-| In-Semester Examinations 1 and 2 (15% each) | 20% |
+| In-Semester Examinations 1 and 2 | Conflicting weights in the source. The row lists 20% combined, but 15% each implies 30%. Confirm with the instructor. |
 | Classroom Activities and Case Studies | 10% |
 | End-Semester Examination | 40% |
 | Overall Impression (Participation in Course) | 5% |

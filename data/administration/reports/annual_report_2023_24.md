@@ -663,7 +663,7 @@ B.Tech. (ICT) ¢——_- \ ® eres
 
 B.Tech. (MnC) @ B.Tech. (EVD) &
 
-# All India Category applications received. * Including ACPC admitted candidates.
+All India Category applications received. * Including ACPC admitted candidates.
 
 Orientation Overview
 
@@ -684,7 +684,7 @@ activities designed to prepare students for the challenges of academic life at D
 This orientation aimed to acquaint students and parents with the Institute's structure and
 regulations, while cultivating a sense of community and belonging.
 
-Financial Support Overview
+## Financial Support Overview
 
 The Institute offers various financial support options, including fellowships, scholarships, and
 Teaching and Research Assistantships, to eligible students. These scholarships are awarded to the
@@ -993,7 +993,7 @@ entrepreneurship, and interdisciplinary
 collaborations that are helping us stay ahead
 of the curve in a rapidly evolving world.
 
-RESEARCH AND DEVELOPMENT
+## RESEARCH AND DEVELOPMENT
 
 Sponsored Projects and Entrepreneurship
 
@@ -1033,7 +1033,7 @@ conferences. In the last decade, numerous sponsored projects have been initiated
 notable increase in international collaborations. These projects demonstrate the institute’s
 commitment to advancing knowledge, fostering innovation, and addressing global challenges.
 
-SPONSORED PROJECTS
+## SPONSORED PROJECTS
 
 In 2023-24, the Institute received funding for four exciting new research projects.
 
@@ -1240,7 +1240,7 @@ Sreeja Rajendran
 
 35
 
-CONSULTANCY PROJECTS
+## CONSULTANCY PROJECTS
 
 In the year 2023-24, the faculty took on one consultancy project.
 
@@ -1531,7 +1531,7 @@ Students gained hands-on experience in optimizing
 cluster performance.
 RN),
 
-FACULTY RESEARCH
+## Faculty research and publications
 & PUBLICATIONS
 
 42
@@ -1916,7 +1916,7 @@ CV CTEMS «. RECOGNITION
 
 SOFTWARE
 
-Journal Papers
+## Journal Papers
 
 FESAPPLIED
 
@@ -2243,7 +2243,7 @@ Derivative Based TVD Smoothening and Baseline Correction for Extracting Leaf Wet
 From LW Sensor: A Novel Approach," IEEE Sensors Letters, IEEE, vol. 7, no. 12, pp. 1-4, article no.
 6009804, ISSN: 2475-1472, Dec. 2023, doi: 10.1109/LSENS.2023.3334147.
 
-Conference Papers
+## Conference Papers
 
 1.
 
@@ -2680,7 +2680,7 @@ excellence.
 
 A
 
-AWARDS AND PROFESSIONAL ACTIVITIES
+## AWARDS AND PROFESSIONAL ACTIVITIES
 
 HONORARY WORK/POSITIONS HELD ON PROFESSIONAL BODIES
 
@@ -3419,7 +3419,7 @@ future leaders.
 
 79
 
-PPLACEM ENTS AND INTERNSHIPS
+## Placements and internships
 
 DA-IICT continues to stand out as a
 preferred talent hub for top-tier companies
@@ -3721,7 +3721,7 @@ ICT applications and problem-solving.
 
 ee Wer —. —— —
 vy os ey 5
-STUDENT ACTIVITIES &
+## Student activities and achievements
 ACHIEVEMENTS
 
 87
@@ -3847,7 +3847,7 @@ il
 
 ANDHINAG
 
-SPORTS COMMITTEE
+## SPORTS COMMITTEE
 
 Concours 2023 Annual Sports Festival (26th - 29th October 2023)
 
@@ -4094,7 +4094,7 @@ ARAN aah Vtah |
 ome, DA-Wt
 Sa Convoc
 
-EIGHTEENTH CONVOCATION
+## EIGHTEENTH CONVOCATION
 
 105
 
@@ -4246,7 +4246,7 @@ R come toget
 al alumni of pa NICT
 1€F to give their Perspe
 
-ALUMNI ACTIVITIES
+## ALUMNI ACTIVITIES
 
 have
 
@@ -4496,7 +4496,7 @@ Wi
 
 sr
 
-Faculty Resignations
+## Faculty Resignations
 
 - Priyanka Singh, Assistant Professor, on 31 August 2023
 
@@ -4592,7 +4592,7 @@ research.
 
 124
 
-W ICT INFRASTRUCTURE
+## ICT infrastructure
 
 The Information and Communication Technology (ICT) Committee at DA-IICT is unwavering in
 its commitment of providing top-tier computing resources that advance faculty research and enrich
@@ -4657,7 +4657,7 @@ Turnitin, Grammarly Microsoft Campus Agreement
 To support academic and research activities, the Institute has also acquired approximately 200
 high-end desktops for its labs, along with ten high-performance laptops for faculty and staff.
 
-W RESOURCE CENTRE
+## Resource centre
 
 The Resource Centre is the hub for the library and information services at the Institute. It serves
 as acreative and knowledge partner in supporting the teaching, learning, scholarship and research
@@ -4814,7 +4814,7 @@ energy-efficient split AC units’ featuring inverter
 technology.
 4
 
-ANNEXURE 1 - Statutory Authorities
+## ANNEXURE 1 - Statutory Authorities
 
 Academic Council
 
@@ -5097,7 +5097,7 @@ Prof. Mukesh Tiwari
 
 Director, IQAC
 
-INSTITUTE OFFICIALS
+## INSTITUTE OFFICIALS
 
 Director
 Prof. K S Dasgupta
@@ -5437,7 +5437,7 @@ Director IQAC : Prof. Anil K. Roy
 
 W ANNEXURE 2 - Thesis Dissertations
 
-THESIS, DISSERTATIONS AND PROJECT REPORTS
+## THESIS, DISSERTATIONS AND PROJECT REPORTS
 Ph.D. Thesis
 
 ai
@@ -5673,7 +5673,7 @@ Mazumdar)
 
 W ANNEXURE 3 - Faculty Members
 
-FACULTY WITH AREAS OF INTEREST
+## FACULTY WITH AREAS OF INTEREST
 Regular Faculty
 
 Photo Name of the Faculty Areas of Interest
@@ -6437,7 +6437,7 @@ Enterprise Software Systems.
 W ANNEXURE 4 - Staff Updates
 ——— ns)
 
-OFFICERS AND STAFF
+## OFFICERS AND STAFF
 
 Executive Registrar
 Siddharth Swaminarayan
@@ -6673,7 +6673,7 @@ model : XR-1004H On Set
 
 Audio amplifier One
 
-W ANNEXURE 6 - Annual Accounts
+## Annexure 6 — Annual accounts
 
 SORAB S. ENGINEER & CO. (Regd.)
 CHARTERED ACCOUNTANTS

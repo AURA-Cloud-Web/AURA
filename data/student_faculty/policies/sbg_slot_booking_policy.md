@@ -1,6 +1,5 @@
 ---
 title: "Slot Booking Policy"
-url: "#"
 category: "SBG & Clubs - Policies And Guidelines"
 scraped_by: "Madhav Thesiya"
 scraped_date: "2026-07-04"

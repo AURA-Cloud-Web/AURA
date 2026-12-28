@@ -1,6 +1,5 @@
 ---
 title: "SBG General Meet Oct 24 MoM"
-url: "#"
 category: "SBG & Clubs - General Meets"
 scraped_by: "Madhav Thesiya"
 scraped_date: "2026-07-04"

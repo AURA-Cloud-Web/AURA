@@ -1,6 +1,5 @@
 ---
 title: "Waltz 2025 Event Report"
-url: "#"
 category: "SBG & Clubs - Events"
 scraped_by: "Madhav Thesiya"
 scraped_date: "2026-07-04"

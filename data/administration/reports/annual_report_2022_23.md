@@ -286,7 +286,7 @@ community.
 
 Annual Report
 10
-Academic Programs
+## Academic Programs
 The Institute offers eleven academic programs -- 
 four undergraduate and six post-graduate 
 programs including a Doctoral Program. The 
@@ -562,7 +562,7 @@ Postgraduate
 12
 21
 6707
-ORIENTATION
+## ORIENTATION
 The orientation for the undergraduate students 
 was held from 10th to 14th October 2022 and for 
 postgraduate students from 26th to 29th July 
@@ -588,7 +588,7 @@ The uniqueness of the undergraduate orientation
 program was that a boot camp was organized 
 with a variety of activities to prepare the students 
 for the transition to academic life at the Institute.
-FINANCIAL SUPPORT
+## FINANCIAL SUPPORT
 The Institute provides financial support in the 
 form of fellowships, scholarships and Teaching 
 and Research Assistantships to eligible 
@@ -686,7 +686,7 @@ or at leading organizations. The list of theses and
 project reports completed during the year is 
 provided in Annexure 2.
 INSTITUTIONAL COLLABORATION AND 
-STUDENT EXCHANGE PROGRAMS
+## STUDENT EXCHANGE PROGRAMS
 The Institute has signed Memorandums of 
 Understanding with national and international 
 institutions to promote and enhance academic 
@@ -996,7 +996,7 @@ their performance and increase their chances of
 securing internships and final job offers from 
 participating companies in the campus 
 placement process.
-Placements and Internship
+## Placements and Internship
 Placement 2022-23
 B.Tech
 Students opting for campus placement 
@@ -1045,7 +1045,7 @@ IICT.
 The average annual salary package was Rs. 17 
 lakh. The highest salary package touched Rs. 82 
 lakh per annum.
-RURAL INTERNSHIPS
+## RURAL INTERNSHIPS
 The Rural Internship is a mandatory requirement 
 of the B.Tech curriculum. The objective is to 
 expose students to the social and economic 
@@ -1657,7 +1657,7 @@ Wells Fargo
 6
 
 25
-Seventeenth Convocation
+## Seventeenth Convocation
 The seventeenth Annual Convocation of the 
 Institute was held on 28th January 2023. Degrees 
 were awarded to the students of the Eighteenth 
@@ -1825,7 +1825,7 @@ achieving the highest
 levels of success.
 
 27
-Research and Development
+## Research and Development
 (Sponsored Projects and Entrepreneurship)
 DA-IICT has been a research-led University since 
 its inception in 2001. Since its founding, the 
@@ -1876,7 +1876,7 @@ journals and conferences. Over the last decade,
 a large number of sponsored projects have been 
 initiated by faculty, including international 
 projects.
-SPONSORED PROJECTS
+## SPONSORED PROJECTS
 In the year 2022-23, the Institute received grants for twelve new sponsored projects
 Table 7: New Projects
 An empirical analysis on Deriving Test Cases from Natural 
@@ -2070,7 +2070,7 @@ Prof V. Sunitha
 Prof. Alka Parikh
 PI: Prof Anish Mathuria 
 Co-PI: Prof Saurabh Tiwari 
-CONSULTANCY PROJECTS
+## CONSULTANCY PROJECTS
 In the year 2022-23, the faculty took on 1 consultancy project.
 Table 9 : Consultancy Project
 Consulting Area
@@ -2280,7 +2280,7 @@ Prajose John (Sr. Software expert)
 
 Annual Report
 34
-Faculty Publications
+## Faculty Publications
 Publications reflect faculty and staff interests and 
 their research initiatives. The publications have 
 appeared primarily in peer-reviewed conferences 
@@ -2965,7 +2965,7 @@ Lecture Notes in Electrical Engineering, vol
 Springer, Singapore, pp. 115-123, doi: 
 10.1007/978-981-16-6940-8_10, ISBN: 
 9789811669408.
-Journal Papers
+## Journal Papers
 1. 
 Twinkle Bhavsar, and Abhishek Jindal, 
 "On Reducing the Outage Probability in 
@@ -3540,7 +3540,7 @@ i n - s i t u  a g r i c u l t u r e  a p p l i c a t i o n , "
 Measurement, Elsevier, vol. 201, Article# 
 111703, ISSN: 0263-2241, 30 Sep. 2022, 
 doi: 10.1016/j.measurement.2022.111703.
-Conference Papers
+## Conference Papers
 1. 
 Riya Saini, Kamlesh S. Patle, Sukruti Shah, 
 Ahlad Kumar, and Vinay S. Palaparthy, 
@@ -4203,7 +4203,7 @@ Text Classification," arXiv Preprint, 13 Feb.
 
 Annual Report
 56
-Awards and Professional Activities
+## Awards and Professional Activities
 The faculty and staff continued to be actively 
 involved in international, national, state and local 
 level professional activities and made significant 
@@ -4916,7 +4916,7 @@ Teknologi MARA (UiTM), Malaysia from May
 Society since November 2018.
 
 65
-Faculty and Staff Updates
+## Faculty and Staff Updates
 FACULTY
 The faculty consistsed of regular faculty, adjunct 
 faculty on full time on a semester basis and 
@@ -5094,7 +5094,7 @@ campus. Employers look for graduates with
 leadership and communication skills, which are 
 fostered by the knowledge gained from planning 
 and executing these events.
-STUDENT ACTIVITIES
+## STUDENT ACTIVITIES
 Cultural Committee
 Janmashtami (19th August 2022)
 Janmashtami, the birthday of Lord Krishna, was 
@@ -5836,7 +5836,7 @@ collection without climbing the stairs.
 RC users' long-felt need for a larger reading hall 
 was satisfied when an air-conditioned reading 
 hall in the A-wing was made available to 
-Resource Centre
+## Resource Centre
 students. A separate laptop charging bay has 
 been created on the same floor to facilitate quick 
 and easy charging. A similar re-design at the B-
@@ -5961,7 +5961,7 @@ library as part of a NCERT program.
 
 79
 Infrastructure
-ICT INFRASTRUCTURE
+## ICT INFRASTRUCTURE
 The Information and Communication Technology 
 (ICT) Committee works towards the mission to 
 provide the best computing facilities for faculty 
@@ -6067,7 +6067,7 @@ building signage (Faculty Blocks, CEP and
 LAB) with a new design.
 
 81
-Annexure 1
+## Annexure 1 — Statutory authorities
 MANAGEMENT
 Academic Council
 Prof. K.S. Dasgupta, Chairman
@@ -6193,7 +6193,7 @@ Quinbay Technologies, Member from Employer
 Board of Studies – PG Programs
 
 83
-INSTITUTE OFFICIALS
+## INSTITUTE OFFICIALS
 Director
 Prof. K S Dasgupta
 Deans
@@ -6396,7 +6396,7 @@ Prof. Anil K. Roy
 
 Annual Report
 86
-Annexure 2
+## Annexure 2 — Theses, projects and reports
 THESES, PROJECTS AND REPORTS 
 PhD Theses
 1. 
@@ -6681,7 +6681,7 @@ to promote nutrition; 77 p.; 2023.
 (Supervisor: Binita Desai)
 
 89
-Annexure 3
+## Annexure 3 — Faculty
 FACULTY WITH AREAS OF INTEREST 
 Regular Faculty 
 Name of the Faculty
@@ -7179,7 +7179,7 @@ NID, Ahmedabad
 Post Graduate in Animation Film Design
 
 97
-OFFICERS AND STAFF
+## OFFICERS AND STAFF
 Acting Registrar
 Ranendu Ghosh 
 Academic Programs
@@ -7263,7 +7263,7 @@ Shirish Varma, Sports Assistant
 Hostels
 Jitendra Parmar, Senior Hostel Supervisor
 Sawankumar Sachaniya, Hostel Supervisor
-Annexure 4
+## Annexure 4
 
 Annual Report
 98

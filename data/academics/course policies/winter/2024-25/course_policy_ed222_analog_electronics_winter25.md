@@ -1,6 +1,5 @@
 ---
 title: "ED222 Analog Electronics Winter25"
-url: "#"
 category: "Academics - Course Policies"
 scraped_by: "Madhav Thesiya"
 scraped_date: "2026-06-30"

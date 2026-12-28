@@ -1,6 +1,5 @@
 ---
 title: "Guidelines for Indents"
-url: "#"
 category: "SBG & Clubs - Budget"
 scraped_by: "Madhav Thesiya"
 scraped_date: "2026-07-04"

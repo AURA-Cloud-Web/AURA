@@ -1,6 +1,5 @@
 ---
 title: "General Meet  22 Oct 2024"
-url: "#"
 category: "SBG & Clubs - General Meets"
 scraped_by: "Madhav Thesiya"
 scraped_date: "2026-07-04"
