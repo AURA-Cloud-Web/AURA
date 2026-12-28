@@ -28,6 +28,7 @@ import {
   PieChart,
   Pie,
 } from "recharts"
+import { CalendarFailuresPanel } from "@/components/features/dashboard/CalendarFailuresPanel"
 import { ErrorReportsPanel } from "@/components/features/dashboard/ErrorReportsPanel"
 import { LoadMore } from "@/components/ui/load-more"
 import { appendPage } from "@/lib/api/paging"
@@ -755,6 +756,7 @@ export function BugReportsDashboard() {
       )}
     </div>
     <ErrorReportsPanel />
+    <CalendarFailuresPanel />
     </>
   )
 }
