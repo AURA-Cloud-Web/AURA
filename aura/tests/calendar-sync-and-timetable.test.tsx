@@ -269,7 +269,9 @@ describe("Calendar sync, OAuth guard, and timetable UI", () => {
     render(<TimetableCard />)
     await waitFor(() => expect(screen.getAllByText(/Operating Systems/i).length).toBeGreaterThan(0))
 
+    vi.spyOn(Date, "now").mockReturnValue(Date.now() + 60_000)
     act(() => { window.dispatchEvent(new Event("focus")) })
+    vi.mocked(Date.now).mockRestore()
     await waitFor(() => expect(screen.getByText(/Updating/i)).toBeInTheDocument())
     expect(screen.getAllByText(/Operating Systems/i).length).toBeGreaterThan(0)
     expect(screen.queryByText(/Loading classes/i)).not.toBeInTheDocument()

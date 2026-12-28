@@ -1,6 +1,6 @@
 "use client"
 
-import type { ReactNode } from "react"
+import { useLayoutEffect, useRef, type ReactNode } from "react"
 import Link from "next/link"
 import {
   MessageSquare,
@@ -13,6 +13,7 @@ import {
   ShieldAlert,
   ShieldCheck,
 } from "lucide-react"
+import { cameByHistory, forgetPlace, returnToPlace, savedPlace, savePlace } from "@/lib/scroll-memory"
 import { cn } from "@/lib/utils"
 import { BrandMark } from "@/components/ui/brand-mark"
 import { ThemeToggle } from "@/components/ui/theme-toggle"
@@ -51,6 +52,24 @@ export function WorkspaceShell({
   showAdminLink = false,
   children,
 }: WorkspaceShellProps) {
+  // This box scrolls, not the page, so the browser can't bring it back on Back.
+  const mainRef = useRef<HTMLElement>(null)
+  useLayoutEffect(() => {
+    const el = mainRef.current
+    if (!el) return
+    const key = `page:${window.location.pathname}`
+    const top = savedPlace(key)
+    let stop = () => {}
+    if (cameByHistory() && top !== undefined) stop = returnToPlace(el, top)
+    else forgetPlace(key)
+    const onScroll = () => savePlace(key, el.scrollTop)
+    el.addEventListener("scroll", onScroll, { passive: true })
+    return () => {
+      stop()
+      el.removeEventListener("scroll", onScroll)
+    }
+  }, [])
+
   const pathname = activeHref ?? (section === "dashboard" ? "/dashboard" : "/settings")
 
   const navItems = [
@@ -225,6 +244,7 @@ export function WorkspaceShell({
         </header>
 
         <main
+          ref={mainRef}
           id="main-content"
           className="chat-v2-scroll flex-1 overflow-y-auto px-4 py-5 pb-[calc(6rem+env(safe-area-inset-bottom))] md:px-7 md:py-5 lg:pb-8"
         >

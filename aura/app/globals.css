@@ -312,6 +312,11 @@
     outline: 2px solid var(--ring);
     outline-offset: 2px;
   }
+  /* Every button answers a press at once. Styles on the button itself still win. */
+  :where(button:enabled, summary):active { scale: 0.98; }
+  @media (prefers-reduced-motion: reduce) {
+    :where(button:enabled, summary):active { scale: none; opacity: 0.75; }
+  }
   dialog { overscroll-behavior: contain; }
   html {
     @apply font-sans bg-background text-foreground;

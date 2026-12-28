@@ -764,7 +764,9 @@ describe("Bookings, Group Scheduler, Shared Events & Faculty Dashboard UI", () =
     expect(screen.getByRole("tab", { name: /Office Hours & Availability/i })).toBeInTheDocument()
     expect(screen.getByRole("tab", { name: /Campus Events/i })).toBeInTheDocument()
 
+    vi.spyOn(Date, "now").mockReturnValue(Date.now() + 60_000)
     act(() => { window.dispatchEvent(new Event("focus")) })
+    vi.mocked(Date.now).mockRestore()
     await waitFor(() => expect(screen.getByText(/Backend timed out/i)).toBeInTheDocument())
     expect(screen.getByText(/Operating Systems/)).toBeInTheDocument()
     expect(screen.getByRole("button", { name: /^Retry$/i })).toBeInTheDocument()

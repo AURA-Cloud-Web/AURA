@@ -474,9 +474,12 @@ export function useAuraChat() {
   // every chat response. Anonymous guests can't save a key and have no endpoint to
   // ask, so their counter is mirrored locally; GUEST_DAILY_QUOTA is only the
   // starting guess until the first server response supplies the real limit.
+  // The session is a new object each time the tab is opened again, so go by who
+  // is signed in. Otherwise every return to the tab asks for the same numbers.
+  const hasAccount = Boolean(session?.user) && session?.user.role !== "guest"
   useEffect(() => {
     if (sessionStatus === "loading") return
-    if (session?.user && session.user.role !== "guest") {
+    if (hasAccount) {
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setRemainingQuotaState(null)
       setCampusPulseEnabled(false)
@@ -536,7 +539,7 @@ export function useAuraChat() {
       window.removeEventListener("focus", refreshGuestQuota)
       document.removeEventListener("visibilitychange", onVisible)
     }
-  }, [session, sessionStatus])
+  }, [hasAccount, storageScope, sessionStatus])
 
   // Authoritative sync from the server's response (see "quota" SSE event /
   // X-Quota-Remaining header). This is the source of truth — it replaces
