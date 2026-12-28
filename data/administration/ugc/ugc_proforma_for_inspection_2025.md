@@ -157,7 +157,7 @@ UGC inspection PDF pages 6–7, Appendix IX. Registration counts cover all enrol
 
 UGC inspection PDF page 7. DAU states that separate statutory approval to start courses or increase intake is inapplicable under Clause 6 of Gujarat Act No. 6 of 2003 (Appendix X). DAU reported no distance-mode courses (Appendix VII).
 
-## 3.5 Semester system and programme duration
+## 3.5 Semester system and programme duration by number of semesters
 
 UGC inspection PDF pages 7–8.
 
@@ -228,11 +228,11 @@ UGC inspection PDF page 11. The published category totals add to 1,733. The prin
 | General | 117 | 1121 | 1298 |
 | Total as printed (category sum differs by one) | 246 | 1488 | 1734 |
 
-## 4.3 Student outcomes by year of entry
+## 4.3 Students admitted by batch and year of entry
 
 UGC inspection PDF page 11. The form counts CPI 6.5 as first class in this table. It supplies a single dropout count per group without splitting by time of departure.
 
-| Entry year | Group | Admitted | Dropouts | Appeared for final exam | Passed | First class |
+| Batch (year of entry) | Group | Admitted | Dropouts | Appeared for final exam | Passed final exam | Passed in first class |
 |---|---|---|---|---|---|---|
 | 2019 | UG | 376 | 7 | 369 | 364 | 342 |
 | 2019 | PG | 208 | 17 | 191 | 188 | 182 |

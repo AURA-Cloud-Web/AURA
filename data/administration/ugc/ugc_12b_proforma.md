@@ -32,7 +32,7 @@ University Grants Commission proforma for state universities, PDF pages 3–4, i
 | UGC listing under Section 2(f) of the UGC Act, 1956 | Notifications dated 30 November 2004 and 25 June 2024 (Annexure 3) |
 | University Act amendments | 22 September 2006, 16 May 2007 and 13 May 2024. The 2024 amendment renamed DA-IICT as Dhirubhai Ambani University and expanded its scope to a multidisciplinary university (Annexure 4). |
 | Territorial jurisdiction | Gandhinagar, Gujarat, under Section 3(7) of the original Act dated 6 March 2003 (Annexure 5) |
-| NAAC accreditation | Grade A+, CGPA 3.32 on a four-point scale, valid 7 September 2023 through 6 September 2028 (Annexure 6) |
+| NAAC accreditation, grading and validity period | Grade A+, CGPA 3.32 on a four-point scale, valid 7 September 2023 through 6 September 2028 (Annexure 6) |
 | Other campuses | No other campus and no offshore campus |
 | Programme collaboration | MSc (Agri-Analytics) with Anand Agriculture University, Gujarat and Indian Institute of Remote Sensing (IIRS), Dehradun (Annexures 9.1 and 9.2) |
 | Open and distance learning, online or virtual campus courses | No |
@@ -2166,7 +2166,7 @@ rescunch al the Institute relevant we the needs of the eames. al natinal and
 
 ghabal level.
 
-## Annexure 6 — NAAC certificate of accreditation
+## Annexure 6 — NAAC certificate of accreditation and validity period
 
 The National Assessment and Accreditation Council (NAAC) awarded Dhirubhai Ambani Institute of Information and Communication Technology (DA-IICT), Gandhinagar, Gujarat, grade A+ and a CGPA of 3.32 on a four-point scale. The certificate is dated 7 September 2023 and valid through 6 September 2028 (12-B PDF page 53).
 
