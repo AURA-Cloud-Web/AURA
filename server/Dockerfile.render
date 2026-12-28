@@ -55,4 +55,9 @@ ENV PYTHONUNBUFFERED=1 \
 
 EXPOSE 10000
 
-CMD ["sh", "-c", "python db/migrate.py && PYTHONPATH=.:rag python -m db.seeds.seed_timetable && if [ \"$AURA_CAMPUS_PULSE_ENABLED\" = true ]; then PYTHONPATH=.:rag python -m db.seeds.seed_campus_entities; fi && exec uvicorn api.api:app --host 0.0.0.0 --port ${PORT} --timeout-keep-alive 5"]
+# Render ends the process 30 s after asking it to stop, and a free service can't change that.
+# Without a limit of its own the server waits for every open connection, and a calendar page
+# keeps one open for as long as it is on screen, so the clean-up after it never ran. 20 s lets
+# answers finish and leaves 10 s for the clean-up.
+
+CMD ["sh", "-c", "python db/migrate.py && PYTHONPATH=.:rag python -m db.seeds.seed_timetable && if [ \"$AURA_CAMPUS_PULSE_ENABLED\" = true ]; then PYTHONPATH=.:rag python -m db.seeds.seed_campus_entities; fi && exec uvicorn api.api:app --host 0.0.0.0 --port ${PORT} --timeout-keep-alive 5 --timeout-graceful-shutdown 20"]
