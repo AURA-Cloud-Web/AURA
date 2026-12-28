@@ -1,7 +1,8 @@
 "use client"
 
-import { useState } from "react"
+import { useId, useState } from "react"
 import { Loader2, Trash2, X } from "lucide-react"
+import { Dialog } from "@/components/ui/dialog"
 import { FieldError } from "@/components/ui/field-error"
 import { useFieldErrors } from "@/hooks/use-field-errors"
 import { TimetableSlot } from "@/hooks/use-timetable"
@@ -58,6 +59,7 @@ export function TimetableEditModal({
   const [room, setRoom] = useState(slot?.room ?? "")
   const [facultyName, setFacultyName] = useState(slot?.faculty_name ?? "")
   const [note, setNote] = useState("")
+  const id = useId()
 
   // Once a class already has a personal override on it (is_custom), the
   // backend has no way to further "replace" it from here — replace always
@@ -128,204 +130,206 @@ export function TimetableEditModal({
   }
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-overlay/30 p-0 sm:items-center sm:p-4"
-      onClick={onClose}
+    <Dialog
+      label={mode === "add" ? "Add a class" : "Edit class"}
+      onClose={onClose}
+      className="mx-auto mb-0 mt-auto max-h-[90dvh] w-full max-w-full overflow-y-auto rounded-t-2xl border border-border p-5 sm:my-auto sm:max-w-md sm:rounded-2xl"
     >
-      <div
-        className="max-h-[90vh] w-full overflow-y-auto rounded-t-2xl border border-border bg-card p-5 sm:max-w-md sm:rounded-2xl"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="mb-4 flex items-center justify-between">
-          <h3 className="text-sm font-semibold text-foreground">
-            {mode === "add" ? "Add a class" : "Edit class"}
-          </h3>
-          <button type="button" onClick={onClose} aria-label="Close" className="text-aura-slate hover:text-aura-navy-soft">
-            <X className="size-4" />
+      <div className="mb-4 flex items-center justify-between">
+        <h3 className="text-sm font-semibold text-foreground">
+          {mode === "add" ? "Add a class" : "Edit class"}
+        </h3>
+        <button type="button" onClick={onClose} aria-label="Close" className="text-aura-slate hover:text-aura-navy-soft">
+          <X className="size-4" />
+        </button>
+      </div>
+
+      {error && (
+        <p role="alert" className="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-destructive">
+          {error}
+        </p>
+      )}
+
+      {isLockedOverride ? (
+        <div className="space-y-4">
+          <p className="text-xs leading-relaxed text-aura-slate">
+            This class already has a personal change on it, so it can&apos;t be edited further from here —
+            remove the change first, then add it again the way you&apos;d like.
+          </p>
+          <div className="rounded-xl border border-border bg-muted px-3 py-2.5 text-xs">
+            <p className="font-semibold text-foreground">
+              {courseName}
+              {courseCode ? ` (${courseCode})` : ""}
+            </p>
+            <p className="mt-1 text-aura-slate">
+              {day} • {startTime}–{endTime}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => void handleRemove()}
+            disabled={saving}
+            className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-red-300 py-2.5 text-xs font-semibold text-destructive transition-colors hover:bg-red-50 disabled:opacity-40"
+          >
+            {saving ? <Loader2 className="size-3.5 animate-spin" /> : <Trash2 className="size-3.5" />}
+            Remove this change
           </button>
         </div>
-
-        {error && (
-          <p role="alert" className="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-destructive">
-            {error}
-          </p>
-        )}
-
-        {isLockedOverride ? (
-          <div className="space-y-4">
-            <p className="text-xs leading-relaxed text-aura-slate">
-              This class already has a personal change on it, so it can&apos;t be edited further from here —
-              remove the change first, then add it again the way you&apos;d like.
-            </p>
-            <div className="rounded-xl border border-border bg-muted px-3 py-2.5 text-xs">
-              <p className="font-semibold text-foreground">
-                {courseName}
-                {courseCode ? ` (${courseCode})` : ""}
-              </p>
-              <p className="mt-1 text-aura-slate">
-                {day} • {startTime}–{endTime}
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => void handleRemove()}
-              disabled={saving}
-              className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-red-300 py-2.5 text-xs font-semibold text-destructive transition-colors hover:bg-red-50 disabled:opacity-40"
-            >
-              {saving ? <Loader2 className="size-3.5 animate-spin" /> : <Trash2 className="size-3.5" />}
-              Remove this change
-            </button>
+      ) : (
+        <div className="space-y-3" onChange={clearEdited}>
+          <div>
+            <label htmlFor={`${id}-day`} className={labelClass}>Day</label>
+            {mode === "edit" ? (
+              <div id={`${id}-day`} className={inputClass}>
+                <span className="text-aura-slate">{day} (fixed — this identifies the class)</span>
+              </div>
+            ) : (
+              <select
+                id={`${id}-day`}
+                value={day}
+                onChange={(e) => setDay(e.target.value)}
+                className={inputClass}
+              >
+                {DAY_OPTIONS.map((d) => (
+                  <option key={d} value={d}>
+                    {d}
+                  </option>
+                ))}
+              </select>
+            )}
           </div>
-        ) : (
-          <div className="space-y-3" onChange={clearEdited}>
-            <div>
-              <label className={labelClass}>Day</label>
-              {mode === "edit" ? (
-                <div className={inputClass}>
-                  <span className="text-aura-slate">{day} (fixed — this identifies the class)</span>
-                </div>
-              ) : (
-                <select
-                  value={day}
-                  onChange={(e) => setDay(e.target.value)}
-                  className={inputClass}
-                >
-                  {DAY_OPTIONS.map((d) => (
-                    <option key={d} value={d}>
-                      {d}
-                    </option>
-                  ))}
-                </select>
-              )}
-            </div>
 
-            <div className="grid grid-cols-2 gap-2">
-              <div>
-                <label htmlFor={field("start").id} className={labelClass}>Start time</label>
-                <input
-                  {...field("start")}
-                  type="time"
-                  value={startTime}
-                  disabled={mode === "edit"}
-                  onChange={(e) => { setStartTime(e.target.value); clear("end") }}
-                  className={`${inputClass} ${mode === "edit" ? "opacity-60 cursor-not-allowed" : ""}`}
-                />
-                <FieldError {...fieldError("start")} />
-              </div>
-              <div>
-                <label htmlFor={field("end").id} className={labelClass}>End time</label>
-                <input
-                  {...field("end")}
-                  type="time"
-                  value={endTime}
-                  onChange={(e) => setEndTime(e.target.value)}
-                  className={inputClass}
-                />
-                <FieldError {...fieldError("end")} />
-              </div>
-            </div>
-
+          <div className="grid grid-cols-2 gap-2">
             <div>
-              <label htmlFor={field("course").id} className={labelClass}>Course name</label>
+              <label htmlFor={field("start").id} className={labelClass}>Start time</label>
               <input
-                {...field("course")}
-                type="text"
-                value={courseName}
-                onChange={(e) => setCourseName(e.target.value)}
-                placeholder="e.g. Data Communication"
+                {...field("start")}
+                type="time"
+                value={startTime}
+                disabled={mode === "edit"}
+                onChange={(e) => { setStartTime(e.target.value); clear("end") }}
+                className={`${inputClass} ${mode === "edit" ? "opacity-60 cursor-not-allowed" : ""}`}
+              />
+              <FieldError {...fieldError("start")} />
+            </div>
+            <div>
+              <label htmlFor={field("end").id} className={labelClass}>End time</label>
+              <input
+                {...field("end")}
+                type="time"
+                value={endTime}
+                onChange={(e) => setEndTime(e.target.value)}
                 className={inputClass}
               />
-              <FieldError {...fieldError("course")} />
+              <FieldError {...fieldError("end")} />
             </div>
+          </div>
 
-            <div className="grid grid-cols-2 gap-2">
-              <div>
-                <label className={labelClass}>Course code</label>
-                <input
-                  type="text"
-                  value={courseCode}
-                  onChange={(e) => setCourseCode(e.target.value)}
-                  placeholder="e.g. CT303"
-                  className={inputClass}
-                />
-              </div>
-              <div>
-                <label className={labelClass}>Type</label>
-                <select
-                  value={sessionType}
-                  onChange={(e) => setSessionType(e.target.value as typeof sessionType)}
-                  className={inputClass}
-                >
-                  {SESSION_TYPES.map((t) => (
-                    <option key={t.value} value={t.value}>
-                      {t.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
+          <div>
+            <label htmlFor={field("course").id} className={labelClass}>Course name</label>
+            <input
+              {...field("course")}
+              type="text"
+              value={courseName}
+              onChange={(e) => setCourseName(e.target.value)}
+              placeholder="e.g. Data Communication"
+              className={inputClass}
+            />
+            <FieldError {...fieldError("course")} />
+          </div>
 
-            <div className="grid grid-cols-2 gap-2">
-              <div>
-                <label className={labelClass}>Room</label>
-                <input
-                  type="text"
-                  value={room}
-                  onChange={(e) => setRoom(e.target.value)}
-                  placeholder="e.g. LT-2"
-                  className={inputClass}
-                />
-              </div>
-              <div>
-                <label className={labelClass}>Faculty</label>
-                <input
-                  type="text"
-                  value={facultyName}
-                  onChange={(e) => setFacultyName(e.target.value)}
-                  placeholder="e.g. SS"
-                  className={inputClass}
-                />
-              </div>
-            </div>
-
+          <div className="grid grid-cols-2 gap-2">
             <div>
-              <label className={labelClass}>Note (optional)</label>
+              <label htmlFor={`${id}-code`} className={labelClass}>Course code</label>
               <input
+                id={`${id}-code`}
                 type="text"
-                value={note}
-                onChange={(e) => setNote(e.target.value)}
-                placeholder="Why you're changing this — just for your own record"
+                value={courseCode}
+                onChange={(e) => setCourseCode(e.target.value)}
+                placeholder="e.g. CT303"
                 className={inputClass}
               />
             </div>
+            <div>
+              <label htmlFor={`${id}-type`} className={labelClass}>Type</label>
+              <select
+                id={`${id}-type`}
+                value={sessionType}
+                onChange={(e) => setSessionType(e.target.value as typeof sessionType)}
+                className={inputClass}
+              >
+                {SESSION_TYPES.map((t) => (
+                  <option key={t.value} value={t.value}>
+                    {t.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
 
-            <div className="flex gap-2 pt-1">
-              {mode === "edit" && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    clearError()
-                    void handleRemove()
-                  }}
-                  disabled={saving}
-                  className="flex items-center justify-center gap-1.5 rounded-xl border border-red-300 px-3 py-2.5 text-xs font-semibold text-destructive transition-colors hover:bg-red-50 disabled:opacity-40"
-                >
-                  <Trash2 className="size-3.5" /> Remove
-                </button>
-              )}
+          <div className="grid grid-cols-2 gap-2">
+            <div>
+              <label htmlFor={`${id}-room`} className={labelClass}>Room</label>
+              <input
+                id={`${id}-room`}
+                type="text"
+                value={room}
+                onChange={(e) => setRoom(e.target.value)}
+                placeholder="e.g. LT-2"
+                className={inputClass}
+              />
+            </div>
+            <div>
+              <label htmlFor={`${id}-faculty`} className={labelClass}>Faculty</label>
+              <input
+                id={`${id}-faculty`}
+                type="text"
+                value={facultyName}
+                onChange={(e) => setFacultyName(e.target.value)}
+                placeholder="e.g. SS"
+                className={inputClass}
+              />
+            </div>
+          </div>
+
+          <div>
+            <label htmlFor={`${id}-note`} className={labelClass}>Note (optional)</label>
+            <input
+              id={`${id}-note`}
+              type="text"
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              placeholder="Why you're changing this — just for your own record"
+              className={inputClass}
+            />
+          </div>
+
+          <div className="flex gap-2 pt-1">
+            {mode === "edit" && (
               <button
                 type="button"
-                onClick={() => void handleSave()}
+                onClick={() => {
+                  clearError()
+                  void handleRemove()
+                }}
                 disabled={saving}
-                className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-primary py-2.5 text-xs font-bold text-primary-foreground hover:bg-action-hover transition-opacity hover:opacity-90 disabled:opacity-40"
+                className="flex items-center justify-center gap-1.5 rounded-xl border border-red-300 px-3 py-2.5 text-xs font-semibold text-destructive transition-colors hover:bg-red-50 disabled:opacity-40"
               >
-                {saving && <Loader2 className="size-3.5 animate-spin" />}
-                {mode === "add" ? "Add class" : "Save changes"}
+                <Trash2 className="size-3.5" /> Remove
               </button>
-            </div>
+            )}
+            <button
+              type="button"
+              onClick={() => void handleSave()}
+              disabled={saving}
+              className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-primary py-2.5 text-xs font-bold text-primary-foreground hover:bg-action-hover transition-opacity hover:opacity-90 disabled:opacity-40"
+            >
+              {saving && <Loader2 className="size-3.5 animate-spin" />}
+              {mode === "add" ? "Add class" : "Save changes"}
+            </button>
           </div>
-        )}
-      </div>
-    </div>
+        </div>
+      )}
+    </Dialog>
   )
 }

@@ -64,6 +64,7 @@ export default function SettingsHubPage() {
   const signedIn = status === "authenticated" && !isGuest
 
   const [checking, setChecking] = useState(true)
+  const [attempt, setAttempt] = useState(0)
   const [calStatus, setCalStatus] = useState<CalendarStatusSnapshot | null>(null)
   const [llmState, setLlmState] = useState<LlmKeysState | null>(null)
 
@@ -111,7 +112,7 @@ export default function SettingsHubPage() {
     return () => {
       active = false
     }
-  }, [signedIn, hasCalendarSettings])
+  }, [signedIn, hasCalendarSettings, attempt])
 
   const initials = useMemo(
     () => getAlphabeticInitials(session?.user?.name),
@@ -137,6 +138,7 @@ export default function SettingsHubPage() {
     llmState?.usage?.byProvider.gemini.activeKeyCount ?? (llmState?.keys.gemini.set ? 1 : 0)
   const activeKeyTotal = groqCount + geminiCount
   const todayTokens = llmState?.usage?.todayTokens ?? 0
+  const someMissing = !checking && (!llmState || (hasCalendarSettings && !calStatus))
   const unavailable = checking ? "Checking…" : "Unavailable"
   const scopeLabel = calStatus ? formatScopeLabel(calStatus.scope) : unavailable
 
@@ -187,6 +189,22 @@ export default function SettingsHubPage() {
           </Link>
         </div>
       </div>
+
+      {someMissing && (
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs text-amber-800">
+          Some of your account details could not be loaded.
+          <button
+            type="button"
+            onClick={() => {
+              setChecking(true)
+              setAttempt((n) => n + 1)
+            }}
+            className="font-semibold underline underline-offset-2"
+          >
+            Try again
+          </button>
+        </div>
+      )}
 
       {/* Aligned 3-Column Bento Grid */}
       <div
