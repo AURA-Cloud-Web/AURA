@@ -889,7 +889,7 @@
 
 /* The edge of a field is how people find it, so it has 3:1 contrast. Cards and
    dividers keep the lighter lines. */
-:is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"]), select, textarea):not(:focus) {
+:where(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"]), select, textarea):where(:not(:focus)) {
   border-color: var(--field-line);
 }
 

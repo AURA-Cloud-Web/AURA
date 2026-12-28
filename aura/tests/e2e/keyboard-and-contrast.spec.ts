@@ -56,6 +56,10 @@ for (const colorScheme of ["light", "dark"] as const) {
     expect(contrast(colors.line, colors.inside)).toBeGreaterThanOrEqual(3)
     expect(contrast(colors.line, colors.around)).toBeGreaterThanOrEqual(3)
 
+    // A field that needs fixing keeps its red edge.
+    await room.evaluate((el) => el.setAttribute("aria-invalid", "true"))
+    await expect(room).not.toHaveCSS("border-top-color", colors.line)
+
     await page.keyboard.press("Escape")
     await expect(dialog).toBeHidden()
     await expect(opener).toBeFocused()
