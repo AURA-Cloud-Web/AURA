@@ -7,7 +7,7 @@ import threading
 import time
 
 from .bm25_retriever import BM25Retriever, heading_rank_factor
-from .course_codes import prefer_course_offerings
+from .course_codes import asks_about_course_contents, prefer_course_offerings
 from .graph_lite import graph_lite_enabled
 from .hinglish_search import english_search_text
 from .rbac import get_allowed_roles
@@ -907,7 +907,7 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None, *,
         original = plan.get("original_query") or planned
         for query in dict.fromkeys((original, planned)):
             direct = pipeline._course_search(query, roles, academic_scope)
-            if not direct or not direct["course_file"]:
+            if not direct or not direct["course_file"] or asks_about_course_contents(original):
                 continue
             if permitted(direct["relevant"][0]["metadata"]):
                 return pipeline._assemble_context(direct, academic_scope)
