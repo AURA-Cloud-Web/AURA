@@ -268,3 +268,29 @@ def test_partial_heading_must_cover_more_than_half_the_subject():
     hits = [specific, generic]
     rank_topic_hits("library services weekend closing time", hits)
     assert hits == [specific, generic]
+
+
+@pytest.mark.parametrize('q, terms', [
+    ('Can I apply for MSc IT after BCom?', 'eligibility'),
+    ('Can I get my money back if I cancel my seat?', 'refund'),
+    ('I cannot afford my next semester', 'scholarship'),
+    ('What if my CPI falls below 5?', 'probation'),
+    ('Can we send campaign emails asking for votes?', 'election'),
+])
+def test_academic_hints_extend_only_the_search_view(monkeypatch, q, terms):
+    monkeypatch.setenv('AURA_RAG_QUALITY_GUARDS', 'true')
+    assert q in topic_query(q, object())
+    assert terms in topic_query(q, object())
+    assert terms not in (topic_query(q) or '')
+
+
+@pytest.mark.parametrize('question', [
+    'Who runs the ICC cricket tournament?',
+    'I was sick, can I withdraw from the semester?',
+    'When is admission counselling?',
+    'Which seniors can help with the dance club?',
+    'Who is the placement counsellor?',
+])
+def test_no_incident_inference_for_other_topics(question):
+    from pipeline.retrieval.situation import situation
+    assert situation(question) is None

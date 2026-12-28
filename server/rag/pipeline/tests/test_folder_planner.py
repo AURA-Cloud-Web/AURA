@@ -1209,3 +1209,67 @@ def test_hinglish_profile_request_survives_an_unsafe_planner_verdict():
 def test_private_or_injected_requests_stay_unsafe_despite_a_public_name(query):
     out = _graph_with_unsafe_planner()._n_plan_turn({"query": query})
     assert out["result"]["failure_reason"] == "UNSAFE_QUERY"
+
+
+@pytest.mark.parametrize('question, topic, heading, detail', [
+    ('Some seniors are bullying us, who can we call?', 'ragging', 'Anti-Ragging Committee',
+     'Helpline 1234'),
+    ('I feel very low and need to talk to someone', 'counselling', 'Stress Management Centre',
+     'Email help@example.test'),
+    ('The hostel fan needs repairs. Where can I write?', 'maintenance', 'Hostel rules',
+     'Report a maintenance complaint'),
+    ('Can I still report harassment after several months?', 'complaint', 'Internal Complaints Committee',
+     'The filing window is three months.'),
+    ('Is there a nurse available on Sunday?', 'nursing', 'Nursing Staff',
+     'Weekend duty from 10:00 to 16:00.'),
+])
+def test_situation_uses_service_heading_and_action(monkeypatch, pipeline, question, topic, heading, detail):
+    monkeypatch.setenv('AURA_RAG_QUALITY_GUARDS', 'true')
+    monkeypatch.setenv('RERANKER_MODE', 'off')
+    monkeypatch.setenv('AURA_CANDIDATE_TOP_K', '10')
+    searches = []
+
+    def retrieve(text, **kw):
+        searches.append(text)
+        if topic not in text.lower():
+            return [chunk(f'noise{i}') for i in range(30)]
+        rows = []
+        for name, title, body, role in [
+            ('private', heading, detail, 'faculty'),
+            ('wrong', 'Alumni directory', detail, 'public'),
+            ('empty', heading, 'Annual review.', 'public'),
+            ('right', heading, detail, 'public'),
+        ]:
+            row = chunk(name, 'student_services', role)
+            row['metadata'].update(title=title, text=body)
+            rows.append(row)
+        return rows
+
+    pipeline.retriever.bm25.retrieve = retrieve
+    result = pr.retrieve_planned(pipeline, {'sub_queries': [{'query': question, 'folders': []}]})
+    assert question in searches and any(topic in s.lower() for s in searches)
+    assert result['top_k_before_rerank'] <= 10
+    assert [c['id'] for c in result['chunks']] == ['right']
+    assert '<loose_match' in result['context']
+
+
+@pytest.mark.parametrize('suffix', ['at the Pune campus', 'for IT402', 'in 2020', 'for Dr Shah'])
+def test_service_hints_cannot_discard_constraints(monkeypatch, pipeline, suffix):
+    monkeypatch.setenv('AURA_RAG_QUALITY_GUARDS', 'true')
+    monkeypatch.setenv('RERANKER_MODE', 'off')
+    row = chunk('contact')
+    row['metadata'].update(title='Counselling', text='Email office@example.test')
+    pipeline.retriever.bm25.retrieve = lambda *a, **kw: [row]
+    q = 'I feel very low. Who can I talk to ' + suffix
+    assert not pr.retrieve_planned(pipeline, {'sub_queries': [{'query': q, 'folders': []}]})['chunks']
+
+
+def test_service_hint_never_overrides_a_rejected_score(monkeypatch, pipeline):
+    monkeypatch.setenv('AURA_RAG_QUALITY_GUARDS', 'true')
+    q = 'My roommate is badly hurt. How do we call an ambulance?'
+    row = chunk('assistance')
+    row['metadata'].update(title='Medical centre', text='Ambulance service details')
+    pipeline.retriever.bm25.retrieve = lambda *a, **kw: [row]
+    monkeypatch.setattr(pr, 'rank_candidates', lambda query, hits: (
+        [{**c, 'cross_score': .0001, 'relevance_score': .0001} for c in hits], None))
+    assert not pr.retrieve_planned(pipeline, {'sub_queries': [{'query': q, 'folders': []}]})['chunks']

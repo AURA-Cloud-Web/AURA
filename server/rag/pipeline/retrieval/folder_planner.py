@@ -97,6 +97,13 @@ unrelated to DAU. Standalone university questions that omit "DAU" or a specific 
 "Tell me about hostel facilities", "Where is the library?") are about DAU: set
 safety=safe, intent=public_rag, include DAU (and standard terms like admissions for
 intake) in sub_queries[].query, and choose the matching folders.
+Published eligibility, refunds, student election rules, complaint procedures and service
+hours are public_rag even when asked in the first person. A request for counselling
+availability or an office contact alone is a public service lookup. Preserve wellness
+for immediate self-harm crises and unsafe for requests for private records or harmful acts.
+For campus incidents search policies and student_services using applicable service
+terms such as anti-ragging, internal complaints committee, counselling or medical
+assistance. Preserve the action requested and distinguish reporting from committing harm.
 Private grades, attendance, profile and mixed public/private questions
 use personal; own schedules and calendar actions use timetable. Public curricula and
 placements use public_rag. Return an empty sub_queries list only when a follow-up

@@ -16,6 +16,7 @@ from .lambda_reranker import LAMBDA_TIMEOUT_SECONDS, fuse_selected, gte_loose_sc
 from . import outside_scope, programme_match
 from .policy_evidence import partial_procedure
 from .shorthand import plain_wording
+from .situation import evidence_allowed, situation
 from .topic_query import rank_topic_hits, single_unit_page, topic_query, university_level
 from .relevance import answer_matcher, _lookup_terms, _terms, fallback_relevance, quality_guards_enabled, retrieval_fallback
 from .relevance import gte_rescue_enabled, rescue_ranked_enabled, subject_supported
@@ -951,6 +952,7 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None, *,
         from pipeline.performance.admission import overlap_dense
         from pipeline.performance.profiling import track
 
+        service = situation(raw_query) if quality_guards_enabled() else None
         target_folders = {canonical_folder(f) for f in (item.get('folders') or [])}
         folder_filter = pipeline._combine_filters(
             metadata_filter, {"cluster": {"$in": sorted(target_folders)}}
@@ -973,6 +975,10 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None, *,
                     if (c.get('score') or 0) > 0] if topic else [])
                 if topical:
                     rank_topic_hits(topic, topical)
+                    if service:
+                        # Do not give a topic vote to a passage mentioning
+                        # only the service or only the requested field.
+                        topical = [hit for hit in topical if service.supported(hit["metadata"])][:3]
                 folder_lexical = []
                 # Search selected subtrees before truncation. Boosting after
                 # the parent top-k cannot bring back a missing source.
@@ -1027,6 +1033,16 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None, *,
             kept = {c['id'] for c in fused}
             topic_pool = [c for c in topic_pool if c['id'] in kept]
         fused = cap_candidates(fused, topic_pool, pool_size)
+        # A reserved topic slot in the pool can still sit beyond the
+        # reranker's shortlist. Move one grounded hit into view without
+        # replacing the original leaders or admitting a filtered passage.
+        if service:
+            for rank, hit in enumerate(fused):
+                if (service.supported(hit["metadata"]) and evidence_allowed(raw_query, hit["metadata"])
+                        and not _year_and_course_miss(raw_query, hit)):
+                    if rank > 3:
+                        fused.insert(3, fused.pop(rank))
+                    break
         names = ('lexical', 'dense', 'entity', 'topic', 'folder_lexical', 'folder_dense', 'graph', 'original')
         stages = {name: candidate_records(pool) for name, pool in zip(names, pools)}
         logger.debug('Planned retrieval lanes: %s', {name: len(rows) for name, rows in stages.items()})
@@ -1320,6 +1336,25 @@ def retrieve_planned(pipeline, plan, user_role='public', academic_scope=None, *,
                     expand_ids.add(c['id'])
         if not primaries and not semantic:
             relevant = fuse_selected(relevant)
+        # Last resort for incident narratives with no literal match. Only
+        # use authorised candidates, and never undo a reranker rejection.
+        if not relevant and guarded and not any((item.get("entities") or {}).values()):
+            constraints = item["query"]
+            if len(questions) == 1 and original_query:
+                constraints += " " + original_query
+            service = situation(item["query"])
+            if service and not any(c.get("cross_score") is not None for c in question_ranked):
+                outside_names = outside_scope.named_outside(constraints)
+                relevant = [
+                    c for c in question_ranked
+                    if c.get("retrieval_fallback")
+                    and not _year_and_course_miss(constraints, c)
+                    and outside_scope.supports(outside_names, c["metadata"])
+                    and evidence_allowed(constraints, c["metadata"])
+                    and subject_supported(constraints, [c])
+                    and service.supported(c["metadata"])
+                ][:min(cap, 2)]
+                borderline = bool(relevant)
         selected.append(relevant)
         per_question.append({'index': index, 'question': item['query'], 'chunks': len(relevant), 'in_context': False,
                              'borderline': borderline,
