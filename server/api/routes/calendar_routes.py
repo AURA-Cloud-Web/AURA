@@ -26,6 +26,7 @@ from starlette.concurrency import run_in_threadpool
 
 logger = logging.getLogger(__name__)
 
+from api.calendar_body import checked_body, checked_optional_body
 from api.auth import (
     ALGORITHM,
     GCAL_OAUTH_STATE_AUDIENCE,
@@ -1564,7 +1565,7 @@ def get_faculty_availability_endpoint(
 
 @router.post("/availability/common-slots")
 def find_common_availability_slots(
-    body: dict[str, Any] = Body(...),
+    body: dict[str, Any] = Depends(checked_body),
     identity: Identity = Depends(require_identity),
 ):
     _require_phase4_user(identity)
@@ -1739,7 +1740,7 @@ def get_calendar_booking_policy(
 
 @router.put("/policies")
 def put_calendar_booking_policy(
-    body: dict[str, Any] = Body(...),
+    body: dict[str, Any] = Depends(checked_body),
     identity: Identity = Depends(require_identity),
 ):
     _require_phase4_user(identity)
@@ -1810,7 +1811,7 @@ def list_calendar_bookings(
 
 @router.post("/bookings", status_code=201)
 def create_calendar_booking(
-    body: dict[str, Any] = Body(...),
+    body: dict[str, Any] = Depends(checked_body),
     identity: Identity = Depends(require_identity),
 ):
     _require_phase4_user(identity)
@@ -1897,7 +1898,7 @@ def _resolve_patch_participants(identity: Identity, raw: Any) -> list[dict[str, 
 @router.patch("/bookings/{booking_id}")
 def patch_calendar_booking(
     booking_id: str = Path(..., min_length=1, max_length=128),
-    body: dict[str, Any] = Body(...),
+    body: dict[str, Any] = Depends(checked_body),
     identity: Identity = Depends(require_identity),
 ):
     _require_phase4_user(identity)
@@ -2014,7 +2015,7 @@ def patch_calendar_booking(
 @router.post("/bookings/{booking_id}/confirm")
 def confirm_calendar_booking(
     booking_id: str = Path(..., min_length=1, max_length=128),
-    body: dict[str, Any] = Body(default={}),
+    body: dict[str, Any] = Depends(checked_optional_body),
     identity: Identity = Depends(require_identity),
 ):
     _require_phase4_user(identity)
@@ -2047,7 +2048,7 @@ def confirm_calendar_booking(
 @router.post("/bookings/{booking_id}/reschedule")
 def reschedule_calendar_booking(
     booking_id: str = Path(..., min_length=1, max_length=128),
-    body: dict[str, Any] = Body(...),
+    body: dict[str, Any] = Depends(checked_body),
     identity: Identity = Depends(require_identity),
 ):
     _require_phase4_user(identity)
@@ -2091,7 +2092,7 @@ def reschedule_calendar_booking(
 @router.post("/bookings/{booking_id}/cancel")
 def cancel_calendar_booking(
     booking_id: str = Path(..., min_length=1, max_length=128),
-    body: dict[str, Any] = Body(default={}),
+    body: dict[str, Any] = Depends(checked_optional_body),
     identity: Identity = Depends(require_identity),
 ):
     _require_phase4_user(identity)
@@ -2173,7 +2174,7 @@ def list_shared_events_endpoint(
 
 @router.post("/shared-events", status_code=201)
 def create_shared_event_endpoint(
-    body: dict[str, Any] = Body(...),
+    body: dict[str, Any] = Depends(checked_body),
     identity: Identity = Depends(require_identity),
 ):
     _require_phase4_user(identity)
@@ -2210,7 +2211,7 @@ def create_shared_event_endpoint(
 @router.patch("/shared-events/{event_id}")
 def patch_shared_event_endpoint(
     event_id: str = Path(..., min_length=1, max_length=128),
-    body: dict[str, Any] = Body(...),
+    body: dict[str, Any] = Depends(checked_body),
     identity: Identity = Depends(require_identity),
 ):
     _require_phase4_user(identity)
@@ -2249,7 +2250,7 @@ def delete_shared_event_endpoint(
 @router.post("/shared-events/{event_id}/rsvp")
 def rsvp_shared_event_endpoint(
     event_id: str = Path(..., min_length=1, max_length=128),
-    body: dict[str, Any] = Body(...),
+    body: dict[str, Any] = Depends(checked_body),
     identity: Identity = Depends(require_identity),
 ):
     _require_phase4_user(identity)

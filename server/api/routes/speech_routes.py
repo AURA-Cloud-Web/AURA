@@ -6,6 +6,7 @@ import tempfile
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from fastapi.concurrency import run_in_threadpool
 
+from api.upload_checks import is_audio
 from api.auth import Identity, require_identity
 from api.deps import speech_queue_lock
 from api.schemas import ALLOWED_AUDIO, MAX_AUDIO_BYTES
@@ -40,6 +41,8 @@ async def speech(
             temp_path = tmp.name
             size = 0
             while chunk := await file.read(1024 * 1024):
+                if size == 0 and not is_audio(chunk):
+                    raise HTTPException(status_code=400, detail="This file is not a sound recording")
                 size += len(chunk)
                 if size > MAX_AUDIO_BYTES:
                     raise HTTPException(status_code=413, detail="Audio file too large")
