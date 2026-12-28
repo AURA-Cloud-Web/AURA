@@ -24,7 +24,7 @@ Central admissions hub for Dhirubhai Ambani University (DAU, formerly DA-IICT), 
 - B.Tech. (ICT)
 - B.Tech. (Honours) in ICT with minor in Computational Science
 - B.Tech. (MnC) — Mathematics and Computing
-- B.Tech. (EVD) — Environment Design
+- B.Tech. (EVD) — Electronics and VLSI Design
 - B.Tech. (CS and AI)
 - B.Tech. (ECE-AI)
 

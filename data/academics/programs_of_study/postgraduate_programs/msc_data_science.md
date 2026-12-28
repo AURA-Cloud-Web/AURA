@@ -202,7 +202,7 @@ At the time of counselling an amount of Rs. 1,80,000 (Rs. 1,50,000/- towards Tui
 | Value Added Courses | Rs. 5,000 per Semester |
 | Registration Fee | Rs. 2,500 per Semester (including summer semester) |
 | Caution Deposit | Rs. 25,000 (Refundable at the end of the program) |
-| Hostel Rent | Rs. 35,000 per semester |
+| Hostel Rent | This page lists Rs. 35,000 per semester. The admissions fee table does not confirm this figure. Confirm the rate for your intake with Admissions before payment. |
 | Food | On actuals. There are multiple food options available in the campus (The expense will be approximately Rs. 5,500 per month) |
 
 Subject to revision every Academic Year from 8 to 10%.

@@ -9,7 +9,7 @@ authorization: ["student", "faculty"]
 ---
 # DA-IICT / DAU Alumni — Batch 2028 
 
-These are alumni of DA-IICT (Dhirubhai Ambani Institute of Information and Communication Technology), now Dhirubhai Ambani University (DAU), who graduated around 2028.
+The directory lists these profiles under batch 2028. The batch label alone does not confirm graduation.
 
 | Name | Programme | Role | Company | City |
 |------|-----------|------|---------|------|

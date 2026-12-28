@@ -25,7 +25,7 @@ The University operates a Medical Centre on campus with three visiting doctors a
 ### 1.2 Visiting Doctors
 | Name | Visiting Hours | Contact | Residence |
 |---|---|---|---|
-| Dr. Arvindsinh Vaghela | 09:00 AM–10:00 AM (Mon–Sat) | 94266 08600 | Plot No 628/1, Sector 6A, Gandhinagar |
+| Dr. Arvindsinh Vaghela | 09:00 AM–10:00 AM (Mon–Sat) per this SOP. The medical webpage differs. Confirm with the Medical Centre. | 94266 08600 | Plot No 628/1, Sector 6A, Gandhinagar |
 | Dr. Charulata Harshe | 12:45 PM–01:45 PM (Mon–Sat) | 94276 00923 | Plot 35/1, Sector 2A, Gandhinagar |
 | Dr. Anjana Ved | 05:45 PM–06:45 PM (Mon–Sat) | 94294 59829 | 719/2, Panchshil Park, Sector 21, Gandhinagar |
 
@@ -45,7 +45,7 @@ The University operates a Medical Centre on campus with three visiting doctors a
 Report directly to Hostel Supervisors or Security Supervisors, who facilitate immediate assistance and hospital transfer. "Hostel Supervisor" refers collectively to the Assistant Manager (Hostel) and Senior Executive (Hostel).
 
 ## 2. Group Mediclaim Insurance Coverage
-- **Coverage:** ₹4,00,000/- per student
+- **Coverage:** ₹4,00,000/- per student under this 2025–26 SOP. The medical webpage differs. Confirm the actual limit with the insurer for your policy year.
 - **Facility:** Cashless hospitalisation (subject to hospital tie-up), via Reliance General Insurance
 - Medi-claim cards: https://www.reliancegeneral.co.in/insurance/self-help/online-r-card.aspx
 - Reimbursement claims (if cashless unavailable) submitted to DAU via email with valid bills/documents.

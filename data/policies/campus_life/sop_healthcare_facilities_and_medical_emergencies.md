@@ -51,10 +51,9 @@ Visiting Hours at
 Contact Details 
 Medical Centre 
 Dr. Arvindsinh 
-09:00 Mvi - 10:00 AM 
-9-1-266 08600 
-Vaghela 
-(r.-Ion-Sat) 
+09:00 AM – 10:00 AM
+Vaghela
+(Mon–Sat)
 Dr. Charulaca Harshe 
 12:45 PM - 0 l:-1-5 PM 
 9-1-276 009:23 
@@ -114,7 +113,7 @@ administration and emergency response duties as assigned by the University.
 2. Group Mediclaim Insurance Coverage 
 All students ofDAU are covered under the Group Mediclaim Insurance Policy as below: 
 • 
-Coverage Amount: ~-1-,00,000 /- per student 
+Coverage Amount: ₹4,00,000/- per student
 • 
 Facility: Cashless hospitalisation (subject to hospital tie-up) 
 Medi-claim cards can be generated using the follo"ving link: 

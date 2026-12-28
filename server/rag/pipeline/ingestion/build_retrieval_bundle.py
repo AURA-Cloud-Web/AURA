@@ -7,6 +7,7 @@ Publish this directory together with vectors generated from its metadata.json.
 import argparse
 import hashlib
 import json
+import re
 import sys
 from collections import Counter, defaultdict
 from pathlib import Path
@@ -111,7 +112,14 @@ def collect_canonical_sources(data):
         try:
             raw = path.read_text(encoding='utf-8')
             metadata, body = extract_frontmatter(raw)
-            source_roles(metadata)
+            roles = source_roles(metadata)
+            # Scanned policies sometimes repeat a classification in page
+            # footers. Check every copy before alias resolution in both builds.
+            if "public" in roles and (
+                str(metadata.get("classification", "")).strip().casefold() == "confidential"
+                or re.search(r"""^[ \t>*#-]*classification[ \t]*:[ \t*“"'‘]*confidential\b""", body, re.I | re.M)
+            ):
+                raise ValueError("Confidential document has public authorization")
             documents[relative] = (metadata, body)
             records.append((path, relative, raw, metadata, body))
         except Exception as exc:
