@@ -56,7 +56,7 @@ The Committee is responsible for policy guidelines and implementation strategies
 
 *Summary checked against the PIAAC office order of 6 November 2025, PDF pages 3–6. Penalties are indicative and depend on the severity of the breach.*
 
-| Offense | Punishment |
+| Offense | Indicative penalty (punishment) |
 |---|---|
 | Absence from mandatory employability sessions >1 day | Ineligible for Day-0 companies (exception: medical reason with proof) |
 | Canvassing/misleading resume info | Debarred for next 1 company |
@@ -209,7 +209,7 @@ document.
 
 
 PDF pages 3–6. Rows 17, 18 and 20 refer to row 16. Row 22 refers to row 21. The penalties are repeated below for clarity.
-| S.No. | Offense / Breach / Violation | Punishment(s) | Exception |
+| S.No. | Offense / Breach / Violation | Indicative penalty (punishment) | Exception |
 | :---: | :--- | :--- | :--- |
 | **1** | Absence from mandatory employability skill sessions (Pre-Placement Tests, Mock GD’s, Technical Boot camps, Interview Preparation Workshops, Training Sessions, Guest Lectures, etc.) for more than 1 day. | Ineligible for Day-0 companies for their respective programs. | Medical reason with proof. |
 | **2** | Canvassing in any form including misleading information in resume (e.g., CPI, electives, projects, internships, etc.). | Debarred for next 1 company. | NA |

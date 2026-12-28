@@ -122,7 +122,7 @@ pproval from the competent authority)
 
 UGC inspection PDF page 5, Appendix VIII. Clause 6 of Gujarat Act No. 6 of 2003 empowers DAU to design and offer courses. The 2024 amendment expanded the permitted disciplines. A dash means the form gives no figure.
 
-| Programme | Sanctioned yearly intake | Students admitted in 2024-25 |
+| Programme | Sanctioned yearly intake | Actual admissions (students admitted in 2024-25) |
 | --- | --- | --- |
 | B.Tech (ICT) | 252 | 262 |
 | B.Tech (Honours) in ICT with minor in CS | 90 | 96 |
@@ -139,7 +139,7 @@ UGC inspection PDF page 5, Appendix VIII. Clause 6 of Gujarat Act No. 6 of 2003 
 
 UGC inspection PDF pages 6–7, Appendix IX. Registration counts cover all enrolled cohorts. The form specifies 5% additional TFWS seats above the sanctioned UG intake. A dash means the form gives no figure.
 
-| School | Programme | Sanctioned yearly intake | Total registered in 2025-26 |
+| School | Programme | Sanctioned yearly intake | Total enrolment (students registered in 2025-26) |
 | --- | --- | --- | --- |
 | Technology | B.Tech (ICT) | 252 | 1116 |
 | Technology | B.Tech (Honours) in ICT with minor in CS | 90 | 295 |
@@ -245,9 +245,7 @@ UGC inspection PDF page 11. The form counts CPI 6.5 as first class in this table
 
 DAU offers summer remedial courses to clear a backlog or opt for course improvement as per the academic guidelines.
 
-On an average, 10-12 courses, primarily core
-courses, are offered in every summer
-semester in an academic calendar.
+The average number of courses offered each summer semester is 10–12, primarily core courses.
 
 In addition, the course instructor may also
 plan for any remedial sessions for his/her
@@ -3047,7 +3045,7 @@ az 7 ji oe
 
 UGC inspection PDF page 71. A dash indicates that no figure is given.
 
-| Programme | Sanctioned yearly intake | Admitted in 2024-25 |
+| Programme | Sanctioned yearly intake | Actual admissions (students admitted in 2024-25) |
 | --- | --- | --- |
 | UG | 432 | 467 |
 | PG | 314 | 309 |
@@ -3062,7 +3060,7 @@ UGC inspection PDF page 71. A dash indicates that no figure is given.
 
 UGC inspection PDF page 73. A dash indicates that no figure is given.
 
-| Programme | Sanctioned yearly intake | Total registration in 2025-26 |
+| Programme | Sanctioned yearly intake | Total enrolment (students registered in 2025-26) |
 | --- | --- | --- |
 | UG | 432 | 1734 |
 | PG | 314 | 586 |
@@ -30856,4 +30854,4 @@ UGC inspection PDF page 579, printed page 433.
 | IIRF University Ranking 2023 | No. 1 for overall State Private Universities. |
 | Certificate of Nodal Coordination | Awarded in 2018 for collaboration and leadership in coordination. |
 | Gandhinagar Corporation Swachh Survekshan | Certificate in 2021 for cleanliness and sustainability. |
-| Food Safety and Standards Authority of India (FSSAI) | Five Star Eat Right Campus rating for 15 May 2025 to 14 May 2027. |
+| Food Safety and Standards Authority of India (FSSAI) | The Five Star Eat Right Campus rating took effect on 15 May 2025 and expires on 14 May 2027. |
