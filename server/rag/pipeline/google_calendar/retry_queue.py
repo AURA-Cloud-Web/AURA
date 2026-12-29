@@ -10,9 +10,10 @@ have to manually re-trigger the whole sync. Instead:
   4. The retry worker itself uses the same with_backoff() on the single API
      call, so each retry attempt also gets its own backoff on transient errors.
 
-DLQ philosophy: DLQ rows are never automatically deleted. They're there for
-the ops team to diagnose persistent failures (bad slot data, expired token,
-calendar permission revoked, etc.) and replay manually if needed.
+DLQ philosophy: DLQ rows stay until an admin deals with them or the student
+disconnects the calendar. The admin dashboard lists them (failed_syncs.py) with
+the reason (bad slot data, expired token, calendar permission revoked, etc.) and
+can hand them back to this queue.
 """
 
 from __future__ import annotations

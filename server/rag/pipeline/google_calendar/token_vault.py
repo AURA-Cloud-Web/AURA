@@ -472,6 +472,7 @@ def unlink_calendar(erp_id: str) -> None:
         conn.execute("DELETE FROM gcal_tokens WHERE erp_id = ?", (erp_id,))
         conn.execute("DELETE FROM gcal_synced_events WHERE erp_id = ?", (erp_id,))
         conn.execute("DELETE FROM gcal_retry_queue WHERE erp_id = ?", (erp_id,))
+        conn.execute("DELETE FROM gcal_dlq WHERE erp_id = ?", (erp_id,))
         conn.execute("""
             UPDATE gcal_sync_jobs SET status = 'CANCELLED', completed_at = CURRENT_TIMESTAMP
             WHERE erp_id = ? AND status IN ('PENDING', 'RUNNING')
