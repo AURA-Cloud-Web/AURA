@@ -1,6 +1,7 @@
 "use client"
 
 import { useCallback, useEffect, useRef, useState } from "react"
+import { onReturn } from "@/lib/on-return"
 
 export interface TimetableSlot {
   id: string
@@ -93,8 +94,7 @@ export function useTimetable() {
     // The agent can change the timetable mid-conversation (in another tab
     // or the chat panel). Re-fetching on window focus keeps the dashboard
     // card showing the latest version without needing a websocket.
-    const onFocus = () => refetch()
-    window.addEventListener("focus", onFocus)
+    const stopWatching = onReturn(() => void refetch())
 
     // Same-tab case: the chat panel and this dashboard card are mounted
     // together on the same page, so a focus event never fires when a
@@ -107,7 +107,7 @@ export function useTimetable() {
     window.addEventListener("aura:timetable-changed", onTimetableChanged)
 
     return () => {
-      window.removeEventListener("focus", onFocus)
+      stopWatching()
       window.removeEventListener("aura:timetable-changed", onTimetableChanged)
       controllerRef.current?.abort()
     }

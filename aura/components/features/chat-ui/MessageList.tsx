@@ -1,7 +1,8 @@
 "use client"
 
-import { useCallback, useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react"
 import { ArrowDown } from "lucide-react"
+import { forgetPlace, returnToPlace, savedPlace, savePlace } from "@/lib/scroll-memory"
 import { cn } from "@/lib/utils"
 import type { CalendarPlanDecision, ChatMessage, Citation } from "@/lib/chat-types"
 import type { useGoogleCalendarSync } from "@/hooks/use-google-calendar-sync"
@@ -9,6 +10,8 @@ import { Message } from "./Message"
 import { StreamingIndicator } from "./StreamingIndicator"
 
 interface MessageListProps {
+  /** The chat these messages belong to, to reopen it where the person was reading. */
+  threadId?: string | null
   messages: ChatMessage[]
   loading: boolean
   thinkingStep?: string
@@ -22,6 +25,7 @@ interface MessageListProps {
 }
 
 export function MessageList({
+  threadId,
   messages,
   loading,
   thinkingStep,
@@ -52,6 +56,16 @@ export function MessageList({
     Boolean(thinkingStep) &&
     thinkingStep !== "Thinking…"
 
+  const place = threadId ? `chat:${threadId}` : null
+
+  useLayoutEffect(() => {
+    const el = containerRef.current?.parentElement
+    const top = place ? savedPlace(place) : undefined
+    if (!el || top === undefined) return
+    stickToBottomRef.current = false
+    return returnToPlace(el, top)
+  }, [place])
+
   useEffect(() => {
     const el = containerRef.current?.parentElement
     if (!el) return
@@ -60,11 +74,15 @@ export function MessageList({
       const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight
       stickToBottomRef.current = distanceFromBottom < 120
       setShowScrollButton(distanceFromBottom >= 120)
+      // A chat that was left at its end opens at its end, new messages included.
+      if (!place) return
+      if (distanceFromBottom < 120) forgetPlace(place)
+      else savePlace(place, el.scrollTop)
     }
 
     el.addEventListener("scroll", onScroll, { passive: true })
     return () => el.removeEventListener("scroll", onScroll)
-  }, [])
+  }, [place])
 
   const scrollToBottom = useCallback(() => {
     stickToBottomRef.current = true

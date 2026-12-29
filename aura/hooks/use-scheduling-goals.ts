@@ -1,6 +1,7 @@
 "use client"
 
 import { useCallback, useEffect, useRef, useState } from "react"
+import { onReturn } from "@/lib/on-return"
 import type {
   AutomationLevel,
   GoalActionHistoryItem,
@@ -135,17 +136,14 @@ export function useSchedulingGoals({
     const onChanged = () => {
       void refetch()
     }
-    const onFocus = () => {
-      void refetch()
-    }
     window.addEventListener("aura:calendar-goals-changed", onChanged)
-    window.addEventListener("focus", onFocus)
+    const stopWatching = onReturn(onChanged)
 
     return () => {
       active = false
       controllerRef.current?.abort()
       window.removeEventListener("aura:calendar-goals-changed", onChanged)
-      window.removeEventListener("focus", onFocus)
+      stopWatching()
     }
   }, [enabled, refetch])
 

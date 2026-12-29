@@ -242,6 +242,7 @@ export function ChatShell() {
             {hasMessages ? (
               <div key={`log-${chat.activeThreadId}`} className="min-h-0 flex-1 overflow-y-auto chat-v2-scroll">
                 <MessageList
+                  threadId={chat.activeThreadId}
                   calendarSync={calendarSync}
                   messages={chat.messages}
                   loading={chat.loading}

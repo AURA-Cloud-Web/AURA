@@ -1,6 +1,7 @@
 "use client"
 
 import { useCallback, useEffect, useRef, useState } from "react"
+import { onReturn } from "@/lib/on-return"
 import { appendPage, reloadQuery } from "@/lib/api/paging"
 import type {
   AppointmentRecord,
@@ -112,7 +113,7 @@ export function useCalendarBookings({ enabled = true } = {}) {
       void refetch()
     }
     window.addEventListener("aura:calendar-bookings-changed", onChanged)
-    window.addEventListener("focus", onChanged)
+    const stopWatching = onReturn(onChanged)
 
     let eventSource: EventSource | null = null
     let reconnectTimer: ReturnType<typeof setTimeout> | null = null
@@ -176,7 +177,7 @@ export function useCalendarBookings({ enabled = true } = {}) {
       if (reconnectTimer) clearTimeout(reconnectTimer)
       controllerRef.current?.abort()
       window.removeEventListener("aura:calendar-bookings-changed", onChanged)
-      window.removeEventListener("focus", onChanged)
+      stopWatching()
       eventSource?.close()
     }
   }, [enabled, refetch])
