@@ -52,7 +52,7 @@ def _evidence_doc(doc_id, **metadata):
 
 
 def _run_planned(monkeypatch, query, docs, rerank, folders=("admissions",), chunks=None,
-                 sub_queries=None, workers=2, role="public", scope=None, provider="pinecone"):
+                 sub_queries=None, workers=2, role="public", scope=None, provider="pinecone", neighbors=None):
     monkeypatch.setenv("AURA_RAG_QUALITY_GUARDS", "true")
     monkeypatch.setenv("RERANKER_MODE", provider)
     if provider == "lambda":
@@ -71,6 +71,8 @@ def _run_planned(monkeypatch, query, docs, rerank, folders=("admissions",), chun
     pipeline.entity_retriever = NS(_chunk_map={d["id"]: d["metadata"] for d in docs},
                                    retrieve_by_entities=lambda *a, **kw: [])
     pipeline.builder = ContextBuilder()
+    if neighbors:
+        pipeline.chunk_by_coordinate = {(m["document_id"], m["chunk_index"]): m for m in neighbors}
     pipeline._multi_pool = ContextThreadPoolExecutor(max_workers=workers)
     plan = {"sub_queries": sub_queries or [{"query": query, "folders": list(folders), "entities": {}}]}
     try:
@@ -1107,3 +1109,46 @@ def test_ict_wrong_global_degree_never_reaches_reranker(monkeypatch):
 
     out = _run_planned(monkeypatch, "BTech ICT admission eligibility", [wrong, right], rerank)
     assert [c["id"] for c in out["chunks"]] == ["right"]
+
+
+@pytest.mark.parametrize("role,score,expected", [
+    ("public", .35, False), ("student", .35, False),  # absent student scope
+    ("faculty", .001, False), ("faculty", .35, True),
+])
+def test_record_lookup_respects_eligibility_and_real_score_floor(monkeypatch, role, score, expected):
+    row = _evidence_doc("mentor", title="Programme coordinators", authorization=["faculty", "student"],
+                        text="Program: M.Sc. (DS). Coordinator: Prof. Example. Contact: ds@example.org")
+    out = _run_planned(monkeypatch, "I'm in MSc Data Science, who should I mail about a course issue?",
+                       [row], _hosted_scores({"mentor": score}), role=role)
+    assert ("ds@example.org" in out["context"]) == expected
+    assert ("<record_scope>" in out["context"]) == expected
+
+
+@pytest.mark.parametrize("query,include_larger", [
+    ("apple milkshake price", True), ("apple milkshake 200 ml price", False),
+])
+def test_matching_table_neighbors_only(monkeypatch, query, include_larger):
+    def row(index, item, price):
+        return _evidence_doc(str(index), document_id="menu", chunk_index=index, title="Canteen menu",
+                             text=f"Item: {item}. Price (₹): ₹{price}")
+
+    result = _run_planned(monkeypatch, query, [row(1, "Apple Milk Shake (200 ml)", 30)],
+                          _hosted_scores({"1": .36}), neighbors=[
+                              row(0, "Melon Juice (200 ml)", 20)["metadata"],
+                              row(2, "Apple Milk Shake (300 ml)", 45)["metadata"],
+                          ])
+    assert "₹30" in result["context"] and "₹20" not in result["context"]
+    assert ("₹45" in result["context"]) == include_larger
+
+
+def test_lexical_sibling_cannot_borrow_the_university_name(monkeypatch):
+    def university(index, name):
+        return _evidence_doc(str(index), document_id="studies", chunk_index=index, title="PG Higher Studies",
+                             text=f"Graduating year of the Student: 2015-16. Name of the  University/Institutions: "
+                                  f"{name} University. Number of Students admitted: 1. Year of admission: 2016")
+
+    docs = [university(1, "Oak"), university(2, "Elm")]
+    monkeypatch.setattr(pr, "rank_candidates", lambda q, rows: (pr._soft_fallback(q, rows), "reranker_unavailable"))
+    result = _run_planned(monkeypatch, "PG students admitted to Oak University 2015-16", docs, None)
+    assert "Oak University" in result["context"] and "Elm University" not in result["context"]
+    assert result["per_question"][0]["chunks"] == 1
