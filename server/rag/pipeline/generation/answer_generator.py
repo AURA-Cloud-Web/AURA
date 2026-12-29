@@ -840,6 +840,12 @@ class AnswerGenerator:
                 question_block = f"QUESTION: {query}"
 
             guidance = isinstance(plan, dict) and plan.get("guidance") in ("procedure", "emergency")
+            if isinstance(plan, dict) and plan.get("course_policy_comparison"):
+                question_block += (
+                    "\nCover each requested course separately in the order asked. Cite its own policy and "
+                    "label its term, especially if older. Preserve marks versus percentages and tentative "
+                    "weights. Distinguish primary books from references. If a field is missing, say only "
+                    "that it is absent from the supplied excerpts.")
             if guidance:
                 # Connect the q attributes in context to the evidence searches without
                 # replacing the original situation or treating search terms as facts.
