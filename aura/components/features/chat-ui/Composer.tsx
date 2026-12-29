@@ -4,6 +4,7 @@ import { type FormEvent, type KeyboardEvent, useEffect, useRef, useState } from 
 import TextareaAutosize from "react-textarea-autosize"
 import { ArrowUp, Mic, Square, Loader2 } from "lucide-react"
 import { cn } from "@/lib/utils"
+import { formatCount } from "@/lib/format"
 import { CampusPulseMenu } from "./CampusPulseMenu"
 import { useSession } from "next-auth/react"
 
@@ -185,7 +186,7 @@ export function Composer({
                   ) : null}
                   {atLimit || nearLimit ? (
                     <span className={cn("tabular-nums font-medium", atLimit ? "text-destructive" : "text-aura-slate")}>
-                      {inputText.length.toLocaleString()}/{MAX_CHARS.toLocaleString()}
+                      {formatCount(inputText.length)}/{formatCount(MAX_CHARS)}
                     </span>
                   ) : remainingQuota !== null && remainingQuota <= LOW_QUOTA ? (
                     <span className={cn("font-medium", remainingQuota === 0 ? "text-destructive" : "text-quiet")}>

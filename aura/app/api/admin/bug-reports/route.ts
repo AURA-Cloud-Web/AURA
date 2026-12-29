@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server"
-import { getServerSession } from "next-auth"
+import { getServerSession, type Session } from "next-auth"
+import { z } from "zod"
 import { isAdminUser } from "@/lib/auth/admin"
 import { authOptions } from "@/lib/auth/options"
 import { signInternalJwt } from "@/lib/auth/internal-jwt"
@@ -23,6 +24,38 @@ async function backendErrorMessage(res: Response, fallback: string): Promise<str
   return errText
 }
 
+const moveSchema = z.object({
+  ids: z.array(z.number().int().positive()).min(1).max(100),
+  status: z.enum(["open", "in_progress", "resolved"]),
+})
+
+/** Asks the server as this admin. `failed` is what the person reads when it can't. */
+async function askBackend(user: Session["user"], path: string, failed: string, body?: unknown) {
+  const internalToken = signInternalJwt({
+    role: "admin",
+    erpId: user.erpId,
+    department: user.department,
+    email: user.email ?? undefined,
+  })
+  try {
+    const res = await fetch(backendUrl(path), {
+      method: body ? "POST" : "GET",
+      headers: { Authorization: `Bearer ${internalToken}`, ...(body ? { "Content-Type": "application/json" } : {}) },
+      body: body ? JSON.stringify(body) : undefined,
+      cache: "no-store",
+      signal: AbortSignal.timeout(BACKEND_TIMEOUT_MS),
+    })
+    if (!res.ok) {
+      const error = res.status >= 500 ? failed : await backendErrorMessage(res, failed)
+      return NextResponse.json({ error }, { status: res.status })
+    }
+    return NextResponse.json(await res.json())
+  } catch (err) {
+    console.error("[admin API] bug reports error:", err)
+    return NextResponse.json({ error: "Backend unavailable" }, { status: 502 })
+  }
+}
+
 export async function GET(req: Request) {
   const session = await getServerSession(authOptions)
   if (!session?.user || !isAdminUser(session.user)) {
@@ -30,44 +63,26 @@ export async function GET(req: Request) {
   }
 
   const { searchParams } = new URL(req.url)
-  const status = searchParams.get("status")
-  const category = searchParams.get("category")
-  const limit = searchParams.get("limit") ?? "100"
-  const offset = searchParams.get("offset") ?? "0"
-
-  const qs = new URLSearchParams()
-  if (status) qs.set("status", status)
-  if (category) qs.set("category", category)
-  qs.set("limit", limit)
-  qs.set("offset", offset)
-
-  const internalToken = signInternalJwt({
-    role: "admin",
-    erpId: session.user.erpId,
-    department: session.user.department,
-    email: session.user.email ?? undefined,
+  const qs = new URLSearchParams({
+    limit: searchParams.get("limit") ?? "100",
+    offset: searchParams.get("offset") ?? "0",
   })
-
-  try {
-    const res = await fetch(backendUrl(`/bug-report/admin/list?${qs.toString()}`), {
-      headers: { Authorization: `Bearer ${internalToken}` },
-      cache: "no-store",
-      signal: AbortSignal.timeout(BACKEND_TIMEOUT_MS),
-    })
-
-    if (!res.ok) {
-      if (res.status >= 500) {
-        return NextResponse.json({ error: "Failed to fetch bug reports" }, { status: res.status })
-      }
-      return NextResponse.json(
-        { error: await backendErrorMessage(res, "Failed to fetch bug reports") },
-        { status: res.status },
-      )
-    }
-
-    return NextResponse.json(await res.json())
-  } catch (err) {
-    console.error("[admin API] fetch bug reports error:", err)
-    return NextResponse.json({ error: "Backend unavailable" }, { status: 502 })
+  for (const name of ["status", "category", "q", "role", "days"]) {
+    const value = searchParams.get(name)
+    if (value) qs.set(name, value)
   }
+  return askBackend(session.user, `/bug-report/admin/list?${qs}`, "Failed to fetch bug reports")
+}
+
+/** Moves several reports at once. */
+export async function POST(req: Request) {
+  const session = await getServerSession(authOptions)
+  if (!session?.user || !isAdminUser(session.user)) {
+    return forbidden()
+  }
+  const parsed = moveSchema.safeParse(await req.json().catch(() => null))
+  if (!parsed.success) {
+    return NextResponse.json({ error: "Pick up to 100 reports and where to move them" }, { status: 400 })
+  }
+  return askBackend(session.user, "/bug-report/admin/move", "Failed to move the reports", parsed.data)
 }
