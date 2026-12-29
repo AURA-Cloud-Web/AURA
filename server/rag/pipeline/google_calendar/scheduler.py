@@ -101,7 +101,7 @@ def _run_nightly_sync() -> None:
                 effective = get_effective_timetable(cohort, batch)
                 slots = effective.get("timetable", [])
                 if slots:
-                    enqueue_sync(erp_id, slots, scope="full")
+                    enqueue_sync(erp_id, slots, scope="full", nightly=True)
                     synced += 1
             except ValueError:
                 # Already has a running job — skip

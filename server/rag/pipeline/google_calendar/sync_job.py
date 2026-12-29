@@ -6,7 +6,10 @@ The /calendar/timetable/sync endpoint now returns immediately with a job_id
 This module runs the actual sync in a background thread.
 
 Architecture:
-  ThreadPoolExecutor (max 4 workers) — one worker per erp_id syncing.
+  ThreadPoolExecutor (max 4 workers) — one worker per erp_id syncing, for people
+                      who pressed Sync and are waiting.
+  A second one (2)  — for the nightly sync of everybody, which can queue hundreds.
+                      Someone who presses Sync meanwhile doesn't wait behind it.
   sync_status.py    — job lifecycle DB (PENDING→RUNNING→COMPLETED/FAILED)
   retry_queue.py    — failed individual slots queued for automatic retry
   audit_log.py      — append-only log of every sync result
@@ -25,7 +28,7 @@ from __future__ import annotations
 
 import logging
 import threading
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import Future, ThreadPoolExecutor
 
 from .writer import sync_timetable, CalendarWriteError
 from .sync_status import (
@@ -46,6 +49,9 @@ _executor: ThreadPoolExecutor | None = ThreadPoolExecutor(
     max_workers=4,
     thread_name_prefix="gcal-sync",
 )
+_nightly_executor: ThreadPoolExecutor | None = None
+# Nightly jobs that this process still has to run: erp_id -> (job_id, future).
+_nightly: dict[str, tuple[str, Future]] = {}
 
 
 def _get_executor() -> ThreadPoolExecutor:
@@ -59,12 +65,37 @@ def _get_executor() -> ThreadPoolExecutor:
         return _executor
 
 
-def shutdown_executor(wait: bool = True) -> None:
-    """Gracefully shut down the background sync thread pool."""
-    global _executor
+def _submit_nightly(erp_id: str, job_id: str, *args) -> None:
+    global _nightly_executor
     with _executor_lock:
-        executor = _executor
-        _executor = None
+        if _nightly_executor is None:
+            _nightly_executor = ThreadPoolExecutor(max_workers=2, thread_name_prefix="gcal-nightly")
+        future = _nightly_executor.submit(_run_sync_job, job_id, erp_id, *args)
+        _nightly[erp_id] = (job_id, future)
+
+    def forget(done: Future) -> None:
+        with _executor_lock:
+            if _nightly.get(erp_id, (None, None))[1] is done:
+                del _nightly[erp_id]
+
+    future.add_done_callback(forget)
+
+
+def _take_over_nightly(erp_id: str) -> str | None:
+    """The person's nightly job, if it is still waiting for its turn. It then won't run by itself."""
+    with _executor_lock:
+        job_id, future = _nightly.get(erp_id, (None, None))
+    return job_id if future is not None and future.cancel() else None
+
+
+def shutdown_executor(wait: bool = True) -> None:
+    """Gracefully shut down the background sync thread pools. Nightly jobs that haven't started are dropped."""
+    global _executor, _nightly_executor
+    with _executor_lock:
+        executor, nightly = _executor, _nightly_executor
+        _executor = _nightly_executor = None
+    if nightly is not None:
+        nightly.shutdown(wait=wait, cancel_futures=True)
     if executor is not None:
         executor.shutdown(wait=wait)
 
@@ -76,14 +107,18 @@ def enqueue_sync(
     scope: str = "full",
     subject_code: str | None = None,
     holidays: list | None = None,
+    nightly: bool = False,
 ) -> str:
     """
     Schedule a sync job in the background. Returns the job_id immediately.
 
     Raises ValueError if a sync is already running for this student
-    (prevents double-submit on slow connections).
+    (prevents double-submit on slow connections). One that only waits its turn in
+    the nightly sync is moved up instead, when the whole timetable was asked for.
     """
     job_id = acquire_job(erp_id, scope=scope, subject_code=subject_code)
+    if job_id is None and not nightly and scope == "full":
+        job_id = _take_over_nightly(erp_id)
     if job_id is None:
         raise ValueError(
             f"A sync job is already running for {erp_id}. "
@@ -91,7 +126,10 @@ def enqueue_sync(
         )
 
     try:
-        _get_executor().submit(_run_sync_job, job_id, erp_id, timetable_slots, scope, subject_code, holidays or [])
+        if nightly:
+            _submit_nightly(erp_id, job_id, timetable_slots, scope, subject_code, holidays or [])
+        else:
+            _get_executor().submit(_run_sync_job, job_id, erp_id, timetable_slots, scope, subject_code, holidays or [])
     except RuntimeError:
         mark_failed(job_id, errors=["Could not schedule the sync worker."])
         raise
