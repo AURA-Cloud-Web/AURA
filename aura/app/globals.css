@@ -126,6 +126,7 @@
   --destructive: #b91c1c;
   --border: var(--color-aura-border);
   --input: var(--color-aura-border-strong);
+  --field-line: #8a8778;
   --ring: var(--color-aura-cobalt);
   --chart-1: var(--primary);
   --chart-2: #067353;
@@ -146,6 +147,7 @@
 
 :root:not(.dark) {
   --color-emerald-600: #047857;
+  --color-amber-600: #b45309;
   --color-blue-50: var(--accent);
   --color-blue-100: #d2eddd;
   --color-blue-200: #abd8c4;
@@ -176,6 +178,7 @@
   --destructive: #ff9a90;
   --border: #292b2a;
   --input: #424642;
+  --field-line: #737874;
   --ring: #ff9b62;
   --chart-1: var(--primary);
   --chart-2: var(--accent-foreground);
@@ -882,6 +885,12 @@
 }
 @media (max-height: 540px) {
   .composer-shell textarea { max-height: 22dvh; }
+}
+
+/* The edge of a field is how people find it, so it has 3:1 contrast. Cards and
+   dividers keep the lighter lines. */
+:where(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"]), select, textarea):where(:not(:focus)) {
+  border-color: var(--field-line);
 }
 
 /* A field that needs fixing. The message under it says how. */

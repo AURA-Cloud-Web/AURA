@@ -44,6 +44,7 @@ export function useCohortProfile() {
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [optionsFailed, setOptionsFailed] = useState(false)
 
   const fetchProfile = useCallback(async (signal?: AbortSignal) => {
     try {
@@ -66,15 +67,21 @@ export function useCohortProfile() {
         cache: "no-store",
         signal,
       })
-      if (res.ok) {
-        const data = await res.json()
-        setOptions(data.options || [])
-      }
+      if (!res.ok) throw new Error("Failed to load cohort options")
+      const data = await res.json()
+      setOptions(data.options || [])
+      setOptionsFailed(false)
     } catch (err) {
       if (err instanceof DOMException && err.name === "AbortError") return
-      // Non-fatal
+      setOptionsFailed(true)
     }
   }, [])
+
+  const reloadOptions = useCallback(async () => {
+    setLoading(true)
+    await fetchOptions()
+    setLoading(false)
+  }, [fetchOptions])
 
   const saveCohort = useCallback(async (data: SaveCohortRequest) => {
     setSaving(true)
@@ -113,5 +120,7 @@ export function useCohortProfile() {
     return () => controller.abort()
   }, [fetchProfile, fetchOptions])
 
-  return { profile, options, loading, saving, error, saveCohort, refetch: fetchProfile }
+  return {
+    profile, options, optionsFailed, loading, saving, error, saveCohort, reloadOptions, refetch: fetchProfile,
+  }
 }

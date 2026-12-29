@@ -14,7 +14,9 @@ type Step = "year" | "section" | "lab_group" | "electives" | "saving"
 
 /** First-time setup wizard shown when a student has no cohort configured. */
 export function TimetableSetupCard({ onComplete, availableLabGroups }: TimetableSetupCardProps) {
-  const { options, loading: cohortLoading, saving, saveCohort, error: cohortError } = useCohortProfile()
+  const {
+    options, optionsFailed, reloadOptions, loading: cohortLoading, saving, saveCohort, error: cohortError,
+  } = useCohortProfile()
   const [step, setStep] = useState<Step>("year")
   const [cohortSaved, setCohortSaved] = useState(false)
   const {
@@ -155,7 +157,16 @@ export function TimetableSetupCard({ onComplete, availableLabGroups }: Timetable
             </label>
           )}
           {yearOptions.length === 0 && (
-            <p className="text-xs text-aura-slate">{cohortLoading ? "Loading cohort options…" : "Cohort options are unavailable."}</p>
+            <p role="status" className="text-xs text-aura-slate">
+              {cohortLoading ? "Loading cohort options…" : optionsFailed ? (
+                <>
+                  Could not load the years and sections.{" "}
+                  <button type="button" onClick={() => void reloadOptions()} className="font-semibold text-aura-cobalt underline">
+                    Try again
+                  </button>
+                </>
+              ) : "Cohort options are unavailable."}
+            </p>
           )}
           <div className="grid grid-cols-2 gap-2">
             {yearOptions.map((opt) => (

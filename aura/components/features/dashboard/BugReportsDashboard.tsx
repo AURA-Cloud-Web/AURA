@@ -15,6 +15,7 @@ import {
   Clock,
   User,
 } from "lucide-react"
+import { Dialog } from "@/components/ui/dialog"
 import {
   BarChart,
   Bar,
@@ -155,39 +156,27 @@ function categoryLabel(cat: string): string {
 // ── Screenshot lightbox ─────────────────────────────────────────────────
 
 function ScreenshotModal({ reportId, onClose }: { reportId: number; onClose: () => void }) {
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose()
-    }
-    document.addEventListener("keydown", onKey)
-    return () => document.removeEventListener("keydown", onKey)
-  }, [onClose])
-
   return (
-    <div
-      className="fixed inset-0 z-[60] flex items-center justify-center bg-overlay/40 p-4 backdrop-blur-sm"
-      onClick={onClose}
+    <Dialog
+      label={`Screenshot for bug report #${reportId}`}
+      onClose={onClose}
+      className="m-auto max-h-[85dvh] w-fit max-w-[min(48rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-border"
     >
-      <div
-        className="relative max-h-[85vh] max-w-3xl overflow-hidden rounded-2xl border border-border bg-card"
-        onClick={(e) => e.stopPropagation()}
+      <button
+        type="button"
+        onClick={onClose}
+        aria-label="Close"
+        className="absolute right-3 top-3 rounded-full bg-card/90 p-1.5 text-aura-navy ring-1 ring-border hover:bg-muted transition-colors"
       >
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Close"
-          className="absolute right-3 top-3 rounded-full bg-overlay/30 p-1.5 text-aura-navy-soft hover:bg-red-600 hover:text-foreground transition-colors"
-        >
-          <X className="size-4" />
-        </button>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={`/api/admin/bug-reports/${reportId}/screenshot`}
-          alt={`Screenshot for bug report #${reportId}`}
-          className="max-h-[85vh] w-full object-contain"
-        />
-      </div>
-    </div>
+        <X className="size-4" />
+      </button>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={`/api/admin/bug-reports/${reportId}/screenshot`}
+        alt={`Screenshot for bug report #${reportId}`}
+        className="max-h-[85dvh] min-h-24 w-full object-contain"
+      />
+    </Dialog>
   )
 }
 

@@ -125,6 +125,23 @@ describe("Calendar sync, OAuth guard, and timetable UI", () => {
     await waitFor(() => expect(complete).toHaveBeenCalledOnce())
   })
 
+  it("offers another try when the years and sections don't load", async () => {
+    let up = false
+    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
+      if (String(input) !== "/api/profile/cohort-options") return jsonResponse({ is_configured: false })
+      return up
+        ? jsonResponse({ options: [{ program: "BTech", branches: ["ICT"], years: [{ year: 3, semesters: [5], sections: ["A"] }] }] })
+        : jsonResponse({ detail: "down" }, 503)
+    }))
+
+    render(<TimetableSetupCard onComplete={vi.fn()} />)
+    const retry = await screen.findByRole("button", { name: "Try again" })
+    up = true
+    fireEvent.click(retry)
+    expect(await screen.findByRole("button", { name: "Year 3" })).toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: "Try again" })).not.toBeInTheDocument()
+  })
+
   it("polls the queued job until completion and stays connected after a failed disconnect", async () => {
     vi.useFakeTimers()
     const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {

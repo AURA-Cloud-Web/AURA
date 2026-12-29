@@ -21,6 +21,7 @@ import {
   Zap,
   Info,
 } from "lucide-react"
+import { Dialog } from "@/components/ui/dialog"
 import { CardsSkeleton, RowsSkeleton } from "@/components/ui/skeleton"
 import { getErrorMessage, toastError, toastSuccess } from "@/lib/toast"
 import { MarkdownContent } from "@/components/ui/markdown-content"
@@ -649,12 +650,12 @@ export function QueryTraceDashboard() {
 
       {/* ── 4. Slide-out Inspection Drawer ─────────────────────────────────── */}
       {selectedTrace && (
-        <div className="fixed inset-0 z-50 flex justify-end bg-overlay/35 backdrop-blur-sm animate-in fade-in duration-150">
-          {/* Backdrop click dismiss */}
-          <div className="flex-1" onClick={() => setSelectedTrace(null)} />
-
-          {/* Drawer container */}
-          <div className="w-full md:max-w-2xl bg-aura-canvas border-l border-border h-full shadow-2xl flex flex-col animate-in slide-in-from-right duration-200">
+        <Dialog
+          label="Query Trace Details"
+          onClose={() => setSelectedTrace(null)}
+          className="my-0 ml-auto mr-0 h-dvh max-h-none w-full max-w-none border-l border-border shadow-2xl animate-in slide-in-from-right duration-200 md:max-w-2xl"
+        >
+          <div className="flex h-full flex-col bg-aura-canvas">
             {/* Header */}
             <div className="flex items-center justify-between p-5 border-b border-border bg-card">
               <div>
@@ -669,6 +670,8 @@ export function QueryTraceDashboard() {
                 </p>
               </div>
               <button
+                type="button"
+                aria-label="Close"
                 onClick={() => setSelectedTrace(null)}
                 className="p-1.5 rounded-lg text-aura-slate hover:text-foreground hover:bg-aura-surface-muted transition-colors"
               >
@@ -927,7 +930,7 @@ export function QueryTraceDashboard() {
               </div>
             </div>
           </div>
-        </div>
+        </Dialog>
       )}
     </div>
   )
