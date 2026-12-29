@@ -1010,7 +1010,7 @@ class TestLimitErrors:
         assert "Output token limit" in info.reason and "1,024" in info.reason
 
 
-    def test_stream_surfaces_exact_8k_tpm_reason_without_add_key_button(self, monkeypatch):
+    def test_stream_offers_gemini_for_groq_tpm_overflow(self, monkeypatch):
         keys = UserLLMKeys(groq="user-groq-key-0123456789")
 
         class _OverTpmAura:
@@ -1050,9 +1050,10 @@ class TestLimitErrors:
         err = next(e for e in ev if e["type"] == "error")
         text = "".join(e.get("delta", "") for e in ev if e["type"] == "text-delta")
 
-        assert err["limitType"] == "token_limit"
+        assert err["limitType"] == "key_limit"
         assert err["limitKind"] == "tpm_request_too_large"
-        assert "action" not in err
+        assert err["action"] == "add_api_key"
+        assert "Add a Gemini API key" in text
         assert "8,500" in text and "8,000" in text
         assert SOFT_FAILURE_ANSWER not in text
 

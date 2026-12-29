@@ -966,3 +966,63 @@ def test_track_segment_accumulation():
 def test_uninitialized_tracking_fails_safely():
     with track_segment("guardrail_time"):
         _latency_time.sleep(0.01)
+
+
+@pytest.mark.parametrize("tokens,status,expected", [
+    (8000, 200, ["groq"]),
+    (8001, 200, ["gemini"]),
+    (7900, 429, ["groq", "gemini"]),
+    (7900, 413, ["groq", "gemini"]),
+    (8001, None, []),
+])
+def test_chat_groq_tpm_switch(monkeypatch, tokens, status, expected):
+    from api.routes.chat_routes import _answer_feedback, _resolve_limit_info
+    from pipeline.model_call_budget import model_call_budget
+    from pipeline.query_diagnostics import QueryDiagnostics, collect_diagnostics
+
+    monkeypatch.setenv("LLM_PROVIDER_ORDER", "groq,gemini")
+    monkeypatch.setenv("AURA_GROQ_REQUEST_TPM", "8000")
+    monkeypatch.setattr("pipeline.token_budget.TokenBudget.estimate_completion_input", lambda self, kw: tokens - 500)
+    keys = UserLLMKeys(groq="user-groq-key-0123456789", gemini="user-gemini-key-0123456789" if status else None)
+    hits = []
+
+    def groq(request):
+        hits.append("groq")
+        if status == 200:
+            return httpx.Response(200, json=_completion_json())
+        msg = "Rate limit reached on tokens per minute (TPM): Limit 8000, Used 600, Requested 7900."
+        return httpx.Response(status, json={"error": {"message": msg}})
+
+    def gemini(request):
+        hits.append("gemini")
+        assert request.headers["authorization"] == f"Bearer {keys.gemini}"
+        return httpx.Response(200, json=_completion_json())
+
+    _install_transport("groq", groq)
+    _install_transport("gemini", gemini)
+    diagnostics = QueryDiagnostics()
+    token = bind_user_keys(keys)
+    try:
+        with model_call_budget(3), collect_diagnostics(diagnostics):
+            def ask():
+                return InferenceRouter.call_with_rotation(
+                    lambda c: c.chat.completions.create(model="x", messages=[], max_tokens=500),
+                    max_retries=1,
+                )
+            if status is None:
+                with pytest.raises(RAGPipelineError):
+                    ask()
+                detail = _resolve_limit_info(None, keys, diagnostics)
+                assert "Add a Gemini API key" in detail.reason and detail.needs_key_action
+            else:
+                assert ask().choices[0].message.content == "hi"
+                notice, detail = _answer_feedback(keys, diagnostics, _resolve_limit_info(None, keys, diagnostics))
+                assert detail is None
+                if "gemini" in expected:
+                    assert "TPM" in notice and "used your Gemini key" in notice
+                    assert "Add a Gemini" not in notice
+                else:
+                    assert not notice
+    finally:
+        reset_user_keys(token)
+    assert hits == expected
