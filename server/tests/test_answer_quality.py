@@ -79,7 +79,7 @@ class TestAnswerQuality:
         monkeypatch.setattr(gen, "_budget_max_tokens", lambda *_a, **_kw: 256)
         monkeypatch.setattr(
             "pipeline.generation.answer_generator.InferenceRouter.call_with_rotation",
-            lambda fn, max_retries=5: fn(client),
+            lambda fn, max_retries=5, **kwargs: fn(client),
         )
         answer = gen.generate(query=gu_query, context=context, plan=None)
 

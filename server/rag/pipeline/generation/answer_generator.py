@@ -723,6 +723,23 @@ TRANSFORM_ADDENDUM = """
 - Do not add citations; the previous reply's citations were already resolved."""
 
 
+def _answer_provider(plan, is_multi):
+    """Use existing planner signals without an extra classification call."""
+    from pipeline.performance.profiling import current_trace
+
+    trace = current_trace()
+    plan = plan if isinstance(plan, dict) else {}
+    complex_answer = (
+        is_multi or (trace is not None and (trace.complexity or 0) >= 3)
+        or plan.get("guidance") in ("procedure", "emergency")
+        or plan.get("intent") in ("comparison", "compare", "eligibility", "recommendation", "calculation")
+        or plan.get("multi_entity_query") is True
+        or any(isinstance(plan.get(k), (list, tuple)) and len(plan[k]) > 1
+               for k in ("sub_queries", "query_decomposition"))
+    )
+    return "gemini" if complex_answer else "groq"
+
+
 class AnswerGenerator:
 
     def __init__(self):
@@ -916,10 +933,11 @@ class AnswerGenerator:
                 messages_payload, cap=_MAX_ANSWER_TOKENS_MULTI if is_multi else None
             )
 
+            preferred = _answer_provider(plan, is_multi)
             if on_delta is not None and not is_code_request:
                 return self._generate_streaming(
                     effective_system_prompt, prompt, on_delta, history=history,
-                    dispatch=dispatch, max_tokens=answer_max_tokens,
+                    dispatch=dispatch, max_tokens=answer_max_tokens, preferred=preferred,
                     on_profile_update=on_profile_update,
                     profile_erp_id=profile_erp_id,
                     context=context,
@@ -941,7 +959,7 @@ class AnswerGenerator:
                     extra_body=InferenceRouter.answer_extra_body(),
                 )
 
-            response = InferenceRouter.call_with_rotation(_execute_generate, max_retries=5)
+            response = InferenceRouter.call_with_rotation(_execute_generate, max_retries=5, preferred=preferred)
 
             if not response:
                 log_soft_failure(
@@ -1170,6 +1188,7 @@ class AnswerGenerator:
         profile_erp_id=None,
         context="",
         expect_citations=True,
+        preferred=None,
     ):
         stream_messages = (
             [{"role": "system", "content": system_prompt}]
@@ -1194,7 +1213,7 @@ class AnswerGenerator:
                 extra_body=InferenceRouter.answer_extra_body(),
             )
 
-        stream = InferenceRouter.call_with_rotation(_execute_generate_stream, max_retries=5)
+        stream = InferenceRouter.call_with_rotation(_execute_generate_stream, max_retries=5, preferred=preferred)
 
         if not stream:
             log_soft_failure(

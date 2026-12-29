@@ -622,8 +622,8 @@ def test_gemini_request_hits_the_openai_compat_endpoint_with_bearer_auth_and_mod
     assert out.choices[0].message.content == "hi"
     assert seen["url"] == "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
     assert seen["auth"] == f"Bearer {PLATFORM_GEMINI}"
-    assert seen["body"]["model"] == "gemini-3.6-flash"            # call site's own model id replaced
-    assert seen["body"]["reasoning_effort"] == "minimal"          # lowest level 3.6 Flash accepts
+    assert seen["body"]["model"] == "gemini-3.5-flash-lite"            # call site's own model id replaced
+    assert seen["body"]["reasoning_effort"] == "minimal"          # lowest level 3.5 Flash-Lite accepts
     assert "aura_reasoning" not in seen["body"] and "chat_template_kwargs" not in seen["body"]
     assert "temperature" not in seen["body"]                      # Google: leave sampling at its default
     assert seen["body"]["max_tokens"] == 50 + 512                 # thinking allowance added
@@ -1026,3 +1026,86 @@ def test_chat_groq_tpm_switch(monkeypatch, tokens, status, expected):
     finally:
         reset_user_keys(token)
     assert hits == expected
+
+
+@pytest.mark.parametrize("plan,multi,expected", [
+    ({"intent": "overview"}, False, "groq"),
+    ({"guidance": "procedure"}, False, "gemini"),
+    ({"intent": "eligibility"}, False, "gemini"),
+    ({"query_decomposition": ["a", "b"]}, False, "gemini"),
+    ({}, True, "gemini"),
+])
+def test_answer_preference_uses_plan(plan, multi, expected):
+    from pipeline.generation.answer_generator import _answer_provider
+
+    assert _answer_provider(plan, multi) == expected
+    assert InferenceRouter.call_with_rotation(lambda client: client.provider, preferred=expected) == expected
+
+
+@pytest.mark.parametrize("failure", ["missing", "timeout", "empty", "408", "503", "empty_stream", "stream_timeout"])
+def test_gemini_failover_before_output(monkeypatch, failure):
+    import json
+    from pipeline.model_call_budget import model_call_budget
+
+    hits = []
+
+    class Stalled(httpx.SyncByteStream):
+        def __iter__(self):
+            yield b'data: {"choices":[{"index":0,"delta":{"role":"assistant"}}]}\n\n'
+            raise httpx.ReadTimeout("No content")
+
+    def gemini(request):
+        hits.append(json.loads(request.content)["model"])
+        if failure == "timeout":
+            raise httpx.ReadTimeout("Timed out", request=request)
+        if failure in ("408", "503"):
+            return httpx.Response(int(failure), json={"error": {"message": "busy"}})
+        if failure == "stream_timeout":
+            return httpx.Response(200, stream=Stalled(), headers={"content-type": "text/event-stream"})
+        if failure == "empty_stream":
+            return httpx.Response(200, text="data: [DONE]\n\n", headers={"content-type": "text/event-stream"})
+        return httpx.Response(200, json=_completion_json(""))
+
+    def groq(request):
+        body = json.loads(request.content)
+        hits.append(body["model"])
+        assert request.headers["authorization"] == "Bearer user-groq-key-0123456789"
+        if body.get("stream"):
+            return httpx.Response(200, headers={"content-type": "text/event-stream"},
+                                  text='data: {"choices":[{"index":0,"delta":{"content":"ok"}}]}\n\ndata: [DONE]\n\n')
+        return httpx.Response(200, json=_completion_json("ok"))
+
+    _install_transport("gemini", gemini)
+    _install_transport("groq", groq)
+    stream = "stream" in failure
+    token = bind_user_keys(UserLLMKeys(groq="user-groq-key-0123456789",
+                                      gemini=None if failure == "missing" else "user-gemini-key-0123456789"))
+    try:
+        with model_call_budget(3):
+            result = InferenceRouter.call_with_rotation(
+                lambda client: client.chat.completions.create(messages=[], max_tokens=200, stream=stream),
+                preferred="gemini", max_retries=1,
+            )
+            if stream:
+                assert [chunk.choices[0].delta.content for chunk in result] == ["ok"]
+            else:
+                assert result.choices[0].message.content == "ok"
+    finally:
+        reset_user_keys(token)
+    assert hits == ([] if failure == "missing" else ["gemini-3.6-flash"]) + ["openai/gpt-oss-120b"]
+
+
+def test_gemini_stream_replays_first_chunk_and_never_restarts_after_output():
+    class Partial(httpx.SyncByteStream):
+        def __iter__(self):
+            yield b'data: {"choices":[{"index":0,"delta":{"content":"first"}}]}\n\n'
+            raise httpx.ReadTimeout("Disconnected")
+
+    _install_transport("groq", lambda req: pytest.fail("Must not restart a visible answer"))
+    _install_transport("gemini", lambda req: httpx.Response(
+        200, stream=Partial(), headers={"content-type": "text/event-stream"}))
+    stream = InferenceRouter.call_with_rotation(
+        lambda c: c.chat.completions.create(messages=[], stream=True), preferred="gemini")
+    assert next(stream).choices[0].delta.content == "first"
+    with pytest.raises((httpx.ReadTimeout, APIConnectionError)):
+        next(stream)
