@@ -836,8 +836,6 @@
     "faculty/regular/faculty_prasenjit_majumder.md": 7,
     "faculty/staff_list.md": 93,
     "policies/vision_mission_and_strategic_plan.md": 131,
-    "student_services/alumni/alumni.md": 9,
-    "student_services/alumni/alumni_association.md": 3,
     "student_services/alumni/alumni_chapter_membership_drive.md": 4,
     "student_services/alumni/alumni_document_service.md": 8,
     "student_services/alumni/alumni_id_card_application.md": 5,
@@ -1241,8 +1239,6 @@
     "alumni/batches/alumni_batch_2025_2.md": 9,
     "alumni/batches/alumni_batch_2026_1.md": 16,
     "alumni/batches/alumni_batch_2026_2.md": 4,
-    "alumni/newsletters/alumni_connect_newsletter_vol_1_no_1_oct_dec_2025.md": 74,
-    "alumni/newsletters/alumni_connect_newsletter_vol_1_no_2_jan_mar_2026.md": 68,
     "alumni/profiles/alumni_abhijeet_dwivedi.md": 3,
     "alumni/profiles/alumni_aditya_rao.md": 3,
     "alumni/profiles/alumni_aisha_khan.md": 3,
@@ -1636,16 +1632,23 @@
     "student_faculty/templates/sbg_format_for_awards_achievements_record.md": 2,
     "student_faculty/templates/sbg_mom_template_draft.md": 11,
     "student_services/admissions.md": 8,
-    "student_services/medical_assistance_sop.md": 38
+    "student_services/medical_assistance_sop.md": 38,
+    "alumni/newsletters/alumni_connect_newsletter_vol_1_no_3_apr_aug_2026.md": 75,
+    "events/alumni/silver_jubilee_alumni_meet_2025_faq.md": 85,
+    "student_services/alumni/distinguished_alumni_award_2025_26.md": 10,
+    "alumni/newsletters/alumni_connect_newsletter_vol_1_no_1_oct_dec_2025.md": 77,
+    "alumni/newsletters/alumni_connect_newsletter_vol_1_no_2_jan_mar_2026.md": 72,
+    "student_services/alumni/alumni.md": 19,
+    "student_services/alumni/alumni_association.md": 3
   },
   "aliases": {},
   "errors": [],
   "duplicate_chunk_rows_removed": 12,
-  "chunk_count": 27517,
+  "chunk_count": 27704,
   "sha256": {
-    "metadata.json": "ab71373ade4aa5858d2be04284b80c5948b9e92d2f881e57ae4ee3028e948258",
-    "entity_index.json": "311fbb54c3213e3e46fe69802b062b08df7c6c145464008a9bb856a801c1f696"
+    "metadata.json": "f01f9f1da691cd51510cb173546a15ef299e71bd894ae3f0cf9b0cb1f9371ad7",
+    "entity_index.json": "adbe19bab33040d1ab56db79ec9e7d2e5a445df5ca537d6121e0bbceb1f8052f"
   },
-  "corpus_version": "37dd37bc2d63b685",
-  "source_corpus_sha256": "befb4eadb166f683fe4be0035b51c0389ebd836613f6bf578bd711c4f4e38370"
+  "corpus_version": "86bb45be4d284928",
+  "source_corpus_sha256": "af85554c236636484646a1de1a881bbf073c266cd0455a0c091018b48f22d970"
 }

@@ -46,7 +46,7 @@ services:
       - key: AURA_PINECONE_BREAKER
         value: "true"
       - key: AURA_CORPUS_VERSION
-        value: "37dd37bc2d63b685"
+        value: "86bb45be4d284928"
       - key: AURA_UNICODE_CITATIONS
         value: "true"
       # Enable only after retrieval quality and the approved baseline pass.
