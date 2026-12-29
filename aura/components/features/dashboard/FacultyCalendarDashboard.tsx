@@ -1,7 +1,6 @@
 "use client"
 
 import dynamic from "next/dynamic"
-import { useEffect, useState } from "react"
 import Link from "next/link"
 import {
   ArrowRight,
@@ -20,6 +19,7 @@ import { CardsSkeleton, RowsSkeleton } from "@/components/ui/skeleton"
 import { DashboardTabs } from "@/components/features/dashboard/DashboardTabs"
 import { WorkspaceShell } from "@/components/ui/workspace-shell"
 import { KpiTile } from "@/components/ui/aura-primitives"
+import { useUrlTab } from "@/hooks/use-url-tab"
 import { useTimetable, type TimetableSlot } from "@/hooks/use-timetable"
 import { NotificationToggle } from "./NotificationToggle"
 
@@ -36,7 +36,6 @@ interface FacultyCalendarDashboardProps {
   onSelectPrompt: (text: string) => void
 }
 
-type FacultyTab = "schedule" | "appointments" | "availability" | "events"
 
 const QUICK_PROMPTS = [
   "What is my teaching schedule for today?",
@@ -79,21 +78,8 @@ export function FacultyCalendarDashboard({
   isAdmin = false,
   onSelectPrompt,
 }: FacultyCalendarDashboardProps) {
-  const [activeTab, setActiveTab] = useState<FacultyTab>("schedule")
+  const [activeTab, setActiveTab] = useUrlTab(["schedule", "appointments", "availability", "events"] as const)
   const { data, loading, hasLoadedOnce, refreshing, error, refetch } = useTimetable()
-
-  useEffect(() => {
-    if (typeof window === "undefined") return
-    const tabParam = new URLSearchParams(window.location.search).get("tab")
-    if (
-      tabParam === "appointments" ||
-      tabParam === "availability" ||
-      tabParam === "events" ||
-      tabParam === "schedule"
-    ) {
-      setActiveTab(tabParam)
-    }
-  }, [])
 
   const allSlots = data?.timetable ?? []
   const grouped = groupSlotsByDay(allSlots)

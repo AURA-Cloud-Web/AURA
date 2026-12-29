@@ -2,6 +2,7 @@
 import { useEffect } from "react"
 import { usePathname, useRouter } from "next/navigation"
 import { SessionProvider, useSession } from "next-auth/react"
+import { CommandPaletteHost } from "@/components/features/CommandPaletteHost"
 
 /**
  * A page that was already open when two-factor login was turned on elsewhere:
@@ -22,6 +23,7 @@ export default function Providers({ children }: { children: React.ReactNode }) {
     <SessionProvider>
       <TwoFactorGate />
       {children}
+      <CommandPaletteHost />
     </SessionProvider>
   )
 }

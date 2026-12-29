@@ -3,16 +3,20 @@ import { beforeAll, describe, expect, it, vi } from 'vitest'
 
 const h = vi.hoisted(() => {
   class NetworkOnly {}
-  return { NetworkOnly, options: undefined as undefined | { runtimeCaching: Rule[] } }
+  class NetworkFirst {
+    constructor(readonly options: { plugins: { cacheKeyWillBeUsed: () => Promise<string> }[] }) {}
+  }
+  return { NetworkOnly, NetworkFirst, options: undefined as undefined | { runtimeCaching: Rule[] } }
 })
 
 type Rule = {
-  matcher: (ctx: { url: URL; sameOrigin: boolean }) => boolean
+  matcher: (ctx: { url: URL; sameOrigin: boolean; request?: { mode: string } }) => boolean
   handler: unknown
 }
 
 vi.mock('serwist', () => ({
   NetworkOnly: h.NetworkOnly,
+  NetworkFirst: h.NetworkFirst,
   Serwist: class {
     constructor(options: { runtimeCaching: Rule[] }) {
       h.options = options
@@ -71,8 +75,17 @@ describe('non-API and cross-origin caching exclusions', () => {
   )
 
   it("keeps Serwist's default cache after the override", () => {
-    expect(rules).toHaveLength(2)
-    expect(rules[1].handler).toBe('DEFAULT_CACHE')
+    expect(rules).toHaveLength(3)
+    expect(rules[2].handler).toBe('DEFAULT_CACHE')
+  })
+
+  it('keeps one copy of the chat page, whatever its address asks for', async () => {
+    const opens = (path: string, mode = 'navigate') =>
+      rules[1].matcher({ url: new URL(path, 'http://localhost:3000'), sameOrigin: true, request: { mode } })
+    expect([opens('/'), opens('/?chat=1'), opens('/?prompt=hi')]).toEqual([true, true, true])
+    expect([opens('/dashboard'), opens('/?chat=1', 'cors')]).toEqual([false, false])
+    const { options } = rules[1].handler as InstanceType<typeof h.NetworkFirst>
+    expect(await options.plugins[0].cacheKeyWillBeUsed()).toBe('/')
   })
 })
 

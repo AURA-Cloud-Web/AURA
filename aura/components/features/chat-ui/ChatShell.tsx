@@ -67,6 +67,37 @@ export function ChatShell() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- one-shot handoff
   }, [searchParams, router, chat.hasHydrated])
 
+  // The open chat has its own address, /?chat=<id>, which works for whoever has that chat.
+  // Read from the address bar, because searchParams lags behind replaceState by a render.
+  const linkedChat = useRef<string | null>(null)
+  const chatBeforeLink = useRef<string | null | undefined>(undefined)
+  const { hasHydrated, activeThreadId, threads, setActiveThreadId, startNewChat } = chat
+  useEffect(() => {
+    const address = new URLSearchParams(window.location.search)
+    if (!hasHydrated || address.get("prompt")) return
+    const asked = address.get("chat")
+    if (asked && asked !== linkedChat.current) {
+      if (asked === "new") {
+        window.history.replaceState(null, "", "/")
+        startNewChat()
+        return
+      }
+      if (threads.some((thread) => thread.id === asked)) {
+        linkedChat.current = asked
+        if (asked !== activeThreadId) setActiveThreadId(asked)
+        return
+      }
+      // It may still be on its way from the server. Moving to another chat ends the wait.
+      if (chatBeforeLink.current === undefined) chatBeforeLink.current = activeThreadId
+      if (chatBeforeLink.current === activeThreadId) return
+    }
+    chatBeforeLink.current = undefined
+    linkedChat.current = activeThreadId
+    if (asked !== activeThreadId) {
+      window.history.replaceState(null, "", activeThreadId ? `/?chat=${encodeURIComponent(activeThreadId)}` : "/")
+    }
+  }, [searchParams, hasHydrated, activeThreadId, threads, setActiveThreadId, startNewChat])
+
   useEffect(() => {
     const stored = localStorage.getItem("aura-sidebar-open")
     if (stored !== null) setDesktopSidebarOpen(stored === "1")

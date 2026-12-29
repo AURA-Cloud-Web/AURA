@@ -21,6 +21,7 @@ import { WorkspaceShell } from "@/components/ui/workspace-shell"
 import { TimetableCard } from "@/components/features/dashboard/TimetableCard"
 import { InstallPromptBanner } from "@/components/features/chat-ui/InstallPromptBanner"
 import { NotificationToggle } from "@/components/features/dashboard/NotificationToggle"
+import { useUrlTab } from "@/hooks/use-url-tab"
 import { useSchedulingGoals } from "@/hooks/use-scheduling-goals"
 import { chatStorageKeys } from "@/lib/auth/chat-storage"
 import { CardsSkeleton } from "@/components/ui/skeleton"
@@ -52,7 +53,7 @@ export function StudentAcademicDashboard({
   isAdmin = false,
 }: StudentAcademicDashboardProps) {
   const router = useRouter()
-  const [activeTab, setActiveTab] = useState<"timetable" | "goals" | "appointments" | "events">("timetable")
+  const [activeTab, setActiveTab] = useUrlTab(["timetable", "goals", "appointments", "events"] as const)
   const [showTimetable, setShowTimetable] = useState(true)
   const [isMounted, setIsMounted] = useState(false)
   const [preferredName, setPreferredName] = useState(userName)
@@ -65,12 +66,6 @@ export function StudentAcademicDashboard({
 
   useEffect(() => {
     setIsMounted(true)
-    if (typeof window !== "undefined") {
-      const tabParam = new URLSearchParams(window.location.search).get("tab")
-      if (tabParam === "goals" || tabParam === "appointments" || tabParam === "events") {
-        setActiveTab(tabParam)
-      }
-    }
     const saved = localStorage.getItem("aura_dashboard_show_timetable")
     if (saved !== null) {
       setShowTimetable(saved === "true")
@@ -144,13 +139,7 @@ export function StudentAcademicDashboard({
             label="Dashboard sections"
             tabs={tabs}
             active={activeTab}
-            onSelect={id => {
-              setActiveTab(id)
-              const url = new URL(window.location.href)
-              if (id === "timetable") url.searchParams.delete("tab")
-              else url.searchParams.set("tab", id)
-              window.history.replaceState(null, "", url)
-            }}
+            onSelect={setActiveTab}
           />
         }
       >
