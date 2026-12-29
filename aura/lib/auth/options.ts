@@ -4,7 +4,8 @@ import CredentialsProvider from "next-auth/providers/credentials"
 import { backendUrl } from "@/lib/api/backend"
 import { isAdminUser } from "@/lib/auth/admin"
 import { shouldUseSecureAuthCookies } from "@/lib/auth/guest-identity"
-import { readTwoFactorTicket } from "@/lib/auth/internal-jwt"
+import { currentDevice } from "@/lib/auth/device"
+import { readTwoFactorTicket, signInternalJwt } from "@/lib/auth/internal-jwt"
 import { isTwoFactorPending } from "@/lib/auth/two-factor"
 import {
   getGoogleOAuthCredentials,
@@ -66,6 +67,8 @@ declare module "next-auth/jwt" {
     twoFactor?: string
     /** The enrolment this session gave a code for. */
     twoFactorPassed?: string
+    /** Names this sign-in in the list of devices (Settings > Security). Unset in older cookies. */
+    sessionId?: string
   }
 }
 
@@ -164,14 +167,20 @@ function isTimeoutOrAbortError(error: unknown): boolean {
 
 async function resolveErpIdentity(
   email: string,
-  opts: { refresh?: boolean; timeoutMs?: number } = {},
+  opts: { refresh?: boolean; timeoutMs?: number; sessionId?: string } = {},
 ): Promise<ResolveResult> {
   try {
     // refresh=true asks the backend for a READ-ONLY lookup. The default call is
     // the login-time resolve, which write-through-persists academic scope
     // (bumping version counters) and creates rows -- fine once per login, not
     // once a minute per online user.
-    const query = `email=${encodeURIComponent(email)}${opts.refresh ? "&refresh=true" : ""}`
+    // It also says which sign-in is asking, so one that was signed out ends here.
+    let query = `email=${encodeURIComponent(email)}`
+    if (opts.refresh) {
+      const device = await currentDevice()
+      query += `&refresh=true&session=${encodeURIComponent(opts.sessionId ?? "")}`
+      if (device) query += `&device=${encodeURIComponent(device)}`
+    }
     const res = await fetch(backendUrl(`/internal/resolve-identity?${query}`), {
       headers: {
         "Content-Type": "application/json",
@@ -259,8 +268,8 @@ const identityCache = new Map<string, IdentityCacheEntry>()
  * return the last known good claims immediately while refreshing in the
  * background so SSR navigation never blocks on backend latency.
  */
-function refreshedIdentity(email: string, intervalMs: number): Promise<ResolveResult> {
-  const key = email.trim().toLowerCase()
+function refreshedIdentity(email: string, intervalMs: number, sessionId = ""): Promise<ResolveResult> {
+  const key = `${email.trim().toLowerCase()}|${sessionId}`
   const now = Date.now()
   const hit = identityCache.get(key)
   if (hit && now - hit.at < hit.ttlMs) return hit.promise
@@ -274,6 +283,7 @@ function refreshedIdentity(email: string, intervalMs: number): Promise<ResolveRe
       hit.refreshing = resolveErpIdentity(email, {
         refresh: true,
         timeoutMs: IDENTITY_REFRESH_TIMEOUT_MS,
+        sessionId,
       })
         .then((result) => {
           if (result.kind === "ok") {
@@ -311,6 +321,7 @@ function refreshedIdentity(email: string, intervalMs: number): Promise<ResolveRe
   entry.promise = resolveErpIdentity(email, {
     refresh: true,
     timeoutMs: IDENTITY_REFRESH_TIMEOUT_MS,
+    sessionId,
   }).then((result) => {
     if (result.kind === "ok") {
       entry.lastOk = result
@@ -539,6 +550,7 @@ export const authOptions: NextAuthOptions = {
             token.twoFactor = erpData.twoFactor
           }
         }
+        token.sessionId = crypto.randomUUID()
       } else if (!user) {
         // A later read of an existing session (not a sign-in): re-validate the
         // identity so a revocation / role change / cohort change reaches a
@@ -555,7 +567,7 @@ export const authOptions: NextAuthOptions = {
           token.role !== "guest" &&
           !(demoAccountsEnabled && DEMO_EMAILS.has(email))
         ) {
-          const result = await refreshedIdentity(email, intervalMs)
+          const result = await refreshedIdentity(email, intervalMs, token.sessionId)
           if (result.kind === "gone") {
             // Throwing from jwt() is how NextAuth v4 ends a session: its
             // session route catches it, clears the cookie and returns an empty
@@ -581,10 +593,12 @@ export const authOptions: NextAuthOptions = {
           // an outage must not sign everyone out.
         }
         // The browser hands over what the server signed after accepting a code
-        // (lib/api/two-factor-proxy.ts); nothing else it sends here is used.
+        // (lib/api/two-factor-proxy.ts); nothing else it sends here is trusted.
         if (trigger === "update" && email) {
           const passed = readTwoFactorTicket(session?.twoFactorTicket, email)
           if (passed) token.twoFactorPassed = passed
+          // Settings > Security, for a cookie from before sessions had a name.
+          if (session?.nameSession === true) token.sessionId ??= crypto.randomUUID()
         }
       }
 
@@ -613,6 +627,25 @@ export const authOptions: NextAuthOptions = {
         session.user.facultyInitials = token.facultyInitials as string | undefined
       }
       return session
+    },
+  },
+  events: {
+    // Signing out also ends the session on the server, so a copy of the cookie is worth nothing.
+    async signOut({ token }) {
+      if (!token?.sessionId || !token.erpId || !token.role) return
+      try {
+        await fetch(backendUrl("/user/devices/sign-out"), {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${signInternalJwt({ role: token.role, erpId: token.erpId })}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ current: token.sessionId, id: token.sessionId }),
+          signal: AbortSignal.timeout(3_000),
+        })
+      } catch {
+        // The browser forgets the cookie either way.
+      }
     },
   },
   secret: getNextAuthSecret(),

@@ -5,6 +5,7 @@ import { useSession } from "next-auth/react"
 import { Loader2 } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { WorkspaceShell } from "@/components/ui/workspace-shell"
+import { SignedInDevices } from "@/components/features/settings/SignedInDevices"
 import { TwoFactorSettings } from "@/components/features/settings/TwoFactorSettings"
 
 export default function SecuritySettingsPage() {
@@ -35,12 +36,13 @@ export default function SecuritySettingsPage() {
       showAdminLink={session?.user?.isAdmin === true && session.user.role !== "admin"}
       activeHref="/settings/security"
       title="Security"
-      subtitle="How you sign in to AURA."
+      subtitle="How and where you sign in to AURA."
       badge="Security"
       showCalendarSettings={hasCalendarSettings}
       contentClassName="max-w-3xl space-y-5"
     >
       <TwoFactorSettings />
+      <SignedInDevices />
     </WorkspaceShell>
   )
 }
