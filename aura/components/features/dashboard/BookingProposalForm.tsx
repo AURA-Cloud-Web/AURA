@@ -1,9 +1,13 @@
 "use client"
 
-import { useState } from "react"
-import { AlertTriangle, CalendarCheck, Loader2, Search, UserCheck } from "lucide-react"
+import { useEffect, useRef, useState } from "react"
+import { AlertTriangle, ArrowLeft, CalendarCheck, Loader2, Search, UserCheck } from "lucide-react"
+import { flushSync } from "react-dom"
+import { useSession } from "next-auth/react"
 import { FieldError } from "@/components/ui/field-error"
 import { useFieldErrors } from "@/hooks/use-field-errors"
+import { chatStorageScope } from "@/lib/auth/chat-storage"
+import { draftKey, useFormDraft } from "@/lib/draft"
 import { cn } from "@/lib/utils"
 import type {
   AppointmentRecord,
@@ -12,6 +16,9 @@ import type {
   FacultyAvailabilitySlot,
 } from "@/lib/chat-types"
 import type { CreateBookingInput } from "@/hooks/use-calendar-bookings"
+
+const STEPS = ["Who", "When", "What it is about"] as const
+const EMPTY_DETAILS = { title: "", description: "", location: "" }
 
 interface BookingProposalFormProps {
   submitting: boolean
@@ -36,6 +43,9 @@ export function BookingProposalForm({
   onSubmitBooking,
   onClose,
 }: BookingProposalFormProps) {
+  const { data: session } = useSession()
+  const [step, setStep] = useState(0)
+  const heading = useRef<HTMLParagraphElement>(null)
   const [query, setQuery] = useState("")
   const [searching, setSearching] = useState(false)
   const [facultyResults, setFacultyResults] = useState<DirectoryParticipant[]>([])
@@ -48,8 +58,30 @@ export function BookingProposalForm({
   const [title, setTitle] = useState("")
   const [description, setDescription] = useState("")
   const [location, setLocation] = useState("")
+  // Only the words. The person and the time are picked again, because a slot may have gone.
+  useFormDraft(
+    draftKey(chatStorageScope(session?.user), "appointment"),
+    { title, description, location }, EMPTY_DETAILS,
+    (saved) => {
+      setTitle(saved.title)
+      setDescription(saved.description)
+      setLocation(saved.location)
+    },
+  )
   const [formError, setFormError] = useState<string | null>(null)
   const { show, clear, clearEdited, field, choice, error: fieldError } = useFieldErrors<"faculty" | "date" | "slot" | "title">()
+
+  // The button that was pressed is gone after a step, so the keyboard goes to the new one.
+  const firstStep = useRef(true)
+  useEffect(() => {
+    if (firstStep.current) firstStep.current = false
+    else heading.current?.focus()
+  }, [step])
+
+  const goTo = (next: number) => {
+    setFormError(null)
+    setStep(next)
+  }
 
   const handleSearch = async () => {
     setSearching(true)
@@ -85,6 +117,9 @@ export function BookingProposalForm({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    // Enter in the search box searches, and in the date box looks up that day.
+    if (step === 0) return void handleSearch()
+    if (step === 1) return void handleLoadSlots()
     setFormError(null)
     if (!show({
       faculty: !selectedFaculty ? "Please select a faculty member." : undefined,
@@ -102,7 +137,9 @@ export function BookingProposalForm({
       duration_minutes: selectedSlot.duration_minutes,
       location: location.trim() || selectedSlot.location || undefined,
     })
-    if (created) onClose()
+    if (!created) return
+    flushSync(() => { setTitle(""); setDescription(""); setLocation("") })
+    onClose()
   }
 
   return (
@@ -122,6 +159,12 @@ export function BookingProposalForm({
         </button>
       </div>
 
+      <p ref={heading} tabIndex={-1} className="text-xs text-aura-slate outline-none">
+        Step {step + 1} of {STEPS.length}: <span className="font-semibold text-aura-navy-soft">{STEPS[step]}</span>
+        {step > 0 && selectedFaculty ? ` · ${selectedFaculty.full_name}` : ""}
+        {step > 1 && selectedSlot ? ` · ${selectedSlot.start_at.slice(0, 10)}, ${selectedSlot.start_time} – ${selectedSlot.end_time}` : ""}
+      </p>
+
       {formError ? (
         <div role="alert" className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-destructive">
           <AlertTriangle className="mt-0.5 size-4 shrink-0" />
@@ -129,6 +172,7 @@ export function BookingProposalForm({
         </div>
       ) : null}
 
+      {step === 0 ? (
       <div>
       <div className="flex flex-wrap gap-2">
         <input
@@ -152,8 +196,9 @@ export function BookingProposalForm({
       </div>
       <FieldError {...fieldError("faculty")} />
       </div>
+      ) : null}
 
-      {facultyResults.length > 0 ? (
+      {step === 0 && facultyResults.length > 0 ? (
         <div className="flex flex-wrap gap-2">
           {facultyResults.map((fac) => {
             const active = selectedFaculty?.erp_id === fac.erp_id
@@ -163,7 +208,9 @@ export function BookingProposalForm({
                 type="button"
                 onClick={() => {
                   setSelectedFaculty(fac)
+                  setAvailability(null)
                   clear("faculty")
+                  goTo(1)
                   void handleLoadSlots(fac)
                 }}
                 className={cn(
@@ -182,7 +229,7 @@ export function BookingProposalForm({
         </div>
       ) : null}
 
-      {selectedFaculty ? (
+      {step === 1 && selectedFaculty ? (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <div className="text-xs">
             <label>
@@ -216,7 +263,7 @@ export function BookingProposalForm({
         </div>
       ) : null}
 
-      {availability ? (
+      {step === 1 && availability ? (
         <div className="space-y-2.5 rounded-xl border border-border bg-aura-surface-subtle p-3.5">
           {availability.warnings.length > 0 ? (
             <div className="space-y-1 rounded-lg border border-amber-200 bg-amber-50 p-2.5 text-xs text-amber-800">
@@ -248,6 +295,7 @@ export function BookingProposalForm({
                       onClick={() => {
                         setSelectedSlot(slot)
                         clear("slot")
+                        goTo(2)
                       }}
                       className={cn(
                         "rounded-lg border px-3 py-1.5 text-xs transition-colors",
@@ -267,6 +315,7 @@ export function BookingProposalForm({
         </div>
       ) : null}
 
+      {step === 2 ? (
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div className="text-xs">
           <label>
@@ -284,12 +333,21 @@ export function BookingProposalForm({
           <input type="text" value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Context for your faculty mentor" className="w-full rounded-xl border border-border bg-aura-surface-subtle px-3 py-2 text-xs text-foreground placeholder:text-quiet" />
         </label>
       </div>
+      ) : null}
 
       <div className="flex gap-2">
+        {step > 0 ? (
+          <button type="button" onClick={() => goTo(step - 1)} className="inline-flex items-center gap-1.5 rounded-xl border border-border px-4 py-2 text-xs text-aura-navy-soft">
+            <ArrowLeft className="size-3.5" />
+            Back
+          </button>
+        ) : null}
+        {step === 2 ? (
         <button type="submit" disabled={submitting} className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-foreground hover:bg-action-hover disabled:opacity-50">
           {submitting ? <Loader2 className="size-3.5 animate-spin" /> : <CalendarCheck className="size-3.5" />}
           Submit Proposal
         </button>
+        ) : null}
         <button type="button" onClick={onClose} className="rounded-xl border border-border px-4 py-2 text-xs text-aura-navy-soft">Cancel</button>
       </div>
     </form>

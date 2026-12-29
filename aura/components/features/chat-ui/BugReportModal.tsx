@@ -7,7 +7,10 @@ import {
   useRef,
   useState,
 } from "react"
+import { flushSync } from "react-dom"
 import { Dialog } from "@/components/ui/dialog"
+import { chatStorageScope } from "@/lib/auth/chat-storage"
+import { draftKey, useFormDraft } from "@/lib/draft"
 import { Bug, ImagePlus, ShieldCheck, X } from "lucide-react"
 import { toast } from "sonner"
 import { useSession } from "next-auth/react"
@@ -46,6 +49,16 @@ function BugReportDialog({ onClose }: { onClose: () => void }) {
   const { data: session } = useSession()
   const [queryText, setQueryText] = useState("")
   const [category, setCategory] = useState("other")
+  const [restored, setRestored] = useState(false)
+  useFormDraft(
+    draftKey(chatStorageScope(session?.user), "bug-report"),
+    { queryText, category }, { queryText: "", category: "other" },
+    (saved) => {
+      setQueryText(saved.queryText)
+      setCategory(saved.category)
+      setRestored(true)
+    },
+  )
   const [image, setImage] = useState<File | null>(null)
   const [preview, setPreview] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
@@ -102,6 +115,7 @@ function BugReportDialog({ onClose }: { onClose: () => void }) {
       }
 
       settleIdempotencyKey(key)
+      flushSync(() => { setQueryText(""); setCategory("other") })
       toast.success("Bug reported — thanks! We'll look into it.")
       onClose()
     } catch (err) {
@@ -201,6 +215,15 @@ function BugReportDialog({ onClose }: { onClose: () => void }) {
               className="resize-none rounded-xl border border-border bg-aura-surface-subtle px-3 py-2.5 text-sm text-aura-navy-soft outline-none transition-colors placeholder:text-quiet focus:border-aura-cobalt focus:bg-card focus:ring-2 focus:ring-blue-500/15"
             />
             <FieldError {...fieldError("bug")} />
+            {restored && queryText ? (
+              <p className="flex items-center justify-between gap-3 text-xs text-aura-slate">
+                This is what you wrote earlier.
+                <button type="button" className="font-semibold text-aura-cobalt-hover hover:underline"
+                  onClick={() => { setQueryText(""); setCategory("other"); setRestored(false) }}>
+                  Start over
+                </button>
+              </p>
+            ) : null}
           </div>
 
           {screenshotsEnabled && (

@@ -15,6 +15,7 @@ import { Composer } from "./Composer"
 import { EmptyState } from "./EmptyState"
 import { DocumentViewerSheet } from "./DocumentViewerSheet"
 import { useSession } from "next-auth/react"
+import { draftKey, useDraft } from "@/lib/draft"
 import { InstallPromptBanner } from "./InstallPromptBanner"
 import dynamic from "next/dynamic"
 
@@ -34,6 +35,8 @@ export function ChatShell() {
     enabled: chat.hasHydrated && Boolean(session?.user && session.user.role !== "guest"),
     requireTimetableSyncScope: !isFacultyUser,
   })
+  // A question someone was still writing survives a reload or a closed tab.
+  useDraft(chat.hasHydrated && chat.storageScope ? draftKey(chat.storageScope, "question") : null, chat.inputText, chat.setInputText)
   const promptHandled = useRef(false)
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [desktopSidebarOpen, setDesktopSidebarOpen] = useState(true)
