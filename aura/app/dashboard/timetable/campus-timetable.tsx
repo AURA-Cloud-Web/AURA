@@ -24,7 +24,12 @@ function normalize(text: string) {
   return text.toLowerCase().replace(/[^a-z0-9]/g, "")
 }
 
-export function CampusTimetable({ sessions }: { sessions: Session[] }) {
+export interface CampusSchedule {
+  sessions: Session[]
+  notes: string[]
+}
+
+export function CampusTimetable({ sessions, notes }: CampusSchedule) {
   const [search, setSearch] = useState("")
   const [day, setDay] = useState("")
   const [kind, setKind] = useState("")
@@ -83,13 +88,11 @@ export function CampusTimetable({ sessions }: { sessions: Session[] }) {
           }}>Clear filters</button>}
         </div>
       </section>
-      {!day && (
+      {!day && notes.length > 0 && (
         <details className="rounded-xl border border-border bg-card px-4 py-3 text-sm text-aura-slate">
           <summary className="cursor-pointer font-medium text-aura-navy">Workbook notes · No fixed time</summary>
           <ul className="mt-3 list-disc space-y-2 pl-5">
-            <li>EL415 lab · Free slot, MA/BBP. The workbook gives no fixed day, room or time.</li>
-            <li>CC101 certificate course · All BTech Semester II programmes, Sanjay Srivastava (SS).</li>
-            <li>CE0001 certificate course · BS-MS IT and DS &amp; AI Semester II, Sanjay Srivastava (SS).</li>
+            {notes.map(note => <li key={note}>{note}</li>)}
           </ul>
         </details>
       )}

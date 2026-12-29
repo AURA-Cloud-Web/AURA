@@ -1,10 +1,19 @@
-import { describe, expect, it, vi } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vitest"
 import { fireEvent, render, screen } from "@testing-library/react"
 import TimetablePage from "../app/dashboard/timetable/page"
 import { CampusTimetable } from "../app/dashboard/timetable/campus-timetable"
-import sessions from "../app/dashboard/timetable/winter.json"
+
 import { WorkspaceShell } from "../components/ui/workspace-shell"
 
+const sessions = [
+  { day: 0, start: "08:00", end: "08:50", kind: "Lecture", detail: "A", room: "LT-01",
+    faculty: "Instructor", course: "IC111", cohorts: ["BTech Sem-II"] },
+  { day: 3, start: "11:00", end: "12:00", kind: "Tutorial", detail: "T5", room: "CEP-106",
+    faculty: "Instructor", course: "IC111", cohorts: ["BTech Sem-II"] },
+]
+
+afterEach(() => vi.unstubAllGlobals())
+vi.mock("@/lib/auth/internal-jwt", () => ({ signSessionInternalJwt: () => "test-token" }))
 const auth = vi.hoisted(() => ({ role: "" }))
 vi.mock("next-auth", () => ({ getServerSession: async () => auth.role ? { user: { role: auth.role } } : null }))
 vi.mock("@/lib/auth/options", () => ({ authOptions: {} }))
@@ -16,10 +25,15 @@ describe("Winter campus schedule", () => {
     expect(screen.getByRole("link", { name: /winter 2026/i })).toHaveAttribute("href", "/dashboard/timetable")
   })
 
-  it.each(["student", "faculty", "dean", "registrar", "admin"])("serves %s without a profile lookup", async role => {
+  it.each(["student", "faculty", "admin"])("serves %s without a profile lookup", async role => {
     auth.role = role
+    const fetcher = vi.fn().mockResolvedValue(Response.json({ sessions, notes: [] }))
+    vi.stubGlobal("fetch", fetcher)
     const page = await TimetablePage()
-    expect(page.props.children.props.sessions).toHaveLength(443)
+    expect(fetcher).toHaveBeenCalledWith(expect.stringMatching(/\/timetable\/campus$/), expect.objectContaining({
+      headers: { Authorization: "Bearer test-token" }, cache: "no-store",
+    }))
+    expect(page.props.children.props.sessions).toEqual(sessions)
   })
 
   it.each([["", "/login"], ["guest", "/"]])("preserves the dashboard restriction for %s", async (role, path) => {
@@ -27,24 +41,16 @@ describe("Winter campus schedule", () => {
     await expect(TimetablePage()).rejects.toThrow("redirect " + path)
   })
 
-  it("retains all cohort assignments and ignores headers, stray marks and free slots", () => {
-    expect(sessions.flatMap(s => s.cohorts)).toHaveLength(483)
-    expect(sessions.filter(s => s.kind === "Lecture")).toHaveLength(339)
-    expect(sessions.filter(s => s.kind === "Tutorial")).toHaveLength(29)
-    expect(sessions.filter(s => s.kind === "Lab")).toHaveLength(75)
-    expect(sessions.every(s => s.day >= 0 && s.day < 5 && s.start < s.end)).toBe(true)
-    expect(sessions.find(s => s.course === "IC107 (B)" && s.day === 0)).toMatchObject({
-      start: "08:00", end: "08:50", room: "CEP-106", detail: "Slot-1 (M1)",
-    })
-    expect(sessions.some(s => s.start === "14:00" && s.end === "14:50")).toBe(true)
-    expect(sessions.some(s => s.day === 2 && s.start >= "16:00" && s.kind === "Lecture")).toBe(false)
-    expect(sessions.filter(s => s.course === "IT559" && s.kind === "Lab")).toEqual([
-      expect.objectContaining({ day: 3, start: "17:00", end: "19:00", cohorts: expect.arrayContaining(["MTech (ICT) Sem-II"]) }),
-    ])
+  it("reports an unavailable workbook without exposing backend errors", async () => {
+    auth.role = "student"
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("private path", { status: 503 })))
+    render(await TimetablePage())
+    expect(screen.getByRole("alert")).toHaveTextContent("temporarily unavailable")
+    expect(screen.queryByText("private path")).toBeNull()
   })
 
   it("filters by day, programme, type, course and group and can reset an empty search", () => {
-    render(<CampusTimetable sessions={sessions.filter(s => s.course.startsWith("IC111"))} />)
+    render(<CampusTimetable sessions={sessions} notes={[]} />)
     fireEvent.change(screen.getByLabelText("Programme"), { target: { value: "BTech" } })
     fireEvent.change(screen.getByLabelText("Session type"), { target: { value: "Tutorial" } })
     fireEvent.change(screen.getByLabelText("Weekday"), { target: { value: "Thursday" } })

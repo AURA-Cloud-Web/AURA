@@ -1,18 +1,13 @@
-"""Build the read-only Winter 2026–27 dashboard from the DAU lecture and practical grids.
-
-python scripts/build_dashboard_timetable.py Lecture.xlsx Lab-Tutorial.xlsx
-Requires openpyxl. Only scheduled classes and referenced faculty are exported.
-"""
-import argparse
+"""Read the shared campus schedule independently of personal calendar data."""
 from collections import defaultdict
-import json
+from functools import lru_cache
 from pathlib import Path
 import re
+from threading import Lock
 
-from openpyxl import load_workbook
-
+ROOT = Path(__file__).resolve().parents[4] / "data/time_table/winter_2026_27"
+_LOCK = Lock()
 DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"]
-OUTPUT = Path(__file__).resolve().parents[1] / "aura/app/dashboard/timetable/winter.json"
 
 
 def clean(value):
@@ -36,12 +31,15 @@ def lectures(sheet):
     if [clean(sheet.cell(4, col).value) for col in columns] != DAYS:
         raise ValueError("Unexpected lecture grid")
     # Read only the time blocks. The sheet repeats headers and ends with untimed notes.
-    for block in sheet.merged_cells.ranges:
-        if block.min_col != 1 or block.max_col != 1:
+    ends = {block.min_row: block.max_row for block in sheet.merged_cells.ranges
+            if block.min_col == block.max_col == 1}
+    for first in range(6, sheet.max_row + 1):
+        label = clean(sheet.cell(first, 1).value)
+        if first not in ends and not re.match(r"^\d{1,2}:", label):
             continue
-        start, end = times(clean(sheet.cell(block.min_row, 1).value))
+        start, end = times(label)
         cohort = ""
-        for row in range(block.min_row, block.max_row + 1):
+        for row in range(first, ends.get(first, first) + 1):
             cohort = clean(sheet.cell(row, 3).value) or cohort
             for day, col in enumerate(columns):
                 course, slot, staff, room = (clean(sheet.cell(row, col + i).value) for i in range(4))
@@ -83,18 +81,47 @@ def practicals(sheet):
                    room, re.sub(r"\s*/\s*", "/", staff)), cohort
 
 
-def build(lecture_path, lab_path):
-    book = load_workbook(lecture_path, data_only=True)
-    labs = load_workbook(lab_path, data_only=True)
-    if "Winter 2026-27" not in clean(book["Lecture Timetable"]["A2"].value) or "Winter 2027" not in clean(labs.active["A2"].value):
+def notes(lecture, lab):
+    """Preserve untimed workbook entries without manufacturing calendar events."""
+    result = []
+    for row in lecture.values:
+        if clean(row[8]).lower() == "certificate course":
+            result.append(f"{clean(row[4])} · {clean(row[8])} · {clean(row[11])} · "
+                          f"{clean(row[9])} {clean(row[10])}")
+    for row in lab.values:
+        if clean(row[0]) == "Free-slot":
+            result.append(f"{clean(row[1])} · Lab free slot · {clean(row[8])}")
+    return result
+
+
+def campus_schedule():
+    # The deployed files are shared by all users. Re-parse only on replacement.
+    with _LOCK:
+        files = (ROOT / "lectures.xlsx", ROOT / "labs_tutorials.xlsx")
+        versions = []
+        for path in files:
+            stat = path.stat()
+            versions.append((path, stat.st_mtime_ns, stat.st_size, stat.st_ino))
+        return _read(tuple(versions))
+
+
+@lru_cache(maxsize=1)
+def _read(sources):
+    from openpyxl import load_workbook
+
+    book, labs = (load_workbook(path, data_only=True, keep_links=False) for path, *_ in sources)
+    lecture = book["Lecture Timetable"]
+    lab = labs["Winter 2027 Timetable"]
+    if "Winter 2026-27" not in clean(lecture["A2"].value) or "Winter 2027" not in clean(lab["A2"].value):
         raise ValueError("Expected the Winter 2026-27 workbooks")
     groups = defaultdict(set)
-    for entry, cohort in lectures(book["Lecture Timetable"]):
+    for entry, cohort in lectures(lecture):
         groups[entry].add(cohort)
-    for entry, cohort in practicals(labs.active):
+    for entry, cohort in practicals(lab):
         groups[entry].add(cohort)
     names = {clean(code): re.sub(r"\s*\([^()]+\)$", "", clean(name))
-             for name, code in book["FacultyNameAbbreviations"].iter_rows(min_row=3, values_only=True)}
+             for name, code in book["FacultyNameAbbreviations"].iter_rows(min_row=3, max_col=2, values_only=True)
+             if name and code}
     records = []
     for entry, cohorts in sorted(groups.items()):
         day, start, end, kind, course, detail, room, staff = entry
@@ -103,13 +130,4 @@ def build(lecture_path, lab_path):
                             detail=detail, room=room, faculty=faculty, cohorts=sorted(cohorts)))
     if {r["kind"] for r in records} != {"Lecture", "Lab", "Tutorial"}:
         raise ValueError("Missing session type")
-    return records
-
-
-if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("lectures")
-    parser.add_argument("practicals")
-    args = parser.parse_args()
-    rows = build(args.lectures, args.practicals)
-    OUTPUT.write_text("[\n" + ",\n".join("  " + json.dumps(r, ensure_ascii=False) for r in rows) + "\n]\n")
+    return {"sessions": records, "notes": notes(lecture, lab)}

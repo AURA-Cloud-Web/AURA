@@ -28,6 +28,7 @@ Also exposes the Web Push subscribe/unsubscribe endpoints used by the "class
 in 10 minutes" reminder feature.
 """
 
+import logging
 import os
 import uuid
 from typing import Optional
@@ -38,11 +39,24 @@ from pydantic import BaseModel, Field
 import db.connection as db_conn
 from api.auth import require_identity, Identity
 from pipeline.timetable import notifier, service
+from pipeline.timetable.campus_schedule import campus_schedule
 from pipeline.timetable.service import TimetableError
 from pipeline.google_calendar import timetable_sync
 
 router = APIRouter(prefix="/timetable", tags=["timetable"])
 push_router = APIRouter(prefix="/push", tags=["push"])
+
+
+@router.get("/campus")
+def get_campus_timetable(identity: Identity = Depends(require_identity)):
+    """Read-only shared timetable. No personal registration or calendar access required."""
+    if identity.role not in {"student", "faculty", "admin"}:
+        raise HTTPException(status_code=403, detail="Dashboard access required.")
+    try:
+        return campus_schedule()
+    except Exception as exc:
+        logging.getLogger(__name__).exception("Unable to read the campus timetable")
+        raise HTTPException(status_code=503, detail="Campus timetable unavailable.") from exc
 
 
 @router.get("/me")
