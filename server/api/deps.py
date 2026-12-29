@@ -124,12 +124,29 @@ def start_background_services() -> None:
             start_goal_monitor()
         except Exception as gm_exc:
             logger.warning("Phase 3 goal monitor could not start: %s", gm_exc)
+        from pipeline import log_retention
+
+        log_retention.start()
     else:
         logger.info("[deps] Background schedulers disabled via AURA_SCHEDULER_ENABLED.")
 
 
 def stop_background_services() -> None:
-    """Gracefully stop schedulers, retry workers, and background sync executors."""
+    """Gracefully stop schedulers, retry workers, and background sync executors.
+
+    The host stops this process soon after asking it to end, so the quick steps go first
+    and waiting for calendar syncs comes last.
+    """
+    try:
+        from api import error_tracking
+        from pipeline import log_retention
+
+        log_retention.stop()
+        # The next write may be seconds away, and errors just before a stop matter most.
+        error_tracking.tracker.write()
+    except Exception:
+        logger.warning("Error saving the last error reports.", exc_info=True)
+
     try:
         from pipeline.timetable.notifier import stop_scheduler as timetable_stop
 

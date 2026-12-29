@@ -37,7 +37,8 @@ export function PrivacyPolicyContent() {
             and timing information so authorized administrators can investigate failures.
             Queries classified as personal data have their text and answer preview redacted
             in these traces. These records are separate from chat history and are not
-            removed when you delete a chat. If you submit a bug report, its description
+            removed when you delete a chat. They are deleted after a configurable period
+            (90 days by default). If you submit a bug report, its description
             and any screenshot you attach are available to authorized administrators
             for review.
           </li>
