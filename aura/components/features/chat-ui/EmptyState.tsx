@@ -17,6 +17,8 @@ import {
   Compass,
 } from "lucide-react"
 import { useSession } from "next-auth/react"
+import { chatStorageScope } from "@/lib/auth/chat-storage"
+import { WelcomeTour } from "./WelcomeTour"
 
 interface EmptyStateProps {
   onSelectPrompt: (text: string) => void
@@ -175,6 +177,7 @@ export function EmptyState({ onSelectPrompt, composer, userName, disabled = fals
           ))}
         </nav>
       )}
+      {isStudent || isFaculty ? <WelcomeTour scope={chatStorageScope(session?.user)} faculty={isFaculty} /> : null}
       <section aria-label="Suggested questions" className="mx-5 mt-5 sm:mx-7 sm:mt-7">
         <h2 className="mb-1 text-sm font-semibold text-aura-slate">Try asking</h2>
         <div className="grid gap-x-7 sm:grid-cols-2">

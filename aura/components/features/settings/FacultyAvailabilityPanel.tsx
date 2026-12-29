@@ -3,6 +3,7 @@
 import { useState } from "react"
 import { AlertTriangle, CalendarClock, Loader2, Plus, ShieldCheck, Trash2 } from "lucide-react"
 import { FieldError } from "@/components/ui/field-error"
+import { MoreOptions } from "@/components/ui/more-options"
 import { CardsSkeleton } from "@/components/ui/skeleton"
 import { cn } from "@/lib/utils"
 import { useFieldErrors } from "@/hooks/use-field-errors"
@@ -261,26 +262,10 @@ export function FacultyAvailabilityPanel({ enabled = true }: { enabled?: boolean
           Enforced deterministically whenever students request appointments with you.
         </p>
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <label className="text-xs">
             <span className="mb-1 block font-semibold text-aura-navy-soft">Default Duration (min)</span>
             <input type="number" min={15} max={480} step={5} value={activePolicy.default_duration_minutes} onChange={(e) => setPolicyDraft((p) => ({ ...p, default_duration_minutes: Number(e.target.value) || 30 }))} className="w-full rounded-xl border border-border bg-aura-surface-subtle px-3 py-2 text-xs text-foreground" />
-          </label>
-          <label className="text-xs">
-            <span className="mb-1 block font-semibold text-aura-navy-soft">Buffer Between Meetings (min)</span>
-            <input type="number" min={0} max={120} step={5} value={activePolicy.buffer_minutes} onChange={(e) => setPolicyDraft((p) => ({ ...p, buffer_minutes: Number(e.target.value) || 0 }))} className="w-full rounded-xl border border-border bg-aura-surface-subtle px-3 py-2 text-xs text-foreground" />
-          </label>
-          <label className="text-xs">
-            <span className="mb-1 block font-semibold text-aura-navy-soft">Min Booking Notice (min)</span>
-            <input type="number" min={0} max={10080} step={15} value={activePolicy.min_notice_minutes} onChange={(e) => setPolicyDraft((p) => ({ ...p, min_notice_minutes: Number(e.target.value) || 0 }))} className="w-full rounded-xl border border-border bg-aura-surface-subtle px-3 py-2 text-xs text-foreground" />
-          </label>
-          <label className="text-xs">
-            <span className="mb-1 block font-semibold text-aura-navy-soft">Max Booking Horizon (days)</span>
-            <input type="number" min={1} max={180} value={activePolicy.max_horizon_days} onChange={(e) => setPolicyDraft((p) => ({ ...p, max_horizon_days: Number(e.target.value) || 14 }))} className="w-full rounded-xl border border-border bg-aura-surface-subtle px-3 py-2 text-xs text-foreground" />
-          </label>
-          <label className="text-xs">
-            <span className="mb-1 block font-semibold text-aura-navy-soft">Cancel Cutoff (min before)</span>
-            <input type="number" min={0} max={10080} step={15} value={activePolicy.cancellation_deadline_minutes} onChange={(e) => setPolicyDraft((p) => ({ ...p, cancellation_deadline_minutes: Number(e.target.value) || 0 }))} className="w-full rounded-xl border border-border bg-aura-surface-subtle px-3 py-2 text-xs text-foreground" />
           </label>
           <label className="text-xs">
             <span className="mb-1 block font-semibold text-aura-navy-soft">Working Hours</span>
@@ -290,6 +275,29 @@ export function FacultyAvailabilityPanel({ enabled = true }: { enabled?: boolean
               <input aria-label="Working hours end" type="time" value={activePolicy.working_hours_end} onChange={(e) => setPolicyDraft((p) => ({ ...p, working_hours_end: e.target.value }))} className="w-full rounded-xl border border-border bg-aura-surface-subtle px-2 py-2 text-xs text-foreground" />
             </div>
           </label>
+        </div>
+
+        <div className="mt-4">
+          <MoreOptions label="Notice and limits" hint="Gaps, how early and how far ahead">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <label className="text-xs">
+                <span className="mb-1 block font-semibold text-aura-navy-soft">Buffer Between Meetings (min)</span>
+                <input type="number" min={0} max={120} step={5} value={activePolicy.buffer_minutes} onChange={(e) => setPolicyDraft((p) => ({ ...p, buffer_minutes: Number(e.target.value) || 0 }))} className="w-full rounded-xl border border-border bg-aura-surface-subtle px-3 py-2 text-xs text-foreground" />
+              </label>
+              <label className="text-xs">
+                <span className="mb-1 block font-semibold text-aura-navy-soft">Min Booking Notice (min)</span>
+                <input type="number" min={0} max={10080} step={15} value={activePolicy.min_notice_minutes} onChange={(e) => setPolicyDraft((p) => ({ ...p, min_notice_minutes: Number(e.target.value) || 0 }))} className="w-full rounded-xl border border-border bg-aura-surface-subtle px-3 py-2 text-xs text-foreground" />
+              </label>
+              <label className="text-xs">
+                <span className="mb-1 block font-semibold text-aura-navy-soft">Max Booking Horizon (days)</span>
+                <input type="number" min={1} max={180} value={activePolicy.max_horizon_days} onChange={(e) => setPolicyDraft((p) => ({ ...p, max_horizon_days: Number(e.target.value) || 14 }))} className="w-full rounded-xl border border-border bg-aura-surface-subtle px-3 py-2 text-xs text-foreground" />
+              </label>
+              <label className="text-xs">
+                <span className="mb-1 block font-semibold text-aura-navy-soft">Cancel Cutoff (min before)</span>
+                <input type="number" min={0} max={10080} step={15} value={activePolicy.cancellation_deadline_minutes} onChange={(e) => setPolicyDraft((p) => ({ ...p, cancellation_deadline_minutes: Number(e.target.value) || 0 }))} className="w-full rounded-xl border border-border bg-aura-surface-subtle px-3 py-2 text-xs text-foreground" />
+              </label>
+            </div>
+          </MoreOptions>
         </div>
 
         <label className="mt-4 flex items-center gap-2.5 rounded-xl border border-border bg-aura-surface-subtle p-3 text-xs text-aura-navy-soft">

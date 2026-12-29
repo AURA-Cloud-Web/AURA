@@ -13,6 +13,7 @@ import {
   Sparkles,
   Trash2,
 } from "lucide-react"
+import { MoreOptions } from "@/components/ui/more-options"
 import { CardsSkeleton } from "@/components/ui/skeleton"
 import { cn } from "@/lib/utils"
 import { useSchedulingPreferences } from "@/hooks/use-scheduling-preferences"
@@ -282,6 +283,7 @@ export function SchedulingPreferencesPanel({ enabled = true }: { enabled?: boole
             </div>
 
             {/* Row 3: 5-Column Session Limits */}
+            <MoreOptions label="Session limits" hint="Length, breaks and how many a day">
             <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-5">
               {numField("Session", "min", draft.preferred_session_minutes, 15, 240, 15, (n) =>
                 setDraft((p) => ({ ...p, preferred_session_minutes: n })),
@@ -299,6 +301,7 @@ export function SchedulingPreferencesPanel({ enabled = true }: { enabled?: boole
                 setDraft((p) => ({ ...p, lecture_buffer_minutes: n })),
               )}
             </div>
+            </MoreOptions>
 
             {/* Row 4: Restricted / Blocked Windows */}
             <div className="rounded-xl border border-border bg-aura-surface-subtle p-3">
