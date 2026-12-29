@@ -124,6 +124,23 @@ def assignments(entry, cohort):
         yield program, branch, SEMESTERS[roman], section, group, code, category
 
 
+def _course_titles(directory):
+    """Read this term's slot tables once per import. Never guess between conflicting titles."""
+    titles = {}
+    for path in sorted(directory.glob("*.md")):
+        for line in path.read_text(encoding="utf-8").splitlines():
+            if not line.startswith("|"):
+                continue
+            cells = line.split("|")
+            code = cells[1].strip()
+            if len(cells) < 4 or not re.fullmatch(r"[A-Z]+[0-9]+", code):
+                continue
+            title = cells[2].strip().removesuffix(" (ICT only)")
+            if title:
+                titles.setdefault(code, set()).add(title)
+    return {code: next(iter(names)) for code, names in titles.items() if len(names) == 1}
+
+
 def winter_rows(root=ROOT):
     from openpyxl import load_workbook
 
@@ -131,12 +148,14 @@ def winter_rows(root=ROOT):
     lab = load_workbook(root / "labs_tutorials.xlsx", data_only=True, keep_links=False)["Winter 2027 Timetable"]
     if "Winter 2026-27" not in clean(lecture["A2"].value) or "Winter 2027" not in clean(lab["A2"].value):
         raise ValueError("Expected the Winter 2026-27 workbooks")
+    titles = _course_titles(root.parents[1] / "academics/timetable/winter/2026-27")
     rows = []
     for entry, cohort in [*lectures(lecture), *practicals(lab)]:
         day, start, end, kind, _, _, room, staff = entry
         for program, branch, sem, section, group, code, category in assignments(entry, cohort):
+            name = titles.get(code, code) if category == "Elective" else code
             rows.append(dict(year=sem // 2, sem=sem, sec=section, program=program, branch=branch,
-                             lab_group=group, course_code=code, course_name=code, course_type=category,
+                             lab_group=group, course_code=code, course_name=name, course_type=category,
                              session_type=kind.lower(), day_of_week=day, start_time=start, end_time=end,
                              room=room, faculty_name=staff, batch_raw=cohort))
     if {r["session_type"] for r in rows} != {"lecture", "lab", "tutorial"}:
