@@ -38,12 +38,13 @@ import os
 import re
 import secrets
 from pathlib import Path
+from typing import Optional
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
 
 import db.connection as db_conn
 from access_control import bindings_grant_admin
-from api import two_factor
+from api import devices, two_factor
 from api.academic_scope_persist import programme_duration, upsert_student_academic_scope
 from pipeline.india_time import now_ist
 
@@ -217,6 +218,8 @@ def _infer_role_and_cohort(email: str) -> dict:
 def resolve_identity(
     email: str = Query(..., min_length=3, max_length=320, description="Institutional Google email to resolve"),
     refresh: bool = False,
+    session: Optional[str] = Query(None, max_length=64, description="Which sign-in is asking; empty if it has no name yet"),
+    device: Optional[str] = Query(None, max_length=80),
     _: None = Depends(_validate_secret),
 ):
     """
@@ -231,8 +234,15 @@ def resolve_identity(
     already-signed-in session on a timer; it must be free of all of that, or a
     once-a-minute refresh per online user would keep bumping version counters
     and re-asserting 'active' status.
+
+    A refresh also names the sign-in it is for (see api/devices.py). One that was
+    signed out from another device gets the answer of a missing account, which
+    ends that session. A site that sends no ``session`` at all is never refused.
     """
-    return _resolve_identity(email, refresh=refresh)
+    identity = _resolve_identity(email, refresh=refresh)
+    if refresh and session is not None and not devices.seen(identity["erp_id"], session, device):
+        raise HTTPException(status_code=404, detail="This device was signed out.")
+    return identity
 
 
 def _resolve_identity(email: str, allow_provision: bool = True, refresh: bool = False):

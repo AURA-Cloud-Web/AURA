@@ -15,6 +15,9 @@ export function PrivacyPolicyContent() {
             we receive your institutional email address and display name. AURA resolves
             your university role and cohort from its institutional identity mapping to
             personalize timetables, course context, and scheduling permissions.
+            While you are signed in, it also keeps the kind of browser and device, such as
+            &quot;Chrome on Windows&quot;, and when it was last used, so you can see where you are signed
+            in and sign a device out. That is deleted about a month after its last use.
           </li>
           <li>
             <strong className="text-foreground">Guest Mode:</strong> Anonymous guests can

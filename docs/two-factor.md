@@ -25,3 +25,17 @@ recovery codes are stored encrypted with `LLM_KEY_VAULT_KEY`; without that key n
   `DELETE FROM user_two_factor WHERE erp_id = '...';`. They sign in with Google and can set it up again.
 - **Codes stopped working for everybody**, for example after `LLM_KEY_VAULT_KEY` was replaced instead
   of rotated: set `AURA_TWO_FACTOR=false` on the backend. Nobody is asked for a code until it is removed.
+
+# Signed-in devices
+
+**Settings > Security** also lists the browsers where a person is signed in, and signs any of them out.
+
+The session is a signed cookie, which nobody can take back. So each sign-in gets a random name, kept
+inside the cookie and in `user_sessions` ([devices.py](../server/api/devices.py)). Next.js re-checks
+an open session about once a minute and mentions that name. If it was signed out, the backend answers
+as if the account were gone, and the session ends there.
+
+- It takes up to about two minutes, or `IDENTITY_REFRESH_SECONDS` twice. With that set to `0`, nothing is
+  re-checked and signing out other devices does nothing.
+- If the database can't answer, the session goes on: this list never keeps anybody out.
+- To undo it for one person: `DELETE FROM user_sessions WHERE erp_id = '...';`
