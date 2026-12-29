@@ -512,6 +512,11 @@ def get_overrides(erp_id: str) -> list[dict]:
     )
 
 
+def _slot_order(slot: dict) -> tuple:
+    # Classes can share a slot, and the database returns those in any order.
+    return slot["day_of_week"], slot["start_time"], slot["course_code"] or "", slot["id"]
+
+
 def _row_to_slot(row: dict, is_custom: bool = False, override_id=None) -> dict:
     # BUG-03 support: expose the underlying master_id so overlap detection
     # can exclude a slot from colliding with the very master row it's
@@ -787,7 +792,7 @@ def get_effective_timetable(identity, batch: Optional[StudentBatch] = None) -> d
     for override in added:
         slots.append(_row_to_slot(override, is_custom=True, override_id=override["id"]))
 
-    slots.sort(key=lambda s: (s["day_of_week"], s["start_time"]))
+    slots.sort(key=_slot_order)
     lab_groups_available = (
         (batch.lab_groups if batch else get_cohort_lab_groups)(year, sem, sec or "", dept)
         if not lab_group
@@ -1310,7 +1315,7 @@ def get_timetable_for_cohort(
         )
 
     slots = [_row_to_slot(r) for r in rows]
-    slots.sort(key=lambda s: (s["day_of_week"], s["start_time"]))
+    slots.sort(key=_slot_order)
     resolved_year = rows[0].get("year", year)
     resolved_branch = next((r.get("branch") for r in rows if r.get("branch")), branch)
 

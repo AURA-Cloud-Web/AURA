@@ -516,3 +516,18 @@ def test_null_value_still_removes_a_flag(store_file):
 def test_reads_are_still_lenient_on_a_corrupt_file(store_file):
     store_file.write_text("garbage")
     assert tracking_store.get_tracking_flags("alice") == {}
+
+
+def test_classes_in_the_same_slot_keep_one_order():
+    """The database may return classes that share a slot in any order."""
+    rows = [{"id": i, "day_of_week": 1, "start_time": "09:00", "end_time": "10:00", "course_code": code,
+             "course_name": code, "session_type": "lab", "room": None, "faculty_name": None, "course_type": "core"}
+            for i, code in (("b", "IC102"), ("a", "IC102"), ("c", "IC101"))]
+    student = {"erp_id": "TEST", "role": "student", "current_year": 1, "current_sem": 1, "current_sec": "A", "dept": "ICT"}
+
+    def timetable(found):
+        batch = types.SimpleNamespace(master_rows=lambda *args: found, overrides=lambda erp_id: [], elective_ids=lambda erp_id: set(),
+                                      elective_rows=lambda *args: [], lab_groups=lambda *args: [])
+        return [slot["id"] for slot in service.get_effective_timetable(student, batch)["timetable"]]
+
+    assert timetable(rows) == timetable(rows[::-1]) == ["c", "a", "b"]
