@@ -27,6 +27,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 
+from api.upload_checks import is_audio
 from api.auth import require_identity, Identity
 from api.middleware.security_headers import SecurityHeadersMiddleware
 from api.routes.identity_routes import router as identity_router
@@ -247,6 +248,8 @@ async def speech(
             temp_path = tmp.name
             size = 0
             while chunk := await file.read(1024 * 1024):
+                if size == 0 and not is_audio(chunk):
+                    raise HTTPException(status_code=400, detail="This file is not a sound recording")
                 size += len(chunk)
                 if size > MAX_AUDIO_BYTES:
                     raise HTTPException(status_code=413, detail="Audio file too large")

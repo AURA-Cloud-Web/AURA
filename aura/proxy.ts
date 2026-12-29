@@ -19,6 +19,23 @@ const PUBLIC_FILE =
 const matchesPath = (pathname: string, base: string) =>
   pathname === base || pathname.startsWith(`${base}/`)
 
+/**
+ * True for a request that changes something and was sent by a page of another site.
+ * Such a page can't send the sign-in cookie (it is SameSite=Lax); this is the second
+ * lock, and it also covers the routes that guests use without one.
+ * Browsers set these headers themselves, so a page can't fake them.
+ */
+function isFromAnotherSite(req: NextRequest): boolean {
+  if (["GET", "HEAD", "OPTIONS"].includes(req.method)) return false
+  const site = req.headers.get("sec-fetch-site")
+  if (site) return site !== "same-origin" && site !== "none"
+  // Older browsers send only Origin. A script or a health check sends neither.
+  const origin = req.headers.get("origin")
+  if (!origin) return false
+  const host = req.headers.get("x-forwarded-host") ?? req.headers.get("host") ?? req.nextUrl.host
+  return !URL.canParse(origin) || new URL(origin).host !== host
+}
+
 export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl
 
@@ -27,6 +44,10 @@ export async function proxy(req: NextRequest) {
   // "5.json", so `/api/admin/bindings/5.json` would otherwise skip this gate.
   // (Every handler also authenticates for itself; this keeps the gate honest.)
   const isApi = matchesPath(pathname, "/api")
+
+  if (isApi && isFromAnotherSite(req)) {
+    return NextResponse.json({ error: "Requests from other sites are not allowed" }, { status: 403 })
+  }
 
   // Static assets and NextAuth internals — never need a session check.
   if (

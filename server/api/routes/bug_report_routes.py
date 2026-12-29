@@ -25,6 +25,7 @@ from access_control import resolve_effective_role
 from api.middleware.public_api import is_production
 from api.auth import Identity, require_identity
 from api.schemas import ALLOWED_IMAGE, BUG_CATEGORIES, BUG_STATUSES, MAX_IMAGE_BYTES
+from api.upload_checks import is_image
 from db.connection import get_conn
 
 logger = logging.getLogger(__name__)
@@ -90,6 +91,8 @@ async def submit_bug_report(
             size = 0
             with open(dest_path, "wb") as out:
                 while chunk := await image.read(1024 * 1024):
+                    if size == 0 and not is_image(chunk):
+                        raise HTTPException(status_code=400, detail="The screenshot is not a picture")
                     size += len(chunk)
                     if size > MAX_IMAGE_BYTES:
                         out.close()
@@ -97,6 +100,7 @@ async def submit_bug_report(
                         raise HTTPException(status_code=413, detail="Screenshot must be under 5 MB")
                     out.write(chunk)
         except HTTPException:
+            dest_path.unlink(missing_ok=True)
             raise
         except Exception as e:
             if dest_path is not None:

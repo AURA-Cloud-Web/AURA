@@ -137,3 +137,36 @@ describe('someone who still owes their authenticator code', () => {
     expect((await proxy(req('/api/timetable/me'))).status).toBe(401)
   })
 })
+
+describe('changes sent by a page of another site are refused', () => {
+  const send = (headers: Record<string, string>, path = '/api/chat', method = 'POST') =>
+    proxy(new NextRequest(new URL(path, 'http://localhost:3000'), {
+      method, headers: { host: 'localhost:3000', ...headers },
+    }))
+
+  it.each([
+    ['a modern browser', { 'sec-fetch-site': 'cross-site', origin: 'https://evil.example' }],
+    ['a neighbouring subdomain', { 'sec-fetch-site': 'same-site' }],
+    ['an older browser', { origin: 'https://evil.example' }],
+    ['a page that hides its origin', { origin: 'null' }],
+  ])('refuses %s', async (_, headers) => {
+    expect((await send(headers as Record<string, string>)).status).toBe(403)
+  })
+
+  it('covers the sign-in routes too', async () => {
+    expect((await send({ 'sec-fetch-site': 'cross-site' }, '/api/auth/signout')).status).toBe(403)
+  })
+
+  it.each([
+    ['its own pages', { 'sec-fetch-site': 'same-origin', origin: 'http://localhost:3000' }],
+    ['its own pages in an older browser', { origin: 'http://localhost:3000' }],
+    ['its own pages behind a proxy', { origin: 'https://aura.example', 'x-forwarded-host': 'aura.example' }],
+    ['a script', {}],
+  ])('accepts %s', async (_, headers) => {
+    expect(passedThrough(await send(headers as Record<string, string>))).toBe(true)
+  })
+
+  it('leaves links from other sites alone', async () => {
+    expect((await send({ 'sec-fetch-site': 'cross-site' }, '/api/auth/callback/google', 'GET')).status).not.toBe(403)
+  })
+})
