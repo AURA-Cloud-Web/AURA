@@ -372,6 +372,10 @@ def structured_answer(pipeline, state):
     chunks = getattr(lexical, "chunks", None)
     if not isinstance(chunks, (list, tuple)):
         return None
+    if state.get("query_type") == "PUBLIC" and state.get("followup_type") != "transform_previous":
+        from .degree_comparison import degree_comparison
+        if result := degree_comparison(state["query"], chunks):
+            return result
     return answer(state["query"], chunks, ctx)
 
 

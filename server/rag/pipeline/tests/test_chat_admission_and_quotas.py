@@ -700,6 +700,10 @@ class TestChatKeyTiers:
         release = threading.Event()
         entered = threading.Event()
         def stall(**kwargs):
+            # Earlier failed attempts should not attach key actions to the deadline.
+            from pipeline.limit_errors import ProviderLimitInfo
+            from pipeline.query_diagnostics import record_limit
+            record_limit(ProviderLimitInfo("key_limit", "tpm", provider="groq", source="user"))
             entered.set()
             release.wait(3)
             return {"answer": "Late answer"}
