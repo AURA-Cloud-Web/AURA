@@ -14,12 +14,13 @@
 # BUG_REPORT_UPLOAD_DIR as a static/public path.
 import logging
 import os
+import re
 import uuid
 from pathlib import Path
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
 from fastapi.responses import FileResponse
-from pydantic import BaseModel, field_validator
+from pydantic import BaseModel, Field, field_validator
 
 from access_control import resolve_effective_role
 from api.middleware.public_api import is_production
@@ -135,10 +136,30 @@ async def submit_bug_report(
 
 # ── Admin dashboard ─────────────────────────────────────────────────────
 
+def _report(row: dict) -> dict:
+    """A report as the dashboard sees it."""
+    return {
+        "id": row["id"],
+        "erp_id": row["erp_id"],
+        "role": row["role"],
+        "query_text": row["query_text"],
+        "has_screenshot": row["image_path"] is not None,
+        "category": row["category"],
+        "status": row["status"],
+        "created_at": row["created_at"].isoformat(),
+        "updated_at": row["updated_at"].isoformat() if row["updated_at"] else None,
+        "resolved_at": row["resolved_at"].isoformat() if row["resolved_at"] else None,
+        "resolved_by": row["resolved_by"],
+    }
+
+
 @router.get("/bug-report/admin/list")
 def list_bug_reports(
     status: str | None = None,
     category: str | None = None,
+    q: str | None = Query(None, max_length=200),
+    role: str | None = Query(None, max_length=40),
+    days: int | None = Query(None, ge=1, le=3650),
     limit: int = 100,
     offset: int = 0,
     admin: Identity = Depends(_require_admin),
@@ -150,6 +171,9 @@ def list_bug_reports(
     same fixed sets the submit form and the CHECK constraints use, so a
     typo'd filter fails fast with a 400 instead of silently returning
     nothing.
+
+    `q` finds words in the report or part of the reporter's id, `role` is who
+    reported it, and `days` keeps the ones filed in that many days.
     """
     if status is not None and status not in BUG_STATUSES:
         raise HTTPException(status_code=400, detail=f"Unknown status: {status}")
@@ -168,6 +192,17 @@ def list_bug_reports(
     if category is not None:
         clauses.append("category = %s")
         params.append(category)
+    if q and q.strip():
+        # % and _ are letters to look for here, not wildcards.
+        words = "%" + re.sub(r"([\\%_])", r"\\\1", q.strip()) + "%"
+        clauses.append("(query_text ILIKE %s OR erp_id ILIKE %s)")
+        params += [words, words]
+    if role:
+        clauses.append("role = %s")
+        params.append(role)
+    if days is not None:
+        clauses.append("created_at >= now() - make_interval(days => %s)")
+        params.append(days)
     where = f"WHERE {' AND '.join(clauses)}" if clauses else ""
 
     with get_conn() as conn:
@@ -189,22 +224,7 @@ def list_bug_reports(
 
     return {
         "total": total,
-        "reports": [
-            {
-                "id": r["id"],
-                "erp_id": r["erp_id"],
-                "role": r["role"],
-                "query_text": r["query_text"],
-                "has_screenshot": r["image_path"] is not None,
-                "category": r["category"],
-                "status": r["status"],
-                "created_at": r["created_at"].isoformat(),
-                "updated_at": r["updated_at"].isoformat() if r["updated_at"] else None,
-                "resolved_at": r["resolved_at"].isoformat() if r["resolved_at"] else None,
-                "resolved_by": r["resolved_by"],
-            }
-            for r in rows
-        ],
+        "reports": [_report(r) for r in rows],
     }
 
 
@@ -264,6 +284,29 @@ class UpdateStatusRequest(BaseModel):
         return value
 
 
+class MoveReportsRequest(UpdateStatusRequest):
+    ids: list[int] = Field(min_length=1, max_length=100)
+
+
+@router.post("/bug-report/admin/move")
+def move_bug_reports(body: MoveReportsRequest, admin: Identity = Depends(_require_admin)):
+    """Move several reports at once. Ones already there keep who resolved them and when."""
+    resolved = body.status == "resolved"
+    with get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                UPDATE bug_reports
+                SET status = %s, updated_at = now(),
+                    resolved_at = CASE WHEN %s THEN now() END, resolved_by = %s
+                WHERE id = ANY(%s) AND status <> %s
+                RETURNING id
+                """,
+                (body.status, resolved, admin.erp_id if resolved else None, body.ids, body.status),
+            )
+            return {"moved": sorted(row["id"] for row in cur.fetchall())}
+
+
 @router.patch("/bug-report/admin/{report_id}")
 def update_bug_report_status(
     report_id: int,
@@ -306,19 +349,7 @@ def update_bug_report_status(
                 )
             row = cur.fetchone()
 
-    return {
-        "id": row["id"],
-        "erp_id": row["erp_id"],
-        "role": row["role"],
-        "query_text": row["query_text"],
-        "has_screenshot": row["image_path"] is not None,
-        "category": row["category"],
-        "status": row["status"],
-        "created_at": row["created_at"].isoformat(),
-        "updated_at": row["updated_at"].isoformat() if row["updated_at"] else None,
-        "resolved_at": row["resolved_at"].isoformat() if row["resolved_at"] else None,
-        "resolved_by": row["resolved_by"],
-    }
+    return _report(row)
 
 
 @router.get("/bug-report/admin/{report_id}/screenshot")

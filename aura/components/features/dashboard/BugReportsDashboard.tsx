@@ -13,6 +13,7 @@ import {
   ChevronRight,
   ChevronLeft,
   Clock,
+  Search,
   User,
 } from "lucide-react"
 import { Dialog } from "@/components/ui/dialog"
@@ -33,6 +34,7 @@ import { CalendarFailuresPanel } from "@/components/features/dashboard/CalendarF
 import { ErrorReportsPanel } from "@/components/features/dashboard/ErrorReportsPanel"
 import { LoadMore } from "@/components/ui/load-more"
 import { appendPage } from "@/lib/api/paging"
+import { formatDay } from "@/lib/format"
 import { toastError, toastSuccess, getErrorMessage } from "@/lib/toast"
 
 // ── Types ────────────────────────────────────────────────────────────────
@@ -115,10 +117,17 @@ interface Column {
 type Board = Record<BugStatus, Column>
 
 const PAGE_SIZE = 20
+/** The server takes no more than this in one move. */
+const MOVE_AT_ONCE = 100
 
-async function fetchColumn(status: BugStatus, category: string, offset: number): Promise<Column> {
+const NO_FILTERS = { q: "", category: "", role: "", days: "" }
+type Filters = typeof NO_FILTERS
+
+async function fetchColumn(status: BugStatus, filters: Filters, offset: number): Promise<Column> {
   const qs = new URLSearchParams({ status, limit: String(PAGE_SIZE), offset: String(offset) })
-  if (category) qs.set("category", category)
+  for (const [name, value] of Object.entries(filters)) {
+    if (value.trim()) qs.set(name, value.trim())
+  }
   const res = await fetch(`/api/admin/bug-reports?${qs.toString()}`, { cache: "no-store" })
   const data = await res.json()
   if (!res.ok) throw new Error(data.error || "Failed to load bug reports")
@@ -147,7 +156,7 @@ function timeAgo(iso: string): string {
   if (hours < 24) return `${hours}h ago`
   const days = Math.floor(hours / 24)
   if (days < 30) return `${days}d ago`
-  return new Date(iso).toLocaleDateString()
+  return formatDay(iso)
 }
 
 function categoryLabel(cat: string): string {
@@ -188,7 +197,11 @@ function BugCard({
   onMove,
   onViewScreenshot,
   moving,
+  selected,
+  onSelect,
 }: {
+  selected: boolean
+  onSelect: (id: number) => void
   report: BugReport
   onMove: (report: BugReport, status: BugStatus) => void
   onViewScreenshot: (id: number) => void
@@ -200,12 +213,19 @@ function BugCard({
   const nextStatus = currentIdx < STATUS_ORDER.length - 1 ? STATUS_ORDER[currentIdx + 1] : null
 
   return (
-    <div className="rounded-xl border border-border bg-aura-surface-subtle p-3.5 flex flex-col gap-2.5">
-      <div className="flex items-center justify-between gap-2">
+    <div className={`rounded-xl border bg-aura-surface-subtle p-3.5 flex flex-col gap-2.5 ${selected ? "border-aura-cobalt" : "border-border"}`}>
+      <div className="flex items-center gap-2">
+        <input
+          type="checkbox"
+          checked={selected}
+          onChange={() => onSelect(report.id)}
+          aria-label={`Select report ${report.id}`}
+          className="size-4 shrink-0 accent-theme-yellow"
+        />
         <span className="rounded-full border border-aura-border-strong bg-aura-canvas px-2 py-0.5 text-[10px] font-medium text-aura-navy-soft">
           {categoryLabel(report.category)}
         </span>
-        <span className="text-[10px] text-aura-slate shrink-0 flex items-center gap-1">
+        <span className="ml-auto text-[10px] text-aura-slate shrink-0 flex items-center gap-1">
           <Clock className="size-2.5" />
           {timeAgo(report.created_at)}
         </span>
@@ -306,9 +326,17 @@ function BoardView({
   movingId,
   onMove,
   onViewScreenshot,
-  categoryFilter,
-  onCategoryFilterChange,
+  filters,
+  onFiltersChange,
+  selected,
+  onSelect,
+  onSelectColumn,
 }: {
+  filters: Filters
+  onFiltersChange: (change: Partial<Filters>) => void
+  selected: ReadonlySet<number>
+  onSelect: (id: number) => void
+  onSelectColumn: (status: BugStatus) => void
   board: Board | null
   loading: boolean
   loadingMore: BugStatus | null
@@ -316,20 +344,29 @@ function BoardView({
   movingId: number | null
   onMove: (report: BugReport, status: BugStatus) => void
   onViewScreenshot: (id: number) => void
-  categoryFilter: string
-  onCategoryFilterChange: (v: string) => void
 }) {
+  const filtered = Object.values(filters).some((value) => value.trim())
+  const selectStyle = "rounded-lg border border-aura-border-strong bg-aura-surface-muted px-2.5 py-1.5 text-xs text-aura-navy-soft outline-none focus:border-aura-cobalt"
   return (
     <>
       <div className="mb-5 flex flex-wrap items-center gap-2">
-        <label className="text-[10px] font-semibold uppercase tracking-wider text-aura-slate">
-          Category
-        </label>
+        <div className="relative min-w-48 flex-1 sm:max-w-72">
+          <Search aria-hidden className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-quiet" />
+          <input
+            type="search"
+            aria-label="Search reports"
+            placeholder="Search words or a person's ID"
+            maxLength={200}
+            value={filters.q}
+            onChange={(e) => onFiltersChange({ q: e.target.value })}
+            className={`${selectStyle} w-full pl-8`}
+          />
+        </div>
         <select
           aria-label="Report category"
-          value={categoryFilter}
-          onChange={(e) => onCategoryFilterChange(e.target.value)}
-          className="rounded-lg border border-aura-border-strong bg-aura-surface-muted px-2.5 py-1.5 text-xs text-aura-navy-soft outline-none focus:border-aura-cobalt"
+          value={filters.category}
+          onChange={(e) => onFiltersChange({ category: e.target.value })}
+          className={selectStyle}
         >
           <option value="">All categories</option>
           {Object.entries(CATEGORY_LABELS).map(([value, label]) => (
@@ -338,6 +375,23 @@ function BoardView({
             </option>
           ))}
         </select>
+        <select aria-label="Reported by" value={filters.role} onChange={(e) => onFiltersChange({ role: e.target.value })} className={selectStyle}>
+          <option value="">Everyone</option>
+          <option value="student">Students</option>
+          <option value="faculty">Faculty</option>
+          <option value="admin">Admins</option>
+        </select>
+        <select aria-label="Reported in" value={filters.days} onChange={(e) => onFiltersChange({ days: e.target.value })} className={selectStyle}>
+          <option value="">Any time</option>
+          <option value="1">Last 24 hours</option>
+          <option value="7">Last 7 days</option>
+          <option value="30">Last 30 days</option>
+        </select>
+        {filtered ? (
+          <button type="button" onClick={() => onFiltersChange(NO_FILTERS)} className="px-1 text-xs font-medium text-aura-cobalt hover:underline">
+            Clear filters
+          </button>
+        ) : null}
       </div>
 
       {loading ? (
@@ -345,7 +399,7 @@ function BoardView({
       ) : !board || STATUS_ORDER.every((status) => board[status].total === 0) ? (
         <div className="text-center py-16 rounded-xl bg-aura-surface-subtle border border-border">
           <Bug className="size-6 mx-auto mb-2 text-quiet" />
-          <p className="text-xs text-aura-slate">No bug reports found.</p>
+          <p className="text-xs text-aura-slate">{filtered ? "No reports match these filters." : "No bug reports found."}</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
@@ -359,6 +413,15 @@ function BoardView({
               >
                 <div className="flex items-center justify-between px-1">
                   <div className="flex items-center gap-2">
+                    {items.length > 0 ? (
+                      <input
+                        type="checkbox"
+                        aria-label={`Select all shown in ${meta.label}`}
+                        checked={items.every((r) => selected.has(r.id))}
+                        onChange={() => onSelectColumn(status)}
+                        className="size-4 accent-theme-yellow"
+                      />
+                    ) : null}
                     <span className={`size-2 rounded-full ${meta.dot}`} />
                     <h3 className="text-xs font-semibold text-aura-navy-soft">{meta.label}</h3>
                   </div>
@@ -377,6 +440,8 @@ function BoardView({
                         onMove={onMove}
                         onViewScreenshot={onViewScreenshot}
                         moving={movingId === r.id}
+                        selected={selected.has(r.id)}
+                        onSelect={onSelect}
                       />
                     ))
                   )}
@@ -569,7 +634,11 @@ export function BugReportsDashboard() {
   const [stats, setStats] = useState<BugStats | null>(null)
   const [loadingStats, setLoadingStats] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [categoryFilter, setCategoryFilter] = useState("")
+  const [filters, setFilters] = useState(NO_FILTERS)
+  // What the board shows. Words follow a moment after the last letter.
+  const [applied, setApplied] = useState(NO_FILTERS)
+  const [selected, setSelected] = useState<ReadonlySet<number>>(new Set())
+  const [movingSelected, setMovingSelected] = useState(false)
   const [movingId, setMovingId] = useState<number | null>(null)
   const [screenshotId, setScreenshotId] = useState<number | null>(null)
 
@@ -578,11 +647,12 @@ export function BugReportsDashboard() {
 
   const fetchReports = useCallback(async () => {
     const load = ++loadId.current
+    setSelected(new Set())
     setLoadingReports(true)
     setError(null)
     try {
       const [open, in_progress, resolved] = await Promise.all(
-        STATUS_ORDER.map((status) => fetchColumn(status, categoryFilter, 0)),
+        STATUS_ORDER.map((status) => fetchColumn(status, applied, 0)),
       )
       if (load === loadId.current) setBoard({ open, in_progress, resolved })
     } catch (err) {
@@ -593,14 +663,14 @@ export function BugReportsDashboard() {
     } finally {
       if (load === loadId.current) setLoadingReports(false)
     }
-  }, [categoryFilter])
+  }, [applied])
 
   const loadMore = async (status: BugStatus) => {
     if (!board) return
     const load = loadId.current
     setLoadingMore(status)
     try {
-      const page = await fetchColumn(status, categoryFilter, board[status].reports.length)
+      const page = await fetchColumn(status, applied, board[status].reports.length)
       if (load !== loadId.current) return
       setBoard((prev) => prev && {
         ...prev,
@@ -630,6 +700,42 @@ export function BugReportsDashboard() {
   useEffect(() => {
     fetchReports()
   }, [fetchReports])
+
+  useEffect(() => {
+    if (filters === applied) return
+    const timer = setTimeout(() => setApplied(filters), filters.q === applied.q ? 0 : 300)
+    return () => clearTimeout(timer)
+  }, [filters, applied])
+
+  const toggle = (ids: number[], on: boolean) => setSelected((prev) => {
+    const next = new Set(prev)
+    for (const id of ids) {
+      if (on) next.add(id)
+      else next.delete(id)
+    }
+    return next
+  })
+
+  const moveSelected = async (status: BugStatus) => {
+    setMovingSelected(true)
+    try {
+      const ids = [...selected]
+      const res = await fetch("/api/admin/bug-reports", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ids, status }),
+      })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error || "Failed to move the reports")
+      toastSuccess(`${data.moved.length} moved to ${STATUS_META[status].label}`)
+      if (stats) fetchStats()
+      await fetchReports()
+    } catch (err) {
+      toastError(getErrorMessage(err, "Failed to move the reports."))
+    } finally {
+      setMovingSelected(false)
+    }
+  }
 
   useEffect(() => {
     if (tab === "stats") fetchStats()
@@ -724,6 +830,28 @@ export function BugReportsDashboard() {
         </div>
       )}
 
+      {tab === "board" && selected.size > 0 ? (
+        <div role="group" aria-label="Selected reports" className="sticky top-2 z-10 mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-aura-cobalt bg-card p-2.5 text-xs shadow-md">
+          <span className="px-1 font-semibold text-aura-navy-soft" aria-live="polite">{selected.size} selected</span>
+          <span className="text-aura-slate">Move to</span>
+          {STATUS_ORDER.map((status) => (
+            <button
+              key={status}
+              type="button"
+              disabled={movingSelected || selected.size > MOVE_AT_ONCE}
+              onClick={() => void moveSelected(status)}
+              className="rounded-lg border border-border px-2.5 py-1.5 font-medium text-aura-navy-soft hover:bg-aura-surface-muted disabled:opacity-40"
+            >
+              {STATUS_META[status].label}
+            </button>
+          ))}
+          {selected.size > MOVE_AT_ONCE ? <span className="text-aura-slate">Up to {MOVE_AT_ONCE} at a time.</span> : null}
+          <button type="button" onClick={() => setSelected(new Set())} className="ml-auto px-1.5 py-1 text-aura-slate hover:text-foreground">
+            Clear
+          </button>
+        </div>
+      ) : null}
+
       {tab === "board" ? (
         <BoardView
           board={board}
@@ -733,8 +861,14 @@ export function BugReportsDashboard() {
           movingId={movingId}
           onMove={handleMove}
           onViewScreenshot={setScreenshotId}
-          categoryFilter={categoryFilter}
-          onCategoryFilterChange={setCategoryFilter}
+          filters={filters}
+          onFiltersChange={(change) => setFilters((prev) => ({ ...prev, ...change }))}
+          selected={selected}
+          onSelect={(id) => toggle([id], !selected.has(id))}
+          onSelectColumn={(status) => {
+            const ids = board?.[status].reports.map((r) => r.id) ?? []
+            toggle(ids, !ids.every((id) => selected.has(id)))
+          }}
         />
       ) : (
         <StatsView stats={stats} loading={loadingStats} />

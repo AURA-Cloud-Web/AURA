@@ -23,6 +23,7 @@ import {
 } from "lucide-react"
 import { Dialog } from "@/components/ui/dialog"
 import { CardsSkeleton, RowsSkeleton } from "@/components/ui/skeleton"
+import { formatCount, formatMoment } from "@/lib/format"
 import { getErrorMessage, toastError, toastSuccess } from "@/lib/toast"
 import { MarkdownContent } from "@/components/ui/markdown-content"
 
@@ -187,22 +188,6 @@ export function QueryTraceDashboard() {
     }
   }
 
-  // Format date helper
-  const formatDate = (isoString: string) => {
-    try {
-      const d = new Date(isoString)
-      return d.toLocaleString(undefined, {
-        month: "short",
-        day: "numeric",
-        hour: "2-digit",
-        minute: "2-digit",
-        second: "2-digit",
-      })
-    } catch {
-      return isoString
-    }
-  }
-
   return (
     <div className="space-y-6">
       {/* ── 1. KPI Cards ─────────────────────────────────────────────────── */}
@@ -230,7 +215,7 @@ export function QueryTraceDashboard() {
           </div>
           <div className="mt-3 flex flex-wrap items-baseline gap-x-2 gap-y-1">
             <span className="text-2xl font-bold text-foreground font-mono">
-              {statsLoading ? "—" : stats?.total_queries.toLocaleString() ?? "0"}
+              {statsLoading ? "—" : formatCount(stats?.total_queries ?? 0)}
             </span>
             <span className="text-xs text-aura-slate">last {hours}h</span>
           </div>
@@ -282,7 +267,7 @@ export function QueryTraceDashboard() {
                 (stats?.failed_count ?? 0) > 0 ? "text-destructive" : "text-foreground"
               }`}
             >
-              {statsLoading ? "—" : stats?.failed_count.toLocaleString() ?? "0"}
+              {statsLoading ? "—" : formatCount(stats?.failed_count ?? 0)}
             </span>
             <span className="text-xs text-aura-slate">
               +{stats?.flagged_count ?? 0} flagged
@@ -457,7 +442,7 @@ export function QueryTraceDashboard() {
                     >
                       {/* Timestamp */}
                       <td className="py-3 px-4 text-aura-slate whitespace-nowrap font-mono text-[11px] max-md:order-2 max-md:text-right">
-                        {formatDate(item.created_at)}
+                        {formatMoment(item.created_at)}
                       </td>
 
                       {/* User / Role */}
@@ -666,7 +651,7 @@ export function QueryTraceDashboard() {
                   </span>
                 </div>
                 <p className="text-xs text-aura-slate mt-0.5 font-mono">
-                  {formatDate(selectedTrace.created_at)}
+                  {formatMoment(selectedTrace.created_at)}
                 </p>
               </div>
               <button

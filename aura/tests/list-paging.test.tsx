@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { BugReportsDashboard } from "@/components/features/dashboard/BugReportsDashboard"
 import { SharedEventsPanel } from "@/components/features/dashboard/SharedEventsPanel"
 
@@ -43,6 +43,42 @@ describe("bug report board", () => {
     fireEvent.click(screen.getAllByRole("button", { name: "In Progress" })[0])
     await waitFor(() => expect(screen.getByText("44")).toBeTruthy())
     expect(screen.getAllByText("Report 45")).toHaveLength(1)
+  })
+
+  it("searches, filters, and moves several reports at once", async () => {
+    const asked: URLSearchParams[] = []
+    const moves: unknown[] = []
+    vi.stubGlobal("fetch", vi.fn(async (input: string, init?: RequestInit) => {
+      if (init?.method === "POST") {
+        moves.push(JSON.parse(String(init.body)))
+        return Response.json({ moved: [1, 2] })
+      }
+      const url = new URL(input, "http://x")
+      if (url.pathname === "/api/admin/errors") return Response.json({ errors: [] })
+      asked.push(url.searchParams)
+      const rows = url.searchParams.get("status") === "open" && url.searchParams.get("q") !== "nothing" ? [report(1), report(2)] : []
+      return Response.json({ total: rows.length, reports: rows })
+    }))
+    render(<BugReportsDashboard />)
+    await screen.findByText("Report 1")
+
+    fireEvent.change(screen.getByLabelText("Reported by"), { target: { value: "student" } })
+    fireEvent.change(screen.getByLabelText("Search reports"), { target: { value: " wifi " } })
+    await waitFor(() => expect(asked.at(-1)?.get("q")).toBe("wifi"))
+    expect(asked.at(-1)?.get("role")).toBe("student")
+
+    fireEvent.click(await screen.findByLabelText("Select all shown in Open"))
+    const bar = screen.getByRole("group", { name: "Selected reports" })
+    expect(bar.textContent).toContain("2 selected")
+    fireEvent.click(within(bar).getByRole("button", { name: "Resolved" }))
+    await waitFor(() => expect(moves).toEqual([{ ids: [1, 2], status: "resolved" }]))
+    await waitFor(() => expect(screen.queryByRole("group", { name: "Selected reports" })).toBeNull())
+
+    fireEvent.change(screen.getByLabelText("Search reports"), { target: { value: "nothing" } })
+    await screen.findByText("No reports match these filters.")
+    fireEvent.click(screen.getByRole("button", { name: "Clear filters" }))
+    await screen.findByText("Report 1")
+    expect(asked.at(-1)?.has("role")).toBe(false)
   })
 })
 

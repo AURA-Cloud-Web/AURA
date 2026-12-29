@@ -2,6 +2,7 @@ import { Analytics } from '@vercel/analytics/next'
 import type { Metadata, Viewport } from 'next'
 import { Geist, Geist_Mono } from 'next/font/google'
 import { Toaster } from 'sonner'
+import { Tooltips } from "@/components/ui/tooltips"
 import Providers from './providers'
 import './globals.css'
 
@@ -77,6 +78,7 @@ export default function RootLayout({
         </a>
         <Providers>
           {children}
+          <Tooltips />
           <Toaster
             position="top-center"
             toastOptions={{

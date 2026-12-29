@@ -18,6 +18,7 @@ import {
   ToggleRight,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
+import { formatDay } from "@/lib/format"
 import { idempotencyHeader, idempotencyKey, settleIdempotencyKey } from "@/lib/api/idempotency"
 import { getErrorMessage, toastError, toastSuccess, toastUndo } from "@/lib/toast"
 import { useUrlTab } from "@/hooks/use-url-tab"
@@ -336,11 +337,11 @@ export default function AdminBindingsClient({ secondary = false }: AdminBindings
                             {b.binding}
                           </span>
                           <div className="flex flex-wrap items-center gap-3 text-[11px] text-quiet">
-                            <span>Granted: {new Date(b.granted_at).toLocaleDateString()}</span>
+                            <span>Granted: {formatDay(b.granted_at)}</span>
                             {b.expires_at && (
                               <span className="flex items-center gap-1 font-medium text-aura-cobalt-hover">
                                 <Calendar className="size-3" />
-                                Expires: {new Date(b.expires_at).toLocaleDateString()}
+                                Expires: {formatDay(b.expires_at)}
                               </span>
                             )}
                             {b.revoked && (
