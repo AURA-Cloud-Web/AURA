@@ -1,6 +1,5 @@
 ---
 title: "Event Brief 25-26"
-url: "#"
 category: "SBG & Clubs - Events"
 scraped_by: "Madhav Thesiya"
 scraped_date: "2026-07-04"
@@ -211,7 +210,7 @@ The Cultural Committee organised Raaga & Rhyme as a cultural event celebrating m
 The Cultural Committee organised Bollywood Day, a vibrant celebration where participants dressed up as iconic Bollywood characters and showcased their creativity through skits, ramp walks, and dance performances. The event brought the spirit of Indian cinema to life on campus, fostering cultural expression, entertainment, and enthusiastic student participation.
 
 ### 40. Headrush Club BuzzQuiz
-**Date:** 28th September 2025
+**Date:** Date unconfirmed. The event brief lists 28 September 2025 and the event report lists 28 August 2025. Confirm with Headrush.
 
 The Headrush Club organized BuzzQuiz, a quiz based on pop and meme culture, providing participants with an engaging and entertaining platform to test their knowledge of internet trends, popular media, and contemporary culture. The event encouraged enthusiasm, interaction, and active participation while fostering a fun and competitive atmosphere on campus.
 

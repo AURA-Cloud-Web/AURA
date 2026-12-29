@@ -1,6 +1,5 @@
 ---
 title: "Club Committee C_DCs Information 2025-26"
-url: "#"
 category: "SBG & Clubs - Clubs And Committees"
 scraped_by: "Madhav Thesiya"
 scraped_date: "2026-07-04"

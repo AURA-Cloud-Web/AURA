@@ -1,6 +1,5 @@
 ---
 title: "Format for Awards & Achievements Record"
-url: "#"
 category: "SBG & Clubs - Templates"
 scraped_by: "Madhav Thesiya"
 scraped_date: "2026-07-04"

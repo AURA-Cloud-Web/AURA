@@ -1,6 +1,5 @@
 ---
 title: "IE419 Augmented & Virtual Reality Systems B.Tech/M.tech"
-url: "#"
 category: "Academics - Course Policies"
 scraped_by: "Madhav Thesiya"
 scraped_date: "2026-06-30"

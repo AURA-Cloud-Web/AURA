@@ -1,6 +1,5 @@
 ---
 title: "CT421 Advanced Digital Signal Processing Winter 2025"
-url: "#"
 category: "Academics - Course Policies"
 scraped_by: "Madhav Thesiya"
 scraped_date: "2026-06-30"

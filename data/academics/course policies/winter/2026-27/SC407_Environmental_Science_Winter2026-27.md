@@ -25,7 +25,7 @@ authorization: ["faculty", "student"]
 | **Instructor(s)** | Prince Vijay |
 | **Slot** | 1 |
 | **Credits** | 3-0-0-3 |
-| **Semester Offered** | Winter 2026-27 |
+| **Semester Offered** | The PDF lists Autumn 2026-27. The collection labels it Winter 2026-27. Confirm the offering with the academic office. |
 | **Type** | Core |
 | **Program(s)** | UG and PG |
 | **Year / Semester in Program** | Not stated in source document. |

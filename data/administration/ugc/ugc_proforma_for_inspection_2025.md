@@ -16,163 +16,29 @@ authorization: ["public"]
 
 This document is a PDF resource from DA-IICT / DAU. Content below has been extracted and structured for the DAU PWA knowledge base.
 
-## Main Content
+## Legal status and university contacts as filed
 
-Proforma for Inspection
+University Grants Commission inspection proforma for state private universities, PDF pages 1–3. UGC, Bahadur Shah Zafar Marg, New Delhi 110002.
 
-by
-University Grants Commission
+Dhirubhai Ambani University (DAU), formerly Dhirubhai Ambani Institute of Information and Communication Technology (DA-IICT), is headquartered at DA-IICT Road, Gandhinagar 382007, Gujarat.
 
-] XG
-d»
-Dhirubhai Ambani
-University
+The cover and authority table give 079-68261700. Section 1.3 prints 079-68201700. The 12-B proforma also lists 079-68261700. The fax is 079-68261710. Section 1.3 lists www.dau.ac.in and info@dau.ac.in. The cover uses the earlier www.daiict.ac.in and info@daiict.ac.in.
 
-DA-IICT Road, Gandhinagar - 382007, Gujarat, (India)
-Tel: +91 79 6826 1700 | info@daiict.ac.in | www.daiict.ac.in
+| Office as filed | Name | Official email |
+|---|---|---|
+| President | Smt Tina Ambani | president_bog@dau.ac.in |
+| Vice Chancellor / Director General | Dr. Tathagata Bandyopadhyay | director_general@dau.ac.in |
+| Executive Registrar | Shri Siddharth Swaminarayan | registrar@dau.ac.in |
+| Finance Officer | Mr. Dashank Shah | dycfo_financeandtax@dau.ac.in |
+| Finance Officer | Ms. Divyam Mishra | dycfo_accounts@dau.ac.in |
 
-UGC Proforma for Inspection
+## Date of establishment and promoting society
 
-UNIVERSITY GRANTS COMMISSION
-BAHADUR SHAH ZAFAR MARG
-NEW DELHI-110 002
+DAU was established on 1 May 2003 (Annexure I) by a separate State Act. Gujarat Act No. 6 of 2003 was notified on 6 March 2003 (Gujarat Government Gazette, Volume XLIV, Annexure III-A). Gujarat Act 6 of 2024 amended it on 13 May 2024 (Volume LXV, Annexure III-B).
 
-Proforma for submission of information by State Private Universities for ascertaining their
-norms and standards
+The Dhirubhai Ambani Institute of Information and Communication Technology Society is registered under the Societies Registration Act, 1860 and Bombay Public Trust Act, 1950 (Annexure II). Appendices I and II cover its composition and members' other affiliations. The society reported no other educational institutions or non-educational activities (Appendices III and IV).
 
-A. Legal Status See. a sn
-Name and Address of the University Dhirubhai Ambani University (DAU)
-(formerly known as Dhirubhai Ambani
-Institute of Information and Communication
-Technology - DA-IICT)
-
-DA-lICT Road, Gandhinagar-382007 (Gujarat)
-
-andhinagar
-
-Headqua rters of the University
-lnformation about University
-
-a. Website win cau. ac, in
-b, E-mail in auac.in
-c. Phone Nos. O79-68201700
-d. Fax Nos. O79-68261710
-e, Information about Authorities of the University
-
-Designation Name Tel. No. binge Email
-
-Sot Ti seit
-dg on 682617 | president _bop@dau.ac.in
-Ambani
-
-10
-
-President
-
-sa 079-
-
-Sraneeyet Of, Tatanate BE2617 rector general@dau.ac.in
-/ Birector Bandyopadhyay 10
-
-General
-
-o79-
-
-Executive | Shri Siddharth 682617 | registrar@dau.ac.in
-
-Registrar Swaminarayan 10
-Mr, Dashank Beet | dyefo financeandtax@dau.
-be2617 f }
-«| Finance Shah 10 | ag.in
-il Mis: Eivyamn shi ikea dycfo_accounts(@day,ac.in
-—= Mishra 682617 | 682617 :
-i he Dhirubhai Ambani
-
-University
-
-UGC Proforma for Inspec tion
-
-1.11
-
-‘Composition of the Society/Trust
-
-Whether the members of the
-
-Date of Establishment
-
-Name of the Society/Trust promoting the
-University
-
-(Information may be provided in the
-following format)
-
-Communication Technology Society
-(Registered under Societies Registration Act,
-1860 and Bombay Public Trust Act, 1950)
-
-(Copy of the registered MoA/Trust Deed to
-be enclosed)
-
-For Certificates of Registration and MoA /
-Trust Deed, Refer Annexure Il.
-
-Refer Appendix-l.
-
-(Details to be provided in Appendix-t)
-
-Refer Appendix-ll.
-
-Society/Trust are members in other
-Societies/Trusts or in the Board of
-Governors in companies? if yes, please
-provide details in the following format:-
-
-(Details to be provided in Appendix-t)
-
-Whether the promoting Society/Trust is.
-involved in promoting/ running any other
-University Educational Institution? If yes,
-please pive details in the following format:-
-
-(Details to be provided in Appendix-lI!)
-Whether the promoting society/trust is
-involved in promoting/running activities
-other than educational? If yes, please give
-details in the following format:-
-
-(Details to be provided in Appendix-IV)
-Act and Notification under which
-established
-
-(copy of the Act & Notification to be
-enclosed)
-
-Enclosed Netenclesed
-
-Gujarat Act No. 6 of 2003 notified under
-Gujarat Government Gazette, Volume XLIV,
-March 6, 2003, Refer Annexure Il-A.
-
-Amendment done through Gujarat Act 6 of
-2024 notified under Gujarat Government
-Gazette, Volume LXV, May 13, 2024, Refer
-Annexu 1-8.
-
-Yes, Refer Annexure III-A and Annexure III-B,
-
-a
-
-Whether the University has been
-established by a separate State Act?
-
-Dhirubhai Ambani
-University
-
-U
-
-GC Proforma for Inspection
-
-Organization Description
+## Organization Description
 
 Whether Unitary in nature
 
@@ -252,375 +118,134 @@ Details to be provided in Appendix-Vil)
 Please enclose attested copy of the
 pproval from the competent authority)
 
-tC. Academic Activities Description
+## 3.1 Academic programmes permitted by the State Government — admissions in 2024-25
+
+UGC inspection PDF page 5, Appendix VIII. Clause 6 of Gujarat Act No. 6 of 2003 empowers DAU to design and offer courses. The 2024 amendment expanded the permitted disciplines. A dash means the form gives no figure.
+
+| Programme | Sanctioned yearly intake | Actual admissions (students admitted in 2024-25) |
+| --- | --- | --- |
+| B.Tech (ICT) | 252 | 262 |
+| B.Tech (Honours) in ICT with minor in CS | 90 | 96 |
+| B.Tech (MnC) | 50 | 62 |
+| B.Tech (EVD) | 40 | 47 |
+| M.Tech (ICT) | 84 | 88 |
+| M.Sc (IT) | 120 | 124 |
+| M.Sc (DS) | 60 | 65 |
+| M.Sc (AA) | 30 | 13 |
+| M.Des (CD) | 20 | 19 |
+| PhD | — | 32 |
+
+## 3.2 Academic programmes offered — total enrolment in 2025-26
+
+UGC inspection PDF pages 6–7, Appendix IX. Registration counts cover all enrolled cohorts. The form specifies 5% additional TFWS seats above the sanctioned UG intake. A dash means the form gives no figure.
+
+| School | Programme | Sanctioned yearly intake | Total enrolment (students registered in 2025-26) |
+| --- | --- | --- | --- |
+| Technology | B.Tech (ICT) | 252 | 1116 |
+| Technology | B.Tech (Honours) in ICT with minor in CS | 90 | 295 |
+| Technology | B.Tech (MnC) | 50 | 228 |
+| Technology | B.Tech (EVD) | 40 | 95 |
+| Technology | M.Tech (ICT) | 84 | 145 |
+| Technology | M.Sc (IT) | 120 | 237 |
+| Technology | M.Sc (DS) | 60 | 121 |
+| Technology | M.Sc (AA) | 30 | 37 |
+| Technology | M.Des | 20 | 46 |
+| Technology | PhD | — | 76 |
+| Law | PhD | — | 6 |
+
+## 3.3–3.4 Statutory approvals and distance education
+
+UGC inspection PDF page 7. DAU states that separate statutory approval to start courses or increase intake is inapplicable under Clause 6 of Gujarat Act No. 6 of 2003 (Appendix X). DAU reported no distance-mode courses (Appendix VII).
+
+## 3.5 Semester system and programme duration by number of semesters
+
+UGC inspection PDF pages 7–8.
+
+| Programme | Number of semesters |
+| --- | --- |
+| B.Tech (ICT) | 8 |
+| B.Tech (Honours) in ICT with minor in CS | 8 |
+| B.Tech (MnC) | 8 |
+| B.Tech (EVD) | 8 |
+| M.Tech (ICT) | 4 |
+| M.Sc (IT) | 4 |
+| M.Sc (DS) | 4 |
+| M.Sc (AA) | 4 |
+| M.Des | 4 |
+| PhD | 10–12 |
+
+## 3.6 Courses outside Section 22
+
+DAU reported no courses outside Section 22 of the UGC Act, 1956 (PDF page 8, Appendix XI).
+
+## 4.1 Student enrolment by programme and region, 2025-26
+
+UGC inspection PDF pages 9–10. Foreign students and persons of Indian origin (PIO) exclude NRIs. A dash indicates an unspecified figure in the form.
+
+| Programme | Group | Same state | Other states | NRI | Foreign | PIO | Total enrolled |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| B.Tech (ICT) | Male | 817 | 95 | 46 | — | 6 | 964 |
+| B.Tech (ICT) | Female | 124 | 3 | 21 | — | 4 | 152 |
+| B.Tech (ICT) | Total | 941 | 98 | 67 | — | 10 | 1116 |
+| B.Tech (Honours) in ICT with minor in CS | Male | 225 | 3 | 20 | — | 1 | 249 |
+| B.Tech (Honours) in ICT with minor in CS | Female | 39 | 1 | 6 | — | 0 | 46 |
+| B.Tech (Honours) in ICT with minor in CS | Total | 264 | 4 | 26 | — | 1 | 295 |
+| B.Tech (MnC) | Male | 178 | 15 | 8 | — | 1 | 202 |
+| B.Tech (MnC) | Female | 19 | 2 | 4 | — | 1 | 26 |
+| B.Tech (MnC) | Total | 197 | 17 | 12 | — | 2 | 228 |
+| B.Tech (EVD) | Male | 64 | 8 | 1 | — | 0 | 73 |
+| B.Tech (EVD) | Female | 14 | 4 | 4 | — | 0 | 22 |
+| B.Tech (EVD) | Total | 78 | 12 | 5 | — | 0 | 95 |
+| M.Tech (ICT) | Male | 101 | 20 | — | — | — | 121 |
+| M.Tech (ICT) | Female | 18 | 6 | — | — | — | 24 |
+| M.Tech (ICT) | Total | 119 | 26 | — | — | — | 145 |
+| M.Sc (IT) | Male | 144 | 12 | — | — | — | 156 |
+| M.Sc (IT) | Female | 79 | 2 | — | — | — | 81 |
+| M.Sc (IT) | Total | 223 | 14 | — | — | — | 237 |
+| M.Sc (DS) | Male | 59 | 21 | — | — | — | 80 |
+| M.Sc (DS) | Female | 30 | 11 | — | — | — | 41 |
+| M.Sc (DS) | Total | 89 | 32 | — | — | — | 121 |
+| M.Sc (AA) | Male | 9 | 11 | — | — | — | 20 |
+| M.Sc (AA) | Female | 4 | 13 | — | — | — | 17 |
+| M.Sc (AA) | Total | 13 | 24 | — | — | — | 37 |
+| M.Des | Male | 7 | 8 | — | — | — | 15 |
+| M.Des | Female | 13 | 18 | — | — | — | 31 |
+| M.Des | Total | 20 | 26 | — | — | — | 46 |
+| PhD | Male | 23 | 30 | — | — | — | 53 |
+| PhD | Female | 6 | 23 | — | — | — | 29 |
+| PhD | Total | 29 | 53 | — | — | — | 82 |
+
+## 4.2 UG enrolment by category
+
+UGC inspection PDF page 11. The published category totals add to 1,733. The printed overall total is 1,734. The male category counts add to 1,487 against the stated 1,488. Figures are reproduced as filed.
+
+| UG category | Female | Male | Total |
+|---|---|---|---|
+| SC | 22 | 135 | 157 |
+| ST | 29 | 104 | 133 |
+| OBC (state government centralised admissions only) | 16 | 115 | 131 |
+| PH / Others | 2 | 12 | 14 |
+| General | 117 | 1121 | 1298 |
+| Total as printed (category sum differs by one) | 246 | 1488 | 1734 |
 
-3. Academic Programmes
+## 4.3 Students admitted by batch and year of entry
 
-3.1 | Details of the programmes permitted to be ~ DAU is empowered to design and offer courses
-offered by Gazette Notification of the State | under Clause 6 of the Gujarat Act No. 6 of 2003
+UGC inspection PDF page 11. The form counts CPI 6.5 as first class in this table. It supplies a single dropout count per group without splitting by time of departure.
 
-Government and its reference it is amended in 2024 to expand the scope of
-the permissible programs in various other
-disciplines.
+| Batch (year of entry) | Group | Admitted | Dropouts | Appeared for final exam | Passed final exam | Passed in first class |
+|---|---|---|---|---|---|---|
+| 2019 | UG | 376 | 7 | 369 | 364 | 342 |
+| 2019 | PG | 208 | 17 | 191 | 188 | 182 |
+| 2019 | Total | 584 | 24 | 560 | 552 | 524 |
+| 2020 | UG | 396 | 24 | 372 | 365 | 318 |
+| 2020 | PG | 274 | 33 | 241 | 239 | 235 |
+| 2020 | Total | 670 | 57 | 613 | 604 | 553 |
 
-(Details to be provided in Appendix-Vill)
+## 4.4 Remedial courses and student support
 
-Programme Sancttione | Actual
-dintake* | enrolm
+DAU offers summer remedial courses to clear a backlog or opt for course improvement as per the academic guidelines.
 
-ence
-UG | B Tech (ICT) 252 262
-
-B Tech
-(Honors) in
-ICT with
-minor C5
-
-PhD
-
-=
-
-# Admitted in Academic Year 2024-25
-Refer Appendix-Vill
-
-u ;
-pp
-Dhirubhai Ambani
-University
-
-UGC Proforma for Inspection
-
-3,2 | Current number of academic programmes/ | School of Technology details
-courses offered by the University
-
-Sanction | Actual
-
-ed intake | enrolme
-(Details to be provided in of the nt in the
-
-Appendix-IX) program | program
-
-B Tech (ICT)
-
-B Tech (Honors)
-in (CT with minor
-
-& Tech (Mn)
-
-8 Tech (EVD)
-M Tech (ICT)
-M Sc (IT)
-
-Mi Se (DS)
-
-M Se (AA)
-
-School of Law details
-
-Programme
-
-» >»
-
-r
-Dhirubhai Ambani
-University
-
-UGC Proforma for Inspection
-
-4.3
-
-3.5
-
-Whether approvals of relevant statutory
-
-program | program
-
-* Yearly Intake
-# Total enrollment (registration) in Academic
-Year 2025 - 26
-$ Over and above the sanctioned intake for UG
-programs we are supposed to admit 5% of the
-sanctioned intake as TFWS.
-
-ABS pS aha
-DAU is a unitary university established under
-the State Act, empowered to design and offer
-courses under Clause 6 of the Gujarat Act No.
-6 of 2003, hence, approval of the statutory
-body is not applicable.
-
-council(s} such as AICTE, BCI, DEC, DCI, INC,
-NCI, NCTE, PCI, ete. have been taken to:
-
-a. Start new courses
-
-b. To increase intake
-If yes please enclose copy of approval and
-give course- wise details in the following
-format:-
-(Details to be provided in
-Appendix-x])
-
-If the University is running courses under
-distance mode, please provide details
-about the students enrolled in the
-following format:-
-
-Courses. No. of
-offered students
-enrolled
-
-(Details to be provided in Appendix-Vil)
-(Please enclose copy of the course-wise
-approval of the competent authority)
-
-Temporal plan of academic work in the Semester System
-University No. of
-Semesters
-
-Dhirubhai Ambani
-University
-
-UGC Proforma for Inspection
-
-(Honors) in ICT
-with minor in
-
-cs
-ren
-| 4, | B Tech (EVD)
-
-M Tech (ICT)
-en
-a
-
-hi Sc LAA)
-M Des
-
-10-12
-Pho
-Semesters
-Whether the University is running any
-course which is not specified under Section
-
-2? of the UGC Act, 1956? If yes, please give
-details in the following format:
-
-a. Name of the course(s)
-
-b. Since when started
-
-¢. Whether the University has applied
-for permission from UGC?
-
-(Details to be provided in Appendix-Xl)
-
-ir
-Dhirubhai Ambani
-University
-
-UGC Proforma for Inspection
-
-4, Student Enrolment and Student Support
-
-Number of students enrolled in the University for the current academic year according to
-
-regions and countries (Please give separate information far main campus and off-
-campus/off-shore campus)
-
-Particulars No. of No. of No. of overseas Grand
-students MRI students Total
-from the students | excluding NRIs
-same State
-where the
-University is
-located
-
-Foreign Person a
-Sludents | of
-| | Indian
-Origin
-| students ee
-B Tech (ICT) . O64
-152
-
-IB Tech (Homours)
-in LCT with Minor
-
-B Tech (Mn)
-
-ea]
-=
-=
-=
-e
-—
-ad
-Lei)
-
-Pat
-oa
-
-795
-
-os
-
-=
-Pe =
-= nm
-
-228
-
-B Tech (EVD)
-
-—
-Proll
-—
-
-Le p pr
-
-a2. Dhirubhai Ambani
-a University
-
-UGC Proforma for Inspection
-
-No. of No. of overseas ~ | Grand
-NF students
-students | excluding NAls
-
-No. of
-students
-from the
-same State
-where the
-University is
-located
-
-Particulars
-
-Foreign
-Students
-Indian
-
-Origin
-
-119
-
-ey
-=
-
-Fle] |
-
-~
-pa
-
-=
-|=
-
-237
-
-ee
-
-a]
-
-a)
-
-ee _
-B E
-
-a
-
-ius
-
-Mi Sc (AA)
-
-E
-Lind!
-
-io
-lu
-bo hd
-E |
-
-G
-—
-Sd
-
-M Bes
-
-kaw
-
-fi
-f
-=] kaa _ a
-part un nd
-aa]
-
-M-Male, F-Female, T-Total
-
-.
-
-Dhirubhai Ambani
-University
-
-UGC Proforma for Inspection
-
-Catepory-wise Wo. of students UG program details are provided.
-
-PH / Others
-
-General 117
-Tatal 746
-
-* Only the number from the State Govt,
-centralised admissions is mentioned.
-
-4.3 Details of the two batches of students admitted
-
-ar of Entry -2019 Year of Entry-2020
-| Sa a A
-
-) 5&4
-
-Particulars
-
-395 «| 274 | 670
-
-AO. adimithed ta the
-| programme
-
-No. of Drap-outs
-
-ta) Within four months of
-Joining
-
-(b) Afterwards
-
-No. appeared for the final year
-
-24 43 ST
-
-examination ae
-Mo. passed in the final exam 365
-No. passed in first class* 318
-
-* CPI 6.5 is considered First class
-
-4.4 Does. the University provide Yes.
-bridge/remedial courses to =the | A good number of remedial courses are
-educationally disadvantaged students? If | offered in the summer semester in which a
-yes, please pive details student can register for the course and clear
-course or _opt for the course
-
-a Dhirubhai Ambani
-Sa University
-
-UGC Proforma for Inspection
-
-improvement as per the academic guidelines.
-On an average, 10-12 courses, primarily core
-courses, afe offered im every summer
-semester in an academic calendar.
+The average number of courses offered each summer semester is 10–12, primarily core courses.
 
 In addition, the course instructor may also
 plan for any remedial sessions for his/her
@@ -765,8 +390,8 @@ etc in the University in the following
 formiat:- Details provided in Appendix-XIl for the
 complaints received
 
-5. Curriculum, Teaching Learning Process/Method, Examination/Evaluation
-System
+## 5. Curriculum, teaching, learning, examination and evaluation
+
 [5.1 [Which University body finalized the
 curriculum? The composition of the body
 may be piven.
@@ -977,7 +602,7 @@ DAU such as:
 
 Projects and Internships:
 
-# On-campus final semester projects, ATP,
+On-campus final semester projects, ATP,
 TP, Mini-projects under faculty
 guidance.
 
@@ -1010,7 +635,7 @@ Annexure Xl
 
 E-Learning Resources
 
-# Access to NPTEL lectures, e-journals,
+Access to NPTEL lectures, e-journals,
 digital archives, and
 communication/ language materials
 through the Resource Centre.
@@ -1069,6 +694,8 @@ syotem
 oe
 
 be
+
+## Evaluation and examination conduct
 
 5.8 What “methods of evaluation of of answer
 scripts does the University follow?
@@ -1537,7 +1164,7 @@ to 11-02-
 to 26-03-
 2025
 
-oO. Admission Process
+## Admission process
 
 6.1 How are students selected for admission to
 | various courses? Please provide faculty- | Program | Method of selection
@@ -1806,7 +1433,7 @@ University
 
 UGC Proforma for Inspection
 
-Ee, Fee Structure
+## Fee structure
 
 |_|
 
@@ -2045,7 +1672,7 @@ of admission.
 A total amount of Rs. 3.31 Crore has been
 disbursed in the year 2024-25. _ ied |
 
-F, Faculty
+## Faculty
 
 Total no. of Sanctioned and
 filled up posts (Institutlon- wise
@@ -2302,7 +1929,7 @@ Any other)
 |
 |
 |_| i¥;
-G. Infrastructure
+## Infrastructure
 
 fai | Does the University have sufficient space
 | for Land & Building?
@@ -2412,7 +2039,7 @@ boys with capacity of 1542 and HoR Women
 
 for girls with capacity of 402.
 
-H, Financial Viability
+## Financial viability
 
 Details attached. Refer Annexure XXIV
 Amount — As. 5130 Lakhs
@@ -2495,7 +2122,7 @@ UGC Proforma for Inspection
 
 I. Governance System
 
-11. Organization, Governance and Management
+## 11. Organization, Governance and Management
 11.1 | Composition of the statutory bodies of the
 University (please give names, profession | Refer Appendix-XVU
 & full postal address of the members and |
@@ -2610,33 +2237,15 @@ ee eee
 Ratio of Non-teaching staff to students 1:21
 Ratio of Non-teaching staff to faculty 1:0.75
 
-14, Acaderiic Results
+## 14. Academic results
 14.1 ) Faculty- wise and course-wise academic
 results of the past 3 a
 
 Refer Annexure XXXIII for Results if
 
-15. Accredi tation
+## 15. Accreditation
 
-ian es 7
-
-15.1 | Whether Accredited by NAAC? If yes Yes
-please provide the following details:
-
-Date of Accreditation: O7 September 2023
-
-| | Grade CGPA Grading System Followed: Four Point Scale
-Grading System Followed
-
-Date of Accreditation Period: Upto 06 September 2028
-Period Grade: CGPA: A+ (3.32)
-|
-
-p
-Dhirubhai Ambani
-University
-
-UGC Proforma for Inspection
+Section 15.1 reports NAAC grade A+ with a CGPA of 3.32 on a four-point scale. Accreditation runs from 7 September 2023 through 6 September 2028.
 
 15.2. | Whether courses are accredited by No
 
@@ -2662,7 +2271,7 @@ Alo:
 
 Refer Annexure XXXIV for other information
 
-16. Strength and Weaknesses of the University
+## 16. Strength and Weaknesses of the University
 
 a
 
@@ -2672,8 +2281,7 @@ Accreditation and hans
 
 Te ee ee . 1
 
-Accredited with an At Grade by NAAC in 7023, een
-a commendable score of 3.32 out of 4,
+Accredited by NAAC in 2023 with grade A+ and CGPA 3.32 out of 4.
 
 Designated as a Centre of Excellence by the Gavernmen |
 of Gujarat, initially for the period 2022-2025, an
@@ -3001,7 +2609,7 @@ B2 30 |
 UGC Prefarma
 Reference
 
-Appendix Title
+## Appendices
 Information about the Library
 
 Information about the Equipment
@@ -3074,7 +2682,7 @@ Majas Depot, Mumbal-
 
 Kulkarni Academy Foundation
 
-Appendix Il
+## Appendix II — Society and trust members
 
 Information about Members
 of the Society/Trust
@@ -3350,7 +2958,7 @@ Dhirubhai Ambani School of Director
 Designation in the
 Society Trust
 
-Appendix Ill
+## Appendix III — Other educational institutions
 
 Information about promoting
 Society/Trust — other
@@ -3370,7 +2978,7 @@ iH
 
 a
 
-Appendix IV
+## Appendix IV — Other activities
 
 Information about promoting
 society/Trust — Other
@@ -3383,7 +2991,7 @@ University Grants Commission
 
 13
 
-Appendix V
+## Appendix V — Off-campus centres
 
 Information about off-
 Campus centre(s)
@@ -3402,7 +3010,7 @@ centre
 
 15
 
-Appendix VI
+## Appendix VI — Offshore campuses
 
 Information about off-Shore
 campus centre(s)
@@ -3417,7 +3025,7 @@ Infonmation about off-Shore campus centre(s
 §.No. | Address the Off-Shore | Courses Run
 neti rered
 
-Appendix VII
+## Appendix VII — Distance education
 
 Information about Courses
 run under distance mode
@@ -3433,65 +3041,37 @@ pag |
 
 az 7 ji oe
 
-Appendix VIII
+## Appendix VIII — programmes permitted by State Government gazette notification under Clause 6 of Gujarat Act No. 6 of 2003
 
-Information about the
-programmes permitted to be
-offered by the Gazette
-Notification of the State
-Government
+UGC inspection PDF page 71. A dash indicates that no figure is given.
 
-University Grants Commission
+| Programme | Sanctioned yearly intake | Actual admissions (students admitted in 2024-25) |
+| --- | --- | --- |
+| UG | 432 | 467 |
+| PG | 314 | 309 |
+| Diploma | — | — |
+| PG Diploma | — | — |
+| Certificate Course | — | — |
+| M.Phil | — | — |
+| PhD | — | 32 |
+| Other | — | — |
 
-Appendix-VIll
-Information about the programmes permitted to be offered by the Gazette Notification of the
-State Government
-Actual enrolment#
-§.Ne. Programme Sanctioned Intake"
-1 WG 432 apy |
-¥ PG 314 309
-| 3 Diplowva
-| 4 PG Diploma : : |
-* | Certificate Course
-|
-t- - t |
-& ) MPhil |
-F Ph.D. | 32 |
-r Any Other (pl Specify) . ‘ |
+## Appendix IX — programmes offered and actual enrolment
 
-f Admitted in Academic Year 2024-25
-* DAAICT ip empowered to design and offer courses under Clause 6 of Gujarat Act No, Gof 2003
+UGC inspection PDF page 73. A dash indicates that no figure is given.
 
-21
+| Programme | Sanctioned yearly intake | Total enrolment (students registered in 2025-26) |
+| --- | --- | --- |
+| UG | 432 | 1734 |
+| PG | 314 | 586 |
+| Diploma | — | — |
+| PG Diploma | — | — |
+| Certificate Course | — | — |
+| M.Phil | — | — |
+| PhD | — | 82 |
+| Other | — | — |
 
-Appendix IX
-
-Information about the
-programmes now offered
-
-University Grants Commission
-
-Appendix-IX
-tion a tthe ammes now offered
-Actual enrolmentt
-S.No. Programme Sanctioned Intake*
-i 1734
-536
-—— — — —— — 4
-3 Diploma
-F PG Diploma ;
-5 Certificate Course .
-| a
-zz: MPhil
-7 Ph.D. : a?
-a ic Other (pl. $pecity) - -
-‘Yearly intake =” BO
-
-# Total enrollment (repistration) in Academic Year 2025 - 36
-
-#4
-
-Appendix X
+## Appendix X — Statutory approvals
 
 Information about the
 approval of the courses by
@@ -3503,7 +3083,7 @@ council(s)
 ‘Name of the Statutory | | Whether approval has
 Council | been taken
 
-Appendix X!
+## Appendix XI — Courses outside UGC specifications
 
 Information about the
 courses run which are not
@@ -3530,7 +3110,7 @@ Date of starting
 Whether applied ta
 UGC for specification
 
-Appendix Xll
+## Appendix XII — Grievance complaints
 
 Information about the
 complaints received under
@@ -3565,7 +3145,7 @@ Rrades. Case closed.
 
 749
 
-Appendix Xlll
+## Appendix XIII — Teaching staff
 
 Information about the
 teaching staff
@@ -4978,7 +4558,7 @@ an
 
 | tons
 
-Appendix XIV
+## Appendix XIV — Library
 
 Information about the
 Library
@@ -5026,7 +4606,7 @@ Magazines: 39
 
 Aa
 
-Appendix XV
+## Appendix XV — Equipment
 
 Information about the
 Equipment
@@ -8717,7 +8297,7 @@ Working
 13.8.2024
 5,9, 7024
 
-Appendix XVI
+## Appendix XVI — Sports infrastructure
 
 Sports Infrastructure
 
@@ -8763,7 +8343,7 @@ Cricket Practice Nets
 
 #5
 
-Appendix XVII
+## Appendix XVII — Statutory bodies
 
 Information about the
 composition of the statutory
@@ -9730,7 +9310,7 @@ ex-officio}
 
 88
 
-Appendix XVIII
+## Appendix XVIII — Non-teaching staff
 
 Information about the Non-
 Teaching Staff of the
@@ -10732,7 +10312,7 @@ Za
 
 5.3
 
-Annexure Heading
+## Annexures
 
 Date of Establishment (Govt. of Gujarat
 Notification)
@@ -11032,7 +10612,7 @@ b Legislative and Parliamentary Affairs Department / E Branch
 
 fa
 
-Annexure Il
+## Annexure II — Trust deed
 
 Trust Deed (Memorandum
 of Association & Rules
@@ -12368,7 +11948,7 @@ damascene eel
 
 30
 
-Annexure III-A
+## Annexure III-A — Gujarat Act No. 6 of 2003
 
 Gujarat Act No. 6 of 2003
 
@@ -13544,7 +13124,7 @@ Wieder Sececury 10 beawertarie nt
 
 ch thee UPS
 
-Annexure III-B
+## Annexure III-B — 2024 amendment
 
 Amendment in 2024 in the
 Original Gujarat Act No. 6 of
@@ -14386,7 +13966,7 @@ shall be subbsqjitgitecal,
 
 Cioveniment Central Press, Camdhinapar,
 
-Annexure IV
+## Annexure IV — Headquarters
 
 Section 3 (7) of Gujarat Act
 No. 6 of 2003 —
@@ -14466,7 +14046,7 @@ ee Ten
 Wewvts et ida
 beer
 
-Annexure V
+## Annexure V — Summer semester timetables
 
 oummer Semester Time-
 tables for last 3 years
@@ -14479,7 +14059,7 @@ Annexure VW
 
 66
 
-Annexure VI
+## Annexure VI — PhD academic requirements
 
 Ph.D program Academic
 Requirements
@@ -15201,7 +14781,7 @@ weighted average of the grades obtained in that semester.
 DA-NCT, Gandhinagar
 July 2024.
 
-Annexure VII
+## Annexure VII — UG academic process and practice
 
 UG program Academic
 Process and Practice
@@ -15238,7 +14818,7 @@ ONES
 1.2 Admissions Commitles 2025-26 ccc tsccssieeeeasssensens
 13 Terimg-of Pelerences.. 6 ay ieeesaias er roar iere '
 
-# Undergraduate Programs ............ s2rg i ecervyvetaniaeneseaies pirbnaiess
+Undergraduate Programs ............ s2rg i ecervyvetaniaeneseaies pirbnaiess
 2.1 Program Structure... of va sisk tides Aree oor
 
 Peet PE gaa cvi-anaitsde evawea averse euayeaevaessioncronns Fee Sind sea ear Ne orn RST RR Peon aE ema ala vga reo
@@ -15820,7 +15400,7 @@ Sar celal Sc hones foe Bret tn SC urtar |i irri Wer etsarriill Sooner tats
 _ CN — ————— A _——n AT SS vam
 cro Ovesne Khia hbao-Selet ara h hes 1] se Hetamahina Cvfared 66 Studer baal
 
-# oo
+oo
 fo Pas
 
 Tiie irequenty asked questions (FAQs) for the B.Tech. programs can be found fpere.
@@ -16350,7 +15930,7 @@ bate 24 OF R024
 
 101
 
-Annexure VIII
+## Annexure VIII — PG academic process and practice
 
 PG program Academic
 Process and Practice
@@ -16399,7 +15979,7 @@ P47 1 Edueaton Loan tz
 i 2 Retund Poiey i
 118 Financial fesetanet.. : ; ee Ia
 ? 1.8 Application Procedure......, _——— ; y 3
-# 1-81 Choice of Speci b Za tOys oa cee tceedesetasanannyere ses eect iaugbdeaity: aw WS
+1-81 Choice of Speci b Za tOys oa cee tceedesetasanannyere ses eect iaugbdeaity: aw WS
 2 LIOF AG ata aaa EEE : eh _ 14
 21.11 Important Dates for A Tach. (ICT) Admissions tentative) retires ee 14
 O18 Foot HUIS occ ec spatesvejavesceecaocaasnnpnanertectieesestensesieeenacnieretennennnsetis rote 14
@@ -16910,7 +16490,7 @@ The refund pobey for the wekkiraweng candidates will be monccondance yall the UG
 
 18 Financdal Assistance
 
-# GATE Admitted Students: Eligitte for a monih'y sipend ol Rs. 15,000 m ihe tor of 4
+GATE Admitted Students: Eligitte for a monih'y sipend ol Rs. 15,000 m ihe tor of 4
 Teaching Assistanisnip dunny the first semesie
 
 : Non-GATE Admitted Students: Eligible for a monthly stipend ot As. 12,500 in thee form
@@ -18781,7 +18361,7 @@ Directar
 
 149
 
-Annexure IX
+## Annexure IX — Academic Council and Board of Studies
 
 Academic Council and
 Board of Studies
@@ -18952,7 +18532,7 @@ DA-1ET
 
 154
 
-Annexure X
+## Annexure X — Board of Studies minutes
 
 Board of Studies Minutes
 of Meeting
@@ -19457,7 +19037,7 @@ Compiled on 15! March 2025
 
 166
 
-Annexure Xl
+## Annexure XI — Academic Council minutes
 
 Academic Council Minutes
 of Meeting
@@ -19893,7 +19473,7 @@ Pape dof a
 
 Lf?
 
-Annexure Xll
+## Annexure XII — Multidisciplinary courses 2024-25
 
 List of Multidisciplinary
 courses offered in AY
@@ -19948,7 +19528,7 @@ Ta [es foro acisconenatin
 ae [0 feosictontonobes
 Pa [ane [esimenoen
 
-Annexure XIll
+## Annexure XIII — Internship and project registration
 
 Students registered for
 Internship, Project related
@@ -20010,7 +19590,7 @@ PC334 Tech Research Internship a
 PObAg MS-IT Summer internship
 PCE76 MTech Major Praject-1
 
-Annexure XIV
+## Annexure XIV — Examination policy
 
 Policy on Examination
 System
@@ -20225,7 +19805,7 @@ While leaving the examination hall the students should not hang around to
 discuss the paper. As there may be other examinations still in progress,
 quicth leave the building to ensure that you do not disturb the
 
-Annexure XV
+## Annexure XV — Evaluation policy
 
 Policy on Evaluation
 Practices
@@ -20300,7 +19880,7 @@ and PCr thesis progress evaluation.
 
 189
 
-Annexure XVI
+## Annexure XVI — Question paper setters and examinations
 
 Policy on Question Paper
 Setters, Board of
@@ -20459,7 +20039,7 @@ course objectives, examination and ¢cvaluation effectively.
 
 194
 
-Annexure XVII
+## Annexure XVII — Programme eligibility
 
 Eligibility Criteria for all
 programs.
@@ -20789,7 +20369,7 @@ objection certifica te’ (NOC) issued by the head of the organisation / institu
 
 202
 
-Annexure XVIII
+## Annexure XVIII — Fee structure
 
 Fee structure of the
 University
@@ -20819,9 +20399,9 @@ Ea Mi Des (CO) Pas ae ff et a=
 * Charpes are at actuals.
 * Hostel and ebeckricity charpes, wherever applicable,
 
-# Refundatle amount,
+Refundatle amount,
 
-Annexure XIX
+## Annexure XIX — Tuition fee waiver
 
 Tuition Fee Waiver Scheme
 details
@@ -20914,7 +20494,7 @@ SAVIANI PARAM PARESHKUMAR
 
 207
 
-Annexure XX
+## Annexure XX — Finance Committee minutes on fees
 
 Minutes of Finance
 Committee Meeting for
@@ -21026,7 +20606,7 @@ item/s, and the meeting ended with a vote of thanks to the Chair.
 
 211
 
-Annexure XX!
+## Annexure XXI — Faculty advertisements
 
 Faculty recruitment
 advertisement
@@ -21187,16 +20767,16 @@ dedication to nurturing bright young minds.
 
 * Computer Science
 
-# Dota Science
+Dota Science
 
-# Electronics and VLSI Design
+Electronics and VLSI Design
 
 @ Statistics & Probability
 
 @ Humonities and Social Sciences
 
 , 4 - SCAN FOR MORE INFO
-# Communication Design
+Communication Design
 
 Bi Minimum Eligibility Criteria:
 
@@ -21214,7 +20794,7 @@ PRY P ul
 Send your CV and research & teaching
 statements to dean_faculty@dalict.ac.in
 
-Annexure XAill
+## Annexure XXII — Faculty recruitment
 
 Faculty recruitment process
 
@@ -21427,7 +21007,7 @@ In case of reversal of a decision of the FRC by the Director the nationale for r
 
 220
 
-Annexure XXilll
+## Annexure XXIII — Faculty appraisal
 
 Faculty Self-Appraisal form,
 mechanism and assessment
@@ -21713,7 +21293,7 @@ iver |
 
 Pa
 
-Annexure XXIV
+## Annexure XXIV — Corpus fund
 
 Details of the Corpus Fund
 
@@ -21794,7 +21374,7 @@ Bate : Saptember 28, sO74
 
 Z31
 
-Annexure XXV
+## Annexure XXV — Audited income and expenditure
 
 Audited income and
 expenditure statement for
@@ -22284,7 +21864,7 @@ Menberitie Mn, bay
 Pisce . dderiecdatuad
 Cute |
 
-Annexure XXVI
+## Annexure XXVI — Statutory body meeting dates
 
 Dates of the meetings of the
 statutory bodies
@@ -22321,7 +21901,7 @@ lo ——————— - =
 1 30-01-7025 (Twenty Third FC mecting
 Z 27-03-2025  |Twenty Forth FC meeting
 
-Annexure XXVII
+## Annexure XXVII — Board of Governors minutes
 
 Board of Governors (BoG)
 minutes of meeting
@@ -23369,7 +22949,7 @@ The meeting ended with a vote of thanks to the Chair.
 
 267
 
-Annexure XXVIII
+## Annexure XXVIII — Academic Council minutes
 
 Academic Council (AC)
 minutes of meeting
@@ -24202,7 +23782,7 @@ Page 4 of 4
 
 286
 
-Annexure XXIX
+## Annexure XXIX — Finance Committee minutes
 
 Finance Committee (FC)
 minutes of meeting
@@ -24487,7 +24067,7 @@ Rs. 118.56 lakhs.
 
 The meeting ended with a vote of thanks to the Chair.
 
-Annexure XXX
+## Annexure XXX — School of Law Board of Studies
 
 Board of Studies guidelines
 school of Law
@@ -24703,7 +24283,7 @@ Wf Law (DAAL-Sal.)
 
 S07
 
-Annexure XXXI
+## Annexure XXXI — Academic programme review
 
 otrategies to review
 academic programs
@@ -24774,7 +24354,7 @@ ng ay Lato
 
 305
 
-Annexure XXXIll
+## Annexure XXXII — Faculty and department information
 
 Information
 
@@ -29993,7 +29573,7 @@ Offline
 
 4g?
 
-Annexure XXXIll
+## Annexure XXXIII — Academic results
 
 Faculty-wise and course-
 wise academic results of the
@@ -31253,32 +30833,16 @@ ___ appeared
 
 re |
 
-Annexure XXXIV
+## Annexure XXXIV — DAU Gandhinagar achievements
 
-Other Information with
-Achievements
+UGC inspection PDF page 579, printed page 433.
 
-DA-IICT Gandhinagar achieved MAAC Grade A+ Accreditation in 2024, recognizing its excellence in
-higher education,
-
-Awarded the status of "Center of Excellence’ by the Government of Gujarat, highlighting its leadership in
-research and innovation. In the first cycle awarded for three years from January O04, 202% till academic
-year 2024-25. In the second cycle awarded for a period of six academic years ie. 2025-26 to 2030-31.
-
-Five Star Institution in the category of Universities in the Gujarat State Institutional Ratings Framewark
-(GSIRF), reaffirming institutional excellence for the years 2023 and 7024,
-
-Ranked No. ‘1 under the IRF University Ranking 2023 for overall State Private Universities, a significant
-milestone for DA-ICT.
-
-Granted the Certificate of Nodal Coordination in 7018 for exceptional collaboration and leadership in
-
-coordination efforts.
-
-Awarded a certificate by the Gandhinagar Corporation Swachh Survekshan in 2071 for contributing to
-cleanliness and sustainability initiatives.
-
-Food Safety and Standards Authority of India (FSSAJ) has awarded Five Star ratings to the Institute as
-the Eat Right Campus for the period of 15 May 2025 to 14 May 2027.
-
-433
+| Recognition | Details as reported |
+|---|---|
+| NAAC grade A+ | The achievements summary says 2024. Section 15.1 and the NAAC certificate in Annexure 6 of the 12-B form date the accreditation to 7 September 2023. |
+| Government of Gujarat Center of Excellence | First cycle from 4 January 2022 through academic year 2024-25. Second cycle for six academic years from 2025-26 through 2030-31. |
+| Gujarat State Institutional Ratings Framework (GSIRF) | Five Star Institution in the Universities category in 2023 and 2024. |
+| IIRF University Ranking 2023 | No. 1 for overall State Private Universities. |
+| Certificate of Nodal Coordination | Awarded in 2018 for collaboration and leadership in coordination. |
+| Gandhinagar Corporation Swachh Survekshan | Certificate in 2021 for cleanliness and sustainability. |
+| Food Safety and Standards Authority of India (FSSAI) | The Five Star Eat Right Campus rating took effect on 15 May 2025 and expires on 14 May 2027. |

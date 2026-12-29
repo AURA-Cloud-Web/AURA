@@ -16,190 +16,28 @@ authorization: ["public"]
 
 This document is a PDF resource from DA-IICT / DAU. Content below has been extracted and structured for the DAU PWA knowledge base.
 
-## Main Content
+## UGC 12-B status application — university information as filed
 
-Proforma for Seeking Information
-From State (Public/Private)
-Universities
-for 12-B Status
-by
+University Grants Commission proforma for state universities, PDF pages 3–4, items 1–15.
 
-University Grants Commission
+| Information requested | University response as filed |
+|---|---|
+| Name and type | Dhirubhai Ambani University, private university |
+| Main campus | DA-IICT Road, Gandhinagar 382007, Gujarat, India |
+| University contact | www.dau.ac.in, info@dau.ac.in, 079-68261700 |
+| Vice Chancellor | Dr. Tathagata Bandyopadhyay, director_general@dau.ac.in, 079-68261572 |
+| Registrar | Shri Siddharth Swaminarayan, registrar@dau.ac.in, 079-68261700 |
+| Date of establishment | 1 May 2003 (Annexure 1) |
+| Commencement of academic activities | 6 August 2001 (first Board of Governors meeting minutes dated 28 January 2002, resolution 5(i), Annexure 2) |
+| UGC listing under Section 2(f) of the UGC Act, 1956 | Notifications dated 30 November 2004 and 25 June 2024 (Annexure 3) |
+| University Act amendments | 22 September 2006, 16 May 2007 and 13 May 2024. The 2024 amendment renamed DA-IICT as Dhirubhai Ambani University and expanded its scope to a multidisciplinary university (Annexure 4). |
+| Territorial jurisdiction | Gandhinagar, Gujarat, under Section 3(7) of the original Act dated 6 March 2003 (Annexure 5) |
+| NAAC accreditation, grading and validity period | Grade A+, CGPA 3.32 on a four-point scale, valid 7 September 2023 through 6 September 2028 (Annexure 6) |
+| Other campuses | No other campus and no offshore campus |
+| Programme collaboration | MSc (Agri-Analytics) with Anand Agriculture University, Gujarat and Indian Institute of Remote Sensing (IIRS), Dehradun (Annexures 9.1 and 9.2) |
+| Open and distance learning, online or virtual campus courses | No |
 
-me
-in} ¥
-al
-!
-
-a
-
-Dhirubhai Ambani University
-DA-IICT Road, Gandhinagar - 382007, Gujarat, (India)
-
-INFORMATION FROM STATE (P PRIVATE) UNIVERSITIES
-
-FOR 12-8 STATUS
-
-PROFORMA FOR SEEKIN
-
-Information submitted
-By the University
-Dhirubhai Ambani University
-
-Information Required
-
-Name af the State University
-Whether Public or Private U niversity Private University
-
-| DAAICT Road,
-Gandhinagar - 382 O07,
-Gujarat, India.
-
-Complete postal address of main
-campus of university
-{4s per Act of the university)
-
-Information about University
-
-a. Website a. Website: waw.dauacin
-bb. E-mail b. E-mail: infod@dau.ac.in
-
-e. Landline Phone Nos. c. Landline Phone No: 0795-68761 700
-
-Contact details of Vice Chancellor; indyapadhya
-Official email 1D, landline number and
-Mobile number.
-
-director _peneral@dau.ac.in
-OF9-GE261572
-
-| Contact details of Registrar- Shri Siddharth Swaminarayan
-Official email 10, landline number and | registrar@dau.ac.in
-Mobile number, OF9-68261700
-
-Date of establishment of university. | May 01, 2003
-fAttach Notification issued by the State | State Govt. notification attached as
-Govt. os Annexure-1) Annexure-1
-Date of
-commencement/operationalisation of
-academic activities.
-(Attach Notification issued by the State
-Govt.asAnnexure-2)
-Reference of UGC Letter regarding
-enlisting of name of university in the
-UGC list of universities under Section
-FF) of UGC Act, 1956.
-(Attach copy afletteras Annexure-3) | __
-Whether any amendment has ever Yes.
-been done in the ACT of university after) University Act got amended on September 22, |
-its name is enlisted in the UGC list of 7006, May 16, 2007 and May 13, 2024* attached
-universt ties. | as Annex re-d
-
-|
-=a
-
-August 06, 2001
-First Board of Governors minutes of mecting
-dated 28 January 2002 vide resolution 5 (i).
-Refer Annexure-2
-
-~ UGC notifications dated 30 November 2004 and
-
-25 June 2024 are attached as Annexure-3
-
-Dhirubhai Ambani
-i University
-
-(Mf yes, give details in An nexure-4)
-
-10. Territorial jurisdiction of the university
-| as per its Act
-{Attach copy of relevant Clause/Section
-
-os Annexure-5}
-
-11.
-Rrading and validity period.
-
-(Attach copy of certificate of WAAE os
-Annexure-6
-
-Whether the university has any other
-campus other than the main campus,
-fi yes, give details along with relevant
-approvels as Annexure-?]
-
-Whether university has any off-shore
-Campus,
-
-(i yes, give details along with relevant
-approvals as Annexure-&)
-
-= =
-sia oe
-VE ——— Ee = eae
-
-Whether university has collaboration
-with other institutions (within India
-and/or abroad) for offering its
-proprammes/courses.
-
-{if yes, give details clang with relevant
-oppravals as Annexure-9)
-
-Whether university is offering any
-programme/course under Open and
-Distance learning mode/online
-mode/virtual campus.
-
-{iP yes, oive details along with relevant
-| UGC approvals os Annexure 10)
-
-Dhirubhal Ambani
-University
-
-* This amendment changed the name of DA-NCT
-to Dhirubhai Ambani University, from a
-University offering programs in ICT and allied
-disciplines ta a multidisciplinary University,
-
-Gandhinagar, Gujarat.
-
-Section 3 (7) of the original Act dated March 06,
-2003.
-Refer to attached Annexure:% for details.
-
-Period - September 07, 2023, to September 06, |
-#028
-
-Grade - At
-
-CGPA - 3.32
-
-Grading System Followed - Four-Point Scale
-Attached the NAAC certificate as Annexure-6.
-
-No
-
-Yes,
-
-The university offers the M Se (Agri-Analytics)
-program in collaboration with Anand Agriculture
-University, Gujarat and Indian Institute of
-Remote Sensing (IRS, Dehradun). Mobs
-attached a5 Annexure-9.1 and Annexure-9.2
-
-db pb
-
-Lf.
-
-18.
-
-| 19.
-
-20.
-
-| 31.
+## UGC 12-B application — study centres and further responses
 
 Whether university have Study Centres/
 Facilitation Centres/ Examination
@@ -270,7 +108,7 @@ https://www.daiict.ac.in/ugc-proforma
 
 We now have bwe schools.
 
-# School of Technology
+School of Technology
 (It started in 2001. It has a flat faculty
 structure from the beginning, comprising
 faculty members from different areas:
@@ -484,7 +322,7 @@ repositories for submitting pragramming
 assignments and collaborating an coding
 projects.
 
-# Integrated Library System - KOHA, an
+Integrated Library System - KOHA, an
 open source system with many of its
 features has been a part of the library
 management for a long time. These
@@ -881,7 +719,7 @@ Villages are available as Annexure-R.
 * Refer to Annexure-5 for Sambhav
 activities as part of community services,
 
-# The University signed MoU with bwo local
+The University signed MoU with bwo local
 engineering instituies LORP, Gandhinagar
 and NSIT, Ahmedabad as a mentor.
 
@@ -1045,7 +883,7 @@ Intake,
 
 33 Details of non-teaching staff, 20 98
 
-Annexure-1
+## Annexure 1 — Establishment
 
 Date of establishment of
 University.
@@ -1103,13 +941,13 @@ ine
 
 Tee |
 
-Annexure-2
+## Annexure 2 — Commencement of academic activities
 
-Date of commencement /
-operationalisation of
-academic activities.
-Annexure-2
-Communication Technology Sociely are the members of the first Board of Gevenors
+The UGC 12B application cites resolution 5(i) of the first Board of Governors meeting, dated 28 January 2002, for the commencement of academic activities on 6 August 2001 (PDF page 3, item 7).
+
+### First Board of Governors meeting — resolution 5(i) and related minutes
+
+Communication Technology Society are the members of the first Board of Governors
 in terms of Clause 7 of the Memorandum of Association.
 LOCATION AND ADDRESS OF THE REGISTERED OFFICE OF THE SOCIETY.
 
@@ -1124,7 +962,7 @@ ACTIVITIES
 
 5 (i) The Board noted the actions taken by the Dhirubhai Ambani Foundation in
 starting the Dhirubhai Ambani Institute of Information and Communication Technology
-and commencement of its activities from the 6" August 2001.
+and commencement of its activities from the 6 August 2001.
 
 FIRST AND SUBSEQUENT ACCOUNTING YEARS OF THE SOCIETY.
 
@@ -1165,7 +1003,7 @@ ie : }
 f = |
 ME, ’ e
 
-Annexure-3
+## Annexure 3 — UGC listing
 
 Reference of UGC Letter
 regarding enlisting of name
@@ -1314,7 +1152,7 @@ oo sb os
 
 -_
 
-Annexure-4
+## Annexure 4 — University Act amendments
 
 Amendments in the ACT of
 university after its name is
@@ -2253,7 +2091,7 @@ Coup Gol WDE
 
 23
 
-Annexure-5
+## Annexure 5 — Territorial jurisdiction
 
 Territorial jurisdiction of the
 university as per its Act
@@ -2328,63 +2166,21 @@ rescunch al the Institute relevant we the needs of the eames. al natinal and
 
 ghabal level.
 
-Annexure-6
+## Annexure 6 — NAAC certificate of accreditation and validity period
 
-Details of accreditation by
-NAAC with grading and
-validity period.
-()
+The National Assessment and Accreditation Council (NAAC) awarded Dhirubhai Ambani Institute of Information and Communication Technology (DA-IICT), Gandhinagar, Gujarat, grade A+ and a CGPA of 3.32 on a four-point scale. The certificate is dated 7 September 2023 and valid through 6 September 2028 (12-B PDF page 53).
 
-J
+## Annexure 7 — Other campuses
 
-Annexure-6
+The university reported no campus other than the main campus.
 
-ra
-4 Nana
-
-ay
-~
-
-rere ake of see
-
-aE wort ar FSP, Feat
-NATIONAL ASSESSMENT A AND ACCREDITATION COUNCIL
-
-Ae Aniencinens Jinan of tiie Conversitv Grats Cea
-
-CAPRA TCA
-
-Certificate of “Aeeredttation
-
-The Cxecutive Committee of the
-‘National ‘Assessment and Accreditation Council
-i pleas ed fo declare
-
-Dhtrubhat Ambani Institute of Information and
-Communication Technology ( DA LICL
-Gandhinagar, Gujaral as
-‘Accredited
-wth OG PA of 3.42 an four point seale
-af (A* grade
-valid up to September 06, 2028
-
-date : September G7, 2023
-
-ax
-Annexure-/
-
-Whether the university has
-any other campus other
-than the main campus.
-
-(Not Applicable)
-Annexure-8
+## Annexure 8 — Offshore campus
 
 Whether university has any
 off-shore campus.
 
 (Not Applicable)
-Annexure-9.1
+## Annexure 9.1 — Institutional collaboration
 
 Collaboration with other
 institutions (within India
@@ -2633,7 +2429,7 @@ Dean PG Studies
 
 46
 
-Annexure-9.2
+## Annexure 9.2 — Institutional collaboration
 
 Collaboration with other
 institutions (within India
@@ -2900,7 +2696,7 @@ Address: DA-IICT, Gandhinagar 382 007, Address: IRS. 4, Kalidas Road.
 Gujarat Dehradun — 248 001 (Uttarakhand)
 (Authorized Signatory) (Authorized Signatory)
 In the presence of Witnesses. In the presence of Witnesses
-# egies =
+egies =
 {MZ WET,
 
 tl as kor i
@@ -2921,7 +2717,7 @@ WITNESS-2 ——— WITNESS-2_ Gap u? Bidutyng
 Date Date:
 
 Bor © Smee A bleibt Pee bey ees bobs ae wanes ged Coe seepigr ete (ELT ad eh
-Annexure-10
+## Annexure 10 — Distance learning
 
 Whether university is
 offering any
@@ -2929,7 +2725,7 @@ orogramme/course under
 Open and Distance learning
 mode/online mode/virtual
 Campus.
-Annexure-11
+## Annexure 11 — Study centres
 
 Whether university have
 study Centres/ Facilitation
@@ -2941,7 +2737,7 @@ Campus of university.
 
 WY
 
-Annexure-12
+## Annexure 12 — Ombudsperson and student grievances
 
 Appointment of
 Ombudsperson and
@@ -3162,7 +2958,7 @@ BAC Wales tens digi Aires parte great ra
 
 51
 
-Annexure-13
+## Annexure 13 — Student and teacher numbers
 
 Total Number of students
 and teachers tn the current
@@ -3215,7 +3011,7 @@ fo
 
 53
 
-Annexure-14
+## Annexure 14 — Land use and built-up areas
 
 Details of land utilisation
 and built-up areas
@@ -3452,7 +3248,7 @@ SSS
 nle
 “ls
 
-Annexure-15
+## Annexure 15 — Equipment costs
 
 Total cost of the equipment
 procured
@@ -4975,7 +4771,7 @@ BEHIND LT-3 & BEHIND RE (OW 324778)
 
 #3
 
-Annexure-16
+## Annexure 16 — PhD and postgraduate programmes
 
 Details of Ph.D. and Post-
 Graduate
@@ -5017,7 +4813,7 @@ EE eb
 
 ats ef
 
-Annexure-17
+## Annexure 17 — Programme fees
 
 Programme/Course-wise
 fee structure and Its basis
@@ -5157,7 +4953,7 @@ item's, and the meeting ended with a vote of thanks to the Chair.
 
 86
 
-Annexure-18
+## Annexure 18 — Student intake
 
 Details of year-wise and
 programme-wise student
@@ -5217,7 +5013,7 @@ ft eee
 
 ae
 
-Annexure-19
+## Annexure 19 — Teaching staff
 
 Details of department-wise
 teaching staff
@@ -6267,7 +6063,7 @@ ALO7-2025 | Adhoe | Part Time
 
 g/
 
-Annexure-20
+## Annexure 20 — Non-teaching staff
 
 Details of non-teaching staff
 5.Na.
@@ -7006,7 +6802,7 @@ MoU with the engineering institute NSIT.
 
 | Institute Program
 
-Annexure-A
+## Annexure A — Academic Bank of Credits
 
 Academic Bank of Credits
 (ABC) portal and National
@@ -7033,7 +6829,7 @@ om] PIERS, SENET) [7]
 pecddy aE Ey
 
 Gur Fa}
-Annexure-B
+## Annexure B — Infrastructure photographs
 
 Photographs of Other
 Infrastructural Facilities
@@ -7118,7 +6914,7 @@ ee Se
 
 Resou mire, Into imdhinagar, Gujarat
 
-Annexure-C
+## Annexure C — Academic integrity policy
 
 Academic Integrity Policy
 
@@ -7450,7 +7246,7 @@ bites] wre lupe. ag. in potion TP TISdS acodemic-integnty-Reguiation 2016. pak
 
 a7
 
-Annexure-D
+## Annexure D — Innovation and R&D
 
 Report on Special Features
 of Innovation and R&D
@@ -8370,7 +8166,7 @@ Each faculty mamber- after the confirmalion of their service - is eligible to re
 gfant af Rs. 1.0 laxh on the tst of April of every year (1) whose vakdity will ba-over Ihe current
 financial year and the next two years, Le., until the 30h of March of ¥+3.
 
-# The CPDA grant received an the ist April ofthe Year ¥-3 that remains unuilized on the
+The CPDA grant received an the ist April ofthe Year ¥-3 that remains unuilized on the
 30th Mareh of Y shall lapse
 
 * The sggregste CPDA grant on, ¢.9.. the sto April of ¥ will, therefore; be Rs. 3 lakhs
@@ -8996,7 +8792,7 @@ Time based Algorithms running on the mobile as computing device
 
 fi
 
-Annexure-E
+## Annexure E — Research and academic activities
 
 Research and Academic
 activities
@@ -12079,7 +11875,7 @@ Sac SUP Pg On a ee
 Fil par diet
 i Pepe BAA iy
 
-Annexure-F
+## Annexure F — Placements 2024-25
 
 Placement Details of
 2024-25 Graduating Batch
@@ -12567,7 +12363,7 @@ Te | Fog a0 [PATIL PHA THiAM GaLIPRLIMAR ew
 
 132
 
-Annexure-G
+## Annexure G — UG placement audit 2023-24
 
 Placement Audit Report for
 2023-24 of the UG
@@ -13351,7 +13147,7 @@ Page Foro
 
 Sees —s--— i ee
 
-Annexure-H
+## Annexure H — PG placement audit 2023-24
 
 Placement Audit Report for
 2023-24 of the PG
@@ -13802,7 +13598,7 @@ Pape B of &
 
 {51
 
-Annexure-l
+## Annexure I — Green initiatives
 
 Photographs of Green
 Initiatives
@@ -13845,7 +13641,7 @@ Dey, ij | * | OP Rep Geren
 _lndia
 
 158
-Annexure-J
+## Annexure J — Gender sensitization
 
 Details about Gender
 sensitization Workshop
@@ -13897,7 +13693,7 @@ rt
 
 lie
 
-Annexure-K
+## Annexure K — NEP compliance
 
 Report on NEP-Compliance
 
@@ -14122,7 +13918,7 @@ Lt
 
 .
 
-Annexure-L
+## Annexure L — Anti-ragging initiatives
 
 Zero Tolerance towards
 Ragging
@@ -14246,7 +14042,7 @@ Gandhinagar, Gujarat
 
 173
 
-Annexure-M
+## Annexure M — Student wellbeing
 
 Initiatives taken for the
 Students Wellbeing
@@ -14271,7 +14067,7 @@ seli-improvement, relationships. academic siress, ane
 psychological well-being.
 m Student lecdback - inereased confidence, satisfaction, and a
 sense ol being heard and supported.
-# Student Counselling’ Psychology) cell
+Student Counselling’ Psychology) cell
 Initiated tora wider reach of on-cumpus counseling assishince
 © ‘The ecll comprises Dean Students, Campus Counsellors to oversee the
 functioning of the cell. and a student peer support group consisting of
@@ -14323,7 +14119,7 @@ the hostel led by the hostel supervisor.
 Students if found guilty of violating anti-drug rules are immediately
 taken inte DAC proceedings and handed over scrious penalties.
 
-Annexure-N
+## Annexure N — YourDost
 
 Unique Initiative “YourDost”
 as a part of Students
@@ -14608,7 +14404,7 @@ www.yourdost.com
 
 Ls
 
-Annexure-O
+## Annexure O — Student clubs and committees
 
 Activities of Student Clubs
 and Committees
@@ -14662,17 +14458,17 @@ es AlCuh
 
 * Propranimniing Club
 
-# Research Clul
+Research Clul
 
 © Blectronics Mobhy Chih (EMC)
 
 © Google Developer Group (G00)
 
-# FREE Stade rach
+FREE Stade rach
 
 @®  Micreott Student Technical Cluls (MST)
 
-# Cyber Information and Network Security Chub (CINS)
+Cyber Information and Network Security Chub (CINS)
 
 iitural, Creative & Performing Aris Clubs
 ® Prose (lub
@@ -14719,7 +14515,7 @@ inclusivity in biphior odecition institutions,
 
 202
 
-Annexure-P
+## Annexure P — Student sports
 
 Summary of Students’
 sports Activities
@@ -14827,7 +14623,7 @@ COMMIMUENILY engeee mic.
 
 7
 
-Annexure-Q
+## Annexure Q — Rural internship
 
 Details about Rural
 Internship
@@ -15252,7 +15048,7 @@ sre Kanan Fondnion aed cect‘
 
 aor
 
-Annexure-R
+## Annexure R — Unnat Bharat Abhiyan
 
 Details about
 Unnat Bharat Abhiyan
@@ -15263,7 +15059,7 @@ i alle a flagship program of Ministry of Edbuootion (hot), Go MURR an a i
 Gita WeA- Bit Wid- SP ad- Sle aid- Stet ara pa
 
 ! ] | |
-# | About USA ~ | SEG | RC] -| Pl “| Field Experience- Themes Viceo Gallery | Publications~ More ~
+| About USA ~ | SEG | RC] -| Pl “| Field Experience- Themes Viceo Gallery | Publications~ More ~
 
 i
 List of Participating Institutes
@@ -15371,7 +15167,7 @@ Fo WBA Brochure = July 2025
 
 Contac? us
 
-Annexure-S
+## Annexure S — Sambhav community service
 
 Students community service
 group - Sambhav Activities
@@ -15394,7 +15190,7 @@ proceeds from this book sale drive are used to partially fund the orphanage visi
 ih
 1
 
-Annexure-T
+## Annexure T — LDRP agreement
 
 MoU with
 the engineering institute
@@ -15493,7 +15289,7 @@ bath April, 2024
 
 221
 
-Annexure-U
+## Annexure U — NSIT agreement
 
 MoU with
 the engineering institute
@@ -15687,7 +15483,7 @@ Gandhinagar Ahmedabad
 Mentor lentee
 
 Date: 22" August, 2025
-Annexure-V
+## Annexure V — LDRP activities
 
 Activity Report
 LDRP, Gandhinagar
@@ -15943,7 +15739,7 @@ eae
 
 23g
 
-Annexure-W
+## Annexure W — NSIT activities
 
 Activity Report
 NSIT, Ahmedabad
@@ -16137,7 +15933,7 @@ lisiaied nis
 
 4. Explainability & Forensic Reporting
 
-# Explainable ALCAAT) Liteeradion: d
+Explainable ALCAAT) Liteeradion: d
 o Silieney maps & heatinaps highlight manipulated facial regions.
 eo Mention visualization from inensformers to show decision focus.
 > Temporal visualization to show when inconsistencies ocour (e.g. 50
@@ -16225,7 +16021,7 @@ doguneniation.
 e Augmented dataset
 Pep sili |
 
-# Develop dataset preprocessing pipeline
+Develop dataset preprocessing pipeline
 (face detection, alignment,
 normalization).
 
@@ -16430,7 +16226,7 @@ and whether in-house R&D unit of the finn is recognised by DSI.
 4. Any other information in suppert of the proposal,
 
 24?
-Annexure-X
+## Annexure X — Anchor Institute Program
 
 List of programs conducted
 under Anchor Institute

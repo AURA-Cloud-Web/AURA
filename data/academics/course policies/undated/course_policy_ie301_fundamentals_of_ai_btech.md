@@ -1,6 +1,5 @@
 ---
 title: "IE301 Fundamentals of AI Btech"
-url: "#"
 category: "Academics - Course Policies"
 scraped_by: "Madhav Thesiya"
 scraped_date: "2026-06-30"

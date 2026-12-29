@@ -647,7 +647,7 @@ shape the world with knowledge, integrity, and
 purpose.
 
 22 
-Academics 
+## Academics
 Over the past year, DAU has remained 
 dedicated to its mission of fostering 
 academic 
@@ -865,7 +865,7 @@ grades, SAT II, or JEE Main 2024.
 Gujarat domicile were eligible under 
 this 
 category. 
-Admissions 
+## Admissions
 were 
 managed by ACPC, based on GUJCET 
 scores.
@@ -1039,7 +1039,7 @@ a strong sense of community and belonging.
 Undergraduate Orientation Programme, 2024.
 
 28 
-Financial Support Overview 
+## Financial Support Overview
 The Institute offers various financial support 
 options, including fellowships, scholarships, and 
 Teaching and Research Assistantships, to eligible 
@@ -1205,7 +1205,7 @@ Partnership to establish the Enago Scholars
 Doctoral Fellowships, focusing on research 
 across diverse fields. 
 - Erisha Space Private Limited, New Delhi: A 
-Memorandum of Understanding (MoU) 
+## Memorandum of Understanding (MoU)
 between DAIICT and Erisha Space Private 
 Limited 
 to 
@@ -1360,7 +1360,7 @@ in Annexure 1.
 31
 
 32 
-Research and Development 
+## Research and Development
  
 I am pleased to highlight the remarkable 
 research and innovation achievements of our 
@@ -2044,7 +2044,7 @@ Recognition
 Hemant A. Patil
 
 40 
-Faculty Research and Publications 
+## Faculty Research and Publications
  
 At DAU, research is not just a pursuit—it’s a 
 collaborative journey that brings together 
@@ -2374,7 +2374,7 @@ et al (eds), Springer, Cham, 2025, pp. 75-
 91, doi: 10.1007/978-3-031-81404-4_7, 
 ISBN: 9783031814044.  
  
-Journal Papers 
+## Journal Papers
 1. Abhishek Gupta, and Xavier Fernando, 
 "Latency 
 Analysis 
@@ -4057,7 +4057,7 @@ Infrastructure of new M. Des. in IUxD
 course at DAU.
 
 56 
-Awards and Professional Activities 
+## Awards and Professional Activities
  
 The true strength of our institution lies in the 
 outstanding expertise and dedication of its faculty 
@@ -4950,7 +4950,7 @@ International Symposium on Distributed,
 Autonomous Robotic Systems, NY, USA, 
 October 28-30, 2024 
  
-Sponsored Research Projects 
+## Sponsored Research Projects
  
 Prof Abhishek Jindal  
 - Title: Artificial General Intelligence and 
@@ -5352,7 +5352,7 @@ Kushal Desai, M.Tech. Student).
 Faculty group photograph during the UG Orientation Programme, 2024.
 
 68 
-Placements and Internships 
+## Placements and Internships
  
 At DAU, we are proud of our exceptional track 
 record 
@@ -5544,7 +5544,7 @@ applications, problem-solving capabilities, and
 industry readiness.
 
 70 
-Students Activities and Achievements
+## Students Activities and Achievements
  
 At DAU, we take immense pride in fostering a vibrant 
 and inclusive campus that serves as a home to some 
@@ -5714,7 +5714,7 @@ while
 highlighting the importance of sustainable 
 practices through physical activity. 
  
-Sports Committee 
+## Sports Committee
 Concours 2024 (7th–10th November 2024): 
 Organised by the Sports Committee, Concours 
 2024 was a four-day inter-college sports event 
@@ -6659,7 +6659,7 @@ community
 engagement.
 
 84 
-Nineteenth Convocation 
+## Nineteenth Convocation
  
 Dhirubhai Ambani University (DAU), formerly 
 known as Dhirubhai Ambani Institute of 
@@ -6924,7 +6924,7 @@ community.
 Undergraduate and postgraduate group photograph, 19th Convocation.
 
 88 
-Alumni Activities 
+## Alumni Activities
  
 Dhirubhai Ambani University (DAU), formerly 
 DA-IICT, maintains a robust global network of 
@@ -7171,7 +7171,7 @@ reflect DA-IICT’s continuous evolution and
 pursuit of excellence.
 
 93 
-Faculty Appointments 
+## Faculty Appointments
 The following faculty have joined the University during 2024-25: 
 - Parth Mehta, Adjunct Faculty, on 01 August 2024 
 - Ankush Chander, Adjunct Faculty, on 01 August 2024 
@@ -7213,7 +7213,7 @@ The following faculty have joined the University during 2024-25:
 - Subhas C. Nandy, Chair Adjunct Faculty, on 07 July 2025 
 - Gopendra Vikram Singh, Assistant Professor, on 21 July 2025 
  
-Staff Appointments 
+## Staff Appointments
 - Ayar Kalpeshbhai Ratnabhai, Library Trainee, on 01 August 2024 
 - Khasiya Jayeshkumar Hirabhai, Library Trainee, on 01 August 2024 
 - Rathva Hiteshkumar Pravinbhai, Library Trainee, on 01 August 2024 
@@ -7313,7 +7313,7 @@ Project Staff Appointments
 - Ronak Goswami, Junior Research Fellow, on 18 July 2025 
  
  
-Learning and Development 
+## Learning and Development
 During the academic year, the Human 
 Resources Department at DAU remained 
 committed to strengthening the Institute’s 
@@ -7733,7 +7733,7 @@ Netsim Standard
 Grammarly 
 - Microsoft Campus Agreement, Google 
 Education Plus Subscription. 
-Resource Centre 
+## Resource Centre
 The Resource Centre (RC) is a vital hub for 
 academic excellence at Dhirubhai Ambani 
 University (DAU). It is a State-of-the-Art 
@@ -8022,7 +8022,7 @@ usage of both print and electronic
 resources. The students were given a tour 
 around the RC to familiarize them with the 
 facilities and services. 
-Campus Infrastructure 
+## Campus Infrastructure
 During the year, the Institute continued to 
 enhance 
 and 
@@ -8148,7 +8148,7 @@ Consumables
 108 
 Annexures 
  
-Annexure 1: Statutory Authorities 
+## Annexure 1: Statutory Authorities
 Management 
 Academic Council 
 Dr. Tathagata Bandyopadhyay, 
@@ -8348,7 +8348,7 @@ Prof. Mukesh Tiwari, Director, IQAC
 Member by position
 
 112 
-INSTITUTE OFFICIALS 
+## INSTITUTE OFFICIALS
  
 Director General 
 Dr. Tathagata Bandyopadhyay 
@@ -8548,7 +8548,7 @@ Prof. Pritam Anand, Convenor
 Prof. Sreeja Rajendran, Co-convenor
 
 114 
-Annexure 2: Thesis Dissertations 
+## Annexure 2: Thesis Dissertations
  
 M. Tech Dissertations: 
 1. Choudaha, 
@@ -8771,7 +8771,7 @@ Applications; xviii, 215 p.; 2025. Supervisor:
 (Saurabh Tiwari and Sanjay Srivastava)
 
 116 
-Annexure 3: Faculty Members 
+## Annexure 3: Faculty Members
  
 Faculty with Areas of Interest 
 Regular Faculty – School of Technology 
@@ -9785,7 +9785,7 @@ technologies to revamp the Indian rural
 ecosystem.
 
 131 
-Annexure 4: Officers and Staff 
+## Annexure 4: Officers and Staff
  
 Accounts & Finance 
 Mr. Dashank Hemantbhai Shah, Deputy Chief Finance Officer (Taxation & Finance) 
@@ -9941,7 +9941,7 @@ Mr. Vishal Dodiya, Assistant Store
 Mr. Rajvi Darshankumar Punambhai, Executive - Stores and Purchase
 
 134 
-Annexure 5: Lab Equipment Details 
+## Annexure 5: Lab Equipment Details
  
 Equipment Detail 
 Qty 
@@ -9971,7 +9971,7 @@ biometric reader to support upto 3000 biometric users
 01
 
 135 
-Annexure 6: Annual Accounts
+## Annexure 6: Annual Accounts
 
 136
 

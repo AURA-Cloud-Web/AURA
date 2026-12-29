@@ -1,6 +1,5 @@
 ---
 title: "Event Reports November 25 to May 26"
-url: "#"
 category: "SBG & Clubs - Events"
 scraped_by: "Madhav Thesiya"
 scraped_date: "2026-07-04"
@@ -73,13 +72,13 @@ authorization: ["student", "faculty"]
 | Microsoft Student Technical Club (MSTC) | FaceOff - 6.0 | 06/04/2026 to 10/04/2026 |
 | Readers’ society | Displacement and Dignity- Jhumpa Lahiri | 08/04/2026 |
 | Cubing Club | Mosaic for ETSIF | 09/04/2026 |
-| The Debating society | Prized British Parliamentary Debate | 09/04/2026 |
+| The Debating society | Prized British Parliamentary Debate | 09/04/2026 (listed on both 9 and 17 April 2026, separate sessions unconfirmed) |
 | Headrush | M.E.L.A.S Quiz | 10/04/2026 |
 | IEEE Student Branch | Tic-Tech-Toe ‘ 26 | 10/04/2026 to 12/04/2026 |
 | Programming club | IPC 6 ( Interwing Round 1) | 13/04/2026 |
 | Programming club | Interwing round 2 | 15/04/2026 |
 | DTG | Krishna Leela | 16/04/2026 |
-| The Debating Society | Prized British Parliamentary Debate | 17/04/2026 |
+| The Debating Society | Prized British Parliamentary Debate | 17/04/2026 (listed on both 9 and 17 April 2026, separate sessions unconfirmed) |
 | The Debating Society | Intra DA Parliamentary Debate | 21/04/2026 to 22/04/2026 |
 | Film Club | Udta Punjab- Movie Screening | 23/04/2026 |
 | SBG | Felicitation Ceremony | 24/04/2026 |

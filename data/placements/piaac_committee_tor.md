@@ -54,33 +54,33 @@ The Committee is responsible for policy guidelines and implementation strategies
 
 ## Indicative Punishment Table
 
-*(Merged in from `student_services/placements.md` during dedup, 2026-08-09 — sourced from the live placements page rather than the PIAAC PDF itself.)*
+*Summary checked against the PIAAC office order of 6 November 2025, PDF pages 3–6. Penalties are indicative and depend on the severity of the breach.*
 
-| Offense | Punishment |
+| Offense | Indicative penalty (punishment) |
 |---|---|
-| Absence from mandatory employability sessions >1 day | Ineligible for Day-0 companies (exception: documented medical reason) |
+| Absence from mandatory employability sessions >1 day | Ineligible for Day-0 companies (exception: medical reason with proof) |
 | Canvassing/misleading resume info | Debarred for next 1 company |
 | Dress code violation during recruitment process | Debarred for next 1 company |
 | Mobile phone use during placement process | Debarred for next 1 company |
 | Impersonation/proxy attendance | Debarred for next 1 company |
 | Spreading false/misleading placement info | Debarred for next 1 company |
-| Failure to attend a process after registering | Debarred for next 2 companies (exception: documented medical reason) |
+| Failure to attend a process after registering | Debarred for next 2 companies (exception: medical reason with proof) |
 | Direct/indirect contact with company reps outside official channels | Debarred for next 2 companies |
 | Misconduct toward company officials | Debarred for next 2 companies |
 | Misconduct toward Placement Cell/SPC reps | Debarred for next 2 companies |
 | Unlawful/prohibited activity connected to placements | Debarred for next 2 companies; possible DAC referral |
-| Unfair practices in company assessments (unauthorized devices, remote test locations) | Debarred for next 3 companies (exceptions possible for documented reasons) |
+| Unfair practices in company assessments (unauthorized devices, unapproved test locations) | Debarred for next 3 companies (possible exceptions for documented medical reasons, overlapping on-campus internship schedules or ongoing international internships preventing attendance) |
 | Interference in official placement procedures (slot manipulation, lobbying) | Debarred for next 3 companies |
 | Unauthorized disclosure of company-specific info (CTC, schedule) to other orgs | Debarred for next 4 companies |
 | Forgery/impersonation/identity misuse | Debarred for next 4 companies |
-| Financial misconduct/fraud at the company | Ineligible for placement; referred to DAC + concerned faculty body |
-| Gender-related complaint from company | Same as above (ineligible + DAC referral) |
-| Defamatory/inappropriate content about company/DAU on social media | Same as above |
-| Declining an already-accepted campus job offer | Ineligible for further placement |
-| Defaming the University/Placement Cell | Same as financial misconduct tier |
-| Leaving an internship early without written approval | Referred to DAC + faculty body, possible denial of future references |
-| Unethical practices reported by company (leaving after training, lack of commitment) | Same as above |
-| Any indiscipline/misconduct during internship, reported before degree awarded | May be referred to DAC at PIAAC's discretion |
+| Financial misconduct/fraud at the company | Ineligible for placement. Referred to DAC and the concerned faculty body for further action, including possible denial of future reference letters or recommendations for employment or internships. |
+| Gender-related complaint from company | Ineligible for placement. Referred to DAC and the concerned faculty body for further action, including possible denial of future reference letters or recommendations for employment or internships. |
+| Defamatory/inappropriate content about company/DAU on social media during SI/WI/J | Ineligible for placement. Referred to DAC and the concerned faculty body for further action, including possible denial of future reference letters or recommendations for employment or internships. |
+| Declining a job offer obtained through campus placement | Ineligible for further placement |
+| Defaming the University/Placement Cell during placements or an internship | Ineligible for placement. Referred to DAC and the concerned faculty body for further action, including possible denial of future reference letters or recommendations for employment or internships. |
+| Leaving an internship early without prior written intimation or approval from the Placement Office | Referred to DAC and the concerned faculty body for further action, including possible denial of future reference letters or recommendations for employment or internships. |
+| Unethical practices reported by company during internship or job tenure before degree award (leaving after training, lack of commitment) | Referred to DAC and the concerned faculty body for further action, including possible denial of future reference letters or recommendations for employment or internships. |
+| Any indiscipline/misconduct during internship, reported by the company before degree awarded | May be referred to DAC at PIAAC's discretion |
 
 **Fines & Appeals:** PIAAC may impose monetary fines (deducted from caution deposit) tracked in a dedicated "PIAAC Fine" ledger used solely for placement activities. Students may submit **one appeal to the Director General within 2 weeks** of a PIAAC decision, with documentary evidence; the Director General's decision is final and binding.
 
@@ -207,36 +207,38 @@ document.
 
 ### Indicative Placement Policy Violations and Punishments
 
-| S.No. | Offense / Breach / Violation | Punishment(s) | Exception |
+
+PDF pages 3–6. Rows 17, 18 and 20 refer to row 16. Row 22 refers to row 21. The penalties are repeated below for clarity.
+| S.No. | Offense / Breach / Violation | Indicative penalty (punishment) | Exception |
 | :---: | :--- | :--- | :--- |
-| **1** | Absence from employability skill sessions (Pre-Placement Tests, Mock GD’s, Technical Boot camps, Interview Preparation Workshops, Training Sessions, Guest Lectures, etc.) for more than 1 day. | Ineligible for Day-0 companies. | Medical reason with proof. |
-| **2** | Canvassing in any form including misleading information in resume (e.g., CPI, electives, projects, internships, etc.). | Ineligible for placement for their respective programs. | NA |
+| **1** | Absence from mandatory employability skill sessions (Pre-Placement Tests, Mock GD’s, Technical Boot camps, Interview Preparation Workshops, Training Sessions, Guest Lectures, etc.) for more than 1 day. | Ineligible for Day-0 companies for their respective programs. | Medical reason with proof. |
+| **2** | Canvassing in any form including misleading information in resume (e.g., CPI, electives, projects, internships, etc.). | Debarred for next 1 company. | NA |
 | **3** | Dress code violation during campus recruitment processes. | Debarred for next 1 company. | NA |
 | **4** | Mobile phone use during placement process including Pre-Placement Talk, Written Test, Interviews, etc. | Debarred for next 1 company. | NA |
 | **5** | Engaging in impersonation or proxy attendance during any stage of the company’s campus recruitment process (PPTs, written tests, etc.). | Debarred for next 1 company. | NA |
 | **6** | Dissemination of false or misleading information concerning placement activities at DAU during the placement process. | Debarred for next 1 company. | NA |
-| **7** | Failure to attend the placement process of a company after registering for it. | Debarred for next 2 companies. | Documented medical reason with verifiably prompt notice. |
+| **7** | Failure to attend the placement process of a company after registering for it. | Debarred for next 2 companies. | Documented medical reason with verifiable proof. |
 | **8** | Engaging in any direct or indirect communication with company representatives through email, calls, or social media platforms before, during, or after the placement process. | Debarred for next 2 companies. | NA |
-| **9** | Any act of misconduct toward placement activities (PPTs, written tests, interviews, etc.), irrespective of provocation. | Debarred for next 2 companies. | NA |
+| **9** | Any act of misconduct toward company officials during placement activities (PPTs, written tests, interviews, etc.), irrespective of provocation. | Debarred for next 2 companies. | NA |
 | **10** | Any form of verbal or written misconduct toward Placement Cell representatives or Student Placement Cell members (SPC). | Debarred for next 2 companies. | NA |
 | **11** | Engaging in unlawful or prohibited activities connected to placement processes, either on or off campus. | Debarred for next 2 companies; possible referral to DAC. | NA |
-| **12** | Use of unfair practices during on-campus company assessments, including possession of unauthorized devices or attempting tests from locations not approved by the Placement Office. | Debarred for next 3 companies. | Exceptions may be granted for documented medical reasons, overlapping internship schedules, or ongoing international internships that prevent attendance on the specified test date. |
+| **12** | Use of unfair practices during company assessments, including possession of unauthorized devices or attempting tests from locations not approved by the Placement Office. | Debarred for next 3 companies. | Exceptions may be granted for documented medical reasons, overlapping on-campus internship schedules, or ongoing international internships that prevent attendance on the specified test date. |
 | **13** | Any interference in official placement procedures, including manipulation of slot schedules, lobbying with the placement cell, or dissemination of false information about student selection process. | Debarred for next 3 companies. | NA |
 | **14** | Unauthorized disclosure of company-specific information such as CTC, recruitment schedule, or process details to representatives of other organizations. | Debarred for next 4 companies. | NA |
 | **15** | Forgery, impersonation, or misuse of another person’s identity during company processes, tests, or interviews. | Debarred for next 4 companies. | NA |
-| **16** | Participation in, or association with, any financial misconduct or fraudulent activity at the company. | Ineligible for placement; Referred to DAC, and the concerned faculty body for further action including possible denial of future reference letters or recommendations for employment or internships. | NA |
-| **17** | Gender-related complaint received from company. | Same as 16 (Ineligible for placement; Referred to DAC, etc.). | NA |
-| **18** | Defaming the University or Placement Cell during the placement process or while pursuing an internship. | Same as 16 (Ineligible for placement; Referred to DAC, etc.). | NA |
+| **16** | Participation in, or association with, any financial misconduct or fraudulent activity at the company. | Ineligible for placement. Referred to DAC and the concerned faculty body for further action, including possible denial of future reference letters or recommendations for employment or internships. | NA |
+| **17** | Gender-related complaint received from company. | Ineligible for placement. Referred to DAC and the concerned faculty body for further action, including possible denial of future reference letters or recommendations for employment or internships. | NA |
+| **18** | Posting defamatory or inappropriate content about the company or DAU on social media during SI/WI/J. | Ineligible for placement. Referred to DAC and the concerned faculty body for further action, including possible denial of future reference letters or recommendations for employment or internships. | NA |
 | **19** | Declining a job offer obtained via the campus placement process. | Ineligible for further placement. | NA |
-| **20** | Posting defamatory or inappropriate content about the company or DAU on social media during SI/WI/J. | Same as 16 (Ineligible for placement; Referred to DAC, etc.). | NA |
-| **21** | Leaving the internship before completing the tenure without prior written permission or approval from the Placement Office. | Same as 16 (Ineligible for placement; Referred to DAC, etc.). | NA |
-| **22** | Unethical practices reported by the company—such as leaving immediately after training, misconduct, or lack of commitment—during internship or job tenure before award of the degree. | Same as 16 (Ineligible for placement; Referred to DAC, etc.). | NA |
-| **23** | Any act of indiscipline or misconduct during the internship period, if reported by the company before the degree is awarded. | Maybe referred to DAC at the discretion of PIAAC. | NA |
+| **20** | Defaming the University or Placement Cell during the placement process or while pursuing an internship. | Ineligible for placement. Referred to DAC and the concerned faculty body for further action, including possible denial of future reference letters or recommendations for employment or internships. | NA |
+| **21** | Leaving the internship (Summer/Winter) before completing the tenure without prior written intimation or approval from the Placement Office. | Referred to DAC and the concerned faculty body for further action, including possible denial of future reference letters or recommendations for employment or internships. | NA |
+| **22** | Unethical practices reported by the company—such as leaving immediately after training, misconduct, or lack of commitment—during internship or job tenure before award of the degree. | Referred to DAC and the concerned faculty body for further action, including possible denial of future reference letters or recommendations for employment or internships. | NA |
+| **23** | Any act of indiscipline or misconduct during the internship period, if reported by the company before the degree is awarded. | May be referred to DAC at the discretion of PIAAC. | NA |
 
 1. PIAAC may impose a monetary fine based on the severity of the offence. Such fines
 may be deducted from the student’s caution deposit.
 
-2. A dedicated ledger titled “PJAAC Fine” will be maintained under DAU’s bank account
+2. A dedicated ledger titled “PIAAC Fine” will be maintained under DAU’s bank account
 and all collections will be utilized solely for DAU placement activities.
 
 3. Appeals: Students may submit a single appeal to the Director General within two weeks

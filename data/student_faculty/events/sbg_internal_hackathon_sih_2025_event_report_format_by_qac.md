@@ -1,6 +1,5 @@
 ---
 title: "Internal Hackathon SIH 2025 Event Report Format by QAC"
-url: "#"
 category: "SBG & Clubs - Events"
 scraped_by: "Madhav Thesiya"
 scraped_date: "2026-07-04"

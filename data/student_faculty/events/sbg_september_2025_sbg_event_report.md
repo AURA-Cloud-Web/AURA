@@ -1,6 +1,5 @@
 ---
 title: "September 2025 SBG event report"
-url: "#"
 category: "SBG & Clubs - Events"
 scraped_by: "Madhav Thesiya"
 scraped_date: "2026-07-04"

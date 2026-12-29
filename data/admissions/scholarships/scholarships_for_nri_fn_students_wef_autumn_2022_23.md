@@ -22,9 +22,9 @@ authorization: ["public"]
 
 The Institute awards Merit scholarships to students admitted through the Direct Admission of Foreign and NRI Students (DAFS) category in the B Tech programs. Scholarships of a value equal to **Rs. 70,000/- per semester**, for the duration of the program (maximum eight semesters only), are awarded — the scheme has been in effect since 2019-20 (this document reaffirms it with effect from Autumn 2022-23).
 
-## 2. Selection of Scholarship Awardees
+## 2. Selection of DAFS scholarship awardees under the Autumn 2022-23 policy
 
-Scholarships are offered to the **five** students with the highest SPI (Semester Performance Index) among students admitted through the DAFS category, provided the student satisfies the conditions below. The Summer Semester is not covered in the scheme; hence a student who does not satisfy a particular condition in the Winter Semester of a particular academic year would not be eligible for the scholarship in the Autumn Semester of the succeeding academic year.
+Under the policy effective Autumn 2022-23, scholarships of **Rs. 70,000 per semester** are offered to the **five** students with the highest SPI (Semester Performance Index) among students admitted through the DAFS category, provided the student satisfies the conditions below. The Summer Semester is not covered in the scheme; hence a student who does not satisfy a particular condition in the Winter Semester of a particular academic year would not be eligible for the scholarship in the Autumn Semester of the succeeding academic year.
 
 ### Minimum SPI
 The SPI obtained by the student should be 7.00/10.00 or above in every semester. If the SPI falls below 7.00/10.00 in a particular semester, the scholarship will not be offered in the succeeding semester. If the SPI in a later semester is again 7.00/10.00 or above, the scholarship is restored from the succeeding semester.

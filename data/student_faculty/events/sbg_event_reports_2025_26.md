@@ -1,6 +1,5 @@
 ---
 title: "Event Reports 2025-26"
-url: "#"
 category: "SBG & Clubs - Events"
 scraped_by: "Madhav Thesiya"
 scraped_date: "2026-07-04"
@@ -103,8 +102,7 @@ authorization: ["student", "faculty"]
 - **Participant List / Count:** 70
 - **Photos/Poster Link:** https://drive.google.com/drive/folders/1--IE_mLioXK0q5u8eIjl76E9R_QEiIY5
 - **Level of event:** Institutional
-- **Event Start Date:** 2025-08-28
-- **Event End date:** 2025-08-28
+- **Event date:** Date unconfirmed. The event brief lists 28 September 2025 and the event report lists 28 August 2025. Confirm with Headrush.
 
 ### Event: Bidding War
 - **Email Address:** business_club@dau.ac.in

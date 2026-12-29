@@ -1,6 +1,5 @@
 ---
 title: "IE418 UX Design for Mobile Application Winter25"
-url: "#"
 category: "Academics - Course Policies"
 scraped_by: "Madhav Thesiya"
 scraped_date: "2026-06-30"

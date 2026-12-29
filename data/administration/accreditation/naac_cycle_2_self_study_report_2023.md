@@ -106,7 +106,7 @@ Page 1/107
 
 Self Study Report of DHIRUBHAI AMBANI INSTITUTE OF INFORMATION AND COMMUNICATION
 TECHNOLOGY (DA-IICT)
-1. EXECUTIVE SUMMARY
+## 1. EXECUTIVE SUMMARY
 1.1 INTRODUCTION 
 The great pioneer, industrialist, and wealth creator, Shri Dhirubhai Ambani, founded Dhirubhai Ambani
 Institute of Information and Communication Technology (DA-IICT), Gandhinagar, in 2001 with a vision to
@@ -393,7 +393,7 @@ Page 9/107
 
 Self Study Report of DHIRUBHAI AMBANI INSTITUTE OF INFORMATION AND COMMUNICATION
 TECHNOLOGY (DA-IICT)
-2. PROFILE
+## 2. PROFILE
 2.1 BASIC INFORMATION
   Name and Address of the University
 Name
@@ -1265,7 +1265,7 @@ Page 20/107
 
 Self Study Report of DHIRUBHAI AMBANI INSTITUTE OF INFORMATION AND COMMUNICATION
 TECHNOLOGY (DA-IICT)
-Extended Profile
+## Extended Profile
 1 Program
 1.1
 Number of programs offered year-wise for last five years
@@ -1471,7 +1471,7 @@ Page 24/107
 Self Study Report of DHIRUBHAI AMBANI INSTITUTE OF INFORMATION AND COMMUNICATION
 TECHNOLOGY (DA-IICT)
 4. Quality Indicator Framework(QIF)
-Criterion 1 - Curricular Aspects
+## Criterion 1 - Curricular Aspects
    
 1.1 Curriculum Design and Development
     1.1.1 Curricula developed and implemented  have relevance to the local, national, regional and
@@ -1727,7 +1727,7 @@ Page 30/107
 
 Self Study Report of DHIRUBHAI AMBANI INSTITUTE OF INFORMATION AND COMMUNICATION
 TECHNOLOGY (DA-IICT)
-Criterion 2 - Teaching-learning and Evaluation
+## Criterion 2 - Teaching-learning and Evaluation
    
 2.1 Student Enrollment and Profile
     2.1.1 Demand Ratio (Average of last five years)
@@ -2233,7 +2233,7 @@ Page 41/107
 
 Self Study Report of DHIRUBHAI AMBANI INSTITUTE OF INFORMATION AND COMMUNICATION
 TECHNOLOGY (DA-IICT)
-Criterion 3 - Research, Innovations and Extension
+## Criterion 3 - Research, Innovations and Extension
    
 3.1 Promotion of Research and Facilities
     3.1.1 The institution's Research facilities are frequently updated and  there is a well defined policy
@@ -2961,7 +2961,7 @@ Page 56/107
 
 Self Study Report of DHIRUBHAI AMBANI INSTITUTE OF INFORMATION AND COMMUNICATION
 TECHNOLOGY (DA-IICT)
-Criterion 4 - Infrastructure and Learning Resources
+## Criterion 4 - Infrastructure and Learning Resources
    
 4.1 Physical Facilities
     4.1.1 The institution has adequate facilities for teaching - learning. viz., classrooms, laboratories,
@@ -3461,7 +3461,7 @@ Page 68/107
 
 Self Study Report of DHIRUBHAI AMBANI INSTITUTE OF INFORMATION AND COMMUNICATION
 TECHNOLOGY (DA-IICT)
-Criterion 5 - Student Support and Progression
+## Criterion 5 - Student Support and Progression
    
 5.1 Student Support
     5.1.1 Average percentage of students benefited by scholarships and freeships provided by the
@@ -3793,7 +3793,7 @@ Page 75/107
 
 Self Study Report of DHIRUBHAI AMBANI INSTITUTE OF INFORMATION AND COMMUNICATION
 TECHNOLOGY (DA-IICT)
-Criterion 6 - Governance, Leadership and Management
+## Criterion 6 - Governance, Leadership and Management
    
 6.1 Institutional Vision and Leadership
     6.1.1 The institution has a clearly stated vision and mission which are reflected in its academic and
@@ -4369,7 +4369,7 @@ Page 88/107
 
 Self Study Report of DHIRUBHAI AMBANI INSTITUTE OF INFORMATION AND COMMUNICATION
 TECHNOLOGY (DA-IICT)
-Criterion 7 - Institutional Values and Best Practices
+## Criterion 7 - Institutional Values and Best Practices
    
 7.1 Institutional Values and Social Responsibilities
     7.1.1 Measures initiated by the Institution for the promotion of gender equity during the last five
@@ -4928,7 +4928,7 @@ Page 101/107
 
 Self Study Report of DHIRUBHAI AMBANI INSTITUTE OF INFORMATION AND COMMUNICATION
 TECHNOLOGY (DA-IICT)
-5. CONCLUSION
+## 5. CONCLUSION
 Additional Information : 
 Multidisciplinary/interdisciplinary:
 This is integrated with the basic philosophy of this university. We believe that a student requires a broad base
@@ -5201,7 +5201,7 @@ Government/ Government recognised bodies year-wise during the last five years.
 0
 0
      Remark :  Input edited as Letter of appreciation / local awards can not to be considered
-2.Extended Profile Deviations
+## 2.Extended Profile Deviations
 ID
 Extended Questions
 1.1
