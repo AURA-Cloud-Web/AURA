@@ -62,6 +62,31 @@ describe("Calendar sync, OAuth guard, and timetable UI", () => {
     expect(screen.getByRole("button", { name: "Confirm" })).toBeEnabled()
   })
 
+  it("saves independent lab and tutorial choices from the selected cohort", async () => {
+    const complete = vi.fn()
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input) === "/api/profile/cohort-options") {
+        return jsonResponse({ options: [{ program: "BTech", branches: ["ICT"], years: [
+          { year: 1, semesters: [2], sections: [], groups: { "": ["G2", "T3"], EVD: ["G6"] } },
+        ] }] })
+      }
+      return jsonResponse({ is_configured: init?.method === "POST" })
+    })
+    vi.stubGlobal("fetch", fetchMock)
+    render(<TimetableSetupCard onComplete={complete} />)
+    fireEvent.click(await screen.findByRole("button", { name: "Year 1" }))
+    fireEvent.click(screen.getByRole("button", { name: "Next" }))
+    fireEvent.click(screen.getByRole("button", { name: "Common" }))
+    fireEvent.click(screen.getByRole("button", { name: "Next" }))
+    expect(screen.queryByRole("button", { name: "G6" })).toBeNull()
+    fireEvent.click(screen.getByRole("button", { name: "G2" }))
+    fireEvent.change(screen.getByLabelText("Tutorial group"), { target: { value: "T3" } })
+    fireEvent.click(screen.getByRole("button", { name: "Next" }))
+    await waitFor(() => expect(complete).toHaveBeenCalledOnce())
+    const post = fetchMock.mock.calls.find(([, init]) => init?.method === "POST")
+    expect(JSON.parse(String(post?.[1]?.body)).lab_group).toBe("G2/T3")
+  })
+
   it("loads electives only after saving a winter postgraduate cohort and keeps selected courses", async () => {
     const complete = vi.fn()
     const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {

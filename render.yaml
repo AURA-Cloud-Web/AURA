@@ -101,9 +101,9 @@ services:
         value: "false"
       - key: AURA_BUG_REPORT_SCREENSHOTS
         value: "false"
-      # Match the label stamped on the official timetable CSV import.
+      # Match the label stamped on the bundled timetable workbooks.
       - key: CURRENT_SEMESTER_LABEL
-        sync: false
+        value: "Winter 2026-27"
       # Google Calendar sync. Needs the five values below in the Render
       # dashboard. If any of the first three is missing, the site says sync is
       # not available yet. Set to false to turn sync off.

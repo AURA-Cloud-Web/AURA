@@ -8,7 +8,6 @@ import {
   Settings,
   ArrowLeft,
   CalendarCheck2,
-  CalendarDays,
   KeyRound,
   Lock,
   ShieldAlert,
@@ -229,20 +228,7 @@ export function WorkspaceShell({
           id="main-content"
           className="chat-v2-scroll flex-1 overflow-y-auto px-4 py-5 pb-[calc(6rem+env(safe-area-inset-bottom))] md:px-7 md:py-5 lg:pb-8"
         >
-          <div className={cn("mx-auto w-full max-w-6xl", contentClassName)}>
-            {section === "dashboard" && pathname !== "/dashboard/timetable" && (
-              <Link
-                href="/dashboard/timetable"
-                prefetch={false}
-                className="mb-4 flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-border bg-card px-4 py-3 text-sm font-semibold text-aura-cobalt hover:border-primary"
-              >
-                <CalendarDays className="size-4" aria-hidden />
-                Winter 2026–27 campus timetable
-                <span className="text-xs font-normal text-aura-slate sm:ml-auto">Lectures · Labs · Tutorials →</span>
-              </Link>
-            )}
-            {children}
-          </div>
+          <div className={cn("mx-auto w-full max-w-6xl", contentClassName)}>{children}</div>
         </main>
       </div>
 

@@ -1,12 +1,8 @@
-"""Read the shared campus schedule independently of personal calendar data."""
-from collections import defaultdict
-from functools import lru_cache
+"""Convert the registrar Winter grids into personal timetable master rows."""
 from pathlib import Path
 import re
-from threading import Lock
 
 ROOT = Path(__file__).resolve().parents[4] / "data/time_table/winter_2026_27"
-_LOCK = Lock()
 DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"]
 
 
@@ -81,53 +77,68 @@ def practicals(sheet):
                    room, re.sub(r"\s*/\s*", "/", staff)), cohort
 
 
-def notes(lecture, lab):
-    """Preserve untimed workbook entries without manufacturing calendar events."""
-    result = []
-    for row in lecture.values:
-        if clean(row[8]).lower() == "certificate course":
-            result.append(f"{clean(row[4])} · {clean(row[8])} · {clean(row[11])} · "
-                          f"{clean(row[9])} {clean(row[10])}")
-    for row in lab.values:
-        if clean(row[0]) == "Free-slot":
-            result.append(f"{clean(row[1])} · Lab free slot · {clean(row[8])}")
-    return result
+SEMESTERS = {"II": 2, "IV": 4, "VI": 6, "VIII": 8}
+BRANCHES = {"CS": "ICT-CS", "CS only": "ICT-CS", "ICT and CS": "ICT/ICT-CS",
+            "ICT and ICT-CS": "ICT/ICT-CS", "ICT Hons with minor in CS": "ICT-CS",
+            "DS + AI": "DS-AI", "Institute Cores": ""}
 
 
-def campus_schedule():
-    # The deployed files are shared by all users. Re-parse only on replacement.
-    with _LOCK:
-        files = (ROOT / "lectures.xlsx", ROOT / "labs_tutorials.xlsx")
-        versions = []
-        for path in files:
-            stat = path.stat()
-            versions.append((path, stat.st_mtime_ns, stat.st_size, stat.st_ino))
-        return _read(tuple(versions))
+def assignments(entry, cohort):
+    day, start, end, kind, course, detail, room, staff = entry
+    code, _, qualifier = course.partition(" (")
+    qualifier = qualifier.rstrip(")")
+    section = qualifier if qualifier in {"A", "B", "C", "D"} else ""
+    group = ""
+    if cohort == "Elective":
+        # The lecture grid pools electives. The practical grid names eligible cohorts.
+        yield "Elective", "", 0, "", "", code, "Elective"
+        return
+
+    program = cohort.split()[0]
+    semesters = cohort.partition("Sem-")[2].partition(" ")[0] or "II"
+    branch = cohort.partition("(")[2].partition(")")[0]
+    if kind == "Lecture":
+        if section:
+            branch = "ICT/ICT-CS" if semesters == "IV" else ""
+            if code == "EL203":
+                branch = "ICT/ICT-CS/EVD"
+        elif qualifier:
+            branch = qualifier
+        elif program == "BTech":
+            # Cross-listed core, with a separate elective for EL464.
+            if code != "ED322/EL464":
+                raise ValueError(f"Unknown BTech core {course}")
+            branch = "EVD"
+            code = "ED322"
+            yield "Elective", "", 0, "", "", "EL464", "Elective"
+    elif re.fullmatch(r"[GT]\d+(?:/[GT]\d+)*", detail):
+        group = detail
+    elif detail:
+        branch = detail
+    branch = BRANCHES.get(branch, branch)
+    category = "Elective" if "Minor" in cohort or "/" in semesters or semesters == "VIII" or (
+        program == "MTech" and branch == "ICT") else "Core"
+    if program == "MTech" and category == "Elective":
+        branch = ""
+    for roman in semesters.split("/"):
+        yield program, branch, SEMESTERS[roman], section, group, code, category
 
 
-@lru_cache(maxsize=1)
-def _read(sources):
+def winter_rows(root=ROOT):
     from openpyxl import load_workbook
 
-    book, labs = (load_workbook(path, data_only=True, keep_links=False) for path, *_ in sources)
-    lecture = book["Lecture Timetable"]
-    lab = labs["Winter 2027 Timetable"]
+    lecture = load_workbook(root / "lectures.xlsx", data_only=True, keep_links=False)["Lecture Timetable"]
+    lab = load_workbook(root / "labs_tutorials.xlsx", data_only=True, keep_links=False)["Winter 2027 Timetable"]
     if "Winter 2026-27" not in clean(lecture["A2"].value) or "Winter 2027" not in clean(lab["A2"].value):
         raise ValueError("Expected the Winter 2026-27 workbooks")
-    groups = defaultdict(set)
-    for entry, cohort in lectures(lecture):
-        groups[entry].add(cohort)
-    for entry, cohort in practicals(lab):
-        groups[entry].add(cohort)
-    names = {clean(code): re.sub(r"\s*\([^()]+\)$", "", clean(name))
-             for name, code in book["FacultyNameAbbreviations"].iter_rows(min_row=3, max_col=2, values_only=True)
-             if name and code}
-    records = []
-    for entry, cohorts in sorted(groups.items()):
-        day, start, end, kind, course, detail, room, staff = entry
-        faculty = ", ".join(f"{names[c]} ({c})" if c in names else c for c in staff.split("/"))
-        records.append(dict(day=day, start=start, end=end, kind=kind, course=course,
-                            detail=detail, room=room, faculty=faculty, cohorts=sorted(cohorts)))
-    if {r["kind"] for r in records} != {"Lecture", "Lab", "Tutorial"}:
+    rows = []
+    for entry, cohort in [*lectures(lecture), *practicals(lab)]:
+        day, start, end, kind, _, _, room, staff = entry
+        for program, branch, sem, section, group, code, category in assignments(entry, cohort):
+            rows.append(dict(year=sem // 2, sem=sem, sec=section, program=program, branch=branch,
+                             lab_group=group, course_code=code, course_name=code, course_type=category,
+                             session_type=kind.lower(), day_of_week=day, start_time=start, end_time=end,
+                             room=room, faculty_name=staff, batch_raw=cohort))
+    if {r["session_type"] for r in rows} != {"lecture", "lab", "tutorial"}:
         raise ValueError("Missing session type")
-    return {"sessions": records, "notes": notes(lecture, lab)}
+    return rows

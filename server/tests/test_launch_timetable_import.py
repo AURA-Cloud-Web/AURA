@@ -12,7 +12,7 @@ def test_semester_import_visible_to_student_and_safe_to_repeat(postgres_db, monk
     with get_conn() as conn, conn.cursor() as cur:
         for filename in ("001_auth_schema.sql", "004_student_profile_and_timetable.sql",
                          "005_student_elective_selections.sql", "007_timetable_master_course_columns.sql",
-                         "009_timetable_master_lab_group.sql", "011_timetable_semester_label.sql"):
+                         "009_timetable_master_lab_group.sql", "011_timetable_semester_label.sql", "034_timetable_preferences.sql"):
             cur.execute((migrations / filename).read_text())
     path = tmp_path / "schedule.csv"
     header = "year,sem,sec,day,start_time,end_time,course_code,course_name\n"
@@ -46,7 +46,7 @@ def test_replacement_preserves_other_programmes(postgres_db, tmp_path, program, 
     with get_conn() as conn, conn.cursor() as cur:
         for filename in ("001_auth_schema.sql", "004_student_profile_and_timetable.sql",
                          "007_timetable_master_course_columns.sql", "009_timetable_master_lab_group.sql",
-                         "011_timetable_semester_label.sql"):
+                         "011_timetable_semester_label.sql", "034_timetable_preferences.sql"):
             cur.execute((migrations / filename).read_text())
     path = tmp_path / "schedule.csv"
     header = "year,sem,sec,day,start_time,end_time,course_code,course_name,program,branch\n"
@@ -74,7 +74,7 @@ def test_render_seed_restores_empty_term_once_and_separates_programs(postgres_db
     with get_conn() as conn, conn.cursor() as cur:
         for name in ("001_auth_schema.sql", "004_student_profile_and_timetable.sql",
                      "005_student_elective_selections.sql", "007_timetable_master_course_columns.sql",
-                     "009_timetable_master_lab_group.sql", "011_timetable_semester_label.sql"):
+                     "009_timetable_master_lab_group.sql", "011_timetable_semester_label.sql", "034_timetable_preferences.sql"):
             cur.execute((migrations / name).read_text())
     monkeypatch.setenv("CURRENT_SEMESTER_LABEL", "Winter 2027")
     assert seed() == 0
@@ -99,3 +99,47 @@ def test_render_seed_restores_empty_term_once_and_separates_programs(postgres_db
         conn.commit()
     assert seed() == 0
     assert service.get_effective_timetable(student)["timetable"] == slots[1:]
+
+
+def test_winter_personal_timetable(postgres_db, monkeypatch):
+    from db.seeds.seed_timetable import seed
+    from pipeline.timetable import campus_schedule
+
+    migrations = Path(__file__).resolve().parents[1] / "db/migrations"
+    with get_conn() as conn, conn.cursor() as cur:
+        for pattern in ("001_auth*", "004_student*", "005_student*", "007_timetable*",
+                        "009_timetable*", "011_timetable*", "034_timetable*"):
+            cur.execute(next(migrations.glob(pattern)).read_text())
+        cur.execute("""INSERT INTO user_identity_map (erp_id, email, role, dept, is_active)
+                       VALUES ('TEST','test@example.org','student','MnC',TRUE)""")
+    label = "Winter 2026-27"
+    monkeypatch.setenv("CURRENT_SEMESTER_LABEL", label)
+    monkeypatch.setattr(service, "CURRENT_SEMESTER_LABEL", label)
+    assert seed() > 0
+    student = {"erp_id": "TEST", "role": "student", "dept": "MnC"}
+    service.update_student_cohort(student, 1, 2, "A", "G2/T3", timetable_dept="ICT")
+    slots = service.get_effective_timetable(student)["timetable"]
+    assert {"IC108", "IP102", "IC111"} <= {s["course_code"] for s in slots}
+    assert not any(s["course_code"] == "MC102" for s in slots)
+    with get_conn() as conn, conn.cursor() as cur:
+        cur.execute("SELECT DISTINCT lab_group FROM timetable_master WHERE id = ANY(%s::uuid[])",
+                    ([s["master_id"] for s in slots],))
+        assert {r["lab_group"] for r in cur.fetchall()} == {"", "G1/G2", "T3"}
+    service.update_student_cohort(student, 3, 6, "A", None, timetable_dept="ICT")
+    assert "IT559" not in {s["course_code"] for s in service.get_effective_timetable(student)["timetable"]}
+    service.save_elective_selections(student, ["IT559"])
+
+    def selected():
+        return [s for s in service.get_effective_timetable(student)["timetable"] if s["course_code"] == "IT559"]
+
+    before = selected()
+    assert {s["session_type"] for s in before} == {"lab", "lecture"}
+    assert seed() == 0
+    rows = campus_schedule.winter_rows()
+    for row in rows:
+        if row["course_code"] == "IT559":
+            row["room"] = "New room"
+    monkeypatch.setattr(campus_schedule, "winter_rows", lambda: rows)
+    assert seed() > 0
+    assert {s["master_id"] for s in selected()} == {s["master_id"] for s in before}
+    assert all(s["room"] == "New room" for s in selected())

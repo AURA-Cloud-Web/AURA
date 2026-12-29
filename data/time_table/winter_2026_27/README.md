@@ -1,10 +1,10 @@
-# Winter 2026–27 dashboard timetable
+# Winter 2026–27 personal timetable
 
-To update the schedule, replace one or both Excel workbooks here and keep these filenames.
+Replace either workbook here, keeping its filename, sheet name, time grid, weekday columns and cohort headings.
 
-- `lectures.xlsx` contains the **Lecture Timetable** and **FacultyNameAbbreviations** sheets.
-- `labs_tutorials.xlsx` contains the **Winter 2027 Timetable** sheet.
+- `lectures.xlsx` uses **Lecture Timetable** (original filename v12, internal heading v9).
+- `labs_tutorials.xlsx` uses **Winter 2027 Timetable** (v8).
 
-Keep the same sheet names, time blocks, weekday columns and programme headings. Use actual cell values or save with calculated results. The first uploads were Lecture_TT_Win_2026-27_v12.xlsx (heading v9) and Lab-Tutorial_time_table_Winter 2026-2027_ver8.xlsx.
+With `CURRENT_SEMESTER_LABEL=Winter 2026-27`, Render imports both workbooks into the existing timetable tables on backend startup. Merge and deploy file changes to refresh the dashboard. Room, staff and time changes on the same weekday retain slot IDs. Removed slots are retired. Changing day, section or course can require reselecting electives or reapplying overrides.
 
-After the change reaches main and the backend deployment completes, reopen **Dashboard → Winter 2026–27 campus timetable**. The backend reads the deployed files and caches the result until a file changes. No generated JSON, SQL import or vector ingestion is needed. This shared view does not edit personal schedules, overrides or Google Calendar.
+Use the existing dashboard timetable setup to choose the winter semester, branch, section, groups and electives. Lab and tutorial numbers are independent. Elective lectures without cohort labels use the existing shared elective pool. Practical sessions follow the listed cohorts. Untimed notes and free slots do not create events.
