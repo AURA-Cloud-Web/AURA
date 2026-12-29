@@ -1,4 +1,4 @@
-import '@testing-library/jest-dom'
+import '@testing-library/jest-dom/vitest'
 
 process.env.INTERNAL_JWT_SECRET = 'mock-secret'
 process.env.NEXTAUTH_SECRET = 'mock-secret'
