@@ -25,3 +25,9 @@ recovery codes are stored encrypted with `LLM_KEY_VAULT_KEY`; without that key n
   `DELETE FROM user_two_factor WHERE erp_id = '...';`. They sign in with Google and can set it up again.
 - **Codes stopped working for everybody**, for example after `LLM_KEY_VAULT_KEY` was replaced instead
   of rotated: set `AURA_TWO_FACTOR=false` on the backend. Nobody is asked for a code until it is removed.
+
+## Asking it of every admin
+
+Set `AURA_ADMIN_TWO_FACTOR=true` on the backend, and the admin tools answer only admins who use
+two-factor login. The others keep the rest of AURA and are told to turn it on in **Settings > Security**.
+Off by default. Every admin should set it up before you switch it on.

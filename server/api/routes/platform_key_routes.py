@@ -8,6 +8,7 @@ import logging
 
 from fastapi import APIRouter, Depends, HTTPException, Path
 
+from api import admin_log
 from api.auth import Identity
 from api.routes.admin_routes import _require_admin
 from api.routes.llm_key_routes import SaveKeyBody, UpdateKeyEntryBody, add_entry, delete_entry, update_entry
@@ -54,7 +55,7 @@ def _payload() -> dict:
 
 
 def _changed(admin: Identity, action: str, provider: str, key_id: str) -> dict:
-    logger.info("[platform-keys] %s %s %s key %s", admin.erp_id, action, provider, key_id)
+    admin_log.record(admin.erp_id, f"{action} shared key", provider, key_id)
     platform_llm_keys.reload()
     return _payload()
 

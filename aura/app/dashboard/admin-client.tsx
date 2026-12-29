@@ -34,6 +34,7 @@ const BugReportsDashboard = dynamic(() => import("@/components/features/dashboar
 const PlatformKeysManager = dynamic(() => import("@/components/features/dashboard/PlatformKeysManager").then(m => m.PlatformKeysManager), { loading })
 const UserActivityStats = dynamic(() => import("@/components/features/dashboard/UserActivityStats").then(m => m.UserActivityStats), { loading })
 const AdminAccessManager = dynamic(() => import("@/components/features/dashboard/AdminAccessManager").then(m => m.AdminAccessManager), { loading })
+const AdminChangeLog = dynamic(() => import("@/components/features/dashboard/AdminChangeLog").then(m => m.AdminChangeLog), { loading })
 const SystemLatencyPanel = dynamic(() => import("@/components/features/dashboard/SystemLatencyPanel").then(m => m.SystemLatencyPanel), { loading })
 
 interface Binding {
@@ -368,6 +369,8 @@ export default function AdminBindingsClient({ secondary = false }: AdminBindings
               </div>
             </div>
           )}
+
+          <AdminChangeLog />
         </div>
       )}
 
