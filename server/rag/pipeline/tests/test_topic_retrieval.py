@@ -294,3 +294,40 @@ def test_academic_hints_extend_only_the_search_view(monkeypatch, q, terms):
 def test_no_incident_inference_for_other_topics(question):
     from pipeline.retrieval.situation import situation
     assert situation(question) is None
+
+
+@pytest.mark.parametrize("question,heading,text", [
+    ("Can I put a stove in my hostel?", "Hostel Rules", "No cooking in rooms."),
+    ("I was running late for my midsem", "Examination Rules", "Entry cutoff for latecomers."),
+    ("What if I exit a placement after spreading a rumour?", "Placement Policy",
+     "Spreading false or misleading information"),
+    ("Can an election candidate give treats to voters?", "Election Code", "No parties or treats."),
+    ("Who do I mail about academic leave?", "Points of Contact",
+     "Nature of Concern: Semester Withdrawal & Academic Leave. Contact: office@example.org"),
+    ("Can I borrow a reference book overnight?", "Library", "Reference materials stay inside RC only."),
+])
+def test_incident_needs_both_source_and_action(question, heading, text):
+    from pipeline.retrieval.situation import situation
+
+    matched = situation(question)
+    assert matched.policy and matched.supported({"title": heading, "text": text})
+    assert not matched.supported({"title": heading, "text": "Welcome to campus."})
+    assert not matched.supported({"title": "UGC Proforma for Inspection", "h2": heading, "text": text})
+    assert not matched.supported({"title": "News", "text": text})
+
+
+@pytest.mark.parametrize("query", [
+    "What did the 2025 UGC inspection say about cooking in hostels?",
+    "What does the NAAC survey say about election complaints?",
+    "Which warden should I mail about my hostel room?",
+    "Where is the library if my hostel is noisy?",
+    "Is the placement report fake?",
+    "Will the hostel induction session be recorded?",
+    "My roommate is harassing me with loud music. How can I report it?",
+    "Which CAT score do I need for admission if I stay in a hostel?",
+])
+def test_policy_search_does_not_override_reports_safety_or_unrelated_requests(query):
+    from pipeline.retrieval.situation import situation
+
+    match = situation(query)
+    assert not match or not match.policy
