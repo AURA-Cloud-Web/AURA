@@ -130,14 +130,15 @@ def _sections(pipeline, degree, scope):
 
 def scope_result(pipeline, result, query, scope):
     """Apply the original degree even if a planner dropped it or guessed another one."""
-    from .semester_evidence import semester_evidence
+    from .semester_evidence import curriculum_range, semester_evidence
 
     if result.get("course_file") or result.get("abstention_reason") in {
         "academic_scope_unavailable", "course_scope_unavailable",
     }:
         return result
     original = result.get("chunks") or []
-    kept = semester_evidence(pipeline, query, scope)
+    series = curriculum_range(pipeline, query, scope)
+    kept = series or semester_evidence(pipeline, query, scope)
     if not kept:
         accepts = evidence_filter(query)
         if not accepts:
@@ -148,9 +149,9 @@ def scope_result(pipeline, result, query, scope):
         ):
             degree, = _degrees(query)
             kept = _sections(pipeline, degree, scope) or kept
-    if kept == original:
+    if kept == original and not series:
         return {**result, "standalone_query": query}
-    built = pipeline.builder.build(kept, retrieval_intent="general")
+    built = pipeline.builder.build(kept, retrieval_intent="general", requires_complete_list=bool(series))
     packed = [kept[i] for i in built.get("included", range(len(kept)))]
     return {**result, **built, "chunks": packed, "packed_chunks": packed,
             "standalone_query": query, "top_k_after_rerank": len(packed),
