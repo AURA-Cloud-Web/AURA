@@ -6,9 +6,8 @@ from __future__ import annotations
 # `InferenceRouter.call_with_rotation(fn)` + `client.chat.completions.create(...)`
 # shape it always had; only what sits behind the client changed.
 #
-# Utility calls prefer Groq. Answers prefer the user's Gemini key when both
-# keys are present. Platform requests prefer Groq by default. LLM_PROVIDER_ORDER
-# can override answer priority. Budgeted chats with user keys use only those
+# Utility calls prefer Groq. The answer generator supplies a task preference.
+# LLM_PROVIDER_ORDER orders calls without an explicit preference. Budgeted chats with user keys use only those
 # keys. The legacy platform-fallback option applies outside budgeted chats.
 #
 # The `model=` a call site passes is ignored on purpose: each provider has its own
@@ -284,11 +283,12 @@ class _Completions:
     def __init__(self, raw: OpenAI, cand: _Candidate):
         self._raw = raw
         self._cand = cand
+        self.reserve_fallback_time = False
 
     def model_for(self, extra_body=None):
         if (extra_body or {}).get("aura_tier") == "utility":
             provider = self._cand.provider.name
-            default = "openai/gpt-oss-20b" if provider == "groq" else self._cand.model
+            default = "openai/gpt-oss-20b" if provider == "groq" else "gemini-3.5-flash-lite"
             return os.getenv(f"{provider.upper()}_UTILITY_MODEL") or default
         return self._cand.model
 
@@ -369,6 +369,8 @@ class _Completions:
                 caller_timeout = kwargs.get("timeout")
                 if isinstance(caller_timeout, (float, int)):
                     configured = min(configured, caller_timeout)
+                if self.reserve_fallback_time:
+                    configured = min(configured, reservation.seconds * 0.6)
                 kwargs["timeout"] = min(configured, reservation.seconds)
 
             def settle(usage, *, rejected=False):
@@ -405,6 +407,8 @@ class _Completions:
                     return stream
                 choices = getattr(result, "choices", None)
                 if not isinstance(choices, (list, tuple)) or not choices:
+                    if self.reserve_fallback_time:
+                        raise _CandidateUnavailable("Gemini returned no choices.")
                     raise RAGPipelineError("Malformed non-streaming LLM response: missing or empty choices sequence.")
                 for choice in choices:
                     message = getattr(choice, "message", None)
@@ -514,7 +518,7 @@ class InferenceRouter:
     _MAX_RESTING = 4096
     _MAX_REST_SECONDS = 3600.0
 
-    _RETRYABLE_STATUS = (429, 500, 502, 503, 504)
+    _RETRYABLE_STATUS = (408, 429, 500, 502, 503, 504)
     _HEALTH_FAIL_STATUS = (500, 502, 503, 504)
     # Key rejected / model retired: not transient, but another provider may work.
     _ROTATE_STATUS = (401, 403, 404, 413)
@@ -934,7 +938,7 @@ class InferenceRouter:
 
     # ── Core: call with provider failover ────────────────────────────────────
     @classmethod
-    def call_with_rotation(cls, fn, max_retries=5, initial_retry_delay=2.0, *, utility=False):
+    def call_with_rotation(cls, fn, max_retries=5, initial_retry_delay=2.0, *, utility=False, preferred=None):
         """Run fn(client) against the best available provider, failing over on
         retryable errors.
 
@@ -950,10 +954,10 @@ class InferenceRouter:
         from pipeline.model_call_budget import logical_call
 
         with logical_call(), track("logical_inference"):
-            return cls._rotate(fn, max_retries, initial_retry_delay, utility)
+            return cls._rotate(fn, max_retries, initial_retry_delay, utility, preferred)
 
     @classmethod
-    def _rotate(cls, fn, max_retries, initial_retry_delay, utility):
+    def _rotate(cls, fn, max_retries, initial_retry_delay, utility, preferred=None):
         from pipeline.model_call_budget import (
             credit_key_rotation, in_chat_request, note_rate_limited, remaining_calls, wait_within_budget,
         )
@@ -993,6 +997,9 @@ class InferenceRouter:
             cands = [cand for _, cand in sorted(ranked, key=lambda item: item[0])]
             if not cands:
                 raise RAGPipelineError("No approved provider meets the inference requirements.")
+
+        if preferred and not utility:
+            cands.sort(key=lambda c: (c.source != "user", c.provider.name != preferred))
 
         def model_of(c: _Candidate) -> str:
             return _Completions(None, c).model_for({"aura_tier": "utility"} if utility else None)
@@ -1072,6 +1079,9 @@ class InferenceRouter:
             # try another provider before its remaining keys.
             idx = next((i for i in usable if cands[i].provider.name not in failing_providers), usable[0])
             cand = cands[idx]
+            groq_backup = cand.provider.name == "gemini" and any(
+                cands[i].provider.name == "groq" for i in usable
+            )
 
             probe = None
             try:
@@ -1079,7 +1089,10 @@ class InferenceRouter:
                 if not budgeted:
                     cls._note_call(cand)
                 from pipeline.langchain_runtime import invoke_provider
-                result = invoke_provider(fn, cls._client_for(cand))
+                client = cls._client_for(cand)
+                if groq_backup and isinstance(client, _ProviderClient):
+                    client.chat.completions.reserve_fallback_time = True
+                result = invoke_provider(fn, client)
                 usage = getattr(result, "usage", None)
                 if isinstance(result, MeteredStream):
                     if cand.key_id:
@@ -1102,10 +1115,23 @@ class InferenceRouter:
                 elif cand.key_id:
                     from pipeline.user_llm_keys import record_key_usage
                     record_key_usage(cand.key_id, 0, 0, 0)
+                if groq_backup:
+                    if isinstance(result, MeteredStream):
+                        if not result.prime():
+                            raise _CandidateUnavailable("Gemini ended the stream without output.")
+                    elif hasattr(result, "choices") and not any(
+                        (getattr(choice.message, "content", None) or "").strip() or getattr(choice.message, "tool_calls", None)
+                        or getattr(choice.message, "refusal", None) or getattr(choice, "finish_reason", None) == "content_filter"
+                        for choice in result.choices
+                    ):
+                        raise _CandidateUnavailable("Gemini returned no output.")
             except _CandidateUnavailable as exc:
                 last_exc = exc
                 unavailable.add(idx)
-                if isinstance(exc, _GroqTokenLimit):
+                if groq_backup:
+                    failing_providers.add("gemini")
+                    attempt -= 1
+                elif isinstance(exc, _GroqTokenLimit):
                     from pipeline.limit_errors import ProviderLimitInfo
                     from pipeline.query_diagnostics import record_limit
                     oversized = exc.requested > exc.limit
@@ -1134,11 +1160,11 @@ class InferenceRouter:
                     saw_rate_limit = True
                     note_rate_limited()
                 continue
-            except (APIStatusError, APIConnectionError) as e:
+            except (APIStatusError, APIConnectionError, httpx.TransportError, TimeoutError) as e:
                 last_exc = e
                 round_tried.add(idx)
                 status = getattr(e, "status_code", None)
-                is_conn = isinstance(e, APIConnectionError)
+                is_conn = isinstance(e, (APIConnectionError, httpx.TransportError, TimeoutError))
                 cls._record_failure(cand)
 
                 from pipeline.limit_errors import classify_provider_error, retry_after_seconds
@@ -1220,6 +1246,11 @@ class InferenceRouter:
                     raise RAGPipelineError(
                         cls._redact(f"Inference request failed with unretryable status {status}: {e}", cands)
                     ) from e
+                if groq_backup and not moving_to_sibling and attempt >= max_retries:
+                    # Even single-attempt utility calls can try the other provider once.
+                    failing_providers.add("gemini")
+                    unavailable.add(idx)
+                    attempt -= 1
                 logger.warning("[InferenceRouter] %s failed (%s); tried %d of %d keys",
                                cand.label, status or "connection", len(round_tried | unavailable), len(cands))
                 continue

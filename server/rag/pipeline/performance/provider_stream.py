@@ -9,12 +9,29 @@ class MeteredStream:
     def __init__(self, stream, release, settle):
         self._stream = stream
         self._iterator = None
+        self._prefix = []
         self._release = release
         self._settle = settle
         self._usage = TokenUsage()
         self._trace = current_trace()
         self._closed = False
         self._usage_callback = None
+
+    def prime(self):
+        """Buffer the opening events until usable output, before exposing any text."""
+        buffered = []
+        for chunk in self:
+            buffered.append(chunk)
+            for choice in getattr(chunk, "choices", ()) or ():
+                delta = getattr(choice, "delta", None)
+                if ((getattr(delta, "content", None) or "").strip() or getattr(delta, "tool_calls", None)
+                        or getattr(delta, "refusal", None) or getattr(choice, "finish_reason", None) == "content_filter"):
+                    self._prefix = buffered[::-1]
+                    return True
+            if len(buffered) >= 128:
+                self.close()
+                break
+        return False
 
     def __iter__(self):
         return self
@@ -24,6 +41,8 @@ class MeteredStream:
             raise StopIteration
         try:
             remaining_seconds()
+            if self._prefix:
+                return self._prefix.pop()
             if self._iterator is None:
                 self._iterator = iter(self._stream)
             chunk = next(self._iterator)

@@ -104,7 +104,7 @@ def test_prompt_answers_task_without_duplicating_history_or_hiding_rbac():
 
     with patch.object(gen, "_budget_max_tokens", return_value=256), patch(
         "pipeline.generation.answer_generator.InferenceRouter.call_with_rotation",
-        side_effect=lambda fn, max_retries=5: fn(client),
+        side_effect=lambda fn, max_retries=5, **kwargs: fn(client),
     ):
         answer = gen.generate(
             query="When is the library open?",

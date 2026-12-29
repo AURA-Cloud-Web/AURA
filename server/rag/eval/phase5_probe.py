@@ -30,7 +30,7 @@ def settings() -> dict:
             "AURA_MULTI_QUERY_ENABLED": "false", "AURA_MMR_ENABLED": "false", "AURA_COMPRESSION_ENABLED": "false",
             "AURA_TOKENIZE_ENABLED": "0", "AURA_ANSWER_THINKING_LEVEL": "low", "LLM_GEMINI_SAMPLING_PARAMS": "true",
             "GROQ_MODEL": "openai/gpt-oss-120b", "GROQ_UTILITY_MODEL": "openai/gpt-oss-20b",
-            "GEMINI_MODEL": "gemini-3.6-flash", "GEMINI_UTILITY_MODEL": "gemini-3.1-flash-lite"}
+            "GEMINI_MODEL": "gemini-3.6-flash", "GEMINI_UTILITY_MODEL": "gemini-3.5-flash-lite"}
 
 
 def fingerprint(candidate=APPLICATION_COMMIT) -> str:

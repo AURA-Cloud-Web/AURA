@@ -11,7 +11,7 @@ APPROVAL = "RUN_PHASE5_FOCUSED_3_CHATS"
 CHECKS = ("groq_fixed", "gemini_fixed", "groq_hosted")
 HOSTS = {"groq": "api.groq.com", "gemini": "generativelanguage.googleapis.com"}
 MODELS = {"groq": {"openai/gpt-oss-20b": "utility", "openai/gpt-oss-120b": "answer"},
-          "gemini": {"gemini-3.1-flash-lite": "utility", "gemini-3.6-flash": "answer"}}
+          "gemini": {"gemini-3.5-flash-lite": "utility", "gemini-3.6-flash": "answer"}}
 NETWORK_ALLOWED = ContextVar("phase5_approved_transport", default=False)
 
 

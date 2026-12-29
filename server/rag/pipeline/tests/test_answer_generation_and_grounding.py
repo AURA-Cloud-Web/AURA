@@ -291,7 +291,7 @@ def test_prompt_puts_documents_before_question_and_empty_context_skips_llm(budge
     )
     gen = AnswerGenerator()
     with patch.object(gen, "_budget_max_tokens", return_value=256), \
-         patch("pipeline.generation.answer_generator.InferenceRouter.call_with_rotation", side_effect=lambda fn, max_retries=5: fn(client)):
+         patch("pipeline.generation.answer_generator.InferenceRouter.call_with_rotation", side_effect=lambda fn, max_retries=5, **kwargs: fn(client)):
         gen.generate(query="When is the library open?", context='<context><doc id="1">Library: 9 AM to 8 PM.</doc></context>',
                      plan=None, summary="Told: hostel fee is 50,000.")
     prompt = captured["messages"][-1]["content"]

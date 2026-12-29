@@ -40,7 +40,7 @@ def _capturing_client(reply="1. Fee is X. [1]\n2. Dean is Y. [1]"):
 def _generate(gen, client, **kwargs):
     with patch(
         "pipeline.generation.answer_generator.InferenceRouter.call_with_rotation",
-        side_effect=lambda fn, max_retries=5: fn(client),
+        side_effect=lambda fn, max_retries=5, **kwargs: fn(client),
     ):
         return gen.generate(
             query=kwargs.pop("query", "raw"),

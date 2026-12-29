@@ -137,7 +137,7 @@ def effective_registry() -> ModelRegistry:
     groq_model = (os.getenv("GROQ_MODEL") or "").strip() or "openai/gpt-oss-120b"
     groq_util = (os.getenv("GROQ_UTILITY_MODEL") or "").strip() or "openai/gpt-oss-20b"
     gemini_model = (os.getenv("GEMINI_MODEL") or "").strip() or "gemini-3.6-flash"
-    gemini_util = (os.getenv("GEMINI_UTILITY_MODEL") or "").strip() or gemini_model
+    gemini_util = (os.getenv("GEMINI_UTILITY_MODEL") or "").strip() or "gemini-3.5-flash-lite"
 
     all_tasks = frozenset({
         TaskType.UTILITY, TaskType.GENERATION, TaskType.SAFETY,
