@@ -137,6 +137,8 @@ def test_winter_personal_timetable(postgres_db, monkeypatch):
         assert {r["lab_group"] for r in cur.fetchall()} == {"", "G1/G2", "T3"}
     service.update_student_cohort(student, 3, 6, "A", None, timetable_dept="ICT")
     assert "IT559" not in {s["course_code"] for s in service.get_effective_timetable(student)["timetable"]}
+    choices = service.get_available_electives(student)["electives"]
+    assert [c["course_name"] for c in choices if c["course_code"] == "IT559"] == ["Distributed Systems"]
     service.save_elective_selections(student, ["IT559"])
 
     def selected():
