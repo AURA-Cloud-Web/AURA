@@ -1161,6 +1161,9 @@ class InferenceRouter:
                     note_rate_limited()
                 continue
             except (APIStatusError, APIConnectionError, httpx.TransportError, TimeoutError) as e:
+                # Raw transport failures can escape while priming a Gemini stream.
+                if isinstance(e, (httpx.TransportError, TimeoutError)) and not groq_backup:
+                    raise
                 last_exc = e
                 round_tried.add(idx)
                 status = getattr(e, "status_code", None)
