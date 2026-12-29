@@ -63,3 +63,35 @@ def test_incomplete_table_and_no_programme_match_leave_retrieval_unchanged():
     p = pipeline(curriculum("partial", text="Sr No: 3. Course Title: Studio. Total credits: 4"))
     assert not semester_evidence(p, "BTech ICT sem 7 subjects", None)
     assert not semester_evidence(p, "MTech ICT sem 7 subjects", None)
+
+
+def test_range_keeps_tables_and_award_separate_from_unrelated_sources():
+    from pipeline.retrieval.semester_evidence import curriculum_range
+
+    q = "Complete semester-wise BTech ICT curriculum from semester 1 to 2 with graduation requirements"
+    one = curriculum("one", h3="Semester I", relative_path="a.md")
+    two = curriculum("two", h3="Semester II", relative_path="a.md")
+    rule = curriculum("award", h2="Award of Degree", h3="Requirements", text="Minimum 154 total credits")
+    other = dict(two, title="B.Tech. ICT-CS", relative_path="other.md")
+    p = pipeline(two, rule, other, one)
+    result = scope_result(p, {"chunks": []}, q, None)
+    assert [c["id"] for c in result["packed_chunks"]] == ["one", "two", "award"]
+    assert "154 total credits" in result["context"]
+    assert not curriculum_range(p, q, NS(document_is_eligible=lambda m: m["chunk_id"] != "two"))
+    for bad in (dict(two, authorization=["faculty"]), dict(two, relative_path="b.md"),
+                dict(two, is_latest=False), other, dict(two, text="truncated")):
+        assert not curriculum_range(pipeline(one, bad), q, None)
+
+
+def test_programme_summary_and_policy_layouts():
+    from pipeline.retrieval.semester_evidence import curriculum_range
+
+    q = "BTech ICT complete curriculum"
+    first = curriculum("first", relative_path="a.md", h1="Semester Curriculum Overview",
+                       h3=None, semester="I", text="- IC101 | Language (Credits: 3)")
+    last = dict(first, chunk_id="second", semester="II", text="- IC107 | Society (Credits: 3)")
+    assert [h["id"] for h in curriculum_range(pipeline(last, first), q, None)] == ["first", "second"]
+    assert not curriculum_range(pipeline(last, first), q + " for semester II", None)
+    block = curriculum("both", h3="Course Structure by Semester",
+                       text="**Semester I**\nCourse: Language\n**Semester II**\nCourse: Society")
+    assert [h["id"] for h in curriculum_range(pipeline(block), q, None)] == ["both"]

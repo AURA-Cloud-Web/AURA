@@ -36,7 +36,7 @@ def _table(meta, number, roman):
         # a complete table from a chunk cut mid-semester.
         rows = [int(n) for n in _ROW.findall(text)]
         if rows and rows == list(range(1, len(rows) + 1)) and re.search(
-            r"\btotal credits\b", text, re.I
+            r"\btotal credits?\b", text, re.I
         ):
             return len(rows)
     return 0
@@ -101,3 +101,97 @@ def _with_count(hit, count):
     note = f"[Computed from this semester list: {count} listed slots, counting alternatives in a row once.]"
     text = meta["text"] + "\n" + note
     return {**hit, "listed_slots": count, "metadata": {**meta, "text": text, "core_text": text}}
+
+
+_TERMS = ("I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X")
+_RANGE = re.compile(
+    r"\bsem(?:ester)?s?\s+(\d{1,2}|[ivx]+)\s*(?:to|through|[-–—])\s*"
+    r"(?:sem(?:ester)?\s+)?(\d{1,2}|[ivx]+)\b", re.I)
+_ALL = re.compile(r"\b(?:semester[- ]wise|all semesters|every semester|full curriculum|complete curriculum)\b", re.I)
+
+
+def _number(label):
+    label = label.upper()
+    if label.isdigit():
+        return int(label)
+    return _TERMS.index(label) + 1 if label in _TERMS else 0
+
+
+def curriculum_range(pipeline, query, scope):
+    """Select consecutive complete tables from a single eligible curriculum."""
+    interval = _RANGE.search(query)
+    if not (interval or _ALL.search(query)) or not _TOPIC.search(query) or _UNRELATED.search(query):
+        return []
+    if not interval and re.search(r"\bsem(?:ester)?\s+(?:[ivx]+|\d+)\b|\d+(?:st|nd|rd|th) sem", query, re.I):
+        return []
+    named = programmes_in(query)
+    if len(named) != 1:
+        return []
+    programme, = named
+    first, last = (map(_number, interval.groups()) if interval else (1, None))
+    if interval and not 1 <= first < last <= len(_TERMS):
+        return []
+    lexical = getattr(getattr(pipeline, "retriever", None), "bm25", None)
+    groups, summaries, sections, awards = {}, {}, {}, []
+    for m in getattr(lexical, "chunks", ()):
+        if (m.get("applicability_scope") != "curriculum" or m.get("is_latest") is False
+                or m.get("programme_id") != programme or not m.get("relative_path")):
+            continue
+        roles = m.get("authorization") or []
+        if "public" not in ([roles] if isinstance(roles, str) else roles):
+            continue
+        if scope is not None and not scope.document_is_eligible(m):
+            continue
+        match = re.fullmatch(r"Semester (\d{1,2}|[ivx]+)", m.get("h3") or "", re.I)
+        award = "award of degree" in (m.get("h2") or "").lower()
+        summary = m.get("h1") == "Semester Curriculum Overview"
+        block = "course structure by semester" in (m.get("h3") or "").lower()
+        if not (match or award or summary or block) or programmes_in(m.get("title") or "") != named:
+            continue
+        hit = {"id": m["chunk_id"], "metadata": m, "score": 1.0, "questions": [1]}
+        key = (m["relative_path"], m.get("academic_year"))
+        if summary:
+            n = _number(str(m.get("semester")))
+            rows = [line for line in m["text"].splitlines() if line.startswith("- ")]
+            if n and rows and all(" | " in line for line in rows):
+                summaries.setdefault(key, {}).setdefault(n, []).append(hit)
+            continue
+        if block:
+            sections.setdefault(key, []).append(hit)
+            continue
+        if award:
+            if re.search(r"\bminimum \d+ total (?:course )?credits", m["text"], re.I):
+                awards.append(hit)
+            continue
+        n = _number(match[1])
+        if not 1 <= n <= len(_TERMS) or not _table(m, n, _TERMS[n-1]):
+            continue
+        groups.setdefault(key, {}).setdefault(n, []).append(hit)
+    # Prefer original tables with codes and credits to generated summaries.
+    # Never stitch different files together to fill a missing semester.
+    candidates = []
+    for priority, documents in enumerate((groups, summaries)):
+        for tables in documents.values():
+            end = last or max(tables)
+            terms = range(first, end + 1)
+            if end > first and all(len(tables.get(i, ())) == 1 for i in terms):
+                candidates.append(((len(terms), -priority), [tables[i][0] for i in terms]))
+    # Some programmes use contiguous policy passages with multiple semesters
+    # per passage. Keep adjacent chunks together, including continued rows.
+    for passages in sections.values():
+        passages.sort(key=lambda h: h["metadata"]["start_line"])
+        labels = {_number(s) for h in passages for s in re.findall(
+            r"(?im)^\**semester (\d+|[ivx]+)\b", h["metadata"]["text"])}
+        if (len(labels) > 1 and labels == set(range(first, (last or max(labels)) + 1))
+                and all(b["metadata"]["start_line"] <= a["metadata"]["end_line"] + 1
+                        for a, b in zip(passages, passages[1:]))):
+            candidates.append(((len(labels), -2), passages))
+    if not candidates:
+        return []
+    candidates.sort(key=lambda item: item[0], reverse=True)
+    if len(candidates) > 1 and candidates[0][0] == candidates[1][0]:
+        return []
+    selected = candidates[0][1]
+    if len(awards) == 1 and re.search(r"\b(?:graduation|graduate|degree requirements|award)\b", query, re.I):
+        selected.extend(awards)
+    return selected

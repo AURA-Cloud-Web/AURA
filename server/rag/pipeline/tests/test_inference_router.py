@@ -1109,3 +1109,48 @@ def test_gemini_stream_replays_first_chunk_and_never_restarts_after_output():
     assert next(stream).choices[0].delta.content == "first"
     with pytest.raises((httpx.ReadTimeout, APIConnectionError)):
         next(stream)
+
+
+@pytest.mark.parametrize("stream", [False, True])
+@pytest.mark.parametrize("fallback", [False, True])
+def test_single_long_answer_uses_gemini_before_groq(stream, fallback, monkeypatch):
+    import json
+    from pipeline.generation.answer_generator import AnswerGenerator
+    from pipeline.model_call_budget import model_call_budget
+
+    monkeypatch.setenv("LLM_PROVIDER_ORDER", "groq,gemini")
+    monkeypatch.setenv("AURA_LONG_ANSWER_TOKENS", "3072")
+    seen = []
+
+    def handler(request):
+        body = json.loads(request.content)
+        gemini = body["model"].startswith("gemini")
+        seen.append("gemini" if gemini else "groq")
+        if gemini and fallback:
+            raise httpx.ReadTimeout("timeout", request=request)
+        if stream:
+            return httpx.Response(200, headers={"content-type": "text/event-stream"},
+                                  text='data: {"choices":[{"index":0,"delta":{"content":"ok"}}]}\n\ndata: [DONE]\n\n')
+        return httpx.Response(200, json=_completion_json("ok"))
+
+    for name in ("groq", "gemini"):
+        _install_transport(name, handler)
+    token = bind_user_keys(UserLLMKeys(groq="user-groq-key-0123456789", gemini="user-gemini-key-0123456789"))
+    try:
+        with model_call_budget(3):
+            AnswerGenerator().generate(
+                "Give me a complete semester-wise breakdown of the BTech ICT curriculum from semester 1 to 8, "
+                "including course codes, names, credits, electives and graduation requirements.",
+                "Semester I course list", {"intent": "overview"}, on_delta=(lambda text: None) if stream else None)
+    finally:
+        reset_user_keys(token)
+    assert seen == (["gemini", "groq"] if fallback else ["gemini"])
+
+
+def test_long_answer_signals_do_not_require_multiple_queries():
+    from pipeline.generation.answer_generator import _answer_provider
+
+    assert _answer_provider({"requires_complete_list": True}, False) == "gemini"
+    assert _answer_provider({}, False, "Give a comprehensive comparison of campus facilities") == "gemini"
+    assert _answer_provider({}, False, "BTech MnC semesters III through VI") == "gemini"
+    assert _answer_provider({}, False, "When does semester 5 start?") == "groq"

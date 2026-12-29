@@ -723,14 +723,24 @@ TRANSFORM_ADDENDUM = """
 - Do not add citations; the previous reply's citations were already resolved."""
 
 
-def _answer_provider(plan, is_multi):
+def _long_form(query, plan):
+    """A single request can require many rows even with a short input."""
+    return bool((isinstance(plan, dict) and plan.get("requires_complete_list") is True)
+                or re.search(r"\b(?:semester|year|course|department|branch|module|subject)[ -]wise\b"
+                             r"|\bsem(?:ester)?s?\s+(?:\d+|[ivx]+)\s*(?:to|through|[-–—])\s*(?:sem(?:ester)?\s+)?(?:\d+|[ivx]+)\b"
+                             r"|\b(?:complete|comprehensive|detailed|full|exhaustive)\b.{0,80}"
+                             r"\b(?:breakdown|list|overview|curriculum|comparison|guide|analysis|report|syllabus)\b"
+                             r"|\b(?:all|every) semesters?\b", query or "", re.I))
+
+
+def _answer_provider(plan, is_multi, query=""):
     """Use existing planner signals without an extra classification call."""
     from pipeline.performance.profiling import current_trace
 
     trace = current_trace()
     plan = plan if isinstance(plan, dict) else {}
     complex_answer = (
-        is_multi or (trace is not None and (trace.complexity or 0) >= 3)
+        is_multi or _long_form(query, plan) or (trace is not None and (trace.complexity or 0) >= 3)
         or plan.get("guidance") in ("procedure", "emergency")
         or plan.get("intent") in ("comparison", "compare", "eligibility", "recommendation", "calculation")
         or plan.get("multi_entity_query") is True
@@ -929,11 +939,12 @@ class AnswerGenerator:
             # chunks; this clamps max_tokens so input+output never exceeds the
             # live window, and refuses cleanly when the prompt alone no longer
             # fits (pathological history / system addendum).
-            answer_max_tokens = self._budget_max_tokens(
-                messages_payload, cap=_MAX_ANSWER_TOKENS_MULTI if is_multi else None
-            )
+            cap = _MAX_ANSWER_TOKENS_MULTI if is_multi else None
+            if _long_form(query, plan):
+                cap = max(cap or _MAX_ANSWER_TOKENS, _env_int("AURA_LONG_ANSWER_TOKENS", 3072))
+            answer_max_tokens = self._budget_max_tokens(messages_payload, cap=cap)
 
-            preferred = _answer_provider(plan, is_multi)
+            preferred = _answer_provider(plan, is_multi, query)
             if on_delta is not None and not is_code_request:
                 return self._generate_streaming(
                     effective_system_prompt, prompt, on_delta, history=history,
