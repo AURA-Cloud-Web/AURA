@@ -453,7 +453,7 @@ class TestCalendarPhase1Reliability:
                    "dept": "ICT", "email": "s@dau.ac.in", "role": "student"}
         monkeypatch.setattr(service, "StudentBatch", lambda ids: SimpleNamespace(profile=lambda erp_id: profile))
         monkeypatch.setattr(service, "get_effective_timetable", lambda _ident, _batch: {"timetable": [_cale_phas_reli__slot(1)]})
-        monkeypatch.setattr(sync_job, "enqueue_sync", lambda erp, slots, scope="full": run_calls.append(erp) or "j1")
+        monkeypatch.setattr(sync_job, "enqueue_sync", lambda erp, slots, **_: run_calls.append(erp) or "j1")
 
         barrier = threading.Barrier(2)
 
@@ -511,6 +511,33 @@ class TestCalendarPhase1Reliability:
         sync_job.shutdown_executor(wait=True)
         # Executor recreates cleanly after shutdown
         assert sync_job._get_executor() is not None
+
+    def test_a_person_who_presses_sync_does_not_wait_for_the_nightly_run(self, _cale_phas_reli_isolated_vault, monkeypatch):
+        release, order = threading.Event(), []
+
+        def slow_sync(erp_id, slots, **_):
+            if erp_id.startswith("BUSY"):
+                release.wait(10)
+            order.append((erp_id, threading.current_thread().name.rsplit("_", 1)[0]))
+            return {"created": 1}
+
+        monkeypatch.setattr(sync_job, "sync_timetable", slow_sync)
+        try:
+            for erp_id in ("BUSY1", "BUSY2", "WAITS", "LATER"):
+                sync_job.enqueue_sync(erp_id, [], nightly=True)
+            queued = sync_job._nightly["WAITS"][0]
+            # Both nightly workers are taken. Whoever asks now gets their own job, moved up.
+            assert sync_job.enqueue_sync("WAITS", []) == queued
+            deadline = datetime.now() + timedelta(seconds=5)
+            while not order and datetime.now() < deadline:
+                threading.Event().wait(0.01)
+            assert order == [("WAITS", "gcal-sync")]
+            # One that is already running is not started twice.
+            with pytest.raises(ValueError):
+                sync_job.enqueue_sync("BUSY1", [])
+        finally:
+            release.set()
+            sync_job.shutdown_executor(wait=True)
 
     def test_vault_legacy_migration_multifernet_permissions_and_errors(self, monkeypatch, tmp_path):
         legacy = tmp_path / "gcal_tokens.db"
@@ -1912,7 +1939,7 @@ class TestWave5CalendarRegressions:
         monkeypatch.setattr(service, "StudentBatch", lambda ids: SimpleNamespace(profile=profiles.get))
         try:
             scheduler._run_nightly_sync()
-            enqueue.assert_called_once_with(linked_student, [_wave_cale_regr__slot()], scope="full")
+            enqueue.assert_called_once_with(linked_student, [_wave_cale_regr__slot()], scope="full", nightly=True)
             assert timetable.call_args.args[0].current_lab_group == "G2"
         finally:
             token_vault.unlink_calendar(facilities)

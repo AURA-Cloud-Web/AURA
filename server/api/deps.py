@@ -85,6 +85,10 @@ async def warm_aura() -> None:
 
 def start_background_services() -> None:
     """Initialize startup job recovery, push notifications, and Google Calendar workers."""
+    from api import egress
+
+    egress.watch()
+
     from pipeline.google_calendar import calendar_sync_enabled, validate_calendar_configuration
     from pipeline.google_calendar.scheduler import start_scheduler as gcal_start, scheduler_enabled
     from pipeline.timetable.notifier import start_scheduler as timetable_start
