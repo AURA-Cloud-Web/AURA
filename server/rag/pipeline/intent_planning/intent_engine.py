@@ -83,7 +83,14 @@ def _operation(
     )
     refs = list(conditions)
     refs.extend(condition for a in actions for condition in a.conditions)
-    if CONDITION.search(q.original_text) and not re.match(r"\s*(?:check|see|find out)\s+if\b", q.original_text, re.IGNORECASE):
+    # A stated interest is input to a recommendation, not an external
+    # condition to evaluate before executing an action.
+    from pipeline.retrieval.academic_guidance import attendance_answer
+    preference = (intent == Intent.PUBLIC and not actions and not WRITE.search(text)
+                  and len(CONDITION.findall(q.original_text)) == 1
+                  and (attendance_answer(q.original_text) or re.search(r"\belectives?\b.*\bif i (?:want to|am interested in|plan to|like)\b",
+                                q.original_text, re.I)))
+    if not preference and CONDITION.search(q.original_text) and not re.match(r"\s*(?:check|see|find out)\s+if\b", q.original_text, re.IGNORECASE):
         refs.extend(q.source_clause_ids)
     pending = policy.pending_task_ref is not None
     write = (

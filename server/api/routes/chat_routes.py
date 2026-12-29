@@ -648,7 +648,7 @@ async def chat(
             latency_total_ms=int((time.time() - t0) * 1000), diagnostics=diagnostics.snapshot(),
             is_personal_data=_unclassified_is_private(identity),
         )
-        return JSONResponse({"detail": "AURA reached its time limit. Try one question at a time."}, status_code=504)
+        return JSONResponse({"detail": "AURA reached its time limit. Please try again."}, status_code=504)
     except HTTPException:
         raise
     except Exception as exc:
@@ -1001,7 +1001,7 @@ async def chat_stream(
                     if kind in ("done", "error"):
                         await asyncio.wait_for(asyncio.shield(worker), max(2.0, deadline - time.monotonic()))
                 except asyncio.TimeoutError:
-                    kind, payload = "error", TimeoutError("AURA reached its time limit. Try one question at a time.")
+                    kind, payload = "error", TimeoutError("AURA reached its time limit. Please try again.")
                 if kind == "delta":
                     streamed_any = True
                     yield _sse({"type": "text-delta", "delta": payload})
@@ -1050,13 +1050,15 @@ async def chat_stream(
                     else:
                         error_code = "RAG_PIPELINE_ERROR"
 
-                    limit_info = _resolve_limit_info(exc, user_keys, diagnostics)
+                    # A previous provider attempt can leave quota diagnostics even
+                    # when the terminal failure was the overall request deadline.
+                    limit_info = None if isinstance(exc, TimeoutError) else _resolve_limit_info(exc, user_keys, diagnostics)
                     if error_code != "AURA-CTX-001" and limit_info and limit_info.limit_kind == "context_length":
                         error_code = "AURA-CTX-001"
 
                     # Soft, polite user-facing message for the chat interface
                     if isinstance(exc, TimeoutError):
-                        user_msg = "AURA reached its time limit. Try one question at a time."
+                        user_msg = "AURA reached its time limit. Please try again."
                     elif limit_info and limit_info.reason:
                         user_msg = limit_info.reason
                     elif error_code == "AURA-CTX-001":
@@ -1085,7 +1087,8 @@ async def chat_stream(
                     )
 
                     final_remaining = await _quota_io(quota_lock, reservation.finish, False)
-                    user_msg = user_msg + _key_notice(user_keys, skip_provider_reason=limit_info)
+                    if not isinstance(exc, TimeoutError):
+                        user_msg += _key_notice(user_keys, skip_provider_reason=limit_info)
                     yield _sse({"type": "quota", "remaining": final_remaining, "limit": quota_limit, "ownKey": bool(user_keys)})
                     yield _sse({"type": "error", "code": error_code, **_limit_sse_fields(limit_info, identity)})
                     if not streamed_any:

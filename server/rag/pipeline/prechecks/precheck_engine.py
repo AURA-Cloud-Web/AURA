@@ -128,6 +128,11 @@ def run_prechecks(request: PreCheckRequest) -> PreCheckResult:
                               reason_codes=("EMPTY_OR_INVALID_INPUT",))
 
     actions = _constraints(request)
+    from pipeline.retrieval.academic_guidance import attendance_answer
+    # "How many classes do I need" can produce a spurious require action.
+    attendance_math = attendance_answer(query) is not None
+    if attendance_math:
+        actions = tuple(a for a in actions if a.action != "require")
     if _STUDY_PLAN_REQUEST.search(query) and not study_plan_optout(query) and not any(
         a.action in {"add", "create", "schedule"} and a.polarity == "affirmed" for a in actions
     ):
@@ -158,7 +163,9 @@ def run_prechecks(request: PreCheckRequest) -> PreCheckResult:
     calendar = bool(_CALENDAR.search(query) or _STUDY_PLAN_REQUEST.search(query))
     timetable = bool(_TIMETABLE.search(query))
     self_target = bool(re.search(r"\b(my|mine|me|our|own)\b", query, re.I))
-    personal = bool(_PERSONAL_READ.search(query) and self_target)
+    if attendance_math:
+        timetable = False
+    personal = bool(_PERSONAL_READ.search(query) and self_target and not attendance_math)
     write_signal = any(a.action in _WRITE_ACTIONS for a in affirmed) or (
         request.processed_query is None and bool(_ACTION.search(query) and not educational_sync)
     )
@@ -277,7 +284,7 @@ def run_prechecks(request: PreCheckRequest) -> PreCheckResult:
         and not self_target
         and scope is TargetScope.UNKNOWN
     )
-    if _SENSITIVE_FIELD.search(query) and scope is TargetScope.UNKNOWN and not informational_policy and not public_academic_definition and status is PreCheckStatus.OK:
+    if _SENSITIVE_FIELD.search(query) and scope is TargetScope.UNKNOWN and not attendance_math and not informational_policy and not public_academic_definition and status is PreCheckStatus.OK:
         status = PreCheckStatus.CLARIFICATION
         reasons.append("SENSITIVE_TARGET_UNRESOLVED")
     if pending_ref:

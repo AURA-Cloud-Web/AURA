@@ -1468,7 +1468,10 @@ class AuraChatGraph:
                 state.update(calculation_only=True, folder_plan={"intent": "public_rag"},
                              safety_verdict=Verdict.SAFE, query_type="PUBLIC")
                 return state
+            from pipeline.retrieval.academic_guidance import attendance_answer, elective_topics
             searches = reasoning_searches(state["query"], parts)
+            if not q_hist and not state.get("summary") and (elective_topics(q_text) or attendance_answer(q_text)):
+                searches = [q_text]
             _guardrail_verdict = []
 
             def _guardrail_is_safe() -> bool:
@@ -3787,8 +3790,12 @@ class AuraChatGraph:
         questions = [q for q in (state.get("questions") or []) if q]
         history = state.get("history")
 
-        if (state.get("intent_plan") and state.get("folder_plan", {}).get("intent") == "public_rag"
-                and is_public_calendar_document(state["query"])):
+        from pipeline.retrieval.academic_guidance import attendance_answer
+        plan = state.get("intent_plan")
+        approved_math = (plan and not plan.excluded_questions and len(plan.questions) == 1
+                         and plan.questions[0].route == "public_rag" and attendance_answer(state["query"]))
+        if approved_math or (plan and state.get("folder_plan", {}).get("intent") == "public_rag"
+                             and is_public_calendar_document(state["query"])):
             state["classification"] = {"type": "PUBLIC", "target": None, "record_fields": [], "intent": "RAG"}
             state["query_type"] = "PUBLIC"
             return state
@@ -4010,7 +4017,10 @@ class AuraChatGraph:
                 }
                 return state
         approved = bool(plan and not plan.excluded_questions) or bool(state.get("public_search"))
-        if approved and state.get("folder_plan", {}).get("intent") == "public_rag":
+        # The legacy planner validates each route without setting folder_plan.
+        legacy_public = (not state.get("folder_plan") and plan and plan.questions
+                         and all(q.route == "public_rag" for q in plan.questions))
+        if approved and ((state.get("folder_plan") or {}).get("intent") == "public_rag" or legacy_public):
             from pipeline.retrieval.comparisons import structured_answer
             result = structured_answer(self.pipeline, state)
             if result:

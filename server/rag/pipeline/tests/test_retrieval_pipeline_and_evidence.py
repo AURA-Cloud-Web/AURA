@@ -1016,3 +1016,32 @@ def test_slot_sheet_takes_priority_over_an_older_instructor_without_a_slot(curri
     assert lookup("Who teaches IE402?", ["student"], None)["id"] == "winter"
     found = lookup("Who teaches IE402?", ["faculty"], None)
     assert found["id"] == "current"
+
+
+def test_public_degree_comparison_uses_complete_distinct_policies(monkeypatch):
+    from pipeline.retrieval.degree_comparison import degree_comparison
+
+    query = ("Compare the academic requirements of BTech ICT and ICT-CS, including "
+             "compulsory courses, electives and graduation credits.")
+    base = dict(title="B.Tech ICT", relative_path=ICT_POLICY, programme_id="btech-ict",
+                authorization=["public"], applicability_scope="curriculum", h2="9. Award of Degree",
+                text="a. Pass foundation courses.\nb. Minimum 154 total credits including 39 elective credits.\n"
+                     "c. Minimum Final CPI of 5.0.\nd. Grade points.\ne. Semesters.\nf. Conduct.")
+    minor = {**base, "title": "B.Tech ICT-CS", "relative_path": ICT_POLICY.replace("ict_", "ict_cs_"),
+             "text": base["text"].replace("154 total", "147 total course").replace("5.0", "6.5")}
+    core = {**minor, "h2": "Curriculum", "h3": "The 1 Mandatory CS Core Courses",
+            "text": "1. Computational Physics"}
+    monkeypatch.setenv("AURA_UNIFIED_PLANNER", "true")
+    monkeypatch.setenv("AURA_CAMPUS_PULSE_ENABLED", "false")
+    graph = _cmp_graph([base, minor, core])
+    graph._graph = graph._build_graph()
+    result = graph.chat(query)
+    assert "154 total credits" in result["answer"] and "147 total course credits" in result["answer"]
+    assert "Computational Physics" in result["answer"]
+    assert {s["path"] for s in result["sources"]} == {base["relative_path"], minor["relative_path"]}
+    assert degree_comparison(query, [base, {**minor, "authorization": ["student"]}]) is None
+    assert degree_comparison(query, [base, {**minor, "text": minor["text"][:100]}]) is None
+    assert degree_comparison(query, [base, minor, minor]) is None
+    assert degree_comparison(query + " Also compare fees.", [base, minor]) is None
+    assert degree_comparison("Compare B.Tech ICT and B.Tech EVD graduation credits",
+                             [base, {**minor, "title": "B.Tech EVD"}])
