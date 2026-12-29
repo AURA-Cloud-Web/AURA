@@ -6,6 +6,8 @@ export interface CohortYearOption {
   year: number
   semesters: number[]
   sections: string[]
+  elective_branches?: string[]
+  groups?: Record<string, string[]>
 }
 
 export interface CohortProgramOption {

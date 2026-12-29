@@ -15,7 +15,7 @@ MIGRATIONS = Path(connection.__file__).parent / "migrations"
 @pytest.fixture
 def campus(postgres_db, monkeypatch):
     """40 students in two sections; one replaced class, one own class, one removed class, one elective."""
-    for name in ("001_*", "004_student*", "005_*", "007_*", "009_timetable*", "011_*"):
+    for name in ("001_*", "004_student*", "005_*", "007_*", "009_timetable*", "011_*", "034_*"):
         for path in sorted(MIGRATIONS.glob(f"{name}.sql")):
             connection.execute(path.read_text(encoding="utf-8").replace("%", "%%"), ())
     monkeypatch.setattr(service, "CURRENT_SEMESTER_LABEL", "")

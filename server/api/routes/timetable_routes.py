@@ -316,8 +316,12 @@ def post_cohort_profile(body: SaveCohortIn, identity: Identity = Depends(require
     if identity.role != "student":
         raise HTTPException(status_code=403, detail="Only students can set their cohort.")
     try:
+        program = service._normalize_dept(body.program)
+        branch = service._normalize_dept(body.branch)
+        preference = (branch if program == "BTECH" else program + branch) if branch and branch != "CORE" else None
         result = service.update_student_cohort(
             identity,
+            timetable_dept=preference,
             year=body.year,
             sem=body.semester,
             sec=body.section,
@@ -342,13 +346,13 @@ def get_cohort_options(identity: Identity = Depends(require_identity)):
 
     if service.CURRENT_SEMESTER_LABEL:
         rows = db_conn.query(
-            "SELECT DISTINCT program, branch, year, sem, sec FROM timetable_master "
+            "SELECT DISTINCT program, branch, year, sem, sec, lab_group, course_type FROM timetable_master "
             "WHERE program IS NOT NULL AND semester_label = %s ORDER BY program, year, sem, sec",
             (service.CURRENT_SEMESTER_LABEL,),
         )
     else:
         rows = db_conn.query(
-            "SELECT DISTINCT program, branch, year, sem, sec FROM timetable_master "
+            "SELECT DISTINCT program, branch, year, sem, sec, lab_group, course_type FROM timetable_master "
             "WHERE program IS NOT NULL ORDER BY program, year, sem, sec"
         )
 
@@ -385,7 +389,7 @@ def get_cohort_options(identity: Identity = Depends(require_identity)):
             }
 
         if branch:
-            by_program[prog_key]["branches"].add(branch)
+            by_program[prog_key]["branches"].update(branch.split("/"))
 
         years_dict = by_program[prog_key]["years"]
         if year not in years_dict:
@@ -393,8 +397,15 @@ def get_cohort_options(identity: Identity = Depends(require_identity)):
                 "year": year,
                 "semesters": set(),
                 "sections": set(),
+                "groups": {},
+                "elective_branches": set(),
             }
 
+        if service._is_elective(r.get("course_type")):
+            years_dict[year]["elective_branches"].update(branch.split("/"))
+        if r.get("lab_group"):
+            for target in branch.split("/"):
+                years_dict[year]["groups"].setdefault(target, set()).update(r["lab_group"].split("/"))
         if sem:
             years_dict[year]["semesters"].add(sem)
         if sec:
@@ -413,6 +424,8 @@ def get_cohort_options(identity: Identity = Depends(require_identity)):
                 "year": yr,
                 "semesters": sorted(ydata["semesters"]),
                 "sections": sorted(ydata["sections"]),
+                "elective_branches": sorted(ydata["elective_branches"]),
+                "groups": {b: sorted(g) for b, g in ydata["groups"].items()},
             }
             for yr, ydata in sorted(data["years"].items())
         ]

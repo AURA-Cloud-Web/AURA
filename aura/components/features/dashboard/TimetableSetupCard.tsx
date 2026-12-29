@@ -30,6 +30,7 @@ export function TimetableSetupCard({ onComplete, availableLabGroups }: Timetable
   const [selectedSem, setSelectedSem] = useState<number | null>(null)
   const [selectedSection, setSelectedSection] = useState<string | null>(null)
   const [selectedLabGroup, setSelectedLabGroup] = useState<string | null>(null)
+  const [tutorial, setTutorial] = useState<string | null>(null)
   const [electiveChoices, setElectiveChoices] = useState<string[] | null>(null)
   const [error, setError] = useState<string | null>(null)
 
@@ -37,18 +38,20 @@ export function TimetableSetupCard({ onComplete, availableLabGroups }: Timetable
   const yearOptions = programOption?.years ?? []
   const activeYearOption = yearOptions.find((option) => option.year === selectedYear)
   const availableSections = activeYearOption?.sections.length ? activeYearOption.sections : ["ALL"]
-  const labGroupOptions =
-    availableLabGroups && availableLabGroups.length > 0
-      ? availableLabGroups
-      : ["G1", "G2", "G3", "G4", "G5", "G6", "G7", "G8"]
+  const branch = selectedBranch ?? programOption?.branches[0] ?? ""
+  const groups = activeYearOption?.groups
+  const groupOptions = groups
+    ? [...new Set([...(groups[""] ?? []), ...(groups[branch] ?? [])])]
+    : availableLabGroups?.length ? availableLabGroups : ["G1", "G2", "G3", "G4", "G5", "G6", "G7", "G8"]
+  const labGroupOptions = groupOptions.filter((group) => !/^T\d+$/.test(group))
+  const tutorialOptions = groupOptions.filter((group) => /^T\d+$/.test(group))
   const electives = electivesData?.electives ?? []
   const selectedElectives = electiveChoices ?? electives.filter((elective) => elective.selected).map((elective) => elective.course_code)
 
-  const handleLabGroupNext = async (labGroup = selectedLabGroup) => {
+  const handleLabGroupNext = async (labGroup = selectedLabGroup, tutorialGroup = tutorial) => {
     if (!programOption || !selectedYear || !selectedSection || !selectedSem) return
     setStep("saving")
     setError(null)
-    setSelectedLabGroup(labGroup)
     try {
       await saveCohort({
         program: programOption.program,
@@ -56,9 +59,10 @@ export function TimetableSetupCard({ onComplete, availableLabGroups }: Timetable
         year: selectedYear,
         semester: selectedSem,
         section: selectedSection,
-        lab_group: labGroup,
+        lab_group: [labGroup, tutorialGroup].filter(Boolean).join("/") || null,
       })
-      if (selectedYear >= 3 || ["MTech", "MSc", "PhD"].includes(programOption.program)) {
+      const offersElectives = activeYearOption?.elective_branches?.some((b) => !b || b === branch)
+      if (selectedYear >= 3 || offersElectives || ["MTech", "MSc", "PhD"].includes(programOption.program)) {
         setCohortSaved(true)
         setStep("electives")
       } else {
@@ -220,7 +224,12 @@ export function TimetableSetupCard({ onComplete, availableLabGroups }: Timetable
           </div>
           <button
             type="button"
-            onClick={() => setStep("lab_group")}
+            onClick={() => {
+              setSelectedLabGroup(null)
+              setTutorial(null)
+              if (groupOptions.length) setStep("lab_group")
+              else void handleLabGroupNext(null, null)
+            }}
             disabled={!selectedSection}
             className="mt-4 flex w-full items-center justify-center gap-1.5 rounded-xl bg-primary py-2.5 text-xs font-bold text-primary-foreground hover:bg-action-hover transition-opacity hover:opacity-90 disabled:opacity-40"
           >
@@ -240,7 +249,7 @@ export function TimetableSetupCard({ onComplete, availableLabGroups }: Timetable
       {step === "lab_group" && (
         <div>
           <p className="mb-3 text-xs font-medium text-aura-navy-soft">
-            Step 3 of 4 — Which lab group are you in?
+            Step 3 of 4 — {labGroupOptions.length ? "Which lab group are you in?" : "Choose your group"}
           </p>
           <div className="grid grid-cols-4 gap-2">
             {labGroupOptions.map((grp) => (
@@ -258,10 +267,23 @@ export function TimetableSetupCard({ onComplete, availableLabGroups }: Timetable
               </button>
             ))}
           </div>
+          {tutorialOptions.length > 0 && (
+            <label className="mt-3 flex items-center gap-2 text-xs text-aura-navy-soft">
+              Tutorial group
+              <select
+                className="rounded-lg border border-border bg-card px-2 py-1"
+                value={tutorial ?? ""}
+                onChange={(event) => setTutorial(event.target.value || null)}
+              >
+                <option value="">No tutorial group</option>
+                {tutorialOptions.map((group) => <option key={group}>{group}</option>)}
+              </select>
+            </label>
+          )}
           <button
             type="button"
             onClick={() => void handleLabGroupNext()}
-            disabled={!selectedLabGroup}
+            disabled={!selectedLabGroup && !tutorial}
             className="mt-4 flex w-full items-center justify-center gap-1.5 rounded-xl bg-primary py-2.5 text-xs font-bold text-primary-foreground hover:bg-action-hover transition-opacity hover:opacity-90 disabled:opacity-40"
           >
             Next <ChevronRight className="size-3.5" />

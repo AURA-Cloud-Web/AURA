@@ -270,6 +270,9 @@ def _narrow_by_dept(rows: list[dict], dept: Optional[str]) -> list[dict]:
             suffix = needle.removeprefix(degree)
             if not suffix or branch == suffix or (suffix == "DS" and branch == "DSAI"):
                 out.append(r)
+        elif "/" in r["branch"] or branch == "ICTCS":
+            if needle in {_normalize_dept(b) for b in r["branch"].split("/")}:
+                out.append(r)
         elif needle in branch:
             out.append(r)
     return out
@@ -335,7 +338,7 @@ def _narrow_by_course_branch_map(rows: list[dict], dept: Optional[str]) -> list[
     out = []
     for row in rows:
         branches = COURSE_BRANCH_MAP.get((row.get("course_code") or "").strip().upper())
-        if branches and dept_norm not in branches:
+        if branches and not row.get("branch") and dept_norm not in branches:
             continue
         out.append(row)
     return out
@@ -458,8 +461,9 @@ def get_cohort_lab_groups(year: int, sem: int, sec: str, dept: Optional[str] = N
             if not isinstance(row, dict):
                 continue
             val = str(row.get("lab_group") or "").strip().upper()
-            if val and val not in seen:
-                seen.append(val)
+            for group in val.split("/"):
+                if group and group not in seen:
+                    seen.append(group)
         return sorted(seen)
     except Exception:
         logger.debug("Could not inspect cohort lab groups", exc_info=True)
@@ -476,7 +480,7 @@ def get_master_rows(year: int, sem: int, sec: str, dept: Optional[str] = None, l
                       course_type, branch, program
                FROM timetable_master
                WHERE year = %s AND sem = %s AND (sec IS NULL OR sec = '' OR sec = %s)
-                 AND (lab_group IS NULL OR lab_group = '' OR lab_group = %s)
+                 AND (lab_group IS NULL OR lab_group = '' OR string_to_array(lab_group, '/') && string_to_array(%s, '/'))
                  AND semester_label = %s
                  {placeholder_filter}
                ORDER BY day_of_week, start_time""",
@@ -489,7 +493,7 @@ def get_master_rows(year: int, sem: int, sec: str, dept: Optional[str] = None, l
                       course_type, branch, program
                FROM timetable_master
                WHERE year = %s AND sem = %s AND (sec IS NULL OR sec = '' OR sec = %s)
-                 AND (lab_group IS NULL OR lab_group = '' OR lab_group = %s)
+                 AND (lab_group IS NULL OR lab_group = '' OR string_to_array(lab_group, '/') && string_to_array(%s, '/'))
                  {placeholder_filter}
                ORDER BY day_of_week, start_time""",
             (year, sem, sec, lab_group or ""),
@@ -563,7 +567,7 @@ def get_all_elective_rows(year: int, sem: int) -> list[dict]:
         return db_conn.query(
             """SELECT id, year, sem, sec, day_of_week, start_time, end_time,
                       course_code, course_name, session_type, room, faculty_name,
-                      course_type
+                      course_type, program, branch
                FROM timetable_master
                WHERE (course_type ILIKE '%%Elective%%' OR program ILIKE '%%Elective%%')
                  AND ((year = %s AND sem = %s) OR (year = 0 AND sem = 0))
@@ -574,7 +578,7 @@ def get_all_elective_rows(year: int, sem: int) -> list[dict]:
     return db_conn.query(
         """SELECT id, year, sem, sec, day_of_week, start_time, end_time,
                   course_code, course_name, session_type, room, faculty_name,
-                  course_type
+                  course_type, program, branch
            FROM timetable_master
            WHERE (course_type ILIKE '%%Elective%%' OR program ILIKE '%%Elective%%')
              AND ((year = %s AND sem = %s) OR (year = 0 AND sem = 0))
@@ -598,7 +602,7 @@ def _resolve_student_scope_once(identity) -> tuple[Optional[int], Optional[int],
     if erp_id and not isinstance(identity, _CohortLookup):
         try:
             rows = db_conn.query(
-                """SELECT dept, current_year, current_sem, current_sec, current_lab_group, email
+                """SELECT dept, timetable_dept, current_year, current_sem, current_sec, current_lab_group, email
                    FROM user_identity_map WHERE erp_id = %s AND is_active = TRUE""",
                 (erp_id,),
             )
@@ -607,8 +611,7 @@ def _resolve_student_scope_once(identity) -> tuple[Optional[int], Optional[int],
                 year = r.get("current_year")
                 sem = r.get("current_sem")
                 sec = r.get("current_sec")
-                if not dept:
-                    dept = r.get("dept")
+                dept = r.get("timetable_dept") or dept or r.get("dept")
                 if not lab_group:
                     lab_group = r.get("current_lab_group")
                 row_email = row_email or r.get("email")
@@ -649,7 +652,7 @@ class StudentBatch:
     def __init__(self, erp_ids) -> None:
         ids = list(erp_ids)
         self._profiles = {row["erp_id"]: row for row in db_conn.query(
-            """SELECT erp_id, current_year, current_sem, current_sec, current_lab_group, dept, email, role
+            """SELECT erp_id, current_year, current_sem, current_sec, current_lab_group, COALESCE(timetable_dept, dept) AS dept, email, role
                FROM user_identity_map WHERE erp_id = ANY(%s) AND is_active = TRUE""",
             (ids,),
         )}
@@ -751,7 +754,7 @@ def get_effective_timetable(identity, batch: Optional[StudentBatch] = None) -> d
     electives_configured = len(selected_ids) > 0
     if electives_configured:
         all_electives = (batch.elective_rows if batch else get_all_elective_rows)(year, sem)
-        for erow in all_electives:
+        for erow in _narrow_by_dept(all_electives, dept):
             if str(erow["id"]) in selected_ids:
                 master_rows[erow["id"]] = erow
 
@@ -838,7 +841,7 @@ def _find_master_id(
         selected_ids = _get_selected_elective_ids(erp_id)
         if selected_ids:
             rows.extend(
-                r for r in get_all_elective_rows(year, sem)
+                r for r in _narrow_by_dept(get_all_elective_rows(year, sem), dept)
                 if str(r["id"]) in selected_ids
             )
     for row in rows:
@@ -912,7 +915,7 @@ def apply_change(
             raise TimetableError("Please tell me which day the class you want to change is on.")
         master_id = _find_master_id(
             year, sem, sec, day_of_week, start_time, course_code,
-            dept=_resolve_dept(identity),
+            dept=_resolve_student_scope_once(identity)[3],
             lab_group=_resolve_lab_group(identity),
             erp_id=_field(identity, "erp_id"),
         )
@@ -1018,7 +1021,7 @@ def find_slots_starting_in(
         return []
 
     rows = [batch.profile(erp_id)] if batch else db_conn.query(
-        """SELECT current_year, current_sem, current_sec, current_lab_group, dept, email, role
+        """SELECT current_year, current_sem, current_sec, current_lab_group, COALESCE(timetable_dept, dept) AS dept, email, role
            FROM user_identity_map WHERE erp_id = %s AND is_active = TRUE""",
         (erp_id,),
     )
@@ -1099,7 +1102,13 @@ def get_faculty_timetable(identity) -> dict:
 
     rows = get_faculty_rows(faculty_name)
     slots = []
+    seen = set()
     for row in rows:
+        # A shared lab is listed under each participating cohort.
+        key = tuple(row.get(k) for k in ("day_of_week", "start_time", "end_time", "room", "course_code", "session_type"))
+        if key in seen:
+            continue
+        seen.add(key)
         slot = _row_to_slot(row)
         slot["batch"] = row.get("batch_raw", "")
         slot["branch"] = row.get("branch", "")
@@ -1332,7 +1341,7 @@ def get_available_electives(identity) -> dict:
     selected_ids = _get_selected_elective_ids(erp_id)
     electives_configured = len(selected_ids) > 0
 
-    elective_rows = get_all_elective_rows(year, sem)
+    elective_rows = _narrow_by_dept(get_all_elective_rows(year, sem), _resolve_student_scope_once(identity)[3])
     # Group by course_code
     courses: dict[str, dict] = {}
     for row in elective_rows:
@@ -1398,7 +1407,7 @@ def save_elective_selections(identity, course_codes: list[str]) -> dict:
     # (year, sem) so they can only select electives actually offered to
     # their cohort, never a course_code that happens to also exist in a
     # different year/semester's offering.
-    elective_rows = get_all_elective_rows(year, sem)
+    elective_rows = _narrow_by_dept(get_all_elective_rows(year, sem), _resolve_student_scope_once(identity)[3])
 
     code_set = {c.strip().upper() for c in course_codes}
     matched_ids = []
@@ -1452,6 +1461,7 @@ def update_student_cohort(
     sem: Optional[int] = None,
     sec: Optional[str] = None,
     lab_group: Any = _UNSET,
+    timetable_dept: Optional[str] = None,
 ) -> Dict[str, Any]:
     """Updates the student's cohort (year, semester, section) in user_identity_map."""
     role = _field(identity, "role")
@@ -1506,9 +1516,10 @@ def update_student_cohort(
 
     db_conn.execute(
         """UPDATE user_identity_map SET current_year = %s, current_sem = %s, current_sec = %s,
-           current_lab_group = CASE WHEN %s THEN current_lab_group ELSE %s END
+           current_lab_group = CASE WHEN %s THEN current_lab_group ELSE %s END,
+           timetable_dept = COALESCE(%s, timetable_dept)
            WHERE erp_id = %s""",
-        (new_year, new_sem, new_sec, lab_group is _UNSET, new_lab, erp_id),
+        (new_year, new_sem, new_sec, lab_group is _UNSET, new_lab, timetable_dept, erp_id),
     )
 
     if isinstance(identity, dict):
