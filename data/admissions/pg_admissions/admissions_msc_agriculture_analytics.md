@@ -329,9 +329,9 @@ OR
 
 A Bachelor’s degree in Engineering or Technology from a recognized University with an aggregate of 60% or its equivalent, **as per the norms set by the Degree granting Institute/University** in Computer Science, Information Technology.
 
-Candidates appearing in their final year Degree examination and expecting to complete it by July 2025 may also apply. However, their final admission will be subject to the condition that they obtain an aggregate of 60% marks, or its equivalent as per the norms set by the degree granting institute/university.
+Candidates appearing in their final year Degree examination and expecting to complete it by July 2026 may also apply. However, their final admission will be subject to the condition that they obtain an aggregate of 60% marks, or its equivalent as per the norms set by the degree granting institute/university.
 
-All admitted candidates have to submit their degree certificates or proof of completion of Degree, before 30 October 2025 failing which their admission is liable to cancellation.
+All admitted candidates have to submit their degree certificates or proof of completion of Degree, before 30 October 2026 failing which their admission is liable to cancellation.
 
 Professionals working in agriculture domain and satisfying the above educational qualification are also welcome to apply. Maximum age limit is 45 years as on last date of filling the application form.
 
@@ -339,7 +339,7 @@ The decision of the concerned authorities of DAU (Formerly DA-IICT), AAU and IIR
 
 ### Can Final year student apply for M.Sc. (AA)?
 
-Candidates appearing in their final year Degree examination and expecting to complete it by July 2025 may also apply. However, their final admission will be subject to the condition that they obtain an aggregate of 60% marks, or its equivalent as per the norms set by the degree granting institute/university.
+Candidates appearing in their final year Degree examination and expecting to complete it by July 2026 may also apply. However, their final admission will be subject to the condition that they obtain an aggregate of 60% marks, or its equivalent as per the norms set by the degree granting institute/university.
 
 ### Do you charge for electricity for hostel students?
 

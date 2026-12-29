@@ -50,3 +50,24 @@ def test_chunk_restriction_is_not_overwritten_by_public_source(build_source):
     with pytest.raises(ValueError, match="ingestion errors"):
         run({"authorization": ["public"]}, ["faculty"])
     assert not (output / "metadata.json").exists()
+
+
+@pytest.mark.parametrize("access, classification, text, reject", [
+    ("public", "", "Classification: confidential Page 1 of 5", True),
+    ("guest", "", "Page footer\nClassification: “confidential”", True),
+    ("public, faculty", "classification: Confidential", "Policy", True),
+    ("faculty", "", "Classification: confidential", False),
+    ("public", "", "Counselling conversations are confidential.", False),
+])
+def test_classification_checked_before_aliasing(tmp_path, access, classification, text, reject):
+    for name, roles in [("policy", "faculty"), ("copy", access)]:
+        (tmp_path / (name + ".md")).write_text(
+            f"---\nurl: https://example.org/policy\nauthorization: [{roles}]\n{classification}\n---\n{text}\n",
+            encoding="utf-8",
+        )
+    records, aliases, errors = builder.collect_canonical_sources(tmp_path)
+    assert bool(errors) == reject
+    if reject:
+        assert "copy.md: ValueError: Confidential document" in errors[0]
+        assert [r[1] for r in records] == ["policy.md"]
+        assert "copy.md" not in aliases

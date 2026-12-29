@@ -41,7 +41,7 @@ DAU operates an on-campus **Medical Centre** staffed by visiting doctors and qua
 
 | Name | Visiting Hours | Contact | Residence Address |
 |------|---------------|---------|-------------------|
-| **Dr. Arvindsinh Vaghela** | 08:00 – 09:00 hrs (Mon–Sat) | 9426008600 | Plot No 628/1, Sector 6A, Gandhinagar |
+| **Dr. Arvindsinh Vaghela** | 09:00–10:00 AM Monday–Saturday per the 2025–26 healthcare SOP. The medical webpage lists a different time. Confirm with the Medical Centre before visiting. | 9426608600 | — |
 | **Dr. (Mrs.) Charulata Harshe** | 12:45 – 13:45 hrs (Mon–Sat) | 9427600923 | Plot 35/1, Sector 2A, Gandhinagar |
 | **Dr. (Mrs.) Anjana Ved** | 17:45 – 18:45 hrs (Mon–Sat) | 9429459829 | 719/2, Panchshil Park, Sector 21, Gandhinagar |
 
@@ -79,7 +79,7 @@ DAU operates an on-campus **Medical Centre** staffed by visiting doctors and qua
 | Detail | Information |
 |--------|-------------|
 | **Insurance Company** | **Reliance General Insurance Company** |
-| **Coverage Amount** | **₹40,000/- per student per annum** |
+| **Coverage Amount** | ₹4,00,000 per student under the 2025–26 healthcare SOP. Verify the limit for your policy year with the insurer. |
 | **Facility** | Cashless hospitalisation (subject to hospital tie-up) |
 | **Card Generation** | Online at [Reliance General Insurance Portal](https://www.reliancegeneral.co.in/insurance/self-help/online-ecard.aspx) |
 | **Who is covered** | All students of DAU |
@@ -88,7 +88,7 @@ DAU operates an on-campus **Medical Centre** staffed by visiting doctors and qua
 > - Students can avail **cashless in-patient medical treatment** in hospitals approved by Reliance General Insurance Company.
 > - In cases where cashless treatment is not available, **reimbursement claims** may be submitted to DAU via email along with valid bills and authorised documents.
 
-> **Note:** The older policy (mentioned on website) stated coverage of ₹2.50 lakh per annum. The current SOP (2025-26) specifies **₹40,000/- per student**. Use the SOP figure as the authoritative source.
+> The medical webpage and the healthcare SOP give different coverage amounts. Check your policy schedule before relying on a coverage limit.
 
 ---
 

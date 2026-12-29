@@ -233,7 +233,7 @@
     {
       "id": "tbl-04",
       "cluster": "policies",
-      "category": "table_lookup",
+      "category": "policy_lookup",
       "role": "guest",
       "question": "How long are financial records retained under the student data retention policy?",
       "expected_document": "data/policies/information_governance/data_retention_policy.md",
@@ -241,8 +241,8 @@
         "data/policies/information_governance/data_retention_policy.md"
       ],
       "expected_url": "https://www.daiict.ac.in/alumni/data-privacy-policy",
-      "answer_fragment": "Minimum 7 years",
-      "expected_answer": "Minimum 7 years (as per legal requirements)."
+      "answer_fragment": "does not verify specific durations",
+      "expected_answer": "The notice does not verify specific durations. Confirm the applicable period with the Registrar."
     },
     {
       "id": "tbl-05",
@@ -1108,8 +1108,8 @@
         "data/policies/information_governance/data_retention_policy.md"
       ],
       "expected_url": null,
-      "answer_fragment": "Permanent / indefinite",
-      "expected_answer": "Permanent / indefinite",
+      "answer_fragment": "does not verify specific durations",
+      "expected_answer": "The notice does not verify specific durations. Confirm the applicable period with the Registrar.",
       "test_unauthorized_role": null
     },
     {

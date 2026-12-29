@@ -104,7 +104,7 @@ B.Tech. Frequently Asked Questions (FAQ)
 
 ### How many undergraduate programs offered by School of Technology (SoT), Dhirubhai Ambani University (DAU) (formerly DA-IICT)?
 
-There are four undergraduate programs offered by SoT, DAU (formerly DA-IICT).
+The School of Technology at DAU (formerly DA-IICT) lists six undergraduate programmes in this FAQ.
 
 * B.Tech. Information and Communication Technology (ICT)
 * B.Tech. (Honours) in ICT with minor in Computational Science

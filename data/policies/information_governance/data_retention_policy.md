@@ -13,7 +13,7 @@ authorization: ["public"]
 
 ## Overview
 
-DAU collects and retains student data for academic, administrative, and alumni relations purposes. This document outlines how long data is retained and how it is protected.
+DAU collects student data for academic, administrative and alumni purposes. The cited alumni privacy notice does not establish a retention schedule for all student records.
 
 ## Main Content
 
@@ -29,13 +29,7 @@ DAU collects and retains student data for academic, administrative, and alumni r
 
 ### Retention Periods
 
-| Data Category | Retention Period |
-|---|---|
-| Academic records (transcripts, degrees) | **Permanent / indefinite** |
-| Financial records | Minimum 7 years (as per legal requirements) |
-| Disciplinary records | Duration of enrollment + 5 years |
-| Alumni personal data | As long as alumni consent is valid |
-| Admissions data (unsuccessful applications) | 2 years |
+Confirm the applicable retention period with the Registrar or the office responsible for the record. The available notice does not verify specific durations.
 
 ### Data Storage and Security
 

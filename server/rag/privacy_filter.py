@@ -87,7 +87,7 @@ PUBLIC_SUPPORT_ROLES = (
 # centre, hostel managers, the counsellor and the admissions WhatsApp line.
 # These stay visible even when the line around them names no support role.
 PUBLIC_SUPPORT_NUMBERS = frozenset({
-    "9426008600", "9427600923", "9429459829",  # visiting doctors
+    "9426608600", "9427600923", "9429459829",  # visiting doctors
     "9601846889",  # nurse
     "9723611689",  # counsellor
     "9328994140", "9328994142",  # hostel managers

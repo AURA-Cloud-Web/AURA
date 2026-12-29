@@ -23498,9 +23498,7 @@ from 16 to 14 credits, thereby revising the total credit requirements from 70 to
 iki} Increasing the maximum number of years, from six years to seven years, for the
 course work and graduation requirements for the part-time PhD scholars.
 
-iv] An extension of one semester was given to a student, Lakkad Parth (702018047),
-who was not able to complete his MSc (Data Sciences) ina prescribed
-(maximum) three-year period.
+[Individual academic case omitted for student privacy.]
 
 The meeting ended with a vote of thanks to the Chair.
 
@@ -24181,14 +24179,7 @@ during this period, as per the report presented.
 
 Tabled Agenda Item
 
-Agenda Item No. 7
-Extension of Academic Timeline for PhD Scholar Pramod Tripathi
-
-The Council ratified the Director General's decision—based on RPS Committee
-recommendations—to grant an extension up to Autumn (December) 2025 to PhD
-scholar Pramod Tripathi (201721003) to complete his academic raquirements,
-including the PhD synopsis exam, in view of personal hardships faced during the
-pandemic.
+[Individual academic case omitted for student privacy.]
 
 Agenda Item No. 3
 Recommendations of the Board of Studies for PhD in Law = School of Law

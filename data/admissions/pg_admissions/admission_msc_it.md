@@ -193,7 +193,7 @@ The institute helps students to get scholarships from agencies (including state/
 
 Such candidates appearing in their final year Degree examination and expecting to complete it by July 2026 may also apply. However, their final admission will be subject to the condition that they obtain an aggregate of 60% marks, or its equivalent as per the norms set by the degree granting institute/university.
 
-All admitted candidates have to submit their degree certificates or proof of completion of Degree, before 30 October 2025 failing which their admission is liable to cancellation.
+All admitted candidates have to submit their degree certificates or proof of completion of Degree, before 30 October 2026 failing which their admission is liable to cancellation.
 
 ### I have no programming proficiency. Can I get admission into the M.Sc. (IT) program?
 

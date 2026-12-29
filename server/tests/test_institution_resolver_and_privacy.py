@@ -176,7 +176,7 @@ class TestInstitutionResolverAndPrivacy:
     @pytest.mark.parametrize(
         "line",
         [
-            "| **Dr. Arvindsinh Vaghela** | 08:00 - 09:00 hrs | 9426008600 | Sector 6A |",
+            "| **Dr. Arvindsinh Vaghela** | 09:00 - 10:00 hrs | 9426608600 | Sector 6A |",
             "| Mr. Chirag Patni | 03:30 PM - 12:00 AM | 9601846889 |",
             "| Ms. Nitu Singh Bhadouria | Mob: 9723611689 |",
             "| Mr. Jitendra Parmar, Assistant Manager - Hostel | HoR - Men / 544 | 9328994140 |",
@@ -196,6 +196,11 @@ class TestInstitutionResolverAndPrivacy:
         ):
             assert "9601846889" in cleaned
             assert "9876543210" not in cleaned
+
+    def test_unverified_variant_of_support_number_is_masked(self, student_filter):
+        line = "Contact 9426008600"
+        assert "9426008600" not in student_filter.sanitize_retrieved_context(line)
+        assert "9426008600" not in student_filter.filter_response_text(line)
 
     def test_support_numbers_are_still_published_in_the_corpus(self):
         data = Path(__file__).resolve().parents[2] / "data"
