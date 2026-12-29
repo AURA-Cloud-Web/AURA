@@ -31,6 +31,7 @@ from __future__ import annotations
 import datetime
 import json
 import math
+import os
 import re
 import uuid
 from fastapi import APIRouter, HTTPException, Depends
@@ -38,6 +39,7 @@ from pydantic import BaseModel, Field, field_validator
 from typing import Literal, Optional
 
 import db.connection as db_conn
+from api import admin_log, two_factor
 from api.auth import require_identity, Identity
 from access_control import ADMIN_LEVEL_BINDINGS, ADMIN_LEVEL_ROLES, resolve_effective_role
 
@@ -104,7 +106,24 @@ def _require_admin(identity: Identity = Depends(require_identity)) -> Identity:
     effective_role = resolve_effective_role(identity)
     if effective_role not in ADMIN_LEVEL_ROLES:
         raise HTTPException(status_code=403, detail="Admin access required.")
+    ask_for_two_factor(identity)
     return identity
+
+
+def ask_for_two_factor(identity: Identity) -> None:
+    """With AURA_ADMIN_TWO_FACTOR=true, turns away an admin who has no authenticator app.
+
+    One who has it was already asked for a code at sign-in (docs/two-factor.md).
+    """
+    if os.environ.get("AURA_ADMIN_TWO_FACTOR", "").strip().lower() != "true" or not two_factor.asking():
+        return
+    if not db_conn.query(
+        "SELECT 1 FROM user_two_factor WHERE erp_id = %s AND enabled_at IS NOT NULL", (identity.erp_id,)
+    ):
+        raise HTTPException(
+            status_code=403,
+            detail="Admin tools need two-factor login. Turn it on in Settings > Security, then come back.",
+        )
 
 
 def _check_erp_exists(erp_id: str) -> None:
@@ -305,6 +324,7 @@ def grant_dashboard_access(
     )
 
     binding_added = _ensure_admin_staff_binding(erp_id, admin.erp_id)
+    admin_log.record(admin.erp_id, "gave dashboard access", body.email, f"role {role}")
 
     return {
         "status": "granted",
@@ -361,6 +381,7 @@ def revoke_dashboard_access(
            WHERE email = %s""",
         (restored_role, body.email),
     )
+    admin_log.record(admin.erp_id, "took away dashboard access", body.email, f"role {restored_role}")
 
     return {
         "status": "revoked",
@@ -417,6 +438,7 @@ def add_binding(
            VALUES (%s, %s, %s, %s::timestamptz)""",
         (erp_id, binding, admin.erp_id, expires_at),
     )
+    admin_log.record(admin.erp_id, "gave role", erp_id, f"{binding}, until {expires_at}" if expires_at else binding)
     return {
         "status":     "added",
         "erp_id":     erp_id,
@@ -446,6 +468,7 @@ def revoke_binding(binding_id: str, admin: Identity = Depends(_require_admin)):
         "UPDATE role_bindings SET revoked = TRUE WHERE id = %s",
         (binding_id,),
     )
+    admin_log.record(admin.erp_id, "took away role", rows[0]["erp_id"], rows[0]["binding"])
     return {
         "status":     "revoked",
         "binding_id": binding_id,

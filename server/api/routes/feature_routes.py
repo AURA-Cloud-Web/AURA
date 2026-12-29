@@ -3,6 +3,7 @@
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
+from api import admin_log
 from api.auth import Identity
 from api.routes.admin_routes import _require_admin
 from pipeline import feature_switches
@@ -24,4 +25,5 @@ def switch_feature(name: str, body: SwitchBody, admin: Identity = Depends(_requi
     if name not in feature_switches.FEATURES:
         raise HTTPException(status_code=404, detail="Unknown feature.")
     feature_switches.switch(name, body.on, admin.erp_id)
+    admin_log.record(admin.erp_id, "switched on" if body.on else "switched off", feature_switches.FEATURES[name].label)
     return {"features": feature_switches.listing()}

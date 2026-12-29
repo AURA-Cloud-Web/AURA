@@ -24,6 +24,7 @@ from pydantic import BaseModel, field_validator
 from access_control import resolve_effective_role
 from api.middleware.public_api import is_production
 from api.auth import Identity, require_identity
+from api.routes.admin_routes import ask_for_two_factor
 from api.schemas import ALLOWED_IMAGE, BUG_CATEGORIES, BUG_STATUSES, MAX_IMAGE_BYTES
 from api.upload_checks import is_image
 from db.connection import get_conn
@@ -53,6 +54,7 @@ def _require_admin(identity: Identity = Depends(require_identity)) -> Identity:
     effective_role = resolve_effective_role(identity)
     if effective_role not in ADMIN_LEVEL_ROLES:
         raise HTTPException(status_code=403, detail="Admin access required.")
+    ask_for_two_factor(identity)
     return identity
 
 

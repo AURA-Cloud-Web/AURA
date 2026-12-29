@@ -18,6 +18,12 @@ Turning it on also asks the person's other open sessions, within about a minute.
 A code works once. Five wrong ones in a row stop the next for 15 minutes. The secret and the
 recovery codes are stored encrypted with `LLM_KEY_VAULT_KEY`; without that key nobody can set it up.
 
+## Asking it of every admin
+
+Set `AURA_ADMIN_TWO_FACTOR=true` on the backend, and the admin tools answer only admins who use
+two-factor login. The others keep the rest of AURA and are told to turn it on in **Settings > Security**.
+Off by default. Every admin should set it up before you switch it on.
+
 ## When someone is locked out
 
 - **Lost phone:** each of the 10 recovery codes signs them in once.
