@@ -103,6 +103,8 @@ def test_render_seed_restores_empty_term_once_and_separates_programs(postgres_db
 
 def test_winter_personal_timetable(postgres_db, monkeypatch):
     from db.seeds.seed_timetable import seed
+    from types import SimpleNamespace
+    from api.routes import timetable_routes
     from pipeline.timetable import campus_schedule
 
     migrations = Path(__file__).resolve().parents[1] / "db/migrations"
@@ -117,7 +119,15 @@ def test_winter_personal_timetable(postgres_db, monkeypatch):
     monkeypatch.setattr(service, "CURRENT_SEMESTER_LABEL", label)
     assert seed() > 0
     student = {"erp_id": "TEST", "role": "student", "dept": "MnC"}
-    service.update_student_cohort(student, 1, 2, "A", "G2/T3", timetable_dept="ICT")
+    identity = SimpleNamespace(**student)
+    options = timetable_routes.get_cohort_options(identity)["options"]
+    btech = next(o for o in options if o["program"] == "BTech")
+    assert {"ICT", "ICT-CS"} <= set(btech["branches"])
+    assert {"G2", "T3"} <= set(btech["years"][0]["groups"][""])
+    monkeypatch.setattr(timetable_routes.timetable_sync, "resync_if_linked", lambda _: None)
+    timetable_routes.post_cohort_profile(timetable_routes.SaveCohortIn(
+        program="BTech", year=1, semester=2, section="A", branch="ICT", lab_group="G2/T3"
+    ), identity)
     slots = service.get_effective_timetable(student)["timetable"]
     assert {"IC108", "IP102", "IC111"} <= {s["course_code"] for s in slots}
     assert not any(s["course_code"] == "MC102" for s in slots)

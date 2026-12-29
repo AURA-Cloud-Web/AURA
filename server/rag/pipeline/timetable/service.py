@@ -1077,7 +1077,7 @@ def get_faculty_rows(faculty_name: str) -> list[dict]:
     return db_conn.query(
         f"""SELECT id, year, sem, sec, day_of_week, start_time, end_time,
                   course_code, course_name, session_type, room, faculty_name,
-                  batch_raw, branch, program, credits, course_type, program, branch
+                  batch_raw, branch, program, credits, course_type
            FROM timetable_master
            WHERE {where}
            ORDER BY day_of_week, start_time""",
