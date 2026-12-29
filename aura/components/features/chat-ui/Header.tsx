@@ -14,6 +14,7 @@ import {
 import { cn } from "@/lib/utils"
 import { useSession } from "next-auth/react"
 import { BrandMark } from "@/components/ui/brand-mark"
+import { CommandPaletteButton } from "@/components/features/CommandPaletteHost"
 import { ThemeToggle } from "@/components/ui/theme-toggle"
 
 interface HeaderProps {
@@ -90,6 +91,7 @@ export function Header({
         </div>
 
         <div className="flex shrink-0 items-center gap-0.5 sm:gap-1.5">
+          <CommandPaletteButton />
           <ThemeToggle />
           {isSignedInMember ? (
             <Link

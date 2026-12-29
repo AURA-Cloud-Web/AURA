@@ -20,6 +20,7 @@ import {
 import { cn } from "@/lib/utils"
 import { idempotencyHeader, idempotencyKey, settleIdempotencyKey } from "@/lib/api/idempotency"
 import { getErrorMessage, toastError, toastSuccess, toastUndo } from "@/lib/toast"
+import { useUrlTab } from "@/hooks/use-url-tab"
 import { useFieldErrors } from "@/hooks/use-field-errors"
 import { FieldError } from "@/components/ui/field-error"
 import { DashboardTabs } from "@/components/features/dashboard/DashboardTabs"
@@ -51,7 +52,7 @@ interface AdminBindingsClientProps {
 }
 
 export default function AdminBindingsClient({ secondary = false }: AdminBindingsClientProps) {
-  const [activeTab, setActiveTab] = useState<"traces" | "access" | "keys" | "features" | "bugs" | "latency">("traces")
+  const [activeTab, setActiveTab] = useUrlTab(["traces", "access", "keys", "features", "bugs", "latency"] as const)
   const [erpId, setErpId] = useState("")
   const [searchQuery, setSearchQuery] = useState("")
   const [loading, setLoading] = useState(false)

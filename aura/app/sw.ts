@@ -1,6 +1,6 @@
 import { defaultCache } from "@serwist/next/worker"
 import type { PrecacheEntry, RuntimeCaching, SerwistGlobalConfig } from "serwist"
-import { NetworkOnly, Serwist } from "serwist"
+import { NetworkFirst, NetworkOnly, Serwist } from "serwist"
 
 declare global {
   interface WorkerGlobalScope extends SerwistGlobalConfig {
@@ -28,6 +28,15 @@ const runtimeCaching: RuntimeCaching[] = [
   {
     matcher: ({ url, sameOrigin }) => sameOrigin && isApiPath(url.pathname),
     handler: new NetworkOnly(),
+  },
+  {
+    // The chat page is the same whatever its address asks for (/?chat=…), so one copy
+    // serves every chat offline, and no question from /?prompt=… is kept in a cache key.
+    matcher: ({ request, url, sameOrigin }) => sameOrigin && request.mode === "navigate" && url.pathname === "/",
+    handler: new NetworkFirst({
+      cacheName: "chat-page",
+      plugins: [{ cacheKeyWillBeUsed: async () => "/" }],
+    }),
   },
   ...defaultCache,
 ]

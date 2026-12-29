@@ -15,6 +15,7 @@ import {
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { BrandMark } from "@/components/ui/brand-mark"
+import { CommandPaletteButton } from "@/components/features/CommandPaletteHost"
 import { ThemeToggle } from "@/components/ui/theme-toggle"
 
 interface WorkspaceShellProps {
@@ -193,6 +194,7 @@ export function WorkspaceShell({
 
             <div className={cn("flex max-w-full items-center gap-2", headerActions && "w-full justify-between md:w-auto")}>
               {headerActions}
+              <CommandPaletteButton />
               <ThemeToggle />
             </div>
           </div>
