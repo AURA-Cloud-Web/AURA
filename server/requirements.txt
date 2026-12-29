@@ -32,7 +32,7 @@ transformers
 rapidfuzz>=3.5.0
 rank-bm25
 snowballstemmer==3.2.1
-openpyxl>=3.1,<4
+openpyxl>=3.1.5,<4
 redis>=5.0.0
 
 # Auth, ERP integration, security
