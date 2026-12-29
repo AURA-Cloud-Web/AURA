@@ -28,7 +28,7 @@ from .schemas import Intent, Scope
 RULES = {
     D.ADMISSIONS: (r"admissions?|eligibility|intake|apply", "admissions"),
     D.PROGRAM: (r"program(?:me)?s?|curricul\w*|[bm]\.?\s?tech|semesters?|degree", "academics"),
-    D.COURSE: (r"syllabus|courses?|credits?|[a-z]{2,5}-?\d{3,4}|pca", "academics"),
+    D.COURSE: (r"syllabus|courses?|electives?|credits?|[a-z]{2,5}-?\d{3,4}|pca", "academics"),
     D.EXAM: (r"exams?|examinations?|midterms?", "student_services"),
     D.ATTENDANCE: ("attendance", "academics"),
     D.REGULATIONS: (r"regulations?|polic(?:y|ies)|rules?|procedures?", "policies"),
@@ -172,6 +172,9 @@ def classify_local(q, tags, pending):
         return Intent.PUBLIC
     if D.CALENDAR in tags and WRITE.search(text):
         return Intent.PERSONAL
+    from pipeline.retrieval.academic_guidance import attendance_answer
+    if attendance_answer(text) and attendance_answer(q.original_text):
+        return Intent.PUBLIC
     public_academic_dates = bool(re.search(
         r"\b(?:classes?|semester|term)\b.{0,30}\b(?:commence|begin|start|end|resum\w*|conclud\w*)\b",
         text, re.IGNORECASE,
