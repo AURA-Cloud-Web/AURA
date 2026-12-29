@@ -366,7 +366,46 @@ def _successful_answer(result, role):
     )
 
 
-def _resolve_limit_info(
+def _groq_limit_message(detail):
+    owner = "Your Groq key" if detail.source == "user" else "AURA’s shared Groq key"
+    cap = f" of {detail.limit:,}" if detail.limit else ""
+    if detail.status_code is None and detail.limit_kind == "tpm_request_too_large":
+        return f"This request would exceed the Groq tokens-per-minute (TPM) limit{cap}."
+    return f"{owner} reached its tokens-per-minute (TPM) limit{cap}."
+
+
+def _resolve_limit_info(exc, user_keys, diagnostics=None) -> ProviderLimitInfo | None:
+    detail = _provider_limit_info(exc, user_keys, diagnostics)
+    if not detail or not detail.groq_tpm:
+        return detail
+    reason = _groq_limit_message(detail)
+    if detail.requested:
+        reason += f" This request needs about {detail.requested:,} tokens."
+    if detail.used:
+        reason += f" Tokens already used this minute: {detail.used:,}."
+    if user_keys and user_keys.keys_for("gemini"):
+        reason += " Gemini was unavailable. Check your Gemini key in Settings → API keys and try again."
+    else:
+        reason += " Add a Gemini API key in Settings → API keys, then retry your question."
+    return dataclasses.replace(detail, category="key_limit", reason=reason)
+
+
+def _answer_feedback(user_keys, diagnostics, limit_info):
+    """Keep successful fallback notices out of cached answers and error actions."""
+    if "provider.groq.tpm_to_gemini" in diagnostics.snapshot()["degraded"]:
+        groq = (getattr(user_keys, "limit_details", None) or {}).get("groq") or limit_info
+        reason = _groq_limit_message(groq) if groq and groq.groq_tpm else "Groq reached its TPM limit."
+        gemini = "your Gemini key" if user_keys else "Gemini"
+        notice = f"\n\n> {reason} AURA used {gemini} for this response."
+        if limit_info and limit_info.groq_tpm:
+            limit_info = None
+        return notice + _key_notice(user_keys, skip_provider_reason=groq), limit_info
+    if limit_info and limit_info.groq_tpm and not (user_keys and user_keys.keys_for("gemini")):
+        return f"\n\n> {limit_info.reason}" + _key_notice(user_keys, skip_provider_reason=limit_info), limit_info
+    return _key_notice(user_keys), limit_info
+
+
+def _provider_limit_info(
     exc: BaseException | None,
     user_keys: "UserLLMKeys | None",
     diagnostics: QueryDiagnostics | None = None,
@@ -677,7 +716,7 @@ async def chat(
             result["answer"] = limit_info.reason
             notice = _key_notice(user_keys, skip_provider_reason=limit_info)
         else:
-            notice = _key_notice(user_keys)
+            notice, limit_info = _answer_feedback(user_keys, diagnostics, limit_info)
         if notice and isinstance(result.get("answer"), str):
             result["answer"] += notice
         if limit_info:
@@ -1128,10 +1167,10 @@ async def chat_stream(
                         "type": "thread-continuation",
                         "summary": mem_result.summary,
                     })
-                key_notice = _key_notice(
-                    user_keys,
-                    skip_provider_reason=limit_info if replaced_with_limit else None,
-                )
+                if is_failed_result or is_ctx_answer:
+                    key_notice = _key_notice(user_keys, skip_provider_reason=limit_info if replaced_with_limit else None)
+                else:
+                    key_notice, limit_info = _answer_feedback(user_keys, diagnostics, limit_info)
                 if key_notice:
                     yield _sse({"type": "text-delta", "delta": key_notice})
                     if not (is_failed_result or is_ctx_answer) and limit_info and limit_info.needs_key_action:

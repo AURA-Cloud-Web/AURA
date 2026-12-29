@@ -68,6 +68,13 @@ class _LocalRateLimit(_KeyUnavailable):
     pass
 
 
+class _GroqTokenLimit(_LocalRateLimit):
+    def __init__(self, limit, requested):
+        self.limit = limit
+        self.requested = requested
+        super().__init__("Groq token budget exceeded.")
+
+
 @dataclass
 class _TokenWindow:
     entries: deque = field(default_factory=deque)
@@ -328,6 +335,12 @@ class _Completions:
 
         def wire_create():
             output_tokens = (kwargs.get("max_completion_tokens") or kwargs.get("max_tokens") or 0)
+            if budgeted and provider.name == "groq":
+                # Include tools, retrieved context, history and the requested output.
+                cap = _env_int("AURA_GROQ_REQUEST_TPM", 8000)
+                total = input_tokens + output_tokens * (kwargs.get("n") or 1)
+                if cap > 0 and total > cap:
+                    raise _GroqTokenLimit(cap, total)
             remaining = remaining_seconds()
             if profile is not None and not profile.accepts_wire(kwargs, input_tokens, output_tokens, remaining):
                 raise _CandidateUnavailable("The approved model cannot meet the inference requirements.")
@@ -843,6 +856,8 @@ class InferenceRouter:
             tokens = max(1, input_tokens + output_tokens)
             window = cls._recent_tokens.setdefault(cls._breaker_key(cand), _TokenWindow()) if tpm else None
             if window is not None and not window.admits(now, tokens, tpm):
+                if cand.provider.name == "groq":
+                    raise _GroqTokenLimit(tpm, tokens)
                 raise _LocalRateLimit("Provider token rate limit reached.")
             reservation = reserve_attempt(input_tokens, output_tokens, **kwargs)
             if calls is not None:
@@ -993,6 +1008,13 @@ class InferenceRouter:
         retry_delay = initial_retry_delay
         last_exc: Exception | None = None
         saw_rate_limit = False
+        groq_tpm = False
+
+        def try_gemini():
+            # Stay inside the approved candidate pool and the request's call budget.
+            # A refused Groq call must not consume the only retry for Gemini.
+            return any(c.provider.name == "gemini" and i not in unavailable | round_tried
+                       and not cls._is_parked(c) for i, c in enumerate(cands))
 
         attempt = 0
         while attempt < max_retries:
@@ -1083,7 +1105,26 @@ class InferenceRouter:
             except _CandidateUnavailable as exc:
                 last_exc = exc
                 unavailable.add(idx)
-                if (
+                if isinstance(exc, _GroqTokenLimit):
+                    from pipeline.limit_errors import ProviderLimitInfo
+                    from pipeline.query_diagnostics import record_limit
+                    oversized = exc.requested > exc.limit
+                    detail = ProviderLimitInfo(
+                        category="token_limit" if oversized else "key_limit",
+                        limit_kind="tpm_request_too_large" if oversized else "tpm",
+                        provider="groq", source=cand.source, limit=exc.limit, requested=exc.requested,
+                        reason=f"Groq TPM limit of {exc.limit:,} exceeded.",
+                    )
+                    record_limit(detail)
+                    if keys and cand.source == "user":
+                        keys.note_limit("groq", detail)
+                    groq_tpm = True
+                    failing_providers.add("groq")
+                    if oversized:
+                        unavailable.update(i for i, c in enumerate(cands) if c.provider.name == "groq")
+                    if try_gemini():
+                        attempt -= 1
+                elif (
                     isinstance(exc, _KeyUnavailable) and idx not in spared
                     and cls._has_untried_sibling(cands, idx, unavailable | round_tried)
                 ):
@@ -1107,10 +1148,18 @@ class InferenceRouter:
                     e, provider=cand.provider.name, source=cand.source
                 )
                 key_refused = limit_detail is not None and limit_detail.needs_key_action
-                if not key_refused:
+                if limit_detail and limit_detail.groq_tpm:
+                    groq_tpm = True
+                    failing_providers.add("groq")
+                    if status == 413:
+                        from pipeline.model_call_budget import refund_call
+                        refund_call()
+                    if try_gemini():
+                        attempt -= 1
+                elif not key_refused:
                     failing_providers.add(cand.provider.name)
                 moving_to_sibling = (
-                    key_refused and idx not in spared
+                    key_refused and not limit_detail.groq_tpm and idx not in spared
                     and cls._has_untried_sibling(cands, idx, unavailable | round_tried)
                 )
                 if moving_to_sibling:
@@ -1178,6 +1227,8 @@ class InferenceRouter:
                 cls._record_failure(cand)
                 raise
             else:
+                if groq_tpm and cand.provider.name == "gemini":
+                    record_degraded("provider.groq.tpm_to_gemini")
                 cls._mark_success(cand)
                 cls._record_dispatch(cand)
                 return result

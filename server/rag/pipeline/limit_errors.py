@@ -61,6 +61,10 @@ class ProviderLimitInfo:
     reason: str = ""
 
     @property
+    def groq_tpm(self) -> bool:
+        return self.provider == "groq" and self.limit_kind in {"tpm", "tpm_request_too_large"}
+
+    @property
     def needs_key_action(self) -> bool:
         """True when adding or updating an API key directly addresses the failure."""
         return self.category in ("key_limit", "auth_rejected")
