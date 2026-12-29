@@ -561,7 +561,9 @@ Do not start these before launch.
 | `CURRENT_SEMESTER_LABEL` | From owner |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_CONTACT_EMAIL` | Optional |
 
-Do **not** set on Render: `GEMINI_API_KEY` (keeps free-tier Gemini away from student questions), `DISABLE_DLS_FILTER`, `DISABLE_PINECONE_DLS_FILTER`, `LLM_USER_KEY_PLATFORM_FALLBACK=true`, `ENABLE_DEMO_ACCOUNTS`.
+`GEMINI_API_KEY` may be set on Render, but only with a key from a Google project that has billing on. On the free tier, Google can use what it is sent to improve its products, and calendar questions can carry student data. The key covers answers too large for Groq's 8,000 tokens-per-minute limit. Short questions still try Groq first.
+
+Do **not** set on Render: `DISABLE_DLS_FILTER`, `DISABLE_PINECONE_DLS_FILTER`, `LLM_USER_KEY_PLATFORM_FALLBACK=true`, `ENABLE_DEMO_ACCOUNTS`.
 
 ### 10.2 Vercel
 
