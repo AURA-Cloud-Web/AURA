@@ -373,6 +373,9 @@ def structured_answer(pipeline, state):
     if not isinstance(chunks, (list, tuple)):
         return None
     if state.get("query_type") == "PUBLIC" and state.get("followup_type") != "transform_previous":
+        from .meal_combinations import meal_answer, meal_request
+        if request := meal_request(state["query"]):
+            return meal_answer(request, _facts(chunks, ctx, "price", None, None))
         from .academic_guidance import attendance_answer, recommend_electives
         if result := attendance_answer(state["query"]) or recommend_electives(state["query"], chunks, ctx):
             return result

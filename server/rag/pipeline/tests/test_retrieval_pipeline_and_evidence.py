@@ -1045,3 +1045,33 @@ def test_public_degree_comparison_uses_complete_distinct_policies(monkeypatch):
     assert degree_comparison(query + " Also compare fees.", [base, minor]) is None
     assert degree_comparison("Compare B.Tech ICT and B.Tech EVD graduation credits",
                              [base, {**minor, "title": "B.Tech EVD"}])
+
+
+@pytest.mark.parametrize("mode", ["false", "true"])
+def test_meal_budget_graph_with_unavailable_planner(monkeypatch, mode):
+    monkeypatch.setenv("AURA_UNIFIED_PLANNER", mode)
+    monkeypatch.setenv("AURA_CAMPUS_PULSE_ENABLED", "false")
+    graph = _cmp_graph([_cmp_menu("Tea", 16), _cmp_menu("Thali", 84), _cmp_menu("Dosa", 35),
+                        _cmp_menu("Sandwich", 55), _cmp_menu("Pizza", 99), _cmp_menu("Burger", 10, "faculty")])
+    graph.guardrail = NS(classify=lambda *a, **kw: Verdict.SAFE)
+    graph.wellness = NS(check=lambda *a, **kw: False)
+    graph.classifier = NS(classify=lambda *a, **kw: dict(type="PUBLIC", target=None, record_fields=[], intent="RAG"))
+    graph._graph = graph._build_graph()
+    result = graph.chat("have ₹100 to spend on campus. Suggest three different meal combinations within my budget.")
+    assert result["sources"]
+    assert all(price in result["answer"] for price in ("**₹100**", "**₹51**", "**₹71**"))
+    assert "Pizza" not in result["answer"] and "Burger" not in result["answer"]
+
+
+def test_meal_budget_strict_limit_and_unsupported_constraints():
+    from pipeline.retrieval.comparisons import structured_answer
+    from pipeline.retrieval.meal_combinations import meal_request
+    g = _cmp_graph([_cmp_menu("Tea", 10), _cmp_menu("Dosa", 40), _cmp_menu("Sandwich", 35),
+                    _cmp_menu("Burger", 25), _cmp_menu("Burger", 26), _cmp_menu("Pizza", "20 / ₹50")])
+    result = structured_answer(g.pipeline, {"query_type": "PUBLIC", "query": "Suggest 2 food combos under Rs. 50"})
+    assert "**₹45**" in result["answer"] and "only 1" in result["answer"]
+    assert all(word not in result["answer"] for word in ("Dosa", "Burger", "Pizza"))
+    for query in ("Two vegan meal combos within ₹100", "Three meal combinations for ₹100 total",
+                  "Meal combos at Shinestar for ₹100", "Food combos for two people under ₹100",
+                  "Food combos for more than ₹100", "Food combos between ₹30 and ₹70"):
+        assert meal_request(query) is None
