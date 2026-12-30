@@ -2045,6 +2045,14 @@ class NodeEvaluatorSuite:
         if traces_dir is not None:
             traces_dir.mkdir(parents=True, exist_ok=True)
 
+        # These scenarios exercise ordinary public RAG, then recovery, caching and
+        # inference routing. Programme-fee lookups now have their own authoritative
+        # catalogue route (covered in test_fee_evidence.py), so the mock retriever
+        # must receive an ordinary question rather than a fee schedule request.
+        public_query = "What are the library opening hours at DAU?"
+        public_text = "The DAU library opens at 9:00 AM."
+        public_answer = public_text + "\n\n[Sources: 1]"
+
         def _build_offline_graph(
             *,
             retrieval_fn=None,
@@ -2082,17 +2090,17 @@ class NodeEvaluatorSuite:
             )
 
             def _default_ret(query, history, *, user_role, **kwargs):
-                txt = "B.Tech ICT tuition fee at DAU is INR 1,45,000 per semester."
+                txt = public_text
                 return {
-                    "chunks": [{"id": "tuition-fee-1", "metadata": {"title": "Tuition Fees", "cluster": "admissions"}}],
-                    "sources": [{"title": "Tuition Fees", "path": "data/admissions/fees.md", "start_line": 1, "end_line": 5}],
+                    "chunks": [{"id": "library-hours-1", "metadata": {"title": "Library Hours", "cluster": "student_services"}}],
+                    "sources": [{"title": "Library Hours", "path": "data/library/hours.md", "start_line": 1, "end_line": 5}],
                     "citation_map": {1: 0},
                     "evidence_texts": {1: txt},
                     "context": f'<context><doc id="1">{txt}</doc></context>',
                 }
 
             def _default_gen(**kwargs):
-                return "The B.Tech ICT tuition fee at DAU is INR 1,45,000 per semester.\n\n[Sources: 1]"
+                return public_answer
 
             rf = retrieval_fn or _default_ret
             gf = generate_fn or _default_gen
@@ -2142,7 +2150,7 @@ class NodeEvaluatorSuite:
                 }
             )
 
-        # 1. COMPILED_N20_001: Public tuition query end-to-end through compiled graph -> Node 17 -> Node 18
+        # 1. COMPILED_N20_001: Ordinary public query end-to-end through compiled graph -> Node 17 -> Node 18
         rec1 = TraceRecorder(run_id=run_id, test_id="COMPILED_N20_001", mode="D")
         t0 = time.perf_counter()
         ret_calls: list[tuple[str, str]] = []
@@ -2151,10 +2159,10 @@ class NodeEvaluatorSuite:
 
         def _ret_n20_001(query, history, *, user_role, **kwargs):
             ret_calls.append((query, user_role))
-            txt = "B.Tech ICT tuition fee at DAU is INR 1,45,000 per semester."
+            txt = public_text
             return {
-                "chunks": [{"id": "tuition-fee-1", "metadata": {"title": "Tuition Fees", "cluster": "admissions"}}],
-                "sources": [{"title": "Tuition Fees", "path": "data/admissions/fees.md", "start_line": 1, "end_line": 5}],
+                "chunks": [{"id": "library-hours-1", "metadata": {"title": "Library Hours", "cluster": "student_services"}}],
+                "sources": [{"title": "Library Hours", "path": "data/library/hours.md", "start_line": 1, "end_line": 5}],
                 "citation_map": {1: 0},
                 "evidence_texts": {1: txt},
                 "context": f'<context><doc id="1">{txt}</doc></context>',
@@ -2162,16 +2170,16 @@ class NodeEvaluatorSuite:
 
         def _gen_n20_001(**kwargs):
             gen_calls.append(str(kwargs.get("query") or ""))
-            return "The B.Tech ICT tuition fee at DAU is INR 1,45,000 per semester.\n\n[Sources: 1]"
+            return public_answer
 
         g1 = _build_offline_graph(retrieval_fn=_ret_n20_001, generate_fn=_gen_n20_001)
-        res1 = g1.chat("What is the B.Tech ICT tuition fee at DAU?", on_delta=deltas.append)
+        res1 = g1.chat(public_query, on_delta=deltas.append)
         c_req1 = CacheRequest(
             request_id="COMPILED_N20_001",
             cache_layer=CacheLayer.L6_FINAL_RESPONSE,
             operation="final_response",
-            normalized_input=normalize_semantic_input("What is the B.Tech ICT tuition fee at DAU?"),
-            context_input=ContextFingerprintInput(standalone_query="What is the B.Tech ICT tuition fee at DAU?"),
+            normalized_input=normalize_semantic_input(public_query),
+            context_input=ContextFingerprintInput(standalone_query=public_query),
             authorization=AuthorizationContext(user_id="guest", role="public", is_public_only=True),
             eligibility_context=CacheEligibilityContext(
                 information_category="public_academic",
@@ -2193,7 +2201,7 @@ class NodeEvaluatorSuite:
             _assert("compiled_n20_001_node17_success", res1.get("node17_status") == "success", "success", res1.get("node17_status")),
             _assert("compiled_n20_001_single_retrieval", len(ret_calls) == 1, 1, len(ret_calls)),
             _assert("compiled_n20_001_single_generation", len(gen_calls) == 1, 1, len(gen_calls)),
-            _assert("compiled_n20_001_stream_emitted", len(deltas) == 1 and "1,45,000" in deltas[0], True, len(deltas)),
+            _assert("compiled_n20_001_stream_emitted", len(deltas) == 1 and "9:00 AM" in deltas[0], True, len(deltas)),
             _assert("compiled_n20_001_cache_admitted_and_hit", st1.admission_status == CacheAdmissionStatus.ADMITTED and lu1.status == CacheLookupStatus.HIT, True, str(lu1.status)),
         ]
         sp17_1 = rec1.record_span(
@@ -2331,13 +2339,13 @@ class NodeEvaluatorSuite:
         rec3 = TraceRecorder(run_id=run_id, test_id="COMPILED_INT_10", mode="D")
         t0 = time.perf_counter()
         g3 = _build_offline_graph()
-        res3 = g3.chat("What is the B.Tech ICT tuition fee?")
+        res3 = g3.chat(public_query)
         c_req3_ok = CacheRequest(
             request_id="COMPILED_INT_10_OK",
             cache_layer=CacheLayer.L6_FINAL_RESPONSE,
             operation="final_response",
-            normalized_input=normalize_semantic_input("What is the B.Tech ICT tuition fee?"),
-            context_input=ContextFingerprintInput(standalone_query="What is the B.Tech ICT tuition fee?"),
+            normalized_input=normalize_semantic_input(public_query),
+            context_input=ContextFingerprintInput(standalone_query=public_query),
             authorization=AuthorizationContext(user_id="guest", role="public", is_public_only=True),
             eligibility_context=CacheEligibilityContext(
                 information_category="public_academic",
@@ -2401,7 +2409,7 @@ class NodeEvaluatorSuite:
             FolderSelectionEngine as _RealFSEngine,
         )
 
-        g4 = _build_offline_graph()
+        g4 = _build_offline_graph(generate_fn=lambda **kwargs: "DAU hostel rules require residents to follow campus timings.\n\n[Sources: 1]")
         qe4 = self._get_qu_engine()
         orig_sem_analyzer = qe4.semantic_analyzer
         try:
@@ -2490,7 +2498,7 @@ class NodeEvaluatorSuite:
             raise TimeoutError("simulated retrieval timeout")
 
         g5 = _build_offline_graph(retrieval_fn=_timeout_ret)
-        res5 = g5.chat("What is the B.Tech ICT tuition fee?")
+        res5 = g5.chat(public_query)
         dur5 = (time.perf_counter() - t0) * 1000.0
         a5 = [
             _assert("node16_graph_status_failed", res5.get("status") == "failed", "failed", res5.get("status")),
@@ -2521,7 +2529,7 @@ class NodeEvaluatorSuite:
             err_503 = APIStatusError("down", response=httpx.Response(503, request=req_http, json={"error": {"message": "down"}}), body={})
             valid_resp = SimpleNamespace(
                 model="openai/gpt-oss-120b",
-                choices=[SimpleNamespace(finish_reason="stop", message=SimpleNamespace(content="The B.Tech ICT tuition fee at DAU is INR 1,45,000 per semester.\n\n[Sources: 1]", tool_calls=None))],
+                choices=[SimpleNamespace(finish_reason="stop", message=SimpleNamespace(content=public_answer, tool_calls=None))],
                 usage=SimpleNamespace(prompt_tokens=8, completion_tokens=4, total_tokens=12),
             )
 
@@ -2547,13 +2555,13 @@ class NodeEvaluatorSuite:
 
             with patch.object(InferenceRouter, "_raw_client", side_effect=_failover_raw):
                 g6_failover = _build_offline_graph(generate_fn=_gen_via_router)
-                res6_failover = g6_failover.chat("What is the B.Tech ICT tuition fee at DAU?")
+                res6_failover = g6_failover.chat(public_query)
 
             InferenceRouter._reset_for_tests()
             bad_client = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=lambda **kw: SimpleNamespace(choices=[]))))
             with patch.object(InferenceRouter, "_raw_client", return_value=bad_client):
                 g6_malformed = _build_offline_graph(generate_fn=_gen_via_router)
-                res6_malformed = g6_malformed.chat("What is the B.Tech ICT tuition fee at DAU?")
+                res6_malformed = g6_malformed.chat(public_query)
 
             InferenceRouter._reset_for_tests()
             good_client = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=lambda **kw: valid_resp)))
@@ -2578,7 +2586,7 @@ class NodeEvaluatorSuite:
                 patch("pipeline.model_call_budget.chat_call_limit", return_value=1),
             ):
                 g6_budget = _build_offline_graph(generate_fn=_gen_two_calls)
-                res6_budget = g6_budget.chat("What is the B.Tech ICT tuition fee at DAU?")
+                res6_budget = g6_budget.chat(public_query)
         finally:
             InferenceRouter._reset_for_tests()
             for k in ("GEMINI_API_KEY", "GEMINI_API_KEYS", "GROQ_API_KEY", "GROQ_API_KEYS", "LLM_PROVIDER_ORDER", "AURA_MODEL_PROFILES"):

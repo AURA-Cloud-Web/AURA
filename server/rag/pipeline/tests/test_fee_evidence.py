@@ -143,3 +143,32 @@ def test_exact_reported_question_reaches_generation_with_authoritative_sources(c
     assert "not a student's billing record" in call["system_addendum"]
     assert "cohort" in call["system_addendum"]
     assert all(s["path"].startswith("data/admissions/ug_admissions/") for s in call["evidence_sources"])
+
+
+
+@pytest.mark.parametrize("unified", ["true", "false"])
+def test_missing_official_schedule_abstains_without_generic_retrieval(chunks, monkeypatch, unified):
+    monkeypatch.setenv("AURA_UNIFIED_PLANNER", unified)
+    monkeypatch.setenv("AURA_CAMPUS_PULSE_ENABLED", "false")
+    graph = AuraChatGraph.__new__(AuraChatGraph)
+    # A tempting but wrong historical amount is available; there is no official
+    # admission schedule for the named programme.
+    graph.pipeline = pipeline([m for m in chunks if "ugc" in m["relative_path"]])
+    graph.pipeline.get_context = Mock(side_effect=AssertionError("generic retrieval must not run"))
+    graph.pipeline.get_multi_context = Mock(side_effect=AssertionError("generic retrieval must not run"))
+    graph.guardrail = NS(classify=lambda *a, **kw: Verdict.SAFE)
+    graph.wellness = NS(check=lambda *a, **kw: False)
+    graph.classifier = NS(classify=lambda *a, **kw: dict(type="PUBLIC", target=None, record_fields=[], intent="RAG"))
+    graph.generator = NS(generate=Mock(side_effect=AssertionError("generation must not run")))
+    graph._graph = graph._build_graph()
+
+    result = graph.chat(QUERY)
+
+    assert result["status"] == "failed"
+    assert "couldn't verify an official admissions fee schedule" in result["answer"]
+    assert "65,000" not in result["answer"]
+    assert not result["sources"]
+    assert not (result.get("cache_eligibility") or {}).get("eligible")
+    graph.pipeline.get_context.assert_not_called()
+    graph.pipeline.get_multi_context.assert_not_called()
+    graph.generator.generate.assert_not_called()
