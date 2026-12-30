@@ -640,8 +640,9 @@ def get_route_latency(admin: Identity = Depends(_require_admin)):
     Kept in this process's memory, so a restart clears it and each worker
     reports only the requests that it served.
     """
-    from api.observability import route_latency
-    return {"routes": route_latency.snapshot(), "window_minutes": route_latency.WINDOW_S // 60}
+    from api.observability import chat_admission, route_latency
+    return {"routes": route_latency.snapshot(), "window_minutes": route_latency.WINDOW_S // 60,
+            "chat_queue": chat_admission.snapshot()}
 
 
 # ── Query Traceability & Failure Telemetry Endpoints ─────────────────────────

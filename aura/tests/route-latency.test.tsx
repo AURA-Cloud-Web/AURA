@@ -32,3 +32,11 @@ describe("RouteLatencyTable", () => {
     expect((await screen.findByRole("alert")).textContent).toContain("Could not load")
   })
 })
+
+it("shows worker queue age and recent wait latency", async () => {
+  reply({ routes: [row], chat_queue: { waiting: 2, oldest_ms: 1250, p95_ms: 540, samples: 20 } })
+  render(<RouteLatencyTable />)
+  const queue = await screen.findByText(/2 waiting on this worker/)
+  expect(queue.textContent).toContain("Longest wait 1.25 s")
+  expect(queue.textContent).toContain("540 ms across 20 recent waits")
+})

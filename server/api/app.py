@@ -23,7 +23,7 @@ for _p in (str(_server_dir), str(_rag_dir)):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
-from api.middleware.public_api import create_public_api, is_production
+from api.middleware.public_api import cors_origins, create_public_api, is_production
 from api.deps import start_background_services, stop_background_services, warm_aura
 from api.middleware.latency import register_latency_middleware
 from api.middleware.security_headers import SecurityHeadersMiddleware
@@ -70,18 +70,6 @@ def _validate_production_config() -> None:
         )
 
 
-def _cors_origins() -> list[str]:
-    allowed = ["http://localhost:3000", "http://127.0.0.1:3000"]
-    prod = os.getenv("PROD_FRONTEND_ORIGIN")
-    if prod:
-        allowed.append(prod.rstrip("/"))
-    elif is_production():
-        raise RuntimeError(
-            "PROD_FRONTEND_ORIGIN must be set when ENV/AURA_ENV=production."
-        )
-    return allowed
-
-
 @asynccontextmanager
 async def _lifespan(application: FastAPI):
     _validate_production_config()
@@ -99,7 +87,7 @@ def create_app() -> FastAPI:
     application = create_public_api(lifespan=_lifespan)
 
     # Credentials require explicit origins (browsers reject "*" with credentials).
-    allowed_origins = _cors_origins()
+    allowed_origins = cors_origins()
 
     register_latency_middleware(application)
 

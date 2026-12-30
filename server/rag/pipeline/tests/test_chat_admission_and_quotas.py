@@ -107,6 +107,24 @@ def _stub_stream_pipeline(monkeypatch):
 
 
 class TestChatAdmission:
+    def test_cancelled_wait_does_not_keep_a_ticket(self, monkeypatch):
+        from api.observability import AdmissionQueue
+
+        queue = AdmissionQueue()
+        monkeypatch.setattr(chat_routes, "chat_admission", queue)
+        monkeypatch.setattr(chat_routes, "chat_queue_lock", asyncio.Semaphore(0))
+
+        async def scenario():
+            task = asyncio.create_task(chat_routes._acquire_chat_slot())
+            await asyncio.sleep(0)
+            assert queue.snapshot()["waiting"] == 1
+            task.cancel()
+            with pytest.raises(asyncio.CancelledError):
+                await task
+            assert queue.snapshot()["waiting"] == 0
+
+        asyncio.run(scenario())
+
     def test_acquire_chat_slot_sheds_load_with_retryable_503(self, monkeypatch):
         sem = asyncio.Semaphore(1)
         monkeypatch.setattr(chat_routes, "chat_queue_lock", sem)

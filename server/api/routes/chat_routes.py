@@ -16,6 +16,7 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse, StreamingResponse
 
 from api.auth import Identity, require_identity
+from api.observability import chat_admission
 from api.request_context import AcademicScopeResolver, RequestContext
 from api.deps import (
     chat_queue_lock,
@@ -118,25 +119,21 @@ def _pipeline_error_response(
     )
 
 
-_chat_waiters = 0
-
-
 async def _acquire_chat_slot(deadline=None) -> None:
-    global _chat_waiters
     timeout = CHAT_QUEUE_WAIT_TIMEOUT
     if deadline is not None:
         timeout = min(timeout, deadline - time.monotonic())
         if timeout <= 0:
             raise HTTPException(504, "AURA reached its time limit. Please try again.")
     try:
-        if _chat_waiters >= max(1, _env_int("AURA_CHAT_MAX_WAITERS", 32)):
+        ticket = chat_admission.enter(max(1, _env_int("AURA_CHAT_MAX_WAITERS", 32)))
+        if ticket is None:
             raise asyncio.TimeoutError
-        _chat_waiters += 1
         try:
             with track("chat_admission_queue"):
                 await asyncio.wait_for(chat_queue_lock.acquire(), timeout=timeout)
         finally:
-            _chat_waiters -= 1
+            chat_admission.leave(ticket)
     except asyncio.TimeoutError:
         if deadline is not None and time.monotonic() >= deadline:
             raise HTTPException(504, "AURA reached its time limit. Please try again.") from None

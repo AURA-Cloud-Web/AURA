@@ -21,6 +21,7 @@ function duration(ms: number) {
 /** p50 and p95 of each API route over the last hour, slowest first. */
 export function RouteLatencyTable() {
   const [routes, setRoutes] = useState<RouteLatency[] | null>(null)
+  const [queue, setQueue] = useState<{ waiting: number; oldest_ms: number; p95_ms: number | null; samples: number } | null>(null)
   const [failed, setFailed] = useState(false)
 
   useEffect(() => {
@@ -29,7 +30,10 @@ export function RouteLatencyTable() {
       .then(async (res) => {
         if (!res.ok) throw new Error("Route latency unavailable")
         const data = await res.json()
-        if (active) setRoutes(data.routes ?? [])
+        if (active) {
+          setRoutes(data.routes ?? [])
+          setQueue(data.chat_queue ?? null)
+        }
       })
       .catch(() => active && setFailed(true))
     return () => {
@@ -43,6 +47,13 @@ export function RouteLatencyTable() {
       <p className="mb-3 mt-1 text-xs text-quiet">
         “Typical” is the middle request. 95 of 100 finish within “Slow”. The list starts empty after each backend restart.
       </p>
+      {queue && (
+        <p className="mb-3 text-sm text-foreground">
+          <strong>Chat queue</strong> · {queue.waiting} waiting on this worker at load time
+          {queue.waiting > 0 && ` · Longest wait ${duration(queue.oldest_ms)}`}
+          {queue.p95_ms !== null && ` · 95th percentile ${duration(queue.p95_ms)} across ${queue.samples} recent waits`}
+        </p>
+      )}
       {failed ? (
         <p role="alert" className="text-xs text-destructive">Could not load route latency.</p>
       ) : routes === null ? (

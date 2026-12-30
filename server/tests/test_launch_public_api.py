@@ -36,6 +36,10 @@ for application in (api.app, app.app):
         for path in ("/docs", "/redoc", "/openapi.json", "/metrics"):
             assert client.get(path).status_code == 404, path
         assert client.get("/health").status_code == 200
+        for origin in ("https://example.test", "http://localhost:3000", "https://example.test.invalid"):
+            result = client.options("/chat", headers={"Origin": origin, "Access-Control-Request-Method": "POST"})
+            expected = origin if origin == "https://example.test" else None
+            assert result.headers.get("access-control-allow-origin") == expected
 
 with patch.dict(os.environ, {"AURA_WARMUP": "0"}), patch.object(deps, "_aura", None), TestClient(app.app):
     assert deps._aura is None
@@ -109,3 +113,21 @@ def test_signed_requests_behind_one_proxy_use_identity_buckets(monkeypatch):
     for _ in range(3):
         assert get(**{"X-Internal-Secret": "test-only-resolve"}) == 200
     assert get(**{"X-Internal-Secret": "wrong"}) == 429
+
+
+def test_exact_origins_only_in_production(monkeypatch):
+    import pytest
+    from api.middleware.public_api import cors_origins
+
+    monkeypatch.setenv("ENV", "production")
+    monkeypatch.setenv("PROD_FRONTEND_ORIGIN", "https://site.test/")
+    monkeypatch.setenv("AURA_EXTRA_CORS_ORIGINS", "https://other.test, https://site.test")
+    assert cors_origins() == ["https://site.test", "https://other.test"]
+    for bad in ("*", "https://*.test", "http://site.test", "https://user@site.test", "https://site.test/path",
+                "https://site.test:bad", "https://localhost", "https://site.test?next=foo", "null", ""):
+        monkeypatch.setenv("PROD_FRONTEND_ORIGIN", bad)
+        with pytest.raises(RuntimeError):
+            cors_origins()
+    monkeypatch.setenv("ENV", "development")
+    monkeypatch.delenv("AURA_ENV", raising=False)
+    assert "http://localhost:3000" in cors_origins()

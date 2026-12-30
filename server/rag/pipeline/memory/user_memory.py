@@ -76,7 +76,7 @@ def _anon_id(text: str) -> str:
     # Stable id for blocks that arrive without a thread id (legacy blobs or a
     # client that predates threadId). Text-derived so identical captures dedupe
     # instead of piling up.
-    return "anon:" + hashlib.sha1(_normalise(text).encode()).hexdigest()[:12]
+    return "anon:" + hashlib.sha1(_normalise(text).encode(), usedforsecurity=False).hexdigest()[:12]
 
 
 def _parse_blocks(existing: str) -> list[tuple[str, str]]:

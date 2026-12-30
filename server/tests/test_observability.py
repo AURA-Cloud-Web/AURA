@@ -263,3 +263,34 @@ def test_shutdown_sends_the_spans_still_queued(monkeypatch):
     with TestClient(make_app()):
         assert calls == []
     assert calls == ["flushed"]
+
+
+def test_json_formatter_scrubs_credentials_without_mutating_the_log_record():
+    from api.error_tracking import scrub, _scrub_stack
+
+    creds = {"password": "private words", "headers": [{"X-Api-Key": "nestedvalue"}], "count": 2}
+    try:
+        raise ValueError("postgresql://alice:dbpass@localhost/test?token=urlvalue")
+    except ValueError:
+        record = logging.getLogger("x").makeRecord(
+            "x", logging.ERROR, "f", 1, 'password="%s" Authorization: Bearer authvalue', ("two words",),
+            sys.exc_info(), extra={"details": creds, "client_secret": "othersecret"})
+    text = JsonFormatter().format(record)
+    for value in ["private words", "nestedvalue", "dbpass", "urlvalue", "two words", "authvalue", "othersecret"]:
+        assert value not in text
+    assert creds["password"] == "private words" and json.loads(text)["details"]["count"] == 2
+    assert "short" not in scrub("pwd=short")
+    assert "private" not in _scrub_stack("Cookie: a=short; b=private")
+
+
+def test_queue_capacity_age_and_expiry():
+    now = [10]
+    queue = observability.AdmissionQueue(clock=lambda: now[0])
+    first = queue.enter(1)
+    assert queue.enter(1) is None
+    now[0] += 2
+    assert queue.snapshot() == dict(waiting=1, oldest_ms=2000, p95_ms=None, samples=0)
+    queue.leave(first)
+    assert queue.snapshot() == dict(waiting=0, oldest_ms=0, p95_ms=2000, samples=1)
+    now[0] += 3601
+    assert queue.snapshot()["p95_ms"] is None

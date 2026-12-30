@@ -151,3 +151,21 @@ it("cancels old admin requests and displays only the new window's answer budget"
   }
   expect(await screen.findByText(/Over budget by 1/)).toBeVisible()
 })
+
+it("restores admin dropdowns without storing the search query", async () => {
+  vi.stubGlobal("fetch", vi.fn(async () => Response.json({ items: [], total: 0, pages: 1 })))
+  render(<QueryTraceDashboard />)
+  const status = screen.getByLabelText("Query status")
+  const search = screen.getByLabelText("Search queries")
+  fireEvent.change(status, { target: { value: "failed" } })
+  fireEvent.change(search, { target: { value: "private question" } })
+  fireEvent.click(screen.getByRole("button", { name: "Save filters" }))
+  const key = "aura:query-traces:filters:v1"
+  expect(JSON.parse(sessionStorage.getItem(key)!)).toEqual({ hours: 24, statusFilter: "failed", stageFilter: "all" })
+  fireEvent.change(status, { target: { value: "all" } })
+  fireEvent.click(screen.getByRole("button", { name: "Restore filters" }))
+  expect(status).toHaveValue("failed")
+  expect(search).toHaveValue("")
+  sessionStorage.removeItem(key)
+  await screen.findByText("No queries in this time period.")
+})
