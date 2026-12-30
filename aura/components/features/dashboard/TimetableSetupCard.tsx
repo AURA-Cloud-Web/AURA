@@ -1,8 +1,8 @@
 "use client"
 
 import { useState } from "react"
-import { CalendarDays, ChevronRight, Loader2 } from "lucide-react"
-import { useCohortProfile } from "@/hooks/use-cohort-profile"
+import { CalendarDays, ChevronRight, Loader2, Search } from "lucide-react"
+import { useCohortProfile, type CohortProfile, type CohortProgramOption } from "@/hooks/use-cohort-profile"
 import { useElectives } from "@/hooks/use-electives"
 
 interface TimetableSetupCardProps {
@@ -12,10 +12,41 @@ interface TimetableSetupCardProps {
 
 type Step = "year" | "section" | "lab_group" | "electives" | "saving"
 
-/** First-time setup wizard shown when a student has no cohort configured. */
+const compact = (text: string) => text.toLowerCase().replace(/[^a-z0-9]/g, "")
+
+/** The saved programme and branch, as the form lists them. */
+function savedProgramme(key: string | null | undefined, options: CohortProgramOption[]): { program?: string; branch?: string } {
+  if (!key) return {}
+  for (const { program, branch_keys } of options) {
+    const branch = Object.entries(branch_keys ?? {}).find(([, saved]) => saved === key)?.[0]
+    if (branch) return { program, branch }
+  }
+  const option = options.find(({ program }) => compact(key).startsWith(compact(program)))
+  return { program: option?.program }
+}
+
+/** What the student saved last time, without anything that is no longer offered. */
+function savedChoices(profile: CohortProfile | null, options: CohortProgramOption[]) {
+  const programme = savedProgramme(profile?.cohort_key, options)
+  const option = options.find(({ program }) => program === (programme.program ?? "BTech")) ?? options[0]
+  const year = option?.years.find((offered) => offered.year === profile?.current_year)
+  const semester = year?.semesters.find((offered) => offered === profile?.current_sem) ?? year?.semesters[0]
+  const sections = year?.sections.length ? year.sections : ["ALL"]
+  const groups = profile?.current_lab_group?.split("/") ?? []
+  return {
+    ...programme,
+    year: year?.year ?? null,
+    semester: semester ?? null,
+    section: (year && sections.find((offered) => offered === profile?.current_sec)) ?? null,
+    labGroup: groups.filter((group) => !/^T\d+$/.test(group)).join("/") || null,
+    tutorial: groups.find((group) => /^T\d+$/.test(group)) ?? null,
+  }
+}
+
+/** Asks for the cohort and electives, starting from what the student saved before. */
 export function TimetableSetupCard({ onComplete, availableLabGroups }: TimetableSetupCardProps) {
   const {
-    options, optionsFailed, reloadOptions, loading: cohortLoading, saving, saveCohort, error: cohortError,
+    profile, options, optionsFailed, reloadOptions, loading: cohortLoading, saving, saveCohort, error: cohortError,
   } = useCohortProfile()
   const [step, setStep] = useState<Step>("year")
   const [cohortSaved, setCohortSaved] = useState(false)
@@ -34,7 +65,24 @@ export function TimetableSetupCard({ onComplete, availableLabGroups }: Timetable
   const [selectedLabGroup, setSelectedLabGroup] = useState<string | null>(null)
   const [tutorial, setTutorial] = useState<string | null>(null)
   const [electiveChoices, setElectiveChoices] = useState<string[] | null>(null)
+  const [electiveSearch, setElectiveSearch] = useState("")
   const [error, setError] = useState<string | null>(null)
+
+  // Fill in the saved choices once, unless the student was quicker.
+  const [filled, setFilled] = useState(false)
+  if (!filled && !cohortLoading && options.length > 0) {
+    setFilled(true)
+    if (selectedYear === null && selectedBranch === undefined) {
+      const saved = savedChoices(profile, options)
+      if (saved.program) setSelectedProgram(saved.program)
+      setSelectedBranch(saved.branch)
+      setSelectedYear(saved.year)
+      setSelectedSem(saved.semester)
+      setSelectedSection(saved.section)
+      setSelectedLabGroup(saved.labGroup)
+      setTutorial(saved.tutorial)
+    }
+  }
 
   const programOption = options.find((option) => option.program === selectedProgram) ?? options[0]
   const yearOptions = programOption?.years ?? []
@@ -47,10 +95,24 @@ export function TimetableSetupCard({ onComplete, availableLabGroups }: Timetable
     : availableLabGroups?.length ? availableLabGroups : ["G1", "G2", "G3", "G4", "G5", "G6", "G7", "G8"]
   const labGroupOptions = groupOptions.filter((group) => !/^T\d+$/.test(group))
   const tutorialOptions = groupOptions.filter((group) => /^T\d+$/.test(group))
+  // A group of another year or branch does not count as chosen.
+  const chosenLabGroup = labGroupOptions.find((group) => group === selectedLabGroup) ?? null
+  const chosenTutorial = tutorialOptions.find((group) => group === tutorial) ?? null
   const electives = electivesData?.electives ?? []
   const selectedElectives = electiveChoices ?? electives.filter((elective) => elective.selected).map((elective) => elective.course_code)
+  const searched = compact(electiveSearch)
+  const listedElectives = electives.filter(({ course_name, course_code }) =>
+    compact(course_name).includes(searched) || compact(course_code).includes(searched))
 
-  const handleLabGroupNext = async (labGroup = selectedLabGroup, tutorialGroup = tutorial) => {
+  const chooseSection = (section: string | null) => {
+    if (section === selectedSection) return
+    setSelectedSection(section)
+    // Groups belong to a section.
+    setSelectedLabGroup(null)
+    setTutorial(null)
+  }
+
+  const handleLabGroupNext = async (labGroup = chosenLabGroup, tutorialGroup = chosenTutorial) => {
     if (!programOption || !selectedYear || !selectedSection || !selectedSem) return
     setStep("saving")
     setError(null)
@@ -104,8 +166,9 @@ export function TimetableSetupCard({ onComplete, availableLabGroups }: Timetable
       </div>
 
       <p className="mb-5 text-xs leading-relaxed text-aura-slate">
-        AURA needs your year and section to show your personalised class schedule.
-        This only takes a few seconds.
+        {profile?.is_configured
+          ? "Your saved choices are filled in. Change only what is different."
+          : "AURA needs your year and section to show your personalised class schedule. This only takes a few seconds."}
       </p>
 
       {(error || cohortError) && (
@@ -131,7 +194,7 @@ export function TimetableSetupCard({ onComplete, availableLabGroups }: Timetable
                     setSelectedBranch(undefined)
                     setSelectedYear(null)
                     setSelectedSem(null)
-                    setSelectedSection(null)
+                    chooseSection(null)
                   }}
                   className={`rounded-lg border px-2.5 py-1 text-[11px] font-medium transition-colors ${
                     (programOption?.program ?? selectedProgram) === opt.program
@@ -160,10 +223,10 @@ export function TimetableSetupCard({ onComplete, availableLabGroups }: Timetable
             <p role="status" className="text-xs text-aura-slate">
               {cohortLoading ? "Loading cohort options…" : optionsFailed ? (
                 <>
-                  Could not load the years and sections.{" "}
-                  <button type="button" onClick={() => void reloadOptions()} className="font-semibold text-aura-cobalt underline">
-                    Try again
-                  </button>
+                    Could not load the years and sections.{" "}
+                    <button type="button" onClick={() => void reloadOptions()} className="font-semibold text-aura-cobalt underline">
+                      Try again
+                    </button>
                 </>
               ) : "Cohort options are unavailable."}
             </p>
@@ -174,10 +237,12 @@ export function TimetableSetupCard({ onComplete, availableLabGroups }: Timetable
                 key={opt.year}
                 type="button"
                 onClick={() => {
+                  if (opt.year === selectedYear) return
                   setSelectedYear(opt.year)
                   setSelectedSem(opt.semesters[0] ?? null)
-                  setSelectedSection(null)
+                  chooseSection(null)
                 }}
+                aria-pressed={selectedYear === opt.year}
                 className={`rounded-xl border px-3 py-2.5 text-left text-xs font-medium transition-colors ${
                   selectedYear === opt.year
                     ? "border-aura-cobalt bg-accent text-aura-cobalt"
@@ -193,7 +258,7 @@ export function TimetableSetupCard({ onComplete, availableLabGroups }: Timetable
               Semester
               <select
                 value={selectedSem ?? ""}
-                onChange={(event) => { setSelectedSem(Number(event.target.value)); setSelectedSection(null) }}
+                onChange={(event) => { setSelectedSem(Number(event.target.value)); chooseSection(null) }}
                 className="rounded-lg border border-border bg-card px-2 py-1"
               >
                 {activeYearOption.semesters.map((semester) => <option key={semester}>{semester}</option>)}
@@ -222,7 +287,8 @@ export function TimetableSetupCard({ onComplete, availableLabGroups }: Timetable
               <button
                 key={sec}
                 type="button"
-                onClick={() => setSelectedSection(sec)}
+                onClick={() => chooseSection(sec)}
+                aria-pressed={selectedSection === sec}
                 className={`rounded-xl border px-3 py-3 text-center text-sm font-bold transition-colors ${
                   selectedSection === sec
                     ? "border-aura-cobalt bg-accent text-aura-cobalt"
@@ -236,8 +302,6 @@ export function TimetableSetupCard({ onComplete, availableLabGroups }: Timetable
           <button
             type="button"
             onClick={() => {
-              setSelectedLabGroup(null)
-              setTutorial(null)
               if (groupOptions.length) setStep("lab_group")
               else void handleLabGroupNext(null, null)
             }}
@@ -268,8 +332,9 @@ export function TimetableSetupCard({ onComplete, availableLabGroups }: Timetable
                 key={grp}
                 type="button"
                 onClick={() => setSelectedLabGroup(grp)}
+                aria-pressed={chosenLabGroup === grp}
                 className={`rounded-xl border px-3 py-3 text-center text-sm font-bold transition-colors ${
-                  selectedLabGroup === grp
+                  chosenLabGroup === grp
                     ? "border-aura-cobalt bg-accent text-aura-cobalt"
                     : "border-border bg-muted text-aura-navy-soft hover:border-aura-border-strong"
                 }`}
@@ -283,7 +348,7 @@ export function TimetableSetupCard({ onComplete, availableLabGroups }: Timetable
               Tutorial group
               <select
                 className="rounded-lg border border-border bg-card px-2 py-1"
-                value={tutorial ?? ""}
+                value={chosenTutorial ?? ""}
                 onChange={(event) => setTutorial(event.target.value || null)}
               >
                 <option value="">No tutorial group</option>
@@ -294,7 +359,7 @@ export function TimetableSetupCard({ onComplete, availableLabGroups }: Timetable
           <button
             type="button"
             onClick={() => void handleLabGroupNext()}
-            disabled={!selectedLabGroup && !tutorial}
+            disabled={!chosenLabGroup && !chosenTutorial}
             className="mt-4 flex w-full items-center justify-center gap-1.5 rounded-xl bg-primary py-2.5 text-xs font-bold text-primary-foreground hover:bg-action-hover transition-opacity hover:opacity-90 disabled:opacity-40"
           >
             Next <ChevronRight className="size-3.5" />
@@ -333,8 +398,26 @@ export function TimetableSetupCard({ onComplete, availableLabGroups }: Timetable
           ) : electives.length === 0 ? (
             <p className="text-xs text-aura-slate">No electives found for your cohort.</p>
           ) : (
+            <>
+            <div className="relative mb-2">
+              <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-quiet" />
+              <input
+                type="search"
+                autoComplete="off"
+                value={electiveSearch}
+                onChange={(event) => setElectiveSearch(event.target.value)}
+                placeholder="Search by course name or code…"
+                aria-label="Search electives"
+                className="h-10 w-full rounded-lg border border-border bg-card pl-8 pr-2.5 text-xs text-aura-navy-soft outline-none transition-colors placeholder:text-aura-slate focus:border-aura-cobalt focus:ring-2 focus:ring-blue-500/15"
+              />
+            </div>
+            {/* The search can hide a chosen course, so the choices are always named here. */}
+            <p role="status" className="mb-2 text-[11px] text-aura-slate">
+              {selectedElectives.length ? `Selected: ${selectedElectives.join(", ")}` : "Nothing selected yet"}
+              {listedElectives.length === 0 && ` · No elective matches “${electiveSearch.trim()}”`}
+            </p>
             <div className="max-h-52 space-y-1.5 overflow-y-auto pr-1">
-              {electives.map((elective) => (
+              {listedElectives.map((elective) => (
                 <button
                   key={elective.course_code}
                   type="button"
@@ -364,6 +447,7 @@ export function TimetableSetupCard({ onComplete, availableLabGroups }: Timetable
                 </button>
               ))}
             </div>
+            </>
           )}
           <button
             type="button"

@@ -1,7 +1,7 @@
 "use client"
 
 import { Fragment, useState } from "react"
-import { useRouter } from "next/navigation"
+import { useRouter, useSearchParams } from "next/navigation"
 import Link from "next/link"
 import {
   CalendarDays,
@@ -24,9 +24,6 @@ import { KpiTile } from "@/components/ui/aura-primitives"
 
 const DAY_NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"] as const
 const DAY_SHORT_NAMES = ["Mon", "Tue", "Wed", "Thu", "Fri"] as const
-
-const SETUP_PROMPT =
-  "I'd like to set up my personal timetable — please ask me for my section and electives."
 
 function todayDayOfWeek(): number {
   const istWeekday = new Intl.DateTimeFormat("en-US", {
@@ -208,7 +205,9 @@ export function TimetableCard({
 
   const todayIndex = todayDayOfWeek()
   const [selectedDay, setSelectedDay] = useState(todayIndex)
-  const [showManualSetup, setShowManualSetup] = useState(false)
+  // AURA's chat reply links straight to the form.
+  const linkedToSetup = useSearchParams().get("setup") === "timetable"
+  const [showManualSetup, setShowManualSetup] = useState(linkedToSetup)
   const [editMode, setEditMode] = useState(false)
 
   const [activeEdit, setActiveEdit] = useState<
@@ -216,10 +215,6 @@ export function TimetableCard({
     | { mode: "add"; day: string; start?: string; end?: string }
     | null
   >(null)
-
-  const handlePersonalizeInChat = () => {
-    router.push(`/?prompt=${encodeURIComponent(SETUP_PROMPT)}`)
-  }
 
   const handleSaved = () => {
     setActiveEdit(null)
@@ -240,6 +235,7 @@ export function TimetableCard({
         availableLabGroups={data?.lab_groups_available}
         onComplete={() => {
           setShowManualSetup(false)
+          if (linkedToSetup) router.replace("/dashboard", { scroll: false })
           void refetch()
         }}
       />
@@ -385,15 +381,14 @@ export function TimetableCard({
         {needsConfiguration && !loading && !error && (
           <button
             type="button"
-            onClick={handlePersonalizeInChat}
+            onClick={() => setShowManualSetup(true)}
             className="mb-4 flex w-full items-start gap-2 rounded-xl border border-blue-200 bg-accent/70 px-3.5 py-2.5 text-left transition-colors hover:bg-accent"
           >
             <Sparkles className="mt-0.5 size-3.5 shrink-0 text-aura-cobalt" />
             <span className="text-xs leading-relaxed text-aura-navy-soft">
               {data?.is_common
-                ? "Choose your section to see section-specific classes. "
-                : "Your core schedule is set — "}
-              Tell AURA your section and electives in chat to personalize it.
+                ? "Choose your section and electives to see your own classes."
+                : "Your core schedule is set. Choose your electives to complete it."}
             </span>
           </button>
         )}

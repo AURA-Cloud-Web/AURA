@@ -887,7 +887,7 @@ AURA separates **intent routing**, **confirmation**, and **identity binding** fr
      - `POST /push/subscribe` (`PushSubscriptionIn`): student-only; upserts `push_subscriptions` by `endpoint`.
      - `DELETE /push/subscribe?endpoint=...`: deactivates subscription scoped to `erp_id`.
   3. `profile_router` (`/profile`):
-     - `GET /profile/cohort`: student-only; queries `user_identity_map` (`current_year`, `current_sem`, `current_sec`, `current_lab_group`, `is_configured`).
+     - `GET /profile/cohort`: student-only; queries `user_identity_map` (`current_year`, `current_sem`, `current_sec`, `current_lab_group`, `is_configured`, and `cohort_key`: the saved branch, matching `branch_keys` in `/profile/cohort-options`).
      - `POST /profile/cohort` (`SaveCohortIn`): student-only; calls `service.update_student_cohort(...)` *(without calling `timetable_sync.resync_if_linked(identity)`)*.
      - `GET /profile/cohort-options`: excludes `"guest"`; aggregates distinct `(program, year, sem, sec)` from `timetable_master` *(without filtering by `CURRENT_SEMESTER_LABEL`)* with hardcoded branch lists (`BTech`, `MSc`, `MTech`).
 
@@ -1767,7 +1767,7 @@ Defines three routers: `router` (`/timetable`), `push_router` (`/push`), and `pr
 | `GET` | `/push/vapid-public-key` | None (public to authenticated BFF) | None | `200`: `{"publicKey": str}` | `503` when `VAPID_PUBLIC_KEY` unset |
 | `POST` | `/push/subscribe` | `require_identity` (`student`) | Body: `PushSubscriptionIn` (`endpoint`, `keys.{p256dh, auth}`, `user_agent`) | `200`: `{"status": "subscribed"}` | `403` non-student |
 | `DELETE` | `/push/subscribe` | `require_identity` | Query: `endpoint` (`1..2048`) | `200`: `{"status": "unsubscribed"}` | `401` missing JWT |
-| `GET` | `/profile/cohort` | `require_identity` (`student`) | None | `200`: `{"erp_id", "current_year", "current_sem", "current_sec", "current_lab_group", "is_configured"}` | `403` non-student |
+| `GET` | `/profile/cohort` | `require_identity` (`student`) | None | `200`: `{"erp_id", "current_year", "current_sem", "current_sec", "current_lab_group", "cohort_key", "is_configured"}` | `403` non-student |
 | `POST` | `/profile/cohort` | `require_identity` (`student`) | Body: `SaveCohortIn` (`program`, `year`, `semester`, `section`, `branch`, `lab_group`) | `200`: `update_student_cohort()` result | `403` non-student; `TimetableError.status_code` |
 | `GET` | `/profile/cohort-options` | `require_identity` (`student`, `faculty`, `admin`; guests excluded) | None | `200`: `{"options": [{"program", "branches", "years": [{"year", "semesters", "sections"}]}]}` | `403` guests/unauthorized roles |
 

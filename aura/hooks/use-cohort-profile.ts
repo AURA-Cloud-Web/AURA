@@ -13,6 +13,8 @@ export interface CohortYearOption {
 export interface CohortProgramOption {
   program: string
   branches: string[]
+  /** Each branch as the server saves it, to match with CohortProfile.cohort_key. */
+  branch_keys?: Record<string, string | null>
   years: CohortYearOption[]
 }
 
@@ -26,6 +28,7 @@ export interface CohortProfile {
   current_sem: number | null
   current_sec: string | null
   current_lab_group: string | null
+  cohort_key?: string | null
   is_configured: boolean
 }
 

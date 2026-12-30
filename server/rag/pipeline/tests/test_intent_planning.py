@@ -405,6 +405,34 @@ def test_graph_protected_draft_cannot_use_public_retrieval():
     assert state["intent_plan"].questions[0].requires_authorization
 
 
+@pytest.mark.parametrize("text", [
+    "I'd like to set up my personal timetable — please ask me for my section and electives.",
+    "Set up my timetable",
+    "set my section to B",
+    "I want to set my electives",
+    "mera timetable set karo",
+])
+def test_timetable_setup_request_gets_the_setup_form(text):
+    state = graph_state(text)
+    state["request_context"] = NS(effective_role="student")
+    result = validate_state(state)["result"]
+    assert "/dashboard?setup=timetable" in result["answer"]
+    assert result["is_personal_data"] and not result.get("needs_clarification")
+
+
+@pytest.mark.parametrize("text, role", [
+    ("Set up my timetable", "public"),
+    ("don't set up my timetable", "student"),
+    ("Set my timetable reminder", "student"),
+    ("set a reminder for my elective class at 5pm", "student"),
+    ("Set up my timetable and tell me the library hours", "student"),
+])
+def test_other_requests_do_not_get_the_setup_form(text, role):
+    state = graph_state(text)
+    state["request_context"] = NS(effective_role=role)
+    assert "setup=timetable" not in ((validate_state(state)["result"] or {}).get("answer") or "")
+
+
 def test_graph_exclusions_and_tool_isolation(monkeypatch):
     state = graph_state("Show IPL scores and show library hours")
     state["folder_plan"] = {"intent": "public_rag"}
@@ -581,6 +609,28 @@ def test_graph_published_academic_calendar_does_not_call_personal_lanes(monkeypa
     graph._n_public_rag = public_node
     graph._graph = graph._build_graph()
     assert graph.chat(text)["answer"] == "checked"
+    spy.assert_not_called()
+
+
+@pytest.mark.parametrize("planned", ["timetable", "personal", None])
+def test_chat_answers_the_dashboard_setup_message(monkeypatch, planned):
+    monkeypatch.setenv("AURA_UNIFIED_PLANNER", "true")
+    monkeypatch.setenv("AURA_PLAN_CACHE_TTL_SECONDS", "0")
+    text = "I'd like to set up my personal timetable — please ask me for my section and electives."
+    graph = AuraChatGraph.__new__(AuraChatGraph)
+    graph.guardrail = NS(classify=Mock(return_value=Verdict.SAFE))
+    graph.wellness = NS(check=Mock(return_value=False))
+    graph.classifier = NS(classify=Mock(return_value={"type": "PERSONAL"}))
+    plan = Mock(return_value={"intent": planned, "safety": "safe"}) if planned else Mock(side_effect=ValueError("bad JSON"))
+    graph.pipeline = NS(planner=NS(plan_turn=plan))
+    spy = Mock(side_effect=AssertionError("nothing may be written yet"))
+    monkeypatch.setattr(AuraChatGraph, "_timetable_read_single", spy)
+    monkeypatch.setattr(AuraChatGraph, "_personal_tools_single", spy)
+    graph._graph = graph._build_graph()
+    context = NS(identity=NS(erp_id="202401010", role="student", dept=None, email=None), effective_role="student",
+                 academic_scope=NS(document_is_eligible=lambda m: True), tracking_flags={}, pulse_write_only=False)
+    answer = graph.chat(text, request_context=context)["answer"]
+    assert "section" in answer and "electives" in answer and "(/dashboard?setup=timetable)" in answer
     spy.assert_not_called()
 
 

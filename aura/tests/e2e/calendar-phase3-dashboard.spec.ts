@@ -125,7 +125,7 @@ test.describe("Calendar Phase 3 Goals Dashboard & Preferences E2E", () => {
     await expect(page.getByRole("article").getByText("PAUSED", { exact: true })).toBeVisible()
 
     await page.goto("/settings/calendar")
-    await expect(page.getByText("Scheduling Preferences")).toBeVisible()
+    await expect(page.getByRole("heading", { name: "Scheduling Preferences" })).toBeVisible()
     await page.getByRole("button", { name: "Save Scheduling Preferences" }).click()
     await page.locator("#disable-automation-btn").click()
     await expect(page.getByRole("button", { name: "Automation Disabled" })).toBeVisible()

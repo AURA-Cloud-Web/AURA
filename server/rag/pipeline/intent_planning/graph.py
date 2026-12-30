@@ -1,5 +1,6 @@
 """Adapt both planning modes to one validation boundary before dispatch."""
 
+import re
 from dataclasses import replace
 
 from pipeline.compound_detection.schemas import CompoundAnalysis
@@ -36,6 +37,29 @@ def clarify(
         "failure_reason": reason,
     }
     return state
+
+
+# "Set up my personal timetable", "set my section to B", "mera timetable set karo".
+_SETUP_TARGET = (
+    r"(?:(?:personal|own|class|weekly|college)\s+)*(?:time\s?table|section|branch|batch|(?:lab|tutorial)\s+group|electives?)"
+    r"\b(?!\s+(?:class|exam|reminder|alarm|event|meeting|deadline)s?\b)"
+)
+_TIMETABLE_SETUP = re.compile(
+    rf"\bset(?:\s*up)?\s+(?:(?:my|the)\s+)?{_SETUP_TARGET}"
+    rf"|\b{_SETUP_TARGET}\s+(?:ko\s+)?set(?:\s*up)?\s+(?:kar|kr)",
+    re.IGNORECASE,
+)
+_NEGATED = re.compile(r"\b(?:don['’]?t|do\s+not|never|mat|nahi)\b", re.IGNORECASE)
+TIMETABLE_SETUP_ANSWER = (
+    "Sure. I need your programme, branch, year, semester, section, lab or tutorial group, and electives. "
+    "Choose them in the [timetable setup form](/dashboard?setup=timetable). It lists only the options for "
+    "your batch, and your timetable updates when you save. Nothing has changed yet."
+)
+
+
+def asks_timetable_setup(text):
+    """True for a request to set up the student's own timetable, which the setup form does."""
+    return bool(_TIMETABLE_SETUP.search(text or "") and not _NEGATED.search(text))
 
 
 def validate_state(state):
@@ -142,6 +166,17 @@ def _validate_plan(state):
             standalone_resolved=False,
             folder_plan={"intent": "timetable"},
         )
+        return state
+    if (
+        role == "student"
+        and not plan.terminal_status
+        and plan.requires_clarification
+        and len(plan.questions) == 1
+        and not policy.prohibited_actions
+        and asks_timetable_setup(query)
+    ):
+        # "Set" names no known calendar action, so this would only be told to clarify.
+        state["result"] = {"answer": TIMETABLE_SETUP_ANSWER, "sources": [], "is_personal_data": True}
         return state
     if plan.terminal_status or plan.requires_clarification:
         clarify(state, next(iter(plan.reason_codes or policy.reason_codes), "unresolved_operation"))
