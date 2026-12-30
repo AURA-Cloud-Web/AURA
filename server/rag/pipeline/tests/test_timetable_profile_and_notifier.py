@@ -99,12 +99,11 @@ def test_save_elective_selections_cannot_pick_a_different_cohorts_offering(monke
     monkeypatch.setattr(service.db_conn, "get_conn", fake_get_conn)
     monkeypatch.setattr(service.db_conn, "execute", lambda sql, params=(): executed.append((sql, params)))
 
-    result = service.save_elective_selections(_student("S1", 2, 3, "A"), ["SC452"])
+    result = service.save_elective_selections(_student("S1", 2, 3, "A"), ["SC452", "SC999"])
 
     assert result["status"] == "saved"
     inserted_master_ids = [p[1] for sql, p in executed if "INSERT" in sql]
-    assert inserted_master_ids == ["101"]
-    assert "999" not in inserted_master_ids
+    assert inserted_master_ids == [["101", "1000"]]  # one write including the pooled slot, excluding 999
 
 
 def test_update_student_cohort_raises_instead_of_defaulting_when_unset(monkeypatch):

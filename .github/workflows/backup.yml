@@ -48,6 +48,8 @@ jobs:
           fi
           echo "ready=true" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
         if: steps.setup.outputs.ready
       - name: Back up and test the backup
         if: steps.setup.outputs.ready
@@ -85,6 +87,8 @@ jobs:
       BACKUP_PASSPHRASE: test-only-passphrase
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v7
         with:
           python-version: "3.11"

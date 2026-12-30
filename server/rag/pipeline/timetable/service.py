@@ -1409,6 +1409,20 @@ def get_available_electives(identity) -> dict:
     }
 
 
+def _replace_elective_slots(erp_id, matched_ids):
+    # Two simultaneous saves can otherwise interleave even inside transactions,
+    # especially on first save when DELETE has no existing row to lock.
+    with db_conn.get_conn() as conn, conn.cursor() as cur:
+        cur.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))", ("electives:" + erp_id,))
+        cur.execute("DELETE FROM student_elective_selections WHERE erp_id = %s", (erp_id,))
+        if matched_ids:
+            cur.execute(
+                "INSERT INTO student_elective_selections (erp_id, master_id) "
+                "SELECT %s, slot_id FROM unnest(%s::uuid[]) AS slots(slot_id)",
+                (erp_id, matched_ids),
+            )
+
+
 def save_elective_selections(identity, course_codes: list[str]) -> dict:
     """Saves the student's elective choices. Accepts a list of course_codes
     (not master_ids) -- all master slots for each selected course_code are
@@ -1419,17 +1433,8 @@ def save_elective_selections(identity, course_codes: list[str]) -> dict:
     year, sem, sec = _require_cohort(identity)
     erp_id = _field(identity, "erp_id")
 
-    # BUG-09 fix: an empty course_codes list is now a valid "reset" request —
-    # it clears any saved selections and reverts the student to the
-    # pre-configuration state where every elective is shown, rather than
-    # being rejected outright.
     if not course_codes:
-        with db_conn.get_conn() as conn:
-            with conn.cursor() as cur:
-                cur.execute(
-                    "DELETE FROM student_elective_selections WHERE erp_id = %s",
-                    (erp_id,),
-                )
+        _replace_elective_slots(erp_id, [])
         return {
             "status": "reset",
             "selected_courses": [],
@@ -1458,23 +1463,7 @@ def save_elective_selections(identity, course_codes: list[str]) -> dict:
             f"{', '.join(sorted(unmatched))}. Use get_available_electives to see valid options."
         )
 
-    # BUG-01 fix: DELETE + N x INSERT must be one transaction, not N+1
-    # separate db_conn.execute() calls (each of which checks out its own
-    # connection and commits independently). A single get_conn() block
-    # keeps the replace atomic — a concurrent reader never observes a
-    # window with zero electives, and a crash mid-write rolls back fully
-    # instead of losing the student's prior selections.
-    with db_conn.get_conn() as conn:
-        with conn.cursor() as cur:
-            cur.execute(
-                "DELETE FROM student_elective_selections WHERE erp_id = %s",
-                (erp_id,),
-            )
-            for mid in matched_ids:
-                cur.execute(
-                    "INSERT INTO student_elective_selections (erp_id, master_id) VALUES (%s, %s)",
-                    (erp_id, mid),
-                )
+    _replace_elective_slots(erp_id, matched_ids)
 
     # API-02 fix: return the updated effective timetable inline so the
     # frontend doesn't need a second round trip to /timetable/me.

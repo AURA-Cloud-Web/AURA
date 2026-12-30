@@ -1,6 +1,6 @@
 "use client"
 
-import { useId, useState } from "react"
+import { useEffect, useId, useState } from "react"
 import { Loader2, Trash2, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Dialog } from "@/components/ui/dialog"
@@ -59,6 +59,23 @@ export function TimetableEditModal({
   const [room, setRoom] = useState(slot?.room ?? "")
   const [facultyName, setFacultyName] = useState(slot?.faculty_name ?? "")
   const [note, setNote] = useState("")
+  const values = JSON.stringify([day, startTime, endTime, courseCode, courseName, sessionType, room, facultyName, note])
+  const [original] = useState(values)
+  const dirty = original !== values
+
+  useEffect(() => {
+    if (!dirty) return
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault()
+      event.returnValue = true
+    }
+    window.addEventListener("beforeunload", warn)
+    return () => window.removeEventListener("beforeunload", warn)
+  }, [dirty])
+
+  const requestClose = () => {
+    if (!saving && (!dirty || window.confirm("Discard your unsaved class changes?"))) onClose()
+  }
   const id = useId()
 
   // Once a class already has a personal override on it (is_custom), the
@@ -132,14 +149,14 @@ export function TimetableEditModal({
   return (
     <Dialog
       label={mode === "add" ? "Add a class" : "Edit class"}
-      onClose={onClose}
+      onClose={requestClose}
       className="mx-auto mb-0 mt-auto max-h-[90dvh] w-full max-w-full overflow-y-auto rounded-t-2xl border border-border p-5 sm:my-auto sm:max-w-md sm:rounded-2xl"
     >
       <div className="mb-4 flex items-center justify-between">
         <h3 className="text-lg font-semibold tracking-tight text-foreground">
           {mode === "add" ? "Add a class" : "Edit class"}
         </h3>
-        <Button variant="ghost" size="icon" onClick={onClose} aria-label="Close" className="-mr-2">
+        <Button variant="ghost" size="icon" onClick={requestClose} disabled={saving} aria-label="Close" className="-mr-2">
           <X aria-hidden="true" />
         </Button>
       </div>
@@ -200,9 +217,15 @@ export function TimetableEditModal({
                 type="time"
                 value={startTime}
                 disabled={mode === "edit"}
+                aria-describedby={mode === "edit" ? `${id}-start-help` : undefined}
                 onChange={(e) => { setStartTime(e.target.value); clear("end") }}
                 className={`${inputClass} ${mode === "edit" ? "opacity-60 cursor-not-allowed" : ""}`}
               />
+              {mode === "edit" && (
+                <p id={`${id}-start-help`} className="mt-1 text-xs text-quiet">
+                  The start time identifies the original class. To move it, remove it and add a new class.
+                </p>
+              )}
               <FieldError {...fieldError("start")} />
             </div>
             <div>

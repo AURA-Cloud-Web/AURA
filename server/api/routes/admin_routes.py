@@ -752,6 +752,21 @@ def list_query_traces(
     }
 
 
+def _answer_budget(counts):
+    """Only definitive answer outcomes count. Safety denials and clarification are intentional."""
+    eligible = sum(counts[key] for key in ("passed", "failed", "fallback"))
+    misses = counts["failed"] + counts["fallback"]
+    target = 95
+    allowed = eligible * (100 - target) // 100
+    return {
+        "target_percent": target,
+        "eligible": eligible,
+        "misses": misses,
+        "allowed": allowed,
+        "remaining": allowed - misses if eligible else None,
+    }
+
+
 @router.get("/queries/stats")
 def get_query_trace_stats(
     hours: int = 24,
@@ -840,6 +855,7 @@ def get_query_trace_stats(
         "top_failure_cause": top_failure_cause,
         "failure_breakdown": failure_breakdown,
         "status_counts": status_counts,
+        "answer_budget": _answer_budget(status_counts),
         "avg_latency_ms": avg_latency,
         "window_hours": hours,
     }

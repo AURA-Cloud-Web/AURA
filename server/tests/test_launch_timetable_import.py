@@ -158,3 +158,17 @@ def test_winter_personal_timetable(postgres_db, monkeypatch):
     assert seed() > 0
     assert {s["master_id"] for s in selected()} == {s["master_id"] for s in before}
     assert all(s["room"] == "New room" for s in selected())
+
+    # Check that reset runs under the same lock and clears only the saved choices.
+    assert service.save_elective_selections(student, [])["status"] == "reset"
+    assert not selected()
+    service.save_elective_selections(student, ["IT559"])
+
+    # Simulate a rejected insert after the old choices were deleted. Only
+    # the disposable test schema is affected. Existing rows stay valid.
+    import psycopg2
+    with get_conn() as conn, conn.cursor() as cur:
+        cur.execute("ALTER TABLE student_elective_selections ADD CONSTRAINT reject_new CHECK (false) NOT VALID")
+    with pytest.raises(psycopg2.errors.CheckViolation):
+        service.save_elective_selections(student, ["IT567"])
+    assert {s["master_id"] for s in selected()} == {s["master_id"] for s in before}

@@ -135,6 +135,9 @@ def test_get_query_trace_stats():
     assert data["passed_count"] == 1
     assert data["failed_count"] == 1
     assert data["pass_rate"] == 50.0
+    assert data["answer_budget"] == {
+        "target_percent": 95, "eligible": 2, "allowed": 0, "misses": 1, "remaining": -1,
+    }
     assert data["top_failure_cause"] == "access_denied"
     assert len(data["failure_breakdown"]) == 1
     assert data["failure_breakdown"][0]["stage"] == "access_denied"
@@ -159,3 +162,13 @@ def test_get_query_trace_detail_not_found():
 def test_student_forbidden():
     res = client.get("/admin/queries", headers=auth_headers(erp_id="202101001", role="student"))
     assert res.status_code == 403
+
+@pytest.mark.parametrize("passed,failed,fallback,remaining", [
+    (0, 0, 0, None), (19, 0, 1, 0), (18, 1, 1, -1), (40, 0, 0, 2),
+])
+def test_answer_budget_excludes_refusals_and_clarifications(passed, failed, fallback, remaining):
+    result = admin_routes._answer_budget(dict(
+        passed=passed, failed=failed, fallback=fallback, flagged=50, needs_clarification=50,
+    ))
+    assert result["remaining"] == remaining
+    assert result["eligible"] == passed + failed + fallback

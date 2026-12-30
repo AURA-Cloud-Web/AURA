@@ -132,3 +132,22 @@ it("distinguishes API attempts from the final answer in the admin query trace", 
   expect(await screen.findByText(/Gemini model-a, answer: http 503/)).toBeInTheDocument()
   expect(screen.getByText(/Groq model-b, answer: completed/)).toBeInTheDocument()
 })
+
+it("cancels old admin requests and displays only the new window's answer budget", async () => {
+  const pending: { url: string; signal: AbortSignal; finish: (response: Response) => void }[] = []
+  vi.stubGlobal("fetch", vi.fn((url: string, init: RequestInit) =>
+    new Promise<Response>((finish) => pending.push({ url, signal: init.signal!, finish }))))
+  render(<QueryTraceDashboard />)
+  await waitFor(() => expect(pending).toHaveLength(2))
+  fireEvent.change(screen.getByLabelText("Query time range"), { target: { value: "720" } })
+  await waitFor(() => expect(pending).toHaveLength(4))
+  expect(pending.slice(0, 2).every((req) => req.signal.aborted)).toBe(true)
+  for (const req of pending.slice(2)) {
+    expect(req.url).toContain("hours=720")
+    req.finish(Response.json(req.url.includes("/stats") ? {
+      total_queries: 100, passed_count: 94, failed_count: 6, pass_rate: 94,
+      answer_budget: { target_percent: 95, eligible: 100, allowed: 5, misses: 6, remaining: -1 },
+    } : { items: [], total: 0, pages: 1 }))
+  }
+  expect(await screen.findByText(/Over budget by 1/)).toBeVisible()
+})
