@@ -154,8 +154,8 @@ def test_response_cache_skips_redis_after_an_outage_then_retries(monkeypatch):
 
     now[0] += response_cache._RETRY_INTERVAL_S
     cache._r.eval.side_effect = None
-    cache._r.eval.return_value = '{"answer": "A"}'
-    assert cache.get("hostel rules") == {"answer": "A"}
+    cache._r.eval.return_value = '{"answer": "A", "sources": ["S"]}'
+    assert cache.get("hostel rules") == {"answer": "A", "sources": ["S"]}
 
 
 def test_a_corrupt_cache_entry_does_not_disable_the_cache():
@@ -163,8 +163,8 @@ def test_a_corrupt_cache_entry_does_not_disable_the_cache():
     cache._r = MagicMock()
     cache._r.eval.return_value = "not json"
     assert cache.get("one") is None
-    cache._r.eval.return_value = '{"answer": "A"}'
-    assert cache.get("two") == {"answer": "A"}
+    cache._r.eval.return_value = '{"answer": "A", "sources": ["S"]}'
+    assert cache.get("two") == {"answer": "A", "sources": ["S"]}
 
 
 def _cache_at(monkeypatch, day):

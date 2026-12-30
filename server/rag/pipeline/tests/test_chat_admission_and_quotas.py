@@ -1267,7 +1267,7 @@ class TestLimitErrors:
             SimpleNamespace(
                 choices=[
                     SimpleNamespace(
-                        delta=SimpleNamespace(content="| Registration | 06-07-2026 |\n| Add-Drop |"),
+                        delta=SimpleNamespace(content="| Registration | 06-07-2026 | [1]\n| Add-Drop |"),
                         finish_reason=None,
                     )
                 ]
@@ -1306,7 +1306,7 @@ class TestLimitErrors:
 
         gen = AnswerGenerator()
         reply_with_docs = SimpleNamespace(
-            choices=[SimpleNamespace(finish_reason="length", message=SimpleNamespace(content="Key dates start in July"))]
+            choices=[SimpleNamespace(finish_reason="length", message=SimpleNamespace(content="Key dates start in July. [1]"))]
         )
         with patch.object(gen, "_budget_max_tokens", return_value=256), patch(
             "pipeline.generation.answer_generator.InferenceRouter.call_with_rotation",

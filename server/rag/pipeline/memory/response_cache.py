@@ -124,6 +124,8 @@ def _clean(query: str) -> str:
 def _is_valid(payload: dict) -> bool:
     """Only grounded answers are shared: one that cites no source is a refusal, a
     clarification or unverified text, and one with a warning may be wrong."""
+    if not isinstance(payload, dict):
+        return False
     answer = payload.get("answer")
     return bool(
         payload.get("sources")
@@ -150,8 +152,12 @@ def _cache_version() -> str:
     corpus = (os.getenv("AURA_CORPUS_VERSION") or "0").strip()
     unified = unified_planning()
     try:
-        from pipeline.generation.answer_generator import SYSTEM_PROMPT, ENTITY_SCOPE_ADDENDUM, GUIDANCE_ADDENDUM, prompt_layout_version
+        from pipeline.generation.answer_generator import (
+            SYSTEM_PROMPT, ENTITY_SCOPE_ADDENDUM, GUIDANCE_ADDENDUM, prompt_layout_version,
+            claim_local_grounding_enabled,
+        )
         effective_prompt = prompt_layout_version() + SYSTEM_PROMPT + ENTITY_SCOPE_ADDENDUM + GUIDANCE_ADDENDUM
+        effective_prompt += f"|local-grounding-{int(claim_local_grounding_enabled())}"
         if quality_guards_enabled():
             from pipeline.prompts.answer_context import CITATION_REMINDER, DATE_CONTEXT
             effective_prompt += CITATION_REMINDER + DATE_CONTEXT
@@ -174,7 +180,7 @@ def _cache_version() -> str:
     packing = os.getenv("AURA_DEDUP_EVIDENCE", "true").lower() == "true"
     node17 = os.getenv("AURA_NODE17_PUBLIC_EXECUTION", "false").lower() == "true"
     return (
-        f"context-free-v9-{route}-{quality}-{corpus}-{prompt}"
+        f"context-free-v10-{route}-{quality}-{corpus}-{prompt}"
         f"-dedup{int(packing)}-node17{int(node17)}-{routing_revision()}"
     )
 
@@ -236,7 +242,8 @@ class ResponseCache:
                 keys.append(self._key(query, scope, durable=True))
             val = self._r.eval(_LOOKUP, 2 + len(keys), _ASKED_KEY, f"{self._prefix}held", *keys,
                                self._question_id(query))
-            return json.loads(val) if val else None
+            payload = json.loads(val) if val else None
+            return payload if _is_valid(payload) else None
         except Exception as e:
             self._unavailable("lookup", e)
             return None

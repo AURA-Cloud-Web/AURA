@@ -123,7 +123,7 @@ class ContextBuilder:
         # Escape only our own structural tag names, so unrelated "<" / ">" in a
         # chunk (code, inequalities) stay untouched.
         sanitized = re.sub(
-            r"</?(?:doc|context)\b[^>]*>",
+            r"</?(?:doc|context|no_documents|loose_match|record_scope|partial_procedure|previous_answer|personal_data)\b[^>]*>",
             lambda m: m.group(0).replace("<", "&lt;").replace(">", "&gt;"),
             text,
             flags=re.IGNORECASE,

@@ -73,7 +73,9 @@ concise English document terminology matching DAU policies and pages while keepi
 names, acronyms, dates, numbers, and negations/conditions exact.
 Split the request into 1 to 3 questions, with 1 or 2 target folders each. Preserve
 programme, degree, year and distinctions between programmes. Include all requested
-parts. Folder hints are soft ranking signals, never permissions. Include "policies" in
+parts; if more than three, group related parts in the available searches without dropping them.
+For a role/year referring to an unknown person, search the relevant dated report or directory
+for the linking fact; never invent that person's name in the plan. Folder hints are soft ranking signals, never permissions. Include "policies" in
 folders for library usage or borrowing rules, e-governance, environment/energy, and
 patent policy questions, and include "academics" in folders for About Us, accreditation,
 and CGPA questions. Do not use user

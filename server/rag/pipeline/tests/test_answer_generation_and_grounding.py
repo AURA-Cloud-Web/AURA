@@ -691,7 +691,8 @@ def test_buffered_and_streamed_truncation_behavior(gemini_router, monkeypatch, c
         return ans, "".join(emitted)
 
     ans_len, em_len = run_stream(stream("The fee is 5000 and", finish="length"))
-    assert TRUNCATED_NOTICE.strip() in em_len and TRUNCATED_NOTICE.strip() in ans_len
+    assert "may be incomplete" in em_len and "may be incomplete" in ans_len
+    assert ag.extract_cited_ids(ans_len) == set() and "cited sources below" not in em_len
     ans_stop, em_stop = run_stream(stream("The fee is 5000. [1]", finish="stop"))
     assert "may be incomplete" not in ans_stop and "may be incomplete" not in em_stop
     caplog.clear()

@@ -12,6 +12,25 @@ _DATE = re.compile(r"\b(?:\d{4}-\d{1,2}-\d{1,2}|\d{1,2}[/-]\d{1,2}[/-]\d{4}|"
 _AMOUNT = re.compile(r"(?:₹|\brs\.?|\binr)\s*(\d[\d,]*(?:\.\d+)?)(?:\s*(lakh|lac|crore|k)\b)?|"
                      r"\b(\d[\d,]*(?:\.\d+)?)\s*(rupees|lakh|lac|crore)\b", re.I)
 
+# These are server-authored notices, not model claims. Keep them shared with
+# the graph finalizer, caches and history hygiene.
+TRUNCATED_NOTICE = (
+    "\n\n_This answer reached the output token limit and may be incomplete. "
+    "Also check the cited sources below — click any citation to view full details, "
+    "or ask about one part at a time._"
+)
+TRUNCATED_NO_SOURCES_NOTICE = (
+    "\n\n_This answer reached the output token limit and may be incomplete. "
+    "Try asking about one part at a time._"
+)
+
+
+def is_incomplete_reply(answer: str) -> bool:
+    return any(notice.strip() in answer for notice in (
+        TRUNCATED_NOTICE, TRUNCATED_NO_SOURCES_NOTICE,
+    ))
+
+
 MISSING_CITATIONS_NOTICE = (
     "\n\n_Caution: This answer did not cite a university source. "
     "Verify its claims with the relevant university office._"

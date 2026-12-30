@@ -10,6 +10,9 @@ import re
 import time
 from typing import Any, AsyncIterator, Callable, Dict, List, Optional, Sequence, Set, Tuple
 
+from pipeline.generation.grounding_notices import is_incomplete_reply
+from pipeline.memory.history_hygiene import is_unverified_reply
+
 from .evidence_verifier import ClaimEvidenceGraph
 from .scheduler import AtomicBudgetManager
 from .schemas import (
@@ -507,6 +510,13 @@ def seal_graph_response(result: dict) -> dict:
             "cache_eligibility": {"eligible": False, "reason_codes": ["response_credential_detected"]},
         }
     reasons = []
+    if isinstance(answer, str) and is_incomplete_reply(answer):
+        reasons.append("output_truncated")
+        if result.get("status", "passed") == "passed":
+            result = {**result, "status": "degraded", "failure_stage": "generation_error",
+                      "failure_reason": "OUTPUT_TRUNCATED"}
+    elif isinstance(answer, str) and is_unverified_reply(answer):
+        reasons.append("unverified_answer")
     if result.get("is_personal_data"):
         reasons.append("contains_personal_data")
     if result.get("action_required") or result.get("timetable_changed") or result.get("pulse_contribution"):
