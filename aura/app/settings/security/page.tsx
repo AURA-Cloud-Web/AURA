@@ -22,7 +22,9 @@ export default function SecuritySettingsPage() {
     }
   }, [status, isGuest, router])
 
-  if (status === "loading" || status === "unauthenticated" || isGuest) {
+  // The settings below update the session, which counts as loading again. Closing the page
+  // then would lose what they are showing, such as recovery codes that are shown only once.
+  if ((status === "loading" && !session) || status === "unauthenticated" || isGuest) {
     return <PageLoading />
   }
 
