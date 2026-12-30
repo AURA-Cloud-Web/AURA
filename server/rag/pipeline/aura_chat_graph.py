@@ -1472,10 +1472,11 @@ class AuraChatGraph:
             from pipeline.retrieval.meal_combinations import meal_request
             from pipeline.retrieval.menu_prices import menu_price_request
             from pipeline.retrieval.semester_evidence import requested_terms
+            from pipeline.retrieval.registration_evidence import registration_request
             searches = reasoning_searches(state["query"], parts)
             if not q_hist and not state.get("summary") and (
                 elective_topics(q_text) or attendance_answer(q_text) or meal_request(q_text) or menu_price_request(q_text)
-                or requested_terms(q_text)
+                or requested_terms(q_text) or registration_request(q_text)
             ):
                 searches = [q_text]
             _guardrail_verdict = []
@@ -4147,12 +4148,14 @@ class AuraChatGraph:
             from pipeline.retrieval.course_policy_comparison import policy_context
             from pipeline.retrieval.semester_evidence import semester_context
             from pipeline.retrieval.programme_comparison import comparison_context
+            from pipeline.retrieval.registration_evidence import registration_context
             catalogue = None
             if (approved and full_request_allowed and query_type == "PUBLIC"
                     and (not plan or all(q.route == "public_rag" for q in plan.questions))
                     and state.get("followup_type") != FOLLOWUP_TRANSFORM
                     and not getattr(request_context, "pulse_write_only", False)):
-                catalogue = comparison_context(self.pipeline, state["query"]) or semester_context(
+                catalogue = registration_context(self.pipeline, state["query"], state.get("academic_scope"))
+                catalogue = catalogue or comparison_context(self.pipeline, state["query"]) or semester_context(
                     self.pipeline, state["query"], user_role, state.get("academic_scope"))
                 retrieval_result = catalogue or policy_context(self.pipeline, state["query"], user_role, state.get("academic_scope"))
             else:

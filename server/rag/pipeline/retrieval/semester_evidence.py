@@ -6,7 +6,7 @@ from .query_planner import canonicalize_informal_semester
 
 _TOPIC = re.compile(r"\b(?:subjects?|courses?|curriculum|syllabus|electives?|credits?|modules?|coursework)\b", re.I)
 _UNRELATED = re.compile(
-    r"\b(?:compare|vs|versus|timetable|exams?|fees?|feedback|reviews?|attendance|registration|"
+    r"\b(?:compare|vs|versus|timetable|exams?|fees?|feedback|reviews?|attendance|registration|register(?:ing)?|fail(?:ed|ing)?|"
     r"backlogs?|probation|minimum|maximum|overload|faculty|teach\w*|prerequisites?|20\d\d|[a-z]{2,4}\d{3})\b", re.I)
 _ROW = re.compile(r"^\s*Sr\.?\s*No\.?\s*:\s*(\d+)\b.*?Course Title:\s*\S", re.I | re.M)
 
