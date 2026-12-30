@@ -4146,13 +4146,15 @@ class AuraChatGraph:
                     node12_plan = to_planned_retrieval_plan(fs_result)
             from pipeline.retrieval.course_policy_comparison import policy_context
             from pipeline.retrieval.semester_evidence import semester_context
-            series = None
+            from pipeline.retrieval.programme_comparison import comparison_context
+            catalogue = None
             if (approved and full_request_allowed and query_type == "PUBLIC"
                     and (not plan or all(q.route == "public_rag" for q in plan.questions))
                     and state.get("followup_type") != FOLLOWUP_TRANSFORM
                     and not getattr(request_context, "pulse_write_only", False)):
-                series = semester_context(self.pipeline, state["query"], user_role, state.get("academic_scope"))
-                retrieval_result = series or policy_context(self.pipeline, state["query"], user_role, state.get("academic_scope"))
+                catalogue = comparison_context(self.pipeline, state["query"]) or semester_context(
+                    self.pipeline, state["query"], user_role, state.get("academic_scope"))
+                retrieval_result = catalogue or policy_context(self.pipeline, state["query"], user_role, state.get("academic_scope"))
             else:
                 retrieval_result = None
             if retrieval_result is not None:
@@ -4187,7 +4189,7 @@ class AuraChatGraph:
                     title_hint=hints[0],
                     **extra,
                 )
-        if query_type == "PUBLIC" and len(rag_questions) == 1 and not series:
+        if query_type == "PUBLIC" and len(rag_questions) == 1 and not catalogue:
             from pipeline.retrieval.ict_scope import scope_result
             retrieval_result = scope_result(self.pipeline, retrieval_result, state["query"], state.get("academic_scope"))
         state["retrieval_result"] = retrieval_result
