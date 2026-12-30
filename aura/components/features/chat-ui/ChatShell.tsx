@@ -22,6 +22,7 @@ import { InstallPromptBanner } from "./InstallPromptBanner"
 import dynamic from "next/dynamic"
 
 const ProfileModal = dynamic(() => import("./ProfileModal").then(m => m.ProfileModal))
+const DeleteChatsDialog = dynamic(() => import("./DeleteChatsDialog").then(m => m.DeleteChatsDialog))
 const BugReportModal = dynamic(() => import("./BugReportModal").then(m => m.BugReportModal))
 
 export function ChatShell() {
@@ -44,6 +45,7 @@ export function ChatShell() {
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [desktopSidebarOpen, setDesktopSidebarOpen] = useState(true)
   const [profileOpen, setProfileOpen] = useState(false)
+  const [deleteAllOpen, setDeleteAllOpen] = useState(false)
   const [bugReportOpen, setBugReportOpen] = useState(false)
   const [isOffline, setIsOffline] = useState(false)
   const [offlineReady, setOfflineReady] = useState(false)
@@ -192,6 +194,7 @@ export function ChatShell() {
           onSelectThread={chat.setActiveThreadId}
           onNewChat={chat.startNewChat}
           onDeleteThread={chat.deleteThread}
+          onDeleteAll={() => setDeleteAllOpen(true)}
           onOpenProfile={() => setProfileOpen(true)}
           onOpenBugReport={() => setBugReportOpen(true)}
           studentProfile={chat.studentProfile}
@@ -285,6 +288,12 @@ export function ChatShell() {
           onClose={() => setProfileOpen(false)}
           profile={chat.studentProfile}
           onSave={chat.saveProfile}
+        />}
+
+        {deleteAllOpen && <DeleteChatsDialog
+          onAccount={isMember}
+          onDelete={chat.deleteAllThreads}
+          onClose={() => setDeleteAllOpen(false)}
         />}
 
         {bugReportOpen && <BugReportModal

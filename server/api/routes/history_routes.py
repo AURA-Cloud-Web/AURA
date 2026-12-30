@@ -1,6 +1,6 @@
 """Account-owned history; data and stale-write watermark commit together."""
 import logging
-from typing import Literal
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field, FiniteFloat
@@ -41,23 +41,30 @@ class HistorySnapshot(BaseModel):
     clientSyncAt: FiniteFloat | None = Field(default=None, ge=0)
 
 
-def _subject(identity: Identity = Depends(require_identity)) -> str:
+class HistoryDeletions(BaseModel):
+    deletedIds: list[Annotated[str, Field(min_length=1, max_length=128)]] = Field(default_factory=list, max_length=500)
+    restoredIds: list[Annotated[str, Field(min_length=1, max_length=128)]] = Field(default_factory=list, max_length=500)
+    clearedAt: FiniteFloat | None = Field(default=None, ge=0)
+
+
+def account_subject(identity: Identity = Depends(require_identity)) -> str:
     if identity.role == "guest" or not identity.email:
         raise HTTPException(status_code=403, detail="Sign in to save chat history.")
     return identity.email.lower()
 
 
 @router.get("")
-def get_history(subject: str = Depends(_subject)):
+def get_history(subject: str = Depends(account_subject)):
     try:
-        return {"threads": chat_history.load(subject)}
+        state = chat_history.load_state(subject)
+        return {"threads": state["threads"], "deletedIds": state["deleted_ids"], "clearedAt": state["cleared_at"]}
     except Exception:
         logger.exception("History read failed")
         raise HTTPException(status_code=503, detail="Chat history is temporarily unavailable.")
 
 
 @router.post("")
-def save_history(body: HistorySnapshot, subject: str = Depends(_subject)):
+def save_history(body: HistorySnapshot, subject: str = Depends(account_subject)):
     try:
         accepted = chat_history.save(
             subject, [t.model_dump(exclude_none=True) for t in body.threads], body.clientSyncAt,
@@ -67,4 +74,14 @@ def save_history(body: HistorySnapshot, subject: str = Depends(_subject)):
         raise HTTPException(status_code=503, detail="Chat history could not be saved.")
     if not accepted:
         raise HTTPException(status_code=409, detail="stale")
+    return {"ok": True}
+
+
+@router.patch("")
+def change_deleted(body: HistoryDeletions, subject: str = Depends(account_subject)):
+    try:
+        chat_history.change_deleted(subject, body.deletedIds, body.restoredIds, body.clearedAt)
+    except Exception:
+        logger.exception("Chat deletion failed")
+        raise HTTPException(status_code=503, detail="Your chats could not be deleted.")
     return {"ok": True}

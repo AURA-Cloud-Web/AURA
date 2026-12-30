@@ -30,6 +30,7 @@ interface SidebarProps {
   onSelectThread: (id: string) => void
   onNewChat: () => void
   onDeleteThread: (id: string) => void
+  onDeleteAll: () => void
   onOpenProfile: () => void
   onOpenBugReport: () => void
   studentProfile: StudentProfile
@@ -110,6 +111,7 @@ function SidebarContent({
   onSelectThread,
   onNewChat,
   onDeleteThread,
+  onDeleteAll,
   onOpenProfile,
   onOpenBugReport,
   studentProfile,
@@ -316,13 +318,26 @@ function SidebarContent({
       {/* Docked Utility + Account Footer */}
       <div className="shrink-0 border-t border-border bg-card dark:bg-sidebar">
         <div className="px-2.5 pt-2">
+          {threads.length > 0 ? (
+            <button
+              type="button"
+              onClick={() => {
+                onDeleteAll()
+                onCloseMobile()
+              }}
+              className="flex min-h-9 w-full items-center gap-2 rounded-lg px-2.5 text-xs font-medium text-quiet transition-colors hover:bg-red-50 hover:text-destructive"
+            >
+              <Trash2 className="size-3.5 shrink-0" />
+              Delete all chats
+            </button>
+          ) : null}
           <button
             type="button"
             onClick={() => {
               onOpenBugReport()
               onCloseMobile()
             }}
-            className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-quiet transition-colors hover:bg-aura-surface-subtle hover:text-aura-navy"
+            className="flex min-h-9 w-full items-center gap-2 rounded-lg px-2.5 text-xs font-medium text-quiet transition-colors hover:bg-aura-surface-subtle hover:text-aura-navy"
           >
             <Bug className="size-3.5 shrink-0 text-quiet" />
             Report a bug

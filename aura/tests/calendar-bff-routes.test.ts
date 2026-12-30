@@ -37,7 +37,7 @@ vi.mock("@/lib/auth/internal-jwt", async (importOriginal) => {
 vi.mock("@/lib/db/chat-db", () => ({
   HistoryStoreError: class HistoryStoreError extends Error {},
   saveThreadsForUser: saveThreadsForUserMock,
-  getThreadsForUser: vi.fn(async () => []),
+  getHistoryForUser: vi.fn(async () => ({ threads: [] })),
 }))
 
 import { signInternalJwt, signSessionInternalJwt, verifyInternalJwt } from "@/lib/auth/internal-jwt"

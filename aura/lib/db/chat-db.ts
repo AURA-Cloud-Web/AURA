@@ -12,14 +12,28 @@ export class HistoryStoreError extends Error {
   }
 }
 
-async function historyRequest(identity: InternalJwtPayload, threads?: StoredThread[], clientSyncAt?: number) {
+/** What the server holds, and which chats a device has to drop because another one deleted them. */
+export interface HistoryState {
+  threads: StoredThread[]
+  deletedIds?: string[]
+  /** Every chat last used up to this moment is deleted. */
+  clearedAt?: number
+}
+
+export interface HistoryDeletions {
+  deletedIds?: string[]
+  restoredIds?: string[]
+  clearedAt?: number
+}
+
+async function historyRequest(identity: InternalJwtPayload, method: "GET" | "POST" | "PATCH", body?: object) {
   const response = await fetch(backendUrl("/history"), {
-    method: threads === undefined ? "GET" : "POST",
+    method,
     headers: {
       Authorization: `Bearer ${signInternalJwt(identity)}`,
       "Content-Type": "application/json",
     },
-    ...(threads === undefined ? {} : { body: JSON.stringify({ threads, clientSyncAt }) }),
+    ...(body ? { body: JSON.stringify(body) } : {}),
     cache: "no-store",
     signal: AbortSignal.timeout(15_000),
   })
@@ -27,11 +41,15 @@ async function historyRequest(identity: InternalJwtPayload, threads?: StoredThre
   return response
 }
 
-export async function getThreadsForUser(identity: InternalJwtPayload): Promise<StoredThread[]> {
-  const response = await historyRequest(identity)
+export async function getHistoryForUser(identity: InternalJwtPayload): Promise<HistoryState> {
+  const response = await historyRequest(identity, "GET")
   if (!response.ok) throw new HistoryStoreError(response.status)
-  const data = await response.json() as { threads: StoredThread[] }
-  return data.threads
+  return await response.json() as HistoryState
+}
+
+export async function changeDeletedForUser(identity: InternalJwtPayload, change: HistoryDeletions): Promise<void> {
+  const response = await historyRequest(identity, "PATCH", change)
+  if (!response.ok) throw new HistoryStoreError(response.status)
 }
 
 export async function saveThreadsForUser(
@@ -39,6 +57,6 @@ export async function saveThreadsForUser(
   threads: StoredThread[],
   clientSyncAt?: number,
 ): Promise<{ ok: true } | { ok: false; reason: "stale" }> {
-  const response = await historyRequest(identity, threads, clientSyncAt)
+  const response = await historyRequest(identity, "POST", { threads, clientSyncAt })
   return response.status === 409 ? { ok: false, reason: "stale" } : { ok: true }
 }

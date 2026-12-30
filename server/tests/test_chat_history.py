@@ -4,6 +4,7 @@ from threading import Barrier
 from pathlib import Path
 import subprocess
 import sys
+import time
 
 import psycopg2
 import pytest
@@ -11,8 +12,8 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from api.auth import Identity, require_identity
-from api.routes import history_routes
-from db import chat_history, connection
+from api.routes import history_routes, personal_profile_routes
+from db import chat_history, connection, user_profiles
 
 pytestmark = pytest.mark.usefixtures("postgres_db")
 
@@ -133,3 +134,94 @@ assert len(result.history) >= 6
 """
     server = Path(__file__).resolve().parents[1]
     subprocess.run([sys.executable, "-c", script, str(server), str(server / "rag")], check=True, timeout=15)
+
+
+def chat(name, used=1):
+    return {"id": name, "title": name, "messages": [], "updatedAt": used}
+
+
+def titles(subject="a@example.test"):
+    return [t["title"] for t in chat_history.load(subject)]
+
+
+def test_a_deleted_chat_is_not_brought_back_by_another_device():
+    both = [chat("keep", 2), chat("gone", 1)]
+    assert chat_history.save("a@example.test", both, 5)
+    chat_history.change_deleted("a@example.test", deleted=["gone"])
+    assert titles() == ["keep"]
+    assert chat_history.save("a@example.test", both, 6)  # the phone hasn't heard yet
+    assert titles() == ["keep"]
+
+    # Undo: the chat may be saved again.
+    chat_history.change_deleted("a@example.test", restored=["gone"])
+    assert chat_history.save("a@example.test", both, 7)
+    assert titles() == ["keep", "gone"]
+
+
+def test_deleting_all_chats_also_covers_chats_only_another_device_knows():
+    now = time.time() * 1000
+    assert chat_history.save("a@example.test", [chat("known", now - 50)], now)
+    chat_history.change_deleted("a@example.test", cleared_at=now)
+    assert titles() == []
+    assert chat_history.save("a@example.test", [chat("later", now + 50), chat("only on the phone", now - 90)], now + 60)
+    assert titles() == ["later"]
+
+
+def test_a_clock_that_runs_ahead_does_not_delete_later_chats():
+    year = 365 * 24 * 3600 * 1000
+    chat_history.change_deleted("a@example.test", cleared_at=time.time() * 1000 + year)
+    later = time.time() * 1000 + 50
+    assert chat_history.save("a@example.test", [chat("later", later)], later)
+    assert titles() == ["later"]
+
+
+def test_deletion_ignores_the_stale_check_and_other_accounts():
+    far = time.time() * 1000 + 10**9
+    for subject in ("a@example.test", "b@example.test"):
+        assert chat_history.save(subject, [chat("one")], far)
+    chat_history.change_deleted("A@example.test", deleted=["one"], cleared_at=1)
+    assert titles() == [] and titles("b@example.test") == ["one"]
+
+
+def test_only_the_latest_deletions_are_kept():
+    chat_history.change_deleted("a@example.test", deleted=[f"t{n}" for n in range(chat_history.MAX_DELETED_IDS)])
+    chat_history.change_deleted("a@example.test", deleted=["newest"])
+    ids = chat_history.load_state("a@example.test")["deleted_ids"]
+    assert len(ids) == chat_history.MAX_DELETED_IDS and ids[-1] == "newest" and "t0" not in ids
+
+
+def test_deletion_route():
+    app = FastAPI()
+    app.include_router(history_routes.router)
+    app.dependency_overrides[require_identity] = lambda: Identity("A", "student", email="a@example.test")
+    client = TestClient(app)
+    assert client.get("/history").json() == {"threads": [], "deletedIds": [], "clearedAt": 0}
+    assert client.post("/history", json={"threads": [chat("one"), chat("two")], "clientSyncAt": 2}).status_code == 200
+    assert client.patch("/history", json={"deletedIds": ["one"], "clearedAt": 0}).status_code == 200
+    state = client.get("/history").json()
+    assert [t["id"] for t in state["threads"]] == ["two"] and state["deletedIds"] == ["one"]
+    assert client.patch("/history", json={"deletedIds": [""]}).status_code == 422
+    app.dependency_overrides[require_identity] = lambda: Identity("GUEST", "guest")
+    assert client.patch("/history", json={"clearedAt": 5}).status_code == 403
+
+
+def test_a_profile_is_the_same_on_every_device_and_belongs_to_one_account():
+    app = FastAPI()
+    app.include_router(personal_profile_routes.router)
+    app.dependency_overrides[require_identity] = lambda: Identity("A", "student", email="A@example.test")
+    client = TestClient(app)
+    assert client.get("/profile/personal").json() == {"profile": None}
+
+    # Two devices with a profile from before: the first one counts, until someone saves.
+    old = client.put("/profile/personal", json={"profile": {"name": " Laptop "}, "onlyFirst": True}).json()["profile"]
+    assert old == {"name": "Laptop", "program": "", "year": "", "interests": ""}
+    assert client.put("/profile/personal", json={"profile": {"name": "Phone"}, "onlyFirst": True}).json()["profile"] == old
+    assert client.put("/profile/personal", json={"profile": {"name": "New"}}).json()["profile"]["name"] == "New"
+    assert client.get("/profile/personal").json()["profile"]["name"] == "New"
+    assert client.put("/profile/personal", json={"profile": {"name": "x" * 201}}).status_code == 422
+
+    assert user_profiles.load("b@example.test") is None
+    with connection.as_person("b@example.test"):
+        assert connection.query("SELECT * FROM user_profiles") == []
+    app.dependency_overrides[require_identity] = lambda: Identity("GUEST", "guest")
+    assert client.get("/profile/personal").status_code == 403

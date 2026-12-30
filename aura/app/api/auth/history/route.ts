@@ -5,7 +5,7 @@ import { z } from "zod"
 
 import { authOptions } from "@/lib/auth/options"
 import { MAX_MESSAGES_PER_THREAD } from "@/lib/chat-history"
-import { HistoryStoreError, saveThreadsForUser } from "@/lib/db/chat-db"
+import { changeDeletedForUser, getHistoryForUser, HistoryStoreError, saveThreadsForUser } from "@/lib/db/chat-db"
 
 const MAX_THREADS = 10
 
@@ -323,6 +323,31 @@ export async function POST(req: Request) {
   }
 }
 
+const threadIds = z.array(z.string().min(1).max(128)).max(500).optional()
+const deletionsSchema = z.object({
+  deletedIds: threadIds,
+  restoredIds: threadIds,
+  clearedAt: z.number().nonnegative().optional(),
+})
+
+/** Deletes chats on all of the person's devices, or takes a deletion back. */
+export async function PATCH(req: Request) {
+  const session = await getServerSession(authOptions)
+  const sessionEmail = session?.user?.email
+  if (!sessionEmail || !session?.user?.erpId || !session.user.role || session.user.role === "guest") {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+  }
+  const parsed = deletionsSchema.safeParse(await req.json().catch(() => null))
+  if (!parsed.success) return NextResponse.json({ error: "Invalid input" }, { status: 400 })
+  try {
+    await changeDeletedForUser({ ...session.user, email: sessionEmail }, parsed.data)
+    return NextResponse.json({ ok: true })
+  } catch (err) {
+    console.error("[history PATCH]", err)
+    return NextResponse.json({ error: "Your chats could not be deleted." }, { status: err instanceof HistoryStoreError ? err.status : 503 })
+  }
+}
+
 export async function GET() {
   const session = await getServerSession(authOptions)
   const sessionEmail = session?.user?.email
@@ -331,9 +356,8 @@ export async function GET() {
   }
 
   try {
-    const { getThreadsForUser } = await import("@/lib/db/chat-db")
-    const threads = await getThreadsForUser({ ...session.user, email: sessionEmail })
-    return NextResponse.json({ threads })
+    const { threads, deletedIds = [], clearedAt = 0 } = await getHistoryForUser({ ...session.user, email: sessionEmail })
+    return NextResponse.json({ threads, deletedIds, clearedAt })
   } catch (err) {
     console.error("[history GET]", err)
     return NextResponse.json({ error: "Internal server error" }, { status: err instanceof HistoryStoreError ? err.status : 503 })

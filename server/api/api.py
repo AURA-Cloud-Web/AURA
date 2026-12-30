@@ -44,6 +44,7 @@ from api.routes.timetable_routes import router as timetable_router, push_router,
 from api.routes.chat_routes import router as chat_router
 from api.routes.memory_routes import router as memory_router
 from api.routes.history_routes import router as history_router
+from api.routes.personal_profile_routes import router as personal_profile_router
 from api.routes.calendar_failure_routes import router as calendar_failure_router
 from api.routes.error_routes import router as error_router
 from api.routes.bug_report_routes import router as bug_report_router
@@ -139,6 +140,7 @@ app.include_router(profile_router)
 app.include_router(chat_router)
 app.include_router(memory_router)
 app.include_router(history_router)
+app.include_router(personal_profile_router)
 app.include_router(llm_key_router)
 app.include_router(two_factor_router)
 app.include_router(device_router)

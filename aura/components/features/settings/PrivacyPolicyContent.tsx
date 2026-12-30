@@ -24,7 +24,8 @@ export function PrivacyPolicyContent() {
           </li>
           <li>
             <strong className="text-foreground">Chat, Study Goals &amp; Bookings:</strong>{" "}
-            For signed-in users, chat history, study-goal preferences, faculty office-hour
+            For signed-in users, chat history, the name and interests you add to your AURA
+            profile, study-goal preferences, faculty office-hour
             availability rules, and appointment bookings you create in AURA can be stored
             so your sessions and schedules persist across devices. Questions and relevant
             retrieved context are sent to the configured AI provider to generate answers.
@@ -113,7 +114,8 @@ export function PrivacyPolicyContent() {
           <li>
             Saved chat history and conversational memory are separate. Conversational memory
             expires after a configurable period (90 days by default). Deleting a saved
-            chat also requests deletion of its associated memory; AURA shows an error if
+            chat, or all of them with <strong className="text-foreground">Delete all chats</strong>, also
+            requests deletion of its associated memory; AURA shows an error if
             that memory cannot be cleared.
           </li>
           <li>

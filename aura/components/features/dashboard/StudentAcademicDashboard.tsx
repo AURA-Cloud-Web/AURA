@@ -12,6 +12,8 @@ import { InstallPromptBanner } from "@/components/features/chat-ui/InstallPrompt
 import { NotificationToggle } from "@/components/features/dashboard/NotificationToggle"
 import { useUrlTab } from "@/hooks/use-url-tab"
 import { useSchedulingGoals } from "@/hooks/use-scheduling-goals"
+import { readProfile } from "@/lib/personal-profile"
+import { loadWhenShown } from "@/lib/shown-again"
 import { chatStorageKeys } from "@/lib/auth/chat-storage"
 import { EmptyState } from "@/components/ui/aura-primitives"
 import { Button } from "@/components/ui/button"
@@ -72,6 +74,11 @@ export function StudentAcademicDashboard({
       // ignore parse errors
     }
   }, [storageScope])
+
+  // This device may still have the name from before it was changed on another one.
+  useEffect(() => loadWhenShown(() => {
+    readProfile().then((profile) => { if (profile?.name) setPreferredName(profile.name) }).catch(() => {})
+  }), [])
 
   const handleToggleTimetable = () => {
     const next = !showTimetable

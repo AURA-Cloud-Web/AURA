@@ -41,6 +41,7 @@ from api.routes.device_routes import router as device_router
 from api.routes.platform_key_routes import router as platform_key_router
 from api.routes.memory_routes import router as memory_router
 from api.routes.history_routes import router as history_router
+from api.routes.personal_profile_routes import router as personal_profile_router
 from api.routes.speech_routes import router as speech_router
 from api.routes.feature_routes import router as feature_router
 from api.routes.pulse_routes import router as pulse_router
@@ -118,6 +119,7 @@ def create_app() -> FastAPI:
     application.include_router(chat_router)
     application.include_router(memory_router)
     application.include_router(history_router)
+    application.include_router(personal_profile_router)
     application.include_router(llm_key_router)
     application.include_router(two_factor_router)
     application.include_router(device_router)

@@ -283,6 +283,7 @@ describe("faculty chat presentation", () => {
         onSelectThread={vi.fn()}
         onNewChat={vi.fn()}
         onDeleteThread={vi.fn()}
+        onDeleteAll={vi.fn()}
         onOpenProfile={vi.fn()}
         onOpenBugReport={vi.fn()}
         studentProfile={{ name: "Prof. User", program: "", year: "", interests: "" }}
