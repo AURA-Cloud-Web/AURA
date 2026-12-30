@@ -1,7 +1,8 @@
 "use client"
 
 import { useState } from "react"
-import { AlertTriangle, CalendarDays, Loader2, MapPin, Plus, Users, Video, XCircle } from "lucide-react"
+import Link from "next/link"
+import { AlertTriangle, CalendarDays, Headset, Loader2, MapPin, Plus, Users, Video, XCircle } from "lucide-react"
 import { FieldError } from "@/components/ui/field-error"
 import { CardsSkeleton } from "@/components/ui/skeleton"
 import { cn } from "@/lib/utils"
@@ -92,6 +93,13 @@ export function SharedEventsPanel({
               <Loader2 className="size-3 animate-spin" /> Updating…
             </span>
           ) : null}
+          <Link
+            href="/book?topic=events"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-aura-surface-subtle px-3.5 py-2 text-xs font-semibold text-aura-navy-soft transition-colors hover:border-hover-line hover:bg-accent hover:text-aura-cobalt-hover"
+          >
+            <Headset className="size-3.5" />
+            Reply by Chat
+          </Link>
           {canCreateEvent ? (
             <button
               type="button"

@@ -8,6 +8,7 @@ import {
   Plus,
   Trash2,
   LogOut,
+  Headset,
   LayoutDashboard,
   Settings,
   PanelLeftClose,
@@ -189,6 +190,16 @@ function SidebarContent({
                 <LayoutDashboard className="size-4 shrink-0 text-quiet transition-colors group-hover:text-aura-cobalt" />
                 Dashboard
               </a>
+              {session.user.role !== "admin" ? (
+                <a
+                  href="/book"
+                  onClick={onCloseMobile}
+                  className="group flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] font-medium text-aura-navy-soft transition-colors hover:bg-card hover:text-aura-navy hover:shadow-[0_1px_2px_rgba(23,37,84,0.04)]"
+                >
+                  <Headset className="size-4 shrink-0 text-quiet transition-colors group-hover:text-aura-cobalt" />
+                  Booking Assistant
+                </a>
+              ) : null}
               <a
                 href="/settings"
                 onClick={onCloseMobile}

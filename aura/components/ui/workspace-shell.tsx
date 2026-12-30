@@ -8,6 +8,7 @@ import {
   Settings,
   ArrowLeft,
   CalendarCheck2,
+  Headset,
   KeyRound,
   Lock,
   ShieldAlert,
@@ -18,6 +19,9 @@ import { cn } from "@/lib/utils"
 import { BrandMark } from "@/components/ui/brand-mark"
 import { CommandPaletteButton } from "@/components/features/CommandPaletteHost"
 import { ThemeToggle } from "@/components/ui/theme-toggle"
+
+/** Shorter names for the narrow bar on phones. */
+const MOBILE_LABELS: Record<string, string> = { "AI Assistant": "Chat", "Booking Assistant": "Book" }
 
 interface WorkspaceShellProps {
   title: string
@@ -33,7 +37,7 @@ interface WorkspaceShellProps {
   section: "dashboard" | "settings"
   /** Optional active route href to highlight in navigation without requiring usePathname. */
   activeHref?: string
-  /** Show calendar settings link when user is student or faculty. */
+  /** Show the booking assistant and calendar settings, which only students and faculty can use. */
   showCalendarSettings?: boolean
   /** Link to /dashboard/admin, for people whose own dashboard is not the admin one. */
   showAdminLink?: boolean
@@ -76,6 +80,9 @@ export function WorkspaceShell({
   const navItems = [
     { href: "/", label: "AI Assistant", icon: MessageSquare, active: pathname === "/" },
     { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard, active: pathname === "/dashboard" },
+    ...(showCalendarSettings
+      ? [{ href: "/book", label: "Booking Assistant", icon: Headset, active: pathname === "/book" }]
+      : []),
     ...(showAdminLink
       ? [{ href: "/dashboard/admin", label: "Admin", icon: ShieldCheck, active: pathname === "/dashboard/admin" }]
       : []),
@@ -277,7 +284,7 @@ export function WorkspaceShell({
             >
               <Icon className="size-4" />
             </span>
-            <span>{label === "AI Assistant" ? "Chat" : label}</span>
+            <span>{MOBILE_LABELS[label] ?? label}</span>
           </Link>
         ))}
       </nav>

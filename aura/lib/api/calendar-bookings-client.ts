@@ -1,9 +1,38 @@
+import { idempotencyHeader, idempotencyKey, settleIdempotencyKey } from "@/lib/api/idempotency"
 import type {
+  AppointmentRecord,
   BookingAuditEntry,
+  BookingType,
   DirectoryParticipant,
   FacultyAvailabilityResponse,
   GroupSlotCandidate,
 } from "@/lib/chat-types"
+
+export type BookingLifecycleAction = "confirm" | "reschedule" | "cancel"
+
+export interface CreateBookingInput {
+  booking_type: BookingType
+  title: string
+  description?: string
+  host_erp_id?: string
+  participant_erp_ids?: string[]
+  optional_erp_ids?: string[]
+  start_at: string
+  end_at?: string
+  duration_minutes?: number
+  location?: string
+  create_meet_link?: boolean
+  idempotency_key?: string
+}
+
+export interface BookingActionPayload {
+  revision?: number
+  reason?: string
+  start_at?: string
+  end_at?: string
+  duration_minutes?: number
+  location?: string
+}
 
 export interface FindCommonSlotsInput {
   participant_erp_ids: string[]
@@ -89,6 +118,40 @@ export async function findCommonMeetingSlots(
     completeness: data.completeness,
     warnings: data.warnings ?? [],
   }
+}
+
+export async function createCalendarBooking(input: CreateBookingInput): Promise<AppointmentRecord> {
+  const key = input.idempotency_key ?? idempotencyKey("booking", input)
+  const res = await fetch("/api/calendar/bookings", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ ...input, idempotency_key: key }),
+  })
+  if (!res.ok) {
+    throw new Error(await readApiErrorMessage(res, "Failed to submit booking request."))
+  }
+  const created = (await res.json()) as AppointmentRecord
+  settleIdempotencyKey(key)
+  return created
+}
+
+export async function changeCalendarBooking(
+  bookingId: string,
+  action: BookingLifecycleAction,
+  payload?: BookingActionPayload,
+): Promise<AppointmentRecord> {
+  const key = idempotencyKey(`booking/${bookingId}/${action}`, payload)
+  const res = await fetch(`/api/calendar/bookings/${encodeURIComponent(bookingId)}/action`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...idempotencyHeader(key) },
+    body: JSON.stringify({ action, ...payload }),
+  })
+  if (!res.ok) {
+    throw new Error(await readApiErrorMessage(res, `Failed to ${action} booking.`))
+  }
+  const changed = (await res.json()) as AppointmentRecord
+  settleIdempotencyKey(key)
+  return changed
 }
 
 export async function fetchBookingAuditLog(bookingId: string): Promise<BookingAuditEntry[]> {
