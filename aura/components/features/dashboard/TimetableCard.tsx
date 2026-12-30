@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { Fragment, useState } from "react"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
 import {
@@ -52,9 +52,17 @@ function isElective(slot: TimetableSlot): boolean {
 }
 
 function slotAccentBar(slot: TimetableSlot): string {
-  if (slot.session_type === "lab" || slot.session_type === "tutorial") return "bg-emerald-600"
-  if (isElective(slot)) return "bg-indigo-500"
-  return "bg-primary"
+  return isElective(slot) ? "bg-quiet" : "bg-primary"
+}
+
+const SESSION_LABELS = { lecture: "Lecture", tutorial: "Tutorial", lab: "Lab" } as const
+
+function sessionOf(slot: TimetableSlot): keyof typeof SESSION_LABELS {
+  return slot.session_type === "tutorial" || slot.session_type === "lab" ? slot.session_type : "lecture"
+}
+
+function slotTitle(slot: TimetableSlot): string {
+  return [slot.course_name, isElective(slot) ? "Elective" : "Core", slot.faculty_name].filter(Boolean).join(" • ")
 }
 
 function ClassCard({ slot, onClick }: { slot: TimetableSlot; onClick?: () => void }) {
@@ -69,8 +77,10 @@ function ClassCard({ slot, onClick }: { slot: TimetableSlot; onClick?: () => voi
         <p className="text-xs font-semibold leading-snug text-aura-navy">
           {slot.course_name}
           {slot.course_code ? ` (${slot.course_code})` : ""}
+          {isElective(slot) ? <span className="sr-only"> Elective</span> : null}
         </p>
         <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-quiet">
+          {sessionOf(slot) !== "lecture" ? <span>{SESSION_LABELS[sessionOf(slot)]}</span> : null}
           {slot.room ? (
             <span className="inline-flex items-center gap-1 font-medium text-aura-cobalt">
               <MapPin className="size-3" />
@@ -102,7 +112,7 @@ function ClassCard({ slot, onClick }: { slot: TimetableSlot; onClick?: () => voi
   )
 }
 
-function GridCell({ slot, onClick }: { slot: TimetableSlot; onClick?: () => void }) {
+function GridCell({ slot, rowEnd, onClick }: { slot: TimetableSlot; rowEnd: string; onClick?: () => void }) {
   const accent = slotAccentBar(slot)
   const classes = `relative flex h-full w-full flex-col items-center justify-center gap-0.5 overflow-hidden rounded-lg border border-border bg-aura-surface-subtle px-1.5 py-2 text-center leading-tight transition-all ${
     onClick ? "hover:border-hover-line hover:bg-card hover:ring-1 hover:ring-aura-cobalt/40" : "hover:border-input hover:bg-card"
@@ -112,8 +122,12 @@ function GridCell({ slot, onClick }: { slot: TimetableSlot; onClick?: () => void
       <span className={`absolute inset-y-1.5 left-1 w-0.5 rounded-full ${accent}`} aria-hidden="true" />
       <p className="pl-1 text-[10px] font-semibold text-aura-navy">
         {slot.course_code || slot.course_name}
+        {isElective(slot) ? <span className="sr-only"> Elective</span> : null}
       </p>
       {slot.room ? <p className="pl-1 text-[9px] text-quiet">{slot.room}</p> : null}
+      {slot.end_time !== rowEnd ? (
+        <p className="pl-1 text-[9px] text-quiet">{slot.start_time}–{slot.end_time}</p>
+      ) : null}
     </>
   )
   if (onClick) {
@@ -121,7 +135,7 @@ function GridCell({ slot, onClick }: { slot: TimetableSlot; onClick?: () => void
       <button
         type="button"
         onClick={onClick}
-        title={`${slot.course_name}${slot.faculty_name ? ` • ${slot.faculty_name}` : ""} — tap to edit`}
+        title={`${slotTitle(slot)} — tap to edit`}
         className={classes}
       >
         {inner}
@@ -129,7 +143,7 @@ function GridCell({ slot, onClick }: { slot: TimetableSlot; onClick?: () => void
     )
   }
   return (
-    <div title={`${slot.course_name}${slot.faculty_name ? ` • ${slot.faculty_name}` : ""}`} className={classes}>
+    <div title={slotTitle(slot)} className={classes}>
       {inner}
     </div>
   )
@@ -246,18 +260,10 @@ export function TimetableCard({
   const nextClass = todaySlots.find((s) => s.end_time > nowHHMM) ?? null
   const mobileEntries = getSlotsForDay(selectedDay)
 
-  const coreSlots = allSlots.filter(
-    (slot) => !isElective(slot) && slot.session_type !== "lab" && slot.session_type !== "tutorial",
-  )
-  const electiveSlots = allSlots.filter(
-    (slot) => isElective(slot) && slot.session_type !== "lab" && slot.session_type !== "tutorial",
-  )
-  const labSlots = allSlots.filter(
-    (slot) => slot.session_type === "lab" || slot.session_type === "tutorial",
-  )
-  const coreRows = buildGridRows(coreSlots)
-  const electiveRows = buildGridRows(electiveSlots)
-  const labRows = buildGridRows(labSlots)
+  const sections = (["lecture", "tutorial", "lab"] as const)
+    .map((session) => ({ session, rows: buildGridRows(allSlots.filter((slot) => sessionOf(slot) === session)) }))
+    .filter((section) => section.rows.length > 0)
+  const hasElectives = allSlots.some(isElective)
 
   return (
     <div className="space-y-4">
@@ -410,6 +416,17 @@ export function TimetableCard({
           </p>
         ) : (
           <>
+            {hasElectives && (
+              <div className="mb-3 flex items-center gap-4 text-[11px] font-medium text-quiet">
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-3 w-1 rounded-full bg-primary" aria-hidden="true" /> Core
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-3 w-1 rounded-full bg-quiet" aria-hidden="true" /> Elective
+                </span>
+              </div>
+            )}
+
             {/* MOBILE VIEW: Day Selector + Agenda Timeline */}
             <div className="block md:hidden">
               <div className="mb-4 flex snap-x gap-1.5 overflow-x-auto pb-1">
@@ -494,57 +511,24 @@ export function TimetableCard({
                   </tr>
                 </thead>
                 <tbody>
-                  {coreRows.length === 0 ? (
+                  {sections.length === 0 && (
                     <tr>
                       <td colSpan={DAY_NAMES.length + 1} className="py-6 text-center text-xs text-quiet">
                         No classes scheduled.
                       </td>
                     </tr>
-                  ) : (
-                    coreRows.map((row) => (
-                      <tr key={row.start} className="h-16">
-                        <td className="align-middle text-[10px] font-medium leading-tight text-quiet">
-                          {row.start}
-                          <br />
-                          {row.end}
-                        </td>
-                        {DAY_NAMES.map((dayName, idx) => (
-                          <td key={idx} className="h-16 align-middle">
-                            {row.cells[idx]?.length ? (
-                              <div className="flex h-full flex-col gap-1">
-                                {row.cells[idx]!.map((cellSlot) => (
-                                  <GridCell
-                                    key={cellSlot.id}
-                                    slot={cellSlot}
-                                    onClick={editMode ? () => setActiveEdit({ mode: "edit", slot: cellSlot }) : undefined}
-                                  />
-                                ))}
-                              </div>
-                            ) : (
-                              <EmptyCell
-                                onClick={
-                                  editMode
-                                    ? () => setActiveEdit({ mode: "add", day: dayName, start: row.start, end: row.end })
-                                    : undefined
-                                }
-                              />
-                            )}
-                          </td>
-                        ))}
-                      </tr>
-                    ))
                   )}
 
-                  {electiveRows.length > 0 && (
-                    <>
+                  {sections.map(({ session, rows }, sectionIdx) => (
+                    <Fragment key={session}>
                       <tr>
-                        <td colSpan={DAY_NAMES.length + 1} className="pt-2">
-                          <div className="rounded-lg bg-indigo-50 py-1 text-center text-[10px] font-semibold uppercase tracking-wide text-indigo-700">
-                            Elective
+                        <td colSpan={DAY_NAMES.length + 1} className={sectionIdx > 0 ? "pt-2" : undefined}>
+                          <div className="rounded-lg bg-aura-surface-muted py-1 text-center text-[10px] font-semibold uppercase tracking-wide text-aura-slate">
+                            {SESSION_LABELS[session]}
                           </div>
                         </td>
                       </tr>
-                      {electiveRows.map((row) => (
+                      {rows.map((row) => (
                         <tr key={row.start} className="h-16">
                           <td className="align-middle text-[10px] font-medium leading-tight text-quiet">
                             {row.start}
@@ -559,6 +543,7 @@ export function TimetableCard({
                                     <GridCell
                                       key={cellSlot.id}
                                       slot={cellSlot}
+                                      rowEnd={row.end}
                                       onClick={editMode ? () => setActiveEdit({ mode: "edit", slot: cellSlot }) : undefined}
                                     />
                                   ))}
@@ -576,52 +561,8 @@ export function TimetableCard({
                           ))}
                         </tr>
                       ))}
-                    </>
-                  )}
-
-                  {labRows.length > 0 && (
-                    <>
-                      <tr>
-                        <td colSpan={DAY_NAMES.length + 1} className="pt-2">
-                          <div className="rounded-lg bg-emerald-50 py-1 text-center text-[10px] font-semibold uppercase tracking-wide text-emerald-600">
-                            Lab / Tutorial
-                          </div>
-                        </td>
-                      </tr>
-                      {labRows.map((row) => (
-                        <tr key={row.start} className="h-16">
-                          <td className="align-middle text-[10px] font-medium leading-tight text-quiet">
-                            {row.start}
-                            <br />
-                            {row.end}
-                          </td>
-                          {DAY_NAMES.map((dayName, idx) => (
-                            <td key={idx} className="h-16 align-middle">
-                              {row.cells[idx]?.length ? (
-                                <div className="flex h-full flex-col gap-1">
-                                  {row.cells[idx]!.map((cellSlot) => (
-                                    <GridCell
-                                      key={cellSlot.id}
-                                      slot={cellSlot}
-                                      onClick={editMode ? () => setActiveEdit({ mode: "edit", slot: cellSlot }) : undefined}
-                                    />
-                                  ))}
-                                </div>
-                              ) : (
-                                <EmptyCell
-                                  onClick={
-                                    editMode
-                                      ? () => setActiveEdit({ mode: "add", day: dayName, start: row.start, end: row.end })
-                                      : undefined
-                                  }
-                                />
-                              )}
-                            </td>
-                          ))}
-                        </tr>
-                      ))}
-                    </>
-                  )}
+                    </Fragment>
+                  ))}
                 </tbody>
               </table>
             </div>
