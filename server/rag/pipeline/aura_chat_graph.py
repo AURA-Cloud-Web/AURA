@@ -1471,9 +1471,11 @@ class AuraChatGraph:
             from pipeline.retrieval.academic_guidance import attendance_answer, elective_topics
             from pipeline.retrieval.meal_combinations import meal_request
             from pipeline.retrieval.menu_prices import menu_price_request
+            from pipeline.retrieval.semester_evidence import requested_terms
             searches = reasoning_searches(state["query"], parts)
             if not q_hist and not state.get("summary") and (
                 elective_topics(q_text) or attendance_answer(q_text) or meal_request(q_text) or menu_price_request(q_text)
+                or requested_terms(q_text)
             ):
                 searches = [q_text]
             _guardrail_verdict = []
@@ -4143,11 +4145,14 @@ class AuraChatGraph:
                 else:
                     node12_plan = to_planned_retrieval_plan(fs_result)
             from pipeline.retrieval.course_policy_comparison import policy_context
+            from pipeline.retrieval.semester_evidence import semester_context
+            series = None
             if (approved and full_request_allowed and query_type == "PUBLIC"
                     and (not plan or all(q.route == "public_rag" for q in plan.questions))
                     and state.get("followup_type") != FOLLOWUP_TRANSFORM
                     and not getattr(request_context, "pulse_write_only", False)):
-                retrieval_result = policy_context(self.pipeline, state["query"], user_role, state.get("academic_scope"))
+                series = semester_context(self.pipeline, state["query"], user_role, state.get("academic_scope"))
+                retrieval_result = series or policy_context(self.pipeline, state["query"], user_role, state.get("academic_scope"))
             else:
                 retrieval_result = None
             if retrieval_result is not None:
@@ -4182,7 +4187,7 @@ class AuraChatGraph:
                     title_hint=hints[0],
                     **extra,
                 )
-        if query_type == "PUBLIC" and len(rag_questions) == 1:
+        if query_type == "PUBLIC" and len(rag_questions) == 1 and not series:
             from pipeline.retrieval.ict_scope import scope_result
             retrieval_result = scope_result(self.pipeline, retrieval_result, state["query"], state.get("academic_scope"))
         state["retrieval_result"] = retrieval_result
