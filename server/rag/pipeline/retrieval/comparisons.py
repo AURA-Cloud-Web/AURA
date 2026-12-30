@@ -57,23 +57,28 @@ def _bounds(text):
     return _BOUND.sub(" ", text), (lambda x: all(test(x) for test in checks)) if checks else None
 
 
-def _facts(chunks, ctx, field, semester, column):
+def _authorized_chunks(chunks, ctx, marker):
     role = ctx.effective_role if ctx else "public"
     scope = getattr(ctx, "academic_scope", None)
     roles = set(get_allowed_roles(role))
     if role == "student" and scope is None:
         roles = {"public"}
-    marker = {"points": "Letter Grade:", "price": "Price (₹):", "credits": "Course Code", "seats": "All-India:"}[field]
     for meta in chunks:
         text = meta.get("text") or ""
-        if marker not in text:
+        if not text or marker not in text:
             continue
         labels = meta.get("authorization") or []
         if not roles.intersection([labels] if isinstance(labels, str) else labels):
             continue
         if scope is not None and not scope.document_is_eligible(meta):
             continue
-        text = text.replace("**", "")
+        yield meta
+
+
+def _facts(chunks, ctx, field, semester, column):
+    marker = {"points": "Letter Grade:", "price": "Price (₹):", "credits": "Course Code", "seats": "All-India:"}[field]
+    for meta in _authorized_chunks(chunks, ctx, marker):
+        text = meta["text"].replace("**", "")
         if field == "price":
             for item, value in _PRICE.findall(text):
                 if re.fullmatch(_NUM, value):
@@ -373,6 +378,10 @@ def structured_answer(pipeline, state):
     if not isinstance(chunks, (list, tuple)):
         return None
     if state.get("query_type") == "PUBLIC" and state.get("followup_type") != "transform_previous":
+        from .menu_prices import menu_price_request, menu_price_answer
+        if request := menu_price_request(state["query"]):
+            if result := menu_price_answer(request, chunks, ctx):
+                return result
         from .meal_combinations import meal_answer, meal_request
         if request := meal_request(state["query"]):
             return meal_answer(request, _facts(chunks, ctx, "price", None, None))

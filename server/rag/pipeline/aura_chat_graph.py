@@ -1470,8 +1470,11 @@ class AuraChatGraph:
                 return state
             from pipeline.retrieval.academic_guidance import attendance_answer, elective_topics
             from pipeline.retrieval.meal_combinations import meal_request
+            from pipeline.retrieval.menu_prices import menu_price_request
             searches = reasoning_searches(state["query"], parts)
-            if not q_hist and not state.get("summary") and (elective_topics(q_text) or attendance_answer(q_text) or meal_request(q_text)):
+            if not q_hist and not state.get("summary") and (
+                elective_topics(q_text) or attendance_answer(q_text) or meal_request(q_text) or menu_price_request(q_text)
+            ):
                 searches = [q_text]
             _guardrail_verdict = []
 

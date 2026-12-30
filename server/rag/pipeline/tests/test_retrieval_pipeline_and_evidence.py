@@ -1075,3 +1075,53 @@ def test_meal_budget_strict_limit_and_unsupported_constraints():
                   "Meal combos at Shinestar for ₹100", "Food combos for two people under ₹100",
                   "Food combos for more than ₹100", "Food combos between ₹30 and ₹70"):
         assert meal_request(query) is None
+
+
+@pytest.mark.parametrize("mode", ["false", "true"])
+@pytest.mark.parametrize("question,expected", [
+    ("What is the price of dosa at Shinestar?", ["Sada Dosa", "Masala Dosa", "₹42", "₹52"]),
+    ("How much does idli cost at Blue Bird?", ["Idli", "₹30"]),
+    ("Tea price from Blue Bird", ["Tea", "₹12"]),
+])
+def test_menu_price_recovers_with_separate_directory(monkeypatch, mode, question, expected):
+    monkeypatch.setenv("AURA_UNIFIED_PLANNER", mode)
+    monkeypatch.setenv("AURA_CAMPUS_PULSE_ENABLED", "false")
+    graph = _cmp_graph([
+        _cmp_row("1. Shinestar\n2. Blue Bird", "student", h2="Canteen Vendors & Contact List"),
+        _cmp_menu("Sada Dosa", 42, "student"), _cmp_menu("Masala Dosa", 52, "student"),
+        _cmp_menu("Idli", 30, "student"), _cmp_menu("Tea", 12, "student"),
+        _cmp_menu("Special Dosa", 10, "superadmin"),
+        dict(_cmp_menu("Extra Dosa", 11), relative_path="other.md"),
+        dict(_cmp_menu("Tea", 99), h3="Another Counter — Price List"),
+    ])
+    graph.guardrail = NS(classify=lambda *a, **kw: Verdict.SAFE)
+    graph.wellness = NS(check=lambda *a, **kw: False)
+    graph.classifier = NS(classify=lambda *a, **kw: dict(type="PUBLIC", target=None, record_fields=[], intent="RAG"))
+    graph._graph = graph._build_graph()
+    ctx = NS(effective_role="student", identity=NS(role="student", erp_id="example"),
+             academic_scope=NS(document_is_eligible=lambda m: True))
+    result = graph.chat(question, request_context=ctx)
+    assert result["sources"][0]["path"] == "data/sample.md"
+    assert "shared menu prices" in result["answer"]
+    assert all(word in result["answer"] for word in expected)
+    assert not any(word in result["answer"] for word in ("Special", "Extra", "₹99"))
+
+
+def test_menu_price_scope_and_counter_isolation():
+    from pipeline.retrieval.menu_prices import menu_price_answer, menu_price_request
+
+    directory = _cmp_row("1. Market", "student", h2="Vendors")
+    tea = _cmp_menu("Tea", 30)
+    counter = dict(_cmp_menu("Tea", 45), h3="Market Counter — Reference Price List")
+    request = menu_price_request("Price of tea at Market")
+    assert menu_price_answer(request, [directory, tea], None) is None
+    ctx = NS(effective_role="student", academic_scope=NS(document_is_eligible=lambda m: m != directory))
+    assert menu_price_answer(request, [directory, tea], ctx) is None
+    ctx.academic_scope = NS(document_is_eligible=lambda m: True)
+    assert menu_price_answer(request, [directory, tea, _cmp_menu("Tea", 35)], ctx) is None
+    result = menu_price_answer(request, [directory, tea, counter], ctx)
+    assert "Market counter prices" in result["answer"]
+    assert "₹45" in result["answer"] and "₹30" not in result["answer"]
+    assert menu_price_answer(menu_price_request("Price of tea at Elsewhere"), [directory, tea, counter], ctx) is None
+    for q in ("How much does he earn?", "Price of tea and coffee", "Price of tea under ₹20", "Price of my meal"):
+        assert menu_price_request(q) is None

@@ -195,4 +195,7 @@ def classify_local(q, tags, pending):
         return Intent.PERSONAL
     if tags:
         return Intent.PUBLIC
+    from pipeline.retrieval.menu_prices import menu_price_request
+    if not WRITE.search(text) and menu_price_request(text) and menu_price_request(q.original_text):
+        return Intent.PUBLIC
     return Intent.UNKNOWN
