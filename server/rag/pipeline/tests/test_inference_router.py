@@ -1028,17 +1028,17 @@ def test_chat_groq_tpm_switch(monkeypatch, tokens, status, expected):
     assert hits == expected
 
 
-@pytest.mark.parametrize("plan,multi,expected", [
-    ({"intent": "overview"}, False, "groq"),
-    ({"guidance": "procedure"}, False, "gemini"),
-    ({"intent": "eligibility"}, False, "gemini"),
-    ({"query_decomposition": ["a", "b"]}, False, "gemini"),
-    ({}, True, "gemini"),
+@pytest.mark.parametrize("files,expected", [
+    ([], "groq"), (["a", "b", "c"], "groq"),
+    (["a", "a", "b", "c", "c"], "groq"),
+    (["a", "b", "c", "d"], "gemini"),
+    (["a", "b", "c", "d", "e"], "gemini"),
 ])
-def test_answer_preference_uses_plan(plan, multi, expected):
+def test_answer_preference_counts_sources(files, expected):
     from pipeline.generation.answer_generator import _answer_provider
 
-    assert _answer_provider(plan, multi) == expected
+    context = "".join(f'<doc id="{i}" url="{file}.md">chunk</doc>' for i, file in enumerate(files))
+    assert _answer_provider(context) == expected
     assert InferenceRouter.call_with_rotation(lambda client: client.provider, preferred=expected) == expected
 
 
@@ -1113,7 +1113,7 @@ def test_gemini_stream_replays_first_chunk_and_never_restarts_after_output():
 
 @pytest.mark.parametrize("stream", [False, True])
 @pytest.mark.parametrize("fallback", [False, True])
-def test_single_long_answer_uses_gemini_before_groq(stream, fallback, monkeypatch):
+def test_four_source_answer_uses_gemini_before_groq(stream, fallback, monkeypatch):
     import json
     from pipeline.generation.answer_generator import AnswerGenerator
     from pipeline.model_call_budget import model_call_budget
@@ -1141,16 +1141,79 @@ def test_single_long_answer_uses_gemini_before_groq(stream, fallback, monkeypatc
             AnswerGenerator().generate(
                 "Give me a complete semester-wise breakdown of the BTech ICT curriculum from semester 1 to 8, "
                 "including course codes, names, credits, electives and graduation requirements.",
-                "Semester I course list", {"intent": "overview"}, on_delta=(lambda text: None) if stream else None)
+                "".join(f'<doc id="{i}" url="{i}.md">Semester {i}</doc>' for i in range(1, 5)),
+                {"intent": "overview"}, on_delta=(lambda text: None) if stream else None)
     finally:
         reset_user_keys(token)
     assert seen == (["gemini", "groq"] if fallback else ["gemini"])
 
 
-def test_long_answer_signals_do_not_require_multiple_queries():
+@pytest.mark.parametrize("stream", [False, True])
+@pytest.mark.parametrize("tokens,expected", [(8000, "groq"), (8001, "gemini")])
+def test_short_source_answer_routes_by_total_tokens(stream, tokens, expected, monkeypatch):
+    import json
+    from pipeline.generation.answer_generator import AnswerGenerator
+    from pipeline.model_call_budget import model_call_budget
+
+    monkeypatch.setenv("AURA_LONG_ANSWER_TOKENS", "3072")
+    monkeypatch.setenv("AURA_GROQ_REQUEST_TPM", "8000")
+    monkeypatch.setattr("pipeline.token_budget.TokenBudget.estimate_completion_input",
+                        lambda self, params: tokens - 3072)
+    seen = []
+
+    def handler(request):
+        model = json.loads(request.content)["model"]
+        seen.append("gemini" if model.startswith("gemini") else "groq")
+        if stream:
+            return httpx.Response(200, headers={"content-type": "text/event-stream"},
+                                  text='data: {"choices":[{"index":0,"delta":{"content":"ok"}}]}\n\ndata: [DONE]\n\n')
+        return httpx.Response(200, json=_completion_json("ok"))
+
+    for name in ("groq", "gemini"):
+        _install_transport(name, handler)
+    with model_call_budget(3):
+        AnswerGenerator().generate("Give a comprehensive comparison of campus facilities",
+                                   '<doc id="1" url="campus.md">Campus</doc>',
+                                   {"intent": "comparison", "requires_complete_list": True},
+                                   on_delta=(lambda text: None) if stream else None)
+    assert seen == [expected]
+
+
+def test_small_answer_temporary_tpm_waits_instead_of_using_gemini(monkeypatch):
+    from api.routes.chat_routes import _resolve_limit_info, _limit_sse_fields
+    from pipeline.model_call_budget import model_call_budget
+    from pipeline.query_diagnostics import QueryDiagnostics, collect_diagnostics
+
+    hits = []
+
+    def groq(request):
+        hits.append("groq")
+        msg = "Rate limit reached on tokens per minute (TPM): Limit 8000, Used 7200, Requested 1200. Please try again in 3.75s."
+        return httpx.Response(429, json={"error": {"message": msg}})
+
+    _install_transport("groq", groq)
+    _install_transport("gemini", lambda request: pytest.fail("Unexpected Gemini call"))
+    keys = UserLLMKeys(groq="user-groq-key-0123456789", gemini="user-gemini-key-0123456789")
+    diagnostics = QueryDiagnostics()
+    token = bind_user_keys(keys)
+    try:
+        with model_call_budget(3), collect_diagnostics(diagnostics):
+            with pytest.raises(RAGPipelineError):
+                InferenceRouter.call_with_rotation(
+                    lambda client: client.chat.completions.create(messages=[], max_tokens=500), preferred="groq")
+            info = _resolve_limit_info(None, keys, diagnostics)
+            assert "TPM" in info.reason and "ask again in 4 seconds" in info.reason
+            assert "Gemini" not in info.reason and "action" not in _limit_sse_fields(info, None)
+    finally:
+        reset_user_keys(token)
+    assert hits == ["groq"]
+
+
+@pytest.mark.parametrize("field", ["path", "document_id"])
+def test_policy_files_on_same_portal_count_once_per_path(field):
     from pipeline.generation.answer_generator import _answer_provider
 
-    assert _answer_provider({"requires_complete_list": True}, False) == "gemini"
-    assert _answer_provider({}, False, "Give a comprehensive comparison of campus facilities") == "gemini"
-    assert _answer_provider({}, False, "BTech MnC semesters III through VI") == "gemini"
-    assert _answer_provider({}, False, "When does semester 5 start?") == "groq"
+    sources = [{field: f"{file}.md", "url": "https://portal.example/index", "start_line": i}
+               for i, file in enumerate(("a", "b", "b", "c", "d"))]
+    assert _answer_provider("", sources[:-1]) == "groq"
+    assert _answer_provider("", sources) == "gemini"

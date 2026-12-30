@@ -383,6 +383,13 @@ def _resolve_limit_info(exc, user_keys, diagnostics=None) -> ProviderLimitInfo |
         reason += f" This request needs about {detail.requested:,} tokens."
     if detail.used:
         reason += f" Tokens already used this minute: {detail.used:,}."
+    if detail.limit_kind == "tpm":
+        import math
+        from pipeline.limit_errors import retry_after_seconds
+        delay = retry_after_seconds(detail.retry_after)
+        wait = f"{math.ceil(delay)} seconds" if delay else "about a minute"
+        reason += f" Please ask again in {wait} when the TPM window resets."
+        return dataclasses.replace(detail, category="token_limit", reason=reason)
     if user_keys and user_keys.keys_for("gemini"):
         reason += " Gemini was unavailable. Check your Gemini key in Settings → API keys and try again."
     else:

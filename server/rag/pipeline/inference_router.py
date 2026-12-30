@@ -1017,7 +1017,12 @@ class InferenceRouter:
         saw_rate_limit = False
         groq_tpm = False
 
-        def try_gemini():
+        def try_gemini(*, oversized):
+            if preferred == "groq" and not utility and not oversized:
+                # A small answer fits Groq on its own. A temporary TPM window
+                # may rotate Groq keys, but should not spend a Gemini request.
+                unavailable.update(i for i, c in enumerate(cands) if c.provider.name == "gemini")
+                return False
             # Stay inside the approved candidate pool and the request's call budget.
             # A refused Groq call must not consume the only retry for Gemini.
             return any(c.provider.name == "gemini" and i not in unavailable | round_tried
@@ -1148,7 +1153,7 @@ class InferenceRouter:
                     failing_providers.add("groq")
                     if oversized:
                         unavailable.update(i for i, c in enumerate(cands) if c.provider.name == "groq")
-                    if try_gemini():
+                    if try_gemini(oversized=oversized):
                         attempt -= 1
                 elif (
                     isinstance(exc, _KeyUnavailable) and idx not in spared
@@ -1183,7 +1188,7 @@ class InferenceRouter:
                     if status == 413:
                         from pipeline.model_call_budget import refund_call
                         refund_call()
-                    if try_gemini():
+                    if try_gemini(oversized=limit_detail.limit_kind == "tpm_request_too_large"):
                         attempt -= 1
                 elif not key_refused:
                     failing_providers.add(cand.provider.name)

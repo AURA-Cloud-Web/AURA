@@ -733,21 +733,27 @@ def _long_form(query, plan):
                              r"|\b(?:all|every) semesters?\b", query or "", re.I))
 
 
-def _answer_provider(plan, is_multi, query=""):
-    """Use existing planner signals without an extra classification call."""
-    from pipeline.performance.profiling import current_trace
-
-    trace = current_trace()
-    plan = plan if isinstance(plan, dict) else {}
-    complex_answer = (
-        is_multi or _long_form(query, plan) or (trace is not None and (trace.complexity or 0) >= 3)
-        or plan.get("guidance") in ("procedure", "emergency")
-        or plan.get("intent") in ("comparison", "compare", "eligibility", "recommendation", "calculation")
-        or plan.get("multi_entity_query") is True
-        or any(isinstance(plan.get(k), (list, tuple)) and len(plan[k]) > 1
-               for k in ("sub_queries", "query_decomposition"))
-    )
-    return "gemini" if complex_answer else "groq"
+def _answer_provider(context, sources=None):
+    """Route by distinct packed files. The wire guard handles the 8k boundary."""
+    # Different policy files often share one portal URL. Conversely, multiple
+    # citation spans can come from one file. Prefer its stable indexed path.
+    files = set()
+    for source in sources or ():
+        path = source.get("path") or source.get("document_id") or source.get("relative_path")
+        url = source.get("url") or source.get("source_url")
+        if path or url or source.get("title"):
+            files.add(path or (url, source.get("title")))
+    if not files:
+        # Older callers supply only rendered context.
+        for doc in _DOC_OPEN_TAG_RE.finditer(context or ""):
+            attrs = dict(re.findall(r'\b(url|path|title|id)="([^"]+)"', doc["attrs"]))
+            if attrs.get("path"):
+                files.add(attrs["path"])
+            elif attrs.get("title") or attrs.get("url"):
+                files.add((attrs.get("url"), attrs.get("title")))
+            elif attrs.get("id"):
+                files.add(attrs["id"])
+    return "gemini" if len(files) >= 4 else "groq"
 
 
 class AnswerGenerator:
@@ -775,6 +781,7 @@ class AnswerGenerator:
         tracking_flags=None,
         questions=None,
         followup_type=None,
+        evidence_sources=None,
     ):
         # Declared outside the try so the catch-all below can still name the
         # node when the failure happened during or after dispatch.
@@ -950,7 +957,7 @@ class AnswerGenerator:
                 cap = max(cap or _MAX_ANSWER_TOKENS, _env_int("AURA_LONG_ANSWER_TOKENS", 3072))
             answer_max_tokens = self._budget_max_tokens(messages_payload, cap=cap)
 
-            preferred = _answer_provider(plan, is_multi, query)
+            preferred = _answer_provider(model_context, evidence_sources)
             if on_delta is not None and not is_code_request:
                 return self._generate_streaming(
                     effective_system_prompt, prompt, on_delta, history=history,
