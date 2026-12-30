@@ -128,6 +128,9 @@ def test_winter_personal_timetable(postgres_db, monkeypatch):
     timetable_routes.post_cohort_profile(timetable_routes.SaveCohortIn(
         program="BTech", year=1, semester=2, section="A", branch="ICT", lab_group="G2/T3"
     ), identity)
+    saved = timetable_routes.get_cohort_profile(identity)
+    assert saved["cohort_key"] == btech["branch_keys"]["ICT"] == "ICT"
+    assert saved["current_lab_group"] == "G2/T3" and saved["is_configured"]
     slots = service.get_effective_timetable(student)["timetable"]
     assert {"IC108", "IP102", "IC111"} <= {s["course_code"] for s in slots}
     assert not any(s["course_code"] == "MC102" for s in slots)

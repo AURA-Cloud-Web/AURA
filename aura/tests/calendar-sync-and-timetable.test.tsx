@@ -5,7 +5,7 @@ import { useSession } from "next-auth/react"
 vi.mock("next-auth/react", () => ({ useSession: vi.fn() }))
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
-  useSearchParams: () => new URLSearchParams(),
+  useSearchParams: () => new URLSearchParams(window.location.search),
 }))
 
 import CalendarSettingsPage from "@/app/settings/calendar/page"
@@ -123,6 +123,96 @@ describe("Calendar sync, OAuth guard, and timetable UI", () => {
     })
     fireEvent.click(screen.getByRole("button", { name: "Save & Show My Timetable" }))
     await waitFor(() => expect(complete).toHaveBeenCalledOnce())
+  })
+
+  describe("with a saved timetable", () => {
+    const electives = [
+      { course_code: "IT559", course_name: "Distributed Systems", selected: true },
+      { course_code: "EL301", course_name: "Embedded Systems", selected: false },
+      { course_code: "HM 402", course_name: "Film Studies", selected: false },
+    ]
+    const posts: { url: string; body: unknown }[] = []
+    beforeEach(() => {
+      posts.length = 0
+      vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input)
+        if (init?.method === "POST") {
+          posts.push({ url, body: JSON.parse(String(init.body)) })
+          return jsonResponse({ status: "saved" })
+        }
+        if (url === "/api/timetable/electives") return jsonResponse({ electives })
+        if (url === "/api/profile/cohort") {
+          return jsonResponse({
+            current_year: 3, current_sem: 6, current_sec: "B", current_lab_group: "G2/T3", cohort_key: "ICTCS", is_configured: true,
+          })
+        }
+        const years = [2, 3].map((year) => ({
+          year, semesters: [5, 6], sections: ["A", "B"], elective_branches: [""], groups: { "": ["G1", "G2", "T3"] },
+        }))
+        return jsonResponse({ options: [
+          { program: "MTech", branches: ["ICT"], branch_keys: { ICT: "MTECHICT" }, years },
+          { program: "BTech", branches: ["ICT", "ICT-CS"], branch_keys: { ICT: "ICT", "ICT-CS": "ICTCS" }, years },
+        ] })
+      }))
+    })
+    const next = () => fireEvent.click(screen.getByRole("button", { name: "Next" }))
+
+    it("starts from the choices saved last time", async () => {
+      render(<TimetableSetupCard onComplete={vi.fn()} />)
+      expect(await screen.findByLabelText("Branch")).toHaveValue("ICT-CS")
+      expect(screen.getByRole("button", { name: "Year 3" })).toHaveAttribute("aria-pressed", "true")
+      expect(screen.getByLabelText("Semester")).toHaveValue("6")
+      next()
+      expect(screen.getByRole("button", { name: "B" })).toHaveAttribute("aria-pressed", "true")
+      next()
+      expect(screen.getByRole("button", { name: "G2" })).toHaveAttribute("aria-pressed", "true")
+      expect(screen.getByLabelText("Tutorial group")).toHaveValue("T3")
+      next()
+      await screen.findByLabelText("Search electives")
+      expect(posts).toEqual([{ url: "/api/profile/cohort", body: {
+        program: "BTech", branch: "ICT-CS", year: 3, semester: 6, section: "B", lab_group: "G2/T3",
+      } }])
+    })
+
+    it("does not carry an old group into another section", async () => {
+      render(<TimetableSetupCard onComplete={vi.fn()} />)
+      await screen.findByLabelText("Branch")
+      next()
+      fireEvent.click(screen.getByRole("button", { name: "A" }))
+      next()
+      expect(screen.getByRole("button", { name: "G2" })).toHaveAttribute("aria-pressed", "false")
+      expect(screen.getByLabelText("Tutorial group")).toHaveValue("")
+      expect(screen.getByRole("button", { name: "Next" })).toBeDisabled()
+    })
+
+    it("finds electives by name or code and keeps the hidden ones selected", async () => {
+      const complete = vi.fn()
+      render(<TimetableSetupCard onComplete={complete} />)
+      await screen.findByLabelText("Branch")
+      next(); next(); next()
+      const search = await screen.findByLabelText("Search electives")
+      expect(screen.getByRole("status")).toHaveTextContent("Selected: IT559")
+      fireEvent.change(search, { target: { value: "embed" } })
+      expect(screen.queryByRole("button", { name: /Distributed Systems/ })).toBeNull()
+      fireEvent.click(screen.getByRole("button", { name: /Embedded Systems/ }))
+      fireEvent.change(search, { target: { value: "hm402" } })
+      expect(screen.getByRole("button", { name: /Film Studies/ })).toBeInTheDocument()
+      fireEvent.change(search, { target: { value: "zzz" } })
+      expect(screen.getByRole("status")).toHaveTextContent("Selected: IT559, EL301 · No elective matches “zzz”")
+      fireEvent.click(screen.getByRole("button", { name: "Save & Show My Timetable" }))
+      await waitFor(() => expect(complete).toHaveBeenCalledOnce())
+      expect(posts.at(-1)).toEqual({ url: "/api/timetable/electives", body: { course_codes: ["IT559", "EL301"] } })
+    })
+
+    it("opens from the link in AURA's chat reply", async () => {
+      window.history.replaceState(null, "", "/dashboard?setup=timetable")
+      try {
+        render(<TimetableCard />)
+        expect(await screen.findByText("Set Up Your Timetable")).toBeInTheDocument()
+      } finally {
+        window.history.replaceState(null, "", "/")
+      }
+    })
   })
 
   it("offers another try when the years and sections don't load", async () => {

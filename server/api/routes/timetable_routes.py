@@ -266,6 +266,14 @@ def unsubscribe_from_push(
 profile_router = APIRouter(prefix="/profile", tags=["profile"])
 
 
+def _cohort_key(program: Optional[str], branch: Optional[str]) -> Optional[str]:
+    """How a programme and branch are saved together, or None when there is no branch."""
+    program, branch = service._normalize_dept(program), service._normalize_dept(branch)
+    if not branch or branch == "CORE":
+        return None
+    return branch if program == "BTECH" else program + branch
+
+
 class SaveCohortIn(BaseModel):
     program: str
     year: int
@@ -281,7 +289,8 @@ def get_cohort_profile(identity: Identity = Depends(require_identity)):
         raise HTTPException(status_code=403, detail="Only students have a cohort profile.")
     
     rows = db_conn.query(
-        "SELECT current_year, current_sem, current_sec, current_lab_group FROM user_identity_map WHERE erp_id = %s AND is_active = TRUE",
+        "SELECT current_year, current_sem, current_sec, current_lab_group, COALESCE(timetable_dept, dept) AS dept "
+        "FROM user_identity_map WHERE erp_id = %s AND is_active = TRUE",
         (identity.erp_id,),
     )
     if not rows:
@@ -291,6 +300,7 @@ def get_cohort_profile(identity: Identity = Depends(require_identity)):
             "current_sem": None,
             "current_sec": None,
             "current_lab_group": None,
+            "cohort_key": None,
             "is_configured": False
         }
         
@@ -307,6 +317,7 @@ def get_cohort_profile(identity: Identity = Depends(require_identity)):
         "current_sem": sem,
         "current_sec": sec,
         "current_lab_group": lab_group,
+        "cohort_key": service._normalize_dept(row.get("dept")) or None,
         "is_configured": is_configured
     }
 
@@ -316,12 +327,9 @@ def post_cohort_profile(body: SaveCohortIn, identity: Identity = Depends(require
     if identity.role != "student":
         raise HTTPException(status_code=403, detail="Only students can set their cohort.")
     try:
-        program = service._normalize_dept(body.program)
-        branch = service._normalize_dept(body.branch)
-        preference = (branch if program == "BTECH" else program + branch) if branch and branch != "CORE" else None
         result = service.update_student_cohort(
             identity,
-            timetable_dept=preference,
+            timetable_dept=_cohort_key(body.program, body.branch),
             year=body.year,
             sem=body.semester,
             sec=body.section,
@@ -433,6 +441,7 @@ def get_cohort_options(identity: Identity = Depends(require_identity)):
         options.append({
             "program": prog_key,
             "branches": branches,
+            "branch_keys": {branch: _cohort_key(prog_key, branch) for branch in branches},
             "years": years_list,
         })
         
