@@ -58,12 +58,12 @@ def get_my_timetable(identity: Identity = Depends(require_identity)):
     """
     if identity.role == "student":
         try:
-            return service.get_effective_timetable(identity)
+            return service.with_course_names(service.get_effective_timetable(identity))
         except TimetableError as e:
             raise HTTPException(status_code=e.status_code, detail=str(e))
     elif identity.role == "faculty":
         try:
-            return service.get_faculty_timetable(identity)
+            return service.with_course_names(service.get_faculty_timetable(identity))
         except TimetableError as e:
             raise HTTPException(status_code=e.status_code, detail=str(e))
     else:

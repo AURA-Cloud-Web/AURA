@@ -1090,6 +1090,35 @@ def get_faculty_rows(faculty_name: str) -> list[dict]:
     )
 
 
+def with_course_names(result: dict) -> dict:
+    """Name the classes whose spreadsheet row had only a code, for display.
+
+    The import then stores the code as the name. The course catalogue knows the real
+    one. Without it the code stays, so a class never disappears over a missing name.
+    """
+    slots = result.get("timetable") or []
+
+    def is_unnamed(slot: dict) -> bool:
+        return bool(slot.get("course_code")) and slot.get("course_name") in (None, "", slot["course_code"])
+
+    unnamed = sorted({s["course_code"] for s in slots if is_unnamed(s)})
+    if not unnamed:
+        return result
+    try:
+        rows = db_conn.query(
+            "SELECT code, title FROM campus_entities WHERE category='course' AND code = ANY(%s) AND title <> code",
+            ([code.replace(" ", "") for code in unnamed],),
+        )
+    except Exception:
+        logger.warning("Course names could not be looked up", exc_info=True)
+        return result
+    names = {row["code"]: row["title"] for row in rows}
+    return {**result, "timetable": [
+        {**s, "course_name": names.get(s["course_code"].replace(" ", ""), s["course_name"])} if is_unnamed(s) else s
+        for s in slots
+    ]}
+
+
 def get_faculty_timetable(identity) -> dict:
     """Returns the full weekly teaching schedule for a faculty member.
     Queries all classes across every batch/year/section where this

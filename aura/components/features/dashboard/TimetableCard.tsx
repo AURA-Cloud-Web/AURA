@@ -55,10 +55,10 @@ export function TimetableCard() {
     <div className="space-y-4">
       {slots.length > 0 ? <TodayStrip slots={slots} /> : null}
 
-      <section aria-label="My timetable" className="rounded-2xl border border-border bg-card p-4 sm:p-5">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+      <section aria-label="My timetable">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 pt-2">
           <div className="flex items-center gap-3">
-            <h2 className="text-base font-semibold tracking-tight text-foreground">My timetable</h2>
+            <h2 className="text-lg font-semibold tracking-tight text-foreground">My timetable</h2>
             {refreshing ? <Updating /> : calendarStatus === "connected" ? (
               <StatusPill tone="success" className="max-sm:hidden">
                 <CalendarCheck2 className="size-3" aria-hidden="true" /> In Google Calendar
@@ -128,7 +128,7 @@ export function TimetableCard() {
               onAdd={editMode ? (add) => setActiveEdit({ add }) : undefined}
             />
             {calendarStatus === "not_connected" && slots.length > 0 ? (
-              <p className="mt-4 border-t border-border pt-4 text-sm text-aura-slate">
+              <p className="mt-4 text-sm text-aura-slate">
                 Want reminders?{" "}
                 <Link href="/settings/calendar" className="font-medium text-aura-cobalt underline underline-offset-2">
                   Connect Google Calendar
