@@ -28,6 +28,7 @@ export function commandsFor(user: CommandUser | null | undefined): Command[] {
   const adminPage = role === "admin" ? "/dashboard" : "/dashboard/admin"
 
   const screens: Command[] = [go("New chat", "/?chat=new", "ask question assistant")]
+  if (student || faculty) screens.push(go("Booking assistant", "/book", "book appointment meeting professor cancel reschedule support help"))
   if (student) {
     screens.push(
       go("Timetable", "/dashboard", "dashboard classes schedule"),

@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import Link from "next/link"
-import { AlertTriangle, Bot, Loader2, Plus, ShieldOff, SlidersHorizontal, Target } from "lucide-react"
+import { AlertTriangle, Bot, Headset, Loader2, Plus, ShieldOff, SlidersHorizontal, Target } from "lucide-react"
 import { FieldError } from "@/components/ui/field-error"
 import { CardsSkeleton } from "@/components/ui/skeleton"
 import { cn } from "@/lib/utils"
@@ -129,6 +129,13 @@ export function CalendarGoalsDashboard({
           >
             <Plus className="size-3.5" /> New Goal
           </button>
+          <Link
+            href="/book?topic=goal"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-aura-surface-subtle px-3.5 py-1.5 text-xs font-semibold text-aura-navy-soft transition-colors hover:border-hover-line hover:bg-accent hover:text-aura-cobalt-hover"
+          >
+            <Headset className="size-3.5" />
+            Set Goal by Chat
+          </Link>
         </div>
       </div>
 

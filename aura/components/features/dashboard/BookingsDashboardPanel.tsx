@@ -1,7 +1,8 @@
 "use client"
 
 import { useState } from "react"
-import { AlertTriangle, Bell, CalendarPlus, Loader2, Users, X } from "lucide-react"
+import Link from "next/link"
+import { AlertTriangle, Bell, CalendarPlus, Headset, Loader2, Users, X } from "lucide-react"
 import { CardsSkeleton } from "@/components/ui/skeleton"
 import { cn } from "@/lib/utils"
 import { LoadMore } from "@/components/ui/load-more"
@@ -93,6 +94,13 @@ export function BookingsDashboardPanel({
             <Users className="size-3.5" />
             Schedule Group Meeting
           </button>
+          <Link
+            href="/book"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-aura-surface-subtle px-3.5 py-2 text-xs font-semibold text-aura-navy-soft transition-colors hover:border-hover-line hover:bg-accent hover:text-aura-cobalt-hover"
+          >
+            <Headset className="size-3.5" />
+            Do It by Chat
+          </Link>
         </div>
       </div>
 

@@ -99,7 +99,7 @@ const FACULTY_STARTER_PROMPTS = [
 const STUDENT_QUICK_LINKS = [
   { label: "Check timetable", href: "/dashboard", icon: CalendarDays },
   { label: "Set study goals", href: "/dashboard?tab=goals", icon: Target },
-  { label: "Book appointment", href: "/dashboard?tab=appointments", icon: CalendarCheck },
+  { label: "Book appointment", href: "/book?topic=appointment", icon: CalendarCheck },
   { label: "Campus events", href: "/dashboard?tab=events", icon: Compass },
 ] as const
 

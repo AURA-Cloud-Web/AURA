@@ -5,37 +5,24 @@ import { onReturn } from "@/lib/on-return"
 import { appendPage, reloadQuery } from "@/lib/api/paging"
 import type {
   AppointmentRecord,
-  BookingType,
   UnifiedNotificationRecord,
 } from "@/lib/chat-types"
 import {
+  changeCalendarBooking,
+  createCalendarBooking,
   fetchBookingAuditLog,
   fetchFacultyAvailabilitySlots,
   findCommonMeetingSlots,
   readApiErrorMessage,
   searchCalendarDirectory,
+  type BookingActionPayload,
+  type BookingLifecycleAction,
+  type CreateBookingInput,
   type FindCommonSlotsInput,
 } from "@/lib/api/calendar-bookings-client"
-import { idempotencyHeader, idempotencyKey, settleIdempotencyKey } from "@/lib/api/idempotency"
 import { toastError, toastSuccess } from "@/lib/toast"
 
-export type BookingLifecycleAction = "confirm" | "reschedule" | "cancel"
-export type { FindCommonSlotsInput }
-
-export interface CreateBookingInput {
-  booking_type: BookingType
-  title: string
-  description?: string
-  host_erp_id?: string
-  participant_erp_ids?: string[]
-  optional_erp_ids?: string[]
-  start_at: string
-  end_at?: string
-  duration_minutes?: number
-  location?: string
-  create_meet_link?: boolean
-  idempotency_key?: string
-}
+export type { BookingLifecycleAction, CreateBookingInput, FindCommonSlotsInput }
 
 // The backend's default page size.
 const BOOKINGS_PAGE = 50
@@ -210,20 +197,7 @@ export function useCalendarBookings({ enabled = true } = {}) {
       setSubmitting(true)
       setError(null)
       try {
-        const key = input.idempotency_key ?? idempotencyKey("booking", input)
-        const res = await fetch("/api/calendar/bookings", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            ...input,
-            idempotency_key: key,
-          }),
-        })
-        if (!res.ok) {
-          throw new Error(await readApiErrorMessage(res, "Failed to submit booking request."))
-        }
-        const created = (await res.json()) as AppointmentRecord
-        settleIdempotencyKey(key)
+        const created = await createCalendarBooking(input)
         toastSuccess("Booking request submitted")
         await refetch()
         return created
@@ -243,31 +217,12 @@ export function useCalendarBookings({ enabled = true } = {}) {
     async (
       bookingId: string,
       action: BookingLifecycleAction,
-      payload?: {
-        revision?: number
-        reason?: string
-        start_at?: string
-        end_at?: string
-        duration_minutes?: number
-        location?: string
-      },
+      payload?: BookingActionPayload,
     ): Promise<boolean> => {
       setBusyBookingId(bookingId)
       setError(null)
       try {
-        const key = idempotencyKey(`booking/${bookingId}/${action}`, payload)
-        const res = await fetch(`/api/calendar/bookings/${encodeURIComponent(bookingId)}/action`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json", ...idempotencyHeader(key) },
-          body: JSON.stringify({
-            action,
-            ...payload,
-          }),
-        })
-        if (!res.ok) {
-          throw new Error(await readApiErrorMessage(res, `Failed to ${action} booking.`))
-        }
-        settleIdempotencyKey(key)
+        await changeCalendarBooking(bookingId, action, payload)
         const labels: Record<BookingLifecycleAction, string> = {
           confirm: "Booking confirmed",
           reschedule: "Booking rescheduled",
