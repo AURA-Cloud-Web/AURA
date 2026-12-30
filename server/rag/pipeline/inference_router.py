@@ -28,6 +28,7 @@ from __future__ import annotations
 # compatibility.)
 
 import hashlib
+import json
 import logging
 import os
 import random
@@ -68,7 +69,8 @@ class _LocalRateLimit(_KeyUnavailable):
 
 
 class _GroqTokenLimit(_LocalRateLimit):
-    def __init__(self, limit, requested):
+    def __init__(self, limit, requested, *, can_fit=False):
+        self.can_fit = can_fit
         self.limit = limit
         self.requested = requested
         super().__init__("Groq token budget exceeded.")
@@ -284,6 +286,7 @@ class _Completions:
         self._raw = raw
         self._cand = cand
         self.reserve_fallback_time = False
+        self.groq_fallback = False
 
     def model_for(self, extra_body=None):
         if (extra_body or {}).get("aura_tier") == "utility":
@@ -340,7 +343,15 @@ class _Completions:
                 cap = _env_int("AURA_GROQ_REQUEST_TPM", 8000)
                 total = input_tokens + output_tokens * (kwargs.get("n") or 1)
                 if cap > 0 and total > cap:
-                    raise _GroqTokenLimit(cap, total)
+                    # Keep the complete prompt. Only shrink the output reservation
+                    # on fallback, and leave enough room for a useful answer.
+                    room = (cap - input_tokens) // (kwargs.get("n") or 1)
+                    can_fit = room >= max(1, _env_int("AURA_GROQ_MAX_ANSWER_TOKENS", 800))
+                    if not self.groq_fallback or not can_fit:
+                        raise _GroqTokenLimit(cap, total, can_fit=can_fit)
+                    field = "max_completion_tokens" if kwargs.get("max_completion_tokens") else "max_tokens"
+                    kwargs[field] = output_tokens = room
+                    record_degraded("provider.groq.reduced_output_budget")
             remaining = remaining_seconds()
             if profile is not None and not profile.accepts_wire(kwargs, input_tokens, output_tokens, remaining):
                 raise _CandidateUnavailable("The approved model cannot meet the inference requirements.")
@@ -413,6 +424,8 @@ class _Completions:
                 for choice in choices:
                     message = getattr(choice, "message", None)
                     if message is None or not (hasattr(message, "content") or hasattr(message, "tool_calls")):
+                        if self.reserve_fallback_time and getattr(choice, "finish_reason", None) != "content_filter":
+                            raise _CandidateUnavailable("Gemini returned no choice message.")
                         raise RAGPipelineError("Malformed non-streaming LLM response: missing choice message.")
                 InferenceRouter._record_model_identity(
                     provider=provider.name,
@@ -451,7 +464,7 @@ class _Completions:
                 kwargs[name] = min(kwargs[name] + headroom, _GEMINI_MAX_OUTPUT)
 
         response = wire_create()
-        if single_attempt or kwargs.get("stream") or not _hit_limit_without_output(response):
+        if self.reserve_fallback_time or single_attempt or kwargs.get("stream") or not _hit_limit_without_output(response):
             return response
 
         # Reasoning consumed the whole allowance. Give it room once rather than
@@ -1016,8 +1029,14 @@ class InferenceRouter:
         last_exc: Exception | None = None
         saw_rate_limit = False
         groq_tpm = False
+        groq_fallback = preferred == "gemini"
 
-        def try_gemini():
+        def try_gemini(*, oversized):
+            if preferred == "groq" and not utility and not oversized:
+                # A small answer fits Groq on its own. A temporary TPM window
+                # may rotate Groq keys, but should not spend a Gemini request.
+                unavailable.update(i for i, c in enumerate(cands) if c.provider.name == "gemini")
+                return False
             # Stay inside the approved candidate pool and the request's call budget.
             # A refused Groq call must not consume the only retry for Gemini.
             return any(c.provider.name == "gemini" and i not in unavailable | round_tried
@@ -1090,8 +1109,13 @@ class InferenceRouter:
                     cls._note_call(cand)
                 from pipeline.langchain_runtime import invoke_provider
                 client = cls._client_for(cand)
-                if groq_backup and isinstance(client, _ProviderClient):
-                    client.chat.completions.reserve_fallback_time = True
+                if isinstance(client, _ProviderClient):
+                    client.chat.completions.reserve_fallback_time = groq_backup
+                    client.chat.completions.groq_fallback = groq_fallback
+                if cand.provider.name == "gemini":
+                    groq_fallback = True
+                    if groq_tpm:
+                        failing_providers.discard("groq")
                 result = invoke_provider(fn, client)
                 usage = getattr(result, "usage", None)
                 if isinstance(result, MeteredStream):
@@ -1117,7 +1141,11 @@ class InferenceRouter:
                     record_key_usage(cand.key_id, 0, 0, 0)
                 if groq_backup:
                     if isinstance(result, MeteredStream):
-                        if not result.prime():
+                        try:
+                            ready = result.prime()
+                        except json.JSONDecodeError as exc:
+                            raise _CandidateUnavailable("Malformed Gemini stream.") from exc
+                        if not ready:
                             raise _CandidateUnavailable("Gemini ended the stream without output.")
                     elif hasattr(result, "choices") and not any(
                         (getattr(choice.message, "content", None) or "").strip() or getattr(choice.message, "tool_calls", None)
@@ -1135,6 +1163,15 @@ class InferenceRouter:
                     from pipeline.limit_errors import ProviderLimitInfo
                     from pipeline.query_diagnostics import record_limit
                     oversized = exc.requested > exc.limit
+                    if exc.can_fit and not groq_fallback:
+                        # This was a local preflight, no Groq call was sent. Keep
+                        # Groq available if Gemini fails before producing output.
+                        groq_fallback = True
+                        unavailable.discard(idx)
+                        failing_providers.add("groq")
+                        groq_tpm = True
+                        attempt -= 1
+                        continue
                     detail = ProviderLimitInfo(
                         category="token_limit" if oversized else "key_limit",
                         limit_kind="tpm_request_too_large" if oversized else "tpm",
@@ -1148,7 +1185,7 @@ class InferenceRouter:
                     failing_providers.add("groq")
                     if oversized:
                         unavailable.update(i for i, c in enumerate(cands) if c.provider.name == "groq")
-                    if try_gemini():
+                    if try_gemini(oversized=oversized):
                         attempt -= 1
                 elif (
                     isinstance(exc, _KeyUnavailable) and idx not in spared
@@ -1183,7 +1220,7 @@ class InferenceRouter:
                     if status == 413:
                         from pipeline.model_call_budget import refund_call
                         refund_call()
-                    if try_gemini():
+                    if try_gemini(oversized=limit_detail.limit_kind == "tpm_request_too_large"):
                         attempt -= 1
                 elif not key_refused:
                     failing_providers.add(cand.provider.name)

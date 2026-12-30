@@ -4289,6 +4289,8 @@ class AuraChatGraph:
             gen_query = resolved_query
 
         gen_kwargs = {}
+        if has_rag and retrieval_result.get("sources"):
+            gen_kwargs["evidence_sources"] = retrieval_result["sources"]
         if is_multi:
             gen_kwargs["questions"] = questions
         if followup_type == FOLLOWUP_TRANSFORM:

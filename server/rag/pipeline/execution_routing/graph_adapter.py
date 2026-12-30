@@ -240,6 +240,7 @@ def verify_graph_dispatch(
 def _synthesize_batch(payload, privacy, query):
     """One structured generation call for independent, evidence-backed sections."""
     from pipeline.inference_router import InferenceRouter
+    from pipeline.generation.answer_generator import _answer_provider
 
     system = (
         "Answer the university requirements using only the evidence for their requirement_id. "
@@ -255,7 +256,7 @@ def _synthesize_batch(payload, privacy, query):
         ],
         response_format={"type": "json_object"},
         temperature=0, max_tokens=1800, extra_body=InferenceRouter.answer_extra_body(),
-    ))
+    ), preferred=_answer_provider({}, True, query, sources=payload["evidence"]))
     decoded = json.loads(response.choices[0].message.content or "{}")
     if not isinstance(decoded, dict) or not isinstance(decoded.get("sections"), dict):
         return {}
@@ -395,6 +396,7 @@ def execute_public_read(graph: AuraChatGraph, state: AuraState):
             answer = graph.generator.generate(
                 query=retrieved.get("standalone_query") or op.query,
                 context=context, plan=retrieved.get("plan"),
+                evidence_sources=[material[item["evidence_id"]][1] for item in evidence],
                 history=state.get("selected_history", state.get("history")) or [],
                 summary=state.get("selected_summary", state.get("summary")) or None,
                 profile=graph._answer_profile(state),

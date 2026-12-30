@@ -1014,7 +1014,8 @@ class TestLimitErrors:
         assert "Output token limit" in info.reason and "1,024" in info.reason
 
 
-    def test_stream_offers_gemini_for_groq_tpm_overflow(self, monkeypatch):
+    @pytest.mark.parametrize("temporary", [False, True])
+    def test_stream_groq_tpm_next_step(self, monkeypatch, temporary):
         keys = UserLLMKeys(groq="user-groq-key-0123456789")
 
         class _OverTpmAura:
@@ -1023,7 +1024,8 @@ class TestLimitErrors:
                 exc = _status_err(
                     429,
                     "Rate limit reached for model `openai/gpt-oss-20b` on tokens per minute (TPM): "
-                    "Limit 8000, Used 0, Requested 8500. Please try again in 3.75s.",
+                    f"Limit 8000, Used {6000 if temporary else 0}, Requested {2500 if temporary else 8500}. "
+                    "Please try again in 3.75s.",
                 )
                 info = classify_provider_error(exc, provider="groq", source="user")
                 keys.rate_limited.append("groq")
@@ -1054,6 +1056,10 @@ class TestLimitErrors:
         err = next(e for e in ev if e["type"] == "error")
         text = "".join(e.get("delta", "") for e in ev if e["type"] == "text-delta")
 
+        if temporary:
+            assert err["limitKind"] == "tpm" and "action" not in err
+            assert "ask again in 4 seconds" in text and "Gemini" not in text
+            return
         assert err["limitType"] == "key_limit"
         assert err["limitKind"] == "tpm_request_too_large"
         assert err["action"] == "add_api_key"

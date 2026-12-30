@@ -51,6 +51,7 @@ def test_original_codes_reach_generator_after_planner_failure(monkeypatch, unifi
                academic_scope=scope(), effective_role="student", tracking_flags={}, pulse_write_only=False))
     call = graph.generator.generate.call_args.kwargs
     assert call["query"] == QUERY and call["plan"]["requires_complete_list"]
+    assert len({s["path"] for s in call["evidence_sources"]}) == 8
     context = call["context"]
     assert context.count("<doc ") == 8 and "autumn" not in context
     assert "IT568 — Winter 2025-26" in context
