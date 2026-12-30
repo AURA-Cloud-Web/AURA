@@ -28,9 +28,9 @@ function SettingsRow({ href, icon: Icon, title, detail, state }: {
   state?: ReactNode
 }) {
   return (
-    <Link href={href} className="flex items-center gap-4 px-4 py-4 transition-colors first:rounded-t-2xl last:rounded-b-2xl hover:bg-muted focus-visible:-outline-offset-2 sm:px-5">
+    <Link href={href} className="@container flex items-center gap-4 px-4 py-4 transition-colors first:rounded-t-2xl last:rounded-b-2xl hover:bg-muted focus-visible:-outline-offset-2 sm:px-5">
       <Icon className="size-5 shrink-0 text-aura-cobalt" aria-hidden="true" />
-      <span className="flex min-w-0 flex-1 flex-col gap-x-4 gap-y-1 sm:flex-row sm:items-center sm:justify-between">
+      <span className="flex min-w-0 flex-1 flex-col gap-x-4 gap-y-1 @lg:flex-row @lg:items-center @lg:justify-between">
         <span className="min-w-0">
           <span className="block text-base font-semibold tracking-tight text-foreground">{title}</span>
           <span className="block text-pretty text-sm text-aura-slate">{detail}</span>

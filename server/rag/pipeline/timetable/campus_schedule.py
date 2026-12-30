@@ -142,7 +142,7 @@ def _course_titles(directory):
 
 
 def winter_rows(root=ROOT):
-    from openpyxl import load_workbook
+    from .workbook import load_workbook
 
     lecture = load_workbook(root / "lectures.xlsx", data_only=True, keep_links=False)["Lecture Timetable"]
     lab = load_workbook(root / "labs_tutorials.xlsx", data_only=True, keep_links=False)["Winter 2027 Timetable"]

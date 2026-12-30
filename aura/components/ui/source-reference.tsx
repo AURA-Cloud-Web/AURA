@@ -1,5 +1,6 @@
 "use client"
 
+import { useEffect, useRef } from "react"
 import { ArrowUpRight, ChevronRight, FileText } from "lucide-react"
 import { useDocumentViewer } from "@/hooks/use-document-viewer"
 import type { Citation } from "@/lib/chat-types"
@@ -17,6 +18,12 @@ export function SourceReference({ citation, index, inline = false }: {
   inline?: boolean
 }) {
   const { openDocument, prefetchDocument } = useDocumentViewer()
+  const idle = useRef<number | null>(null)
+  function cancelPrefetch() {
+    if (idle.current !== null) window.cancelIdleCallback(idle.current)
+    idle.current = null
+  }
+  useEffect(() => cancelPrefetch, [citation.path])
   const title = citation.title?.trim() || citation.file
   const external = !citation.path && /^https?:\/\//i.test(citation.file)
   const meta = [lineLabel(citation), citation.visibility || citation.authorization?.join(", ")].filter(Boolean).join(", ")
@@ -43,8 +50,17 @@ export function SourceReference({ citation, index, inline = false }: {
     const target = { path: citation.path, title, startLine: citation.startLine, endLine: citation.endLine }
     return (
       <button type="button" className={interactive} title={title} aria-label={label}
-        onMouseEnter={() => { if (window.matchMedia("(hover: hover)").matches) prefetchDocument(target) }}
-        onClick={() => openDocument(target)}>
+        onMouseEnter={() => {
+          if (!window.matchMedia("(hover: hover)").matches) return
+          if (!window.requestIdleCallback) return prefetchDocument(target)
+          cancelPrefetch()
+          idle.current = window.requestIdleCallback(() => {
+            idle.current = null
+            prefetchDocument(target)
+          }, { timeout: 500 })
+        }}
+        onMouseLeave={cancelPrefetch}
+        onClick={() => { cancelPrefetch(); openDocument(target) }}>
         {content}
       </button>
     )

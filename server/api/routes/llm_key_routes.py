@@ -49,13 +49,13 @@ _attempts: dict[str, deque] = defaultdict(deque)
 _attempts_lock = threading.Lock()
 
 
-class SaveKeyBody(BaseModel):
+class SaveKeyBody(BaseModel, extra="forbid"):
     apiKey: str = Field(..., min_length=16, max_length=512)
     label: str | None = Field(default=None, max_length=48)
     dailyTokenLimit: int | None = Field(default=None, ge=0, le=1_000_000_000)
 
 
-class UpdateKeyEntryBody(BaseModel):
+class UpdateKeyEntryBody(BaseModel, extra="forbid"):
     label: str | None = Field(default=None, max_length=48)
     isActive: bool | None = None
     isPrimary: bool | None = None

@@ -33,7 +33,7 @@ export function LegalPage({ title, updated, other, intro, children }: {
         <p className="mt-3 text-sm text-quiet">
           Updated <time dateTime={updated.iso}>{updated.label}</time>
         </p>
-        <div className="mt-10 space-y-10">{children}</div>
+        <div className="mt-10 space-y-10 [overflow-wrap:anywhere] [&_section:nth-of-type(n+3)]:[content-visibility:auto] [&_section:nth-of-type(n+3)]:[contain-intrinsic-size:auto_24rem]">{children}</div>
       </main>
     </div>
   )

@@ -138,12 +138,12 @@ def _check_erp_exists(erp_id: str) -> None:
         )
 
 
-class AddBindingRequest(BaseModel):
+class AddBindingRequest(BaseModel, extra="forbid"):
     binding:    str = Field(..., min_length=1, max_length=128)
     expires_at: Optional[str] = Field(None, max_length=64)   # ISO-8601 datetime string, or null = permanent
 
 
-class GrantDashboardAccessRequest(BaseModel):
+class GrantDashboardAccessRequest(BaseModel, extra="forbid"):
     email:  str = Field(..., min_length=5, max_length=320)
     role:   Literal["admin"] = "admin"
     erp_id: Optional[str] = Field(None, min_length=1, max_length=64)
@@ -155,7 +155,7 @@ class GrantDashboardAccessRequest(BaseModel):
         return value.strip().lower()
 
 
-class RevokeDashboardAccessRequest(BaseModel):
+class RevokeDashboardAccessRequest(BaseModel, extra="forbid"):
     email: str = Field(..., min_length=5, max_length=320)
 
     @field_validator("email")

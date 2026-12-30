@@ -357,6 +357,7 @@ export const authOptions: NextAuthOptions = {
       ...(googleCreds
         ? [
           GoogleProvider({
+            checks: ["pkce", "state"],
             clientId: googleCreds.clientId,
             clientSecret: googleCreds.clientSecret,
             authorization: {
