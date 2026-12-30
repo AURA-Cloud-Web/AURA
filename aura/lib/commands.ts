@@ -31,6 +31,9 @@ export function commandsFor(user: CommandUser | null | undefined): Command[] {
   if (student || faculty) screens.push(go("Booking assistant", "/book", "book appointment meeting professor cancel reschedule support help"))
   if (student) {
     screens.push(
+      go("Campus Pulse", "/pulse", "reviews ratings feedback food canteen course professor"),
+      go("Write a review", "/pulse/write", "campus pulse rate feedback anonymous"),
+      go("Report a hostel problem", "/pulse/write?about=hostel", "campus pulse issue broken wifi water"),
       go("Timetable", "/dashboard", "dashboard classes schedule"),
       go("Study goals", "/dashboard?tab=goals", "dashboard automation plan"),
       go("Appointments and meetings", "/dashboard?tab=appointments", "dashboard bookings professor"),

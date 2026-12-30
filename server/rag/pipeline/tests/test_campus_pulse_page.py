@@ -187,3 +187,9 @@ def test_hostel_problem_from_report_to_fixed(api, services, monkeypatch):
         assert len(as_student(n, "resolve").json()["issues"]) == 1
     assert as_student(4, "resolve").json()["issues"] == []
     assert as_student(5, "confirm").status_code == 409
+
+
+def test_catalogue_has_the_food_vendors_and_hostel_wings():
+    from db.seeds.seed_campus_entities import catalogue
+    entries = catalogue()
+    assert "food:vendor-shinestar" in entries and "hostel:wing-b" in entries

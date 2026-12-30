@@ -47,9 +47,9 @@ export function confirmStep(talk: Talk, summary: string, yes: string, change?: s
 }
 
 /** Saves, and offers to try again for as long as it fails and the person wants to. */
-export async function save<T>(talk: Talk, work: () => Promise<T>, otherwise?: string): Promise<T | "change" | undefined> {
+export async function save<T>(talk: Talk, work: () => Promise<T>, otherwise?: string, doing = "Saving…"): Promise<T | "change" | undefined> {
   for (;;) {
-    const saved = await attempt(talk, work(), "Saving…")
+    const saved = await attempt(talk, work(), doing)
     if (saved !== undefined) return saved
     const next = await talk.choose("That was not saved. What would you like to do?", [
       { label: "Try again", value: "again" as const },

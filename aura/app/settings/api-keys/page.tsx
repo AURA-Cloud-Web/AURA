@@ -219,6 +219,7 @@ export default function ApiKeysSettingsPage() {
       title="API keys and limits"
       subtitle="Use your own Groq or Gemini key to ask more questions a day."
       showCalendarSettings={hasCalendarSettings}
+      showPulse={role === "student"}
       contentClassName="max-w-5xl space-y-5"
       headerActions={
         <Button variant="ghost" size="icon" onClick={() => void refresh()} disabled={isLoading} aria-label="Refresh" className="size-10 rounded-full">

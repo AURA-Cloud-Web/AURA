@@ -94,7 +94,7 @@ def catalogue(data=DATA, index_path=None):
     add("food", "night-canteen", "Night canteen")
     # Vendor list numbers are not food court IDs. Import only top-level
     # business names, never the contact lines or menu prices below them.
-    for path in sorted((data / "student_faculty").glob("cafeteria_management_committee*.md")):
+    for path in sorted((data / "student_faculty").rglob("cafeteria_management_committee*.md")):
         for section in re.split(r"^##\s+", path.read_text(encoding="utf-8"), flags=re.M):
             if not section.casefold().startswith("canteen vendors"):
                 continue

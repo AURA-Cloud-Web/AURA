@@ -136,6 +136,7 @@ export default function SettingsHubPage() {
       title="Settings"
       subtitle="Your account, calendar and keys."
       showCalendarSettings={hasCalendarSettings}
+      showPulse={isStudent}
       contentClassName="max-w-3xl space-y-6"
     >
       <section aria-label="Account" className="flex items-center gap-4">

@@ -2,7 +2,8 @@
 
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
-import { ChevronDown, Sparkles } from "lucide-react"
+import Link from "next/link"
+import { ChevronDown, ChevronRight, Sparkles } from "lucide-react"
 import { cn } from "@/lib/utils"
 
 /** Each item puts the start of a request in the message box for the student to finish. */
@@ -146,6 +147,15 @@ export function CampusPulseMenu({ onPick, showTopRated, disabled = false }: Camp
               style={position}
               className="fixed z-50 w-72 overflow-y-auto overscroll-contain max-w-[calc(100vw-1rem)] rounded-2xl border border-border bg-popover p-1.5 text-popover-foreground shadow-lg"
             >
+              <Link
+                href="/pulse"
+                role="menuitem"
+                tabIndex={-1}
+                className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-sm font-semibold text-foreground outline-none transition-colors hover:bg-accent focus-visible:bg-accent"
+              >
+                See all reviews <ChevronRight className="size-4 text-quiet" aria-hidden="true" />
+              </Link>
+              <div className="mx-2 my-1.5 h-px bg-border" />
               <p className="px-2.5 pb-1 pt-1.5 text-2xs font-semibold text-quiet">
                 Share anonymous feedback
               </p>
