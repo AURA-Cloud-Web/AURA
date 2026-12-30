@@ -1056,7 +1056,10 @@ def test_answer_preference_counts_sources(files, expected):
     assert InferenceRouter.call_with_rotation(lambda client: client.provider, preferred=expected) == expected
 
 
-@pytest.mark.parametrize("failure", ["missing", "timeout", "empty", "408", "503", "empty_stream", "stream_timeout"])
+@pytest.mark.parametrize("failure", [
+    "missing", "timeout", "empty", "408", "503", "401", "403", "404", "429",
+    "empty_stream", "stream_timeout", "bad_stream", "missing_message", "length",
+])
 def test_gemini_failover_before_output(monkeypatch, failure):
     import json
     from pipeline.model_call_budget import model_call_budget
@@ -1072,7 +1075,13 @@ def test_gemini_failover_before_output(monkeypatch, failure):
         hits.append(json.loads(request.content)["model"])
         if failure == "timeout":
             raise httpx.ReadTimeout("Timed out", request=request)
-        if failure in ("408", "503"):
+        if failure == "missing_message":
+            return httpx.Response(200, json={"choices": [{"index": 0}]})
+        if failure == "length":
+            return httpx.Response(200, json={"choices": [{"message": {"content": ""}, "finish_reason": "length"}]})
+        if failure == "bad_stream":
+            return httpx.Response(200, text="data: {broken\n\n", headers={"content-type": "text/event-stream"})
+        if failure.isdigit():
             return httpx.Response(int(failure), json={"error": {"message": "busy"}})
         if failure == "stream_timeout":
             return httpx.Response(200, stream=Stalled(), headers={"content-type": "text/event-stream"})
@@ -1257,3 +1266,68 @@ def test_long_answer_signals_do_not_require_multiple_queries():
 def test_situations_and_complex_questions_keep_gemini_with_one_file(plan, query):
     from pipeline.generation.answer_generator import _answer_provider
     assert _answer_provider(plan, False, query, sources=[{"path": "policy.md"}]) == "gemini"
+
+@pytest.mark.parametrize("preferred", ["groq", "gemini"])
+@pytest.mark.parametrize("field", ["max_tokens", "max_completion_tokens"])
+def test_groq_backup_fits_output_without_cutting_input(monkeypatch, preferred, field):
+    import json
+    from pipeline.model_call_budget import model_call_budget
+
+    monkeypatch.setenv("AURA_GROQ_REQUEST_TPM", "8000")
+    monkeypatch.setenv("AURA_GROQ_MAX_ANSWER_TOKENS", "800")
+    monkeypatch.setattr("pipeline.token_budget.TokenBudget.estimate_completion_input", lambda self, kw: 7000)
+    hits = []
+    messages = [{"role": "user", "content": "Full context and question"}]
+
+    def handler(request):
+        body = json.loads(request.content)
+        hits.append(body["model"])
+        if body["model"].startswith("gemini"):
+            return httpx.Response(503, json={"error": {"message": "busy"}})
+        assert body[field] == 1000
+        assert body["messages"] == messages
+        return httpx.Response(200, json=_completion_json("ok"))
+
+    for name in ("groq", "gemini"):
+        _install_transport(name, handler)
+    with model_call_budget(3):
+        result = InferenceRouter.call_with_rotation(
+            lambda client: client.chat.completions.create(messages=messages, **{field: 3000}),
+            preferred=preferred, max_retries=1,
+        )
+        assert result.choices[0].message.content == "ok"
+    assert hits == ["gemini-3.6-flash", "openai/gpt-oss-120b"]
+
+
+@pytest.mark.parametrize("input_tokens", [7200, 7201, 8100])
+def test_groq_backup_respects_cap_when_gemini_window_full(monkeypatch, input_tokens):
+    import json
+    from pipeline.model_call_budget import model_call_budget
+
+    monkeypatch.setenv("AURA_GROQ_REQUEST_TPM", "8000")
+    monkeypatch.setenv("AURA_GROQ_MAX_ANSWER_TOKENS", "800")
+    monkeypatch.setattr("pipeline.token_budget.TokenBudget.estimate_completion_input", lambda self, kw: input_tokens)
+    monkeypatch.setattr(InferenceRouter, "_window_full", staticmethod(lambda c: c.provider.name == "gemini"))
+    hits = []
+
+    def groq(request):
+        hits.append(json.loads(request.content)["max_tokens"])
+        return httpx.Response(200, json=_completion_json("ok"))
+
+    _install_transport("groq", groq)
+    _install_transport("gemini", lambda req: pytest.fail("Gemini unavailable"))
+
+    def ask():
+        return InferenceRouter.call_with_rotation(
+            lambda client: client.chat.completions.create(messages=[], max_tokens=2000),
+            preferred="groq", max_retries=1,
+        )
+
+    with model_call_budget(3):
+        if input_tokens == 7200:
+            assert ask().choices[0].message.content == "ok"
+            assert hits == [800]
+        else:
+            with pytest.raises(RAGPipelineError):
+                ask()
+            assert not hits
