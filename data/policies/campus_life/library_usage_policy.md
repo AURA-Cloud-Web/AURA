@@ -1,6 +1,10 @@
 ---
 title: "Library (Resource Centre) Usage Policy"
-url: "https://www.daiict.ac.in/resource-centre"
+url: "https://rc.daiict.ac.in/borrowing-rc-materials/"
+secondary_sources:
+  - "https://rc.daiict.ac.in/circulation-rules/"
+  - "https://rc.daiict.ac.in/books/"
+reverified_date: "2026-12-31"
 category: "policies"
 scraped_by: "Om Patel"
 scraped_date: "2026-06-10"
@@ -11,8 +15,8 @@ authorization: ["public"]
 
 # Library (Resource Centre) Usage Policy
 
-## Version History
-- **Ver 1.0** (Effective: 01 August 2024) — First version of the policy.
+## Source scope
+Borrowing limits and overdue charges are from the Resource Centre’s published borrowing and circulation pages, verified 31 December 2026.
 
 ## Overview
 
@@ -36,7 +40,7 @@ The DA-IICT / DAU Resource Centre (RC) provides library and digital resource ser
 |---|---|
 | Short Loan Collection (current semester books) | 3 days (faculty and students) |
 | Reference Books and Journals | Inside RC only |
-| Bound Volumes / AV Materials | 5 days |
+| Bound volumes / AV materials | Borrowing depends on membership category; consult the published borrowing-privileges table |
 
 ### Borrowing Rules
 
@@ -57,7 +61,7 @@ The DA-IICT / DAU Resource Centre (RC) provides library and digital resource ser
 
 ## Important Information
 
-- Students **cannot borrow overnight** from the Short Loan collection — it is a 3-day loan.
+- Short Loan books are issued to students and faculty for three days; the Resource Centre books page specifies that these loans are not renewable. This is not an overnight-only or no-overnight restriction.
 - Reference materials must be used **within the Resource Centre premises only**.
 - Damaged or mutilated books may need to be replaced by the borrower.
 - The RC is open during institute working hours; check the notice board for holiday hours.

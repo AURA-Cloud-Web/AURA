@@ -8,6 +8,8 @@ team: "Team D"
 reverified_date: "2026-08-06"
 reverification_note: "PDF reconfirmed live and reachable, content unchanged. NOTE: this printed brochure is a point-in-time snapshot and is now stale in two respects vs. the live https://www.daiict.ac.in/placements page: (1) it lists Prof. Hemant A. Patil as Placement Convener — the live page now shows Prof. Yash Agrawal; (2) it lists Shri Siddharth Swaminarayan as (Non-Member) Executive Registrar on the Board of Governors — the live Academic Council page (daiict.ac.in/academic-council) now shows Shri Prem Kumar Chopra in that Executive-Registrar/Non-Member-Secretary role. Both look like real personnel changes since the brochure was printed, not scraping errors. Prefer the live-page names for current-state questions; use the brochure for anything explicitly historical (e.g. 2024-25 placement highlights, Board of Governors as printed in this edition)."
 archive_note: "Policy pages 25–26 archived under docs/archive/placements/2025-26/ and excluded from retrieval."
+is_latest: false
+corpus_review_date: "2026-12-31"
 authorization: ["public"]
 ---
 
@@ -44,7 +46,9 @@ Formerly DA-IICT
 * **Our Founder:** Late Shri Dhirubhai H. Ambani (1932-2002)
 * **Our President:** Mrs. Tina Anil Ambani
 
-## Board of Governors
+## Board of Governors as printed in the 2025-26 brochure (historical roster)
+
+The printed roster is a point-in-time record. For current officeholders see the official [Academic Council](https://www.daiict.ac.in/academic-council) and [Executive Registrar](https://www.daiict.ac.in/executive-registrar) pages.
 
 * **President:** Mrs. Tina Anil Ambani
 * **Patron Trustee:** Dhirubhai Ambani Memorial Trust (ex-officio) and Chairperson, Group CSR, Reliance Group
@@ -404,7 +408,9 @@ Formerly DA-IICT
 * **FIRE 2024 CONFERENCE:** Forum for Information Retrieval Evaluation where experts discussed the latest trends in large language models (LLMs) and machine learning for natural language processing (NLP).
 * **DAIICT to become full-fledged varsity:** Bill passed unanimously with oppn support. The Dhirubhai Ambani Institute of Information and Communication Technology will be now a full-fledged university offering courses and research opportunities across multiple disciplines, including management, law and design. The new university will have centres of excellence for education, training and research facilities in various fields.
 
-## Placement Cell
+## Placement Cell team as printed in the 2025-26 brochure (historical roster)
+
+These names and contact details are historical, not the current Placement Cell directory. The live official [Placement Cell team](https://www.daiict.ac.in/placements#place-cell) is the current source.
 
 * **Prof. Hemant A. Patil:** Placement Convener, Phone: (+91) 9924725240, Email: pc_convenor@daiict.ac.in
 * **Prof. Saurabh Tiwari:** Jt. Placement Convener, Phone: (+91) 7968261618, Email: pc_jtconvenor@daiict.ac.in

@@ -4,6 +4,7 @@ url: "https://daiict.ac.in/admissions"
 category: "Admissions"
 scraped_by: "Claude (rescrape)"
 scraped_date: "2026-08-06"
+corpus_review_date: "2026-12-31"
 team: "Team D"
 authorization: ["public"]
 ---
@@ -14,11 +15,9 @@ Central admissions hub for Dhirubhai Ambani University (DAU, formerly DA-IICT), 
 
 # Main Content
 
-## Notice Board (as of scrape date)
-- Admission Announcement for ACPC Vacant Quota Seats 2026-27
-- Admissions 2026: Merit Lists Announced for UG and Dual Degree (BS-MS) Programs (see https://onlineadmission.dau.ac.in/)
-- PG 2026 Admissions Closed
-- For AY 2026-27, the M.Des. Programme is offered only for the IUxD specialization
+## Admission session notices
+
+The August 2026 notice-board snapshot is historical and does not establish present vacancy, merit-list or application status. For the latest application openings, deadlines and seat availability, use the [current admissions hub](https://www.daiict.ac.in/admissions) and the [official application portal](https://onlineadmission.dau.ac.in/). For AY 2026-27, the M.Des. Programme was offered only for the IUxD specialization.
 
 ## Undergraduate Admissions (B.Tech.)
 - B.Tech. (ICT)
