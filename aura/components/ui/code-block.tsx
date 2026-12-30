@@ -34,7 +34,7 @@ export function CodeBlock({ code, language }: CodeBlockProps) {
   return (
     <div className="group/code relative my-3 overflow-hidden rounded-xl border border-border bg-aura-surface-subtle shadow-xs">
       <div className="flex items-center justify-between border-b border-border bg-muted px-3.5 py-1.5">
-        <span className="truncate font-mono text-[11px] font-medium uppercase tracking-wide text-aura-slate">
+        <span className="truncate font-mono text-2xs font-medium text-aura-slate">
           {language || "code"}
         </span>
         <button
@@ -59,7 +59,7 @@ export function CodeBlock({ code, language }: CodeBlockProps) {
           )}
         </button>
       </div>
-      <pre tabIndex={0} aria-label="Code" className="overflow-x-auto bg-aura-surface-subtle p-4 text-[13px] leading-relaxed">
+      <pre tabIndex={0} aria-label="Code" className="overflow-x-auto bg-aura-surface-subtle p-4 text-xs leading-relaxed">
         <code className="font-mono text-foreground">{code}</code>
       </pre>
     </div>

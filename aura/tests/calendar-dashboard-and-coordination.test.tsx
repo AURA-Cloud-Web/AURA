@@ -43,14 +43,14 @@ describe("CalendarPlanCard & BookingConfirmationCard", () => {
   })
 
   it.each([
-    ["plan_ready", "Plan ready"],
-    ["waiting_for_clarification", "Waiting for clarification"],
-    ["waiting_for_confirmation", "Waiting for confirmation"],
-    ["executing", "Executing"],
-    ["verifying", "Verifying"],
-    ["completed", "Completed"],
-    ["partially_completed", "Partially completed"],
-    ["failed", "Failed"],
+    ["plan_ready", "Ready for your OK"],
+    ["waiting_for_clarification", "Needs an answer"],
+    ["waiting_for_confirmation", "Waiting for your OK"],
+    ["executing", "Updating your calendar"],
+    ["verifying", "Checking your calendar"],
+    ["completed", "Done"],
+    ["partially_completed", "Partly done"],
+    ["failed", "Did not work"],
     ["cancelled", "Cancelled"],
   ] as [CalendarPlanPhase, string][])("renders settled CalendarPlanCard state %s", (phase, label) => {
     render(
@@ -76,9 +76,9 @@ describe("CalendarPlanCard & BookingConfirmationCard", () => {
     const { rerender } = render(<CalendarPlanCard action={SAMPLE_CALENDAR_PLAN} onDecision={onDecision} />)
     expect(screen.getByText("ML Revision Session 1")).toBeInTheDocument()
     expect(screen.getByText(/14:00 – 16:00 \(2h\)/)).toBeInTheDocument()
-    expect(screen.getByText(/Primary calendar/)).toBeInTheDocument()
-    expect(screen.getByText("clear")).toBeInTheDocument()
-    expect(screen.getByText("2 events affected")).toBeInTheDocument()
+    expect(screen.getByText(/your main calendar/)).toBeInTheDocument()
+    expect(screen.getByText("No clash")).toBeInTheDocument()
+    expect(screen.getByText("2 events")).toBeInTheDocument()
     expect(screen.getByText("Free 2h window after afternoon lab")).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole("button", { name: "Confirm" }))
@@ -87,13 +87,13 @@ describe("CalendarPlanCard & BookingConfirmationCard", () => {
     expect(onDecision).toHaveBeenLastCalledWith({ taskId: "task-123", planRevision: 1, decision: "confirm" })
 
     rerender(<CalendarPlanCard action={{ ...SAMPLE_CALENDAR_PLAN, plan_revision: 2 }} onDecision={onDecision} />)
-    fireEvent.click(screen.getByRole("button", { name: "Modify" }))
+    fireEvent.click(screen.getByRole("button", { name: "Change" }))
     fireEvent.change(screen.getByLabelText("Describe plan changes"), { target: { value: "Move to Friday" } })
     fireEvent.click(screen.getByRole("button", { name: "Apply changes" }))
     expect(onDecision).toHaveBeenLastCalledWith({ taskId: "task-123", planRevision: 2, decision: "modify", note: "Move to Friday" })
 
     rerender(<CalendarPlanCard action={{ ...SAMPLE_CALENDAR_PLAN, plan_revision: 3 }} onDecision={onDecision} />)
-    fireEvent.click(screen.getByRole("button", { name: /2026-12-14/ }))
+    fireEvent.click(screen.getByRole("button", { name: /Mon, 14 Dec/ }))
     expect(onDecision).toHaveBeenLastCalledWith({ taskId: "task-123", planRevision: 3, decision: "alternatives", slotIndex: 0 })
 
     rerender(<CalendarPlanCard action={{ ...SAMPLE_CALENDAR_PLAN, plan_revision: 4 }} onDecision={onDecision} />)
@@ -126,23 +126,23 @@ describe("CalendarPlanCard & BookingConfirmationCard", () => {
     }
 
     const { rerender } = render(<CalendarPlanCard action={action} onDecision={onDecision} />)
-    expect(screen.getByText("Approval required")).toBeInTheDocument()
-    expect(screen.getByText(/Goal Progress \(ACTIVE\)/)).toBeInTheDocument()
-    expect(screen.getByText("✓ Evening preference")).toBeInTheDocument()
-    expect(screen.getByText("! Max daily cap tight on Friday")).toBeInTheDocument()
+    expect(screen.getByText("Needs your OK")).toBeInTheDocument()
+    expect(screen.getByText("2h of 10h done")).toBeInTheDocument()
+    expect(screen.getByText("Evening preference")).toBeInTheDocument()
+    expect(screen.getByText("Max daily cap tight on Friday")).toBeInTheDocument()
     expect(screen.getByText("Friday is near daily limit")).toBeInTheDocument()
 
-    fireEvent.click(screen.getByRole("button", { name: "Confirm" }))
+    fireEvent.click(screen.getByRole("button", { name: "Approve" }))
     expect(onDecision).toHaveBeenCalledWith({
       taskId: "t-p3",
       planRevision: 3,
-      decision: "confirm",
+      decision: "approve",
       goalId: "goal-ml-1",
       goalRevision: 3,
     })
 
     rerender(<CalendarPlanCard action={{ ...action, phase: "partial_failure" }} />)
-    expect(screen.getByText("Partial failure")).toBeInTheDocument()
+    expect(screen.getByText("Partly done")).toBeInTheDocument()
 
     const groupDecision = vi.fn()
     render(
@@ -180,7 +180,7 @@ describe("CalendarPlanCard & BookingConfirmationCard", () => {
     )
     expect(screen.getByText("3/3 participants free")).toBeInTheDocument()
     expect(screen.getByText("Private titles hidden")).toBeInTheDocument()
-    expect(screen.getByText(/3\/3 free/)).toBeInTheDocument()
+    expect(screen.getByText(/3 of 3 free/)).toBeInTheDocument()
     fireEvent.click(screen.getByRole("button", { name: "Approve" }))
     expect(groupDecision).toHaveBeenCalledWith({ taskId: "t-group", planRevision: 1, decision: "approve" })
   })
@@ -212,9 +212,9 @@ describe("CalendarPlanCard & BookingConfirmationCard", () => {
       />,
     )
 
-    expect(screen.getByText("Pending confirmation")).toBeInTheDocument()
+    expect(screen.getByText("Waiting for an answer")).toBeInTheDocument()
     expect(screen.getByText("Advising Meeting")).toBeInTheDocument()
-    expect(screen.getByText(/Availability data: partial/i)).toBeInTheDocument()
+    expect(screen.getByText(/calendars could not be checked \(partial\)/)).toBeInTheDocument()
     fireEvent.click(screen.getByRole("button", { name: "Confirm" }))
     fireEvent.click(screen.getByRole("button", { name: "Confirm" }))
     expect(onDecision).toHaveBeenCalledTimes(1)
@@ -243,10 +243,10 @@ describe("CalendarPlanCard & BookingConfirmationCard", () => {
       />,
     )
     fireEvent.click(screen.getByRole("button", { name: "Reschedule" }))
-    fireEvent.change(screen.getByLabelText("Reschedule date"), { target: { value: "2026-12-18" } })
-    fireEvent.change(screen.getByLabelText("Reschedule time"), { target: { value: "15:15" } })
-    fireEvent.change(screen.getByLabelText("Reschedule note"), { target: { value: "Prefer afternoon" } })
-    fireEvent.click(screen.getByRole("button", { name: "Apply Reschedule" }))
+    fireEvent.change(screen.getByLabelText("New date"), { target: { value: "2026-12-18" } })
+    fireEvent.change(screen.getByLabelText("New time"), { target: { value: "15:15" } })
+    fireEvent.change(screen.getByLabelText("Reason (optional)"), { target: { value: "Prefer afternoon" } })
+    fireEvent.click(screen.getByRole("button", { name: "Move it" }))
     expect(onDecision).toHaveBeenLastCalledWith({
       planHash: "hash-p4",
       decision: "reschedule",
@@ -283,12 +283,12 @@ describe("CalendarPlanCard & BookingConfirmationCard", () => {
         }}
       />,
     )
-    expect(screen.getByText(/Prof\. Patel · accepted/)).toBeInTheDocument()
+    expect(screen.getByText(/Prof\. Patel: accepted/)).toBeInTheDocument()
     expect(screen.getByText("Riya Shah")).toBeInTheDocument()
     expect(screen.getByText("guest@dau.ac.in")).toBeInTheDocument()
 
     rerender(<BookingConfirmationCard action={{ type: "booking", status: "failed", event_title: "Failed Booking" }} />)
-    expect(screen.getByText("Calendar event could not be created")).toBeInTheDocument()
+    expect(screen.getByText("Could not add it to the calendar")).toBeInTheDocument()
   })
 })
 
@@ -327,46 +327,47 @@ describe("Goals, Preferences & Student Dashboard UI", () => {
     render(<StudentAcademicDashboard userName="Meet" storageScope="s1" />)
 
     const timetableTab = screen.getByRole("tab", { name: /Timetable/i })
-    const goalsTab = screen.getByRole("tab", { name: /Goals & Automation/i })
+    const goalsTab = screen.getByRole("tab", { name: /Goals/i })
     expect(timetableTab).toHaveAttribute("aria-selected", "true")
     expect(goalsTab).toHaveAttribute("aria-selected", "false")
-    expect(screen.getByRole("tab", { name: /Appointments & Meetings/i })).toBeInTheDocument()
-    expect(screen.getByRole("tab", { name: /Campus Events/i })).toBeInTheDocument()
+    expect(screen.getByRole("tab", { name: /Meetings/i })).toBeInTheDocument()
+    expect(screen.getByRole("tab", { name: /Campus events/i })).toBeInTheDocument()
     fireEvent.click(goalsTab)
     expect(goalsTab).toHaveAttribute("aria-selected", "true")
 
-    await waitFor(() => expect(screen.getByText("ML Revision Plan")).toBeInTheDocument())
-    expect(screen.getByText(/4h \/ 10h completed \(40%\)/)).toBeInTheDocument()
-    expect(screen.getByText("Pending Approvals (2)")).toBeInTheDocument()
+    // The tab loads its own code first, which takes longer on a busy machine.
+    expect(await screen.findByText("ML Revision Plan", {}, { timeout: 10_000 })).toBeInTheDocument()
+    expect(screen.getByText(/4h of 10h done/)).toBeInTheDocument()
+    expect(screen.getByText("Waiting for your OK (2)")).toBeInTheDocument()
     expect(screen.getByText("Replan ready for ML Revision Plan")).toBeInTheDocument()
     expect(screen.getByText("Short by 3h before Friday")).toBeInTheDocument()
 
-    fireEvent.click(screen.getByRole("button", { name: "COMPLETED" }))
+    fireEvent.click(screen.getByRole("button", { name: "Completed" }))
     expect(screen.getByText("OS Past Papers")).toBeInTheDocument()
     expect(screen.queryByText("ML Revision Plan")).not.toBeInTheDocument()
-    fireEvent.click(screen.getByRole("button", { name: "ALL" }))
+    fireEvent.click(screen.getByRole("button", { name: "All" }))
     expect(screen.getByText("ML Revision Plan")).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole("button", { name: /New Goal/i }))
-    fireEvent.click(screen.getByRole("button", { name: "Create Goal" }))
+    fireEvent.click(screen.getByRole("button", { name: "Create goal" }))
     expect(screen.getByText(/at least 3 characters/i)).toBeInTheDocument()
 
-    fireEvent.change(screen.getByLabelText("Goal Title"), { target: { value: "DSA Practice" } })
-    fireEvent.change(screen.getByLabelText("Target Hours"), { target: { value: "-2" } })
-    fireEvent.click(screen.getByRole("button", { name: "Create Goal" }))
+    fireEvent.change(screen.getByLabelText("Goal title"), { target: { value: "DSA Practice" } })
+    fireEvent.change(screen.getByLabelText("Hours needed"), { target: { value: "-2" } })
+    fireEvent.click(screen.getByRole("button", { name: "Create goal" }))
     expect(screen.getByText(/between 1 and 200/i)).toBeInTheDocument()
 
-    fireEvent.change(screen.getByLabelText("Target Hours"), { target: { value: "8" } })
+    fireEvent.change(screen.getByLabelText("Hours needed"), { target: { value: "8" } })
     fireEvent.change(screen.getByLabelText("Deadline (optional)"), { target: { value: "2020-01-01" } })
-    fireEvent.click(screen.getByRole("button", { name: "Create Goal" }))
+    fireEvent.click(screen.getByRole("button", { name: "Create goal" }))
     expect(screen.getByText(/valid future date/i)).toBeInTheDocument()
 
     fireEvent.change(screen.getByLabelText("Deadline (optional)"), { target: { value: "" } })
-    fireEvent.click(screen.getByRole("button", { name: "Create Goal" }))
+    fireEvent.click(screen.getByRole("button", { name: "Create goal" }))
     await waitFor(() => expect(calls.some((c) => c.url === "/api/calendar/goals" && c.method === "POST")).toBe(true))
 
-    fireEvent.click(screen.getAllByRole("button", { name: "Edit Constraints" })[0])
-    fireEvent.change(screen.getByLabelText("Target hours"), { target: { value: "12" } })
+    fireEvent.click(screen.getAllByRole("button", { name: "Edit" })[0])
+    fireEvent.change(screen.getByLabelText("Hours needed"), { target: { value: "12" } })
     fireEvent.click(screen.getByRole("button", { name: "Save" }))
     await waitFor(() => expect(calls.some((c) => c.url === "/api/calendar/goals/goal-ml-1" && c.method === "PATCH")).toBe(true))
 
@@ -378,11 +379,11 @@ describe("Goals, Preferences & Student Dashboard UI", () => {
     await waitFor(() => expect(calls.some((c) => c.body === JSON.stringify({ action: "approve", revision: 2 }))).toBe(true))
     fireEvent.click(screen.getAllByRole("button", { name: "Reject" })[1])
     await waitFor(() => expect(calls.some((c) => c.body === JSON.stringify({ action: "reject", revision: 4 }))).toBe(true))
-    fireEvent.click(screen.getAllByRole("button", { name: "Cancel Goal" })[0])
+    fireEvent.click(screen.getAllByRole("button", { name: "Cancel goal" })[0])
     await waitFor(() => expect(calls.some((c) => c.body?.includes('"cancel"'))).toBe(true))
 
     fireEvent.click(screen.getByRole("button", { name: /Dismiss Replan ready/i }))
-    fireEvent.click(screen.getByRole("button", { name: /Action History & Replanning Log/i }))
+    fireEvent.click(screen.getByRole("button", { name: /What AURA changed/ }))
     expect(screen.getByText(/Proposed revision 2 after conflict check/)).toBeInTheDocument()
   }, 15_000)
 
@@ -405,11 +406,11 @@ describe("Goals, Preferences & Student Dashboard UI", () => {
     })
 
     const { unmount } = render(<StudentAcademicDashboard userName="Aarav" storageScope="stu_1" />)
-    await waitFor(() => expect(screen.getByText("My Timetable")).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByText("My timetable")).toBeInTheDocument())
     expect(esHandle.instances.map((i) => i.url)).not.toContain("/api/calendar/goals/events")
     expect(goalsFetchCount).toBe(1)
 
-    fireEvent.click(screen.getByRole("tab", { name: /Goals & Automation/i }))
+    fireEvent.click(screen.getByRole("tab", { name: /Goals/i }))
     await waitFor(() => expect(esHandle.instances.map((i) => i.url)).toContain("/api/calendar/goals/events"))
     expect(esHandle.instances.filter((i) => i.url === "/api/calendar/goals/events")).toHaveLength(1)
     expect(abortedGoals).toBe(0)
@@ -459,25 +460,25 @@ describe("Goals, Preferences & Student Dashboard UI", () => {
     render(<SchedulingPreferencesPanel enabled={true} />)
     await waitFor(() => expect(screen.getByText(/You consistently select 90m sessions/)).toBeInTheDocument())
 
-    const level0 = screen.getByRole("radio", { name: /Level 0/i })
-    const level1 = screen.getByRole("radio", { name: /Level 1/i })
-    const level2 = screen.getByRole("radio", { name: /Level 2/i })
+    const level0 = screen.getByRole("radio", { name: /AURA only suggests/ })
+    const level1 = screen.getByRole("radio", { name: /AURA asks before every change/ })
+    const level2 = screen.getByRole("radio", { name: /AURA makes small changes/ })
     expect(level1).toHaveAttribute("aria-checked", "true")
-    expect(screen.queryByRole("radio", { name: /Level 3/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole("radio", { name: /AURA makes larger changes/ })).not.toBeInTheDocument()
 
-    fireEvent.click(screen.getByRole("button", { name: "Accept" }))
+    fireEvent.click(screen.getByRole("button", { name: "Use this" }))
     await waitFor(() => expect(calls.some((c) => c.url === "/api/calendar/scheduling-preferences" && c.method === "PUT" && c.body?.includes('"preferred_session_minutes":90'))).toBe(true))
-    await waitFor(() => expect(screen.getByRole("button", { name: "Save Scheduling Preferences" })).toBeEnabled())
+    await waitFor(() => expect(screen.getByRole("button", { name: "Save study times" })).toBeEnabled())
 
     fireEvent.click(screen.getByRole("button", { name: "Tue" }))
-    fireEvent.click(screen.getByRole("button", { name: "Save Scheduling Preferences" }))
+    fireEvent.click(screen.getByRole("button", { name: "Save study times" }))
     await waitFor(() => expect(calls.filter((c) => c.url === "/api/calendar/scheduling-preferences" && c.method === "PUT").length).toBeGreaterThanOrEqual(2))
-    await waitFor(() => expect(screen.getByRole("button", { name: "Reset Learned" })).toBeEnabled())
+    await waitFor(() => expect(screen.getByRole("button", { name: "Forget them" })).toBeEnabled())
 
-    fireEvent.click(screen.getByRole("button", { name: "Reset Learned" }))
+    fireEvent.click(screen.getByRole("button", { name: "Forget them" }))
     await waitFor(() => expect(calls.some((c) => c.url === "/api/calendar/scheduling-preferences/reset-learned")).toBe(true))
-    await waitFor(() => expect(screen.getByRole("button", { name: "Reset to Defaults" })).toBeEnabled())
-    fireEvent.click(screen.getByRole("button", { name: "Reset to Defaults" }))
+    await waitFor(() => expect(screen.getByRole("button", { name: "Reset to defaults" })).toBeEnabled())
+    fireEvent.click(screen.getByRole("button", { name: "Reset to defaults" }))
     await waitFor(() => expect(calls.some((c) => c.url === "/api/calendar/scheduling-preferences" && c.method === "DELETE")).toBe(true))
     await waitFor(() => expect(level0).toBeEnabled())
 
@@ -486,8 +487,8 @@ describe("Goals, Preferences & Student Dashboard UI", () => {
     await waitFor(() => expect(level2).toBeEnabled())
     fireEvent.click(level2)
     await waitFor(() => expect(calls.some((c) => c.url === "/api/calendar/automation-policy" && c.body?.includes('"automation_level":2'))).toBe(true))
-    await waitFor(() => expect(screen.getByRole("button", { name: "Disable Automation" })).toBeEnabled())
-    fireEvent.click(screen.getByRole("button", { name: "Disable Automation" }))
+    await waitFor(() => expect(screen.getByRole("button", { name: "Turn off automation" })).toBeEnabled())
+    fireEvent.click(screen.getByRole("button", { name: "Turn off automation" }))
     await waitFor(() => expect(calls.some((c) => c.url === "/api/calendar/automation-policy/disable")).toBe(true))
 
     render(
@@ -498,7 +499,7 @@ describe("Goals, Preferences & Student Dashboard UI", () => {
         onDisableAll={vi.fn()}
       />,
     )
-    expect(screen.getByRole("radio", { name: /Level 3/i })).toHaveAttribute("aria-checked", "true")
+    expect(screen.getByRole("radio", { name: /AURA makes larger changes/ })).toHaveAttribute("aria-checked", "true")
   })
 
   it("renders critical/success notifications, hides empty explanation box, and shows delete items in GoalRecommendationsPanel", () => {
@@ -523,14 +524,13 @@ describe("Goals, Preferences & Student Dashboard UI", () => {
           { notification_id: "n-crit", kind: "oauth_reauth_required", severity: "critical", title: "OAuth expired", body: "Reconnect Google Calendar." },
           { notification_id: "n-ok", kind: "goal_completed", severity: "success", title: "Goal completed", body: "All sessions finished." },
         ]}
-        actionHistory={[]}
         busyGoalId={null}
         onGoalAction={vi.fn(async () => true)}
         onDismissNotification={vi.fn(async () => {})}
       />,
     )
-    expect(screen.getByText("OAuth expired").closest("div")?.parentElement?.className).toContain("border-red-200")
-    expect(screen.getByText("Goal completed").closest("div")?.parentElement?.className).toContain("border-emerald-200")
+    expect(screen.getByText("OAuth expired").closest("div")?.parentElement?.className).toContain("bg-red-50")
+    expect(screen.getByText("Goal completed").closest("div")?.parentElement?.className).toContain("bg-emerald-50")
     expect(screen.getByText("Old ML Session")).toBeInTheDocument()
     expect(container.querySelector(".lucide-sparkles")).toBeNull()
   })
@@ -640,40 +640,40 @@ describe("Bookings, Group Scheduler, Shared Events & Faculty Dashboard UI", () =
     fireEvent.click(screen.getByRole("button", { name: "Dismiss New slot available" }))
     await waitFor(() => expect(requests.some((r) => r.url === "/api/calendar/notifications/n-b1/read")).toBe(true))
 
-    fireEvent.click(screen.getByRole("button", { name: /Book Faculty Appointment/i }))
+    fireEvent.click(screen.getByRole("button", { name: "Book a professor" }))
     fireEvent.change(screen.getByLabelText("Search faculty"), { target: { value: "Abhishek" } })
-    fireEvent.click(screen.getByRole("button", { name: "Find Faculty" }))
+    fireEvent.click(screen.getByRole("button", { name: "Search" }))
     await waitFor(() => expect(screen.getByRole("button", { name: /Prof\. Abhishek Gupta/ })).toBeInTheDocument())
     fireEvent.click(screen.getByRole("button", { name: /Prof\. Abhishek Gupta/ }))
     await waitFor(() => expect(screen.getByText(/Google Calendar unlinked for faculty/i)).toBeInTheDocument())
     fireEvent.click(screen.getByRole("button", { name: /15:00 – 15:30/ }))
-    fireEvent.change(screen.getByPlaceholderText(/BTP Milestone Review/i), { target: { value: "Mentor Check-in" } })
-    fireEvent.click(screen.getByRole("button", { name: "Submit Proposal" }))
+    fireEvent.change(screen.getByPlaceholderText(/BTP milestone review/), { target: { value: "Mentor Check-in" } })
+    fireEvent.click(screen.getByRole("button", { name: "Send request" }))
     await waitFor(() => expect(requests.some((r) => r.url === "/api/calendar/bookings" && r.method === "POST")).toBe(true))
 
-    fireEvent.click(screen.getByRole("button", { name: /Schedule Group Meeting/i }))
+    fireEvent.click(screen.getByRole("button", { name: "Group meeting" }))
     fireEvent.click(screen.getByRole("button", { name: "Search" }))
-    await waitFor(() => expect(screen.getAllByRole("button", { name: "+ Required" }).length).toBeGreaterThan(0))
-    fireEvent.click(screen.getAllByRole("button", { name: "+ Required" })[0])
-    fireEvent.click(screen.getAllByRole("button", { name: "+ Optional" })[1])
-    fireEvent.click(screen.getByRole("button", { name: "Find Common Slots" }))
-    await waitFor(() => expect(screen.getByText(/2\/2 available · Score 96/)).toBeInTheDocument())
+    await waitFor(() => expect(screen.getAllByRole("button", { name: /must attend$/ }).length).toBeGreaterThan(0))
+    fireEvent.click(screen.getAllByRole("button", { name: /must attend$/ })[0])
+    fireEvent.click(screen.getAllByRole("button", { name: /, optional$/ })[0])
+    fireEvent.click(screen.getByRole("button", { name: "Find a time" }))
+    await waitFor(() => expect(screen.getByText("2 of 2 free")).toBeInTheDocument())
     expect(screen.getByText(/Prof\. Abhishek Gupta: free/)).toBeInTheDocument()
     expect(screen.getByText(/Aarav Patel: tentative/)).toBeInTheDocument()
     fireEvent.click(screen.getByRole("button", { name: /16:00–16:45/ }))
-    fireEvent.change(screen.getByLabelText("Group meeting title"), { target: { value: "Project Sync" } })
-    fireEvent.click(screen.getByRole("button", { name: "Create Group Meeting" }))
+    fireEvent.change(screen.getByLabelText("Meeting name"), { target: { value: "Project Sync" } })
+    fireEvent.click(screen.getByRole("button", { name: "Create meeting" }))
     await waitFor(() => expect(screen.getByText("Project Sync")).toBeInTheDocument())
 
     fireEvent.click(screen.getAllByRole("button", { name: "Confirm" })[0])
     await waitFor(() => expect(requests.some((r) => r.url.endsWith("/action") && r.body?.includes('"confirm"'))).toBe(true))
-    fireEvent.click(screen.getAllByRole("button", { name: "Audit Log" })[0])
-    await waitFor(() => expect(screen.getByText("proposed")).toBeInTheDocument())
+    fireEvent.click(screen.getAllByRole("button", { name: "History" })[0])
+    await waitFor(() => expect(screen.getByText("Proposed")).toBeInTheDocument())
 
     render(<SharedEventsPanel enabled={true} />)
     await waitFor(() => expect(screen.getByText("AI Club Workshop")).toBeInTheDocument())
     expect(screen.getByText("Overlaps IT302 Lab")).toBeInTheDocument()
-    fireEvent.click(screen.getByRole("button", { name: "going" }))
+    fireEvent.click(screen.getByRole("button", { name: "Going" }))
     await waitFor(() => expect(requests.some((r) => r.url === "/api/calendar/shared-events/ev-1/rsvp")).toBe(true))
   }, 15_000)
 
@@ -687,7 +687,7 @@ describe("Bookings, Group Scheduler, Shared Events & Faculty Dashboard UI", () =
     const { unmount: uLoad } = render(<BookingsDashboardPanel enabled={true} />)
     expect(screen.getByText(/Loading appointments/i)).toBeInTheDocument()
     await act(async () => { resolveFetch(jsonResponse({ bookings: [] })) })
-    await waitFor(() => expect(screen.getByText(/No bookings match this filter/i)).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByText("No meetings yet")).toBeInTheDocument())
     uLoad()
 
     vi.mocked(global.fetch).mockImplementation(async (input) => {
@@ -723,7 +723,7 @@ describe("Bookings, Group Scheduler, Shared Events & Faculty Dashboard UI", () =
     fireEvent.change(screen.getByLabelText("New date"), { target: { value: "2026-12-18" } })
     fireEvent.change(screen.getByLabelText("New start time"), { target: { value: "16:30" } })
     fireEvent.change(screen.getByLabelText("Reschedule reason"), { target: { value: "Lab conflict" } })
-    fireEvent.click(screen.getByRole("button", { name: "Save New Time" }))
+    fireEvent.click(screen.getByRole("button", { name: "Save new time" }))
     await waitFor(() => expect(calls.some((c) => c.includes("/api/calendar/bookings/bkg-1/action"))).toBe(true))
     await waitFor(() => expect(screen.getByRole("button", { name: "Cancel" })).toBeEnabled())
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }))
@@ -731,11 +731,11 @@ describe("Bookings, Group Scheduler, Shared Events & Faculty Dashboard UI", () =
     uAct()
 
     const { unmount: uShared } = render(<SharedEventsPanel enabled />)
-    await waitFor(() => expect(screen.getByText(/No shared campus events scheduled/i)).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByText("No events yet")).toBeInTheDocument())
     uShared()
 
     render(<FacultyAvailabilityPanel enabled />)
-    expect(await screen.findByLabelText(/Default Duration \(min\)/i)).toHaveAttribute("min", "15")
+    expect(await screen.findByLabelText("Usual length, minutes")).toHaveAttribute("min", "15")
   })
 
   it("renders FacultyCalendarDashboard tabs, empty state, and keeps schedule visible with Retry on background refetch error", async () => {
@@ -759,16 +759,16 @@ describe("Bookings, Group Scheduler, Shared Events & Faculty Dashboard UI", () =
     })
 
     const { unmount } = render(<FacultyCalendarDashboard userName="Abhishek Gupta" departmentName="ICT" onSelectPrompt={vi.fn()} />)
-    await waitFor(() => expect(screen.getByText(/Operating Systems/)).toBeInTheDocument())
-    expect(screen.getByRole("tab", { name: /Appointments & Requests/i })).toBeInTheDocument()
-    expect(screen.getByRole("tab", { name: /Office Hours & Availability/i })).toBeInTheDocument()
-    expect(screen.getByRole("tab", { name: /Campus Events/i })).toBeInTheDocument()
+    await waitFor(() => expect(screen.getAllByText(/Operating Systems/)[0]).toBeInTheDocument())
+    expect(screen.getByRole("tab", { name: /Requests/i })).toBeInTheDocument()
+    expect(screen.getByRole("tab", { name: /Office hours/i })).toBeInTheDocument()
+    expect(screen.getByRole("tab", { name: /Campus events/i })).toBeInTheDocument()
 
     vi.spyOn(Date, "now").mockReturnValue(Date.now() + 60_000)
     act(() => { window.dispatchEvent(new Event("focus")) })
     vi.mocked(Date.now).mockRestore()
     await waitFor(() => expect(screen.getByText(/Backend timed out/i)).toBeInTheDocument())
-    expect(screen.getByText(/Operating Systems/)).toBeInTheDocument()
+    expect(screen.getAllByText(/Operating Systems/)[0]).toBeInTheDocument()
     expect(screen.getByRole("button", { name: /^Retry$/i })).toBeInTheDocument()
     unmount()
 
@@ -813,9 +813,9 @@ describe("Bookings, Group Scheduler, Shared Events & Faculty Dashboard UI", () =
       />,
     )
     fireEvent.click(screen.getByRole("button", { name: /^Search$/i }))
-    await waitFor(() => expect(screen.getByRole("button", { name: /\+ Required/i })).toBeInTheDocument())
-    fireEvent.click(screen.getByRole("button", { name: /\+ Required/i }))
-    fireEvent.click(screen.getByRole("button", { name: /Find Common/i }))
+    await waitFor(() => expect(screen.getByRole("button", { name: /must attend$/ })).toBeInTheDocument())
+    fireEvent.click(screen.getByRole("button", { name: /must attend$/ }))
+    fireEvent.click(screen.getByRole("button", { name: "Find a time" }))
     await waitFor(() => {
       expect(screen.getByText("Dr. Patel: free")).toBeInTheDocument()
       expect(screen.getByText("Riya: tentative")).toBeInTheDocument()

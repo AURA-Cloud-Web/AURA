@@ -1,9 +1,12 @@
 "use client"
 
 import { useState } from "react"
-import { CalendarDays, ChevronRight, Loader2, Search } from "lucide-react"
+import { Check, Loader2, Search } from "lucide-react"
 import { useCohortProfile, type CohortProfile, type CohortProgramOption } from "@/hooks/use-cohort-profile"
 import { useElectives } from "@/hooks/use-electives"
+import { ErrorNotice, SurfaceCard } from "@/components/ui/aura-primitives"
+import { choiceClass, inputClass, labelClass } from "@/components/ui/fields"
+import { Button } from "@/components/ui/button"
 
 interface TimetableSetupCardProps {
   onComplete: () => void
@@ -11,6 +14,7 @@ interface TimetableSetupCardProps {
 }
 
 type Step = "year" | "section" | "lab_group" | "electives" | "saving"
+const STEPS: Step[] = ["year", "section", "lab_group", "electives"]
 
 const compact = (text: string) => text.toLowerCase().replace(/[^a-z0-9]/g, "")
 
@@ -133,7 +137,7 @@ export function TimetableSetupCard({ onComplete, availableLabGroups }: Timetable
         onComplete()
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to save. Please try again.")
+      setError(err instanceof Error ? err.message : "Could not save. Try again.")
       setStep("lab_group")
     }
   }
@@ -145,7 +149,7 @@ export function TimetableSetupCard({ onComplete, availableLabGroups }: Timetable
       if (electives.length > 0) await saveSelections(selectedElectives)
       onComplete()
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to save. Please try again.")
+      setError(err instanceof Error ? err.message : "Could not save. Try again.")
       setStep("electives")
     }
   }
@@ -156,82 +160,91 @@ export function TimetableSetupCard({ onComplete, availableLabGroups }: Timetable
       : [...selectedElectives, code])
   }
 
-  return (
-    <div className="rounded-2xl border border-blue-200 bg-card p-5">
-      <div className="mb-4 flex items-center gap-2">
-        <CalendarDays className="size-4 shrink-0 text-aura-cobalt" />
-        <h2 className="text-sm font-semibold text-aura-navy-soft">
-          Set Up Your Timetable
-        </h2>
-      </div>
+  const position = STEPS.indexOf(step)
+  const question = {
+    year: "Which year are you in?",
+    section: "Which section are you in?",
+    lab_group: labGroupOptions.length ? "Which lab group are you in?" : "Which tutorial group are you in?",
+    electives: "Which electives are you taking?",
+    saving: "",
+  }[step]
 
-      <p className="mb-5 text-xs leading-relaxed text-aura-slate">
+  return (
+    <SurfaceCard padding="lg" className="max-w-2xl">
+      <h2 className="text-lg font-semibold tracking-tight text-foreground">
+        {profile?.is_configured ? "Change your timetable setup" : "Set up your timetable"}
+      </h2>
+      <p className="mt-1 text-sm text-aura-slate">
         {profile?.is_configured
           ? "Your saved choices are filled in. Change only what is different."
-          : "AURA needs your year and section to show your personalised class schedule. This only takes a few seconds."}
+          : "Four quick questions, and your own classes show up here."}
       </p>
 
-      {(error || cohortError) && (
-        <p className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-destructive">
-          {error || cohortError}
-        </p>
-      )}
+      {error || cohortError ? <ErrorNotice className="mt-4">{error || cohortError}</ErrorNotice> : null}
 
-      {/* ── Step: Year ─────────────────────────────────────────── */}
+      {position >= 0 ? (
+        <div className="mb-4 mt-5">
+          <div aria-hidden="true" className="flex gap-1.5">
+            {STEPS.map((name, index) => (
+              <span key={name} className={`h-1 flex-1 rounded-full ${index <= position ? "bg-primary" : "bg-border"}`} />
+            ))}
+          </div>
+          <p className="mt-4 text-xs text-quiet">Step {position + 1} of {STEPS.length}</p>
+          <h3 className="mt-0.5 text-base font-semibold text-foreground">{question}</h3>
+        </div>
+      ) : null}
+
       {step === "year" && (
-        <div>
-          <p className="mb-3 text-xs font-medium text-aura-navy-soft">
-            Step 1 of 4 — Which year are you in?
-          </p>
+        <div className="space-y-4">
           {options.length > 1 && (
-            <div className="mb-3 flex flex-wrap gap-1.5">
-              {options.map((opt) => (
-                <button
-                  key={opt.program}
-                  type="button"
-                  onClick={() => {
-                    setSelectedProgram(opt.program)
-                    setSelectedBranch(undefined)
-                    setSelectedYear(null)
-                    setSelectedSem(null)
-                    chooseSection(null)
-                  }}
-                  className={`rounded-lg border px-2.5 py-1 text-[11px] font-medium transition-colors ${
-                    (programOption?.program ?? selectedProgram) === opt.program
-                      ? "border-aura-cobalt bg-accent text-aura-cobalt"
-                      : "border-border bg-muted text-aura-slate"
-                  }`}
-                >
-                  {opt.program}
-                </button>
-              ))}
+            <div role="group" aria-label="Programme" className="flex flex-wrap gap-2">
+              {options.map((opt) => {
+                const chosen = (programOption?.program ?? selectedProgram) === opt.program
+                return (
+                  <button
+                    key={opt.program}
+                    type="button"
+                    aria-pressed={chosen}
+                    onClick={() => {
+                      setSelectedProgram(opt.program)
+                      setSelectedBranch(undefined)
+                      setSelectedYear(null)
+                      setSelectedSem(null)
+                      chooseSection(null)
+                    }}
+                    className={choiceClass(chosen)}
+                  >
+                    {opt.program}
+                  </button>
+                )
+              })}
             </div>
           )}
           {programOption && programOption.branches.length > 1 && (
-            <label className="mb-3 flex items-center gap-2 text-xs text-aura-navy-soft">
-              Branch
+            <label className="block">
+              <span className={labelClass}>Branch</span>
               <select
                 value={selectedBranch ?? programOption.branches[0]}
                 onChange={(event) => setSelectedBranch(event.target.value)}
-                className="rounded-lg border border-border bg-card px-2 py-1"
+                className={inputClass}
               >
                 {programOption.branches.map((branch) => <option key={branch}>{branch}</option>)}
               </select>
             </label>
           )}
           {yearOptions.length === 0 && (
-            <p role="status" className="text-xs text-aura-slate">
-              {cohortLoading ? "Loading cohort options…" : optionsFailed ? (
+            <p role="status" className="text-sm text-aura-slate">
+              {cohortLoading ? "Loading years and sections…" : optionsFailed ? (
                 <>
-                    Could not load the years and sections.{" "}
-                    <button type="button" onClick={() => void reloadOptions()} className="font-semibold text-aura-cobalt underline">
-                      Try again
-                    </button>
+                  Could not load the years and sections.{" "}
+                  <button type="button" onClick={() => void reloadOptions()} className="font-semibold text-aura-cobalt underline">
+                    Try again
+                  </button>
                 </>
-              ) : "Cohort options are unavailable."}
+              ) : "No years and sections are listed yet."}
             </p>
           )}
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             {yearOptions.map((opt) => (
               <button
                 key={opt.year}
@@ -243,111 +256,85 @@ export function TimetableSetupCard({ onComplete, availableLabGroups }: Timetable
                   chooseSection(null)
                 }}
                 aria-pressed={selectedYear === opt.year}
-                className={`rounded-xl border px-3 py-2.5 text-left text-xs font-medium transition-colors ${
-                  selectedYear === opt.year
-                    ? "border-aura-cobalt bg-accent text-aura-cobalt"
-                    : "border-border bg-muted text-aura-navy-soft hover:border-aura-border-strong"
-                }`}
+                className={choiceClass(selectedYear === opt.year)}
               >
                 Year {opt.year}
               </button>
             ))}
           </div>
           {activeYearOption && activeYearOption.semesters.length > 1 && (
-            <label className="mt-3 flex items-center gap-2 text-xs text-aura-navy-soft">
-              Semester
+            <label className="block">
+              <span className={labelClass}>Semester</span>
               <select
                 value={selectedSem ?? ""}
                 onChange={(event) => { setSelectedSem(Number(event.target.value)); chooseSection(null) }}
-                className="rounded-lg border border-border bg-card px-2 py-1"
+                className={inputClass}
               >
                 {activeYearOption.semesters.map((semester) => <option key={semester}>{semester}</option>)}
               </select>
             </label>
           )}
-          <button
-            type="button"
-            onClick={() => setStep("section")}
-            disabled={!selectedYear || !selectedSem}
-            className="mt-4 flex w-full items-center justify-center gap-1.5 rounded-xl bg-primary py-2.5 text-xs font-bold text-primary-foreground hover:bg-action-hover transition-opacity hover:opacity-90 disabled:opacity-40"
-          >
-            Next <ChevronRight className="size-3.5" />
-          </button>
+          <div className="flex justify-end">
+            <Button className="max-sm:w-full" onClick={() => setStep("section")} disabled={!selectedYear || !selectedSem}>
+              Next
+            </Button>
+          </div>
         </div>
       )}
 
-      {/* ── Step: Section ──────────────────────────────────────── */}
       {step === "section" && (
-        <div>
-          <p className="mb-3 text-xs font-medium text-aura-navy-soft">
-            Step 2 of 4 — Which section are you in?
-          </p>
-          <div className="grid grid-cols-4 gap-2">
+        <div className="space-y-5">
+          <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
             {availableSections.map((sec) => (
               <button
                 key={sec}
                 type="button"
                 onClick={() => chooseSection(sec)}
                 aria-pressed={selectedSection === sec}
-                className={`rounded-xl border px-3 py-3 text-center text-sm font-bold transition-colors ${
-                  selectedSection === sec
-                    ? "border-aura-cobalt bg-accent text-aura-cobalt"
-                    : "border-border bg-muted text-aura-navy-soft hover:border-aura-border-strong"
-                }`}
+                className={choiceClass(selectedSection === sec)}
               >
                 {sec === "ALL" ? "Common" : sec}
               </button>
             ))}
           </div>
-          <button
-            type="button"
-            onClick={() => {
-              if (groupOptions.length) setStep("lab_group")
-              else void handleLabGroupNext(null, null)
-            }}
-            disabled={!selectedSection}
-            className="mt-4 flex w-full items-center justify-center gap-1.5 rounded-xl bg-primary py-2.5 text-xs font-bold text-primary-foreground hover:bg-action-hover transition-opacity hover:opacity-90 disabled:opacity-40"
-          >
-            Next <ChevronRight className="size-3.5" />
-          </button>
-          <button
-            type="button"
-            onClick={() => setStep("year")}
-            className="mt-2 w-full text-center text-[10px] text-aura-slate underline underline-offset-2"
-          >
-            ← Back
-          </button>
+          <div className="flex justify-between gap-2">
+            <Button variant="ghost" onClick={() => setStep("year")}>Back</Button>
+            <Button
+              className="max-sm:flex-1"
+              onClick={() => {
+                if (groupOptions.length) setStep("lab_group")
+                else void handleLabGroupNext(null, null)
+              }}
+              disabled={!selectedSection}
+            >
+              Next
+            </Button>
+          </div>
         </div>
       )}
 
-      {/* ── Step: Lab Group ──────────────────────────────────────── */}
       {step === "lab_group" && (
-        <div>
-          <p className="mb-3 text-xs font-medium text-aura-navy-soft">
-            Step 3 of 4 — {labGroupOptions.length ? "Which lab group are you in?" : "Choose your group"}
-          </p>
-          <div className="grid grid-cols-4 gap-2">
-            {labGroupOptions.map((grp) => (
-              <button
-                key={grp}
-                type="button"
-                onClick={() => setSelectedLabGroup(grp)}
-                aria-pressed={chosenLabGroup === grp}
-                className={`rounded-xl border px-3 py-3 text-center text-sm font-bold transition-colors ${
-                  chosenLabGroup === grp
-                    ? "border-aura-cobalt bg-accent text-aura-cobalt"
-                    : "border-border bg-muted text-aura-navy-soft hover:border-aura-border-strong"
-                }`}
-              >
-                {grp}
-              </button>
-            ))}
-          </div>
+        <div className="space-y-5">
+          {labGroupOptions.length > 0 && (
+            <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+              {labGroupOptions.map((grp) => (
+                <button
+                  key={grp}
+                  type="button"
+                  onClick={() => setSelectedLabGroup(grp)}
+                  aria-pressed={chosenLabGroup === grp}
+                  className={choiceClass(chosenLabGroup === grp)}
+                >
+                  {grp}
+                </button>
+              ))}
+            </div>
+          )}
           {tutorialOptions.length > 0 && (
-            <label className="mt-3 flex items-center gap-2 text-xs text-aura-navy-soft">
-              Tutorial group
+            <label className="block">
+              <span className={labelClass}>Tutorial group</span>
               <select
-                className="rounded-lg border border-border bg-card px-2 py-1"
+                className={inputClass}
                 value={chosenTutorial ?? ""}
                 onChange={(event) => setTutorial(event.target.value || null)}
               >
@@ -356,124 +343,94 @@ export function TimetableSetupCard({ onComplete, availableLabGroups }: Timetable
               </select>
             </label>
           )}
-          <button
-            type="button"
-            onClick={() => void handleLabGroupNext()}
-            disabled={!chosenLabGroup && !chosenTutorial}
-            className="mt-4 flex w-full items-center justify-center gap-1.5 rounded-xl bg-primary py-2.5 text-xs font-bold text-primary-foreground hover:bg-action-hover transition-opacity hover:opacity-90 disabled:opacity-40"
-          >
-            Next <ChevronRight className="size-3.5" />
-          </button>
-          <button
-            type="button"
-            onClick={() => setStep("section")}
-            className="mt-2 w-full text-center text-[10px] text-aura-slate underline underline-offset-2"
-          >
-            ← Back
-          </button>
-          <button
-             type="button"
-             onClick={() => void handleLabGroupNext(null)}
-             className="mt-2 w-full text-center text-[10px] text-aura-slate underline underline-offset-2"
-          >
-             I don&apos;t have a lab group
-          </button>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <Button variant="ghost" onClick={() => setStep("section")}>Back</Button>
+            <div className="flex flex-wrap justify-end gap-2">
+              <Button variant="ghost" onClick={() => void handleLabGroupNext(null)}>I don&apos;t have a lab group</Button>
+              <Button onClick={() => void handleLabGroupNext()} disabled={!chosenLabGroup && !chosenTutorial}>Next</Button>
+            </div>
+          </div>
         </div>
       )}
 
-      {/* ── Step: Electives ────────────────────────────────────── */}
       {step === "electives" && (
-        <div>
-          <p className="mb-3 text-xs font-medium text-aura-navy-soft">
-            Step 4 of 4 — Select your elective courses (optional)
-          </p>
+        <div className="space-y-4">
           {electivesLoading ? (
-            <div className="flex items-center gap-2 text-xs text-aura-slate">
-              <Loader2 className="size-3.5 animate-spin" /> Loading electives…
-            </div>
-          ) : electivesError ? (
-            <button type="button" onClick={() => void refetchElectives()} className="text-xs text-aura-navy-soft underline">
-              Could not load electives. Retry
-            </button>
-          ) : electives.length === 0 ? (
-            <p className="text-xs text-aura-slate">No electives found for your cohort.</p>
-          ) : (
-            <>
-            <div className="relative mb-2">
-              <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-quiet" />
-              <input
-                type="search"
-                autoComplete="off"
-                value={electiveSearch}
-                onChange={(event) => setElectiveSearch(event.target.value)}
-                placeholder="Search by course name or code…"
-                aria-label="Search electives"
-                className="h-10 w-full rounded-lg border border-border bg-card pl-8 pr-2.5 text-xs text-aura-navy-soft outline-none transition-colors placeholder:text-aura-slate focus:border-aura-cobalt focus:ring-2 focus:ring-blue-500/15"
-              />
-            </div>
-            {/* The search can hide a chosen course, so the choices are always named here. */}
-            <p role="status" className="mb-2 text-[11px] text-aura-slate">
-              {selectedElectives.length ? `Selected: ${selectedElectives.join(", ")}` : "Nothing selected yet"}
-              {listedElectives.length === 0 && ` · No elective matches “${electiveSearch.trim()}”`}
+            <p role="status" className="flex items-center gap-2 text-sm text-aura-slate">
+              <Loader2 className="size-4 animate-spin" aria-hidden="true" /> Loading electives…
             </p>
-            <div className="max-h-52 space-y-1.5 overflow-y-auto pr-1">
-              {listedElectives.map((elective) => (
-                <button
-                  key={elective.course_code}
-                  type="button"
-                  onClick={() => toggleElective(elective.course_code)}
-                  aria-pressed={selectedElectives.includes(elective.course_code)}
-                  className={`flex w-full items-center gap-2.5 rounded-xl border px-3 py-2.5 text-left text-xs transition-colors ${
-                    selectedElectives.includes(elective.course_code)
-                      ? "border-aura-cobalt bg-accent"
-                      : "border-border bg-muted hover:border-aura-border-strong"
-                  }`}
-                >
-                  <span
-                    className={`inline-flex size-4 shrink-0 items-center justify-center rounded border text-[10px] font-bold ${
-                      selectedElectives.includes(elective.course_code)
-                        ? "border-aura-cobalt bg-primary text-primary-foreground hover:bg-action-hover"
-                        : "border-aura-border-strong text-aura-slate"
-                    }`}
-                  >
-                    {selectedElectives.includes(elective.course_code) ? "✓" : ""}
-                  </span>
-                  <span>
-                    <span className="block font-medium text-aura-navy-soft">
-                      {elective.course_name}
-                    </span>
-                    <span className="text-[10px] text-aura-slate">{elective.course_code}</span>
-                  </span>
-                </button>
-              ))}
+          ) : electivesError ? (
+            <ErrorNotice onRetry={() => void refetchElectives()}>Could not load electives.</ErrorNotice>
+          ) : electives.length === 0 ? (
+            <p className="text-sm text-aura-slate">No electives are listed for your year and branch.</p>
+          ) : (
+            <div>
+              <div className="relative">
+                <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-quiet" aria-hidden="true" />
+                <input
+                  type="search"
+                  autoComplete="off"
+                  value={electiveSearch}
+                  onChange={(event) => setElectiveSearch(event.target.value)}
+                  placeholder="Search by course name or code…"
+                  aria-label="Search electives"
+                  className={`${inputClass} pl-9`}
+                />
+              </div>
+              {/* The search can hide a chosen course, so the choices are always named here. */}
+              <p role="status" className="my-2.5 text-xs text-aura-slate">
+                {selectedElectives.length ? `Selected: ${selectedElectives.join(", ")}` : "Nothing selected yet"}
+                {listedElectives.length === 0 && `. No elective matches “${electiveSearch.trim()}”`}
+              </p>
+              <ul className="max-h-80 divide-y divide-border overflow-y-auto rounded-xl border border-border">
+                {listedElectives.map((elective) => {
+                  const chosen = selectedElectives.includes(elective.course_code)
+                  return (
+                    <li key={elective.course_code}>
+                      <button
+                        type="button"
+                        onClick={() => toggleElective(elective.course_code)}
+                        aria-pressed={chosen}
+                        className={`flex w-full items-center gap-3 px-3.5 py-3 text-left transition-colors ${chosen ? "bg-accent" : "hover:bg-muted"}`}
+                      >
+                        <span
+                          aria-hidden="true"
+                          className={`flex size-5 shrink-0 items-center justify-center rounded-md border ${
+                            chosen ? "border-primary bg-primary text-primary-foreground" : "border-[var(--field-line)] bg-card"
+                          }`}
+                        >
+                          {chosen ? <Check className="size-3.5" strokeWidth={3} /> : null}
+                        </span>
+                        <span className="min-w-0">
+                          <span className="block text-sm font-medium text-foreground">{elective.course_name}</span>
+                          <span className="text-xs text-quiet">{elective.course_code}</span>
+                        </span>
+                      </button>
+                    </li>
+                  )
+                })}
+              </ul>
             </div>
-            </>
           )}
-          <button
-            type="button"
-            onClick={() => void handleSaveElectives()}
-            disabled={electivesLoading || Boolean(electivesError)}
-            className="mt-4 flex w-full items-center justify-center gap-1.5 rounded-xl bg-primary py-2.5 text-xs font-bold text-primary-foreground hover:bg-action-hover transition-opacity hover:opacity-90"
-          >
-            Save &amp; Show My Timetable
-          </button>
-          <button
-            type="button"
-            onClick={onComplete}
-            className="mt-2 w-full text-center text-[10px] text-aura-slate underline underline-offset-2"
-          >
-            Skip electives for now
-          </button>
+          <div className="flex flex-wrap justify-between gap-2">
+            <Button variant="ghost" onClick={onComplete}>Skip electives for now</Button>
+            <Button
+              className="max-sm:flex-1"
+              onClick={() => void handleSaveElectives()}
+              disabled={electivesLoading || Boolean(electivesError)}
+            >
+              Save and show my timetable
+            </Button>
+          </div>
         </div>
       )}
 
-      {/* ── Saving ─────────────────────────────────────────────── */}
       {(step === "saving" || saving) && (
-        <div className="flex items-center justify-center gap-2 py-4 text-xs text-aura-slate">
-          <Loader2 className="size-4 animate-spin text-aura-cobalt" />
+        <p role="status" className="flex items-center justify-center gap-2 py-8 text-sm text-aura-slate">
+          <Loader2 className="size-4 animate-spin text-aura-cobalt" aria-hidden="true" />
           Setting up your timetable…
-        </div>
+        </p>
       )}
-    </div>
+    </SurfaceCard>
   )
 }

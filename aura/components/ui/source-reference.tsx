@@ -19,7 +19,7 @@ export function SourceReference({ citation, index, inline = false }: {
   const { openDocument, prefetchDocument } = useDocumentViewer()
   const title = citation.title?.trim() || citation.file
   const external = !citation.path && /^https?:\/\//i.test(citation.file)
-  const meta = [lineLabel(citation), citation.visibility || citation.authorization?.join(", ")].filter(Boolean).join(" · ")
+  const meta = [lineLabel(citation), citation.visibility || citation.authorization?.join(", ")].filter(Boolean).join(", ")
   const label = inline ? `View source ${index}: ${title}` : undefined
   const style = inline
     ? "mx-0.5 inline-flex min-h-6 min-w-6 items-center justify-center rounded-md bg-blue-50 px-1 align-baseline text-xs font-semibold text-aura-cobalt-hover"

@@ -146,14 +146,14 @@ export function CampusPulseMenu({ onPick, showTopRated, disabled = false }: Camp
               style={position}
               className="fixed z-50 w-72 overflow-y-auto overscroll-contain max-w-[calc(100vw-1rem)] rounded-2xl border border-border bg-popover p-1.5 text-popover-foreground shadow-lg"
             >
-              <p className="px-2.5 pb-1 pt-1.5 text-[11px] font-semibold uppercase tracking-wide text-quiet">
+              <p className="px-2.5 pb-1 pt-1.5 text-2xs font-semibold text-quiet">
                 Share anonymous feedback
               </p>
               {FEEDBACK.map(([label, prompt]) => item(label, prompt))}
               {showTopRated ? (
                 <>
                   <div className="mx-2 my-1.5 h-px bg-border" />
-                  <p className="px-2.5 pb-1 pt-1 text-[11px] font-semibold uppercase tracking-wide text-quiet">
+                  <p className="px-2.5 pb-1 pt-1 text-2xs font-semibold text-quiet">
                     Top rated
                   </p>
                   {TOP_RATED.map(([label, prompt]) => item(label, prompt))}

@@ -8,6 +8,12 @@
   --font-heading: var(--font-sans);
   --font-sans: var(--font-geist-sans), 'Geist Fallback', ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), 'Geist Mono Fallback', ui-monospace, SFMono-Regular, monospace;
+
+  /* The smallest text on the site is 12px. Use 2xs for labels, xs for details. */
+  --text-2xs: 0.75rem;
+  --text-2xs--line-height: 1rem;
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.25rem;
 }
 
 /* Palette utilities use variables so light and dark share the same markup. */
@@ -156,6 +162,16 @@
   --color-slate-50: var(--card);
   --color-slate-200: var(--border);
   --color-slate-600: var(--muted-foreground);
+  --color-sky-50: #edf5f0;
+  --color-sky-200: #bfdacb;
+  --color-sky-600: #12624d;
+  --color-sky-700: #0f5643;
+  --color-sky-800: #0c4636;
+  --color-indigo-50: #f7f0f7;
+  --color-indigo-200: #dfc9df;
+  --color-indigo-500: #8a5b8d;
+  --color-indigo-600: #7a4c7d;
+  --color-indigo-700: #663f69;
 }
 
 /* Campus at dusk. Orange marks actions, mint marks references and links. */
@@ -321,6 +337,17 @@
     :where(button:enabled, summary):active { scale: none; opacity: 0.75; }
   }
   dialog { overscroll-behavior: contain; }
+  h1, h2, h3, h4 { text-wrap: balance; }
+  /* Room for a finger. A button inside a sentence keeps the line's height, and
+     a min-h-* or min-w-* class on the control still wins. */
+  @media (pointer: coarse) {
+    :where(button, summary, select, input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="hidden"])):where(:not([role="switch"], p *, td *, .chat-v2-prose *)) {
+      min-height: 2.5rem;
+    }
+    :where(button[aria-label]):where(:not([role="switch"], p *, td *, .chat-v2-prose *)) {
+      min-width: 2.5rem;
+    }
+  }
   html {
     @apply font-sans bg-background text-foreground;
   }

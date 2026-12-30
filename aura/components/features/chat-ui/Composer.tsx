@@ -194,7 +194,7 @@ export function Composer({
                     </span>
                   ) : showPulse ? null : (
                     <span className="hidden items-center gap-1 sm:inline-flex">
-                      <kbd className="rounded border border-border bg-muted px-1.5 py-px font-sans text-[10px] font-medium text-aura-slate">
+                      <kbd className="rounded border border-border bg-muted px-1.5 py-px font-sans text-2xs font-medium text-aura-slate">
                         Shift + ↵
                       </kbd>
                       <span>for a new line</span>

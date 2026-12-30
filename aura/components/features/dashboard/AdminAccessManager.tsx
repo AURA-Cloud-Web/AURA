@@ -1,7 +1,10 @@
 "use client"
 
 import React, { useState, useEffect, useCallback } from "react"
-import { Shield, Plus, Trash2, Loader2, AlertCircle, UserPlus } from "lucide-react"
+import { Plus, Trash2, Loader2 } from "lucide-react"
+import { ErrorNotice, SectionHeading, SurfaceCard } from "@/components/ui/aura-primitives"
+import { inputClass, labelClass } from "@/components/ui/fields"
+import { Button } from "@/components/ui/button"
 import { RowsSkeleton } from "@/components/ui/skeleton"
 import { FieldError } from "@/components/ui/field-error"
 import { useFieldErrors } from "@/hooks/use-field-errors"
@@ -80,12 +83,12 @@ export function AdminAccessManager() {
         throw new Error(data.error || "Failed to grant admin access")
       }
 
-      toastSuccess(`Admin access granted to ${body.email}. It shows up for them within a couple of minutes.`)
+      toastSuccess(`${body.email} is an admin now. It shows up for them within a couple of minutes.`)
       setEmail("")
       setErpId("")
       await fetchAdmins()
     } catch (err) {
-      const msg = getErrorMessage(err, "Something went wrong.")
+      const msg = getErrorMessage(err, "That did not work. Try again.")
       setError(msg)
       toastError(msg)
     } finally {
@@ -109,10 +112,10 @@ export function AdminAccessManager() {
         throw new Error(data.error || "Failed to revoke admin access")
       }
 
-      toastSuccess(`Admin access revoked for ${targetEmail}`)
+      toastSuccess(`${targetEmail} is no longer an admin`)
       await fetchAdmins()
     } catch (err) {
-      const msg = getErrorMessage(err, "Something went wrong.")
+      const msg = getErrorMessage(err, "That did not work. Try again.")
       setError(msg)
       toastError(msg)
     } finally {
@@ -121,30 +124,17 @@ export function AdminAccessManager() {
   }
 
   return (
-    <div className="mb-6 rounded-2xl border border-border bg-card p-5 animate-in fade-in slide-in-from-bottom-4 duration-500">
-      <div className="flex items-center justify-between mb-6">
-        <h2 className="text-lg font-semibold text-aura-navy-soft flex items-center gap-2 font-sans">
-          <Shield className="size-5 text-destructive" />
-          Dashboard Admin Access
-        </h2>
-      </div>
+    <SurfaceCard>
+      <SectionHeading title="Admins" subtitle="Everyone here can open this page and change what it controls." className="mb-5" />
 
-      {error && (
-        <div className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50/70 p-3 text-xs text-destructive mb-4">
-          <AlertCircle className="size-4 shrink-0" />
-          <span>{error}</span>
-        </div>
-      )}
+      {error && <ErrorNotice className="mb-4">{error}</ErrorNotice>}
 
       <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
-        <div className="md:col-span-1 rounded-xl border border-subtle-line bg-aura-surface-subtle p-4 h-fit">
-          <h3 className="text-sm font-semibold text-aura-navy-soft mb-4 flex items-center gap-1.5 font-sans">
-            <UserPlus className="size-4 text-aura-cobalt" />
-            Grant Access
-          </h3>
+        <div className="md:order-2 md:border-l md:border-border md:pl-6">
+          <h3 className="mb-3 text-sm font-semibold text-foreground">Add an admin</h3>
           <form noValidate onChange={clearEdited} onSubmit={handleGrant} className="flex flex-col gap-4">
             <div className="flex flex-col gap-1.5">
-              <label htmlFor={field("email").id} className="text-[10px] font-semibold uppercase tracking-wider text-aura-slate font-sans">
+              <label htmlFor={field("email").id} className={labelClass}>
                 Email
               </label>
               <input
@@ -154,89 +144,76 @@ export function AdminAccessManager() {
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="name@dau.ac.in"
                 required
-                className="w-full rounded-lg border border-aura-border-strong bg-aura-surface-muted px-3 py-2 text-xs text-foreground placeholder:text-quiet outline-none focus:border-aura-cobalt"
+                className={inputClass}
               />
               <FieldError {...fieldError("email")} />
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <label className="text-[10px] font-semibold uppercase tracking-wider text-aura-slate font-sans">
+              <label htmlFor="admin-erp" className={labelClass}>
                 ERP ID (optional)
               </label>
               <input
+                id="admin-erp"
                 type="text"
                 value={erpId}
                 onChange={(e) => setErpId(e.target.value)}
-                placeholder="Required for non-student emails"
-                className="w-full rounded-lg border border-aura-border-strong bg-aura-surface-muted px-3 py-2 text-xs text-foreground placeholder:text-quiet outline-none focus:border-aura-cobalt"
+                placeholder="FAC001"
+                className={inputClass}
               />
-              <span className="text-[9px] text-aura-slate leading-normal font-sans">
-                Auto-inferred from student emails like 202401401@dau.ac.in. Students stay students and get admin access too.
+              <span className="text-2xs text-aura-slate leading-normal font-sans">
+                Needed for faculty and staff. For students it is read from the email.
               </span>
             </div>
 
-            <button
+            <Button className="w-full"
               type="submit"
               disabled={submitting}
-              className="flex w-full items-center justify-center gap-2 rounded-lg bg-primary py-2 text-xs font-semibold text-primary-foreground hover:bg-action-hover hover:opacity-90 disabled:opacity-50 transition-opacity"
+             
             >
-              {submitting ? <Loader2 className="size-3.5 animate-spin" /> : <Plus className="size-3.5" />}
-              Grant Access
-            </button>
+              {submitting ? <Loader2 className="size-3.5 animate-spin" /> : <Plus aria-hidden="true" />}
+              Add admin
+            </Button>
           </form>
         </div>
 
-        <div className="md:col-span-2 rounded-xl border border-subtle-line bg-aura-surface-subtle p-4">
-          <h3 className="text-sm font-semibold text-aura-navy-soft mb-4 flex items-center gap-1.5 font-sans">
-            <Shield className="size-4 text-aura-cobalt" />
-            Active Admin Users
-          </h3>
-
+        <div className="md:order-1 md:col-span-2">
           {loading ? (
             <RowsSkeleton label="Loading admin users…" rows={3} className="p-0" />
           ) : admins.length === 0 ? (
-            <div className="text-center py-10 rounded-xl bg-aura-surface-subtle border border-border">
-              <p className="text-xs text-aura-slate font-sans">No active admin users found.</p>
-            </div>
+            <p className="rounded-xl bg-muted px-4 py-6 text-center text-sm text-aura-slate">No admins yet.</p>
           ) : (
-            <div className="space-y-3">
+            <ul className="divide-y divide-border rounded-xl border border-border">
               {admins.map((admin) => (
-                <div
-                  key={admin.email}
-                  className="flex items-center justify-between rounded-xl bg-muted border border-border px-4 py-3.5"
-                >
+                <li key={admin.email} className="flex items-center justify-between gap-3 py-3 pl-4 pr-2">
                   <div className="min-w-0 flex-1 flex flex-col gap-1">
-                    <span className="text-xs font-semibold text-aura-navy-soft truncate">
+                    <span className="truncate text-sm font-medium text-foreground">
                       {admin.email}
                     </span>
-                    <div className="flex flex-wrap items-center gap-3 text-[10px] text-aura-slate font-sans">
-                      <span className="font-mono">ERP: {admin.erp_id}</span>
-                      {admin.role === "student" && <span>Student + Admin</span>}
-                      {admin.dept && <span>Dept: {admin.dept}</span>}
-                      {admin.has_admin_staff_binding && (
-                        <span className="text-aura-cobalt">admin_staff binding</span>
-                      )}
+                    <div className="flex flex-wrap items-center gap-3 text-2xs text-aura-slate font-sans">
+                      <span>{admin.erp_id}</span>
+                      {admin.role === "student" && <span>Also a student</span>}
+                      {admin.dept && <span>{admin.dept}</span>}
                     </div>
                   </div>
-                  <button
-                    type="button"
+                  <Button variant="ghost" size="icon" className="ml-4 hover:text-destructive"
                     onClick={() => handleRevoke(admin.email)}
                     disabled={revokingEmail === admin.email}
-                    aria-label={`Revoke admin access for ${admin.email}`}
-                    className="ml-4 shrink-0 rounded-lg p-2 text-aura-slate hover:bg-red-50 hover:text-destructive transition-all disabled:opacity-50"
+                    aria-label={`Remove ${admin.email} as admin`}
+                   
                   >
                     {revokingEmail === admin.email ? (
                       <Loader2 className="size-4 animate-spin" />
                     ) : (
                       <Trash2 className="size-4" />
                     )}
-                  </button>
-                </div>
+                  </Button>
+                </li>
               ))}
-            </div>
+            </ul>
           )}
         </div>
       </div>
-    </div>
+    </SurfaceCard>
   )
 }

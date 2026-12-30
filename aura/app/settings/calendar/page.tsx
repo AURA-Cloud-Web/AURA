@@ -4,16 +4,11 @@ import Link from "next/link"
 import { useEffect } from "react"
 import { useSession } from "next-auth/react"
 import { useRouter } from "next/navigation"
-import {
-  ArrowLeft,
-  CalendarCheck2,
-  CalendarX2,
-  CheckCircle2,
-  Loader2,
-  RefreshCw,
-  Unlink,
-  AlertTriangle,
-} from "lucide-react"
+import { Loader2, RefreshCw } from "lucide-react"
+import { ErrorNotice, StatusPill, SurfaceCard } from "@/components/ui/aura-primitives"
+import { Button, buttonVariants } from "@/components/ui/button"
+import { PageLoading } from "@/components/ui/page-loading"
+import { PageMessage } from "@/components/ui/page-message"
 import { CardsSkeleton } from "@/components/ui/skeleton"
 import { useGoogleCalendarSync } from "@/hooks/use-google-calendar-sync"
 import { SchedulingPreferencesPanel } from "@/components/features/settings/SchedulingPreferencesPanel"
@@ -50,30 +45,14 @@ export default function CalendarSettingsPage() {
   }, [status, isGuest, router])
 
   if (status === "loading" || status === "unauthenticated" || isGuest) {
-    return (
-      <div className="flex h-[100dvh] items-center justify-center bg-aura-surface-subtle">
-        <Loader2 className="size-7 animate-spin text-aura-cobalt" />
-      </div>
-    )
+    return <PageLoading />
   }
 
   if (!canUseCalendarSettings) {
     return (
-      <div className="flex min-h-[100dvh] flex-col items-center justify-center bg-aura-surface-subtle p-6 text-aura-navy-soft">
-        <div className="w-full max-w-md rounded-2xl border border-border bg-card p-6 text-center shadow-sm">
-          <AlertTriangle className="mx-auto mb-4 size-10 text-amber-600" />
-          <h1 className="mb-2 text-lg font-bold text-aura-navy">Students &amp; Faculty Only</h1>
-          <p className="mb-6 text-sm text-quiet">
-            Google Calendar settings are available for student and faculty accounts.
-          </p>
-          <Link
-            href="/"
-            className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:bg-action-hover"
-          >
-            <ArrowLeft className="size-4" /> Back to Chat
-          </Link>
-        </div>
-      </div>
+      <PageMessage title="Only for students and faculty" actions={<Link href="/" className={buttonVariants()}>Back to chat</Link>}>
+        Google Calendar settings need a student or faculty account.
+      </PageMessage>
     )
   }
 
@@ -87,28 +66,20 @@ export default function CalendarSettingsPage() {
       section="settings"
       showAdminLink={session?.user?.isAdmin === true && session.user.role !== "admin"}
       activeHref="/settings/calendar"
-      title={isFaculty ? "Faculty Calendar & Office Hours" : "Google Calendar & Scheduling"}
+      title={isFaculty ? "Calendar and office hours" : "Calendar and study times"}
       subtitle={
         isFaculty
-          ? "Manage Google Calendar availability permissions, publish office hours, and configure student appointment policies."
-          : "Sync your timetable, configure study rules, and choose how AURA automates your schedule."
+          ? "When students can meet you, and what AURA sees of your calendar."
+          : "Your classes in Google Calendar, and when AURA may plan study time."
       }
-      badge="Calendar"
       showCalendarSettings={true}
-      contentClassName="max-w-6xl space-y-4"
+      contentClassName="max-w-5xl space-y-5"
     >
-      {error && (
-        <div className="flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs leading-relaxed text-destructive">
-          <AlertTriangle className="mt-0.5 size-4 shrink-0 text-destructive" />
-          <span>{error}</span>
-        </div>
-      )}
+      {error ? <ErrorNotice>{error}</ErrorNotice> : null}
 
-      {calStatus === "unavailable" && (
-        <p className="rounded-xl border border-border bg-card p-4 text-sm text-quiet">
-          Google Calendar sync is not available yet.
-        </p>
-      )}
+      {calStatus === "unavailable" ? (
+        <SurfaceCard className="text-sm text-aura-slate">Google Calendar is not available on this server yet.</SurfaceCard>
+      ) : null}
 
       {isLoading && (
         <CardsSkeleton label="Checking Google Calendar connection…" count={1} cardClassName="h-44" />
@@ -124,114 +95,55 @@ export default function CalendarSettingsPage() {
         />
       )}
 
-      {isStudent && isNotConnected && (
-        <div className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-4 shadow-[0_1px_3px_rgba(23,37,84,0.04)] sm:flex-row sm:items-center sm:justify-between sm:px-5">
-          <div className="flex items-start gap-3">
-            <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-muted text-quiet ring-1 ring-border">
-              <CalendarX2 className="size-5" />
-            </div>
-            <div>
-              <p className="text-sm font-semibold text-aura-navy">Google Calendar Not Connected</p>
-              <p className="mt-0.5 text-xs text-quiet">
-                Link your DAU Google account to sync weekly classes, rooms, and automatic phone reminders.
-              </p>
-            </div>
+      {isStudent && isNotConnected ? (
+        <SurfaceCard className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 className="text-base font-semibold tracking-tight text-foreground">Google Calendar is not connected</h2>
+            <p className="mt-1 max-w-prose text-sm text-aura-slate">
+              Connect your DAU Google account to see your classes and rooms in your calendar, with reminders on your phone.
+            </p>
           </div>
-
-          <button
-            id="google-calendar-connect-btn"
-            type="button"
-            onClick={() => void connect({ returnTo: "/settings/calendar" })}
-            className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-primary hover:bg-action-hover px-4 py-2.5 text-xs font-semibold text-primary-foreground shadow-xs transition-all hover:brightness-105"
-          >
-            <CalendarCheck2 className="size-4" />
+          <Button id="google-calendar-connect-btn" onClick={() => void connect({ returnTo: "/settings/calendar" })}>
             Connect Google Calendar
-          </button>
-        </div>
-      )}
+          </Button>
+        </SurfaceCard>
+      ) : null}
 
-      {isStudent && (isConnected || isSyncing) && (
-        <div className="rounded-2xl border border-border bg-card px-4 py-3.5 shadow-[0_1px_3px_rgba(23,37,84,0.04)] sm:px-5">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex min-w-0 items-center gap-3">
-              <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 ring-1 ring-emerald-200/80">
-                <CheckCircle2 className="size-5" />
+      {isStudent && (isConnected || isSyncing) ? (
+        <SurfaceCard>
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <h2 className="text-base font-semibold tracking-tight text-foreground">Google Calendar</h2>
+                <StatusPill tone={isSyncing ? "blue" : syncPhase === "failed" ? "error" : "success"}>
+                  {isSyncing ? (syncPhase === "queued" ? "Queued" : "Running") : syncPhase === "failed" ? "Last sync failed" : "Connected"}
+                </StatusPill>
               </div>
-              <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2">
-                  <p className="text-sm font-semibold text-aura-navy">Calendar Connected</p>
-                  {isSyncing ? (
-                    <span className="rounded-full border border-blue-200 bg-accent px-2 py-0.5 text-[10px] font-semibold text-aura-cobalt-hover">
-                      {syncPhase === "queued" ? "Queued" : "Running"}
-                    </span>
-                  ) : syncPhase === "failed" ? (
-                    <span className="rounded-full border border-red-200 bg-red-50 px-2 py-0.5 text-[10px] font-semibold text-destructive">
-                      Last sync failed
-                    </span>
-                  ) : (
-                    <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-600">
-                      Active
-                    </span>
-                  )}
-                  {lastSync && (
-                    <span className="hidden items-center gap-1.5 text-[11px] text-quiet lg:inline-flex">
-                      <span>·</span>
-                      {lastSync.created !== undefined && <span><strong className="text-aura-cobalt">{lastSync.created}</strong> created</span>}
-                      {lastSync.updated !== undefined && <span><strong className="text-aura-navy">{lastSync.updated}</strong> updated</span>}
-                      {lastSync.removed !== undefined && <span><strong className="text-quiet">{lastSync.removed}</strong> removed</span>}
-                    </span>
-                  )}
-                </div>
-                <p className="truncate text-xs text-quiet">
-                  {session?.user?.email ?? "Your Google account"} is linked.
-                </p>
-              </div>
+              <p className="mt-1 text-sm text-aura-slate [overflow-wrap:anywhere]">
+                {session?.user?.email ?? "Your Google account"} is linked.
+                {lastSync ? ` Last sync: ${lastSync.created ?? 0} added, ${lastSync.updated ?? 0} changed, ${lastSync.removed ?? 0} removed.` : ""}
+              </p>
             </div>
 
             <div className="flex shrink-0 flex-wrap items-center gap-2">
-              <button
-                id="google-calendar-sync-btn"
-                type="button"
-                onClick={() => void sync()}
-                disabled={isSyncing}
-                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-primary hover:bg-action-hover px-4 py-2 text-xs font-semibold text-primary-foreground shadow-xs transition-all hover:brightness-105 disabled:opacity-60 sm:flex-initial"
-              >
-                {isSyncing ? (
-                  <>
-                    <Loader2 className="size-3.5 animate-spin" />
-                    {syncPhase === "queued" ? "Queued for sync…" : "Syncing timetable…"}
-                  </>
-                ) : (
-                  <>
-                    <RefreshCw className="size-3.5" />
-                    Sync Timetable Now
-                  </>
-                )}
-              </button>
-
-              <button
-                id="google-calendar-disconnect-btn"
-                type="button"
-                onClick={() => void disconnect()}
-                disabled={isSyncing}
-                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-red-200 bg-card px-3 py-2 text-xs font-semibold text-destructive transition-colors hover:bg-red-50 disabled:opacity-60"
-              >
-                {isSyncing ? <Loader2 className="size-3.5 animate-spin" /> : <Unlink className="size-3.5" />}
-                Disconnect Google Calendar
-              </button>
+              <Button id="google-calendar-sync-btn" onClick={() => void sync()} disabled={isSyncing}>
+                {isSyncing ? <Loader2 className="animate-spin" /> : <RefreshCw aria-hidden="true" />}
+                {isSyncing ? (syncPhase === "queued" ? "Queued for sync…" : "Syncing timetable…") : "Sync timetable now"}
+              </Button>
+              <Button id="google-calendar-disconnect-btn" variant="destructive" onClick={() => void disconnect()} disabled={isSyncing} aria-label="Disconnect Google Calendar">
+                Disconnect
+              </Button>
             </div>
           </div>
 
-          {lastSync?.errors && lastSync.errors.length > 0 && (
-            <div className="mt-3 rounded-xl border border-red-200 bg-red-50 px-3 py-2">
-              <p className="text-[11px] font-semibold text-destructive">Sync warnings</p>
-              {lastSync.errors.map((e, i) => (
-                <p key={i} className="text-[11px] text-destructive">{e}</p>
-              ))}
+          {lastSync?.errors && lastSync.errors.length > 0 ? (
+            <div className="mt-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-destructive">
+              <p className="font-semibold">Some classes were not synced</p>
+              {lastSync.errors.map((e, i) => <p key={i}>{e}</p>)}
             </div>
-          )}
-        </div>
-      )}
+          ) : null}
+        </SurfaceCard>
+      ) : null}
 
       {isStudent ? (
         <SchedulingPreferencesPanel enabled={status === "authenticated" && isStudent} />

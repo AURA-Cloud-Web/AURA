@@ -68,7 +68,7 @@ describe("the admin's list", () => {
       }))
     render(<ErrorReportsPanel />)
     expect(await screen.findByText("ValueError: [chat] failed for %s")).toBeInTheDocument()
-    expect(screen.getByText(/Backend · 3 times/)).toBeInTheDocument()
+    expect(screen.getByText(/Backend, 3 times/)).toBeInTheDocument()
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Fixed" })) })
     expect(screen.getByText("No open errors.")).toBeInTheDocument()
     expect(fetchMock).toHaveBeenLastCalledWith("/api/admin/errors/f1/resolve", { method: "POST" })

@@ -41,7 +41,7 @@ describe("bug report board", () => {
     expect(screen.queryByRole("button", { name: /Load more/ })).toBeNull()
 
     // Moving a card changes both counts at once.
-    fireEvent.click(screen.getAllByRole("button", { name: "In Progress" })[0])
+    fireEvent.click(screen.getAllByRole("button", { name: "In progress" })[0])
     await waitFor(() => expect(screen.getByText("44")).toBeTruthy())
     expect(screen.getAllByText("Report 45")).toHaveLength(1)
   })
@@ -126,9 +126,9 @@ it("distinguishes API attempts from the final answer in the admin query trace", 
     Response.json(input.includes("/stats") ? {} : { items: [item], total: 1, pages: 1 }),
   ))
   render(<QueryTraceDashboard />)
-  expect(await screen.findByText(/APIs · Gemini \+ Groq/)).toBeInTheDocument()
-  expect(screen.getByText("Answer · Groq")).toBeInTheDocument()
+  expect(await screen.findByText(/Tried Gemini \+ Groq/)).toBeInTheDocument()
+  expect(screen.getByText("Answered by Groq")).toBeInTheDocument()
   fireEvent.click(screen.getByText("Report 1"))
-  expect(await screen.findByText(/Gemini · model-a · answer · http 503/)).toBeInTheDocument()
-  expect(screen.getByText(/Groq · model-b · answer · completed/)).toBeInTheDocument()
+  expect(await screen.findByText(/Gemini model-a, answer: http 503/)).toBeInTheDocument()
+  expect(screen.getByText(/Groq model-b, answer: completed/)).toBeInTheDocument()
 })

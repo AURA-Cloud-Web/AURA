@@ -2,6 +2,7 @@
 
 import { Download, Share, X } from "lucide-react"
 import { usePWAInstall } from "@/hooks/use-pwa-install"
+import { Button } from "@/components/ui/button"
 
 export function InstallPromptBanner({ inline = false }: { inline?: boolean }) {
   const { canInstall, isIos, showInstallUi, promptInstall, dismissPrompt } =
@@ -13,9 +14,9 @@ export function InstallPromptBanner({ inline = false }: { inline?: boolean }) {
     <div
       role="status"
       aria-live="polite"
-      className={inline ? "flex shrink-0 justify-center p-2" : "pointer-events-none fixed inset-x-0 bottom-0 z-30 flex justify-center p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:p-4"}
+      className={inline ? "flex shrink-0 justify-center p-2" : "pointer-events-none fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 flex justify-center p-3 lg:bottom-0 lg:justify-end lg:p-6"}
     >
-      <div className="pointer-events-auto flex w-full max-w-md items-start gap-3 rounded-2xl border border-border bg-card/95 px-4 py-3 text-foreground shadow-[0_14px_38px_-12px_rgba(11,27,59,0.2)] backdrop-blur-md">
+      <div className="pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-2xl border border-input bg-card px-4 py-3 text-foreground shadow-lg">
         <div className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-xl bg-accent text-aura-cobalt">
           <Download className="size-4" aria-hidden />
         </div>
@@ -30,32 +31,30 @@ export function InstallPromptBanner({ inline = false }: { inline?: boolean }) {
             </p>
           ) : (
             <p className="mt-0.5 text-xs leading-relaxed text-aura-slate">
-              Add to your home screen for faster access and offline use.
+              Open it from your home screen, even without internet.
             </p>
           )}
 
           {canInstall ? (
-            <button
-              type="button"
+            <Button size="sm" className="mt-2"
               onClick={() => {
                 void promptInstall()
               }}
-              className="mt-2 inline-flex items-center gap-1.5 rounded-xl bg-primary px-3.5 py-1.5 text-xs font-semibold text-primary-foreground transition-colors hover:bg-action-hover"
+             
             >
               <Download className="size-3.5" aria-hidden />
               Install app
-            </button>
+            </Button>
           ) : null}
         </div>
 
-        <button
-          type="button"
+        <Button variant="ghost" size="icon"
           onClick={dismissPrompt}
           aria-label="Dismiss install prompt"
-          className="rounded-lg p-1.5 text-quiet transition-colors hover:bg-aura-surface-muted hover:text-foreground"
+         
         >
           <X className="size-4" />
-        </button>
+        </Button>
       </div>
     </div>
   )

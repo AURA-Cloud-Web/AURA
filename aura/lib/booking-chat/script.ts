@@ -366,7 +366,7 @@ export async function bookingScript(talk: Talk, me: Me, start?: Topic) {
       return meant && topics.includes(meant) ? meant : "ask"
     })
     if (topic === "ask") {
-      talk.say("The AI Assistant can answer other questions.", { href: "/", label: "Open AI Assistant" })
+      talk.say("The AI assistant can answer other questions.", { href: "/", label: "Open AI assistant" })
     } else {
       const run: Record<Topic, () => Promise<void>> = {
         appointment: () => bookAppointment(talk),

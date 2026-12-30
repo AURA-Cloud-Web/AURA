@@ -22,7 +22,7 @@ test.describe("Calendar settings mocked UI flows", () => {
     })
 
     await page.goto("/settings/calendar")
-    await expect(page.getByText(/Google Calendar sync is not available yet/i)).toBeVisible()
+    await expect(page.getByText("Google Calendar is not available on this server yet.")).toBeVisible()
   })
 
   test("handles connect -> sync queued -> failed -> disconnect error recovery", async ({ page }) => {
@@ -73,12 +73,12 @@ test.describe("Calendar settings mocked UI flows", () => {
     })
 
     await page.goto("/settings/calendar")
-    await expect(page.getByText("Calendar Connected")).toBeVisible()
+    await expect(page.getByText("Connected", { exact: true })).toBeVisible()
     await page.locator("#google-calendar-sync-btn").click()
     await expect(page.getByText("Last sync failed")).toBeVisible()
 
     await page.locator("#google-calendar-disconnect-btn").click()
-    await expect(page.getByText("Calendar Connected")).toBeVisible()
+    await expect(page.locator("#google-calendar-disconnect-btn")).toBeVisible()
     await expect(page.getByText(/Could not disconnect Google Calendar/i)).toBeVisible()
   })
 })

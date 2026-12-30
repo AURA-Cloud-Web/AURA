@@ -2,9 +2,9 @@
 
 import { useEffect } from "react"
 import { useSession } from "next-auth/react"
-import { Loader2, ArrowUpRight } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
+import { PageLoading } from "@/components/ui/page-loading"
 import { WorkspaceShell } from "@/components/ui/workspace-shell"
 import { PrivacyPolicyContent } from "@/components/features/settings/PrivacyPolicyContent"
 
@@ -23,11 +23,7 @@ export default function PrivacySettingsPage() {
   }, [status, isGuest, router])
 
   if (status === "loading" || status === "unauthenticated" || isGuest) {
-    return (
-      <div className="flex h-[100dvh] items-center justify-center bg-aura-canvas">
-        <Loader2 className="size-7 animate-spin text-aura-cobalt" />
-      </div>
-    )
+    return <PageLoading />
   }
 
   return (
@@ -35,26 +31,16 @@ export default function PrivacySettingsPage() {
       section="settings"
       showAdminLink={session?.user?.isAdmin === true && session.user.role !== "admin"}
       activeHref="/settings/privacy"
-      title="Privacy & Data Sharing"
+      title="Privacy"
       subtitle="How AURA handles account, chat, and calendar information."
-      badge="Privacy"
       showCalendarSettings={hasCalendarSettings}
-      contentClassName="max-w-3xl space-y-5"
+      contentClassName="max-w-3xl space-y-8"
     >
-      <div className="rounded-2xl border border-border bg-card p-6 shadow-2xs">
-        <h2 className="text-lg font-bold text-foreground">AURA Privacy Policy</h2>
-        <p className="mt-2 text-sm leading-relaxed text-aura-slate">
-          This policy explains how AURA handles information you provide when using the assistant and optional Google Calendar features. Updated 21 December 2026.
-        </p>
-        <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm font-medium text-aura-cobalt-hover">
-          <Link href="/privacy" className="inline-flex items-center gap-1 underline">
-            Public policy <ArrowUpRight className="size-4" aria-hidden />
-          </Link>
-          <Link href="/terms" className="inline-flex items-center gap-1 underline">
-            Terms of Service <ArrowUpRight className="size-4" aria-hidden />
-          </Link>
-        </div>
-      </div>
+      <p className="max-w-prose text-pretty text-base leading-relaxed text-aura-slate">
+        What AURA keeps when you use the assistant and Google Calendar, and how to delete it. Updated 21 December 2026. See
+        also the <Link href="/privacy" className="font-medium text-aura-cobalt-hover underline underline-offset-2">public policy</Link>{" "}
+        and the <Link href="/terms" className="font-medium text-aura-cobalt-hover underline underline-offset-2">Terms of Service</Link>.
+      </p>
       <PrivacyPolicyContent />
     </WorkspaceShell>
   )

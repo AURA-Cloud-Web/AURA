@@ -11,8 +11,8 @@ import {
   AlertCircle,
   Shield,
 } from "lucide-react"
-import { BrandMark } from "@/components/ui/brand-mark"
 import { ThemeToggle } from "@/components/ui/theme-toggle"
+import { WelcomeMark } from "@/components/ui/welcome-mark"
 import { toastError } from "@/lib/toast"
 
 function GoogleIcon({ className }: { className?: string }) {
@@ -98,19 +98,11 @@ function LoginCard() {
   }
 
   return (
-    <div className="w-full rounded-2xl border border-aura-border bg-card p-5 shadow-composer sm:p-8">
-      <div className="mb-5">
-        <h1 className="text-2xl font-semibold tracking-tight text-aura-navy">Sign in</h1>
-        <p className="mt-2 text-sm text-aura-slate">
-          Use your <span className="font-mono font-medium text-aura-cobalt-hover">@dau.ac.in</span> Google
-          account.
-        </p>
-      </div>
-
+    <div className="w-full">
       {errorMsg && (
         <div
           role="alert"
-          className="mb-4 flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 p-3 text-xs leading-relaxed text-destructive"
+          className="mb-4 flex items-start gap-2.5 rounded-xl bg-red-50 px-4 py-3 text-sm text-destructive"
         >
           <AlertCircle className="mt-0.5 size-4 shrink-0" />
           <span>{errorMsg}</span>
@@ -121,7 +113,7 @@ function LoginCard() {
         type="button"
         onClick={handleGoogleSignIn}
         disabled={loading !== null}
-        className="flex min-h-12 w-full cursor-pointer items-center justify-center gap-2.5 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-action-hover active:scale-[0.99] disabled:opacity-60"
+        className="flex min-h-12 w-full cursor-pointer items-center justify-center gap-2.5 rounded-xl bg-primary px-4 text-base font-semibold text-primary-foreground transition-colors hover:bg-action-hover disabled:opacity-60"
       >
         {loading === "google" ? (
           <Loader2 className="size-4 animate-spin" />
@@ -130,14 +122,10 @@ function LoginCard() {
             <GoogleIcon className="size-3.5" />
           </span>
         )}
-        Continue with Google Workspace
+        Continue with your DAU account
       </button>
 
-      <div className="my-4 flex items-center gap-3 text-[11px] font-medium text-aura-slate">
-        <div className="h-px flex-1 bg-border" />
-        or
-        <div className="h-px flex-1 bg-border" />
-      </div>
+      <p className="mb-6 mt-2 text-center text-sm text-aura-slate">Google opens next. Use your @dau.ac.in email.</p>
 
       <button
         type="button"
@@ -146,18 +134,18 @@ function LoginCard() {
           window.location.href = "/api/auth/guest"
         }}
         disabled={loading !== null}
-        className="flex min-h-12 w-full disabled:opacity-60 cursor-pointer items-center justify-center rounded-xl border border-accent-foreground/30 bg-accent px-4 text-sm font-medium text-accent-foreground transition-colors hover:border-accent-foreground hover:bg-blue-100 dark:hover:bg-accent-foreground/20"
+        className="flex min-h-12 w-full items-center justify-center rounded-xl border border-input bg-card px-4 text-base font-medium text-aura-navy-soft transition-colors hover:border-hover-line hover:bg-accent hover:text-accent-foreground disabled:opacity-60"
       >
-        {loading === "guest" ? "Opening chat…" : "Continue as Guest"}
+        {loading === "guest" ? "Opening chat…" : "Continue as guest"}
       </button>
-      <p className="mt-2 text-center text-xs leading-relaxed text-aura-slate">
-        Guests can ask about public university information. Sign in for your timetable and settings.
+      <p className="mt-2 text-balance text-center text-sm text-aura-slate">
+        Guests can ask about admissions, programs and campus life.
       </p>
 
       {process.env.NODE_ENV === "development" && (
         <div className="mt-5 border-t border-border pt-4">
-          <p className="mb-2 text-center text-[10px] font-semibold uppercase tracking-wider text-quiet">
-            Dev Access
+          <p className="mb-2 text-center text-2xs font-semibold text-quiet">
+            Development accounts
           </p>
           <div className="grid grid-cols-3 gap-2">
             <button
@@ -208,27 +196,24 @@ function LoginCard() {
 
 export default function LoginPage() {
   return (
-    <main id="main-content" className="flex min-h-dvh flex-col items-center justify-center bg-aura-canvas px-4 py-8">
+    <main id="main-content" className="flex min-h-dvh flex-col items-center justify-center bg-background px-5 py-12">
       <div className="absolute right-3 top-3 sm:right-5 sm:top-5"><ThemeToggle /></div>
-      <div className="w-full max-w-[27rem] space-y-7">
-        <div className="text-center">
-          <div className="flex items-center justify-center gap-3">
-            <BrandMark className="size-12 sm:size-14" />
-            <span className="text-3xl font-bold tracking-[-0.045em] text-aura-navy sm:text-4xl">AURA</span>
-          </div>
-          <p className="mt-4 text-xl font-semibold tracking-tight text-aura-navy">DAU AI Assistant</p>
-          <p className="mt-1 text-sm text-aura-slate">Dhirubhai Ambani University</p>
-        </div>
-        <div>
-          <Suspense fallback={<div className="grid h-80 place-items-center" role="status">Loading sign-in…</div>}>
-            <LoginCard />
-          </Suspense>
-          <footer className="mt-5 flex flex-wrap items-center justify-center gap-5 text-sm text-aura-slate">
-            <Link href="/privacy" className="py-2 hover:text-aura-cobalt-hover hover:underline">Privacy</Link>
-            <Link href="/terms" className="py-2 hover:text-aura-cobalt-hover hover:underline">Terms</Link>
-          </footer>
-        </div>
+      <WelcomeMark className="w-full" />
+      <h1 className="mt-6 text-balance text-center text-3xl font-semibold tracking-[-0.035em] text-foreground sm:text-4xl">
+        Sign in to AURA
+      </h1>
+      <p className="mt-2 max-w-sm text-pretty text-center text-base text-aura-slate">
+        Your timetable, meetings and answers about Dhirubhai Ambani University.
+      </p>
+      <div className="mt-8 w-full max-w-sm">
+        <Suspense fallback={<div className="grid h-60 place-items-center" role="status">Loading sign-in…</div>}>
+          <LoginCard />
+        </Suspense>
       </div>
+      <footer className="mt-8 flex items-center gap-6 text-sm text-aura-slate">
+        <Link href="/privacy" className="py-2 hover:text-foreground hover:underline">Privacy</Link>
+        <Link href="/terms" className="py-2 hover:text-foreground hover:underline">Terms</Link>
+      </footer>
     </main>
   )
 }

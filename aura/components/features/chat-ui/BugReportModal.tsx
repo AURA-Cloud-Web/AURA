@@ -8,10 +8,12 @@ import {
   useState,
 } from "react"
 import { flushSync } from "react-dom"
+import { inputClass } from "@/components/ui/fields"
+import { Button } from "@/components/ui/button"
 import { Dialog } from "@/components/ui/dialog"
 import { chatStorageScope } from "@/lib/auth/chat-storage"
 import { draftKey, useFormDraft } from "@/lib/draft"
-import { Bug, ImagePlus, ShieldCheck, X } from "lucide-react"
+import { ImagePlus, X } from "lucide-react"
 import { toast } from "sonner"
 import { useSession } from "next-auth/react"
 import { FieldError } from "@/components/ui/field-error"
@@ -26,12 +28,12 @@ interface BugReportModalProps {
 }
 
 const BUG_CATEGORIES: { value: string; label: string }[] = [
-  { value: "chat_ai", label: "Chat / AI" },
+  { value: "chat_ai", label: "Chat" },
   { value: "timetable", label: "Timetable" },
   { value: "calendar", label: "Calendar" },
-  { value: "login_auth", label: "Login / Auth" },
-  { value: "performance", label: "Performance" },
-  { value: "ui_ux", label: "UI / Design" },
+  { value: "login_auth", label: "Signing in" },
+  { value: "performance", label: "Speed" },
+  { value: "ui_ux", label: "Design" },
   { value: "other", label: "Other" },
 ]
 
@@ -98,7 +100,7 @@ function BugReportDialog({ onClose }: { onClose: () => void }) {
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
-    if (!show({ bug: !queryText.trim() ? "Please describe the bug before submitting" : undefined })) return
+    if (!show({ bug: !queryText.trim() ? "Say what went wrong first." : undefined })) return
 
     setSubmitting(true)
     try {
@@ -116,7 +118,7 @@ function BugReportDialog({ onClose }: { onClose: () => void }) {
 
       settleIdempotencyKey(key)
       flushSync(() => { setQueryText(""); setCategory("other") })
-      toast.success("Bug reported — thanks! We'll look into it.")
+      toast.success("Thanks. Your report is in.")
       onClose()
     } catch (err) {
       toastError(err instanceof Error ? err.message : "Could not submit report")
@@ -125,53 +127,29 @@ function BugReportDialog({ onClose }: { onClose: () => void }) {
     }
   }
 
-  const role = session?.user?.role ?? "unknown"
-  const displayRole = role
-    .replace("faculty_", "Faculty – ")
-    .replace("dean_", "Dean – ")
-    .replace(/\b\w/g, (c) => c.toUpperCase())
-
   return (
     <Dialog label="Report a bug" onClose={onClose}
       className="mx-auto mb-0 mt-auto max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-t-3xl p-6 shadow-xl sm:my-auto sm:rounded-2xl">
         <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-input sm:hidden" aria-hidden="true" />
         <div className="mb-5 flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-accent text-aura-cobalt ring-1 ring-blue-200/80">
-              <Bug className="size-4" />
-            </span>
-            <div>
-              <h2 className="text-base font-bold tracking-tight text-aura-navy">Report a Bug</h2>
-              <p className="text-xs text-quiet">
-                Tell us what broke and we&apos;ll investigate.
-              </p>
-            </div>
+          <div>
+            <h2 className="text-lg font-semibold tracking-tight text-foreground">Report a bug</h2>
+            <p className="mt-0.5 text-sm text-quiet">
+              {session?.user?.email ? `Sent as ${session.user.email}.` : "Tell us what broke."}
+            </p>
           </div>
-          <button
-            type="button"
+          <Button variant="ghost" size="icon"
             onClick={onClose}
             aria-label="Close"
-            className="rounded-lg p-1.5 text-quiet transition-colors hover:bg-muted hover:text-aura-navy"
+           
           >
             <X className="size-5" />
-          </button>
-        </div>
-
-        <div className="mb-5 flex items-center justify-between gap-3 rounded-xl border border-border bg-aura-surface-subtle px-3.5 py-2.5">
-          <div className="min-w-0">
-            <div className="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-aura-cobalt">
-              <ShieldCheck className="size-3" /> Submitting as
-            </div>
-            <div className="truncate text-xs font-semibold text-aura-navy">{displayRole}</div>
-            {session?.user?.email && (
-              <div className="truncate text-[11px] text-quiet">{session.user.email}</div>
-            )}
-          </div>
+          </Button>
         </div>
 
         <form noValidate onChange={clearEdited} onSubmit={handleSubmit} className="flex flex-col gap-4">
           <div className="flex flex-col gap-1.5">
-            <span className="text-xs font-semibold text-aura-navy-soft">Category</span>
+            <span className="text-xs font-medium text-aura-navy-soft">What is it about?</span>
             <div className="flex flex-wrap gap-1.5" role="group" aria-label="Bug category">
               {BUG_CATEGORIES.map((c) => {
                 const selected = category === c.value
@@ -182,10 +160,10 @@ function BugReportDialog({ onClose }: { onClose: () => void }) {
                     aria-pressed={selected}
                     onClick={() => setCategory(c.value)}
                     className={cn(
-                      "rounded-full px-3 py-1.5 text-xs font-medium transition-colors",
+                      "rounded-full border px-3 py-1.5 text-sm font-medium transition-colors",
                       selected
-                        ? "bg-primary text-primary-foreground shadow-2xs"
-                        : "border border-border bg-aura-surface-subtle text-aura-slate hover:border-hover-line hover:bg-accent hover:text-aura-cobalt-hover",
+                        ? "border-accent-foreground bg-accent text-accent-foreground"
+                        : "border-input text-aura-slate hover:border-hover-line hover:bg-accent hover:text-foreground",
                     )}
                   >
                     {c.label}
@@ -197,22 +175,22 @@ function BugReportDialog({ onClose }: { onClose: () => void }) {
 
           <div className="flex flex-col gap-1.5">
             <div className="flex items-center justify-between">
-              <label htmlFor={field("bug").id} className="text-xs font-semibold text-aura-navy-soft">
-                Describe the bug <span className="text-destructive">*</span>
+              <label htmlFor={field("bug").id} className="text-xs font-medium text-aura-navy-soft">
+                What went wrong?
               </label>
-              <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-quiet">
-                {queryText.length}/5000
-              </span>
+              {queryText.length > 4500 ? (
+                <span className="text-xs tabular-nums text-quiet">{5000 - queryText.length} letters left</span>
+              ) : null}
             </div>
             <textarea
               {...field("bug")}
               rows={4}
               value={queryText}
               onChange={(e) => setQueryText(e.target.value)}
-              placeholder="What went wrong? What were you doing when it happened?"
+              placeholder="What did you do, and what happened instead?"
               maxLength={5000}
               required
-              className="resize-none rounded-xl border border-border bg-aura-surface-subtle px-3 py-2.5 text-sm text-aura-navy-soft outline-none transition-colors placeholder:text-quiet focus:border-aura-cobalt focus:bg-card focus:ring-2 focus:ring-blue-500/15"
+              className={`${inputClass} resize-none`}
             />
             <FieldError {...fieldError("bug")} />
             {restored && queryText ? (
@@ -228,7 +206,7 @@ function BugReportDialog({ onClose }: { onClose: () => void }) {
 
           {screenshotsEnabled && (
             <div className="flex flex-col gap-1.5">
-              <span className="text-xs font-semibold text-aura-navy-soft">
+              <span className="text-xs font-medium text-aura-navy-soft">
                 Screenshot <span className="font-normal text-quiet">(optional)</span>
               </span>
 
@@ -248,7 +226,7 @@ function BugReportDialog({ onClose }: { onClose: () => void }) {
                   >
                     <X className="size-4" />
                   </button>
-                  <div className="border-t border-border px-3 py-1.5 text-[11px] text-quiet">
+                  <div className="border-t border-border px-3 py-1.5 text-2xs text-quiet">
                     {image?.name ?? "screenshot"}
                   </div>
                 </div>
@@ -264,7 +242,7 @@ function BugReportDialog({ onClose }: { onClose: () => void }) {
                 >
                   <ImagePlus className="size-5" />
                   <span className="text-xs font-medium">Click to attach a screenshot</span>
-                  <span className="text-[11px] text-quiet">
+                  <span className="text-2xs text-quiet">
                     PNG, JPG, WEBP, GIF — max 5 MB
                   </span>
                 </button>
@@ -282,20 +260,19 @@ function BugReportDialog({ onClose }: { onClose: () => void }) {
           )}
 
           <div className="mt-1 flex items-center justify-end gap-2">
-            <button
-              type="button"
+            <Button variant="outline"
               onClick={onClose}
-              className="rounded-xl border border-border bg-card px-4 py-2.5 text-sm font-semibold text-aura-slate transition-colors hover:bg-aura-surface-subtle"
+             
             >
               Cancel
-            </button>
-            <button
+            </Button>
+            <Button
               type="submit"
               disabled={submitting}
-              className="inline-flex items-center justify-center rounded-xl bg-primary hover:bg-action-hover px-5 py-2.5 text-sm font-semibold text-primary-foreground shadow-xs transition-all hover:brightness-105 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50"
+             
             >
               {submitting ? "Submitting…" : "Submit report"}
-            </button>
+            </Button>
           </div>
         </form>
     </Dialog>

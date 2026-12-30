@@ -1,21 +1,8 @@
 "use client"
 
 import React, { useCallback, useEffect, useRef, useState } from "react"
-import {
-  Bug,
-  Loader2,
-  AlertCircle,
-  ImageIcon,
-  X,
-  RefreshCw,
-  LayoutGrid,
-  BarChart3,
-  ChevronRight,
-  ChevronLeft,
-  Clock,
-  Search,
-  User,
-} from "lucide-react"
+import { Loader2, ImageIcon, X, RefreshCw, ChevronRight, ChevronLeft, Search } from "lucide-react"
+import { Button } from "@/components/ui/button"
 import { Dialog } from "@/components/ui/dialog"
 import {
   BarChart,
@@ -32,6 +19,9 @@ import {
 } from "recharts"
 import { CalendarFailuresPanel } from "@/components/features/dashboard/CalendarFailuresPanel"
 import { ErrorReportsPanel } from "@/components/features/dashboard/ErrorReportsPanel"
+import { ErrorNotice, SectionHeading, Stats } from "@/components/ui/aura-primitives"
+import { inputClass } from "@/components/ui/fields"
+import { humanize } from "@/lib/labels"
 import { LoadMore } from "@/components/ui/load-more"
 import { appendPage } from "@/lib/api/paging"
 import { formatDay } from "@/lib/format"
@@ -71,38 +61,32 @@ interface BugStats {
 
 // Keep in sync with server/api/schemas.py BUG_CATEGORIES.
 const CATEGORY_LABELS: Record<string, string> = {
-  chat_ai: "AURA Chat / AI",
+  chat_ai: "Chat",
   timetable: "Timetable",
   calendar: "Calendar",
-  login_auth: "Login / Auth",
-  performance: "Performance",
-  ui_ux: "UI / Design",
+  login_auth: "Signing in",
+  performance: "Speed",
+  ui_ux: "Design",
   other: "Other",
 }
 
 const STATUS_META: Record<
   BugStatus,
-  { label: string; accent: string; dot: string; bg: string; chartColor: string }
+  { label: string; dot: string; chartColor: string }
 > = {
   open: {
     label: "Open",
-    accent: "border-red-200",
     dot: "bg-destructive",
-    bg: "bg-red-50/70",
     chartColor: "var(--destructive)",
   },
   in_progress: {
-    label: "In Progress",
-    accent: "border-blue-200",
+    label: "In progress",
     dot: "bg-chart-3",
-    bg: "bg-aura-surface-subtle",
     chartColor: "var(--chart-3)",
   },
   resolved: {
     label: "Resolved",
-    accent: "border-emerald-200",
     dot: "bg-chart-2",
-    bg: "bg-emerald-50/70",
     chartColor: "var(--chart-2)",
   },
 }
@@ -213,7 +197,7 @@ function BugCard({
   const nextStatus = currentIdx < STATUS_ORDER.length - 1 ? STATUS_ORDER[currentIdx + 1] : null
 
   return (
-    <div className={`rounded-xl border bg-aura-surface-subtle p-3.5 flex flex-col gap-2.5 ${selected ? "border-aura-cobalt" : "border-border"}`}>
+    <div className={`flex flex-col gap-2.5 rounded-xl border bg-card p-3.5 ${selected ? "border-aura-cobalt" : "border-border"}`}>
       <div className="flex items-center gap-2">
         <input
           type="checkbox"
@@ -222,17 +206,16 @@ function BugCard({
           aria-label={`Select report ${report.id}`}
           className="size-4 shrink-0 accent-theme-yellow"
         />
-        <span className="rounded-full border border-aura-border-strong bg-aura-canvas px-2 py-0.5 text-[10px] font-medium text-aura-navy-soft">
+        <span className="text-xs font-semibold text-foreground">
           {categoryLabel(report.category)}
         </span>
-        <span className="ml-auto text-[10px] text-aura-slate shrink-0 flex items-center gap-1">
-          <Clock className="size-2.5" />
+        <span className="ml-auto text-2xs text-aura-slate shrink-0 flex items-center gap-1">
           {timeAgo(report.created_at)}
         </span>
       </div>
 
       <p
-        className={`text-xs text-aura-navy-soft leading-relaxed whitespace-pre-wrap ${expanded ? "" : "line-clamp-4"}`}
+        className={`whitespace-pre-wrap text-sm leading-relaxed text-aura-navy-soft [overflow-wrap:anywhere] ${expanded ? "" : "line-clamp-4"}`}
       >
         {report.query_text}
       </p>
@@ -240,62 +223,41 @@ function BugCard({
         <button
           type="button"
           onClick={() => setExpanded((v) => !v)}
-          className="self-start text-[10px] text-aura-cobalt hover:underline"
+          className="self-start text-2xs text-aura-cobalt hover:underline"
         >
           {expanded ? "Show less" : "Show more"}
         </button>
       )}
 
       {report.has_screenshot && (
-        <button
-          type="button"
+        <Button variant="outline" size="sm" className="self-start"
           onClick={() => onViewScreenshot(report.id)}
-          className="flex items-center gap-1.5 self-start rounded-lg border border-aura-border-strong bg-aura-canvas px-2.5 py-1.5 text-[10px] text-aura-navy-soft hover:border-aura-cobalt hover:text-aura-cobalt transition-colors"
+         
         >
           <ImageIcon className="size-3" />
           View screenshot
-        </button>
+        </Button>
       )}
 
-      <div className="flex items-center gap-1.5 text-[10px] text-aura-slate pt-1 border-t border-border mt-0.5">
-        <User className="size-2.5" />
-        <span className="font-mono truncate">{report.erp_id}</span>
-        <span className="text-quiet">·</span>
-        <span className="capitalize">{report.role}</span>
-      </div>
+      <p className="text-xs text-quiet">
+        {humanize(report.role)} {report.erp_id}
+        {report.resolved_by && report.status === "resolved"
+          ? `, resolved by ${report.resolved_by}${report.resolved_at ? ` ${timeAgo(report.resolved_at)}` : ""}`
+          : ""}
+      </p>
 
-      {report.resolved_by && report.status === "resolved" && (
-        <div className="text-[10px] text-emerald-700/80">
-          Resolved by {report.resolved_by}
-          {report.resolved_at ? ` · ${timeAgo(report.resolved_at)}` : ""}
-        </div>
-      )}
-
-      <div className="flex items-center justify-between gap-2 pt-1">
-        <button
-          type="button"
-          disabled={!prevStatus || moving}
-          onClick={() => prevStatus && onMove(report, prevStatus)}
-          className="flex items-center gap-1 rounded-lg px-2 py-1.5 text-[10px] text-aura-slate hover:bg-aura-surface-muted hover:text-foreground disabled:opacity-30 disabled:hover:bg-transparent transition-colors"
-        >
-          <ChevronLeft className="size-3" />
-          {prevStatus ? STATUS_META[prevStatus].label : ""}
-        </button>
-        <button
-          type="button"
-          disabled={!nextStatus || moving}
-          onClick={() => nextStatus && onMove(report, nextStatus)}
-          className="flex items-center gap-1 rounded-lg bg-aura-surface-muted px-2.5 py-1.5 text-[10px] font-medium text-aura-navy-soft hover:bg-subtle-line disabled:opacity-30 transition-colors"
-        >
-          {moving ? (
-            <Loader2 className="size-3 animate-spin" />
-          ) : (
-            <>
-              {nextStatus ? STATUS_META[nextStatus].label : "Done"}
-              <ChevronRight className="size-3" />
-            </>
-          )}
-        </button>
+      <div className="flex items-center justify-between gap-2 border-t border-border pt-2">
+        {prevStatus ? (
+          <Button variant="ghost" size="sm" disabled={moving} onClick={() => onMove(report, prevStatus)} className="-ml-2">
+            <ChevronLeft aria-hidden="true" /> {STATUS_META[prevStatus].label}
+          </Button>
+        ) : <span />}
+        {nextStatus ? (
+          <Button variant="ghost" size="sm" disabled={moving} onClick={() => onMove(report, nextStatus)} className="-mr-2">
+            {STATUS_META[nextStatus].label}
+            {moving ? <Loader2 className="animate-spin" aria-hidden="true" /> : <ChevronRight aria-hidden="true" />}
+          </Button>
+        ) : null}
       </div>
     </div>
   )
@@ -307,7 +269,7 @@ function BoardSkeleton() {
   return (
     <div role="status" aria-label="Loading bug reports" className="grid grid-cols-1 gap-4 md:grid-cols-3">
       {STATUS_ORDER.map((status) => (
-        <div key={status} className={`min-h-[200px] space-y-3 rounded-2xl border p-3.5 ${STATUS_META[status].accent} ${STATUS_META[status].bg}`}>
+        <div key={status} className="min-h-[200px] space-y-3 rounded-2xl bg-muted p-3">
           <div className="h-4 w-24 animate-pulse rounded bg-aura-surface-muted motion-reduce:animate-none" />
           {[0, 1].map((card) => (
             <div key={card} className="h-36 animate-pulse rounded-xl border border-border bg-aura-surface-subtle motion-reduce:animate-none" />
@@ -346,12 +308,12 @@ function BoardView({
   onViewScreenshot: (id: number) => void
 }) {
   const filtered = Object.values(filters).some((value) => value.trim())
-  const selectStyle = "rounded-lg border border-aura-border-strong bg-aura-surface-muted px-2.5 py-1.5 text-xs text-aura-navy-soft outline-none focus:border-aura-cobalt"
+  const selectStyle = `${inputClass} sm:w-auto`
   return (
     <>
-      <div className="mb-5 flex flex-wrap items-center gap-2">
-        <div className="relative min-w-48 flex-1 sm:max-w-72">
-          <Search aria-hidden className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-quiet" />
+      <div className="mb-5 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
+        <div className="relative col-span-2 min-w-56 flex-1">
+          <Search aria-hidden className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-quiet" />
           <input
             type="search"
             aria-label="Search reports"
@@ -359,7 +321,7 @@ function BoardView({
             maxLength={200}
             value={filters.q}
             onChange={(e) => onFiltersChange({ q: e.target.value })}
-            className={`${selectStyle} w-full pl-8`}
+            className={`${inputClass} pl-9`}
           />
         </div>
         <select
@@ -397,10 +359,7 @@ function BoardView({
       {loading ? (
         <BoardSkeleton />
       ) : !board || STATUS_ORDER.every((status) => board[status].total === 0) ? (
-        <div className="text-center py-16 rounded-xl bg-aura-surface-subtle border border-border">
-          <Bug className="size-6 mx-auto mb-2 text-quiet" />
-          <p className="text-xs text-aura-slate">{filtered ? "No reports match these filters." : "No bug reports found."}</p>
-        </div>
+        <p className="rounded-xl bg-muted px-4 py-12 text-center text-sm text-aura-slate">{filtered ? "No reports match these filters." : "No bug reports found."}</p>
       ) : (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           {STATUS_ORDER.map((status) => {
@@ -409,7 +368,7 @@ function BoardView({
             return (
               <div
                 key={status}
-                className={`rounded-2xl border ${meta.accent} ${meta.bg} p-3.5 flex flex-col gap-3 min-h-[200px]`}
+                className="flex flex-col gap-3 rounded-2xl bg-muted p-3 md:min-h-[200px]"
               >
                 <div className="flex items-center justify-between px-1">
                   <div className="flex items-center gap-2">
@@ -419,19 +378,19 @@ function BoardView({
                         aria-label={`Select all shown in ${meta.label}`}
                         checked={items.every((r) => selected.has(r.id))}
                         onChange={() => onSelectColumn(status)}
-                        className="size-4 accent-theme-yellow"
+                        className="size-4 accent-primary"
                       />
                     ) : null}
                     <span className={`size-2 rounded-full ${meta.dot}`} />
-                    <h3 className="text-xs font-semibold text-aura-navy-soft">{meta.label}</h3>
+                    <h3 className="text-base font-semibold tracking-tight text-foreground">{meta.label}</h3>
                   </div>
-                  <span className="rounded-full bg-aura-surface-subtle px-2 py-0.5 text-[10px] font-mono text-aura-slate">
+                  <span className="text-sm tabular-nums text-aura-slate">
                     {total}
                   </span>
                 </div>
                 <div className="flex flex-col gap-3 max-h-[70vh] overflow-y-auto pr-0.5">
                   {items.length === 0 ? (
-                    <p className="text-[10px] text-quiet px-1">Nothing here.</p>
+                    <p className="text-2xs text-quiet px-1">Nothing here.</p>
                   ) : (
                     items.map((r) => (
                       <BugCard
@@ -473,10 +432,7 @@ function StatsView({ stats, loading }: { stats: BugStats | null; loading: boolea
 
   if (!stats || stats.total === 0) {
     return (
-      <div className="text-center py-16 rounded-xl bg-aura-surface-subtle border border-border">
-        <BarChart3 className="size-6 mx-auto mb-2 text-quiet" />
-        <p className="text-xs text-aura-slate">No bug report data yet.</p>
-      </div>
+      <p className="rounded-xl bg-muted px-4 py-12 text-center text-sm text-aura-slate">No bug report data yet.</p>
     )
   }
 
@@ -489,7 +445,7 @@ function StatsView({ stats, loading }: { stats: BugStats | null; loading: boolea
   const barData = stats.by_category.map((c) => ({
     category: categoryLabel(c.category),
     Open: c.open,
-    "In Progress": c.in_progress,
+    "In progress": c.in_progress,
     Resolved: c.resolved,
   }))
 
@@ -497,37 +453,24 @@ function StatsView({ stats, loading }: { stats: BugStats | null; loading: boolea
 
   return (
     <div className="space-y-6">
-      {/* Summary cards */}
-      <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
-        <div className="rounded-xl bg-aura-surface-subtle border border-subtle-line p-4">
-          <div className="text-xs text-aura-slate mb-1">Total Reports</div>
-          <div className="text-2xl font-bold text-foreground">{stats.total}</div>
-        </div>
-        {STATUS_ORDER.map((s) => (
-          <div
-            key={s}
-            className={`rounded-xl border p-4 ${STATUS_META[s].accent} ${STATUS_META[s].bg}`}
-          >
-            <div className="flex items-center gap-1.5 text-xs text-aura-slate mb-1">
-              <span className={`size-1.5 rounded-full ${STATUS_META[s].dot}`} />
-              {STATUS_META[s].label}
-            </div>
-            <div className="text-2xl font-bold text-foreground">{stats.by_status[s]}</div>
-          </div>
-        ))}
-      </div>
+      <Stats
+        items={[
+          { label: "All reports", value: stats.total },
+          ...STATUS_ORDER.map((status) => ({ label: STATUS_META[status].label, value: stats.by_status[status] })),
+        ]}
+      />
 
       {topCategory && (
-        <div className="rounded-xl border border-blue-200 bg-aura-surface-subtle p-4 text-xs text-aura-navy-soft">
-          <span className="font-semibold text-aura-cobalt">{categoryLabel(topCategory.category)}</span>{" "}
-          has the most bug reports overall ({topCategory.total} total — {topCategory.open} still open).
-        </div>
+        <p className="text-sm text-aura-slate">
+          Most reports are about <span className="font-semibold text-foreground">{categoryLabel(topCategory.category).toLowerCase()}</span>:{" "}
+          {topCategory.total} in all, {topCategory.open} still open.
+        </p>
       )}
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
         {/* Category breakdown */}
         <div className="lg:col-span-3 rounded-2xl border border-border bg-card p-5">
-          <h3 className="text-sm font-semibold text-aura-navy-soft mb-4">Bugs by Category</h3>
+          <h3 className="text-base font-semibold tracking-tight text-foreground mb-4">By category</h3>
           <div className="h-[320px] w-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={barData} margin={{ top: 10, right: 10, bottom: 10, left: 0 }}>
@@ -535,7 +478,7 @@ function StatsView({ stats, loading }: { stats: BugStats | null; loading: boolea
                 <XAxis
                   dataKey="category"
                   stroke="var(--input)"
-                  tick={{ fill: "var(--muted-foreground)", fontSize: 10 }}
+                  tick={{ fill: "var(--muted-foreground)", fontSize: 11 }}
                   interval={0}
                   angle={-25}
                   textAnchor="end"
@@ -552,7 +495,7 @@ function StatsView({ stats, loading }: { stats: BugStats | null; loading: boolea
                 />
                 <Legend wrapperStyle={{ fontSize: 11 }} />
                 <Bar dataKey="Open" stackId="a" fill={STATUS_META.open.chartColor} />
-                <Bar dataKey="In Progress" stackId="a" fill={STATUS_META.in_progress.chartColor} />
+                <Bar dataKey="In progress" stackId="a" fill={STATUS_META.in_progress.chartColor} />
                 <Bar dataKey="Resolved" stackId="a" fill={STATUS_META.resolved.chartColor} radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
@@ -561,7 +504,7 @@ function StatsView({ stats, loading }: { stats: BugStats | null; loading: boolea
 
         {/* Status split */}
         <div className="lg:col-span-2 rounded-2xl border border-border bg-card p-5">
-          <h3 className="text-sm font-semibold text-aura-navy-soft mb-4">Status Split</h3>
+          <h3 className="text-base font-semibold tracking-tight text-foreground mb-4">By status</h3>
           <div className="h-[320px] w-full">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
@@ -594,14 +537,14 @@ function StatsView({ stats, loading }: { stats: BugStats | null; loading: boolea
 
       {/* Category table */}
       <div className="rounded-2xl border border-border bg-card p-5">
-        <h3 className="text-sm font-semibold text-aura-navy-soft mb-4">Category Breakdown</h3>
+        <h3 className="text-base font-semibold tracking-tight text-foreground mb-4">All numbers</h3>
         <div className="overflow-x-auto">
-          <table className="w-full text-xs">
+          <table className="w-full text-xs [&_td+td]:pl-2 sm:[&_td+td]:pl-3 [&_th]:align-bottom [&_th+th]:pl-2 sm:[&_th+th]:pl-3">
             <thead>
               <tr className="text-left text-aura-slate border-b border-border">
                 <th className="pb-2 font-medium">Category</th>
                 <th className="pb-2 font-medium text-right">Open</th>
-                <th className="pb-2 font-medium text-right">In Progress</th>
+                <th className="pb-2 font-medium text-right">In progress</th>
                 <th className="pb-2 font-medium text-right">Resolved</th>
                 <th className="pb-2 font-medium text-right">Total</th>
               </tr>
@@ -775,75 +718,50 @@ export function BugReportsDashboard() {
 
   return (
     <>
-    <div className="rounded-2xl border border-border bg-card p-5 animate-in fade-in slide-in-from-bottom-4 duration-500">
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5">
-          <div className="flex size-8 items-center justify-center rounded-lg bg-red-50 border border-red-200 text-destructive">
-            <Bug className="size-4" />
+    <div className="rounded-2xl border border-border bg-card p-5">
+      <SectionHeading
+        title="Bug reports"
+        subtitle="What people sent with “Report a bug”."
+        className="mb-5"
+        action={
+          <div className="flex items-center gap-2">
+            <div role="group" aria-label="View" className="flex rounded-lg bg-muted p-1">
+              {(["board", "stats"] as const).map((name) => (
+                <button
+                  key={name}
+                  type="button"
+                  aria-pressed={tab === name}
+                  onClick={() => setTab(name)}
+                  className={`rounded-md px-3 py-1 text-sm font-medium transition-colors ${
+                    tab === name ? "bg-card text-foreground shadow-sm" : "text-aura-slate hover:text-foreground"
+                  }`}
+                >
+                  {name === "board" ? "Board" : "Statistics"}
+                </button>
+              ))}
+            </div>
+            <Button variant="ghost" size="icon" onClick={refresh} aria-label="Refresh">
+              <RefreshCw className={loadingReports || loadingStats ? "animate-spin" : ""} aria-hidden="true" />
+            </Button>
           </div>
-          <div>
-            <h2 className="text-sm font-semibold text-aura-navy-soft">Bug Reports</h2>
-            <p className="text-[10px] text-aura-slate">
-              Triage and resolve bugs filed from the &quot;Report a Bug&quot; panel.
-            </p>
-          </div>
-        </div>
+        }
+      />
 
-        <div className="flex items-center gap-2">
-          <div className="flex rounded-lg border border-aura-border-strong bg-aura-canvas p-0.5">
-            <button
-              type="button"
-              onClick={() => setTab("board")}
-              className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
-                tab === "board" ? "bg-aura-surface-muted text-foreground" : "text-aura-slate hover:text-aura-navy-soft"
-              }`}
-            >
-              <LayoutGrid className="size-3.5" />
-              Board
-            </button>
-            <button
-              type="button"
-              onClick={() => setTab("stats")}
-              className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
-                tab === "stats" ? "bg-aura-surface-muted text-foreground" : "text-aura-slate hover:text-aura-navy-soft"
-              }`}
-            >
-              <BarChart3 className="size-3.5" />
-              Statistics
-            </button>
-          </div>
-          <button
-            type="button"
-            onClick={refresh}
-            aria-label="Refresh"
-            className="rounded-lg p-2 text-aura-slate hover:bg-aura-surface-muted hover:text-foreground transition-colors"
-          >
-            <RefreshCw className={`size-3.5 ${loadingReports || loadingStats ? "animate-spin" : ""}`} />
-          </button>
-        </div>
-      </div>
-
-      {error && (
-        <div className="mb-4 flex items-center gap-2 rounded-xl border border-red-200 bg-red-50/70 p-3 text-xs text-destructive">
-          <AlertCircle className="size-4 shrink-0" />
-          <span>{error}</span>
-        </div>
-      )}
+      {error && <ErrorNotice className="mb-4">{error}</ErrorNotice>}
 
       {tab === "board" && selected.size > 0 ? (
         <div role="group" aria-label="Selected reports" className="sticky top-2 z-10 mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-aura-cobalt bg-card p-2.5 text-xs shadow-md">
           <span className="px-1 font-semibold text-aura-navy-soft" aria-live="polite">{selected.size} selected</span>
           <span className="text-aura-slate">Move to</span>
           {STATUS_ORDER.map((status) => (
-            <button
+            <Button variant="outline" size="sm"
               key={status}
-              type="button"
               disabled={movingSelected || selected.size > MOVE_AT_ONCE}
               onClick={() => void moveSelected(status)}
-              className="rounded-lg border border-border px-2.5 py-1.5 font-medium text-aura-navy-soft hover:bg-aura-surface-muted disabled:opacity-40"
+             
             >
               {STATUS_META[status].label}
-            </button>
+            </Button>
           ))}
           {selected.size > MOVE_AT_ONCE ? <span className="text-aura-slate">Up to {MOVE_AT_ONCE} at a time.</span> : null}
           <button type="button" onClick={() => setSelected(new Set())} className="ml-auto px-1.5 py-1 text-aura-slate hover:text-foreground">

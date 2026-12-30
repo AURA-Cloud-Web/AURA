@@ -1,7 +1,8 @@
 "use client"
 
 import { useCallback, useEffect, useState } from "react"
-import { CalendarX2, RefreshCw } from "lucide-react"
+import { RefreshCw } from "lucide-react"
+import { Button } from "@/components/ui/button"
 import { RowsSkeleton } from "@/components/ui/skeleton"
 import { getErrorMessage, toastError, toastSuccess } from "@/lib/toast"
 
@@ -23,8 +24,6 @@ const DONE = {
 const when = (iso: string) =>
   new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })
 
-const buttonClass =
-  "rounded-lg border border-border px-2.5 py-1.5 text-xs font-medium text-aura-navy-soft hover:bg-aura-surface-subtle disabled:opacity-50"
 
 /** Classes AURA gave up on putting in someone's Google Calendar. */
 export function CalendarFailuresPanel() {
@@ -69,24 +68,22 @@ export function CalendarFailuresPanel() {
     <section aria-labelledby="calendar-failures-heading" className="mt-6 rounded-2xl border border-border bg-card p-5">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 id="calendar-failures-heading" className="flex items-center gap-2 text-sm font-semibold text-aura-navy-soft">
-            <CalendarX2 className="size-4 text-destructive" /> Failed calendar syncs
-          </h2>
-          <p className="mt-0.5 text-xs text-aura-slate">
+          <h2 id="calendar-failures-heading" className="text-base font-semibold tracking-tight text-foreground">Failed calendar syncs</h2>
+          <p className="mt-0.5 text-pretty text-sm text-quiet">
             Classes that did not reach a Google Calendar after several tries. Try again once the cause is fixed.
           </p>
         </div>
-        <button type="button" onClick={() => void load()} className={`inline-flex items-center gap-1.5 ${buttonClass}`}>
-          <RefreshCw className="size-3.5" /> Refresh
-        </button>
+        <Button variant="outline" size="sm" onClick={() => void load()}>
+          <RefreshCw aria-hidden="true" /> Refresh
+        </Button>
       </div>
 
       {failed ? (
-        <p role="alert" className="text-xs text-destructive">Could not load the failed syncs.</p>
+        <p role="alert" className="text-sm text-destructive">Could not load the failed syncs.</p>
       ) : failures === null ? (
         <RowsSkeleton label="Loading failed syncs…" rows={2} className="p-0" />
       ) : failures.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-input py-8 text-center text-xs text-quiet">No failed syncs.</p>
+        <p className="rounded-xl bg-muted px-4 py-6 text-center text-sm text-aura-slate">No failed syncs.</p>
       ) : (
         <>
           <ul className="divide-y divide-border rounded-xl border border-border">
@@ -94,18 +91,18 @@ export function CalendarFailuresPanel() {
               const name = `${failure.course ?? "Class"} for ${failure.erp_id}`
               return (
                 <li key={failure.id} className="flex flex-wrap items-center justify-between gap-3 p-3 text-xs">
-                  <div className="min-w-0 flex-1">
+                  <div className="min-w-0 flex-1 basis-60">
                     <p className="font-semibold text-aura-navy">{failure.removing ? "Removing " : ""}{name}</p>
                     <p className="mt-1 text-aura-slate [overflow-wrap:anywhere]">
-                      {when(failure.failed_at)} · tried {failure.attempts === 1 ? "once" : `${failure.attempts} times`}
-                      {failure.error ? ` · ${failure.error}` : ""}
+                      {when(failure.failed_at)}, tried {failure.attempts === 1 ? "once" : `${failure.attempts} times`}
+                      {failure.error ? `. ${failure.error}` : ""}
                     </p>
                   </div>
                   <div className="flex shrink-0 gap-2">
-                    <button type="button" disabled={busy !== null} onClick={() => void act(failure.id, "retry")}
-                      aria-label={`Try again: ${name}`} className={buttonClass}>Try again</button>
-                    <button type="button" disabled={busy !== null} onClick={() => void act(failure.id, "dismiss")}
-                      aria-label={`Dismiss: ${name}`} className={buttonClass}>Dismiss</button>
+                    <Button variant="outline" size="sm" disabled={busy !== null} onClick={() => void act(failure.id, "retry")}
+                      aria-label={`Try again: ${name}`}>Try again</Button>
+                    <Button variant="ghost" size="sm" disabled={busy !== null} onClick={() => void act(failure.id, "dismiss")}
+                      aria-label={`Dismiss: ${name}`}>Dismiss</Button>
                   </div>
                 </li>
               )

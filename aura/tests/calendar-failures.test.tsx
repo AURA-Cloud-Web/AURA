@@ -24,7 +24,7 @@ beforeEach(() => {
 it("lists what failed and hands one back to the queue", async () => {
   render(<CalendarFailuresPanel />)
   expect(await screen.findByText("CT303 for 202401001")).toBeInTheDocument()
-  expect(screen.getByText(/tried 4 times · HTTP 403/)).toBeInTheDocument()
+  expect(screen.getByText(/tried 4 times\. HTTP 403/)).toBeInTheDocument()
 
   fireEvent.click(screen.getByRole("button", { name: "Try again: CT303 for 202401001" }))
   expect(await screen.findByText("No failed syncs.")).toBeInTheDocument()

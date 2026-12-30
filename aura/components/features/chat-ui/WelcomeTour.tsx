@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react"
 import { CalendarDays, FileSearch, Gauge, MessageSquare, X } from "lucide-react"
+import { Button } from "@/components/ui/button"
 import { Dialog } from "@/components/ui/dialog"
 
 const seenKey = (scope: string) => `aura-tour-v1:${encodeURIComponent(scope)}`
@@ -62,10 +63,10 @@ export function WelcomeTour({ scope, faculty }: { scope: string; faculty: boolea
         <button type="button" onClick={() => setStep(0)} className="min-h-10 font-semibold text-aura-cobalt-hover hover:underline">
           Take a quick tour
         </button>
-        <button type="button" onClick={finish} aria-label="No thanks, hide the tour" title="Hide"
-          className="inline-flex size-8 items-center justify-center rounded-lg text-quiet hover:bg-muted hover:text-aura-navy">
+        <Button variant="ghost" size="icon" onClick={finish} aria-label="No thanks, hide the tour" title="Hide"
+         >
           <X className="size-3.5" />
-        </button>
+        </Button>
       </div>
       {current && step !== null ? (
         <Dialog label="Quick tour" onClose={finish} className="m-auto w-[min(92vw,26rem)] rounded-2xl p-6 shadow-xl">
@@ -78,13 +79,13 @@ export function WelcomeTour({ scope, faculty }: { scope: string; faculty: boolea
             <span className="text-xs text-aura-slate">{step + 1} of {steps.length}</span>
             <div className="flex gap-2">
               {step > 0 ? (
-                <button type="button" onClick={() => setStep(step - 1)}
-                  className="min-h-10 rounded-xl border border-border px-4 text-sm font-semibold text-aura-navy-soft hover:bg-aura-surface-subtle">Back</button>
+                <Button variant="outline" onClick={() => setStep(step - 1)}
+                 >Back</Button>
               ) : null}
-              <button type="button" autoFocus onClick={() => (step + 1 < steps.length ? setStep(step + 1) : finish())}
-                className="min-h-10 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground hover:bg-action-hover">
+              <Button autoFocus onClick={() => (step + 1 < steps.length ? setStep(step + 1) : finish())}
+               >
                 {step + 1 < steps.length ? "Next" : "Start asking"}
-              </button>
+              </Button>
             </div>
           </div>
         </Dialog>

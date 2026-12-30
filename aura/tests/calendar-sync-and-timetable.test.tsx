@@ -57,7 +57,7 @@ describe("Calendar sync, OAuth guard, and timetable UI", () => {
         onConfirm={vi.fn()}
       />,
     )
-    expect(screen.getByText("Apply timetable change?")).toBeInTheDocument()
+    expect(screen.getByText("Change your timetable?")).toBeInTheDocument()
     expect(screen.queryByText(/Google Calendar/)).not.toBeInTheDocument()
     expect(screen.getByRole("button", { name: "Confirm" })).toBeEnabled()
   })
@@ -121,7 +121,7 @@ describe("Calendar sync, OAuth guard, and timetable UI", () => {
     expect(JSON.parse(String(saveCohort?.[1]?.body))).toEqual({
       program: "MTech", branch: "VLSI", year: 1, semester: 2, section: "ALL", lab_group: null,
     })
-    fireEvent.click(screen.getByRole("button", { name: "Save & Show My Timetable" }))
+    fireEvent.click(screen.getByRole("button", { name: "Save and show my timetable" }))
     await waitFor(() => expect(complete).toHaveBeenCalledOnce())
   })
 
@@ -198,8 +198,8 @@ describe("Calendar sync, OAuth guard, and timetable UI", () => {
       fireEvent.change(search, { target: { value: "hm402" } })
       expect(screen.getByRole("button", { name: /Film Studies/ })).toBeInTheDocument()
       fireEvent.change(search, { target: { value: "zzz" } })
-      expect(screen.getByRole("status")).toHaveTextContent("Selected: IT559, EL301 · No elective matches “zzz”")
-      fireEvent.click(screen.getByRole("button", { name: "Save & Show My Timetable" }))
+      expect(screen.getByRole("status")).toHaveTextContent("Selected: IT559, EL301. No elective matches “zzz”")
+      fireEvent.click(screen.getByRole("button", { name: "Save and show my timetable" }))
       await waitFor(() => expect(complete).toHaveBeenCalledOnce())
       expect(posts.at(-1)).toEqual({ url: "/api/timetable/electives", body: { course_codes: ["IT559", "EL301"] } })
     })
@@ -208,7 +208,7 @@ describe("Calendar sync, OAuth guard, and timetable UI", () => {
       window.history.replaceState(null, "", "/dashboard?setup=timetable")
       try {
         render(<TimetableCard />)
-        expect(await screen.findByText("Set Up Your Timetable")).toBeInTheDocument()
+        expect(await screen.findByText("Set up your timetable")).toBeInTheDocument()
       } finally {
         window.history.replaceState(null, "", "/")
       }
@@ -339,12 +339,12 @@ describe("Calendar sync, OAuth guard, and timetable UI", () => {
     })
 
     const { unmount: uSync } = render(<TimetableSyncCard eventCount={8} active={true} />)
-    await waitFor(() => expect(screen.getByText(/Queued for calendar sync/i)).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByText(/Waiting to sync/)).toBeInTheDocument())
     uSync()
 
     const { unmount: uStuSettings } = render(<CalendarSettingsPage />)
-    await waitFor(() => expect(screen.getByText("Calendar Connected")).toBeInTheDocument())
-    expect(screen.getByRole("button", { name: /Sync Timetable Now/i })).toBeEnabled()
+    await waitFor(() => expect(screen.getByText("Connected")).toBeInTheDocument())
+    expect(screen.getByRole("button", { name: /Sync timetable now/ })).toBeEnabled()
     uStuSettings()
 
     // Faculty: calendar.events & availability windows without student timetable sync
@@ -362,16 +362,16 @@ describe("Calendar sync, OAuth guard, and timetable UI", () => {
     })
 
     const { unmount: uHub } = render(<SettingsHubPage />)
-    expect(screen.getByText("Calendar, Office Hours & Booking Policy")).toBeInTheDocument()
+    expect(screen.getByText("Calendar and office hours")).toBeInTheDocument()
     uHub()
 
     render(<CalendarSettingsPage />)
-    await waitFor(() => expect(screen.getByText("Calendar Connected")).toBeInTheDocument())
-    expect(screen.queryByRole("button", { name: /Sync Timetable Now/i })).toBeNull()
-    expect(screen.getByText("calendar.events enabled")).toBeInTheDocument()
-    expect(screen.getByRole("radio", { name: /Enable direct booking invites/i })).toHaveAttribute("aria-checked", "true")
-    expect(screen.getByText(/Wednesday · 14:00–16:00/)).toBeInTheDocument()
-    fireEvent.click(screen.getByRole("button", { name: /Add Availability Window/i }))
+    await waitFor(() => expect(screen.getByText("Connected")).toBeInTheDocument())
+    expect(screen.queryByRole("button", { name: /Sync timetable now/ })).toBeNull()
+    expect(screen.getByText(/can add confirmed meetings to it/)).toBeInTheDocument()
+    expect(screen.getByRole("radio", { name: /Add meetings too/ })).toHaveAttribute("aria-checked", "true")
+    expect(screen.getByText(/Wednesday, 14:00 to 16:00/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole("button", { name: "Add this time" }))
     await waitFor(() => expect(calls.some((c) => c.includes("PUT /api/calendar/availability/rules"))).toBe(true))
   })
 
@@ -433,7 +433,7 @@ describe("Calendar sync, OAuth guard, and timetable UI", () => {
     render(<TimetableCard />)
     const table = within(await screen.findByRole("region", { name: "Weekly timetable" }))
     const rows = table.getAllByRole("row").slice(1)
-    expect(rows.map((row) => within(row).getAllByRole("cell")[0].textContent)).toEqual([
+    expect(rows.map((row) => row.firstElementChild?.textContent)).toEqual([
       "Lecture", "08:0009:20", "Tutorial", "14:0015:00", "Lab", "14:0016:00",
     ])
 
@@ -443,13 +443,13 @@ describe("Calendar sync, OAuth guard, and timetable UI", () => {
     expect(cells[5]).toHaveTextContent("CORE1")
     expect(cells[5]).toHaveTextContent("ELEC2 Elective")
     // The row runs to 09:20, so the shorter class states its own time.
-    expect(cells[5]).toHaveTextContent("08:00–08:50")
+    expect(cells[5]).toHaveTextContent("Until 08:50")
 
     const bar = (title: RegExp) => table.getByTitle(title).querySelector("span[aria-hidden]")
-    expect(bar(/Course CORE1 • Core/)).toHaveClass("bg-primary")
-    expect(bar(/Course LAB1 • Core/)).toHaveClass("bg-primary")
-    expect(bar(/Course ELEC1 • Elective/)).toHaveClass("bg-quiet")
-    expect(bar(/Course TUT1 • Elective/)).toHaveClass("bg-quiet")
+    expect(bar(/Course CORE1, Core/)).toHaveClass("bg-primary")
+    expect(bar(/Course LAB1, Core/)).toHaveClass("bg-primary")
+    expect(bar(/Course ELEC1, Elective/)).toHaveClass("bg-quiet")
+    expect(bar(/Course TUT1, Elective/)).toHaveClass("bg-quiet")
   })
 
   it("keeps structured calendar-action SSE events over regex text-delta matches regardless of arrival order", async () => {

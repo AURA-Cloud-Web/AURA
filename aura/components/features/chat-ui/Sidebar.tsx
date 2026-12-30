@@ -185,7 +185,7 @@ function SidebarContent({
               <a
                 href="/dashboard"
                 onClick={onCloseMobile}
-                className="group flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] font-medium text-aura-navy-soft transition-colors hover:bg-card hover:text-aura-navy hover:shadow-[0_1px_2px_rgba(23,37,84,0.04)]"
+                className="group flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs font-medium text-aura-navy-soft transition-colors hover:bg-card hover:text-aura-navy hover:shadow-[0_1px_2px_rgba(23,37,84,0.04)]"
               >
                 <LayoutDashboard className="size-4 shrink-0 text-quiet transition-colors group-hover:text-aura-cobalt" />
                 Dashboard
@@ -194,16 +194,16 @@ function SidebarContent({
                 <a
                   href="/book"
                   onClick={onCloseMobile}
-                  className="group flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] font-medium text-aura-navy-soft transition-colors hover:bg-card hover:text-aura-navy hover:shadow-[0_1px_2px_rgba(23,37,84,0.04)]"
+                  className="group flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs font-medium text-aura-navy-soft transition-colors hover:bg-card hover:text-aura-navy hover:shadow-[0_1px_2px_rgba(23,37,84,0.04)]"
                 >
                   <Headset className="size-4 shrink-0 text-quiet transition-colors group-hover:text-aura-cobalt" />
-                  Booking Assistant
+                  Booking assistant
                 </a>
               ) : null}
               <a
                 href="/settings"
                 onClick={onCloseMobile}
-                className="group flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] font-medium text-aura-navy-soft transition-colors hover:bg-card hover:text-aura-navy hover:shadow-[0_1px_2px_rgba(23,37,84,0.04)]"
+                className="group flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs font-medium text-aura-navy-soft transition-colors hover:bg-card hover:text-aura-navy hover:shadow-[0_1px_2px_rgba(23,37,84,0.04)]"
               >
                 <Settings className="size-4 shrink-0 text-quiet transition-colors group-hover:text-aura-cobalt" />
                 Settings
@@ -237,7 +237,7 @@ function SidebarContent({
         {threads.length === 0 ? (
           <div className="px-2 pt-2 text-sm text-aura-slate">
             <p className="mb-2 font-semibold text-aura-navy-soft">Recent chats</p>
-            <p className="text-pretty text-[13px] leading-relaxed">Your conversations will appear here after your first question.</p>
+            <p className="text-pretty text-xs leading-relaxed">Your conversations will appear here after your first question.</p>
           </div>
         ) : groupedThreads.length === 0 ? (
           <div className="rounded-lg border border-dashed border-input bg-card/60 px-3 py-4 text-center text-xs text-quiet">
@@ -256,7 +256,7 @@ function SidebarContent({
                     <div
                       key={thread.id}
                       className={cn(
-                        "group relative flex items-center gap-1.5 rounded-lg pl-2.5 pr-1 py-0.5 text-[13px] transition-colors duration-150",
+                        "group relative flex items-center gap-1.5 rounded-lg pl-2.5 pr-1 py-0.5 text-xs transition-colors duration-150",
                         active
                           ? "bg-accent font-semibold text-aura-cobalt-hover ring-1 ring-blue-200/70"
                           : "text-aura-slate hover:bg-card hover:text-aura-navy",
@@ -313,7 +313,7 @@ function SidebarContent({
             className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-quiet transition-colors hover:bg-aura-surface-subtle hover:text-aura-navy"
           >
             <Bug className="size-3.5 shrink-0 text-quiet" />
-            Report a Bug
+            Report a bug
           </button>
         </div>
 
@@ -443,23 +443,23 @@ function AccountFooter({
         }}
         className="flex w-full items-center gap-2.5 rounded-xl px-2 py-1.5 text-left transition-colors hover:bg-aura-surface-subtle"
       >
-        <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-avatar text-[11px] font-bold tracking-wide text-white shadow-2xs">
+        <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-avatar text-2xs font-bold tracking-wide text-white shadow-2xs">
           {initials}
         </span>
         <span className="min-w-0 flex-1">
           <span
             suppressHydrationWarning
-            className="flex items-center gap-1.5 truncate text-[13px] font-semibold text-aura-navy"
+            className="flex items-center gap-1.5 truncate text-xs font-semibold text-aura-navy"
           >
             <span className="truncate">{displayName}</span>
             {role ? (
-              <span className="inline-flex shrink-0 items-center rounded-md bg-accent px-1.5 py-0.5 text-[10px] font-semibold capitalize text-aura-cobalt-hover ring-1 ring-blue-200/70">
+              <span className="inline-flex shrink-0 items-center rounded-md bg-accent px-1.5 py-0.5 text-2xs font-semibold capitalize text-aura-cobalt-hover ring-1 ring-blue-200/70">
                 {role.replace("faculty_", "").replace("dean_", "dean ")}
               </span>
             ) : null}
           </span>
-          <span suppressHydrationWarning className="block truncate text-[11px] text-quiet">
-            {department ? `${department} · ` : ""}
+          <span suppressHydrationWarning className="block truncate text-2xs text-quiet">
+            {department ? `${department}, ` : ""}
             {displayEmail}
           </span>
         </span>
@@ -490,7 +490,7 @@ function MenuItem({ icon, label, onClick, danger }: MenuItemProps) {
       role="menuitem"
       onClick={onClick}
       className={cn(
-        "flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left text-[13px] font-medium transition-colors",
+        "flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left text-xs font-medium transition-colors",
         danger
           ? "text-destructive hover:bg-red-50"
           : "text-aura-navy-soft hover:bg-aura-surface-subtle hover:text-aura-navy",
